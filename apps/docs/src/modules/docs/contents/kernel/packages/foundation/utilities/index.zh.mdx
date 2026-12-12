@@ -21,6 +21,21 @@ ids.next(); // 'tree-1/scope-1'
 
 每个分配器只管自己内部计数，不使用全局状态；如果你需要跨多个分配器实例保持唯一，只需要传入互不重叠的前缀命名域。
 
+## 避开已有 ID
+
+已有一组需要保留的 ID 时，用 <ApiSourceLink label="resolveUniqueId" path="packages/kernel/foundation/src/id.ts" startLine={25}>`resolveUniqueId(baseId, occupied)`</ApiSourceLink> 查找可用名称。候选 ID 未被占用时原样返回；否则从 `:1` 开始，选取第一个空闲编号。
+
+```ts
+import { resolveUniqueId } from '@retikz/foundation';
+
+const occupied = new Set(['item', 'item:1', 'item:3']);
+const id = resolveUniqueId('item', occupied); // 'item:2'
+occupied.add(id);
+resolveUniqueId('item', occupied); // 'item:4'
+```
+
+函数只查询集合。如果省略 `occupied.add(id)`，再次查询仍会得到 `'item:2'`。
+
 ## 只读集合快照
 
 把内部的 `Map` 暴露给下游读取时，直接返回原实例会被意外 `set` / `clear`，而整份深拷贝又会破坏里面扩展定义（Definition）或实例对象的引用身份。
@@ -225,6 +240,12 @@ compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
       kind: 'function',
       type: '(prefix: string) => IdAllocator',
       description: '创建实例级递增 ID 分配器，输出 `<prefix>-0`、`<prefix>-1`；不共享全局状态。',
+    },
+    {
+      name: 'resolveUniqueId',
+      kind: 'function',
+      type: '(baseId: string, occupied: ReadonlySet<string>) => string',
+      description: '返回可用 ID，冲突时从 `:1` 开始追加数字后缀，不修改集合。',
     },
     {
       name: 'createReadonlyMap',

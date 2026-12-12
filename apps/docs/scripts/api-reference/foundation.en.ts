@@ -1,5 +1,11 @@
 /** @retikz/foundation 中文 JSDoc 的审阅后英文投影 */
 const translations: Readonly<Record<string, string>> = {
+  '在指定集合之外查找首个可用的 ID': 'Finds the first available ID not in the given set',
+  '候选 ID 已占用时依次尝试 `:1`、`:2` 等后缀。不修改占用集合，需要保留结果时由调用方登记':
+    'If the candidate is taken, tries `:1`, `:2`, and so on. The set is not modified. To reserve the result, add it to the set yourself.',
+  '原样保留的候选 ID，已有后缀也视为名称的一部分': 'Candidate ID, including any existing suffix as part of the name',
+  '当前命名范围内已被占用的 ID': 'IDs already taken in the current namespace',
+  '候选 ID 或追加数字后缀后的可用 ID': 'The candidate ID if available, otherwise the first available numbered variant',
   '按指定键浅选属性，跳过 undefined，保留 null 和其他值':
     'Picks the listed properties into a shallow copy, skipping undefined but retaining null and other values',
   待读取的源对象: 'Source object to read',
@@ -18,16 +24,14 @@ const translations: Readonly<Record<string, string>> = {
     'Cycles also stop at the depth limit; no unbounded recursion or cyclic structural equivalence is provided. Accessors are read when reached; property order does not affect equality.',
   '深度无效或属性检查、读取失败时抛出 RetikzFoundationError，读取异常保留为 cause':
     'Throws RetikzFoundationError for invalid depth or failed property inspection or access, preserving access errors as cause',
-  'ID 前缀，其后自动添加连字符；空前缀生成 -0、-1 等 ID':
+  'ID 前缀，其后自动拼接连字符；空前缀生成 `-0`、`-1` 等 ID':
     'ID prefix followed by an automatic hyphen; an empty prefix produces -0, -1, and so on',
-  '从序号 0 开始分配 ID 的独立实例': 'Independent allocator instance starting at sequence number 0',
+  '独立的只读 ID 分配器实例': 'An independent readonly ID allocator',
   '独立持有递增序号的 ID 分配器': 'ID allocator with an independent incrementing sequence',
-  '用连字符连接前缀与从 0 开始的递增序号，不回收已分配编号':
-    'Joins the prefix and an incrementing sequence number starting at 0 with a hyphen; allocated numbers are never reused',
+  '返回下一个递增 ID，不回收已分配编号': 'Returns the next ID in sequence without reusing allocated numbers',
   '创建使用固定前缀的实例级 ID 分配器': 'Creates an instance-level ID allocator with a fixed prefix',
-  '每个实例独立计数，不使用全局状态；需要跨实例唯一性时，由调用方提供互不重叠的前缀命名域':
-    'Each instance counts independently without global state; callers requiring uniqueness across instances must provide non-overlapping prefix namespaces',
-  '分配器生命周期及已分配 ID 的保留由调用方负责': 'Callers manage allocator lifetimes and retain allocated IDs',
+  '每个实例独立从 0 开始递增，不使用全局状态；需要跨实例唯一时应传入互不重叠的前缀':
+    'Each instance counts from 0 without global state. Use disjoint prefixes for uniqueness across instances.',
   '从左到右浅合并非 undefined 属性，返回新对象':
     'Shallowly merges non-undefined properties from left to right into a new object',
   '跳过 undefined 源和属性值，保留 null、false、0 和空字符串；后面的有效值优先，不递归合并或修改输入':

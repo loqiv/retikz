@@ -13,6 +13,13 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
+          label: { zh: '待发布：避开已有 ID', en: 'Unreleased: avoid ID collisions' },
+          content: {
+            zh: '新增 `resolveUniqueId(baseId, occupied)`。候选 ID 已占用时，从 `:1` 开始选取首个可用后缀。函数不修改集合，需要保留结果时请自行登记。',
+            en: 'Use `resolveUniqueId(baseId, occupied)` to find the first available ID. If the candidate is taken, suffixes start at `:1`. The function leaves the set unchanged, so add the result yourself to reserve it.',
+          },
+        },
+        {
           label: { zh: '统一的基础根入口', en: 'Unified foundation root entry' },
           content: {
             zh: '`@retikz/foundation` 从根入口公开无领域的 type-only 契约与 runtime 原子，包括 `JsonValue` / `JsonObject`、通用递归 JSON schema、六个非变换 Zod 标量 schema、`createOpenStringSchema(values)` 以及静态颜色原子；不提供 subpath、IR、领域对象 schema 或 Diagnostic。',

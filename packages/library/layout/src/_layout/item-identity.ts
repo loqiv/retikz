@@ -1,4 +1,5 @@
 import type { WithRequiredProperties } from '@retikz/foundation';
+import { resolveUniqueId } from '@retikz/foundation';
 
 /**
  * 具备容器局部唯一有效键的布局项类型
@@ -21,15 +22,7 @@ export const createEffectiveLayoutItems = <TItem extends { key?: string }>(
   return items.map((item, sourceIndex) => {
     if (item.key !== undefined) return item as KeyedLayoutItem<TItem>;
 
-    const baseKey = `item:${sourceIndex}`;
-    let effectiveKey = baseKey;
-    let suffix = 1;
-
-    while (usedKeys.has(effectiveKey)) {
-      effectiveKey = `${baseKey}:${suffix}`;
-      suffix += 1;
-    }
-
+    const effectiveKey = resolveUniqueId(`item:${sourceIndex}`, usedKeys);
     usedKeys.add(effectiveKey);
 
     return { ...item, key: effectiveKey };

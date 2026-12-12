@@ -629,7 +629,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
   'kernel/packages/foundation': [
     {
       title: { zh: 'ID 分配', en: 'ID allocation' },
-      members: ['IdAllocator', 'createIdAllocator'],
+      members: ['IdAllocator', 'createIdAllocator', 'resolveUniqueId'],
       schemas: [],
     },
     {

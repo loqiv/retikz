@@ -1694,6 +1694,35 @@ describe('点配方 autoPadding 曝光', () => {
 });
 
 describe('点感知最终标记选择', () => {
+  it('按需为匿名标记分配稳定标识，跳过扩展标记已占用的编号', () => {
+    const source = ScatterChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'rows' },
+      recipe: { chartType: 'scatter', encodings: { x: 'x', y: 'y' } },
+      plotExtension: {
+        marks: ['__chart.mark.0', '__chart.mark.0:1'].map(id => ({
+          id,
+          type: 'point',
+          encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
+        })),
+      },
+    });
+    const result = resolveChart(
+      source,
+      {
+        ...scatterChartDefinition,
+        resolveScaleDefaults: ({ identifyMark, scales }) => {
+          expect(identifyMark(0)).toBe('__chart.mark.0:2');
+          expect(identifyMark(0)).toBe('__chart.mark.0:2');
+          return scales;
+        },
+      },
+      runtime,
+    );
+    expect(result.plot.marks.map(mark => mark.id)).toEqual(['__chart.mark.0:2', '__chart.mark.0', '__chart.mark.0:1']);
+  });
+
   it('将策略转发到附加标记和替换标记，而不更改扩展标识', () => {
     const source = ScatterChartSchema.parse({
       namespace: 'chart',

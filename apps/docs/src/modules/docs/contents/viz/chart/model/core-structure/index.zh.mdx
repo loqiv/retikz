@@ -59,6 +59,8 @@ encodings: { x: 'weight', y: 'efficiency', color: 'group' }
 
 默认 `override: false` 表示叠加。设为 `true` 时，按 kind 原位替换整个默认语义图元组；一个组即使包含多个 Plot 图元，也会整体替换。若没有同 kind 默认组，该 mark 仍会追加，并通过 `onWarn` 报告未找到替换目标。Chart mark 与独立的 `plotExtension.marks` 不同，后者不继承 recipe 的通道或属性。
 
+配方只有在需要引用匿名图元时才为它生成 ID。若扩展图元已占用 `__chart.mark.0`，第一个图元会依次尝试 `__chart.mark.0:1`、`__chart.mark.0:2`，不会改写扩展图元的 ID。
+
 ## Plot 扩展
 
 `plotExtension` 位于 Chart Source 根级，但它的作用需要结合 recipe 理解：recipe 先生成该类型所需的 Plot 内容，作者再用 `plotExtension` 显式补充底层 Plot 片段。自动生成的 Plot 结果不会写回这个字段。

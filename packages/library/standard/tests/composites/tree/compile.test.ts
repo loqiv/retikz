@@ -1,6 +1,6 @@
 import type { LayoutChildResult, LayoutProposal, ScenePrimitive } from '@retikz/core';
 import { ChildSchema, CompositeBaseSchema, defineComposite, LayoutChildProbeKind } from '@retikz/core';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { literal } from 'zod';
 
 import { treeDefinition } from '../../../src/collection/tree';
@@ -425,6 +425,34 @@ it('默认单字圆形节点保持 32 的最小尺寸', () => {
     width: 32,
     height: 32,
   });
+});
+
+it('匿名节点使用首个未被显式节点占用的数字后缀', () => {
+  const observedTree: typeof treeDefinition = {
+    ...treeDefinition,
+    compile(source, context) {
+      const layoutChild = vi.fn(context.layoutChild);
+      const result = treeDefinition.compile(source, { ...context, layoutChild });
+      expect(layoutChild).toHaveBeenCalledWith(
+        expect.objectContaining({ children: [expect.objectContaining({ id: 'tree-node-0:2' })] }),
+        expect.anything(),
+      );
+      return result;
+    },
+  };
+  compileMeasured(
+    {
+      ...base,
+      root: {
+        content: 'A',
+        children: [
+          { id: 'tree-node-0', content: 'B' },
+          { id: 'tree-node-0:1', content: 'C' },
+        ],
+      },
+    },
+    { composites: [observedTree] },
+  );
 });
 
 it('匿名与显式节点混用时内部引用不冲突，路径保持同图', () => {

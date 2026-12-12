@@ -10,9 +10,9 @@
 
 <ApiTable>
 
-| 成员            | 类型           | 默认值 | 说明                                                    |
-| --------------- | -------------- | ------ | ------------------------------------------------------- |
-| `readonly next` | `() => string` | —      | 用连字符连接前缀与从 0 开始的递增序号，不回收已分配编号 |
+| 成员            | 类型           | 默认值 | 说明                                |
+| --------------- | -------------- | ------ | ----------------------------------- |
+| `readonly next` | `() => string` | —      | 返回下一个递增 ID，不回收已分配编号 |
 
 </ApiTable>
 
@@ -30,9 +30,9 @@ export type IdAllocator = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createIdAllocator"} path={"packages/kernel/foundation/src/id.ts"} startLine={14}>createIdAllocator</ApiSourceLink>
+#### <ApiSourceLink label={"createIdAllocator"} path={"packages/kernel/foundation/src/id.ts"} startLine={13}>createIdAllocator</ApiSourceLink>
 
-每个实例独立计数，不使用全局状态；需要跨实例唯一性时，由调用方提供互不重叠的前缀命名域
+每个实例独立从 0 开始递增，不使用全局状态；需要跨实例唯一时应传入互不重叠的前缀
 
 <DocTabs defaultValue="members">
 
@@ -40,14 +40,12 @@ export type IdAllocator = Readonly<{
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称     | 类型 / 签名   | 说明                                                 |
-| ------ | -------- | ------------- | ---------------------------------------------------- |
-| 参数   | `prefix` | `string`      | ID 前缀，其后自动添加连字符；空前缀生成 -0、-1 等 ID |
-| 返回值 | —        | `IdAllocator` | 从序号 0 开始分配 ID 的独立实例                      |
+| 类别   | 名称     | 类型 / 签名   | 说明                                                     |
+| ------ | -------- | ------------- | -------------------------------------------------------- |
+| 参数   | `prefix` | `string`      | ID 前缀，其后自动拼接连字符；空前缀生成 `-0`、`-1` 等 ID |
+| 返回值 | —        | `IdAllocator` | 独立的只读 ID 分配器实例                                 |
 
 </ApiTable>
-
-> **备注：** 分配器生命周期及已分配 ID 的保留由调用方负责
 
 </DocTab>
 
@@ -55,6 +53,36 @@ export type IdAllocator = Readonly<{
 
 ```ts
 export declare const createIdAllocator: (prefix: string) => IdAllocator;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"resolveUniqueId"} path={"packages/kernel/foundation/src/id.ts"} startLine={25}>resolveUniqueId</ApiSourceLink>
+
+候选 ID 已占用时依次尝试 `:1`、`:2` 等后缀。不修改占用集合，需要保留结果时由调用方登记
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable variant="parameters">
+
+| 类别   | 名称       | 类型 / 签名           | 说明                                          |
+| ------ | ---------- | --------------------- | --------------------------------------------- |
+| 参数   | `baseId`   | `string`              | 原样保留的候选 ID，已有后缀也视为名称的一部分 |
+|        | `occupied` | `ReadonlySet<string>` | 当前命名范围内已被占用的 ID                   |
+| 返回值 | —          | `string`              | 候选 ID 或追加数字后缀后的可用 ID             |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export declare const resolveUniqueId: (baseId: string, occupied: ReadonlySet<string>) => string;
 ```
 
 </DocTab>

@@ -38,6 +38,7 @@ describe('基础公共面', () => {
         'parseStaticCssColor',
         'pickDefined',
         'readPropertyPath',
+        'resolveUniqueId',
       ].sort(),
     );
   });

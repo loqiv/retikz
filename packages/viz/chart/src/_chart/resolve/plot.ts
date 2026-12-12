@@ -1,3 +1,4 @@
+import { resolveUniqueId } from '@retikz/foundation';
 import type {
   AnyCoordinateDefinition,
   IRPlot,
@@ -304,19 +305,22 @@ export const resolveChartPlot = (
   const mergedGuides = resolveChartPlotGuides(recipe, extension);
   const mergedScales = resolveChartPlotScales(recipe, encodings, extension);
   const identifiedMarks = new Map<number, IRPlotMark>();
+  let occupiedIds: Set<string> | undefined;
 
   const identifyMark = (index: number): string => {
     const previous = identifiedMarks.get(index);
     if (typeof previous?.id === 'string') return previous.id;
 
     const mark = chartMarks[index];
-    let id = typeof mark.id === 'string' ? mark.id : `__chart.mark.${index}`;
-    if (mark.id === undefined) {
-      const occupied = new Set(
-        [...chartMarks, ...(extension?.marks ?? []), ...identifiedMarks.values()].map(item => item.id),
-      );
-
-      while (occupied.has(id)) id += '.point';
+    let id = mark.id;
+    if (id === undefined) {
+      if (occupiedIds === undefined) {
+        occupiedIds = new Set<string>();
+        for (const item of chartMarks) if (item.id !== undefined) occupiedIds.add(item.id);
+        for (const item of extension?.marks ?? []) if (item.id !== undefined) occupiedIds.add(item.id);
+      }
+      id = resolveUniqueId(`__chart.mark.${index}`, occupiedIds);
+      occupiedIds.add(id);
     }
 
     identifiedMarks.set(index, { ...mark, id });

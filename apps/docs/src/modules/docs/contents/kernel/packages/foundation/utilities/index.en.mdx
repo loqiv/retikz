@@ -21,6 +21,21 @@ ids.next(); // 'tree-1/scope-1'
 
 Each allocator tracks only its own counter with no global state. If you need uniqueness across multiple allocators, supply disjoint prefix namespaces.
 
+## Avoiding ID collisions
+
+When you already have IDs to preserve, use <ApiSourceLink label="resolveUniqueId" path="packages/kernel/foundation/src/id.ts" startLine={25}>`resolveUniqueId(baseId, occupied)`</ApiSourceLink>. It returns the candidate unchanged if available. Otherwise it tries suffixes starting at `:1` and returns the first available ID.
+
+```ts
+import { resolveUniqueId } from '@retikz/foundation';
+
+const occupied = new Set(['item', 'item:1', 'item:3']);
+const id = resolveUniqueId('item', occupied); // 'item:2'
+occupied.add(id);
+resolveUniqueId('item', occupied); // 'item:4'
+```
+
+The function only reads the set. Without `occupied.add(id)`, the next call would return `'item:2'` again.
+
 ## Readonly collection snapshot
 
 Exposing an internal `Map` directly lets callers mutate it via `set` or `clear`, while deep-cloning its contents breaks object identity for Definitions and runtime instances.
@@ -226,6 +241,12 @@ This section summarizes the public utility members covered on this page. See the
       type: '(prefix: string) => IdAllocator',
       description:
         'Creates an instance-level incrementing ID allocator producing `<prefix>-0`, `<prefix>-1` without global state.',
+    },
+    {
+      name: 'resolveUniqueId',
+      kind: 'function',
+      type: '(baseId: string, occupied: ReadonlySet<string>) => string',
+      description: 'Returns an available ID, trying suffixes from `:1` upward without modifying the set.',
     },
     {
       name: 'createReadonlyMap',

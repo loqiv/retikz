@@ -138,6 +138,8 @@ defaultConnection.route 支持 straight、`-|`、`|-`、`-|-` 和 `|-|`。三段
 
 root 入口显式节点 id 可从外部引用，例如 `{ id: 'selected', anchor: 'right' }`。引用的是 Core Node 的真实边界，不是矩形单元格。Tree 根级 id、transforms、theme、defaults 与 label 保留作用域和整体标注语义。
 
+匿名节点的 ID 只用于树内连线。例如，若显式节点已占用 `tree-node-0`，匿名根节点会依次尝试 `tree-node-0:1`、`tree-node-0:2`。需要从外部引用节点时，请显式指定 ID。
+
 ## 错误与限制
 
 - `root` 必填（空树传 `root={null}`）；根节点自身不得配置入边 `connection`。

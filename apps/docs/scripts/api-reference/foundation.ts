@@ -60,6 +60,7 @@ const config = {
         'mergeProperties',
         'parseStaticCssColor',
         'readPropertyPath',
+        'resolveUniqueId',
       ],
     },
   ],
