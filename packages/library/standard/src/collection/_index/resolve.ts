@@ -3,6 +3,8 @@ import type { output, input } from 'zod';
 import type { CollectionIndexStyleSchema } from './schema';
 import { CollectionIndexOptionsSchema } from './schema';
 
+const DEFAULT_INDEX = CollectionIndexOptionsSchema.options[0].parse({});
+
 /** 规范化后的集合索引配置，已补齐位置与起始编号默认值；为 `false` 时表示关闭索引显示 */
 export type CanonicalCollectionIndex = false | output<typeof CollectionIndexOptionsSchema>;
 
@@ -22,10 +24,8 @@ export const resolveCollectionIndex = (
 
   const options = index === true ? {} : index;
   return {
-    position: options.position ?? CollectionIndexOptionsSchema.options[0].shape.position.parse(undefined),
-    ...(options.labels === undefined
-      ? { start: options.start ?? CollectionIndexOptionsSchema.options[0].shape.start.parse(undefined) }
-      : { labels: options.labels }),
+    position: options.position ?? DEFAULT_INDEX.position,
+    ...(options.labels === undefined ? { start: options.start ?? DEFAULT_INDEX.start } : { labels: options.labels }),
     style: {
       ...(style?.textColor === undefined ? {} : { textColor: style.textColor }),
       ...options.style,

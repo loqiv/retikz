@@ -1,6 +1,6 @@
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
-import { BuiltinPlotMark } from '@retikz/plot';
+import { PointPropertiesSchema, BuiltinPlotMark } from '@retikz/plot';
 
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
@@ -12,6 +12,8 @@ import type {
   IRRangedDotRangeProperties,
 } from './schema';
 import { RangedDotChartMarkSchema } from './schema';
+
+const DEFAULT_AUTO_PADDING = PointPropertiesSchema.shape.autoPadding.unwrap().parse(undefined);
 
 const endpointGlyphOf = (properties: IRRangedDotPointProperties): JsonObject => {
   const glyph: JsonObject = {};
@@ -72,7 +74,7 @@ export const resolveRangedDotMarkGroup = (
   const style = rangeStyleOf(range);
   const from = { x: { field: start }, y: { field: category } };
   const to = { x: { field: end }, y: { field: category } };
-  const autoPadding = properties.autoPadding ?? 'max-radius';
+  const autoPadding = properties.autoPadding ?? DEFAULT_AUTO_PADDING;
 
   return [
     {

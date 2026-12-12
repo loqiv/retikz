@@ -11,6 +11,10 @@ import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark }
 import type { IRRegressionChartProperties, IRRegressionMark } from './schema';
 import { RegressionChartMarkSchema, RegressionTrendCurveSchema } from './schema';
 
+const DEFAULT_SHOW_POINTS = RegressionChartMarkSchema.shape.showPoints.unwrap().parse(undefined);
+
+const DEFAULT_TREND_CURVE = RegressionTrendCurveSchema.parse(undefined);
+
 const trendXField = chartRecipeId('regression', 'trend.x');
 
 const trendYField = chartRecipeId('regression', 'trend.y');
@@ -120,7 +124,7 @@ export const resolveRegressionMarkGroup = (
       },
       properties: {
         closed: false,
-        curve: trend.curve ?? RegressionTrendCurveSchema.parse(undefined),
+        curve: trend.curve ?? DEFAULT_TREND_CURVE,
         ...constantPathPropertiesOf(settings),
         ...(trend.stroke === undefined ? {} : { stroke: trend.stroke }),
       },
@@ -157,7 +161,11 @@ export const regressionMarkDefinition: ChartMarkDefinition = defineChartMark({
     const source = context.source as IRRegressionMark;
     const encodings: JsonObject = { ...context.inherited.encodings, ...(source.encodings ?? {}) };
     return {
-      marks: resolveRegressionMarkGroup(encodings, regressionPropertiesOf(context, source), source.showPoints),
+      marks: resolveRegressionMarkGroup(
+        encodings,
+        regressionPropertiesOf(context, source),
+        source.showPoints ?? DEFAULT_SHOW_POINTS,
+      ),
     };
   },
 });

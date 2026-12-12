@@ -1,10 +1,12 @@
 import { resolveBoxSpacing } from '@retikz/core';
 
 import type { LayoutInsets } from './geometry';
-import { LayoutContainerBoxSchema } from './schema';
-import type { IRLayoutAxisSize, IRLayoutContainerBox } from './schema';
+import { LayoutContainerBoxSchema, LayoutItemBaseSchema } from './schema';
+import type { IRLayoutAxisSize, IRLayoutContainerBox, IRLayoutItemBase } from './schema';
 
+const DEFAULT_LAYOUT_MARGIN = LayoutItemBaseSchema.shape.margin.parse(undefined);
 const DEFAULT_LAYOUT_BOX_SIZE = LayoutContainerBoxSchema.shape.size.parse(undefined);
+const DEFAULT_LAYOUT_PADDING = LayoutContainerBoxSchema.shape.padding.parse(undefined);
 const DEFAULT_LAYOUT_OVERFLOW = LayoutContainerBoxSchema.shape.overflow.parse(undefined);
 
 /** 补全默认策略并展开四边内边距后的规范化布局容器盒模型配置 */
@@ -20,6 +22,10 @@ export type CanonicalLayoutContainerBox = Required<Omit<IRLayoutContainerBox, 's
   padding: LayoutInsets;
 };
 
+/** 按子项默认值补全外边距，部分指定时未覆盖的边取零 */
+export const resolveLayoutItemMargin = (margin: IRLayoutItemBase['margin']): LayoutInsets =>
+  resolveBoxSpacing(margin ?? DEFAULT_LAYOUT_MARGIN, 0);
+
 /**
  * 补全布局容器的默认双轴尺寸策略、溢出策略，并将内边距展开为四边数值
  * @description 未指定轴尺寸策略时默认采用内容驱动尺寸，未指定内边距时四边默认为 `0`，未指定溢出策略时默认为可见
@@ -31,6 +37,6 @@ export const resolveLayoutContainerBox = (source: IRLayoutContainerBox): Canonic
     x: source.size?.x ?? DEFAULT_LAYOUT_BOX_SIZE.x,
     y: source.size?.y ?? DEFAULT_LAYOUT_BOX_SIZE.y,
   },
-  padding: resolveBoxSpacing(source.padding, 0),
+  padding: resolveBoxSpacing(source.padding ?? DEFAULT_LAYOUT_PADDING, 0),
   overflow: source.overflow ?? DEFAULT_LAYOUT_OVERFLOW,
 });

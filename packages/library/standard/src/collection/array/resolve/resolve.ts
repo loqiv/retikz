@@ -1,9 +1,13 @@
 import { expandLinearCells, resolveCell } from '../../_cell/resolve';
 import { resolveCollectionIndex } from '../../_index';
-import { ArrayCellIdMode } from '../schema';
+import { ArrayCellIdMode, ArraySchema, ArrayLayoutSchema } from '../schema';
 import type { IRArray } from '../schema';
-import { ArrayLayoutSchema } from '../schema';
 import type { CanonicalArray } from './types';
+
+const DEFAULT_CELL_ID_MODE = ArraySchema.options[0].shape.cellIdMode.parse(undefined);
+const DEFAULT_INDEX = ArraySchema.options[0].shape.index.parse(undefined);
+
+const DEFAULT_LAYOUT = ArrayLayoutSchema.parse({});
 
 /**
  * 将数组源声明规范化为完整的编译输入模型
@@ -12,8 +16,8 @@ import type { CanonicalArray } from './types';
  * @returns 已完成内容展开、默认值补齐与样式继承的规范化数组模型
  */
 export const resolveArray = (source: IRArray): CanonicalArray => {
-  const { data, items, skeleton, cellIdMode, dataExpand, ...input } = source;
-  const { defaultCell, id: sourceId, layout, index } = input;
+  const { data, items, skeleton, cellIdMode = DEFAULT_CELL_ID_MODE, dataExpand, ...input } = source;
+  const { defaultCell, id: sourceId, layout, index = DEFAULT_INDEX } = input;
   const cells =
     items ??
     expandLinearCells(
@@ -46,8 +50,8 @@ export const resolveArray = (source: IRArray): CanonicalArray => {
     }),
     layout: {
       ...layout,
-      direction: layout?.direction ?? ArrayLayoutSchema.shape.direction.parse(undefined),
-      gap: layout?.gap ?? ArrayLayoutSchema.shape.gap.parse(undefined),
+      direction: layout?.direction ?? DEFAULT_LAYOUT.direction,
+      gap: layout?.gap ?? DEFAULT_LAYOUT.gap,
     },
     index: resolveCollectionIndex(index, defaultCell?.style),
   };

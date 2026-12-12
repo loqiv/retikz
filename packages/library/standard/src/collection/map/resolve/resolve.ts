@@ -1,8 +1,10 @@
-import { createDataCell, DataExpandSchema } from '../../_cell/data';
+import { createDataCell, DEFAULT_DATA_EXPAND } from '../../_cell/data';
 import { resolveCell } from '../../_cell/resolve';
 import type { IRMap } from '../schema';
 import { MapLayoutSchema } from '../schema';
 import type { CanonicalMap } from './types';
+
+const DEFAULT_GAP = MapLayoutSchema.shape.gap.parse(undefined);
 
 /**
  * 将键值映射源声明规范化为完整的编译输入模型
@@ -13,7 +15,7 @@ import type { CanonicalMap } from './types';
 export const resolveMap = (source: IRMap): CanonicalMap => {
   const { data, entries, skeleton, dataExpand, ...input } = source;
   const { defaultCell, layout: sourceLayout } = input;
-  const expansion = dataExpand ?? DataExpandSchema.parse(undefined);
+  const expansion = dataExpand ?? DEFAULT_DATA_EXPAND;
   const cells =
     skeleton !== undefined
       ? skeleton.keys.map(key => ({ key, value: {} }))
@@ -24,7 +26,7 @@ export const resolveMap = (source: IRMap): CanonicalMap => {
             value: createDataCell(value, expansion),
           }));
   const { style, layout, key, value } = defaultCell ?? {};
-  const gap = sourceLayout?.gap ?? MapLayoutSchema.shape.gap.parse(undefined);
+  const gap = sourceLayout?.gap ?? DEFAULT_GAP;
 
   return {
     ...input,

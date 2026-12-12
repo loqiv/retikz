@@ -1,3 +1,4 @@
+import { BuiltinDataScale, parseScaleOperation } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 import {
   scaleLinear as d3ScaleLinear,
@@ -10,6 +11,19 @@ import {
 import { RetikzPlotError } from '../../error';
 import type { IRPlotDomainPadding } from '../../schemas';
 import { PlotDomainPaddingKind } from '../../schemas';
+
+/** 从 Data 内置比例尺的参数契约读取用于值域扩展与反算的数值默认值 */
+const readScaleNumberDefault = (type: BuiltinDataScale, key: string): number => {
+  const value = parseScaleOperation({ type }).params?.[key];
+  if (typeof value !== 'number') throw new RetikzPlotError(`plot: missing numeric default for ${type}.${key}`);
+  return value;
+};
+
+const DEFAULT_LOG_BASE = readScaleNumberDefault(BuiltinDataScale.Log, 'base');
+const DEFAULT_SYMLOG_CONSTANT = readScaleNumberDefault(BuiltinDataScale.Symlog, 'constant');
+
+/** 位置比例尺的指数校验与值域计算使用同一个默认指数 */
+export const DEFAULT_POW_EXPONENT = readScaleNumberDefault(BuiltinDataScale.Pow, 'exponent');
 
 /** 可按连续值域规则扩展的 position scale 族 */
 type PositionDomainFamily = 'linear' | 'time' | 'log' | 'pow' | 'sqrt' | 'symlog' | 'radial';
@@ -153,14 +167,14 @@ const invertRangeEndpoints = (
     }
     case 'log': {
       const scale = d3ScaleLog()
-        .base(options.base ?? 10)
+        .base(options.base ?? DEFAULT_LOG_BASE)
         .domain([domain[0], domain[1]])
         .range([range[0], range[1]]);
       return [scale.invert(options.range[0]), scale.invert(options.range[1])];
     }
     case 'pow': {
       const scale = d3ScalePow()
-        .exponent(options.exponent ?? 2)
+        .exponent(options.exponent ?? DEFAULT_POW_EXPONENT)
         .domain([domain[0], domain[1]])
         .range([range[0], range[1]]);
       return [scale.invert(options.range[0]), scale.invert(options.range[1])];
@@ -171,7 +185,7 @@ const invertRangeEndpoints = (
     }
     case 'symlog': {
       const scale = d3ScaleSymlog()
-        .constant(options.constant ?? 1)
+        .constant(options.constant ?? DEFAULT_SYMLOG_CONSTANT)
         .domain([domain[0], domain[1]])
         .range([range[0], range[1]]);
       return [scale.invert(options.range[0]), scale.invert(options.range[1])];
@@ -216,8 +230,8 @@ const applyRangePadding = (
  */
 export const resolvePaddedDomain = (options: PaddedDomainResolveOptions): [number, number] => {
   const source = finiteDomain(options.domain, options.scaleName);
-  const exponent = options.exponent ?? 2;
-  const base = options.base ?? 10;
+  const exponent = options.exponent ?? DEFAULT_POW_EXPONENT;
+  const base = options.base ?? DEFAULT_LOG_BASE;
   const clampLowerZero =
     options.family === 'sqrt' ||
     options.family === 'radial' ||

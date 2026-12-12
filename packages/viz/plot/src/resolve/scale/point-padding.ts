@@ -8,6 +8,8 @@ import type { IRPlotPointAutoPadding, IRPlotScaleOperation } from '../../schemas
 import { PointPropertiesSchema } from '../../schemas';
 import type { MarkDataView } from '../coordinate';
 
+const DEFAULT_AUTO_PADDING = PointPropertiesSchema.shape.autoPadding.unwrap().parse(undefined);
+
 /** 一个坐标角色的图元留白需求 */
 export type PointPaddingResolution = {
   /** 按最大半径确定的两端最小留白 */
@@ -20,8 +22,7 @@ export type PointPaddingResolution = {
 const pointAutoPaddingOf = (view: MarkDataView): IRPlotPointAutoPadding => {
   const mark = view.mark;
 
-  if (mark.type === 'point')
-    return mark.properties?.autoPadding ?? PointPropertiesSchema.shape.autoPadding.unwrap().parse(undefined);
+  if (mark.type === 'point') return mark.properties?.autoPadding ?? DEFAULT_AUTO_PADDING;
   return false;
 };
 

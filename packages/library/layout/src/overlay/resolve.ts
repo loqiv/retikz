@@ -1,9 +1,9 @@
-import { resolveBoxSpacing } from '@retikz/core';
-
 import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../_layout';
-import { resolveLayoutContainerBox } from '../_layout';
+import { resolveLayoutContainerBox, resolveLayoutItemMargin } from '../_layout';
 import { OverlayLayoutItemSchema, OverlayLayoutSchema, OverlayPlacementSchema } from './schema';
 import type { IROverlayLayout, IROverlayLayoutItem, IROverlayPlacement } from './schema';
+
+const DEFAULT_OVERLAY_CHILDREN = OverlayLayoutSchema.shape.children.parse(undefined);
 
 const DEFAULT_OVERLAY_JUSTIFY_ITEMS = OverlayLayoutSchema.shape.justifyItems.parse(undefined);
 const DEFAULT_OVERLAY_ALIGN_ITEMS = OverlayLayoutSchema.shape.alignItems.parse(undefined);
@@ -56,9 +56,9 @@ export const resolveOverlayLayout = (source: IROverlayLayout): CanonicalOverlayL
   ...resolveLayoutContainerBox(source),
   justifyItems: source.justifyItems ?? DEFAULT_OVERLAY_JUSTIFY_ITEMS,
   alignItems: source.alignItems ?? DEFAULT_OVERLAY_ALIGN_ITEMS,
-  children: (source.children ?? []).map(item => ({
+  children: (source.children ?? DEFAULT_OVERLAY_CHILDREN).map(item => ({
     ...item,
-    margin: resolveBoxSpacing(item.margin, 0),
+    margin: resolveLayoutItemMargin(item.margin),
     placement:
       item.placement === undefined
         ? DEFAULT_OVERLAY_PLACEMENT

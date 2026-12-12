@@ -5,8 +5,19 @@ import { resolveStack } from '../../../src/collection/stack/resolve';
 import { resolveFrame } from '../../../src/presentation/frame/resolve';
 import { resolveGrid } from '../../../src/presentation/grid/resolve';
 import { resolveLegend } from '../../../src/presentation/legend/resolve';
+import { resolveSurface } from '../../../src/presentation/surface/resolve';
 
 describe('类型化呈现输入的默认补全', () => {
+  it('相同的局部内边距在 Frame 与 Surface 中分别按各自的缺边规则展开', () => {
+    const child = { type: 'node', text: 'A' } as const;
+    const padding = { x: 3, left: 0 };
+    const frame = resolveFrame({ namespace: 'standard', type: 'frame', children: [child], padding });
+    const surface = resolveSurface({ namespace: 'standard', type: 'surface', child, padding });
+
+    expect(frame.padding).toEqual({ top: 8, right: 3, bottom: 8, left: 0 });
+    expect(surface.padding).toEqual({ top: 0, right: 3, bottom: 0, left: 0 });
+  });
+
   it('补齐 Grid 双向默认与 major 偏移，保留显式零值和关闭策略', () => {
     const grid = resolveGrid({
       namespace: 'standard',

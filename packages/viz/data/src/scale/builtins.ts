@@ -76,6 +76,15 @@ const gradientParamsSchema = strictObject({
     .describe('Name of a registered interpolator. Omit to interpolate the supplied range directly.'),
 });
 
+const DEFAULT_CONTINUOUS = continuousParamsSchema.parse({});
+const DEFAULT_INTERPOLATION = linearParamsSchema.shape.interpolation.parse(undefined);
+const DEFAULT_LOG_BASE = logParamsSchema.shape.base.parse(undefined);
+const DEFAULT_EXPONENT = powParamsSchema.shape.exponent.parse(undefined);
+const DEFAULT_SYMLOG_CONSTANT = symlogParamsSchema.shape.constant.parse(undefined);
+const DEFAULT_ORDINAL = ordinalParamsSchema.parse({});
+const DEFAULT_BAND = bandParamsSchema.parse({});
+const DEFAULT_POINT = pointParamsSchema.parse({});
+
 /** 从有限观测推断 extent，空数据保持数学默认域 */
 const numericDomain = (
   context: ScaleResolveContext,
@@ -162,15 +171,15 @@ const linearDefinition = defineScale({
   isFieldCompatible: continuousField,
   resolve: (context, params) => {
     const domain = numericDomain(context);
-    if (params.interpolation === 'color') {
+    if ((params.interpolation ?? DEFAULT_INTERPOLATION) === 'color') {
       const range = outputRange(context);
       if (range.length !== 2 || typeof range[0] !== 'string' || typeof range[1] !== 'string')
         throw new RetikzDataError('color interpolation requires two string endpoints');
       const scale = d3ScaleLinear<string>()
         .domain(domain)
         .range([range[0], range[1]])
-        .clamp(params.clamp ?? false);
-      if (params.nice) scale.nice();
+        .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
+      if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
       const finalDomain = scale.domain();
       const map = (value: IRDataScalarValue): string | undefined => (isFiniteNumber(value) ? scale(value) : undefined);
       return {
@@ -182,8 +191,8 @@ const linearDefinition = defineScale({
     const scale = d3ScaleLinear()
       .domain(domain)
       .range(numericRange(context))
-      .clamp(params.clamp ?? false);
-    if (params.nice) scale.nice();
+      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
+    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
     return continuousResolution(scale);
   },
 });
@@ -198,11 +207,11 @@ const logDefinition = defineScale({
       domain = [1, 10];
     if (domain.some(value => value <= 0)) throw new RetikzDataError('log domain must be strictly positive');
     const scale = d3ScaleLog()
-      .base(params.base ?? logParamsSchema.shape.base.parse(undefined))
+      .base(params.base ?? DEFAULT_LOG_BASE)
       .domain(domain)
       .range(numericRange(context))
-      .clamp(params.clamp ?? false);
-    if (params.nice) scale.nice();
+      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
+    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
     return continuousResolution(scale, { valid: value => value > 0 });
   },
 });
@@ -212,7 +221,7 @@ const powDefinition = defineScale({
   paramsSchema: powParamsSchema,
   isFieldCompatible: continuousField,
   resolve: (context, params) => {
-    const exponent = params.exponent ?? powParamsSchema.shape.exponent.parse(undefined);
+    const exponent = params.exponent ?? DEFAULT_EXPONENT;
     const domain = numericDomain(context);
     if (!Number.isInteger(exponent) && domain.some(value => value < 0))
       throw new RetikzDataError('non-integer power requires a non-negative domain');
@@ -220,8 +229,8 @@ const powDefinition = defineScale({
       .exponent(exponent)
       .domain(domain)
       .range(numericRange(context))
-      .clamp(params.clamp ?? false);
-    if (params.nice) scale.nice();
+      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
+    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
     return continuousResolution(scale, {
       valid: value => Number.isInteger(exponent) || value >= 0,
     });
@@ -239,8 +248,8 @@ const sqrtDefinition = defineScale({
       .exponent(0.5)
       .domain(domain)
       .range(numericRange(context))
-      .clamp(params.clamp ?? false);
-    if (params.nice) scale.nice();
+      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
+    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
     return continuousResolution(scale, { valid: value => value >= 0 });
   },
 });
@@ -251,11 +260,11 @@ const symlogDefinition = defineScale({
   isFieldCompatible: continuousField,
   resolve: (context, params) => {
     const scale = d3ScaleSymlog()
-      .constant(params.constant ?? symlogParamsSchema.shape.constant.parse(undefined))
+      .constant(params.constant ?? DEFAULT_SYMLOG_CONSTANT)
       .domain(numericDomain(context))
       .range(numericRange(context))
-      .clamp(params.clamp ?? false);
-    if (params.nice) scale.nice();
+      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
+    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
     return continuousResolution(scale);
   },
 });
@@ -268,8 +277,8 @@ const radialDefinition = defineScale({
     const scale = d3ScaleRadial()
       .domain(numericDomain(context, value => value >= 0))
       .range(numericRange(context))
-      .clamp(params.clamp ?? false);
-    if (params.nice) scale.nice();
+      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
+    if (params.nice ?? DEFAULT_CONTINUOUS.nice) scale.nice();
     return continuousResolution(scale);
   },
 });
@@ -285,11 +294,12 @@ const timeDefinition = defineScale({
       if (stamp !== null) values.push(stamp);
     }
     const domain = numericDomain({ ...context, values });
+    const nice = params.nice ?? DEFAULT_CONTINUOUS.nice;
     const scale = d3ScaleUtc()
       .domain(domain)
       .range(numericRange(context))
-      .clamp(params.clamp ?? false);
-    if (params.nice) scale.nice();
+      .clamp(params.clamp ?? DEFAULT_CONTINUOUS.clamp);
+    if (nice) scale.nice();
     const createResolution = (current: typeof scale, finalDomain = current.domain().map(Number)): ScaleResolution => {
       const numeric = d3ScaleLinear().domain(finalDomain).range(current.range()).clamp(current.clamp());
       return {
@@ -310,7 +320,7 @@ const timeDefinition = defineScale({
         },
       };
     };
-    return createResolution(scale, params.nice ? undefined : domain);
+    return createResolution(scale, nice ? undefined : domain);
   },
 });
 
@@ -328,11 +338,11 @@ const ordinalDefinition = defineScale({
   resolve: (context, params) => {
     const domain = categoryDomain(context);
     const range = outputRange(context);
-    const step = params.step ?? ordinalParamsSchema.shape.step.parse(undefined);
-    const offset = params.offset ?? ordinalParamsSchema.shape.offset.parse(undefined);
+    const step = params.step ?? DEFAULT_ORDINAL.step;
+    const offset = params.offset ?? DEFAULT_ORDINAL.offset;
     const indexedRange = range.map((_value, index) => range[(index * step + offset) % range.length]);
     const scale = d3ScaleOrdinal<string | number | boolean, ScaleValue, undefined>().domain(domain).range(indexedRange);
-    const extend = params.unknown === 'extend';
+    const extend = (params.unknown ?? DEFAULT_ORDINAL.unknown) === 'extend';
     if (!extend) scale.unknown(undefined);
     return {
       map: value => (value === null ? undefined : scale(value)),
@@ -381,9 +391,9 @@ const bandDefinition = defineScale({
       d3ScaleBand<string | number | boolean>()
         .domain(categoryDomain(context))
         .range(numericRange(context))
-        .paddingInner(params.paddingInner ?? bandParamsSchema.shape.paddingInner.parse(undefined))
-        .paddingOuter(params.paddingOuter ?? bandParamsSchema.shape.paddingOuter.parse(undefined))
-        .align(params.align ?? bandParamsSchema.shape.align.parse(undefined)),
+        .paddingInner(params.paddingInner ?? DEFAULT_BAND.paddingInner)
+        .paddingOuter(params.paddingOuter ?? DEFAULT_BAND.paddingOuter)
+        .align(params.align ?? DEFAULT_BAND.align),
       true,
     ),
 });
@@ -397,8 +407,8 @@ const pointDefinition = defineScale({
       d3ScalePoint<string | number | boolean>()
         .domain(categoryDomain(context))
         .range(numericRange(context))
-        .padding(params.padding ?? pointParamsSchema.shape.padding.parse(undefined))
-        .align(params.align ?? pointParamsSchema.shape.align.parse(undefined)),
+        .padding(params.padding ?? DEFAULT_POINT.padding)
+        .align(params.align ?? DEFAULT_POINT.align),
       false,
     ),
 });

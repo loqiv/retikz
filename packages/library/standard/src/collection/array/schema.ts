@@ -86,6 +86,10 @@ const ArrayBaseSchema = CompositeBaseSchema.extend({
 
 const ArrayStructuredCellIdModeSchema = ArrayBaseSchema.shape.cellIdMode.unwrap().exclude(['String']);
 
+const StructuredCellIdModeWithDefaultSchema = ArrayStructuredCellIdModeSchema.default(
+  ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
+).describe(ArrayBaseSchema.shape.cellIdMode.description ?? '');
+
 const ArrayItemsSchema = ArrayBaseSchema.required({ items: true }).extend({
   skeleton: never().optional().describe('Not accepted in this input branch.'),
   data: never().optional().describe('Not accepted in this input branch.'),
@@ -135,14 +139,10 @@ const arraySources = union([
     skeleton: never().optional().describe('Not accepted in this input branch.'),
     items: never().optional().describe('Not accepted in this input branch.'),
     dataExpand: DataExpandSchema,
-    cellIdMode: ArrayStructuredCellIdModeSchema.default(
-      ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
-    ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? ''),
+    cellIdMode: StructuredCellIdModeWithDefaultSchema,
   }),
   ArrayBaseSchema.required({ skeleton: true }).extend({
-    cellIdMode: ArrayStructuredCellIdModeSchema.default(
-      ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
-    ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? ''),
+    cellIdMode: StructuredCellIdModeWithDefaultSchema,
     items: never().optional().describe('Not accepted in this input branch.'),
     data: never().optional().describe('Not accepted in this input branch.'),
     dataExpand: never().optional().describe('Not accepted in this input branch.'),

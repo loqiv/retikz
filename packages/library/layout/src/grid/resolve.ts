@@ -1,9 +1,11 @@
-import { resolveBoxSpacing } from '@retikz/core';
-
 import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../_layout';
-import { resolveLayoutContainerBox } from '../_layout';
+import { resolveLayoutContainerBox, resolveLayoutItemMargin } from '../_layout';
 import { GridLayoutSchema, GridPlacementSchema } from './schema';
 import type { IRGridLayout, IRGridLayoutItem, IRGridPlacement } from './schema';
+
+const DEFAULT_GRID_ROWS = GridLayoutSchema.shape.rows.parse(undefined);
+
+const DEFAULT_GRID_CHILDREN = GridLayoutSchema.shape.children.parse(undefined);
 
 const DEFAULT_GRID_PLACEMENT_SPAN = GridPlacementSchema.shape.span.parse(undefined);
 const DEFAULT_GRID_IMPLICIT_COLUMN = GridLayoutSchema.shape.implicitColumn.parse(undefined);
@@ -56,7 +58,7 @@ const resolveGridPlacement = (source: IRGridPlacement | undefined): CanonicalGri
 export const resolveGridLayout = (source: IRGridLayout): CanonicalGridLayout => ({
   ...source,
   ...resolveLayoutContainerBox(source),
-  rows: source.rows ?? [],
+  rows: source.rows ?? [...DEFAULT_GRID_ROWS],
   implicitColumn: source.implicitColumn ?? DEFAULT_GRID_IMPLICIT_COLUMN,
   implicitRow: source.implicitRow ?? DEFAULT_GRID_IMPLICIT_ROW,
   autoFlow: source.autoFlow ?? DEFAULT_GRID_AUTO_FLOW,
@@ -67,9 +69,9 @@ export const resolveGridLayout = (source: IRGridLayout): CanonicalGridLayout => 
   alignItems: source.alignItems ?? DEFAULT_GRID_ALIGN_ITEMS,
   justifyContent: source.justifyContent ?? DEFAULT_GRID_JUSTIFY_CONTENT,
   alignContent: source.alignContent ?? DEFAULT_GRID_ALIGN_CONTENT,
-  children: (source.children ?? []).map(item => ({
+  children: (source.children ?? DEFAULT_GRID_CHILDREN).map(item => ({
     ...item,
-    margin: resolveBoxSpacing(item.margin, 0),
+    margin: resolveLayoutItemMargin(item.margin),
     column: resolveGridPlacement(item.column),
     row: resolveGridPlacement(item.row),
   })),

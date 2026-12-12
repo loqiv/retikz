@@ -12,8 +12,7 @@ import type { IRQueue } from './schema';
  */
 export const compileQueue = (source: IRQueue, context: CompositeCompileContext): CompositeCompileResult => {
   const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = resolveQueue(source);
-  const input = typeof arrow === 'object' ? arrow.input : arrow;
-  const output = typeof arrow === 'object' ? arrow.output : arrow;
+  const { input, output } = arrow;
   void namespace;
   void type;
   const { cells, width, height } = layoutLinearCells(items, { ...layout, padding, role: 'queue-cell' }, scope, context);

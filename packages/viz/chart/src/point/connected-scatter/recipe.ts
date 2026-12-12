@@ -1,5 +1,11 @@
 import type { IRPlotGuide } from '@retikz/plot';
-import { PlotGuide, BuiltinPlotScale, BuiltinPlotMark, isBuiltinScaleOperation } from '@retikz/plot';
+import {
+  OrdinalScaleSchema,
+  PlotGuide,
+  BuiltinPlotScale,
+  BuiltinPlotMark,
+  isBuiltinScaleOperation,
+} from '@retikz/plot';
 
 import { defineChartRecipe } from '../../_chart/contract';
 import type { ChartRecipeDefinition, ChartRecipeResolveContext } from '../../_chart/contract';
@@ -15,9 +21,15 @@ import {
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
 import { ChartType } from '../constants';
-import { connectedScatterMarkDefinition, resolveConnectedScatterMarkGroup } from './mark';
+import {
+  resolveConnectedScatterColorMode,
+  connectedScatterMarkDefinition,
+  resolveConnectedScatterMarkGroup,
+} from './mark';
 import type { IRConnectedScatterChart } from './schema';
 import { ConnectedScatterChartSchema } from './schema';
+
+const DEFAULT_RANGE_INDEX = OrdinalScaleSchema.shape.rangeIndex.unwrap().parse({});
 
 /** Connected Scatter exact schema、调度与消费检查共用的 encoding 顺序 */
 const connectedScatterChartEncodingSlots = ['x', 'y', 'order', 'series', 'row', 'column', 'facet'] as const;
@@ -79,7 +91,10 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
   },
   resolveScaleDefaults: context => {
     const scales = resolvePointScaleDefaults(context);
-    if (context.source.recipe.properties?.colorMode !== 'mark' || context.source.recipe.encodings.series === undefined)
+    if (
+      resolveConnectedScatterColorMode(context.source.recipe.properties) !== 'mark' ||
+      context.source.recipe.encodings.series === undefined
+    )
       return scales;
 
     const series = context.encodings.encodings.series;
@@ -93,7 +108,8 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
       });
     }
 
-    const source = original;
+    const step = original.rangeIndex?.step ?? DEFAULT_RANGE_INDEX.step;
+    const offset = original.rangeIndex?.offset ?? DEFAULT_RANGE_INDEX.offset;
 
     for (const role of ['point', 'path']) {
       if (scales.some(scale => scale.name === `${name}.${role}`)) {
@@ -107,11 +123,11 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
     return [
       ...scales,
       ...(['point', 'path'] as const).map((role, index) => ({
-        ...source,
+        ...original,
         name: `${name}.${role}`,
         rangeIndex: {
-          step: (source.rangeIndex?.step ?? 1) * 2,
-          offset: (source.rangeIndex?.offset ?? 0) + index * (source.rangeIndex?.step ?? 1),
+          step: step * 2,
+          offset: offset + index * step,
         },
       })),
     ];
@@ -120,7 +136,7 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
     const guides = resolveChartGuideDefaults(context);
     if (
       context.source.plotExtension?.guides !== undefined ||
-      context.source.recipe.properties?.colorMode !== 'mark' ||
+      resolveConnectedScatterColorMode(context.source.recipe.properties) !== 'mark' ||
       context.source.recipe.encodings.series === undefined
     )
       return guides;

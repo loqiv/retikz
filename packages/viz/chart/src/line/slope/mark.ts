@@ -10,6 +10,10 @@ import { SlopeChartType } from '../constants';
 import { SlopeChartMarkSchema, SlopeChartPropertiesSchema, SlopePathPropertiesSchema } from './schema';
 import type { IRSlopeChartProperties, IRSlopeMark } from './schema';
 
+const DEFAULT_STROKE_WIDTH = SlopePathPropertiesSchema.shape.strokeWidth.unwrap().parse(undefined);
+const DEFAULT_POINT = SlopeChartPropertiesSchema.shape.point.unwrap().parse(undefined);
+const DEFAULT_LABEL = SlopeChartPropertiesSchema.shape.label.unwrap().parse(undefined);
+
 /**
  * 从坡度图编码解析结果中读取指定槽位的直接字段名
  * @param encodings 经编码解析后的字段映射对象
@@ -69,13 +73,13 @@ export const resolveSlopeMarkGroup = (
       },
       properties: {
         ...path,
-        strokeWidth: path.strokeWidth ?? SlopePathPropertiesSchema.shape.strokeWidth.unwrap().parse(undefined),
+        strokeWidth: path.strokeWidth ?? DEFAULT_STROKE_WIDTH,
         ...(typeof path.opacity === 'number' ? { opacity: { overall: path.opacity } } : {}),
       },
     },
   ];
-  const point = properties.point ?? SlopeChartPropertiesSchema.shape.point.unwrap().parse(undefined);
-  const label = properties.label ?? SlopeChartPropertiesSchema.shape.label.unwrap().parse(undefined);
+  const point = properties.point ?? DEFAULT_POINT;
+  const label = properties.label ?? DEFAULT_LABEL;
   const pointStyle = typeof point === 'object' ? point : {};
   const labelStyle = typeof label === 'object' ? label : {};
   if (point === false && label === false) return marks;

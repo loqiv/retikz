@@ -14,8 +14,14 @@ import {
 } from '../../providers';
 import type { IRPlot, IRPlotIntervalMark, IRPlotMark, IRPlotPositionInput } from '../../schemas';
 import { BuiltinPlotMark, IntervalBoundKind, PathClosureKind } from '../../schemas';
+import { markBase } from '../../schemas/mark/base';
 import { isSingleMark } from '../mark';
 import type { CoordinateResolveContext, MarkDataView } from './types';
+
+const DEFAULT_CONTRIBUTE_TO_DOMAIN = markBase.contributeToDomain.unwrap().parse(undefined);
+
+/** 判断图元是否参与位置通道的值域推断 */
+const contributesToDomain = (mark: IRPlotMark): boolean => mark.contributeToDomain ?? DEFAULT_CONTRIBUTE_TO_DOMAIN;
 
 /** interval mark 在某 role 是否需把 baseline 0 纳入连续域（span / extent 值轴含 0；band / full 不需） */
 const intervalContributesBaseline = (mark: IRPlotIntervalMark, axis: 'primary' | 'secondary'): boolean => {
@@ -86,7 +92,7 @@ export const createRoleDataAccess = (
     const sourceViews = markDataViewsForRole(role);
 
     for (const { mark, dataView } of sourceViews) {
-      if (mark.contributeToDomain === false) continue;
+      if (!contributesToDomain(mark)) continue;
       const inputs: Array<DataRecord | undefined> = isSingleMark(mark, { registry: markRegistry })
         ? [undefined]
         : dataView.rows;
@@ -113,7 +119,7 @@ export const createRoleDataAccess = (
       axis !== undefined &&
       node.marks.some(
         mark =>
-          mark.contributeToDomain !== false &&
+          contributesToDomain(mark) &&
           mark.type === BuiltinPlotMark.Interval &&
           intervalContributesBaseline(mark, axis),
       )
@@ -122,7 +128,7 @@ export const createRoleDataAccess = (
 
     if (includeBaseline) {
       for (const mark of node.marks) {
-        if (mark.contributeToDomain !== false && mark.type === BuiltinPlotMark.Path) {
+        if (contributesToDomain(mark) && mark.type === BuiltinPlotMark.Path) {
           if (mark.properties?.closure?.kind === PathClosureKind.Baseline) {
             out.push(mark.properties.closure.baseline ?? 0);
           } else if (mark.properties?.closure?.kind === PathClosureKind.Stack) {
@@ -166,7 +172,7 @@ export const createRoleDataAccess = (
     const types: Array<FieldMeasurementType> = [];
 
     for (const { mark, dataView } of markDataViewsForRole(role)) {
-      if (mark.contributeToDomain === false) continue;
+      if (!contributesToDomain(mark)) continue;
       for (const position of markPositionInputs(mark)) {
         const input = position[role];
         const field = positionField(input);
@@ -189,7 +195,7 @@ export const createRoleDataAccess = (
     const found: Array<NonNullable<IRDataFieldDefinition['order']>> = [];
 
     for (const { mark, dataView } of markDataViewsForRole(role)) {
-      if (mark.contributeToDomain === false) continue;
+      if (!contributesToDomain(mark)) continue;
       for (const position of markPositionInputs(mark)) {
         const field = positionField(position[role]);
         if (field === undefined) continue;

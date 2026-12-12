@@ -1,9 +1,9 @@
-import { resolveBoxSpacing } from '@retikz/core';
-
 import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../_layout';
-import { resolveLayoutContainerBox } from '../_layout';
+import { resolveLayoutContainerBox, resolveLayoutItemMargin } from '../_layout';
 import { FlexLayoutItemSchema, FlexLayoutSchema } from './schema';
 import type { IRFlexLayout, IRFlexLayoutItem } from './schema';
+
+const DEFAULT_FLEX_CHILDREN = FlexLayoutSchema.shape.children.parse(undefined);
 
 const DEFAULT_FLEX_DIRECTION = FlexLayoutSchema.shape.direction.parse(undefined);
 const DEFAULT_FLEX_WRAP = FlexLayoutSchema.shape.wrap.parse(undefined);
@@ -48,9 +48,9 @@ export const resolveFlexLayout = (source: IRFlexLayout): CanonicalFlexLayout => 
     justifyContent: source.justifyContent ?? DEFAULT_FLEX_JUSTIFY_CONTENT,
     alignItems: source.alignItems ?? DEFAULT_FLEX_ALIGN_ITEMS,
     alignContent: source.alignContent ?? DEFAULT_FLEX_ALIGN_CONTENT,
-    children: (source.children ?? []).map(item => ({
+    children: (source.children ?? DEFAULT_FLEX_CHILDREN).map(item => ({
       ...item,
-      margin: resolveBoxSpacing(item.margin, 0),
+      margin: resolveLayoutItemMargin(item.margin),
       basis: item.basis ?? DEFAULT_FLEX_ITEM_BASIS,
       grow: item.grow ?? DEFAULT_FLEX_ITEM_GROW,
       shrink: item.shrink ?? DEFAULT_FLEX_ITEM_SHRINK,

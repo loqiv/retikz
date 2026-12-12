@@ -10,6 +10,15 @@ import {
 } from '../schema';
 import type { CanonicalCell, CellResolveContext, CellResolveSource } from './types';
 
+const DEFAULT_STYLE = CellDefaultsSchema.parse({});
+const DEFAULT_NESTED_STYLE = NestedCollectionCellDefaultsSchema.parse({});
+const DEFAULT_FILL_OPACITY = resolveGraphicOpacity(DEFAULT_STYLE.opacity).fillOpacity!;
+const DEFAULT_KEY_FILL_OPACITY = resolveGraphicOpacity(
+  KeyCellDefaultsSchema.shape.opacity.parse(undefined),
+).fillOpacity!;
+const DEFAULT_LAYOUT = CellLayoutDefaultsSchema.parse({});
+const DEFAULT_NESTED_LAYOUT = NestedCollectionCellLayoutDefaultsSchema.parse({});
+
 /**
  * 按从低到高的优先级顺序合并多个稀疏单元格样式
  * @description 仅使用后续样式中已定义的字段覆盖前序配置；`font` 采用逐字段合并以保留前层继承的字体属性，基础图形与不透明度由 `mergeGraphicStyle` 合并
@@ -67,8 +76,8 @@ export const resolveCell = (source: string | CellResolveSource, context: CellRes
       content.type === 'stack' ||
       content.type === 'queue' ||
       content.type === 'tree');
-  const defaultVisual = nestedCollection ? NestedCollectionCellDefaultsSchema : CellDefaultsSchema;
-  const layoutDefaults = nestedCollection ? NestedCollectionCellLayoutDefaultsSchema : CellLayoutDefaultsSchema;
+  const defaultVisual = nestedCollection ? DEFAULT_NESTED_STYLE : DEFAULT_STYLE;
+  const layoutDefaults = nestedCollection ? DEFAULT_NESTED_LAYOUT : DEFAULT_LAYOUT;
   const style = mergeStyle([overallStyle, roleStyle, cell.style]);
   const width = cell.layout?.width ?? roleLayout?.width ?? overallLayout?.width;
   const height = cell.layout?.height ?? roleLayout?.height ?? overallLayout?.height;
@@ -89,32 +98,27 @@ export const resolveCell = (source: string | CellResolveSource, context: CellRes
         : cell.content,
     style: {
       ...style,
-      fill: style.fill ?? defaultVisual.shape.fill.parse(undefined),
-      stroke: style.stroke ?? CellDefaultsSchema.shape.stroke.parse(undefined),
-      cornerRadius: style.cornerRadius ?? CellDefaultsSchema.shape.cornerRadius.parse(undefined),
+      fill: style.fill ?? defaultVisual.fill,
+      stroke: style.stroke ?? defaultVisual.stroke,
+      cornerRadius: style.cornerRadius ?? defaultVisual.cornerRadius,
       opacity: {
         ...(typeof style.opacity === 'number' ? { overall: style.opacity } : style.opacity),
         fill:
-          resolveGraphicOpacity(style.opacity).fillOpacity ??
-          resolveGraphicOpacity((isKey ? KeyCellDefaultsSchema : CellDefaultsSchema).shape.opacity.parse(undefined))
-            .fillOpacity!,
+          resolveGraphicOpacity(style.opacity).fillOpacity ?? (isKey ? DEFAULT_KEY_FILL_OPACITY : DEFAULT_FILL_OPACITY),
       },
     },
     layout: {
       ...(width === undefined ? {} : { width }),
       ...(height === undefined ? {} : { height }),
       padding: resolveBoxSpacing(
-        cell.layout?.padding ??
-          roleLayout?.padding ??
-          overallLayout?.padding ??
-          layoutDefaults.shape.padding.parse(undefined),
+        cell.layout?.padding ?? roleLayout?.padding ?? overallLayout?.padding ?? layoutDefaults.padding,
         0,
       ),
       overflow:
         cell.layout?.overflow ??
         roleLayout?.overflow ??
         overallLayout?.overflow ??
-        (fixed ? 'clip' : CellLayoutDefaultsSchema.shape.overflow.parse(undefined)),
+        (fixed ? 'clip' : layoutDefaults.overflow),
     },
   };
 };

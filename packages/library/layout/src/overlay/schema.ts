@@ -60,6 +60,8 @@ const OverlayAlignedPlacementSchema = strictObject({
   kind: literal(OverlayPlacementKind.Aligned).describe('Discriminator for content-box alignment.'),
 }).describe('Aligned OverlayLayout placement.');
 
+const OverlayDefaultPlacementSchema = OverlayAlignedPlacementSchema.default({ kind: OverlayPlacementKind.Aligned });
+
 const OverlayPositionedPlacementSchema = strictObject({
   kind: literal(OverlayPlacementKind.Positioned).describe('Discriminator for local point positioning.'),
   at: OverlayAtPointSchema.describe('Finite local point relative to the content-box start.'),
@@ -75,7 +77,7 @@ export const OverlayPlacementSchema = discriminatedUnion('kind', [
   OverlayAlignedPlacementSchema,
   OverlayPositionedPlacementSchema,
 ])
-  .default({ kind: OverlayPlacementKind.Aligned })
+  .default(OverlayDefaultPlacementSchema.parse(undefined))
   .describe('Closed OverlayLayout placement union.');
 
 const OverlayLayoutItemCommonSchema = LayoutItemBaseSchema.extend({
@@ -91,9 +93,7 @@ const OverlayLayoutItemCommonSchema = LayoutItemBaseSchema.extend({
 });
 
 const OverlayAlignedLayoutItemSchema = OverlayLayoutItemCommonSchema.extend({
-  placement: OverlayAlignedPlacementSchema.default({ kind: OverlayPlacementKind.Aligned }).describe(
-    'Aligned item placement.',
-  ),
+  placement: OverlayDefaultPlacementSchema.describe('Aligned item placement.'),
   alignSelf: LayoutAlignmentWithBaselineSchema.optional().describe('Optional vertical alignment override.'),
 }).describe('Sparse JSON-safe aligned item owned by OverlayLayout.');
 

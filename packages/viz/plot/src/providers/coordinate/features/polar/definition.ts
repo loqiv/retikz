@@ -16,6 +16,10 @@ import { assertUniqueAxisPlacement } from '../../_shared';
 import { createPolarCoordinate, samePolarDirection, createPolar1DCoordinate } from './frame';
 import { computePolarCoordinate } from './layout';
 
+const DEFAULT_START_ANGLE = Polar2DSchema.shape.startAngle.parse(undefined);
+const DEFAULT_END_ANGLE = Polar2DSchema.shape.endAngle.parse(undefined);
+const DEFAULT_INNER_RADIUS = Polar2DSchema.shape.innerRadius.parse(undefined);
+
 type Polar2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Polar2D }>;
 
 /** 空刻度集：某维度无 axis 时给 GuideContext 的占位 */
@@ -111,9 +115,9 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
   resolve: (source, ctx) => {
     const coordinate = {
       ...source,
-      startAngle: source.startAngle ?? Polar2DSchema.shape.startAngle.parse(undefined),
-      endAngle: source.endAngle ?? Polar2DSchema.shape.endAngle.parse(undefined),
-      innerRadius: source.innerRadius ?? Polar2DSchema.shape.innerRadius.parse(undefined),
+      startAngle: source.startAngle ?? DEFAULT_START_ANGLE,
+      endAngle: source.endAngle ?? DEFAULT_END_ANGLE,
+      innerRadius: source.innerRadius ?? DEFAULT_INNER_RADIUS,
     };
     const angleValues = ctx.collectPositionValues('x', { axis: 'primary' });
     const radiusValues = ctx.collectPositionValues('y', { axis: 'secondary', includeBaseline: true });

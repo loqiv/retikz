@@ -44,6 +44,11 @@ import type {
   FlowSourcePath,
 } from './types';
 
+const DEFAULT_ENDPOINT_OVERLAP = FlowEndpointOverlapSchema.parse(undefined);
+
+const DEFAULT_FLOW_GROUPS = FlowDiagramSchema.shape.groups.parse(undefined);
+const DEFAULT_FLOW_LAYOUTS = FlowDiagramSchema.shape.layouts.parse(undefined);
+
 /** 补全默认空数组后的 Flow 目录输入形态 */
 type FlowCatalogSource = Required<Pick<IRFlowDiagram, 'groups' | 'layouts'>> & IRFlowDiagram;
 
@@ -398,7 +403,7 @@ const resolveRelationRecord = (
 
     return {
       ...fields,
-      overlap: FlowEndpointOverlapSchema.parse(fields.overlap ?? state.defaults.relation?.[key]?.overlap),
+      overlap: fields.overlap ?? state.defaults.relation?.[key]?.overlap ?? DEFAULT_ENDPOINT_OVERLAP,
     };
   };
 
@@ -553,8 +558,8 @@ export const resolveFlowDiagram = (source: IRFlowDiagram, context: FlowResolveCo
   };
   const catalogs = {
     ...source,
-    groups: source.groups ?? FlowDiagramSchema.shape.groups.parse(undefined),
-    layouts: source.layouts ?? FlowDiagramSchema.shape.layouts.parse(undefined),
+    groups: source.groups ?? DEFAULT_FLOW_GROUPS,
+    layouts: source.layouts ?? DEFAULT_FLOW_LAYOUTS,
   };
   registerCatalogs(catalogs, state);
   assertCompleteContainment(catalogs, state);

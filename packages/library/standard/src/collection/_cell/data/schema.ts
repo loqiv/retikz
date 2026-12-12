@@ -19,3 +19,6 @@ export type DataExpandComponent = ValueOf<typeof DataExpandComponent>;
 export const DataExpandSchema = union([boolean(), array(zodEnum(DataExpandComponent))])
   .default(true)
   .describe('Expand nested nonempty JSON structures: true for all, false for text, or selected map/array components.');
+
+/** 共享集合在省略数据展开策略时采用的默认值 */
+export const DEFAULT_DATA_EXPAND = DataExpandSchema.parse(undefined);

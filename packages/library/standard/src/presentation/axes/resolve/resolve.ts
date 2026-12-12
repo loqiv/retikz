@@ -6,6 +6,25 @@ import { AxesSchema } from '../schema';
 import { axesTickRangeOf, enumerateAxesTickValues, resolveAxesExtent } from '../ticks';
 import type { CanonicalAxes, CanonicalAxesAxis, CanonicalAxesTicks } from './types';
 
+const axisSchema = AxesSchema.shape.x;
+const labelSchema = axisSchema.shape.label.unwrap().options[2];
+const tickSchema = axisSchema.shape.ticks.unwrap().options[1].shape;
+const DEFAULT_ORIGIN = AxesSchema.shape.origin.parse(undefined);
+const DEFAULT_ORIGIN_LABEL_OFFSET = AxesSchema.shape.origin
+  .unwrap()
+  .shape.label.unwrap()
+  .options[2].shape.offset.parse(undefined);
+
+const DEFAULT_TICK_SIDE = tickSchema.side.parse(undefined);
+const DEFAULT_TICK_LENGTH = tickSchema.length.parse(undefined);
+const DEFAULT_ENDPOINT_GAP = tickSchema.endpointGap.parse(undefined);
+const DEFAULT_TICK_EXTENT = tickSchema.source.options[0].shape.extent.parse(undefined);
+const DEFAULT_TICK_LABEL_OFFSET = tickSchema.labels.unwrap().options[1].shape.offset.parse(undefined);
+const DEFAULT_ARROWS = axisSchema.shape.line.unwrap().options[1].shape.arrows.parse(undefined);
+const DEFAULT_LABEL_END = labelSchema.shape.end.parse(undefined);
+const DEFAULT_LABEL_OFFSET = labelSchema.shape.offset.parse(undefined);
+const DEFAULT_GRID_OFFSET = axisSchema.shape.grid.unwrap().options[1].shape.offset.parse(undefined);
+
 /**
  * 校验依赖默认值展开后才能确定的单轴约束
  * @description 当作者省略网格偏移、规则刻度半轴范围或刻度端点留白时，在补全默认值后重新验证格点枚举上限与刻度标签引用关系
@@ -76,25 +95,22 @@ const checkDefaultDependentValues = (source: IRAxes['x'], axis: CanonicalAxesAxi
  */
 const resolveAxis = (source: IRAxes['x'], key: 'x' | 'y'): CanonicalAxesAxis => {
   const label = source.label ?? key;
-  const axisSchema = AxesSchema.shape.x;
-  const labelSchema = axisSchema.shape.label.unwrap().options[2];
-  const tickSchema = axisSchema.shape.ticks.unwrap().options[1].shape;
   const rawTicks = source.ticks;
   const ticks: CanonicalAxesTicks | false | undefined = rawTicks && {
     ...rawTicks,
-    side: rawTicks.side ?? tickSchema.side.parse(undefined),
-    length: rawTicks.length ?? tickSchema.length.parse(undefined),
-    endpointGap: rawTicks.endpointGap ?? tickSchema.endpointGap.parse(undefined),
+    side: rawTicks.side ?? DEFAULT_TICK_SIDE,
+    length: rawTicks.length ?? DEFAULT_TICK_LENGTH,
+    endpointGap: rawTicks.endpointGap ?? DEFAULT_ENDPOINT_GAP,
     source:
       rawTicks.source.kind === AxesTickSourceKind.Spacing
         ? {
             ...rawTicks.source,
-            extent: rawTicks.source.extent ?? tickSchema.source.options[0].shape.extent.parse(undefined),
+            extent: rawTicks.source.extent ?? DEFAULT_TICK_EXTENT,
           }
         : rawTicks.source,
     labels: rawTicks.labels && {
       ...rawTicks.labels,
-      offset: rawTicks.labels.offset ?? tickSchema.labels.unwrap().options[1].shape.offset.parse(undefined),
+      offset: rawTicks.labels.offset ?? DEFAULT_TICK_LABEL_OFFSET,
     },
   };
   const canonical: CanonicalAxesAxis = {
@@ -105,7 +121,7 @@ const resolveAxis = (source: IRAxes['x'], key: 'x' | 'y'): CanonicalAxesAxis => 
         ? false
         : {
             ...source.line,
-            arrows: source.line?.arrows ?? axisSchema.shape.line.unwrap().options[1].shape.arrows.parse(undefined),
+            arrows: source.line?.arrows ?? DEFAULT_ARROWS,
           },
     label:
       label === false
@@ -113,17 +129,17 @@ const resolveAxis = (source: IRAxes['x'], key: 'x' | 'y'): CanonicalAxesAxis => 
         : typeof label === 'object' && !Array.isArray(label) && 'text' in label
           ? {
               ...label,
-              end: label.end ?? labelSchema.shape.end.parse(undefined),
-              offset: label.offset ?? labelSchema.shape.offset.parse(undefined),
+              end: label.end ?? DEFAULT_LABEL_END,
+              offset: label.offset ?? DEFAULT_LABEL_OFFSET,
             }
           : {
               text: label,
-              end: labelSchema.shape.end.parse(undefined),
-              offset: labelSchema.shape.offset.parse(undefined),
+              end: DEFAULT_LABEL_END,
+              offset: DEFAULT_LABEL_OFFSET,
             },
     grid: source.grid && {
       ...source.grid,
-      offset: source.grid.offset ?? axisSchema.shape.grid.unwrap().options[1].shape.offset.parse(undefined),
+      offset: source.grid.offset ?? DEFAULT_GRID_OFFSET,
     },
     ticks,
   };
@@ -140,27 +156,21 @@ const resolveAxis = (source: IRAxes['x'], key: 'x' | 'y'): CanonicalAxesAxis => 
  * @throws {RetikzStandardError} 展开默认值后发现格点范围超限或刻度标签引用无效时抛出 `ResolveInvalid` 错误
  */
 export const resolveAxes = (source: IRAxes): CanonicalAxes => {
-  const originSchema = AxesSchema.shape.origin.unwrap().shape;
-  const origin = {
-    ...source.origin,
-    position: source.origin?.position ?? originSchema.position.parse(undefined),
-    label: source.origin?.label ?? originSchema.label.parse(undefined),
-  };
-  const label = origin.label;
-  const labelSchema = AxesSchema.shape.origin.unwrap().shape.label.unwrap().options[2];
+  const label = source.origin?.label ?? DEFAULT_ORIGIN.label;
 
   return {
     ...source,
     x: resolveAxis(source.x, 'x'),
     y: resolveAxis(source.y, 'y'),
     origin: {
-      ...origin,
+      ...source.origin,
+      position: source.origin?.position ?? [...DEFAULT_ORIGIN.position],
       label:
         label === false
           ? false
           : typeof label === 'object' && !Array.isArray(label) && 'text' in label
-            ? { ...label, offset: label.offset ?? labelSchema.shape.offset.parse(undefined) }
-            : { text: label, offset: labelSchema.shape.offset.parse(undefined) },
+            ? { ...label, offset: label.offset ?? DEFAULT_ORIGIN_LABEL_OFFSET }
+            : { text: label, offset: DEFAULT_ORIGIN_LABEL_OFFSET },
     },
   };
 };
