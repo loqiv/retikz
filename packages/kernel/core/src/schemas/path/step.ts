@@ -189,9 +189,8 @@ const StepRadiusSchema = union([PositiveNumberSchema, StepAnisotropicRadiusSchem
 
 /** 检查局部圆弧的起止角是否成对，以及是否与整圈闭合冲突 */
 const refinePartialAngles = (
-  step: { startAngle?: number; endAngle?: number; closed?: string },
+  step: { kind: 'circlePath' | 'ellipsePath'; startAngle?: number; endAngle?: number; closed?: string },
   ctx: RefinementCtx,
-  kind: 'circlePath' | 'ellipsePath',
 ): void => {
   const hasStart = step.startAngle !== undefined;
   const hasEnd = step.endAngle !== undefined;
@@ -199,7 +198,7 @@ const refinePartialAngles = (
     ctx.addIssue({
       code: 'custom',
       path: hasStart ? ['endAngle'] : ['startAngle'],
-      message: `${kind} requires startAngle and endAngle together`,
+      message: `${step.kind} requires startAngle and endAngle together`,
     });
   }
 
@@ -207,7 +206,7 @@ const refinePartialAngles = (
     ctx.addIssue({
       code: 'custom',
       path: ['closed'],
-      message: `${kind} closed:'closed' is only valid without angles`,
+      message: `${step.kind} closed:'closed' is only valid without angles`,
     });
   }
 };
@@ -249,9 +248,7 @@ const CirclePathStepBaseSchema = strictObject({
 );
 
 /** 校验以游标为圆心的圆路径；局部圆弧必须同时给出起止角 */
-export const CirclePathStepSchema = CirclePathStepBaseSchema.superRefine((step, ctx) =>
-  refinePartialAngles(step, ctx, 'circlePath'),
-);
+export const CirclePathStepSchema = CirclePathStepBaseSchema.superRefine(refinePartialAngles);
 
 /** 校验椭圆路径步骤的基本字段 */
 const EllipsePathStepBaseSchema = strictObject({
@@ -277,9 +274,7 @@ const EllipsePathStepBaseSchema = strictObject({
 );
 
 /** 校验以游标为中心的椭圆路径；局部椭圆弧必须同时给出起止角 */
-export const EllipsePathStepSchema = EllipsePathStepBaseSchema.superRefine((step, ctx) =>
-  refinePartialAngles(step, ctx, 'ellipsePath'),
-);
+export const EllipsePathStepSchema = EllipsePathStepBaseSchema.superRefine(refinePartialAngles);
 
 /** 校验由相对两角确定的闭合轴对齐矩形与可选圆角 */
 export const RectangleStepSchema = strictObject({
@@ -328,14 +323,7 @@ export const StepSchema = discriminatedUnion('kind', [
   RectangleStepSchema,
   SmoothStepSchema,
 ]).superRefine((step, ctx) => {
-  if (step.kind === 'circlePath') {
-    refinePartialAngles(step, ctx, 'circlePath');
-    return;
-  }
-
-  if (step.kind === 'ellipsePath') {
-    refinePartialAngles(step, ctx, 'ellipsePath');
-  }
+  if (step.kind === 'circlePath' || step.kind === 'ellipsePath') refinePartialAngles(step, ctx);
 });
 
 /**
@@ -367,12 +355,8 @@ export const createPathStepSchema = <TTarget extends ZodType, TControl extends Z
     CubicStepSchema.omit({ type: true }).extend({ to: target, control1: control, control2: control }),
     BendStepSchema.omit({ type: true }).extend({ to: target }),
     ArcStepSchema.omit({ type: true }).extend({ center: target.optional() }),
-    CirclePathStepBaseSchema.omit({ type: true }).superRefine((step, context) =>
-      refinePartialAngles(step, context, 'circlePath'),
-    ),
-    EllipsePathStepBaseSchema.omit({ type: true }).superRefine((step, context) =>
-      refinePartialAngles(step, context, 'ellipsePath'),
-    ),
+    CirclePathStepBaseSchema.omit({ type: true }).superRefine(refinePartialAngles),
+    EllipsePathStepBaseSchema.omit({ type: true }).superRefine(refinePartialAngles),
     RectangleStepSchema.omit({ type: true }).extend({ from: target, to: target }),
     SmoothStepSchema.omit({ type: true }).extend({ points: array(target).min(1) }),
   ]);

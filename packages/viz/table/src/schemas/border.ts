@@ -4,6 +4,8 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
+import { hasDefaultFields, missingDefaultFields } from './default-fields';
+
 /** 表格边框候选类型枚举 */
 export const TableBorderKind = {
   /** 显式隐藏边线 */
@@ -25,10 +27,6 @@ export type TableBorderKind = ValueOf<typeof TableBorderKind>;
 
 /** 表格边框拓扑模式 */
 export type TableBorderMode = ValueOf<typeof TableBorderMode>;
-
-const buildNonEmptyFieldsRefineOptions = (label: string) => ({
-  message: `${label} must contain at least one field.`,
-});
 
 /** 校验边框候选的线条或隐藏判别种类 */
 export const TableBorderKindSchema = zodEnum(TableBorderKind).describe('Discriminator for a Table border candidate.');
@@ -94,7 +92,7 @@ export const TableCellBordersDefaultsSchema = strictObject({
     .optional()
     .describe('Optional left-side border candidate or null to clear defaults.'),
 })
-  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell border defaults'))
+  .refine(hasDefaultFields, missingDefaultFields('Table Cell border defaults'))
   .describe('Sparse physical-side border defaults for an existing Table Cell.');
 
 /** 校验表格整体四条外边界的稀疏边框候选 */
@@ -118,7 +116,7 @@ export const TableOuterBordersDefaultsSchema = strictObject({
     .optional()
     .describe('Optional left-side outer candidate or null to clear defaults.'),
 })
-  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table outer border defaults'))
+  .refine(hasDefaultFields, missingDefaultFields('Table outer border defaults'))
   .describe('Sparse physical-side defaults for the Table outer boundary.');
 
 /** 校验表格边框拓扑模式、外边框与内部网格默认候选 */
@@ -140,7 +138,7 @@ export const TableBordersDefaultsSchema = strictObject({
     .describe('Optional horizontal candidate or null to clear defaults.'),
   vertical: TableBorderSchema.nullable().optional().describe('Optional vertical candidate or null to clear defaults.'),
 })
-  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table border defaults'))
+  .refine(hasDefaultFields, missingDefaultFields('Table border defaults'))
   .describe('Sparse Table border defaults for existing Table edges.');
 
 /** 单个表格边框候选 IR */

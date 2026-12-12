@@ -80,10 +80,9 @@ const GridMinmaxTrackSchema = strictObject({
   min: GridTrackMinimumSchema.describe('Non-fraction lower breadth.'),
   max: GridTrackBreadthSchema.describe('Upper or fractional growth breadth.'),
 })
-  .superRefine((track, context) => {
-    if (track.min.kind === 'fixed' && track.max.kind === 'fixed' && track.max.value < track.min.value) {
-      context.addIssue({ code: 'custom', path: ['max', 'value'], message: 'Fixed max must be at least fixed min.' });
-    }
+  .refine(track => track.min.kind !== 'fixed' || track.max.kind !== 'fixed' || track.min.value <= track.max.value, {
+    path: ['max', 'value'],
+    error: 'Fixed max must be at least fixed min.',
   })
   .describe('Canonical minmax GridLayout track.');
 

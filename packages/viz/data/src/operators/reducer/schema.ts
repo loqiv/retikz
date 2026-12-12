@@ -6,7 +6,7 @@ import {
   NonNegativeNumberSchema,
   NormalizedFractionSchema,
 } from '@retikz/foundation';
-import type { infer as ZodInfer } from 'zod';
+import type { infer as ZodInfer, RefinementCtx } from 'zod';
 import { array, discriminatedUnion, literal, looseObject, strictObject, union } from 'zod';
 
 /** 内置统计 reducer operation kind 关键字 */
@@ -163,8 +163,7 @@ export const QuantileBandWhiskerSchema = discriminatedUnion('kind', [
   'How to compute whisker endpoints. To emit them as columns, name the two outputs in outputs.whiskerMin and outputs.whiskerMax.',
 );
 
-/** quantile-band reducer 输出字段映射 schema；所有输出字段名必须唯一 */
-export const QuantileBandOutputsSchema = strictObject({
+const QuantileBandOutputsBaseSchema = strictObject({
   lower: NonBlankStringSchema.describe('Lower boundary output field'),
   upper: NonBlankStringSchema.describe('Upper boundary output field'),
   points: array(QuantileBandPointOutputSchema).min(1).optional().describe('Additional quantile point outputs'),
@@ -176,42 +175,50 @@ export const QuantileBandOutputsSchema = strictObject({
   min: NonBlankStringSchema.optional().describe('Minimum output field'),
   max: NonBlankStringSchema.optional().describe('Maximum output field'),
   count: NonBlankStringSchema.optional().describe('Count output field'),
-})
-  .superRefine((outputs, ctx) => {
-    const seen = new Map<string, Array<string | number>>();
+});
 
-    const addField = (field: string, path: Array<string | number>): void => {
-      const previous = seen.get(field);
-      if (previous !== undefined) {
-        ctx.addIssue({
-          code: 'custom',
-          path,
-          message: `duplicate quantile-band output field "${field}"`,
-        });
-      }
+/** 按输出声明顺序检查分位带字段名冲突 */
+const refineQuantileBandOutputs = (
+  outputs: ZodInfer<typeof QuantileBandOutputsBaseSchema>,
+  ctx: RefinementCtx,
+): void => {
+  const seen = new Set<string>();
 
-      seen.set(field, path);
-    };
-
-    addField(outputs.lower, ['lower']);
-    addField(outputs.upper, ['upper']);
-    outputs.points?.forEach((point, index) => addField(point.as, ['points', index, 'as']));
-
-    for (const key of [
-      'spread',
-      'lowerFence',
-      'upperFence',
-      'whiskerMin',
-      'whiskerMax',
-      'min',
-      'max',
-      'count',
-    ] as const) {
-      const field = outputs[key];
-      if (field !== undefined) addField(field, [key]);
+  const addField = (field: string, path: Array<string | number>): void => {
+    if (seen.has(field)) {
+      ctx.addIssue({
+        code: 'custom',
+        path,
+        message: `duplicate quantile-band output field "${field}"`,
+      });
     }
-  })
-  .describe('Quantile-band output field mapping');
+
+    seen.add(field);
+  };
+
+  addField(outputs.lower, ['lower']);
+  addField(outputs.upper, ['upper']);
+  outputs.points?.forEach((point, index) => addField(point.as, ['points', index, 'as']));
+
+  for (const key of [
+    'spread',
+    'lowerFence',
+    'upperFence',
+    'whiskerMin',
+    'whiskerMax',
+    'min',
+    'max',
+    'count',
+  ] as const) {
+    const field = outputs[key];
+    if (field !== undefined) addField(field, [key]);
+  }
+};
+
+/** quantile-band reducer 输出字段映射 schema；所有输出字段名必须唯一 */
+export const QuantileBandOutputsSchema = QuantileBandOutputsBaseSchema.superRefine(refineQuantileBandOutputs).describe(
+  'Quantile-band output field mapping',
+);
 
 /** quantile-band reducer operation schema；用于一次计算区间、分位点、spread 与 whisker 派生字段 */
 export const QuantileBandReducerOperationSchema = strictObject({

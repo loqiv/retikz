@@ -13,10 +13,7 @@ import { strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { TableCellBordersDefaultsSchema, TableCellBordersSchema } from './border';
-
-const buildNonEmptyFieldsRefineOptions = (label: string) => ({
-  message: `${label} must contain at least one field.`,
-});
+import { hasDefaultFields, missingDefaultFields } from './default-fields';
 
 /** 校验在单元格边界内绘制的背景填充与透明度 */
 export const TableCellBackgroundSchema = strictObject({
@@ -32,7 +29,7 @@ export const TableCellBackgroundDefaultsSchema = strictObject({
     .optional()
     .describe('Optional background fill opacity; null removes lower defaults.'),
 })
-  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell background defaults'))
+  .refine(hasDefaultFields, missingDefaultFields('Table Cell background defaults'))
   .describe('Sparse background defaults for an existing Table Cell box.');
 
 const TableCellContentStyleDefaultsStyleSchema = strictObject({
@@ -48,7 +45,7 @@ const TableCellContentStyleDefaultsStyleSchema = strictObject({
   shadow: CascadingGraphicStyleSchema.shape.shadow.nullable().optional(),
   blendMode: CascadingGraphicStyleSchema.shape.blendMode.nullable().optional(),
 })
-  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell content style defaults'))
+  .refine(hasDefaultFields, missingDefaultFields('Table Cell content style defaults'))
   .describe('Sparse Core Scope style defaults for Table Cell content.');
 
 const TableCellNullableFontSchema = strictObject({
@@ -57,26 +54,26 @@ const TableCellNullableFontSchema = strictObject({
   weight: FontSchema.shape.weight.nullable().optional(),
   style: FontSchema.shape.style.nullable().optional(),
 })
-  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell font defaults'))
+  .refine(hasDefaultFields, missingDefaultFields('Table Cell font defaults'))
   .describe('Sparse Core font defaults whose null leaves clear lower Table defaults.');
 
 const TableCellNodeLabelDefaultsSchema = strictObject({
   ...NodeLabelDefaultSchema.shape,
   font: TableCellNullableFontSchema.optional(),
-}).refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell Node label defaults'));
+}).refine(hasDefaultFields, missingDefaultFields('Table Cell Node label defaults'));
 
 const TableCellPathLabelDefaultsSchema = PathLabelDefaultSchema.extend({
   font: TableCellNullableFontSchema.optional(),
-}).refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell Path label defaults'));
+}).refine(hasDefaultFields, missingDefaultFields('Table Cell Path label defaults'));
 
 const TableCellNodeDefaultsSchema = NodeDefaultSchema.extend({
   style: NodeDefaultSchema.shape.style.unwrap().extend({ font: TableCellNullableFontSchema.optional() }).optional(),
   label: TableCellNodeLabelDefaultsSchema.optional(),
-}).refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell Node defaults'));
+}).refine(hasDefaultFields, missingDefaultFields('Table Cell Node defaults'));
 
 const TableCellPathDefaultsSchema = PathDefaultSchema.extend({
   label: TableCellPathLabelDefaultsSchema.optional(),
-}).refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell Path defaults'));
+}).refine(hasDefaultFields, missingDefaultFields('Table Cell Path defaults'));
 
 const TableCellScopeDefaultsSchema = strictObject({
   style: TableCellContentStyleDefaultsStyleSchema.nullable().optional(),
@@ -84,13 +81,13 @@ const TableCellScopeDefaultsSchema = strictObject({
   path: TableCellPathDefaultsSchema.nullable().optional(),
   reset: ScopeSchema.shape.defaults.unwrap().shape.reset.nullable().optional(),
 })
-  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell Scope defaults'))
+  .refine(hasDefaultFields, missingDefaultFields('Table Cell Scope defaults'))
   .describe('Sparse Core Scope descendant defaults for Table Cell content.');
 
 const TableCellContentStyleDefaultsSchema = strictObject({
   defaults: TableCellScopeDefaultsSchema.nullable().optional(),
 })
-  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell content defaults'))
+  .refine(hasDefaultFields, missingDefaultFields('Table Cell content defaults'))
   .describe('Sparse Core Scope defaults applied to Table Cell content.');
 
 /** 校验单元格内容布局前应用的 Core Scope 默认样式 */
@@ -113,7 +110,7 @@ export const TableCellAppearanceDefaultsSchema = strictObject({
     .describe('Sparse Core Scope defaults for Cell content.'),
   borders: TableCellBordersDefaultsSchema.nullable().optional().describe('Sparse physical-side border defaults.'),
 })
-  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table Cell appearance defaults'))
+  .refine(hasDefaultFields, missingDefaultFields('Table Cell appearance defaults'))
   .describe('Sparse appearance defaults for an existing Table Cell.');
 
 /** 校验分别作用于表体和列标题单元格的默认外观 */
@@ -123,7 +120,7 @@ export const TableAppearanceDefaultsSchema = strictObject({
     .optional()
     .describe('Sparse defaults for existing column-header Cells.'),
 })
-  .refine(value => Object.keys(value).length > 0, buildNonEmptyFieldsRefineOptions('Table appearance defaults'))
+  .refine(hasDefaultFields, missingDefaultFields('Table appearance defaults'))
   .describe('Sparse Table Cell appearance defaults grouped by existing Cell location.');
 
 /** 单元格背景填充 IR */

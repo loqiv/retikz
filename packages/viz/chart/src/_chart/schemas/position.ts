@@ -12,7 +12,7 @@ import {
   SymlogScaleSchema,
   TimeScaleSchema,
 } from '@retikz/plot';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 import { union, strictObject, boolean } from 'zod';
 
 import {
@@ -58,34 +58,32 @@ export const ChartPartitionEncodingSchema = union([NonBlankStringSchema, PlotPar
 
 type IRChartPositionEncoding = ZodInfer<ReturnType<typeof createChartPositionEncodingSchema>>;
 
-type ChartFacetEncodingPlan = Readonly<{
-  x: IRChartPositionEncoding;
-  y: IRChartPositionEncoding;
-  row?: unknown;
-  column?: unknown;
-  facet?: unknown;
-}>;
+/** 判定分面选项是否同时指定了至少一个分面维度 */
+export const hasValidChartFacet = (encodings: { row?: unknown; column?: unknown; facet?: unknown }): boolean =>
+  encodings.facet === undefined || encodings.row !== undefined || encodings.column !== undefined;
 
-/**
- * 校验 `facet` 选项必须伴随 `row` 或 `column` 分面维度一起出现
- * @param encodings 包含分面相关字段的编码对象
- * @param context Zod 精细校验上下文
- * @param chartType 用于报错消息的图表名称
- */
-export const refineChartFacetEncodings = (
-  encodings: ChartFacetEncodingPlan,
-  context: RefinementCtx,
-  chartType: string,
-): void => {
-  const hasFacetDimensions = encodings.row !== undefined || encodings.column !== undefined;
-  if (encodings.facet !== undefined && !hasFacetDimensions) {
-    context.addIssue({
-      code: 'custom',
-      path: ['facet'],
-      message: `${chartType} facet options require row or column encoding`,
-    });
-  }
+/** 为缺少维度的分面选项标明所属图表和字段 */
+export const chartFacetError = (chartType: string) => ({
+  path: ['facet'],
+  message: `${chartType} facet options require row or column encoding`,
+});
+
+/** 只比较有效的位置比例尺绑定，避免为无效绑定追加端点不一致的诊断 */
+const positionScaleNameOf = (mapping: IRChartPositionEncoding): string | undefined => {
+  if (typeof mapping === 'string' || mapping.scale === undefined) return undefined;
+  const parsed = ChartPositionScaleBindingSchema.safeParse(mapping.scale);
+  if (!parsed.success) return undefined;
+  return 'reference' in parsed.data ? parsed.data.reference : parsed.data.operation.name;
 };
+
+/** 两端都显式绑定比例尺时，要求它们引用同一名称 */
+export const hasMatchingEndpointScales = (start: IRChartPositionEncoding, end: IRChartPositionEncoding): boolean => {
+  const first = positionScaleNameOf(start);
+  if (first === undefined) return true;
+  const last = positionScaleNameOf(end);
+  return last === undefined || first === last;
+};
+
 /** Chart 配方默认 guide（坐标轴、网格线、图例）的稀疏开关 schema */
 export const ChartRecipeGuidesSchema = strictObject({
   axis: boolean().optional().describe('Whether the recipe generates default axis guides'),

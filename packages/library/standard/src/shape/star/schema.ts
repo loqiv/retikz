@@ -43,9 +43,9 @@ export const StarSchema = union([
     ...properties,
     /** 星形内顶点半径（用户单位），非负数且不得超过 `outerRadius` */
     innerRadius: NonNegativeNumberSchema.describe('Inner radius; cannot exceed the outer radius.'),
-  }).superRefine((input, ctx) => {
-    if (input.innerRadius > input.outerRadius)
-      ctx.addIssue({ code: 'custom', path: ['innerRadius'], message: 'Inner radius cannot exceed outer radius.' });
+  }).refine(input => input.innerRadius <= input.outerRadius, {
+    path: ['innerRadius'],
+    error: 'Inner radius cannot exceed outer radius.',
   }),
   strictObject({
     ...properties,

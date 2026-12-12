@@ -48,15 +48,14 @@ export const LayoutAxisSizeSchema = discriminatedUnion('kind', [
   LayoutFixedAxisSizeSchema,
   LayoutFillAxisSizeSchema,
 ])
-  .superRefine((value, context) => {
-    if ('min' in value && value.min !== undefined && value.max !== undefined && value.min > value.max) {
-      context.addIssue({
-        code: 'custom',
-        path: ['max'],
-        message: 'max must be greater than or equal to min.',
-      });
-    }
-  })
+  .refine(
+    value =>
+      value.kind === LayoutAxisSizeKind.Fixed ||
+      value.min === undefined ||
+      value.max === undefined ||
+      value.min <= value.max,
+    { path: ['max'], error: 'max must be greater than or equal to min.' },
+  )
   .describe('Physical-axis allocation size policy for a Layout container.');
 
 const LayoutSizeBaseSchema = strictObject({
@@ -102,6 +101,7 @@ export const LayoutItemBaseSchema = strictObject({
   margin: BoxSpacingValueSchema.default(0).describe('Item margin outside the parent allocation slot.'),
 }).describe('Shared JSON-safe child item contract for Layouts.');
 
+/** 校验将子项的分配边界起点移至父容器槽位起点所需的水平和垂直平移量 */
 const LayoutArtifactTranslationSchema = strictObject({
   x: number().describe('Finite container-local horizontal translation applied to the child.'),
   y: number().describe('Finite container-local vertical translation applied to the child.'),

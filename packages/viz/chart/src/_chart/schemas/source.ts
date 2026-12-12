@@ -81,14 +81,9 @@ export const createChartSourceSchema = <TFamily extends string, TRecipe extends 
     ...ChartSourceFieldsSchema.shape,
     type: literal(family).describe('Stable Chart family discriminator'),
     recipe,
-  }).superRefine((source, context) => {
-    if (source.coordinate !== undefined && source.plotExtension?.composition !== undefined) {
-      context.addIssue({
-        code: 'custom',
-        path: ['plotExtension', 'composition'],
-        message: 'Chart Source cannot contain both root coordinate and Plot composition extension',
-      });
-    }
+  }).refine(source => source.coordinate === undefined || source.plotExtension?.composition === undefined, {
+    path: ['plotExtension', 'composition'],
+    error: 'Chart Source cannot contain both root coordinate and Plot composition extension',
   });
 };
 

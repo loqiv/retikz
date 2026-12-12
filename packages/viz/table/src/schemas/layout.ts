@@ -58,19 +58,13 @@ export const TableMinmaxTrackSizeSchema = strictObject({
   min: TableMinTrackSizeSchema.describe('Fixed or content-derived lower track bound.'),
   max: TableMaxTrackSizeSchema.describe('Fixed, content-derived, or fractional upper track bound.'),
 })
-  .superRefine((track, context) => {
-    if (
-      track.min.kind === TableTrackSizeKind.Fixed &&
-      track.max.kind === TableTrackSizeKind.Fixed &&
-      track.min.value > track.max.value
-    ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['max', 'value'],
-        message: 'fixed max must be greater than or equal to fixed min',
-      });
-    }
-  })
+  .refine(
+    track =>
+      track.min.kind !== TableTrackSizeKind.Fixed ||
+      track.max.kind !== TableTrackSizeKind.Fixed ||
+      track.min.value <= track.max.value,
+    { path: ['max', 'value'], error: 'fixed max must be greater than or equal to fixed min' },
+  )
   .describe('Table track constrained by explicit minimum and maximum sizing variants.');
 
 /** 校验固定、自适应、比例分配或最小最大约束的轨道尺寸 */

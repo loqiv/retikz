@@ -243,6 +243,49 @@ export const TableDefaultsSourceRecordSchema: ReturnType<
   defaults: TableDefaultsSchema.optional().describe('Sparse defaults contributed by this source.'),
 }).describe('One Table defaults source preserved in effective cascade order.');
 
+/** 校验默认值来源顺序、路径唯一性以及所属主题 */
+const refineManifestStyle = (style: ZodInfer<typeof TableManifestStyleSchema>, context: RefinementCtx): void => {
+  const neutral = style.layers[0];
+  if (neutral.kind !== 'neutral' || neutral.path !== `$default/${style.themeMode}`) {
+    context.addIssue({
+      code: 'custom',
+      path: ['layers', 0],
+      message: 'Table defaults cascade must begin with the effective neutral source',
+    });
+  }
+
+  const seen = new Set<string>();
+  style.layers.forEach((layer, index) => {
+    if (seen.has(layer.path)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['layers', index, 'path'],
+        message: 'Table defaults source paths must be unique',
+      });
+    }
+
+    seen.add(layer.path);
+    if (layer.kind === 'style') {
+      const expected = style.name === undefined ? undefined : `$style/${style.name}/${style.themeMode}`;
+      if (expected === undefined || layer.path !== expected) {
+        context.addIssue({
+          code: 'custom',
+          path: ['layers', index, 'path'],
+          message: 'Table style defaults source path must identify the selected Core style',
+        });
+      }
+    }
+
+    if (layer.kind === 'source' && !layer.path.startsWith('$spec/')) {
+      context.addIssue({
+        code: 'custom',
+        path: ['layers', index, 'path'],
+        message: 'Table Source defaults path must start with $spec/',
+      });
+    }
+  });
+};
+
 /** 校验表格样式解析结果，包括生效主题模式、汇总默认值与级联来源层 */
 export const TableManifestStyleSchema: ReturnType<
   typeof strictObject<{
@@ -259,47 +302,7 @@ export const TableManifestStyleSchema: ReturnType<
     .min(1)
     .describe('Table defaults sources in their actual cascade order.'),
 })
-  .superRefine((style, context) => {
-    const neutral = style.layers[0];
-    if (neutral.kind !== 'neutral' || neutral.path !== `$default/${style.themeMode}`) {
-      context.addIssue({
-        code: 'custom',
-        path: ['layers', 0],
-        message: 'Table defaults cascade must begin with the effective neutral source',
-      });
-    }
-
-    const seen = new Set<string>();
-    style.layers.forEach((layer, index) => {
-      if (seen.has(layer.path)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['layers', index, 'path'],
-          message: 'Table defaults source paths must be unique',
-        });
-      }
-
-      seen.add(layer.path);
-      if (layer.kind === 'style') {
-        const expected = style.name === undefined ? undefined : `$style/${style.name}/${style.themeMode}`;
-        if (expected === undefined || layer.path !== expected) {
-          context.addIssue({
-            code: 'custom',
-            path: ['layers', index, 'path'],
-            message: 'Table style defaults source path must identify the selected Core style',
-          });
-        }
-      }
-
-      if (layer.kind === 'source' && !layer.path.startsWith('$spec/')) {
-        context.addIssue({
-          code: 'custom',
-          path: ['layers', index, 'path'],
-          message: 'Table Source defaults path must start with $spec/',
-        });
-      }
-    });
-  })
+  .superRefine(refineManifestStyle)
   .describe('Resolved Table defaults metadata.');
 
 type ManifestContribution = ZodInfer<typeof TableBorderContributionSchema>;

@@ -33,14 +33,9 @@ const CustomClipSchema = strictObject({
   kind: NonBlankStringSchema.describe('Custom clip discriminator registered through CompileOptions.clips.'),
   params: JsonObjectSchema.describe('JSON parameters owned by the selected clip definition.'),
 })
-  .superRefine((value, ctx) => {
-    if (value.kind === 'rect') {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Builtin clip kind '${value.kind}' must match its builtin schema.`,
-        path: ['kind'],
-      });
-    }
+  .refine(value => value.kind !== 'rect', {
+    path: ['kind'],
+    error: "Builtin clip kind 'rect' must match its builtin schema.",
   })
   .describe('Custom clip selected by its registered kind.');
 

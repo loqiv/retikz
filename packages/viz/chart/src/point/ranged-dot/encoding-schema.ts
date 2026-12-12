@@ -3,10 +3,11 @@ import { strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import {
-  ChartPositionScaleBindingSchema,
   ChartPartitionEncodingSchema,
   createChartPositionEncodingSchema,
-  refineChartFacetEncodings,
+  chartFacetError,
+  hasValidChartFacet,
+  hasMatchingEndpointScales,
 } from '../../_chart/schemas';
 import { PointColorEncodingSchema } from '../_shared';
 
@@ -18,18 +19,6 @@ export const RangedDotStartEncodingSchema = createChartPositionEncodingSchema('x
 
 /** Ranged Dot end 字段映射 */
 export const RangedDotEndEncodingSchema = createChartPositionEncodingSchema('x', 'Ranged Dot');
-
-type RangedDotPositionEncoding = ZodInfer<typeof RangedDotStartEncodingSchema>;
-
-/** 读取 Ranged Dot 位置映射显式声明或引用的 scale 名称 */
-const authoredScaleNameOf = (mapping: RangedDotPositionEncoding): string | undefined => {
-  if (typeof mapping === 'string') return undefined;
-
-  const parsed = ChartPositionScaleBindingSchema.safeParse(mapping.scale);
-  if (!parsed.success) return undefined;
-
-  return 'reference' in parsed.data ? parsed.data.reference : parsed.data.operation.name;
-};
 
 /** Ranged Dot 共享颜色字段映射 */
 export const RangedDotColorEncodingSchema = PointColorEncodingSchema.describe('Ranged Dot shared color field mapping');
@@ -45,10 +34,8 @@ export const RangedDotChartEncodingsSchema = strictObject({
   facet: PlotFacetOptionsSchema.optional(),
 })
   .superRefine((encodings, context) => {
-    refineChartFacetEncodings({ ...encodings, x: encodings.start, y: encodings.category }, context, 'Ranged Dot');
-    const startScale = authoredScaleNameOf(encodings.start);
-    const endScale = authoredScaleNameOf(encodings.end);
-    if (startScale !== undefined && endScale !== undefined && startScale !== endScale) {
+    if (!hasValidChartFacet(encodings)) context.addIssue({ code: 'custom', ...chartFacetError('Ranged Dot') });
+    if (!hasMatchingEndpointScales(encodings.start, encodings.end)) {
       context.addIssue({
         code: 'custom',
         path: ['end', 'scale'],

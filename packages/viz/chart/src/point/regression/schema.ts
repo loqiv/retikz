@@ -13,7 +13,7 @@ import {
 import { RegressionMethodSchema, SmoothParamsSchema } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { PathCurve, PathPropertiesSchema } from '@retikz/plot';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
@@ -45,15 +45,13 @@ export const RegressionTrendPropertiesSchema = strictObject({
   blendMode: zodEnum(BlendMode).optional().describe('Constant trend blend mode'),
 }).describe('Regression trend Path constant properties');
 
-/** 校验趋势采样区间 */
-const refineRegressionExtent = (properties: { extent?: Array<number> }, context: RefinementCtx): void => {
-  if (properties.extent !== undefined && properties.extent[0] >= properties.extent[1]) {
-    context.addIssue({
-      code: 'custom',
-      path: ['extent'],
-      message: 'regression extent lower bound must be less than upper bound',
-    });
-  }
+/** 显式趋势采样区间的下界必须小于上界 */
+const hasValidRegressionExtent = ({ extent }: { extent?: [number, number] }): boolean =>
+  extent === undefined || extent[0] < extent[1];
+
+const regressionExtentError = {
+  path: ['extent'],
+  error: 'regression extent lower bound must be less than upper bound',
 };
 
 /** 共享观测数据的额外拟合；省略项继承所在语义组的配置 */
@@ -63,7 +61,7 @@ export const RegressionExtraMethodSchema = strictObject({
   extent: SmoothParamsSchema.shape.extent,
   trend: RegressionTrendPropertiesSchema.optional(),
 })
-  .superRefine(refineRegressionExtent)
+  .refine(hasValidRegressionExtent, regressionExtentError)
   .describe('Additional regression fit sharing observations with inherited sampling and trend properties');
 
 const RegressionPropertiesBaseSchema = strictObject({
@@ -79,16 +77,17 @@ const RegressionPropertiesBaseSchema = strictObject({
 });
 
 /** Regression authored mark 的拟合和外观 properties */
-const RegressionMarkPropertiesSchema = RegressionPropertiesBaseSchema.superRefine(refineRegressionExtent).describe(
-  'Regression authored mark fitting and constant appearance properties',
-);
+const RegressionMarkPropertiesSchema = RegressionPropertiesBaseSchema.refine(
+  hasValidRegressionExtent,
+  regressionExtentError,
+).describe('Regression authored mark fitting and constant appearance properties');
 
 /** Regression recipe 的拟合、外观与位置 domain 留白 */
 export const RegressionChartPropertiesSchema = RegressionPropertiesBaseSchema.extend({
   autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 })
-  .superRefine(refineRegressionExtent)
+  .refine(hasValidRegressionExtent, regressionExtentError)
   .describe('Regression Chart fitting and constant appearance properties');
 
 /** Regression authored mark 只能覆盖共同数据中的 direct x/y 字段 */

@@ -9,14 +9,9 @@ export const MarkNodeLabelSchema = strictObject({
   text: NodeLabelSchema.shape.text.optional(),
   displayFormat: NonBlankStringSchema.optional(),
 })
-  .superRefine((label, ctx) => {
-    if (label.placement === 'inside' && label.pin) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['pin'],
-        message: 'Node label pin is only supported for outside placement.',
-      });
-    }
+  .refine(label => label.placement !== 'inside' || !label.pin, {
+    path: ['pin'],
+    error: 'Node label pin is only supported for outside placement.',
   })
   .describe(
     'Plot label attached to a core Node.label host; all geometry fields are inherited from core NodeLabelSchema',

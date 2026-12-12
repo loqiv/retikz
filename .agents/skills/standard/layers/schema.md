@@ -22,7 +22,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 - Schema 运行时解析用于外部数据入口，内部调用与跨包传递不重复执行结构校验；例如 Core 已生成的 Scene 交给官方 renderer 时不重新 parse，外部反序列化的 Scene 则在入口校验。已类型化的 Tier 2 封装和扩展回调由作者负责满足契约，不强制 Schema 解析；用户编写的代码不等同于外部数据。内部可复用 schema 派生类型、读取权威默认值，但不因此重新解析完整对象；仅检查当前阶段新增的领域不变量和上下文约束。
 - 只有独立的 runtime callback 变异隔离或公开 immutable output 契约，才可在精确 schema parse 之后单独复制或冻结；这类操作不属于 Source IR 校验，内部 canonical 数据和中间对象不额外复制或冻结
 - 闭合对象 schema 优先用 `z.strictObject({...})`；不要新增 `z.object({...}).strict()`，除非已有链式组合无法直接表达。
-- 字段级约束写在字段 schema 上；跨字段、跨 kind 规则放最终 schema 的 `.superRefine(...)`。
+- 字段级约束写在字段 schema 上；跨字段、跨 kind 规则放在最终 schema 上，按诊断需求选择校验方式。
 - schema 改动影响公开 IR / DSL / docs demo 时，同步 docs、schema registry、测试和示例。
 - 修改或审阅 Zod schema 时，扫描受影响 workspace 与关联 docs demo 中当前安装版本标记为 `@deprecated` 的 API；替换前确认输入契约不变。Zod 4 的 `z.number()` 默认拒绝无穷值，不使用无行为差异的 `.finite()`。
 
@@ -63,7 +63,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 
 ## BaseSchema 与 refinement
 
-组合优先：按稳定语义复用值 schema 与命名字段片段，由 owner 组合完整实体；不要先继承宽泛对象再连续删改字段。跨字段 / 跨 kind 语义放最终 `XxxSchema.superRefine(...)`。
+组合优先：按稳定语义复用值 schema 与命名字段片段，由 owner 组合完整实体；不要先继承宽泛对象再连续删改字段。
 
 同一概念出现多个同前缀一级字段时，优先收敛成一个对象字段；对象子字段用命名 schema/type 承载，并通过 `shape` spread、`.extend()` 或对象 spread 复用，不重复声明同一份字段 shape。
 
@@ -85,7 +85,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 边界：
 
 - 字段差异很大且判别闭合时，优先 `z.discriminatedUnion(...)`。
-- 简单字段约束不要放进 `superRefine`。
+- 能等价表达时优先用 Zod 原生约束。单条 `custom` 错误且路径固定（含根路径）时优先用 `.refine()`；需一次报告多条错误、动态路径、特定错误码或自定义错误输入时用 `.superRefine()`。
 - 复杂或超过 ~25 行的 `.superRefine` 拆为具名私有 `refine*` 函数，避免淹没 Schema 声明结构。
 - `BaseSchema` 只有在确实复用或需要分层 refinement 时才命名。
 

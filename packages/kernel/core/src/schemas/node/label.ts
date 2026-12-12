@@ -86,14 +86,9 @@ export const NodeLabelConfigSchema = strictObject({
     .optional()
     .describe('Draws a leader line with true or a style object. Cannot be enabled with inside placement.'),
 })
-  .superRefine((label, ctx) => {
-    if (label.placement === NodeLabelPlacement.Inside && label.pin) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['pin'],
-        message: 'Node label pin is only supported for outside placement.',
-      });
-    }
+  .refine(label => label.placement !== NodeLabelPlacement.Inside || !label.pin, {
+    path: ['pin'],
+    error: 'Node label pin is only supported for outside placement.',
   })
   .describe('Node label configuration without text content.');
 
