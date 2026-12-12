@@ -1,13 +1,13 @@
 ---
 name: retikz
-description: Use the installed Retikz CLI to validate and render JSON scenes, diagnose errors and discover providers. For Core drawings, load only the missing retikz and retikz-core SKILL.md entries together.
+description: Use the installed Retikz CLI to validate and render JSON scenes, diagnose errors and discover providers. Pair with retikz-core for drawings and retikz-tex for optional formulas (公式 / LaTeX).
 ---
 
 ## Start with the task
 
 Read only permitted packages' `skills/` trees or their matching registered copies, never root READMEs, package metadata, declarations, source or builds. Query schemas only for permitted packages.
 
-For Core, reuse the loaded `retikz-core` guide or read `node_modules/@retikz/core/skills/retikz-core/SKILL.md` once. Follow its complete workflow. For other packages consult the [package reference](references/packages.md) as needed.
+For drawings, follow the loaded `retikz-core` Skill or read `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. For formulas (公式) or LaTeX, also follow the loaded `retikz-tex` Skill or read `node_modules/@retikz/tex/skills/retikz-tex/SKILL.md`. Pass `--tex` to both validate and render. For other packages consult the [package reference](references/packages.md) as needed.
 
 Use the local executable directly; probe only on failure. Write compact UTF-8 JSON, validate and export in one shell. For example (POSIX):
 

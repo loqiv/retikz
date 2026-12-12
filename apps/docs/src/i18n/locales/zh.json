@@ -117,6 +117,8 @@
     "tooling": "工具",
     "toolingNavigationDescription": "面向 AI Agent 与工具链的随包技能定义",
     "skill": "skill · 技能",
+    "skillCore": "@retikz/core",
+    "skillTex": "@retikz/tex",
     "pkgFoundation": "foundation · 基座",
     "pkgCore": "core · 编译核心",
     "pkgReconciler": "reconciler · 编译协调",

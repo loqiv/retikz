@@ -7,6 +7,8 @@ description: 使用 retikz 检查运行环境、三级查询输入侧 Schema、�
 
 ## 端到端工作流
 
+以下 `retikz` 均指本项目安装的命令。例如使用 pnpm 时，在项目根目录运行 `pnpm exec retikz doctor --json`；使用 npm 时，运行 `npm exec -- retikz doctor --json`。
+
 <DocSteps>
 <DocStep title="检查环境与文本度量后端">
 
@@ -77,7 +79,7 @@ retikz schema core scene --depth 0
 }
 ```
 
-可以手写 UTF-8 JSON，也可以用 [Core Skill](/kernel/tooling/skill) 随包提供的脚本按目标列表生成一对多分发图。在已安装 `@retikz/core` 的项目根目录运行以下命令，脚本会写入当前目录的 `scene.json`：
+可以手写 UTF-8 JSON，也可以用 [Core Skill](/kernel/tooling/skill/core) 的脚本生成一对多分发图。若要使用脚本，先把 `@retikz/core` 装为项目的直接依赖，再从项目根目录运行；生成文件为 `scene.json`：
 
 ```sh
 node node_modules/@retikz/core/skills/retikz-core/scripts/generate-scene.js
@@ -141,10 +143,23 @@ cat scene.json | retikz validate - --json
 cat scene.json | retikz render - -o figure.svg --json
 ```
 
+### 导出含公式的图
+
+在已安装 CLI 的同一项目中添加公式依赖。`@retikz/tex` 的版本须满足已安装 `@retikz/cli` 的 peer 依赖范围：
+
+<PackageManagerInstall packages="@retikz/tex mathjax-full@3" />
+
+运行 `pnpm exec retikz doctor --json`。若 `data.tex` 为 `false`，先核对该项目的 TeX 包版本和 MathJax 安装；为 `true` 时，用 [@retikz/tex](/kernel/tooling/skill/tex) 随包示例校验并导出 SVG：
+
+```sh
+pnpm exec retikz validate node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex
+pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o formulas.svg
+```
+
 ## 错误与限制
 
 - **文本度量降级**：当 `retikz doctor --json` 报告 `data.measurer` 为 `"fallback"` 且需要原生度量或 PNG 时，可在 CLI 所在项目显式补装可选依赖（如 `npm install --include=optional @retikz/cli@<version>`），再次运行 `doctor` 确认转为 `"canvas"`。
-- **当前已注册包范围**：独立 CLI 当前仅内置注册 `core`（`@retikz/core`）；Standard、Plot、Graph 等领域 Composite 需要对应领域包与 provider，不属于 Core 原语。
+- **Schema 查询范围**：`retikz schema` 列出的是可查询的包，目前只有 `core`。启用公式不会新增 `tex` 查询项；节点的文本字段仍用 `retikz schema core node --path text` 查询。
 - **输入与位图上限**：单份 IR 不超过 8 MiB、500,000 个 JSON 值与 128 层嵌套；PNG 限制见[命令行与回执](/kernel/packages/cli/commands#输入与位图限制)。
 
 ## 延伸阅读
@@ -167,9 +182,9 @@ cat scene.json | retikz render - -o figure.svg --json
       url: '/kernel/packages/cli/skills',
     },
     {
-      title: 'skill · 技能',
+      title: 'Core Skill',
       description: '查看 @retikz/core 随包分发的 retikz-core SKILL.md 与 manifest.json',
-      url: '/kernel/tooling/skill',
+      url: '/kernel/tooling/skill/core',
     },
   ]}
 />

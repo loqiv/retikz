@@ -7,6 +7,8 @@ Use the `retikz` executable to check your environment, discover live input schem
 
 ## End-to-end workflow
 
+The examples use the project-local `retikz` executable. From the project root, run it as `pnpm exec retikz doctor --json` with pnpm or `npm exec -- retikz doctor --json` with npm.
+
 <DocSteps>
 <DocStep title="Inspect the environment and text measurer">
 
@@ -77,7 +79,7 @@ Prepare a UTF-8 JSON scene file `scene.json` (for example, two connected nodes):
 }
 ```
 
-You can write the UTF-8 JSON yourself or generate a one-to-many routing diagram from a list of destinations with the script shipped in the [Core Skill](/kernel/tooling/skill). From a project with `@retikz/core` installed, run this command to write `scene.json` in the current directory:
+Write the UTF-8 JSON yourself, or use the [Core Skill](/kernel/tooling/skill/core) generator to create a one-to-many routing diagram. To use the generator, install `@retikz/core` as a direct dependency and run it from the project root. It writes `scene.json`:
 
 ```sh
 node node_modules/@retikz/core/skills/retikz-core/scripts/generate-scene.js
@@ -141,10 +143,23 @@ cat scene.json | retikz validate - --json
 cat scene.json | retikz render - -o figure.svg --json
 ```
 
+### Export a diagram with formulas
+
+Add the formula dependencies to the same project as the CLI. Choose an `@retikz/tex` version within the installed CLI’s peer dependency range:
+
+<PackageManagerInstall packages="@retikz/tex mathjax-full@3" />
+
+Run `pnpm exec retikz doctor --json`. If `data.tex` is `false`, check the TeX package version and MathJax installation in that project. Once it is `true`, validate and export the example shipped with [@retikz/tex](/kernel/tooling/skill/tex):
+
+```sh
+pnpm exec retikz validate node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex
+pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o formulas.svg
+```
+
 ## Errors and limitations
 
 - **Fallback text metrics**: If `retikz doctor --json` reports `data.measurer` as `"fallback"` and you need native metrics or PNG, install optional dependencies in the CLI environment (for example `npm install --include=optional @retikz/cli@<version>`) and run `doctor` again to confirm `"canvas"`.
-- **Registered packages**: The standalone CLI currently registers `core` (`@retikz/core`) only; domain composites from Standard, Plot, or Graph require their own providers.
+- **Schema lookup**: `retikz schema` lists queryable packages, currently just `core`. Enabling formulas does not add a `tex` entry. Look up node text with `retikz schema core node --path text`.
 - **Input and bitmap caps**: Inputs are capped at 8 MiB, 500,000 JSON values, and 128 nesting levels; see [Commands & Receipts](/kernel/packages/cli/commands#input-and-bitmap-limits) for PNG bounds.
 
 ## Further reading
@@ -167,9 +182,9 @@ cat scene.json | retikz render - -o figure.svg --json
       url: '/kernel/packages/cli/skills',
     },
     {
-      title: 'Skill',
+      title: 'Core Skill',
       description: 'Read the retikz-core SKILL.md and manifest.json shipped with @retikz/core',
-      url: '/kernel/tooling/skill',
+      url: '/kernel/tooling/skill/core',
     },
   ]}
 />

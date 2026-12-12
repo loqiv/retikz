@@ -7,6 +7,8 @@ import coreShowcaseExample from '../../../../../../../../packages/kernel/core/sk
 import coreManifest from '../../../../../../../../packages/kernel/core/skills/retikz-core/manifest.json?raw';
 import coreGenerator from '../../../../../../../../packages/kernel/core/skills/retikz-core/scripts/generate-scene.js?raw';
 import coreSkill from '../../../../../../../../packages/kernel/core/skills/retikz-core/SKILL.md?raw';
+import texShowcase from '../../../../../../../../packages/kernel/tex/skills/retikz-tex/examples/showcase.json?raw';
+import texSkill from '../../../../../../../../packages/kernel/tex/skills/retikz-tex/SKILL.md?raw';
 import type { SkillEntry, SkillLocalizedText, SkillTreeNode } from './types';
 
 /** 提取 YAML frontmatter 中的简单键值对（name / description） */
@@ -108,6 +110,25 @@ export const PACKAGE_SKILLS = {
         en: 'Compute the frame and node positions from a destination list, generate curved routes with shared styles, and write compact JSON IR to scene.json.',
       },
       content: coreGenerator,
+    },
+  ],
+  'retikz-tex': [
+    createSkillMarkdownEntry(
+      'SKILL.md',
+      '@retikz/tex/skills/retikz-tex/SKILL.md',
+      texSkill,
+      'retikz-tex',
+      '在 Core 文本中混排 LaTeX 公式，并用可选引擎校验和导出。',
+      'Typeset LaTeX in Core text with the optional engine.',
+    ),
+    {
+      id: 'examples/showcase.json',
+      kind: 'example',
+      packagePath: '@retikz/tex/skills/retikz-tex/examples/showcase.json',
+      format: 'json',
+      title: 'showcase.json',
+      description: { zh: '圆面积的行内与独立公式。', en: 'Inline and display formulas for the area of a circle.' },
+      content: texShowcase,
     },
   ],
   retikz: [

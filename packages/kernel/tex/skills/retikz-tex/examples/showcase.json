@@ -1,0 +1,39 @@
+{
+  "type": "scene",
+  "version": 1,
+  "viewBox": {
+    "x": 0,
+    "y": 0,
+    "width": 480,
+    "height": 180
+  },
+  "children": [
+    {
+      "type": "node",
+      "position": [240, 50],
+      "text": "For a circle of radius $r$, the area is $A=\\pi r^2$.",
+      "style": {
+        "font": {
+          "family": "Arial",
+          "size": 20
+        },
+        "stroke": "#00000000",
+        "fill": "#00000000",
+        "textColor": "#17394b"
+      }
+    },
+    {
+      "type": "node",
+      "position": [240, 125],
+      "text": "$$A=\\int_0^r 2\\pi s\\,ds$$",
+      "style": {
+        "font": {
+          "size": 26
+        },
+        "stroke": "#00000000",
+        "fill": "#00000000",
+        "textColor": "#17394b"
+      }
+    }
+  ]
+}

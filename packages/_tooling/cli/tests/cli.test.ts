@@ -25,7 +25,9 @@ const ir = JSON.parse(json);
 
 const cli = async (args: Array<string>, status = 0, input?: string) => {
   let stdout = '';
-  const code = await run([...args, '--json'], {
+  // Mock-isolated tests can reset the module graph; use the command and its errors from the same graph.
+  const { run: runCommand } = await import('../src/run.js');
+  const code = await runCommand([...args, '--json'], {
     stdin: Readable.from(input ? [input] : []),
     stdout: text => {
       stdout += text;
@@ -589,4 +591,29 @@ test('describeSchema reports INTERNAL for malformed catalog entries or missing s
       expect(error.cause).toBeInstanceOf(SyntaxError);
     }
   }
+});
+
+test('explicit TeX validates and exports glyphs, rejecting invalid math without replacing output', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'retikz-tex-'));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  const output = join(dir, 'formula.svg');
+  const formula = (text: string) =>
+    JSON.stringify({ type: 'scene', version: 1, children: [{ type: 'node', position: [0, 0], text }] });
+  const source = formula('Area $\\frac{a}{b}$');
+  expect((await cli(['doctor'])).data.tex).toBe(true);
+  expect((await cli(['validate', '-'], 0, source)).warnings).toEqual([]); // Without a lowerer, dollar-delimited strings are literal text.
+  expect((await cli(['validate', '-', '--tex'], 0, source)).warnings).toEqual([]);
+  await cli(['render', '-', '-o', output, '--tex'], 0, source);
+  const svg = await readFile(output, 'utf8');
+  expect(svg).toContain('<path');
+  expect(svg).not.toContain('frac');
+  for (const [invalid, code] of [
+    ['$\\notARealMacro$', 'TEX_INVALID'],
+    ['Area $x', 'TEXT_TEX_PARSE_ERROR'],
+  ]) {
+    expect((await cli(['render', '-', '-o', output, '--tex'], 3, formula(invalid))).errors[0].code).toBe(code);
+    expect(await readFile(output, 'utf8')).toBe(svg);
+  }
+  await cli(['doctor', '--tex'], 2);
+  await cli(['schema', '--tex'], 2);
 });

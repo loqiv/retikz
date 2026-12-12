@@ -1893,6 +1893,13 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
+          label: { zh: '可选 CLI 公式排版', en: 'Optional CLI formula typesetting' },
+          content: {
+            zh: 'TeX 随包提供公式 Skill 和示例。安装兼容的 CLI 与 MathJax 后，validate 和 render 可显式使用 --tex 校验公式、导出 SVG 或 PNG；普通绘图无需安装引擎。',
+            en: 'TeX ships a formula Skill and example. With a compatible CLI and MathJax installed, use --tex on validate and render to check formulas and export SVG or PNG. Ordinary drawings do not need the engine.',
+          },
+        },
+        {
           label: { zh: 'MathJax 数学 profile', en: 'MathJax math profile' },
           content: {
             zh: '`profile: "math"` 启用 `ams`、`newcommand`、`boldsymbol`、`braket`、`cancel`、`cases`、`centernot`、`mathtools` 与 `color`；也可通过 `extensions` 选择性加载，配置均使用字面量 dynamic import。',

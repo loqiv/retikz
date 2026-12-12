@@ -5,6 +5,8 @@ description: Explore the @retikz/cli tooling package architecture, command-line 
 
 `@retikz/cli` is the headless Node.js command-line and export host for Retikz. It passes UTF-8 JSON IR (from a file or standard input) through the public schemas, reconciler, and renderers to emit structured diagnostics, SVG strings, or PNG buffers. Use it either through the `retikz` executable or programmatically as a standard ESM package in Node.js.
 
+LaTeX typesetting is optional. Install compatible `@retikz/tex` and `mathjax-full@3` packages and pass `--tex` when validating or exporting.
+
 <ComponentPreview files={['cli-package-overview', 'cli-package-overview.i18n.ts']} mode="simple" type="code" />
 
 ## Responsibilities at a glance
@@ -30,6 +32,8 @@ description: Explore the @retikz/cli tooling package architecture, command-line 
 Requires Node.js 22.12 or later (ESM-only):
 
 <PackageManagerInstall packages="@retikz/cli" />
+
+The examples use the project-local `retikz` command. Invoke it with `pnpm exec retikz` (pnpm) or `npm exec -- retikz` (npm).
 
 <DocTabs defaultValue="cli">
 <DocTab value="cli" label="CLI">
@@ -61,7 +65,7 @@ await writeFile('figure.png', png.content);
 </DocTab>
 </DocTabs>
 
-To inspect the `retikz-core` Skill and component manifest shipped with `@retikz/core`, see [Skill](/kernel/tooling/skill).
+To inspect the `retikz-core` Skill and component manifest shipped with `@retikz/core`, see [Core Skill](/kernel/tooling/skill/core).
 
 ## Contents
 
