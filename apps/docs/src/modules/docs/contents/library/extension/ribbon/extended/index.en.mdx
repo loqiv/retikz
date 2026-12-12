@@ -9,7 +9,9 @@ Ribbon reuses `Path` steps, styles, and transforms—see the [Path documentation
 
 ## Endpoints and caps
 
-Each endpoint section defaults to the normal of the centerline endpoint tangent; set `start.direction` and `end.direction` independently to override either section axis. Caps join both side attachments using the final section frame, with the outward normal facing backward at the start and forward at the end. All fields below live inside `kindOptions`:
+In centerline mode, both `start` and `end` are optional. Omitting either endpoint or passing `{}` gives that endpoint the default `{ direction: 'auto', cap: { name: 'butt' } }`.
+
+By default, each section is perpendicular to the centerline tangent at that endpoint; set `start.direction` and `end.direction` independently to override either section axis. Caps join both side attachments using the final section frame, with the outward normal facing backward at the start and forward at the end. All fields below live inside `kindOptions`:
 
 | Group             | Property            | Values and description                                                                                                                                                                                     |
 | ----------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

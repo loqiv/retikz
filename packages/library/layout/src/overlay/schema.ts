@@ -63,7 +63,9 @@ const OverlayAlignedPlacementSchema = strictObject({
 const OverlayPositionedPlacementSchema = strictObject({
   kind: literal(OverlayPlacementKind.Positioned).describe('Discriminator for local point positioning.'),
   at: OverlayAtPointSchema.describe('Finite local point relative to the content-box start.'),
-  anchor: OverlayAnchorPointSchema.default({ x: 0.5, y: 0.5 }).describe('Normalized child slot anchor.'),
+  anchor: OverlayAnchorPointSchema.default(() => OverlayAnchorPointSchema.parse({})).describe(
+    'Normalized child slot anchor.',
+  ),
   width: NonNegativeNumberSchema.optional().describe('Optional exact child slot width.'),
   height: NonNegativeNumberSchema.optional().describe('Optional exact child slot height.'),
 }).describe('Positioned OverlayLayout placement.');
@@ -78,7 +80,9 @@ export const OverlayPlacementSchema = discriminatedUnion('kind', [
 
 const OverlayLayoutItemCommonSchema = LayoutItemBaseSchema.extend({
   kind: literal(LayoutItemKind.Overlay).describe('Discriminator for an item owned by OverlayLayout.'),
-  offset: OverlayOffsetPointSchema.default({ x: 0, y: 0 }).describe('Finite post-placement translation.'),
+  offset: OverlayOffsetPointSchema.default(() => OverlayOffsetPointSchema.parse({})).describe(
+    'Finite post-placement translation.',
+  ),
   justifySelf: LayoutAlignmentSchema.optional().describe('Optional horizontal alignment override.'),
   sizeParticipation: zodEnum(LayoutSizeParticipation)
     .default(LayoutSizeParticipation.Include)

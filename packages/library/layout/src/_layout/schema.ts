@@ -59,13 +59,15 @@ export const LayoutAxisSizeSchema = discriminatedUnion('kind', [
   })
   .describe('Physical-axis allocation size policy for a Layout container.');
 
-/** 校验水平与垂直双轴尺寸策略，省略时双轴均默认采用内容尺寸策略 */
-export const LayoutSizeSchema = strictObject({
+const LayoutSizeBaseSchema = strictObject({
   x: LayoutAxisSizeSchema.default({ kind: LayoutAxisSizeKind.Content }).describe('Horizontal allocation size policy.'),
   y: LayoutAxisSizeSchema.default({ kind: LayoutAxisSizeKind.Content }).describe('Vertical allocation size policy.'),
-})
-  .default({ x: { kind: LayoutAxisSizeKind.Content }, y: { kind: LayoutAxisSizeKind.Content } })
-  .describe('Physical x and y allocation size policies.');
+});
+
+/** 校验水平与垂直双轴尺寸策略，省略时双轴均默认采用内容尺寸策略 */
+export const LayoutSizeSchema = LayoutSizeBaseSchema.default(() => LayoutSizeBaseSchema.parse({})).describe(
+  'Physical x and y allocation size policies.',
+);
 
 /** 校验容器视觉溢出策略，决定超出分配边界的内容保持可见或被裁剪 */
 export const LayoutOverflowSchema = zodEnum(LayoutOverflow).describe(
