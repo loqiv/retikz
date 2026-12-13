@@ -5,6 +5,6 @@ description: 查看可选公式引擎的随包 Skill 与行内和独立公式示
 
 在 Core 节点文本中写公式或 LaTeX 时，除了 [Core 绘图 Skill](/kernel/tooling/skill/core)，还要加载 `@retikz/tex` 随包提供的 `retikz-tex`。通过 Agent 调用 CLI 时，按[项目加载指南](/kernel/packages/cli/skills)注册入口 Skill 和这两个绘图 Skill。
 
-CLI 需要兼容的 `@retikz/tex` 和 `mathjax-full@3`。校验和导出时都要传 `--tex`。可按 [CLI 使用指南](/kernel/packages/cli/usage)直接运行下方的 `showcase.json` 示例。
+CLI 需要兼容的 `@retikz/tex` 和 `mathjax-full@3`。导出时直接用 `render --tex`，只校验时用 `validate --tex`。可按 [CLI 使用指南](/kernel/packages/cli/usage)直接运行下方的 `showcase.json` 示例。
 
 <PackageSkill skill="retikz-tex" />

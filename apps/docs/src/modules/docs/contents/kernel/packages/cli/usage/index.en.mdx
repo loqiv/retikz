@@ -46,7 +46,7 @@ retikz schema core scene --depth 0
 `--path` takes dot-separated author property names and traverses local `$ref` aliases, union branches, and array items automatically. `--depth` counts visible object property levels only. Bounded views are for discovery and do not replace `validate`.
 
 </DocStep>
-<DocStep title="Validate and test-compile JSON IR">
+<DocStep title="Prepare JSON IR">
 
 Prepare a UTF-8 JSON scene file `scene.json` (for example, two connected nodes):
 
@@ -85,24 +85,16 @@ Write the UTF-8 JSON yourself, or use the [Core Skill](/kernel/tooling/skill/cor
 node node_modules/@retikz/core/skills/retikz-core/scripts/generate-scene.js
 ```
 
-Run `validate` to execute both schema parsing and a full compilation pass:
-
-```sh
-retikz validate scene.json --json
-```
-
-A valid scene exits with `0` and returns the effective `theme` and `measurer`. Failures exit with `3` and populate JSON Pointer `path` values in `errors` (such as `/children/0/position/1`) so you can edit the exact field and re-validate.
-
 </DocStep>
 <DocStep title="Render SVG or PNG">
 
-`render` picks SVG or PNG from the `-o` extension, compiles once per invocation, and atomically replaces the target file via a sibling temporary file:
+Run `render` directly, without a separate `validate` step. Each call validates and compiles the scene, then exports SVG or PNG based on the `-o` extension:
 
 <DocTabs defaultValue="svg">
 <DocTab value="svg" label="Render SVG">
 
 ```sh
-retikz render scene.json -o figure.svg
+retikz render scene.json -o figure.svg --json
 retikz render scene.json -o figure-dark.svg --theme dark --json
 ```
 
@@ -110,17 +102,27 @@ retikz render scene.json -o figure-dark.svg --theme dark --json
 <DocTab value="png" label="Render PNG">
 
 ```sh
-retikz render scene.json -o figure.png
+retikz render scene.json -o figure.png --json
 retikz render scene.json -o figure@2x.png --dpr 2 --bg "#ffffff" --json
 ```
 
 </DocTab>
 </DocTabs>
 
+With `--json`, read the output path from `artifacts` on success. On failure, the exit code is nonzero. Read the code and message in `errors` and use `path` when present (for example, `/children/0/position/1`) to locate the field in the IR. Fix the issue and retry `render`. A failed render leaves any previous file in place.
+
 </DocStep>
 </DocSteps>
 
 ## Basic usage
+
+### Check a scene without exporting
+
+Use `validate` for a check only. It validates the schema and compiles once, returning the effective `theme` and `measurer` on success without writing an image.
+
+```sh
+retikz validate scene.json --json
+```
 
 ### Theme override and PNG flags
 
@@ -139,7 +141,6 @@ retikz render scene.json -o figure@2x.png --dpr 2 --bg "#ffffff" --json
 Pass `-` as the input path to read UTF-8 JSON from stdin without creating temporary files:
 
 ```sh
-cat scene.json | retikz validate - --json
 cat scene.json | retikz render - -o figure.svg --json
 ```
 
@@ -149,11 +150,10 @@ Add the formula dependencies to the same project as the CLI. Choose an `@retikz/
 
 <PackageManagerInstall packages="@retikz/tex mathjax-full@3" />
 
-Run `pnpm exec retikz doctor --json`. If `data.tex` is `false`, check the TeX package version and MathJax installation in that project. Once it is `true`, validate and export the example shipped with [@retikz/tex](/kernel/tooling/skill/tex):
+Use `render --tex` to export the example shipped with [@retikz/tex](/kernel/tooling/skill/tex), or `validate --tex` to check formulas only. If the engine is unavailable, inspect `data.tex` with `pnpm exec retikz doctor --json` and check the TeX package version and MathJax installation.
 
 ```sh
-pnpm exec retikz validate node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex
-pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o formulas.svg
+pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o formulas.svg --json
 ```
 
 ## Errors and limitations

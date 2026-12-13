@@ -7,16 +7,15 @@ description: Use the installed Retikz CLI to validate and render JSON scenes, di
 
 Read only permitted packages' `skills/` trees or their matching registered copies, never root READMEs, package metadata, declarations, source or builds. Query schemas only for permitted packages.
 
-For drawings, follow the loaded `retikz-core` Skill or read `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. For formulas (公式) or LaTeX, also follow the loaded `retikz-tex` Skill or read `node_modules/@retikz/tex/skills/retikz-tex/SKILL.md`. Pass `--tex` to both validate and render. For other packages consult the [package reference](references/packages.md) as needed.
+For drawings, follow the loaded `retikz-core` Skill or read `node_modules/@retikz/core/skills/retikz-core/SKILL.md`. For formulas (公式) or LaTeX, also follow the loaded `retikz-tex` Skill or read `node_modules/@retikz/tex/skills/retikz-tex/SKILL.md` and add `--tex` to the command you run. For other packages consult the [package reference](references/packages.md) as needed.
 
-Use the local executable directly; probe only on failure. Write compact UTF-8 JSON, validate and export in one shell. For example (POSIX):
+Write compact UTF-8 JSON. For an image, run the local `render` command directly: it validates and compiles the scene. Probe the environment only on failure. Use `validate` only to check a scene without writing an image. Example (POSIX):
 
 ```sh
-cli=./node_modules/.bin/retikz
-"$cli" validate scene.json --json && "$cli" render scene.json -o figure.svg --json
+./node_modules/.bin/retikz render scene.json -o figure.svg --json
 ```
 
-PowerShell: `.\node_modules\.bin\retikz.cmd`. Render only requested formats (`.png` for Canvas, DPR 1 for frame pixels). Report paths and diagnostics from receipts; check the drawing itself for layout and content.
+PowerShell: `.\node_modules\.bin\retikz.cmd`. Render only requested formats (`.png` for Canvas, DPR 1 for frame pixels). On failure, read `errors` from the JSON receipt, fix the cause and retry the same command. An old output may still exist. On success, use `artifacts` for paths and inspect the drawing.
 
 ## Diagnose a problem
 

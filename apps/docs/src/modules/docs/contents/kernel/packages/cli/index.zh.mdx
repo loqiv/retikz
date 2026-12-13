@@ -41,10 +41,11 @@ description: 浏览 @retikz/cli 工具包的架构边界、命令入口、机器
 ```sh
 retikz doctor --json
 retikz schema core node --path style.font
-retikz validate scene.json --json
-retikz render scene.json -o figure.svg --theme dark
-retikz render scene.json -o figure.png --dpr 2 --bg "#ffffff"
+retikz render scene.json -o figure.svg --theme dark --json
+retikz render scene.json -o figure.png --dpr 2 --bg "#ffffff" --json
 ```
+
+需要图片时直接运行 `render`，它会先校验并编译场景。只检查输入、不导出图片时，改用 `retikz validate scene.json --json`。
 
 </DocTab>
 <DocTab value="node" label="Node API">

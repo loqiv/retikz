@@ -11,10 +11,11 @@ retikz schema core
 retikz schema core node
 retikz schema core node --path style.font
 retikz schema core node --path style --depth 2
-retikz validate scene.json --json
-retikz render scene.json -o figure.svg --theme dark
-retikz render scene.json -o figure.png --dpr 2 --bg white
+retikz render scene.json -o figure.svg --theme dark --json
+retikz render scene.json -o figure.png --dpr 2 --bg white --json
 ```
+
+Run `render` directly for an image. It validates and compiles the scene before export. On failure, check the nonzero exit code and the `errors` in the JSON receipt; an earlier output file may still exist. Use `retikz validate scene.json --json` only to check the scene without exporting it.
 
 Component queries show one property level by default. Use a dotted author field path to start at a nested field. Depth counts object properties, not references or union branches. Use `--depth 0` only when you need the complete schema for the selected component or field; bounded views are for discovery, not validation. The same options are available as the third argument to `describeSchema("core", "node", { path: "style.font", depth: 1 })`.
 
@@ -22,4 +23,4 @@ For a runnable scene, use the example in the retikz-core Skill shipped with @ret
 
 For multiple outputs in one process, import `describeSchema`, `prepareDiagram`, `renderPrepared` (SVG), `renderPng`, `renderSvg`, `RetikzCliError`, `RetikzCliErrorCode`, and `isRetikzCliError` from `@retikz/cli` and reuse the prepared scene.
 
-For formulas, install `@retikz/tex` within the CLI’s peer dependency range and `mathjax-full@3` in the same project. See `node_modules/@retikz/tex/skills/retikz-tex/SKILL.md` for formula syntax. With a project-local CLI, run `pnpm exec retikz doctor --json` and check `data.tex`. Pass `--tex` to both `validate` and `render`. Missing or unusable TeX support exits 4; malformed formulas exit 3 without replacing the output.
+For formulas, install `@retikz/tex` within the CLI’s peer dependency range and `mathjax-full@3` in the same project. See `node_modules/@retikz/tex/skills/retikz-tex/SKILL.md` for formula syntax. With a project-local CLI, run `pnpm exec retikz doctor --json` and check `data.tex`. Use `render --tex` for export or `validate --tex` for checks only. Missing or unusable TeX support exits 4; malformed formulas exit 3 without replacing the output.

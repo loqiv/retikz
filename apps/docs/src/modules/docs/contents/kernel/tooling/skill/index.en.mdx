@@ -33,16 +33,10 @@ Once installed and registered, follow this short path to verify TeX support and 
    pnpm exec retikz doctor --json
    ```
 
-2. Validate the circle-area example IR:
+2. Render the circle-area example directly. `render --tex` checks the scene and formulas. On failure, read `errors` in the receipt:
 
    ```bash
-   pnpm exec retikz validate node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex
-   ```
-
-3. Render it to SVG:
-
-   ```bash
-   pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o circle.svg
+   pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o circle.svg --json
    ```
 
 Open the generated `circle.svg` to see inline math inside the body text and a standalone display integral below it.
@@ -56,7 +50,7 @@ Open the generated `circle.svg` to see inline math inside the body text and a st
     },
     {
       title: '@retikz/tex',
-      description: 'Write inline or display math in node text, then validate and render it with the CLI.',
+      description: 'Write inline or display math in node text, then render it directly with the CLI.',
       url: '/kernel/tooling/skill/tex',
     },
   ]}

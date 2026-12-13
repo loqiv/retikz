@@ -41,10 +41,11 @@ The examples use the project-local `retikz` command. Invoke it with `pnpm exec r
 ```sh
 retikz doctor --json
 retikz schema core node --path style.font
-retikz validate scene.json --json
-retikz render scene.json -o figure.svg --theme dark
-retikz render scene.json -o figure.png --dpr 2 --bg "#ffffff"
+retikz render scene.json -o figure.svg --theme dark --json
+retikz render scene.json -o figure.png --dpr 2 --bg "#ffffff" --json
 ```
+
+Run `render` directly to export an image. It validates and compiles the scene first. Use `retikz validate scene.json --json` instead to check the input without exporting.
 
 </DocTab>
 <DocTab value="node" label="Node API">

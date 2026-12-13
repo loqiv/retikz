@@ -28,7 +28,7 @@ Retikz 的 Agent Skill 采用**随包分发、按包分层**的方式组织，�
 | `node_modules/@retikz/core/skills/retikz-core/` | `.agents/skills/retikz-core/` |
 | `node_modules/@retikz/tex/skills/retikz-tex/`   | `.agents/skills/retikz-tex/`  |
 
-加载后可直接从 Core 的场景示例开始，写入紧凑 JSON，再运行 `validate` 和 `render`。不确定字段时用 `schema --path` 查询对应分支，输出后端不可用时用 `doctor` 排查。
+从 Core 的场景示例开始，写入紧凑 JSON。要出图就直接运行 `render --json`，失败时查看回执中的 `errors`；只检查场景时用 `validate`。不确定字段时用 `schema --path` 查询对应分支，输出后端不可用时用 `doctor` 排查。
 
 ## 随包技能文件
 
@@ -38,10 +38,10 @@ Retikz 的 Agent Skill 采用**随包分发、按包分层**的方式组织，�
 
 ## 已接入的领域 Skill
 
-| npm 包 / 技能文档                          | Skill 名      | 查询字段               | 校验与导出                          |
-| ------------------------------------------ | ------------- | ---------------------- | ----------------------------------- |
-| [@retikz/core](/kernel/tooling/skill/core) | `retikz-core` | `retikz schema core`   | 默认启用                            |
-| [@retikz/tex](/kernel/tooling/skill/tex)   | `retikz-tex`  | 公式使用 Core 文本字段 | `validate` 和 `render` 均加 `--tex` |
+| npm 包 / 技能文档                          | Skill 名      | 查询字段               | 校验与导出                         |
+| ------------------------------------------ | ------------- | ---------------------- | ---------------------------------- |
+| [@retikz/core](/kernel/tooling/skill/core) | `retikz-core` | `retikz schema core`   | 默认启用                           |
+| [@retikz/tex](/kernel/tooling/skill/tex)   | `retikz-tex`  | 公式使用 Core 文本字段 | `render --tex` 或 `validate --tex` |
 
 ## 延伸阅读
 

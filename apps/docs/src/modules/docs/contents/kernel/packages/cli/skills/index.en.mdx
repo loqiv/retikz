@@ -28,7 +28,7 @@ If your host loads Skills from `.agents/skills/`, use `retikz` and `retikz-core`
 | `node_modules/@retikz/core/skills/retikz-core/` | `.agents/skills/retikz-core/` |
 | `node_modules/@retikz/tex/skills/retikz-tex/`   | `.agents/skills/retikz-tex/`  |
 
-Start with the Core scene example, write compact JSON, then run `validate` and `render`. Use `schema --path` to look up an unfamiliar field and `doctor` to diagnose an unavailable backend.
+Start with the Core scene example and write compact JSON. For an image, run `render --json` directly and check `errors` on failure. Use `validate` only for checks without export. Use `schema --path` to look up an unfamiliar field and `doctor` to diagnose an unavailable backend.
 
 ## Shipped skill files
 
@@ -38,10 +38,10 @@ Click a card to read the rendered `@retikz/cli` entry Skill or package index in 
 
 ## Available domain Skills
 
-| npm package / guide                        | Skill name    | Field lookup         | Validation and export                        |
-| ------------------------------------------ | ------------- | -------------------- | -------------------------------------------- |
-| [@retikz/core](/kernel/tooling/skill/core) | `retikz-core` | `retikz schema core` | Enabled by default                           |
-| [@retikz/tex](/kernel/tooling/skill/tex)   | `retikz-tex`  | Use Core text fields | Pass `--tex` to both `validate` and `render` |
+| npm package / guide                        | Skill name    | Field lookup         | Validation and export              |
+| ------------------------------------------ | ------------- | -------------------- | ---------------------------------- |
+| [@retikz/core](/kernel/tooling/skill/core) | `retikz-core` | `retikz schema core` | Enabled by default                 |
+| [@retikz/tex](/kernel/tooling/skill/tex)   | `retikz-tex`  | Use Core text fields | `render --tex` or `validate --tex` |
 
 ## Further reading
 

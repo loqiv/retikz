@@ -33,16 +33,10 @@ cp -R node_modules/@retikz/core/skills/retikz-core .agents/skills/
    pnpm exec retikz doctor --json
    ```
 
-2. 校验圆面积示例 IR：
+2. 直接渲染圆面积示例。`render --tex` 会校验场景和公式，失败时查看回执中的 `errors`：
 
    ```bash
-   pnpm exec retikz validate node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex
-   ```
-
-3. 渲染为 SVG：
-
-   ```bash
-   pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o circle.svg
+   pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o circle.svg --json
    ```
 
 打开生成的 `circle.svg`，可以看到正文中的行内公式以及下方独立排版的积分式。
@@ -56,7 +50,7 @@ cp -R node_modules/@retikz/core/skills/retikz-core .agents/skills/
     },
     {
       title: '@retikz/tex',
-      description: '在节点文本中编写行内或独立公式，并用 CLI 校验和渲染。',
+      description: '在节点文本中编写行内或独立公式，并用 CLI 直接渲染。',
       url: '/kernel/tooling/skill/tex',
     },
   ]}

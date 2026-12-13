@@ -46,7 +46,7 @@ retikz schema core scene --depth 0
 `--path` 使用 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；`--depth` 只统计展开的对象属性层级。有限深度视图用于探索，不替代 `validate`。
 
 </DocStep>
-<DocStep title="校验并试编译 JSON IR">
+<DocStep title="准备 JSON IR">
 
 准备一份 UTF-8 JSON 场景文件 `scene.json`（例如最小双节点连线场景）：
 
@@ -85,24 +85,16 @@ retikz schema core scene --depth 0
 node node_modules/@retikz/core/skills/retikz-core/scripts/generate-scene.js
 ```
 
-运行 `validate` 同时执行 Schema 校验与单次试编译：
-
-```sh
-retikz validate scene.json --json
-```
-
-通过时退出码为 `0` 并返回生效的 `theme` 与 `measurer`；失败时退出码为 `3`，`errors` 中带有指向原始 IR 字段的 JSON Pointer `path`（如 `/children/0/position/1`），按路径修正后重试即可。
-
 </DocStep>
 <DocStep title="导出 SVG 或 PNG">
 
-`render` 按 `-o` 的扩展名选择 SVG 或 PNG 输出，单次调用只编译一次，并通过同目录临时文件原子替换目标文件：
+直接运行 `render`，无需先运行 `validate`。每次调用都会校验并编译场景，再按 `-o` 的扩展名导出 SVG 或 PNG：
 
 <DocTabs defaultValue="svg">
 <DocTab value="svg" label="导出 SVG">
 
 ```sh
-retikz render scene.json -o figure.svg
+retikz render scene.json -o figure.svg --json
 retikz render scene.json -o figure-dark.svg --theme dark --json
 ```
 
@@ -110,17 +102,27 @@ retikz render scene.json -o figure-dark.svg --theme dark --json
 <DocTab value="png" label="导出 PNG">
 
 ```sh
-retikz render scene.json -o figure.png
+retikz render scene.json -o figure.png --json
 retikz render scene.json -o figure@2x.png --dpr 2 --bg "#ffffff" --json
 ```
 
 </DocTab>
 </DocTabs>
 
+加上 `--json` 后，成功时从回执的 `artifacts` 读取输出路径。失败时退出码非零，查看 `errors` 中的错误码和消息；若有 `path`（如 `/children/0/position/1`），按该路径定位原始 IR 字段。修正后直接重试 `render`。失败不会替换已有文件，不能把旧图当作本次结果。
+
 </DocStep>
 </DocSteps>
 
 ## 基础用法
+
+### 只校验，不导出
+
+如果只想检查输入，运行 `validate`。它会校验 Schema 并试编译一次，成功时返回生效的 `theme` 和 `measurer`，不写图片文件。
+
+```sh
+retikz validate scene.json --json
+```
 
 ### 覆盖主题与 PNG 选项
 
@@ -139,7 +141,6 @@ retikz render scene.json -o figure@2x.png --dpr 2 --bg "#ffffff" --json
 把输入路径写成 `-`，`validate` 与 `render` 会直接从标准输入读取 UTF-8 JSON，适合脚本管道与无临时文件调用：
 
 ```sh
-cat scene.json | retikz validate - --json
 cat scene.json | retikz render - -o figure.svg --json
 ```
 
@@ -149,11 +150,10 @@ cat scene.json | retikz render - -o figure.svg --json
 
 <PackageManagerInstall packages="@retikz/tex mathjax-full@3" />
 
-运行 `pnpm exec retikz doctor --json`。若 `data.tex` 为 `false`，先核对该项目的 TeX 包版本和 MathJax 安装；为 `true` 时，用 [@retikz/tex](/kernel/tooling/skill/tex) 随包示例校验并导出 SVG：
+用 `render --tex` 直接导出 [@retikz/tex](/kernel/tooling/skill/tex) 随包示例。只检查公式时用 `validate --tex`。若引擎不可用，运行 `pnpm exec retikz doctor --json` 查看 `data.tex`，核对 TeX 包版本和 MathJax 安装。
 
 ```sh
-pnpm exec retikz validate node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex
-pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o formulas.svg
+pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o formulas.svg --json
 ```
 
 ## 错误与限制
