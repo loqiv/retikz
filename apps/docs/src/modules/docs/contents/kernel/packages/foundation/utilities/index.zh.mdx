@@ -64,9 +64,9 @@ snapshot.get('point') === definition; // true
 
 | 函数                                                                                                                                                       | 是否校验结构 | 是否复制并冻结 | 典型场景                                          |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------- | ------------------------------------------------- |
-| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={228}>`cloneAndFreezeJson`</ApiSourceLink>               | 是（全树）   | 是（深冻结）   | 把外部配置或 IR 保存为不可变快照                  |
-| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={216}>`assertPlainDataContainers`</ApiSourceLink> | 仅容器层     | 否             | 读取外部数据前拦住原型链污染、getter、symbol 与环 |
-| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={239}>`jsonStructuralEquals`</ApiSourceLink>           | 否           | 否             | 快速比较两份合法 JSON 树的值是否等价              |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | 是（全树）   | 是（深冻结）   | 把外部配置或 IR 保存为不可变快照                  |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | 仅容器层     | 否             | 读取外部数据前拦住原型链污染、getter、symbol 与环 |
+| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={238}>`jsonStructuralEquals`</ApiSourceLink>           | 否           | 否             | 快速比较两份合法 JSON 树的值是否等价              |
 
 ### 深冻结与容器断言
 
@@ -109,8 +109,8 @@ Foundation 提供 6 个配套纯函数：
 | <ApiSourceLink label="hasPropertyPathPrefix" path="packages/kernel/foundation/src/json.ts" startLine={19}>`hasPropertyPathPrefix`</ApiSourceLink> | 判断路径是否落在某个前缀子树内（包含前缀自身）                               |
 | <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | 按段排序：数字按数值大小且排在字符串之前，字符串按码点，祖先排在后代之前     |
 | <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON 编码为可用于 `Map` / `Set` 的稳定键，保留数字与字符串段的区别           |
-| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={53}>`formatPropertyPath`</ApiSourceLink>       | 转为人类可读表达式：标识符用点号，数字与特殊键用方括号，空路径显示为 `$`     |
-| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={70}>`readPropertyPath`</ApiSourceLink>           | 沿路径安全读取自身属性；容器与段类型不匹配、越界或非自身属性返回 `undefined` |
+| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={63}>`formatPropertyPath`</ApiSourceLink>       | 转为人类可读表达式：标识符用点号，数字与特殊键用方括号，空路径显示为 `$`     |
+| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={72}>`readPropertyPath`</ApiSourceLink>           | 沿路径安全读取自身属性；容器与段类型不匹配、越界或非自身属性返回 `undefined` |
 
 ```ts
 import {

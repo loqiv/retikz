@@ -64,9 +64,9 @@ When configuration or IR must outlive the caller or sit in a cache, a shallow co
 
 | Function                                                                                                                                                   | Validates structure | Clones & freezes | Typical use                                                        |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------- | ------------------------------------------------------------------ |
-| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={228}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
-| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={216}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
-| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={239}>`jsonStructuralEquals`</ApiSourceLink>           | No                  | No               | Compare two valid JSON trees by structure and value                |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
+| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={238}>`jsonStructuralEquals`</ApiSourceLink>           | No                  | No               | Compare two valid JSON trees by structure and value                |
 
 ### Deep freeze and container assertion
 
@@ -109,8 +109,8 @@ Foundation exports six pure helpers for working with `PropertyPath`:
 | <ApiSourceLink label="hasPropertyPathPrefix" path="packages/kernel/foundation/src/json.ts" startLine={19}>`hasPropertyPathPrefix`</ApiSourceLink> | Checks whether a path sits under a prefix subtree (including the prefix itself)                                                 |
 | <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | Sorts segment by segment: numbers numerically before strings, strings by code point, ancestors before descendants               |
 | <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON-encodes a path into a stable `Map` / `Set` key preserving number vs. string distinctions                                   |
-| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={53}>`formatPropertyPath`</ApiSourceLink>       | Formats into a readable access expression: dot notation for identifiers, brackets for indices/special keys, `$` for empty paths |
-| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={70}>`readPropertyPath`</ApiSourceLink>           | Safely reads an own property along the path; returns `undefined` on type mismatch, out-of-range index, or missing key           |
+| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={63}>`formatPropertyPath`</ApiSourceLink>       | Formats into a readable access expression: dot notation for identifiers, brackets for indices/special keys, `$` for empty paths |
+| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={72}>`readPropertyPath`</ApiSourceLink>           | Safely reads an own property along the path; returns `undefined` on type mismatch, out-of-range index, or missing key           |
 
 ```ts
 import {

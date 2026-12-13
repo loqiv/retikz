@@ -45,20 +45,22 @@ export const comparePropertyPaths = (left: PropertyPath, right: PropertyPath): n
  */
 export const encodePropertyPath = (path: PropertyPath): string => JSON.stringify(path);
 
-/**
- * 将属性路径格式化为可读的属性访问表达式，空路径显示为 `$`
- * @param path 待格式化的属性路径
- * @returns 可读路径字符串；合法标识符用点号连接，数组下标与特殊键名使用方括号
- */
-export const formatPropertyPath = (path: PropertyPath): string => {
-  let formatted = '';
+const appendPropertyPath = (root: string, path: PropertyPath): string => {
+  let formatted = root;
   for (const segment of path) {
     if (typeof segment === 'number') formatted += `[${segment}]`;
     else if (/^[A-Za-z_$][\w$]*$/u.test(segment)) formatted += `${formatted.length === 0 ? '' : '.'}${segment}`;
     else formatted += `[${JSON.stringify(segment)}]`;
   }
-  return formatted || '$';
+  return formatted;
 };
+
+/**
+ * 将属性路径格式化为可读的属性访问表达式，空路径显示为 `$`
+ * @param path 待格式化的属性路径
+ * @returns 可读路径字符串；合法标识符用点号连接，数组下标与特殊键名使用方括号
+ */
+export const formatPropertyPath = (path: PropertyPath): string => appendPropertyPath('', path) || '$';
 
 /**
  * 沿属性路径读取自身属性
@@ -86,10 +88,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
   const pathSegments: Array<string | number> = [];
 
   const fail = (reason: string, cause?: unknown): never => {
-    let currentPath = path;
-    for (const segment of pathSegments) {
-      currentPath += typeof segment === 'number' ? `[${segment}]` : `.${segment}`;
-    }
+    const currentPath = appendPropertyPath(path, pathSegments);
     throw new RetikzFoundationError({
       code: RetikzFoundationErrorCode.Json,
       message: `${currentPath} ${reason}`,
