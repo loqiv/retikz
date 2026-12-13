@@ -12,6 +12,7 @@
 - 包外导入只能使用 package root 或 `package.json` `exports` 声明的稳定子路径，不得访问未声明的源码文件。包内跨 owner 导入必须经目标 owner 或稳定二级 owner 的 barrel；稳定二级 owner 必须具有独立职责、自己的 `index.ts`，并有包内规范或已验证的跨 owner / 公共使用依据，不能仅因目录存在而成立。同 owner 内部可从相邻模块导入，不要为了追求包根入口而制造自引用或循环依赖。无论哪种情况都不得跨 owner 进入实现文件；若缺少稳定 barrel，应先补充边界或重新判断所有权。
 - 同一文件中同 kind（type 或 value）且同 source 的 named import 必须合并为一条；不同符号的 type/value 导入保持分离。同名符号同时用于值和类型时只保留普通 import，不重复 import type；仅用于类型时使用 import type。
 - `packages/**/src/**` 禁止从仅声明在 `devDependencies` 的包执行任何导入（含 `import type`），防止发布 `.d.ts` 泄漏未声明依赖。
+- 已有成员的契约、语义和行为完全等价时，直接引用原成员，不为领域命名、对称或预留扩展重复声明类型、Schema、常量或透传函数。只换名称或原样展开字段不构成独立契约。
 - 内部尽量避免 import / export `as` 重命名；公共 facade 仅在稳定公共名称或冲突隔离确有需要时建立别名，不建立兼容旧 API 的迁移别名、fallback 或双轨实现。
 - 主题内部可相邻导入；模块外避免 deep import 到 `constants.ts` / `schema.ts` 等私有文件。
 
