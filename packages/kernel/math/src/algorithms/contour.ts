@@ -10,17 +10,11 @@ import {
   vector2,
 } from '../primitives';
 import { intersectRayWithArc } from './arc-intersection';
+import type { LineCurveSegment } from './curve';
 import { intersect } from './intersect';
 
 /** 直线段：从 `from` 到 `to` 的有向线段 */
-export type LineSegment = {
-  /** 段类型标识 */
-  kind: 'line';
-  /** 起点坐标 `[x, y]` */
-  from: Position;
-  /** 终点坐标 `[x, y]` */
-  to: Position;
-};
+export type LineSegment = LineCurveSegment;
 
 /** 圆弧段：由圆心、半径、起止角（度）与扫描方向定义 */
 export type ArcSegment = {

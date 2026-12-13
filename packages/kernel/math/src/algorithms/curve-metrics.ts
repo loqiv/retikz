@@ -1,4 +1,5 @@
-import { alignAngleSweep, DEG_TO_RAD } from '../primitives';
+import { DEG_TO_RAD } from '../primitives';
+import { resolveArcSweep } from './arc-sweep';
 import type { CurveSegment } from './curve';
 
 /** 一段曲线的只读累计长度模型，独立于查询位置 */
@@ -33,11 +34,7 @@ const speedAt = (segment: CurveSegment, parameter: number): number => {
         parameter * parameter * (segment.to[axis] - segment.control2[axis]));
     return Math.hypot(derivative(0), derivative(1));
   }
-  const { start, end } = alignAngleSweep(
-    segment.startAngleDeg,
-    segment.endAngleDeg,
-    segment.counterClockwise ?? segment.endAngleDeg < segment.startAngleDeg,
-  );
+  const { start, end } = resolveArcSweep(segment);
   const sweep = (end - start) * DEG_TO_RAD;
   if (segment.kind === 'arc') return Math.abs(segment.radius * sweep);
   const angle = start * DEG_TO_RAD + parameter * sweep;
