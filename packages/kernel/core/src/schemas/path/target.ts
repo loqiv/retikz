@@ -1,20 +1,20 @@
-import { strictObject, tuple, number, union } from 'zod';
+import { strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { BetweenPositionSchema } from '../position/between';
 import { OffsetPositionSchema } from '../position/offset';
 import { PolarPositionSchema } from '../position/polar';
-import { PositionSchema } from '../position/position';
+import { PositionSchema, Vector2Schema } from '../position/position';
 import { NodeTargetSchema } from '../position/target';
 
 /** 校验不更新累积参考游标的相对偏移目标 */
 export const RelativeTargetSchema = strictObject({
-  relative: tuple([number(), number()]).describe('Cartesian [dx, dy].'),
+  relative: Vector2Schema.describe('Cartesian [dx, dy].'),
 }).describe('Offset from the relative baseline; later offsets keep using that baseline.');
 
 /** 校验更新累积参考游标的相对偏移目标 */
 export const RelativeAccumulateTargetSchema = strictObject({
-  relativeAccumulate: tuple([number(), number()]).describe('Cartesian [dx, dy].'),
+  relativeAccumulate: Vector2Schema.describe('Cartesian [dx, dy].'),
 }).describe('Offset from the relative baseline; the result becomes the baseline for later offsets.');
 
 /** 校验笛卡尔、极坐标、节点引用、相对偏移或两点插值等路径目标 */

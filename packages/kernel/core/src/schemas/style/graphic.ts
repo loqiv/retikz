@@ -140,13 +140,9 @@ export const GraphicStyleSchema = strictObject({
 });
 
 /** 校验可向节点和路径后代级联继承的图形样式 */
-export const CascadingGraphicStyleSchema = strictObject({
-  ...GraphicColorSchema.shape,
-  ...GraphicFillSchema.shape,
-  ...GraphicStrokeSchema.shape,
-  ...GraphicOpacitySchema.shape,
-  ...GraphicEffectsSchema.shape,
-}).describe('Cascading graphic style fields shared by node and path-like elements.');
+export const CascadingGraphicStyleSchema = GraphicStyleSchema.describe(
+  'Cascading graphic style fields shared by node and path-like elements.',
+);
 
 /** 精确 CSS 颜色或从有效主色派生的归一化权重 */
 export type IRContextualColor = ZodInfer<typeof ContextualColorSchema>;

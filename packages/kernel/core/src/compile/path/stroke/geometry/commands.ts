@@ -1,4 +1,4 @@
-import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
+import { pointAtArcAngle, pointAtEllipseArcAngle } from '@retikz/math';
 
 import type { PathCommand, CubicPathCommand, ArcPathCommand, EllipseArcPathCommand } from '../../../../contract';
 import type { CanonicalPathStep } from '../../../../resolve';
@@ -172,10 +172,7 @@ export class PathCommandEmitter {
     });
     this.provenance.push(this.currentStepKind);
     this.stepIndexes.push(this.currentStepIndex);
-    const endPt: IRPosition = [
-      center[0] + Math.cos(endAngle * DEG_TO_RAD) * radiusX,
-      center[1] + Math.sin(endAngle * DEG_TO_RAD) * radiusY,
-    ];
+    const endPt = pointAtEllipseArcAngle({ center, radiusX, radiusY, angleDeg: endAngle });
     this.boundsPoints.push(endPt);
     this.lastEnd = endPt;
   }

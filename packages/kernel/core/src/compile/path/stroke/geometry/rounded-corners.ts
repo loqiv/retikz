@@ -1,3 +1,4 @@
+import { pointAtArcAngle } from '@retikz/math';
 import type { ContourCommand, LineSegment } from '@retikz/math';
 
 import type { PathCommand } from '../../../../contract';
@@ -141,11 +142,7 @@ const appendRoundedCommands = (target: RoundedCommandsResult, source: RoundedRun
       cursor = command.to;
     } else if (command.kind === 'arc') {
       const nextIndex = (lineIndex + 1) % segments.length;
-      const radians = (command.endAngle * Math.PI) / 180;
-      const end: [number, number] = [
-        command.center[0] + command.radius * Math.cos(radians),
-        command.center[1] + command.radius * Math.sin(radians),
-      ];
+      const end = pointAtArcAngle(command.center, command.radius, command.endAngle);
       outputSpans.push([
         {
           sourceCommandIndex: sourceCommandIndexes[lineIndex],

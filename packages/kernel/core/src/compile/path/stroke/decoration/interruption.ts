@@ -1,10 +1,10 @@
-import { isFinitePoint } from '@retikz/math';
+import { curveMetrics, isFinitePoint } from '@retikz/math';
 
 import type { PathCommand } from '../../../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { IRPosition } from '../../../../schemas';
 import type { StrokeCommandOccurrence, StrokePathGeometry, StrokeLabelSample } from '../geometry';
-import { parameterAtStrokeOccurrenceDistance, sampleStrokeOccurrence, sliceOccurrenceCommand } from '../geometry';
+import { sampleStrokeOccurrence, sliceOccurrenceCommand } from '../geometry';
 
 const DISTANCE_EPSILON = 1e-7;
 const arePointsEqual = (left: IRPosition, right: IRPosition): boolean =>
@@ -253,8 +253,8 @@ export const splitStrokePathAtInterruptions = (
     for (const range of visibleRanges) {
       const fromDistance = range.start - occurrence.logicalStart;
       const toDistance = range.end - occurrence.logicalStart;
-      const fromParameter = parameterAtStrokeOccurrenceDistance(occurrence, fromDistance);
-      const toParameter = parameterAtStrokeOccurrenceDistance(occurrence, toDistance);
+      const fromParameter = curveMetrics.parameterAt(occurrence.metrics, fromDistance);
+      const toParameter = curveMetrics.parameterAt(occurrence.metrics, toDistance);
       const startPoint = sampleStrokeOccurrence(occurrence, fromParameter).point;
       const endPoint = sampleStrokeOccurrence(occurrence, toParameter).point;
       let fragment: OpenStrokeFragment;

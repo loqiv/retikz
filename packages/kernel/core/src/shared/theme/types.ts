@@ -1,4 +1,4 @@
-import type { ValueOf } from '@retikz/foundation';
+import type { NonEmptyReadonlyArray as NonEmptyArray, ValueOf } from '@retikz/foundation';
 
 /** Theme 明暗环境的闭合取值 */
 export const ThemeMode = {
@@ -18,7 +18,7 @@ export type CssColorValue = string;
  * 至少包含一个元素的只读数组类型
  * @template T 数组元素类型
  */
-export type NonEmptyReadonlyArray<T> = readonly [T, ...Array<T>];
+export type NonEmptyReadonlyArray<T> = NonEmptyArray<T>;
 
 /** 跨领域共享的语义颜色角色集合 */
 export type CoreSemanticColors = Readonly<{

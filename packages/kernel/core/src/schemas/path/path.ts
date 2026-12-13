@@ -42,9 +42,7 @@ export const PathScaleSchema = union([PositiveNumberSchema, PathAnisotropicScale
 );
 
 /** 校验路径描边颜色、线宽、虚线、端点线帽与拐角样式 */
-export const PathStrokeSchema = strictObject({
-  ...GraphicStrokeSchema.shape,
-});
+export const PathStrokeSchema = GraphicStrokeSchema;
 
 /** 校验路径填充区域的环绕判定字段 */
 export const PathFillSchema = strictObject({

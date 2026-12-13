@@ -7,7 +7,7 @@ description: 纵贯 Path 在 Core 中的声明解析与编译流程：路径定�
 
 ## 数据结构与转换主链
 
-一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={113}>`IRPath`</ApiSourceLink>、绑定路径定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={329}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={169}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、图元与可选描边分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink>：
+一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={111}>`IRPath`</ApiSourceLink>、绑定路径定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={329}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={169}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、图元与可选描边分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={153}>`CompiledPath`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="作者声明的路径步骤、装饰与样式简写">
@@ -76,7 +76,7 @@ CompiledPath
 | **参与策略**   | `paintOnly`、`pointerEvents`                  | 独立控制是否跳过边界/布局贡献与禁用指针命中；解析 provider 前自动剥离，组装输出时附加到路径图元                 |
 | **外部数据**   | `meta`                                        | 承载附加给路径的自定义 JSON 元数据；不参与几何与装饰计算，解析与编译期原样透传至 Scene 图元                     |
 
-这三层数据由 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> 与 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>（内部串联目标绑定与定义编译，内置 `stroke` 复用 `emitStroke`）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink> 允许跳过已验证的 `targets`、`stroke` 或 `emit` 切片：
+这三层数据由 <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> 与 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>（内部串联目标绑定与定义编译，内置 `stroke` 复用 `emitStroke`）分两跳完成转换；下方汇入的 <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={143}>`PreparedPathCompilation`</ApiSourceLink> 允许跳过已验证的 `targets`、`stroke` 或 `emit` 切片：
 
 <ComponentPreview files="path-flow" mode="simple" type="flow" />
 
@@ -121,7 +121,7 @@ CompiledPath
   }
 />
 
-对应到 <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={85}>`PathCompileContext`</ApiSourceLink>、<ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink> 与 `bindPathTargets` / `emitDefinedPath` 的具体契约如下：
+对应到 <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={86}>`PathCompileContext`</ApiSourceLink>、<ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={143}>`PreparedPathCompilation`</ApiSourceLink> 与 `bindPathTargets` / `emitDefinedPath` 的具体契约如下：
 
 <ComponentPreview files="path-compile" mode="simple" type="code" />
 
@@ -129,7 +129,7 @@ CompiledPath
 
 ### `Prepared` 缓存命中与切片复用
 
-Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink> 与内置描边的 <ApiSourceLink label="PreparedStrokePathCompilation" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={184}>`PreparedStrokePathCompilation`</ApiSourceLink> 提供了从顶层整体短路到逐条标签/标记的多级命中点，让调用方按实际变更范围跳过对应计算：
+Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={143}>`PreparedPathCompilation`</ApiSourceLink> 与内置描边的 <ApiSourceLink label="PreparedStrokePathCompilation" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={184}>`PreparedStrokePathCompilation`</ApiSourceLink> 提供了从顶层整体短路到逐条标签/标记的多级命中点，让调用方按实际变更范围跳过对应计算：
 
 <ComponentPreview files="path-prepared-flow" mode="simple" type="flow" />
 
@@ -154,7 +154,7 @@ Core 本身不持有跨次状态，但 <ApiSourceLink label="PreparedPathCompila
 
 ### `bindPathTargets`：属性路径索引与游标延迟展开
 
-函数 <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={174}>`bindPathTargets`</ApiSourceLink> 在引用就绪后消费 <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={21}>`TargetSchema`</ApiSourceLink> 的七类目标，产出 <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={136}>`BoundPathResolution`</ApiSourceLink>：
+函数 <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={174}>`bindPathTargets`</ApiSourceLink> 在引用就绪后消费 <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={21}>`TargetSchema`</ApiSourceLink> 的七类目标，产出 <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={137}>`BoundPathResolution`</ApiSourceLink>：
 
 <ComponentPreview files="path-bind-targets" mode="simple" type="flow" />
 

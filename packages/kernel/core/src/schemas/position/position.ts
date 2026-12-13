@@ -6,9 +6,9 @@ import type { ZodType, infer as ZodInfer } from 'zod';
 export const PositionSchema = tuple([number(), number()]).describe('Cartesian point [x, y].');
 
 /** 校验表示方向或位移的二维有限数值向量 */
-export const Vector2Schema: ZodType<Vector2> = tuple([number(), number()]).describe(
+export const Vector2Schema = PositionSchema.describe(
   'Cartesian vector [dx, dy], not a point.',
-);
+) satisfies ZodType<Vector2>;
 
 /** 笛卡尔坐标 [x, y] */
 export type IRPosition = ZodInfer<typeof PositionSchema>;

@@ -1,4 +1,4 @@
-import type { PropertyPath, ValueOf } from '@retikz/foundation';
+import type { OpenString, PropertyPath, ValueOf } from '@retikz/foundation';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import { registerFatalProbeError } from '../../resolve';
@@ -42,7 +42,7 @@ export const BuiltinCompileWarningCode = {
 export type BuiltinCompileWarningCode = ValueOf<typeof BuiltinCompileWarningCode>;
 
 /** 编译警告码，支持内置名称和扩展能力提供的自定义名称 */
-export type CompileWarningCode = BuiltinCompileWarningCode | (string & {});
+export type CompileWarningCode = OpenString<BuiltinCompileWarningCode>;
 
 /** 编译期警告，由编译器收集后交给调用方展示 */
 export type CompileWarning = {

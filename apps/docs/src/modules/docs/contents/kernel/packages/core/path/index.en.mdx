@@ -7,7 +7,7 @@ description: 'Trace Path end-to-end across Core resolution and compilation: defi
 
 ## Data layers and conversion pipeline
 
-A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={113}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={329}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={169}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={152}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
+A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={111}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={329}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={169}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={153}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="Authored path steps, decorations & style shorthands">
@@ -76,7 +76,7 @@ By responsibility, Path properties fall into seven groups:
 | **Participation**  | `paintOnly`, `pointerEvents`                  | Independently suppress bounds/layout contribution or pointer targeting; stripped before provider schemas and attached on output assembly          |
 | **External data**  | `meta`                                        | Carries custom JSON metadata attached to the path; does not affect geometry or decorations and passes through unchanged to Scene primitives       |
 
-Two transitions drive these layers: <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> builds `PathResolution`, and <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> runs target binding followed by `emitDefinedPath` (with built-in `stroke` invoking `emitStroke`) to produce `CompiledPath`. Below, <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink> lets callers skip validated `targets`, `stroke`, or `emit` slices:
+Two transitions drive these layers: <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={471}>`resolvePath`</ApiSourceLink> builds `PathResolution`, and <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> runs target binding followed by `emitDefinedPath` (with built-in `stroke` invoking `emitStroke`) to produce `CompiledPath`. Below, <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={143}>`PreparedPathCompilation`</ApiSourceLink> lets callers skip validated `targets`, `stroke`, or `emit` slices:
 
 <ComponentPreview files="path-flow" mode="simple" type="flow" />
 
@@ -122,7 +122,7 @@ During compilation, <ApiSourceLink label="compilePath" path="packages/kernel/cor
   }
 />
 
-The concrete contracts for <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={85}>`PathCompileContext`</ApiSourceLink>, <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink>, `bindPathTargets`, and `emitDefinedPath` are shown below:
+The concrete contracts for <ApiSourceLink label="PathCompileContext" path="packages/kernel/core/src/compile/path/types.ts" startLine={86}>`PathCompileContext`</ApiSourceLink>, <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={143}>`PreparedPathCompilation`</ApiSourceLink>, `bindPathTargets`, and `emitDefinedPath` are shown below:
 
 <ComponentPreview files="path-compile" mode="simple" type="code" />
 
@@ -130,7 +130,7 @@ Below, we first map every `Prepared` cache hit path, then trace target indexing,
 
 ### `Prepared` cache hits and slice reuse
 
-Core holds no cross-run state, yet <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={142}>`PreparedPathCompilation`</ApiSourceLink> and built-in <ApiSourceLink label="PreparedStrokePathCompilation" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={184}>`PreparedStrokePathCompilation`</ApiSourceLink> expose multi-level hit points from top-level bypass down to per-label and per-mark slices so callers skip unchanged work:
+Core holds no cross-run state, yet <ApiSourceLink label="PreparedPathCompilation" path="packages/kernel/core/src/compile/path/types.ts" startLine={143}>`PreparedPathCompilation`</ApiSourceLink> and built-in <ApiSourceLink label="PreparedStrokePathCompilation" path="packages/kernel/core/src/compile/path/stroke/types.ts" startLine={184}>`PreparedStrokePathCompilation`</ApiSourceLink> expose multi-level hit points from top-level bypass down to per-label and per-mark slices so callers skip unchanged work:
 
 <ComponentPreview files="path-prepared-flow" mode="simple" type="flow" />
 
@@ -155,7 +155,7 @@ The table below summarizes the relative compute cost (grounded in <ApiSourceLink
 
 ### `bindPathTargets`: `PropertyPath` indexing and deferred cursor expansion
 
-Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={174}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={21}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={136}>`BoundPathResolution`</ApiSourceLink>:
+Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={174}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={21}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={137}>`BoundPathResolution`</ApiSourceLink>:
 
 <ComponentPreview files="path-bind-targets" mode="simple" type="flow" />
 
