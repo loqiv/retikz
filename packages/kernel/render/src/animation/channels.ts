@@ -19,9 +19,14 @@ export type PropertyClass = 'css' | 'transform' | 'pathDraw' | 'viewBox';
 /** 把 property 名归类 */
 export const classifyProperty = (property: IRAnimationTrack['property']): PropertyClass => {
   if (TRANSFORM_PROPERTIES.has(property)) return 'transform';
-  if (property === AnimationProperty.PathDraw) return 'pathDraw';
-  if (property === AnimationProperty.ViewBox) return 'viewBox';
-  return 'css';
+  switch (property) {
+    case AnimationProperty.PathDraw:
+      return 'pathDraw';
+    case AnimationProperty.ViewBox:
+      return 'viewBox';
+    default:
+      return 'css';
+  }
 };
 
 /**

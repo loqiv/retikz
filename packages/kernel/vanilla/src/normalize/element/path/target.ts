@@ -41,11 +41,7 @@ export const parseTargetSugar = (input: InputTarget): IRTarget => {
       RetikzVanillaErrorCode.Normalize,
       `parseTargetSugar: non-finite relative offset '${input}'`,
     );
-  if (plus === '++') {
-    return { relativeAccumulate: [dx, dy] };
-  }
-
-  return { relative: [dx, dy] };
+  return plus === '++' ? { relativeAccumulate: [dx, dy] } : { relative: [dx, dy] };
 };
 
 /** 单轴目标只接受节点简写；类型化的直角坐标和节点引用直接沿用 */

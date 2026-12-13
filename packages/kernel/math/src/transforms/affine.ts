@@ -60,7 +60,5 @@ export const getAffineSimilarityScale = (matrix: AffineMatrix): number | undefin
   const secondLength = Math.hypot(matrix[2], matrix[3]);
   const dot = matrix[0] * matrix[2] + matrix[1] * matrix[3];
   const tolerance = DEFAULT_EPSILON * Math.max(1, firstLength, secondLength);
-  if (Math.abs(firstLength - secondLength) > tolerance || Math.abs(dot) > tolerance) return undefined;
-
-  return firstLength;
+  return Math.abs(firstLength - secondLength) > tolerance || Math.abs(dot) > tolerance ? undefined : firstLength;
 };

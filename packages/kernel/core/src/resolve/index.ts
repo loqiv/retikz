@@ -36,6 +36,6 @@ export {
   resolvePathLabel,
 } from './style';
 export type { GraphicOpacityResolution, MergedScopeDefaults } from './style';
-export { DEFAULT_BOUNDARY_LABEL, resolveTextMetrics } from './text';
+export { DEFAULT_BOUNDARY_LABEL, DEFAULT_TEXT_LINE_HEIGHT_FACTOR, resolveTextMetrics } from './text';
 export type { CanonicalTextBlock, CanonicalTextLine } from './text';
 export * from './theme';

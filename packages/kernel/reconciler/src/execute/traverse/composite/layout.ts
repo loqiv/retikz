@@ -53,15 +53,18 @@ export const contributionOfBounds = (axis: LayoutMeasurementAxis, bounds: Bounds
 
 /** 共享既有单轴槽位语义，隔离并冻结可缓存贡献 */
 export const projectContribution = (contribution: LayoutContribution, proposal: LayoutProposal): LayoutContribution => {
-  if (contribution.axis === 'x')
-    return Object.freeze({ axis: 'x', width: resolveLayoutAxisSlotSize(contribution.width, proposal.x) });
-  if (contribution.axis === 'y')
-    return Object.freeze({ axis: 'y', height: resolveLayoutAxisSlotSize(contribution.height, proposal.y) });
-  return Object.freeze({
-    axis: 'both',
-    width: resolveLayoutAxisSlotSize(contribution.width, proposal.x),
-    height: resolveLayoutAxisSlotSize(contribution.height, proposal.y),
-  });
+  switch (contribution.axis) {
+    case 'x':
+      return Object.freeze({ axis: 'x', width: resolveLayoutAxisSlotSize(contribution.width, proposal.x) });
+    case 'y':
+      return Object.freeze({ axis: 'y', height: resolveLayoutAxisSlotSize(contribution.height, proposal.y) });
+    default:
+      return Object.freeze({
+        axis: 'both',
+        width: resolveLayoutAxisSlotSize(contribution.width, proposal.x),
+        height: resolveLayoutAxisSlotSize(contribution.height, proposal.y),
+      });
+  }
 };
 
 /** 汇总对父布局可见的分配贡献；空内容保留零尺寸边界 */

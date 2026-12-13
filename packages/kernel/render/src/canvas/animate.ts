@@ -108,10 +108,20 @@ export const applyPrimAnimations = (
       case AnimationProperty.ScaleY: {
         const [ox, oy] = resolveTransformOrigin(prim, track.origin) ?? [0, 0];
         ctx.translate(ox, oy);
-        if (track.property === AnimationProperty.Rotate) ctx.rotate(Number(value) * DEG_TO_RAD);
-        else if (track.property === AnimationProperty.ScaleX) ctx.scale(Number(value), 1);
-        else if (track.property === AnimationProperty.ScaleY) ctx.scale(1, Number(value));
-        else ctx.scale(Number(value), Number(value));
+        switch (track.property) {
+          case AnimationProperty.Rotate:
+            ctx.rotate(Number(value) * DEG_TO_RAD);
+            break;
+          case AnimationProperty.ScaleX:
+            ctx.scale(Number(value), 1);
+            break;
+          case AnimationProperty.ScaleY:
+            ctx.scale(1, Number(value));
+            break;
+          default:
+            ctx.scale(Number(value), Number(value));
+            break;
+        }
 
         ctx.translate(-ox, -oy);
         break;

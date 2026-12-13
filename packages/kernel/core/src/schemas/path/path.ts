@@ -89,7 +89,7 @@ export const PathDecorationSchema = strictObject({
 });
 
 /** 校验开放路径定义的判别字段和能力选项 */
-export const PathStructureSchema = strictObject({
+const PathStructureSchema = strictObject({
   type: literal('path').describe('Discriminator marking this child as a path.'),
   kind: createOpenStringSchema(BuiltinPath).optional().describe('Path provider name. Omitted means built-in `stroke`.'),
   kindOptions: JsonObjectSchema.optional().describe('JSON-safe option object consumed by the selected path provider.'),

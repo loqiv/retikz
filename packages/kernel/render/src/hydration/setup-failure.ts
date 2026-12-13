@@ -27,6 +27,5 @@ export const createHydrationSetupError = (
 export const recoverHydrationSetupFailure = (
   cause: unknown,
 ): Readonly<{ cause: unknown; controller: HydrationController }> | undefined => {
-  if (!(cause instanceof RetikzRenderError)) return undefined;
-  return hydrationSetupFailures.get(cause);
+  return !(cause instanceof RetikzRenderError) ? undefined : hydrationSetupFailures.get(cause);
 };

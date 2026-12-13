@@ -1,6 +1,6 @@
 import { DEFAULT_EPSILON } from '../constants';
 import type { Position, Vector2 } from '../primitives';
-import { alignAngleSweep, DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
+import { alignAngleSweep, clamp, DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
 
 const DEFAULT_CURVE_SAMPLE_COUNT = 32;
 
@@ -199,7 +199,7 @@ const catmullRomToCubic = (knots: Array<Position>, tension: number): Array<Cubic
   return segments;
 };
 
-const clampUnit = (value: number): number => Math.max(0, Math.min(1, value));
+const clampUnit = (value: number): number => clamp(value, 0, 1);
 
 const copyPoint = (pointValue: Position): Position => [pointValue[0], pointValue[1]];
 
@@ -266,9 +266,14 @@ const evaluateCubicPoint = (segment: CubicBezierCurveSegment, t: number, inverse
 /** 仅计算单个参数位置，供裁切和投影使用 */
 const evaluateCurvePoint = (segment: CurveSegment, parameter: number): Position => {
   const t = clampUnit(parameter);
-  if (segment.kind === 'line') return lerp(segment.from, segment.to, t);
-  if (segment.kind === 'quadraticBezier') return evaluateQuadraticPoint(segment, t, 1 - t);
-  if (segment.kind === 'cubicBezier') return evaluateCubicPoint(segment, t, 1 - t);
+  switch (segment.kind) {
+    case 'line':
+      return lerp(segment.from, segment.to, t);
+    case 'quadraticBezier':
+      return evaluateQuadraticPoint(segment, t, 1 - t);
+    case 'cubicBezier':
+      return evaluateCubicPoint(segment, t, 1 - t);
+  }
   const sweep = resolveArcSweep(segment);
   const angleRad = (sweep.start + (sweep.end - sweep.start) * t) * DEG_TO_RAD;
   const radiusX = segment.kind === 'arc' ? segment.radius : segment.radiusX;
@@ -334,24 +339,29 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
   }
 
   let evaluatePoint: (t: number) => Position;
-  if (segment.kind === 'quadraticBezier') {
-    evaluatePoint = t => evaluateQuadraticPoint(segment, t, 1 - t);
-  } else if (segment.kind === 'cubicBezier') {
-    evaluatePoint = t => evaluateCubicPoint(segment, t, 1 - t);
-  } else {
-    const sweep = resolveArcSweep(segment);
-    const rotationRad = (segment.rotationDeg ?? 0) * DEG_TO_RAD;
-    const cosRotation = Math.cos(rotationRad);
-    const sinRotation = Math.sin(rotationRad);
-    evaluatePoint = t =>
-      evaluateArcPoint(
-        segment.center,
-        segment.radiusX,
-        segment.radiusY,
-        (sweep.start + (sweep.end - sweep.start) * t) * DEG_TO_RAD,
-        cosRotation,
-        sinRotation,
-      );
+  switch (segment.kind) {
+    case 'quadraticBezier':
+      evaluatePoint = t => evaluateQuadraticPoint(segment, t, 1 - t);
+      break;
+    case 'cubicBezier':
+      evaluatePoint = t => evaluateCubicPoint(segment, t, 1 - t);
+      break;
+    default: {
+      const sweep = resolveArcSweep(segment);
+      const rotationRad = (segment.rotationDeg ?? 0) * DEG_TO_RAD;
+      const cosRotation = Math.cos(rotationRad);
+      const sinRotation = Math.sin(rotationRad);
+      evaluatePoint = t =>
+        evaluateArcPoint(
+          segment.center,
+          segment.radiusX,
+          segment.radiusY,
+          (sweep.start + (sweep.end - sweep.start) * t) * DEG_TO_RAD,
+          cosRotation,
+          sinRotation,
+        );
+      break;
+    }
   }
 
   const start = evaluatePoint(0);

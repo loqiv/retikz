@@ -101,11 +101,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
     if (!shouldCloneJson && (input === null || typeof input !== 'object')) return input;
     if (input === null || typeof input === 'string' || typeof input === 'boolean') return input;
     if (typeof input === 'number') {
-      if (!Number.isFinite(input)) {
-        return fail('must contain only finite JSON numbers', input);
-      }
-
-      return input;
+      return !Number.isFinite(input) ? fail('must contain only finite JSON numbers', input) : input;
     }
 
     if (typeof input !== 'object') return fail('must be JSON-safe plain data', input);

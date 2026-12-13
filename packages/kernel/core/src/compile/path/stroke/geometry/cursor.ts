@@ -83,9 +83,7 @@ export class StrokeCursor {
     if (!isStrokeTargetStep(step)) return null;
 
     const anchor = this.anchors[this.lastTargetIndex];
-    if (!anchor) return null;
-
-    return { step, anchor };
+    return !anchor ? null : { step, anchor };
   }
 
   /** 读取指定 step 预解析后的目标 anchor */

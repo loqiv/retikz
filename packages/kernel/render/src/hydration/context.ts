@@ -521,8 +521,7 @@ export const resolveSvgPointViaCtm =
 /** SVG 命中元素定位：从事件 target 上溯最近 `data-retikz-id` 图元（多图元 Node 时是被点中那片） */
 export const resolveSvgElement = (event: Event): Element | null => {
   const target = event.target;
-  if (!(target instanceof Element)) return null;
-  return target.closest('[data-retikz-id]');
+  return !(target instanceof Element) ? null : target.closest('[data-retikz-id]');
 };
 
 /**

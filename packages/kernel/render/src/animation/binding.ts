@@ -428,6 +428,5 @@ export const bindWaapiDescriptorElements = (
 export const recoverWaapiBindingSetupFailure = (
   cause: unknown,
 ): Readonly<{ cause: unknown; controls: AnimationControls }> | undefined => {
-  if (!(cause instanceof RetikzRenderError)) return undefined;
-  return waapiBindingSetupFailures.get(cause);
+  return !(cause instanceof RetikzRenderError) ? undefined : waapiBindingSetupFailures.get(cause);
 };

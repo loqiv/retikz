@@ -8,8 +8,7 @@ import { applyTransformChain } from '../../_shared';
 /** 一组点的 axis-aligned 包围盒中心 */
 export const calculatePathBoundsCenter = (pts: ReadonlyArray<IRPosition>): IRPosition => {
   const bounds = boundsOf(pts);
-  if (bounds === undefined) return [Number.NaN, Number.NaN];
-  return centerOfBounds(bounds);
+  return bounds === undefined ? [Number.NaN, Number.NaN] : centerOfBounds(bounds);
 };
 
 /** path rotate / scale transform 构造输入 */

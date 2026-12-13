@@ -305,48 +305,55 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
         );
       }
       const to = target(way[++index]);
-      if (operation === 'via') {
-        if (typeof item === 'string') {
-          output.push({ type: 'step', kind: 'fold', via: item as WayVia, to, ...label });
-        } else {
-          const { via, fraction } = item as WayFoldOp;
+      switch (operation) {
+        case 'via':
+          if (typeof item === 'string') {
+            output.push({ type: 'step', kind: 'fold', via: item as WayVia, to, ...label });
+          } else {
+            const { via, fraction } = item as WayFoldOp;
+            output.push({
+              type: 'step',
+              kind: 'fold',
+              via,
+              to,
+              ...(fraction === undefined ? {} : { fraction }),
+              ...label,
+            });
+          }
+          break;
+        case 'curve':
           output.push({
             type: 'step',
-            kind: 'fold',
-            via,
+            kind: 'curve',
             to,
-            ...(fraction === undefined ? {} : { fraction }),
+            control: adapter.control((item as WayCurveOp<TControl>).curve),
             ...label,
           });
+          break;
+        case 'cubic': {
+          const controls = (item as WayCubicOp<TControl>).cubic;
+          output.push({
+            type: 'step',
+            kind: 'cubic',
+            to,
+            control1: adapter.control(controls[0]),
+            control2: adapter.control(controls[1]),
+            ...label,
+          });
+          break;
         }
-      } else if (operation === 'curve') {
-        output.push({
-          type: 'step',
-          kind: 'curve',
-          to,
-          control: adapter.control((item as WayCurveOp<TControl>).curve),
-          ...label,
-        });
-      } else if (operation === 'cubic') {
-        const controls = (item as WayCubicOp<TControl>).cubic;
-        output.push({
-          type: 'step',
-          kind: 'cubic',
-          to,
-          control1: adapter.control(controls[0]),
-          control2: adapter.control(controls[1]),
-          ...label,
-        });
-      } else {
-        const bend = item as WayBendOp;
-        output.push({
-          type: 'step',
-          kind: 'bend',
-          to,
-          bendDirection: bend.bend,
-          ...(bend.angle === undefined ? {} : { bendAngle: bend.angle }),
-          ...label,
-        });
+        default: {
+          const bend = item as WayBendOp;
+          output.push({
+            type: 'step',
+            kind: 'bend',
+            to,
+            bendDirection: bend.bend,
+            ...(bend.angle === undefined ? {} : { bendAngle: bend.angle }),
+            ...label,
+          });
+          break;
+        }
       }
     } else if (operation === 'horizontalTo' || operation === 'verticalTo') {
       const axis = item as WayAxisLineOp<TAxisTarget>;

@@ -676,7 +676,5 @@ export const intersectContourRay = (
     }
   }
 
-  if (!Number.isFinite(best)) return undefined;
-
-  return [rayOrigin[0] + direction[0] * best, rayOrigin[1] + direction[1] * best];
+  return !Number.isFinite(best) ? undefined : [rayOrigin[0] + direction[0] * best, rayOrigin[1] + direction[1] * best];
 };

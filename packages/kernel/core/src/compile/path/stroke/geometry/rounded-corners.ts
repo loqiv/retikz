@@ -23,9 +23,14 @@ export type StrokeCornerSpan = {
  *   与显式可行半径在 round 后稳定一致
  */
 const contourToPathCommand = (c: ContourCommand, round: (n: number) => number): PathCommand => {
-  if (c.kind === 'move') return { kind: 'move', to: [round(c.to[0]), round(c.to[1])] };
-  if (c.kind === 'line') return { kind: 'line', to: [round(c.to[0]), round(c.to[1])] };
-  if (c.kind === 'close') return { kind: 'close' };
+  switch (c.kind) {
+    case 'move':
+      return { kind: 'move', to: [round(c.to[0]), round(c.to[1])] };
+    case 'line':
+      return { kind: 'line', to: [round(c.to[0]), round(c.to[1])] };
+    case 'close':
+      return { kind: 'close' };
+  }
 
   const arc: PathCommand = {
     kind: 'arc',
@@ -41,8 +46,7 @@ const contourToPathCommand = (c: ContourCommand, round: (n: number) => number): 
 
 /** 取一条产生终点的命令的终点坐标（move / line 才有意义） */
 const endpointOf = (c: PathCommand): [number, number] | undefined => {
-  if (c.kind === 'move' || c.kind === 'line') return c.to;
-  return undefined;
+  return c.kind === 'move' || c.kind === 'line' ? c.to : undefined;
 };
 
 /** 两点近似相等（坐标已 round，容差取小常量） */
@@ -131,32 +135,39 @@ const appendRoundedCommands = (target: RoundedCommandsResult, source: RoundedRun
     const sourceIndex = lineStepIndexes[Math.max(0, lineIndex)];
     output.push(command);
     outputStepIndexes.push(sourceIndex);
-    if (command.kind === 'line') {
-      outputSpans.push([
-        {
-          sourceCommandIndex: sourceCommandIndexes[lineIndex],
-          sourceRange: [parameter(lineIndex, cursor), parameter(lineIndex, command.to)],
-          commandRange: [0, 1],
-        },
-      ]);
-      cursor = command.to;
-    } else if (command.kind === 'arc') {
-      const nextIndex = (lineIndex + 1) % segments.length;
-      const end = pointAtArcAngle(command.center, command.radius, command.endAngle);
-      outputSpans.push([
-        {
-          sourceCommandIndex: sourceCommandIndexes[lineIndex],
-          sourceRange: [parameter(lineIndex, lineCommands[lineIndex].to), 1],
-          commandRange: [0, 0.5],
-        },
-        {
-          sourceCommandIndex: sourceCommandIndexes[nextIndex],
-          sourceRange: [0, parameter(nextIndex, end)],
-          commandRange: [0.5, 1],
-        },
-      ]);
-      cursor = end;
-    } else outputSpans.push([]);
+    switch (command.kind) {
+      case 'line':
+        outputSpans.push([
+          {
+            sourceCommandIndex: sourceCommandIndexes[lineIndex],
+            sourceRange: [parameter(lineIndex, cursor), parameter(lineIndex, command.to)],
+            commandRange: [0, 1],
+          },
+        ]);
+        cursor = command.to;
+        break;
+      case 'arc': {
+        const nextIndex = (lineIndex + 1) % segments.length;
+        const end = pointAtArcAngle(command.center, command.radius, command.endAngle);
+        outputSpans.push([
+          {
+            sourceCommandIndex: sourceCommandIndexes[lineIndex],
+            sourceRange: [parameter(lineIndex, lineCommands[lineIndex].to), 1],
+            commandRange: [0, 0.5],
+          },
+          {
+            sourceCommandIndex: sourceCommandIndexes[nextIndex],
+            sourceRange: [0, parameter(nextIndex, end)],
+            commandRange: [0.5, 1],
+          },
+        ]);
+        cursor = end;
+        break;
+      }
+      default:
+        outputSpans.push([]);
+        break;
+    }
   }
 };
 

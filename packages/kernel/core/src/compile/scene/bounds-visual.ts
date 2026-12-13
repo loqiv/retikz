@@ -101,9 +101,7 @@ const calculatePrimitiveBounds = (
 ): BoundsRect | undefined => {
   if (measurement && primitive.paintOnly) return undefined;
   if (primitive.type === 'text') {
-    if (primitive.opacity === 0) return undefined;
-
-    return computeSceneTextBounds(primitive);
+    return primitive.opacity === 0 ? undefined : computeSceneTextBounds(primitive);
   }
 
   if (primitive.type === 'group') {
@@ -214,9 +212,7 @@ export const calculateBoundsOfPrimitives = (
     createClipBoundsResolver(resources),
     purpose === 'measurement',
   );
-  if (bounds === undefined) return undefined;
-
-  return finalizeVisualBounds(bounds);
+  return bounds === undefined ? undefined : finalizeVisualBounds(bounds);
 };
 
 /** 包内分组矩形投影器；一次消费共享裁剪准备，不持有跨次缓存 */

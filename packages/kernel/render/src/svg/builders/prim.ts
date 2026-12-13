@@ -105,8 +105,7 @@ const withStyle = (node: SvgNode, style: SvgStyle | undefined): SvgNode => (styl
  * @description `normal` / 省略不出 `mix-blend-mode`（逐字不变）；其余 emit CSS `mix-blend-mode`，与 var() 颜色共存
  */
 const mergeBlendStyle = (style: SvgStyle | undefined, blendMode: BlendMode | undefined): SvgStyle | undefined => {
-  if (blendMode === undefined || blendMode === 'normal') return style;
-  return { ...(style ?? {}), 'mix-blend-mode': blendMode };
+  return blendMode === undefined || blendMode === 'normal' ? style : { ...(style ?? {}), 'mix-blend-mode': blendMode };
 };
 
 /**

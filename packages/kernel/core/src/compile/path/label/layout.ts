@@ -40,21 +40,27 @@ export const placePathLabel = (
   const ay = sample.point[1];
   let left: number;
   let top: number;
-  if (side === 'bottom') {
-    left = ax - blockWidth / 2;
-    top = ay + sideOffset;
-  } else if (side === 'left') {
-    left = ax - sideOffset - blockWidth;
-    top = ay - blockHeight / 2;
-  } else if (side === 'right') {
-    left = ax + sideOffset;
-    top = ay - blockHeight / 2;
-  } else if (side === 'center') {
-    left = ax - blockWidth / 2;
-    top = ay - blockHeight / 2;
-  } else {
-    left = ax - blockWidth / 2;
-    top = ay - sideOffset - blockHeight;
+  switch (side) {
+    case 'bottom':
+      left = ax - blockWidth / 2;
+      top = ay + sideOffset;
+      break;
+    case 'left':
+      left = ax - sideOffset - blockWidth;
+      top = ay - blockHeight / 2;
+      break;
+    case 'right':
+      left = ax + sideOffset;
+      top = ay - blockHeight / 2;
+      break;
+    case 'center':
+      left = ax - blockWidth / 2;
+      top = ay - blockHeight / 2;
+      break;
+    default:
+      left = ax - blockWidth / 2;
+      top = ay - sideOffset - blockHeight;
+      break;
   }
 
   const right = left + blockWidth;

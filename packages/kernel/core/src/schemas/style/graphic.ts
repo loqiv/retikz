@@ -52,7 +52,7 @@ export const PathLineJoinSchema = zodEnum(PathLineJoin);
 export const StrokeWidthSchema = NonNegativeNumberSchema.describe('Stroke width in user units.');
 
 /** 校验路径端点线帽与拐角连接样式 */
-export const StrokeCapJoinSchema = strictObject({
+const StrokeCapJoinSchema = strictObject({
   lineCap: PathLineCapSchema.optional().describe(
     'Stroke endpoint shape. Omitted fields use butt; round adds a half-disc cap and square extends past the endpoint.',
   ),
