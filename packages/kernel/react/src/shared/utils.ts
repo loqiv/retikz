@@ -21,6 +21,15 @@ export type KernelDisplayName = ValueOf<typeof KernelDisplayName>;
 /** 取 React 元素 type 上的 displayName；type 为字符串时直接返回，用于识别 Kernel/Sugar 组件 */
 export const getDisplayName = (element: ReactElement): string | undefined => {
   const type = element.type as { displayName?: string } | string;
-  if (typeof type === 'string') return type;
-  return type.displayName;
+  return typeof type === 'string' ? type : type.displayName;
+};
+
+/** 保留仅配置时的标签形态，子标签按声明顺序追加 */
+export const mergeLabels = <TLabel extends object>(
+  configured: TLabel | Array<TLabel> | undefined,
+  children: Array<TLabel>,
+): TLabel | Array<TLabel> | undefined => {
+  if (children.length === 0) return configured;
+  if (configured === undefined) return children.length === 1 ? children[0] : children;
+  return Array.isArray(configured) ? [...configured, ...children] : [configured, ...children];
 };

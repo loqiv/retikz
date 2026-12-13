@@ -1,7 +1,10 @@
 import type { GroupPrimitive, Scene, ScenePrimitive } from '@retikz/core';
+import type { PropertyPath } from '@retikz/foundation';
+import { readPropertyPath } from '@retikz/foundation';
 import { SCENE_ROOT_IDENTITY } from '@retikz/reconciler';
 import type { SceneBinding, SceneCommit, SceneIdentity, SceneOccurrence } from '@retikz/reconciler';
 
+import { prepareRuntimeSceneContent } from '../_shared';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
 
 /** Runtime participant 消费的完整 Scene 与 identity topology */
@@ -125,6 +128,13 @@ class FrameSiblingOrder {
     for (let key = this.first; key !== undefined; key = this.links.get(key)!.next) yield key;
   }
 }
+
+/** 为 Canvas 运行时准备已完成内容归一化的 Scene */
+export const prepareCanvasScene = (snapshot: SceneRuntimeSnapshot): Scene => prepareRuntimeSceneContent(snapshot.scene);
+
+/** 按 snapshot primitive path 读取 exact occurrence */
+export const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPath): ScenePrimitive | undefined =>
+  readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined;
 
 /** 图元是否可能从引用的填充、描边或内嵌箭头读取动画 */
 export const usesPaintContent = (primitive: ScenePrimitive): boolean => {

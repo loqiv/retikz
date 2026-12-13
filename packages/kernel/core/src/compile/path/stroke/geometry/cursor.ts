@@ -5,8 +5,8 @@ import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition, IRTarget } from '../../../../schemas';
 import { BuiltinCompileWarningCode } from '../../../_shared';
 import type { PathTargetView } from '../../types';
-import type { StrokeTargetStep } from './helpers';
-import { isStrokeTargetStep, nodeIdFromResolvableTarget } from './helpers';
+import type { StrokeTargetStep } from './utils';
+import { isStrokeTargetStep, nodeIdFromResolvableTarget } from './utils';
 
 /** 最近一个可用 path step 及其预解析 anchor */
 export type StrokePreviousTarget = {

@@ -1,11 +1,8 @@
 import { strictObject, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { BetweenPositionSchema } from '../position/between';
-import { OffsetPositionSchema } from '../position/offset';
-import { PolarPositionSchema } from '../position/polar';
-import { PositionSchema, Vector2Schema } from '../position/position';
-import { NodeTargetSchema } from '../position/target';
+import { OffsetPositionSchema, PolarPositionSchema, PositionSchema, Vector2Schema } from '../position/position';
+import { BetweenPositionSchema, NodeTargetSchema } from '../position/target';
 
 /** 校验不更新累积参考游标的相对偏移目标 */
 export const RelativeTargetSchema = strictObject({

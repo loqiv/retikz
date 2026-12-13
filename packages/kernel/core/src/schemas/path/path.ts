@@ -9,7 +9,6 @@ import { strictObject, union, literal, number, array, unknown, never } from 'zod
 import type { infer as ZodInfer } from 'zod';
 
 import { DrawableInstanceSchema } from '../scene/drawable';
-import { PathFillRuleSchema } from '../style/fill-rule';
 import {
   GraphicStrokeSchema,
   GraphicColorSchema,
@@ -17,6 +16,7 @@ import {
   GraphicOpacitySchema,
   GraphicEffectsSchema,
 } from '../style/graphic';
+import { PathFillRuleSchema } from '../style/primitives';
 import { PathArrowSchema } from './arrow';
 import { PathLabelSchema } from './label';
 import { PathMarkPlacementSchema } from './mark';

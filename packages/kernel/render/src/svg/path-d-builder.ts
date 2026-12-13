@@ -3,7 +3,7 @@ import { commandArcStart, commandArcSweep, commandEndpoint, commandArcPointAt } 
 import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import { defaultRound } from './round';
+import { defaultRound } from './utils';
 
 type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
 

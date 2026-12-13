@@ -1,4 +1,10 @@
-import type { CompileOccurrenceLocator, CompositeArtifact } from '@retikz/core';
+import type {
+  ClipRegistry,
+  CompileOccurrenceLocator,
+  CompositeArtifact,
+  PaintRegistry,
+  SceneResources,
+} from '@retikz/core';
 import { compareCompileOccurrences } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
@@ -40,3 +46,9 @@ export const freezeCompileArtifact = <T extends CompositeArtifact>(artifact: T):
 /** 按最终逻辑树 occurrence preorder 排列 compile artifacts */
 export const orderCompileArtifacts = (artifacts: ReadonlyArray<CompositeArtifact>): Array<CompositeArtifact> =>
   [...artifacts].sort((left, right) => compareCompileOccurrences(left.occurrence, right.occurrence));
+
+/** 导入已编译资源，保留内容身份及图元引用 */
+export const importSceneResources = (resources: SceneResources, paint: PaintRegistry, clip: ClipRegistry): void => {
+  for (const resource of resources.paints) paint.importResource(resource);
+  for (const resource of resources.clips) clip.importResource(resource);
+};

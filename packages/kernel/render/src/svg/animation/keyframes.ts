@@ -9,8 +9,8 @@ import {
   sampleAnimationTrack,
   resolveTransformOrigin,
 } from '../../animation';
-import { toSafeSvgToken } from '../safe-token';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../types';
+import { toSafeSvgToken } from '../utils';
 import type { ExpandedTrack } from './shared';
 import { expandTrack, iterationsToCss, transformValue } from './shared';
 import type { WaapiDescriptor } from './waapi';

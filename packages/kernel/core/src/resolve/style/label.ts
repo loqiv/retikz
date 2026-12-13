@@ -1,7 +1,7 @@
 import { mergeDefinedProperties } from '@retikz/foundation';
 
 import type { IRNodeLabelDefault, IRPathLabelDefault, IRPathLabel } from '../../schemas';
-import { mergeFont } from './font';
+import { mergeFont } from './merge';
 
 /** 合并路径标签默认值，own 的非 undefined 字段优先，字体逐字段继承 */
 export const mergePathLabelDefaults = (

@@ -3,7 +3,7 @@ import type { BoundsRect } from '@retikz/math';
 
 import { DEFAULT_SHADOW_COLOR } from '../../_shared';
 import type { SvgNode } from '../types';
-import { compact } from './attrs';
+import { compact } from '../utils';
 
 /** 将 shadow key 编码为稳定的 8 位十六进制 hash */
 const hashKey = (key: string): string => {

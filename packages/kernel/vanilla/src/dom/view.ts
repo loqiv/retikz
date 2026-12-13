@@ -6,6 +6,7 @@ import type {
   InputRendererFactory,
   InputRenderRuntimeConfig,
   RenderTarget,
+  RendererFactory,
   RendererHost,
 } from '@retikz/render/runtime';
 import { computeDisplaySize } from '@retikz/render/runtime';
@@ -14,7 +15,14 @@ import type { InputScene } from '../normalize';
 import type { SceneInputBindings, SceneViewOptions } from '../runtime';
 import { SceneRuntime } from '../runtime';
 import { createDomRenderTarget } from './target';
-import type { MountOptions } from './types';
+
+/** 场景视图配置与 Vanilla DOM 专属挂载选项 */
+export type MountOptions = SceneViewOptions & {
+  /** 自定义渲染器工厂，缺省使用内置实现 */
+  rendererFactory?: RendererFactory;
+  /** 挂载时确定设备像素比，缺省读取宿主的设备像素比 */
+  canvas?: { readonly devicePixelRatio?: number };
+};
 
 /** 与下一帧场景一起提交的动画配置；Canvas 宿主选项在挂载时确定 */
 export type ViewUpdateOptions = Pick<SceneViewOptions, 'animate' | 'snapshotAt'>;

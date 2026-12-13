@@ -2,9 +2,8 @@ import { mergeDefinedProperties } from '@retikz/foundation';
 
 import type { IRScope, StyleChannel } from '../../schemas';
 import { mergeArrowDefaults } from './arrow';
-import { mergeFont } from './font';
 import { mergeNodeLabelDefaults, mergePathLabelDefaults } from './label';
-import { mergeGraphicStyle } from './opacity';
+import { mergeFont, mergeGraphicStyle } from './merge';
 import type { MergedScopeDefaults } from './types';
 
 /**
@@ -21,8 +20,7 @@ export const resolveScopeDefaults = (
   const { style, reset, node: nodeDefaults, path: pathDefaults } = defaults;
   /** 判断 reset 是否要求停止继承当前通道的父级默认配置 */
   const cutsStyleChannel = (channel: StyleChannel): boolean => {
-    if (reset === undefined || reset === false) return false;
-    return reset === true || reset.includes(channel);
+    return reset === undefined || reset === false ? false : reset === true || reset.includes(channel);
   };
 
   let node = cutsStyleChannel('node') ? undefined : parent.node;

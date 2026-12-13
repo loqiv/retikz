@@ -10,8 +10,6 @@ import {
 import { lazy, literal, array, number, tuple, strictObject, boolean, enum as zodEnum, discriminatedUnion } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
-import { CssColorSchema, OpacitySchema } from './color';
-import { PathFillRuleSchema } from './fill-rule';
 import type { IRPaintValue } from './graphic';
 import {
   PaintValueSchema,
@@ -23,6 +21,7 @@ import {
   PathLineCapSchema,
   PathLineJoinSchema,
 } from './graphic';
+import { CssColorSchema, OpacitySchema, PathFillRuleSchema } from './primitives';
 
 /** 单个 Pattern tile 允许展开的最大线型周期，限制 motif 数量与编译期内存 */
 const MAX_PATTERN_LINE_STYLE_PERIOD = 512;

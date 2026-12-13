@@ -3,7 +3,7 @@ import { DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
 
 import { gradientLineFromAngle, parsePaintColor } from '../../_shared';
 import type { SvgNode } from '../types';
-import { compact } from './attrs';
+import { compact } from '../utils';
 import { buildPrim } from './prim';
 import type { SvgPrimitiveBuildContext } from './prim';
 

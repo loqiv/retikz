@@ -4,8 +4,8 @@ import { strictObject, enum as zodEnum, union, number, boolean } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { Anchor, Side } from '../../shared';
-import { OpacitySchema } from '../style/color';
 import { GraphicEffectsSchema, GraphicStrokeSchema } from '../style/graphic';
+import { OpacitySchema } from '../style/primitives';
 import { createLabelVisualStyleShape, BoundaryLabelSchema } from '../text/label';
 import { TextBlockSchema } from '../text/text';
 

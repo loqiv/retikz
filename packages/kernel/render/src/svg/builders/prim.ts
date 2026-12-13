@@ -11,7 +11,7 @@ import { firstLineDy } from '../../_shared';
 import { buildPathD } from '../path-d-builder';
 import { buildTransform } from '../transform-builder';
 import type { SvgNode, SvgStyle } from '../types';
-import { compact } from './attrs';
+import { compact } from '../utils';
 import { shadowHash } from './shadow-defs';
 
 type DominantBaseline = 'text-before-edge' | 'central' | 'text-after-edge' | 'alphabetic';

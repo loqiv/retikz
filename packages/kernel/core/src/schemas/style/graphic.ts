@@ -3,10 +3,10 @@ import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/found
 import { array, number, enum as zodEnum, strictObject, union, lazy } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
-import { CssColorSchema, OpacitySchema } from './color';
 import { ShadowPreset, DropShadowSchema, BlendMode } from './effects';
 import type { IRPaint } from './paint';
 import { PaintSchema } from './paint';
+import { CssColorSchema, OpacitySchema } from './primitives';
 
 /** 路径端点线帽关键字 */
 export const PathLineCap = {

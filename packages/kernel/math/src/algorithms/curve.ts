@@ -1,7 +1,6 @@
 import { DEFAULT_EPSILON } from '../constants';
 import type { Position, Vector2 } from '../primitives';
-import { DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
-import { resolveArcSweep } from './arc-sweep';
+import { alignAngleSweep, DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
 
 const DEFAULT_CURVE_SAMPLE_COUNT = 32;
 
@@ -588,6 +587,14 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
 };
 
 /** 可参数化曲线的几何运算集 */
+/** 采样和弧长积分共用的扫角方向，未指定时按端点顺序确定 */
+export const resolveArcSweep = ({
+  startAngleDeg,
+  endAngleDeg,
+  counterClockwise,
+}: Extract<CurveSegment, { kind: 'arc' | 'ellipseArc' }>) =>
+  alignAngleSweep(startAngleDeg, endAngleDeg, counterClockwise ?? endAngleDeg < startAngleDeg);
+
 export const curve = {
   /**
    * 计算曲线沿给定向量的精确标量投影极值范围（`min` 与 `max`）

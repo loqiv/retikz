@@ -27,10 +27,10 @@ import type { CanvasRendererImmutableOptions } from '../renderer';
 import { occurrenceAnimationTracks, SceneAnimationOccurrenceChangeKind } from '../runtime-options';
 import type { SceneAnimationDescriptorDiff } from '../runtime-options';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
+import { prepareCanvasScene, primitiveAtPath } from '../scene-frame';
 import { createSceneIdentityMap, createSemanticOwnerPublicIdMap, runBestEffortCleanup } from '../shared';
 import type { SceneIdentityMap } from '../shared';
 import type { CanvasImageResolver } from './images';
-import { prepareCanvasScene, primitiveAtPath } from './scene';
 
 /** Canvas 动画帧使用的 identity-tokenized Scene 与逐 occurrence clock resolver */
 export type CanvasAnimationFrame = Readonly<{

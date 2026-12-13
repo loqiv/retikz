@@ -1,10 +1,14 @@
 import { mergeDefinedProperties } from '@retikz/foundation';
 
-import type { IRGraphicStyle } from '../../schemas';
+import type { IRFont, IRGraphicStyle } from '../../schemas';
 import type { GraphicOpacityResolution } from './types';
 
 /** 将数值不透明度展开为 overall 字段，供逐字段合并 */
 const opacityFactors = (value: IRGraphicStyle['opacity']) => (typeof value === 'number' ? { overall: value } : value);
+
+/** 按参数顺序合并字体，后面的非 undefined 字段优先；全部省略时返回 undefined */
+export const mergeFont = (...fonts: Array<IRFont | undefined>): IRFont | undefined =>
+  fonts.every(font => font === undefined) ? undefined : mergeDefinedProperties(fonts);
 
 /**
  * 按参数顺序合并图形样式，靠后的非 `undefined` 字段优先

@@ -1,5 +1,5 @@
 import { DEG_TO_RAD } from '../primitives';
-import { resolveArcSweep } from './arc-sweep';
+import { resolveArcSweep } from './curve';
 import type { CurveSegment } from './curve';
 
 /** 一段曲线的只读累计长度模型，独立于查询位置 */

@@ -1,4 +1,5 @@
 import type { ValueOf } from '@retikz/foundation';
+import { NonBlankStringSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import { enum as zodEnum } from 'zod';
 
 /** 路径填充规则关键字 */
@@ -11,6 +12,12 @@ export const PathFillRule = {
 
 /** 路径填充规则关键字类型 */
 export type PathFillRule = ValueOf<typeof PathFillRule>;
+
+/** 校验非空 CSS 颜色字符串，不解析颜色语法 */
+export const CssColorSchema = NonBlankStringSchema.describe('CSS color.');
+
+/** 校验闭区间 0 到 1 内的不透明度 */
+export const OpacitySchema = NormalizedFractionSchema.describe('Opacity.');
 
 /** 校验路径内部区域的填充规则 */
 export const PathFillRuleSchema = zodEnum(PathFillRule);
