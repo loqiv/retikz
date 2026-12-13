@@ -12,7 +12,6 @@ import type {
   InputRectangleStep,
   InputSmoothStep,
   InputStep,
-  InputTarget,
 } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
@@ -77,10 +76,7 @@ export type RectangleStepProps = StepFields<InputRectangleStep>;
  * 平滑曲线步骤属性：从当前位置出发依次穿过 `points` 生成平滑曲线
  * @description 当前位置作为隐式起点，编译时通过向心 Catmull-Rom 样条转换为连续三次贝塞尔段，最终停留在 `points` 末点；`tension` 默认为 `1`，小于 `1` 更贴近折线、大于 `1` 更饱满
  */
-export type SmoothStepProps = Omit<InputSmoothStep, 'type' | 'points'> & {
-  /** 当前位置之后依次穿过的目标点列表（顺序敏感）；仅有一个点时生成单段曲线 */
-  points: ReadonlyArray<InputTarget>;
-} & StepLabelChildren;
+export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 
 /**
  * 路径步骤属性

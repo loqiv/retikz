@@ -1,5 +1,6 @@
 import type { IRNodeTarget } from '@retikz/core';
 import { Anchor, CenterAnchor, isAnchor } from '@retikz/core';
+import { assertNonEmptyString } from '@retikz/foundation';
 
 import { RetikzVanillaError, RetikzVanillaErrorCode } from '../../../error';
 
@@ -28,9 +29,11 @@ export const parseNodeTarget = (s: string): IRNodeTarget => {
 
   // 空 id（`''` / `'.top'`）fail-fast——否则产出 NodeTargetSchema 非法的 `{ id: '' }`，
   // 流到 compile 会误报"undefined node id ''"（拼写错误被当成缺节点）
-  if (id.trim().length === 0) {
-    throw new RetikzVanillaError(RetikzVanillaErrorCode.Normalize, `parseNodeTarget: empty node id in '${s}'`);
-  }
+  assertNonEmptyString(
+    id,
+    'id',
+    () => new RetikzVanillaError(RetikzVanillaErrorCode.Normalize, `parseNodeTarget: empty node id in '${s}'`),
+  );
 
   if (dot < 0) return { id };
 
