@@ -34,13 +34,41 @@
   }}
 />
 
+## LayoutTrackBreadthSchema
+
+<ZodSchema
+  name="LayoutTrackBreadthSchema"
+  description="Grid 与 Track 共用的单端轨道宽度策略（固定尺寸、内容贡献或有限空间份额）。"
+  descriptions={{
+    kind: '轨道宽度策略判别字段（fixed、content 或 fraction）。',
+    value: '固定非负轨道尺寸。',
+    mode: '使用 minimum 最小贡献或 natural 自然贡献。',
+    factor: '有限剩余空间中的正份额权重。',
+  }}
+/>
+
+## LayoutTrackSizeSchema
+
+<ZodSchema
+  name="LayoutTrackSizeSchema"
+  description="Grid 与 Track 共用的单条轨道尺寸策略，支持固定、内容、份额与 minmax 上下界。"
+  descriptions={{
+    kind: '轨道尺寸策略判别字段（fixed、content、fraction 或 minmax）。',
+    value: '固定非负轨道尺寸。',
+    min: '固定或内容下界，不接受份额轨道。',
+    max: '固定、内容或份额上界；固定上下界时 max 不小于 min。',
+    mode: '使用 minimum 最小贡献或 natural 自然贡献。',
+    factor: '有限剩余空间中的正份额权重。',
+  }}
+/>
+
 ## LayoutItemBaseSchema
 
 <ZodSchema
   name="LayoutItemBaseSchema"
-  description="布局子项共用的容器种类、局部身份键、子图形与外边距基础字段。"
+  description="单子项布局容器（Flex、Grid、Overlay）共用的容器种类、局部身份键、子图形与外边距基础字段。"
   descriptions={{
-    kind: '选择拥有该子项的布局容器种类。',
+    kind: '选择拥有该子项的单子项布局容器种类（flex、grid 或 overlay）。',
     key: '可选的容器局部稳定身份；显式值必须唯一。',
     child: '参与布局、可 JSON 序列化的 Core 或已注册 Tier 2 子图形。',
     margin: '分配区域外围间距，不进入子图形的空间提案。',
@@ -51,19 +79,19 @@
 
 <ZodSchema
   name="LayoutItemSchema"
-  description="由 kind 判别的 FlexLayoutItem、GridLayoutItem 与 OverlayLayoutItem 闭合联合。"
+  description="由 kind 判别的 FlexLayoutItem、GridLayoutItem、OverlayLayoutItem 与 TrackLayoutItem 闭合联合。"
 />
 
 ## LayoutArtifactSchema
 
 <ZodSchema
   name="LayoutArtifactSchema"
-  description="按 kind 判别的 Flex、Grid 或 Overlay 编译产物闭合联合。"
+  description="按 kind 判别的 Flex、Grid、Overlay 或 Track 编译产物闭合联合。"
   descriptions={{
-    kind: '布局编译产物的容器判别字段（flex、grid 或 overlay）。',
+    kind: '布局编译产物的容器判别字段（flex、grid、overlay 或 track）。',
     container: '已求解的容器几何。',
     items: '按作者声明顺序排列的子项结果。',
-    lines: '按最终物理交叉轴顺序排列的布局行。',
+    lines: '按最终物理顺序排列的布局行或折列。',
     spacing: '按规范物理顺序排列的固定 gap 与自由空间分布区域。',
     columns: '按物理起点顺序排列的已求解列轨道。',
     rows: '按物理起点顺序排列的已求解行轨道。',
@@ -119,6 +147,17 @@
     kind: '间距语义判别字段（gap 或 distributed）。',
     axis: '间距片段所属的物理主轴。',
     bounds: '当前容器分配坐标中的间距矩形。',
+  }}
+/>
+
+## LayoutTrackArtifactSchema
+
+<ZodSchema
+  name="LayoutTrackArtifactSchema"
+  description="Grid 与 Track 编译产物中单条已求解轨道的物理起点与非负尺寸。"
+  descriptions={{
+    start: '轨道在容器分配坐标系中的物理起点。',
+    size: '已求解的非负轨道尺寸。',
   }}
 />
 

@@ -1,0 +1,359 @@
+---
+title: 使用指南
+description: 声明多槽轨道流条目、轨道尺寸策略、空槽与单槽对齐、折列折行及调试辅助框
+---
+
+`TrackLayout` 按多槽条目组织内容：条目内部从左到右排列若干槽位，所有条目的同号槽位共用同一组轨道规则；当主轴空间受限时，整个条目作为一个不可拆分的单元折至下一列或下一行。
+
+## 接入方式
+
+安装与依赖配置见[快速开始](/library/layout/get-start)。下方先预览默认的“按最宽标签对齐 + 右侧按份额填充”效果；紧随其后的四种接入代码则从两条键值条目开始，展示最小接入骨架：
+
+<ComponentPreview files="/library/layout/track-layout/entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+React + JSX 中，`TrackLayout` 的直属子元素使用 `TrackLayoutItem`，条目内的直接子元素按从左到右顺序映射到槽位 `0..k-1`（显式空槽或单槽对齐覆写使用 `TrackLayoutSlot`）：
+
+```text
+TrackLayout
+└── TrackLayoutItem
+    ├── Node / Nested Layout         (槽 0)
+    ├── TrackLayoutSlot              (显式空槽或单槽 justify / ir)
+    └── Node / Nested Layout         (槽 2)
+```
+
+```tsx
+import { Layout, Node } from '@retikz/react';
+import { TrackLayout, TrackLayoutItem } from '@retikz/layout-react';
+
+export const Example = () => (
+  <Layout>
+    <TrackLayout size={{ x: { kind: 'fixed', value: 320 } }} slotGap={12} gap={{ row: 8, column: 0 }}>
+      <TrackLayoutItem itemKey="host">
+        <Node text="Host" />
+        <Node text="api.retikz.dev" />
+      </TrackLayoutItem>
+      <TrackLayoutItem itemKey="timeout">
+        <Node text="Timeout" />
+        <Node text="3000 ms" />
+      </TrackLayoutItem>
+    </TrackLayout>
+  </Layout>
+);
+```
+
+React 中把可选 `key` 写成 `itemKey`；条目内透明展开 `Fragment` 与数组，并忽略直接的 `null`、`undefined` 与布尔值（例如条件渲染 `{show && <Node />}` 不会意外占槽）。需要显式空槽占位或传入 `ir` / `justify` 时，必须使用 `<TrackLayoutSlot />`。
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { trackLayoutDefinition } from '@retikz/layout';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'layout',
+      type: 'trackLayout',
+      size: { x: { kind: 'fixed', value: 320 } },
+      slotGap: 12,
+      gap: { row: 8, column: 0 },
+      children: [
+        {
+          kind: 'track',
+          key: 'host',
+          slots: [
+            { type: 'node', text: 'Host' },
+            { type: 'node', text: 'api.retikz.dev' },
+          ],
+        },
+        {
+          kind: 'track',
+          key: 'timeout',
+          slots: [
+            { type: 'node', text: 'Timeout' },
+            { type: 'node', text: '3000 ms' },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+export const Example = () => <Layout ir={ir} compile={{ composites: [trackLayoutDefinition] }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+import { trackLayout } from '@retikz/layout-vanilla';
+
+const input = scene({
+  children: [
+    trackLayout({
+      size: { x: { kind: 'fixed', value: 320 } },
+      slotGap: 12,
+      gap: { row: 8, column: 0 },
+      children: [
+        { kind: 'track', key: 'host', slots: [node({ text: 'Host' }), node({ text: 'api.retikz.dev' })] },
+        { kind: 'track', key: 'timeout', slots: [node({ text: 'Timeout' }), node({ text: '3000 ms' })] },
+      ],
+    }),
+  ],
+});
+
+const compileResult = compileToScene(input);
+console.log(renderToSvg(compileResult.scene));
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+import { trackLayoutDefinition } from '@retikz/layout';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'layout',
+      type: 'trackLayout',
+      size: { x: { kind: 'fixed', value: 320 } },
+      slotGap: 12,
+      gap: { row: 8, column: 0 },
+      children: [
+        {
+          kind: 'track',
+          key: 'host',
+          slots: [
+            { type: 'node', text: 'Host' },
+            { type: 'node', text: 'api.retikz.dev' },
+          ],
+        },
+        {
+          kind: 'track',
+          key: 'timeout',
+          slots: [
+            { type: 'node', text: 'Timeout' },
+            { type: 'node', text: '3000 ms' },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+console.log(renderToSvg(compileToScene(ir, { compile: { composites: [trackLayoutDefinition] } }).scene));
+```
+
+</DocTab>
+</DocTabs>
+
+## 多槽轨道、空槽与单槽对齐
+
+`tracks` 与 `GridLayout` 共享同一套 `IRLayoutTrackSize` 语法，并额外支持 `{ size?, justify? }` 对象形式同时声明槽轨道的默认水平对齐。
+
+| 槽位索引  | 省略 `tracks` 或缺省 `size` 时的默认尺寸 | 缺省 `justify` 时的默认水平对齐 |
+| --------- | ---------------------------------------- | ------------------------------- |
+| 槽 `0`    | `{ kind: 'content', mode: 'natural' }`   | `'start'`                       |
+| 槽 `>= 1` | `{ kind: 'fraction', factor: 1 }`        | `'stretch'`                     |
+
+当显式 `tracks` 长度少于条目最大槽位数时，后续槽位按上表自动补齐；当显式 `tracks` 长度多于条目槽位数时，非纯 `content` 的显式尾轨道（如 `fixed`、`fraction` 或带固定/份额上下界的 `minmax`）会被保留并出现在产物轨道中。
+
+下面的三槽参数清单演示了显式 `tracks`（`content` + `fixed(76)` + `1fr`）、第二条的显式空槽 `<TrackLayoutSlot />`（中间槽保留 76 宽度占位而不绘制图元），以及第三条通过 `<TrackLayoutSlot justify="end">` 覆写单个槽位的水平对齐：
+
+<ComponentPreview files="track-slots" size="md" />
+
+## 整条折列、折行与轨道作用域
+
+通过 `direction`（`'vertical'` / `'horizontal'`）与 `wrap`（`'nowrap'` / `'wrap'`）控制条目如何排布与折流，并通过 `trackScope`（`'uniform'` / `'per-line'`）控制内容驱动轨道的宽度同步范围：
+
+| 属性         | 可用值                       | 语义说明                                                                              |
+| ------------ | ---------------------------- | ------------------------------------------------------------------------------------- |
+| `direction`  | `'vertical'`, `'horizontal'` | `'vertical'`（默认）自上而下排成列并向右折列；`'horizontal'` 自左向右排成行并向下折行 |
+| `wrap`       | `'nowrap'`, `'wrap'`         | `'nowrap'`（默认）保持单列或单行；`'wrap'` 在主轴受限时把整个条目不可拆分地折流       |
+| `trackScope` | `'uniform'`, `'per-line'`    | `'uniform'`（默认）全容器同步同号轨道宽度；`'per-line'` 垂直按列独立、水平按条独立    |
+
+下面的示例把同一组 4 条键值对放进固定高度 `84` 的垂直折列容器中，对比 `uniform` 与 `per-line`：在 `uniform` 下第二列的宽标签会把第一列的槽 0 一并撑宽；切换到 `per-line` 后，第一列仅按自身最宽标签收敛，节省水平空间。
+
+<ComponentPreview files="track-wrap" size="md" />
+
+## 对齐、分布、外边距与辅助参考线
+
+- **槽位垂直对齐**（`alignItems` / `alignSelf`）：控制同一条目内部多个槽位在垂直方向上的对齐方式，支持 `'start'`（默认）、`'center'`、`'end'`、`'stretch'`、`'first-baseline'` 与 `'last-baseline'`。缺少基线参考的槽位在基线对齐时自动回退到 `'start'`。
+- **条目外边距**（`margin`）：包在条目全部槽位外侧（`itemBounds` 之外、`marginBounds` 之内），参与折流尺寸和容器总宽计算，但不计入任何槽轨道的内容宽度。
+- **剩余空间分布**（`justifyContent` / `alignContent`）：当内容总宽或总高小于容器内容区时，按 `LayoutDistribution` 分布整组物理列或物理行。
+- **视觉溢出与调试辅助框**（`overflow` / `guides`）：`'clip'` 按容器分配边界裁切视觉输出，不改写轨道求解结果；传入 `guides={layoutGuides}` 或 `createLayoutGuides()` 可独立开关 `margin`、`lines`、`tracks`、`slots`、`padding`、`gap` 等图层，且 `guides` 不进入持久化 IR。
+
+## 错误与限制
+
+| 场景                  | 触发条件                                                                                                                       | 结果或错误码                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| 空槽列表或全空条目    | `slots` 为空数组，或条目的全部槽位均为 `null` / 空 `<TrackLayoutSlot />`                                                       | Schema 校验失败或 `LAYOUT_AUTHORING_INVALID`      |
+| 轨道超限或非法上下界  | `tracks` 或 `slots` 长度超过 `LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）；`minmax.min` 为 `fraction`；固定 `max < min`；负间距    | Schema 校验失败                                   |
+| 重复或空白条目身份    | 同一容器直属条目存在重复 `key`（React 为 `itemKey`），或 `key` 为空白字符串                                                    | Schema 校验失败                                   |
+| React 组合结构非法    | `TrackLayout` 包含非 `TrackLayoutItem` 子元素、`<TrackLayoutSlot>` 同时传 `children` 与 `ir`，或单槽内不是恰好一个可绘制子元素 | `RetikzLayoutError`（`LAYOUT_AUTHORING_INVALID`） |
+| 无有限父空间的 `fill` | `size.x` 或 `size.y` 设为 `{ kind: 'fill' }`，但父级未提供有限分配宽度或高度                                                   | `RetikzLayoutError`（`LAYOUT_GEOMETRY_INVALID`）  |
+
+以下行为属于既定语义边界，不会抛错：
+
+- **无界空间的 `fraction` 退化**：当容器水平方向既未固定宽度也没有有限父提案（例如根场景中 `size.x = content`）时，`fraction` 轨道按子项的自然内容宽求值，不会无限扩张。
+- **单向重测不重分组**：在垂直折列模式下，列分组依据初测自然高度锁定；若按冻结轨道宽度重测后某个条目因文字折行变高，条目保留在原列中并可能超出容器高度，不会回头重新分组。
+- **无跨槽能力**：每个槽位固定占据对应编号的一条轨道，不支持 `colspan` / `rowspan`。
+
+## 相关属性
+
+完整签名、类型定义与 Schema 约束见 [API 参考](/library/layout/track-layout/reference)。
+
+**容器属性**
+
+<ComponentProps
+  items={[
+    {
+      name: 'direction',
+      kind: 'property',
+      type: "'vertical' | 'horizontal'",
+      description: '条目主排布方向；`vertical` 自上而下按列排布，`horizontal` 自左向右按行排布。',
+      defaultValue: "'vertical'",
+    },
+    {
+      name: 'wrap',
+      kind: 'property',
+      type: "'nowrap' | 'wrap'",
+      description: '主轴受限时是否按整个条目不可拆分地折至下一列或下一行。',
+      defaultValue: "'nowrap'",
+    },
+    {
+      name: 'trackScope',
+      kind: 'property',
+      type: "'uniform' | 'per-line'",
+      description: '内容驱动轨道宽度的同步作用域；`uniform` 全容器同步，`per-line` 垂直按列独立、水平按条独立。',
+      defaultValue: "'uniform'",
+    },
+    {
+      name: 'tracks',
+      kind: 'property',
+      type: 'Array<IRTrackLayoutTrack>',
+      description:
+        '可选有序槽轨道定义；省略或不足时槽 0 默认 `content(natural)` + `start`，槽 1 起默认 `1fr` + `stretch`。',
+      defaultValue: '[]',
+    },
+    {
+      name: 'slotGap',
+      kind: 'property',
+      type: 'number',
+      description: '单个条目内部相邻槽位之间的水平间距。',
+      defaultValue: '0',
+    },
+    {
+      name: 'gap',
+      kind: 'property',
+      type: 'number | { row: number; column: number }',
+      description: '条目与折列/折行之间的物理行、列间距；数字同时应用于双轴。',
+      defaultValue: '0',
+    },
+    {
+      name: 'alignItems',
+      kind: 'property',
+      type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
+      description: '条目内部多个槽位默认的垂直对齐方式。',
+      defaultValue: "'start'",
+    },
+    {
+      name: 'justifyContent / alignContent',
+      kind: 'property',
+      type: "'start' | 'center' | 'end' | 'stretch' | 'space-between' | 'space-around' | 'space-evenly'",
+      description: '内容区在水平与垂直方向上对剩余空间的分布方式。',
+      defaultValue: "'start'",
+    },
+    {
+      name: 'size',
+      kind: 'property',
+      type: '{ x?: IRLayoutAxisSize; y?: IRLayoutAxisSize }',
+      description: '容器双轴分配尺寸策略，支持 `content`、`fixed` 与 `fill`。',
+      defaultValue: 'content / content',
+    },
+    {
+      name: 'padding',
+      kind: 'property',
+      type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
+      description: '从容器分配区域向内缩出内容区。',
+      defaultValue: '0',
+    },
+    {
+      name: 'overflow',
+      kind: 'property',
+      type: "'visible' | 'clip'",
+      description: '保留超出容器的内容，或按容器分配区域裁切。',
+      defaultValue: "'visible'",
+    },
+    {
+      name: 'guides',
+      kind: 'property',
+      type: 'LayoutGuideInput',
+      description: '宿主运行期调试辅助框投影（如 `layoutGuides` 或 `{ draw, scope }`），不进入持久化 IR。',
+    },
+  ]}
+/>
+
+**条目与槽位属性**（`TrackLayoutItem` / `TrackLayoutSlot`）
+
+<ComponentProps
+  items={[
+    {
+      name: 'key / itemKey',
+      kind: 'property',
+      type: 'string',
+      description: '容器内稳定条目身份（React 写作 `itemKey`）；省略时按位置生成。',
+    },
+    {
+      name: 'margin',
+      kind: 'property',
+      type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
+      description: '包裹条目全部槽位外侧的外边距，不计入槽轨道内容宽。',
+      defaultValue: '0',
+    },
+    {
+      name: 'alignSelf',
+      kind: 'property',
+      type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
+      description: '覆写当前条目内槽位的垂直对齐方式；省略时继承 `alignItems`。',
+      defaultValue: 'alignItems',
+    },
+    {
+      name: 'justify (slot)',
+      kind: 'property',
+      type: "'start' | 'center' | 'end' | 'stretch'",
+      description: '在 `<TrackLayoutSlot justify="...">` 或 Vanilla/IR 包装槽对象上覆写单个槽位的水平对齐。',
+      defaultValue: 'track default',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '实现原理',
+      description: '理解单向轨道求解、折列分组与产物投影',
+      url: '/library/layout/track-layout/mechanism',
+    },
+    {
+      title: 'API 参考',
+      description: '查询公开组件、输入函数、类型与 Schema',
+      url: '/library/layout/track-layout/reference',
+    },
+  ]}
+/>

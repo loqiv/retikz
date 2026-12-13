@@ -206,6 +206,21 @@ export const librarySection: Array<Section> = [
         ],
       },
       {
+        id: 'track-layout',
+        label: 'library.trackLayout',
+        sidebarGroup: 'common.components',
+        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
+        children: [
+          { id: 'usage', label: 'common.usage', difficulty: 'beginner' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
+          {
+            id: 'reference',
+            label: 'common.apiReference',
+            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+        ],
+      },
+      {
         id: 'foundation',
         label: 'library.layoutFoundation',
         sidebarGroup: 'common.internals',

@@ -1,0 +1,81 @@
+---
+title: Track · 轨道流布局
+description: 跨多槽条目按最宽内容或比例同步轨道宽度，并支持整条自动折列与折行
+---
+
+`TrackLayout` 用于排列结构相同的多槽条目（例如表单的“标签 + 控件”、参数清单的“名称 + 类型 + 说明”或多列图例项）。容器自动测量所有条目同号槽位的宽度并同步轨道，避免手写固定标签宽度，同时支持在主轴受限时把整个多槽条目作为一个不可拆分的单元折至下一列或下一行。
+
+省略 `tracks` 时，首槽默认按最宽内容宽度对齐并左对齐，其余槽位默认按 `1fr` 均分剩余宽度并拉伸；你也可以显式为每个槽位声明 `fixed`、`content`、`fraction` 或 `minmax` 轨道尺寸以及默认水平对齐。
+
+## 职责一览
+
+布局以可序列化的 IR 描述容器、多槽条目与槽位内容。三者分别保存不同的事实：
+
+| IR 层次                         | 描述内容                                               | 作用范围                         |
+| ------------------------------- | ------------------------------------------------------ | -------------------------------- |
+| 布局容器                        | 排布方向、折列策略、轨道作用域、槽轨道定义与行列间距   | 决定整组条目的轨道同步与流式排布 |
+| 多槽条目（`children` 中的条目） | 条目身份、有序槽位列表、外边距与条目内槽位的垂直对齐   | 决定单个不可拆分条目的组织方式   |
+| 槽位内容（条目的 `slots` 成员） | 直接子图形、`null` 空槽，或带单槽 `justify` 覆写的包装 | 决定各槽位绘制内容与局部水平对齐 |
+
+条目作为一个整体参与折列与折行，不会把同一条目的前槽留在上一列、后槽折到下一列。调整 `tracks`、`trackScope` 或 `direction` 不必重写各个槽位中的子图形。
+
+React 通过 `TrackLayoutItem` 与可选的 `TrackLayoutSlot` 声明多槽条目，Vanilla 通过函数与对象编写，也可以直接提供持久化 IR。各入口最终表达同一份布局契约；具体写法在[使用指南](/library/layout/track-layout/usage)中对照。
+
+## 按最宽标签自动对齐键值行
+
+下面的三行条目未显式声明 `tracks`：槽 0 自动按最宽标签（“最大连接超时时间”）求值并左对齐，槽 1 自动占据扣除内边距、槽 0 宽度与 `slotGap` 后的全部剩余宽度。
+
+<ComponentPreview files="entry" hideCode size="sm" />
+
+当任何一行的标签文案变长或变短时，所有行的控件起点都会一起同步移动，不需要手动修改每一行的固定宽度。辅助参考线（`guides={layoutGuides}`）同时标出了容器内边距、槽轨道边界与槽位框。
+
+<Comparison target="css" title="与 CSS Grid / Flex 组合的对应关系">
+
+CSS 中不存在原生“按最宽标签同步内部列宽 + 整条多列折流”的单一布局模式。常见的近似做法是把每行铺成 CSS Grid，或者用 `subgrid` 对齐列宽，但一旦需要把整个键值行按高度自动折成多列，纯 CSS 往往需要拆表或脚本测量。
+
+| 需求                         | TrackLayout IR                                                            | 语义说明                                              |
+| ---------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 首列按最宽标签，右侧填满余量 | 省略 `tracks`（默认 `[content(natural), 1fr, ...]`）                      | 自动同步所有条目的槽 0 宽度，其余槽位按比例分配剩余宽 |
+| 手动固定或限制某一槽宽度     | `tracks: [{ kind: 'fixed', value: 80 }, { kind: 'fraction', factor: 1 }]` | 与 `GridLayout` 共享同一套 `LayoutTrackSize` 轨道语法 |
+| 条目超出高度后整条折到右列   | `direction: 'vertical'`, `wrap: 'wrap'`                                   | 条目作为整体折列，避免前后槽被拆散                    |
+| 各折列独立按本列最宽对齐     | `trackScope: 'per-line'`                                                  | 防止某一列的超长标签把其他列的空白撑大                |
+| 中间缺少某槽但保持后续列对齐 | 在 `slots` 中放 `null`（React 使用 `<TrackLayoutSlot />`）                | 空槽不绘制图元，仍保留对应轨道占位                    |
+
+与浏览器渲染循环不同，`TrackLayout` 采用单向确定性求解（先分组与冻结轨道水平宽，再按冻结宽重测纵向高度），不会因重测增高回头重排分组，确保编译期结果稳定可预测。
+
+</Comparison>
+
+## 选择与边界
+
+| 排列目标                                       | 选择                                            |
+| ---------------------------------------------- | ----------------------------------------------- |
+| 多槽条目按同号轨道对齐宽度，并可整条折列或折行 | `TrackLayout`                                   |
+| 单子项沿主轴依次排列、伸缩或换行               | [FlexLayout](/library/layout/flex-layout)       |
+| 需要跨行、跨列、显式格子定位或二维单元格覆盖   | [GridLayout](/library/layout/grid-layout)       |
+| 主体与徽标、浮层共享同一区域并控制绘制层级     | [OverlayLayout](/library/layout/overlay-layout) |
+
+`TrackLayout` 不提供跨槽（colspan / rowspan）能力，也不为条目生成边框或表格线；需要跨轨道或二维网格定位时请选择 `GridLayout`，需要带表头与规则线的数据表格请使用 `@retikz/table`。
+
+从[使用指南](/library/layout/track-layout/usage)学习多槽声明、默认与显式轨道、空槽占位、折列折行与 `trackScope`；[API 参考](/library/layout/track-layout/reference)用于查询公开组件、类型与 Schema，[实现原理](/library/layout/track-layout/mechanism)解释单向求解链与轨道宽度同步规则。
+
+## 章节内容
+
+<LinkedSections
+  items={[
+    {
+      title: '使用指南',
+      description: '声明多槽条目、轨道尺寸、空槽与单槽对齐覆写、折列与轨道作用域',
+      url: '/library/layout/track-layout/usage',
+    },
+    {
+      title: '实现原理',
+      description: '理解分组、水平轨道冻结与受约束纵轴重测的单向求解链',
+      url: '/library/layout/track-layout/mechanism',
+    },
+    {
+      title: 'API 参考',
+      description: '查询公开组件、输入函数、类型与持久化 Schema',
+      url: '/library/layout/track-layout/reference',
+    },
+  ]}
+/>

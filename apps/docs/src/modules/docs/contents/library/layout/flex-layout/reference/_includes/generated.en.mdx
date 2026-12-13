@@ -14,10 +14,10 @@ The remaining members are inherited from `FlexLayoutOptions`, with `'children'` 
 
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `readonly authoring?` | `unknown` | — | Optional source metadata passed through by the React collector and preserved during scene normalization. It is not part of the persistent IR |
-| `readonly children?` | `ReactNode` | `[]` | Direct children must be `FlexLayoutItem` elements. Arrays and `Fragment` are supported; nullish values and booleans are ignored |
+| Member                | Type        | Default | Description                                                                                                                                  |
+| --------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly authoring?` | `unknown`   | —       | Optional source metadata passed through by the React collector and preserved during scene normalization. It is not part of the persistent IR |
+| `readonly children?`  | `ReactNode` | `[]`    | Direct children must be `FlexLayoutItem` elements. Arrays and `Fragment` are supported; nullish values and booleans are ignored              |
 
 </ApiTable>
 
@@ -30,10 +30,11 @@ export declare const FlexLayout: {
   (props: FlexLayoutProps, context?: any): ReactNode;
 };
 
-export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children'> & Readonly<{
+export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children'> &
+  Readonly<{
     authoring?: unknown;
     children?: ReactNode;
-}>;
+  }>;
 ```
 
 </DocTab>
@@ -48,17 +49,17 @@ Pass exactly one drawable JSX element via `children` or a prebuilt Core IR node 
 
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | Optional cross-axis alignment overriding the container alignment. |
-| `basis?` | `number \| "content"` | `"content"` | Natural content contribution or authored main-axis base slot. |
-| `grow?` | `number` | `0` | Non-negative factor for receiving positive free space. |
-| `readonly itemKey?` | `string` | — | Stable identifier within the flex container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop |
-| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | Item margin outside the parent allocation slot. |
-| `max?` | `number` | — | Optional authored hard maximum main-axis slot. |
-| `min?` | `number` | — | Optional authored hard minimum main-axis slot. |
-| `shrink?` | `number` | `1` | Non-negative factor applied to the base slot for shrink. |
-| Throws | `—` | — | Thrown when rendered directly outside `FlexLayout` |
+| Member              | Type                                                                                                                                                                                                               | Default     | Description                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —           | Optional cross-axis alignment overriding the container alignment.                                                                                                         |
+| `basis?`            | `number \| "content"`                                                                                                                                                                                              | `"content"` | Natural content contribution or authored main-axis base slot.                                                                                                             |
+| `grow?`             | `number`                                                                                                                                                                                                           | `0`         | Non-negative factor for receiving positive free space.                                                                                                                    |
+| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —           | Stable identifier within the flex container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop |
+| `margin?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`         | Item margin outside the parent allocation slot.                                                                                                                           |
+| `max?`              | `number`                                                                                                                                                                                                           | —           | Optional authored hard maximum main-axis slot.                                                                                                                            |
+| `min?`              | `number`                                                                                                                                                                                                           | —           | Optional authored hard minimum main-axis slot.                                                                                                                            |
+| `shrink?`           | `number`                                                                                                                                                                                                           | `1`         | Non-negative factor applied to the base slot for shrink.                                                                                                                  |
+| Throws              | `—`                                                                                                                                                                                                                | —           | Thrown when rendered directly outside `FlexLayout`                                                                                                                        |
 
 </ApiTable>
 
@@ -70,10 +71,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `readonly children` | `ReactNode` | — | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
-| `readonly ir?` | `never` | — | A prebuilt Core IR node for this item. Mutually exclusive with `children` |
+| Member              | Type        | Default | Description                                                                                                            |
+| ------------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `readonly children` | `ReactNode` | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir?`      | `never`     | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
 
 </ApiTable>
 
@@ -83,10 +84,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `readonly children?` | `never` | — | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
-| `readonly ir` | `InputEmbedContribution['node']` | — | A prebuilt Core IR node for this item. Mutually exclusive with `children` |
+| Member               | Type                             | Default | Description                                                                                                            |
+| -------------------- | -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `readonly children?` | `never`                          | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir`        | `InputEmbedContribution['node']` | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
 
 </ApiTable>
 
@@ -97,9 +98,11 @@ Common members apply to every branch; a value must also satisfy at least one bra
 ```ts
 export declare const FlexLayoutItem: FC<FlexLayoutItemProps>;
 
-export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind'> & Readonly<{
+export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind'> &
+  Readonly<{
     itemKey?: string;
-}> & LayoutItemChildSource;
+  }> &
+  LayoutItemChildSource;
 ```
 
 </DocTab>
@@ -108,7 +111,7 @@ export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind
 
 ## Direct calls
 
-#### <ApiSourceLink label={"flexLayout"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={31}>flexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={30}>FlexLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"flexLayout"} path={"packages/library/layout-vanilla/src/flex-layout.ts"} startLine={36}>flexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={50}>FlexLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -118,13 +121,13 @@ The remaining members are inherited from `InputFlexLayoutConfig`, with `'childre
 
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `children?` | `ReadonlyArray<InputFlexLayoutItem>` | `[]` | Direct flex items in declaration order |
-| `guides?` | `LayoutGuideInput` | — | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
-| `options` (Parameter) | `FlexLayoutOptions` | — | Container box, main-axis direction, wrapping, gaps, alignment, guides and direct items |
-| `authoring?` (Parameter) | `unknown` | — | Optional source metadata preserved during scene normalization for downstream consumers and excluded from persistent IR |
-| Returns | `InputEmbed<FlexLayoutOptions>` | — | An `InputEmbed` that can be added to a scene or parent layout |
+| Member                   | Type                                 | Default | Description                                                                                                                                                     |
+| ------------------------ | ------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children?`              | `ReadonlyArray<InputFlexLayoutItem>` | `[]`    | Direct flex items in declaration order                                                                                                                          |
+| `guides?`                | `LayoutGuideInput`                   | —       | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
+| `options` (Parameter)    | `FlexLayoutOptions`                  | —       | Container box, main-axis direction, wrapping, gaps, alignment, guides and direct items                                                                          |
+| `authoring?` (Parameter) | `unknown`                            | —       | Optional source metadata preserved during scene normalization for downstream consumers and excluded from persistent IR                                          |
+| Returns                  | `InputEmbed<FlexLayoutOptions>`      | —       | An `InputEmbed` that can be added to a scene or parent layout                                                                                                   |
 
 </ApiTable>
 
@@ -136,8 +139,8 @@ The remaining members are inherited from `InputFlexLayoutConfig`, with `'childre
 export declare const flexLayout: (options: FlexLayoutOptions, authoring?: unknown) => InputEmbed<FlexLayoutOptions>;
 
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
-    guides?: LayoutGuideInput;
-    children?: ReadonlyArray<InputFlexLayoutItem>;
+  guides?: LayoutGuideInput;
+  children?: ReadonlyArray<InputFlexLayoutItem>;
 };
 ```
 
@@ -145,28 +148,26 @@ export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputFlexLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={21}>InputFlexLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputFlexLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={24}>InputFlexLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | Optional cross-axis alignment overriding the container alignment. |
-| `basis?` | `number \| "content"` | `"content"` | Natural content contribution or authored main-axis base slot. |
-| `child` | `InputChild` | — | One drawing input for this slot, such as a node, path, scope or nested embed |
-| `grow?` | `number` | `0` | Non-negative factor for receiving positive free space. |
-| `key?` | `string` | — | Optional container-local stable authored item identity. |
-| `kind` | `"flex"` | — | Discriminator for a FlexLayout item. |
-| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | Item margin outside the parent allocation slot. |
-| `max?` | `number` | — | Optional authored hard maximum main-axis slot. |
-| `min?` | `number` | — | Optional authored hard minimum main-axis slot. |
-| `shrink?` | `number` | `1` | Non-negative factor applied to the base slot for shrink. |
+| Member       | Type                                                                                                                                                                                                               | Default     | Description                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ---------------------------------------------------------------------------- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —           | Optional cross-axis alignment overriding the container alignment.            |
+| `basis?`     | `number \| "content"`                                                                                                                                                                                              | `"content"` | Natural content contribution or authored main-axis base slot.                |
+| `child`      | `InputChild`                                                                                                                                                                                                       | —           | One drawing input for this slot, such as a node, path, scope or nested embed |
+| `grow?`      | `number`                                                                                                                                                                                                           | `0`         | Non-negative factor for receiving positive free space.                       |
+| `key?`       | `string`                                                                                                                                                                                                           | —           | Optional container-local stable authored item identity.                      |
+| `kind`       | `"flex"`                                                                                                                                                                                                           | —           | Discriminator for a FlexLayout item.                                         |
+| `margin?`    | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`         | Item margin outside the parent allocation slot.                              |
+| `max?`       | `number`                                                                                                                                                                                                           | —           | Optional authored hard maximum main-axis slot.                               |
+| `min?`       | `number`                                                                                                                                                                                                           | —           | Optional authored hard minimum main-axis slot.                               |
+| `shrink?`    | `number`                                                                                                                                                                                                           | `1`         | Non-negative factor applied to the base slot for shrink.                     |
 
 </ApiTable>
 
@@ -198,10 +199,10 @@ export declare const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOp
 
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `input` (Parameter) | `InputFlexLayoutConfig` | — | Flex container and item configuration. Schema parsing supplies defaults for omitted optional fields |
-| Returns | `IRFlexLayout` | — | An `IRFlexLayout` object with the layout namespace and `flexLayout` type |
+| Member              | Type                    | Default | Description                                                                                         |
+| ------------------- | ----------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `input` (Parameter) | `InputFlexLayoutConfig` | —       | Flex container and item configuration. Schema parsing supplies defaults for omitted optional fields |
+| Returns             | `IRFlexLayout`          | —       | An `IRFlexLayout` object with the layout namespace and `flexLayout` type                            |
 
 </ApiTable>
 
@@ -227,17 +228,15 @@ export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | — | Resolved container geometry. |
-| `items` | `ZodInfer<typeof FlexLayoutArtifactSchema.shape["items"]>` | — | Items in authored source order. |
-| `kind` | `"flex"` | — | Discriminator for a FlexLayout artifact payload. |
-| `lines` | `Array<{ index: number; itemKeys: Array<string>; mainAxis: "x" \| "y"; mainStart: number; mainSize: number; crossStart: number; crossSize: number; }>` | — | Lines in final physical cross-axis order. |
-| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | — | Resolved fixed gaps and distributed free-space segments. |
+| Member      | Type                                                                                                                                                       | Default | Description                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------- |
+| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —       | Resolved container geometry.                             |
+| `items`     | `ZodInfer<typeof FlexLayoutArtifactSchema.shape["items"]>`                                                                                                 | —       | Items in authored source order.                          |
+| `kind`      | `"flex"`                                                                                                                                                   | —       | Discriminator for a FlexLayout artifact payload.         |
+| `lines`     | `Array<{ index: number; itemKeys: Array<string>; mainAxis: "x" \| "y"; mainStart: number; mainSize: number; crossStart: number; crossSize: number; }>`     | —       | Lines in final physical cross-axis order.                |
+| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —       | Resolved fixed gaps and distributed free-space segments. |
 
 </ApiTable>
 
@@ -260,13 +259,7 @@ export type FlexLayoutArtifact = ZodInfer<typeof FlexLayoutArtifactSchema>;
 <DocTab value="expanded" label="Expanded type">
 
 ```ts
-export type FlexMainDistribution =
-  | "start"
-  | "center"
-  | "end"
-  | "space-between"
-  | "space-around"
-  | "space-evenly";
+export type FlexMainDistribution = 'start' | 'center' | 'end' | 'space-between' | 'space-around' | 'space-evenly';
 ```
 
 </DocTab>
@@ -285,10 +278,10 @@ export type FlexMainDistribution = Exclude<LayoutDistribution, typeof LayoutDist
 
 ```ts
 export const FlexLayoutDirection = {
-    Row: 'row',
-    RowReverse: 'row-reverse',
-    Column: 'column',
-    ColumnReverse: 'column-reverse',
+  Row: 'row',
+  RowReverse: 'row-reverse',
+  Column: 'column',
+  ColumnReverse: 'column-reverse',
 } as const;
 
 export type FlexLayoutDirection = ValueOf<typeof FlexLayoutDirection>;
@@ -298,9 +291,9 @@ export type FlexLayoutDirection = ValueOf<typeof FlexLayoutDirection>;
 
 ```ts
 export const FlexLayoutWrap = {
-    NoWrap: 'nowrap',
-    Wrap: 'wrap',
-    WrapReverse: 'wrap-reverse',
+  NoWrap: 'nowrap',
+  Wrap: 'wrap',
+  WrapReverse: 'wrap-reverse',
 } as const;
 
 export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
@@ -318,9 +311,9 @@ The remaining members are inherited from `ZodInput<typeof FlexLayoutSchema>`, wi
 
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `children?` | `Array<IRFlexLayoutItem>` | `[]` | Direct flex items in input order, which determines painting and line wrapping order |
+| Member      | Type                      | Default | Description                                                                         |
+| ----------- | ------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `children?` | `Array<IRFlexLayoutItem>` | `[]`    | Direct flex items in input order, which determines painting and line wrapping order |
 
 </ApiTable>
 
@@ -330,7 +323,7 @@ The remaining members are inherited from `ZodInput<typeof FlexLayoutSchema>`, wi
 
 ```ts
 export type IRFlexLayout = Omit<ZodInput<typeof FlexLayoutSchema>, 'children'> & {
-    children?: Array<IRFlexLayoutItem>;
+  children?: Array<IRFlexLayoutItem>;
 };
 ```
 
@@ -344,22 +337,20 @@ export type IRFlexLayout = Omit<ZodInput<typeof FlexLayoutSchema>, 'children'> &
 
 <DocTab value="members" label="Members">
 
-
-
 <ApiTable>
 
-| Member | Type | Default | Description |
-| --- | --- | --- | --- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | Optional cross-axis alignment overriding the container alignment. |
-| `basis?` | `number \| "content"` | `"content"` | Natural content contribution or authored main-axis base slot. |
-| `child` | `IRChild` | — | JSON-safe Core child laid out by the container. |
-| `grow?` | `number` | `0` | Non-negative factor for receiving positive free space. |
-| `key?` | `string` | — | Optional container-local stable authored item identity. |
-| `kind` | `"flex"` | — | Discriminator for a FlexLayout item. |
-| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | Item margin outside the parent allocation slot. |
-| `max?` | `number` | — | Optional authored hard maximum main-axis slot. |
-| `min?` | `number` | — | Optional authored hard minimum main-axis slot. |
-| `shrink?` | `number` | `1` | Non-negative factor applied to the base slot for shrink. |
+| Member       | Type                                                                                                                                                                                                               | Default     | Description                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ----------------------------------------------------------------- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —           | Optional cross-axis alignment overriding the container alignment. |
+| `basis?`     | `number \| "content"`                                                                                                                                                                                              | `"content"` | Natural content contribution or authored main-axis base slot.     |
+| `child`      | `IRChild`                                                                                                                                                                                                          | —           | JSON-safe Core child laid out by the container.                   |
+| `grow?`      | `number`                                                                                                                                                                                                           | `0`         | Non-negative factor for receiving positive free space.            |
+| `key?`       | `string`                                                                                                                                                                                                           | —           | Optional container-local stable authored item identity.           |
+| `kind`       | `"flex"`                                                                                                                                                                                                           | —           | Discriminator for a FlexLayout item.                              |
+| `margin?`    | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`         | Item margin outside the parent allocation slot.                   |
+| `max?`       | `number`                                                                                                                                                                                                           | —           | Optional authored hard maximum main-axis slot.                    |
+| `min?`       | `number`                                                                                                                                                                                                           | —           | Optional authored hard minimum main-axis slot.                    |
+| `shrink?`    | `number`                                                                                                                                                                                                           | `1`         | Non-negative factor applied to the base slot for shrink.          |
 
 </ApiTable>
 
@@ -368,7 +359,8 @@ export type IRFlexLayout = Omit<ZodInput<typeof FlexLayoutSchema>, 'children'> &
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'child'> & Pick<ZodInfer<typeof FlexLayoutItemSchema>, 'child'>;
+export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'child'> &
+  Pick<ZodInfer<typeof FlexLayoutItemSchema>, 'child'>;
 ```
 
 </DocTab>
@@ -389,12 +381,17 @@ Items share `kind`, `key`, `child`, and `margin`. See the [Shared mechanics API 
 #### <ApiSourceLink label={"flexLayoutDefinition"} path={"packages/library/layout/src/flex/composite.ts"} startLine={13}>flexLayoutDefinition</ApiSourceLink>
 
 ```ts
-export const flexLayoutDefinition: CompositeDefinition<IRFlexLayout, typeof LAYOUT_NAMESPACE, 'flexLayout', FlexLayoutArtifact> = defineComposite({
-    namespace: LAYOUT_NAMESPACE,
-    type: 'flexLayout',
-    schema: FlexLayoutSchema,
-    compile: compileFlexLayout,
-    artifactSchema: FlexLayoutArtifactSchema,
+export const flexLayoutDefinition: CompositeDefinition<
+  IRFlexLayout,
+  typeof LAYOUT_NAMESPACE,
+  'flexLayout',
+  FlexLayoutArtifact
+> = defineComposite({
+  namespace: LAYOUT_NAMESPACE,
+  type: 'flexLayout',
+  schema: FlexLayoutSchema,
+  compile: compileFlexLayout,
+  artifactSchema: FlexLayoutArtifactSchema,
 });
 ```
 

@@ -356,7 +356,7 @@ const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [
   'shape',
 ];
 
-const LAYOUT_HELPER_ORDER: ReadonlyArray<string> = ['flexLayout', 'gridLayout', 'overlayLayout'];
+const LAYOUT_HELPER_ORDER: ReadonlyArray<string> = ['flexLayout', 'gridLayout', 'overlayLayout', 'trackLayout'];
 
 const GRAPH_HELPER_ORDER: ReadonlyArray<string> = ['graph', 'group', 'entity', 'relation'];
 
@@ -383,7 +383,11 @@ export type StandardPreviewDefinitionName =
   | 'legendDefinition';
 
 /** docs 预览能够显式注入的 Layout definition 名 */
-export type LayoutPreviewDefinitionName = 'flexLayoutDefinition' | 'gridLayoutDefinition' | 'overlayLayoutDefinition';
+export type LayoutPreviewDefinitionName =
+  | 'flexLayoutDefinition'
+  | 'gridLayoutDefinition'
+  | 'overlayLayoutDefinition'
+  | 'trackLayoutDefinition';
 
 /** docs 预览能够显式注入的 Graph definition 名 */
 export type GraphPreviewDefinitionName =
@@ -418,6 +422,7 @@ const LAYOUT_DEFINITION_BY_KIND: Readonly<Record<string, LayoutPreviewDefinition
   flexLayout: 'flexLayoutDefinition',
   gridLayout: 'gridLayoutDefinition',
   overlayLayout: 'overlayLayoutDefinition',
+  trackLayout: 'trackLayoutDefinition',
 };
 
 const GRAPH_DEFINITION_BY_KIND: Readonly<Record<string, GraphPreviewDefinitionName>> = {
@@ -479,6 +484,21 @@ const previewOwnedChildren = (child: IRChild & { namespace: string; type: string
     return items?.map(item => item.child) ?? [];
   }
 
+  if (child.namespace === 'layout' && child.type === 'trackLayout') {
+    const items = record.children as
+      | ReadonlyArray<{ slots: ReadonlyArray<IRChild | { child: IRChild | null } | null> }>
+      | undefined;
+    return (
+      items?.flatMap(item =>
+        item.slots.flatMap(slot => {
+          if (slot === null) return [];
+          if ('type' in slot) return [slot];
+          return slot.child === null ? [] : [slot.child];
+        }),
+      ) ?? []
+    );
+  }
+
   if (child.namespace === 'graph' && child.type === 'graph') {
     const children = record.children as ReadonlyArray<IRChild> | undefined;
     return [...(children ?? [])];
@@ -523,9 +543,6 @@ export const collectPreviewDefinitions = (
   const layout = new Set<LayoutPreviewDefinitionName>();
   const graph = new Set<GraphPreviewDefinitionName>();
   const providedLayoutKinds = new Set(layoutAdapterKinds);
-  if (LAYOUT_HELPER_ORDER.some(kind => layoutAdapterKinds.has(kind))) {
-    LAYOUT_HELPER_ORDER.forEach(kind => providedLayoutKinds.add(kind));
-  }
 
   const providedGraphKinds = new Set(graphAdapterKinds);
   if (graphAdapterKinds.has('graph')) {

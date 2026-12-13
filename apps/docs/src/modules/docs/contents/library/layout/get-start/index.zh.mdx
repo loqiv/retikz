@@ -96,9 +96,9 @@ console.log(svg);
 
 React、Vanilla 与直接 IR 编译共用同一套布局 schema、Definition、求解器和产物语义，区别仅在于声明如何交给编译器：
 
-- **React**（`@retikz/layout-react`）：三个容器组件必须直接包含对应的 `FlexLayoutItem`、`GridLayoutItem` 或 `OverlayLayoutItem`（Fragment 与数组会透明展开）。每个子项通过 `children` 或 `ir` 提供恰好一个子图形，并用可选的 `itemKey` 指定稳定身份（不读取 React 保留的 `key`）。容器本身不单独编译或测量 DOM，而是把声明与定义交给外层 `<Layout>` 统一编译和渲染。
-- **Vanilla**（`@retikz/layout-vanilla`）：`flexLayout()`、`gridLayout()` 与 `overlayLayout()` 返回已自带适配器的嵌入对象，传进 `scene()` 后无需再手动注册布局定义。
-- **直接 IR / Core**（`@retikz/layout`）：将 `flexLayoutDefinition`、`gridLayoutDefinition` 或 `overlayLayoutDefinition` 传入 `CompileOptions.composites`，即可编译持久化 JSON 布局。
+- **React**（`@retikz/layout-react`）：四个容器组件必须直接包含对应的 `FlexLayoutItem`、`GridLayoutItem`、`OverlayLayoutItem` 或 `TrackLayoutItem`（Fragment 与数组会透明展开）。单子项容器的每个子项通过 `children` 或 `ir` 提供恰好一个子图形，`TrackLayoutItem` 将直接子元素按序映射为槽位（空槽或单槽对齐覆写使用 `TrackLayoutSlot`）；所有条目统一用可选的 `itemKey` 指定稳定身份（不读取 React 保留的 `key`）。容器本身不单独编译或测量 DOM，而是把声明与定义交给外层 `<Layout>` 统一编译和渲染。
+- **Vanilla**（`@retikz/layout-vanilla`）：`flexLayout()`、`gridLayout()`、`overlayLayout()` 与 `trackLayout()` 返回已自带适配器的嵌入对象，传进 `scene()` 后无需再手动注册布局定义。
+- **直接 IR / Core**（`@retikz/layout`）：将 `flexLayoutDefinition`、`gridLayoutDefinition`、`overlayLayoutDefinition` 或 `trackLayoutDefinition` 传入 `CompileOptions.composites`，即可编译持久化 JSON 布局。
 
 ## 延伸阅读
 
@@ -120,6 +120,11 @@ React、Vanilla 与直接 IR 编译共用同一套布局 schema、Definition、�
       title: 'Overlay · 叠加布局',
       description: '在同一区域内对齐、叠放与定位浮层内容',
       url: '/library/layout/overlay-layout',
+    },
+    {
+      title: 'Track · 轨道流布局',
+      description: '跨多槽条目同步轨道宽度，并按整条自动折列或折行',
+      url: '/library/layout/track-layout',
     },
     { title: '更新日志', description: '查看 Layout 各版本的变更记录', url: '/library/layout/changelog' },
   ]}

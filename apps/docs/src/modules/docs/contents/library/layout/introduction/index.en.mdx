@@ -1,13 +1,13 @@
 ---
 title: Introduction
-description: Layout arranges child graphics with flex, grid, and overlay containers so positions adapt automatically to content size.
+description: Layout arranges child graphics with flex, grid, overlay, and track containers so positions adapt automatically to content size.
 ---
 
 Manually maintaining coordinates breaks quickly when labels grow, entries are added, or available space changes. Layout lets you declare container spacing, alignment, and item constraints so each child's position and size are computed from its measured content. The family consists of the host-agnostic solver `@retikz/layout` plus React and Vanilla adapters; the diagram below shows how they build on `@retikz/core`:
 
 <ComponentPreview files={['layout-package-overview', 'layout-package-overview.i18n.ts']} mode="simple" type="code" />
 
-`@retikz/layout` owns solving, validation, and debug guides for all three containers, while the React and Vanilla packages adapt each host's authoring syntax to that same solver.
+`@retikz/layout` owns solving, validation, and debug guides for all four containers, while the React and Vanilla packages adapt each host's authoring syntax to that same solver.
 
 ## Declare arrangement instead of manual positions
 
@@ -23,15 +23,16 @@ Each item preserves its own local coordinate space: a `Node` placed inside a lay
 
 Layout owns arrangement and space allocation without changing what `Node` or `Path` represents. It does not interpret chart data semantics (use [Plot](/viz/plot) for data-driven scales and coordinates) and does not run graph-layout algorithms from node edges (use explicit `position` for fixed coordinates or a dedicated diagram layout for relationship-driven placement).
 
-## Three containers
+## Four containers
 
-| Container       | Arrangement                                                             | Typical use                                      |
-| --------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
-| `FlexLayout`    | Distributes space along one axis, with growing, shrinking, and wrapping | Label strips, legend entries, linear annotations |
-| `GridLayout`    | Allocates two-dimensional row and column tracks, including track spans  | Multi-panel views, matrices, structured regions  |
-| `OverlayLayout` | Aligns and stacks children within a shared region                       | Badges, floating overlays, local annotations     |
+| Container       | Arrangement                                                                   | Typical use                                      |
+| --------------- | ----------------------------------------------------------------------------- | ------------------------------------------------ |
+| `FlexLayout`    | Distributes space along one axis, with growing, shrinking, and wrapping       | Label strips, legend entries, linear annotations |
+| `GridLayout`    | Allocates two-dimensional row and column tracks, including track spans        | Multi-panel views, matrices, structured regions  |
+| `OverlayLayout` | Aligns and stacks children within a shared region                             | Badges, floating overlays, local annotations     |
+| `TrackLayout`   | Synchronizes multi-slot track widths across items with atomic column/row wrap | Forms, key-value lists, parameter bars, legends  |
 
-`FlexLayoutItem`, `GridLayoutItem`, and `OverlayLayoutItem` attach layout constraints—such as Flex `grow`, Grid spans, or Overlay placement anchors—to a single child graphic. Every container is an ordinary child itself, so containers compose recursively to any depth.
+`FlexLayoutItem`, `GridLayoutItem`, `OverlayLayoutItem`, and `TrackLayoutItem` (with `TrackLayoutSlot`) attach layout constraints—such as Flex `grow`, Grid spans, Overlay placement anchors, or Track per-slot alignment and explicit empty slots—to child graphics. Every container is an ordinary child itself, so containers compose recursively to any depth.
 
 ## Composing layouts
 
@@ -46,7 +47,7 @@ The example below stacks a header and body vertically with `FlexLayout`, splits 
 
 ## Two meanings of Layout and three packages
 
-`Layout` from `@retikz/react` hosts and renders the entire diagram. `FlexLayout`, `GridLayout`, and `OverlayLayout` from `@retikz/layout-react` arrange content inside that root, and the two are normally used together.
+`Layout` from `@retikz/react` hosts and renders the entire diagram. `FlexLayout`, `GridLayout`, `OverlayLayout`, and `TrackLayout` from `@retikz/layout-react` arrange content inside that root, and the two are normally used together.
 
 Each published package has a focused entry role:
 
@@ -138,6 +139,11 @@ For per-layer toggles, custom colors, `scope: 'subtree'` propagation, and custom
       title: 'OverlayLayout',
       description: 'Align, stack, and anchor floating elements within a shared region',
       url: '/library/layout/overlay-layout',
+    },
+    {
+      title: 'TrackLayout',
+      description: 'Synchronize multi-slot track widths across items and wrap whole items atomically',
+      url: '/library/layout/track-layout',
     },
     {
       title: 'Foundations',

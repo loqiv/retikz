@@ -1,21 +1,21 @@
 ---
 title: 公共机制
-description: 了解 @retikz/layout 为 FlexLayout、GridLayout 与 OverlayLayout 提供的统一编译产物、调试辅助框、公共求解会话及公开共享原语。
+description: 了解 @retikz/layout 为 FlexLayout、GridLayout、OverlayLayout 与 TrackLayout 提供的统一编译产物、调试辅助框、公共求解会话及公开共享原语。
 ---
 
-在 Core 的测量与布局协议之上，`@retikz/layout` 把三种容器共同依赖的盒模型解析、单轴尺寸求解、测量回放会话、加权空间分配、编译产物与调试辅助框沉淀为一套公共机制。本组先介绍你可以直接使用的产物与调试辅助框，再深入包内部实现原理，并在末尾提供跨容器共享原语的完整 API 参考。
+在 Core 的测量与布局协议之上，`@retikz/layout` 把四种容器共同依赖的盒模型解析、单轴尺寸求解、轨道尺寸求解、测量回放会话、加权空间分配、编译产物与调试辅助框沉淀为一套公共机制。本组先介绍你可以直接使用的产物与调试辅助框，再深入包内部实现原理，并在末尾提供跨容器共享原语的完整 API 参考。
 
 ## 职责一览
 
 | 章节                                                       | 关注的问题                                                                                                   | 何时阅读                                                               |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | [产物与辅助框](/library/layout/mechanics/artifacts-guides) | 统一 `LayoutArtifact` 结构、occurrence 隔离、`guides` 与 `createLayoutGuides` 图层配置、子树透传与自定义投影 | 需要在画布上调试排版空间、消费布局产物或编写自定义辅助框时             |
-| [实现原理](/library/layout/mechanics/mechanism)            | 一次布局事务、按需测量与短路、单轴尺寸求解、有界加权分配、Neumaier 补偿求和与基线汇聚                        | 想弄清三大容器共用的求解底座如何工作，或结合源码阅读 `_layout` 模块时  |
+| [实现原理](/library/layout/mechanics/mechanism)            | 一次布局事务、按需测量与短路、单轴尺寸求解、有界加权分配、Neumaier 补偿求和与基线汇聚                        | 想弄清四大容器共用的求解底座如何工作，或结合源码阅读 `_layout` 模块时  |
 | [API 参考](/library/layout/mechanics/reference)            | 跨容器共享的 Schema、枚举、几何与会话辅助函数、辅助框 API 与结构化错误                                       | 查阅公开签名、默认值，或基于 `@retikz/layout` 共享原语编写自定义布局时 |
 
 ## 阅读顺序
 
-如果你还不熟悉容器与子项边界或 Core 的 `LayoutProposal`、`measureChild` / `layoutChild` 协议，先阅读上一组[布局基础](/library/layout/foundation)。如果你已经熟悉基础用法并想查看某一具体容器的专有算法，可以直接前往 [Flex](/library/layout/flex-layout/mechanism)、[Grid](/library/layout/grid-layout/mechanism) 或 [Overlay](/library/layout/overlay-layout/mechanism) 的实现原理页。
+如果你还不熟悉容器与子项边界或 Core 的 `LayoutProposal`、`measureChild` / `layoutChild` 协议，先阅读上一组[布局基础](/library/layout/foundation)。如果你已经熟悉基础用法并想查看某一具体容器的专有算法，可以直接前往 [Flex](/library/layout/flex-layout/mechanism)、[Grid](/library/layout/grid-layout/mechanism)、[Overlay](/library/layout/overlay-layout/mechanism) 或 [Track](/library/layout/track-layout/mechanism) 的实现原理页。
 
 ## 章节内容
 

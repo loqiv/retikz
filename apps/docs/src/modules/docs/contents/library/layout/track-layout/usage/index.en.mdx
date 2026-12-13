@@ -1,0 +1,363 @@
+---
+title: Usage
+description: Declare multi-slot track items, track sizing policies, empty slots, per-slot alignment, wrapping, and debug guides
+---
+
+`TrackLayout` organizes content into multi-slot items: slots within each item flow left-to-right against shared track rules, while each complete item stays indivisible when wrapping into columns or rows.
+
+## Getting started
+
+See [Quick start](/library/layout/get-start) for installation. The preview below demonstrates the default widest-label + flexible-value tracks, followed by four minimal entry examples:
+
+<ComponentPreview files="/library/layout/track-layout/entry" hideCode size="sm" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+In React + JSX, direct children of `TrackLayout` must be `TrackLayoutItem`, and direct children inside an item map left-to-right to slots `0..k-1` (use `TrackLayoutSlot` for explicit empty slots or per-slot overrides):
+
+```text
+TrackLayout
+└── TrackLayoutItem
+    ├── Node / Nested Layout         (slot 0)
+    ├── TrackLayoutSlot              (explicit empty slot or per-slot justify / ir)
+    └── Node / Nested Layout         (slot 2)
+```
+
+```tsx
+import { Layout, Node } from '@retikz/react';
+import { TrackLayout, TrackLayoutItem } from '@retikz/layout-react';
+
+export const Example = () => (
+  <Layout>
+    <TrackLayout size={{ x: { kind: 'fixed', value: 320 } }} slotGap={12} gap={{ row: 8, column: 0 }}>
+      <TrackLayoutItem itemKey="host">
+        <Node text="Host" />
+        <Node text="api.retikz.dev" />
+      </TrackLayoutItem>
+      <TrackLayoutItem itemKey="timeout">
+        <Node text="Timeout" />
+        <Node text="3000 ms" />
+      </TrackLayoutItem>
+    </TrackLayout>
+  </Layout>
+);
+```
+
+Write optional `key` as `itemKey` in React. `Fragment` and arrays flatten transparently inside `TrackLayoutItem`, while direct `null`, `undefined`, and booleans are ignored (so conditional rendering like `{show && <Node />}` never shifts slot indices). Use `<TrackLayoutSlot />` for an explicit empty slot or to supply `ir` / `justify`.
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { trackLayoutDefinition } from '@retikz/layout';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'layout',
+      type: 'trackLayout',
+      size: { x: { kind: 'fixed', value: 320 } },
+      slotGap: 12,
+      gap: { row: 8, column: 0 },
+      children: [
+        {
+          kind: 'track',
+          key: 'host',
+          slots: [
+            { type: 'node', text: 'Host' },
+            { type: 'node', text: 'api.retikz.dev' },
+          ],
+        },
+        {
+          kind: 'track',
+          key: 'timeout',
+          slots: [
+            { type: 'node', text: 'Timeout' },
+            { type: 'node', text: '3000 ms' },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+export const Example = () => <Layout ir={ir} compile={{ composites: [trackLayoutDefinition] }} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+import { trackLayout } from '@retikz/layout-vanilla';
+
+const input = scene({
+  children: [
+    trackLayout({
+      size: { x: { kind: 'fixed', value: 320 } },
+      slotGap: 12,
+      gap: { row: 8, column: 0 },
+      children: [
+        { kind: 'track', key: 'host', slots: [node({ text: 'Host' }), node({ text: 'api.retikz.dev' })] },
+        { kind: 'track', key: 'timeout', slots: [node({ text: 'Timeout' }), node({ text: '3000 ms' })] },
+      ],
+    }),
+  ],
+});
+
+const compileResult = compileToScene(input);
+console.log(renderToSvg(compileResult.scene));
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+import { trackLayoutDefinition } from '@retikz/layout';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    {
+      namespace: 'layout',
+      type: 'trackLayout',
+      size: { x: { kind: 'fixed', value: 320 } },
+      slotGap: 12,
+      gap: { row: 8, column: 0 },
+      children: [
+        {
+          kind: 'track',
+          key: 'host',
+          slots: [
+            { type: 'node', text: 'Host' },
+            { type: 'node', text: 'api.retikz.dev' },
+          ],
+        },
+        {
+          kind: 'track',
+          key: 'timeout',
+          slots: [
+            { type: 'node', text: 'Timeout' },
+            { type: 'node', text: '3000 ms' },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+console.log(renderToSvg(compileToScene(ir, { compile: { composites: [trackLayoutDefinition] } }).scene));
+```
+
+</DocTab>
+</DocTabs>
+
+## Multi-slot tracks, empty slots, and per-slot alignment
+
+`tracks` shares the same `IRLayoutTrackSize` syntax as `GridLayout` and also accepts `{ size?, justify? }` objects to pair track sizing with default horizontal alignment.
+
+| Slot index  | Default size when `tracks` or `size` is omitted | Default `justify` when omitted |
+| ----------- | ----------------------------------------------- | ------------------------------ |
+| Slot `0`    | `{ kind: 'content', mode: 'natural' }`          | `'start'`                      |
+| Slot `>= 1` | `{ kind: 'fraction', factor: 1 }`               | `'stretch'`                    |
+
+When `tracks` is shorter than the maximum item slot count, missing tracks are filled using the defaults above. When `tracks` is longer than any item's slots, explicit non-content trailing tracks (`fixed`, `fraction`, or `minmax` with non-content bounds) are preserved in the solved tracks.
+
+The three-slot parameter list below combines explicit `tracks` (`content` + `fixed(76)` + `1fr`), an explicit empty middle slot (`<TrackLayoutSlot />`) in the second row that reserves the 76-unit track without drawing anything, and a per-slot `<TrackLayoutSlot justify="end">` override in the third row:
+
+<ComponentPreview files="track-slots" size="md" />
+
+## Atomic wrapping and track scope
+
+Control item flow with `direction` (`'vertical'` | `'horizontal'`) and `wrap` (`'nowrap'` | `'wrap'`), and choose how content-driven tracks synchronize widths via `trackScope` (`'uniform'` | `'per-line'`):
+
+| Prop         | Values                       | Meaning                                                                                                                                   |
+| ------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `direction`  | `'vertical'`, `'horizontal'` | `'vertical'` (default) stacks top-to-bottom and wraps right; `'horizontal'` flows left-to-right and wraps down                            |
+| `wrap`       | `'nowrap'`, `'wrap'`         | `'nowrap'` (default) keeps one line; `'wrap'` wraps whole multi-slot items atomically                                                     |
+| `trackScope` | `'uniform'`, `'per-line'`    | `'uniform'` (default) aligns matching tracks container-wide; `'per-line'` sizes each column (vertical) or item (horizontal) independently |
+
+The example below places the same four key-value items in a fixed-height (`84`) wrapping vertical container to compare `uniform` against `per-line`: under `uniform`, the long label in column 2 widens slot 0 in column 1 as well; under `per-line`, column 1 shrinks tightly to its own labels.
+
+<ComponentPreview files="track-wrap" size="md" />
+
+## Alignment, distribution, margins, and guides
+
+- **Vertical slot alignment (`alignItems` / `alignSelf`)**: aligns slots vertically inside each item with `'start'` (default), `'center'`, `'end'`, `'stretch'`, `'first-baseline'`, or `'last-baseline'`. Slots without baseline guides fall back to `'start'`.
+- **Item margin (`margin`)**: wraps outside all slots of the item (`marginBounds` around `itemBounds`), participates in line wrapping and total width, and never inflates any slot track's content width.
+- **Free-space distribution (`justifyContent` / `alignContent`)**: distributes physical columns and rows within container content bounds using `LayoutDistribution`.
+- **Overflow and debug guides (`overflow` / `guides`)**: `'clip'` clips visuals to container bounds without altering solved tracks; `guides={layoutGuides}` or `createLayoutGuides()` projects `margin`, `lines`, `tracks`, `slots`, `padding`, and `gap` layers at compile time without entering persistent IR.
+
+## Errors and limitations
+
+| Case                               | Trigger condition                                                                                                                           | Result or error code                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Empty or all-null item slots       | `slots` is empty, or every slot is `null` / empty `<TrackLayoutSlot />`                                                                     | Schema error or `LAYOUT_AUTHORING_INVALID`       |
+| Track limit or invalid bounds      | `tracks` or `slots` exceeds `LAYOUT_MAX_TRACKS_PER_AXIS` (`10_000`); `minmax.min` uses `fraction`; fixed `max < min`; negative gaps         | Schema validation error                          |
+| Duplicate or blank item keys       | Sibling items share the same explicit `key` (`itemKey` in React), or `key` is blank                                                         | Schema validation error                          |
+| Invalid React composition          | Non-`TrackLayoutItem` direct child in `TrackLayout`, `<TrackLayoutSlot>` with both `children` and `ir`, or a slot not containing 1 drawable | `RetikzLayoutError` (`LAYOUT_AUTHORING_INVALID`) |
+| `fill` without finite parent space | `size.x` or `size.y` uses `{ kind: 'fill' }` without finite parent allocation on that axis                                                  | `RetikzLayoutError` (`LAYOUT_GEOMETRY_INVALID`)  |
+
+Defined semantic boundaries that do not throw:
+
+- **Unbounded `fraction` fallback**: when horizontal space is unbounded (for example `size.x = content` with an intrinsic parent proposal), `fraction` tracks resolve to natural content width rather than expanding infinitely.
+- **One-way remeasurement without regrouping**: vertical wrapping locks column membership on initial natural heights; if width-constrained remeasurement increases an item's height, it stays in its column and may overflow vertically instead of regrouping.
+- **No slot spanning**: each slot maps to one track index without `colspan` / `rowspan`.
+
+## Related props
+
+See [API Reference](/library/layout/track-layout/reference) for full signatures, type definitions, and schema constraints.
+
+**Container props**
+
+<ComponentProps
+  items={[
+    {
+      name: 'direction',
+      kind: 'property',
+      type: "'vertical' | 'horizontal'",
+      description: 'Primary flow direction (`vertical` stacks in columns; `horizontal` flows in rows).',
+      defaultValue: "'vertical'",
+    },
+    {
+      name: 'wrap',
+      kind: 'property',
+      type: "'nowrap' | 'wrap'",
+      description: 'Whether whole multi-slot items wrap atomically to new columns or rows when constrained.',
+      defaultValue: "'nowrap'",
+    },
+    {
+      name: 'trackScope',
+      kind: 'property',
+      type: "'uniform' | 'per-line'",
+      description:
+        'Synchronization scope for content-driven slot tracks (`uniform` container-wide; `per-line` per column or item).',
+      defaultValue: "'uniform'",
+    },
+    {
+      name: 'tracks',
+      kind: 'property',
+      type: 'Array<IRTrackLayoutTrack>',
+      description:
+        'Optional ordered slot track definitions; defaults to `content(natural)` + `start` for slot 0 and `1fr` + `stretch` for slots >= 1.',
+      defaultValue: '[]',
+    },
+    {
+      name: 'slotGap',
+      kind: 'property',
+      type: 'number',
+      description: 'Physical horizontal gap between adjacent slots within one item.',
+      defaultValue: '0',
+    },
+    {
+      name: 'gap',
+      kind: 'property',
+      type: 'number | { row: number; column: number }',
+      description:
+        'Physical row and column gaps between items and wrapped lines; a single number applies to both axes.',
+      defaultValue: '0',
+    },
+    {
+      name: 'alignItems',
+      kind: 'property',
+      type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
+      description: 'Default vertical alignment of slots within each item.',
+      defaultValue: "'start'",
+    },
+    {
+      name: 'justifyContent / alignContent',
+      kind: 'property',
+      type: "'start' | 'center' | 'end' | 'stretch' | 'space-between' | 'space-around' | 'space-evenly'",
+      description: 'Horizontal and vertical distribution of remaining free space inside container content bounds.',
+      defaultValue: "'start'",
+    },
+    {
+      name: 'size',
+      kind: 'property',
+      type: '{ x?: IRLayoutAxisSize; y?: IRLayoutAxisSize }',
+      description: 'Container allocation size policies per axis (`content`, `fixed`, or `fill`).',
+      defaultValue: 'content / content',
+    },
+    {
+      name: 'padding',
+      kind: 'property',
+      type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
+      description: 'Inset the content box from the container allocation.',
+      defaultValue: '0',
+    },
+    {
+      name: 'overflow',
+      kind: 'property',
+      type: "'visible' | 'clip'",
+      description: 'Keep overflowing visuals visible or clip them to container bounds.',
+      defaultValue: "'visible'",
+    },
+    {
+      name: 'guides',
+      kind: 'property',
+      type: 'LayoutGuideInput',
+      description:
+        'Runtime compile-time debug guide projection (such as `layoutGuides` or `{ draw, scope }`), excluded from persistent IR.',
+    },
+  ]}
+/>
+
+**Item and slot props** (`TrackLayoutItem` / `TrackLayoutSlot`)
+
+<ComponentProps
+  items={[
+    {
+      name: 'key / itemKey',
+      kind: 'property',
+      type: 'string',
+      description: 'Container-local stable item identity (`itemKey` in React); positional when omitted.',
+    },
+    {
+      name: 'margin',
+      kind: 'property',
+      type: 'number | { default?: number; x?: number; y?: number; top?: number; right?: number; bottom?: number; left?: number }',
+      description: 'Outer margin around all item slots, excluded from slot track content widths.',
+      defaultValue: '0',
+    },
+    {
+      name: 'alignSelf',
+      kind: 'property',
+      type: "'start' | 'center' | 'end' | 'stretch' | 'first-baseline' | 'last-baseline'",
+      description: 'Overrides vertical slot alignment for this item; inherits `alignItems` when omitted.',
+      defaultValue: 'alignItems',
+    },
+    {
+      name: 'justify (slot)',
+      kind: 'property',
+      type: "'start' | 'center' | 'end' | 'stretch'",
+      description:
+        'Overrides horizontal alignment for one slot via `<TrackLayoutSlot justify="...">` or a Vanilla/IR wrapped slot object.',
+      defaultValue: 'track default',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Implementation',
+      description: 'Understand one-way track solving, line grouping, and artifact projection',
+      url: '/library/layout/track-layout/mechanism',
+    },
+    {
+      title: 'API Reference',
+      description: 'Look up public components, inputs, types, and schemas',
+      url: '/library/layout/track-layout/reference',
+    },
+  ]}
+/>

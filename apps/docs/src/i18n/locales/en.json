@@ -224,6 +224,7 @@
     "flexLayout": "FlexLayout",
     "gridLayout": "GridLayout",
     "overlayLayout": "OverlayLayout",
+    "trackLayout": "TrackLayout",
     "layoutFoundation": "Foundations",
     "layoutBoxAndSizing": "Box model and sizing",
     "layoutCoreMeasurement": "Core measurement protocol",

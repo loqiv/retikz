@@ -1222,10 +1222,13 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'LAYOUT_NAMESPACE',
+        'LAYOUT_MAX_TRACKS_PER_AXIS',
         'IRLayoutContainerBox',
         'CanonicalLayoutContainerBox',
         'IRLayoutSize',
         'IRLayoutAxisSize',
+        'IRLayoutTrackBreadth',
+        'IRLayoutTrackSize',
         'IRLayoutItemBase',
         'IRLayoutItem',
         'LayoutAxisSizeKind',
@@ -1239,6 +1242,8 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'LayoutContainerBoxSchema',
         'LayoutSizeSchema',
         'LayoutAxisSizeSchema',
+        'LayoutTrackBreadthSchema',
+        'LayoutTrackSizeSchema',
         'LayoutItemBaseSchema',
         'LayoutItemSchema',
       ],
@@ -1287,6 +1292,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'LayoutArtifactItemBase',
         'LayoutArtifactRect',
         'LayoutSpacingArtifact',
+        'LayoutTrackArtifact',
         'LayoutSpacingKind',
         'LayoutGuides',
         'LayoutGuideConfig',
@@ -1302,6 +1308,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'LayoutArtifactItemBaseSchema',
         'LayoutArtifactRectSchema',
         'LayoutSpacingArtifactSchema',
+        'LayoutTrackArtifactSchema',
       ],
     },
     {
@@ -1340,16 +1347,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '执行与辅助契约',
         en: 'Execution and supporting contracts',
       },
-      members: [
-        'GridLayoutArtifact',
-        'IRGridPlacement',
-        'IRGridTrackBreadth',
-        'IRGridTrack',
-        'LayoutTrackArtifact',
-        'GRID_LAYOUT_MAX_TRACKS_PER_AXIS',
-        'GridAutoFlow',
-        'GridOverlap',
-      ],
+      members: ['GridLayoutArtifact', 'IRGridPlacement', 'GridAutoFlow', 'GridOverlap'],
       schemas: [],
     },
     {
@@ -1413,6 +1411,65 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Extension definitions and registration',
       },
       members: ['overlayLayoutDefinition', 'overlayLayoutProvider'],
+      schemas: [],
+    },
+  ],
+  'library/layout/track-layout': [
+    {
+      title: {
+        zh: '组件声明',
+        en: 'Component declarations',
+      },
+      members: [
+        'TrackLayout / TrackLayoutProps',
+        'TrackLayoutItem / TrackLayoutItemProps',
+        'TrackLayoutSlot / TrackLayoutSlotProps',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '直接调用',
+        en: 'Direct calls',
+      },
+      members: [
+        'trackLayout / TrackLayoutOptions',
+        'InputTrackLayoutItem',
+        'InputTrackLayoutSlot',
+        'trackLayoutInputEmbedAdapter',
+        'createTrackLayout / InputTrackLayoutConfig',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '执行与辅助契约',
+        en: 'Execution and supporting contracts',
+      },
+      members: [
+        'TrackLayoutArtifact',
+        'TrackLayoutDirection',
+        'TrackLayoutWrap',
+        'TrackLayoutTrackScope',
+        'IRTrackLayoutTrack',
+        'IRTrackLayoutSlot',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '持久化配置',
+        en: 'Persistent configuration',
+      },
+      members: ['IRTrackLayout', 'IRTrackLayoutItem'],
+      schemas: ['TrackLayoutSchema'],
+    },
+    {
+      title: {
+        zh: '扩展定义与注册',
+        en: 'Extension definitions and registration',
+      },
+      members: ['trackLayoutDefinition', 'trackLayoutProvider'],
       schemas: [],
     },
   ],

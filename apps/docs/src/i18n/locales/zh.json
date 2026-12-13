@@ -224,6 +224,7 @@
     "flexLayout": "Flex · 弹性布局",
     "gridLayout": "Grid · 网格布局",
     "overlayLayout": "Overlay · 叠加布局",
+    "trackLayout": "Track · 轨道流布局",
     "layoutFoundation": "布局基础",
     "layoutBoxAndSizing": "盒模型与尺寸约束",
     "layoutCoreMeasurement": "Core 测量与布局能力",

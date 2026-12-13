@@ -1219,6 +1219,11 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'OverlayLayout',
     url: '/library/layout/overlay-layout/reference#overlaylayoutschema',
   },
+  TrackLayoutSchema: {
+    schema: LayoutIR.TrackLayoutSchema,
+    label: 'TrackLayout',
+    url: '/library/layout/track-layout/reference#tracklayoutschema',
+  },
   LayoutContainerBoxSchema: {
     schema: LayoutIR.LayoutContainerBoxSchema,
     label: 'LayoutContainerBox',
@@ -1233,6 +1238,16 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: LayoutIR.LayoutAxisSizeSchema,
     label: 'LayoutAxisSize',
     url: '/library/layout/mechanics/reference#irlayoutaxissize--layoutaxissizeschema',
+  },
+  LayoutTrackBreadthSchema: {
+    schema: LayoutIR.LayoutTrackBreadthSchema,
+    label: 'LayoutTrackBreadth',
+    url: '/library/layout/mechanics/reference#irlayouttrackbreadth--layouttrackbreadthschema',
+  },
+  LayoutTrackSizeSchema: {
+    schema: LayoutIR.LayoutTrackSizeSchema,
+    label: 'LayoutTrackSize',
+    url: '/library/layout/mechanics/reference#irlayouttracksize--layouttracksizeschema',
   },
   LayoutItemBaseSchema: {
     schema: LayoutIR.LayoutItemBaseSchema,
@@ -1269,6 +1284,11 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'LayoutSpacingArtifact',
     url: '/library/layout/mechanics/reference#layoutspacingartifact--layoutspacingartifactschema',
   },
+  LayoutTrackArtifactSchema: {
+    schema: LayoutIR.LayoutTrackArtifactSchema,
+    label: 'LayoutTrackArtifact',
+    url: '/library/layout/mechanics/reference#layouttrackartifact--layouttrackartifactschema',
+  },
   FlexLayoutArtifactSchema: {
     schema: LayoutIR.FlexLayoutArtifactSchema,
     label: 'FlexLayoutArtifact',
@@ -1283,6 +1303,11 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: LayoutIR.OverlayLayoutArtifactSchema,
     label: 'OverlayLayoutArtifact',
     url: '/library/layout/overlay-layout/reference#overlaylayoutartifact',
+  },
+  TrackLayoutArtifactSchema: {
+    schema: LayoutIR.TrackLayoutArtifactSchema,
+    label: 'TrackLayoutArtifact',
+    url: '/library/layout/track-layout/reference#tracklayoutartifact',
   },
   FrameSchema: {
     schema: StandardPresentationIR.FrameSchema,

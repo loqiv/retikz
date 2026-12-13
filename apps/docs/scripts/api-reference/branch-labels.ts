@@ -586,17 +586,40 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'aligned', field: 'placement', required: false, label: { zh: '对齐', en: 'Aligned' } },
     { value: 'positioned', field: 'placement', required: true, label: { zh: '局部定位', en: 'Positioned' } },
   ],
+  '@retikz/layout-react#TrackLayoutSlotProps': [
+    {
+      value: 'empty',
+      field: 'children',
+      type: 'never',
+      and: [{ field: 'ir', type: 'never' }],
+      label: { zh: '显式空槽', en: 'Empty slot' },
+    },
+    {
+      value: 'jsx',
+      field: 'children',
+      required: true,
+      and: [{ field: 'ir', type: 'never' }],
+      label: { zh: 'JSX 子元素', en: 'JSX child' },
+    },
+    {
+      value: 'ir',
+      field: 'ir',
+      required: true,
+      and: [{ field: 'children', type: 'never' }],
+      label: { zh: 'IR 子图形', en: 'IR child' },
+    },
+  ],
   '@retikz/layout#IRLayoutAxisSize': [
     { value: 'content', field: 'kind', type: '"content"', label: { zh: '内容尺寸', en: 'Content' } },
     { value: 'fixed', field: 'kind', type: '"fixed"', label: { zh: '固定尺寸', en: 'Fixed' } },
     { value: 'fill', field: 'kind', type: '"fill"', label: { zh: '填充空间', en: 'Fill' } },
   ],
-  '@retikz/layout#IRGridTrackBreadth': [
+  '@retikz/layout#IRLayoutTrackBreadth': [
     { value: 'fixed', field: 'kind', type: '"fixed"', label: { zh: '固定尺寸', en: 'Fixed' } },
     { value: 'content', field: 'kind', type: '"content"', label: { zh: '内容尺寸', en: 'Content' } },
     { value: 'fraction', field: 'kind', type: '"fraction"', label: { zh: '份额', en: 'Fraction' } },
   ],
-  '@retikz/layout#IRGridTrack': [
+  '@retikz/layout#IRLayoutTrackSize': [
     { value: 'fixed', field: 'kind', type: '"fixed"', label: { zh: '固定尺寸', en: 'Fixed' } },
     { value: 'content', field: 'kind', type: '"content"', label: { zh: '内容尺寸', en: 'Content' } },
     { value: 'fraction', field: 'kind', type: '"fraction"', label: { zh: '份额', en: 'Fraction' } },
@@ -951,5 +974,13 @@ export const apiReferenceBranchLabels: Readonly<
       type: '"overlay"',
       label: { zh: 'OverlayLayout 产物', en: 'OverlayLayout artifact' },
     },
+    { value: 'track', field: 'kind', type: '"track"', label: { zh: 'TrackLayout 产物', en: 'TrackLayout artifact' } },
+  ],
+  '@retikz/layout#IRTrackLayoutTrack': [
+    { value: 'fixed', field: 'kind', type: '"fixed"', label: { zh: '固定尺寸', en: 'Fixed' } },
+    { value: 'content', field: 'kind', type: '"content"', label: { zh: '内容尺寸', en: 'Content' } },
+    { value: 'fraction', field: 'kind', type: '"fraction"', label: { zh: '份额', en: 'Fraction' } },
+    { value: 'minmax', field: 'kind', type: '"minmax"', label: { zh: '上下界', en: 'Minmax' } },
+    { value: 'object', field: 'justify', required: false, label: { zh: '轨道配置对象', en: 'Track object' } },
   ],
 };

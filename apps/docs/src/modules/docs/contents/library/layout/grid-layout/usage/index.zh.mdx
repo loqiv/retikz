@@ -144,12 +144,12 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 
 `columns` 和 `rows` 用结构化轨道定义决定每一列和每一行如何求尺寸，与容器的 `size`、`padding`、`columnGap` 和 `rowGap` 共同确定内容区与各槽位边界。
 
-| 轨道 `kind` | 写法                                                                         | 尺寸策略                                                                                     |
-| ----------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `fixed`     | `kind: 'fixed'`<br />`value: number`                                         | 保留固定数值宽度或高度，取值非负                                                             |
-| `fraction`  | `kind: 'fraction'`<br />`factor: number`                                     | 按正数权重分享有限剩余空间                                                                   |
-| `content`   | `kind: 'content'`<br />`mode: 'minimum' \| 'natural'`                        | 按子项的 `minimum` 或 `natural` 内容贡献求值                                                 |
-| `minmax`    | `kind: 'minmax'`<br />`min: fixed \| content`<br />`max: IRGridTrackBreadth` | 用 `min`（`fixed` 或 `content`）与 `max`（`fixed`、`content` 或 `fraction`）限制轨道变化范围 |
+| 轨道 `kind` | 写法                                                                           | 尺寸策略                                                                                     |
+| ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `fixed`     | `kind: 'fixed'`<br />`value: number`                                           | 保留固定数值宽度或高度，取值非负                                                             |
+| `fraction`  | `kind: 'fraction'`<br />`factor: number`                                       | 按正数权重分享有限剩余空间                                                                   |
+| `content`   | `kind: 'content'`<br />`mode: 'minimum' \| 'natural'`                          | 按子项的 `minimum` 或 `natural` 内容贡献求值                                                 |
+| `minmax`    | `kind: 'minmax'`<br />`min: fixed \| content`<br />`max: IRLayoutTrackBreadth` | 用 `min`（`fixed` 或 `content`）与 `max`（`fixed`、`content` 或 `fraction`）限制轨道变化范围 |
 
 ### 固定轨道与份额轨道
 
@@ -339,13 +339,13 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 | 场景                  | 触发条件                                                                                                                                                    | 结果或错误码                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 空列定义或轨道越界    | `columns` 为空数组，或显式 `columns` / `rows` 长度超过 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）                                                        | Schema 校验失败                                                     |
+| 空列定义或轨道越界    | `columns` 为空数组，或显式 `columns` / `rows` 长度超过 `LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）                                                             | Schema 校验失败                                                     |
 | 非法轨道上下界        | `minmax.min` 使用 `fraction`；`minmax` 两端同为 `fixed` 且 `max.value < min.value`；`fraction.factor <= 0`；固定尺寸、间距或边距为负数或非有限数            | Schema 校验失败                                                     |
 | 容器尺寸上下界倒置    | `size.x` 或 `size.y` 为 `content` / `fill` 且同时声明了 `min > max`                                                                                         | Schema 校验失败                                                     |
 | 重复或空白子项身份    | 同一容器直属子项存在重复 `key`（React 为 `itemKey`），或 `key` 为空白字符串                                                                                 | Schema 校验失败                                                     |
 | React 组合结构非法    | `GridLayout` 包含非 `GridLayoutItem` 的直属子元素、`GridLayoutItem` 脱离 `GridLayout` 渲染，或 `GridLayoutItem` 内部不是恰好一个可绘制子元素（且未传 `ir`） | `RetikzLayoutError`（`LAYOUT_AUTHORING_INVALID`）                   |
 | 显式区域重叠冲突      | `overlap` 为默认 `'reject'`，且两个同时显式指定 `column.start` 与 `row.start` 的子项占据区域相交                                                            | `RetikzLayoutError`（`LAYOUT_PLACEMENT_INVALID`）                   |
-| 单轴轨道总数超限      | 显式 `start + span` 或自动/隐式扩展导致列数或行数超过 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）                                                         | Schema 校验失败或 `RetikzLayoutError`（`LAYOUT_PLACEMENT_INVALID`） |
+| 单轴轨道总数超限      | 显式 `start + span` 或自动/隐式扩展导致列数或行数超过 `LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）                                                              | Schema 校验失败或 `RetikzLayoutError`（`LAYOUT_PLACEMENT_INVALID`） |
 | 无有限父空间的 `fill` | `size.x` 或 `size.y` 设为 `{ kind: 'fill' }`，但父级未提供有限分配宽度或高度（如直接放在根场景中）                                                          | `RetikzLayoutError`（`LAYOUT_GEOMETRY_INVALID`）                    |
 
 此外，以下行为属于既定语义边界，不会抛错，但会影响布局结果：
@@ -366,7 +366,7 @@ const svg = renderToSvg(compileToScene(input).scene);
     {
       name: 'columns',
       kind: 'property',
-      type: 'Array<IRGridTrack>',
+      type: 'Array<IRLayoutTrackSize>',
       description:
         '显式物理列轨道，至少一列、最多 10_000 列。支持 `fixed`、`fraction`、`content`（`mode: "minimum" | "natural"`）与 `minmax`（下界不能为 `fraction`）。',
       required: true,
@@ -374,21 +374,21 @@ const svg = renderToSvg(compileToScene(input).scene);
     {
       name: 'rows',
       kind: 'property',
-      type: 'Array<IRGridTrack>',
+      type: 'Array<IRLayoutTrackSize>',
       description: '显式物理行轨道，最多 10_000 行；不足时按 `implicitRow` 补齐。',
       defaultValue: '[]',
     },
     {
       name: 'implicitColumn',
       kind: 'property',
-      type: 'IRGridTrack',
+      type: 'IRLayoutTrackSize',
       description: '显式列不足时补齐的列轨道定义，接受与 `columns` 相同的轨道策略。',
       defaultValue: '{ kind: "content", mode: "natural" }',
     },
     {
       name: 'implicitRow',
       kind: 'property',
-      type: 'IRGridTrack',
+      type: 'IRLayoutTrackSize',
       description: '显式行不足时补齐的行轨道定义，接受与 `rows` 相同的轨道策略。',
       defaultValue: '{ kind: "content", mode: "natural" }',
     },

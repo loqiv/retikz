@@ -9,53 +9,72 @@ import { createApiReferenceMdx } from './tex';
 
 const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
 
-/** 三个布局组件的公开 API 局部视图；共享原语与契约归 `mechanics/reference` 页面 */
+/** 四个布局组件的公开 API 局部视图；共享原语与契约归 `mechanics/reference` 页面 */
 export const layoutComponentApiReferenceConfigs = (
-  name: 'FlexLayout' | 'GridLayout' | 'OverlayLayout',
+  name: 'FlexLayout' | 'GridLayout' | 'OverlayLayout' | 'TrackLayout',
 ): Array<ApiReferencePackageConfig> => {
   const builder = name[0].toLowerCase() + name.slice(1);
   const extras =
     name === 'FlexLayout'
       ? ['FlexLayoutDirection', 'FlexLayoutDirection', 'FlexLayoutWrap', 'FlexLayoutWrap', 'FlexMainDistribution']
       : name === 'GridLayout'
-        ? [
-            'GridAutoFlow',
-            'GridAutoFlow',
-            'GridOverlap',
-            'GridOverlap',
-            'IRGridTrack',
-            'IRGridTrackBreadth',
-            'IRGridPlacement',
-            'LayoutTrackArtifact',
-            'GRID_LAYOUT_MAX_TRACKS_PER_AXIS',
-          ]
-        : [
-            'OverlayPlacementKind',
-            'OverlayPlacementKind',
-            'IROverlayPlacement',
-            'LayoutSizeParticipation',
-            'LayoutSizeParticipation',
-          ];
+        ? ['GridAutoFlow', 'GridAutoFlow', 'GridOverlap', 'GridOverlap', 'IRGridPlacement']
+        : name === 'OverlayLayout'
+          ? [
+              'OverlayPlacementKind',
+              'OverlayPlacementKind',
+              'IROverlayPlacement',
+              'LayoutSizeParticipation',
+              'LayoutSizeParticipation',
+            ]
+          : [
+              'TrackLayoutDirection',
+              'TrackLayoutDirection',
+              'TrackLayoutWrap',
+              'TrackLayoutWrap',
+              'TrackLayoutTrackScope',
+              'TrackLayoutTrackScope',
+              'IRTrackLayoutTrack',
+              'IRTrackLayoutSlot',
+            ];
+
+  const reactSymbols =
+    name === 'TrackLayout'
+      ? [name, `${name}Props`, `${name}Item`, `${name}ItemProps`, 'TrackLayoutSlot', 'TrackLayoutSlotProps']
+      : [name, `${name}Props`, `${name}Item`, `${name}ItemProps`];
+  const reactPairs: Array<[string, string]> =
+    name === 'TrackLayout'
+      ? [
+          [name, `${name}Props`],
+          [`${name}Item`, `${name}ItemProps`],
+          ['TrackLayoutSlot', 'TrackLayoutSlotProps'],
+        ]
+      : [
+          [name, `${name}Props`],
+          [`${name}Item`, `${name}ItemProps`],
+        ];
+  const vanillaSymbols =
+    name === 'TrackLayout'
+      ? [
+          builder,
+          `${name}Options`,
+          `Input${name}Item`,
+          'InputTrackLayoutSlot',
+          `${name[0].toLowerCase()}${name.slice(1)}InputEmbedAdapter`,
+        ]
+      : [builder, `${name}Options`, `Input${name}Item`, `${name[0].toLowerCase()}${name.slice(1)}InputEmbedAdapter`];
 
   const owners = [
     {
       suffix: '-react',
       entry: '',
-      symbols: [name, `${name}Props`, `${name}Item`, `${name}ItemProps`],
-      pairs: [
-        [name, `${name}Props`],
-        [`${name}Item`, `${name}ItemProps`],
-      ],
+      symbols: reactSymbols,
+      pairs: reactPairs,
     },
     {
       suffix: '-vanilla',
       entry: '',
-      symbols: [
-        builder,
-        `${name}Options`,
-        `Input${name}Item`,
-        `${name[0].toLowerCase()}${name.slice(1)}InputEmbedAdapter`,
-      ],
+      symbols: vanillaSymbols,
       pairs: [[builder, `${name}Options`]],
     },
     {
@@ -97,7 +116,7 @@ export const layoutComponentApiReferenceConfigs = (
   });
 };
 
-/** `@retikz/layout` 跨容器共享原语、契约、辅助框与错误 API（不含 `paired-flow`） */
+/** `@retikz/layout` 跨容器共享原语、轨道契约、辅助框与错误 API */
 export const layoutSharedMechanicsApiReferenceConfig = (): ApiReferencePackageConfig => {
   const packageDirectory = 'packages/library/layout';
   const packageName = '@retikz/layout';
@@ -112,6 +131,7 @@ export const layoutSharedMechanicsApiReferenceConfig = (): ApiReferencePackageCo
         title: { zh: `\`${packageName}\``, en: `\`${packageName}\`` },
         symbols: [
           'LAYOUT_NAMESPACE',
+          'LAYOUT_MAX_TRACKS_PER_AXIS',
           'LayoutAxisSizeKind',
           'LayoutAxisSizeKind',
           'LayoutItemKind',
@@ -130,6 +150,8 @@ export const layoutSharedMechanicsApiReferenceConfig = (): ApiReferencePackageCo
           'CanonicalLayoutContainerBox',
           'IRLayoutSize',
           'IRLayoutAxisSize',
+          'IRLayoutTrackBreadth',
+          'IRLayoutTrackSize',
           'IRLayoutItemBase',
           'IRLayoutItem',
           'resolveLayoutContainerBox',
@@ -154,6 +176,7 @@ export const layoutSharedMechanicsApiReferenceConfig = (): ApiReferencePackageCo
           'LayoutArtifactItemBase',
           'LayoutArtifactRect',
           'LayoutSpacingArtifact',
+          'LayoutTrackArtifact',
           'LayoutGuides',
           'LayoutGuideConfig',
           'LayoutGuideInput',
@@ -179,7 +202,7 @@ export const layoutSharedMechanicsApiReferenceConfig = (): ApiReferencePackageCo
 
 /** 按公开导出生成双语参考，不将内部模块导出当作公开入口 */
 export const writeLayoutComponentApiReferences = async (outputRoot: string): Promise<void> => {
-  for (const name of ['FlexLayout', 'GridLayout', 'OverlayLayout'] as const) {
+  for (const name of ['FlexLayout', 'GridLayout', 'OverlayLayout', 'TrackLayout'] as const) {
     const slug = name.replace('Layout', '-layout').toLowerCase();
     const directory = path.resolve(outputRoot, slug, 'reference/_includes');
     mkdirSync(directory, { recursive: true });

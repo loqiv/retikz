@@ -144,12 +144,12 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 
 `columns` and `rows` declare how each column and row is sized, working together with container `size`, `padding`, `columnGap`, and `rowGap` to determine the content box and slot boundaries.
 
-| Track `kind` | Shape                                                                        | Sizing behavior                                                                                   |
-| ------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `fixed`      | `kind: 'fixed'`<br />`value: number`                                         | Keeps a fixed non-negative width or height                                                        |
-| `fraction`   | `kind: 'fraction'`<br />`factor: number`                                     | Shares finite remaining space by a positive weight                                                |
-| `content`    | `kind: 'content'`<br />`mode: 'minimum' \| 'natural'`                        | Sizes from items' `minimum` or `natural` intrinsic contributions                                  |
-| `minmax`     | `kind: 'minmax'`<br />`min: fixed \| content`<br />`max: IRGridTrackBreadth` | Bounds a track between `min` (`fixed` or `content`) and `max` (`fixed`, `content`, or `fraction`) |
+| Track `kind` | Shape                                                                          | Sizing behavior                                                                                   |
+| ------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `fixed`      | `kind: 'fixed'`<br />`value: number`                                           | Keeps a fixed non-negative width or height                                                        |
+| `fraction`   | `kind: 'fraction'`<br />`factor: number`                                       | Shares finite remaining space by a positive weight                                                |
+| `content`    | `kind: 'content'`<br />`mode: 'minimum' \| 'natural'`                          | Sizes from items' `minimum` or `natural` intrinsic contributions                                  |
+| `minmax`     | `kind: 'minmax'`<br />`min: fixed \| content`<br />`max: IRLayoutTrackBreadth` | Bounds a track between `min` (`fixed` or `content`) and `max` (`fixed`, `content`, or `fraction`) |
 
 ### Fixed and fractional tracks
 
@@ -339,13 +339,13 @@ Input validation is split between schema parsing and structured `RetikzLayoutErr
 
 | Case                               | Trigger condition                                                                                                                                                                                | Result or error code                                                        |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Empty columns or excessive tracks  | `columns` is empty, or explicit `columns` / `rows` length exceeds `GRID_LAYOUT_MAX_TRACKS_PER_AXIS` (`10_000`)                                                                                   | Schema validation error                                                     |
+| Empty columns or excessive tracks  | `columns` is empty, or explicit `columns` / `rows` length exceeds `LAYOUT_MAX_TRACKS_PER_AXIS` (`10_000`)                                                                                        | Schema validation error                                                     |
 | Invalid track bounds               | `minmax.min` uses `fraction`; both `minmax` bounds are `fixed` with `max.value < min.value`; `fraction.factor <= 0`; negative or non-finite fixed size, gap, or spacing                          | Schema validation error                                                     |
 | Inverted container bounds          | `size.x` or `size.y` uses `content` / `fill` with `min > max`                                                                                                                                    | Schema validation error                                                     |
 | Duplicate or blank item keys       | Sibling items share the same explicit `key` (`itemKey` in React), or `key` is blank                                                                                                              | Schema validation error                                                     |
 | Invalid React composition          | `GridLayout` receives a direct child other than `GridLayoutItem`, `GridLayoutItem` is rendered outside `GridLayout`, or `GridLayoutItem` does not wrap exactly one drawable child (without `ir`) | `RetikzLayoutError` (`LAYOUT_AUTHORING_INVALID`)                            |
 | Explicit overlap rejected          | `overlap` is the default `'reject'` and two items with both explicit `column.start` and `row.start` occupy intersecting cells                                                                    | `RetikzLayoutError` (`LAYOUT_PLACEMENT_INVALID`)                            |
-| Track guard exceeded               | Explicit `start + span` or automatic/implicit expansion pushes column or row count beyond `GRID_LAYOUT_MAX_TRACKS_PER_AXIS` (`10_000`)                                                           | Schema validation error or `RetikzLayoutError` (`LAYOUT_PLACEMENT_INVALID`) |
+| Track guard exceeded               | Explicit `start + span` or automatic/implicit expansion pushes column or row count beyond `LAYOUT_MAX_TRACKS_PER_AXIS` (`10_000`)                                                                | Schema validation error or `RetikzLayoutError` (`LAYOUT_PLACEMENT_INVALID`) |
 | `fill` without finite parent space | `size.x` or `size.y` uses `{ kind: 'fill' }` without a finite parent allocation on that axis (for example, at the root scene)                                                                    | `RetikzLayoutError` (`LAYOUT_GEOMETRY_INVALID`)                             |
 
 The following behaviors are defined boundaries rather than thrown errors:
@@ -366,7 +366,7 @@ See [API Reference](/library/layout/grid-layout/reference) for full signatures, 
     {
       name: 'columns',
       kind: 'property',
-      type: 'Array<IRGridTrack>',
+      type: 'Array<IRLayoutTrackSize>',
       description:
         'Explicit physical columns (at least 1, up to 10_000). Accepts `fixed`, `fraction`, `content` (`mode: "minimum" | "natural"`), and `minmax` (lower bound cannot be `fraction`).',
       required: true,
@@ -374,21 +374,21 @@ See [API Reference](/library/layout/grid-layout/reference) for full signatures, 
     {
       name: 'rows',
       kind: 'property',
-      type: 'Array<IRGridTrack>',
+      type: 'Array<IRLayoutTrackSize>',
       description: 'Explicit physical rows (up to 10_000); missing rows are materialized with `implicitRow`.',
       defaultValue: '[]',
     },
     {
       name: 'implicitColumn',
       kind: 'property',
-      type: 'IRGridTrack',
+      type: 'IRLayoutTrackSize',
       description: 'Track definition used to materialize columns beyond explicit `columns`.',
       defaultValue: '{ kind: "content", mode: "natural" }',
     },
     {
       name: 'implicitRow',
       kind: 'property',
-      type: 'IRGridTrack',
+      type: 'IRLayoutTrackSize',
       description: 'Track definition used to materialize rows beyond explicit `rows`.',
       defaultValue: '{ kind: "content", mode: "natural" }',
     },

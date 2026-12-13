@@ -19,25 +19,39 @@
   description="Physical-axis content, fixed, or fill sizing policy with min <= max validation."
 />
 
+## LayoutTrackBreadthSchema
+
+<ZodSchema
+  name="LayoutTrackBreadthSchema"
+  description="Shared track breadth policy (fixed, content, or fraction) used by GridLayout and TrackLayout."
+/>
+
+## LayoutTrackSizeSchema
+
+<ZodSchema
+  name="LayoutTrackSizeSchema"
+  description="Shared track sizing policy supporting fixed, content, fraction, and minmax bounds."
+/>
+
 ## LayoutItemBaseSchema
 
 <ZodSchema
   name="LayoutItemBaseSchema"
-  description="Shared base contract for layout item container kind, local key, child graphic, and margin."
+  description="Shared base contract for single-child layout containers (Flex, Grid, Overlay): kind, local key, child graphic, and margin."
 />
 
 ## LayoutItemSchema
 
 <ZodSchema
   name="LayoutItemSchema"
-  description="Closed kind-discriminated union of FlexLayoutItem, GridLayoutItem, and OverlayLayoutItem."
+  description="Closed kind-discriminated union of FlexLayoutItem, GridLayoutItem, OverlayLayoutItem, and TrackLayoutItem."
 />
 
 ## LayoutArtifactSchema
 
 <ZodSchema
   name="LayoutArtifactSchema"
-  description="Closed kind-discriminated union of Flex, Grid, and Overlay compile artifact payloads."
+  description="Closed kind-discriminated union of Flex, Grid, Overlay, and Track compile artifact payloads."
 />
 
 ## LayoutArtifactContainerSchema
@@ -66,6 +80,13 @@
 <ZodSchema
   name="LayoutSpacingArtifactSchema"
   description="Resolved fixed gap or distributed free-space segment in container coordinates."
+/>
+
+## LayoutTrackArtifactSchema
+
+<ZodSchema
+  name="LayoutTrackArtifactSchema"
+  description="Resolved physical start and non-negative size for one track in GridLayout or TrackLayout artifacts."
 />
 
 ## Alignment, distribution, and gap schemas

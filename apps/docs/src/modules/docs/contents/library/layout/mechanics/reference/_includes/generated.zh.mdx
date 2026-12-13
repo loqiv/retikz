@@ -15,7 +15,13 @@
 export const LAYOUT_NAMESPACE = 'layout' as const;
 ```
 
-#### <ApiSourceLink label={"IRLayoutContainerBox"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={175}>IRLayoutContainerBox</ApiSourceLink> / <ApiSourceLink label={"LayoutContainerBoxSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={77}>LayoutContainerBoxSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LAYOUT_MAX_TRACKS_PER_AXIS"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={7}>LAYOUT_MAX_TRACKS_PER_AXIS</ApiSourceLink>
+
+```ts
+export const LAYOUT_MAX_TRACKS_PER_AXIS = 10000;
+```
+
+#### <ApiSourceLink label={"IRLayoutContainerBox"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={231}>IRLayoutContainerBox</ApiSourceLink> / <ApiSourceLink label={"LayoutContainerBoxSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={82}>LayoutContainerBoxSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -91,7 +97,7 @@ export type CanonicalLayoutContainerBox = Required<Omit<IRLayoutContainerBox, 's
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLayoutSize"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={172}>IRLayoutSize</ApiSourceLink> / <ApiSourceLink label={"LayoutSizeSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={67}>LayoutSizeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutSize"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={228}>IRLayoutSize</ApiSourceLink> / <ApiSourceLink label={"LayoutSizeSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={72}>LayoutSizeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -139,7 +145,7 @@ export type IRLayoutSize = ZodInput<typeof LayoutSizeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLayoutAxisSize"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={169}>IRLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"LayoutAxisSizeSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={46}>LayoutAxisSizeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutAxisSize"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={225}>IRLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"LayoutAxisSizeSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={51}>LayoutAxisSizeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="content">
 
@@ -209,7 +215,127 @@ export type IRLayoutAxisSize = ZodInput<typeof LayoutAxisSizeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLayoutItemBase"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={178}>IRLayoutItemBase</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutTrackBreadth"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={250}>IRLayoutTrackBreadth</ApiSourceLink>
+
+<DocTabs defaultValue="fixed">
+
+<DocTab value="fixed" label="属性 · 固定尺寸">
+
+<ApiTable>
+
+| 成员    | 类型      | 默认值 | 说明                     |
+| ------- | --------- | ------ | ------------------------ |
+| `kind`  | `"fixed"` | —      | 尺寸或放置形式的判别字段 |
+| `value` | `number`  | —      | 固定非负尺寸             |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="content" label="属性 · 内容尺寸">
+
+<ApiTable>
+
+| 成员   | 类型                     | 默认值 | 说明                                     |
+| ------ | ------------------------ | ------ | ---------------------------------------- |
+| `kind` | `"content"`              | —      | 尺寸或放置形式的判别字段                 |
+| `mode` | `"minimum" \| "natural"` | —      | 使用 minimum 最小贡献或 natural 自然贡献 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="fraction" label="属性 · 份额">
+
+<ApiTable>
+
+| 成员     | 类型         | 默认值 | 说明                       |
+| -------- | ------------ | ------ | -------------------------- |
+| `factor` | `number`     | —      | 有限剩余空间中的正份额权重 |
+| `kind`   | `"fraction"` | —      | 尺寸或放置形式的判别字段   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type IRLayoutTrackBreadth = ZodInput<typeof LayoutTrackBreadthSchema>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"IRLayoutTrackSize"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={253}>IRLayoutTrackSize</ApiSourceLink>
+
+<DocTabs defaultValue="fixed">
+
+<DocTab value="fixed" label="属性 · 固定尺寸">
+
+<ApiTable>
+
+| 成员    | 类型      | 默认值 | 说明                     |
+| ------- | --------- | ------ | ------------------------ |
+| `kind`  | `"fixed"` | —      | 尺寸或放置形式的判别字段 |
+| `value` | `number`  | —      | 固定非负尺寸             |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="content" label="属性 · 内容尺寸">
+
+<ApiTable>
+
+| 成员   | 类型                     | 默认值 | 说明                                     |
+| ------ | ------------------------ | ------ | ---------------------------------------- |
+| `kind` | `"content"`              | —      | 尺寸或放置形式的判别字段                 |
+| `mode` | `"minimum" \| "natural"` | —      | 使用 minimum 最小贡献或 natural 自然贡献 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="fraction" label="属性 · 份额">
+
+<ApiTable>
+
+| 成员     | 类型         | 默认值 | 说明                       |
+| -------- | ------------ | ------ | -------------------------- |
+| `factor` | `number`     | —      | 有限剩余空间中的正份额权重 |
+| `kind`   | `"fraction"` | —      | 尺寸或放置形式的判别字段   |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="minmax" label="属性 · 上下界">
+
+<ApiTable>
+
+| 成员   | 类型                                                                                                                               | 默认值 | 说明                                              |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------- |
+| `kind` | `"minmax"`                                                                                                                         | —      | 尺寸或放置形式的判别字段                          |
+| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | —      | 固定、内容或份额上界；固定上下界时 max 不小于 min |
+| `min`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }`                                          | —      | 固定或内容下界，不接受份额轨道                    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type IRLayoutTrackSize = ZodInput<typeof LayoutTrackSizeSchema>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"IRLayoutItemBase"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={234}>IRLayoutItemBase</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -239,13 +365,13 @@ export type IRLayoutItemBase = Omit<ZodInput<typeof LayoutItemBaseSchema>, 'chil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLayoutItem"} path={"packages/library/layout/src/schema.ts"} startLine={27}>IRLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutItem"} path={"packages/library/layout/src/schema.ts"} startLine={33}>IRLayoutItem</ApiSourceLink>
 
 ```ts
-export type IRLayoutItem = IRFlexLayoutItem | IRGridLayoutItem | IROverlayLayoutItem;
+export type IRLayoutItem = IRFlexLayoutItem | IRGridLayoutItem | IROverlayLayoutItem | IRTrackLayoutItem;
 ```
 
-#### <ApiSourceLink label={"LayoutAxisSizeKind"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={7}>LayoutAxisSizeKind</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutAxisSizeKind"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={10}>LayoutAxisSizeKind</ApiSourceLink>
 
 ```ts
 export const LayoutAxisSizeKind = {
@@ -257,19 +383,20 @@ export const LayoutAxisSizeKind = {
 export type LayoutAxisSizeKind = ValueOf<typeof LayoutAxisSizeKind>;
 ```
 
-#### <ApiSourceLink label={"LayoutItemKind"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={17}>LayoutItemKind</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutItemKind"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={20}>LayoutItemKind</ApiSourceLink>
 
 ```ts
 export const LayoutItemKind = {
   Flex: 'flex',
   Grid: 'grid',
   Overlay: 'overlay',
+  Track: 'track',
 } as const;
 
 export type LayoutItemKind = ValueOf<typeof LayoutItemKind>;
 ```
 
-#### <ApiSourceLink label={"LayoutAlignment"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={27}>LayoutAlignment</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutAlignment"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={32}>LayoutAlignment</ApiSourceLink>
 
 ```ts
 export const LayoutAlignment = {
@@ -282,7 +409,7 @@ export const LayoutAlignment = {
 export type LayoutAlignment = ValueOf<typeof LayoutAlignment>;
 ```
 
-#### <ApiSourceLink label={"LayoutAlignmentWithBaseline"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={39}>LayoutAlignmentWithBaseline</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutAlignmentWithBaseline"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={44}>LayoutAlignmentWithBaseline</ApiSourceLink>
 
 ```ts
 export const LayoutAlignmentWithBaseline = {
@@ -294,7 +421,7 @@ export const LayoutAlignmentWithBaseline = {
 export type LayoutAlignmentWithBaseline = ValueOf<typeof LayoutAlignmentWithBaseline>;
 ```
 
-#### <ApiSourceLink label={"LayoutDistribution"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={48}>LayoutDistribution</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutDistribution"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={53}>LayoutDistribution</ApiSourceLink>
 
 ```ts
 export const LayoutDistribution = {
@@ -307,7 +434,7 @@ export const LayoutDistribution = {
 export type LayoutDistribution = ValueOf<typeof LayoutDistribution>;
 ```
 
-#### <ApiSourceLink label={"LayoutOverflow"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={59}>LayoutOverflow</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutOverflow"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={64}>LayoutOverflow</ApiSourceLink>
 
 ```ts
 export const LayoutOverflow = {
@@ -318,7 +445,7 @@ export const LayoutOverflow = {
 export type LayoutOverflow = ValueOf<typeof LayoutOverflow>;
 ```
 
-#### <ApiSourceLink label={"LayoutItemBaseSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={97}>LayoutItemBaseSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutItemBaseSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={102}>LayoutItemBaseSchema</ApiSourceLink>
 
 <ZodSchema
   name="LayoutItemBaseSchema"
@@ -331,7 +458,7 @@ export type LayoutOverflow = ValueOf<typeof LayoutOverflow>;
   }}
 />
 
-#### <ApiSourceLink label={"LayoutItemSchema"} path={"packages/library/layout/src/schema.ts"} startLine={19}>LayoutItemSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutItemSchema"} path={"packages/library/layout/src/schema.ts"} startLine={22}>LayoutItemSchema</ApiSourceLink>
 
 <ZodSchema
   name="LayoutItemSchema"
@@ -824,7 +951,7 @@ export declare const replayLayoutChildren: (
 
 ## 编译产物与调试辅助框
 
-#### <ApiSourceLink label={"LayoutArtifact"} path={"packages/library/layout/src/schema.ts"} startLine={24}>LayoutArtifact</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactSchema"} path={"packages/library/layout/src/schema.ts"} startLine={12}>LayoutArtifactSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutArtifact"} path={"packages/library/layout/src/schema.ts"} startLine={30}>LayoutArtifact</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactSchema"} path={"packages/library/layout/src/schema.ts"} startLine={14}>LayoutArtifactSchema</ApiSourceLink>
 
 **公共属性**
 
@@ -845,12 +972,12 @@ export declare const replayLayoutChildren: (
 
 <ApiTable>
 
-| 成员      | 类型                                                                                                                           | 默认值 | 说明                                                     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------- |
-| `columns` | `Array<{ start: number; size: number; }>`                                                                                      | —      | 按物理起点顺序排列的已求解列轨道。                       |
-| `kind`    | `"grid"`                                                                                                                       | —      | 布局编译产物的容器判别字段（flex、grid 或 overlay）。    |
-| `rows`    | `Array<{ start: number; size: number; }>`                                                                                      | —      | 按物理起点顺序排列的已求解行轨道。                       |
-| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。 |
+| 成员      | 类型                                                                                                                           | 默认值 | 说明                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------ |
+| `columns` | `Array<{ start: number; size: number; }>`                                                                                      | —      | 按物理起点顺序排列的已求解列轨道。                           |
+| `kind`    | `"grid"`                                                                                                                       | —      | 布局编译产物的容器判别字段（flex、grid、overlay 或 track）。 |
+| `rows`    | `Array<{ start: number; size: number; }>`                                                                                      | —      | 按物理起点顺序排列的已求解行轨道。                           |
+| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。     |
 
 </ApiTable>
 
@@ -860,9 +987,9 @@ export declare const replayLayoutChildren: (
 
 <ApiTable>
 
-| 成员   | 类型        | 默认值 | 说明                                                  |
-| ------ | ----------- | ------ | ----------------------------------------------------- |
-| `kind` | `"overlay"` | —      | 布局编译产物的容器判别字段（flex、grid 或 overlay）。 |
+| 成员   | 类型        | 默认值 | 说明                                                         |
+| ------ | ----------- | ------ | ------------------------------------------------------------ |
+| `kind` | `"overlay"` | —      | 布局编译产物的容器判别字段（flex、grid、overlay 或 track）。 |
 
 </ApiTable>
 
@@ -872,11 +999,25 @@ export declare const replayLayoutChildren: (
 
 <ApiTable>
 
-| 成员      | 类型                                                                                                                                                   | 默认值 | 说明                                                     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------- |
-| `kind`    | `"flex"`                                                                                                                                               | —      | 布局编译产物的容器判别字段（flex、grid 或 overlay）。    |
-| `lines`   | `Array<{ index: number; itemKeys: Array<string>; mainAxis: "x" \| "y"; mainStart: number; mainSize: number; crossStart: number; crossSize: number; }>` | —      | 按最终物理交叉轴顺序排列的布局行。                       |
-| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                         | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。 |
+| 成员      | 类型                                                                                                                                                   | 默认值 | 说明                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------ |
+| `kind`    | `"flex"`                                                                                                                                               | —      | 布局编译产物的容器判别字段（flex、grid、overlay 或 track）。 |
+| `lines`   | `Array<{ index: number; itemKeys: Array<string>; mainAxis: "x" \| "y"; mainStart: number; mainSize: number; crossStart: number; crossSize: number; }>` | —      | 按最终物理顺序排列的布局行或列。                             |
+| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                         | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。     |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="track" label="属性 · TrackLayout 产物">
+
+<ApiTable>
+
+| 成员      | 类型                                                                                                                                                                       | 默认值 | 说明                                                         |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------ |
+| `kind`    | `"track"`                                                                                                                                                                  | —      | 布局编译产物的容器判别字段（flex、grid、overlay 或 track）。 |
+| `lines`   | `Array<{ index: number; bounds: { x: number; y: number; width: number; height: number; }; itemIndexes: Array<number>; tracks: Array<{ start: number; size: number; }>; }>` | —      | 按最终物理顺序排列的布局行或列。                             |
+| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                                             | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。     |
 
 </ApiTable>
 
@@ -910,7 +1051,7 @@ export type LayoutArtifact = ZodInfer<typeof LayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutArtifactContainer"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={191}>LayoutArtifactContainer</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactContainerSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={137}>LayoutArtifactContainerSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutArtifactContainer"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={247}>LayoutArtifactContainer</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactContainerSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={193}>LayoutArtifactContainerSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -950,7 +1091,7 @@ export type LayoutArtifactContainer = ZodInfer<typeof LayoutArtifactContainerSch
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutArtifactItemBase"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={188}>LayoutArtifactItemBase</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactItemBaseSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={126}>LayoutArtifactItemBaseSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutArtifactItemBase"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={244}>LayoutArtifactItemBase</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactItemBaseSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={182}>LayoutArtifactItemBaseSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1000,7 +1141,7 @@ export type LayoutArtifactItemBase = ZodInfer<typeof LayoutArtifactItemBaseSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutArtifactRect"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={182}>LayoutArtifactRect</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactRectSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={111}>LayoutArtifactRectSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutArtifactRect"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={238}>LayoutArtifactRect</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactRectSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={167}>LayoutArtifactRectSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1044,7 +1185,7 @@ export type LayoutArtifactRect = ZodInfer<typeof LayoutArtifactRectSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutSpacingArtifact"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={185}>LayoutSpacingArtifact</ApiSourceLink> / <ApiSourceLink label={"LayoutSpacingArtifactSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={119}>LayoutSpacingArtifactSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutSpacingArtifact"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={241}>LayoutSpacingArtifact</ApiSourceLink> / <ApiSourceLink label={"LayoutSpacingArtifactSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={175}>LayoutSpacingArtifactSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1086,7 +1227,34 @@ export type LayoutSpacingArtifact = ZodInfer<typeof LayoutSpacingArtifactSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutSpacingKind"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={67}>LayoutSpacingKind</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={256}>LayoutTrackArtifact</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员    | 类型     | 默认值 | 说明                 |
+| ------- | -------- | ------ | -------------------- |
+| `size`  | `number` | —      | 已求解的非负轨道尺寸 |
+| `start` | `number` | —      | 轨道的物理起点       |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"LayoutSpacingKind"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={72}>LayoutSpacingKind</ApiSourceLink>
 
 ```ts
 export const LayoutSpacingKind = {
@@ -1244,7 +1412,7 @@ export declare const createLayoutGuides: (options?: LayoutGuideOptions) => Layou
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/guides/builtin.ts"} startLine={76}>layoutGuides</ApiSourceLink>
+#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/guides/builtin.ts"} startLine={104}>layoutGuides</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
