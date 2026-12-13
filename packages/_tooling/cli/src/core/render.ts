@@ -40,6 +40,7 @@ export const renderPrepared = ({ scene }: PreparedDiagram): RenderedSvg => {
   const warnings: Array<Diagnostic> = [];
   const raw = renderToSvgString(scene, {
     idPrefix: 'retikz',
+    reusePaths: true,
     onAnimationWarn: message => {
       warnings.push({ code: 'SVG_ANIMATION_WARN', message });
     },

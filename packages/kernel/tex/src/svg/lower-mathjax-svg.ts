@@ -392,11 +392,18 @@ const lowerSvgDrawable = (
       : materializePaint(definitionPaint.fill, definitionPaint.color);
   let stroke = materializePaint(definitionPaint.stroke, definitionPaint.color);
   if (definitionPaint.strokeWidth === 0) stroke = { kind: 'none' };
-  const path: LoweredTexPath = {
-    commands: transformSvgPathCommands(commands, matrix, context.pointMapper),
-    fill,
-    stroke,
-  };
+  const isGlyph =
+    effectiveNode.name === 'path' && (effectiveNode.attributes.has('data-c') || node.attributes.has('data-c'));
+  const path: LoweredTexPath = { commands, fill, stroke };
+  if (isGlyph && stroke.kind === 'none' && matrix[1] === 0 && matrix[2] === 0) {
+    const [x, y] = context.pointMapper(matrix[4], matrix[5]);
+    path.transforms = [
+      { kind: 'translate', x, y },
+      { kind: 'scale', x: matrix[0] * context.fontScale, y: matrix[3] * context.fontScale },
+    ];
+  } else {
+    path.commands = transformSvgPathCommands(commands, matrix, context.pointMapper);
+  }
   if (fill.kind !== 'none' && definitionPaint.fillOpacity !== undefined) path.fillOpacity = definitionPaint.fillOpacity;
   if (stroke.kind !== 'none') {
     const scale = getAffineSimilarityScale(matrix);
