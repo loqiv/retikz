@@ -32,16 +32,14 @@ const createRenderConfig = (
   animation: ViewUpdateOptions,
   handlers: ReadonlyArray<RenderHandlerContribution>,
   canvas: InputRenderRuntimeConfig['canvas'],
-): InputRenderRuntimeConfig => {
-  return {
-    handlerContributions: handlers,
-    animation: {
-      enabled: resolveAnimationEnabled(animation.animate, prefersReducedMotion()),
-      ...(animation.snapshotAt === undefined ? {} : { snapshotAt: animation.snapshotAt }),
-    },
-    ...(canvas === undefined ? {} : { canvas }),
-  };
-};
+): InputRenderRuntimeConfig => ({
+  handlerContributions: handlers,
+  animation: {
+    enabled: resolveAnimationEnabled(animation.animate, prefersReducedMotion()),
+    ...(animation.snapshotAt === undefined ? {} : { snapshotAt: animation.snapshotAt }),
+  },
+  ...(canvas === undefined ? {} : { canvas }),
+});
 
 /** 管理一个 DOM 视图的编译、渲染与事件注册会话 */
 export class SceneView<TRoot extends RendererHost = RendererHost> {

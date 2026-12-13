@@ -181,9 +181,7 @@ export const resolveRegression = (
     string,
     AnySynchronousRegressionImplementation
   > = resolveRegressionImplementationRegistry<AnySynchronousRegressionImplementation>(registry),
-): RegressionResolution => {
-  return resolvePreparedRegression(resolveRegressionDependency(method, registry), implementations);
-};
+): RegressionResolution => resolvePreparedRegression(resolveRegressionDependency(method, registry), implementations);
 
 /**
  * 在已预检的回归依赖树上执行异步拟合，按声明顺序调用子依赖并保留原始异常原因

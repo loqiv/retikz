@@ -120,9 +120,8 @@ const lowerOptionsOf = (props: TableCommonProps): TablesLoweringOptions => ({
 });
 
 /** 统一提取 `<DetailTable>` 的 `columns` 属性或 `<DetailColumn>` 子节点 */
-const detailColumnsOf = (props: DetailTableProps): Array<InputTableDetailColumn> => {
-  return props.columns !== undefined ? props.columns : buildDetailColumns(props.children);
-};
+const detailColumnsOf = (props: DetailTableProps): Array<InputTableDetailColumn> =>
+  props.columns !== undefined ? props.columns : buildDetailColumns(props.children);
 
 /** 统一提取 `<ManualTable>` 的 `rows` 属性或 `<Row>` / `<Cell>` 子节点 */
 const manualStructureOf = (props: ManualTableProps): Pick<InputManualTableConfig, 'rows' | 'rowKinds'> => {

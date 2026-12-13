@@ -45,9 +45,8 @@ const contourToPathCommand = (c: ContourCommand, round: (n: number) => number): 
 };
 
 /** 取一条产生终点的命令的终点坐标（move / line 才有意义） */
-const endpointOf = (c: PathCommand): [number, number] | undefined => {
-  return c.kind === 'move' || c.kind === 'line' ? c.to : undefined;
-};
+const endpointOf = (c: PathCommand): [number, number] | undefined =>
+  c.kind === 'move' || c.kind === 'line' ? c.to : undefined;
 
 /** 两点近似相等（坐标已 round，容差取小常量） */
 const isSamePoint = (a: [number, number], b: [number, number]): boolean =>

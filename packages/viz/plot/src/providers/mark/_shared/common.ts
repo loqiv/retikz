@@ -113,9 +113,7 @@ export const colorGroupedScope = (
  */
 export const constantMarkOpacity = (
   opacity: NonNullable<IRNodeDefault['style']>['opacity'],
-): NonNullable<IRNodeDefault['style']>['opacity'] => {
-  return opacity;
-};
+): NonNullable<IRNodeDefault['style']>['opacity'] => opacity;
 
 /**
  * 收集图元上未被字段编码覆盖、可提升为节点默认样式的描边与透明度常量

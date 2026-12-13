@@ -84,9 +84,7 @@ const resolveCrossSideValue = (
   side: 'top' | 'right' | 'bottom' | 'left',
   axis: 'horizontal' | 'vertical',
   fallback: number,
-): number => {
-  return typeof value === 'number' ? value : (value?.[side] ?? value?.[axis] ?? value?.default ?? fallback);
-};
+): number => (typeof value === 'number' ? value : (value?.[side] ?? value?.[axis] ?? value?.default ?? fallback));
 
 /**
  * 计算十字的局部 12 顶点轮廓、外接半轴以及非对称臂长产生的中心偏移
@@ -105,9 +103,7 @@ const crossGeometry = (
     value: number | CrossDimension | CrossHeight | undefined,
     axis: 'horizontal' | 'vertical',
     fallback: number,
-  ): number => {
-    return typeof value === 'number' ? value : (value?.[axis] ?? value?.default ?? fallback);
-  };
+  ): number => (typeof value === 'number' ? value : (value?.[axis] ?? value?.default ?? fallback));
 
   const horizontalWidth = resolveCrossAxisValue(params.width, 'horizontal', (fallbackHalfHeight * 2) / 3);
   const verticalWidth = resolveCrossAxisValue(params.width, 'vertical', (fallbackHalfWidth * 2) / 3);

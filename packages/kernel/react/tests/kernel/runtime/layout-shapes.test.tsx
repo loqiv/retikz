@@ -55,17 +55,15 @@ const customClip = (): ClipDefinition =>
     kind: 'customClip',
     schema: strictObject({ kind: literal('customClip'), params: strictObject({}) }),
 
-    lower: () => {
-      return {
-        commands: [
-          { kind: 'move', to: [0, 0] },
-          { kind: 'line', to: [20, 0] },
-          { kind: 'line', to: [20, 20] },
-          { kind: 'close' },
-        ],
-        fillRule: 'nonzero',
-      };
-    },
+    lower: () => ({
+      commands: [
+        { kind: 'move', to: [0, 0] },
+        { kind: 'line', to: [20, 0] },
+        { kind: 'line', to: [20, 20] },
+        { kind: 'close' },
+      ],
+      fillRule: 'nonzero',
+    }),
   });
 
 const clippedIr: IRScene = {

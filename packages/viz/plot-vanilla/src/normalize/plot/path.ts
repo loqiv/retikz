@@ -38,9 +38,7 @@ export const normalizePlotPathMark = (input: InputPlotPathMark): Omit<IRPlotPath
           return value;
         },
         control: value => value,
-        axisTarget: value => {
-          return typeof value !== 'string' ? value : AxisLineTargetSchema.parse(parseTargetSugar(value));
-        },
+        axisTarget: value => (typeof value !== 'string' ? value : AxisLineTargetSchema.parse(parseTargetSugar(value))),
       }).map(({ type: _type, ...step }) => step);
     const normalizedArrow = normalizePathArrow(arrow);
     return {

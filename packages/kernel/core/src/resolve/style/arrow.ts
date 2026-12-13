@@ -6,9 +6,8 @@ import type { MergedScopeDefaults } from './types';
 const mergeArrowEnd = (
   parent: IRPathArrowEnd | undefined,
   own: IRPathArrowEnd | undefined,
-): IRPathArrowEnd | undefined => {
-  return parent === undefined && own === undefined ? undefined : mergeGraphicStyle(parent, own);
-};
+): IRPathArrowEnd | undefined =>
+  parent === undefined && own === undefined ? undefined : mergeGraphicStyle(parent, own);
 
 /** 合并路径箭头默认值：own 中非 undefined 的字段覆盖 parent，start / end 各自逐字段合并 */
 export const mergeArrowDefaults = (parent: IRArrowDetail, own: IRArrowDetail): IRArrowDetail => {

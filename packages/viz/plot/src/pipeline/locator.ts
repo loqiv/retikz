@@ -181,9 +181,8 @@ const facetMatches = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefin
   return true;
 };
 
-const trackMatches = (meta: JsonObject, track: PlotLocatorOptions['track']): boolean => {
-  return track === undefined ? true : meta.track === track;
-};
+const trackMatches = (meta: JsonObject, track: PlotLocatorOptions['track']): boolean =>
+  track === undefined ? true : meta.track === track;
 
 const contextMatches = (meta: JsonObject, opts: PlotLocatorOptions | undefined): boolean => {
   if (opts?.coordinateView !== undefined && meta.coordinateView !== opts.coordinateView) return false;

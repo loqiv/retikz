@@ -72,9 +72,7 @@ const expandOf = (
   spec: IRPlot,
   datasets: Record<string, Array<Record<string, unknown>>>,
   options: PlotsLoweringOptions,
-): IRScope => {
-  return lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
-};
+): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 describe('比例尺登记（契约规格）', () => {
   it('defineScale 保留 schema 推导出的注册 type 与 family', () => {

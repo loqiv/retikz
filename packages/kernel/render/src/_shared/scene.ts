@@ -96,9 +96,8 @@ export const visitSceneAnimations = (
 };
 
 /** 取得当前场景的有效资源索引，普通可变输入每次重新检查 */
-export const resolveSceneResourceMap = (scene: Scene): ReadonlyMap<string, SceneResource> => {
-  return runtimeContentCache.get(scene)?.resourceMap ?? readSceneResources(scene);
-};
+export const resolveSceneResourceMap = (scene: Scene): ReadonlyMap<string, SceneResource> =>
+  runtimeContentCache.get(scene)?.resourceMap ?? readSceneResources(scene);
 
 /** 递归统计 Scene primitive occurrence，Group 本身与每个 child 都计一次 */
 export const countScenePrimitiveOccurrences = (primitives: ReadonlyArray<ScenePrimitive>): number => {

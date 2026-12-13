@@ -25,25 +25,23 @@ export const Scope: FC<ScopeProps> = () => null;
 Scope.displayName = KernelDisplayName.Scope;
 
 /** 把 <Scope> props 和已收集 children 组装为 Vanilla InputScope */
-export const convertScopeProps = (props: ScopeProps, children: ReadonlyArray<InputChild>): InputScope => {
-  return {
-    type: 'scope',
-    ...pickDefined(props, [
-      'paintOnly',
-      'pointerEvents',
-      'theme',
-      'id',
-      'localNamespace',
-      'transforms',
-      'position',
-      'zIndex',
-      'clip',
-      'boundingShape',
-      'meta',
-      'animations',
-      'defaults',
-      'authoring',
-    ]),
-    children,
-  };
-};
+export const convertScopeProps = (props: ScopeProps, children: ReadonlyArray<InputChild>): InputScope => ({
+  type: 'scope',
+  ...pickDefined(props, [
+    'paintOnly',
+    'pointerEvents',
+    'theme',
+    'id',
+    'localNamespace',
+    'transforms',
+    'position',
+    'zIndex',
+    'clip',
+    'boundingShape',
+    'meta',
+    'animations',
+    'defaults',
+    'authoring',
+  ]),
+  children,
+});

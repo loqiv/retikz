@@ -24,9 +24,7 @@ const expandOf = (
   spec: IRPlot,
   datasets: Datasets,
   options: PlotsLoweringOptions = { layout: { width: 480, height: 300 } },
-): IRScope => {
-  return lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
-};
+): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 

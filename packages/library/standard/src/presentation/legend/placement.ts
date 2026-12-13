@@ -223,14 +223,13 @@ export const alignedContentX = (
 };
 
 /** 提取共享布局子项产物中的槽位、分配边界、视觉边界与平移量，构造成图例子元素产物 */
-const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChildArtifact => {
-  return Object.freeze({
+const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChildArtifact =>
+  Object.freeze({
     slotBounds: artifact.slotBounds,
     allocationBounds: artifact.allocationBounds,
     visualBounds: artifact.visualBounds,
     translation: artifact.translation,
   });
-};
 
 /**
  * 按目标槽位完成图例子元素的精确探测与最终定位，并生成可观测放置产物

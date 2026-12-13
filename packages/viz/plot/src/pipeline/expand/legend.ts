@@ -626,9 +626,11 @@ export const buildLegendLayers = (
     // number swatch 用透明度表达
     const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
     const ticks = niceNumericTicks([lo, hi], guide.ticks?.count ?? 3);
-    const entries: Array<LegendEntry> = ticks.map(tick => {
-      return { label: showLabels ? tick.label : '', color: opacityColor, opacity: numericValue(tick.value) };
-    });
+    const entries: Array<LegendEntry> = ticks.map(tick => ({
+      label: showLabels ? tick.label : '',
+      color: opacityColor,
+      opacity: numericValue(tick.value),
+    }));
 
     return lowerLegend({ ...base, form: 'swatch', title, entries });
   });

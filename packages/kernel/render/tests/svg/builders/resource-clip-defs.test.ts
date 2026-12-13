@@ -5,9 +5,8 @@ import type { SvgNode } from '../../../src/svg';
 import { buildPrim } from '../../../src/svg';
 import { renderClipDefs } from './resource-fixtures';
 
-const clipPathsOf = (resources: Array<SceneResource>): Array<SvgNode> => {
-  return renderClipDefs({ resources, idFor: (id: string) => `c-${id}` });
-};
+const clipPathsOf = (resources: Array<SceneResource>): Array<SvgNode> =>
+  renderClipDefs({ resources, idFor: (id: string) => `c-${id}` });
 
 const clipResource = (id: string, path: SceneClipPath): SceneResource => ({ kind: 'clip', id, path });
 

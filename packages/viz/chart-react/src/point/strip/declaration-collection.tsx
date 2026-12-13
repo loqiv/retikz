@@ -21,8 +21,8 @@ type CollectedStripChartDeclarations = CollectedTypedChartDeclarations<
  * @param children `<StripChart>` 的 JSX 子节点
  * @returns 收集到的条带图子声明集合
  */
-export const collectStripChartDeclarations = (children: ReactNode): CollectedStripChartDeclarations => {
-  return collectTypedChartDeclarations(children, {
+export const collectStripChartDeclarations = (children: ReactNode): CollectedStripChartDeclarations =>
+  collectTypedChartDeclarations(children, {
     encodingsComponent: StripEncodings,
     encodingsName: 'StripEncodings',
     propertiesComponent: StripProperties,
@@ -30,4 +30,3 @@ export const collectStripChartDeclarations = (children: ReactNode): CollectedStr
     markComponent: StripMark,
     createMark: (props: StripMarkProps): StripChartMark => ({ ...props, kind: 'strip' }),
   });
-};

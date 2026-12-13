@@ -634,11 +634,8 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
         const radians = (mappedRoles[0] * Math.PI) / 180;
         return [-Math.sin(radians), Math.cos(radians)];
       },
-      glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) => {
-        return role !== 'x' || input.radius <= screenExtent
-          ? null
-          : (Math.asin(screenExtent / input.radius) * 180) / Math.PI;
-      },
+      glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) =>
+        role !== 'x' || input.radius <= screenExtent ? null : (Math.asin(screenExtent / input.radius) * 180) / Math.PI,
     },
   };
 };

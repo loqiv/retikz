@@ -67,9 +67,7 @@ const resolveFiniteNumber = (
   value: number,
   definition: FlowLayoutDefinition,
   path: ReadonlyArray<string | number>,
-): number => {
-  return !Number.isFinite(value) ? invalidOutput(definition, path, 'expected a finite number.') : value;
-};
+): number => (!Number.isFinite(value) ? invalidOutput(definition, path, 'expected a finite number.') : value);
 
 /** 校验矩形坐标与尺寸均为有限数值且宽高非负 */
 const resolveBounds = (

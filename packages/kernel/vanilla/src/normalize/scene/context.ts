@@ -27,10 +27,8 @@ export const embedSlotSourcePath = (sourcePath: string, slotIndex: number): stri
   slotIndex === 0 ? `${sourcePath}.embed` : `${sourcePath}.embed.slots[${slotIndex}]`;
 
 /** 进入 Scope 时更新身份路径与作者来源路径 */
-export const scopeContextOf = (input: InputScope, ctx: SceneNormalizeContext): SceneNormalizeContext => {
-  return {
-    ...ctx,
-    path: input.id === undefined ? ctx.path : [...ctx.path, input.id],
-    sourcePath: `${ctx.sourcePath}.scope`,
-  };
-};
+export const scopeContextOf = (input: InputScope, ctx: SceneNormalizeContext): SceneNormalizeContext => ({
+  ...ctx,
+  path: input.id === undefined ? ctx.path : [...ctx.path, input.id],
+  sourcePath: `${ctx.sourcePath}.scope`,
+});

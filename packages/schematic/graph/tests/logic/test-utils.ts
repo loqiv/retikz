@@ -183,9 +183,9 @@ export const primitivesOf = (primitives: ReadonlyArray<ScenePrimitive>): Array<S
 
 /** 递归收集场景中的全部路径图元 */
 export const pathPrimitivesOf = (primitives: ReadonlyArray<ScenePrimitive>) =>
-  primitivesOf(primitives).filter((primitive): primitive is Extract<ScenePrimitive, { type: 'path' }> => {
-    return primitive.type === 'path';
-  });
+  primitivesOf(primitives).filter(
+    (primitive): primitive is Extract<ScenePrimitive, { type: 'path' }> => primitive.type === 'path',
+  );
 
 /** 请求两个轴各自采用自然尺寸的测试提案 */
 export const naturalProposal: LayoutProposal = {

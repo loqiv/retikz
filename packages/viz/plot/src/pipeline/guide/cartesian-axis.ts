@@ -489,22 +489,20 @@ export const lowerCartesianGuide = (
   if (titleNode) axisChildren.push(titleNode);
   const axisLayer: IRScope | null =
     axisChildren.length > 0
-      ? (() => {
-          return {
-            type: 'scope',
-            ...guideScopeProps(guide, 'axis', context),
-            children: axisChildren,
-            defaults: {
-              path: {
-                style: { stroke: 'currentColor' },
-              },
-              node: {
-                style: { stroke: 'none', fill: 'none' },
-                layout: { padding: 0 },
-              },
+      ? (() => ({
+          type: 'scope',
+          ...guideScopeProps(guide, 'axis', context),
+          children: axisChildren,
+          defaults: {
+            path: {
+              style: { stroke: 'currentColor' },
             },
-          };
-        })()
+            node: {
+              style: { stroke: 'none', fill: 'none' },
+              layout: { padding: 0 },
+            },
+          },
+        }))()
       : null;
 
   const gridLayer = lowerCartesianGrid(guide, plotArea, isX, project, ticks, context);

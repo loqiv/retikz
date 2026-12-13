@@ -220,9 +220,7 @@ export const assertPlainDataContainers = (value: unknown, path = 'value'): void 
  * @returns 与输入结构相同、不共享可变容器的深冻结副本
  * @throws 遇到非有限数、非 JSON 标量、非普通对象/数组、accessor、symbol 键或循环引用时抛出 `RetikzFoundationError`
  */
-export const cloneAndFreezeJson = <T>(value: T, path = 'value'): T => {
-  return inspectPlainData(value, path, true) as T;
-};
+export const cloneAndFreezeJson = <T>(value: T, path = 'value'): T => inspectPlainData(value, path, true) as T;
 
 /**
  * 递归比较两棵 JSON 数据树的结构与值是否相等

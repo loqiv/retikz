@@ -227,12 +227,11 @@ export const BUILTIN_PATH_CHANNELS = {
   lineCap: definePathChannel<PathLineCap>({
     channel: 'lineCap',
     output: { outputKind: 'symbol', palette: [...lineCapValues] },
-    resolve: (ctx, mark) => {
-      return createMarkValueResolver<PathLineCap>(markChannelEncoding(mark, 'lineCap'), ctx.model, {
+    resolve: (ctx, mark) =>
+      createMarkValueResolver<PathLineCap>(markChannelEncoding(mark, 'lineCap'), ctx.model, {
         channelName: 'lineCap',
         parse: value => (typeof value === 'string' && lineCapValues.has(value) ? (value as PathLineCap) : undefined),
-      });
-    },
+      }),
     deliver: (path, value) => {
       path.style = { ...path.style, lineCap: value };
     },
@@ -240,12 +239,11 @@ export const BUILTIN_PATH_CHANNELS = {
   lineJoin: definePathChannel<PathLineJoin>({
     channel: 'lineJoin',
     output: { outputKind: 'symbol', palette: [...lineJoinValues] },
-    resolve: (ctx, mark) => {
-      return createMarkValueResolver<PathLineJoin>(markChannelEncoding(mark, 'lineJoin'), ctx.model, {
+    resolve: (ctx, mark) =>
+      createMarkValueResolver<PathLineJoin>(markChannelEncoding(mark, 'lineJoin'), ctx.model, {
         channelName: 'lineJoin',
         parse: value => (typeof value === 'string' && lineJoinValues.has(value) ? (value as PathLineJoin) : undefined),
-      });
-    },
+      }),
     deliver: (path, value) => {
       path.style = { ...path.style, lineJoin: value };
     },

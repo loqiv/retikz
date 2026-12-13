@@ -378,9 +378,7 @@ export const createPlotLineageLocator = (
     value: T,
     address: string,
     anchor: NonNullable<ReturnType<typeof locator.datum>>,
-  ): T => {
-    return !lineageOptions.locatorAnchors ? value : { ...value, locatorAnchor: { address, anchor } };
-  };
+  ): T => (!lineageOptions.locatorAnchors ? value : { ...value, locatorAnchor: { address, anchor } });
 
   const wrapDatum = (
     address: string,

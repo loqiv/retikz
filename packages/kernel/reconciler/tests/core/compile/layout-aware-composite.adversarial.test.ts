@@ -1874,12 +1874,10 @@ describe('布局感知的复契约束和边界', () => {
       kind: 'badResolvedClip',
       schema: strictObject({ kind: literal('badResolvedClip'), params: strictObject({}) }),
 
-      lower: () => {
-        return {
-          commands: [{ kind: 'line', to: [1, 1] }],
-          fillRule: 'nonzero',
-        };
-      },
+      lower: () => ({
+        commands: [{ kind: 'line', to: [1, 1] }],
+        fillRule: 'nonzero',
+      }),
     });
 
     const parent = defineComposite({

@@ -33,9 +33,8 @@ export const mappingPathOf = (slot: string): ReadonlyArray<string | number> => [
  * @param value 待检查的值
  * @returns 普通对象时返回对应 `JsonObject`，否则返回 `undefined`
  */
-export const objectValueOf = (value: unknown): JsonObject | undefined => {
-  return value === null || Array.isArray(value) || typeof value !== 'object' ? undefined : (value as JsonObject);
-};
+export const objectValueOf = (value: unknown): JsonObject | undefined =>
+  value === null || Array.isArray(value) || typeof value !== 'object' ? undefined : (value as JsonObject);
 
 /**
  * 递归提取直接字段简写、对象或数组中的全部源字段名

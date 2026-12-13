@@ -64,14 +64,12 @@ export const mergeLayoutBounds = (
 };
 
 /** 将分配矩形转换为四角贡献点 */
-export const allocationPointsOf = (bounds: BoundsRect): Array<IRPosition> => {
-  return [
-    [bounds.x, bounds.y],
-    [bounds.x + bounds.width, bounds.y],
-    [bounds.x, bounds.y + bounds.height],
-    [bounds.x + bounds.width, bounds.y + bounds.height],
-  ];
-};
+export const allocationPointsOf = (bounds: BoundsRect): Array<IRPosition> => [
+  [bounds.x, bounds.y],
+  [bounds.x + bounds.width, bounds.y],
+  [bounds.x, bounds.y + bounds.height],
+  [bounds.x + bounds.width, bounds.y + bounds.height],
+];
 
 /** 求矩形交集，无交集时返回 undefined */
 export const intersectBoundsRects = (left: BoundsRect, right: BoundsRect): BoundsRect | undefined => {

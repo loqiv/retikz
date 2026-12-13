@@ -158,9 +158,8 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     dimension: DimensionRole,
   ): CompositionAxisPolicy => compositionAxisPolicyOf(resolve, compositionState, dimension);
 
-  const rolesOf = (coordinate: IRPlotCoordinateOperation): ReadonlySet<DimensionRole> => {
-    return new Set(resolveCoordinateDefinition(coordinate, coordinateRegistry).roles);
-  };
+  const rolesOf = (coordinate: IRPlotCoordinateOperation): ReadonlySet<DimensionRole> =>
+    new Set(resolveCoordinateDefinition(coordinate, coordinateRegistry).roles);
 
   const assertScaffoldRole = (role: DimensionRole, roles: ReadonlySet<DimensionRole>, scaffoldId: string): void => {
     if (!roles.has(role)) {

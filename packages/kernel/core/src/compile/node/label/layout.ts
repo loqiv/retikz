@@ -118,9 +118,7 @@ export const calculateNodeLabelBorderPoint = (
 export const calculateNodeLabelCenter = (
   layout: Pick<CompiledNodeLayout, 'geometry'>,
   label: Pick<NodeLabelLayout, 'centerOffset'>,
-): Position => {
-  return [layout.geometry.rect.x + label.centerOffset[0], layout.geometry.rect.y + label.centerOffset[1]];
-};
+): Position => [layout.geometry.rect.x + label.centerOffset[0], layout.geometry.rect.y + label.centerOffset[1]];
 
 /**
  * 算 label 文本自旋角度
@@ -128,9 +126,7 @@ export const calculateNodeLabelCenter = (
  */
 const calculateLabelRotationDegrees = (
   label: Pick<CanonicalNodeLabel, 'position' | 'rotate' | 'keepUpright'>,
-): number => {
-  return calculateLabelRotation(label.rotate, label.keepUpright, calculateLabelPlacementVector(label.position));
-};
+): number => calculateLabelRotation(label.rotate, label.keepUpright, calculateLabelPlacementVector(label.position));
 
 /** 把已测量 label 解析为相对最终 Node rect 的局部几何 */
 export const placeNodeLabel = (

@@ -27,9 +27,8 @@ type Datasets = Record<string, Array<Record<string, unknown>>>;
 
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions = opts): IRScope => {
-  return lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
-};
+const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions = opts): IRScope =>
+  lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 /** 子节点谓词 */
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';

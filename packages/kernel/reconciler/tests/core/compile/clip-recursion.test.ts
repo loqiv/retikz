@@ -160,9 +160,7 @@ describe('裁剪失败边界', () => {
       kind: 'malformed',
       schema: strictObject({ kind: literal('malformed'), params: strictObject({}) }),
 
-      lower: () => {
-        return { commands: [], fillRule: 'nonzero' };
-      },
+      lower: () => ({ commands: [], fillRule: 'nonzero' }),
     });
 
     expect(() => compileTestResult(clippedIr({ kind: 'malformed', params: {} }), { clips: [malformed] })).toThrow(

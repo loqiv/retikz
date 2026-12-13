@@ -416,16 +416,14 @@ export const createCanvasAnimationCleanupQueue = (): CanvasAnimationCleanupQueue
 /** 恢复 Canvas animation setup 双重失败中的 primary cause 与 retryable state */
 export const recoverCanvasAnimationSetupFailure = (
   cause: unknown,
-): Readonly<{ cause: unknown; state: CanvasAnimationState }> | undefined => {
-  return !(cause instanceof RetikzRenderError) ? undefined : canvasAnimationSetupFailures.get(cause);
-};
+): Readonly<{ cause: unknown; state: CanvasAnimationState }> | undefined =>
+  !(cause instanceof RetikzRenderError) ? undefined : canvasAnimationSetupFailures.get(cause);
 
 /** 恢复 Canvas animation clock 替换与回滚双重失败中的 primary cause 与 retryRollback */
 export const recoverCanvasAnimationCommitFailure = (
   cause: unknown,
-): Readonly<{ cause: unknown; retryRollback: () => void }> | undefined => {
-  return !(cause instanceof RetikzRenderError) ? undefined : canvasAnimationCommitRecoveryFailures.get(cause);
-};
+): Readonly<{ cause: unknown; retryRollback: () => void }> | undefined =>
+  !(cause instanceof RetikzRenderError) ? undefined : canvasAnimationCommitRecoveryFailures.get(cause);
 
 /** 创建共享 coarse clock 与独立 per-id clock registry 驱动的 Canvas 动画 */
 export const createCanvasAnimation = (

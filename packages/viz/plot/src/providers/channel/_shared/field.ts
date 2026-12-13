@@ -16,9 +16,8 @@ import type { IRPlotChannel } from '../../../schemas';
  * @param row 当前图元使用的数据行
  * @returns 字段值；绑定或字段缺失时返回 undefined
  */
-export const channelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown => {
-  return channel === undefined ? undefined : resolveFieldPath(row, channelField(channel));
-};
+export const channelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown =>
+  channel === undefined ? undefined : resolveFieldPath(row, channelField(channel));
 
 /**
  * 把字段值按展示格式串格式化

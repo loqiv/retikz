@@ -10,9 +10,7 @@ import { createGraphProviderDependencies } from './providers';
 /** `relation()` 接收的关系配置项 */
 export type RelationOptions = WithoutInputType<InputRelation>;
 
-const inputOf = (props: RelationOptions): InputRelation => {
-  return { type: 'relation', ...props };
-};
+const inputOf = (props: RelationOptions): InputRelation => ({ type: 'relation', ...props });
 
 /** 将 Vanilla 关系嵌入节点转换为 Graph 关系 IR 并声明依赖的适配器 */
 export const relationInputEmbedAdapter: InputEmbedAdapter<RelationOptions> = {

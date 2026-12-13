@@ -309,9 +309,7 @@ export const withAxisGapOffsets = (
 export const mergeCompositionMargin = (
   padding: CompositionLayout['padding'] | undefined,
   margin: Partial<BoundsInsets> | undefined,
-): Partial<BoundsInsets> | undefined => {
-  return padding === undefined ? margin : { ...padding, ...margin };
-};
+): Partial<BoundsInsets> | undefined => (padding === undefined ? margin : { ...padding, ...margin });
 
 /** 判断显式网格选择是否命中当前 view 或 track */
 export const matchesCoordinateScope = (selector: GridTargetSelector, scope: CoordinateScopeRegistryEntry): boolean => {

@@ -47,8 +47,8 @@ const TestDiagramFoundationProviderKey: CompositeCoreProviderKey = Object.freeze
 const createTestDiagramFoundationDefinition = (
   options: ReturnType<typeof resolveDiagramDefinitionOptions>,
   proposal: LayoutProposal | undefined,
-) => {
-  return defineComposite({
+) =>
+  defineComposite({
     namespace: 'diagram-test',
     type: 'foundation',
     schema: TestDiagramFoundationSchema,
@@ -68,7 +68,6 @@ const createTestDiagramFoundationDefinition = (
       return { children: [context.replay(result.result)] };
     },
   });
-};
 
 const createTestDiagramFoundationProvider = (
   options: DiagramDefinitionOptions,

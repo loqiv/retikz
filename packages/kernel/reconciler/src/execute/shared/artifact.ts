@@ -36,12 +36,11 @@ export const freezeOccurrence = (occurrence: CompileOccurrenceLocator): CompileO
  * 冻结完整 artifact envelope
  * @template T 要保留判别信息与产物值关联的编译产物类型
  */
-export const freezeCompileArtifact = <T extends CompositeArtifact>(artifact: T): T => {
-  return Object.freeze({
+export const freezeCompileArtifact = <T extends CompositeArtifact>(artifact: T): T =>
+  Object.freeze({
     ...artifact,
     occurrence: freezeOccurrence(artifact.occurrence),
   });
-};
 
 /** 按最终逻辑树 occurrence preorder 排列 compile artifacts */
 export const orderCompileArtifacts = (artifacts: ReadonlyArray<CompositeArtifact>): Array<CompositeArtifact> =>

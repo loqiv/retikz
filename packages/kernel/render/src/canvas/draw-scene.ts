@@ -62,9 +62,8 @@ const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeature, mess
  * 解析颜色串：`currentColor` → `DrawOptions.currentColor`（缺省保持原串）
  * @description canvas 不继承 CSS `color`，故主题色 `currentColor` 需显式解析；其余颜色原样返回
  */
-const resolveColor = (color: string | undefined, options: SceneDrawOptions): string | undefined => {
-  return color === 'currentColor' && options.currentColor !== undefined ? options.currentColor : color;
-};
+const resolveColor = (color: string | undefined, options: SceneDrawOptions): string | undefined =>
+  color === 'currentColor' && options.currentColor !== undefined ? options.currentColor : color;
 
 const withOpacity = (ctx: CanvasRenderingContext2D, opacity: number | undefined, draw: () => void): void => {
   if (opacity === undefined) {

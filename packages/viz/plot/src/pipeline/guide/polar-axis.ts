@@ -189,9 +189,10 @@ export const lowerAngularAxis = (
     const majorCoordinates = resolveAxisGridCoordinates(scale, ticks, grid, value =>
       gridCoordinateOf(scale, value, majorBandPosition),
     );
-    const spokes: Array<Segment> = majorCoordinates.map(theta => {
-      return [projectGridPoint(theta, frame.innerRadius), projectGridPoint(theta, outer)];
-    });
+    const spokes: Array<Segment> = majorCoordinates.map(theta => [
+      projectGridPoint(theta, frame.innerRadius),
+      projectGridPoint(theta, outer),
+    ]);
     const gridPath = segmentsToPath(spokes, { drawOpacity: 0.15, ...axisGridStyleOf(grid) });
 
     const minorGrid = axisMinorGridTokenOf(grid);
@@ -208,9 +209,7 @@ export const lowerAngularAxis = (
     const minorSpokes: Array<Segment> =
       minorTicks === null
         ? []
-        : minorTicks.map(theta => {
-            return [projectGridPoint(theta, frame.innerRadius), projectGridPoint(theta, outer)];
-          });
+        : minorTicks.map(theta => [projectGridPoint(theta, frame.innerRadius), projectGridPoint(theta, outer)]);
     const minorGridPath = segmentsToPath(minorSpokes, { drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) });
 
     const gridChildren = [gridPath, minorGridPath].filter((path): path is IRPath => path !== null);

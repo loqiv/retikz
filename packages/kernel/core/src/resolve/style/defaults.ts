@@ -19,9 +19,8 @@ export const resolveScopeDefaults = (
 
   const { style, reset, node: nodeDefaults, path: pathDefaults } = defaults;
   /** 判断 reset 是否要求停止继承当前通道的父级默认配置 */
-  const cutsStyleChannel = (channel: StyleChannel): boolean => {
-    return reset === undefined || reset === false ? false : reset === true || reset.includes(channel);
-  };
+  const cutsStyleChannel = (channel: StyleChannel): boolean =>
+    reset === undefined || reset === false ? false : reset === true || reset.includes(channel);
 
   let node = cutsStyleChannel('node') ? undefined : parent.node;
   let path = cutsStyleChannel('path') ? undefined : parent.path;
