@@ -1,7 +1,6 @@
 import type { ZodType } from 'zod';
-import { ZodLiteral, ZodObject } from 'zod';
 
-import { RetikzDataError } from '../../error';
+import { extractRegistrationKind } from '../../shared';
 import type { IRRegressionMethod } from './schema';
 
 /** 单条有限数值回归观测点 */
@@ -177,16 +176,7 @@ export type AnySynchronousRegressionImplementation = Readonly<{
  * @returns 提取出的 `kind` 字面量字符串
  * @throws {RetikzDataError} Schema 不是对象或 `kind` 不是非空字面量时抛出
  */
-export const extractRegressionKind = (schema: ZodType): string => {
-  if (!(schema instanceof ZodObject))
-    throw new RetikzDataError('data: regression schema must be an object with a literal kind');
-
-  const kind = schema.shape.kind;
-  if (!(kind instanceof ZodLiteral) || typeof kind.value !== 'string' || kind.value.trim().length === 0)
-    throw new RetikzDataError('data: regression kind must be a non-blank literal');
-
-  return kind.value;
-};
+export const extractRegressionKind = (schema: ZodType): string => extractRegistrationKind(schema, 'regression');
 
 /** 经精确解析与实现绑定后的单次回归拟合句柄 */
 export type RegressionResolution = Readonly<{

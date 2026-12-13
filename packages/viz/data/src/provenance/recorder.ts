@@ -60,7 +60,7 @@ const resolveDataSampleOptions = (
     }
   });
 
-  return { maxRows: value.maxRows, fields: [...value.fields] };
+  return value;
 };
 
 /** 解析 source identity 开关；默认 summary + 固定上限 */

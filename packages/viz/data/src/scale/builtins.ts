@@ -1,3 +1,4 @@
+import { NonNegativeIntegerSchema, PositiveIntegerSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 import {
   scaleBand as d3ScaleBand,
@@ -49,8 +50,8 @@ const symlogParamsSchema = continuousParamsSchema.extend({ constant: number().po
 
 const ordinalParamsSchema = strictObject({
   unknown: zodEnum(['missing', 'extend']).default('missing'),
-  step: number().int().positive().default(1),
-  offset: number().int().nonnegative().default(0),
+  step: PositiveIntegerSchema.default(1),
+  offset: NonNegativeIntegerSchema.default(0),
 });
 
 const bandParamsSchema = strictObject({

@@ -1,8 +1,6 @@
 import type { JsonValue, ValueOf } from '@retikz/foundation';
 import type { output, ZodType } from 'zod';
-import { ZodLiteral, ZodObject } from 'zod';
 
-import { RetikzDataError } from '../error';
 import type { FieldMeasurementType, FieldModel } from '../model';
 import type {
   AnyStatisticsReducerDefinition,
@@ -15,6 +13,7 @@ import type {
 } from '../operators/regression';
 import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
+import { extractRegistrationKind } from '../shared';
 import type { DataRecord } from '../shared';
 import { createTransformSchema } from './factory';
 import type { DataTransformDependency } from './plan';
@@ -285,15 +284,4 @@ export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformIm
  * @returns `kind` 字面量对应的字符串值
  * @throws {RetikzDataError} `schema` 不是对象，或 `kind` 不是非空字符串字面量
  */
-export const extractTransformKind = (schema: ZodType): string => {
-  if (!(schema instanceof ZodObject)) {
-    throw new RetikzDataError('data: transform registration schema must be a ZodObject with a literal kind field');
-  }
-
-  const kindSchema = schema.shape.kind;
-  if (!(kindSchema instanceof ZodLiteral) || typeof kindSchema.value !== 'string' || kindSchema.value.length === 0) {
-    throw new RetikzDataError('data: transform registration schema must declare kind as a non-empty z.literal string');
-  }
-
-  return kindSchema.value;
-};
+export const extractTransformKind = (schema: ZodType): string => extractRegistrationKind(schema, 'transform');
