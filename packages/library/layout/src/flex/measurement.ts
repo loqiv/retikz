@@ -4,8 +4,8 @@ import type {
   LayoutChildResult,
   LayoutProposal,
 } from '@retikz/core';
+import type { BoundsInsets } from '@retikz/math';
 
-import type { LayoutInsets } from '../_layout';
 import { FlexLayoutDirection } from './schema';
 
 /**
@@ -36,7 +36,7 @@ export const physicalProposal = (
  * @param direction Flex 容器的主轴排布方向
  * @returns 对应方向语义下的主轴起始侧 `start` 与结束侧 `end` 外边距
  */
-export const mainMarginsOf = (margin: LayoutInsets, direction: FlexLayoutDirection): { start: number; end: number } => {
+export const mainMarginsOf = (margin: BoundsInsets, direction: FlexLayoutDirection): { start: number; end: number } => {
   if (direction === FlexLayoutDirection.Row) return { start: margin.left, end: margin.right };
   if (direction === FlexLayoutDirection.RowReverse) return { start: margin.right, end: margin.left };
   if (direction === FlexLayoutDirection.Column) return { start: margin.top, end: margin.bottom };
@@ -51,7 +51,7 @@ export const mainMarginsOf = (margin: LayoutInsets, direction: FlexLayoutDirecti
  * @returns 交叉轴起点侧 `start` 与终点侧 `end` 的外边距
  */
 export const crossMarginsOf = (
-  margin: LayoutInsets,
+  margin: BoundsInsets,
   crossAxis: LayoutAlignmentGuideDimension,
 ): { start: number; end: number } =>
   crossAxis === 'x' ? { start: margin.left, end: margin.right } : { start: margin.top, end: margin.bottom };

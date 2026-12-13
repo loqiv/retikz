@@ -1,6 +1,7 @@
 import { LayoutAlignmentGuideDimension } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
-import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../_layout';
+import type { LayoutAxisSpan, LayoutSpacingArtifact } from '../_layout';
 import { appendAxisSpacingSegments, createLayoutArtifactItem, sortLayoutSpacing } from '../_layout';
 import type { MeasuredGridItem, PlacedGridItem } from './layout-state';
 import type { CanonicalGridLayout } from './resolve';
@@ -29,8 +30,8 @@ export const createGridLayoutArtifact = ({
   positionedColumns,
 }: {
   placedBySource: ReadonlyArray<PlacedGridItem>;
-  allocation: LayoutRect;
-  content: LayoutRect;
+  allocation: BoundsRect;
+  content: BoundsRect;
   node: CanonicalGridLayout;
   measured: ReadonlyArray<MeasuredGridItem>;
   positionedRows: ReadonlyArray<LayoutAxisSpan>;

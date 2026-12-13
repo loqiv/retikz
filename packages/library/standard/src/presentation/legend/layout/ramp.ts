@@ -1,6 +1,6 @@
 import type { LayoutChildResult } from '@retikz/core';
-import type { LayoutRect } from '@retikz/layout';
 import { positionedLayoutSlotOf, unionLayoutArtifactRects } from '@retikz/layout';
+import type { BoundsRect } from '@retikz/math';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared/errors';
 import { LegendDirection } from '../constants';
@@ -32,21 +32,21 @@ type LegendRampTickStructure = Readonly<{
     y: number;
   }>;
   /** 刻度标签的布局槽位，未声明标签时为 `null` */
-  labelSlot: LayoutRect | null;
+  labelSlot: BoundsRect | null;
 }>;
 
 /** 连续图例正文在局部坐标系中的样本与刻度布局结构 */
 type LegendRampStructure = Readonly<{
   /** 连续样本与所有刻度标签共同构成的整体包围矩形 */
-  bounds: LayoutRect;
+  bounds: BoundsRect;
   /** 连续样本的布局槽位 */
-  sampleSlot: LayoutRect;
+  sampleSlot: BoundsRect;
   /** 按原始声明顺序排列的刻度布局结构 */
   ticks: ReadonlyArray<LegendRampTickStructure>;
 }>;
 
 /** 按左上角坐标和宽高构造局部坐标系中的定位槽位矩形 */
-const positionedSlot = (x: number, y: number, width: number, height: number): LayoutRect =>
+const positionedSlot = (x: number, y: number, width: number, height: number): BoundsRect =>
   positionedLayoutSlotOf({
     content: { x: 0, y: 0, width: 0, height: 0 },
     at: { x, y },
@@ -112,7 +112,7 @@ export const createLegendRampStructure = (
   ]);
 
   const translation = Object.freeze({ x: -provisionalUnion.x, y: -provisionalUnion.y });
-  const translateRect = (rect: LayoutRect): LayoutRect =>
+  const translateRect = (rect: BoundsRect): BoundsRect =>
     Object.freeze({
       x: rect.x + translation.x,
       y: rect.y + translation.y,
@@ -145,7 +145,7 @@ export const translateLegendRampStructure = (
   structure: LegendRampStructure,
   origin: Readonly<{ x: number; y: number }>,
 ): LegendRampStructure => {
-  const translateRect = (rect: LayoutRect): LayoutRect =>
+  const translateRect = (rect: BoundsRect): BoundsRect =>
     Object.freeze({ x: rect.x + origin.x, y: rect.y + origin.y, width: rect.width, height: rect.height });
   return Object.freeze({
     bounds: translateRect(structure.bounds),

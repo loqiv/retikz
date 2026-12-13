@@ -1,6 +1,6 @@
 import { resolveBoxSpacing } from '@retikz/core';
+import type { BoundsInsets } from '@retikz/math';
 
-import type { LayoutInsets } from './geometry';
 import { LayoutContainerBoxSchema, LayoutItemBaseSchema } from './schema';
 import type { IRLayoutAxisSize, IRLayoutContainerBox, IRLayoutItemBase } from './schema';
 
@@ -19,11 +19,11 @@ export type CanonicalLayoutContainerBox = Required<Omit<IRLayoutContainerBox, 's
     y: IRLayoutAxisSize;
   };
   /** 已展开为四边数值的容器内边距 */
-  padding: LayoutInsets;
+  padding: BoundsInsets;
 };
 
 /** 按子项默认值补全外边距，部分指定时未覆盖的边取零 */
-export const resolveLayoutItemMargin = (margin: IRLayoutItemBase['margin']): LayoutInsets =>
+export const resolveLayoutItemMargin = (margin: IRLayoutItemBase['margin']): BoundsInsets =>
   resolveBoxSpacing(margin ?? DEFAULT_LAYOUT_MARGIN, 0);
 
 /**

@@ -1,6 +1,7 @@
 import type { LayoutChildResult } from '@retikz/core';
+import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
-import type { KeyedLayoutItem, LayoutAlignmentWithBaseline, LayoutInsets, LayoutRect } from '../_layout';
+import type { KeyedLayoutItem, LayoutAlignmentWithBaseline } from '../_layout';
 import type { CanonicalGridLayoutItem } from './resolve';
 
 /** 已分配行列轨道、等待尺寸测量与最终定位的网格子项 */
@@ -22,9 +23,9 @@ export type MeasuredGridItem = {
 /** 已完成最终尺寸试算与坐标定位的网格子项 */
 export type PlacedGridItem = Omit<MeasuredGridItem, 'authored'> & {
   /** 展开为四边数值的子项外边距 */
-  margin: LayoutInsets;
+  margin: BoundsInsets;
   /** 子项在容器局部坐标系中解析后的槽位矩形 */
-  slotBounds: LayoutRect;
+  slotBounds: BoundsRect;
   /** 生效的垂直对齐方式 */
   alignment: LayoutAlignmentWithBaseline;
   /** 最终定位阶段试算得到的子项布局结果 */

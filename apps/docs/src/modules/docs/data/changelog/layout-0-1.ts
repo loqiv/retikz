@@ -14,6 +14,16 @@ export const layoutV01: Release = {
       highlights: [
         {
           label: {
+            zh: 'BREAKING：布局几何类型直接从 Math 导入',
+            en: 'BREAKING: import layout geometry types from Math',
+          },
+          content: {
+            zh: '移除 `@retikz/layout` 的 `LayoutRect` 和 `LayoutInsets`。请改从 `@retikz/math` 导入 `BoundsRect` 和 `BoundsInsets`。不再额外添加只读修饰，布局结果和运行时冻结行为不变。',
+            en: '`@retikz/layout` no longer exports `LayoutRect` or `LayoutInsets`. Import `BoundsRect` and `BoundsInsets` from `@retikz/math` instead. Layout no longer adds a readonly wrapper. Layout results and runtime freezing are unchanged.',
+          },
+        },
+        {
+          label: {
             zh: 'BREAKING：拆分基础对齐与基线对齐',
             en: 'BREAKING: split basic and baseline alignment',
           },

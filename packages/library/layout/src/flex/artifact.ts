@@ -1,4 +1,6 @@
-import type { LayoutAxisSpan, LayoutRect, LayoutSpacingArtifact } from '../_layout';
+import type { BoundsRect } from '@retikz/math';
+
+import type { LayoutAxisSpan, LayoutSpacingArtifact } from '../_layout';
 import { appendAxisSpacingSegments, createLayoutArtifactItem, rectAxis, sortLayoutSpacing } from '../_layout';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import type { FlexLayoutArtifact } from './schema';
@@ -23,9 +25,9 @@ export const createFlexLayoutArtifact = ({
   /** 按原始输入顺序排列的已定位 Flex 子项列表 */
   placedBySource: ReadonlyArray<PlacedFlexItem>;
   /** 容器最终分配边界矩形 */
-  allocation: LayoutRect;
+  allocation: BoundsRect;
   /** 扣除内边距后的容器内容区域矩形 */
-  content: LayoutRect;
+  content: BoundsRect;
   /** 按原始输入顺序排列的已测量 Flex 子项列表 */
   measured: ReadonlyArray<MeasuredFlexItem>;
   /** 主轴与交叉轴对应的物理坐标轴 */

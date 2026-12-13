@@ -1,6 +1,6 @@
 import type { LayoutIntrinsicMode } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
-import type { LayoutRect } from '../_layout';
 import { LayoutAlignment, alignedSlotStart, compensatedLayoutSum } from '../_layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import type { FlexMainItem } from '../flex';
@@ -187,7 +187,7 @@ export const translatePairedFlowPlan = (
     x: origin.x - plan.bounds.x,
     y: origin.y - plan.bounds.y,
   };
-  const translate = (rect: LayoutRect): LayoutRect => ({
+  const translate = (rect: BoundsRect): BoundsRect => ({
     x: rect.x + translation.x,
     y: rect.y + translation.y,
     width: rect.width,

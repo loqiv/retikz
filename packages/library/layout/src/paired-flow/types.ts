@@ -1,4 +1,6 @@
-import type { LayoutAlignment, LayoutRect } from '../_layout';
+import type { BoundsRect } from '@retikz/math';
+
+import type { LayoutAlignment } from '../_layout';
 
 /** 已测得最小与自然结构尺寸的成对内容流子项尺寸信息 */
 export type PairedFlowMeasuredChild = Readonly<{
@@ -101,15 +103,15 @@ export type PairedFlowSlot = Readonly<{
   /** 对应作者数组的零基索引 */
   sourceIndex: number;
   /** 主内容的最终结构槽位 */
-  primary: LayoutRect;
+  primary: BoundsRect;
   /** 次内容的最终结构槽位，无次内容时为 `null` */
-  secondary: LayoutRect | null;
+  secondary: BoundsRect | null;
 }>;
 
 /** 成对内容流求解得到的纯几何布局规划，包含整体边界、各行或各列轮廓与全部主次槽位 */
 export type PairedFlowPlan = Readonly<{
   /** 所有内容槽位的整体结构边界 */
-  bounds: LayoutRect;
+  bounds: BoundsRect;
   /** 按排布顺序排列的各物理行或物理列尺寸轮廓 */
   lines: ReadonlyArray<PairedFlowLine>;
   /** 与输入顺序一致的各内容项主次槽位及来源索引 */

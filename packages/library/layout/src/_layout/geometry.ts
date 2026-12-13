@@ -5,12 +5,6 @@ import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import { LayoutAlignment, LayoutAlignmentWithBaseline, LayoutAxisSizeKind } from './constants';
 import type { IRLayoutAxisSize } from './schema';
 
-/** 布局求解器使用的只读矩形，坐标有限且宽高为非负有限数 */
-export type LayoutRect = Readonly<BoundsRect>;
-
-/** 布局求解器使用的只读四边边距，依次描述上、右、下、左四个方向的间距 */
-export type LayoutInsets = Readonly<BoundsInsets>;
-
 /** 单条物理轴上的区间起点与长度 */
 export type LayoutAxisSpan = {
   /** 区间在物理轴上的起点坐标 */
@@ -22,7 +16,7 @@ export type LayoutAxisSpan = {
 /** 根据容器内容区域、目标点、归一化锚点与偏移量计算定位槽位所需的输入参数 */
 export type InputPositionedLayoutSlot = Readonly<{
   /** 提供局部原点的容器内容矩形 */
-  content: LayoutRect;
+  content: BoundsRect;
   /** 相对内容矩形原点的目标位置 */
   at: Readonly<{
     /** 目标相对内容原点的水平坐标 */
@@ -89,7 +83,7 @@ const finiteNonNegative = (value: number, label: string): number => {
 };
 
 /** 校验矩形坐标有限且宽高为有限非负数，否则抛出几何无效错误 */
-const finiteLayoutRect = (rect: LayoutRect, label: string): LayoutRect => {
+const finiteLayoutRect = (rect: BoundsRect, label: string): BoundsRect => {
   if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y)) {
     throw new RetikzLayoutError({
       code: RetikzLayoutErrorCode.GeometryInvalid,
@@ -111,7 +105,7 @@ const finiteLayoutRect = (rect: LayoutRect, label: string): LayoutRect => {
  * @returns 容器局部坐标系下的定位槽位矩形
  * @throws {RetikzLayoutError} 当计算得到的原点坐标非有限或槽位宽高非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
-export const positionedLayoutSlotOf = (input: InputPositionedLayoutSlot): LayoutRect =>
+export const positionedLayoutSlotOf = (input: InputPositionedLayoutSlot): BoundsRect =>
   finiteLayoutRect(
     {
       x: input.content.x + input.at.x + input.offset.x - input.anchor.x * input.size.width,
@@ -197,7 +191,7 @@ export const resolveLayoutAxisSize = (input: InputLayoutAxisSizeResolution): Lay
  * @returns 扣除内边距后的容器内容矩形
  * @throws {RetikzLayoutError} 当输入产生非有限坐标或无效尺寸时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
-export const contentRectOf = (allocation: LayoutRect, padding: LayoutInsets): LayoutRect =>
+export const contentRectOf = (allocation: BoundsRect, padding: BoundsInsets): BoundsRect =>
   finiteLayoutRect(
     {
       x: allocation.x + padding.left,
@@ -215,7 +209,7 @@ export const contentRectOf = (allocation: LayoutRect, padding: LayoutInsets): La
  * @returns 向外扩展后的矩形
  * @throws {RetikzLayoutError} 当输入产生非有限坐标或无效尺寸时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
-export const outsetLayoutRect = (rect: LayoutRect, margin: LayoutInsets): LayoutRect =>
+export const outsetLayoutRect = (rect: BoundsRect, margin: BoundsInsets): BoundsRect =>
   finiteLayoutRect(
     {
       x: rect.x - margin.left,
@@ -256,7 +250,7 @@ export const alignedSlotStart = (
  * @param axis 要读取的水平或垂直轴
  * @returns 该轴上的起点坐标与尺寸
  */
-export const rectAxis = (rect: LayoutRect, axis: LayoutAlignmentGuideDimension): LayoutAxisSpan =>
+export const rectAxis = (rect: BoundsRect, axis: LayoutAlignmentGuideDimension): LayoutAxisSpan =>
   axis === 'x' ? { start: rect.x, size: rect.width } : { start: rect.y, size: rect.height };
 
 /**
@@ -268,8 +262,8 @@ export const rectAxis = (rect: LayoutRect, axis: LayoutAlignmentGuideDimension):
  * @returns 需要施加在子项上的单轴平移偏移量
  */
 export const alignAllocationInSlot = (
-  slot: LayoutRect,
-  allocation: LayoutRect,
+  slot: BoundsRect,
+  allocation: BoundsRect,
   axis: LayoutAlignmentGuideDimension,
   alignment: LayoutAlignmentWithBaseline,
 ): number => {
@@ -285,7 +279,7 @@ export const alignAllocationInSlot = (
  * @returns 从 `(0, 0)` 开始、尺寸与容器一致的矩形裁剪定义
  * @throws {RetikzLayoutError} 当宽度或高度非有限或小于 `0` 时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
-export const layoutClipOf = (size: Pick<LayoutRect, 'width' | 'height'>): IRClip => {
+export const layoutClipOf = (size: Pick<BoundsRect, 'width' | 'height'>): IRClip => {
   finiteNonNegative(size.width, 'clip width');
   finiteNonNegative(size.height, 'clip height');
   return { kind: 'rect', params: { x: 0, y: 0, width: size.width, height: size.height } };

@@ -1,4 +1,6 @@
-import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../_layout';
+import type { BoundsInsets } from '@retikz/math';
+
+import type { CanonicalLayoutContainerBox, IRLayoutContainerBox } from '../_layout';
 import { resolveLayoutContainerBox, resolveLayoutItemMargin } from '../_layout';
 import { OverlayLayoutItemSchema, OverlayLayoutSchema, OverlayPlacementSchema } from './schema';
 import type { IROverlayLayout, IROverlayLayoutItem, IROverlayPlacement } from './schema';
@@ -29,7 +31,7 @@ export type CanonicalOverlayPlacement =
 export type CanonicalOverlayLayoutItem = Omit<IROverlayLayoutItem, 'margin' | 'placement' | 'offset'> &
   Required<Pick<IROverlayLayoutItem, 'sizeParticipation' | 'zIndex'>> & {
     /** 展开为四边数值的子项外边距 */
-    margin: LayoutInsets;
+    margin: BoundsInsets;
     /** 已确定放置模式并补齐默认锚点的定位配置 */
     placement: CanonicalOverlayPlacement;
     /** 已补齐水平与垂直分量的放置后偏移量 */

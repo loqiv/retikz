@@ -12,13 +12,14 @@ import {
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
 } from '@retikz/core';
+import type { BoundsInsets } from '@retikz/math';
 
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import { selectLayoutChild } from '../guides/context';
 import type { LayoutAlignmentWithBaseline } from './constants';
 import { LayoutAxisSizeKind } from './constants';
 import { compensatedLayoutSum, layoutEpsilon } from './distribution';
-import type { InputLayoutAxisSizeResolution, LayoutInsets } from './geometry';
+import type { InputLayoutAxisSizeResolution } from './geometry';
 import { resolveLayoutAxisSize } from './geometry';
 import type { PlacedLayoutChild } from './layout-session';
 import type { IRLayoutAxisSize } from './schema';
@@ -84,7 +85,7 @@ export const finiteAxisContentLimitOf = (
   size: { x: IRLayoutAxisSize; y: IRLayoutAxisSize },
   axis: LayoutAlignmentGuideDimension,
   proposal: LayoutAxisProposal,
-  padding: LayoutInsets,
+  padding: BoundsInsets,
 ): number | undefined => {
   const policy = size[axis];
   let allocation: number | undefined;

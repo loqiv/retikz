@@ -8,8 +8,8 @@ import type {
   LayoutProposal,
 } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
+import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
-import type { LayoutInsets, LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -67,7 +67,7 @@ const totalAxisContribution = (
  * @param internalGap 所跨轨道之间的固定间距总和
  * @returns 分配给对应轨道区间的非负目标尺寸
  */
-const trackTargetOf = (slot: number, axis: 'x' | 'y', margin: LayoutInsets, internalGap: number): number => {
+const trackTargetOf = (slot: number, axis: 'x' | 'y', margin: BoundsInsets, internalGap: number): number => {
   const marginSize = axis === 'x' ? margin.left + margin.right : margin.top + margin.bottom;
   return Math.max(0, compensatedLayoutSum([slot, marginSize, -internalGap]));
 };
@@ -312,7 +312,7 @@ export function compileGridLayout(
     naturalContribution: totalAxisContribution(intrinsicRows.naturalProfile, node.rowGap, padding.top, padding.bottom),
   }).allocationSize;
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
-  const allocation: LayoutRect = { x: 0, y: 0, width, height };
+  const allocation: BoundsRect = { x: 0, y: 0, width, height };
   const content = contentRectOf(allocation, padding);
   const solvedRows = solveGridTracks(rows, rowConstraints, {
     gap: node.rowGap,

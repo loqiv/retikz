@@ -1,4 +1,6 @@
-import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../_layout';
+import type { BoundsInsets } from '@retikz/math';
+
+import type { CanonicalLayoutContainerBox, IRLayoutContainerBox } from '../_layout';
 import { resolveLayoutContainerBox, resolveLayoutItemMargin } from '../_layout';
 import { GridLayoutSchema, GridPlacementSchema } from './schema';
 import type { IRGridLayout, IRGridLayoutItem, IRGridPlacement } from './schema';
@@ -25,7 +27,7 @@ export type CanonicalGridPlacement = IRGridPlacement & Required<Pick<IRGridPlace
 /** 已展开外边距并补齐行列放置默认跨度的网格子项配置 */
 export type CanonicalGridLayoutItem = Omit<IRGridLayoutItem, 'margin' | 'column' | 'row'> & {
   /** 展开为四边数值的子项外边距 */
-  margin: LayoutInsets;
+  margin: BoundsInsets;
   /** 已补齐默认跨度的列放置配置 */
   column: CanonicalGridPlacement;
   /** 已补齐默认跨度的行放置配置 */

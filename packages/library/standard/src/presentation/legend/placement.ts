@@ -9,7 +9,6 @@ import type {
   LayoutArtifactContainer,
   LayoutArtifactItemBase,
   LayoutProbeChild,
-  LayoutRect,
   PlacedLayoutChild,
 } from '@retikz/layout';
 import {
@@ -24,6 +23,7 @@ import {
   resolveLayoutAxisSize,
   unionLayoutArtifactRects,
 } from '@retikz/layout';
+import type { BoundsRect } from '@retikz/math';
 
 import type { MeasuredLegendChild } from './layout';
 import type { CanonicalLegend } from './resolve';
@@ -208,7 +208,7 @@ export const finalTitleProbe = (
  * @returns 对齐后的结构块左上角横坐标
  */
 export const alignedContentX = (
-  contentBounds: LayoutRect,
+  contentBounds: BoundsRect,
   structuralWidth: number,
   alignment: CanonicalLegend['contentAlign'],
 ): number => {
@@ -243,7 +243,7 @@ const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChil
 export const placeFinalChild = (
   context: CompositeCompileContext,
   handle: LayoutProbeChild,
-  slotBounds: LayoutRect,
+  slotBounds: BoundsRect,
   key: string,
   sourceIndex: number,
   existingResult?: LayoutChildResult,
@@ -291,8 +291,8 @@ export const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArt
 export const finishLegendLayout = (
   context: CompositeCompileContext,
   node: CanonicalLegend,
-  allocation: LayoutRect,
-  contentBounds: LayoutRect,
+  allocation: BoundsRect,
+  contentBounds: BoundsRect,
   titleHandle: LayoutProbeChild | undefined,
   titleResult: LayoutChildResult | undefined,
   body: Array<FinalPlacedChild>,

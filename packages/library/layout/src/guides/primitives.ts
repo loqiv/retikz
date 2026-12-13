@@ -1,9 +1,8 @@
 import type { IRPath, IRStep, IRPatternPaint } from '@retikz/core';
-
-import type { LayoutRect } from '../_layout';
+import type { BoundsRect } from '@retikz/math';
 
 /** 生成闭合矩形轮廓所需的移动与矩形路径步骤 */
-const rectangleSteps = ({ x, y, width, height }: LayoutRect): Array<IRStep> => [
+const rectangleSteps = ({ x, y, width, height }: BoundsRect): Array<IRStep> => [
   { type: 'step', kind: 'move', to: [x, y] },
   { type: 'step', kind: 'rectangle', from: [x, y], to: [x + width, y + height] },
 ];
@@ -15,7 +14,7 @@ const rectangleSteps = ({ x, y, width, height }: LayoutRect): Array<IRStep> => [
  * @param rotation 可选的斜线图案旋转角度（单位为度），省略时不填充斜纹
  * @returns 描述辅助边框的路径 IR 节点
  */
-export const guideFrame = (rect: LayoutRect, color: string, rotation?: number): IRPath => {
+export const guideFrame = (rect: BoundsRect, color: string, rotation?: number): IRPath => {
   const fill: IRPatternPaint | undefined =
     rotation === undefined ? undefined : { kind: 'pattern', shape: 'lines', color, size: 12, strokeWidth: 1, rotation };
   return {
@@ -38,7 +37,7 @@ export const guideFrame = (rect: LayoutRect, color: string, rotation?: number): 
  * @param rotation 斜线填充图案的旋转角度（单位为度）
  * @returns 包含环形辅助路径的单元素数组；当外框面积非正或与内框完全重合时返回空数组
  */
-export const guideRing = (outer: LayoutRect, inner: LayoutRect, color: string, rotation: number): Array<IRPath> => {
+export const guideRing = (outer: BoundsRect, inner: BoundsRect, color: string, rotation: number): Array<IRPath> => {
   if (outer.width <= 0 || outer.height <= 0) return [];
   const x = Math.max(outer.x, inner.x),
     y = Math.max(outer.y, inner.y);

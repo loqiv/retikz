@@ -1,10 +1,11 @@
 import type { LayoutChildResult } from '@retikz/core';
 import { LayoutAlignmentGuideDimension } from '@retikz/core';
+import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import { mergeBoundsRects } from '@retikz/math';
 
 import type { LayoutAlignment, LayoutAlignmentWithBaseline } from './constants';
 import { LayoutSpacingKind } from './constants';
-import type { LayoutAxisSpan, LayoutInsets, LayoutRect } from './geometry';
+import type { LayoutAxisSpan } from './geometry';
 import { alignedSlotStart, outsetLayoutRect } from './geometry';
 import type { LayoutArtifactItemBase, LayoutArtifactRect, LayoutSpacingArtifact } from './schema';
 
@@ -165,7 +166,7 @@ export const sortLayoutSpacing = (spacing: ReadonlyArray<LayoutSpacingArtifact>)
  * @param translation 水平与垂直平移量
  * @returns 平移后的矩形，宽高保持不变
  */
-const translateLayoutRect = (rect: LayoutRect, translation: { x: number; y: number }): LayoutArtifactRect => ({
+const translateLayoutRect = (rect: BoundsRect, translation: { x: number; y: number }): LayoutArtifactRect => ({
   x: rect.x + translation.x,
   y: rect.y + translation.y,
   width: rect.width,
@@ -193,11 +194,11 @@ export const unionLayoutArtifactRects = (rects: ReadonlyArray<LayoutArtifactRect
  * @returns 对齐后的子项槽位矩形
  */
 export const alignResolvedLayoutSlot = (
-  available: LayoutRect,
+  available: BoundsRect,
   result: LayoutChildResult,
   horizontal: LayoutAlignment,
   vertical: LayoutAlignmentWithBaseline,
-): LayoutRect => ({
+): BoundsRect => ({
   x: alignedSlotStart(available.x, available.width, result.slotSize.width, horizontal),
   y: alignedSlotStart(available.y, available.height, result.slotSize.height, vertical),
   width: result.slotSize.width,
@@ -213,8 +214,8 @@ export const createLayoutArtifactItem = (
   input: Readonly<{
     key: string;
     sourceIndex: number;
-    margin: LayoutInsets;
-    slotBounds: LayoutRect;
+    margin: BoundsInsets;
+    slotBounds: BoundsRect;
     result: LayoutChildResult;
     translation: Readonly<{ x: number; y: number }>;
   }>,

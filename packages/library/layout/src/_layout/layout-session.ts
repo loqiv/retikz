@@ -14,12 +14,12 @@ import {
   LayoutIntrinsicMode,
   naturalLayoutProposal,
 } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
 import { layoutGuideKey, localLayoutGuides } from '../guides/context';
 import type { LayoutArtifact } from '../schema';
 import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
-import type { LayoutRect } from './geometry';
 import { layoutClipOf } from './geometry';
 import type { LayoutArtifactItemBase } from './schema';
 
@@ -39,7 +39,7 @@ export type PlacedLayoutChild = Readonly<{
   /** 最终采用的子元素布局结果 */
   result: LayoutChildResult;
   /** 父布局为该子元素分配的槽位边界 */
-  slotBounds: LayoutRect;
+  slotBounds: BoundsRect;
   /** 将真实分配边界定位到父槽位的平移量 */
   translation: Readonly<{
     /** 水平平移量 */
@@ -56,7 +56,7 @@ export type PlacedLayoutChild = Readonly<{
  * @param slot 提供目标宽高的槽位矩形
  * @returns 双轴均为精确尺寸模式的布局提案
  */
-export const exactLayoutProposal = (slot: LayoutRect): LayoutProposal => ({
+export const exactLayoutProposal = (slot: BoundsRect): LayoutProposal => ({
   x: { kind: LayoutAxisProposalKind.Exact, value: slot.width },
   y: { kind: LayoutAxisProposalKind.Exact, value: slot.height },
 });
@@ -115,7 +115,7 @@ export const placeLayoutChild = (
   input: Readonly<{
     context: CompositeCompileContext;
     handle: LayoutProbeChild;
-    slotBounds: LayoutRect;
+    slotBounds: BoundsRect;
     key: string;
     sourceIndex: number;
     existingResult?: LayoutChildResult;
@@ -173,7 +173,7 @@ export const replayPlacedChildren = (
 export const createLayoutScope = (
   context: CompositeCompileContext,
   children: ReadonlyArray<CompositeCompileChild>,
-  allocation: LayoutRect,
+  allocation: BoundsRect,
   overflow: LayoutOverflow,
   artifact?: LayoutArtifact,
 ): CompositeCompileChild => {
@@ -209,6 +209,6 @@ export const createLayoutScope = (
 export const replayLayoutChildren = (
   context: CompositeCompileContext,
   children: ReadonlyArray<Pick<PlacedLayoutChild, 'result' | 'translation'>>,
-  allocation: LayoutRect,
+  allocation: BoundsRect,
   overflow: LayoutOverflow,
 ): CompositeCompileChild => createLayoutScope(context, replayPlacedChildren(context, children), allocation, overflow);

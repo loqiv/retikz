@@ -1,4 +1,6 @@
-import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, LayoutInsets } from '../_layout';
+import type { BoundsInsets } from '@retikz/math';
+
+import type { CanonicalLayoutContainerBox, IRLayoutContainerBox } from '../_layout';
 import { resolveLayoutContainerBox, resolveLayoutItemMargin } from '../_layout';
 import { FlexLayoutItemSchema, FlexLayoutSchema } from './schema';
 import type { IRFlexLayout, IRFlexLayoutItem } from './schema';
@@ -19,7 +21,7 @@ const DEFAULT_FLEX_ITEM_SHRINK = FlexLayoutItemSchema.shape.shrink.parse(undefin
 export type CanonicalFlexLayoutItem = Omit<IRFlexLayoutItem, 'basis' | 'grow' | 'shrink' | 'margin'> &
   Required<Pick<IRFlexLayoutItem, 'basis' | 'grow' | 'shrink'>> & {
     /** 已展开为四边数值的子项外边距 */
-    margin: LayoutInsets;
+    margin: BoundsInsets;
   };
 
 /** 供 Flex 布局求解管线使用的完整规范化容器配置 */

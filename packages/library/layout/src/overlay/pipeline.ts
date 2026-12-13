@@ -7,8 +7,8 @@ import type {
   LayoutChildResult,
 } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
-import type { LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -260,7 +260,7 @@ export function compileOverlayLayout(
     }).allocationSize;
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
 
-  const allocation: LayoutRect = { x: 0, y: 0, width, height };
+  const allocation: BoundsRect = { x: 0, y: 0, width, height };
   const content = contentRectOf(allocation, padding);
 
   const finalResults = measured.map(item => {
