@@ -31,6 +31,7 @@ describe('基础公共面', () => {
         'formatPropertyPath',
         'hasPropertyPathPrefix',
         'isPropertyPathEqual',
+        'isRecord',
         'isRetikzError',
         'jsonStructuralEquals',
         'mergeDefinedProperties',

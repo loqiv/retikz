@@ -1,5 +1,11 @@
 /** @retikz/foundation 中文 JSDoc 的审阅后英文投影 */
 const translations: Readonly<Record<string, string>> = {
+  '判断值是否为非 `null` 且非数组的对象值': 'Checks whether a value is a non-`null`, non-array object value',
+  '仅排除原始值、`null` 与数组，不校验原型链；`Date`、`Map` 等对象实例同样返回 `true`':
+    'Excludes primitives, `null`, and arrays without checking the prototype chain; object instances such as `Date` and `Map` also return `true`',
+  待判断的值: 'Value to check',
+  '为非 `null`、非数组的对象时返回 `true` 并收窄类型为 `Record<string, unknown>`':
+    'Returns `true` and narrows the type to `Record<string, unknown>` for non-`null`, non-array objects',
   '在指定集合之外查找首个可用的 ID': 'Finds the first available ID not in the given set',
   '候选 ID 已占用时依次尝试 `:1`、`:2` 等后缀。不修改占用集合，需要保留结果时由调用方登记':
     'If the candidate is taken, tries `:1`, `:2`, and so on. The set is not modified. To reserve the result, add it to the set yourself.',

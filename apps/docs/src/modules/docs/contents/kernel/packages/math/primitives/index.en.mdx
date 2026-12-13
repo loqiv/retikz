@@ -49,6 +49,7 @@ Although <ApiSourceLink label="Position" path="packages/kernel/math/src/primitiv
 - **`vector2`**: `add`, `sub`, `scale`, `dot`, `cross` (2D scalar cross product), `length`, `normalize` (returns fallback on degeneracy), `normalizeOrNull` (returns `null` on degeneracy), `fromAngleDegrees`, and `normal` (`[-y, x]`, named after the standard Cartesian left-hand normal).
 - **`point`**: `distance`, `along` (`origin + direction × length`), `against` (`origin - direction × length`), `shiftToward` (moves toward a target by a distance), and `isEqual` (exact equality without epsilon).
 - **`lerp(a, b, t)`**: Evaluates `a + (b - a) * t`; `t` is not clamped to `[0, 1]` and extrapolates outside it.
+- **`clamp(value, min, max)`**: Clamps a number into the ordered closed interval `[min, max]` via <ApiSourceLink label="clamp" path="packages/kernel/math/src/primitives/point.ts" startLine={25}>`clamp(value, min, max)`</ApiSourceLink> (callers must ensure `min <= max`; returns `NaN` when any input is `NaN`).
 
 Drag the angle and length controls below to observe that the vector and its orthogonal normal stay perpendicular with equal length:
 

@@ -53,6 +53,7 @@ const config = {
         'formatPropertyPath',
         'hasPropertyPathPrefix',
         'isPropertyPathEqual',
+        'isRecord',
         'isRetikzError',
         'jsonStructuralEquals',
         'pickDefined',

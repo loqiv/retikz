@@ -917,6 +917,35 @@ export type ComparePropertiesOptions = Readonly<{
 
 </DocTabs>
 
+#### <ApiSourceLink label={"isRecord"} path={"packages/kernel/foundation/src/objects.ts"} startLine={9}>isRecord</ApiSourceLink>
+
+Checks whether a value is a non-`null`, non-array object value. Excludes primitives, `null`, and arrays without checking the prototype chain; object instances such as `Date` and `Map` also return `true`.
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature                   | Description                                                                             |
+| ---------- | ------- | ---------------------------------- | --------------------------------------------------------------------------------------- |
+| Parameters | `value` | `unknown`                          | Value to check                                                                          |
+| Returns    | —       | `value is Record<string, unknown>` | Returns `true` and narrows the type to `Record<string, unknown>` for non-`null` objects |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const isRecord: (value: unknown) => value is Record<string, unknown>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"compareProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={18}>compareProperties</ApiSourceLink>
 
 Expands one level when options are omitted. Uses Object.is at the depth limit and for other object types. Includes string and symbol keys, array length and holes; ignores the difference between Object.prototype and null prototypes on plain objects. Does not mutate inputs.

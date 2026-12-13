@@ -162,11 +162,12 @@ compareProperties({ value: 1 }, { value: 1 }, { depth: 0 }); // false（等价�
 
 多层配置叠加时（例如默认主题 → 作用域 Scope 继承 → 节点显式 props），直接用对象展开 `{ ...parent, ...child }` 有一个常见坑：如果 `child` 里带着 `{ color: undefined }`，展开会把 `parent.color` 冲成 `undefined`。
 
-Foundation 提供三个递进的浅操作工具，均返回新对象、不修改输入、不递归合并嵌套对象：
+Foundation 提供四个递进的浅对象工具，均不修改输入、不递归合并嵌套对象：
 
-- **过滤 `undefined` 合并**（<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={134}>`mergeDefinedProperties(sources)`</ApiSourceLink>）：从左到右合并（右侧优先级更高），跳过 `undefined` 源和值为 `undefined` 的属性，但**完整保留 `null`、`false`、`0` 与空字符串**。
-- **自定义策略合并**（<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={95}>`mergeProperties(sources, options?)`</ApiSourceLink>）：通用底层版本。不传 `options` 时保留所有自身可枚举属性值（含 `undefined`）；传入 `shouldOverride(value, key)` 可自定义写入策略（首次写入也会调用，返回 `false` 仅跳过当前属性，不会删掉前面已合并的值）。因为任意字段都可能被过滤，返回类型为 `Partial<T>`。
-- **按字段浅选**（<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={147}>`pickDefined(source, fields)`</ApiSourceLink>）：只从单个源对象里挑出指定键，且自动跳过值为 `undefined` 的字段（同样保留 `null`、`false`、`0`、`''`），非常适合把组件 props 的子集透传给下游配置。
+- **对象值类型守卫**（<ApiSourceLink label="isRecord" path="packages/kernel/foundation/src/objects.ts" startLine={9}>`isRecord(value)`</ApiSourceLink>）：判断未知值是否为非 `null` 且非数组的对象并收窄为 `Record<string, unknown>`（不检查原型链，`Date`/`Map` 等实例同样返回 `true`）。
+- **过滤 `undefined` 合并**（<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={142}>`mergeDefinedProperties(sources)`</ApiSourceLink>）：从左到右合并（右侧优先级更高），跳过 `undefined` 源和值为 `undefined` 的属性，但**完整保留 `null`、`false`、`0` 与空字符串**。
+- **自定义策略合并**（<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={103}>`mergeProperties(sources, options?)`</ApiSourceLink>）：通用底层版本。不传 `options` 时保留所有自身可枚举属性值（含 `undefined`）；传入 `shouldOverride(value, key)` 可自定义写入策略（首次写入也会调用，返回 `false` 仅跳过当前属性，不会删掉前面已合并的值）。因为任意字段都可能被过滤，返回类型为 `Partial<T>`。
+- **按字段浅选**（<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={155}>`pickDefined(source, fields)`</ApiSourceLink>）：只从单个源对象里挑出指定键，且自动跳过值为 `undefined` 的字段（同样保留 `null`、`false`、`0`、`''`），非常适合把组件 props 的子集透传给下游配置。
 
 ```ts
 import { mergeDefinedProperties, mergeProperties, pickDefined } from '@retikz/foundation';

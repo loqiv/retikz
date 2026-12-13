@@ -49,6 +49,7 @@ alignAngleSweep(300, 60, true); // { start: 300, end: 60 }
 - **`vector2`**：`add`、`sub`、`scale`、`dot`（点积）、`cross`（二维叉积标量）、`length`、`normalize`（退化返回 fallback）、`normalizeOrNull`（退化返回 `null`）、`fromAngleDegrees`（角度转单位向量）、`normal`（按标准笛卡尔坐标系命名的左手法向量 `[-y, x]`）。
 - **`point`**：`distance`、`along`（`origin + direction × length`）、`against`（`origin - direction × length`）、`shiftToward`（朝目标点移动指定距离）、`isEqual`（精确相等，不用容差）。
 - **`lerp(a, b, t)`**：按 `a + (b - a) * t` 插值；`t` 不限制在 `[0, 1]`，超界时做线性外插。
+- **`clamp(value, min, max)`**：通过 <ApiSourceLink label="clamp" path="packages/kernel/math/src/primitives/point.ts" startLine={25}>`clamp(value, min, max)`</ApiSourceLink> 将数值钳制到有序闭区间 `[min, max]` 内（调用方须保证 `min <= max`；任一输入为 `NaN` 时返回 `NaN`）。
 
 拖动下面控件的角度和长度，可以观察向量与正交法向量始终保持垂直且等长：
 

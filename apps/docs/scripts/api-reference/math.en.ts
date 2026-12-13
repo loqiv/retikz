@@ -1,5 +1,13 @@
 /** @retikz/math 中文 JSDoc 的审阅后英文投影 */
 const translations: Readonly<Record<string, string>> = {
+  '将数值钳制到有序闭区间 `[min, max]` 内': 'Clamps a number into the ordered closed interval `[min, max]`',
+  '调用方须保证 `min <= max`；任一输入为 `NaN` 时返回 `NaN`':
+    'Callers must ensure `min <= max`; returns `NaN` when any input is `NaN`',
+  待钳制的数值: 'Number to clamp',
+  '区间下界（须满足 `min <= max`）': 'Lower bound (must satisfy `min <= max`)',
+  区间上界: 'Upper bound',
+  '落入 `[min, max]` 内的数值；任一输入为 `NaN` 时返回 `NaN`':
+    'Number clamped into `[min, max]`, or `NaN` if any input is `NaN`',
   '一段曲线的只读累计长度模型，独立于查询位置':
     'Read-only cumulative length model for a curve, independent of query position',
   '原始曲线，不得在模型生命周期内修改': 'Original curve, which must not be modified during the model lifetime',

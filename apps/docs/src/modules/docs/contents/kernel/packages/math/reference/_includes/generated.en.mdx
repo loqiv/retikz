@@ -2578,6 +2578,37 @@ export declare const vector2: {
 
 </DocTabs>
 
+#### <ApiSourceLink label={"clamp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={25}>clamp</ApiSourceLink>
+
+Clamps a number into the ordered closed interval `[min, max]`. Callers must ensure `min <= max`; returns `NaN` when any input is `NaN`.
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature | Description                                                |
+| ---------- | ------- | ---------------- | ---------------------------------------------------------- |
+| Parameters | `value` | `number`         | Number to clamp                                            |
+|            | `min`   | `number`         | Lower bound (must satisfy `min <= max`)                    |
+|            | `max`   | `number`         | Upper bound                                                |
+| Returns    | —       | `number`         | Number clamped into `[min, max]`, or `NaN` on `NaN` inputs |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const clamp: (value: number, min: number, max: number) => number;
+```
+
+</DocTab>
+
+</DocTabs>
+
 #### <ApiSourceLink label={"isFiniteNumber"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={13}>isFiniteNumber</ApiSourceLink>
 
 <DocTabs defaultValue="members">
