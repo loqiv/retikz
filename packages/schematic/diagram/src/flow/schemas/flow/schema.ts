@@ -28,7 +28,7 @@ import {
   RelationRoleSchema,
   RelationSchema,
 } from '@retikz/graph';
-import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS } from '@retikz/layout';
+import { LAYOUT_MAX_TRACKS_PER_AXIS } from '@retikz/layout';
 import {
   array,
   boolean as zodBoolean,
@@ -406,14 +406,12 @@ const FlowLinearLayoutSchema = discriminatedUnion('direction', [
 ]);
 
 const FlowGridPlacementSchema = strictObject({
-  row: NonNegativeIntegerSchema.max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS - 1).describe('Zero-based physical row index.'),
-  column: NonNegativeIntegerSchema.max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS - 1).describe(
-    'Zero-based physical column index.',
-  ),
+  row: NonNegativeIntegerSchema.max(LAYOUT_MAX_TRACKS_PER_AXIS - 1).describe('Zero-based physical row index.'),
+  column: NonNegativeIntegerSchema.max(LAYOUT_MAX_TRACKS_PER_AXIS - 1).describe('Zero-based physical column index.'),
 });
 
-const FlowGridPlacementMatrixSchema = array(array(NonBlankStringSchema.nullable()).max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS))
-  .max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS)
+const FlowGridPlacementMatrixSchema = array(array(NonBlankStringSchema.nullable()).max(LAYOUT_MAX_TRACKS_PER_AXIS))
+  .max(LAYOUT_MAX_TRACKS_PER_AXIS)
   .describe(
     'Physical Grid rows. Each non-null cell references one direct child; row and column indices derive from array positions.',
   );
