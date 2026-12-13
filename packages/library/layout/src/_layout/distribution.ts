@@ -144,9 +144,14 @@ export const resolveSpaceDistribution = (
 ): SpaceDistributionOffsets => {
   if (itemCount === 0) return { leading: 0, between: 0 };
   if (remaining <= 0) {
-    if (distribution === LayoutDistribution.End) return { leading: remaining, between: 0 };
-    if (distribution === LayoutDistribution.Center) return { leading: remaining / 2, between: 0 };
-    return { leading: 0, between: 0 };
+    switch (distribution) {
+      case LayoutDistribution.End:
+        return { leading: remaining, between: 0 };
+      case LayoutDistribution.Center:
+        return { leading: remaining / 2, between: 0 };
+      default:
+        return { leading: 0, between: 0 };
+    }
   }
 
   if (distribution === LayoutDistribution.End) return { leading: remaining, between: 0 };

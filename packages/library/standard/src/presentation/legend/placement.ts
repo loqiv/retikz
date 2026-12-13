@@ -212,12 +212,14 @@ export const alignedContentX = (
   structuralWidth: number,
   alignment: CanonicalLegend['contentAlign'],
 ): number => {
-  if (alignment === LayoutAlignment.End) return contentBounds.x + contentBounds.width - structuralWidth;
-  if (alignment === LayoutAlignment.Center) {
-    return contentBounds.x + (contentBounds.width - structuralWidth) / 2;
+  switch (alignment) {
+    case LayoutAlignment.End:
+      return contentBounds.x + contentBounds.width - structuralWidth;
+    case LayoutAlignment.Center:
+      return contentBounds.x + (contentBounds.width - structuralWidth) / 2;
+    default:
+      return contentBounds.x;
   }
-
-  return contentBounds.x;
 };
 
 /** 提取共享布局子项产物中的槽位、分配边界、视觉边界与平移量，构造成图例子元素产物 */

@@ -121,9 +121,14 @@ const clampAuthoredSize = (value: number, policy: IRLayoutAxisSize): number => {
 
 /** 从父级单轴提案中提取有限可用空间，固有尺寸提案返回 `undefined` */
 const finiteAvailableOf = (proposal: LayoutAxisProposal): number | undefined => {
-  if (proposal.kind === 'exact') return proposal.value;
-  if (proposal.kind === 'range') return proposal.max;
-  return undefined;
+  switch (proposal.kind) {
+    case 'exact':
+      return proposal.value;
+    case 'range':
+      return proposal.max;
+    default:
+      return undefined;
+  }
 };
 
 /**

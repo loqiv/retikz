@@ -68,8 +68,7 @@ export const requiredSourceChildProbe = (
   proposal: LayoutProposal,
 ): LayoutChildResult => {
   const probe = context.layoutChild(selectLayoutChild(context, sourceIndex), proposal);
-  if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-  return probe.result;
+  return probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result;
 };
 
 /**
@@ -230,9 +229,7 @@ export const resolveOutgoingPlacedGuide = (
   }
 
   const real = traversal.map(placed => placedGuideCoordinate(placed, name)).find(candidate => candidate.real);
-  if (real !== undefined) return real.coordinate;
-
-  return placedGuideCoordinate(traversal[0], name).coordinate;
+  return real !== undefined ? real.coordinate : placedGuideCoordinate(traversal[0], name).coordinate;
 };
 
 /**

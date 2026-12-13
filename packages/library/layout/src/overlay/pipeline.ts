@@ -109,9 +109,7 @@ const outgoingOverlayGuide = (
   const ordered = [...placed].sort((first, second) => first.sourceIndex - second.sourceIndex);
   const traversal = name === BuiltinLayoutAlignmentGuideName.FirstBaseline ? ordered : [...ordered].reverse();
   const real = traversal.map(item => placedGuideCoordinate(item, name)).find(candidate => candidate.real);
-  if (real !== undefined) return real.coordinate;
-
-  return placedGuideCoordinate(traversal[0], name).coordinate;
+  return real !== undefined ? real.coordinate : placedGuideCoordinate(traversal[0], name).coordinate;
 };
 
 /**

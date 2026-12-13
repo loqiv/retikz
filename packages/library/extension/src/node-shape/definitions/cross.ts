@@ -85,8 +85,7 @@ const resolveCrossSideValue = (
   axis: 'horizontal' | 'vertical',
   fallback: number,
 ): number => {
-  if (typeof value === 'number') return value;
-  return value?.[side] ?? value?.[axis] ?? value?.default ?? fallback;
+  return typeof value === 'number' ? value : (value?.[side] ?? value?.[axis] ?? value?.default ?? fallback);
 };
 
 /**
@@ -107,8 +106,7 @@ const crossGeometry = (
     axis: 'horizontal' | 'vertical',
     fallback: number,
   ): number => {
-    if (typeof value === 'number') return value;
-    return value?.[axis] ?? value?.default ?? fallback;
+    return typeof value === 'number' ? value : (value?.[axis] ?? value?.default ?? fallback);
   };
 
   const horizontalWidth = resolveCrossAxisValue(params.width, 'horizontal', (fallbackHalfHeight * 2) / 3);

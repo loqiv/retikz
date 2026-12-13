@@ -60,18 +60,18 @@ export const exactLayoutProposal = (slot: BoundsRect): LayoutProposal => ({
   y: { kind: LayoutAxisProposalKind.Exact, value: slot.height },
 });
 
-const MINIMUM_LAYOUT_PROPOSAL: LayoutProposal = {
-  x: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
-  y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
-};
-
 /**
  * 构造水平与垂直双轴一致的固有尺寸提案
  * @param mode 固有尺寸测量模式，指定请求最小尺寸或自然尺寸
  * @returns 双轴均为对应固有尺寸模式的布局提案
  */
 export const intrinsicLayoutProposal = (mode: LayoutIntrinsicMode): LayoutProposal =>
-  mode === LayoutIntrinsicMode.Minimum ? MINIMUM_LAYOUT_PROPOSAL : naturalLayoutProposal;
+  mode === LayoutIntrinsicMode.Minimum
+    ? {
+        x: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
+        y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
+      }
+    : naturalLayoutProposal;
 
 /**
  * 对子项执行一次必须成功的布局探测，探测失败时直接通过编译上下文上报原始错误
@@ -86,8 +86,7 @@ export const requiredLayoutProbe = (
   proposal: LayoutProposal,
 ): LayoutChildResult => {
   const probe = context.layoutChild(handle, proposal);
-  if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-  return probe.result;
+  return probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result;
 };
 
 /**

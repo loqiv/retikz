@@ -99,9 +99,17 @@ export const commandsToCurves = (commands: ReadonlyArray<PathCommand>, source = 
       case 'quad':
       case 'cubic': {
         const from = requireCursor(cursor, command);
-        if (command.kind === 'line') curves.push({ ...command, from });
-        else if (command.kind === 'quad') curves.push({ ...command, from, kind: 'quadraticBezier' });
-        else curves.push({ ...command, from, kind: 'cubicBezier' });
+        switch (command.kind) {
+          case 'line':
+            curves.push({ ...command, from });
+            break;
+          case 'quad':
+            curves.push({ ...command, from, kind: 'quadraticBezier' });
+            break;
+          default:
+            curves.push({ ...command, from, kind: 'cubicBezier' });
+            break;
+        }
         cursor = command.to;
         break;
       }

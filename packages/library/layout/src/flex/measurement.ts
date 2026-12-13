@@ -37,11 +37,16 @@ export const physicalProposal = (
  * @returns 对应方向语义下的主轴起始侧 `start` 与结束侧 `end` 外边距
  */
 export const mainMarginsOf = (margin: BoundsInsets, direction: FlexLayoutDirection): { start: number; end: number } => {
-  if (direction === FlexLayoutDirection.Row) return { start: margin.left, end: margin.right };
-  if (direction === FlexLayoutDirection.RowReverse) return { start: margin.right, end: margin.left };
-  if (direction === FlexLayoutDirection.Column) return { start: margin.top, end: margin.bottom };
-
-  return { start: margin.bottom, end: margin.top };
+  switch (direction) {
+    case FlexLayoutDirection.Row:
+      return { start: margin.left, end: margin.right };
+    case FlexLayoutDirection.RowReverse:
+      return { start: margin.right, end: margin.left };
+    case FlexLayoutDirection.Column:
+      return { start: margin.top, end: margin.bottom };
+    default:
+      return { start: margin.bottom, end: margin.top };
+  }
 };
 
 /**

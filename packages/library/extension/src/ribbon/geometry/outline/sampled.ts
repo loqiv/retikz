@@ -193,16 +193,19 @@ export const outlineCommands = (
   const rounded = commands.map(command => {
     const position = (value: IRPosition): IRPosition => [round(value[0]), round(value[1])];
     if (command.kind === 'move' || command.kind === 'line') return { ...command, to: position(command.to) };
-    if (command.kind === 'quad') return { ...command, to: position(command.to), control: position(command.control) };
-    if (command.kind === 'cubic')
-      return {
-        ...command,
-        to: position(command.to),
-        control1: position(command.control1),
-        control2: position(command.control2),
-      };
-
-    return command;
+    switch (command.kind) {
+      case 'quad':
+        return { ...command, to: position(command.to), control: position(command.control) };
+      case 'cubic':
+        return {
+          ...command,
+          to: position(command.to),
+          control1: position(command.control1),
+          control2: position(command.control2),
+        };
+      default:
+        return command;
+    }
   });
 
   return { commands: rounded, points: commandBoundsPoints(rounded), start, end };
