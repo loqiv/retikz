@@ -86,11 +86,16 @@ const shouldUseCrossingCornerLabel = (guide: IRPlotAxisGuide, value: AxisGuideVa
   axisCrossingTokenOf(guide)?.label === AxisCrossingLabelPolicy.Corner && isCrossingTickValue(guide, value);
 
 const crossingCornerVectorOf = (corner: AxisCrossingToken['corner']): readonly [number, number] => {
-  if (corner === AxisCrossingCorner.TopLeft) return [-1, -1];
-  if (corner === AxisCrossingCorner.TopRight) return [1, -1];
-  if (corner === AxisCrossingCorner.BottomRight) return [1, 1];
-
-  return [-1, 1];
+  switch (corner) {
+    case AxisCrossingCorner.TopLeft:
+      return [-1, -1];
+    case AxisCrossingCorner.TopRight:
+      return [1, -1];
+    case AxisCrossingCorner.BottomRight:
+      return [1, 1];
+    default:
+      return [-1, 1];
+  }
 };
 
 const axisTickEndpointPolicyOf = (guide: IRPlotAxisGuide): AxisTickEndpointPolicyToken | undefined => {

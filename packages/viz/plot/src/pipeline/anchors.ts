@@ -19,9 +19,14 @@ const renderTemplate = (
   plotId: string | undefined,
 ): string =>
   template.replace(/\{(plotId|markId|markIndex|index|field:[^}]+)\}/g, (match, token: string) => {
-    if (token === 'plotId') return plotId ?? '';
-    if (token === 'markId') return owner.markId ?? '';
-    if (token === 'markIndex') return String(owner.markIndex);
+    switch (token) {
+      case 'plotId':
+        return plotId ?? '';
+      case 'markId':
+        return owner.markId ?? '';
+      case 'markIndex':
+        return String(owner.markIndex);
+    }
     if (token === 'index') {
       if (instance.kind === 'single') throw new RetikzPlotError('Anchor index template requires a row instance');
       return String(instance.transformedIndex);

@@ -31,12 +31,14 @@ export const axisPlacementKeyOf = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = 
   const role = roleOf(guide.dimension);
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;
-  if (placement.kind === AxisPlacementKind.Side) return `${role}:side:${placement.side}`;
-  if (placement.kind === AxisPlacementKind.Origin) {
-    return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? defaultOriginAxisTickSideOf(role)}`;
+  switch (placement.kind) {
+    case AxisPlacementKind.Side:
+      return `${role}:side:${placement.side}`;
+    case AxisPlacementKind.Origin:
+      return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? defaultOriginAxisTickSideOf(role)}`;
+    default:
+      return `${role}:edge:${placement.edge}`;
   }
-
-  return `${role}:edge:${placement.edge}`;
 };
 
 /**

@@ -185,9 +185,14 @@ const polarTangentAt = (
     }
   }
   const radians = (theta * Math.PI) / 180;
-  if (role === 'x') return [-radius * Math.sin(radians), radius * Math.cos(radians)];
-  if (role === 'y') return [Math.cos(radians), Math.sin(radians)];
-  return null;
+  switch (role) {
+    case 'x':
+      return [-radius * Math.sin(radians), radius * Math.cos(radians)];
+    case 'y':
+      return [Math.cos(radians), Math.sin(radians)];
+    default:
+      return null;
+  }
 };
 
 /** 直弦段背离圆心的屏幕单位法向 */
@@ -280,9 +285,7 @@ const projectPolarChord = (input: InputPolarCoordinate, thetaDeg: number, radius
 
   const start = polarPoint(input.center, segment.startAngle, radius);
   const end = polarPoint(input.center, segment.endAngle, radius);
-  if (start === null || end === null) return null;
-
-  return lerp(start, end, segment.ratio);
+  return start === null || end === null ? null : lerp(start, end, segment.ratio);
 };
 
 /**
@@ -363,17 +366,26 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
           const segment = polarChordSegmentOf(input, theta);
           if (segment !== null) {
-            if (role === 'x') return polarChordTangent(input, segment);
-            if (role === 'y') return polarChordOutwardNormal(input, segment);
-            return null;
+            switch (role) {
+              case 'x':
+                return polarChordTangent(input, segment);
+              case 'y':
+                return polarChordOutwardNormal(input, segment);
+              default:
+                return null;
+            }
           }
         }
 
         const radians = (theta * Math.PI) / 180;
-        if (role === 'x') return [-Math.sin(radians), Math.cos(radians)];
-        if (role === 'y') return [Math.cos(radians), Math.sin(radians)];
-
-        return null;
+        switch (role) {
+          case 'x':
+            return [-Math.sin(radians), Math.cos(radians)];
+          case 'y':
+            return [Math.cos(radians), Math.sin(radians)];
+          default:
+            return null;
+        }
       },
       glyphExtentInRoleUnits: (role, mappedRoles, screenExtent) => {
         if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
@@ -385,9 +397,9 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         if (role !== 'x') return null;
 
         const radius = Math.abs(mappedRoles[1]);
-        if (!Number.isFinite(radius) || radius <= screenExtent) return null;
-
-        return (Math.asin(screenExtent / radius) * 180) / Math.PI;
+        return !Number.isFinite(radius) || radius <= screenExtent
+          ? null
+          : (Math.asin(screenExtent / radius) * 180) / Math.PI;
       },
     },
     projectPolar,
@@ -623,8 +635,9 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
         return [-Math.sin(radians), Math.cos(radians)];
       },
       glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) => {
-        if (role !== 'x' || input.radius <= screenExtent) return null;
-        return (Math.asin(screenExtent / input.radius) * 180) / Math.PI;
+        return role !== 'x' || input.radius <= screenExtent
+          ? null
+          : (Math.asin(screenExtent / input.radius) * 180) / Math.PI;
       },
     },
   };

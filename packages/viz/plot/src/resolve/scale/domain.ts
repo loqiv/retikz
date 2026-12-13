@@ -104,8 +104,7 @@ const expandAdditiveSingleValue = (
   clampLowerZero: boolean,
 ): [number, number] => {
   const span = singleValueSpan ?? defaultSingleValueSpan(value);
-  if (clampLowerZero) return [Math.max(0, value - span / 2), value + span / 2];
-  return [value - span / 2, value + span / 2];
+  return clampLowerZero ? [Math.max(0, value - span / 2), value + span / 2] : [value - span / 2, value + span / 2];
 };
 
 const expandLogSingleValue = (value: number, singleValueSpan: number | undefined, base: number): [number, number] => {

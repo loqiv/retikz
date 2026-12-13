@@ -91,9 +91,14 @@ export const createMarkValueResolver = <T>(
  */
 export const booleanChannelValue = (value: unknown): boolean | undefined => {
   if (typeof value === 'boolean') return value;
-  if (value === 'true') return true;
-  if (value === 'false') return false;
-  return undefined;
+  switch (value) {
+    case 'true':
+      return true;
+    case 'false':
+      return false;
+    default:
+      return undefined;
+  }
 };
 
 /** 仅接受非空、各项有限且非负的虚线序列 */

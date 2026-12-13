@@ -41,9 +41,9 @@ const guideThemeFromDefaults = (defaults: IRPlotDefaults, palette: CanonicalPlot
   const legend = defaults.legend;
 
   return {
-    ...(defaults.plotArea === undefined ? {} : { plotArea: structuredClone(defaults.plotArea) }),
+    ...(defaults.plotArea === undefined ? {} : { plotArea: defaults.plotArea }),
     typography,
-    palette: structuredClone(palette),
+    palette,
     axis: defaults.axis ?? {},
     legend: {
       swatchSize: legend?.swatchSize ?? DEFAULT_LEGEND.swatchSize,

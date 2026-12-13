@@ -1,6 +1,6 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import type { Position } from '@retikz/math';
-import { pointAtArcAngle } from '@retikz/math';
+import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 
 import type { GuideContext, LoweredGuide, PolarCoordinateFrame, ProvenanceContext } from '../../contract';
 import { layoutPolarAngularLabel, polarFixedRadiusSteps } from '../../providers';
@@ -29,7 +29,7 @@ import {
   segmentsToPath,
   guideScopeProps,
 } from './axis-shared';
-import { DEG_TO_RAD, rotatedLabelSizeOf, layoutTickLabelNodes } from './tick-label';
+import { rotatedLabelSizeOf, layoutTickLabelNodes } from './tick-label';
 
 /**
  * 极坐标点投影的窄返回值 helper

@@ -26,9 +26,14 @@ type Polar2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoo
 
 /** guide 维度 → 极坐标定位角色 */
 const axisRole = (dimension: string): string => {
-  if (dimension === 'x') return 'angular';
-  if (dimension === 'y') return 'radial';
-  return dimension;
+  switch (dimension) {
+    case 'x':
+      return 'angular';
+    case 'y':
+      return 'radial';
+    default:
+      return dimension;
+  }
 };
 
 /** 连续角轴需要段内采样弯弧；分类角轴类别间无中间值，走弦 */

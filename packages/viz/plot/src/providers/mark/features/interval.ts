@@ -318,9 +318,7 @@ const boundOutputInterval = (
 
       const lo = scale.coordinate(raw[0]);
       const hi = scale.coordinate(raw[1]);
-      if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
-
-      return [lo, hi];
+      return !Number.isFinite(lo) || !Number.isFinite(hi) ? null : [lo, hi];
     }
     case IntervalBoundKind.Full: {
       if (axis === 'secondary' && frame.type === BuiltinPlotCoordinate.Polar2D)
@@ -425,9 +423,7 @@ const genericBoundOutputInterval = (
 
       const lo = scale.coordinate(raw[0]);
       const hi = scale.coordinate(raw[1]);
-      if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
-
-      return [lo, hi];
+      return !Number.isFinite(lo) || !Number.isFinite(hi) ? null : [lo, hi];
     }
     case IntervalBoundKind.Full:
       return scale.range();

@@ -159,12 +159,14 @@ const projectableClosurePoint = (
 ): boolean => {
   if (!projectableTopPoint(mark, row, frame)) return false;
 
-  if (closure.kind === PathClosureKind.Baseline)
-    return projectBaselinePoint(mark, row, frame, closure.baseline ?? pathDefaultBaseline(frame)) !== null;
-  if (closure.kind === PathClosureKind.Stack)
-    return projectBaselinePoint(mark, row, frame, resolveFieldPath(row, pathBaselineField(mark))) !== null;
-
-  return true;
+  switch (closure.kind) {
+    case PathClosureKind.Baseline:
+      return projectBaselinePoint(mark, row, frame, closure.baseline ?? pathDefaultBaseline(frame)) !== null;
+    case PathClosureKind.Stack:
+      return projectBaselinePoint(mark, row, frame, resolveFieldPath(row, pathBaselineField(mark))) !== null;
+    default:
+      return true;
+  }
 };
 
 const splitRowsByProjectability = (
@@ -236,15 +238,14 @@ const buildClosureReturnPoints = (
   frame: CoordinateFrame,
   closure: IRPlotPathClosure,
 ): Array<[number, number]> => {
-  if (closure.kind === PathClosureKind.Baseline) {
-    return buildConstantBaselinePoints(mark, ordered, frame, closure.baseline ?? pathDefaultBaseline(frame));
+  switch (closure.kind) {
+    case PathClosureKind.Baseline:
+      return buildConstantBaselinePoints(mark, ordered, frame, closure.baseline ?? pathDefaultBaseline(frame));
+    case PathClosureKind.Stack:
+      return buildStackBaselinePoints(mark, ordered, frame, pathBaselineField(mark));
+    default:
+      return [];
   }
-
-  if (closure.kind === PathClosureKind.Stack) {
-    return buildStackBaselinePoints(mark, ordered, frame, pathBaselineField(mark));
-  }
-
-  return [];
 };
 
 const buildLineStepSegments = (
@@ -477,8 +478,9 @@ export const markPaintOf = (
   fallback?: IRPaintValue,
 ): IRPaintValue | undefined => {
   const resolver = channelValueOf<IRPaintValue>(channels, channel);
-  if (resolver !== undefined) return resolver(rows[0] ?? {});
-  return channelDefaultOf<IRPaintValue>(channels, channel) ?? fallback;
+  return resolver !== undefined
+    ? resolver(rows[0] ?? {})
+    : (channelDefaultOf<IRPaintValue>(channels, channel) ?? fallback);
 };
 
 /**

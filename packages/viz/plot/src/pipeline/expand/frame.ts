@@ -259,10 +259,16 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     if (sourceScope === undefined) return false;
 
     const applyTo = axisGridApplyToOf(guide, scopeResolveOf(sourceScope), compositionPolicyContext);
-    if (applyTo === null) return false;
-    if (applyTo === AxisGridApplyTo.None) return false;
-    if (applyTo === AxisGridApplyTo.Local) return sourceScope.id === scope.id;
-    if (applyTo === AxisGridApplyTo.All) return scopeSharesAxisRole(sourceScope, scope, guide.dimension);
+    switch (applyTo) {
+      case null:
+        return false;
+      case AxisGridApplyTo.None:
+        return false;
+      case AxisGridApplyTo.Local:
+        return sourceScope.id === scope.id;
+      case AxisGridApplyTo.All:
+        return scopeSharesAxisRole(sourceScope, scope, guide.dimension);
+    }
 
     const selector = axisGridSelectorOf(guide);
 

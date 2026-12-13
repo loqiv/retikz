@@ -232,8 +232,7 @@ export const axisTickLengthOf = (guide: IRPlotAxisGuide): number => {
 /** 读取线段刻度样式，非线段或关闭时返回 false */
 export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): GuidePathStyle | false => {
   const line = axisTickLineMarkOf(guide);
-  if (line === null || line === false || line.line === false) return false;
-  return line.line;
+  return line === null || line === false || line.line === false ? false : line.line;
 };
 
 /** 将轴标题位置关键字或数值折算为 [0, 1] 沿轴比例 */

@@ -182,8 +182,7 @@ const facetMatches = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefin
 };
 
 const trackMatches = (meta: JsonObject, track: PlotLocatorOptions['track']): boolean => {
-  if (track === undefined) return true;
-  return meta.track === track;
+  return track === undefined ? true : meta.track === track;
 };
 
 const contextMatches = (meta: JsonObject, opts: PlotLocatorOptions | undefined): boolean => {
@@ -402,14 +401,12 @@ export const buildPlotLocatorFromDataArtifact = (
 
     if (rest[0] === 'view' && rest.length === 4 && rest[2] === 'datum') {
       const index = Number(rest[3]);
-      if (!Number.isInteger(index)) return null;
-      return datum(index, { coordinateView: rest[1] });
+      return !Number.isInteger(index) ? null : datum(index, { coordinateView: rest[1] });
     }
 
     if (rest[0] === 'track' && rest.length === 4 && rest[2] === 'datum') {
       const index = Number(rest[3]);
-      if (!Number.isInteger(index)) return null;
-      return datum(index, { track: rest[1] });
+      return !Number.isInteger(index) ? null : datum(index, { track: rest[1] });
     }
 
     if (rest[0] === 'facet' && rest.length === 6 && rest[4] === 'datum') {
@@ -426,15 +423,10 @@ export const buildPlotLocatorFromDataArtifact = (
     const [kind, token] = rest;
     if (kind === 'datum') {
       const index = Number(token);
-      if (!Number.isInteger(index)) return null;
-      return datum(index);
+      return !Number.isInteger(index) ? null : datum(index);
     }
 
-    if (kind === 'series') {
-      return series(token);
-    }
-
-    return null;
+    return kind === 'series' ? series(token) : null;
   };
 
   return { datum, series, resolve };

@@ -62,8 +62,7 @@ export const facetDimensionsOf = (dimension: FacetDimension | undefined): Array<
 
 const facetTupleOf = (row: DataRecord, dimension: FacetDimension | undefined): FacetTuple | undefined => {
   const dimensions = facetDimensionsOf(dimension);
-  if (dimensions.length === 0) return undefined;
-  return dimensions.map(item => facetValueOf(row, item.field));
+  return dimensions.length === 0 ? undefined : dimensions.map(item => facetValueOf(row, item.field));
 };
 
 const facetPanelValueOf = (tuple: FacetTuple | undefined): FacetPanelValue => {

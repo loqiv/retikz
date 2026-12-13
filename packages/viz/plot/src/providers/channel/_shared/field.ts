@@ -31,13 +31,10 @@ const applyDisplayFormat = (
 ): string => {
   try {
     if (fieldType === FieldMeasurementType.Temporal) {
-      if (!isFiniteNumber(value)) return String(value);
-      return d3UtcFormat(displayFormat)(new Date(value));
+      return !isFiniteNumber(value) ? String(value) : d3UtcFormat(displayFormat)(new Date(value));
     }
 
-    if (!isFiniteNumber(value)) return String(value);
-
-    return d3Format(displayFormat)(value);
+    return !isFiniteNumber(value) ? String(value) : d3Format(displayFormat)(value);
   } catch {
     return String(value);
   }

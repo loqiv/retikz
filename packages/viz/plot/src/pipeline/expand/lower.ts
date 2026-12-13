@@ -946,10 +946,14 @@ export const lowerPlotWithDataArtifact = (
 
       const sharing = resolve?.scale?.[guide.dimension] ?? 'shared';
       if (sharing === 'independent') return true;
-      if (guide.dimension === 'x') return panel.rowIndex === maxRowIndex;
-      if (guide.dimension === 'y') return panel.columnIndex === 0;
-
-      return panel.rowIndex === 0 && panel.columnIndex === 0;
+      switch (guide.dimension) {
+        case 'x':
+          return panel.rowIndex === maxRowIndex;
+        case 'y':
+          return panel.columnIndex === 0;
+        default:
+          return panel.rowIndex === 0 && panel.columnIndex === 0;
+      }
     };
 
     const axisConsumesFacetPanelLayout = (guide: IRPlotGuide, panel: FacetPanel): boolean => {
@@ -960,9 +964,7 @@ export const lowerPlotWithDataArtifact = (
       if (policy !== 'outerShared') return true;
 
       const sharing = resolve?.scale?.[guide.dimension] ?? 'shared';
-      if (sharing === 'independent') return true;
-
-      return guide.dimension !== 'x';
+      return sharing === 'independent' ? true : guide.dimension !== 'x';
     };
 
     const selectorMatchesFacetPanel = (selector: GridTargetSelector, panel: FacetPanel): boolean => {

@@ -22,8 +22,7 @@ export type PointPaddingResolution = {
 const pointAutoPaddingOf = (view: MarkDataView): IRPlotPointAutoPadding => {
   const mark = view.mark;
 
-  if (mark.type === 'point') return mark.properties?.autoPadding ?? DEFAULT_AUTO_PADDING;
-  return false;
+  return mark.type === 'point' ? (mark.properties?.autoPadding ?? DEFAULT_AUTO_PADDING) : false;
 };
 
 /** 从常量或尺寸尺度输出上界解析半径，不遍历数据行 */
