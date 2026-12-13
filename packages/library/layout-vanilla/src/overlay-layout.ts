@@ -4,7 +4,7 @@ import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import type { OverlayLayoutOptions } from './normalize';
-import { normalizeLayoutItems } from './normalize';
+import { lowerLayout } from './normalize';
 
 /** 叠放布局嵌入项在场景归一化中使用的稳定类型标识 */
 const overlayLayoutEmbedKind = 'layout.overlayLayout';
@@ -18,17 +18,7 @@ export const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOpti
   kind: overlayLayoutEmbedKind,
   lower: (props, context) => {
     const { children, guides, ...input } = props;
-    const normalized = normalizeLayoutItems<IROverlayLayoutItem>(children, context, guides);
-
-    return {
-      runtimeInputs: normalized.runtimeInputs,
-      node: createOverlayLayout({ ...input, children: normalized.items }),
-      providerDependencies: {
-        roots: [overlayLayoutProvider.key, ...normalized.providerDependencies.roots],
-        providers: [overlayLayoutProvider, ...normalized.providerDependencies.providers],
-      },
-      ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
-    };
+    return lowerLayout<IROverlayLayoutItem>(context, { children, guides, provider: overlayLayoutProvider, createNode: items => createOverlayLayout({ ...input, children: items }) });
   },
 };
 

@@ -1,8 +1,12 @@
 import type { LayoutIntrinsicMode } from '@retikz/core';
-import type { BoundsRect } from '@retikz/math';
 
-import { LayoutAlignment, alignedSlotStart, compensatedLayoutSum } from '../_layout';
-import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
+import {
+  LayoutAlignment,
+  alignedSlotStart,
+  compensatedLayoutSum,
+  translateLayoutRect,
+  finiteNonNegative,
+} from '../_layout';
 import type { FlexMainItem } from '../flex';
 import {
   formFlexLines,
@@ -35,17 +39,8 @@ type ItemPairProfiles = {
 };
 
 /** 校验成对流布局数值为有限非负数，否则抛出几何无效错误 */
-const assertFiniteNonNegative = (value: number, label: string): number => {
-  if (!Number.isFinite(value) || value < 0) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: `Paired flow ${label} must be finite and non-negative`,
-      details: { label, value },
-    });
-  }
-
-  return value;
-};
+const assertFiniteNonNegative = (value: number, label: string): number =>
+  finiteNonNegative(value, label, 'Paired flow ');
 
 /** 校验成对流配置中的间距与可选主轴可用尺寸均为有限非负数 */
 const validatePairedFlowOptions = (options: PairedFlowOptions): void => {
@@ -187,21 +182,15 @@ export const translatePairedFlowPlan = (
     x: origin.x - plan.bounds.x,
     y: origin.y - plan.bounds.y,
   };
-  const translate = (rect: BoundsRect): BoundsRect => ({
-    x: rect.x + translation.x,
-    y: rect.y + translation.y,
-    width: rect.width,
-    height: rect.height,
-  });
   const slots = plan.slots.map((slot): PairedFlowSlot => ({
     sourceIndex: slot.sourceIndex,
-    primary: translate(slot.primary),
-    secondary: slot.secondary === null ? null : translate(slot.secondary),
+    primary: translateLayoutRect(slot.primary, translation),
+    secondary: slot.secondary === null ? null : translateLayoutRect(slot.secondary, translation),
   }));
 
   return {
     ...plan,
-    bounds: translate(plan.bounds),
+    bounds: translateLayoutRect(plan.bounds, translation),
     slots,
   };
 };

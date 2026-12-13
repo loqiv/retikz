@@ -166,7 +166,7 @@ export const sortLayoutSpacing = (spacing: ReadonlyArray<LayoutSpacingArtifact>)
  * @param translation 水平与垂直平移量
  * @returns 平移后的矩形，宽高保持不变
  */
-const translateLayoutRect = (rect: BoundsRect, translation: { x: number; y: number }): LayoutArtifactRect => ({
+export const translateLayoutRect = (rect: BoundsRect, translation: { x: number; y: number }): LayoutArtifactRect => ({
   x: rect.x + translation.x,
   y: rect.y + translation.y,
   width: rect.width,

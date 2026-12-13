@@ -1,3 +1,4 @@
+import type { WithRequiredProperties } from '@retikz/foundation';
 import type { BoundsInsets } from '@retikz/math';
 
 import type { CanonicalLayoutContainerBox, IRLayoutContainerBox } from '../_layout';
@@ -22,7 +23,7 @@ const DEFAULT_GRID_JUSTIFY_CONTENT = GridLayoutSchema.shape.justifyContent.parse
 const DEFAULT_GRID_ALIGN_CONTENT = GridLayoutSchema.shape.alignContent.parse(undefined);
 
 /** 已补齐默认跨度的单轴网格放置配置 */
-export type CanonicalGridPlacement = IRGridPlacement & Required<Pick<IRGridPlacement, 'span'>>;
+export type CanonicalGridPlacement = WithRequiredProperties<IRGridPlacement, 'span'>;
 
 /** 已展开外边距并补齐行列放置默认跨度的网格子项配置 */
 export type CanonicalGridLayoutItem = Omit<IRGridLayoutItem, 'margin' | 'column' | 'row'> & {

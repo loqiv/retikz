@@ -70,11 +70,11 @@ export type LayoutAxisSizeResolution = Readonly<{
 }>;
 
 /** 校验数值为有限非负数，否则抛出几何无效错误 */
-const finiteNonNegative = (value: number, label: string): number => {
+export const finiteNonNegative = (value: number, label: string, prefix = ''): number => {
   if (!Number.isFinite(value) || value < 0) {
     throw new RetikzLayoutError({
       code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: `${label} must be finite and non-negative`,
+      message: `${prefix}${label} must be finite and non-negative`,
       details: { label, value },
     });
   }
