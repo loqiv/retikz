@@ -8,16 +8,5 @@ import type { InputConnectedScatterChart } from './types';
  * @param input 连接散点图作者输入（支持展示槽位、坐标系与分面字段简写）
  * @returns 归一化后的连接散点图 Source IR
  */
-export const normalizeConnectedScatterChart = (input: InputConnectedScatterChart): IRConnectedScatterChart => {
-  const { title, subtitle, note, source, encodings, properties, guides, marks, ...root } = input;
-  return chartSourceOf({ title, subtitle, note, source }, root, {
-    type: 'point',
-    recipe: {
-      chartType: 'connected-scatter',
-      encodings: normalizeChartPartitionEncodings(encodings),
-      ...(properties === undefined ? {} : { properties }),
-      ...(guides === undefined ? {} : { guides }),
-      ...(marks === undefined ? {} : { marks }),
-    },
-  });
-};
+export const normalizeConnectedScatterChart = (input: InputConnectedScatterChart): IRConnectedScatterChart =>
+  chartSourceOf(input, 'point', 'connected-scatter', normalizeChartPartitionEncodings(input.encodings));

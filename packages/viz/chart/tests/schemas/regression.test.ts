@@ -44,7 +44,12 @@ describe('回归精确的 Source schema', () => {
 
     expect(result.success).toBe(false);
 
-    if (!result.success) expect(result.error.issues[0].path).toEqual(['extraMethods', 0, 'extent']);
+    if (!result.success) {
+      expect(result.error.issues[0]).toMatchObject({
+        path: ['extraMethods', 0, 'extent'],
+        message: 'regression extent lower bound must be less than upper bound',
+      });
+    }
   });
 
   it('接受最小 Source，而不实现运行时默认值', () => {

@@ -89,6 +89,7 @@ const scaleDefaultsContextOf = (
   chartMarks: ReadonlyArray<IRPlotMark>,
   scales: ReadonlyArray<IRPlotScaleOperation>,
 ): ChartScaleDefaultsResolveContext => ({
+  runtime,
   identifyMark: index => `__chart.mark.${index}`,
   source,
   encodings: {
@@ -695,6 +696,7 @@ describe('点 Chart 配方定义', () => {
           },
           y: 'y',
         },
+        properties: { domainPadding: 6 },
       },
       plotExtension: {
         scales: [{ type: 'log', name: '__chart.scatter.scale.y' }],
@@ -707,6 +709,44 @@ describe('点 Chart 配方定义', () => {
       { type: 'log', name: '__chart.scatter.scale.y' },
       { type: 'linear', name: 'xScale', domainPadding: 0 },
     ]);
+  });
+
+  it('普通点留白由内置连续轴消费，自定义连续通道保留自己的留白语义', () => {
+    const source = ScatterChartSchema.parse({
+      namespace: 'chart',
+      type: 'point',
+      data: { reference: 'rows' },
+      recipe: {
+        chartType: 'scatter',
+        encodings: { x: 'x', y: 'y' },
+        properties: { domainPadding: 6 },
+      },
+    });
+    const context = scaleDefaultsContextOf(
+      source,
+      [],
+      [
+        { type: 'custom-continuous', name: '__chart.scatter.scale.x' },
+        { type: 'linear', name: '__chart.scatter.scale.y' },
+      ],
+    );
+    const scales = resolvePointScaleDefaults({
+      ...context,
+      runtime: {
+        ...runtime,
+        channels: [
+          {
+            kind: 'position',
+            channel: 'custom-x',
+            role: 'x',
+            pick: () => 'x',
+            scales: { 'custom-continuous': { continuity: PositionScaleContinuity.Continuous, allowsBaseline: true } },
+          },
+        ],
+      },
+    });
+
+    expect(scales).toEqual([context.scales[0], { ...context.scales[1], domainPadding: 6 }]);
   });
 
   it('允许极坐标下的轴间距，并拒绝笛卡尔坐标外的视觉侧间距', () => {
@@ -886,6 +926,20 @@ describe('点 Chart 配方定义', () => {
         encodings: { position: { x: { field: 'after' }, y: { field: 'country' } } },
         properties: { color: '#dc2626', shape: 'diamond', size: 4, strokeWidth: 1, autoPadding: 'max-radius' },
       },
+    ]);
+  });
+
+  it('范围点显式关闭留白时两个端点均不再采用 Plot 默认值', () => {
+    const result = resolve(
+      rangedDotChartDefinition,
+      { category: 'country', start: 'before', end: 'after' },
+      {
+        autoPadding: false,
+      },
+    );
+    expect(result.semanticMarks[0].plotMarks.slice(1)).toMatchObject([
+      { properties: { autoPadding: false } },
+      { properties: { autoPadding: false } },
     ]);
   });
 

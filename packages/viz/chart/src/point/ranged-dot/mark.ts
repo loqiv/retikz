@@ -13,7 +13,7 @@ import type {
 } from './schema';
 import { RangedDotChartMarkSchema } from './schema';
 
-const DEFAULT_AUTO_PADDING = PointPropertiesSchema.shape.autoPadding.unwrap().parse(undefined);
+const DEFAULT_AUTO_PADDING = PointPropertiesSchema.shape.autoPadding.parse(undefined);
 
 const endpointGlyphOf = (properties: IRRangedDotPointProperties): JsonObject => {
   const glyph: JsonObject = {};

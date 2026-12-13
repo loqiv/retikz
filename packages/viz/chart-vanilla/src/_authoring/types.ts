@@ -64,3 +64,11 @@ export type InputTypedChart<TSource extends { data: object; recipe: object }> = 
     coordinate?: InputChartCoordinate;
   }> &
   Omit<TSource['recipe'], 'chartType'>;
+
+/** 共享组装过程读取的配方字段；具体输入继续由每种图表的精确类型约束 */
+export type ChartRecipeFields = Readonly<{
+  encodings: unknown;
+  properties?: unknown;
+  guides?: unknown;
+  marks?: unknown;
+}>;

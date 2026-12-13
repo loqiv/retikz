@@ -1,11 +1,11 @@
 import type { IRGraphicStyle } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
-import type { JsonObject, JsonValue } from '@retikz/foundation';
+import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotPointMark } from '@retikz/plot';
 import { BuiltinPlotMark } from '@retikz/plot';
 
 import type { ChartMarkResolveContext } from '../../_chart/contract';
-import { pointFieldMappingOf, requiredFieldOf } from './encoding';
+import { isJsonObject, pointFieldMappingOf, requiredFieldOf } from './encoding';
 import type { IRPointProperties } from './schema';
 
 /** 将 Chart 字段映射下沉为 Plot 字段简写或具名尺度绑定 */
@@ -38,14 +38,6 @@ export const mergeMarkProperties = <T extends { opacity?: IRGraphicStyle['opacit
   ...mergeGraphicStyle(...properties.map(value => ({ opacity: value?.opacity }))),
 });
 
-const copyConstantProperty = (target: JsonObject, properties: JsonObject, name: string): void => {
-  if (Object.hasOwn(properties, name)) target[name] = properties[name];
-};
-
-const copyRawProperty = (target: JsonObject, properties: JsonObject, name: string): void => {
-  if (Object.hasOwn(properties, name)) target[name] = properties[name];
-};
-
 const pointVisualSlots = ['color', 'size', 'opacity', 'shape'] as const;
 
 const pointConstantPropertySlots: ReadonlyArray<keyof IRPointProperties> = [
@@ -70,18 +62,16 @@ const pointConstantPropertySlots: ReadonlyArray<keyof IRPointProperties> = [
   'boundary',
   'shadow',
   'blendMode',
+  'dx',
+  'dy',
+  'label',
+  'autoPadding',
 ];
-
-const pointRawPropertySlots: ReadonlyArray<keyof IRPointProperties> = ['dx', 'dy', 'label', 'autoPadding'];
-
-const isJsonObject = (value: JsonValue): value is JsonObject =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** Plot Point mark resolver 实际读取的 property slots */
 export const pointPropertySlots: ReadonlyArray<keyof IRPointProperties> = [
   ...pointVisualSlots,
   ...pointConstantPropertySlots,
-  ...pointRawPropertySlots,
 ];
 
 /** 不包含常量尺寸的 Point property slots */
@@ -115,8 +105,9 @@ export const resolvePointMark = (
   if (opacity !== undefined) fixed.opacity = opacity;
   const overall = markEncodingOf(encodings, 'opacity');
   if (overall !== undefined) bindings.opacity = { overall };
-  for (const name of pointConstantPropertySlots) copyConstantProperty(fixed, properties, name);
-  for (const name of pointRawPropertySlots) copyRawProperty(fixed, properties, name);
+  for (const name of pointConstantPropertySlots) {
+    if (Object.hasOwn(properties, name)) fixed[name] = properties[name];
+  }
 
   return mark;
 };

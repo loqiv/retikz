@@ -46,29 +46,24 @@ export const RegressionTrendPropertiesSchema = strictObject({
 }).describe('Regression trend Path constant properties');
 
 /** 显式趋势采样区间的下界必须小于上界 */
-const hasValidRegressionExtent = ({ extent }: { extent?: [number, number] }): boolean =>
-  extent === undefined || extent[0] < extent[1];
-
-const regressionExtentError = {
-  path: ['extent'],
-  error: 'regression extent lower bound must be less than upper bound',
-};
+const RegressionExtentSchema = SmoothParamsSchema.shape.extent.refine(
+  extent => extent === undefined || extent[0] < extent[1],
+  { error: 'regression extent lower bound must be less than upper bound' },
+);
 
 /** 共享观测数据的额外拟合；省略项继承所在语义组的配置 */
 export const RegressionExtraMethodSchema = strictObject({
   method: RegressionMethodSchema,
   sampleCount: SmoothParamsSchema.shape.sampleCount,
-  extent: SmoothParamsSchema.shape.extent,
+  extent: RegressionExtentSchema,
   trend: RegressionTrendPropertiesSchema.optional(),
-})
-  .refine(hasValidRegressionExtent, regressionExtentError)
-  .describe('Additional regression fit sharing observations with inherited sampling and trend properties');
+}).describe('Additional regression fit sharing observations with inherited sampling and trend properties');
 
 const RegressionPropertiesBaseSchema = strictObject({
   autoPadding: PointAutoPaddingSchema.optional(),
   method: SmoothParamsSchema.shape.method,
   sampleCount: SmoothParamsSchema.shape.sampleCount,
-  extent: SmoothParamsSchema.shape.extent,
+  extent: RegressionExtentSchema,
   point: RegressionPointPropertiesSchema.optional(),
   trend: RegressionTrendPropertiesSchema.optional(),
   extraMethods: array(RegressionExtraMethodSchema)
@@ -77,18 +72,15 @@ const RegressionPropertiesBaseSchema = strictObject({
 });
 
 /** Regression authored mark 的拟合和外观 properties */
-const RegressionMarkPropertiesSchema = RegressionPropertiesBaseSchema.refine(
-  hasValidRegressionExtent,
-  regressionExtentError,
-).describe('Regression authored mark fitting and constant appearance properties');
+const RegressionMarkPropertiesSchema = RegressionPropertiesBaseSchema.describe(
+  'Regression authored mark fitting and constant appearance properties',
+);
 
 /** Regression recipe 的拟合、外观与位置 domain 留白 */
 export const RegressionChartPropertiesSchema = RegressionPropertiesBaseSchema.extend({
   autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
-})
-  .refine(hasValidRegressionExtent, regressionExtentError)
-  .describe('Regression Chart fitting and constant appearance properties');
+}).describe('Regression Chart fitting and constant appearance properties');
 
 /** Regression authored mark 只能覆盖共同数据中的 direct x/y 字段 */
 export const RegressionMarkEncodingsSchema = strictObject({

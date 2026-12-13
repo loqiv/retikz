@@ -3,10 +3,10 @@ import type { CoreProviderContribution, IRScene, ThemeDefinition } from '@retikz
 import type { ExternalDatasets } from '@retikz/data';
 import type { PreparedPlotData } from '@retikz/plot';
 import type { PlotsLoweringOptions } from '@retikz/plot';
-import type { InputScope } from '@retikz/vanilla';
+import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
 /** Chart 嵌入场景时可选的根 Scope 输入 */
-export type InputChartPanel = Pick<InputScope, 'clip' | 'position' | 'theme' | 'transforms' | 'zIndex'>;
+export type InputChartPanel = InputPlotPanel;
 
 /**
  * adapter 内部规范化后用于依赖组装的运行时输入

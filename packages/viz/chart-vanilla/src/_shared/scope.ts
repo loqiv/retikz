@@ -1,4 +1,5 @@
 import type { IRChild } from '@retikz/core';
+import { pickDefined } from '@retikz/foundation';
 
 import type { InputChartPanel } from './types';
 
@@ -11,24 +12,6 @@ import type { InputChartPanel } from './types';
 export const wrapChartPanel = (chart: IRChild, panel: InputChartPanel | undefined): IRChild => {
   if (panel === undefined) return chart;
 
-  const { position, transforms, zIndex, clip, theme } = panel;
-  if (
-    transforms === undefined &&
-    position === undefined &&
-    zIndex === undefined &&
-    clip === undefined &&
-    theme === undefined
-  ) {
-    return chart;
-  }
-
-  return {
-    type: 'scope',
-    ...(transforms === undefined ? {} : { transforms: [...transforms] }),
-    ...(position === undefined ? {} : { position }),
-    ...(zIndex === undefined ? {} : { zIndex }),
-    ...(clip === undefined ? {} : { clip }),
-    ...(theme === undefined ? {} : { theme }),
-    children: [chart],
-  };
+  const fields = pickDefined(panel, ['transforms', 'position', 'zIndex', 'clip', 'theme']);
+  return Object.keys(fields).length === 0 ? chart : { type: 'scope', ...fields, children: [chart] };
 };

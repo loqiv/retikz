@@ -313,7 +313,7 @@ export const createTypedChartInput = <
       : undefined;
   const declaredPlotExtension = plotExtensionOf(extensionParts.extension, plotAuthoring?.fragment);
   const effectivePlotExtension = hasRootPlotExtension ? rootPlotExtension : declaredPlotExtension;
-  const effectiveLowerOptions = mergePlotRuntimeLowerOptions(lowerOptions, plotAuthoring?.runtime ?? {});
+  const effectiveLowerOptions = mergePlotRuntimeLowerOptions(lowerOptions, plotAuthoring?.runtime);
 
   const presentation = presentationOf(rootPresentation, declarations.presentation);
   const effectiveLayout = hasRootLayout ? rootLayout : declarations.layout?.props.layout;
@@ -371,7 +371,10 @@ export const createTypedChartComponent = <
     const ambientThemeDefinitions = useChartThemeDefinitions();
     const ambientPlotThemeDefinitions = usePlotThemeDefinitions();
     const effectiveProps = useMemo<TProps>(() => {
-      const effectiveThemeDefinitions = mergeThemeDefinitions(chartThemeDefinitions, ambientThemeDefinitions);
+      const effectiveThemeDefinitions = mergeThemeDefinitions(
+        ambientThemeDefinitions?.length ? ambientThemeDefinitions : undefined,
+        chartThemeDefinitions,
+      );
       const effectiveLowerOptions = mergeAmbientPlotThemeDefinitions(lowerOptions, ambientPlotThemeDefinitions);
 
       return {

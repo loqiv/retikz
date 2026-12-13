@@ -330,6 +330,7 @@ export const resolveChartPlot = (
 
   const scales =
     definition.resolveScaleDefaults?.({
+      runtime,
       identifyMark,
       source,
       encodings,

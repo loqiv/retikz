@@ -8,16 +8,5 @@ import type { InputRegressionChart } from './types';
  * @param input 回归图作者输入（支持展示槽位、坐标系与分面字段简写）
  * @returns 归一化后的回归图 Source IR
  */
-export const normalizeRegressionChart = (input: InputRegressionChart): IRRegressionChart => {
-  const { title, subtitle, note, source, encodings, properties, guides, marks, ...root } = input;
-  return chartSourceOf({ title, subtitle, note, source }, root, {
-    type: 'point',
-    recipe: {
-      chartType: 'regression',
-      encodings: normalizeChartPartitionEncodings(encodings),
-      ...(properties === undefined ? {} : { properties }),
-      ...(guides === undefined ? {} : { guides }),
-      ...(marks === undefined ? {} : { marks }),
-    },
-  });
-};
+export const normalizeRegressionChart = (input: InputRegressionChart): IRRegressionChart =>
+  chartSourceOf(input, 'point', 'regression', normalizeChartPartitionEncodings(input.encodings));

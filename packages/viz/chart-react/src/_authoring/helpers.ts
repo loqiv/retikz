@@ -1,8 +1,9 @@
 import type { PlotsLoweringOptions, PlotDefinitions } from '@retikz/plot';
+import type { collectPlotExtensionAuthoring } from '@retikz/plot-react';
 
-type PlotAuthoringRuntime = Readonly<{
-  resolveLabel?: NonNullable<PlotsLoweringOptions['resolveLabel']>;
-}>;
+import { mergeThemeDefinitions } from '../_shared';
+
+type PlotAuthoringRuntime = Readonly<Pick<ReturnType<typeof collectPlotExtensionAuthoring>['runtime'], 'resolveLabel'>>;
 
 /**
  * 将上下文中的 Plot 主题定义合并进图表自身的 `lowerOptions`，图表显式定义排在后方以覆盖外层主题
@@ -22,8 +23,7 @@ export const mergeAmbientPlotThemeDefinitions = (
     ...lowerOptions,
     definitions: {
       ...lowerOptions?.definitions,
-      plotThemeDefinitions:
-        explicit === undefined ? ambientThemeDefinitions : [...ambientThemeDefinitions, ...explicit],
+      plotThemeDefinitions: mergeThemeDefinitions(ambientThemeDefinitions, explicit),
     },
   };
 };
@@ -36,12 +36,12 @@ export const mergeAmbientPlotThemeDefinitions = (
  */
 export const mergePlotRuntimeLowerOptions = (
   lowerOptions: PlotsLoweringOptions | undefined,
-  runtime: PlotAuthoringRuntime,
+  runtime: PlotAuthoringRuntime | undefined,
 ): PlotsLoweringOptions | undefined => {
-  if (runtime.resolveLabel === undefined) return lowerOptions;
+  if (runtime?.resolveLabel === undefined) return lowerOptions;
 
   return {
-    ...(lowerOptions ?? {}),
-    resolveLabel: { ...runtime.resolveLabel, ...(lowerOptions?.resolveLabel ?? {}) },
+    ...lowerOptions,
+    resolveLabel: { ...runtime.resolveLabel, ...lowerOptions?.resolveLabel },
   };
 };

@@ -1,3 +1,4 @@
+import { assertPositiveNumber } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
 import type { ReactElement, ReactNode } from 'react';
 import { createElement, Fragment, isValidElement } from 'react';
@@ -41,7 +42,8 @@ export type CollectedChartDeclarations = Readonly<{
 /** 具体 chartType declaration 的 direct-child 收集回调 */
 type ChartTypeDeclarationCollector = (element: ReactElement, path: ChartDeclarationPath) => boolean;
 
-const duplicateDeclarationError = (name: string, path: ChartDeclarationPath): RetikzChartReactError =>
+/** 为公共和具体图表的重复声明保留原始 JSX 插槽路径 */
+export const duplicateDeclarationError = (name: string, path: ChartDeclarationPath): RetikzChartReactError =>
   new RetikzChartReactError(`chart react: ${name} may appear at most once at ${JSON.stringify(path)}`);
 
 /**
@@ -121,9 +123,11 @@ export const collectChartDeclarations = (
 
 const assertPositiveFiniteDimension = (name: 'width' | 'height', value: number | undefined): void => {
   if (value === undefined) return;
-  if (!Number.isFinite(value) || value <= 0) {
-    throw new RetikzChartReactError(`chart react: ChartLayout ${name} must be a positive finite number`);
-  }
+  assertPositiveNumber(
+    value,
+    name,
+    () => new RetikzChartReactError(`chart react: ChartLayout ${name} must be a positive finite number`),
+  );
 };
 
 const sourceLayoutOf = (props: ChartLayoutProps): ChartLayoutProps['layout'] => {

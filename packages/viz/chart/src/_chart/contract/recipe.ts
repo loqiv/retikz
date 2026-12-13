@@ -109,6 +109,9 @@ export type ChartEncodingResolveContext<TSource extends IRChartSource = IRChartS
 
 /** recipe 在最终 Chart semantic marks 已确定后补齐 scale 默认值的窄上下文 */
 export type ChartScaleDefaultsResolveContext = Readonly<{
+  /** 编码解析与默认值阶段共用的运行时注册表 */
+  runtime: ChartEncodingRuntime;
+
   /** 为参与 scale 默认约束的最终 mark 提供稳定 Plot identity */
   identifyMark: (index: number) => string;
 

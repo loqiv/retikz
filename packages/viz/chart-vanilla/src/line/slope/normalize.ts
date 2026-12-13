@@ -8,16 +8,5 @@ import type { InputSlopeChart } from './types';
  * @param input 坡度图作者输入（支持展示槽位、坐标系与分面字段简写）
  * @returns 归一化后的坡度图 Source IR
  */
-export const normalizeSlopeChart = (input: InputSlopeChart): IRSlopeChart => {
-  const { title, subtitle, note, source, encodings, properties, guides, marks, ...root } = input;
-  return chartSourceOf({ title, subtitle, note, source }, root, {
-    type: 'line',
-    recipe: {
-      chartType: 'slope',
-      encodings: normalizeChartPartitionEncodings(encodings),
-      ...(properties === undefined ? {} : { properties }),
-      ...(guides === undefined ? {} : { guides }),
-      ...(marks === undefined ? {} : { marks }),
-    },
-  });
-};
+export const normalizeSlopeChart = (input: InputSlopeChart): IRSlopeChart =>
+  chartSourceOf(input, 'line', 'slope', normalizeChartPartitionEncodings(input.encodings));

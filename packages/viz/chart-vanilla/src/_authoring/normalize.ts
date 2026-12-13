@@ -1,7 +1,9 @@
 import { CHART_NAMESPACE } from '@retikz/chart';
+import { pickDefined } from '@retikz/foundation';
 
 import type { InputChartCoordinate, InputChartPresentation } from '../_normalize/chart';
 import { normalizeChartCoordinate, normalizeChartPresentation } from '../_normalize/chart';
+import type { ChartRecipeFields } from './types';
 
 type ChartPartitionEncodings = Readonly<{
   row?: unknown;
@@ -23,29 +25,49 @@ export const normalizeChartPartitionEncodings = <TEncodings extends ChartPartiti
 });
 
 /**
- * 组装各具体图表共用的 Chart Source 外壳，归一化展示槽位与坐标系简写
- * @template TRoot 包含可选坐标系的图表根属性类型
- * @template TFields 具体图表注入的字段类型，合并时覆盖同名根字段
- * @param input 展示区域（标题、副标题、注释、来源）简写输入
- * @param root 图表根级配置字段
- * @param sourceFields 具体图表的 `type` 与 `recipe` 字段
- * @returns 规范化后的 Chart Source 对象
+ * 组装具体图表的 Source；仅由各配方决定是否展开分面字段简写
+ * @template TInput 包含展示槽位、坐标系和配方字段的精确图表输入
+ * @template TFamily 图表 family
+ * @template TChartType 配方类型
+ * @template TEncodings 配方归一化后的字段映射
+ * @param input 当前图表的作者输入
+ * @param type 图表 family
+ * @param chartType 配方类型标识
+ * @param encodings 当前配方处理后的字段映射
+ * @returns 归一化的 Chart Source
  */
-export const chartSourceOf = <TRoot extends { coordinate?: InputChartCoordinate }, const TFields extends object>(
-  input: InputChartPresentation,
-  root: TRoot,
-  sourceFields: TFields,
+export const chartSourceOf = <
+  TInput extends InputChartPresentation & ChartRecipeFields & { coordinate?: InputChartCoordinate },
+  TFamily extends string,
+  TChartType extends string,
+  TEncodings,
+>(
+  input: TInput,
+  type: TFamily,
+  chartType: TChartType,
+  encodings: TEncodings,
 ) => {
-  const { title, subtitle, note, source } = input;
-  const { coordinate: coordinateInput, ...sourceRoot } = root;
-  const normalizedPresentation = normalizeChartPresentation({ title, subtitle, note, source });
+  const {
+    title,
+    subtitle,
+    note,
+    source,
+    coordinate: coordinateInput,
+    encodings: _encodings,
+    properties: _properties,
+    guides: _guides,
+    marks: _marks,
+    ...root
+  } = input;
+  const presentation = normalizeChartPresentation({ title, subtitle, note, source });
   const coordinate = normalizeChartCoordinate(coordinateInput);
 
   return {
     namespace: CHART_NAMESPACE,
-    ...(normalizedPresentation === undefined ? {} : { presentation: normalizedPresentation }),
-    ...sourceRoot,
+    ...(presentation === undefined ? {} : { presentation }),
+    ...root,
     ...(coordinate === undefined ? {} : { coordinate }),
-    ...sourceFields,
+    type,
+    recipe: { chartType, encodings, ...pickDefined(input, ['properties', 'guides', 'marks']) },
   };
 };
