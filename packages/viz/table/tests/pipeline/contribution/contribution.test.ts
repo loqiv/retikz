@@ -359,6 +359,7 @@ describe('Table 运行时贡献', () => {
 
     expect(Object.isFrozen(params)).toBe(true);
     expect(Object.isFrozen(params.lowerOptions)).toBe(true);
+    expect(params.lowerOptions).not.toHaveProperty('transformDefinitions');
     expect(Object.isFrozen(params.lowerOptions.structureDefinitions)).toBe(true);
     expect(Object.isFrozen(params.lowerOptions.formatterDefinitions)).toBe(true);
     expect(Object.isFrozen(params.lowerOptions.presentationDefinitions)).toBe(true);

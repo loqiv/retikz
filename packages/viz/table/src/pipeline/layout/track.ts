@@ -1,6 +1,5 @@
-import { RetikzTableError } from '../../error';
 import { computeTableTracks } from './track-computation';
-import { assertTableTrackSize } from './track-validation';
+import { assertFiniteNonnegative, assertTableTrackSize } from './track-validation';
 import type { InputTableTrackSizing } from './types';
 
 /**
@@ -10,9 +9,7 @@ import type { InputTableTrackSizing } from './types';
  * @throws {RetikzTableError} 当间距、轨道约束、贡献下标或可用空间非法时抛出
  */
 export const solveTableTracks = (input: InputTableTrackSizing): ReadonlyArray<number> => {
-  if (!Number.isFinite(input.gap) || input.gap < 0) {
-    throw new RetikzTableError('table: gap must be a finite nonnegative number');
-  }
+  assertFiniteNonnegative(input.gap, 'gap');
   input.tracks.forEach(assertTableTrackSize);
   return computeTableTracks(input);
 };

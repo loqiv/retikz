@@ -1,6 +1,6 @@
 import type { IRScene } from '@retikz/core';
-import type { ExternalDatasets, DataInputBindings, DataTransformExecutor } from '@retikz/data';
-import type { IRTable, TablesLoweringOptions, TableLayoutManifest } from '@retikz/table';
+import type { ExternalDatasets } from '@retikz/data';
+import type { IRTable, TablesLoweringOptions, TableLayoutManifest, TableDataPreparationOptions } from '@retikz/table';
 import type { ProcessOptions, RenderToStringOptions } from '@retikz/vanilla';
 
 /** `renderTable` 同步渲染模式的共享选项 */
@@ -62,14 +62,9 @@ export type TableRenderer = {
 export type TableRenderAsyncCommonOptions<TSource = never> = Omit<TableRenderCommonOptions, 'datasets'> &
   (
     | { datasets?: ExternalDatasets; dataBindings?: never }
-    | { datasets?: never; dataBindings: DataInputBindings<TSource> }
+    | { datasets?: never; dataBindings: TableDataPreparationOptions<TSource>['dataBindings'] }
   ) &
-  Readonly<{
-    /** 可选数据变换执行器配置与外部执行入口 */
-    dataTransformExecutor?: DataTransformExecutor<TSource>;
-    /** 请求取消信号 */
-    signal?: AbortSignal;
-  }>;
+  Pick<TableDataPreparationOptions<TSource>, 'dataTransformExecutor' | 'signal'>;
 
 /** `renderTableAsync` 的重载函数签名 */
 export type AsyncTableRenderer = {

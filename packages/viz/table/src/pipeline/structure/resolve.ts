@@ -1,4 +1,4 @@
-import { resolveBoxSpacing } from '@retikz/core';
+import { resolveBoxSpacing, safeThrownDetail } from '@retikz/core';
 
 import type { SemanticTableModel, TableStructureOutput } from '../../contract';
 import { RetikzTableError } from '../../error';
@@ -15,8 +15,6 @@ import { deepFreeze } from '../../shared';
 import { assertTableStructureOutput } from './assert';
 import { createTableStructureContext } from './context';
 import type { TableStructureResolveOptions } from './types';
-
-const errorMessageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 const createSemanticTableModel = (
   output: TableStructureOutput,
@@ -85,6 +83,6 @@ export const resolveTableStructure = (
 
     return createSemanticTableModel(output, options.defaultCellLayout);
   } catch (error) {
-    throw new RetikzTableError(`${prefix}: ${errorMessageOf(error)}`, { cause: error });
+    throw new RetikzTableError(`${prefix}: ${safeThrownDetail(error)}`, { cause: error });
   }
 };

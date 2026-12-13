@@ -2,6 +2,7 @@ import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzTableError } from '../../error';
 import { deepFreeze } from '../../shared';
+import { assertFiniteNonnegative } from './track-validation';
 import type { CompiledTableTrackLayout } from './types';
 
 /** 单元格几何计算支持的轴向对齐方式 */
@@ -54,12 +55,6 @@ type InputTableCellTranslation = Readonly<{
   /** 纵向对齐方式 */
   verticalAlign: TableCellAlignment;
 }>;
-
-const assertFiniteNonnegative = (value: number, name: string): void => {
-  if (!Number.isFinite(value) || value < 0) {
-    throw new RetikzTableError(`table: ${name} must be a finite nonnegative number`);
-  }
-};
 
 const assertBoundsRect = (rect: BoundsRect, name: string): void => {
   if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y)) {

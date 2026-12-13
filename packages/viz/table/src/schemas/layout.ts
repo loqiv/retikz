@@ -20,8 +20,6 @@ export const TableTrackSizeKind = {
 /** Table 轨道尺寸判别值 */
 export type TableTrackSizeKind = ValueOf<typeof TableTrackSizeKind>;
 
-const NonnegativeGapSchema = NonNegativeNumberSchema;
-
 /** 校验表格轨道尺寸的判别种类 */
 export const TableTrackSizeKindSchema = zodEnum(TableTrackSizeKind).describe(
   'Discriminator for a Table track sizing variant.',
@@ -108,10 +106,10 @@ export const TableLayoutSchema = strictObject({
   ),
   columns: TableTrackOverridesSchema.optional().describe('Sparse canonical column-size overrides.'),
   rows: TableTrackOverridesSchema.optional().describe('Sparse canonical row-size overrides.'),
-  columnGap: NonnegativeGapSchema.optional().describe(
+  columnGap: NonNegativeNumberSchema.optional().describe(
     'Nonnegative finite gap between adjacent columns. Omitted fields use 0.',
   ),
-  rowGap: NonnegativeGapSchema.optional().describe(
+  rowGap: NonNegativeNumberSchema.optional().describe(
     'Nonnegative finite gap between adjacent rows. Omitted fields use 0.',
   ),
   borders: TableBordersSchema.optional().describe('Optional Table border topology and defaults.'),

@@ -1,4 +1,5 @@
 import type { IRChild } from '@retikz/core';
+import { safeThrownDetail } from '@retikz/core';
 
 import type { AnyCellPresentationDefinition, InputCellPresentation } from '../../contract';
 import { RetikzTableError } from '../../error';
@@ -6,8 +7,6 @@ import { requireCellPresentationDefinition } from '../../providers';
 import type { IRTableCellContentStyle, IRTablePresentationRef } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 import { deepFreeze } from '../../shared';
-
-const errorMessageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
  * 当单元格内容样式存在实际覆盖项时，使用单层匿名 Core Scope 包裹内容子节点
@@ -60,6 +59,6 @@ export const presentCellValue = (
     const parsedOptions = deepFreeze(definition.optionsSchema.parse(presentation.options ?? {}));
     return deepFreeze(structuredClone(definition.present(input, parsedOptions as never)));
   } catch (error) {
-    throw new RetikzTableError(`${prefix}: ${errorMessageOf(error)}`, { cause: error });
+    throw new RetikzTableError(`${prefix}: ${safeThrownDetail(error)}`, { cause: error });
   }
 };

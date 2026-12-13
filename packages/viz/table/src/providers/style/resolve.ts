@@ -1,4 +1,4 @@
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 
 import type { TableThemeDefinition } from '../../contract';
 import { RetikzTableError } from '../../error';
@@ -8,11 +8,6 @@ import { deepFreeze } from '../../shared';
 import { cloneTableBaselineDefaults } from './presets';
 import { resolveTableThemeRegistry } from './registry';
 import type { TableThemeContext, TableThemeDefaultsResolution, TableThemeDefaultsSource } from './types';
-
-const defaultTheme: TableThemeContext = {
-  mode: ThemeMode.Light,
-  colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
-};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -40,7 +35,7 @@ const pruneClearedRecords = (value: unknown, preserveRoot = false): unknown => {
 const mergeRecord = (
   current: Record<string, unknown>,
   patch: Record<string, unknown>,
-  atomicField = 'background',
+  atomicField: 'padding' | 'background',
 ): Record<string, unknown> => {
   const result = clone(current);
   Object.entries(patch).forEach(([field, value]) => {
@@ -70,16 +65,6 @@ const mergeRecord = (
   return result;
 };
 
-const mergeAppearanceDefaults = (
-  current: Record<string, unknown> | undefined,
-  patch: Record<string, unknown>,
-): Record<string, unknown> => mergeRecord(current ?? {}, patch);
-
-const mergeLayoutDefaults = (
-  current: Record<string, unknown> | undefined,
-  patch: Record<string, unknown>,
-): Record<string, unknown> => mergeRecord(current ?? {}, patch);
-
 /**
  * 按表格默认样式语义合并两份稀疏默认值片段
  * @param current 下层默认值片段
@@ -93,35 +78,17 @@ export const mergeTableDefaults = (
   if (patch === undefined) return clone(current ?? {});
 
   const result: Record<string, unknown> = clone(current ?? {});
-  if (patch.defaultAppearance === null) {
-    delete result.defaultAppearance;
-  } else if (isRecord(patch.defaultAppearance)) {
-    result.defaultAppearance = mergeAppearanceDefaults(
-      isRecord(result.defaultAppearance) ? result.defaultAppearance : undefined,
-      patch.defaultAppearance,
-    );
-  }
-
-  if (patch.layout === null) {
-    delete result.layout;
-  } else if (isRecord(patch.layout)) {
-    result.layout = mergeLayoutDefaults(isRecord(result.layout) ? result.layout : undefined, patch.layout);
-  }
-
-  if (patch.defaultCellLayout === null) {
-    delete result.defaultCellLayout;
-  } else if (isRecord(patch.defaultCellLayout)) {
-    result.defaultCellLayout = mergeRecord(
-      isRecord(result.defaultCellLayout) ? result.defaultCellLayout : {},
-      patch.defaultCellLayout,
-      'padding',
-    );
-  }
-
-  if (patch.defaultVisual === null) {
-    delete result.defaultVisual;
-  } else if (isRecord(patch.defaultVisual)) {
-    result.defaultVisual = mergeRecord(isRecord(result.defaultVisual) ? result.defaultVisual : {}, patch.defaultVisual);
+  for (const key of ['defaultAppearance', 'layout', 'defaultCellLayout', 'defaultVisual'] as const) {
+    const group = patch[key];
+    if (group === null) delete result[key];
+    else if (isRecord(group)) {
+      const base = result[key];
+      result[key] = mergeRecord(
+        isRecord(base) ? base : {},
+        group,
+        key === 'defaultCellLayout' ? 'padding' : 'background',
+      );
+    }
   }
 
   return pruneClearedRecords(result, true) as IRTableDefaults;
@@ -142,7 +109,7 @@ const sourceRecordsOf = (layers: ReadonlyArray<TableThemeDefaultsSource>): Reado
  * @throws {RetikzTableError} 当指定了主题名称但未注册对应定义、存在重复注册或主题解析器抛错时抛出
  */
 export const resolveTableThemeDefaults = (
-  effectiveTheme: TableThemeContext = defaultTheme,
+  effectiveTheme: TableThemeContext = DEFAULT_CANONICAL_THEME,
   tableThemeDefinitions: ReadonlyArray<TableThemeDefinition> | undefined = undefined,
 ): TableThemeDefaultsResolution => {
   const { name, mode, colors } = effectiveTheme;

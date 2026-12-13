@@ -19,7 +19,9 @@ describe('异步 Table 编写', () => {
     const rows = [{ value: 2 }, { value: 6 }];
     const expected = renderTable(spec, { datasets: { rows }, artifacts: true });
 
-    expect(await renderTableAsync(spec, { datasets: { rows }, artifacts: true })).toEqual(expected);
+    const actual = await renderTableAsync(spec, { datasets: { rows }, artifacts: true });
+    expect(actual).toEqual(expected);
+    expect(Object.isFrozen(actual)).toBe(true);
     expect(await renderTableAsync(spec, { datasets: { rows } })).toBe(expected.svg);
     expect(expected.svg).toContain('0.75');
   });

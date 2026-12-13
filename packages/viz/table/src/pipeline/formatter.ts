@@ -1,4 +1,5 @@
 import type { IRChild } from '@retikz/core';
+import { safeThrownDetail } from '@retikz/core';
 
 import type {
   AnyCellFormatterDefinition,
@@ -13,8 +14,6 @@ import { requireCellFormatterDefinition, resolveCellFormatterRegistry } from '..
 import { TableCellPayloadKind } from '../schemas';
 import { deepFreeze } from '../shared';
 import type { TableCellPlanResolution } from './rule';
-
-const errorMessageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** 将单个规范单元格转换为格式化阶段结果 */
 const formatCell = (
@@ -67,7 +66,7 @@ const formatCell = (
       formatterName: name,
     });
   } catch (error) {
-    throw new RetikzTableError(`${prefix}: ${errorMessageOf(error)}`, { cause: error });
+    throw new RetikzTableError(`${prefix}: ${safeThrownDetail(error)}`, { cause: error });
   }
 };
 

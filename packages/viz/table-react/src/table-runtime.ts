@@ -1,8 +1,10 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
 import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import type { AssertEqual, ValueOf } from '@retikz/foundation';
+import { pickDefined } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
 import type { PreparedTableData } from '@retikz/table';
+import { TableStructureKind } from '@retikz/table';
 import type {
   IRTable,
   IRManualTable,
@@ -133,27 +135,29 @@ const manualStructureOf = (props: ManualTableProps): Pick<InputManualTableConfig
   };
 };
 
+/** 两种声明入口都可以提供的表格根配置；不把宿主或数据准备选项写入 Source */
+const TABLE_ROOT_KEYS = [
+  'id',
+  'layout',
+  'meta',
+  'rules',
+  'encodings',
+  'defaultCellLayout',
+  'defaultAppearance',
+  'defaultVisual',
+  'defaultTable',
+] as const satisfies ReadonlyArray<keyof (DetailTableProps | ManualTableProps)>;
+
 /** 从 `<DetailTable>` 属性构造无框架明细表格输入 */
 const detailTableOf = (props: DetailTableProps): InputDetailTable => {
   const columns = detailColumnsOf(props);
   return {
     kind: InputTableKind.Detail,
     input: {
-      ...(props.id === undefined ? {} : { id: props.id }),
+      ...pickDefined(props, TABLE_ROOT_KEYS),
       dataRef: props.dataRef,
-      ...(props.model === undefined ? {} : { model: props.model }),
-      ...(props.transform === undefined ? {} : { transform: props.transform }),
-      ...(props.dataExecution === undefined ? {} : { dataExecution: props.dataExecution }),
+      ...pickDefined(props, ['model', 'transform', 'dataExecution', 'header']),
       columns,
-      ...(props.header === undefined ? {} : { header: props.header }),
-      ...(props.layout === undefined ? {} : { layout: props.layout }),
-      ...(props.meta === undefined ? {} : { meta: props.meta }),
-      ...(props.rules === undefined ? {} : { rules: props.rules }),
-      ...(props.encodings === undefined ? {} : { encodings: props.encodings }),
-      ...(props.defaultCellLayout === undefined ? {} : { defaultCellLayout: props.defaultCellLayout }),
-      ...(props.defaultAppearance === undefined ? {} : { defaultAppearance: props.defaultAppearance }),
-      ...(props.defaultVisual === undefined ? {} : { defaultVisual: props.defaultVisual }),
-      ...(props.defaultTable === undefined ? {} : { defaultTable: props.defaultTable }),
     },
   };
 };
@@ -164,16 +168,8 @@ const manualTableOf = (props: ManualTableProps): InputManualTable => {
   return {
     kind: InputTableKind.Manual,
     input: {
-      ...(props.id === undefined ? {} : { id: props.id }),
+      ...pickDefined(props, TABLE_ROOT_KEYS),
       ...structure,
-      ...(props.layout === undefined ? {} : { layout: props.layout }),
-      ...(props.meta === undefined ? {} : { meta: props.meta }),
-      ...(props.rules === undefined ? {} : { rules: props.rules }),
-      ...(props.encodings === undefined ? {} : { encodings: props.encodings }),
-      ...(props.defaultCellLayout === undefined ? {} : { defaultCellLayout: props.defaultCellLayout }),
-      ...(props.defaultAppearance === undefined ? {} : { defaultAppearance: props.defaultAppearance }),
-      ...(props.defaultVisual === undefined ? {} : { defaultVisual: props.defaultVisual }),
-      ...(props.defaultTable === undefined ? {} : { defaultTable: props.defaultTable }),
     },
   };
 };
@@ -223,7 +219,8 @@ export const resolveReactTableRuntime = (
 
     table = tableProps.spec;
     if (tableProps.dataExecution !== undefined) {
-      const isManual = (source: IRTable): source is IRManualTable => source.structure.kind === InputTableKind.Manual;
+      const isManual = (source: IRTable): source is IRManualTable =>
+        source.structure.kind === TableStructureKind.Manual;
       if (isManual(table)) throw new RetikzTableReactError('Manual Table does not accept dataExecution');
       table = { ...table, dataExecution: tableProps.dataExecution };
     }

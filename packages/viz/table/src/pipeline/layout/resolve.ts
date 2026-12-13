@@ -8,7 +8,7 @@ import {
   deepFreeze,
 } from '../../shared';
 import { expandTableTrackSize, applyTableTrackOverrides } from './track-resolution';
-import { assertTableTrackSize } from './track-validation';
+import { assertFiniteNonnegative, assertTableTrackSize } from './track-validation';
 import type { CanonicalTableLayout, CanonicalTableTrackSize } from './types';
 
 /** 补齐轨道默认值并在首次确定化时建立数值保证 */
@@ -58,9 +58,7 @@ export const resolveTableLayout = (spec?: IRTableLayout): CanonicalTableLayout =
   assertTableTrackOverrides(parsed.columns ?? []);
   assertTableTrackOverrides(parsed.rows ?? []);
   for (const gap of [parsed.columnGap, parsed.rowGap]) {
-    if (gap !== undefined && (!Number.isFinite(gap) || gap < 0)) {
-      throw new RetikzTableError('table: gap must be a finite nonnegative number');
-    }
+    if (gap !== undefined) assertFiniteNonnegative(gap, 'gap');
   }
   const rowSize = resolveTableTrackSize(
     parsed.rowSize ?? { kind: TableTrackSizeKind.Fixed, value: DEFAULT_TABLE_ROW_HEIGHT },

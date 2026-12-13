@@ -5,6 +5,7 @@ import {
   NonNegativeNumberSchema,
   PositiveIntegerSchema,
   PositiveNumberSchema,
+  readPropertyPath,
 } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
@@ -309,17 +310,6 @@ type ManifestContribution = ZodInfer<typeof TableBorderContributionSchema>;
 
 type ManifestStyle = ZodInfer<typeof TableManifestStyleSchema>;
 
-const hasOwnPath = (value: unknown, path: ReadonlyArray<string>): boolean => {
-  let current: unknown = value;
-
-  for (const segment of path) {
-    if (current === null || typeof current !== 'object' || !Object.hasOwn(current, segment)) return false;
-    current = Reflect.get(current, segment);
-  }
-
-  return current !== undefined;
-};
-
 /** 将单元格外观追溯路径映射为默认样式来源中的属性路径 */
 const defaultsPathOfAppearanceTrace = (
   cell: ZodInfer<typeof TableCellManifestEntrySchema>,
@@ -340,9 +330,7 @@ const refineAppearanceDefaultsProvenance = (
   if (trace.source.kind !== 'defaults') return;
 
   const defaultsPath = defaultsPathOfAppearanceTrace(cell, trace.path);
-  const winner = [...style.layers]
-    .reverse()
-    .find(layer => layer.defaults !== undefined && hasOwnPath(layer.defaults, defaultsPath));
+  const winner = style.layers.findLast(layer => readPropertyPath(layer.defaults, defaultsPath) !== undefined);
   if (winner?.path === trace.source.path) return;
 
   context.addIssue({
@@ -387,9 +375,7 @@ const refineBorderDefaultsProvenance = (
 
     return ['layout', 'borders', source.scope];
   })();
-  const winner = [...style.layers]
-    .reverse()
-    .find(layer => layer.defaults !== undefined && hasOwnPath(layer.defaults, defaultsPath));
+  const winner = style.layers.findLast(layer => readPropertyPath(layer.defaults, defaultsPath) !== undefined);
   if (winner?.path === contribution.defaults.path) return;
 
   context.addIssue({

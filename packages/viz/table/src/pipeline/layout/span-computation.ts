@@ -2,6 +2,7 @@ import { RetikzTableError } from '../../error';
 import { TableTrackSizeKind } from '../../schemas';
 import { deepFreeze } from '../../shared';
 import { collectTableTrackContributions, computeTableTracks } from './track-computation';
+import { assertFiniteNonnegative } from './track-validation';
 import type { CanonicalTableTrackSize, TableTrackContribution } from './types';
 
 /** 单个跨轨道单元格在单一规范轴上的外部尺寸要求 */
@@ -53,12 +54,6 @@ type SpanGrowthCandidate = Readonly<{
   /** 弹性增长阶段使用的正权重；非弹性轨道为 0 */
   weight: number;
 }>;
-
-const assertFiniteNonnegative = (value: number, name: string): void => {
-  if (!Number.isFinite(value) || value < 0) {
-    throw new RetikzTableError(`table: ${name} must be a finite nonnegative number`);
-  }
-};
 
 const assertConstraint = (constraint: TableSpanConstraint, trackCount: number): void => {
   const label = constraint.cellId ?? `${constraint.startIndex}:${constraint.length}`;

@@ -1,5 +1,5 @@
 import type { AnyCellPresentationDefinition } from '../../contract';
-import { RetikzTableError } from '../../error';
+import { requireCellDefinition, resolveCellDefinitionRegistry } from '../registry';
 import { BUILTIN_CELL_PRESENTATIONS } from './definitions';
 
 /**
@@ -10,19 +10,8 @@ import { BUILTIN_CELL_PRESENTATIONS } from './definitions';
  */
 export const resolveCellPresentationRegistry = (
   custom?: ReadonlyArray<AnyCellPresentationDefinition>,
-): ReadonlyMap<string, AnyCellPresentationDefinition> => {
-  const registry = new Map<string, AnyCellPresentationDefinition>();
-
-  for (const definition of [...BUILTIN_CELL_PRESENTATIONS, ...(custom ?? [])]) {
-    if (registry.has(definition.name)) {
-      throw new RetikzTableError(`duplicate cell presentation registration: "${definition.name}"`);
-    }
-
-    registry.set(definition.name, definition);
-  }
-
-  return registry;
-};
+): ReadonlyMap<string, AnyCellPresentationDefinition> =>
+  resolveCellDefinitionRegistry(BUILTIN_CELL_PRESENTATIONS, custom, 'presentation');
 
 /**
  * 从注册表中查找指定名称的单元格呈现器定义
@@ -34,11 +23,5 @@ export const resolveCellPresentationRegistry = (
 export const requireCellPresentationDefinition = (
   name: string,
   registry: ReadonlyMap<string, AnyCellPresentationDefinition>,
-): AnyCellPresentationDefinition => {
-  const definition = registry.get(name);
-  if (definition !== undefined) return definition;
-
-  throw new RetikzTableError(
-    `Cell presentation "${name}" is not registered; pass a definition via options.presentationDefinitions`,
-  );
-};
+): AnyCellPresentationDefinition =>
+  requireCellDefinition(name, registry, { label: 'presentation', option: 'presentationDefinitions' });

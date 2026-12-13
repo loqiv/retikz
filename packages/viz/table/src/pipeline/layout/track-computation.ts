@@ -1,11 +1,7 @@
 import { RetikzTableError } from '../../error';
 import { TableTrackSizeKind } from '../../schemas';
+import { assertFiniteNonnegative } from './track-validation';
 import type { CanonicalTableTrackSize, InputTableTrackSizing } from './types';
-
-const assertFiniteNonnegative = (value: number, name: string): void => {
-  if (!Number.isFinite(value) || value < 0)
-    throw new RetikzTableError(`table: ${name} must be a finite nonnegative number`);
-};
 
 /** 单个轨道在受约束求解阶段的数值状态 */
 type TrackState = Readonly<{

@@ -1,6 +1,5 @@
-import { RetikzTableError } from '../../error';
 import { computeTableSpanContributions } from './span-computation';
-import { assertTableTrackSize } from './track-validation';
+import { assertFiniteNonnegative, assertTableTrackSize } from './track-validation';
 
 /**
  * 校验轨道间距与静态轨道约束后，将跨轨道单元格尺寸要求传播到逐轨道贡献
@@ -11,9 +10,7 @@ import { assertTableTrackSize } from './track-validation';
 export const propagateTableSpanContributions = (
   input: Parameters<typeof computeTableSpanContributions>[0],
 ): ReturnType<typeof computeTableSpanContributions> => {
-  if (!Number.isFinite(input.gap) || input.gap < 0) {
-    throw new RetikzTableError('table: gap must be a finite nonnegative number');
-  }
+  assertFiniteNonnegative(input.gap, 'gap');
   input.tracks.forEach(assertTableTrackSize);
   return computeTableSpanContributions(input);
 };

@@ -6,7 +6,13 @@ import type {
   LayoutChildProbe,
   LayoutChildResult,
 } from '@retikz/core';
-import { LayoutAxisProposalKind, LayoutChildProbeKind, LayoutIntrinsicMode, naturalLayoutProposal } from '@retikz/core';
+import {
+  LayoutAxisProposalKind,
+  LayoutChildProbeKind,
+  LayoutIntrinsicMode,
+  naturalLayoutProposal,
+  safeThrownDetail,
+} from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { mergeBoundsRects } from '@retikz/math';
@@ -106,7 +112,7 @@ const tableTransactionStageError = (
       : cellLocator.id === undefined
         ? `: Cell ${cellLocator.rowIndex}:${cellLocator.columnIndex}`
         : `: Cell "${cellLocator.id}" at ${cellLocator.rowIndex}:${cellLocator.columnIndex}`;
-  const message = cause instanceof Error ? cause.message : String(cause);
+  const message = safeThrownDetail(cause);
 
   return new RetikzTableError({
     code: RetikzTableErrorCode.TransactionStageFailed,

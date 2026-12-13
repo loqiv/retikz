@@ -1,5 +1,5 @@
 import type { AnyCellFormatterDefinition } from '../../contract';
-import { RetikzTableError } from '../../error';
+import { requireCellDefinition, resolveCellDefinitionRegistry } from '../registry';
 import { BUILTIN_CELL_FORMATTERS } from './definitions';
 
 /**
@@ -10,19 +10,8 @@ import { BUILTIN_CELL_FORMATTERS } from './definitions';
  */
 export const resolveCellFormatterRegistry = (
   custom?: ReadonlyArray<AnyCellFormatterDefinition>,
-): ReadonlyMap<string, AnyCellFormatterDefinition> => {
-  const registry = new Map<string, AnyCellFormatterDefinition>();
-
-  for (const definition of [...BUILTIN_CELL_FORMATTERS, ...(custom ?? [])]) {
-    if (registry.has(definition.name)) {
-      throw new RetikzTableError(`duplicate cell formatter registration: "${definition.name}"`);
-    }
-
-    registry.set(definition.name, definition);
-  }
-
-  return registry;
-};
+): ReadonlyMap<string, AnyCellFormatterDefinition> =>
+  resolveCellDefinitionRegistry(BUILTIN_CELL_FORMATTERS, custom, 'formatter');
 
 /**
  * 从注册表中查找指定名称的单元格格式化器定义
@@ -34,11 +23,5 @@ export const resolveCellFormatterRegistry = (
 export const requireCellFormatterDefinition = (
   name: string,
   registry: ReadonlyMap<string, AnyCellFormatterDefinition>,
-): AnyCellFormatterDefinition => {
-  const definition = registry.get(name);
-  if (definition !== undefined) return definition;
-
-  throw new RetikzTableError(
-    `Cell formatter "${name}" is not registered; pass a definition via options.formatterDefinitions`,
-  );
-};
+): AnyCellFormatterDefinition =>
+  requireCellDefinition(name, registry, { label: 'formatter', option: 'formatterDefinitions' });

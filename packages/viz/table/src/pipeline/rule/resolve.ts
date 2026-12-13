@@ -1,3 +1,5 @@
+import { readPropertyPath } from '@retikz/foundation';
+
 import type {
   SemanticTableCell,
   SemanticTableModel,
@@ -63,29 +65,10 @@ type MutableContentPlan = {
 
 type MutablePlan = MutableValuePlan | MutableContentPlan;
 
-const hasOwnPath = (value: unknown, path: ReadonlyArray<string>): boolean => {
-  let current: unknown = value;
-
-  for (const segment of path) {
-    if (current === null || typeof current !== 'object' || !Object.hasOwn(current, segment)) return false;
-    current = Reflect.get(current, segment);
-  }
-
-  return current !== undefined;
-};
-
 /** 查找表格默认样式中某个属性路径最终生效的来源层 */
 const defaultsSourceOf = (options: TableCellPlansResolveOptions, path: ReadonlyArray<string>): TableCellPlanSource => {
-  const layers = options.defaultTable?.layers ?? [];
-
-  for (let index = layers.length - 1; index >= 0; index -= 1) {
-    const layer = layers[index];
-    if (layer.defaults !== undefined && hasOwnPath(layer.defaults, path)) {
-      return { kind: TableCellPlanSourceKind.Defaults, path: layer.path };
-    }
-  }
-
-  return DEFAULT_SOURCE;
+  const layer = options.defaultTable?.layers.findLast(item => readPropertyPath(item.defaults, path) !== undefined);
+  return layer === undefined ? DEFAULT_SOURCE : { kind: TableCellPlanSourceKind.Defaults, path: layer.path };
 };
 
 /** 递归收集默认外观中的叶字段并写入逐叶溯源记录 */
