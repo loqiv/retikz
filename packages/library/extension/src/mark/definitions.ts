@@ -1,6 +1,7 @@
 import type { MarkEmitContext, PathCommand, PathPrimitive, ScenePrimitive } from '@retikz/core';
 import { Side, defineMark } from '@retikz/core';
 
+import { markerStyleOf } from '../marker-style';
 import { BuiltinExtensionMarkName } from './constants';
 import {
   AsteriskMarkParamsSchema,
@@ -18,36 +19,6 @@ const MARK_CENTER = 5;
 const OUTER_CIRCLE_RADIUS = 4.25;
 
 /**
- * 从标记绘制上下文中提取路径图元共享的不透明度、虚线、线帽与阴影样式
- * @param context 标记绘制上下文
- * @returns 共享的视觉样式字段集合
- */
-const sharedVisualStyle = (
-  context: MarkEmitContext,
-): Pick<
-  PathPrimitive,
-  | 'fillOpacity'
-  | 'strokeOpacity'
-  | 'blendMode'
-  | 'shadow'
-  | 'fillRule'
-  | 'lineCap'
-  | 'lineJoin'
-  | 'dashPattern'
-  | 'dashOffset'
-> => ({
-  fillOpacity: context.fillOpacity,
-  strokeOpacity: context.strokeOpacity,
-  blendMode: context.blendMode,
-  shadow: context.shadow,
-  fillRule: context.fillRule,
-  lineCap: context.lineCap,
-  lineJoin: context.lineJoin,
-  dashPattern: context.dashPattern,
-  dashOffset: context.dashOffset,
-});
-
-/**
  * 构造无填充的纯描边路径图元
  * @description 当上下文未指定 `lineJoin` 且调用方提供了备选拐角样式时，使用该备选值
  * @param context 标记绘制上下文
@@ -62,10 +33,9 @@ const strokePath = (
 ): PathPrimitive => ({
   type: 'path',
   commands,
+  ...markerStyleOf(context),
   fill: 'none',
-  stroke: context.stroke,
-  strokeWidth: context.strokeWidth,
-  ...sharedVisualStyle(context),
+  fillRule: context.fillRule,
   ...(lineJoin !== undefined && context.lineJoin === undefined ? { lineJoin } : {}),
 });
 
@@ -83,10 +53,9 @@ const filledPath = (
 ): PathPrimitive => ({
   type: 'path',
   commands,
-  fill: context.fill,
+  ...markerStyleOf(context),
   stroke,
-  strokeWidth: context.strokeWidth,
-  ...sharedVisualStyle(context),
+  fillRule: context.fillRule,
 });
 
 /**
@@ -108,17 +77,9 @@ const centeredCircle = (
   cy: MARK_CENTER,
   rx: context.round(radius),
   ry: context.round(radius),
+  ...markerStyleOf(context),
   fill,
   stroke,
-  strokeWidth: context.strokeWidth,
-  fillOpacity: context.fillOpacity,
-  strokeOpacity: context.strokeOpacity,
-  blendMode: context.blendMode,
-  shadow: context.shadow,
-  dashPattern: context.dashPattern,
-  dashOffset: context.dashOffset,
-  lineCap: context.lineCap,
-  lineJoin: context.lineJoin,
 });
 
 /**

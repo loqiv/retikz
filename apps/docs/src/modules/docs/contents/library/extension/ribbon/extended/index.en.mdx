@@ -47,6 +47,8 @@ The demo starts with a cubic Bézier curve. Choosing “Custom angle” rotates 
 
 ## Cap labels
 
+Label spacing starts at the furthest point of the cap in the label direction. When a custom cap uses an elliptical arc, both rotation and sweep direction affect that point.
+
 `start.label` and `end.label` sit beside `cap` and reuse the shared boundary-label schema. They anchor to the final cap boundary's outward support line independently of the centerline `kindOptions.label` in [Basic usage](/library/extension/ribbon/usage), making them ideal for labeling chord diagram ends.
 
 | Group         | Property            | Values and description                                                                     |

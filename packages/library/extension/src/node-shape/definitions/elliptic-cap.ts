@@ -1,7 +1,7 @@
 import type { PathCommand } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
-import { worldToLocal } from '@retikz/math';
-import type { CenteredBox, Position } from '@retikz/math';
+import { vector2, worldToLocal } from '@retikz/math';
+import type { BoundsHalfAxes, CenteredBox, Position } from '@retikz/math';
 import type { infer as ZodInfer } from 'zod';
 import { enum as zodEnum, strictObject } from 'zod';
 
@@ -34,13 +34,12 @@ const capDepthOf = (params: EllipticCapShapeParams): number => params.capDepth ?
  * @returns 有效正向交点对应的射线比例参数，平行或无交点时返回 `undefined`
  */
 const rayLineParameter = (direction: Position, from: Position, to: Position): number | undefined => {
-  const edgeX = to[0] - from[0];
-  const edgeY = to[1] - from[1];
-  const determinant = direction[0] * -edgeY + edgeX * direction[1];
+  const edge = vector2.sub(to, from);
+  const determinant = vector2.cross(edge, direction);
   if (Math.abs(determinant) < 1e-12) return undefined;
 
-  const rayParameter = (from[0] * -edgeY + edgeX * from[1]) / determinant;
-  const edgeParameter = (direction[0] * from[1] - from[0] * direction[1]) / determinant;
+  const rayParameter = vector2.cross(edge, from) / determinant;
+  const edgeParameter = vector2.cross(direction, from) / determinant;
 
   return rayParameter > 1e-12 && edgeParameter >= -1e-9 && edgeParameter <= 1 + 1e-9 ? rayParameter : undefined;
 };
@@ -278,7 +277,7 @@ export const circumscribeEllipticCaps = (
   innerHalfWidth: number,
   innerHalfHeight: number,
   params: EllipticCapShapeParams,
-): Readonly<{ halfWidth: number; halfHeight: number }> =>
+): Readonly<BoundsHalfAxes> =>
   axisOf(params) === 'vertical'
     ? { halfWidth: innerHalfWidth, halfHeight: innerHalfHeight + capDepthOf(params) }
     : { halfWidth: innerHalfWidth + capDepthOf(params), halfHeight: innerHalfHeight };

@@ -1,14 +1,11 @@
 import type { IRPosition, PathCommand } from '@retikz/core';
-import { isPositionTuple, polar } from '@retikz/core';
+import { commandArcPointAt, isPositionTuple, polar } from '@retikz/core';
 import type { CurveSegment, CurveSegmentSample, Vector2 } from '@retikz/math';
-import { curve, point, vector2 } from '@retikz/math';
+import { curve, vector2 } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { IRRibbonDirection } from '../schema';
-import type { RibbonSegment, InputRibbonSegment } from './types';
-
-/** 粗略估算单段曲线是否为零长度时使用的固定折线分段数 */
-const LENGTH_SUBDIVISIONS = 16;
+import type { RibbonSegment } from './types';
 
 /**
  * 将方向向量归一化为单位向量
@@ -62,35 +59,14 @@ export const directionToSectionAxis = (direction: IRRibbonDirection, source: str
 };
 
 /**
- * 通过固定步数折线采样粗略估算单段曲线长度，用于过滤退化为零长度的曲线段
- * @param sampleAt 按 0 到 1 参数采样曲线点的函数
- * @returns 估算得到的折线总长度
- */
-const estimateLength = (sampleAt: (t: number) => CurveSegmentSample): number => {
-  let total = 0;
-  let prev = sampleAt(0).point;
-
-  for (let i = 1; i <= LENGTH_SUBDIVISIONS; i += 1) {
-    const curr = sampleAt(i / LENGTH_SUBDIVISIONS).point;
-    total += point.distance(prev, curr);
-    prev = curr;
-  }
-
-  return total;
-};
-
-/**
- * 将单条开放路径命令序列转换为带状路径中心线的分段输入
- * @description 仅接受单条开放子路径，零长度的退化线段会被自动跳过
+ * 将单条开放路径转换为中心线采样与端帽投影共用的数学曲线段
+ * @description 仅接受单条开放子路径，保留圆弧扫描方向与椭圆旋转角
  * @param commands 由核心路径物化服务生成的结构化路径命令序列
  * @param source 路径来源标识，用于错误提示，默认 `'centerline'`
- * @returns 按原路径顺序排列的非零长度中心线段输入列表
+ * @returns 按原路径顺序排列的曲线段
  * @throws 当路径未以 `move` 开头、包含多个 `move` 子路径或出现 `close` 闭合命令时抛出 `RetikzExtensionError`
  */
-export const commandsToSegmentInputs = (
-  commands: ReadonlyArray<PathCommand>,
-  source = 'centerline',
-): Array<InputRibbonSegment> => {
+export const commandsToCurves = (commands: ReadonlyArray<PathCommand>, source = 'centerline'): Array<CurveSegment> => {
   const assertCursor = (cursor: IRPosition | undefined, command: PathCommand): IRPosition => {
     if (cursor !== undefined) return cursor;
 
@@ -101,7 +77,7 @@ export const commandsToSegmentInputs = (
     });
   };
 
-  const inputs: Array<InputRibbonSegment> = [];
+  const curves: Array<CurveSegment> = [];
   let cursor: IRPosition | undefined;
   let moveCount = 0;
 
@@ -119,98 +95,37 @@ export const commandsToSegmentInputs = (
 
         cursor = command.to;
         break;
-      case 'line': {
-        const from = assertCursor(cursor, command);
-        const to = command.to;
-        if (point.distance(from, to) > 0) inputs.push({ kind: 'line', from, to });
-        cursor = to;
-        break;
-      }
-      case 'quad': {
-        const from = assertCursor(cursor, command);
-        const sampleAt = (t: number): CurveSegmentSample =>
-          curve.sampleAt({ kind: 'quadraticBezier', from, control: command.control, to: command.to }, t);
-        if (estimateLength(sampleAt) > 0) {
-          inputs.push({ kind: 'quad', from, control: command.control, to: command.to });
-        }
-
-        cursor = command.to;
-        break;
-      }
+      case 'line':
+      case 'quad':
       case 'cubic': {
         const from = assertCursor(cursor, command);
-        const sampleAt = (t: number): CurveSegmentSample =>
-          curve.sampleAt(
-            { kind: 'cubicBezier', from, control1: command.control1, control2: command.control2, to: command.to },
-            t,
-          );
-        if (estimateLength(sampleAt) > 0) {
-          inputs.push({
-            kind: 'cubic',
-            from,
-            control1: command.control1,
-            control2: command.control2,
-            to: command.to,
-          });
-        }
-
+        if (command.kind === 'line') curves.push({ ...command, from });
+        else if (command.kind === 'quad') curves.push({ ...command, from, kind: 'quadraticBezier' });
+        else curves.push({ ...command, from, kind: 'cubicBezier' });
         cursor = command.to;
         break;
       }
-      case 'arc': {
-        assertCursor(cursor, command);
-        const sampleAt = (t: number): CurveSegmentSample =>
-          curve.sampleAt(
-            {
-              kind: 'arc',
-              center: command.center,
-              radius: command.radius,
-              startAngleDeg: command.startAngle,
-              endAngleDeg: command.endAngle,
-            },
-            t,
-          );
-        if (estimateLength(sampleAt) > 0) {
-          inputs.push({
-            kind: 'arc',
-            center: command.center,
-            radius: command.radius,
-            startAngle: command.startAngle,
-            endAngle: command.endAngle,
-            to: sampleAt(1).point,
-          });
-        }
-
-        cursor = sampleAt(1).point;
-        break;
-      }
+      case 'arc':
       case 'ellipseArc': {
         assertCursor(cursor, command);
-        const sampleAt = (t: number): CurveSegmentSample =>
-          curve.sampleAt(
-            {
-              kind: 'ellipseArc',
-              center: command.center,
-              radiusX: command.radiusX,
-              radiusY: command.radiusY,
-              startAngleDeg: command.startAngle,
-              endAngleDeg: command.endAngle,
-            },
-            t,
-          );
-        if (estimateLength(sampleAt) > 0) {
-          inputs.push({
-            kind: 'ellipseArc',
-            center: command.center,
-            radiusX: command.radiusX,
-            radiusY: command.radiusY,
-            startAngle: command.startAngle,
-            endAngle: command.endAngle,
-            to: sampleAt(1).point,
-          });
-        }
-
-        cursor = sampleAt(1).point;
+        const angles = {
+          startAngleDeg: command.startAngle,
+          endAngleDeg: command.endAngle,
+          counterClockwise: command.counterClockwise,
+        };
+        curves.push(
+          command.kind === 'arc'
+            ? { kind: 'arc', center: command.center, radius: command.radius, ...angles }
+            : {
+                kind: 'ellipseArc',
+                center: command.center,
+                radiusX: command.radiusX,
+                radiusY: command.radiusY,
+                rotationDeg: command.rotation,
+                ...angles,
+              },
+        );
+        cursor = commandArcPointAt(command, command.endAngle);
         break;
       }
       case 'close':
@@ -222,43 +137,8 @@ export const commandsToSegmentInputs = (
     }
   }
 
-  return inputs;
+  return curves;
 };
-
-/**
- * 将中心线段输入转换为几何数学库可采样的曲线段对象
- * @description 保留原有端点、控制点与圆弧角度参数，仅将字段命名适配为 `CurveSegment` 格式
- * @param input 待转换的中心线段输入
- * @returns 对应几何类型的 `CurveSegment` 对象
- */
-export const segmentInputToCurve = (input: InputRibbonSegment): CurveSegment => {
-  if (input.kind === 'line') return input;
-  if (input.kind === 'quad') return { ...input, kind: 'quadraticBezier' };
-  if (input.kind === 'cubic') return { ...input, kind: 'cubicBezier' };
-
-  return { ...input, startAngleDeg: input.startAngle, endAngleDeg: input.endAngle };
-};
-
-/**
- * 将中心线段输入列表构建为支持按参数和按弧长采样的中心线段集合
- * @description 为每段曲线预先计算近似弧长并绑定等弧长采样方法，同时过滤掉近似长度为零的退化段
- * @param inputs 中心线段输入列表
- * @returns 可用于后续采样与横截面计算的中心线段数组
- */
-export const segmentInputsToSegments = (inputs: ReadonlyArray<InputRibbonSegment>): Array<RibbonSegment> =>
-  inputs
-    .map(input => {
-      const geometry = segmentInputToCurve(input);
-      const length = curve.approximateLength(geometry);
-
-      return {
-        sampleAt: (t: number) => curve.sampleAt(geometry, t),
-        sampleAtDistance: (distance: number) =>
-          curve.sampleAt(geometry, curve.parameterAtDistance(geometry, distance, { totalLength: length })),
-        length,
-      };
-    })
-    .filter(segment => segment.length > 0);
 
 /**
  * 按距起点的累计弧长在整条中心线上采样位置与单位切向量
@@ -306,9 +186,19 @@ export const segmentsFromCommands = ({
   commands,
   source,
 }: InputCommandSegments): { segments: Array<RibbonSegment>; totalLength: number } => {
-  const inputs = commandsToSegmentInputs(commands, source);
-  const segments = segmentInputsToSegments(inputs);
-  const totalLength = segments.reduce((sum, segment) => sum + segment.length, 0);
+  const segments: Array<RibbonSegment> = [];
+  let totalLength = 0;
+  for (const geometry of commandsToCurves(commands, source)) {
+    const length = curve.approximateLength(geometry);
+    if (!(length > 0)) continue;
+    totalLength += length;
+    segments.push({
+      length,
+      sampleAt: t => curve.sampleAt(geometry, t),
+      sampleAtDistance: distance =>
+        curve.sampleAt(geometry, curve.parameterAtDistance(geometry, distance, { totalLength: length })),
+    });
+  }
   if (!Number.isFinite(totalLength) || totalLength <= 0) {
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.GeometryInvalid,
