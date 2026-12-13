@@ -1,6 +1,6 @@
-import { resolveBoxSpacing, mergeGraphicStyle, resolveGraphicOpacity } from '@retikz/core';
+import { resolveBoxSpacing, resolveGraphicOpacity } from '@retikz/core';
 
-import type { IRCellStyle } from '../schema';
+import { mergeCollectionStyle } from '../../style';
 import {
   CellDefaultsSchema,
   CellLayoutDefaultsSchema,
@@ -18,37 +18,6 @@ const DEFAULT_KEY_FILL_OPACITY = resolveGraphicOpacity(
 ).fillOpacity!;
 const DEFAULT_LAYOUT = CellLayoutDefaultsSchema.parse({});
 const DEFAULT_NESTED_LAYOUT = NestedCollectionCellLayoutDefaultsSchema.parse({});
-
-/**
- * 按从低到高的优先级顺序合并多个稀疏单元格样式
- * @description 仅使用后续样式中已定义的字段覆盖前序配置；`font` 采用逐字段合并以保留前层继承的字体属性，基础图形与不透明度由 `mergeGraphicStyle` 合并
- * @param styles 按优先级从低到高排列的单元格样式列表
- * @returns 合并后的稀疏单元格样式
- */
-const mergeStyle = (styles: Array<IRCellStyle | undefined>): IRCellStyle => {
-  const result: IRCellStyle = mergeGraphicStyle(...styles);
-
-  for (const style of styles) {
-    if (style === undefined) continue;
-
-    for (const key of Object.keys(style) as Array<keyof IRCellStyle>) {
-      const value = style[key];
-      if (value === undefined || key === 'font' || key === 'opacity') continue;
-      Object.assign(result, { [key]: value });
-    }
-
-    if (style.font !== undefined) {
-      result.font = { ...result.font };
-
-      for (const key of Object.keys(style.font) as Array<keyof NonNullable<IRCellStyle['font']>>) {
-        const value = style.font[key];
-        if (value !== undefined) Object.assign(result.font, { [key]: value });
-      }
-    }
-  }
-
-  return result;
-};
 
 /**
  * 将单个单元格输入与继承上下文及默认规则合并为规范化单元格
@@ -78,7 +47,7 @@ export const resolveCell = (source: string | CellResolveSource, context: CellRes
       content.type === 'tree');
   const defaultVisual = nestedCollection ? DEFAULT_NESTED_STYLE : DEFAULT_STYLE;
   const layoutDefaults = nestedCollection ? DEFAULT_NESTED_LAYOUT : DEFAULT_LAYOUT;
-  const style = mergeStyle([overallStyle, roleStyle, cell.style]);
+  const style = mergeCollectionStyle(overallStyle, roleStyle, cell.style);
   const width = cell.layout?.width ?? roleLayout?.width ?? overallLayout?.width;
   const height = cell.layout?.height ?? roleLayout?.height ?? overallLayout?.height;
   const fixed = typeof width === 'number' || typeof height === 'number';

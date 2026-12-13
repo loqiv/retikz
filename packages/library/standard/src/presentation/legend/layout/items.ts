@@ -1,15 +1,6 @@
-import type { LayoutChildResult } from '@retikz/core';
-import type { PairedFlowItem } from '@retikz/layout';
+import type { MeasuredLayoutChild, PairedFlowItem } from '@retikz/layout';
 
 import type { IRLegendItem } from '../schema';
-
-/** 图例单个子元素在最小尺寸与自然尺寸探测下的测量结果 */
-export type MeasuredLegendChild = Readonly<{
-  /** 按最小尺寸提案测得的子元素布局结果 */
-  minimum: LayoutChildResult;
-  /** 按自然尺寸提案测得的子元素布局结果 */
-  natural: LayoutChildResult;
-}>;
 
 /** 已完成样本与标签尺寸测量的离散图例项 */
 export type MeasuredLegendItem = Readonly<{
@@ -18,13 +9,13 @@ export type MeasuredLegendItem = Readonly<{
   /** 该图例项在原始列表中的零基索引 */
   sourceIndex: number;
   /** 视觉样本的最小与自然尺寸测量结果 */
-  sample: MeasuredLegendChild;
+  sample: MeasuredLayoutChild;
   /** 可选说明标签的最小与自然尺寸测量结果 */
-  label?: MeasuredLegendChild;
+  label?: MeasuredLayoutChild;
 }>;
 
 /** 提取图例子元素在最小与自然尺寸下的槽位大小，供成对流式布局使用 */
-const pairedFlowChildOf = (child: MeasuredLegendChild): PairedFlowItem['primary'] => ({
+const pairedFlowChildOf = (child: MeasuredLayoutChild): PairedFlowItem['primary'] => ({
   minimum: child.minimum.slotSize,
   natural: child.natural.slotSize,
 });

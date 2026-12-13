@@ -9,6 +9,7 @@ import type {
   LayoutArtifactContainer,
   LayoutArtifactItemBase,
   LayoutProbeChild,
+  MeasuredLayoutChild,
   PlacedLayoutChild,
 } from '@retikz/layout';
 import {
@@ -25,7 +26,6 @@ import {
 } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
 
-import type { MeasuredLegendChild } from './layout';
 import type { CanonicalLegend } from './resolve';
 import type { LegendArtifactGeometry, LegendPlacedChildArtifact } from './schema';
 
@@ -84,7 +84,7 @@ export const paddingAxisSize = (
  * @returns 标题在该轴上的最小与自然尺寸
  */
 export const titleAxisProfile = (
-  title: MeasuredLegendChild | undefined,
+  title: MeasuredLayoutChild | undefined,
   axis: 'x' | 'y',
 ): Readonly<{ minimum: number; natural: number }> => ({
   minimum: title === undefined ? 0 : axis === 'x' ? title.minimum.slotSize.width : title.minimum.slotSize.height,

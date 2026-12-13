@@ -16,6 +16,7 @@ import {
 import type { RefinementCtx, input as ZodInput } from 'zod';
 
 import { BlockSchema } from '../schema';
+import { BlockSurfaceSchema } from '../surface-schema';
 
 const EntityNameSchema = string().min(1);
 
@@ -70,7 +71,7 @@ const ClassMembersShape = {
 
 const TextRowSchema = union([EntityNameSchema, strictObject({ id: EntityIdSchema, text: EntityNameSchema })]);
 
-const EntityBaseSchema = BlockSchema.omit({ children: true, type: true, namespace: true }).extend({
+const EntityBaseSchema = BlockSurfaceSchema.extend({
   namespace: literal('standard'),
   name: EntityNameSchema,
   description: string().optional(),

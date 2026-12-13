@@ -113,6 +113,8 @@ defaultConnection 配置父子边默认值，false 隐藏连接；逐项 connect
 
 ## 扩展用法
 
+节点可以只覆盖部分字体属性。例如，树已指定字体族时，子节点只设置字号就会沿用该字体族。
+
 ### 自定义节点形状
 
 通过某个节点对象上的 node.shape 单独设置形状，其余节点保留默认圆形。下面将长文本节点设置为 rectangle，并使用 `{ type: 'rectangle', params: { cornerRadius: 8 } }` 添加圆角；局部 node.layout.padding 为文字留出空间。

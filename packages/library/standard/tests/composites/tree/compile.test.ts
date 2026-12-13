@@ -21,6 +21,23 @@ it('节点的 undefined 样式不遮蔽树默认值', () => {
   expect(rootWith('blue')).toBe('blue');
 });
 
+it('节点字体和连线透明度只覆盖显式指定的字段', () => {
+  const { root } = resolveTree({
+    ...base,
+    defaultNode: { style: { font: { family: 'serif', size: 12 }, opacity: { stroke: 0.4 } } },
+    defaultConnection: { path: { style: { opacity: { overall: 0.5, stroke: 0.8 } } } },
+    root: {
+      node: { style: { font: { size: 20 }, opacity: 0 } },
+      children: [{ connection: { path: { style: { opacity: { stroke: 0 } } } } }],
+    },
+  });
+  expect(root?.node.style).toMatchObject({
+    font: { family: 'serif', size: 20 },
+    opacity: { overall: 0, stroke: 0.4 },
+  });
+  expect(root?.children[0]?.connection).toMatchObject({ path: { style: { opacity: { overall: 0.5, stroke: 0 } } } });
+});
+
 it('字符串叶节点与对象配置产生相同图形', () => {
   expect(compile({ ...base, root: 'A' }).scene).toEqual(compile({ ...base, root: { content: 'A' } }).scene);
   expect(compile({ ...base, root: { content: 'A', children: [null, 'B'] } }).scene).toEqual(

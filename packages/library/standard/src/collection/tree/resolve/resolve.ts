@@ -1,6 +1,8 @@
 import type { IRNode } from '@retikz/core';
+import { mergeGraphicStyle } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
+import { mergeCollectionStyle } from '../../style';
 import { TreeLayoutSchema, TreeNodeDefaultsSchema, TreeConnectionDefaultsSchema } from '../schema';
 import type { IRTree, IRTreeConnection, IRTreeItem } from '../schema';
 import type { CanonicalTree, CanonicalTreeConnection, CanonicalTreeItem } from './types';
@@ -27,7 +29,7 @@ const resolveConnection = (
   const path = {
     ...parent?.path,
     ...local?.path,
-    style: mergeDefinedProperties([parent?.path?.style ?? {}, local?.path?.style ?? {}]),
+    style: mergeGraphicStyle(parent?.path?.style, local?.path?.style),
     marks: local?.path?.marks ?? parent?.path?.marks,
   };
   const fraction =
@@ -60,7 +62,7 @@ export const resolveTree = (source: IRTree): CanonicalTree => {
   void namespace;
   void type;
   const makeNode = (item?: Exclude<IRTreeItem, string>): IRNode => {
-    const style = mergeDefinedProperties([node?.style ?? {}, item?.node?.style ?? {}]);
+    const style = mergeCollectionStyle(node?.style, item?.node?.style);
     const nodeLayout = mergeDefinedProperties([node?.layout ?? {}, item?.node?.layout ?? {}]);
     return {
       type: 'node',

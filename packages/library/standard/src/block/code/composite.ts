@@ -7,14 +7,12 @@ import type {
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import { mergeDefinedProperties } from '@retikz/foundation';
-import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
-import { surfaceProvider } from '../../presentation';
-import { blockProviders } from '../composite';
+import { blockPresentationProviders, blockProviders } from '../composite';
 import { block } from '../factories';
+import { resolveBlockSurface } from '../resolve';
 import type { CodeBlockDefinition } from './contract';
-import { resolveCodeBlockSurface } from './resolve';
 import type { IRCodeBlock } from './schema';
 
 /**
@@ -45,7 +43,7 @@ const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
         return {
           children: [
             block({
-              ...resolveCodeBlockSurface(source),
+              ...resolveBlockSurface(source),
               children: [...definition.compose(source, { theme, codeBlockTokens })],
             }),
           ],
@@ -94,9 +92,7 @@ export const createCodeBlockContribution = <TSource extends IRCodeBlock>(
     providers: [
       { key, dependencies: blockProviders.map(provider => provider.key), makeDefinition },
       ...blockProviders,
-      surfaceProvider,
-      flexLayoutProvider,
-      gridLayoutProvider,
+      ...blockPresentationProviders,
       pathClipProvider,
     ],
   };

@@ -1,14 +1,12 @@
 import { defineComposite } from '@retikz/core';
 import type { CompositeSlotTransfer, CoreDependencyProvider, CoreProviderContribution, IRChild } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
-import { pickDefined } from '@retikz/foundation';
-import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
+import type { PropertyPath } from '@retikz/foundation';
 
-import { surfaceProvider } from '../../presentation';
-import { blockProviders } from '../composite';
+import { blockPresentationProviders, blockProviders } from '../composite';
 import { evaluateBlockChild } from '../evaluate';
 import { block, blockContent, blockDescription, blockField, blockHeader, blockSection, blockTitle } from '../factories';
-import { BlockSchema } from '../schema';
+import { resolveBlockSurface } from '../resolve';
 import { CodeEntitySchema } from './schema';
 import type {
   CodeEntityKind,
@@ -18,8 +16,6 @@ import type {
   FunctionBodySection,
   IRCodeEntity,
 } from './schema';
-
-const SURFACE_KEYS = BlockSchema.omit({ namespace: true, type: true, children: true }).keyof().options;
 
 const ENTITY_THEMES = {
   objectBlock: ['Object', '#2563eb'],
@@ -320,6 +316,15 @@ const expandCodeEntity = (source: IRCodeEntity) => {
 
   const children: Array<IRChild> = [];
   const slots: Array<CompositeSlotTransfer> = [];
+  const collectBodySlots = (items: ReadonlyArray<FunctionBodyItem>, path: PropertyPath): void => {
+    items.forEach((item, index) => {
+      if (typeof item === 'string' || isFunctionBodyField(item)) return;
+      slots.push({
+        from: [...path, index],
+        to: ['children', 1, 'children', children.length, 'children', index],
+      });
+    });
+  };
   const hidden = source.hiddenSectionTitles;
   const hiddenKeys = new Set<SectionKey>(Array.isArray(hidden) ? hidden : []);
   const hasCustomBodyTitle =
@@ -337,15 +342,7 @@ const expandCodeEntity = (source: IRCodeEntity) => {
       const bodyHidden = hidden === true || hiddenKeys.has('body');
 
       bodySections.forEach((section, sectionIndex) => {
-        const targetIndex = children.length;
-        section.items.forEach((item, itemIndex) => {
-          if (typeof item !== 'string' && !isFunctionBodyField(item)) {
-            slots.push({
-              from: ['body', 'sections', sectionIndex, 'items', itemIndex],
-              to: ['children', 1, 'children', targetIndex, 'children', itemIndex],
-            });
-          }
-        });
+        collectBodySlots(section.items, ['body', 'sections', sectionIndex, 'items']);
 
         children.push(
           blockSection({
@@ -366,10 +363,7 @@ const expandCodeEntity = (source: IRCodeEntity) => {
       (source.type === 'functionBlock' || source.type === 'logicBlock') &&
       Array.isArray(source.body)
     ) {
-      source.body.forEach((item, index) => {
-        if (typeof item !== 'string' && !isFunctionBodyField(item))
-          slots.push({ from: ['body', index], to: ['children', 1, 'children', children.length, 'children', index] });
-      });
+      collectBodySlots(source.body, ['body']);
     }
 
     const customTitle = sectionTitles && Object.hasOwn(sectionTitles, key) ? sectionTitles[key] : undefined;
@@ -391,7 +385,7 @@ const expandCodeEntity = (source: IRCodeEntity) => {
     );
   }
 
-  const surface = pickDefined(source, SURFACE_KEYS);
+  const surface = resolveBlockSurface(source);
 
   return {
     node: block({
@@ -431,9 +425,8 @@ export const codeEntityContribution: CoreProviderContribution = {
   providers: [
     ...providers,
     ...blockProviders,
-    gridLayoutProvider,
-    flexLayoutProvider,
-    surfaceProvider,
+    // 内置实体按布局到外框的顺序提供依赖。
+    ...blockPresentationProviders.toReversed(),
     pathClipProvider,
   ],
 };

@@ -1,3 +1,4 @@
+import { mergeGraphicStyle } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
@@ -25,7 +26,7 @@ const resolveConnection = (
   const route = source?.route ?? parent?.route ?? DEFAULT_ROUTE;
   const path: CanonicalChainConnection['path'] = {
     ...mergeDefinedProperties([parent?.path, source?.path]),
-    style: mergeDefinedProperties([{ stroke: 'currentColor' }, parent?.path.style, source?.path?.style]),
+    style: { stroke: 'currentColor', ...mergeGraphicStyle(parent?.path.style, source?.path?.style) },
     arrow: source?.path?.arrow ?? parent?.path.arrow ?? { end: {} },
   };
 

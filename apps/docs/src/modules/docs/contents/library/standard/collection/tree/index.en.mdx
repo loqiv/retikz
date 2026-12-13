@@ -113,6 +113,8 @@ This example explicitly enables arrows and lets you adjust direction, missing sl
 
 ## Extended usage
 
+A node can override individual font properties. For example, setting only the font size on a child keeps the font family specified for the tree.
+
 ### Custom node shapes
 
 Set node.shape on an individual node object to override its shape while keeping other nodes circular. This example gives the long-text node a rectangle using `{ type: 'rectangle', params: { cornerRadius: 8 } }` for rounded corners. Local node.layout.padding adds space around the text.
