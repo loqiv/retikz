@@ -12,7 +12,6 @@ import type { infer as ZodInfer, RefinementCtx, ZodArray, ZodObject, input as Zo
 
 import { CoordinateOperationSchema } from '../coordinate';
 import { GuideSchema, GuideTextStyleSchema } from '../guide';
-import { BoxPaddingSchema } from '../layout';
 import { MarkSchema } from '../mark';
 import { ScaleOperationSchema } from '../scale';
 import { PlotAxisRulesSchema, PlotDefaultsSchema } from '../theme';
@@ -39,6 +38,14 @@ export const PlotScopedDataExecutionSchema = strictObject({
 export const PlotDataExecutionSchema = union([DataExecutionSchema, PlotScopedDataExecutionSchema]).describe(
   'Shared execution defaults or independent root and marks defaults; individual declarations override their scope',
 );
+
+/** 校验绘图组合边框周围的可选四边内边距 */
+export const BoxPaddingSchema = strictObject({
+  top: NonNegativeNumberSchema.optional().describe('Top padding in user units'),
+  right: NonNegativeNumberSchema.optional().describe('Right padding in user units'),
+  bottom: NonNegativeNumberSchema.optional().describe('Bottom padding in user units'),
+  left: NonNegativeNumberSchema.optional().describe('Left padding in user units'),
+}).describe('Optional per-side padding around a plot composition frame');
 
 /** 校验绘图组合中面板、轨道、坐标轴、标签及外缘间距 */
 export const CompositionSpacingSchema = strictObject({

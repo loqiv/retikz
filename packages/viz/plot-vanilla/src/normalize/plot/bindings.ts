@@ -17,9 +17,9 @@ import type {
   InputPlotMark,
   InputPlotScaffold,
   PlotBindingsNormalizationContext,
+  InputPlotFacetDimension,
   PlotBindingsNormalizationResult,
 } from './input';
-import type { InputPlotFacetDimension } from './input-composition';
 import { normalizePlotPathMark } from './path';
 import { AUTO_X, AUTO_Y } from './scale-coordinate';
 

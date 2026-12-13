@@ -3,7 +3,7 @@ import type { CanonicalTheme } from '@retikz/core';
 import type { PlotThemeDefinition } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { buildNeutralPlotDefaults, resolvePlotThemeRegistry } from '../../providers/theme';
-import { getNeutralAxisRules } from '../../providers/theme/preset';
+import { getNeutralAxisRules } from '../../providers/theme/presets';
 import type { IRPlot, IRPlotAxisRule, IRPlotDefaults, IRPlotThemeResolution } from '../../schemas';
 import { PlotThemeLayerKind } from '../../schemas';
 import { applyPlotDefaults } from './mapping';

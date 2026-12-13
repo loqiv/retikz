@@ -12,7 +12,7 @@ import type {
   PlotMemberFragment,
 } from './contracts';
 import type { InputPlot, InputPlotMark } from './input';
-import { recordResolveLabel } from './mark-normalizers';
+import { recordResolveLabel } from './interval';
 import { applyDeclaration } from './member-normalizer';
 import { normalizePlotRoot } from './plot-root';
 

@@ -4,7 +4,7 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { hasDefaultFields, missingDefaultFields } from './default-fields';
+import { hasDefaultFields, missingDefaultFields } from '../shared';
 
 /** 表格边框候选类型枚举 */
 export const TableBorderKind = {

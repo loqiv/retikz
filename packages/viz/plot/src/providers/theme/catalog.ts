@@ -9,7 +9,7 @@ import {
   getNeutralPaletteDefaults,
   getNeutralPlotAreaDefaults,
   getNeutralTypographyDefaults,
-} from './preset';
+} from './presets';
 
 /**
  * 构造随主题明暗模式变化的中性 Plot 视觉默认值基线

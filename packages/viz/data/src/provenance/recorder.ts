@@ -82,7 +82,7 @@ const resolveSourceIdentityOptions = (
 };
 
 /** 归一化 lineage 开关默认值 */
-const resolveDataLineageOptions = (options: DataLineageOptions = {}): CanonicalDataLineageOptions => ({
+const normalizeDataLineageOptions = (options: DataLineageOptions = {}): CanonicalDataLineageOptions => ({
   sourceIdentity: resolveSourceIdentityOptions(options.sourceIdentity),
   transformSteps: options.transformSteps ?? true,
   fieldFlow: options.fieldFlow ?? false,
@@ -121,6 +121,10 @@ const sourceIdentityOf = (
   };
 };
 
+/** 将请求级事件开关转换为共享记录配置；具体默认值仍由 recorder 应用 */
+export const resolveDataLineageOptions = (options?: boolean | DataLineageOptions): DataLineageOptions | undefined =>
+  options === true ? {} : options === false ? undefined : options;
+
 /**
  * 创建数据血缘记录器，同时返回收集到的 `events` 数组引用
  * @param options 血缘开关、采样白名单与流式回调配置；省略时按默认开关记录
@@ -128,7 +132,7 @@ const sourceIdentityOf = (
  * @throws {RetikzDataError} 采样行数或字段白名单配置不合法
  */
 export const createDataLineageRecorder = (options: DataLineageOptions = {}): DataLineageRecorder & DataLineageRun => {
-  const resolved = resolveDataLineageOptions(options);
+  const resolved = normalizeDataLineageOptions(options);
   const events: Array<DataLineageEvent> = [];
 
   const record = (event: DataLineageEvent): void => {
@@ -244,7 +248,7 @@ export const importDataLineageEvents = (
   options: DataLineageOptions,
   operationIndex?: number,
 ): Array<DataLineageEvent> => {
-  const resolved = resolveDataLineageOptions(options);
+  const resolved = normalizeDataLineageOptions(options);
   const retained: Array<DataLineageEvent> = [];
 
   const identity = (value?: DataSourceIdentity): DataSourceIdentity | undefined => {

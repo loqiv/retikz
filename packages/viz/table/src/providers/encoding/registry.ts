@@ -1,6 +1,15 @@
 import type { AnyCellVisualScaleDefinition } from '../../contract';
 import { requireCellDefinition, resolveCellDefinitionRegistry } from '../registry';
-import { BUILTIN_CELL_VISUAL_SCALES } from './definitions';
+import { ORDINAL_COLOR_CELL_VISUAL_SCALE } from './ordinal';
+import { SEQUENTIAL_COLOR_CELL_VISUAL_SCALE } from './sequential';
+import { THRESHOLD_COLOR_CELL_VISUAL_SCALE } from './threshold';
+
+/** 内置单元格视觉比例尺定义列表 */
+export const BUILTIN_CELL_VISUAL_SCALES: ReadonlyArray<AnyCellVisualScaleDefinition> = [
+  ORDINAL_COLOR_CELL_VISUAL_SCALE,
+  SEQUENTIAL_COLOR_CELL_VISUAL_SCALE,
+  THRESHOLD_COLOR_CELL_VISUAL_SCALE,
+];
 
 /**
  * 合并内置与自定义单元格视觉比例尺定义并构建只读注册表

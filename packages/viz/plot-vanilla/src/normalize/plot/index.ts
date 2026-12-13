@@ -20,7 +20,7 @@ export type {
   ScaffoldTrack,
 } from './contracts';
 export type { InputPlot, InputPlotFacet, InputPlotGuide, InputPlotMark, InputPlotScaffold } from './input';
-export type { InputPlotFacetDimension } from './input-composition';
+export type { InputPlotFacetDimension } from './input';
 export type { InputPlotAxis, InputPlotLegend } from './input-guides';
 export type {
   InputPlotCoreNodeChannels,

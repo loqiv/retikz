@@ -2,10 +2,10 @@ import { CssColorSchema } from '@retikz/core';
 import { array, strictObject, tuple } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
+import { hasDefaultFields, missingDefaultFields } from '../shared';
 import { TableAppearanceDefaultsSchema } from './appearance';
 import { TableBordersDefaultsSchema } from './border';
 import { TableCellLayoutSchema } from './cell';
-import { hasDefaultFields, missingDefaultFields } from './default-fields';
 
 /** 校验视觉编码使用的非空分类调色板 */
 export const TableCategoricalPaletteSchema = array(CssColorSchema)

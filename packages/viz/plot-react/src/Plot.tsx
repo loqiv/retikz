@@ -28,7 +28,6 @@ import { Layout } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 import { useMemo } from 'react';
 
-import { PlotDisplayName } from './display-name';
 import { RetikzPlotReactError } from './error';
 import { resolvePlotAuthoring } from './plot-runtime';
 import { mergePlotThemeDefinitions, usePlotThemeDefinitions } from './theme-context';
@@ -226,7 +225,7 @@ const PlotComponent: FC<PlotProps> = props => {
 /** Plot React 绘图组件，支持独立渲染或嵌入 `<Layout>` 场景 */
 export const Plot = PlotComponent as InputEmbeddablePlotComponent;
 
-Plot.displayName = PlotDisplayName.Plot;
+Plot.displayName = 'RetikzPlotPlot';
 Plot.isTier2Embeddable = true;
 Plot.inputEmbedAdapter = plotInputEmbedAdapter;
 Plot.createInputEmbedProps = createPlotInput;

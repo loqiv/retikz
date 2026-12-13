@@ -7,8 +7,7 @@ import type { InputPlotFacet, InputPlotScaffold } from './input';
 import type { InputPlotAxis, InputPlotLegend } from './input-guides';
 import type { InputPlotIntervalMark, InputPlotPathMark, InputPlotPointMark } from './input-marks';
 import type { InputPlotScale } from './input-scales';
-import { normalizeIntervalDeclaration, recordFieldColor } from './interval';
-import { recordResolveLabel } from './mark-normalizers';
+import { normalizeIntervalDeclaration, recordFieldColor, recordResolveLabel } from './interval';
 import { normalizePlotPathMark } from './path';
 
 /** 把单个 JSON-safe declaration 写入 normalization 累加器 */

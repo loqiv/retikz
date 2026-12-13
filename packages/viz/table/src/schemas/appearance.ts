@@ -12,8 +12,8 @@ import {
 import { strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
+import { hasDefaultFields, missingDefaultFields } from '../shared';
 import { TableCellBordersDefaultsSchema, TableCellBordersSchema } from './border';
-import { hasDefaultFields, missingDefaultFields } from './default-fields';
 
 /** 校验在单元格边界内绘制的背景填充与透明度 */
 export const TableCellBackgroundSchema = strictObject({

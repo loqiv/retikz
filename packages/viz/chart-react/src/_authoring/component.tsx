@@ -28,7 +28,7 @@ import {
   useChartThemeDefinitions,
 } from '../_shared';
 import { RetikzChartReactError } from '../error';
-import { mergeAmbientPlotThemeDefinitions, mergePlotRuntimeLowerOptions } from './helpers';
+import { mergeAmbientPlotThemeDefinitions, mergePlotRuntimeLowerOptions } from './lower-options';
 
 /**
  * 各具体图表 React 组件共用的根级属性

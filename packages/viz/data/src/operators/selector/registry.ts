@@ -3,8 +3,8 @@ import { createReadonlyMap } from '@retikz/foundation';
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
 import { resolveImplementationRegistry } from '../../shared';
+import { extractStatisticOperation } from '../../shared';
 import type { DataTransformDependency, TransformContext } from '../../transform';
-import { extractStatisticOperation } from '../registry';
 import type {
   AnyRowSelectorDefinition,
   AnyRowSelectorImplementation,

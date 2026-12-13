@@ -12,8 +12,10 @@ import type {
 } from '@retikz/plot';
 
 import type { PlotComposition, SharedScaffold } from './contracts';
-import type { InputPlotFacetDimension } from './input-composition';
 import type { InputPlotPathMark } from './input-marks';
+
+/** 分面维度输入：字段名简写或完整的分面维度配置 */
+export type InputPlotFacetDimension = string | NonNullable<IRPlotFacetConfiguration['row']>;
 
 /** 支持按坐标轴分配 coordinate view 的内置 position mark */
 type PlotAxisBindableMark = IRPlotPathMark | IRPlotPointMark | IRPlotIntervalMark;
