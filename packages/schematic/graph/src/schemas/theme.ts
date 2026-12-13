@@ -5,8 +5,8 @@ import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { GraphType } from '../shared';
 import { EntityRoleSchema, EntitySchema } from './entity';
+import { GraphStatusSchema } from './member';
 import { RelationDirectionSchema, RelationKindSchema, RelationRoleSchema, RelationSchema } from './relation';
-import { GraphStatusSchema } from './status';
 
 const hasSelectorField = (value: object): boolean => Object.keys(value).length > 0;
 

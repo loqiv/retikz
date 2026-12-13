@@ -19,7 +19,7 @@ import { defineFlowLayout } from '../../src/flow';
 import * as FlowPipeline from '../../src/flow/pipeline';
 import { materializeFlowGraph } from '../../src/flow/pipeline/flow/materialize';
 import type { FlowMeasurement } from '../../src/flow/pipeline/flow/types';
-import { resolveFlowThemeRegistry } from '../../src/flow/providers/theme';
+import { resolveFlowThemeRegistry } from '../../src/flow/providers';
 import { resolveFlowDiagram } from '../../src/flow/resolve';
 import { compileTestResult } from '../helpers/compilation';
 import { parseTestFlowDiagram } from './fixtures';

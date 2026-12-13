@@ -1,7 +1,11 @@
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { FlowLayoutCatalogEntry, FlowLayoutDefinition } from '../../contract';
-import { BUILTIN_FLOW_LAYOUT_DEFINITIONS } from './definitions';
 import { layeredFlowLayoutDefinition } from './layered';
+
+/** `@retikz/diagram` 内置的全部 Flow 布局定义集合 */
+export const BUILTIN_FLOW_LAYOUT_DEFINITIONS: ReadonlyArray<FlowLayoutDefinition> = Object.freeze([
+  layeredFlowLayoutDefinition,
+]);
 
 /** 构建 Flow 布局注册表与目录时的扩展选项 */
 export type FlowLayoutRegistryOptions = Readonly<{

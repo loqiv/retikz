@@ -3,13 +3,16 @@ import { categoricalColorAt, DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 import { isBlockPart, mapBlockChildren } from '@retikz/standard/block';
 
+import type { GraphDefinitionRegistries } from '../../providers';
 import type { IRGraph, IRGraphEntity, IRGraphRelation, IRGroup } from '../../schemas';
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
 import { projectEntityGraphLayers, resolveEntity } from '../entity';
 import { projectRelationGraphLayers, resolveRelation } from '../relation';
 import type { GraphAuthorLayer } from '../theme';
 import { resolveGraphAuthorSurfaceDefaults, resolveGraphTheme } from '../theme';
-import type { GraphResolveContext } from './types';
+
+/** 解析 Graph 作用域上下文投影所需的完整注册表集合 */
+export type GraphResolveContext = GraphDefinitionRegistries;
 
 type GraphSurfaceSource = Pick<IRGroup, 'background' | 'border' | 'cornerRadius'>;
 

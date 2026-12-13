@@ -3,11 +3,20 @@ import { createFlowDiagramProviderContribution } from '@retikz/diagram/flow';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { createDiagramInputAdapter } from '../_diagram/adapter';
-import { flowDiagramEmbedKind } from './constants';
+import { createDiagramInputAdapter, sharedDiagramDefinitionKeys } from '../_diagram/adapter';
 import type { InputFlowDiagram } from './normalize';
 import { normalizeFlowDiagram } from './normalize';
-import { flowDiagramDefinitionKeys } from './providers';
+
+/** Flow 扩展定义的完整字段清单 */
+const flowDiagramDefinitionKeys = {
+  ...sharedDiagramDefinitionKeys,
+  flowThemeDefinitions: true,
+  flowLayouts: true,
+  defaultFlowLayout: true,
+} as const;
+
+/** Flow 流程图嵌入节点的稳定标识 */
+export const flowDiagramEmbedKind = 'diagram.flow';
 
 /** `flowDiagram()` 接收的流程图配置项，包含流程图数据与自定义扩展定义 */
 export type FlowDiagramOptions = InputFlowDiagram & FlowDiagramDefinitionOptions;

@@ -1,6 +1,19 @@
-import type { IRFlowDiagram } from '@retikz/diagram/flow';
+import type { IRFlowDiagram, IRFlowEntity, IRFlowGroup, IRFlowLayout, IRFlowRelation } from '@retikz/diagram/flow';
 
-import type { InputFlowDiagram } from './types';
+/** Flow 实体的 Vanilla 编写输入 */
+export type InputFlowEntity = IRFlowEntity;
+
+/** Flow 可见分组的 Vanilla 编写输入 */
+export type InputFlowGroup = IRFlowGroup;
+
+/** Flow 固定排列容器的 Vanilla 编写输入 */
+export type InputFlowLayout = IRFlowLayout;
+
+/** Flow 关系的 Vanilla 编写输入 */
+export type InputFlowRelation = IRFlowRelation;
+
+/** Flow 流程图的 Vanilla 编写输入（省略自动填充的 `namespace` 与 `type`） */
+export type InputFlowDiagram = Omit<IRFlowDiagram, 'namespace' | 'type'>;
 
 /**
  * 将 Vanilla 流程图输入补全固定标识并浅拷贝各目录与子元素数组，组装为 `IRFlowDiagram`

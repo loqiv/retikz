@@ -19,8 +19,7 @@ import { array, enum as zodEnum, literal, strictObject, string, union } from 'zo
 import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { GRAPH_NAMESPACE, GraphType, BuiltinRelationRole } from '../shared';
-import { GraphPredicateRefSchema } from './predicate';
-import { GraphStatusSchema } from './status';
+import { GraphPredicateRefSchema, GraphStatusSchema } from './member';
 
 /** 关系的语义方向 */
 export const RelationDirection = {
