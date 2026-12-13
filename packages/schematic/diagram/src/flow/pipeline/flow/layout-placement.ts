@@ -117,7 +117,7 @@ const projectPlacementBounds = (
       width: element.bounds.width + margin.left + margin.right,
       height: element.bounds.height + margin.top + margin.bottom,
     };
-    contribution = contribution === undefined ? bounds : mergeBoundsRects(contribution, bounds);
+    contribution = mergeBoundsRects(contribution, bounds);
   }
 
   const bounds = contribution!;

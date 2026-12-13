@@ -21,12 +21,6 @@ export type CanvasDisplayItem = Readonly<{
   bounds: CanvasBounds;
 }>;
 
-const unionBounds = (left: CanvasBounds | undefined, right: CanvasBounds): CanvasBounds => {
-  if (left === undefined) return right;
-
-  return mergeBoundsRects(left, right);
-};
-
 const expandBounds = (bounds: CanvasBounds, amount: number): CanvasBounds => ({
   x: bounds.x - amount,
   y: bounds.y - amount,
@@ -55,7 +49,7 @@ const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined =>
     for (const child of primitive.children) {
       const childBounds = primitiveBounds(child);
       if (childBounds === undefined) return undefined;
-      bounds = unionBounds(bounds, childBounds);
+      bounds = mergeBoundsRects(bounds, childBounds);
     }
 
     return bounds;
@@ -155,7 +149,7 @@ export const prepareDisplayListUpdate = (
       primitive,
       bounds,
     });
-    dirty = unionBounds(dirty, unionBounds(previous.bounds, bounds));
+    dirty = mergeBoundsRects(dirty, previous.bounds, bounds);
   }
 
   return dirty === undefined ? undefined : Object.freeze({ items: Object.freeze(candidate), dirty });

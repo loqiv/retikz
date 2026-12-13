@@ -1,7 +1,6 @@
 import type { LayoutChildResult } from '@retikz/core';
 import { LayoutAlignmentGuideDimension } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
-import { mergeBoundsRects } from '@retikz/math';
 
 import type { LayoutAlignment, LayoutAlignmentWithBaseline } from './constants';
 import { LayoutSpacingKind } from './constants';
@@ -172,18 +171,6 @@ export const translateLayoutRect = (rect: BoundsRect, translation: { x: number; 
   width: rect.width,
   height: rect.height,
 });
-
-/**
- * 计算一组容器局部矩形的最小外接并集矩形
- * @param rects 待合并的容器局部矩形列表
- * @returns 覆盖所有输入矩形的最小外接矩形；输入为空时返回 `{ x: 0, y: 0, width: 0, height: 0 }`
- */
-export const unionLayoutArtifactRects = (rects: ReadonlyArray<LayoutArtifactRect>): LayoutArtifactRect => {
-  if (rects.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
-  if (rects.length === 1) return { ...rects[0] };
-
-  return rects.reduce(mergeBoundsRects);
-};
 
 /**
  * 在可用矩形区域内按水平与垂直对齐方式定位子项的真实槽位

@@ -8,7 +8,6 @@ import {
   placeLayoutChild,
   replayLayoutChildren,
   resolveLayoutAxisSize,
-  unionLayoutArtifactRects,
 } from '../../src';
 
 describe('Layout 公共布局组合契约', () => {
@@ -18,7 +17,6 @@ describe('Layout 公共布局组合契约', () => {
     expect(resolveLayoutAxisSize).toBeTypeOf('function');
     expect(placeLayoutChild).toBeTypeOf('function');
     expect(replayLayoutChildren).toBeTypeOf('function');
-    expect(unionLayoutArtifactRects).toBeTypeOf('function');
   });
 
   it('不从包根暴露内部 Flex 行求解函数', () => {
@@ -33,7 +31,6 @@ describe('Layout 公共布局组合契约', () => {
       width: 0,
       height: 0,
     });
-    expect(unionLayoutArtifactRects([])).toEqual({ x: 0, y: 0, width: 0, height: 0 });
     expect(() =>
       resolveLayoutAxisSize({
         axis: 'x',

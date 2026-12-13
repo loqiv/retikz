@@ -1699,7 +1699,9 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={174}>mergeBoundsRects</ApiSourceLink>
+#### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={182}>mergeBoundsRects</ApiSourceLink>
+
+Merges any number of bounding rectangles and returns the smallest axis-aligned rectangle covering them all
 
 <DocTabs defaultValue="members">
 
@@ -1707,11 +1709,10 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description |
-| ---------- | ------- | ---------------- | ----------- |
-| Parameters | `left`  | `BoundsRect`     | —           |
-|            | `right` | `BoundsRect`     | —           |
-| Returns    | —       | `BoundsRect`     | —           |
+| Category   | Name       | Type / signature                 | Description                                                                        |
+| ---------- | ---------- | -------------------------------- | ---------------------------------------------------------------------------------- |
+| Parameters | `...rects` | `Array<BoundsRect \| undefined>` | Bounding rectangles to merge, ignoring `undefined`                                 |
+| Returns    | —          | `BoundsRect \| undefined`        | Newly created merged rectangle, or `undefined` when no valid rectangle is provided |
 
 </ApiTable>
 
@@ -1720,7 +1721,7 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const mergeBoundsRects: (left: BoundsRect, right: BoundsRect) => BoundsRect;
+export declare const mergeBoundsRects: (...rects: Array<BoundsRect | undefined>) => BoundsRect | undefined;
 ```
 
 </DocTab>

@@ -76,5 +76,4 @@ export {
   requiredLayoutProbe,
   resolveLayoutAxisSize,
   resolveLayoutContainerBox,
-  unionLayoutArtifactRects,
 } from './_layout';

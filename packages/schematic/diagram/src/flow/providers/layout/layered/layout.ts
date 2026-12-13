@@ -1,5 +1,5 @@
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
-import { boundsToRect, mergeBounds, rectToBounds } from '@retikz/math';
+import { mergeBoundsRects } from '@retikz/math';
 
 import type {
   CanonicalFlowLayoutOptions,
@@ -45,28 +45,25 @@ const ZERO_INSETS: Readonly<BoundsInsets> = Object.freeze({ top: 0, right: 0, bo
 
 /** 将分组内固定容器溢出后代的完整占位并入分组内容边界，并将子树平移至原点对齐 */
 const encloseGroupContent = (content: ScopeLayoutResult): ScopeLayoutResult => {
-  let bounds = rectToBounds({ x: 0, y: 0, width: content.width, height: content.height });
+  let complete: BoundsRect = { x: 0, y: 0, width: content.width, height: content.height };
 
   const visit = (elements: ReadonlyArray<PlacedElement>, offsetX: number, offsetY: number): void => {
     for (const element of elements) {
       const x = element.bounds.x + offsetX;
       const y = element.bounds.y + offsetY;
       const margin = element.input.kind === 'leaf' ? element.input.margin : ZERO_INSETS;
-      bounds = mergeBounds(
-        bounds,
-        rectToBounds({
+      complete =
+        mergeBoundsRects(complete, {
           x: x - margin.left,
           y: y - margin.top,
           width: element.bounds.width + margin.left + margin.right,
           height: element.bounds.height + margin.top + margin.bottom,
-        }),
-      )!;
+        }) ?? complete;
       if (element.input.kind === 'layout' && element.children !== undefined) visit(element.children.elements, x, y);
     }
   };
 
   visit(content.elements, 0, 0);
-  const complete = boundsToRect(bounds);
 
   return {
     width: complete.width,

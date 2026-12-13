@@ -1,16 +1,10 @@
 import type { BoundsRect } from '@retikz/math';
-import { boundsToRect, rectToBounds } from '@retikz/math';
+import { boundsToRect, mergeBoundsRects, rectToBounds } from '@retikz/math';
 
 import type { ClipResource, GroupPrimitive, PathPrimitive, ScenePrimitive, SceneResources } from '../../contract';
 import { getPathArrowPlacement, computeSceneTextBounds } from '../../contract';
 import { createCompileInvariantError } from '../_shared';
-import {
-  canonicalizeBoundsRect,
-  expandBoundsForShadow,
-  intersectBoundsRects,
-  projectBoundsRect,
-  unionBoundsRects,
-} from './bounds';
+import { canonicalizeBoundsRect, expandBoundsForShadow, intersectBoundsRects, projectBoundsRect } from './bounds';
 import { calculateEllipseBounds, calculatePathBounds } from './bounds-path';
 import { buildMarkerGroup } from './marker';
 
@@ -52,7 +46,7 @@ const calculateMarkerBounds = (
     if (marker === undefined || marker.opacity === 0) continue;
     const placement = getPathArrowPlacement(path.commands, endpoint);
     if (placement)
-      bounds = unionBoundsRects(
+      bounds = mergeBoundsRects(
         bounds,
         calculatePrimitiveBounds(
           buildMarkerGroup(marker, placement, {
@@ -132,7 +126,7 @@ const calculatePrimitiveBounds = (
   const geometry = calculateStyledGeometryBounds(primitive);
 
   return primitive.type === 'path'
-    ? unionBoundsRects(geometry, calculateMarkerBounds(primitive, resolveClipBounds))
+    ? mergeBoundsRects(geometry, calculateMarkerBounds(primitive, resolveClipBounds))
     : geometry;
 };
 

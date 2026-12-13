@@ -1,6 +1,7 @@
 import type { LayoutChildResult } from '@retikz/core';
-import { positionedLayoutSlotOf, unionLayoutArtifactRects } from '@retikz/layout';
+import { positionedLayoutSlotOf } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
+import { mergeBoundsRects } from '@retikz/math';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared/errors';
 import { translateBounds } from '../../../_shared/geometry';
@@ -133,10 +134,9 @@ export const createLegendRampStructure = (
     return Object.freeze({ key: tick.key, sourceIndex: tick.sourceIndex, anchor, labelSlot });
   });
 
-  const provisionalUnion = unionLayoutArtifactRects([
-    provisionalSample,
-    ...provisionalTicks.flatMap(tick => (tick.labelSlot === null ? [] : [tick.labelSlot])),
-  ]);
+  const provisionalUnion =
+    mergeBoundsRects(provisionalSample, ...provisionalTicks.map(tick => tick.labelSlot ?? undefined)) ??
+    provisionalSample;
 
   return translateLegendRampStructure(
     { bounds: provisionalUnion, sampleSlot: provisionalSample, ticks: provisionalTicks },

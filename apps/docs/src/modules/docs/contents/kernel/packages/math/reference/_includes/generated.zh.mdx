@@ -1710,7 +1710,9 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={174}>mergeBoundsRects</ApiSourceLink>
+#### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={182}>mergeBoundsRects</ApiSourceLink>
+
+合并任意数量的外接矩形，返回覆盖全部矩形的最小轴对齐矩形
 
 <DocTabs defaultValue="members">
 
@@ -1718,11 +1720,10 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名  | 说明 |
-| ------ | ------- | ------------ | ---- |
-| 参数   | `left`  | `BoundsRect` | —    |
-|        | `right` | `BoundsRect` | —    |
-| 返回值 | —       | `BoundsRect` | —    |
+| 类别   | 名称       | 类型 / 签名                      | 说明                                           |
+| ------ | ---------- | -------------------------------- | ---------------------------------------------- |
+| 参数   | `...rects` | `Array<BoundsRect \| undefined>` | 待合并的外接矩形，忽略 `undefined`             |
+| 返回值 | —          | `BoundsRect \| undefined`        | 新建的合并矩形；没有有效矩形时返回 `undefined` |
 
 </ApiTable>
 
@@ -1731,7 +1732,7 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const mergeBoundsRects: (left: BoundsRect, right: BoundsRect) => BoundsRect;
+export declare const mergeBoundsRects: (...rects: Array<BoundsRect | undefined>) => BoundsRect | undefined;
 ```
 
 </DocTab>

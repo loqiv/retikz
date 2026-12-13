@@ -173,13 +173,6 @@ const availableColumnSizeOf = (proposal: LayoutAxisProposal): number | undefined
   return undefined;
 };
 
-/** 合并两个非空可见边界矩形 */
-const unionBounds = (left: BoundsRect | undefined, right: BoundsRect): BoundsRect => {
-  if (left === undefined) return { ...right };
-
-  return mergeBoundsRects(left, right);
-};
-
 /** 判断边界矩形是否具有正面积 */
 const hasArea = (bounds: BoundsRect): boolean => bounds.width > 0 && bounds.height > 0;
 
@@ -579,7 +572,7 @@ const resolvePresentedTableTransaction = (
       background === undefined
         ? placement.visualOverflowBounds
         : hasArea(placement.visualOverflowBounds)
-          ? unionBounds(placement.visualOverflowBounds, box)
+          ? (mergeBoundsRects(placement.visualOverflowBounds, box) ?? { ...box })
           : { ...box };
 
     return {
@@ -683,11 +676,11 @@ const resolvePresentedTableTransaction = (
   let visual: BoundsRect | undefined;
   placements.forEach(cell => {
     if (hasArea(cell.visualOverflowBounds)) {
-      visual = unionBounds(visual, cell.visualOverflowBounds);
+      visual = mergeBoundsRects(visual, cell.visualOverflowBounds);
     }
   });
   if (borderResult !== undefined && borderResult.visualBounds.width > 0 && borderResult.visualBounds.height > 0) {
-    visual = unionBounds(visual, borderResult.visualBounds);
+    visual = mergeBoundsRects(visual, borderResult.visualBounds);
   }
 
   const layout: CompiledTableLayout = deepFreeze({

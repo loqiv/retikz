@@ -22,9 +22,9 @@ import {
   resolveFlexLineCrossMetrics,
   resolveFlexLineMainProfile,
   resolveLayoutAxisSize,
-  unionLayoutArtifactRects,
 } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
+import { mergeBoundsRects } from '@retikz/math';
 
 import type { CanonicalLegend } from './resolve';
 import type { LegendArtifactGeometry, LegendPlacedChildArtifact } from './schema';
@@ -268,8 +268,18 @@ export const placeFinalChild = (
  * @returns 聚合后的分配边界与视觉边界
  */
 export const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArtifactGeometry => {
-  const allocationBounds = unionLayoutArtifactRects(children.map(child => child.artifact.allocationBounds));
-  const visualBounds = unionLayoutArtifactRects(children.map(child => child.artifact.visualBounds));
+  const allocationBounds = mergeBoundsRects(...children.map(child => child.artifact.allocationBounds)) ?? {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+  };
+  const visualBounds = mergeBoundsRects(...children.map(child => child.artifact.visualBounds)) ?? {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+  };
 
   return Object.freeze({
     allocationBounds,

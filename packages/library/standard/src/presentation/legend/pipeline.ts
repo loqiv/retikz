@@ -8,8 +8,8 @@ import {
   resolvePairedFlowIntrinsicMainProfile,
   resolvePairedFlowPlan,
   translatePairedFlowPlan,
-  unionLayoutArtifactRects,
 } from '@retikz/layout';
+import { mergeBoundsRects } from '@retikz/math';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
 import { LegendContentKind, LegendDirection } from './constants';
@@ -148,7 +148,12 @@ const compileLegendRamp = (
   });
 
   const bodyChildren = [sample, ...finalTicks.flatMap(tick => (tick.label === null ? [] : [tick.label]))];
-  const bodyBounds = unionLayoutArtifactRects(bodyChildren.map(child => child.artifact.allocationBounds));
+  const bodyBounds = mergeBoundsRects(...bodyChildren.map(child => child.artifact.allocationBounds)) ?? {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+  };
 
   const root = finishLegendLayout(context, node, allocation, contentBounds, titleHandle, titleResult, bodyChildren);
 
@@ -311,7 +316,7 @@ export const compileLegend = (
   const bodyBounds =
     structuralPlacement.lines.length === 0
       ? null
-      : unionLayoutArtifactRects([structuralPlacement.bounds, ...bodyAllocationRects]);
+      : (mergeBoundsRects(structuralPlacement.bounds, ...bodyAllocationRects) ?? structuralPlacement.bounds);
 
   const root = finishLegendLayout(
     context,

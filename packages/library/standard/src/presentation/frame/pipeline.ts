@@ -182,9 +182,7 @@ export const compileFrame = (sourceFrame: IRFrame, context: CompositeCompileCont
     }
   }
 
-  const contentBounds = [body, title, description]
-    .filter((child): child is PlacedFrameChild => child !== undefined)
-    .reduce((bounds, child) => mergeBoundsRects(bounds, child.bounds), body.bounds);
+  const contentBounds = mergeBoundsRects(body.bounds, title?.bounds, description?.bounds) ?? body.bounds;
   const insets = frame.padding;
   const allocationBounds = {
     x: contentBounds.x - insets.left,

@@ -175,15 +175,39 @@ export const cornersOfBounds = ({ maxX, maxY, minX, minY }: AxisAlignedBounds): 
 ];
 
 /**
- * 合并两个外接矩形，返回覆盖两者的最小轴对齐矩形
- * @param left 第一个矩形
- * @param right 第二个矩形
- * @returns 覆盖两者的最小轴对齐矩形
+ * 合并任意数量的外接矩形，返回覆盖全部矩形的最小轴对齐矩形
+ * @param rects 待合并的外接矩形，忽略 `undefined`
+ * @returns 新建的合并矩形；没有有效矩形时返回 `undefined`
  */
-export const mergeBoundsRects = (left: BoundsRect, right: BoundsRect): BoundsRect => {
-  const x = Math.min(left.x, right.x);
-  const y = Math.min(left.y, right.y);
-  const width = Math.max(left.x + left.width, right.x + right.width) - x;
-  const height = Math.max(left.y + left.height, right.y + right.height) - y;
-  return { x, y, width, height };
+export const mergeBoundsRects = (...rects: Array<BoundsRect | undefined>): BoundsRect | undefined => {
+  let minX = 0;
+  let minY = 0;
+  let maxX = 0;
+  let maxY = 0;
+  let single: BoundsRect | undefined;
+  let count = 0;
+
+  for (const current of rects) {
+    if (current === undefined) continue;
+
+    if (count === 0) {
+      single = current;
+      minX = current.x;
+      minY = current.y;
+      maxX = current.x + current.width;
+      maxY = current.y + current.height;
+    } else {
+      minX = Math.min(minX, current.x);
+      minY = Math.min(minY, current.y);
+      maxX = Math.max(maxX, current.x + current.width);
+      maxY = Math.max(maxY, current.y + current.height);
+    }
+
+    count += 1;
+  }
+
+  if (count === 0) return undefined;
+  if (count === 1 && single !== undefined) return { ...single };
+
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 };
