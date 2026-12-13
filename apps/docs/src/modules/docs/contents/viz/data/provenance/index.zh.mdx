@@ -50,7 +50,7 @@ console.log(details, lineage?.events);
 
 | 选项                 | 默认值                                    | 说明                                                              |
 | -------------------- | ----------------------------------------- | ----------------------------------------------------------------- |
-| `sourceIdentity`     | `{ mode: 'summary', maxIndices: 20 }`     | 事件中的来源摘要；`false` 关闭，`{ mode: 'full' }` 保留完整列表   |
+| `sourceIdentity`     | `mode: 'summary'`<br />`maxIndices: 20`   | 事件中的来源摘要；`false` 关闭，`{ mode: 'full' }` 保留完整列表   |
 | `transformSteps`     | `true`                                    | 记录每步变换的顺序、类型、输入输出行数与字段                      |
 | `fieldFlow`          | `false`                                   | 记录字段级别的读取与产出关系                                      |
 | `reducerOperations`  | `false`                                   | 记录归约配置、字段、行数与来源摘要                                |

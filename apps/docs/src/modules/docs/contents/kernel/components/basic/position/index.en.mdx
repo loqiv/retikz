@@ -7,14 +7,16 @@ retikz uses one set of position expressions for entity placement and path target
 
 The full model for Cartesian, polar, user units, and viewBox lives in [Coordinate System](/kernel/components/basic/coordinate-system). This page starts where one position depends on another entity: relational placement and path targets.
 
-| Task             | Typical form                              | Valid in                                            |
-| ---------------- | ----------------------------------------- | --------------------------------------------------- |
-| Absolute point   | `[x, y]` / `{ angle, radius }`            | Entity position, path target                        |
-| Reference entity | `{ id, anchor? }`                         | Path target                                         |
-| Direction/offset | `{ direction, of }` / `{ of, offset }`    | Entity position; offset also works as a path target |
-| Anchor alignment | `{ kind: 'anchor', target, selfAnchor? }` | `Node.position`, `Scope.position`                   |
-| Between points   | `{ between: [A, B], fraction }`           | Entity position, path target                        |
-| Path-relative    | `{ relative }` / `{ relativeAccumulate }` | Path target only                                    |
+| Task                 | Typical form                                                                                  | Valid in                          |
+| -------------------- | --------------------------------------------------------------------------------------------- | --------------------------------- |
+| Cartesian            | `[x, y]`                                                                                      | Entity position, path target      |
+| Polar                | `origin?: string \| IRPosition \| IRPolarPosition`<br />`angle: number`<br />`radius: number` | Entity position, path target      |
+| Reference entity     | `id: string`<br />`anchor?: IRAnchorRef`                                                      | Path target                       |
+| Directional relative | `direction: Anchor`<br />`of: string`<br />`distance?: number`                                | Entity position                   |
+| Referent offset      | `of: string \| IRPosition \| IRPolarPosition`<br />`offset: [number, number]`                 | Entity position, path target      |
+| Anchor alignment     | `kind: 'anchor'`<br />`target: IRNodeTarget`<br />`selfAnchor?: IRAnchorRef`                  | `Node.position`, `Scope.position` |
+| Between points       | `between: [IRAbsoluteTarget, IRAbsoluteTarget]`<br />`fraction: number`                       | Entity position, path target      |
+| Path-relative        | `{ relative }` / `{ relativeAccumulate }`                                                     | Path target only                  |
 
 ## Node id reference
 

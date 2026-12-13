@@ -50,7 +50,7 @@ Options supported on the `lineage` object:
 
 | Option               | Default                                     | Description                                                              |
 | -------------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
-| `sourceIdentity`     | `{ mode: 'summary', maxIndices: 20 }`       | Source summary in events; `false` disables, `{ mode: 'full' }` keeps all |
+| `sourceIdentity`     | `mode: 'summary'`<br />`maxIndices: 20`     | Source summary in events; `false` disables, `{ mode: 'full' }` keeps all |
 | `transformSteps`     | `true`                                      | Records step order, kind, row counts, and declared fields                |
 | `fieldFlow`          | `false`                                     | Records field-level read/write lineage                                   |
 | `reducerOperations`  | `false`                                     | Records reducer config, fields, row count, and source summary            |

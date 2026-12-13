@@ -83,10 +83,10 @@ console.log(svg);
 
 `points` 是星角数量，必须是至少 2 的整数。你可以显式给 `innerRadius`，也可以用 `innerRatio` 按比例自动算内半径。
 
-| 写法                                           | 适合                 |
-| ---------------------------------------------- | -------------------- |
-| `{ center, outerRadius, innerRadius, points }` | 自己控制内外半径     |
-| `{ center, outerRadius, points, innerRatio? }` | 用比例自动计算内半径 |
+| 写法                                                                                             | 适合                 |
+| ------------------------------------------------------------------------------------------------ | -------------------- |
+| `center: IRPosition`<br />`outerRadius: number`<br />`innerRadius: number`<br />`points: number` | 自己控制内外半径     |
+| `center: IRPosition`<br />`outerRadius: number`<br />`points: number`<br />`innerRatio?: number` | 用比例自动计算内半径 |
 
 <ComponentPreview files="star-basic" size="sm" />
 

@@ -51,17 +51,17 @@ Both `scene({ theme: { name, mode }, children })` and `scope({ theme }, children
 
 `way` must contain at least 2 items. The first item must be a target (expanded to `move`), subsequent targets become `line`, and operators expand as follows:
 
-| Operator                                         | Expanded step                                       | Rules                                                                      |
-| ------------------------------------------------ | --------------------------------------------------- | -------------------------------------------------------------------------- |
-| `DrawWay.Hv` / `Vh` / `Hvh` / `Vhv`              | Two- or three-segment `fold`                        | Infix operator; must be followed by a target                               |
-| `{ via: DrawWay.Hvh \| DrawWay.Vhv, fraction? }` | Configurable three-segment `fold`                   | `fraction` places the middle segment                                       |
-| `{ curve: control }` / `{ cubic: [c1, c2] }`     | Quadratic / cubic Bezier curve                      | Infix operator between adjacent targets                                    |
-| `{ bend: 'left' \| 'right', angle? }`            | Curved `bend` segment                               | Infix operator; defaults to `30°`                                          |
-| `{ horizontalTo }` / `{ verticalTo }`            | Single-axis `axis-line`                             | Rejects relative offset strings                                            |
-| `{ arc }` / `{ circle }` / `{ ellipse }`         | Arc, circle, or ellipse                             | Uses the previous item as center without consuming the next item           |
-| `{ label: string \| IRPathLabel }`               | Label attached to the next segment                  | Cannot repeat consecutively, trail at the end, or annotate `DrawWay.Cycle` |
-| `DrawWay.Relative` / `DrawWay.Accumulate`        | `{ position: [dx, dy], type }` relative offset item | Equivalent to `'+dx,dy'` / `'++dx,dy'` with full TypeScript autocomplete   |
-| `DrawWay.Cycle`                                  | Subpath closure `cycle`                             | Always reference `DrawWay.*` rather than hardcoding underlying strings     |
+| Operator                                                   | Expanded step                                       | Rules                                                                      |
+| ---------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
+| `DrawWay.Hv` / `Vh` / `Hvh` / `Vhv`                        | Two- or three-segment `fold`                        | Infix operator; must be followed by a target                               |
+| `via: DrawWay.Hvh \| DrawWay.Vhv`<br />`fraction?: number` | Configurable three-segment `fold`                   | `fraction` places the middle segment                                       |
+| `{ curve: control }` / `{ cubic: [c1, c2] }`               | Quadratic / cubic Bezier curve                      | Infix operator between adjacent targets                                    |
+| `bend: 'left' \| 'right'`<br />`angle?: number`            | Curved `bend` segment                               | Infix operator; defaults to `30°`                                          |
+| `{ horizontalTo }` / `{ verticalTo }`                      | Single-axis `axis-line`                             | Rejects relative offset strings                                            |
+| `{ arc }` / `{ circle }` / `{ ellipse }`                   | Arc, circle, or ellipse                             | Uses the previous item as center without consuming the next item           |
+| `{ label: string \| IRPathLabel }`                         | Label attached to the next segment                  | Cannot repeat consecutively, trail at the end, or annotate `DrawWay.Cycle` |
+| `DrawWay.Relative` / `DrawWay.Accumulate`                  | `{ position: [dx, dy], type }` relative offset item | Equivalent to `'+dx,dy'` / `'++dx,dy'` with full TypeScript autocomplete   |
+| `DrawWay.Cycle`                                            | Subpath closure `cycle`                             | Always reference `DrawWay.*` rather than hardcoding underlying strings     |
 
 ```ts
 import { DrawWay, path } from '@retikz/vanilla';

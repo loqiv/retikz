@@ -144,23 +144,23 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 
 `columns` and `rows` declare how each column and row is sized, working together with container `size`, `padding`, `columnGap`, and `rowGap` to determine the content box and slot boundaries.
 
-| Track `kind` | Shape                          | Sizing behavior                                                                                   |
-| ------------ | ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `fixed`      | `{ kind: 'fixed', value }`     | Keeps a fixed non-negative width or height                                                        |
-| `fraction`   | `{ kind: 'fraction', factor }` | Shares finite remaining space by a positive weight                                                |
-| `content`    | `{ kind: 'content', mode }`    | Sizes from items' `minimum` or `natural` intrinsic contributions                                  |
-| `minmax`     | `{ kind: 'minmax', min, max }` | Bounds a track between `min` (`fixed` or `content`) and `max` (`fixed`, `content`, or `fraction`) |
+| Track `kind` | Shape                                                                        | Sizing behavior                                                                                   |
+| ------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `fixed`      | `kind: 'fixed'`<br />`value: number`                                         | Keeps a fixed non-negative width or height                                                        |
+| `fraction`   | `kind: 'fraction'`<br />`factor: number`                                     | Shares finite remaining space by a positive weight                                                |
+| `content`    | `kind: 'content'`<br />`mode: 'minimum' \| 'natural'`                        | Sizes from items' `minimum` or `natural` intrinsic contributions                                  |
+| `minmax`     | `kind: 'minmax'`<br />`min: fixed \| content`<br />`max: IRGridTrackBreadth` | Bounds a track between `min` (`fixed` or `content`) and `max` (`fixed`, `content`, or `fraction`) |
 
 ### Fixed and fractional tracks
 
 Fixed columns keep their specified width, while fractional columns share the finite space remaining after subtracting padding, gaps, and fixed tracks.
 
-| Property             | Available values                                                                              | Explanation                                                                                          |
-| -------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `columns`            | Track array; this section uses `{ kind: 'fixed', value }` and `{ kind: 'fraction', factor }`  | At least one column; fixed values are non-negative and factors are positive                          |
-| `size.x / size.y`    | `{ kind: 'content', min?, max? }`, `{ kind: 'fixed', value }`, `{ kind: 'fill', min?, max? }` | Physical container width and height: size to content, use a fixed value, or fill finite parent space |
-| `padding`            | Non-negative number, or an object with `x` / `y` / per-side values                            | Inset the container on each side to form the content box                                             |
-| `columnGap / rowGap` | Non-negative number                                                                           | Set column and row gaps respectively; spanned areas include internal gaps                            |
+| Property             | Available values                                                                             | Explanation                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `columns`            | Track array; this section uses `{ kind: 'fixed', value }` and `{ kind: 'fraction', factor }` | At least one column; fixed values are non-negative and factors are positive                          |
+| `size.x / size.y`    | `IRLayoutAxisSize` (`content` / `fixed` / `fill`)                                            | Physical container width and height: size to content, use a fixed value, or fill finite parent space |
+| `padding`            | Non-negative number, or an object with `x` / `y` / per-side values                           | Inset the container on each side to form the content box                                             |
+| `columnGap / rowGap` | Non-negative number                                                                          | Set column and row gaps respectively; spanned areas include internal gaps                            |
 
 The first column below is fixed at 100 and the other two share the remainder. Adjust the last column's weight to compare the two fractional widths, then narrow the container to see slots tighten and text wrap. Increasing padding or column gaps reduces the distributable width. Without explicit `rows`, content determines row height; slot width and `Node` border width do not have to match.
 
@@ -192,7 +192,7 @@ Items without an explicit `start` search along `autoFlow` for the next open area
 
 | Property       | Available values                            | Explanation                                                                                                                |
 | -------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `column / row` | `{ start?, span? }`                         | Item column and row placement: `start` is a zero-based non-negative integer; `span` is a positive integer, defaulting to 1 |
+| `column / row` | `start?: number`<br />`span?: number`       | Item column and row placement: `start` is a zero-based non-negative integer; `span` is a positive integer, defaulting to 1 |
 | `autoFlow`     | `row`, `column`                             | Search by rows or columns without `dense` backfilling                                                                      |
 | `rows`         | Track array; this section uses fixed tracks | Declare explicit rows; the demo keeps two rows to compare auto-placement directions                                        |
 
@@ -253,11 +253,11 @@ Only `First Node` changes in this demo. Increase its margin and switch its horiz
 
 Multiple items occupying the same cells is region overlap; graphics extending past the container allocation is visual overflow. `overlap` and `overflow` govern these independently.
 
-| Property       | Available values    | Explanation                                                                                                                                       |
-| -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `overlap`      | `reject`, `allow`   | Container property: allow or reject overlap between fully explicit placements; defaults to `reject` and leaves automatic vacancy search unchanged |
-| `column / row` | `{ start?, span? }` | Item properties: define the occupied area; toggling overlap here also moves the second item onto the first item's cell                            |
-| `overflow`     | `visible`, `clip`   | Keep overflow visible or clip to the container allocation; does not rerun layout                                                                  |
+| Property       | Available values                      | Explanation                                                                                                                                       |
+| -------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `overlap`      | `reject`, `allow`                     | Container property: allow or reject overlap between fully explicit placements; defaults to `reject` and leaves automatic vacancy search unchanged |
+| `column / row` | `start?: number`<br />`span?: number` | Item properties: define the occupied area; toggling overlap here also moves the second item onto the first item's cell                            |
+| `overflow`     | `visible`, `clip`                     | Keep overflow visible or clip to the container allocation; does not rerun layout                                                                  |
 
 With overlap disabled, the second item sits in the adjacent column. Enabling overlap sets `overlap="allow"` and moves it into the first item's cell so every control state stays valid. The container is deliberately narrower than the two fixed columns; switch clipping to compare visibility on the right without changing tracks or placement.
 

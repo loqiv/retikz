@@ -67,12 +67,12 @@ description: 理解 Weave 如何用双槽条目维护作者树、顺序应用批
 
 以 <ApiSourceLink label="WeaveNodeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={127}>`WeaveNodeState`</ApiSourceLink> 为例，状态按编译阶段分层缓存，使后续增量更新可以只重算失效的局部阶段：
 
-| 字段            | 内容                                         | 作用                                                                          |
-| --------------- | -------------------------------------------- | ----------------------------------------------------------------------------- |
-| `origin`        | `{ own, context }`                           | 保存最新作者输入与有效继承上下文（默认样式 + 主题）                           |
-| `resolve?`      | `{ input, context, value }`                  | 保存 Core 确定化结果（如 `CanonicalNode`）及所用的默认值与主题模式            |
-| `compile?`      | `{ context, resources, diagnostics, value }` | 保存 Core 编译结果（如 `CompiledNode`）、变换链、布局提案及需回放的资源和诊断 |
-| `contribution?` | `WeaveContribution`                          | 交给父层组装的局部输出，包含图元、名称绑定、边界与资源                        |
+| 字段            | 内容                                                                                                                                              | 作用                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `origin`        | `own: IRNode`<br />`context: CanonicalScopeInheritance`                                                                                           | 保存最新作者输入与有效继承上下文（默认样式 + 主题）                           |
+| `resolve?`      | `input: IRNode`<br />`context: { nodeDefaults, mode }`<br />`value: CanonicalNode`                                                                | 保存 Core 确定化结果（如 `CanonicalNode`）及所用的默认值与主题模式            |
+| `compile?`      | `context: { scopeChain, proposal }`<br />`resources: SceneResources`<br />`diagnostics: ReadonlyArray<CompileWarning>`<br />`value: CompiledNode` | 保存 Core 编译结果（如 `CompiledNode`）、变换链、布局提案及需回放的资源和诊断 |
+| `contribution?` | `WeaveContribution`                                                                                                                               | 交给父层组装的局部输出，包含图元、名称绑定、边界与资源                        |
 
 这四个状态字段并非每次更新都从头全算，而是沿 `origin → resolve → compile → contribution` 逐级比对已有缓存（实线表示内容变化时触发重算，虚线表示与已有内容一致时跳过当前阶段）：
 
@@ -118,11 +118,11 @@ const next = session.update({
 
 `update` 与 `remove` 通过 <ApiSourceLink label="WeaveTarget" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={440}>`WeaveTarget`</ApiSourceLink> 定位目标元素，支持三种寻址方式：
 
-| 寻址方式     | 结构示例                               | 解析规则与限制                                                                           |
-| ------------ | -------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 直接子项下标 | `{ kind: 'child', scopeId, index: 1 }` | 读取指定容器当前候选 `children[index]`；同批前序插入/删除会实时改变后续下标              |
-| 绘图 ID      | `{ kind: 'id', scopeId, id: 'B' }`     | 从指定容器出发，沿 `parent` 向上检索最近开启 `localNamespace` 的容器及根的 `ids` 索引    |
-| Scope 自身   | `{ kind: 'scope', scopeId }`           | 定位 `scopeId` 对应的 Scope 条目本身；根容器不能被更新或删除，但可用作 `insert.parentId` |
+| 寻址方式     | 结构示例                                                    | 解析规则与限制                                                                           |
+| ------------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 直接子项下标 | `kind: 'child'`<br />`scopeId: string`<br />`index: number` | 读取指定容器当前候选 `children[index]`；同批前序插入/删除会实时改变后续下标              |
+| 绘图 ID      | `kind: 'id'`<br />`scopeId: string`<br />`id: string`       | 从指定容器出发，沿 `parent` 向上检索最近开启 `localNamespace` 的容器及根的 `ids` 索引    |
+| Scope 自身   | `kind: 'scope'`<br />`scopeId: string`                      | 定位 `scopeId` 对应的 Scope 条目本身；根容器不能被更新或删除，但可用作 `insert.parentId` |
 
 执行每条补丁时，<ApiSourceLink label="WeaveEditor.applyPatch" path="packages/kernel/reconciler/src/weave/state/editor.ts" startLine={51}>`WeaveEditor.applyPatch`</ApiSourceLink> 会校验下标边界、目标元素类别一致与绑定约束；对基础元素的 `update`，当允许复用（非强制全量且上轮无编译诊断）且新旧 `origin.own` 结构完全等价时，直接走等值快路径替换输入引用而不触发下游重算。
 

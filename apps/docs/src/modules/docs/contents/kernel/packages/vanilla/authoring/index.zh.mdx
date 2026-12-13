@@ -51,17 +51,17 @@ const input = scene({
 
 `way` 至少包含 2 项，首项必须是目标（展开为 `move`），后续普通目标展开为 `line`，并支持以下算子：
 
-| 算子形态                                         | 展开目标                                    | 约束说明                                                 |
-| ------------------------------------------------ | ------------------------------------------- | -------------------------------------------------------- |
-| `DrawWay.Hv` / `Vh` / `Hvh` / `Vhv`              | 两段或三段正交折线 `fold`                   | 中缀算子，后方必须紧跟目标                               |
-| `{ via: DrawWay.Hvh \| DrawWay.Vhv, fraction? }` | 可调中段比例的三段折线 `fold`               | `fraction` 指定中间腿位置                                |
-| `{ curve: control }` / `{ cubic: [c1, c2] }`     | 二次 / 三次贝塞尔曲线                       | 中缀算子，连接前后两个目标                               |
-| `{ bend: 'left' \| 'right', angle? }`            | 弯曲弧线 `bend`                             | 中缀算子，默认 `30°`                                     |
-| `{ horizontalTo }` / `{ verticalTo }`            | 单轴直线 `axis-line`                        | 目标不可为相对偏移字符串                                 |
-| `{ arc }` / `{ circle }` / `{ ellipse }`         | 圆弧、整圆、整椭圆                          | 以上一项为圆心，不消费下一项                             |
-| `{ label: string \| IRPathLabel }`               | 为紧随其后的绘制段附加标签                  | 不可连续使用、不可放末尾、不可修饰 `DrawWay.Cycle`       |
-| `DrawWay.Relative` / `DrawWay.Accumulate`        | `{ position: [dx, dy], type }` 相对偏移对象 | 与 `'+dx,dy'` / `'++dx,dy'` 等价，适合需要类型补全的场景 |
-| `DrawWay.Cycle`                                  | 闭合回当前子路径起点 `cycle`                | 请始终通过 `DrawWay.*` 引用，不要硬编码底层字符串        |
+| 算子形态                                                   | 展开目标                                    | 约束说明                                                 |
+| ---------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------- |
+| `DrawWay.Hv` / `Vh` / `Hvh` / `Vhv`                        | 两段或三段正交折线 `fold`                   | 中缀算子，后方必须紧跟目标                               |
+| `via: DrawWay.Hvh \| DrawWay.Vhv`<br />`fraction?: number` | 可调中段比例的三段折线 `fold`               | `fraction` 指定中间腿位置                                |
+| `{ curve: control }` / `{ cubic: [c1, c2] }`               | 二次 / 三次贝塞尔曲线                       | 中缀算子，连接前后两个目标                               |
+| `bend: 'left' \| 'right'`<br />`angle?: number`            | 弯曲弧线 `bend`                             | 中缀算子，默认 `30°`                                     |
+| `{ horizontalTo }` / `{ verticalTo }`                      | 单轴直线 `axis-line`                        | 目标不可为相对偏移字符串                                 |
+| `{ arc }` / `{ circle }` / `{ ellipse }`                   | 圆弧、整圆、整椭圆                          | 以上一项为圆心，不消费下一项                             |
+| `{ label: string \| IRPathLabel }`                         | 为紧随其后的绘制段附加标签                  | 不可连续使用、不可放末尾、不可修饰 `DrawWay.Cycle`       |
+| `DrawWay.Relative` / `DrawWay.Accumulate`                  | `{ position: [dx, dy], type }` 相对偏移对象 | 与 `'+dx,dy'` / `'++dx,dy'` 等价，适合需要类型补全的场景 |
+| `DrawWay.Cycle`                                            | 闭合回当前子路径起点 `cycle`                | 请始终通过 `DrawWay.*` 引用，不要硬编码底层字符串        |
 
 ```ts
 import { DrawWay, path } from '@retikz/vanilla';

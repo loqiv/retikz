@@ -186,8 +186,8 @@ Setting `placement.kind` to `'positioned'` places a chosen normalized anchor on 
 | Property           | Available values                    | Explanation                                                                                                                 |
 | ------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `placement.kind`   | `'positioned'`                      | Enable local coordinate positioning (default branch is `'aligned'`)                                                         |
-| `placement.at`     | `{ x: number; y: number }`          | Finite target coordinates relative to the content-box start                                                                 |
-| `placement.anchor` | `{ x?: number; y?: number }`        | Normalized slot anchor in `[0, 1]` per axis; defaults to `{ x: 0.5, y: 0.5 }` (e.g., `(0, 0)` top-left, `(1, 0)` top-right) |
+| `placement.at`     | `x: number`<br />`y: number`        | Finite target coordinates relative to the content-box start                                                                 |
+| `placement.anchor` | `x?: number`<br />`y?: number`      | Normalized slot anchor in `[0, 1]` per axis; defaults to `{ x: 0.5, y: 0.5 }` (e.g., `(0, 0)` top-left, `(1, 0)` top-right) |
 | `placement.width`  | Optional finite non-negative number | Exact slot width; falls back to the item's natural width when omitted                                                       |
 | `placement.height` | Optional finite non-negative number | Exact slot height; falls back to the item's natural height when omitted                                                     |
 
@@ -207,11 +207,11 @@ In `OverlayLayout`, whether an item enlarges the container, whether it paints in
 
 Positioned and offset overlays still participate in intrinsic container sizing by default. Only an explicit `sizeParticipation="exclude"` removes an item's contribution; excluded items are still measured, placed, and painted. `zIndex` independently controls sibling paint order within the container.
 
-| Property            | Available values             | Explanation                                                                                        |
-| ------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| `sizeParticipation` | `'include'` \| `'exclude'`   | Whether the item contributes to minimum and natural container sizes; defaults to `'include'`       |
-| `zIndex`            | Safe integer, default `0`    | Paint layer; higher values paint later (on top), and ties preserve declaration order               |
-| `offset`            | `{ x?: number; y?: number }` | Post-placement translation; does not change an aligned item's content-sized container contribution |
+| Property            | Available values               | Explanation                                                                                        |
+| ------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `sizeParticipation` | `'include'` \| `'exclude'`     | Whether the item contributes to minimum and natural container sizes; defaults to `'include'`       |
+| `zIndex`            | Safe integer, default `0`      | Paint layer; higher values paint later (on top), and ties preserve declaration order               |
+| `offset`            | `x?: number`<br />`y?: number` | Post-placement translation; does not change an aligned item's content-sized container contribution |
 
 In the demo below, the blue node is the first item (default `zIndex` `0`) and the larger orange node is the second item; each node displays its `z` layer. Change the second item's layer: `-1` paints blue on top, `1` or `2` paints orange on top, and `0` keeps the later-declared orange node on top. Adjust horizontal and vertical offsets to shift the overlap, and toggle size participation to switch the content-sized container allocation between enclosing the orange node (`include`) and shrinking to only the blue node (`exclude`) without hiding the orange node. Because this demo does not enable guides, the container boundary itself is not stroked on canvas; use `guides` below when you want to inspect the container allocation visually.
 
@@ -225,11 +225,11 @@ In the demo below, the blue node is the first item (default `zIndex` `0`) and th
 
 When an item extends outside the container allocation via offsets or positioning, `overflow` chooses whether overflowing drawing remains visible or is clipped. Clipping affects only visual output: it neither reruns layout nor removes the item.
 
-| Property            | Available values             | Explanation                                                                                           |
-| ------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `overflow`          | `'visible'` \| `'clip'`      | `'visible'` (default) keeps outside drawing; `'clip'` clips to container allocation without re-layout |
-| `offset`            | `{ x?: number; y?: number }` | Horizontal and vertical translation after placement; each axis defaults to `0`                        |
-| `sizeParticipation` | `'include'` \| `'exclude'`   | Fixed to `'exclude'` in this demo so moving the overlay does not affect container sizing              |
+| Property            | Available values               | Explanation                                                                                           |
+| ------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `overflow`          | `'visible'` \| `'clip'`        | `'visible'` (default) keeps outside drawing; `'clip'` clips to container allocation without re-layout |
+| `offset`            | `x?: number`<br />`y?: number` | Horizontal and vertical translation after placement; each axis defaults to `0`                        |
+| `sizeParticipation` | `'include'` \| `'exclude'`     | Fixed to `'exclude'` in this demo so moving the overlay does not affect container sizing              |
 
 The container below is fixed to `230 × 110` with `12` padding. Increase the orange node's horizontal offset until it extends beyond the right edge, then toggle `overflow` between `Visible` and `Clip`. Enabling `clip` cuts off the portion outside the `230 × 110` allocation rectangle, while switching back to `visible` reveals the node at the exact same resolved position; the compile artifact still retains its full `slotBounds` and `visualBounds`, with `overflow.clipped` recording whether clipping occurred.
 
