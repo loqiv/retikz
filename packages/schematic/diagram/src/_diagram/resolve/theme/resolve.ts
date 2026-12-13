@@ -91,7 +91,7 @@ export const resolveRegisteredDefaults = <TDefaults>(
   }
 
   try {
-    return structuredClone(definition.resolve(theme));
+    return definition.resolve(theme);
   } catch (cause) {
     throw new RetikzDiagramError({
       code: RetikzDiagramErrorCode.ProviderDefinitionCallbackFailed,

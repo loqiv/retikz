@@ -28,7 +28,7 @@ export type InputBranchLayout = Readonly<{
   /** 去重后的共享节点测量列表 */
   nodes: ReadonlyArray<InputBranchLayoutNode>;
   /** 有序分支路径列表，相邻节点引用即构成一条有向连接段 */
-  branches: ReadonlyArray<Pick<IRBranch, 'id' | 'nodes'>>;
+  branches: ReadonlyArray<Readonly<{ id: IRBranch['id']; nodes: ReadonlyArray<string> }>>;
   /** 可选的主分支标识，其全部节点须落在同一泳道 */
   mainBranch?: string;
 }>;

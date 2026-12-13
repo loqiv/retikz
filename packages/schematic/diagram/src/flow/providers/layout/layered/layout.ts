@@ -155,18 +155,23 @@ const withLayoutLabelMargins = (
       (layout.direction === 'right' || layout.direction === 'left'
         ? relation.labelSize.width
         : relation.labelSize.height) / 2;
-    if (layout.direction === 'right') {
-      reserveMargin(first, 'right', halfExtent);
-      reserveMargin(second, 'left', halfExtent);
-    } else if (layout.direction === 'left') {
-      reserveMargin(first, 'left', halfExtent);
-      reserveMargin(second, 'right', halfExtent);
-    } else if (layout.direction === 'down') {
-      reserveMargin(first, 'bottom', halfExtent);
-      reserveMargin(second, 'top', halfExtent);
-    } else {
-      reserveMargin(first, 'top', halfExtent);
-      reserveMargin(second, 'bottom', halfExtent);
+    switch (layout.direction) {
+      case 'right':
+        reserveMargin(first, 'right', halfExtent);
+        reserveMargin(second, 'left', halfExtent);
+        break;
+      case 'left':
+        reserveMargin(first, 'left', halfExtent);
+        reserveMargin(second, 'right', halfExtent);
+        break;
+      case 'down':
+        reserveMargin(first, 'bottom', halfExtent);
+        reserveMargin(second, 'top', halfExtent);
+        break;
+      default:
+        reserveMargin(first, 'top', halfExtent);
+        reserveMargin(second, 'bottom', halfExtent);
+        break;
     }
   }
 
@@ -250,33 +255,35 @@ const sizeElement = (
 
 /** 将任意主方向下的元素物理尺寸与外边距统一旋转投影到向右的规范主轴坐标系 */
 const projectSizedElementToCanonicalAxes = (element: SizedElement, direction: FlowDirection): SizedElement => {
-  if (direction === 'right') return element;
-  if (direction === 'left') {
-    return {
-      ...element,
-      margin: { ...element.margin, right: element.margin.left, left: element.margin.right },
-    };
+  switch (direction) {
+    case 'right':
+      return element;
+    case 'left':
+      return {
+        ...element,
+        margin: { ...element.margin, right: element.margin.left, left: element.margin.right },
+      };
+    default:
+      return {
+        ...element,
+        width: element.height,
+        height: element.width,
+        margin:
+          direction === 'down'
+            ? {
+                top: element.margin.left,
+                right: element.margin.bottom,
+                bottom: element.margin.right,
+                left: element.margin.top,
+              }
+            : {
+                top: element.margin.left,
+                right: element.margin.top,
+                bottom: element.margin.right,
+                left: element.margin.bottom,
+              },
+      };
   }
-
-  return {
-    ...element,
-    width: element.height,
-    height: element.width,
-    margin:
-      direction === 'down'
-        ? {
-            top: element.margin.left,
-            right: element.margin.bottom,
-            bottom: element.margin.right,
-            left: element.margin.top,
-          }
-        : {
-            top: element.margin.left,
-            right: element.margin.top,
-            bottom: element.margin.right,
-            left: element.margin.bottom,
-          },
-  };
 };
 
 const transformBounds = (
@@ -284,18 +291,21 @@ const transformBounds = (
   direction: FlowDirection,
   width: number,
 ): Readonly<BoundsRect> => {
-  if (direction === 'right') return bounds;
-  if (direction === 'left') return { ...bounds, x: width - bounds.x - bounds.width };
-  if (direction === 'down') {
-    return { x: bounds.y, y: bounds.x, width: bounds.height, height: bounds.width };
+  switch (direction) {
+    case 'right':
+      return bounds;
+    case 'left':
+      return { ...bounds, x: width - bounds.x - bounds.width };
+    case 'down':
+      return { x: bounds.y, y: bounds.x, width: bounds.height, height: bounds.width };
+    default:
+      return {
+        x: bounds.y,
+        y: width - bounds.x - bounds.width,
+        width: bounds.height,
+        height: bounds.width,
+      };
   }
-
-  return {
-    x: bounds.y,
-    y: width - bounds.x - bounds.width,
-    width: bounds.height,
-    height: bounds.width,
-  };
 };
 
 /** 计算作用域内各相邻层级间距，为跨层关系标签预留完整主轴尺寸 */

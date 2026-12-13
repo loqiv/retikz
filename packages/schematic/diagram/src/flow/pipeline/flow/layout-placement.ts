@@ -24,17 +24,27 @@ import type {
 import type { FlowDirection, FlowLayoutAlignment } from '../../shared';
 
 const flexDirection = (direction: FlowDirection) => {
-  if (direction === 'right') return FlexLayoutDirection.Row;
-  if (direction === 'left') return FlexLayoutDirection.RowReverse;
-  if (direction === 'down') return FlexLayoutDirection.Column;
-
-  return FlexLayoutDirection.ColumnReverse;
+  switch (direction) {
+    case 'right':
+      return FlexLayoutDirection.Row;
+    case 'left':
+      return FlexLayoutDirection.RowReverse;
+    case 'down':
+      return FlexLayoutDirection.Column;
+    default:
+      return FlexLayoutDirection.ColumnReverse;
+  }
 };
 
 const flexAlignment = (alignment: FlowLayoutAlignment) => {
-  if (alignment === 'start') return LayoutAlignment.Start;
-  if (alignment === 'end') return LayoutAlignment.End;
-  return LayoutAlignment.Center;
+  switch (alignment) {
+    case 'start':
+      return LayoutAlignment.Start;
+    case 'end':
+      return LayoutAlignment.End;
+    default:
+      return LayoutAlignment.Center;
+  }
 };
 
 const placementFailure = (input: InputFlowLayoutPlacement, reason: string, cause?: unknown): never => {
@@ -74,8 +84,7 @@ const gridTrackCount = (
   axis: 'row' | 'column',
 ) => {
   if (isGridPlacementMatrix(placements)) {
-    if (axis === 'row') return placements.length;
-    return Math.max(...placements.map(row => row.length));
+    return axis === 'row' ? placements.length : Math.max(...placements.map(row => row.length));
   }
 
   return Math.max(...Array.from(cellsById.values(), cell => cell[axis])) + 1;

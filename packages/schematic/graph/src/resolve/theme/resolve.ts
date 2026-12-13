@@ -301,7 +301,7 @@ export const resolveGraphTheme = (
   }
 
   try {
-    const source = structuredClone(definition.resolve(theme));
+    const source = definition.resolve(theme);
 
     return {
       defaults: mergeGraphDefaults(baseline.defaults, source.defaults) ?? baseline.defaults,
