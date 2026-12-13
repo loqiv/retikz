@@ -1,4 +1,4 @@
-import type { IRClip, LayoutAlignmentGuideDimension, LayoutAxisProposal } from '@retikz/core';
+import type { LayoutAlignmentGuideDimension, LayoutAxisProposal } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
@@ -232,15 +232,12 @@ export const alignedSlotStart = (
   availableSize: number,
   slotSize: number,
   alignment: LayoutAlignmentWithBaseline,
-): number => {
-  if (alignment === LayoutAlignment.End || alignment === LayoutAlignmentWithBaseline.LastBaseline) {
-    return start + availableSize - slotSize;
-  }
-
-  if (alignment === LayoutAlignment.Center) return start + (availableSize - slotSize) / 2;
-
-  return start;
-};
+): number =>
+  alignment === LayoutAlignment.End || alignment === LayoutAlignmentWithBaseline.LastBaseline
+    ? start + availableSize - slotSize
+    : alignment === LayoutAlignment.Center
+      ? start + (availableSize - slotSize) / 2
+      : start;
 
 /**
  * 提取矩形在指定物理轴上的起点坐标与长度
@@ -269,16 +266,4 @@ export const alignAllocationInSlot = (
   const allocationAxis = rectAxis(allocation, axis);
 
   return alignedSlotStart(slotAxis.start, slotAxis.size, allocationAxis.size, alignment) - allocationAxis.start;
-};
-
-/**
- * 为容器局部坐标原点构造矩形裁剪配置，宽或高为 `0` 时表示空裁剪区域
- * @param size 容器分配区域的宽高
- * @returns 从 `(0, 0)` 开始、尺寸与容器一致的矩形裁剪定义
- * @throws {RetikzLayoutError} 当宽度或高度非有限或小于 `0` 时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
- */
-export const layoutClipOf = (size: Pick<BoundsRect, 'width' | 'height'>): IRClip => {
-  assertFiniteNonNegative(size.width, 'clip width');
-  assertFiniteNonNegative(size.height, 'clip height');
-  return { kind: 'rect', params: { x: 0, y: 0, width: size.width, height: size.height } };
 };

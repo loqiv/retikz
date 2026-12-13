@@ -1,9 +1,9 @@
 import type {
-  CompositeCompileChild,
   CompositeBoundChild,
+  CompositeCompileChild,
+  CompositeCompileContext,
   IRChild,
   LayoutChildResult,
-  CompositeCompileContext,
   LayoutProposal,
 } from '@retikz/core';
 import {
@@ -20,7 +20,6 @@ import { layoutGuideKey, localLayoutGuides } from '../guides/context';
 import type { LayoutArtifact } from '../schema';
 import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
-import { layoutClipOf } from './geometry';
 import type { LayoutArtifactItemBase } from './schema';
 
 /** 可提交给布局探测的子项输入，可以是原始 IR 子节点或已绑定上下文的复合子节点句柄 */
@@ -195,7 +194,12 @@ export const createLayoutScope = (
         ];
     }
   }
-  return context.createScope(overflow === LayoutOverflow.Clip ? { clip: layoutClipOf(allocation) } : {}, scopeChildren);
+  return context.createScope(
+    overflow === LayoutOverflow.Clip
+      ? { clip: { kind: 'rect', params: { x: 0, y: 0, width: allocation.width, height: allocation.height } } }
+      : {},
+    scopeChildren,
+  );
 };
 
 /**
