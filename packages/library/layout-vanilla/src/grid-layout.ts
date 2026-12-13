@@ -18,7 +18,12 @@ export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions> =
   kind: gridLayoutEmbedKind,
   lower: (props, context) => {
     const { children, guides, ...input } = props;
-    return lowerLayout<IRGridLayoutItem>(context, { children, guides, provider: gridLayoutProvider, createNode: items => createGridLayout({ ...input, children: items }) });
+    return lowerLayout<IRGridLayoutItem>(context, {
+      children,
+      guides,
+      provider: gridLayoutProvider,
+      createNode: items => createGridLayout({ ...input, children: items }),
+    });
   },
 };
 

@@ -18,7 +18,12 @@ export const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLayoutOpti
   kind: overlayLayoutEmbedKind,
   lower: (props, context) => {
     const { children, guides, ...input } = props;
-    return lowerLayout<IROverlayLayoutItem>(context, { children, guides, provider: overlayLayoutProvider, createNode: items => createOverlayLayout({ ...input, children: items }) });
+    return lowerLayout<IROverlayLayoutItem>(context, {
+      children,
+      guides,
+      provider: overlayLayoutProvider,
+      createNode: items => createOverlayLayout({ ...input, children: items }),
+    });
   },
 };
 

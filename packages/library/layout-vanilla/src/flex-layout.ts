@@ -18,7 +18,12 @@ export const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions> =
   kind: flexLayoutEmbedKind,
   lower: (props, context) => {
     const { children, guides, ...input } = props;
-    return lowerLayout<IRFlexLayoutItem>(context, { children, guides, provider: flexLayoutProvider, createNode: items => createFlexLayout({ ...input, children: items }) });
+    return lowerLayout<IRFlexLayoutItem>(context, {
+      children,
+      guides,
+      provider: flexLayoutProvider,
+      createNode: items => createFlexLayout({ ...input, children: items }),
+    });
   },
 };
 
