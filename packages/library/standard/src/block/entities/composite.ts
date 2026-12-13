@@ -6,7 +6,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import { blockPresentationProviders, blockProviders } from '../composite';
 import { evaluateBlockChild } from '../evaluate';
 import { block, blockContent, blockDescription, blockField, blockHeader, blockSection, blockTitle } from '../factories';
-import { resolveBlockSurface } from '../resolve';
+import { resolveBlockSurface } from '../surface';
 import { CodeEntitySchema } from './schema';
 import type {
   CodeEntityKind,

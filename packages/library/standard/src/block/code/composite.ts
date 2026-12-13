@@ -11,7 +11,7 @@ import { mergeDefinedProperties } from '@retikz/foundation';
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
 import { blockPresentationProviders, blockProviders } from '../composite';
 import { block } from '../factories';
-import { resolveBlockSurface } from '../resolve';
+import { resolveBlockSurface } from '../surface';
 import type { CodeBlockDefinition } from './contract';
 import type { IRCodeBlock } from './schema';
 

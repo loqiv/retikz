@@ -1,12 +1,11 @@
 import type { CoreDependencyProvider, CoreProviderContribution, CoreProviderKey } from '@retikz/core';
 
-import { BUILTIN_RIBBON_WIDTH_PROFILES } from './bulge';
 import { extensionRibbonCapDefinitions } from './cap';
+import type { RibbonCapDefinition } from './cap-contract';
 import { resolveRibbonCapRegistry } from './cap-registry';
-import type { RibbonCapDefinition } from './cap-types';
 import { createRibbonPathDefinition } from './definition';
-import { resolveRibbonWidthProfileRegistry } from './profile-registry';
-import type { RibbonWidthProfileDefinition } from './profile-types';
+import type { RibbonWidthProfileDefinition } from './profile-contract';
+import { BUILTIN_RIBBON_WIDTH_PROFILES, resolveRibbonWidthProfileRegistry } from './profile-registry';
 
 const ribbonKey: CoreProviderKey = { capability: 'path', name: 'ribbon' };
 

@@ -3,7 +3,7 @@ import type { infer as ZodInfer, input as ZodInput } from 'zod';
 import { array, boolean, discriminatedUnion, literal, strictObject, string } from 'zod';
 
 import { BlockSchema } from '../schema';
-import { BlockSurfaceSchema } from '../surface-schema';
+import { BlockSurfaceSchema } from '../surface';
 
 /** 校验代码块实体共用的块外框与基础元信息字段（名称、说明、头部图标与尾部装饰），不包含组件类型标识与直接子项 */
 export const CodeBlockPropsSchema = strictObject({

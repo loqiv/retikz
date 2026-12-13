@@ -3,7 +3,7 @@ import type { Vector2 } from '@retikz/math';
 import { curve, point } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../../errors';
-import type { RibbonCapDefinition } from '../../cap-types';
+import type { RibbonCapDefinition } from '../../cap-contract';
 import type { RibbonAlignment } from '../../constants';
 import type { IRRibbonCap } from '../../schema';
 import type { RibbonEndpointGeometry } from '../caps';

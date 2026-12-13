@@ -16,7 +16,7 @@ import {
 import type { RefinementCtx, input as ZodInput } from 'zod';
 
 import { BlockSchema } from '../schema';
-import { BlockSurfaceSchema } from '../surface-schema';
+import { BlockSurfaceSchema } from '../surface';
 
 const EntityNameSchema = string().min(1);
 
