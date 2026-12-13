@@ -162,7 +162,7 @@ export const mdxComponents: MDXComponents = {
   strong: ({ className, ...props }) => <strong className={cn('font-medium', className)} {...props} />,
   ul: ({ className, ...props }) => <ul className={cn('my-6 ml-6 list-disc', className)} {...props} />,
   ol: ({ className, ...props }) => <ol className={cn('my-6 ml-6 list-decimal', className)} {...props} />,
-  li: ({ className, ...props }) => <li className={cn('mt-2', className)} {...props} />,
+  li: ({ className, ...props }) => <li className={cn('mt-2 [&>ol]:my-0 [&>ul]:my-0', className)} {...props} />,
   blockquote: ({ className, ...props }) => (
     <blockquote className={cn('mt-6 border-l-2 pl-6 italic', className)} {...props} />
   ),

@@ -48,14 +48,13 @@ type HighlightedCodeState = {
   lines: Array<Array<ThemedToken>>;
 };
 
-/** 将 TextMate 字体标记映射为 React 行内样式 */
+/** 将 TextMate 字体标记映射为 React 行内样式；不透传斜体以避免中英混排注释在普通屏上发虚 */
 const tokenStyle = (token: ThemedToken): CSSProperties => {
   const style = getTokenStyleObject(token);
 
   return {
     color: style.color,
     backgroundColor: style['background-color'],
-    fontStyle: style['font-style'] === 'italic' ? 'italic' : undefined,
     fontWeight: style['font-weight'] === 'bold' ? 'bold' : undefined,
     textDecoration: style['text-decoration'],
   };
