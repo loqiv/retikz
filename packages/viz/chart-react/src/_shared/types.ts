@@ -1,8 +1,7 @@
 import type { ChartThemeDefinition } from '@retikz/chart';
-import type { InputChartPanel } from '@retikz/chart-vanilla';
 import type { DataRecord } from '@retikz/data';
-import type { PreparedPlotData } from '@retikz/plot';
-import type { PlotsLoweringOptions } from '@retikz/plot';
+import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
+import type { InputPlotPanel } from '@retikz/plot-vanilla';
 import type { FC } from 'react';
 
 /**
@@ -11,7 +10,7 @@ import type { FC } from 'react';
  */
 export type ChartPanelProps = Readonly<{
   /** 包裹在图表外层的可选宿主面板配置 */
-  panel?: InputChartPanel;
+  panel?: InputPlotPanel;
 }>;
 
 /** Chart React 组件的命名主题与 Plot lowering 运行时选项 */

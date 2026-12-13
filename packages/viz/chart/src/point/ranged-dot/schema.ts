@@ -1,11 +1,11 @@
 import { CssColorSchema, PaintSchema, ShapeNameSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import { PathPropertiesSchema, PointPropertiesSchema } from '@retikz/plot';
+import { PointAutoPaddingSchema, PathPropertiesSchema, PointPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, literal, strictObject, union } from 'zod';
 
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
-import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema } from '../_shared';
+import { PointPositionDomainPaddingSchema } from '../_shared';
 import { ChartFamily, ChartType } from '../constants';
 import { RangedDotChartEncodingsSchema } from './encoding-schema';
 

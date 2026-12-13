@@ -16,6 +16,7 @@ import {
   TableCellRoleSchema,
   TableCellAppearanceSchema,
   TableDefaultsSchema,
+  TableLineBorderSchema,
   TableVisualChannel,
 } from '../../schemas';
 import { TableLegendDescriptorSchema } from '../encoding';
@@ -36,10 +37,6 @@ export type TableBorderContributionOrigin = ValueOf<typeof TableBorderContributi
 const TableBorderSideSchema = zodEnum(['top', 'right', 'bottom', 'left']);
 
 const TableBorderOrientationSchema = zodEnum(['horizontal', 'vertical']);
-
-const TableBorderPrioritySchema = number().refine(Number.isInteger, {
-  message: 'Border priority must be a finite integer.',
-});
 
 const TableDefaultsProvenanceSchema = strictObject({
   path: NonBlankStringSchema.describe('Stable Table Source defaults path.'),
@@ -97,7 +94,7 @@ export const TableBorderSourceSchema = union([
 const tableBorderContributionBaseShape = {
   key: NonBlankStringSchema.describe('Transaction-unique contribution key.'),
   source: TableBorderSourceSchema.describe('Canonical border candidate source.'),
-  priority: TableBorderPrioritySchema.describe('Resolved finite conflict priority.'),
+  priority: TableLineBorderSchema.shape.priority.unwrap().describe('Resolved finite conflict priority.'),
   specificity: union([literal(0), literal(1)]).describe('Default or Cell-side specificity rank.'),
   ownerSideRank: number().int().describe('Canonical physical owner-side rank.'),
   sourceOrderKey: NonBlankStringSchema.describe('Canonical source ordering key independent of Cell id.'),

@@ -59,8 +59,8 @@ const input = scene({
 | `{ bend: 'left' \| 'right', angle? }`            | 弯曲弧线 `bend`                             | 中缀算子，默认 `30°`                                     |
 | `{ horizontalTo }` / `{ verticalTo }`            | 单轴直线 `axis-line`                        | 目标不可为相对偏移字符串                                 |
 | `{ arc }` / `{ circle }` / `{ ellipse }`         | 圆弧、整圆、整椭圆                          | 以上一项为圆心，不消费下一项                             |
-| `{ label: string \| IRStepLabel }`               | 为紧随其后的绘制段附加标签                  | 不可连续使用、不可放末尾、不可修饰 `Cycle`               |
-| `DrawWay.Relative` / `Accumulate`                | `{ position: [dx, dy], type }` 相对偏移对象 | 与 `'+dx,dy'` / `'++dx,dy'` 等价，适合需要类型补全的场景 |
+| `{ label: string \| IRPathLabel }`               | 为紧随其后的绘制段附加标签                  | 不可连续使用、不可放末尾、不可修饰 `DrawWay.Cycle`       |
+| `DrawWay.Relative` / `DrawWay.Accumulate`        | `{ position: [dx, dy], type }` 相对偏移对象 | 与 `'+dx,dy'` / `'++dx,dy'` 等价，适合需要类型补全的场景 |
 | `DrawWay.Cycle`                                  | 闭合回当前子路径起点 `cycle`                | 请始终通过 `DrawWay.*` 引用，不要硬编码底层字符串        |
 
 ```ts

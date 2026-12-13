@@ -29,10 +29,8 @@ export type {
   ColorChannelDefinitionOptions,
   ColorScaleEvaluator,
   ColorSchemeResolver,
-  MarkPaint,
   MarkValueResolution,
   MarkValueResolverOptions,
-  PlotPaint,
   Polar1DCoordinateFrame,
   InputPolar1DCoordinate,
   InputPolarCoordinate,
@@ -95,7 +93,6 @@ export {
   isClosedPolarSweep,
   isGenericCoordinateFrame,
   isPolarCoordinateFrame,
-  jitterPositionAdjustment,
   jitterPositionAdjustmentDefinition,
   labelOf,
   lowerIntervalLayer,
@@ -128,7 +125,11 @@ export {
   toHexColor,
 } from './providers';
 export type { PlotFacetCompositionResolveContext } from './resolve';
-export { mergePlotDefaults, resolvePlotFacetComposition, resolvePlotTheme } from './resolve';
+export {
+  mergePlotDefaults,
+  resolvePlotFacetComposition,
+  resolvePlotTheme,
+  resolvePositionScaleContinuity,
+  resolvePositionScalePolicy,
+} from './resolve';
 export * from './schemas';
-
-export { resolvePositionScalePolicy, resolvePositionScaleContinuity } from './resolve/scale';

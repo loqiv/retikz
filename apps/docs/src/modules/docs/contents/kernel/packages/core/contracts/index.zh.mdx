@@ -62,7 +62,7 @@ export const GraphicStyleSchema = strictObject({
 export const CellStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicOpacitySchema.shape,
-  ...PathStrokeSchema.shape,
+  ...GraphicStrokeSchema.shape,
   ...GraphicFillSchema.shape,
   ...TextVisualSchema.shape,
   cornerRadius: SurfaceSchema.shape.cornerRadius.unwrap().optional(),

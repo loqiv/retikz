@@ -7,24 +7,14 @@ import {
   NonNegativeNumberSchema,
   NonBlankStringSchema,
 } from '@retikz/foundation';
-import {
-  lazy,
-  literal,
-  array,
-  number,
-  tuple,
-  strictObject,
-  boolean,
-  enum as zodEnum,
-  discriminatedUnion,
-  union,
-} from 'zod';
+import { lazy, literal, array, number, tuple, strictObject, boolean, enum as zodEnum, discriminatedUnion } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { CssColorSchema, OpacitySchema } from './color';
 import { PathFillRuleSchema } from './fill-rule';
+import type { IRPaintValue } from './graphic';
 import {
-  ContextualColorSchema,
+  PaintValueSchema,
   GraphicEffectsSchema,
   GraphicOpacityValueSchema,
   StrokeWidthSchema,
@@ -162,7 +152,7 @@ const PatternFieldsSchema = strictObject({
   rotation: number().optional().describe('Rotate the whole pattern, in degrees'),
 });
 
-const MotifPaintSchema: ZodType<NestedPaint, NestedPaint> = lazy(() => union([ContextualColorSchema, PaintSchema]));
+const MotifPaintSchema: ZodType<IRPaintValue, IRPaintValue> = lazy(() => PaintValueSchema);
 
 /** 局部线型可以使用已注册的绘制资源 */
 export const PatternLineStyleSchema = PatternLineFieldsSchema.extend({ stroke: MotifPaintSchema.optional() });
@@ -239,18 +229,16 @@ export const PaintSchema = discriminatedUnion('kind', [
   ImagePaintSchema,
 ]).describe('Use a plain color on fill or stroke for solid paint.');
 
-type NestedPaint = ZodInfer<typeof ContextualColorSchema> | IRPaint;
-
 /** 渐变 stop 类型 */
 export type IRGradientStop = ZodInfer<typeof GradientStopSchema>;
 
 /** 图案中可覆盖的单条线型，描边可引用嵌套 paint */
-export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & { stroke?: NestedPaint };
+export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & { stroke?: IRPaintValue };
 
 /** 图案实例；显式递归边界使嵌套 paint 的输入与输出类型一致 */
 export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
-  fill?: NestedPaint;
-  stroke?: NestedPaint;
+  fill?: IRPaintValue;
+  stroke?: IRPaintValue;
   horizontalStyle?: IRPatternLineStyle;
   verticalStyle?: IRPatternLineStyle;
   lineStyleCycle?: { period: number; overrides: Array<{ index: number; style: IRPatternLineStyle }> };

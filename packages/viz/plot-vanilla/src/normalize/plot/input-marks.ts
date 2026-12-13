@@ -6,13 +6,11 @@ import type {
   IRPlotIntervalMark,
   IRPlotMarkNodeLabel,
   IRPlotMarkPathLabel,
-  IRPlotChannel,
   IRPlotPathStep,
   IRPlotPathStepTarget,
   IRPlotPathAppearanceEncoding,
 } from '@retikz/plot';
-import type { WayDSL } from '@retikz/vanilla';
-import type { InputPath } from '@retikz/vanilla';
+import type { WayDSL, InputPath } from '@retikz/vanilla';
 
 import type { PlotViewBinding } from './input';
 
@@ -94,9 +92,3 @@ export type InputPlotOpacity = NonNullable<IRGraphicStyle['opacity']>;
 export type InputPlotNodeLabel = string | IRPlotMarkNodeLabel;
 /** 路径标签输入：纯字符串或完整路径标签配置 */
 export type InputPlotPathLabel = string | IRPlotMarkPathLabel;
-/** 图元节点标签输入：纯字符串或完整节点标签配置 */
-export type InputPlotMarkNodeLabel = InputPlotNodeLabel;
-/** 图元路径标签输入：纯字符串或完整路径标签配置 */
-export type InputPlotMarkPathLabel = InputPlotPathLabel;
-/** 自定义扩展通道输入类型 */
-export type InputPlotExtensionChannel = IRPlotChannel;

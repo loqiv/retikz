@@ -1,3 +1,4 @@
+import type { PropertyPath } from '@retikz/foundation';
 import type { IRPlotCoordinateOperation, IRPlotScaleOperation } from '@retikz/plot';
 import { PlotGuide } from '@retikz/plot';
 
@@ -10,7 +11,6 @@ import type {
   PlotAuthoringDeclaration,
   PlotDeclarationCollection,
   PlotDeclarationKind,
-  PlotDeclarationPath,
   PlotDeclarationSource,
   PlotMemberFragment,
 } from './contracts';
@@ -33,8 +33,8 @@ const plotDeclarationError = (
     | typeof RetikzPlotVanillaErrorCode.NormalizeExtensionNonSerializable
     | typeof RetikzPlotVanillaErrorCode.NormalizeChartChildUnsupported
     | typeof RetikzPlotVanillaErrorCode.NormalizeDeclarationSourceDuplicate,
-  path: PlotDeclarationPath,
-  conflictingPath?: PlotDeclarationPath,
+  path: PropertyPath,
+  conflictingPath?: PropertyPath,
 ): RetikzPlotVanillaError =>
   new RetikzPlotVanillaError({
     code,
@@ -60,7 +60,7 @@ const firstScaleDeclarationOf = (collection: PlotDeclarationCollection): PlotAut
 
 const throwDuplicateDeclarationSource = (
   declaration: PlotAuthoringDeclaration,
-  conflictingPath: PlotDeclarationPath,
+  conflictingPath: PropertyPath,
 ): never => {
   throw plotDeclarationError(
     RetikzPlotVanillaErrorCode.NormalizeDeclarationSourceDuplicate,

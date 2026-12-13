@@ -1,8 +1,4 @@
-import type {
-  AnyPositionAdjustmentDefinition,
-  RolePositionAdjustmentContext,
-  RolePositionAdjustmentDefinition,
-} from '../../contract';
+import type { RolePositionAdjustmentContext, RolePositionAdjustmentDefinition } from '../../contract';
 import { definePositionAdjustment } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotJitterPositionAdjustment } from '../../schemas';
@@ -135,6 +131,3 @@ const jitterDefinition = {
 /** 在角色空间生成确定性随机位移的 jitter 定义，保留具体操作参数类型 */
 export const jitterPositionAdjustmentDefinition =
   definePositionAdjustment<IRPlotJitterPositionAdjustment>(jitterDefinition);
-
-/** registry 宽类型下的内置 jitter Definition */
-export const jitterPositionAdjustment: AnyPositionAdjustmentDefinition = jitterPositionAdjustmentDefinition;

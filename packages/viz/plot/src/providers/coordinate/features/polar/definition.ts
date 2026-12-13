@@ -12,18 +12,17 @@ import { RetikzPlotError } from '../../../../error';
 import type { IRPlotCoordinate, IRPlotPolar1DCoordinate, BuiltinPlotCoordinate } from '../../../../schemas';
 import { BuiltinPlotScale, Polar1DSchema, Polar2DSchema, PolarInterpolation } from '../../../../schemas';
 import { guideTextSourceProps } from '../../../../shared';
-import { assertUniqueAxisPlacement } from '../../_shared';
+import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { createPolarCoordinate, samePolarDirection, createPolar1DCoordinate } from './frame';
 import { computePolarCoordinate } from './layout';
+
+const EMPTY_TICKS = createEmptyTicks();
 
 const DEFAULT_START_ANGLE = Polar2DSchema.shape.startAngle.parse(undefined);
 const DEFAULT_END_ANGLE = Polar2DSchema.shape.endAngle.parse(undefined);
 const DEFAULT_INNER_RADIUS = Polar2DSchema.shape.innerRadius.parse(undefined);
 
 type Polar2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Polar2D }>;
-
-/** 空刻度集：某维度无 axis 时给 GuideContext 的占位 */
-const EMPTY_TICKS: TickSet = { values: [], labels: [] };
 
 /** guide 维度 → 极坐标定位角色 */
 const axisRole = (dimension: string): string => {

@@ -1,5 +1,8 @@
 import { parseStaticCssColor } from '@retikz/foundation';
 
+/** shadow color 缺省（半透明黑）；compile 通常已补，渲染端再兜一层 */
+export const DEFAULT_SHADOW_COLOR = 'rgba(0,0,0,0.5)';
+
 /** 渲染时 rgb 与 rgba 可互作别名；按分隔方式和分量数选择静态解析器的函数名 */
 export const parsePaintColor = (color: string) => {
   const value = color.trim();

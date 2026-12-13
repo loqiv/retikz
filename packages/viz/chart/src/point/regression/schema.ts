@@ -12,12 +12,12 @@ import {
 } from '@retikz/core';
 import { RegressionMethodSchema, SmoothParamsSchema } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { PathCurve, PathPropertiesSchema } from '@retikz/plot';
+import { PointAutoPaddingSchema, PathCurve, PathPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
-import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
+import { PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
 import { ChartFamily, ChartType } from '../constants';
 import { RegressionChartEncodingsSchema } from './encoding-schema';
 

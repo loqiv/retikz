@@ -10,7 +10,7 @@ import type {
 import { BuiltinPlotCoordinate, BuiltinPlotScale, PlotGuide, resolvePlotFacetComposition } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
-import type { Arrangement, PlotComposition, SharedScaffold } from './contracts';
+import type { ScaffoldTrack, Arrangement, PlotComposition, SharedScaffold } from './contracts';
 import type {
   InputPlotFacet,
   InputPlotGuide,
@@ -19,7 +19,7 @@ import type {
   PlotBindingsNormalizationContext,
   PlotBindingsNormalizationResult,
 } from './input';
-import type { InputPlotFacetDimension, InputPlotTrack } from './input-composition';
+import type { InputPlotFacetDimension } from './input-composition';
 import { normalizePlotPathMark } from './path';
 import { AUTO_X, AUTO_Y } from './scale-coordinate';
 
@@ -291,7 +291,7 @@ const normalizeFacetConfiguration = (facet: InputPlotFacet): IRPlotFacetConfigur
 };
 
 /** 显式视图用字面 ID；只有省略视图时才展开模板，骨架简写无模板时直接使用轨道 ID */
-const trackViewIdOf = (track: InputPlotTrack, arrangementId: string, template: string | undefined): string =>
+const trackViewIdOf = (track: ScaffoldTrack, arrangementId: string, template: string | undefined): string =>
   track.view ?? template?.replaceAll('{arrangement}', arrangementId).replaceAll('{track}', track.id) ?? track.id;
 
 /** 把 scaffold authoring 输入转为 canonical tracks arrangement */

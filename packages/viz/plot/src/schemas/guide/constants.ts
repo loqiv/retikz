@@ -1,4 +1,4 @@
-import { PathLabelPosition, Side } from '@retikz/core';
+import { Side } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 
 /**
@@ -148,9 +148,6 @@ export const AxisTickLabelOverflow = {
   Flush: 'flush',
 } as const;
 
-/** 坐标轴标题沿轴线的定位常量，复用 Core 路径标签位置词表 */
-export const AxisTitlePlacementKeyword = PathLabelPosition;
-
 /** 坐标轴标题沿轴向的对齐锚点常量 */
 export const AxisTitleAnchor = {
   /** 由坐标轴和标题位置自动推导 */
@@ -288,9 +285,6 @@ export type AxisTickLabelHideStrategy = ValueOf<typeof AxisTickLabelHideStrategy
 
 /** 刻度标签越界处理策略取值 */
 export type AxisTickLabelOverflow = ValueOf<typeof AxisTickLabelOverflow>;
-
-/** 坐标轴标题沿轴线的定位常量取值 */
-export type AxisTitlePlacementKeyword = ValueOf<typeof AxisTitlePlacementKeyword>;
 
 /** 坐标轴标题对齐锚点取值 */
 export type AxisTitleAnchor = ValueOf<typeof AxisTitleAnchor>;

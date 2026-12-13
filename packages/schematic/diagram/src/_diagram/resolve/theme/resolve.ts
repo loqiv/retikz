@@ -12,8 +12,6 @@ type DiagramDefaultsFrame = NonNullable<IRDiagramDefaults['frame']>;
 
 type DiagramDefaultsTextStyle = NonNullable<IRDiagramDefaultsPresentationText['style']>;
 
-type DiagramDefaultsTextLayout = NonNullable<IRDiagramDefaultsPresentationText['layout']>;
-
 /** 合并非空主题片段；无已定义属性时折叠为空缺 */
 export const mergeThemeFields = <T extends object>(base: T | undefined, override: T | undefined): T | undefined => {
   const merged = mergeDefinedProperties<Partial<T>>([base, override]);
@@ -38,11 +36,6 @@ const mergeTextStyle = (
   return { ...merged, ...(font === undefined ? {} : { font }) };
 };
 
-const mergeTextLayout = (
-  base: DiagramDefaultsTextLayout | undefined,
-  override: DiagramDefaultsTextLayout | undefined,
-): DiagramDefaultsTextLayout | undefined => mergeThemeFields(base, override);
-
 const mergePresentationText = (
   base: IRDiagramDefaultsPresentationText | undefined,
   override: IRDiagramDefaultsPresentationText | undefined,
@@ -50,7 +43,7 @@ const mergePresentationText = (
   if (base === undefined && override === undefined) return undefined;
 
   const style = mergeTextStyle(base?.style, override?.style);
-  const layout = mergeTextLayout(base?.layout, override?.layout);
+  const layout = mergeThemeFields(base?.layout, override?.layout);
 
   return {
     ...(style === undefined ? {} : { style }),

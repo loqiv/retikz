@@ -8,13 +8,10 @@ import { createElement, Fragment, isValidElement } from 'react';
 import { ChartDisplayName } from '../display-name';
 import { RetikzChartReactError } from '../error';
 
-/** 图表展示文本标记允许传入的正文内容（字符串、透明 `Fragment` 或 Core `<Text>`） */
-export type ChartTextAuthoring = ReactNode;
-
 /** 图表展示文本标记组件（`ChartTitle`、`ChartSubtitle`、`ChartNote`、`ChartSource`）的公共属性 */
 export type ChartPresentationMarkerProps = Readonly<{
   /** 展示文本正文，支持字符串、透明 `Fragment` 或 Core `<Text>` */
-  children: ChartTextAuthoring;
+  children: ReactNode;
 }>;
 
 type ChartPresentationMarkerSlot = 'title' | 'subtitle' | 'note' | 'source';

@@ -4,7 +4,7 @@ import type { PathCommand } from '../../../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { IRPosition } from '../../../../schemas';
 import type { StrokeCommandOccurrence, StrokePathGeometry, StrokeLabelSample } from '../geometry';
-import { sampleStrokeOccurrence, sliceOccurrenceCommand } from '../geometry';
+import { roundPoint, sampleStrokeOccurrence, sliceOccurrenceCommand } from '../geometry';
 
 const DISTANCE_EPSILON = 1e-7;
 const arePointsEqual = (left: IRPosition, right: IRPosition): boolean =>
@@ -153,10 +153,6 @@ export const createStrokeInterruptionIntervals = (
   return merged;
 };
 
-const roundPoint = (point: IRPosition, round: (value: number) => number): IRPosition => [
-  round(point[0]),
-  round(point[1]),
-];
 const visibleRangesForOccurrence = (
   occurrence: StrokeCommandOccurrence,
   intervals: ReadonlyArray<StrokeInterruptionInterval>,

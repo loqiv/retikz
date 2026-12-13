@@ -1,3 +1,4 @@
+import type { PropertyPath } from '@retikz/foundation';
 import { assertPositiveNumber } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
 import type { ReactElement, ReactNode } from 'react';
@@ -13,9 +14,6 @@ import { ChartExtension } from './ChartExtension';
 import type { ChartLayoutProps } from './ChartLayout';
 import { ChartLayout } from './ChartLayout';
 
-/** Chart declaration 在原始 children 中的稳定 slot 路径 */
-export type ChartDeclarationPath = ReadonlyArray<string | number>;
-
 /**
  * 携带原始 slot 路径的 Chart declaration
  * @template TProps 具体图表 React 组件或声明组件接受的属性类型
@@ -24,7 +22,7 @@ export type CollectedChartDeclaration<TProps> = Readonly<{
   /** 当前声明组件的原始属性 */
   props: TProps;
   /** 用于定位重复或非法声明的 JSX 来源路径 */
-  path: ChartDeclarationPath;
+  path: PropertyPath;
 }>;
 
 /** Chart 公共 declaration 收集结果 */
@@ -40,10 +38,10 @@ export type CollectedChartDeclarations = Readonly<{
 }>;
 
 /** 具体 chartType declaration 的 direct-child 收集回调 */
-type ChartTypeDeclarationCollector = (element: ReactElement, path: ChartDeclarationPath) => boolean;
+type ChartTypeDeclarationCollector = (element: ReactElement, path: PropertyPath) => boolean;
 
 /** 为公共和具体图表的重复声明保留原始 JSX 插槽路径 */
-export const duplicateDeclarationError = (name: string, path: ChartDeclarationPath): RetikzChartReactError =>
+export const duplicateDeclarationError = (name: string, path: PropertyPath): RetikzChartReactError =>
   new RetikzChartReactError(`chart react: ${name} may appear at most once at ${JSON.stringify(path)}`);
 
 /**
@@ -62,7 +60,7 @@ export const collectChartDeclarations = (
   let layout: CollectedChartDeclaration<ChartLayoutProps> | undefined;
   let extension: CollectedChartDeclaration<ChartExtensionProps> | undefined;
 
-  const visit = (value: ReactNode, path: ChartDeclarationPath): void => {
+  const visit = (value: ReactNode, path: PropertyPath): void => {
     if (Array.isArray(value)) {
       value.forEach((child, index) => visit(child, [...path, index]));
       return;

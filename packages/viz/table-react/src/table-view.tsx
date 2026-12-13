@@ -13,11 +13,8 @@ import { RetikzTableReactError } from './error';
 import type { ReactTableRuntime } from './table-runtime';
 import { mergeTableThemeDefinitions, useTableThemeDefinitions } from './theme-context';
 
-/** 独立表格运行时交给 `<Layout>` 的内部嵌入桥接组件属性 */
-type TableRuntimeEmbedProps = InputTableEmbed;
-
 /** 供 React `<Layout>` 识别的内部表格嵌入桥接组件类型 */
-type TableRuntimeEmbedComponent = FC<TableRuntimeEmbedProps> & {
+type TableRuntimeEmbedComponent = FC<InputTableEmbed> & {
   isTier2Embeddable: true;
   inputEmbedAdapter: InputEmbedAdapter<InputTableEmbed>;
 };

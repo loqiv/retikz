@@ -11,11 +11,11 @@ import type {
 import type { DataRecord } from '@retikz/data';
 import { readSourceIndex, readSourceIndices } from '@retikz/data';
 import type { IRRibbonWidth } from '@retikz/extension';
+import type { JsonValue } from '@retikz/foundation';
 
 import type {
   AnchorOwner,
   MarkInstance,
-  ChannelValue,
   ChannelValueResolver,
   FieldCollector,
   MarkChannels,
@@ -56,9 +56,6 @@ export const LINE_STROKE_WIDTH = 2;
 /** 无 color 编码时的回退填充 */
 export const DEFAULT_FILL = 'currentColor';
 
-/** mark lowering 复用 Core 的颜色、主色权重与结构化 paint */
-export type MarkPaint = IRPaintValue;
-
 /**
  * 按通道名读取逐行视觉值解析器
  * @template T 调用方按已知通道契约读取的视觉值类型
@@ -66,7 +63,7 @@ export type MarkPaint = IRPaintValue;
  * @param channel 通道名称
  * @returns 逐行视觉值解析函数；未解析该通道时返回 `undefined`
  */
-export const channelValueOf = <T extends ChannelValue>(
+export const channelValueOf = <T extends JsonValue>(
   channels: MarkChannels,
   channel: string,
 ): ChannelValueResolver<T> | undefined => channels.values?.[channel] as ChannelValueResolver<T> | undefined;
@@ -78,7 +75,7 @@ export const channelValueOf = <T extends ChannelValue>(
  * @param channel 通道名称
  * @returns 已解析的默认值；未设置时返回 `undefined`
  */
-export const channelDefaultOf = <T extends ChannelValue>(channels: MarkChannels, channel: string): T | undefined =>
+export const channelDefaultOf = <T extends JsonValue>(channels: MarkChannels, channel: string): T | undefined =>
   channels.defaults?.[channel] as T | undefined;
 
 /**
@@ -126,7 +123,7 @@ export const constantMarkOpacity = (
  * @returns 包含有效描边与透明度常量的节点默认样式片段
  */
 export const constantNodeStyleOverrides = (mark: IRPlotMark): Partial<IRNodeDefault> => {
-  const stroke = markProperty<MarkPaint>(mark, 'stroke');
+  const stroke = markProperty<IRPaintValue>(mark, 'stroke');
   const strokeWidth = markProperty<number>(mark, 'strokeWidth');
   const opacity = Object.fromEntries(
     (['opacity', 'fillOpacity', 'strokeOpacity'] as const).flatMap((target, index) => {

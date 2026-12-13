@@ -774,10 +774,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/kernel/components/node/reference#boundaryschema',
   },
 
-  PathStrokeSchema: {
-    schema: IR.PathStrokeSchema,
-    label: 'PathStroke',
-  },
   PathFillSchema: {
     schema: IR.PathFillSchema,
     label: 'PathFill',

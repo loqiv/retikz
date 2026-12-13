@@ -12,13 +12,11 @@ import type { TableThemeContext, TableThemeDefaultsResolution, TableThemeDefault
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
-const clone = <T>(value: T): T => structuredClone(value);
-
 /** 清除默认样式补丁中的 `null` 清除标记及由此产生的空分组对象 */
 const pruneClearedRecords = (value: unknown, preserveRoot = false): unknown => {
   if (value === null || value === undefined) return undefined;
-  if (Array.isArray(value)) return value.map(item => clone(item));
-  if (!isRecord(value)) return clone(value);
+  if (Array.isArray(value)) return value.map(item => structuredClone(item));
+  if (!isRecord(value)) return structuredClone(value);
 
   const result: Record<string, unknown> = {};
   Object.entries(value).forEach(([field, child]) => {
@@ -37,7 +35,7 @@ const mergeRecord = (
   patch: Record<string, unknown>,
   atomicField: 'padding' | 'background',
 ): Record<string, unknown> => {
-  const result = clone(current);
+  const result = structuredClone(current);
   Object.entries(patch).forEach(([field, value]) => {
     if (value === undefined) return;
     if (value === null) {
@@ -50,7 +48,7 @@ const mergeRecord = (
       isRecord(value) &&
       (Object.hasOwn(result[field], 'kind') || Object.hasOwn(value, 'kind'))
     ) {
-      result[field] = clone(value);
+      result[field] = structuredClone(value);
       return;
     }
 
@@ -59,7 +57,7 @@ const mergeRecord = (
       return;
     }
 
-    result[field] = clone(value);
+    result[field] = structuredClone(value);
   });
 
   return result;
@@ -75,9 +73,9 @@ export const mergeTableDefaults = (
   current: IRTableDefaults | undefined,
   patch: DeepReadonly<IRTableDefaults> | undefined,
 ): IRTableDefaults => {
-  if (patch === undefined) return clone(current ?? {});
+  if (patch === undefined) return structuredClone(current ?? {});
 
-  const result: Record<string, unknown> = clone(current ?? {});
+  const result: Record<string, unknown> = structuredClone(current ?? {});
   for (const key of ['defaultAppearance', 'layout', 'defaultCellLayout', 'defaultVisual'] as const) {
     const group = patch[key];
     if (group === null) delete result[key];
@@ -98,7 +96,7 @@ const sourceRecordsOf = (layers: ReadonlyArray<TableThemeDefaultsSource>): Reado
   layers.map(layer => ({
     kind: layer.kind,
     path: layer.path,
-    ...(layer.defaults === undefined ? {} : { defaults: clone(layer.defaults) }),
+    ...(layer.defaults === undefined ? {} : { defaults: structuredClone(layer.defaults) }),
   }));
 
 /**
@@ -127,7 +125,7 @@ export const resolveTableThemeDefaults = (
   ];
   if (definition !== undefined) {
     try {
-      const source = clone(definition.resolve(effectiveTheme));
+      const source = structuredClone(definition.resolve(effectiveTheme));
       layers.push({
         kind: 'style',
         path: `$style/${name}/${mode}`,

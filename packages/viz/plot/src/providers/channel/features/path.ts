@@ -1,13 +1,4 @@
-import type { IRPathScale } from '@retikz/core';
-import {
-  PathLineCap,
-  PathLineJoin,
-  PathFillRule,
-  ShadowPreset,
-  BlendMode,
-  DropShadowSchema,
-  PathScaleSchema,
-} from '@retikz/core';
+import { PathLineCap, PathLineJoin, PathFillRule, PathScaleSchema } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
 import { JsonValueSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
@@ -16,11 +7,16 @@ import type { AnyChannelDefinition, PathChannelDefinition } from '../../../contr
 import { ChannelDefinitionKind, markChannelEncoding, channelScale, definePathChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotChannel } from '../../../schemas';
-import { createMarkValueResolver, resolveNumericChannel } from '../_shared';
-import { OPACITY_MIN, STROKE_WIDTH_MAX, STROKE_WIDTH_MIN } from './node';
-
-const jsonValue = (value: unknown): JsonValue | undefined =>
-  JsonValueSchema.safeParse(value).success ? (value as JsonValue) : undefined;
+import {
+  dashPatternValue,
+  shadowValue,
+  OPACITY_MIN,
+  STROKE_WIDTH_MAX,
+  STROKE_WIDTH_MIN,
+  blendModeValues,
+  createMarkValueResolver,
+  resolveNumericChannel,
+} from '../_shared';
 
 const finiteNumber = (value: unknown): number | undefined => (isFiniteNumber(value) ? value : undefined);
 
@@ -28,11 +24,6 @@ const opacityNumber = (value: unknown): number | undefined =>
   isFiniteNumber(value) && value >= 0 && value <= 1 ? value : undefined;
 
 const integerNumber = (value: unknown): number | undefined => (isFiniteNumber(value) ? Math.trunc(value) : undefined);
-
-const dashPatternValue = (value: unknown): Array<number> | undefined =>
-  Array.isArray(value) && value.length > 0 && value.every(item => isFiniteNumber(item) && item >= 0)
-    ? value
-    : undefined;
 
 const defineSimplePathChannel = <T extends JsonValue>(
   channel: string,
@@ -144,10 +135,6 @@ const lineJoinValues: ReadonlySet<string> = new Set(Object.values(PathLineJoin))
 
 const fillRuleValues: ReadonlySet<string> = new Set(Object.values(PathFillRule));
 
-const shadowPresetValues: ReadonlySet<string> = new Set(Object.values(ShadowPreset));
-
-const blendModeValues: ReadonlySet<string> = new Set(Object.values(BlendMode));
-
 const directPathChannels = {
   dashOffset: defineSimplePathChannel<number>(
     'dashOffset',
@@ -188,12 +175,15 @@ const directPathChannels = {
       path.rotate = value;
     },
   ),
-  scale: defineSimplePathChannel<JsonValue>(
+  scale: defineSimplePathChannel(
     'scale',
     { outputKind: 'json' },
-    value => (PathScaleSchema.safeParse(value).success ? jsonValue(value) : undefined),
+    value => {
+      const parsed = PathScaleSchema.safeParse(value);
+      return parsed.success && JsonValueSchema.safeParse(value).success ? parsed.data : undefined;
+    },
     (path, value) => {
-      path.scale = value as IRPathScale;
+      path.scale = value;
     },
   ),
   fillRule: defineSimplePathChannel<PathFillRule>(
@@ -212,25 +202,20 @@ const directPathChannels = {
       path.style = { ...path.style, dashPattern: value };
     },
   ),
-  shadow: defineSimplePathChannel<JsonValue>(
+  shadow: defineSimplePathChannel(
     'shadow',
     { outputKind: 'json' },
-    value =>
-      typeof value === 'string' && shadowPresetValues.has(value)
-        ? value
-        : DropShadowSchema.safeParse(value).success
-          ? jsonValue(value)
-          : undefined,
+    value => (JsonValueSchema.safeParse(value).success ? shadowValue(value) : undefined),
     (path, value) => {
-      path.style = { ...path.style, shadow: value as never };
+      path.style = { ...path.style, shadow: value };
     },
   ),
-  blendMode: defineSimplePathChannel<string>(
+  blendMode: defineSimplePathChannel(
     'blendMode',
-    { outputKind: 'symbol', palette: [...blendModeValues] },
-    value => (typeof value === 'string' && blendModeValues.has(value) ? value : undefined),
+    { outputKind: 'symbol', palette: [...blendModeValues.values()] },
+    value => (typeof value === 'string' ? blendModeValues.get(value) : undefined),
     (path, value) => {
-      path.style = { ...path.style, blendMode: value as never };
+      path.style = { ...path.style, blendMode: value };
     },
   ),
 };
@@ -267,11 +252,9 @@ export const BUILTIN_PATH_CHANNELS = {
   }),
 };
 
-const erasePathChannelDefinition = (def: unknown): AnyChannelDefinition => def as AnyChannelDefinition;
-
 /** 内置 Path 通道 definition 集合 */
 export const PATH_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
-  ...Object.values(BUILTIN_PATH_CHANNELS).map(def => erasePathChannelDefinition(def)),
+  ...Object.values(BUILTIN_PATH_CHANNELS),
   ...(['width', 'endWidth'] as const).map((target): AnyChannelDefinition => ({
     channel: `ribbon.${target}`,
     kind: ChannelDefinitionKind.Mark,

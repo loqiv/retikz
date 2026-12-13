@@ -1,30 +1,15 @@
-import type { IRPath } from '@retikz/core';
-
-import type {
-  IRPlotAxisDefaults,
-  IRPlotAxisGuide,
-  IRPlotDefaults,
-  IRPlotLegendGuide,
-  IRPlotThemeResolution,
-} from '../../schemas';
+import type { IRPlotAxisDefaults, IRPlotAxisGuide, IRPlotDefaults, IRPlotThemeResolution } from '../../schemas';
 import { LegendSymbolFit } from '../../schemas';
+import type { GuideLineStyle } from '../../shared';
 import { mergeGuideTextStyle } from './mapping';
 import { resolvePlotAxisDefaults } from './token-rule';
-import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, CanonicalPlotPalette } from './types';
-
-type GuidePathStyle = Partial<
-  Pick<NonNullable<IRPath['style']>, 'stroke' | 'strokeWidth' | 'opacity' | 'dashPattern' | 'dashOffset' | 'lineCap'>
-> & {
-  drawOpacity?: number;
-};
+import type { CanonicalLegendGuideTokens, CanonicalPlotGuideTheme, CanonicalPlotPalette, LegendStyle } from './types';
 
 type PlotTypographyStyle = NonNullable<IRPlotDefaults['typography']>;
 
 type AxisTicksDefaults = NonNullable<IRPlotAxisDefaults['ticks']>;
 
 type AxisTitleDefaults = Exclude<NonNullable<IRPlotAxisDefaults['title']>, false>;
-
-type LegendStyle = NonNullable<IRPlotLegendGuide['style']>;
 
 const DEFAULT_TYPOGRAPHY: PlotTypographyStyle = {
   font: { family: 'sans-serif', size: 12 },
@@ -45,7 +30,7 @@ const DEFAULT_LEGEND: CanonicalLegendGuideTokens = {
   label: DEFAULT_TYPOGRAPHY,
 };
 
-const mergePathStyle = <T extends GuidePathStyle>(base: GuidePathStyle | undefined, override: T | undefined): T => {
+const mergePathStyle = <T extends GuideLineStyle>(base: GuideLineStyle | undefined, override: T | undefined): T => {
   if (base === undefined) return override === undefined ? ({} as T) : { ...override };
   if (override === undefined) return { ...base } as T;
   return { ...base, ...override };

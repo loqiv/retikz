@@ -8,7 +8,7 @@ blendMode 使用公开常量 `BlendMode` 的字符串值，不拥有独立的持
 
 ## 图案
 
-#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={133}>IRPatternLineStyle</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternLineStyle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={236}>IRPatternLineStyle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -28,7 +28,7 @@ blendMode 使用公开常量 `BlendMode` 的字符串值，不拥有独立的持
 | `lineJoin?`    | `"round" \| "miter" \| "bevel"`                                                                                                                                                                                                                                                       | —      | —    |
 | `opacity?`     | `number`                                                                                                                                                                                                                                                                              | —      | —    |
 | `shadow?`      | `"none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md" \| { preset?: "none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —      | —    |
-| `stroke?`      | `NestedPaint`                                                                                                                                                                                                                                                                         | —      | —    |
+| `stroke?`      | `IRPaintValue`                                                                                                                                                                                                                                                                        | —      | —    |
 | `strokeWidth?` | `number`                                                                                                                                                                                                                                                                              | —      | —    |
 
 </ApiTable>
@@ -39,7 +39,7 @@ blendMode 使用公开常量 `BlendMode` 的字符串值，不拥有独立的持
 
 ```ts
 export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & {
-  stroke?: NestedPaint;
+  stroke?: IRPaintValue;
 };
 ```
 
@@ -47,7 +47,7 @@ export type IRPatternLineStyle = ZodInfer<typeof PatternLineFieldsSchema> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPatternLineStyleCycle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={268}>IRPatternLineStyleCycle</ApiSourceLink> / <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={158}>PatternLineStyleCycleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternLineStyleCycle"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={248}>IRPatternLineStyleCycle</ApiSourceLink> / <ApiSourceLink label={"PatternLineStyleCycleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={167}>PatternLineStyleCycleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -97,7 +97,7 @@ export type IRPatternLineStyleCycle = ZodInfer<typeof PatternLineStyleCycleSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={135}>IRPatternPaint</ApiSourceLink>
+#### <ApiSourceLink label={"IRPatternPaint"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={239}>IRPatternPaint</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -114,7 +114,7 @@ export type IRPatternLineStyleCycle = ZodInfer<typeof PatternLineStyleCycleSchem
 | `dashOffset?`      | `number`                                                                                                                                                                                                                                                                              | —      | —    |
 | `dashPattern?`     | `Array<number>`                                                                                                                                                                                                                                                                       | —      | —    |
 | `dotted?`          | `false \| true`                                                                                                                                                                                                                                                                       | —      | —    |
-| `fill?`            | `NestedPaint`                                                                                                                                                                                                                                                                         | —      | —    |
+| `fill?`            | `IRPaintValue`                                                                                                                                                                                                                                                                        | —      | —    |
 | `fillRule?`        | `"nonzero" \| "evenodd"`                                                                                                                                                                                                                                                              | —      | —    |
 | `horizontalStyle?` | `IRPatternLineStyle`                                                                                                                                                                                                                                                                  | —      | —    |
 | `kind`             | `"pattern"`                                                                                                                                                                                                                                                                           | —      | —    |
@@ -127,7 +127,7 @@ export type IRPatternLineStyleCycle = ZodInfer<typeof PatternLineStyleCycleSchem
 | `shadow?`          | `"none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md" \| { preset?: "none" \| "sm" \| "lg" \| "xl" \| "2xl" \| "md" \| undefined; offsetX?: number \| undefined; offsetY?: number \| undefined; blur?: number \| undefined; color?: string \| undefined; opacity?: number \| undefined; }` | —      | —    |
 | `shape`            | `OpenString<ValueOf<{ readonly Lines: "lines"; readonly Dots: "dots"; readonly Grid: "grid"; }>>`                                                                                                                                                                                     | —      | —    |
 | `size?`            | `number`                                                                                                                                                                                                                                                                              | —      | —    |
-| `stroke?`          | `NestedPaint`                                                                                                                                                                                                                                                                         | —      | —    |
+| `stroke?`          | `IRPaintValue`                                                                                                                                                                                                                                                                        | —      | —    |
 | `strokeWidth?`     | `number`                                                                                                                                                                                                                                                                              | —      | —    |
 | `verticalStyle?`   | `IRPatternLineStyle`                                                                                                                                                                                                                                                                  | —      | —    |
 
@@ -139,8 +139,8 @@ export type IRPatternLineStyleCycle = ZodInfer<typeof PatternLineStyleCycleSchem
 
 ```ts
 export type IRPatternPaint = ZodInfer<typeof PatternFieldsSchema> & {
-  fill?: NestedPaint;
-  stroke?: NestedPaint;
+  fill?: IRPaintValue;
+  stroke?: IRPaintValue;
   horizontalStyle?: IRPatternLineStyle;
   verticalStyle?: IRPatternLineStyle;
   lineStyleCycle?: {
@@ -294,7 +294,7 @@ export type PatternEmitResult = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BuiltinPatternShape"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={39}>BuiltinPatternShape</ApiSourceLink>
+#### <ApiSourceLink label={"BuiltinPatternShape"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={31}>BuiltinPatternShape</ApiSourceLink>
 
 ```ts
 export const BuiltinPatternShape = {
@@ -434,7 +434,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
 
 ## 配置与校验
 
-#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={231}>PatternPaintSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternPaintSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={202}>PatternPaintSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternPaintSchema"
@@ -494,11 +494,11 @@ export type BlendMode = ValueOf<typeof BlendMode>;
   }}
 />
 
-#### <ApiSourceLink label={"PatternShapeNameSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={62}>PatternShapeNameSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternShapeNameSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={54}>PatternShapeNameSchema</ApiSourceLink>
 
 <ZodSchema name="PatternShapeNameSchema" description="内置或已注册的图案名称" />
 
-#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={146}>PatternLineStyleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={158}>PatternLineStyleSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternLineStyleSchema"
@@ -515,7 +515,7 @@ export type BlendMode = ValueOf<typeof BlendMode>;
   }}
 />
 
-#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={149}>PatternLineStyleOverrideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PatternLineStyleOverrideSchema"} path={"packages/kernel/core/src/schemas/style/paint.ts"} startLine={161}>PatternLineStyleOverrideSchema</ApiSourceLink>
 
 <ZodSchema
   name="PatternLineStyleOverrideSchema"

@@ -10,9 +10,6 @@ import type { JsonValue } from '@retikz/foundation';
 
 import type { PlotAnchorResolution, PlotLocatorOptions } from './locator';
 
-/** 溯源记录中保留的行值样本配置 */
-export type PlotRowValueOptions = DataValueSampleOptions;
-
 /** 宿主传入的溯源元数据 */
 export type PlotHostLineageMetadata = {
   /** 宿主查询标识 */
@@ -63,7 +60,7 @@ export type PlotLineageOptions = {
   /** 是否记录数据项或系列定位地址与最终锚点 */
   locatorAnchors?: boolean;
   /** 是否记录最终行值样本；启用时必须指定允许的字段列表与最大行数 */
-  rowValues?: false | PlotRowValueOptions;
+  rowValues?: false | DataValueSampleOptions;
   /** 透传宿主提供的查询、AI 或权限元数据 */
   hostMetadata?: false | PlotHostLineageMetadataOptions;
 };

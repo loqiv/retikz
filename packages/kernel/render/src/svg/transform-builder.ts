@@ -1,7 +1,6 @@
 import type { Transform } from '@retikz/core';
-import { createRound, DEFAULT_PRECISION } from '@retikz/core';
 
-const defaultRound = createRound(DEFAULT_PRECISION);
+import { defaultRound } from './round';
 
 /**
  * 将结构化变换列表转换为 SVG `transform` 属性字符串

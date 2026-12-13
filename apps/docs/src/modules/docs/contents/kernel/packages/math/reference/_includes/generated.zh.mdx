@@ -168,7 +168,7 @@ export declare const normalizeSignedDegrees: (degrees: number) => number;
 
 ## 轮廓与圆角
 
-#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={48}>ArcSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={17}>ArcSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -206,7 +206,7 @@ export type ArcSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={70}>ContourCommand</ApiSourceLink>
+#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={39}>ContourCommand</ApiSourceLink>
 
 <DocTabs defaultValue="move">
 
@@ -294,7 +294,7 @@ export type ContourCommand =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={67}>ContourSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={36}>ContourSegment</ApiSourceLink>
 
 <DocTabs defaultValue="line">
 
@@ -332,14 +332,14 @@ export type ContourCommand =
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ContourSegment = LineSegment | ArcSegment;
+export type ContourSegment = LineCurveSegment | ArcSegment;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FilletSolution"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={133}>FilletSolution</ApiSourceLink>
+#### <ApiSourceLink label={"FilletSolution"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={75}>FilletSolution</ApiSourceLink>
 
 tangentInPoint = 前段被裁短到此点（前段新终点）；tangentOutPoint = 后段从此点起（后段新起点）；
 圆心、半径与起末角描述连接两切点的圆弧。clampedToZero=true 表示该角夹紧后 r→0，不倒角（保持尖角）
@@ -384,39 +384,7 @@ export type FilletSolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LineSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={30}>LineSegment</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员   | 类型       | 默认值 | 说明        |
-| ------ | ---------- | ------ | ----------- |
-| `from` | `Position` | —      | 起点 [x, y] |
-| `kind` | `'line'`   | —      | 鉴别字面量  |
-| `to`   | `Position` | —      | 终点 [x, y] |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type LineSegment = {
-  kind: 'line';
-  from: Position;
-  to: Position;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={523}>buildContourCommands</ApiSourceLink>
+#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={540}>buildContourCommands</ApiSourceLink>
 
 fillets 为空时保留原轮廓；非空时必须与同一段序列及 closed 配对，逐段裁剪并插入相切圆弧。
 夹紧到零的接缝保持尖角；closed 为 false 时不添加闭合命令
@@ -452,7 +420,7 @@ export declare const buildContourCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={618}>intersectContourRay</ApiSourceLink>
+#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={599}>intersectContourRay</ApiSourceLink>
 
 rayOrigin 显式传（不假设中心）；toward 是射线指向的目标点（方向 = toward − rayOrigin）。
 遍历 fillet 后的有效段（缩短 line / 裁剪 arc / fillet arc），对每段求 ray∩段、取最小正参数命中点。
@@ -491,7 +459,7 @@ export declare const intersectContourRay: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={482}>solveContourFillets</ApiSourceLink>
+#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={506}>solveContourFillets</ApiSourceLink>
 
 cornerRadius 省略 / ≤0 → 返回空数组；需要倒角的 arc-arc 接缝返回 undefined。
 closed（缺省 true）= 闭合轮廓，含首尾环绕接缝（下标 n-1 = 段 n-1 终点接段 0 起点）；
@@ -562,7 +530,7 @@ export declare const rectOutline: (from: Position, to: Position, cornerRadius?: 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={44}>verticesToSegments</ApiSourceLink>
+#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={487}>verticesToSegments</ApiSourceLink>
 
 空数组返回空数组；单顶点产生自连接线段，双顶点产生方向相反的两段
 保留输入绕向与重复顶点，线段端点复用输入坐标，不修改或复制坐标
@@ -573,10 +541,10 @@ export declare const rectOutline: (from: Position, to: Position, cornerRadius?: 
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名          | 说明 |
-| ------ | ---------- | -------------------- | ---- |
-| 参数   | `vertices` | `Array<Position>`    | —    |
-| 返回值 | —          | `Array<LineSegment>` | —    |
+| 类别   | 名称       | 类型 / 签名               | 说明 |
+| ------ | ---------- | ------------------------- | ---- |
+| 参数   | `vertices` | `Array<Position>`         | —    |
+| 返回值 | —          | `Array<LineCurveSegment>` | —    |
 
 </ApiTable>
 
@@ -585,7 +553,7 @@ export declare const rectOutline: (from: Position, to: Position, cornerRadius?: 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const verticesToSegments: (vertices: Array<Position>) => Array<LineSegment>;
+export declare const verticesToSegments: (vertices: Array<Position>) => Array<LineCurveSegment>;
 ```
 
 </DocTab>

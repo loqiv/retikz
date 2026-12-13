@@ -1,5 +1,5 @@
 import { pointAtArcAngle } from '@retikz/math';
-import type { ContourCommand, LineSegment } from '@retikz/math';
+import type { LineCurveSegment, ContourCommand } from '@retikz/math';
 
 import type { PathCommand } from '../../../../contract';
 import { contourCommands, filletContour } from '../../../../shared/geometry';
@@ -94,7 +94,7 @@ type RoundedRunCommands = {
   /** 与原始直线段逐项对应的源命令索引 */
   sourceCommandIndexes: ReadonlyArray<number>;
   /** 参与倒角的原始直线段 */
-  segments: ReadonlyArray<LineSegment>;
+  segments: ReadonlyArray<LineCurveSegment>;
   /** 闭合多边形替换原 move 时继承的步序索引 */
   moveStepIndex?: number;
 };
@@ -161,8 +161,8 @@ const appendRoundedCommands = (target: RoundedCommandsResult, source: RoundedRun
 };
 
 /** 把 LineRun 的折线顶点转成开放 contour 段序列 */
-const runSegments = (run: LineRun): Array<LineSegment> => {
-  const segs: Array<LineSegment> = [];
+const runSegments = (run: LineRun): Array<LineCurveSegment> => {
+  const segs: Array<LineCurveSegment> = [];
   let from = run.start;
 
   for (const to of run.lineEnds) {

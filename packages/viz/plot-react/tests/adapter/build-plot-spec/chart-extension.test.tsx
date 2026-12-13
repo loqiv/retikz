@@ -1,12 +1,8 @@
 import type { DataRecord } from '@retikz/data';
+import type { PropertyPath } from '@retikz/foundation';
 import { isRetikzError, RetikzError } from '@retikz/foundation';
 import type { IRPlotGuide, IRPlotScaleOperation } from '@retikz/plot';
-import type {
-  PlotAuthoringContext,
-  PlotComposition,
-  PlotDeclarationPath,
-  PlotDeclarationSource,
-} from '@retikz/plot-vanilla';
+import type { PlotAuthoringContext, PlotComposition, PlotDeclarationSource } from '@retikz/plot-vanilla';
 import { RetikzPlotVanillaError, RetikzPlotVanillaErrorCode } from '@retikz/plot-vanilla';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -30,8 +26,8 @@ const normalizeExtension = (
 const expectDeclarationError = (
   run: () => unknown,
   code: RetikzPlotVanillaError['code'],
-  path: PlotDeclarationPath,
-  conflictingPath?: PlotDeclarationPath,
+  path: PropertyPath,
+  conflictingPath?: PropertyPath,
 ): void => {
   let thrown: unknown;
 

@@ -30,18 +30,12 @@ export type ChannelPaletteContext = {
 };
 
 /**
- * 通道解析器的输出值
- * @description 通道 definition 只产运行时值，不进入 IRPlot / core IR；对象值若需要支持，必须先明确 JSON 契约与落点
- */
-export type ChannelValue = JsonValue;
-
-/**
  * 逐行通道值解析器；返回 undefined 表示该行不应用该通道
  * @template T 通道解析、传递或整层共享的视觉值类型
  * @param row 当前图元使用的数据行
  * @returns 该行的视觉值；undefined 表示该行不应用此通道
  */
-export type ChannelValueResolver<T extends ChannelValue = ChannelValue> = (row: DataRecord) => T | undefined;
+export type ChannelValueResolver<T extends JsonValue = JsonValue> = (row: DataRecord) => T | undefined;
 
 /**
  * 从当前数据行生成标签文本的运行时回调，不写入 IR
@@ -88,9 +82,9 @@ export type NodeChannelDelivery = {
   /** 通道名（诊断 / 调试用；不参与 IR） */
   channel: string;
   /** 省略 row 时仅固定属性可产生值；返回 undefined 时不应用该通道 */
-  resolver: (row?: DataRecord) => ChannelValue | undefined;
+  resolver: (row?: DataRecord) => JsonValue | undefined;
   /** 把解析值落到 core IRNode 的既有属性 */
-  deliver: (node: IRNode, value: ChannelValue, context: NodeChannelDeliveryContext) => void;
+  deliver: (node: IRNode, value: JsonValue, context: NodeChannelDeliveryContext) => void;
 };
 
 /** Path 通道交付上下文：definition 可据 mark / row / path 形态决定是否落值 */
@@ -108,7 +102,7 @@ export type PathChannelDelivery = {
   /** 逐行通道值解析器；undefined = 该行不应用、path 用默认 */
   resolver: ChannelValueResolver;
   /** 把解析值落到 core IRPath 的既有属性 */
-  deliver: (path: IRPath, value: ChannelValue, context: PathChannelDeliveryContext) => void;
+  deliver: (path: IRPath, value: JsonValue, context: PathChannelDeliveryContext) => void;
 };
 
 /** Scope 通道交付上下文：definition 可据 mark / layer rows 决定如何设置整层默认值 */
@@ -124,9 +118,9 @@ export type ScopeChannelDelivery = {
   /** 通道名（诊断 / 调试用；不参与 IR） */
   channel: string;
   /** 已解析的整层通道值 */
-  value: ChannelValue;
+  value: JsonValue;
   /** 把解析值落到 core IRScope 的级联属性或 every-X 默认 */
-  deliver: (scope: IRScope, value: ChannelValue, context: ScopeChannelDeliveryContext) => void;
+  deliver: (scope: IRScope, value: JsonValue, context: ScopeChannelDeliveryContext) => void;
 };
 
 /**
@@ -179,7 +173,7 @@ export type MarkChannels = {
   /** 按通道名称索引的逐行视觉值解析函数 */
   values?: Readonly<Record<string, ChannelValueResolver>>;
   /** 未应用逐行编码时由 mark 消费的通道默认值 */
-  defaults?: Readonly<Record<string, ChannelValue>>;
+  defaults?: Readonly<Record<string, JsonValue>>;
   /** 应用于整层 Scope 的共享通道交付项 */
   scopeDeliveries?: ReadonlyArray<ScopeChannelDelivery>;
   /** 应用于各 Node 图元的逐行通道交付项 */
@@ -297,24 +291,15 @@ export type ChannelDefinitionResolveContext = {
   palette?: ChannelPaletteContext;
 };
 
-/** Node 通道 definition 使用的窄运行时上下文 */
-export type NodeChannelDefinitionResolveContext = ChannelDefinitionResolveContext;
-
-/** Path 通道 definition 使用的窄运行时上下文 */
-export type PathChannelDefinitionResolveContext = ChannelDefinitionResolveContext;
-
-/** Scope 通道 definition 使用的窄运行时上下文 */
-export type ScopeChannelDefinitionResolveContext = ChannelDefinitionResolveContext;
-
 /**
  * Mark 通道解析结果：塞入 MarkChannels.values，由 mark definition 自行消费
  * @template T 通道解析、传递或整层共享的视觉值类型
  */
-export type MarkChannelResolution<T extends ChannelValue = ChannelValue> = {
+export type MarkChannelResolution<T extends JsonValue = JsonValue> = {
   /** 逐行通道值解析器 */
   resolver: ChannelValueResolver<T>;
   /** 默认值，供 mark 在无字段编码时上提到 nodeDefault / pathDefault */
-  defaultValue?: ChannelValue;
+  defaultValue?: JsonValue;
   /** 可选 legend descriptor */
   descriptor?: ScaleDescriptor;
 };
@@ -323,7 +308,7 @@ export type MarkChannelResolution<T extends ChannelValue = ChannelValue> = {
  * Scope 通道解析结果：整层共享值 + 可选 legend descriptor
  * @template T 通道解析、传递或整层共享的视觉值类型
  */
-export type ScopeChannelResolution<T extends ChannelValue = ChannelValue> = {
+export type ScopeChannelResolution<T extends JsonValue = JsonValue> = {
   /** 整层共享的通道值 */
   value: T;
   /** 可选 legend descriptor */
@@ -374,7 +359,7 @@ export type PositionChannelDefinition = BaseChannelDefinition<typeof ChannelDefi
  * Mark 通道定义：解析成 MarkChannels.values/defaults，供 mark definition 消费
  * @template T 通道解析、传递或整层共享的视觉值类型
  */
-export type MarkChannelDefinition<T extends ChannelValue = ChannelValue> = BaseChannelDefinition<
+export type MarkChannelDefinition<T extends JsonValue = JsonValue> = BaseChannelDefinition<
   typeof ChannelDefinitionKind.Mark
 > & {
   /** 结合数据上下文与图元绑定，返回逐行解析器及可选图例描述；无绑定时返回 undefined */
@@ -386,7 +371,7 @@ export type MarkChannelDefinition<T extends ChannelValue = ChannelValue> = BaseC
  * @description 解析通道值后直接落到 core IRNode 既有属性。`size`、`shape`、`opacity` 这类点图元属性属于这一类
  * @template T 通道解析、传递或整层共享的视觉值类型
  */
-export type NodeChannelDefinition<T extends ChannelValue = ChannelValue> = BaseChannelDefinition<
+export type NodeChannelDefinition<T extends JsonValue = JsonValue> = BaseChannelDefinition<
   typeof ChannelDefinitionKind.Node
 > & {
   /** 输出空间与默认范围或调色板 */
@@ -394,7 +379,7 @@ export type NodeChannelDefinition<T extends ChannelValue = ChannelValue> = BaseC
   /** 图例呈现形式（如 `size` 对应分级符号、`opacity` 对应连续色带、`shape` 对应符号）；无图例时省略 */
   legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
   /** 结合数据上下文与图元绑定，返回逐行解析器及可选图例描述；无绑定时返回 undefined */
-  resolve: (ctx: NodeChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> | undefined;
+  resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> | undefined;
   /**
    * 把逐行解析值落到 core IRNode 的既有属性
    * @description 不写 position / 几何；新渲染能力应先下沉到 core
@@ -408,7 +393,7 @@ export type NodeChannelDefinition<T extends ChannelValue = ChannelValue> = BaseC
  *   它表达“这一层共享默认值”；逐 datum 的属性应使用 NodeChannelDefinition / PathChannelDefinition
  * @template T 通道解析、传递或整层共享的视觉值类型
  */
-export type ScopeChannelDefinition<T extends ChannelValue = ChannelValue> = BaseChannelDefinition<
+export type ScopeChannelDefinition<T extends JsonValue = JsonValue> = BaseChannelDefinition<
   typeof ChannelDefinitionKind.Scope
 > & {
   /** 输出空间 + 默认范围 / 调色板 */
@@ -416,7 +401,7 @@ export type ScopeChannelDefinition<T extends ChannelValue = ChannelValue> = Base
   /** legend 形态；无 legend 的通道省略 */
   legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
   /** 结合数据上下文与图元绑定，返回整层共享值及可选图例描述；无绑定时返回 undefined */
-  resolve: (ctx: ScopeChannelDefinitionResolveContext, mark: IRPlotMark) => ScopeChannelResolution<T> | undefined;
+  resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ScopeChannelResolution<T> | undefined;
   /** 把解析值落到 core IRScope 的既有属性或 every-X 默认 */
   deliver: (scope: IRScope, value: T, context: ScopeChannelDeliveryContext) => void;
 };
@@ -427,7 +412,7 @@ export type ScopeChannelDefinition<T extends ChannelValue = ChannelValue> = Base
  *   `color` 这种不同 mark 会映射到 node fill、path stroke 或 path fill 的通道应保持为 MarkChannelDefinition
  * @template T 通道解析、传递或整层共享的视觉值类型
  */
-export type PathChannelDefinition<T extends ChannelValue = ChannelValue> = BaseChannelDefinition<
+export type PathChannelDefinition<T extends JsonValue = JsonValue> = BaseChannelDefinition<
   typeof ChannelDefinitionKind.Path
 > & {
   /** 输出空间与默认范围或调色板 */
@@ -435,7 +420,7 @@ export type PathChannelDefinition<T extends ChannelValue = ChannelValue> = BaseC
   /** 图例呈现形式（如 `opacity` 对应连续色带、`strokeWidth` 对应分级符号）；无图例时省略 */
   legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
   /** 结合数据上下文与图元绑定，返回逐行解析器及可选图例描述；无绑定时返回 undefined */
-  resolve: (ctx: PathChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> | undefined;
+  resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<T> | undefined;
   /** 把逐行解析值落到 core IRPath 的既有属性 */
   deliver: (path: IRPath, value: T, context: PathChannelDeliveryContext) => void;
 };
@@ -453,16 +438,16 @@ export type LabelChannelDefinition = BaseChannelDefinition<typeof ChannelDefinit
     binding: IRPlotChannel,
     host: LabelHost,
     mark: IRPlotMark,
-  ) => ChannelResolution<ChannelValue>;
+  ) => ChannelResolution<JsonValue>;
   /** 将确定值写入 Core 标签 */
-  deliver: (label: LabelChannelTarget, value: ChannelValue, host: LabelHost) => void;
+  deliver: (label: LabelChannelTarget, value: JsonValue, host: LabelHost) => void;
 };
 
 /**
  * 通道定义：所有通道类型共用的 registry 元素
  * @template T 通道解析、传递或整层共享的视觉值类型
  */
-export type ChannelDefinition<T extends ChannelValue = ChannelValue> =
+export type ChannelDefinition<T extends JsonValue = JsonValue> =
   | LabelChannelDefinition
   | PositionChannelDefinition
   | MarkChannelDefinition<T>
@@ -484,7 +469,7 @@ export const defineChannel = <T extends ChannelDefinition>(def: T): T => def;
  * @param def 通道定义；kind 可省略，返回时固定为对应种类
  * @returns 补充种类判别后的新定义对象；回调保持原引用
  */
-export const defineScopeChannel = <T extends ChannelValue>(
+export const defineScopeChannel = <T extends JsonValue>(
   def: WithOptionalProperties<ScopeChannelDefinition<T>, 'kind'>,
 ): ScopeChannelDefinition<T> => ({ ...def, kind: ChannelDefinitionKind.Scope });
 
@@ -494,7 +479,7 @@ export const defineScopeChannel = <T extends ChannelValue>(
  * @param def 通道定义；kind 可省略，返回时固定为对应种类
  * @returns 补充种类判别后的新定义对象；回调保持原引用
  */
-export const defineNodeChannel = <T extends ChannelValue>(
+export const defineNodeChannel = <T extends JsonValue>(
   def: WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>,
 ): NodeChannelDefinition<T> => ({ ...def, kind: ChannelDefinitionKind.Node });
 
@@ -504,7 +489,7 @@ export const defineNodeChannel = <T extends ChannelValue>(
  * @param def 通道定义；kind 可省略，返回时固定为对应种类
  * @returns 补充种类判别后的新定义对象；回调保持原引用
  */
-export const definePathChannel = <T extends ChannelValue>(
+export const definePathChannel = <T extends JsonValue>(
   def: WithOptionalProperties<PathChannelDefinition<T>, 'kind'>,
 ): PathChannelDefinition<T> => ({ ...def, kind: ChannelDefinitionKind.Path });
 
@@ -518,10 +503,7 @@ export type AnyChannelDefinition =
       /** 决定通道由 mark 消费还是交付给 Node、Scope 或 Path */
       kind: typeof ChannelDefinitionKind.Mark;
       /** 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined */
-      resolve: (
-        ctx: ChannelDefinitionResolveContext,
-        mark: IRPlotMark,
-      ) => MarkChannelResolution<ChannelValue> | undefined;
+      resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => MarkChannelResolution<JsonValue> | undefined;
     }
   | {
       /** 在通道注册表中唯一的名称 */
@@ -533,10 +515,7 @@ export type AnyChannelDefinition =
       /** 该通道用于图例展示的视觉形式 */
       legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
       /** 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined */
-      resolve: (
-        ctx: NodeChannelDefinitionResolveContext,
-        mark: IRPlotMark,
-      ) => ChannelResolution<ChannelValue> | undefined;
+      resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> | undefined;
       /** 把已解析的视觉值写入对应 Core 宿主的已有属性 */
       deliver: (node: IRNode, value: never, context: NodeChannelDeliveryContext) => void;
     }
@@ -551,9 +530,9 @@ export type AnyChannelDefinition =
       legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
       /** 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined */
       resolve: (
-        ctx: ScopeChannelDefinitionResolveContext,
+        ctx: ChannelDefinitionResolveContext,
         mark: IRPlotMark,
-      ) => ScopeChannelResolution<ChannelValue> | undefined;
+      ) => ScopeChannelResolution<JsonValue> | undefined;
       /** 把已解析的视觉值写入对应 Core 宿主的已有属性 */
       deliver: (scope: IRScope, value: never, context: ScopeChannelDeliveryContext) => void;
     }
@@ -567,10 +546,7 @@ export type AnyChannelDefinition =
       /** 该通道用于图例展示的视觉形式 */
       legend?: 'swatch' | 'ramp' | 'size' | 'symbol';
       /** 结合数据上下文与图元绑定解析通道；无绑定时可返回 undefined */
-      resolve: (
-        ctx: PathChannelDefinitionResolveContext,
-        mark: IRPlotMark,
-      ) => ChannelResolution<ChannelValue> | undefined;
+      resolve: (ctx: ChannelDefinitionResolveContext, mark: IRPlotMark) => ChannelResolution<JsonValue> | undefined;
       /** 把已解析的视觉值写入对应 Core 宿主的已有属性 */
       deliver: (path: IRPath, value: never, context: PathChannelDeliveryContext) => void;
     };

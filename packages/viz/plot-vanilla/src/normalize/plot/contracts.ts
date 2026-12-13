@@ -1,5 +1,5 @@
 import type { IRDataModel, IRDataReference, IRDataTransform, IRDataTransformDeclaration } from '@retikz/data';
-import type { JsonObject } from '@retikz/foundation';
+import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type {
   IRPlot,
   IRPlotCoordinateOperation,
@@ -132,9 +132,6 @@ export type PlotBuildOptions = {
 /** Plot 组合布局的规范 IR 形态 */
 export type PlotComposition = NonNullable<IRPlot['composition']>;
 
-/** 声明节点在输入树中的结构化来源路径 */
-export type PlotDeclarationPath = ReadonlyArray<string | number>;
-
 /**
  * 带来源路径的显式 Plot 声明值
  * @template T 携带来源路径的具体声明值类型
@@ -143,7 +140,7 @@ export type PlotDeclarationSource<T> = {
   /** 声明值 */
   value: T;
   /** 声明来源路径 */
-  path: PlotDeclarationPath;
+  path: PropertyPath;
 };
 
 /** Plot 声明归一化的宿主上下文 */
@@ -272,7 +269,7 @@ export type PlotAuthoringDeclaration = {
   /** 已剥离嵌套子节点与运行时函数的纯属性对象 */
   props: JsonObject;
   /** 声明在原始组件树中的结构化路径 */
-  path: PlotDeclarationPath;
+  path: PropertyPath;
   /** 由外层分面、布局骨架或轨道提供的声明上下文 */
   context?: PlotDeclarationScopeContext;
 };
@@ -285,7 +282,7 @@ export type PlotAuthoringRuntimeSource = {
   /** 运行时数据源种类 */
   kind: 'resolve-label';
   /** 原始回调属性在输入树中的路径 */
-  path: PlotDeclarationPath;
+  path: PropertyPath;
   /** 回调绑定的图元 ID */
   markId?: string;
   /** 仅在运行时使用的标签解析函数 */

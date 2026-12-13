@@ -1,4 +1,10 @@
-import type { DataSourceIdentity, ExternalDatasets, DataRecord, IRDataTransformDeclaration } from '@retikz/data';
+import type {
+  DataValueSampleOptions,
+  DataSourceIdentity,
+  ExternalDatasets,
+  DataRecord,
+  IRDataTransformDeclaration,
+} from '@retikz/data';
 import { resolveFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
@@ -12,7 +18,6 @@ import type {
   PlotMarkDataLineage,
   PlotMarkLineage,
   PlotLineageRun,
-  PlotRowValueOptions,
   PlotScaleLineage,
   PlotSeriesLineage,
   PreparedPlotData,
@@ -99,7 +104,7 @@ const operationKindsOf = (operations: Array<IRDataTransformDeclaration> | undefi
   operations?.map(declaration => declaration.operation.kind) ?? [];
 
 /** 按字段白名单裁剪 mark rows */
-const sampleRows = (rows: Array<DataRecord>, options: PlotRowValueOptions): Array<DataRecord> =>
+const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): Array<DataRecord> =>
   rows.slice(0, options.maxRows).map(row => {
     const out: DataRecord = {};
     for (const field of options.fields) out[field] = resolveFieldPath(row, field);

@@ -11,7 +11,6 @@ import {
 } from '../../shared/geometry';
 import { PositionSchema } from '../position/position';
 import { NodeTargetSchema } from '../position/target';
-import type { IRPathLabel } from './label';
 import { PathLabelSchema } from './label';
 import { TargetSchema } from './target';
 
@@ -361,17 +360,11 @@ export const createPathStepSchema = <TTarget extends ZodType, TControl extends Z
     SmoothStepSchema.omit({ type: true }).extend({ points: array(target).min(1) }),
   ]);
 
-/** 路径步骤附属标签的 IR 类型 */
-export type IRStepLabel = IRPathLabel;
-
 /** 椭圆半轴半径对象，供 `arc` 与 `ellipsePath` 步骤复用 */
 export type IRStepAnisotropicRadius = ZodInfer<typeof StepAnisotropicRadiusSchema>;
 
 /** 路径步骤半径：数值表示正圆，对象表示椭圆 */
 export type IRStepRadius = ZodInfer<typeof StepRadiusSchema>;
-
-/** 贝塞尔曲线控制点坐标类型 */
-export type IRControlPoint = ZodInfer<typeof PositionSchema>;
 
 /** 移动游标步骤：移动当前位置但不绘制 */
 export type IRMoveStep = ZodInfer<typeof MoveStepSchema>;

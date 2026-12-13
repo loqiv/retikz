@@ -1,10 +1,10 @@
-import type { IRPlotDomainPadding, IRPlotScaleOperation } from '@retikz/plot';
+import type { IRPlotPointAutoPadding, IRPlotDomainPadding, IRPlotScaleOperation } from '@retikz/plot';
 import { BuiltinPlotCoordinate, PositionScaleContinuity, resolvePositionScalePolicy } from '@retikz/plot';
 
 import type { ChartScaleDefaultsResolveContext } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
-import type { IRPointAutoPadding, IRPointPositionDomainPadding } from './schema';
+import type { IRPointPositionDomainPadding } from './schema';
 
 /**
  * 将点图配方显式声明的 `domainPadding` 转换为位置比例尺上的默认定义域留白
@@ -17,7 +17,7 @@ export const resolvePointScaleDefaults = (
 ): ReadonlyArray<IRPlotScaleOperation> => {
   const padding = context.source.recipe.properties?.domainPadding as IRPointPositionDomainPadding | undefined;
   if (padding === undefined) return context.scales;
-  const strategy = context.source.recipe.properties?.autoPadding as IRPointAutoPadding | undefined;
+  const strategy = context.source.recipe.properties?.autoPadding as IRPlotPointAutoPadding | undefined;
   const pointAware = (typeof strategy === 'object' ? strategy.kind : strategy) === 'point-aware';
   const coordinates =
     context.spatial.coordinate === undefined

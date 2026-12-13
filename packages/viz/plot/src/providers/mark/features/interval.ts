@@ -1,4 +1,4 @@
-import type { IRChild, IRNode, IRNodeLabel, IRScope } from '@retikz/core';
+import type { IRPaintValue, IRChild, IRNode, IRNodeLabel, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, resolveFieldPath } from '@retikz/data';
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
@@ -15,8 +15,8 @@ import type {
   InputMarkInstance,
   MarkLoweringContext,
   PositionScale,
+  PolarCoordinateFrame,
 } from '../../../contract';
-import type { PolarCoordinateFrame } from '../../../contract';
 import {
   hasProjectCell,
   isRenderableCellGeometry,
@@ -30,9 +30,8 @@ import type { IRPlotPositionInput, IRPlotIntervalBound, IRPlotIntervalMark, IRPl
 import { IntervalBoundKind, IntervalMarkSchema, BuiltinPlotCoordinate, BuiltinPlotMark } from '../../../schemas';
 import type { CartesianCoordinateFrame } from '../../coordinate';
 import { isCartesianCoordinateFrame, isGenericCoordinateFrame, isPolarCoordinateFrame } from '../../coordinate';
-import type { MarkPaint } from '../_shared';
-import { mappedRoleValue } from '../_shared';
 import {
+  mappedRoleValue,
   applyNodeChannelDeliveries,
   attachMarkAnchor,
   attachDatumLabel,
@@ -590,8 +589,8 @@ const lowerCells = (
 ): IRScope | null => {
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
   const fillOf =
-    mark.encodings?.fill !== undefined && !colorOf ? channelValueOf<MarkPaint>(channels, 'fill') : undefined;
-  const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf<MarkPaint>(channels, 'stroke') : undefined;
+    mark.encodings?.fill !== undefined && !colorOf ? channelValueOf<IRPaintValue>(channels, 'fill') : undefined;
+  const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf<IRPaintValue>(channels, 'stroke') : undefined;
   let kind: CellGeometry['kind'] | undefined;
 
   for (const instance of markInstances(instances)) {
@@ -655,8 +654,8 @@ const lowerCells = (
     placed.push({ color: row === undefined ? undefined : colorOf?.(row), node });
   }
 
-  const defaultFill = channelDefaultOf<MarkPaint>(channels, 'fill') ?? defaultColor ?? undefined;
-  const defaultStroke = channelDefaultOf<MarkPaint>(channels, 'stroke');
+  const defaultFill = channelDefaultOf<IRPaintValue>(channels, 'fill') ?? defaultColor ?? undefined;
+  const defaultStroke = channelDefaultOf<IRPaintValue>(channels, 'stroke');
 
   return placed.length === 0 || kind === undefined
     ? null

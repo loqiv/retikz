@@ -1,8 +1,9 @@
-import type { IRChild, IRNode, IRScope } from '@retikz/core';
+import type { IRNode, IRScope } from '@retikz/core';
 import type { AffineMatrix, AxisAlignedBounds, BoundsInsets } from '@retikz/math';
 import { applyAffine, boundsOf, cornersOfBounds, DEG_TO_RAD, mergeBounds } from '@retikz/math';
 
 import type { CoordinateDefinitionResolveContext, LoweredGuide } from '../../../../contract';
+import { isIRNode, isIRScope } from '../../../../shared';
 import type { PlotLabelMeasure } from '../../../../shared';
 
 /** 将 TextBlock 投影为与 guide 标签布局一致的测量字符串 */
@@ -47,15 +48,11 @@ const textNodeBoundsOf = (
   return boundsOf(corners.map(corner => applyAffine(transform, corner)));
 };
 
-const isNodeChild = (child: IRChild): child is IRNode => child.type === 'node' && 'position' in child;
-
-const isScopeChild = (child: IRChild): child is IRScope => child.type === 'scope' && 'children' in child;
-
 /** 收集轴层中的文本节点；mark 与 grid 不参与坐标轴外延测量 */
 const collectAxisTextNodes = (scope: IRScope): Array<IRNode> =>
   scope.children.flatMap(child => {
-    if (isNodeChild(child)) return child.text === undefined ? [] : [child];
-    if (isScopeChild(child)) return collectAxisTextNodes(child);
+    if (isIRNode(child)) return child.text === undefined ? [] : [child];
+    if (isIRScope(child)) return collectAxisTextNodes(child);
     return [];
   });
 

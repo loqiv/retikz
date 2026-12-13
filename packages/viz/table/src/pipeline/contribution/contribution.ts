@@ -1,7 +1,9 @@
+import type { CoreProviderContribution } from '@retikz/core';
+
 import type { TablesLoweringOptions } from '../types';
 import { createTableNestedDefinitionProvider, createTableProvider } from './composite';
 import { TABLE_DEFINITION_KEYS } from './option-keys';
-import type { TableRuntimeContribution, InputTableRuntimeContribution } from './types';
+import type { InputTableRuntimeContribution } from './types';
 
 /** 运行时贡献拥有冻结的选项容器与定义列表，列表内的定义仍按原始身份注册 */
 const snapshotLowerOptions = (input: TablesLoweringOptions): TablesLoweringOptions => {
@@ -18,7 +20,7 @@ const snapshotLowerOptions = (input: TablesLoweringOptions): TablesLoweringOptio
  * @param input 表格数据集、编译扩展选项以及单元格内嵌组合定义
  * @returns 包含根键与提供者列表的运行时贡献对象
  */
-export const createTableRuntimeContribution = (input: InputTableRuntimeContribution): TableRuntimeContribution => {
+export const createTableRuntimeContribution = (input: InputTableRuntimeContribution): CoreProviderContribution => {
   const tableProvider = createTableProvider(input.data ?? {}, snapshotLowerOptions(input.lowerOptions ?? {}));
   const nestedProviders = (input.composites ?? []).map(createTableNestedDefinitionProvider);
 

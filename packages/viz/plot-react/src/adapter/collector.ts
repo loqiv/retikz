@@ -1,12 +1,11 @@
-import type { JsonObject } from '@retikz/foundation';
+import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type {
+  ScaffoldTrack,
   PlotDeclarationScopeContext,
   PlotAuthoringDeclarations,
   PlotAuthoringRuntimeSource,
   PlotDeclarationCollection,
   PlotDeclarationKind,
-  PlotDeclarationPath,
-  InputPlotTrack,
 } from '@retikz/plot-vanilla';
 import type { ReactElement, ReactNode } from 'react';
 import { Fragment, isValidElement } from 'react';
@@ -85,7 +84,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
   const appendDeclaration = (
     kind: PlotDeclarationKind,
     props: JsonObject,
-    path: PlotDeclarationPath,
+    path: PropertyPath,
     context: PlotDeclarationScopeContext,
   ): void => {
     declarations.push({
@@ -98,9 +97,9 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
 
   const visitContainer = (
     value: unknown,
-    path: PlotDeclarationPath,
+    path: PropertyPath,
     context: PlotDeclarationScopeContext,
-    visit: (slot: unknown, slotPath: PlotDeclarationPath, slotContext: PlotDeclarationScopeContext) => void,
+    visit: (slot: unknown, slotPath: PropertyPath, slotContext: PlotDeclarationScopeContext) => void,
   ): void => {
     if (Array.isArray(value)) {
       for (let index = 0; index < value.length; index += 1) visit(value[index], [...path, index], context);
@@ -121,8 +120,8 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
     visit(value, [...path, 0], context);
   };
 
-  const childTrackSpecsOf = (value: unknown): Array<InputPlotTrack> => {
-    const tracks: Array<InputPlotTrack> = [];
+  const childTrackSpecsOf = (value: unknown): Array<ScaffoldTrack> => {
+    const tracks: Array<ScaffoldTrack> = [];
 
     const visitTrack = (slot: unknown): void => {
       if (Array.isArray(slot) || isRawIterable(slot)) {
@@ -148,7 +147,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
     return tracks;
   };
 
-  const visitSlot = (slot: unknown, path: PlotDeclarationPath, context: PlotDeclarationScopeContext): void => {
+  const visitSlot = (slot: unknown, path: PropertyPath, context: PlotDeclarationScopeContext): void => {
     if (Array.isArray(slot) || isRawIterable(slot)) {
       visitContainer(slot, path, context, visitSlot);
       return;
@@ -202,7 +201,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
 
       const visitScaffoldSlot = (
         child: unknown,
-        childPath: PlotDeclarationPath,
+        childPath: PropertyPath,
         childContext: PlotDeclarationScopeContext,
       ): void => {
         if (Array.isArray(child) || isRawIterable(child)) {

@@ -7,4 +7,6 @@ This reference covers the three public branch subpaths. Signatures and descripti
 
 Layout definitions are synchronous runtime options, not persistent Source fields. Built-in lanes and custom definitions share registration and output validation. The artifact contains reference routes; clipped and rounded drawing commands belong to Scene. A dash in a default column means no declared default or not applicable.
 
+Standalone `BranchDiagram` and `FlowDiagram` components share <ApiSourceLink label="DiagramLayoutHostProps" path="packages/schematic/diagram-react/src/_diagram/authoring.ts" startLine={46}>`DiagramLayoutHostProps`</ApiSourceLink>. Import this type from the `@retikz/diagram-react` package root for host options including canvas size (`width` and `height`), `renderer`, `themeDefinitions`, and `onCompileResult`.
+
 {/* @include schematic/diagram/branch/reference/generated */}

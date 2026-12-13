@@ -1,6 +1,10 @@
+import type { TickSet } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisCardinalSide, AxisPlacementKind } from '../../../schemas';
+
+/** 空刻度集：某维度无 axis 时给 GuideContext 的占位 */
+export const createEmptyTicks = (): TickSet => ({ values: [], labels: [] });
 
 /**
  * guide 维度到坐标角色的映射函数

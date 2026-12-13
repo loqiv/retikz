@@ -1,16 +1,13 @@
-import type { IRScope } from '@retikz/core';
-import type { IRShapeValue } from '@retikz/core';
+import type { IRScope, IRShapeValue } from '@retikz/core';
 import { categoricalColorAt } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
-import { createDataView, FieldMeasurementType } from '@retikz/data';
-import { resolveScale } from '@retikz/data';
+import { createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
-import type { AnyChannelDefinition, PositionScale } from '../../contract';
+import type { AnyChannelDefinition, PositionScale, ScaleDescriptor } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { ScaleDescriptor } from '../../providers';
 import type { ChannelResolveContext } from '../../resolve/channel';
 import { resolveChannelDefinition, resolveMarkChannels } from '../../resolve/channel';
 import { resolveGuideTicks } from '../../resolve/guide';

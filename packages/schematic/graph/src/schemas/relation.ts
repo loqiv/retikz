@@ -1,4 +1,5 @@
 import {
+  GraphicStrokeSchema,
   ArrowStyleSchema,
   PathLabelSchema,
   NodeTargetSchema,
@@ -8,7 +9,6 @@ import {
   GraphicColorSchema,
   GraphicOpacitySchema,
   GraphicEffectsSchema,
-  PathStrokeSchema,
   PathStyleSchema,
   StepSchema,
 } from '@retikz/core';
@@ -103,7 +103,7 @@ export const RelationSchema = strictObject({
     ...GraphicColorSchema.shape,
     ...GraphicOpacitySchema.shape,
     ...GraphicEffectsSchema.shape,
-    ...PathStrokeSchema.shape,
+    ...GraphicStrokeSchema.shape,
   })
     .optional()
     .describe('Path visual overrides without Relation fill fields.'),

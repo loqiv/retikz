@@ -120,7 +120,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'resolveCoordinateRegistry',
         'CoordinateDefinitionResolveContext',
         'CoordinateResolution',
-        'CoordinatePlotArea',
       ],
     },
     {
@@ -303,11 +302,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       title: { zh: '解析上下文与结果', en: 'Resolution context and results' },
       members: [
         'ChannelDefinitionResolveContext',
-        'NodeChannelDefinitionResolveContext',
-        'PathChannelDefinitionResolveContext',
-        'ScopeChannelDefinitionResolveContext',
         'ChannelPaletteContext',
-        'ChannelValue',
         'ChannelValueResolver',
         'ChannelBindingResolver',
         'LabelResolver',
@@ -339,7 +334,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '定义构造', en: 'Definition factories' },
-      members: ['ColorChannelDefinitionOptions', 'PlotPaint', 'makeColorChannelDefinition'],
+      members: ['ColorChannelDefinitionOptions', 'makeColorChannelDefinition'],
     },
     {
       title: { zh: '字段与取值', en: 'Fields and values' },
@@ -760,7 +755,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'ContourCommand',
         'ContourSegment',
         'FilletSolution',
-        'LineSegment',
         'buildContourCommands',
         'intersectContourRay',
         'solveContourFillets',
@@ -1364,7 +1358,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Execution and supporting contracts',
       },
       members: [
-        'BranchDiagramLayoutHostProps',
         'branchDiagramEmbedKind',
         'BranchDiagramArtifact',
         'InputBranchLayout',

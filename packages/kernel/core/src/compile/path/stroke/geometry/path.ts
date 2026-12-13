@@ -71,7 +71,8 @@ type StrokeCommandGeometry = Pick<StrokeCommandOccurrence, 'command' | 'from' | 
 
 const clampUnit = (value: number): number => Math.max(0, Math.min(1, value));
 
-const roundPoint = (point: IRPosition, round: (value: number) => number): IRPosition => [
+/** 按描边输出精度对两个坐标分量分别舍入 */
+export const roundPoint = (point: IRPosition, round: (value: number) => number): IRPosition => [
   round(point[0]),
   round(point[1]),
 ];

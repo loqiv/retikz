@@ -1,4 +1,4 @@
-import type { InputPlotFacet, InputPlotScaffold, InputPlotTrack } from '@retikz/plot-vanilla';
+import type { ScaffoldTrack, InputPlotFacet, InputPlotScaffold } from '@retikz/plot-vanilla';
 import type { FC, ReactNode } from 'react';
 
 /** 声明按行、列划分的分面及其共享子图内容 */
@@ -16,7 +16,7 @@ export type PlotScaffoldProps = Omit<InputPlotScaffold, 'tracks'> & {
 };
 
 /** 声明共享骨架中的单条轨道及其子内容 */
-export type PlotTrackProps = InputPlotTrack & {
+export type PlotTrackProps = ScaffoldTrack & {
   /** 由 Plot 收集器解析的轨道子声明 */
   children?: ReactNode;
 };

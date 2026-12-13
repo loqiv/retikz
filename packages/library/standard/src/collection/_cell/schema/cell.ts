@@ -1,9 +1,9 @@
 import {
+  GraphicStrokeSchema,
   ChildSchema,
   GraphicColorSchema,
   GraphicOpacitySchema,
   GraphicFillSchema,
-  PathStrokeSchema,
   TextVisualSchema,
   ScopePropsSchema,
 } from '@retikz/core';
@@ -18,7 +18,7 @@ import { SurfaceSchema } from '../../../presentation/surface';
 export const CellStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicOpacitySchema.shape,
-  ...PathStrokeSchema.shape,
+  ...GraphicStrokeSchema.shape,
   ...GraphicFillSchema.shape,
   ...TextVisualSchema.shape,
   cornerRadius: SurfaceSchema.shape.cornerRadius.unwrap().optional(),

@@ -1,6 +1,7 @@
-import type { LayoutProps } from '@retikz/react';
+import type { LayoutProps, ReactInputEmbedContext } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
-import type { ReactNode } from 'react';
+import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
+import type { FC, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
 /** Diagram 独立渲染模式接管的 Layout 属性，包含宿主 style */
@@ -18,7 +19,6 @@ export const diagramLayoutHostPropKeys = [
   'animate',
   'snapshotAt',
   'animationRef',
-
   'idPrefix',
   'nodeDistance',
   'fontSize',
@@ -34,6 +34,13 @@ export const diagramLayoutHostPropKeys = [
   'onArtifacts',
   'onCompileResult',
 ] as const;
+
+/** 两个图入口都必须实现的宿主嵌入静态协议 */
+export type DiagramEmbeddableComponent<TProps> = FC<TProps> & {
+  isTier2Embeddable: true;
+  inputEmbedAdapter: AnyInputEmbedAdapter;
+  createInputEmbedProps: (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => unknown;
+};
 
 /** 两种独立渲染入口共用的宿主属性 */
 export type DiagramLayoutHostProps = Pick<LayoutProps & CompileOptions, (typeof diagramLayoutHostPropKeys)[number]>;

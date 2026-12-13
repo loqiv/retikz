@@ -1,18 +1,11 @@
 import type { ArcPathCommand, EllipseArcPathCommand, PathCommand } from '@retikz/core';
-import {
-  commandArcStart,
-  commandArcSweep,
-  commandEndpoint,
-  commandArcPointAt,
-  createRound,
-  DEFAULT_PRECISION,
-} from '@retikz/core';
+import { commandArcStart, commandArcSweep, commandEndpoint, commandArcPointAt } from '@retikz/core';
 import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
+import { defaultRound } from './round';
 
-const defaultRound = createRound(DEFAULT_PRECISION);
+type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
 
 /**
  * SVG `<path>` A 命令的 large-arc-flag 与 sweep-flag

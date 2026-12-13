@@ -11,9 +11,6 @@ import type { ProvenanceContext } from '../provenance';
 import type { PositionScale, PositionScaleContinuity, TickSet } from '../scale';
 import type { CoordinateFrame, DimensionRole } from './types';
 
-/** 坐标系解析后可用的绘图区矩形，单位是最终画布坐标 */
-export type CoordinatePlotArea = BoundsRect;
-
 /**
  * 坐标系 definition 的解析结果
  * @description frame 负责 mark 投影；plotArea 供布局 / clipping / locator 使用；gridLayers 与 axisLayers
@@ -23,7 +20,7 @@ export type CoordinateResolution = {
   /** mark / guide / locator 共用的运行时坐标帧 */
   frame: CoordinateFrame;
   /** 当前坐标系计算出的绘图区 */
-  plotArea: CoordinatePlotArea;
+  plotArea: BoundsRect;
   /** guide grid 下沉后的 IR scope 列表 */
   gridLayers: Array<IRScope>;
   /** guide axis 下沉后的 IR scope 列表 */
@@ -68,7 +65,7 @@ export type CoordinateDefinitionResolveContext = {
   /** 图例预留区域；内置坐标系据此收窄绘图区，自定义坐标系可按需决定是否消费 */
   legendReserve: Partial<BoundsInsets>;
   /** overlay scope 共享的目标 plotArea；给定时坐标系仍独立训练 scale，但使用该矩形作为 range */
-  plotAreaOverride?: CoordinatePlotArea;
+  plotAreaOverride?: BoundsRect;
   /** 指定 role 的最终 range；用于 scaffold track 把局部 role 映射进 track band */
   roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
   /** 坐标轴与网格的 role 边界覆盖；空对象使用布局范围，省略时沿用最终 role range，刻度仍使用映射比例尺 */

@@ -33,9 +33,6 @@ import { RetikzPlotReactError } from './error';
 import { resolvePlotAuthoring } from './plot-runtime';
 import { mergePlotThemeDefinitions, usePlotThemeDefinitions } from './theme-context';
 
-/** <Plot> 作为 Layout 子面板时可直接承接的 Scope 输入 */
-export type PlotPanelProps = InputPlotPanel;
-
 type PlotLayoutHostProps = Pick<LayoutProps, 'className' | 'style' | 'renderer'> &
   Pick<NonNullable<LayoutProps['compile']>, 'themeDefinitions'>;
 
@@ -69,7 +66,7 @@ void plotStandalonePropKeysCheck;
 
 /** `<Plot>` 两条入口共享的展示属性与下沉选项 */
 export type PlotCommonProps = PlotStandaloneProps &
-  PlotPanelProps &
+  InputPlotPanel &
   Pick<IRPlot, 'width' | 'height'> &
   PlotsLoweringOptions & {
     /** 根级数据执行配置；`spec` 已声明时不能重复提供 */
@@ -132,7 +129,7 @@ export type PlotDslProps = PlotCommonProps &
 export type PlotProps = PlotIRProps | PlotDslProps;
 
 /** 从 React 面板 props 组装 Plot Vanilla Input 的 Scope 部分 */
-const createPlotPanelInput = (props: PlotPanelProps): InputPlotPanel | undefined => {
+const createPlotPanelInput = (props: InputPlotPanel): InputPlotPanel | undefined => {
   const panel = pickDefined(props, ['position', 'transforms', 'zIndex', 'clip', 'theme']);
   return Object.keys(panel).length === 0 ? undefined : panel;
 };

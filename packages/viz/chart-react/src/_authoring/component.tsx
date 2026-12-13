@@ -2,6 +2,7 @@ import type { IRChartPlotExtension, IRChartSource } from '@retikz/chart';
 import type { InputChartCoordinate } from '@retikz/chart-vanilla';
 import type { IRScene } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
+import type { PropertyPath } from '@retikz/foundation';
 import type { PreparedPlotData } from '@retikz/plot';
 import { collectPlotExtensionAuthoring, usePlotThemeDefinitions } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
@@ -12,7 +13,6 @@ import { createElement, useMemo } from 'react';
 import type {
   ChartDataProps,
   ChartDataRuntimeProps,
-  ChartDeclarationPath,
   ChartExtensionProps,
   ChartLayoutProps,
   ChartPanelProps,
@@ -87,13 +87,9 @@ type TypedChartRootRecipe<TInput extends InputChartFactory> = Readonly<{
 const plotExtensionContextOf = (
   data: ChartDataProps,
   extension: IRChartPlotExtension | undefined,
-  extensionPath: ChartDeclarationPath,
+  extensionPath: PropertyPath,
 ): PlotExtensionAuthoringContext => {
-  const extensionPropPath = (path: ChartDeclarationPath, prop: string): ChartDeclarationPath => [
-    ...path,
-    'props',
-    prop,
-  ];
+  const extensionPropPath = (path: PropertyPath, prop: string): PropertyPath => [...path, 'props', prop];
 
   return {
     data: { reference: data.reference ?? 'chart.data', ...(data.model === undefined ? {} : { model: data.model }) },
@@ -119,7 +115,7 @@ const extensionPartsOf = (
 ): Readonly<{
   children?: ReactNode;
   extension?: IRChartPlotExtension;
-  path: ChartDeclarationPath;
+  path: PropertyPath;
 }> => {
   if (declaration === undefined) return { path: ['children'] };
 

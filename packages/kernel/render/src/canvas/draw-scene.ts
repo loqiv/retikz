@@ -12,9 +12,10 @@ import type {
   TextPrimitive,
 } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
-import type { BoundsRect } from '@retikz/math';
+import type { BoundsRect, Position } from '@retikz/math';
 
 import {
+  DEFAULT_SHADOW_COLOR,
   parsePaintColor,
   resolveSceneResourceMap,
   countScenePrimitiveOccurrences,
@@ -28,9 +29,6 @@ import { applySceneCamera } from './camera';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient-paint';
 import { applyClip, applyTransform, buildPath, roundedRectPath } from './path-geometry';
 import type { CanvasFeature, CanvasWarning, DrawOptions } from './types';
-
-/** shadow color 缺省（半透明黑）；compile 通常已补，渲染端再兜一层 */
-const DEFAULT_SHADOW_COLOR = 'rgba(0,0,0,0.5)';
 
 /** 资源内容继承的绘制上下文，不创建独立 authoring 节点 */
 type SceneDrawOptions = DrawOptions & {
@@ -49,8 +47,6 @@ type DrawState = {
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
 
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
-
-type Point = [number, number];
 
 const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeature, message: string): void => {
   const warning: CanvasWarning = { feature, message };
@@ -487,7 +483,7 @@ const buildPattern = (
 const drawArrowMarker = (
   ctx: CanvasRenderingContext2D,
   spec: CompiledArrowEnd,
-  vertex: Point,
+  vertex: Position,
   angle: number,
   strokeWidth: number,
   pathStroke: PaintValue | undefined,

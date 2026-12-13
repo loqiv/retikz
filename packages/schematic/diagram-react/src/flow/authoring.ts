@@ -17,9 +17,6 @@ import type { FlowGroupProps } from './FlowGroup';
 import type { FlowLayoutProps } from './FlowLayout';
 import type { FlowRelationItem, FlowRelationsProps } from './FlowRelations';
 
-/** `<FlowDiagram>` 独立渲染模式承接的 `<Layout>` 宿主与编译属性 */
-export type FlowDiagramLayoutHostProps = DiagramLayoutHostProps;
-
 /** Flow JSX 声明标记组件的种类标识 */
 type FlowMarkerKind = 'entity' | 'entities' | 'group' | 'layout' | 'relation' | 'relations';
 
@@ -176,7 +173,7 @@ const collectFlowElements = (
 
 /** `<FlowDiagram>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义扩展定义 */
 export type FlowDiagramProps = Omit<FlowDiagramOptions, 'entities' | 'groups' | 'layouts' | 'children' | 'relations'> &
-  FlowDiagramLayoutHostProps &
+  DiagramLayoutHostProps &
   Readonly<{
     /** 流程图根级声明节点（`<FlowEntity>`、`<FlowEntities>`、`<FlowGroup>`、`<FlowLayout>`、`<FlowRelation>`、`<FlowRelations>` 及 `Fragment`） */
     children?: ReactNode;

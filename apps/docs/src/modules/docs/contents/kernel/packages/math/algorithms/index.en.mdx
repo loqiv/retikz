@@ -202,12 +202,12 @@ Switch knot presets, adjust tension, and drag points below to observe uneven spa
 
 Polygons, stars, and sectors often round every corner with a tangent fillet arc while still needing accurate ray intersections against the rounded silhouette. The <ApiSourceLink label="contour.ts" path="packages/kernel/math/src/algorithms/contour.ts" startLine={1}>`contour.ts`</ApiSourceLink> module breaks this calculation into four steps:
 
-- **Describe segments**: Represent a contour as an ordered sequence of <ApiSourceLink label="ContourSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={39}>`ContourSegment`</ApiSourceLink> (<ApiSourceLink label="LineSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={17}>`LineSegment`</ApiSourceLink> or <ApiSourceLink label="ArcSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={20}>`ArcSegment`</ApiSourceLink>). For plain polygon vertices, convert them into a closed line ring with <ApiSourceLink label="verticesToSegments" path="packages/kernel/math/src/algorithms/contour.ts" startLine={490}>`verticesToSegments(vertices)`</ApiSourceLink>.
-- **Solve fillets**: Call <ApiSourceLink label="solveContourFillets" path="packages/kernel/math/src/algorithms/contour.ts" startLine={509}>`solveContourFillets(segments, radius, closed?)`</ApiSourceLink> to obtain per-seam <ApiSourceLink label="FilletSolution" path="packages/kernel/math/src/algorithms/contour.ts" startLine={78}>`FilletSolution`</ApiSourceLink> entries (trimmed tangent points, arc center, clamped radius, sweep angles, and `clampedToZero` flag when a corner cannot fit a positive radius).
-- **Build neutral commands**: Call <ApiSourceLink label="buildContourCommands" path="packages/kernel/math/src/algorithms/contour.ts" startLine={543}>`buildContourCommands(segments, fillets, closed?)`</ApiSourceLink> to emit renderer-agnostic <ApiSourceLink label="ContourCommand" path="packages/kernel/math/src/algorithms/contour.ts" startLine={42}>`ContourCommand`</ApiSourceLink> records (`move`, `line`, `arc`, `close`).
-- **Fillet-aware ray intersection**: Call <ApiSourceLink label="intersectContourRay" path="packages/kernel/math/src/algorithms/contour.ts" startLine={602}>`intersectContourRay(segments, rayOrigin, toward, fillets?)`</ApiSourceLink> to find the nearest forward hit from `rayOrigin` toward `toward` against the rounded contour, returning `Position | undefined` (`undefined` when missed or when `toward` coincides with `rayOrigin`).
+- **Describe segments**: Represent a contour as an ordered sequence of <ApiSourceLink label="ContourSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={36}>`ContourSegment`</ApiSourceLink> (<ApiSourceLink label="LineCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={11}>`LineCurveSegment`</ApiSourceLink> or <ApiSourceLink label="ArcSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={17}>`ArcSegment`</ApiSourceLink>). For plain polygon vertices, convert them into a closed line ring with <ApiSourceLink label="verticesToSegments" path="packages/kernel/math/src/algorithms/contour.ts" startLine={487}>`verticesToSegments(vertices)`</ApiSourceLink>.
+- **Solve fillets**: Call <ApiSourceLink label="solveContourFillets" path="packages/kernel/math/src/algorithms/contour.ts" startLine={506}>`solveContourFillets(segments, radius, closed?)`</ApiSourceLink> to obtain per-seam <ApiSourceLink label="FilletSolution" path="packages/kernel/math/src/algorithms/contour.ts" startLine={75}>`FilletSolution`</ApiSourceLink> entries (trimmed tangent points, arc center, radius clamped to fit the adjacent segments, and sweep angles; `clampedToZero: true` means the original sharp corner is preserved).
+- **Build neutral commands**: Call <ApiSourceLink label="buildContourCommands" path="packages/kernel/math/src/algorithms/contour.ts" startLine={540}>`buildContourCommands(segments, fillets, closed?)`</ApiSourceLink> to emit renderer-agnostic <ApiSourceLink label="ContourCommand" path="packages/kernel/math/src/algorithms/contour.ts" startLine={39}>`ContourCommand`</ApiSourceLink> records (`move`, `line`, `arc`, `close`).
+- **Fillet-aware ray intersection**: Call <ApiSourceLink label="intersectContourRay" path="packages/kernel/math/src/algorithms/contour.ts" startLine={599}>`intersectContourRay(segments, rayOrigin, toward, fillets?)`</ApiSourceLink> to find the nearest forward hit from `rayOrigin` toward `toward` against the rounded contour, returning `Position | undefined` (`undefined` when missed or when `toward` coincides with `rayOrigin`).
 
-The contour module (`contour.ts`) uses the same line segment type as the curve module (`curve.ts`): `LineSegment` is an alias for `LineCurveSegment`. Their arcs are not interchangeable. When you omit `counterClockwise`, `ArcSegment` defaults to clockwise, while `CircularArcCurveSegment` derives the direction from the start and end angles.
+Contours and curves share `LineCurveSegment`, but their arcs are not interchangeable. When you omit `counterClockwise`, `ArcSegment` defaults to clockwise, while `CircularArcCurveSegment` derives the direction from the start and end angles.
 
 Switch contour shapes, fillet radius, and ray angle below: the dashed gray outline shows the original sharp contour, the solid blue path shows the solved filleted contour, and the orange ray with purple dot marks the nearest `intersectContourRay` hit (notice tight star tips automatically clamp their fillet radius at larger values):
 
@@ -298,8 +298,9 @@ This section summarizes the public algorithm and contour exports covered on this
     {
       name: 'CurveSegment / CurveSegmentSample / CubicSegment',
       kind: 'type',
-      type: 'LineCurveSegment | QuadraticBezierCurveSegment | CubicBezierCurveSegment | CircularArcCurveSegment | EllipseArcCurveSegment',
-      description: 'Closed union of five plain-data curve segment types, plus sample and smooth cubic segment types.',
+      type: 'CurveSegment = LineCurveSegment | QuadraticBezierCurveSegment | CubicBezierCurveSegment | CircularArcCurveSegment | EllipseArcCurveSegment',
+      description:
+        'Closed union of five plain-data curve segment types, plus sample and interpolating cubic Bézier segment types.',
     },
     {
       name: 'curve',
@@ -321,9 +322,9 @@ This section summarizes the public algorithm and contour exports covered on this
       description: 'Adaptive 5-point Gauss-Legendre precomputed arc-length query namespace.',
     },
     {
-      name: 'ContourSegment / LineSegment / ArcSegment / ContourCommand / FilletSolution',
+      name: 'ContourSegment / LineCurveSegment / ArcSegment / ContourCommand / FilletSolution',
       kind: 'type',
-      type: 'LineSegment | ArcSegment',
+      type: 'ContourSegment = LineCurveSegment | ArcSegment',
       description: 'Filletable contour segment, renderer-agnostic path command, and per-seam fillet solution types.',
     },
     {

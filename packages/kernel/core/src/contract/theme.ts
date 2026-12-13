@@ -1,4 +1,6 @@
-import type { CoreSemanticColors, CssColorValue, NonEmptyReadonlyArray, ThemeMode } from '../shared';
+import type { NonEmptyReadonlyArray } from '@retikz/foundation';
+
+import type { CoreSemanticColors, CssColorValue, ThemeMode } from '../shared';
 
 /** 主题解析函数接收的环境上下文 */
 export type ThemeResolveContext = Readonly<{

@@ -1,11 +1,9 @@
 import type { IRDropShadow } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
+import { DEFAULT_SHADOW_COLOR } from '../../_shared';
 import type { SvgNode } from '../types';
 import { compact } from './attrs';
-
-/** shadow color 缺省（半透明黑）；compile 通常已补，渲染端再兜一层 */
-const DEFAULT_SHADOW_COLOR = 'rgba(0,0,0,0.5)';
 
 /** 将 shadow key 编码为稳定的 8 位十六进制 hash */
 const hashKey = (key: string): string => {

@@ -202,12 +202,12 @@ $$
 
 多边形、星形、扇形等形状需要给每个拐角倒出指定半径的相切圆角，而且外部连线还要能准确命中倒角后的轮廓边缘。模块 <ApiSourceLink label="contour.ts" path="packages/kernel/math/src/algorithms/contour.ts" startLine={1}>`contour.ts`</ApiSourceLink> 把这套几何计算拆成四步：
 
-- **数据结构**：轮廓由有序的 <ApiSourceLink label="ContourSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={39}>`ContourSegment`</ApiSourceLink>（<ApiSourceLink label="LineSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={17}>`LineSegment`</ApiSourceLink> 或 <ApiSourceLink label="ArcSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={20}>`ArcSegment`</ApiSourceLink>）构成；若是纯多边形顶点，先用 <ApiSourceLink label="verticesToSegments" path="packages/kernel/math/src/algorithms/contour.ts" startLine={490}>`verticesToSegments(vertices)`</ApiSourceLink> 转为闭合直线段环。
-- **求解圆角**：调用 <ApiSourceLink label="solveContourFillets" path="packages/kernel/math/src/algorithms/contour.ts" startLine={509}>`solveContourFillets(segments, radius, closed?)`</ApiSourceLink> 计算每个接缝的 <ApiSourceLink label="FilletSolution" path="packages/kernel/math/src/algorithms/contour.ts" startLine={78}>`FilletSolution`</ApiSourceLink>（含裁短后的前后切点、圆角圆心、半径与起止角；半径自动按相邻段可用长度夹紧，夹紧至 `0` 时 `clampedToZero: true` 保持原尖角）。
-- **生成中立命令**：调用 <ApiSourceLink label="buildContourCommands" path="packages/kernel/math/src/algorithms/contour.ts" startLine={543}>`buildContourCommands(segments, fillets, closed?)`</ApiSourceLink> 将轮廓与圆角解合并为中立的 <ApiSourceLink label="ContourCommand" path="packages/kernel/math/src/algorithms/contour.ts" startLine={42}>`ContourCommand`</ApiSourceLink> 序列（`move` / `line` / `arc` / `close`）。
-- **倒角感知的射线求交**：调用 <ApiSourceLink label="intersectContourRay" path="packages/kernel/math/src/algorithms/contour.ts" startLine={602}>`intersectContourRay(segments, rayOrigin, toward, fillets?)`</ApiSourceLink> 求从 `rayOrigin` 朝 `toward` 的射线与轮廓（含已倒角圆弧）的最近正向交点，返回 `Position | undefined`（无命中或 `toward` 与 `rayOrigin` 重合时返回 `undefined`）。
+- **数据结构**：轮廓由有序的 <ApiSourceLink label="ContourSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={36}>`ContourSegment`</ApiSourceLink>（<ApiSourceLink label="LineCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={11}>`LineCurveSegment`</ApiSourceLink> 或 <ApiSourceLink label="ArcSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={17}>`ArcSegment`</ApiSourceLink>）构成；若是纯多边形顶点，先用 <ApiSourceLink label="verticesToSegments" path="packages/kernel/math/src/algorithms/contour.ts" startLine={487}>`verticesToSegments(vertices)`</ApiSourceLink> 转为闭合直线段环。
+- **求解圆角**：调用 <ApiSourceLink label="solveContourFillets" path="packages/kernel/math/src/algorithms/contour.ts" startLine={506}>`solveContourFillets(segments, radius, closed?)`</ApiSourceLink> 计算每个接缝的 <ApiSourceLink label="FilletSolution" path="packages/kernel/math/src/algorithms/contour.ts" startLine={75}>`FilletSolution`</ApiSourceLink>（含裁短后的前后切点、圆角圆心、半径与起止角；半径自动按相邻段可用长度夹紧，夹紧至 `0` 时 `clampedToZero: true` 保持原尖角）。
+- **生成中立命令**：调用 <ApiSourceLink label="buildContourCommands" path="packages/kernel/math/src/algorithms/contour.ts" startLine={540}>`buildContourCommands(segments, fillets, closed?)`</ApiSourceLink> 将轮廓与圆角解合并为中立的 <ApiSourceLink label="ContourCommand" path="packages/kernel/math/src/algorithms/contour.ts" startLine={39}>`ContourCommand`</ApiSourceLink> 序列（`move` / `line` / `arc` / `close`）。
+- **倒角感知的射线求交**：调用 <ApiSourceLink label="intersectContourRay" path="packages/kernel/math/src/algorithms/contour.ts" startLine={599}>`intersectContourRay(segments, rayOrigin, toward, fillets?)`</ApiSourceLink> 求从 `rayOrigin` 朝 `toward` 的射线与轮廓（含已倒角圆弧）的最近正向交点，返回 `Position | undefined`（无命中或 `toward` 与 `rayOrigin` 重合时返回 `undefined`）。
 
-轮廓模块（`contour.ts`）的 `LineSegment` 与曲线模块（`curve.ts`）的 `LineCurveSegment` 是同一类型。两者的圆弧段不能直接互换：省略 `counterClockwise` 时，`ArcSegment` 默认顺时针，而 `CircularArcCurveSegment` 根据起止角确定方向。
+轮廓与曲线共用直线段类型 `LineCurveSegment`，但圆弧段不能直接互换：省略 `counterClockwise` 时，`ArcSegment` 默认顺时针，而 `CircularArcCurveSegment` 根据起止角确定方向。
 
 切换轮廓形状、圆角半径与射线角度：灰虚线为原尖角轮廓，蓝实线为求解后的圆角轮廓，橙色射线与紫点标出 `intersectContourRay` 在倒角后的最近命中点（凹星形锐角在大半径下会自动夹紧半径）：
 
@@ -297,7 +297,7 @@ if (fillets !== undefined) {
     {
       name: 'CurveSegment / CurveSegmentSample / CubicSegment',
       kind: 'type',
-      type: 'LineCurveSegment | QuadraticBezierCurveSegment | CubicBezierCurveSegment | CircularArcCurveSegment | EllipseArcCurveSegment',
+      type: 'CurveSegment = LineCurveSegment | QuadraticBezierCurveSegment | CubicBezierCurveSegment | CircularArcCurveSegment | EllipseArcCurveSegment',
       description: '五种纯数据曲线段联合类型、参数采样结果与过点三次贝塞尔段类型。',
     },
     {
@@ -320,9 +320,9 @@ if (fillets !== undefined) {
       description: '基于自适应 5 点 Gauss 求积的预计算曲线弧长查询命名空间。',
     },
     {
-      name: 'ContourSegment / LineSegment / ArcSegment / ContourCommand / FilletSolution',
+      name: 'ContourSegment / LineCurveSegment / ArcSegment / ContourCommand / FilletSolution',
       kind: 'type',
-      type: 'LineSegment | ArcSegment',
+      type: 'ContourSegment = LineCurveSegment | ArcSegment',
       description: '可倒角轮廓段、渲染无关路径命令与接缝圆角解类型。',
     },
     {

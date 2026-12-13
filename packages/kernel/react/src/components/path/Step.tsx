@@ -1,4 +1,4 @@
-import type { IRCirclePathStep, IREllipsePathStep, IRStepLabel } from '@retikz/core';
+import type { IRPathLabel, IRCirclePathStep, IREllipsePathStep } from '@retikz/core';
 import { pickDefined } from '@retikz/foundation';
 import type {
   InputArcStep,
@@ -106,8 +106,8 @@ Step.displayName = KernelDisplayName.Step;
 
 type StepLabelElementProps = Omit<StepLabelProps, 'children'> & { children?: unknown };
 /** 从 `<StepLabel>` 子元素中读取首个标注 */
-const readStepLabel = (children: ReactNode): IRStepLabel | undefined => {
-  let result: IRStepLabel | undefined;
+const readStepLabel = (children: ReactNode): IRPathLabel | undefined => {
+  let result: IRPathLabel | undefined;
 
   const visit = (node: ReactNode): void => {
     Children.forEach(node, child => {

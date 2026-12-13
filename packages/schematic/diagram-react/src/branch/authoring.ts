@@ -9,12 +9,9 @@ import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram/aut
 import { Branch } from './Branch';
 import { BranchNode } from './BranchNode';
 
-/** `<BranchDiagram>` 独立渲染模式承接的 `<Layout>` 宿主与编译属性 */
-export type BranchDiagramLayoutHostProps = DiagramLayoutHostProps;
-
 /** `<BranchDiagram>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义扩展定义 */
 export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches'> &
-  BranchDiagramLayoutHostProps & {
+  DiagramLayoutHostProps & {
     /** 平级排列的 `<BranchNode>` 与 `<Branch>` 声明（支持 `Fragment` 分组） */
     children?: ReactNode;
   };
