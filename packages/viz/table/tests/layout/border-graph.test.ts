@@ -14,7 +14,11 @@ import type {
   TableBorderAtom,
   CompiledTableTrackLayout,
 } from '../../src/pipeline/layout';
-import { buildTableBorderGraph, mergeTableBorderAtoms, resolveTableBorderAtoms } from '../../src/pipeline/layout';
+import {
+  buildTableBorderGraph,
+  mergeTableBorderAtoms,
+  resolveCanonicalTableBorderAtoms,
+} from '../../src/pipeline/layout';
 
 const line = (override: Partial<TableBorderLine> = {}): TableBorderLine => ({
   color: '#111827',
@@ -250,7 +254,7 @@ describe('Table 边框 Graph', () => {
     });
 
     expect(
-      resolveTableBorderAtoms([
+      resolveCanonicalTableBorderAtoms([
         atom([
           contribution(atomKey, leftSource, { priority: 1, ownerSideRank: 1 }),
           contribution(atomKey, rightSource, { priority: 2 }),
@@ -258,7 +262,7 @@ describe('Table 边框 Graph', () => {
       ])[0].winner.source,
     ).toEqual(rightSource);
     expect(
-      resolveTableBorderAtoms([
+      resolveCanonicalTableBorderAtoms([
         atom([
           contribution(atomKey, defaultSource, { priority: 1 }),
           contribution(atomKey, leftSource, { priority: 1 }),
@@ -271,7 +275,7 @@ describe('Table 边框 Graph', () => {
     const lowerSource = { kind: 'cell', cellId: 'lower', row: 1, column: 0, side: 'top' } as const;
 
     expect(
-      resolveTableBorderAtoms([
+      resolveCanonicalTableBorderAtoms([
         {
           key: horizontalKey,
           orientation: 'horizontal',
@@ -285,7 +289,7 @@ describe('Table 边框 Graph', () => {
       ])[0].winner.source,
     ).toEqual(upperSource);
     expect(
-      resolveTableBorderAtoms([
+      resolveCanonicalTableBorderAtoms([
         atom([
           contribution(atomKey, leftSource, { kind: 'none' }),
           contribution(atomKey, rightSource, { borderLine: line({ width: 100 }) }),
@@ -293,7 +297,7 @@ describe('Table 边框 Graph', () => {
       ])[0].winner.kind,
     ).toBe('none');
     expect(
-      resolveTableBorderAtoms([
+      resolveCanonicalTableBorderAtoms([
         atom([
           contribution(atomKey, leftSource, { borderLine: line({ width: 2 }) }),
           contribution(atomKey, rightSource, { borderLine: line({ width: 3 }) }),
@@ -301,7 +305,7 @@ describe('Table 边框 Graph', () => {
       ])[0].winner,
     ).toMatchObject({ kind: 'line', line: { width: 3 } });
     expect(
-      resolveTableBorderAtoms([
+      resolveCanonicalTableBorderAtoms([
         atom([
           contribution(atomKey, rightSource, { ownerSideRank: 0 }),
           contribution(atomKey, leftSource, { ownerSideRank: 1 }),
@@ -313,8 +317,8 @@ describe('Table 边框 Graph', () => {
     const lexicalB = { kind: 'cell', cellId: 'a', row: 0, column: 0, side: 'top' } as const;
 
     expect(
-      resolveTableBorderAtoms([atom([contribution(atomKey, lexicalB), contribution(atomKey, lexicalA)])])[0].winner
-        .source,
+      resolveCanonicalTableBorderAtoms([atom([contribution(atomKey, lexicalB), contribution(atomKey, lexicalA)])])[0]
+        .winner.source,
     ).toEqual(lexicalA);
   });
 
@@ -333,7 +337,7 @@ describe('Table 边框 Graph', () => {
 
     expect(TableBorderContributionSchema.parse(low).priority).toBe(-Number.MAX_VALUE);
     expect(
-      resolveTableBorderAtoms([
+      resolveCanonicalTableBorderAtoms([
         {
           key: atomKey,
           orientation: 'vertical',
@@ -357,16 +361,16 @@ describe('Table 边框 Graph', () => {
       contributors: [top, bottom],
     };
 
-    expect(resolveTableBorderAtoms([atom])[0].contributors.map(item => item.sourceOrderKey)).toEqual([
+    expect(resolveCanonicalTableBorderAtoms([atom])[0].contributors.map(item => item.sourceOrderKey)).toEqual([
       'cell:0:0:bottom',
       'cell:1:0:top',
     ]);
-    expect(() => resolveTableBorderAtoms([{ ...atom, contributors: [top, top] }])).toThrow(/duplicate/i);
-    expect(() => resolveTableBorderAtoms([{ ...atom, contributors: [{ ...top, key: `wrong@${atomKey}` }] }])).toThrow(
-      /key/i,
-    );
+    expect(() => resolveCanonicalTableBorderAtoms([{ ...atom, contributors: [top, top] }])).toThrow(/duplicate/i);
     expect(() =>
-      resolveTableBorderAtoms([
+      resolveCanonicalTableBorderAtoms([{ ...atom, contributors: [{ ...top, key: `wrong@${atomKey}` }] }]),
+    ).toThrow(/key/i);
+    expect(() =>
+      resolveCanonicalTableBorderAtoms([
         atom,
         {
           ...atom,
@@ -394,7 +398,7 @@ describe('Table 边框 Graph', () => {
       end: { x: 10, y: 0 },
       contributors: [winner],
     };
-    const resolved = resolveTableBorderAtoms([atom]);
+    const resolved = resolveCanonicalTableBorderAtoms([atom]);
 
     expect(resolved[0]).toMatchObject({ visible: false, winner });
     expect(mergeTableBorderAtoms(resolved, 'collapse')).toEqual([]);
@@ -405,7 +409,7 @@ describe('Table 边框 Graph', () => {
     const secondKey = 'c:h:0:1';
     const first = contribution(firstKey, { kind: 'default', scope: 'outer', side: 'top' });
     const second = contribution(secondKey, { kind: 'default', scope: 'outer', side: 'top' });
-    const resolved = resolveTableBorderAtoms([
+    const resolved = resolveCanonicalTableBorderAtoms([
       {
         key: secondKey,
         orientation: 'horizontal',
@@ -481,11 +485,18 @@ describe('Table 边框 Graph', () => {
     const image = line({ stroke: { kind: 'image', href: 'data:image/png;base64,AAAA' } });
 
     expect(
-      mergeTableBorderAtoms(resolveTableBorderAtoms(horizontalAtoms(line({ dashPattern: [2, 1] }))), 'collapse'),
+      mergeTableBorderAtoms(
+        resolveCanonicalTableBorderAtoms(horizontalAtoms(line({ dashPattern: [2, 1] }))),
+        'collapse',
+      ),
     ).toHaveLength(2);
-    expect(mergeTableBorderAtoms(resolveTableBorderAtoms(horizontalAtoms(gradient)), 'collapse')).toHaveLength(2);
-    expect(mergeTableBorderAtoms(resolveTableBorderAtoms(horizontalAtoms(pattern)), 'collapse')).toHaveLength(2);
-    expect(mergeTableBorderAtoms(resolveTableBorderAtoms(horizontalAtoms(image)), 'collapse')).toHaveLength(2);
+    expect(mergeTableBorderAtoms(resolveCanonicalTableBorderAtoms(horizontalAtoms(gradient)), 'collapse')).toHaveLength(
+      2,
+    );
+    expect(mergeTableBorderAtoms(resolveCanonicalTableBorderAtoms(horizontalAtoms(pattern)), 'collapse')).toHaveLength(
+      2,
+    );
+    expect(mergeTableBorderAtoms(resolveCanonicalTableBorderAtoms(horizontalAtoms(image)), 'collapse')).toHaveLength(2);
 
     const differentMasters = horizontalAtoms(line()).map((atom, index) => ({
       ...atom,
@@ -494,7 +505,7 @@ describe('Table 边框 Graph', () => {
       ),
     }));
 
-    expect(mergeTableBorderAtoms(resolveTableBorderAtoms(differentMasters), 'collapse')).toHaveLength(2);
+    expect(mergeTableBorderAtoms(resolveCanonicalTableBorderAtoms(differentMasters), 'collapse')).toHaveLength(2);
 
     const verticalKey = 'c:v:1:0';
     const withJunction = [
@@ -507,7 +518,7 @@ describe('Table 边框 Graph', () => {
         contributors: [contribution(verticalKey, { kind: 'default', scope: 'vertical', boundaryIndex: 1 })],
       },
     ];
-    const junctionEdges = mergeTableBorderAtoms(resolveTableBorderAtoms(withJunction), 'collapse');
+    const junctionEdges = mergeTableBorderAtoms(resolveCanonicalTableBorderAtoms(withJunction), 'collapse');
 
     expect(junctionEdges.filter(edge => edge.orientation === 'horizontal')).toHaveLength(2);
     expect(junctionEdges.map(edge => edge.orientation)).toEqual(['horizontal', 'horizontal', 'vertical']);

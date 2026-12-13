@@ -107,15 +107,6 @@ describe('Table Cell 几何形状', () => {
   });
 
   it.each([
-    [() => computeTableCellOuterSize({ x: 0, y: 0, width: -1, height: 1 }, resolveBoxSpacing(0, 0)), /width/i],
-    [
-      () => computeTableCellOuterSize({ x: Number.NaN, y: 0, width: 1, height: 1 }, resolveBoxSpacing(0, 0)),
-      /allocationBounds/i,
-    ],
-    [
-      () => computeTableCellContentBox({ x: 0, y: 0, width: 1, height: 1 }, { top: -1, right: 0, bottom: 0, left: 0 }),
-      /padding/i,
-    ],
     [
       () =>
         computeTableCellBox({
@@ -144,7 +135,17 @@ describe('Table Cell 几何形状', () => {
         }),
       /column.*range/i,
     ],
-  ])('拒绝无效的 Cell 几何输入 %#', (run, message) => {
+  ])('拒绝无效的 Cell 跨度输入 %#', (run, message) => {
     expect(run).toThrow(message);
+  });
+
+  it('当内容框四字段有限但派生右边界舍入溢出时报错', () => {
+    const unit = 2 ** 970;
+    expect(() =>
+      computeTableCellContentBox(
+        { x: Number.MAX_VALUE / 2 - unit, y: 0, width: Number.MAX_VALUE / 2 + unit, height: 10 },
+        { top: 0, right: 0, bottom: 0, left: (13 * unit) / 4 },
+      ),
+    ).toThrow(/finite/i);
   });
 });

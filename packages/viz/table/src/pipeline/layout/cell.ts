@@ -1,8 +1,8 @@
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
+import { isFiniteBoundsRect } from '@retikz/math';
 
 import { RetikzTableError } from '../../error';
 import { deepFreeze } from '../../shared';
-import { assertFiniteNonnegative } from './track-validation';
 import type { CompiledTableTrackLayout } from './types';
 
 /** 单元格几何计算支持的轴向对齐方式 */
@@ -56,20 +56,10 @@ type InputTableCellTranslation = Readonly<{
   verticalAlign: TableCellAlignment;
 }>;
 
-const assertBoundsRect = (rect: BoundsRect, name: string): void => {
-  if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y)) {
-    throw new RetikzTableError(`table: ${name} must have finite x and y`);
+const assertFiniteBox = (rect: BoundsRect, name: string): void => {
+  if (!isFiniteBoundsRect(rect) || !Number.isFinite(rect.x + rect.width) || !Number.isFinite(rect.y + rect.height)) {
+    throw new RetikzTableError(`table: ${name} geometry must be finite`);
   }
-
-  assertFiniteNonnegative(rect.width, `${name} width`);
-  assertFiniteNonnegative(rect.height, `${name} height`);
-};
-
-const assertPadding = (padding: Readonly<BoundsInsets>): void => {
-  assertFiniteNonnegative(padding.top, 'padding top');
-  assertFiniteNonnegative(padding.right, 'padding right');
-  assertFiniteNonnegative(padding.bottom, 'padding bottom');
-  assertFiniteNonnegative(padding.left, 'padding left');
 };
 
 const assertStartAndSpan = (start: number, span: number, count: number, axis: string): void => {
@@ -105,14 +95,12 @@ const alignmentAnchor = (start: number, size: number, alignment: TableCellAlignm
  * @param allocationBounds 单元格内容的分配边界
  * @param padding 单元格四边内边距
  * @returns 已冻结的外部宽与高
- * @throws {RetikzTableError} 当边界、内边距或结果尺寸非有限非负值时抛出
+ * @throws {RetikzTableError} 当结果尺寸溢出为非有限数时抛出
  */
 export const computeTableCellOuterSize = (
   allocationBounds: BoundsRect,
   padding: Readonly<BoundsInsets>,
 ): TableCellOuterSize => {
-  assertBoundsRect(allocationBounds, 'allocationBounds');
-  assertPadding(padding);
   const width = allocationBounds.width + padding.left + padding.right;
   const height = allocationBounds.height + padding.top + padding.bottom;
   if (!Number.isFinite(width) || !Number.isFinite(height)) {
@@ -126,29 +114,11 @@ export const computeTableCellOuterSize = (
  * 根据已求解的行列轨道与间距计算跨行列单元格的表格局部外框
  * @param input 行列轨道几何、单元格起始下标、跨度与行列间距
  * @returns 已冻结的单元格外框边界（包含跨越的内部轨道间距）
- * @throws {RetikzTableError} 当轨道顺序、跨度或间距非法时抛出
+ * @throws {RetikzTableError} 当跨度范围非法或外框溢出为非有限数时抛出
  */
 export const computeTableCellBox = (input: InputTableCellBox): BoundsRect => {
-  const assertTrackLayouts = (tracks: ReadonlyArray<CompiledTableTrackLayout>, axis: string): void => {
-    tracks.forEach((track, index) => {
-      if (track.index !== index) {
-        throw new RetikzTableError(`table: ${axis} track ${index} has non-canonical index ${track.index}`);
-      }
-
-      if (!Number.isFinite(track.offset)) {
-        throw new RetikzTableError(`table: ${axis} track ${index} offset must be finite`);
-      }
-
-      assertFiniteNonnegative(track.size, `${axis} track ${index} size`);
-    });
-  };
-
-  assertTrackLayouts(input.rows, 'row');
-  assertTrackLayouts(input.columns, 'column');
   assertStartAndSpan(input.rowIndex, input.rowSpan, input.rows.length, 'row');
   assertStartAndSpan(input.columnIndex, input.columnSpan, input.columns.length, 'column');
-  assertFiniteNonnegative(input.rowGap, 'rowGap');
-  assertFiniteNonnegative(input.columnGap, 'columnGap');
 
   const row = input.rows[input.rowIndex];
   const column = input.columns[input.columnIndex];
@@ -161,7 +131,7 @@ export const computeTableCellBox = (input: InputTableCellBox): BoundsRect => {
     input.rows.slice(input.rowIndex, input.rowIndex + input.rowSpan).reduce((total, track) => total + track.size, 0) +
     (input.rowSpan - 1) * input.rowGap;
   const box = { x: column.offset, y: row.offset, width, height };
-  assertBoundsRect(box, 'Cell box');
+  assertFiniteBox(box, 'Cell box');
 
   return deepFreeze(box);
 };
@@ -171,18 +141,16 @@ export const computeTableCellBox = (input: InputTableCellBox): BoundsRect => {
  * @param box 单元格在表格局部坐标下的外框
  * @param padding 单元格四边内边距
  * @returns 已冻结的内容区边界，宽高下限夹紧为 0
- * @throws {RetikzTableError} 当外框或内边距非法时抛出
+ * @throws {RetikzTableError} 当结果内容区溢出为非有限数时抛出
  */
 export const computeTableCellContentBox = (box: BoundsRect, padding: Readonly<BoundsInsets>): BoundsRect => {
-  assertBoundsRect(box, 'Cell box');
-  assertPadding(padding);
   const contentBox = {
     x: box.x + Math.min(padding.left, box.width),
     y: box.y + Math.min(padding.top, box.height),
     width: Math.max(0, box.width - padding.left - padding.right),
     height: Math.max(0, box.height - padding.top - padding.bottom),
   };
-  assertBoundsRect(contentBox, 'Cell contentBox');
+  assertFiniteBox(contentBox, 'Cell contentBox');
 
   return deepFreeze(contentBox);
 };
@@ -191,11 +159,9 @@ export const computeTableCellContentBox = (box: BoundsRect, padding: Readonly<Bo
  * 根据内容区与缩放后分配边界的对齐锚点计算表格局部平移量
  * @param input 内容区边界、分配边界及横纵对齐方式
  * @returns 已冻结的表格局部平移量
- * @throws {RetikzTableError} 当输入边界或结果平移量非有限值时抛出
+ * @throws {RetikzTableError} 当结果平移量溢出为非有限数时抛出
  */
 export const calculateTableCellTranslation = (input: InputTableCellTranslation): TableCellTranslation => {
-  assertBoundsRect(input.contentBox, 'contentBox');
-  assertBoundsRect(input.allocationBounds, 'allocationBounds');
   const x =
     alignmentAnchor(input.contentBox.x, input.contentBox.width, input.horizontalAlign) -
     alignmentAnchor(input.allocationBounds.x, input.allocationBounds.width, input.horizontalAlign);

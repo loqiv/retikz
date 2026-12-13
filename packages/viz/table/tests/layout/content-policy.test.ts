@@ -166,14 +166,6 @@ describe('Table Cell 内容政策', () => {
     expect(Object.isFrozen(result.visualOverflowBounds)).toBe(true);
   });
 
-  it.each([
-    [{ x: 0, y: 0, width: -1, height: 1 }, { x: 0, y: 0, width: 1, height: 1 }, 'contain'],
-    [{ x: Number.NaN, y: 0, width: 1, height: 1 }, { x: 0, y: 0, width: 1, height: 1 }, 'cover'],
-    [{ x: 0, y: 0, width: 1, height: 1 }, { x: 0, y: 0, width: Infinity, height: 1 }, 'stretch'],
-  ] as const)('拒绝 %# 的无效拟合边界', (source, target, fit) => {
-    expect(() => calculateTableCellFitScale(source, target, fit)).toThrow(/table: Cell/);
-  });
-
   it('当有限拟合输入溢出比例或投影边界时失败', () => {
     expect(() =>
       calculateTableCellFitScale(

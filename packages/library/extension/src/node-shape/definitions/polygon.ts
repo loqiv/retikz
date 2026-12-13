@@ -133,7 +133,7 @@ export const circumscribeRoundedPolygon = (
   if (!Number.isFinite(upper)) invalidGeometry(shape, { ...sharpHalfAxes, cornerRadius });
 
   for (let iteration = 0; iteration < 48; iteration += 1) {
-    const middle = (lower + upper) / 2;
+    const middle = lower + (upper - lower) / 2;
     if (containsContentCorners(shape, innerHalfWidth, innerHalfHeight, atScale(middle), cornerRadius, verticesFor)) {
       upper = middle;
     } else {

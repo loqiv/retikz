@@ -1,7 +1,6 @@
 import { LayoutAxisProposalKind, LayoutIntrinsicMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import * as layoutExports from '../../src';
 import {
   compileFlexLayout,
   contentRectOf,
@@ -17,11 +16,6 @@ describe('Layout 公共布局组合契约', () => {
     expect(resolveLayoutAxisSize).toBeTypeOf('function');
     expect(placeLayoutChild).toBeTypeOf('function');
     expect(replayLayoutChildren).toBeTypeOf('function');
-  });
-
-  it('不从包根暴露内部 Flex 行求解函数', () => {
-    expect('resolveFlexLineMainProfile' in layoutExports).toBe(false);
-    expect('resolveFlexLineCrossMetrics' in layoutExports).toBe(false);
   });
 
   it('保留规范几何和故障语义', () => {

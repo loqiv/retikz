@@ -158,7 +158,7 @@ const appendMissingScaleRangeBoundaries = (scale: PositionScale, coordinates: Ar
 
   boundaries.forEach(boundary => {
     if (!Number.isFinite(boundary)) return;
-    if (result.some(existing => Number.isFinite(existing) && Math.abs(existing - boundary) <= 1e-6)) return;
+    if (result.some(existing => Math.abs(existing - boundary) <= 1e-6)) return;
     result.push(boundary);
   });
 

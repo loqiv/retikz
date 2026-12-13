@@ -55,13 +55,8 @@ const compareAtoms = (left: TableBorderAtom, right: TableBorderAtom): number => 
 export const resolveCanonicalTableBorderAtoms = (
   atoms: ReadonlyArray<TableBorderAtom>,
 ): ReadonlyArray<CompiledTableBorderAtom> => {
-  // 校验原子边段几何为有限且正向的轴对齐线段
+  // 校验原子边段几何为正向的轴对齐线段
   const assertAtomGeometry = (atom: TableBorderAtom): void => {
-    const values = [atom.start.x, atom.start.y, atom.end.x, atom.end.y];
-    if (!values.every(Number.isFinite)) {
-      throw new RetikzTableError(`table: Border Graph atom "${atom.key}" geometry must be finite`);
-    }
-
     const valid =
       atom.orientation === 'horizontal'
         ? atom.start.y === atom.end.y && atom.end.x >= atom.start.x

@@ -207,4 +207,17 @@ describe('自定义 Table 结构运行时防护', () => {
     expect(Object.isFrozen(model.cells[0].payload)).toBe(true);
     expect(Object.isFrozen(model.cells[0].source)).toBe(true);
   });
+
+  it.each([
+    ['negative-padding', { right: -1 }],
+    ['non-finite-padding', { left: Number.NaN }],
+  ] as const)('拒绝自定义结构返回的非法单元格内边距 %s', (_label, padding) => {
+    const base = validOutput();
+    const invalidPaddingOutput: TableStructureOutput = {
+      ...base,
+      cells: [{ ...base.cells[0], layout: { padding } }],
+    };
+
+    expect(() => normalizeCustom('extension', invalidPaddingOutput)).toThrow(/padding/i);
+  });
 });

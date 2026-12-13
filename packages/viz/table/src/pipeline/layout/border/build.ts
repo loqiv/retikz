@@ -59,7 +59,7 @@ const resolveBorderCandidate = (candidate: TableBorderCandidateResolution): Tabl
     throw new RetikzTableError('table: Border candidate kind must be none or line');
   }
 
-  if (!Number.isFinite(candidate.priority) || !Number.isInteger(candidate.priority)) {
+  if (!Number.isInteger(candidate.priority)) {
     throw new RetikzTableError('table: Border candidate priority must be a finite integer');
   }
 

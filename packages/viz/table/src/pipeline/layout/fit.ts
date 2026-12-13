@@ -1,4 +1,5 @@
 import type { BoundsRect } from '@retikz/math';
+import { isFiniteBoundsRect } from '@retikz/math';
 
 import { RetikzTableError } from '../../error';
 import { deepFreeze } from '../../shared';
@@ -15,13 +16,10 @@ export type TableCellFitScale = Readonly<{
   y: number;
 }>;
 
-/** 校验矩形坐标、尺寸及右下端点均为有限非负值 */
+/** 校验矩形坐标与派生右下端点均为有限值，宽高均为有限非负值 */
 const assertBoundsRect = (rect: BoundsRect, name: string): void => {
   if (
-    !Number.isFinite(rect.x) ||
-    !Number.isFinite(rect.y) ||
-    !Number.isFinite(rect.width) ||
-    !Number.isFinite(rect.height) ||
+    !isFiniteBoundsRect(rect) ||
     rect.width < 0 ||
     rect.height < 0 ||
     !Number.isFinite(rect.x + rect.width) ||
@@ -48,16 +46,13 @@ const ratioForPositiveSourceAxis = (targetSize: number, sourceSize: number): num
  * @param contentBox 单元格内容区边界
  * @param fit 内容缩放适配策略
  * @returns 已冻结的轴向缩放比例
- * @throws {RetikzTableError} 当边界非法或计算出的缩放比例非有限非负值时抛出
+ * @throws {RetikzTableError} 当计算出的缩放比例溢出为非有限值时抛出
  */
 export const calculateTableCellFitScale = (
   sourceAllocationBounds: BoundsRect,
   contentBox: BoundsRect,
   fit: TableCellFit,
 ): TableCellFitScale => {
-  assertBoundsRect(sourceAllocationBounds, 'sourceAllocationBounds');
-  assertBoundsRect(contentBox, 'contentBox');
-
   let scale: TableCellFitScale;
 
   switch (fit) {
@@ -95,19 +90,13 @@ export const calculateTableCellFitScale = (
  * @param scale 相对重放根节点的轴向缩放比例
  * @param translation 表格局部坐标系平移量
  * @returns 已冻结的投影后矩形边界
- * @throws {RetikzTableError} 当输入或投影结果非有限非负值时抛出
+ * @throws {RetikzTableError} 当投影结果溢出为非有限非负值时抛出
  */
 export const projectTableCellBounds = (
   bounds: BoundsRect,
   scale: TableCellFitScale,
   translation: TableCellTranslation,
 ): BoundsRect => {
-  assertBoundsRect(bounds, 'bounds');
-  assertScale(scale);
-  if (!Number.isFinite(translation.x) || !Number.isFinite(translation.y)) {
-    throw new RetikzTableError('table: Cell bounds translation must contain finite x and y');
-  }
-
   const projected = {
     x: bounds.x * scale.x + translation.x,
     y: bounds.y * scale.y + translation.y,
