@@ -20,7 +20,7 @@ const DEFAULT_LABEL = SlopeChartPropertiesSchema.shape.label.unwrap().parse(unde
  * @param slot 编码槽位名称
  * @returns 对应的字段名
  */
-export const slopeFieldOf = (encodings: JsonObject, slot: string): string => {
+const slopeFieldOf = (encodings: JsonObject, slot: string): string => {
   const mapping = encodings[slot];
   return typeof mapping === 'string' ? mapping : (mapping as ChartResolvedFieldMapping).field;
 };

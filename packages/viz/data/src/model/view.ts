@@ -48,7 +48,6 @@ export const createDataView = (
       );
     }
 
-    if (type === 'continuous' || type === 'temporal') return { name: field.name, type };
-    return { ...field, type };
+    return type === 'continuous' || type === 'temporal' ? { name: field.name, type } : { ...field, type };
   }),
 });

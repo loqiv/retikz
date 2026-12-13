@@ -34,9 +34,14 @@ export const assertPositiveDomain = (
   axis: 'x' | 'y' | 'x/y',
 ): void => {
   const valid = pairs.every(pair => {
-    if (axis === 'x') return pair.x > 0;
-    if (axis === 'y') return pair.y > 0;
-    return pair.x > 0 && pair.y > 0;
+    switch (axis) {
+      case 'x':
+        return pair.x > 0;
+      case 'y':
+        return pair.y > 0;
+      default:
+        return pair.x > 0 && pair.y > 0;
+    }
   });
   if (!valid) throw notApplicable(method, `requires positive ${axis} values`);
 };

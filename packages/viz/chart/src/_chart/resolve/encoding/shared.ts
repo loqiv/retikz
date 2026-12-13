@@ -34,8 +34,7 @@ export const mappingPathOf = (slot: string): ReadonlyArray<string | number> => [
  * @returns 普通对象时返回对应 `JsonObject`，否则返回 `undefined`
  */
 export const objectValueOf = (value: unknown): JsonObject | undefined => {
-  if (value === null || Array.isArray(value) || typeof value !== 'object') return undefined;
-  return value as JsonObject;
+  return value === null || Array.isArray(value) || typeof value !== 'object' ? undefined : (value as JsonObject);
 };
 
 /**

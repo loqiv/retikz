@@ -29,9 +29,7 @@ const readPathSegments = (row: DataRecord, segments: Array<string>): unknown => 
  * @returns 读取到的字段值；路径中任意一级缺失时返回 `undefined`
  */
 export const resolveFieldPath = (row: DataRecord, path: string): unknown => {
-  if (Object.prototype.hasOwnProperty.call(row, path)) return row[path];
-
-  return readPathSegments(row, path.split('.'));
+  return Object.prototype.hasOwnProperty.call(row, path) ? row[path] : readPathSegments(row, path.split('.'));
 };
 
 /** ⚡为同一批行准备读取函数，保留带点字面键优先的路径语义 */

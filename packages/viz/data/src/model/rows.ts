@@ -20,8 +20,7 @@ const asParsedValue = (value: CanonicalFieldValue, type: FieldMeasurementType): 
 
 /** 判断 coercion / parser 结果是否满足指定字段测量类型的有效值域 */
 const isCoercedValid = (value: unknown, type: FieldMeasurementType): boolean => {
-  if (type === FieldMeasurementType.Categorical) return value !== undefined && value !== null;
-  return isFiniteNumber(value);
+  return type === FieldMeasurementType.Categorical ? value !== undefined && value !== null : isFiniteNumber(value);
 };
 
 /**
