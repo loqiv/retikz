@@ -1,4 +1,4 @@
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../errors';
+import { indexThemeDefinitions } from '../../_diagram';
 import type { FlowThemeDefinition } from '../contract';
 
 /**
@@ -9,26 +9,4 @@ import type { FlowThemeDefinition } from '../contract';
  */
 export const resolveFlowThemeRegistry = (
   custom: ReadonlyArray<FlowThemeDefinition> | undefined = undefined,
-): ReadonlyMap<string, FlowThemeDefinition> => {
-  const registry = new Map<string, FlowThemeDefinition>();
-
-  for (const definition of custom ?? []) {
-    const existing = registry.get(definition.name);
-    if (existing === definition) continue;
-    if (existing !== undefined) {
-      throw new RetikzDiagramError({
-        code: RetikzDiagramErrorCode.ProviderDefinitionDuplicate,
-        message: `Flow theme '${definition.name}' is already registered.`,
-        details: {
-          capability: 'flow-theme',
-          key: definition.name,
-          availableKeys: [...registry.keys()],
-        },
-      });
-    }
-
-    registry.set(definition.name, definition);
-  }
-
-  return registry;
-};
+): ReadonlyMap<string, FlowThemeDefinition> => indexThemeDefinitions(custom, 'Flow', 'deduplicate');

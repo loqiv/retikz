@@ -43,6 +43,9 @@ it('通过相同的 Vanilla 源保留共享有序分支', () => {
 });
 
 it('拒绝任意子内容和嵌入的宿主属性', () => {
+  expect(() => collectBranchDiagramInput({ style: undefined }, true)).toThrowError(
+    expect.objectContaining({ code: RetikzDiagramReactErrorCode.BranchHostPropsInvalid }),
+  );
   expect(() =>
     convertReactToInputScene(
       <BranchDiagram>

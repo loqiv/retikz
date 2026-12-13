@@ -33,7 +33,7 @@ import {
 } from '../../providers';
 import type { FlowEndpointTarget } from '../../schemas';
 import { FlowRoutingKind } from '../../shared';
-import { FLOW_BEND_ANGLES } from '../../shared/geometry';
+import { collapseFlowPoints, FLOW_BEND_ANGLES } from '../../shared/geometry';
 
 /**
  * 抛出可定位至布局输出字段路径的 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID` 错误
@@ -88,11 +88,6 @@ const resolveBounds = (
 
   return bounds;
 };
-
-const collapsePoints = (points: ReadonlyArray<Position>): ReadonlyArray<Position> =>
-  points.filter(
-    (point, index) => index === 0 || point[0] !== points[index - 1]?.[0] || point[1] !== points[index - 1]?.[1],
-  );
 
 /**
  * 按深度优先前序将嵌套的 Flow 布局元素树展开为扁平数组
@@ -495,7 +490,7 @@ const assertRoute = (
       relation.routing.kind === FlowRoutingKind.HorizontalThenVertical
         ? [target[0], source[1]]
         : [source[0], target[1]];
-    const expected = collapsePoints([[...source], corner, [...target]]);
+    const expected = collapseFlowPoints([[...source], corner, [...target]]);
     if (
       points.length !== expected.length ||
       points.some((point, index) => point[0] !== expected[index][0] || point[1] !== expected[index][1])
@@ -675,7 +670,7 @@ export const resolveFlowLayoutOutput = (
             points:
               resolvedRoute.kind === 'smooth'
                 ? resolvedRoute.points.map(roundLayoutPoint)
-                : collapsePoints(resolvedRoute.points.map(roundLayoutPoint)),
+                : collapseFlowPoints(resolvedRoute.points.map(roundLayoutPoint)),
           };
 
     const labelBounds =

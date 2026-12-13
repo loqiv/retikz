@@ -50,16 +50,6 @@ const mergeDefaultFlowLayout = (optionSets: ReadonlyArray<FlowDiagramDefinitionO
   });
 };
 
-const graphOptionsOf = (options: FlowDiagramDefinitionOptions): GraphDefinitionOptions => ({
-  entityRoles: options.entityRoles,
-  entityKinds: options.entityKinds,
-  entityPredicates: options.entityPredicates,
-  relationRoles: options.relationRoles,
-  relationKinds: options.relationKinds,
-  relationPredicates: options.relationPredicates,
-  graphThemeDefinitions: options.graphThemeDefinitions,
-});
-
 /** 单次 Flow 流程图编译共享的已解析主题、布局与 Graph 扩展注册表集合 */
 export type FlowDiagramDefinitionRegistries = Readonly<{
   /** 按名称索引的 Diagram 外框与标题区主题注册表 */
@@ -94,6 +84,6 @@ export const resolveFlowDiagramDefinitionOptions = (
     diagramThemeDefinitions: resolveDiagramThemeRegistry(diagramThemeDefinitions),
     flowThemeDefinitions: resolveFlowThemeRegistry(flowThemeDefinitions),
     flowLayouts: resolveFlowLayoutRegistry({ flowLayouts, defaultFlowLayout }),
-    graph: mergeGraphDefinitionOptions(optionSets.map(graphOptionsOf)),
+    graph: mergeGraphDefinitionOptions(optionSets),
   };
 };

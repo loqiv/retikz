@@ -45,7 +45,10 @@ describe('Diagram 主题 Definition 和注册表', () => {
       resolve: () => ({ presentation: { description: { style: { opacity: 1 } } } }),
     } satisfies DiagramThemeDefinition;
 
-    for (const run of [() => resolveDiagramThemeRegistry([first, second])]) {
+    for (const run of [
+      () => resolveDiagramThemeRegistry([first, second]),
+      () => resolveDiagramThemeRegistry([first, first]),
+    ]) {
       try {
         run();
 
@@ -55,9 +58,8 @@ describe('Diagram 主题 Definition 和注册表', () => {
 
         expect(error.details).toMatchObject({ capability: 'diagram-theme' });
 
-        if (error.code === RetikzDiagramErrorCode.ProviderDefinitionDuplicate) {
-          expect(error.details).toMatchObject({ key: 'brand', availableKeys: ['brand'] });
-        }
+        expect(error.code).toBe(RetikzDiagramErrorCode.ProviderDefinitionDuplicate);
+        expect(error.details).toMatchObject({ key: 'brand', availableKeys: ['brand'] });
       }
     }
   });

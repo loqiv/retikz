@@ -5,7 +5,12 @@ import { LayoutArtifactRectSchema } from '@retikz/layout';
 import { array, literal, strictObject, enum as zodEnum, number } from 'zod';
 import type { input, output } from 'zod';
 
-import { DiagramDefaultsSchema, DiagramFrameSchema, DiagramPresentationSchema } from '../_diagram';
+import {
+  createDiagramArtifactBoundsSchema,
+  DiagramDefaultsSchema,
+  DiagramFrameSchema,
+  DiagramPresentationSchema,
+} from '../_diagram';
 
 /** 校验分支图的推进方向及节点、泳道净间距配置 */
 export const BranchLayoutIntentSchema = strictObject({
@@ -56,10 +61,7 @@ export const BranchDiagramSchema = strictObject({
   defaultDiagram: DiagramDefaultsSchema.optional(),
 }).describe('Branch diagram with ordered paths as the only topology source.');
 
-const BranchArtifactBoundsSchema = strictObject({
-  allocationBounds: LayoutArtifactRectSchema,
-  visualBounds: LayoutArtifactRectSchema,
-});
+const BranchArtifactBoundsSchema = createDiagramArtifactBoundsSchema('Branch');
 
 /** 校验组装后外框局部坐标系中的分支图布局产物（含区域、节点、连接段与分支索引） */
 export const BranchDiagramArtifactSchema = strictObject({

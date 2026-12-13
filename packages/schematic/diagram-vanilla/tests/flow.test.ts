@@ -233,11 +233,12 @@ describe('@retikz/diagram-vanilla/flow', () => {
     if (flowDiagram === undefined || adapter === undefined) return;
 
     const flowTheme = DiagramFlow.defineFlowTheme({ name: 'brand', resolve: () => ({}) });
-    const embed = flowDiagram({ ...sourceInput, flowThemeDefinitions: [flowTheme] });
+    const embed = flowDiagram({ ...sourceInput, flowThemeDefinitions: [flowTheme], entityRoles: undefined });
     const contribution = adapter.lower(embed.props, context);
 
     expect(contribution.node).toEqual(expectedSource);
     expect(contribution.node).not.toHaveProperty('flowThemeDefinitions');
+    expect(contribution.node).not.toHaveProperty('entityRoles');
     expect(contribution.providerDependencies.roots).toEqual([DiagramFlow.flowDiagramProviderKey]);
   });
 

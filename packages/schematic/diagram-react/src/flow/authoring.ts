@@ -1,112 +1,24 @@
 import type {
   FlowDiagramOptions,
-  InputFlowDiagram,
   InputFlowEntity,
   InputFlowGroup,
   InputFlowLayout,
   InputFlowRelation,
 } from '@retikz/diagram-vanilla/flow';
-import type { FlowDiagramDefinitionOptions } from '@retikz/diagram/flow';
-import type { LayoutProps, ReactInputEmbedContext } from '@retikz/react';
-import type { CompileOptions } from '@retikz/reconciler';
+import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactElement, ReactNode } from 'react';
-import { Children, Fragment, isValidElement } from 'react';
+import { isValidElement } from 'react';
 
 import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '..';
+import type { DiagramLayoutHostProps } from '../_diagram/authoring';
+import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram/authoring';
 import type { FlowEntitiesProps, FlowEntityItem } from './FlowEntities';
+import type { FlowGroupProps } from './FlowGroup';
+import type { FlowLayoutProps } from './FlowLayout';
 import type { FlowRelationItem, FlowRelationsProps } from './FlowRelations';
 
 /** `<FlowDiagram>` 独立渲染模式承接的 `<Layout>` 宿主与编译属性 */
-export type FlowDiagramLayoutHostProps = Pick<
-  LayoutProps & CompileOptions,
-  | 'authoring'
-  | 'handlers'
-  | 'reconciler'
-  | 'onDiagnostic'
-  | 'width'
-  | 'height'
-  | 'viewBox'
-  | 'className'
-  | 'style'
-  | 'renderer'
-  | 'animate'
-  | 'snapshotAt'
-  | 'animationRef'
-  | 'idPrefix'
-  | 'nodeDistance'
-  | 'fontSize'
-  | 'shapes'
-  | 'boundaries'
-  | 'clips'
-  | 'arrows'
-  | 'patterns'
-  | 'paths'
-  | 'composites'
-  | 'themeDefinitions'
-  | 'lowerTex'
-  | 'onArtifacts'
-  | 'onCompileResult'
->;
-
-/** 仅在 `<FlowDiagram>` 独立渲染模式允许传入的宿主属性键名清单 */
-const flowDiagramLayoutHostPropKeys = [
-  'authoring',
-  'handlers',
-  'reconciler',
-  'onDiagnostic',
-  'width',
-  'height',
-  'viewBox',
-  'className',
-  'style',
-  'renderer',
-  'animate',
-  'snapshotAt',
-  'animationRef',
-
-  'idPrefix',
-  'nodeDistance',
-  'fontSize',
-  'shapes',
-  'boundaries',
-  'clips',
-  'arrows',
-  'patterns',
-  'paths',
-  'composites',
-  'themeDefinitions',
-  'lowerTex',
-  'onArtifacts',
-  'onCompileResult',
-] as const satisfies ReadonlyArray<keyof FlowDiagramLayoutHostProps>;
-
-type AssertEqual<TLeft, TRight> =
-  (<TCandidate>() => TCandidate extends TLeft ? 1 : 2) extends <TCandidate>() => TCandidate extends TRight ? 1 : 2
-    ? true
-    : false;
-
-type FlowDiagramLayoutHostPropKeysCheck = AssertEqual<
-  (typeof flowDiagramLayoutHostPropKeys)[number],
-  keyof FlowDiagramLayoutHostProps
->;
-
-const flowDiagramLayoutHostPropKeysCheck: FlowDiagramLayoutHostPropKeysCheck = true;
-void flowDiagramLayoutHostPropKeysCheck;
-
-/**
- * 从组件属性中按自身属性提取 `<FlowDiagram>` 独立渲染所需的 `<Layout>` 宿主属性
- * @param props 包含宿主属性的对象
- * @returns 仅保留显式传入宿主属性的新对象
- */
-export const flowDiagramLayoutHostPropsOf = (props: FlowDiagramLayoutHostProps): FlowDiagramLayoutHostProps => {
-  const output: FlowDiagramLayoutHostProps = {};
-
-  for (const key of flowDiagramLayoutHostPropKeys) {
-    if (Object.hasOwn(props, key)) Object.assign(output, { [key]: props[key] });
-  }
-
-  return output;
-};
+export type FlowDiagramLayoutHostProps = DiagramLayoutHostProps;
 
 /** Flow JSX 声明标记组件的种类标识 */
 type FlowMarkerKind = 'entity' | 'entities' | 'group' | 'layout' | 'relation' | 'relations';
@@ -119,14 +31,6 @@ export type FlowMarkerComponent<TProps> = FC<TProps> & {
   /** 供收集器识别该声明标记语义类别的静态字段 */
   flowMarkerKind: FlowMarkerKind;
 };
-
-type FlowGroupMarkerProps<TGroup extends InputFlowGroup = InputFlowGroup> = TGroup extends InputFlowGroup
-  ? Omit<TGroup, 'children'>
-  : never;
-
-type FlowLayoutMarkerProps<TLayout extends InputFlowLayout = InputFlowLayout> = TLayout extends InputFlowLayout
-  ? Omit<TLayout, 'children'>
-  : never;
 
 const markerKindOf = (element: ReactElement): FlowMarkerKind | undefined => {
   if (typeof element.type !== 'function') return undefined;
@@ -209,82 +113,69 @@ const collectFlowElements = (
     hasCompleteDeclaration: false,
   };
 
-  const visit = (nodes: ReactNode): void => {
-    Children.forEach(nodes, child => {
-      if (child === null || child === undefined || typeof child === 'boolean') return;
-      if (!isValidElement(child)) return invalidChild(label, child, 'non-element-child');
-      if (child.type === Fragment) {
-        visit((child.props as Readonly<{ children?: ReactNode }>).children);
+  visitDiagramChildren(children, child => {
+    if (!isValidElement(child)) return invalidChild(label, child, 'non-element-child');
+    switch (markerKindOf(child)) {
+      case 'entity': {
+        registerFlowCollectionMarker(entityMarkerState, false, label, child, 'complete-entities-conflict');
+        const entity = child.props as InputFlowEntity;
+        entities.push(entity);
+        childIds.push(entity.id);
         return;
       }
+      case 'entities': {
+        const { items, complete = false } = child.props as FlowEntitiesProps;
+        registerFlowCollectionMarker(entityMarkerState, complete, label, child, 'complete-entities-conflict');
 
-      switch (markerKindOf(child)) {
-        case 'entity': {
-          registerFlowCollectionMarker(entityMarkerState, false, label, child, 'complete-entities-conflict');
-          const entity = child.props as InputFlowEntity;
+        for (const entityItem of items) {
+          const entity = flowEntityInputOf(entityItem);
           entities.push(entity);
           childIds.push(entity.id);
-          return;
         }
-        case 'entities': {
-          const { items, complete = false } = child.props as FlowEntitiesProps;
-          registerFlowCollectionMarker(entityMarkerState, complete, label, child, 'complete-entities-conflict');
 
-          for (const entityItem of items) {
-            const entity = flowEntityInputOf(entityItem);
-            entities.push(entity);
-            childIds.push(entity.id);
-          }
-
-          return;
-        }
-        case 'group': {
-          const { children: groupChildren, ...group } = child.props as FlowGroupMarkerProps &
-            Readonly<{ children?: ReactNode }>;
-          const collected = collectFlowElements(groupChildren, 'FlowGroup', false);
-          groups.push({ ...group, children: collected.children }, ...collected.groups);
-          layouts.push(...collected.layouts);
-          entities.push(...collected.entities);
-          childIds.push(group.id);
-          return;
-        }
-        case 'layout': {
-          const { children: layoutChildren, ...layout } = child.props as FlowLayoutMarkerProps &
-            Readonly<{ children?: ReactNode }>;
-          const collected = collectFlowElements(layoutChildren, 'FlowLayout', false);
-          layouts.push({ ...layout, children: collected.children }, ...collected.layouts);
-          groups.push(...collected.groups);
-          entities.push(...collected.entities);
-          childIds.push(layout.id);
-          return;
-        }
-        case 'relation': {
-          if (!allowRelations) invalidChild(label, child, 'relation-outside-root');
-          registerFlowCollectionMarker(relationMarkerState, false, label, child, 'complete-relations-conflict');
-          relations.push(child.props as InputFlowRelation);
-          return;
-        }
-        case 'relations': {
-          if (!allowRelations) invalidChild(label, child, 'relation-outside-root');
-          const { items, complete = false } = child.props as FlowRelationsProps;
-          registerFlowCollectionMarker(relationMarkerState, complete, label, child, 'complete-relations-conflict');
-          relations.push(...items.map(flowRelationInputOf));
-          return;
-        }
-        default:
-          invalidChild(label, child, 'unknown-flow-marker');
+        return;
       }
-    });
-  };
-
-  visit(children);
+      case 'group': {
+        const { children: groupChildren, ...group } = child.props as FlowGroupProps;
+        const collected = collectFlowElements(groupChildren, 'FlowGroup', false);
+        groups.push({ ...group, children: collected.children }, ...collected.groups);
+        layouts.push(...collected.layouts);
+        entities.push(...collected.entities);
+        childIds.push(group.id);
+        return;
+      }
+      case 'layout': {
+        const { children: layoutChildren, ...layout } = child.props as FlowLayoutProps;
+        const collected = collectFlowElements(layoutChildren, 'FlowLayout', false);
+        layouts.push({ ...layout, children: collected.children }, ...collected.layouts);
+        groups.push(...collected.groups);
+        entities.push(...collected.entities);
+        childIds.push(layout.id);
+        return;
+      }
+      case 'relation': {
+        if (!allowRelations) invalidChild(label, child, 'relation-outside-root');
+        registerFlowCollectionMarker(relationMarkerState, false, label, child, 'complete-relations-conflict');
+        relations.push(child.props as InputFlowRelation);
+        return;
+      }
+      case 'relations': {
+        if (!allowRelations) invalidChild(label, child, 'relation-outside-root');
+        const { items, complete = false } = child.props as FlowRelationsProps;
+        registerFlowCollectionMarker(relationMarkerState, complete, label, child, 'complete-relations-conflict');
+        relations.push(...items.map(flowRelationInputOf));
+        return;
+      }
+      default:
+        invalidChild(label, child, 'unknown-flow-marker');
+    }
+  });
 
   return { entities, groups, layouts, relations, children: childIds };
 };
 
 /** `<FlowDiagram>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义扩展定义 */
-export type FlowDiagramProps = Omit<InputFlowDiagram, 'entities' | 'groups' | 'layouts' | 'children' | 'relations'> &
-  FlowDiagramDefinitionOptions &
+export type FlowDiagramProps = Omit<FlowDiagramOptions, 'entities' | 'groups' | 'layouts' | 'children' | 'relations'> &
   FlowDiagramLayoutHostProps &
   Readonly<{
     /** 流程图根级声明节点（`<FlowEntity>`、`<FlowEntities>`、`<FlowGroup>`、`<FlowLayout>`、`<FlowRelation>`、`<FlowRelations>` 及 `Fragment`） */
@@ -299,7 +190,7 @@ export type FlowDiagramProps = Omit<InputFlowDiagram, 'entities' | 'groups' | 'l
  * @throws {RetikzDiagramReactError} 嵌入模式传入宿主属性时抛出 `DIAGRAM_REACT_FLOW_HOST_PROPS_INVALID`；包含非法子节点、关系嵌套在容器内或 `complete` 清单冲突时抛出 `DIAGRAM_REACT_FLOW_CHILD_INVALID`
  */
 export const collectFlowDiagramInput = (props: FlowDiagramProps, rejectHostProps: boolean): FlowDiagramOptions => {
-  const unsupported = rejectHostProps ? flowDiagramLayoutHostPropKeys.filter(key => Object.hasOwn(props, key)) : [];
+  const unsupported = rejectHostProps ? diagramLayoutHostPropKeys.filter(key => Object.hasOwn(props, key)) : [];
   if (rejectHostProps && unsupported.length > 0) {
     throw new RetikzDiagramReactError({
       code: RetikzDiagramReactErrorCode.FlowHostPropsInvalid,
@@ -310,7 +201,7 @@ export const collectFlowDiagramInput = (props: FlowDiagramProps, rejectHostProps
 
   const { children, authoring: _authoring, ...input } = props;
   void _authoring;
-  for (const key of flowDiagramLayoutHostPropKeys) Reflect.deleteProperty(input, key);
+  for (const key of diagramLayoutHostPropKeys) Reflect.deleteProperty(input, key);
 
   const collected = collectFlowElements(children, 'FlowDiagram', true);
 

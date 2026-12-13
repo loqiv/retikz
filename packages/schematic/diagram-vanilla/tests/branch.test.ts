@@ -1,7 +1,23 @@
 import { SceneRuntime, compileToScene } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import { branchDiagram } from '../src/branch';
+import { branchDiagram, branchDiagramInputEmbedAdapter } from '../src/branch';
+
+it('Branch 编译选项与显式 undefined 的 Graph 扩展键不进入 Source', () => {
+  const embed = branchDiagram({
+    nodes: [{ id: 'a' }],
+    branches: [{ id: 'main', nodes: ['a'] }],
+    defaultBranchLayout: 'lanes',
+    relationRoles: undefined,
+  });
+  const { node } = branchDiagramInputEmbedAdapter.lower(embed.props, {
+    id: 'branch',
+    kind: branchDiagramInputEmbedAdapter.kind,
+    identityPath: ['branch'],
+  });
+  expect(node).not.toHaveProperty('defaultBranchLayout');
+  expect(node).not.toHaveProperty('relationRoles');
+});
 
 it('通过同步 Vanilla 嵌入编译 Branch', () => {
   const result = compileToScene({

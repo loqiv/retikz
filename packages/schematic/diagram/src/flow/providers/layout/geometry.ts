@@ -1,7 +1,13 @@
 import type { PathCommand } from '@retikz/core';
-import { bendControlPoints, outInControlPoints, resolvePathLabelPlacement, samplePathRoute } from '@retikz/core';
-import type { BoundsRect, CurveSegment, Position } from '@retikz/math';
-import { applyAffine, boundsOf, boundsToRect, cornersOfBounds, curve, rectToBounds } from '@retikz/math';
+import {
+  allocationPointsOf,
+  bendControlPoints,
+  outInControlPoints,
+  resolvePathLabelPlacement,
+  samplePathRoute,
+} from '@retikz/core';
+import type { AffineMatrix, BoundsRect, CurveSegment, Position } from '@retikz/math';
+import { applyAffine, boundsOf, boundsToRect, curve } from '@retikz/math';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { FlowLayoutElementOutput, FlowLayoutSize } from '../../contract';
@@ -242,9 +248,8 @@ export const flowRouteLabelBounds = (
   const angle = Math.atan2(sample.tangent[1], sample.tangent[0]);
   const cosine = Math.cos(angle),
     sine = Math.sin(angle);
-  const corners = cornersOfBounds(rectToBounds(rectangle)).map(point =>
-    applyAffine([cosine, sine, -sine, cosine, x - cosine * x + sine * y, y - sine * x - cosine * y], point),
-  );
+  const rotation: AffineMatrix = [cosine, sine, -sine, cosine, x - cosine * x + sine * y, y - sine * x - cosine * y];
+  const corners = allocationPointsOf(rectangle).map(point => applyAffine(rotation, point));
 
   return boundsToRect(boundsOf(corners)!);
 };

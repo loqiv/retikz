@@ -11,7 +11,7 @@ import {
   intrinsicLayoutProposal,
 } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
-import { boundsToRect, mergeBounds, rectToBounds } from '@retikz/math';
+import { mergeBoundsRects } from '@retikz/math';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type {
@@ -117,10 +117,7 @@ const projectPlacementBounds = (
       width: element.bounds.width + margin.left + margin.right,
       height: element.bounds.height + margin.top + margin.bottom,
     };
-    contribution =
-      contribution === undefined
-        ? bounds
-        : boundsToRect(mergeBounds(rectToBounds(contribution), rectToBounds(bounds))!);
+    contribution = contribution === undefined ? bounds : mergeBoundsRects(contribution, bounds);
   }
 
   const bounds = contribution!;

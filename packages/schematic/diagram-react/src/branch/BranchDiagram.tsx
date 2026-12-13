@@ -6,9 +6,10 @@ import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
 import type { FC } from 'react';
 import { useId, useMemo } from 'react';
 
+import { diagramLayoutHostPropsOf } from '../_diagram/authoring';
 import { DiagramDisplayName } from '../display-name';
 import type { BranchDiagramProps } from './authoring';
-import { branchDiagramLayoutHostPropsOf, collectBranchDiagramInput, createBranchDiagramInput } from './authoring';
+import { collectBranchDiagramInput, createBranchDiagramInput } from './authoring';
 
 export type { BranchDiagramLayoutHostProps, BranchDiagramProps } from './authoring';
 
@@ -48,7 +49,7 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     composites,
     themeDefinitions,
     ...hostProps
-  } = branchDiagramLayoutHostPropsOf(props);
+  } = diagramLayoutHostPropsOf(props);
 
   return (
     <Layout

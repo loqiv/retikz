@@ -6,9 +6,10 @@ import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
 import type { FC } from 'react';
 import { useId, useMemo } from 'react';
 
+import { diagramLayoutHostPropsOf } from '../_diagram/authoring';
 import { DiagramDisplayName } from '../display-name';
 import type { FlowDiagramProps } from './authoring';
-import { collectFlowDiagramInput, createFlowDiagramInput, flowDiagramLayoutHostPropsOf } from './authoring';
+import { collectFlowDiagramInput, createFlowDiagramInput } from './authoring';
 
 export type { FlowDiagramLayoutHostProps, FlowDiagramProps } from './authoring';
 
@@ -48,7 +49,7 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     composites,
     themeDefinitions,
     ...hostProps
-  } = flowDiagramLayoutHostPropsOf(props);
+  } = diagramLayoutHostPropsOf(props);
 
   return (
     <Layout

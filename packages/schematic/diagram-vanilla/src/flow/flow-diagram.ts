@@ -3,27 +3,20 @@ import { createFlowDiagramProviderContribution } from '@retikz/diagram/flow';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
+import { createDiagramInputAdapter } from '../_diagram/adapter';
 import { flowDiagramEmbedKind } from './constants';
 import type { InputFlowDiagram } from './normalize';
 import { normalizeFlowDiagram } from './normalize';
-import { flowDiagramDefinitionOptionsOf } from './providers';
+import { flowDiagramDefinitionKeys } from './providers';
 
 /** `flowDiagram()` 接收的流程图配置项，包含流程图数据与自定义扩展定义 */
 export type FlowDiagramOptions = InputFlowDiagram & FlowDiagramDefinitionOptions;
 
 /** 将 Vanilla 流程图嵌入节点转换为流程图 IR 并声明依赖提供者的适配器 */
-export const flowDiagramInputEmbedAdapter: InputEmbedAdapter<FlowDiagramOptions> = {
-  kind: flowDiagramEmbedKind,
-  lower: props => {
-    const definitions = flowDiagramDefinitionOptionsOf(props);
-    const input = { ...props };
-    for (const key of Object.keys(definitions)) Reflect.deleteProperty(input, key);
-    return {
-      node: normalizeFlowDiagram(input),
-      providerDependencies: createFlowDiagramProviderContribution(definitions),
-    };
-  },
-};
+export const flowDiagramInputEmbedAdapter: InputEmbedAdapter<FlowDiagramOptions> = createDiagramInputAdapter<
+  InputFlowDiagram,
+  FlowDiagramDefinitionOptions
+>(flowDiagramEmbedKind, flowDiagramDefinitionKeys, normalizeFlowDiagram, createFlowDiagramProviderContribution);
 
 /**
  * 创建 Flow 流程图嵌入节点，用于嵌入 Vanilla 场景中

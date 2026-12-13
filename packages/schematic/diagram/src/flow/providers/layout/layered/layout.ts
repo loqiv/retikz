@@ -11,6 +11,7 @@ import type {
   InputFlowLayoutRelation,
 } from '../../../contract';
 import type { FlowDirection } from '../../../shared';
+import { findCommonFlowScope } from '../../../shared/geometry';
 import { routeFlowRelations } from '../routing';
 import type { LayeredRankEdge } from './topology';
 import { resolveLayeredRanks } from './topology';
@@ -94,18 +95,6 @@ const buildInputIndex = (elements: ReadonlyArray<InputFlowLayoutElement>): Layer
   return { scopes, kinds };
 };
 
-const commonScope = (source: ReadonlyArray<string>, target: ReadonlyArray<string>): string | undefined => {
-  let result: string | undefined;
-  const length = Math.min(source.length, target.length);
-
-  for (let index = 0; index < length; index += 1) {
-    if (source[index] !== target[index]) break;
-    result = source[index];
-  }
-
-  return result;
-};
-
 const directChildId = (endpoint: string, scopes: ReadonlyArray<string>, scopeId: string | undefined): string => {
   if (scopeId === undefined) return scopes[0] ?? endpoint;
   const index = scopes.indexOf(scopeId);
@@ -124,7 +113,7 @@ const rankEdgesForScope = (
 
         const sourceScopes = index.scopes.get(relation.source.id) ?? [];
         const targetScopes = index.scopes.get(relation.target.id) ?? [];
-        if (commonScope(sourceScopes, targetScopes) !== scopeId) return [];
+        if (findCommonFlowScope(sourceScopes, targetScopes) !== scopeId) return [];
 
         const authoredSource = directChildId(relation.source.id, sourceScopes, scopeId);
         const authoredTarget = directChildId(relation.target.id, targetScopes, scopeId);
@@ -155,7 +144,7 @@ const withLayoutLabelMargins = (
 
     const sourceScopes = index.scopes.get(relation.source.id) ?? [];
     const targetScopes = index.scopes.get(relation.target.id) ?? [];
-    if (commonScope(sourceScopes, targetScopes) !== layoutId) continue;
+    if (findCommonFlowScope(sourceScopes, targetScopes) !== layoutId) continue;
 
     const source = directChildId(relation.source.id, sourceScopes, layoutId);
     const target = directChildId(relation.target.id, targetScopes, layoutId);
@@ -329,7 +318,7 @@ const rankGapsForScope = (
 
     const sourceScopes = index.scopes.get(relation.source.id) ?? [];
     const targetScopes = index.scopes.get(relation.target.id) ?? [];
-    if (commonScope(sourceScopes, targetScopes) !== scopeId) continue;
+    if (findCommonFlowScope(sourceScopes, targetScopes) !== scopeId) continue;
 
     const source = directChildId(relation.source.id, sourceScopes, scopeId);
     const target = directChildId(relation.target.id, targetScopes, scopeId);

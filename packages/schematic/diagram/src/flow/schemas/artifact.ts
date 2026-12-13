@@ -13,14 +13,14 @@ import { LayoutArtifactRectSchema } from '@retikz/layout';
 import { array, discriminatedUnion, lazy, literal, strictObject, union, tuple, enum as zodEnum } from 'zod';
 import type { infer as ZodInfer, ZodType } from 'zod';
 
+import { createDiagramArtifactBoundsSchema } from '../../_diagram';
 import { FlowRoutingKind } from '../shared';
 import { FlowEndpointTargetSchema, FlowOrthogonalRoutingSchema } from './flow';
 
 /** 校验 Flow 外框或区域的分配矩形与可见矩形 */
-export const FlowArtifactBoundsSchema = strictObject({
-  allocationBounds: LayoutArtifactRectSchema.describe('Final allocation rectangle in Flow-local coordinates.'),
-  visualBounds: LayoutArtifactRectSchema.describe('Conservative visual rectangle in Flow-local coordinates.'),
-}).describe('Allocation and visual bounds for one Flow frame or region.');
+export const FlowArtifactBoundsSchema = createDiagramArtifactBoundsSchema('Flow').describe(
+  'Allocation and visual bounds for one Flow frame or region.',
+);
 
 /** 校验单个 Flow 实体在局部坐标系中的最终布局边界 */
 export const FlowLeafArtifactSchema = strictObject({
