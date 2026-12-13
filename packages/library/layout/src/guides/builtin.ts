@@ -12,7 +12,7 @@ export const createLayoutGuides =
   (options?: LayoutGuideOptions): LayoutGuides =>
   (artifact, { color }) => {
     const layerColor = (layer: LayoutGuideLayer) => {
-      const setting = options?.layers?.[layer] ?? options?.base !== 'none';
+      const setting = options?.layers?.[layer] ?? options?.defaultVisible ?? true;
       return typeof setting === 'object' ? setting.color : setting ? color : undefined;
     };
     const content = artifact.container.contentBounds;
@@ -73,4 +73,4 @@ export const createLayoutGuides =
   };
 
 /** 预置的默认布局辅助框绘制函数，启用全部图层并使用当前容器的主题色着色 */
-export const layoutGuides: LayoutGuides = /* @__PURE__ */ createLayoutGuides();
+export const layoutGuides: LayoutGuides = createLayoutGuides();

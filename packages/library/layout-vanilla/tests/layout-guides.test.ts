@@ -57,21 +57,24 @@ it('祖先的路径填充和旋转不改变默认辅助框', () => {
   expect(render(true)).toEqual(render(false));
 });
 
-it('Overlay 高 zIndex 子项不会遮挡辅助框', () => {
+it('辅助框始终绘制在常规内容下方，即使 Overlay 子项声明极低负 zIndex', () => {
   const result = compileToScene({
     type: 'scene',
     children: [
       overlayLayout({
         size: { x: { kind: 'fixed', value: 60 }, y: { kind: 'fixed', value: 40 } },
         guides: layoutGuides,
-        children: [{ kind: 'overlay', zIndex: 9999, child: node({ id: 'top', position: [0, 0], text: 'top' }) }],
+        children: [{ kind: 'overlay', zIndex: -9999, child: node({ id: 'bottom', position: [0, 0], text: 'bottom' }) }],
       }),
     ],
   });
   const container = result.scene.primitives[0];
   expect(container.type).toBe('group');
   if (container.type !== 'group') throw Error('expected overlay group');
-  expect(container.children.at(-1)).toMatchObject({ type: 'group', paintOnly: true, pointerEvents: 'none' });
+  expect(container.children).toHaveLength(2);
+  expect(container.children[0]).toMatchObject({ type: 'group', paintOnly: true, pointerEvents: 'none' });
+  expect(container.children[1]).toMatchObject({ type: 'group' });
+  expect(container.children[1]).not.toHaveProperty('paintOnly');
 });
 
 it('本地覆盖不截断祖先绑定；子树覆盖仅影响自己的分支', () => {

@@ -271,7 +271,7 @@ import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 
 const spacingGuides = createLayoutGuides({
-  base: 'none',
+  defaultVisible: false,
   layers: {
     lines: true,
     gap: { color: '#0284c7' },
@@ -307,7 +307,7 @@ import { flexLayout } from '@retikz/layout-vanilla';
 import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
 
 const spacingGuides = createLayoutGuides({
-  base: 'none',
+  defaultVisible: false,
   layers: {
     lines: true,
     gap: { color: '#0284c7' },

@@ -23,7 +23,7 @@ export const guideFrame = (rect: BoundsRect, color: string, rotation?: number): 
       stroke: color,
       strokeWidth: 1,
       dashPattern: [6, 4],
-      ...(fill && { fill, opacity: { fill: 0.55 }, fillRule: 'evenodd' }),
+      ...(fill && { fill, fillRule: 'evenodd' }),
     },
     children: rectangleSteps(rect),
   };

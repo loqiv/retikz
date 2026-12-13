@@ -27,7 +27,7 @@ export {
 } from './flex';
 export * from './grid';
 export { createLayoutGuides, layoutGuides } from './guides';
-export type { LayoutGuideInput, LayoutGuideLayer, LayoutGuideOptions, LayoutGuides } from './guides';
+export type { LayoutGuideConfig, LayoutGuideInput, LayoutGuideLayer, LayoutGuideOptions, LayoutGuides } from './guides';
 export * from './overlay';
 export * from './paired-flow';
 export * from './schema';

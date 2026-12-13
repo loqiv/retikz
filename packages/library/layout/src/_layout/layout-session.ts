@@ -159,8 +159,8 @@ export const replayPlacedChildren = (
   );
 
 /**
- * 为布局容器创建输出作用域，按需叠加顶层调试辅助线并应用容器溢出裁剪
- * @description 当提供了 `artifact` 且当前容器或继承上下文配置了布局辅助线绘制函数时，会将辅助线包裹为仅绘制、忽略指针事件的最高层级作用域追加在普通子项之后，并与子项共用同一容器裁剪
+ * 为布局容器创建输出作用域，按需在常规内容下方放置调试辅助线并应用容器溢出裁剪
+ * @description 当提供了 `artifact` 且当前容器或继承上下文配置了布局辅助线绘制函数时，会将辅助线包裹为仅绘制、忽略指针事件的底层作用域（`zIndex: -1`），并将常规子项包裹在独立内容作用域（`zIndex: 0`）中置于其上方，两者共用同一容器裁剪
  * @param context 当前复合组件的编译上下文
  * @param children 已排布好的普通子项节点列表
  * @param allocation 容器自身的分配矩形，用于裁剪模式下确定裁剪范围
@@ -188,8 +188,8 @@ export const createLayoutScope = (
         throw createContractViolationError('Layout guides must return an array of drawing elements.');
       if (guides.length)
         scopeChildren = [
-          ...children,
-          context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: Number.MAX_SAFE_INTEGER }, guides),
+          context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: -1 }, guides),
+          ...(children.length ? [context.createScope({ zIndex: 0 }, children)] : []),
         ];
     }
   }
