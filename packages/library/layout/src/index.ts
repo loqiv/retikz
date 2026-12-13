@@ -1,12 +1,8 @@
 export * from './errors';
 export type {
-  FlexCrossItem,
   FlexLayoutArtifact,
   FlexLayoutCompileArtifact,
-  FlexLineCrossMetrics,
-  FlexLineMainProfile,
   FlexMainDistribution,
-  FlexMainItem,
   IRFlexLayout,
   IRFlexLayoutItem,
   InputFlexLayoutConfig,
@@ -22,8 +18,6 @@ export {
   createFlexLayout,
   flexLayoutDefinition,
   flexLayoutProvider,
-  resolveFlexLineCrossMetrics,
-  resolveFlexLineMainProfile,
 } from './flex';
 export * from './grid';
 export { createLayoutGuides, layoutGuides } from './guides';
