@@ -1,0 +1,41 @@
+---
+title: Shared mechanics
+description: Learn the shared compilation artifacts, debug guides, internal solving session, and public shared primitives provided by @retikz/layout across all containers.
+---
+
+On top of the Core measurement protocol, `@retikz/layout` consolidates the box resolution, single-axis sizing, probing and replay session, weighted space distribution, compilation artifacts, and debug guides shared by `FlexLayout`, `GridLayout`, and `OverlayLayout`. This group starts with artifacts and guides you can use directly, moves into the internal shared solving mechanics, and closes with the full API reference for shared primitives.
+
+## Responsibilities at a glance
+
+| Topic                                                              | What it covers                                                                                                                                              | When to read                                                                                                |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| [Artifacts and guides](/library/layout/mechanics/artifacts-guides) | Unified `LayoutArtifact` payloads, occurrence isolation, `guides` and `createLayoutGuides` layers, subtree propagation, and custom projections              | When inspecting spacing on canvas, consuming layout artifacts, or writing custom guides                     |
+| [Implementation](/library/layout/mechanics/mechanism)              | Layout transaction lifecycle, on-demand short-circuiting, single-axis sizing, bounded weighted distribution, compensated summation, and baseline resolution | When studying the shared `_layout` solving foundation across containers                                     |
+| [API Reference](/library/layout/mechanics/reference)               | Shared schemas, enums, geometry and session helpers, guide APIs, and structured errors                                                                      | When looking up public signatures and defaults, or reusing `@retikz/layout` primitives in custom composites |
+
+## Reading order
+
+If you have not yet reviewed container and item bounds or Core's `LayoutProposal`, `measureChild`, and `layoutChild` protocol, read [Foundations](/library/layout/foundation) first. For container-specific solving algorithms, go directly to the implementation pages of [FlexLayout](/library/layout/flex-layout/mechanism), [GridLayout](/library/layout/grid-layout/mechanism), or [OverlayLayout](/library/layout/overlay-layout/mechanism).
+
+## Contents
+
+<LinkedSections
+  items={[
+    {
+      title: 'Artifacts and guides',
+      description: 'Understand unified LayoutArtifact payloads, spacing segments, and built-in or custom debug guides',
+      url: '/library/layout/mechanics/artifacts-guides',
+    },
+    {
+      title: 'Implementation',
+      description:
+        'Dive into the layout transaction, session helpers, axis sizing, weighted distribution, and baseline validation',
+      url: '/library/layout/mechanics/mechanism',
+    },
+    {
+      title: 'API Reference',
+      description: 'Look up shared primitives, schemas, layout guides, and errors exported by @retikz/layout',
+      url: '/library/layout/mechanics/reference',
+    },
+  ]}
+/>

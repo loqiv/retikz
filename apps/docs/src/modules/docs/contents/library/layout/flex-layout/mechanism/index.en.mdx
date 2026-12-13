@@ -39,35 +39,11 @@ The final slots are 88 and 100; together with the gap they fill 200. Shrinking u
 
 Every iteration either freezes at least one item or exhausts remaining space, so the loop terminates in at most as many passes as there are items.
 
-## One layout transaction
+## Flex-specific skipping and shared transaction
 
-A layout container is a Core layout-aware composite registered through <ApiSourceLink label="flexLayoutDefinition" path="packages/library/layout/src/flex/composite.ts" startLine={13}>`flexLayoutDefinition`</ApiSourceLink>. One compilation proceeds through these deterministic stages:
+`FlexLayout` registers with Core via <ApiSourceLink label="flexLayoutDefinition" path="packages/library/layout/src/flex/composite.ts" startLine={13}>`flexLayoutDefinition`</ApiSourceLink>, expands Flex-specific options in <ApiSourceLink label="resolveFlexLayout" path="packages/library/layout/src/flex/resolve.ts" startLine={42}>`resolveFlexLayout`</ApiSourceLink>, and publishes <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={181}>`FlexLayoutArtifact`</ApiSourceLink>. When building main-axis item profiles, an explicit item `min` or numeric `basis` skips the corresponding `minimum` or `natural` content query, avoiding unnecessary subtree traversal.
 
-1. **Parse input**: Core resolves the definition by `namespace` and `type`; the single schema validates input and applies static defaults. Then <ApiSourceLink label="resolveFlexLayout" path="packages/library/layout/src/flex/resolve.ts" startLine={42}>`resolveFlexLayout`</ApiSourceLink> expands spacing shorthand and contextual semantics without mutating the authored configuration.
-2. **Probe candidates**: the container calls `layoutChild` or single-axis measurement for minimum, natural, ranged, or exact candidates. Full candidates carry the parent-assigned slot size (`slotSize`), the child's actual occupied layout bounds (`allocationBounds`), its painted bounds including strokes and shadows (`visualBounds`), and available alignment guides.
-3. **Solve and select**: pure solvers use container rules, available space, and probe measurements to resolve lines, main slots, cross sizes, and translations, choosing one final candidate per child.
-4. **Replay selected candidates**: each child is replayed through <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/_layout/layout-session.ts" startLine={152}>`replayPlacedChildren`</ApiSourceLink> (and the shared wrapper <ApiSourceLink label="replayLayoutChildren" path="packages/library/layout/src/_layout/layout-session.ts" startLine={213}>`replayLayoutChildren`</ApiSourceLink>). Unused candidates are dropped and publish no primitives, resources, namespaces, or artifacts.
-5. **Publish results**: the container assembles a <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={181}>`FlexLayoutArtifact`</ApiSourceLink>, which Core wraps in an occurrence-aware composite artifact and returns with the final Scene.
-
-The diagram separates candidate selection from publication. A measurement candidate is not committed drawing output: only selected candidates pass through replay into the final result, while unused candidates branch off and have no publication edge to the Scene.
-
-<ComponentPreview files="transaction-flow" mode="simple" type="flow" />
-
-Fixed geometry may refuse a smaller slot, so `slotSize` and real `allocationBounds` remain distinct. Containers do not guess another main-axis distribution after refusal. Determinate undersizing is reflected in the difference between `slotBounds` and real `allocationBounds` together with the container `overflow` clipping policy, while invalid or unsolvable configuration fails loudly.
-
-Nested layouts remain in the same Core compilation. An inner container receives the outer proposal as an ordinary child. Every composite occurrence publishes an artifact with a local key space, without relying on a public id as an instance selector.
-
-Here one outer container holds two inner layouts (numbers are reading aids, not serialized occurrence locators). Both inner layouts reuse the same local key `item`, yet each publishes its own `FlexLayoutArtifact` under a distinct occurrence:
-
-<ComponentPreview files="occurrence-figure" mode="simple" type="code" />
-
-## On-demand probing, bound children, and contribution caching
-
-When layouts are nested, containers avoid blindly recomputing full subtrees on every ancestor probe and query only what the current solve needs:
-
-- **Skip already-determined queries**: when a container's own sizing policy and incoming proposal already determine the requested axis, <ApiSourceLink label="resolveKnownLayoutContribution" path="packages/library/layout/src/_layout/measurement.ts" startLine={304}>`resolveKnownLayoutContribution`</ApiSourceLink> returns the contribution immediately without probing children. Explicit item `min` or numeric `basis` values also skip the corresponding `minimum` or `natural` content queries.
-- **Single-axis early return and intra-compilation sharing**: ordinary dimension queries go through <ApiSourceLink label="measureLayoutAxis" path="packages/library/layout/src/_layout/measurement.ts" startLine={247}>`measureLayoutAxis`</ApiSourceLink>, allowing nested containers to return early from the same solver when only one axis contribution is needed. Successful contributions with matching inputs, proposals, and effective environments are shared within the same compilation, avoiding repeated subtree traversal across ancestor probes. Baseline alignment and final output still run full probes and full layout; changing constraints or environments reduces reuse, so there is no fixed speedup guarantee.
-- **Forward runtime inputs via bound children**: when probing a child with `@retikz/layout` helpers such as <ApiSourceLink label="measureLayoutChild" path="packages/library/layout/src/_layout/layout-session.ts" startLine={99}>`measureLayoutChild`</ApiSourceLink>, pass either the raw IR or a bound child returned by `context.selectSourceChild(path)`. Internally, `FlexLayout` binds each authored slot through <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/guides/context.ts" startLine={43}>`selectLayoutChild`</ApiSourceLink>; only a bound child forwards runtime inputs (such as layout guide configuration) from that slot to nested composites, and callers never supply an occurrence number.
+Shared transaction stages, entry short-circuiting, bound children, contribution caching, baseline resolution, replay scopes, and occurrence-isolated artifacts are covered in [Shared mechanics implementation](/library/layout/mechanics/mechanism).
 
 ## Further reading
 
@@ -77,6 +53,12 @@ When layouts are nested, containers avoid blindly recomputing full subtrees on e
       title: 'Usage',
       description: 'Declare containers and items, sizing, wrapping, alignment, and layout guides',
       url: '/library/layout/flex-layout/usage',
+    },
+    {
+      title: 'Shared mechanics implementation',
+      description:
+        'Review the shared transaction lifecycle, short-circuit caching, weighted distribution, and scope replay',
+      url: '/library/layout/mechanics/mechanism',
     },
     {
       title: 'API Reference',

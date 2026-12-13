@@ -14,10 +14,10 @@ The remaining members are inherited from `GridLayoutOptions`, with `'children'` 
 
 <ApiTable>
 
-| Member                | Type        | Default | Description                                                                                                                                  |
-| --------------------- | ----------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly authoring?` | `unknown`   | —       | Optional source metadata passed through by the React collector and preserved during scene normalization. It is not part of the persistent IR |
-| `readonly children?`  | `ReactNode` | `[]`    | Direct children must be `GridLayoutItem` elements. Arrays and `Fragment` are supported; nullish values and booleans are ignored              |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly authoring?` | `unknown` | — | Optional source metadata passed through by the React collector and preserved during scene normalization. It is not part of the persistent IR |
+| `readonly children?` | `ReactNode` | `[]` | Direct children must be `GridLayoutItem` elements. Arrays and `Fragment` are supported; nullish values and booleans are ignored |
 
 </ApiTable>
 
@@ -30,11 +30,10 @@ export declare const GridLayout: {
   (props: GridLayoutProps, context?: any): ReactNode;
 };
 
-export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
-  Readonly<{
+export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> & Readonly<{
     authoring?: unknown;
     children?: ReactNode;
-  }>;
+}>;
 ```
 
 </DocTab>
@@ -49,15 +48,15 @@ Pass exactly one drawable JSX element via `children` or a prebuilt Core IR node 
 
 <ApiTable>
 
-| Member              | Type                                                                                                                                                                                                               | Default | Description                                                                                                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —       | Optional vertical alignment within the grid area.                                                                                                                         |
-| `column?`           | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit column placement.                                                                                                                                       |
-| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —       | Stable identifier within the grid container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop |
-| `justifySelf?`      | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —       | Optional horizontal alignment within the grid area.                                                                                                                       |
-| `margin?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the parent allocation slot.                                                                                                                           |
-| `row?`              | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit row placement.                                                                                                                                          |
-| Throws              | `—`                                                                                                                                                                                                                | —       | Thrown when rendered directly outside `GridLayout`                                                                                                                        |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | Optional vertical alignment within the grid area. |
+| `column?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | Optional explicit column placement. |
+| `readonly itemKey?` | `string` | — | Stable identifier within the grid container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop |
+| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"` | — | Optional horizontal alignment within the grid area. |
+| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | Item margin outside the parent allocation slot. |
+| `row?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | Optional explicit row placement. |
+| Throws | `—` | — | Thrown when rendered directly outside `GridLayout` |
 
 </ApiTable>
 
@@ -69,10 +68,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member              | Type        | Default | Description                                                                                                            |
-| ------------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `readonly children` | `ReactNode` | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
-| `readonly ir?`      | `never`     | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly children` | `ReactNode` | — | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir?` | `never` | — | A prebuilt Core IR node for this item. Mutually exclusive with `children` |
 
 </ApiTable>
 
@@ -82,10 +81,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member               | Type                             | Default | Description                                                                                                            |
-| -------------------- | -------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `readonly children?` | `never`                          | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
-| `readonly ir`        | `InputEmbedContribution['node']` | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly children?` | `never` | — | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir` | `InputEmbedContribution['node']` | — | A prebuilt Core IR node for this item. Mutually exclusive with `children` |
 
 </ApiTable>
 
@@ -96,11 +95,9 @@ Common members apply to every branch; a value must also satisfy at least one bra
 ```ts
 export declare const GridLayoutItem: FC<GridLayoutItemProps>;
 
-export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind'> &
-  Readonly<{
+export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind'> & Readonly<{
     itemKey?: string;
-  }> &
-  LayoutItemChildSource;
+}> & LayoutItemChildSource;
 ```
 
 </DocTab>
@@ -109,7 +106,7 @@ export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind
 
 ## Direct calls
 
-#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={41}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={41}>GridLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={31}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={41}>GridLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -119,13 +116,13 @@ The remaining members are inherited from `InputGridLayoutConfig`, with `'childre
 
 <ApiTable>
 
-| Member                   | Type                                 | Default | Description                                                                                                                                                     |
-| ------------------------ | ------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children?`              | `ReadonlyArray<InputGridLayoutItem>` | `[]`    | Direct grid items in declaration order                                                                                                                          |
-| `guides?`                | `LayoutGuideInput`                   | —       | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
-| `options` (Parameter)    | `GridLayoutOptions`                  | —       | Container box, row and column tracks, automatic placement, overlap policy, gaps, alignment, guides and direct items                                             |
-| `authoring?` (Parameter) | `unknown`                            | —       | Optional source metadata preserved during scene normalization for downstream consumers and excluded from persistent IR                                          |
-| Returns                  | `InputEmbed<GridLayoutOptions>`      | —       | An `InputEmbed` that can be added to a scene or parent layout                                                                                                   |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children?` | `ReadonlyArray<InputGridLayoutItem>` | `[]` | Direct grid items in declaration order |
+| `guides?` | `LayoutGuideInput` | — | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
+| `options` (Parameter) | `GridLayoutOptions` | — | Container box, row and column tracks, automatic placement, overlap policy, gaps, alignment, guides and direct items |
+| `authoring?` (Parameter) | `unknown` | — | Optional source metadata preserved during scene normalization for downstream consumers and excluded from persistent IR |
+| Returns | `InputEmbed<GridLayoutOptions>` | — | An `InputEmbed` that can be added to a scene or parent layout |
 
 </ApiTable>
 
@@ -137,8 +134,8 @@ The remaining members are inherited from `InputGridLayoutConfig`, with `'childre
 export declare const gridLayout: (options: GridLayoutOptions, authoring?: unknown) => InputEmbed<GridLayoutOptions>;
 
 export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
-  guides?: LayoutGuideInput;
-  children?: ReadonlyArray<InputGridLayoutItem>;
+    guides?: LayoutGuideInput;
+    children?: ReadonlyArray<InputGridLayoutItem>;
 };
 ```
 
@@ -152,18 +149,20 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member         | Type                                                                                                                                                                                                               | Default | Description                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------- |
-| `alignSelf?`   | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —       | Optional vertical alignment within the grid area.                            |
-| `child`        | `InputChild`                                                                                                                                                                                                       | —       | One drawing input for this slot, such as a node, path, scope or nested embed |
-| `column?`      | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit column placement.                                          |
-| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —       | Optional horizontal alignment within the grid area.                          |
-| `key?`         | `string`                                                                                                                                                                                                           | —       | Optional container-local stable authored item identity.                      |
-| `kind`         | `"grid"`                                                                                                                                                                                                           | —       | Discriminator for an item owned by GridLayout.                               |
-| `margin?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the parent allocation slot.                              |
-| `row?`         | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit row placement.                                             |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | Optional vertical alignment within the grid area. |
+| `child` | `InputChild` | — | One drawing input for this slot, such as a node, path, scope or nested embed |
+| `column?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | Optional explicit column placement. |
+| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"` | — | Optional horizontal alignment within the grid area. |
+| `key?` | `string` | — | Optional container-local stable authored item identity. |
+| `kind` | `"grid"` | — | Discriminator for an item owned by GridLayout. |
+| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | Item margin outside the parent allocation slot. |
+| `row?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | Optional explicit row placement. |
 
 </ApiTable>
 
@@ -197,10 +196,10 @@ Validation and resolution supply defaults for omitted optional fields
 
 <ApiTable>
 
-| Member              | Type                    | Default | Description                                                |
-| ------------------- | ----------------------- | ------- | ---------------------------------------------------------- |
-| `input` (Parameter) | `InputGridLayoutConfig` | —       | Grid container and item configuration                      |
-| Returns             | `IRGridLayout`          | —       | Grid input with the layout namespace and `gridLayout` type |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `input` (Parameter) | `InputGridLayoutConfig` | — | Grid container and item configuration |
+| Returns | `IRGridLayout` | — | Grid input with the layout namespace and `gridLayout` type |
 
 </ApiTable>
 
@@ -220,22 +219,24 @@ export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={225}>GridLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={224}>GridLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member      | Type                                                                                                                                                       | Default | Description                                              |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------- |
-| `columns`   | `Array<{ start: number; size: number; }>`                                                                                                                  | —       | Resolved columns in physical start order.                |
-| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —       | Resolved container geometry.                             |
-| `items`     | `ZodInfer<typeof GridLayoutArtifactSchema.shape["items"]>`                                                                                                 | —       | Items in authored source order.                          |
-| `kind`      | `"grid"`                                                                                                                                                   | —       | Discriminator for a GridLayout artifact payload.         |
-| `rows`      | `Array<{ start: number; size: number; }>`                                                                                                                  | —       | Resolved rows in physical start order.                   |
-| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —       | Resolved fixed gaps and distributed free-space segments. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | `Array<{ start: number; size: number; }>` | — | Resolved columns in physical start order. |
+| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | — | Resolved container geometry. |
+| `items` | `ZodInfer<typeof GridLayoutArtifactSchema.shape["items"]>` | — | Items in authored source order. |
+| `kind` | `"grid"` | — | Discriminator for a GridLayout artifact payload. |
+| `rows` | `Array<{ start: number; size: number; }>` | — | Resolved rows in physical start order. |
+| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | — | Resolved fixed gaps and distributed free-space segments. |
 
 </ApiTable>
 
@@ -251,18 +252,20 @@ export type GridLayoutArtifact = ZodInfer<typeof GridLayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={209}>IRGridPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={208}>IRGridPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member   | Type     | Default | Description                                                  |
-| -------- | -------- | ------- | ------------------------------------------------------------ |
-| `span?`  | `number` | `1`     | Positive explicit or auto track span within the track guard. |
-| `start?` | `number` | —       | Optional zero-based explicit track start.                    |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `span?` | `number` | `1` | Positive explicit or auto track span within the track guard. |
+| `start?` | `number` | — | Optional zero-based explicit track start. |
 
 </ApiTable>
 
@@ -278,7 +281,7 @@ export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridTrackBreadth"} path={"packages/library/layout/src/grid/schema.ts"} startLine={203}>IRGridTrackBreadth</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridTrackBreadth"} path={"packages/library/layout/src/grid/schema.ts"} startLine={202}>IRGridTrackBreadth</ApiSourceLink>
 
 <DocTabs defaultValue="fixed">
 
@@ -286,10 +289,10 @@ export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 <ApiTable>
 
-| Member  | Type      | Default | Description                                   |
-| ------- | --------- | ------- | --------------------------------------------- |
-| `kind`  | `"fixed"` | —       | Discriminator for a fixed grid track breadth. |
-| `value` | `number`  | —       | Finite authored fixed track breadth.          |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"fixed"` | — | Discriminator for a fixed grid track breadth. |
+| `value` | `number` | — | Finite authored fixed track breadth. |
 
 </ApiTable>
 
@@ -299,10 +302,10 @@ export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 <ApiTable>
 
-| Member | Type                     | Default | Description                                          |
-| ------ | ------------------------ | ------- | ---------------------------------------------------- |
-| `kind` | `"content"`              | —       | Discriminator for an intrinsic grid track breadth.   |
-| `mode` | `"minimum" \| "natural"` | —       | Intrinsic contribution profile used by this breadth. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"content"` | — | Discriminator for an intrinsic grid track breadth. |
+| `mode` | `"minimum" \| "natural"` | — | Intrinsic contribution profile used by this breadth. |
 
 </ApiTable>
 
@@ -312,10 +315,10 @@ export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 <ApiTable>
 
-| Member   | Type         | Default | Description                                           |
-| -------- | ------------ | ------- | ----------------------------------------------------- |
-| `factor` | `number`     | —       | Finite positive share of remaining finite axis space. |
-| `kind`   | `"fraction"` | —       | Discriminator for a fractional grid track breadth.    |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `factor` | `number` | — | Finite positive share of remaining finite axis space. |
+| `kind` | `"fraction"` | — | Discriminator for a fractional grid track breadth. |
 
 </ApiTable>
 
@@ -331,7 +334,7 @@ export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridTrack"} path={"packages/library/layout/src/grid/schema.ts"} startLine={206}>IRGridTrack</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridTrack"} path={"packages/library/layout/src/grid/schema.ts"} startLine={205}>IRGridTrack</ApiSourceLink>
 
 <DocTabs defaultValue="fixed">
 
@@ -339,10 +342,10 @@ export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 
 <ApiTable>
 
-| Member  | Type      | Default | Description                                   |
-| ------- | --------- | ------- | --------------------------------------------- |
-| `kind`  | `"fixed"` | —       | Discriminator for a fixed grid track breadth. |
-| `value` | `number`  | —       | Finite authored fixed track breadth.          |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"fixed"` | — | Discriminator for a fixed grid track breadth. |
+| `value` | `number` | — | Finite authored fixed track breadth. |
 
 </ApiTable>
 
@@ -352,10 +355,10 @@ export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 
 <ApiTable>
 
-| Member | Type                     | Default | Description                                          |
-| ------ | ------------------------ | ------- | ---------------------------------------------------- |
-| `kind` | `"content"`              | —       | Discriminator for an intrinsic grid track breadth.   |
-| `mode` | `"minimum" \| "natural"` | —       | Intrinsic contribution profile used by this breadth. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"content"` | — | Discriminator for an intrinsic grid track breadth. |
+| `mode` | `"minimum" \| "natural"` | — | Intrinsic contribution profile used by this breadth. |
 
 </ApiTable>
 
@@ -365,10 +368,10 @@ export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 
 <ApiTable>
 
-| Member   | Type         | Default | Description                                           |
-| -------- | ------------ | ------- | ----------------------------------------------------- |
-| `factor` | `number`     | —       | Finite positive share of remaining finite axis space. |
-| `kind`   | `"fraction"` | —       | Discriminator for a fractional grid track breadth.    |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `factor` | `number` | — | Finite positive share of remaining finite axis space. |
+| `kind` | `"fraction"` | — | Discriminator for a fractional grid track breadth. |
 
 </ApiTable>
 
@@ -378,11 +381,11 @@ export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 
 <ApiTable>
 
-| Member | Type                                                                                                                               | Default | Description                                        |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| `kind` | `"minmax"`                                                                                                                         | —       | Discriminator for bounded GridLayout track sizing. |
-| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | —       | Upper or fractional growth breadth.                |
-| `min`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }`                                          | —       | Non-fraction lower breadth.                        |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"minmax"` | — | Discriminator for bounded GridLayout track sizing. |
+| `max` | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | — | Upper or fractional growth breadth. |
+| `min` | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }` | — | Non-fraction lower breadth. |
 
 </ApiTable>
 
@@ -398,18 +401,20 @@ export type IRGridTrack = ZodInput<typeof GridTrackSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={228}>LayoutTrackArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={227}>LayoutTrackArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member  | Type     | Default | Description                                                      |
-| ------- | -------- | ------- | ---------------------------------------------------------------- |
-| `size`  | `number` | —       | Finite non-negative resolved track size.                         |
-| `start` | `number` | —       | Finite physical track start in container allocation coordinates. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `number` | — | Finite non-negative resolved track size. |
+| `start` | `number` | — | Finite physical track start in container allocation coordinates. |
 
 </ApiTable>
 
@@ -435,8 +440,8 @@ export const GRID_LAYOUT_MAX_TRACKS_PER_AXIS = 10000;
 
 ```ts
 export const GridAutoFlow = {
-  Row: 'row',
-  Column: 'column',
+    Row: 'row',
+    Column: 'column',
 } as const;
 
 export type GridAutoFlow = ValueOf<typeof GridAutoFlow>;
@@ -446,8 +451,8 @@ export type GridAutoFlow = ValueOf<typeof GridAutoFlow>;
 
 ```ts
 export const GridOverlap = {
-  Reject: 'reject',
-  Allow: 'allow',
+    Reject: 'reject',
+    Allow: 'allow',
 } as const;
 
 export type GridOverlap = ValueOf<typeof GridOverlap>;
@@ -455,7 +460,7 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={216}>IRGridLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={215}>IRGridLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -465,9 +470,9 @@ The remaining members are inherited from `ZodInput<typeof GridLayoutSchema>`, wi
 
 <ApiTable>
 
-| Member      | Type                      | Default | Description                      |
-| ----------- | ------------------------- | ------- | -------------------------------- |
-| `children?` | `Array<IRGridLayoutItem>` | `[]`    | Direct grid items in paint order |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children?` | `Array<IRGridLayoutItem>` | `[]` | Direct grid items in paint order |
 
 </ApiTable>
 
@@ -477,7 +482,7 @@ The remaining members are inherited from `ZodInput<typeof GridLayoutSchema>`, wi
 
 ```ts
 export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> & {
-  children?: Array<IRGridLayoutItem>;
+    children?: Array<IRGridLayoutItem>;
 };
 ```
 
@@ -485,24 +490,26 @@ export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={212}>IRGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={211}>IRGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member         | Type                                                                                                                                                                                                               | Default | Description                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------- |
-| `alignSelf?`   | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —       | Optional vertical alignment within the grid area.       |
-| `child`        | `IRChild`                                                                                                                                                                                                          | —       | JSON-safe Core child laid out by the container.         |
-| `column?`      | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit column placement.                     |
-| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —       | Optional horizontal alignment within the grid area.     |
-| `key?`         | `string`                                                                                                                                                                                                           | —       | Optional container-local stable authored item identity. |
-| `kind`         | `"grid"`                                                                                                                                                                                                           | —       | Discriminator for an item owned by GridLayout.          |
-| `margin?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the parent allocation slot.         |
-| `row?`         | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —       | Optional explicit row placement.                        |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | Optional vertical alignment within the grid area. |
+| `child` | `IRChild` | — | JSON-safe Core child laid out by the container. |
+| `column?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | Optional explicit column placement. |
+| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"` | — | Optional horizontal alignment within the grid area. |
+| `key?` | `string` | — | Optional container-local stable authored item identity. |
+| `kind` | `"grid"` | — | Discriminator for an item owned by GridLayout. |
+| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | Item margin outside the parent allocation slot. |
+| `row?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | Optional explicit row placement. |
 
 </ApiTable>
 
@@ -511,39 +518,33 @@ export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> &
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'child'> &
-  Pick<ZodInfer<typeof GridLayoutItemSchema>, 'child'>;
+export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'child'> & Pick<ZodInfer<typeof GridLayoutItemSchema>, 'child'>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={175}>GridLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={174}>GridLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="GridLayoutSchema"
   description="Canonical input for two-dimensional tracks, spans, and non-dense auto placement."
 />
 
-Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/library/layout/flex-layout/reference#layoutitemschema) for the complete union and [Usage](/library/layout/grid-layout/usage) for this container’s fields.
+Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/library/layout/mechanics/reference#layoutitemschema) for the complete union and [Usage](/library/layout/grid-layout/usage) for this container’s fields.
 
 ## Extension definitions and registration
 
 #### <ApiSourceLink label={"gridLayoutDefinition"} path={"packages/library/layout/src/grid/composite.ts"} startLine={13}>gridLayoutDefinition</ApiSourceLink>
 
 ```ts
-export const gridLayoutDefinition: CompositeDefinition<
-  IRGridLayout,
-  typeof LAYOUT_NAMESPACE,
-  'gridLayout',
-  GridLayoutArtifact
-> = defineComposite({
-  namespace: LAYOUT_NAMESPACE,
-  type: 'gridLayout',
-  schema: GridLayoutSchema,
-  compile: compileGridLayout,
-  artifactSchema: GridLayoutArtifactSchema,
+export const gridLayoutDefinition: CompositeDefinition<IRGridLayout, typeof LAYOUT_NAMESPACE, 'gridLayout', GridLayoutArtifact> = defineComposite({
+    namespace: LAYOUT_NAMESPACE,
+    type: 'gridLayout',
+    schema: GridLayoutSchema,
+    compile: compileGridLayout,
+    artifactSchema: GridLayoutArtifactSchema,
 });
 ```
 

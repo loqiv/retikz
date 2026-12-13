@@ -9,39 +9,14 @@ import { createApiReferenceMdx } from './tex';
 
 const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
 
-/** 三个布局组件的公开 API 局部视图；共享入口归 FlexLayout 页面 */
+/** 三个布局组件的公开 API 局部视图；共享原语与契约归 `mechanics/reference` 页面 */
 export const layoutComponentApiReferenceConfigs = (
   name: 'FlexLayout' | 'GridLayout' | 'OverlayLayout',
 ): Array<ApiReferencePackageConfig> => {
   const builder = name[0].toLowerCase() + name.slice(1);
   const extras =
     name === 'FlexLayout'
-      ? [
-          'FlexLayoutDirection',
-          'FlexLayoutDirection',
-          'FlexLayoutWrap',
-          'FlexLayoutWrap',
-          'FlexMainDistribution',
-          'LayoutGuides',
-          'LayoutGuideInput',
-          'LayoutGuideOptions',
-          'LayoutGuideLayer',
-          'createLayoutGuides',
-          'layoutGuides',
-          'LayoutAxisSizeKind',
-          'IRLayoutAxisSize',
-          'IRLayoutSize',
-          'LayoutAlignment',
-          'LayoutAlignmentWithBaseline',
-          'LayoutDistribution',
-          'LayoutOverflow',
-          'LayoutItemKind',
-          'LayoutArtifact',
-          'RetikzLayoutErrorCode',
-          'RetikzLayoutErrorCode',
-          'RetikzLayoutErrorOptions',
-          'RetikzLayoutError',
-        ]
+      ? ['FlexLayoutDirection', 'FlexLayoutDirection', 'FlexLayoutWrap', 'FlexLayoutWrap', 'FlexMainDistribution']
       : name === 'GridLayout'
         ? [
             'GridAutoFlow',
@@ -122,6 +97,86 @@ export const layoutComponentApiReferenceConfigs = (
   });
 };
 
+/** `@retikz/layout` 跨容器共享原语、契约、辅助框与错误 API（不含 `paired-flow`） */
+export const layoutSharedMechanicsApiReferenceConfig = (): ApiReferencePackageConfig => {
+  const packageDirectory = 'packages/library/layout';
+  const packageName = '@retikz/layout';
+
+  return {
+    packageName,
+    packageDirectory,
+    tsconfigPath: path.resolve(repositoryRoot, packageDirectory, 'tsconfig.json'),
+    entries: [
+      {
+        source: path.resolve(repositoryRoot, packageDirectory, 'src/index.ts'),
+        title: { zh: `\`${packageName}\``, en: `\`${packageName}\`` },
+        symbols: [
+          'LAYOUT_NAMESPACE',
+          'LayoutAxisSizeKind',
+          'LayoutAxisSizeKind',
+          'LayoutItemKind',
+          'LayoutItemKind',
+          'LayoutAlignment',
+          'LayoutAlignment',
+          'LayoutAlignmentWithBaseline',
+          'LayoutAlignmentWithBaseline',
+          'LayoutDistribution',
+          'LayoutDistribution',
+          'LayoutOverflow',
+          'LayoutOverflow',
+          'LayoutSpacingKind',
+          'LayoutSpacingKind',
+          'IRLayoutContainerBox',
+          'CanonicalLayoutContainerBox',
+          'IRLayoutSize',
+          'IRLayoutAxisSize',
+          'IRLayoutItemBase',
+          'IRLayoutItem',
+          'resolveLayoutContainerBox',
+          'resolveLayoutAxisSize',
+          'InputLayoutAxisSizeResolution',
+          'LayoutAxisSizeResolution',
+          'contentRectOf',
+          'positionedLayoutSlotOf',
+          'InputPositionedLayoutSlot',
+          'compensatedLayoutSum',
+          'LayoutProbeChild',
+          'MeasuredLayoutChild',
+          'PlacedLayoutChild',
+          'intrinsicLayoutProposal',
+          'exactLayoutProposal',
+          'requiredLayoutProbe',
+          'measureLayoutChild',
+          'placeLayoutChild',
+          'replayLayoutChildren',
+          'LayoutArtifact',
+          'LayoutArtifactContainer',
+          'LayoutArtifactItemBase',
+          'LayoutArtifactRect',
+          'LayoutSpacingArtifact',
+          'LayoutGuides',
+          'LayoutGuideConfig',
+          'LayoutGuideInput',
+          'LayoutGuideOptions',
+          'LayoutGuideLayer',
+          'createLayoutGuides',
+          'layoutGuides',
+          'RetikzLayoutErrorCode',
+          'RetikzLayoutErrorOptions',
+          'RetikzLayoutError',
+        ],
+        symbolPairs: [
+          ['resolveLayoutAxisSize', 'InputLayoutAxisSizeResolution'],
+          ['positionedLayoutSlotOf', 'InputPositionedLayoutSlot'],
+        ],
+        declarationOnlySymbols: ['LayoutProbeChild', 'IRLayoutItem'],
+      },
+    ],
+    translate: translateLayoutComponentApiReference,
+    schemaLocalizations: layoutComponentSchemaLocalizations,
+  };
+};
+
 /** 按公开导出生成双语参考，不将内部模块导出当作公开入口 */
 export const writeLayoutComponentApiReferences = async (outputRoot: string): Promise<void> => {
   for (const name of ['FlexLayout', 'GridLayout', 'OverlayLayout'] as const) {
@@ -140,5 +195,17 @@ export const writeLayoutComponentApiReferences = async (outputRoot: string): Pro
         'utf8',
       );
     }
+  }
+
+  const mechanicsDirectory = path.resolve(outputRoot, 'mechanics/reference/_includes');
+  mkdirSync(mechanicsDirectory, { recursive: true });
+
+  for (const lang of ['zh', 'en'] as const) {
+    const section = await createApiReferenceMdx(layoutSharedMechanicsApiReferenceConfig(), lang);
+    writeReferenceFile(
+      path.resolve(mechanicsDirectory, `generated.${lang}.mdx`),
+      `{/* Generated by pnpm generate:layout-api-reference. Do not edit manually. */}\n\n${section}\n`,
+      'utf8',
+    );
   }
 };

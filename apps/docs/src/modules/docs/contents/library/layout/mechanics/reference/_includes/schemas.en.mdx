@@ -1,0 +1,76 @@
+## LayoutContainerBoxSchema
+
+<ZodSchema
+  name="LayoutContainerBoxSchema"
+  description="Shared box contract for container sizing policy, padding, and visual overflow."
+/>
+
+## LayoutSizeSchema
+
+<ZodSchema
+  name="LayoutSizeSchema"
+  description="Physical x and y allocation size policies; defaults to content sizing on both axes."
+/>
+
+## LayoutAxisSizeSchema
+
+<ZodSchema
+  name="LayoutAxisSizeSchema"
+  description="Physical-axis content, fixed, or fill sizing policy with min <= max validation."
+/>
+
+## LayoutItemBaseSchema
+
+<ZodSchema
+  name="LayoutItemBaseSchema"
+  description="Shared base contract for layout item container kind, local key, child graphic, and margin."
+/>
+
+## LayoutItemSchema
+
+<ZodSchema
+  name="LayoutItemSchema"
+  description="Closed kind-discriminated union of FlexLayoutItem, GridLayoutItem, and OverlayLayoutItem."
+/>
+
+## LayoutArtifactSchema
+
+<ZodSchema
+  name="LayoutArtifactSchema"
+  description="Closed kind-discriminated union of Flex, Grid, and Overlay compile artifact payloads."
+/>
+
+## LayoutArtifactContainerSchema
+
+<ZodSchema
+  name="LayoutArtifactContainerSchema"
+  description="Shared observable allocation and content box geometry for a resolved layout container."
+/>
+
+## LayoutArtifactItemBaseSchema
+
+<ZodSchema
+  name="LayoutArtifactItemBaseSchema"
+  description="Shared observable placement, bounds, and translation payload for one authored layout item."
+/>
+
+## LayoutArtifactRectSchema
+
+<ZodSchema
+  name="LayoutArtifactRectSchema"
+  description="Finite rectangle in container allocation coordinates with non-negative width and height."
+/>
+
+## LayoutSpacingArtifactSchema
+
+<ZodSchema
+  name="LayoutSpacingArtifactSchema"
+  description="Resolved fixed gap or distributed free-space segment in container coordinates."
+/>
+
+## Alignment, distribution, and gap schemas
+
+- **Item alignment**: `LayoutAlignmentSchema` accepts `start`, `center`, `end`, and `stretch`. `stretch` requests the child to fill its slot; a fixed 100-unit child still stays 100 units wide in a 300-unit slot.
+- **Baseline alignment**: `LayoutAlignmentWithBaselineSchema` adds `first-baseline` and `last-baseline`. Flex permits baseline values only when the cross axis is `y` (`row` or `row-reverse`); Overlay `positioned` items accept only basic alignment.
+- **Space distribution**: `LayoutDistributionSchema` adds `space-between`, `space-around`, and `space-evenly`, with `stretch` distributing positive free space only. On the Flex main axis, `justifyContent` uses `FlexMainDistributionSchema` (omitting `stretch`), while main-axis expansion is driven by item `grow`.
+- **Shared gaps**: `LayoutGapSchema` validates a single finite non-negative gap; `LayoutRowColumnGapSchema` accepts either a single gap or `{ row, column }` (both fields required in object form). Neither supplies a default—each consumer declares its own default gap.

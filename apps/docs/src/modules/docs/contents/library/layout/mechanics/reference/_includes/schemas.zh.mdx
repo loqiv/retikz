@@ -1,0 +1,130 @@
+## LayoutContainerBoxSchema
+
+<ZodSchema
+  name="LayoutContainerBoxSchema"
+  description="布局容器共用的尺寸策略、内边距与视觉溢出配置。"
+  descriptions={{
+    size: '包含内边距的容器双轴分配尺寸策略。',
+    padding: '从容器分配区域到内容区域的内边距。',
+    overflow: '视觉溢出保持可见或裁切到容器分配区域的策略。',
+  }}
+/>
+
+## LayoutSizeSchema
+
+<ZodSchema
+  name="LayoutSizeSchema"
+  description="物理水平与垂直双轴的分配尺寸策略；省略时双轴均默认采用内容尺寸策略。"
+  descriptions={{
+    x: '物理水平方向的尺寸策略。',
+    y: '物理垂直方向的尺寸策略。',
+  }}
+/>
+
+## LayoutAxisSizeSchema
+
+<ZodSchema
+  name="LayoutAxisSizeSchema"
+  description="单条物理轴的内容、固定或填充尺寸策略，并约束可选下限不大于上限。"
+  descriptions={{
+    kind: '尺寸策略判别字段（content、fixed 或 fill）。',
+    value: '固定尺寸策略下的非负分配尺寸。',
+    min: '可选最小分配尺寸，不大于 max。',
+    max: '可选最大分配尺寸，不小于 min。',
+  }}
+/>
+
+## LayoutItemBaseSchema
+
+<ZodSchema
+  name="LayoutItemBaseSchema"
+  description="布局子项共用的容器种类、局部身份键、子图形与外边距基础字段。"
+  descriptions={{
+    kind: '选择拥有该子项的布局容器种类。',
+    key: '可选的容器局部稳定身份；显式值必须唯一。',
+    child: '参与布局、可 JSON 序列化的 Core 或已注册 Tier 2 子图形。',
+    margin: '分配区域外围间距，不进入子图形的空间提案。',
+  }}
+/>
+
+## LayoutItemSchema
+
+<ZodSchema
+  name="LayoutItemSchema"
+  description="由 kind 判别的 FlexLayoutItem、GridLayoutItem 与 OverlayLayoutItem 闭合联合。"
+/>
+
+## LayoutArtifactSchema
+
+<ZodSchema
+  name="LayoutArtifactSchema"
+  description="按 kind 判别的 Flex、Grid 或 Overlay 编译产物闭合联合。"
+  descriptions={{
+    kind: '布局编译产物的容器判别字段（flex、grid 或 overlay）。',
+    container: '已求解的容器几何。',
+    items: '按作者声明顺序排列的子项结果。',
+    lines: '按最终物理交叉轴顺序排列的布局行。',
+    spacing: '按规范物理顺序排列的固定 gap 与自由空间分布区域。',
+    columns: '按物理起点顺序排列的已求解列轨道。',
+    rows: '按物理起点顺序排列的已求解行轨道。',
+  }}
+/>
+
+## LayoutArtifactContainerSchema
+
+<ZodSchema
+  name="LayoutArtifactContainerSchema"
+  description="单个已求解布局容器的分配区域与内容区域几何产物。"
+  descriptions={{
+    allocationBounds: '容器最终的分配矩形。',
+    contentBounds: '扣除内边距后的容器内容矩形。',
+  }}
+/>
+
+## LayoutArtifactItemBaseSchema
+
+<ZodSchema
+  name="LayoutArtifactItemBaseSchema"
+  description="各类布局容器子项共用的定位、四类边界与平移观测产物。"
+  descriptions={{
+    key: '容器局部有效身份键。',
+    sourceIndex: '零基作者声明顺序索引。',
+    marginBounds: '按解析后的子项外边距向外扩展的槽位矩形。',
+    slotBounds: '父容器最终分配给该子项的不含外边距槽位矩形。',
+    allocationBounds: '应用最终平移后的子项真实分配边界。',
+    visualBounds: '应用最终平移后的子项保守视觉包络。',
+    translation: '重放前施加在子项上的最终水平与垂直平移量。',
+  }}
+/>
+
+## LayoutArtifactRectSchema
+
+<ZodSchema
+  name="LayoutArtifactRectSchema"
+  description="容器局部分配坐标系中的有限矩形，要求原点有限且宽高非负。"
+  descriptions={{
+    x: '矩形水平原点。',
+    y: '矩形垂直原点。',
+    width: '有限非负宽度。',
+    height: '有限非负高度。',
+  }}
+/>
+
+## LayoutSpacingArtifactSchema
+
+<ZodSchema
+  name="LayoutSpacingArtifactSchema"
+  description="已求解的固定间距或剩余空间分布片段。"
+  descriptions={{
+    kind: '间距语义判别字段（gap 或 distributed）。',
+    axis: '间距片段所属的物理主轴。',
+    bounds: '当前容器分配坐标中的间距矩形。',
+  }}
+/>
+
+## 对齐、分布与间距 Schema
+
+- **子项对齐**：`LayoutAlignmentSchema` 接受 `start`、`center`、`end` 和 `stretch`。`stretch` 请求子项填满可用槽位，若子容器自身固定宽度为 100，在 300 宽的槽位中仍保持 100。
+- **基线对齐**：`LayoutAlignmentWithBaselineSchema` 在上述四个基础值上增加 `first-baseline` 和 `last-baseline`。Flex 仅在交叉轴为 `y`（`row` / `row-reverse`）时允许基线值；Overlay 的 `positioned` 子项仅接受基础对齐。
+- **空间分布**：`LayoutDistributionSchema` 在基础值上增加 `space-between`、`space-around` 和 `space-evenly`，其中 `stretch` 仅分配正剩余空间。Flex 主轴的 `justifyContent` 使用 `FlexMainDistributionSchema`（不含 `stretch`），主轴伸展改由子项 `grow` 控制。
+- **公共间距**：`LayoutGapSchema` 校验单个有限非负间距；`LayoutRowColumnGapSchema` 接受单个间距或 `{ row, column }`（对象形式两个字段均必填）。两者均不设默认值，由各消费方自行声明默认间距。

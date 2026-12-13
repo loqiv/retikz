@@ -65,18 +65,25 @@ const translations: Readonly<Record<string, string>> = {
   '布局容器双轴尺寸策略的持久化 IR 类型': 'Persistent IR for a container’s sizing policies along both axes',
   'Flex、Grid 与 Overlay 三类布局编译产物的判别联合类型':
     'Discriminated union of Flex, Grid and Overlay compilation artifacts',
+  '布局容器运行时 `guides` 选项的对象配置形式': 'Object configuration for a layout container’s runtime `guides` option',
+  '显式指定辅助线绘制函数，并通过 `scope` 控制是否将同一绘制函数透传至后代布局容器':
+    'Explicitly specifies the guide drawing function and uses `scope` to control whether it propagates to descendant layouts',
+  '用于生成当前容器（以及 `subtree` 模式下后代布局容器）辅助图元的绘制函数':
+    'Drawing function that produces guide primitives for this container (and descendant layouts when `scope` is `subtree`)',
+  "辅助绘制的作用范围；`'self'` 仅作用于当前布局容器，`'subtree'` 同时向后代布局容器传递同一绘制函数":
+    "Propagation scope for guide rendering: `'self'` applies only to this container, while `'subtree'` shares the same drawing function with descendant layouts",
   '布局容器运行时 `guides` 选项的输入形式': 'Runtime input for a layout container’s `guides` option',
-  '可直接传入绘制函数（仅作用于当前容器），或传入配置对象以控制是否将同一绘制函数透传至后代布局容器':
-    'Pass a drawing function for this container alone, or use a configuration object to share the function with descendant layouts',
+  '可直接传入绘制函数（仅作用于当前容器），或传入 `LayoutGuideConfig` 配置对象以控制是否将同一绘制函数透传至后代布局容器':
+    'Pass a drawing function for this container alone, or pass a `LayoutGuideConfig` object to control whether the function propagates to descendant layouts',
   内置布局辅助框支持独立开关与着色的可视化图层名称:
     'Built-in guide layers that can be enabled and colored independently',
   '传给 `createLayoutGuides` 的图层开关与配色配置': 'Layer visibility and color settings for `createLayoutGuides`',
-  "未在 `layers` 中单独指定的图层的默认启停基准；`'all'` 默认全部开启，`'none'` 默认全部关闭":
-    "Default visibility for layers not listed in `layers`: `'all'` shows all unlisted layers and `'none'` hides them",
+  '未在 `layers` 中单独指定的图层是否默认显示；`true` 默认全部开启，`false` 默认全部关闭':
+    'Whether layers not listed in `layers` are visible by default: `true` enables all unlisted layers and `false` hides them',
   '按图层单独覆写显示状态或颜色；`true` 启用并沿用容器主题色，`false` 隐藏该层，传入 `{ color }` 则启用并覆盖该层颜色':
     'Override visibility or color by layer. Use `true` for the container theme color, `false` to hide the layer or `{ color }` to show it in a custom color',
-  '仅在编译期运行时调用，将返回的辅助图元叠加绘制在布局内容上方':
-    'Runs only during compilation and draws the returned guides over the layout content',
+  '仅在编译期运行时调用，将返回的辅助图元绘制在布局内容下方':
+    'Runs only during compilation and draws the returned guides beneath the layout content',
   '当前布局容器的编译产物，包含容器边界、子项槽位、行轨与间距等几何数据':
     'The current container’s compilation artifact, including bounds, item slots, lines, tracks and spacing',
   '当前容器分配到的辅助线外观配置，包含从主题色板选取的默认着色 `color`':
@@ -206,6 +213,139 @@ const translations: Readonly<Record<string, string>> = {
   错误分类代码: 'Error classification code',
   与错误代码关联的结构化详情: 'Structured details associated with the error code',
   面向调用方的错误消息: 'Caller-facing error message',
+  'Layout 复合组件在 Core 中注册使用的命名空间': 'Composite namespace under which Layout containers register with Core',
+  布局产物中间距区域的语义类型: 'Semantic kind of a spacing segment in a layout artifact',
+  '布局容器通用盒模型配置的持久化 IR 类型': 'Persistent IR for the shared box contract of a layout container',
+  补全默认策略并展开四边内边距后的规范化布局容器盒模型配置:
+    'Canonical container box configuration with default policies applied and four-sided padding expanded',
+  已补齐两个轴的容器尺寸策略: 'Container sizing policies resolved for both physical axes',
+  水平轴容器尺寸策略: 'Horizontal container sizing policy',
+  垂直轴容器尺寸策略: 'Vertical container sizing policy',
+  已展开为四边数值的容器内边距: 'Container padding expanded into four-sided numeric insets',
+  '布局子项通用字段的持久化 IR 类型': 'Persistent IR for the shared base fields of a layout item',
+  'Flex、Grid 与 Overlay 三类布局子项持久化 IR 的联合类型':
+    'Union of persistent source IR item types for Flex, Grid, and Overlay layouts',
+  '补全布局容器的默认双轴尺寸策略、溢出策略，并将内边距展开为四边数值':
+    'Resolves default container sizing and overflow policies and expands padding into four-sided insets',
+  '未指定轴尺寸策略时默认采用内容驱动尺寸，未指定内边距时四边默认为 `0`，未指定溢出策略时默认为可见':
+    'Defaults omitted axis sizing policies to content sizing, omitted padding to `0` on all sides, and omitted overflow to visible',
+  作者声明的布局容器盒模型配置: 'Authored container box configuration',
+  补全全部默认值并展开内边距后的规范化容器盒模型配置:
+    'Canonical container box configuration with all defaults applied and padding expanded',
+  '结合容器尺寸策略、子内容尺寸贡献与父布局提案求解容器在单条轴上的分配尺寸':
+    'Resolves a container’s allocation size along one physical axis from its sizing policy, content contributions, and parent proposal',
+  '固定策略直接采用作者指定值；填充策略要求父提案提供有限可用空间并按作者上下限钳制；内容策略则依据父提案类型选取最小贡献、自然贡献或精确值，在应用作者上下限后与父级范围约束取交集钳制':
+    'Fixed sizing uses the authored value directly; fill requires a finite parent allocation clamped to authored bounds; content chooses the minimum contribution, natural contribution, or exact proposal value, clamps to authored bounds, and intersects with any parent range',
+  求解容器在单条物理轴上最终分配尺寸所需的输入参数:
+    'Inputs required to resolve a container’s allocation size along one physical axis',
+  当前求解的水平或垂直轴: 'Horizontal or vertical axis being resolved',
+  作者声明的当前轴尺寸策略: 'Authored sizing policy for this axis',
+  父布局传入的尺寸提案: 'Sizing proposal provided by the parent layout',
+  子内容对当前轴的最小尺寸贡献: 'Minimum content size contribution along this axis',
+  子内容对当前轴的自然尺寸贡献: 'Natural content size contribution along this axis',
+  '轴方向、作者尺寸策略、父布局提案以及子内容的最小与自然尺寸贡献':
+    'Axis direction, authored sizing policy, parent proposal, and minimum and natural content contributions',
+  '容器在当前轴的最终分配尺寸，以及父提案提供的有限可用空间（若存在）':
+    'Resolved allocation size for this axis and the finite parent space when available',
+  '当尺寸贡献非有限非负，或填充策略缺少有限父级空间时抛出 `RetikzLayoutErrorCode.GeometryInvalid`':
+    'Thrown with `RetikzLayoutErrorCode.GeometryInvalid` when a contribution is non-finite or negative, or when fill lacks a finite parent allocation',
+  容器在单条物理轴上的最终分配尺寸与父级提供的有限可用空间:
+    'Resolved allocation size along one axis and the optional finite space supplied by the parent proposal',
+  当前轴最终确定的容器分配尺寸: 'Final resolved allocation size along this axis',
+  '父布局提案提供的有限尺寸或尺寸上限；当父提案为固有尺寸模式时省略':
+    'Finite size or upper bound from the parent proposal; omitted for intrinsic proposals',
+  '从容器分配矩形中扣除四边内边距，得到内部内容区域矩形':
+    'Subtracts four-sided padding from a container allocation rectangle to produce the inner content rectangle',
+  '当内边距之和大于分配尺寸时，对应方向的宽高会被钳制为 `0`':
+    'Clamps width or height to `0` if padding exceeds the allocation size along that axis',
+  容器的外部分配矩形: 'Outer container allocation rectangle',
+  容器的四边内边距: 'Four-sided container padding insets',
+  扣除内边距后的容器内容矩形: 'Inner content rectangle after subtracting padding',
+  '当输入产生非有限坐标或无效尺寸时抛出 `RetikzLayoutErrorCode.GeometryInvalid`':
+    'Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the input produces non-finite coordinates or invalid dimensions',
+  '根据容器内容区域、目标点、归一化锚点与额外偏移计算定位槽位矩形':
+    'Computes a positioned slot rectangle from a content box, local target point, normalized anchor, and extra offset',
+  '将槽位自身的归一化锚点对齐到内容区内的目标坐标并叠加物理偏移量，输出容器局部坐标系下的槽位边界':
+    'Aligns the slot’s normalized anchor to the target point inside the content box, applies the physical offset, and returns slot bounds in container-local coordinates',
+  '根据容器内容区域、目标点、归一化锚点与偏移量计算定位槽位所需的输入参数':
+    'Inputs for computing a positioned slot rectangle from content bounds, target point, normalized anchor, and offset',
+  提供局部原点的容器内容矩形: 'Container content rectangle providing the local origin',
+  相对内容矩形原点的目标位置: 'Target position relative to the content rectangle origin',
+  目标相对内容原点的水平坐标: 'Horizontal target coordinate relative to the content origin',
+  目标相对内容原点的垂直坐标: 'Vertical target coordinate relative to the content origin',
+  按槽位宽高归一化的锚点比例: 'Normalized anchor ratios across the slot width and height',
+  锚点在槽位宽度上的归一化位置: 'Normalized horizontal anchor ratio within the slot width',
+  锚点在槽位高度上的归一化位置: 'Normalized vertical anchor ratio within the slot height',
+  锚点定位后额外应用的物理偏移: 'Additional physical offset applied after anchor placement',
+  额外水平偏移量: 'Additional horizontal offset',
+  额外垂直偏移量: 'Additional vertical offset',
+  被定位槽位的固定宽高: 'Fixed width and height of the positioned slot',
+  槽位宽度: 'Slot width',
+  槽位高度: 'Slot height',
+  '容器内容区域、目标点、锚点比例、偏移量与槽位尺寸':
+    'Content box, target point, normalized anchor, offset, and slot dimensions',
+  容器局部坐标系下的定位槽位矩形: 'Positioned slot rectangle in container-local coordinates',
+  '当计算得到的原点坐标非有限或槽位宽高非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`':
+    'Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the resulting origin is non-finite or slot dimensions are invalid',
+  '按输入顺序使用 Neumaier 补偿求和算法计算一组有限数值的和，降低浮点累加误差':
+    'Sums finite numbers in input order using Neumaier compensated summation to reduce floating-point accumulation error',
+  待累加的有限数值列表: 'Finite numbers to sum',
+  补偿求和后的有限累加结果: 'Compensated finite sum',
+  '当累加结果溢出为非有限数时抛出 `RetikzLayoutErrorCode.GeometryInvalid`':
+    'Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the accumulated sum overflows to a non-finite value',
+  '可提交给布局探测的子项输入，可以是原始 IR 子节点或已绑定上下文的复合子节点句柄':
+    'Child input accepted by layout probes: either a raw IR child or a context-bound composite child handle',
+  子项在最小尺寸与自然尺寸两种固有提案下的布局测量结果:
+    'Layout probe results for a child under both minimum and natural intrinsic proposals',
+  最小尺寸提案下的测量结果: 'Probe result under the minimum intrinsic proposal',
+  自然尺寸提案下的测量结果: 'Probe result under the natural intrinsic proposal',
+  '子项完成最终定位后的布局结果、槽位边界、平移量与通用布局产物':
+    'Final layout result, slot bounds, translation, and base artifact for a placed child',
+  最终采用的子元素布局结果: 'Final selected layout result for the child',
+  父布局为该子元素分配的槽位边界: 'Slot bounds assigned to the child by the parent layout',
+  将真实分配边界定位到父槽位的平移量: 'Translation that positions the child’s allocation bounds into the parent slot',
+  水平平移量: 'Horizontal translation',
+  垂直平移量: 'Vertical translation',
+  '包含身份、槽位、边界与平移的基础布局产物': 'Base layout artifact carrying identity, slot, bounds, and translation',
+  构造水平与垂直双轴一致的固有尺寸提案: 'Builds a two-axis intrinsic layout proposal with the same mode on both axes',
+  '固有尺寸测量模式，指定请求最小尺寸或自然尺寸':
+    'Intrinsic measurement mode requesting either minimum or natural size',
+  双轴均为对应固有尺寸模式的布局提案: 'Layout proposal using the requested intrinsic mode on both axes',
+  根据槽位矩形的宽高构造水平与垂直双轴的精确尺寸提案:
+    'Builds a two-axis exact layout proposal from a slot rectangle’s width and height',
+  提供目标宽高的槽位矩形: 'Slot rectangle providing the target width and height',
+  双轴均为精确尺寸模式的布局提案: 'Layout proposal using exact sizing on both axes',
+  '对子项执行一次必须成功的布局探测，探测失败时直接通过编译上下文上报原始错误':
+    'Runs a required layout probe for a child and raises the original failure through the compile context if probing fails',
+  当前复合组件的编译上下文: 'Compile context of the current composite',
+  待探测的子节点或已绑定子节点句柄: 'Raw IR child or bound child handle to probe',
+  传递给子项的双轴布局提案: 'Two-axis layout proposal passed to the child',
+  子项在给定提案下的布局结果: 'Resolved layout result for the child under the given proposal',
+  '分别以最小尺寸和自然尺寸两种固有提案探测子项，获取其基础尺寸表现':
+    'Probes a child with both minimum and natural intrinsic proposals to capture its intrinsic sizing profile',
+  待测量的子节点或已绑定子节点句柄: 'Raw IR child or bound child handle to measure',
+  包含最小尺寸与自然尺寸两组布局结果的对象: 'Object containing both minimum and natural layout results',
+  '按最终槽位完成子项布局探测、平移量计算与通用子项产物构造':
+    'Finalizes a child’s placement by probing its slot when needed, computing its translation, and creating the base item artifact',
+  '若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量并生成基础产物':
+    'If `input.existingResult` is omitted, probes the child with an exact proposal matching `slotBounds`, then computes the translation from the child’s allocation origin to the slot origin and constructs the base artifact',
+  '编译上下文、子项句柄、最终槽位矩形、有效键、来源索引及可选的已缓存布局结果':
+    'Compile context, child handle, final slot rectangle, effective key, source index, and optional cached layout result',
+  '包含布局结果、槽位边界、平移量与基础布局产物的放置结果':
+    'Placement record containing the layout result, slot bounds, translation, and base artifact',
+  '重放已定位的子项列表，并按容器溢出策略建立包含必要裁剪的布局作用域':
+    'Replays placed children with their translations and wraps them in a layout scope applying the container overflow clip when needed',
+  已确定布局结果与平移量的子项列表: 'Placed children with resolved layout results and translations',
+  '容器自身的分配矩形，用于裁剪模式下确定裁剪范围':
+    'Container allocation rectangle used to define the clip region when overflow is clipped',
+  容器的视觉溢出策略: 'Container visual overflow policy',
+  包含全部重放子项的容器复合子节点: 'Composite scope child containing all replayed children',
+  容器局部坐标系下的布局产物矩形: 'Layout artifact rectangle in container-local coordinates',
+  布局产物中记录的固定间距或分布间距区域: 'Fixed gap or distributed free-space segment recorded in a layout artifact',
+  各类布局容器子项共用的定位与边界观测产物:
+    'Shared observable placement and bounds artifact for items across layout containers',
+  各类布局容器共用的分配区域与内容区域观测产物:
+    'Shared observable allocation and content bounds artifact across layout containers',
 };
 
 /** 复用布局宿主词典，未收录说明仍阻止生成 */

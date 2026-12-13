@@ -1,0 +1,222 @@
+---
+title: Artifacts and guides
+description: Understand the unified LayoutArtifact payload structure, occurrence isolation, spacing segments, and how built-in or custom debug guides are wired internally.
+---
+
+When a layout looks slightly off, inspecting raw coordinates in the final Scene rarely tells you whether an empty strip came from `padding`, a fixed `gap`, or free space distributed by `space-between`. `@retikz/layout` publishes a read-only <ApiSourceLink label="LayoutArtifact" path="packages/library/layout/src/schema.ts" startLine={24}>`LayoutArtifact`</ApiSourceLink> for every container and uses that payload to render optional on-canvas debug guides through the runtime `guides` option.
+
+## Unified LayoutArtifact structure
+
+All three containers publish a `kind`-discriminated artifact sharing the same <ApiSourceLink label="LayoutArtifactContainer" path="packages/library/layout/src/_layout/schema.ts" startLine={191}>`LayoutArtifactContainer`</ApiSourceLink> and <ApiSourceLink label="LayoutArtifactItemBase" path="packages/library/layout/src/_layout/schema.ts" startLine={188}>`LayoutArtifactItemBase`</ApiSourceLink> core (assembled by internal helper <ApiSourceLink label="createLayoutArtifactItem" path="packages/library/layout/src/_layout/artifact.ts" startLine={200}>`createLayoutArtifactItem`</ApiSourceLink>):
+
+```ts
+type LayoutArtifactContainer = {
+  allocationBounds: LayoutArtifactRect; // Resolved outer container box
+  contentBounds: LayoutArtifactRect; // Inner box after padding
+};
+
+type LayoutArtifactItemBase = {
+  key: string; // Container-local effective key
+  sourceIndex: number; // Zero-based authored order
+  marginBounds: LayoutArtifactRect; // slotBounds expanded by margin
+  slotBounds: LayoutArtifactRect; // Parent-assigned slot without margin
+  allocationBounds: LayoutArtifactRect; // Translated real child footprint
+  visualBounds: LayoutArtifactRect; // Translated conservative visual envelope
+  translation: { x: number; y: number };
+};
+```
+
+- **`container`**: coordinates live in the container's local allocation space.
+- **`items`**: always ordered by authored declaration order (`sourceIndex` ascending), even when `OverlayLayout` reorders replay by `zIndex`.
+- **Container-specific extensions**:
+  - Flex artifact <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={181}>`FlexLayoutArtifact`</ApiSourceLink> (`kind: 'flex'`) adds `lines` (ordered along the physical cross axis) and `spacing`.
+  - Grid artifact <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={224}>`GridLayoutArtifact`</ApiSourceLink> (`kind: 'grid'`) adds `columns`, `rows` (ordered by physical start), and `spacing`.
+  - Overlay artifact <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={212}>`OverlayLayoutArtifact`</ApiSourceLink> (`kind: 'overlay'`) records each item's `placement` mode and, for positioned items, the resolved `target` and `slotAnchor`.
+
+### Fixed gaps vs. distributed free space
+
+In Flex and Grid artifacts, each entry in `spacing` is a <ApiSourceLink label="LayoutSpacingArtifact" path="packages/library/layout/src/_layout/schema.ts" startLine={185}>`LayoutSpacingArtifact`</ApiSourceLink> (`{ kind: 'gap' | 'distributed', axis: 'x' | 'y', bounds: LayoutArtifactRect }`) distinguishing two empty-space sources:
+
+- **`'gap'`**: fixed physical spacing authored via `gap`, `rowGap`, or `columnGap`.
+- **`'distributed'`**: elastic free space inserted before, after, or between items by `justifyContent` or `alignContent`.
+
+Single-axis intervals are split by internal <ApiSourceLink label="appendAxisSpacingSegments" path="packages/library/layout/src/_layout/artifact.ts" startLine={94}>`appendAxisSpacingSegments`</ApiSourceLink>: leading and trailing free space become `'distributed'` segments, and whenever the interval between two neighbors exceeds the authored `gap`, the fixed `'gap'` segment sits centered inside the interval while the remaining space on each side is emitted as `'distributed'` segments (non-positive segments are omitted).
+
+The illustration below places two `100`-unit items inside a `360`-unit content box with `gap: 20` and `justifyContent: 'space-around'`, showing how outer margins and the `90`-unit inner gap split into five spacing segments:
+
+<ComponentPreview files={['spacing-split-figure', 'spacing-split-figure.i18n.ts']} mode="simple" type="illustration" />
+
+Finally, <ApiSourceLink label="sortLayoutSpacing" path="packages/library/layout/src/_layout/artifact.ts" startLine={146}>`sortLayoutSpacing`</ApiSourceLink> sorts all segments canonically (horizontal axis before vertical, then main start, cross start, with `'gap'` before `'distributed'`) for stable inspection and rendering.
+
+### Nested containers and occurrence isolation
+
+Nested layouts compile inside the same Core pass. Each container maintains its own local item `key` space via internal <ApiSourceLink label="createEffectiveLayoutItems" path="packages/library/layout/src/_layout/resolve.ts" startLine={40}>`createEffectiveLayoutItems`</ApiSourceLink>: when `key` (`itemKey` in React) is omitted, Layout generates a deterministic unique key (`item:0`, `item:1`, adding a suffix if an explicit key collides). Generated keys exist only in artifacts and are never written back to Source IR.
+
+Artifacts from nested containers are isolated by Core compilation occurrences. In the diagram below (numbers are reading aids, not serialized occurrence locators), two inner containers both declare `key: 'item'`, yet each publishes its own `LayoutArtifact` under an independent occurrence:
+
+<ComponentPreview files={['occurrence-figure', 'occurrence-figure.i18n.ts']} mode="simple" type="code" />
+
+Inspectors consuming artifacts across nested containers should index by occurrence rather than assuming a local `key` is unique across the whole scene.
+
+## Enabling and customizing debug guides
+
+`guides` is a **runtime-only** container option excluded from persistent IR. Its input contract is defined by <ApiSourceLink label="LayoutGuides" path="packages/library/layout/src/guides/contract.ts" startLine={12}>`LayoutGuides`</ApiSourceLink>, <ApiSourceLink label="LayoutGuideConfig" path="packages/library/layout/src/guides/contract.ts" startLine={21}>`LayoutGuideConfig`</ApiSourceLink>, and <ApiSourceLink label="LayoutGuideInput" path="packages/library/layout/src/guides/contract.ts" startLine={35}>`LayoutGuideInput`</ApiSourceLink>:
+
+```ts
+type LayoutGuides = (
+  artifact: LayoutArtifact,
+  appearance: Readonly<{ color: CssColorValue }>,
+) => ReadonlyArray<IRChild>;
+
+type LayoutGuideConfig = Readonly<{
+  draw: LayoutGuides;
+  scope?: 'self' | 'subtree';
+}>;
+
+type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
+```
+
+- A plain drawing function (such as preset <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/guides/builtin.ts" startLine={76}>`layoutGuides`</ApiSourceLink>): applies only to the current container.
+- A `LayoutGuideConfig` (`{ draw, scope }`) object: `scope` defaults to `'self'`; setting `'subtree'` binds `draw` onto the child's branch context via <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/guides/context.ts" startLine={7}>`layoutGuideKey`</ApiSourceLink> inside <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/guides/context.ts" startLine={43}>`selectLayoutChild`</ApiSourceLink>, propagating automatically to all descendant layouts. If a descendant supplies its own plain drawing function, it overrides only itself while deeper descendants keep inheriting the ancestor's `subtree` guides.
+
+The illustration below calls <ApiSourceLink label="createLayoutGuides" path="packages/library/layout/src/guides/builtin.ts" startLine={11}>`createLayoutGuides`</ApiSourceLink>`({ defaultVisible: false, layers })` to isolate and color-code each spacing source: blue `+45°` hatching and outlines mark container `padding` and `bounds`, violet `-45°` hatching marks the middle item's `margin`, orange `-45°` hatching marks the fixed `gap`, and gray dashed outlines mark free space distributed by `justifyContent="space-between"` (`distributed`) and item `slots`:
+
+<ComponentPreview files={['guides-layers-figure', 'guides-layers-figure.i18n.ts']} mode="simple" type="illustration" />
+
+Notice how each inter-item interval centers the fixed orange `gap` segment and flanks it with gray `distributed` space, keeping container `padding`, item `margin`, fixed gaps, and elastic space visually distinct.
+
+### Built-in layers and visual encoding
+
+The factory <ApiSourceLink label="createLayoutGuides" path="packages/library/layout/src/guides/builtin.ts" startLine={11}>`createLayoutGuides`</ApiSourceLink> accepts <ApiSourceLink label="LayoutGuideOptions" path="packages/library/layout/src/guides/contract.ts" startLine={50}>`LayoutGuideOptions`</ApiSourceLink>, combining `defaultVisible` (boolean, defaulting to `true`) with per-<ApiSourceLink label="LayoutGuideLayer" path="packages/library/layout/src/guides/contract.ts" startLine={38}>`LayoutGuideLayer`</ApiSourceLink> overrides in `layers`. Each layer accepts `true` (visible using the container's theme color), `false` (hidden), or `{ color }` (visible with a custom color):
+
+| Layer         | Applies to  | Visual encoding                                                              |
+| ------------- | ----------- | ---------------------------------------------------------------------------- |
+| `padding`     | All         | `+45°` hatched ring between container `allocationBounds` and `contentBounds` |
+| `margin`      | All         | `-45°` hatched ring between item `marginBounds` and `slotBounds`             |
+| `gap`         | Flex / Grid | `-45°` hatched rectangle for fixed gap segments                              |
+| `distributed` | Flex / Grid | Dashed outline without fill for distributed free-space segments              |
+| `lines`       | Flex        | Outlines of resolved flex lines                                              |
+| `tracks`      | Grid        | Outlines of physical column and row tracks                                   |
+| `bounds`      | All         | Container `allocationBounds` and `contentBounds` outlines                    |
+| `slots`       | All         | Item `slotBounds` outlines                                                   |
+| `position`    | Overlay     | Target crosshair and slot-anchor box for `positioned` items only             |
+
+When no custom color is supplied, all layers of one container share a categorical color from the active theme. Built-in guides wrap all emitted paths in `{ type: 'scope', defaults: { reset: true }, children: paths }` so fills, strokes, or transforms from surrounding content never distort the overlay.
+
+### Writing custom LayoutGuides projections
+
+When built-in layers are not enough—for instance, to label every slot with its resolved width and height—pass any function matching `LayoutGuides` that maps `(artifact, { color })` to container-local `IRChild` elements:
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+```tsx
+import type { LayoutGuides } from '@retikz/layout';
+import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
+
+const slotSizeLabelGuides: LayoutGuides = (artifact, { color }) =>
+  artifact.items.map(item => ({
+    type: 'node',
+    position: [item.slotBounds.x + item.slotBounds.width / 2, item.slotBounds.y + item.slotBounds.height / 2],
+    text: `${item.key}: ${Math.round(item.slotBounds.width)}×${Math.round(item.slotBounds.height)}`,
+    style: { stroke: color, fill: 'none', textColor: color, font: { size: 10 } },
+  }));
+
+export const CustomGuidesExample = () => (
+  <Layout>
+    <FlexLayout gap={12} guides={{ draw: slotSizeLabelGuides, scope: 'subtree' }}>
+      <FlexLayoutItem itemKey="lead">
+        <Node text="Lead" />
+      </FlexLayoutItem>
+      <FlexLayoutItem itemKey="body">
+        <Node text="Body" />
+      </FlexLayoutItem>
+    </FlexLayout>
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import type { LayoutGuides } from '@retikz/layout';
+import { flexLayout } from '@retikz/layout-vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+
+const slotSizeLabelGuides: LayoutGuides = (artifact, { color }) =>
+  artifact.items.map(item => ({
+    type: 'node',
+    position: [item.slotBounds.x + item.slotBounds.width / 2, item.slotBounds.y + item.slotBounds.height / 2],
+    text: `${item.key}: ${Math.round(item.slotBounds.width)}×${Math.round(item.slotBounds.height)}`,
+    style: { stroke: color, fill: 'none', textColor: color, font: { size: 10 } },
+  }));
+
+const input = scene({
+  children: [
+    flexLayout({
+      gap: 12,
+      guides: { draw: slotSizeLabelGuides, scope: 'subtree' },
+      children: [
+        { kind: 'flex', key: 'lead', child: node({ text: 'Lead' }) },
+        { kind: 'flex', key: 'body', child: node({ text: 'Body' }) },
+      ],
+    }),
+  ],
+});
+
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+## Runtime assembly guarantees
+
+Guide resolution, contract validation, and overlay wrapping happen inside <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={171}>`createLayoutScope`</ApiSourceLink> and <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/guides/context.ts" startLine={16}>`localLayoutGuides`</ApiSourceLink>:
+
+```ts
+const input = localLayoutGuides(context);
+const local = input?.guides;
+const draw = typeof local === 'function' ? local : (local?.draw ?? context.readContext(layoutGuideKey));
+if (draw !== undefined) {
+  const guides = draw(artifact, {
+    color: categoricalColorAt(context.theme.colors.categorical, input?.colorIndex ?? 0),
+  });
+  if (guides.length) {
+    scopeChildren = [
+      context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: -1 }, guides),
+      ...(children.length ? [context.createScope({ zIndex: 0 }, children)] : []),
+    ];
+  }
+}
+```
+
+This assembly pipeline enforces three guarantees:
+
+- **Zero layout or pointer interference, rendered beneath content**: guide primitives sit in a `paintOnly: true`, `pointerEvents: 'none'`, `zIndex: -1` underlay scope while regular children sit above them in a dedicated `zIndex: 0` content scope, so guides never affect measurements, expand viewports, capture pointer events, or paint over regular elements (even `OverlayLayout` items with negative `zIndex`).
+- **Follows clipping and static export**: because the guide scope sits inside the container scope, `overflow: 'clip'` clips guides alongside children, and static SVG/Canvas exports preserve visible guides.
+- **Contract validation**: `localLayoutGuides` rejects non-function/malformed `guides` objects or invalid `scope` values, and custom `LayoutGuides` functions must return an array; violations throw a contract error immediately.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Box model and sizing',
+      description: 'Review the geometric definitions of container and item bounds recorded in artifacts',
+      url: '/library/layout/foundation/box-and-sizing',
+    },
+    {
+      title: 'Shared mechanics implementation',
+      description: 'Inspect how artifacts, spacing splits, guide scopes, and shared solvers work internally',
+      url: '/library/layout/mechanics/mechanism',
+    },
+    {
+      title: 'Shared mechanics API Reference',
+      description: 'Look up LayoutArtifactSchema, createLayoutGuides, and LayoutGuideOptions signatures',
+      url: '/library/layout/mechanics/reference',
+    },
+  ]}
+/>

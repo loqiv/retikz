@@ -14,10 +14,10 @@
 
 <ApiTable>
 
-| 成员                  | 类型        | 默认值 | 说明                                                                                             |
-| --------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------------ |
-| `readonly authoring?` | `unknown`   | —      | 可选的自定义来源元数据，由 React 收集器透传并在场景归一化时原样保留，不进入持久化 IR             |
-| `readonly children?`  | `ReactNode` | `[]`   | 网格布局的直属子元素，每项必须为 `GridLayoutItem`（支持数组与 `Fragment`，自动忽略空值和布尔值） |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `readonly authoring?` | `unknown` | — | 可选的自定义来源元数据，由 React 收集器透传并在场景归一化时原样保留，不进入持久化 IR |
+| `readonly children?` | `ReactNode` | `[]` | 网格布局的直属子元素，每项必须为 `GridLayoutItem`（支持数组与 `Fragment`，自动忽略空值和布尔值） |
 
 </ApiTable>
 
@@ -30,11 +30,10 @@ export declare const GridLayout: {
   (props: GridLayoutProps, context?: any): ReactNode;
 };
 
-export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
-  Readonly<{
+export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> & Readonly<{
     authoring?: unknown;
     children?: ReactNode;
-  }>;
+}>;
 ```
 
 </DocTab>
@@ -50,15 +49,15 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
 
 <ApiTable>
 
-| 成员                | 类型                                                                                                                                                                                                               | 默认值 | 说明                                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | 覆盖垂直对齐                                                                                                                |
-| `column?`           | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 列放置范围                                                                                                                  |
-| `readonly itemKey?` | `string`                                                                                                                                                                                                           | —      | 当前子项在网格布局容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性 |
-| `justifySelf?`      | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —      | 覆盖水平对齐                                                                                                                |
-| `margin?`           | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`    | 轨道区域内缩前的子项外边距                                                                                                  |
-| `row?`              | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 行放置范围                                                                                                                  |
-| 错误                | `—`                                                                                                                                                                                                                | —      | 被直接渲染在 `GridLayout` 之外时抛出                                                                                        |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | 覆盖垂直对齐 |
+| `column?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | 列放置范围 |
+| `readonly itemKey?` | `string` | — | 当前子项在网格布局容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性 |
+| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"` | — | 覆盖水平对齐 |
+| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | 轨道区域内缩前的子项外边距 |
+| `row?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | 行放置范围 |
+| 错误 | `—` | — | 被直接渲染在 `GridLayout` 之外时抛出 |
 
 </ApiTable>
 
@@ -70,10 +69,10 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
 
 <ApiTable>
 
-| 成员                | 类型        | 默认值 | 说明                                                                                       |
-| ------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------ |
-| `readonly children` | `ReactNode` | —      | 放入当前布局槽位的单个可绘制 JSX 子元素（如 `<Node>`、`<Scope>` 或嵌套布局），与 `ir` 互斥 |
-| `readonly ir?`      | `never`     | —      | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥                                    |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `readonly children` | `ReactNode` | — | 放入当前布局槽位的单个可绘制 JSX 子元素（如 `<Node>`、`<Scope>` 或嵌套布局），与 `ir` 互斥 |
+| `readonly ir?` | `never` | — | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥 |
 
 </ApiTable>
 
@@ -83,10 +82,10 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
 
 <ApiTable>
 
-| 成员                 | 类型                             | 默认值 | 说明                                                                                       |
-| -------------------- | -------------------------------- | ------ | ------------------------------------------------------------------------------------------ |
-| `readonly children?` | `never`                          | —      | 放入当前布局槽位的单个可绘制 JSX 子元素（如 `<Node>`、`<Scope>` 或嵌套布局），与 `ir` 互斥 |
-| `readonly ir`        | `InputEmbedContribution['node']` | —      | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥                                    |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `readonly children?` | `never` | — | 放入当前布局槽位的单个可绘制 JSX 子元素（如 `<Node>`、`<Scope>` 或嵌套布局），与 `ir` 互斥 |
+| `readonly ir` | `InputEmbedContribution['node']` | — | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥 |
 
 </ApiTable>
 
@@ -97,11 +96,9 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
 ```ts
 export declare const GridLayoutItem: FC<GridLayoutItemProps>;
 
-export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind'> &
-  Readonly<{
+export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind'> & Readonly<{
     itemKey?: string;
-  }> &
-  LayoutItemChildSource;
+}> & LayoutItemChildSource;
 ```
 
 </DocTab>
@@ -110,7 +107,7 @@ export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind
 
 ## 直接调用
 
-#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={41}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={41}>GridLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={31}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={41}>GridLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -120,13 +117,13 @@ export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind
 
 <ApiTable>
 
-| 成员                | 类型                                 | 默认值 | 说明                                                                                                                    |
-| ------------------- | ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `children?`         | `ReadonlyArray<InputGridLayoutItem>` | `[]`   | 按声明顺序排列的网格布局直属子项列表                                                                                    |
-| `guides?`           | `LayoutGuideInput`                   | —      | 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） |
-| `options` (参数)    | `GridLayoutOptions`                  | —      | 容器箱体、行列轨道、自动放置、重叠策略、间距、对齐、辅助参考线及直属子项配置                                            |
-| `authoring?` (参数) | `unknown`                            | —      | 可选的自定义来源元数据，会在场景归一化时原样保留供上层消费，不进入持久化 IR                                             |
-| 返回值              | `InputEmbed<GridLayoutOptions>`      | —      | 可直接加入场景或父级布局的 `InputEmbed` 对象                                                                            |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `children?` | `ReadonlyArray<InputGridLayoutItem>` | `[]` | 按声明顺序排列的网格布局直属子项列表 |
+| `guides?` | `LayoutGuideInput` | — | 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） |
+| `options` (参数) | `GridLayoutOptions` | — | 容器箱体、行列轨道、自动放置、重叠策略、间距、对齐、辅助参考线及直属子项配置 |
+| `authoring?` (参数) | `unknown` | — | 可选的自定义来源元数据，会在场景归一化时原样保留供上层消费，不进入持久化 IR |
+| 返回值 | `InputEmbed<GridLayoutOptions>` | — | 可直接加入场景或父级布局的 `InputEmbed` 对象 |
 
 </ApiTable>
 
@@ -138,8 +135,8 @@ export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind
 export declare const gridLayout: (options: GridLayoutOptions, authoring?: unknown) => InputEmbed<GridLayoutOptions>;
 
 export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
-  guides?: LayoutGuideInput;
-  children?: ReadonlyArray<InputGridLayoutItem>;
+    guides?: LayoutGuideInput;
+    children?: ReadonlyArray<InputGridLayoutItem>;
 };
 ```
 
@@ -153,18 +150,20 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员           | 类型                                                                                                                                                                                                               | 默认值 | 说明                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------- |
-| `alignSelf?`   | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | 覆盖垂直对齐                                                           |
-| `child`        | `InputChild`                                                                                                                                                                                                       | —      | 放入当前布局槽位的单个子图形输入（如节点、路径、作用域或嵌套嵌入组件） |
-| `column?`      | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 列放置范围                                                             |
-| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —      | 覆盖水平对齐                                                           |
-| `key?`         | `string`                                                                                                                                                                                                           | —      | 可选稳定身份；省略时按 source index 生成                               |
-| `kind`         | `"grid"`                                                                                                                                                                                                           | —      | 网格布局子项判别字段                                                   |
-| `margin?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`    | 轨道区域内缩前的子项外边距                                             |
-| `row?`         | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 行放置范围                                                             |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | 覆盖垂直对齐 |
+| `child` | `InputChild` | — | 放入当前布局槽位的单个子图形输入（如节点、路径、作用域或嵌套嵌入组件） |
+| `column?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | 列放置范围 |
+| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"` | — | 覆盖水平对齐 |
+| `key?` | `string` | — | 可选稳定身份；省略时按 source index 生成 |
+| `kind` | `"grid"` | — | 网格布局子项判别字段 |
+| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | 轨道区域内缩前的子项外边距 |
+| `row?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | 行放置范围 |
 
 </ApiTable>
 
@@ -199,10 +198,10 @@ export declare const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOp
 
 <ApiTable>
 
-| 成员           | 类型                    | 默认值 | 说明                                                       |
-| -------------- | ----------------------- | ------ | ---------------------------------------------------------- |
-| `input` (参数) | `InputGridLayoutConfig` | —      | 网格容器及子项配置                                         |
-| 返回值         | `IRGridLayout`          | —      | 附带布局命名空间与 `gridLayout` 类型标识的网格布局输入对象 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `input` (参数) | `InputGridLayoutConfig` | — | 网格容器及子项配置 |
+| 返回值 | `IRGridLayout` | — | 附带布局命名空间与 `gridLayout` 类型标识的网格布局输入对象 |
 
 </ApiTable>
 
@@ -222,22 +221,24 @@ export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={225}>GridLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={224}>GridLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员        | 类型                                                                                                                                                       | 默认值 | 说明                                                 |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------- |
-| `columns`   | `Array<{ start: number; size: number; }>`                                                                                                                  | —      | 按物理起点顺序排列的已求解列轨道。                   |
-| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —      | 已求解的容器几何。                                   |
-| `items`     | `ZodInfer<typeof GridLayoutArtifactSchema.shape["items"]>`                                                                                                 | —      | 按作者声明顺序排列的子项结果。                       |
-| `kind`      | `"grid"`                                                                                                                                                   | —      | GridLayout 产物的判别字段。                          |
-| `rows`      | `Array<{ start: number; size: number; }>`                                                                                                                  | —      | 按物理起点顺序排列的已求解行轨道。                   |
-| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —      | 按 canonical 物理顺序排列的固定 gap 与内容分布区域。 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `columns` | `Array<{ start: number; size: number; }>` | — | 按物理起点顺序排列的已求解列轨道。 |
+| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | — | 已求解的容器几何。 |
+| `items` | `ZodInfer<typeof GridLayoutArtifactSchema.shape["items"]>` | — | 按作者声明顺序排列的子项结果。 |
+| `kind` | `"grid"` | — | GridLayout 产物的判别字段。 |
+| `rows` | `Array<{ start: number; size: number; }>` | — | 按物理起点顺序排列的已求解行轨道。 |
+| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | — | 按 canonical 物理顺序排列的固定 gap 与内容分布区域。 |
 
 </ApiTable>
 
@@ -253,18 +254,20 @@ export type GridLayoutArtifact = ZodInfer<typeof GridLayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={209}>IRGridPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={208}>IRGridPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员     | 类型     | 默认值 | 说明                                   |
-| -------- | -------- | ------ | -------------------------------------- |
-| `span?`  | `number` | `1`    | 跨越的正整数轨道数量                   |
-| `start?` | `number` | —      | 从零开始的显式轨道起点；省略时自动放置 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `span?` | `number` | `1` | 跨越的正整数轨道数量 |
+| `start?` | `number` | — | 从零开始的显式轨道起点；省略时自动放置 |
 
 </ApiTable>
 
@@ -280,7 +283,7 @@ export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridTrackBreadth"} path={"packages/library/layout/src/grid/schema.ts"} startLine={203}>IRGridTrackBreadth</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridTrackBreadth"} path={"packages/library/layout/src/grid/schema.ts"} startLine={202}>IRGridTrackBreadth</ApiSourceLink>
 
 <DocTabs defaultValue="fixed">
 
@@ -288,10 +291,10 @@ export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 <ApiTable>
 
-| 成员    | 类型      | 默认值 | 说明                     |
-| ------- | --------- | ------ | ------------------------ |
-| `kind`  | `"fixed"` | —      | 尺寸或放置形式的判别字段 |
-| `value` | `number`  | —      | 固定非负尺寸             |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `"fixed"` | — | 尺寸或放置形式的判别字段 |
+| `value` | `number` | — | 固定非负尺寸 |
 
 </ApiTable>
 
@@ -301,10 +304,10 @@ export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 <ApiTable>
 
-| 成员   | 类型                     | 默认值 | 说明                                     |
-| ------ | ------------------------ | ------ | ---------------------------------------- |
-| `kind` | `"content"`              | —      | 尺寸或放置形式的判别字段                 |
-| `mode` | `"minimum" \| "natural"` | —      | 使用 minimum 最小贡献或 natural 自然贡献 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `"content"` | — | 尺寸或放置形式的判别字段 |
+| `mode` | `"minimum" \| "natural"` | — | 使用 minimum 最小贡献或 natural 自然贡献 |
 
 </ApiTable>
 
@@ -314,10 +317,10 @@ export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 <ApiTable>
 
-| 成员     | 类型         | 默认值 | 说明                       |
-| -------- | ------------ | ------ | -------------------------- |
-| `factor` | `number`     | —      | 有限剩余空间中的正份额权重 |
-| `kind`   | `"fraction"` | —      | 尺寸或放置形式的判别字段   |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `factor` | `number` | — | 有限剩余空间中的正份额权重 |
+| `kind` | `"fraction"` | — | 尺寸或放置形式的判别字段 |
 
 </ApiTable>
 
@@ -333,7 +336,7 @@ export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridTrack"} path={"packages/library/layout/src/grid/schema.ts"} startLine={206}>IRGridTrack</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridTrack"} path={"packages/library/layout/src/grid/schema.ts"} startLine={205}>IRGridTrack</ApiSourceLink>
 
 <DocTabs defaultValue="fixed">
 
@@ -341,10 +344,10 @@ export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 
 <ApiTable>
 
-| 成员    | 类型      | 默认值 | 说明                     |
-| ------- | --------- | ------ | ------------------------ |
-| `kind`  | `"fixed"` | —      | 尺寸或放置形式的判别字段 |
-| `value` | `number`  | —      | 固定非负尺寸             |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `"fixed"` | — | 尺寸或放置形式的判别字段 |
+| `value` | `number` | — | 固定非负尺寸 |
 
 </ApiTable>
 
@@ -354,10 +357,10 @@ export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 
 <ApiTable>
 
-| 成员   | 类型                     | 默认值 | 说明                                     |
-| ------ | ------------------------ | ------ | ---------------------------------------- |
-| `kind` | `"content"`              | —      | 尺寸或放置形式的判别字段                 |
-| `mode` | `"minimum" \| "natural"` | —      | 使用 minimum 最小贡献或 natural 自然贡献 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `"content"` | — | 尺寸或放置形式的判别字段 |
+| `mode` | `"minimum" \| "natural"` | — | 使用 minimum 最小贡献或 natural 自然贡献 |
 
 </ApiTable>
 
@@ -367,10 +370,10 @@ export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 
 <ApiTable>
 
-| 成员     | 类型         | 默认值 | 说明                       |
-| -------- | ------------ | ------ | -------------------------- |
-| `factor` | `number`     | —      | 有限剩余空间中的正份额权重 |
-| `kind`   | `"fraction"` | —      | 尺寸或放置形式的判别字段   |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `factor` | `number` | — | 有限剩余空间中的正份额权重 |
+| `kind` | `"fraction"` | — | 尺寸或放置形式的判别字段 |
 
 </ApiTable>
 
@@ -380,11 +383,11 @@ export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
 
 <ApiTable>
 
-| 成员   | 类型                                                                                                                               | 默认值 | 说明                                              |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------- |
-| `kind` | `"minmax"`                                                                                                                         | —      | 尺寸或放置形式的判别字段                          |
-| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | —      | 固定、内容或份额上界；固定上下界时 max 不小于 min |
-| `min`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }`                                          | —      | 固定或内容下界，不接受份额轨道                    |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `"minmax"` | — | 尺寸或放置形式的判别字段 |
+| `max` | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | — | 固定、内容或份额上界；固定上下界时 max 不小于 min |
+| `min` | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }` | — | 固定或内容下界，不接受份额轨道 |
 
 </ApiTable>
 
@@ -400,18 +403,20 @@ export type IRGridTrack = ZodInput<typeof GridTrackSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={228}>LayoutTrackArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={227}>LayoutTrackArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员    | 类型     | 默认值 | 说明                 |
-| ------- | -------- | ------ | -------------------- |
-| `size`  | `number` | —      | 已求解的非负轨道尺寸 |
-| `start` | `number` | —      | 轨道的物理起点       |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `size` | `number` | — | 已求解的非负轨道尺寸 |
+| `start` | `number` | — | 轨道的物理起点 |
 
 </ApiTable>
 
@@ -437,8 +442,8 @@ export const GRID_LAYOUT_MAX_TRACKS_PER_AXIS = 10000;
 
 ```ts
 export const GridAutoFlow = {
-  Row: 'row',
-  Column: 'column',
+    Row: 'row',
+    Column: 'column',
 } as const;
 
 export type GridAutoFlow = ValueOf<typeof GridAutoFlow>;
@@ -448,8 +453,8 @@ export type GridAutoFlow = ValueOf<typeof GridAutoFlow>;
 
 ```ts
 export const GridOverlap = {
-  Reject: 'reject',
-  Allow: 'allow',
+    Reject: 'reject',
+    Allow: 'allow',
 } as const;
 
 export type GridOverlap = ValueOf<typeof GridOverlap>;
@@ -457,7 +462,7 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={216}>IRGridLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={215}>IRGridLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -467,9 +472,9 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 <ApiTable>
 
-| 成员        | 类型                      | 默认值 | 说明                                   |
-| ----------- | ------------------------- | ------ | -------------------------------------- |
-| `children?` | `Array<IRGridLayoutItem>` | `[]`   | 作者声明的直属网格子项，按绘制顺序排列 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `children?` | `Array<IRGridLayoutItem>` | `[]` | 作者声明的直属网格子项，按绘制顺序排列 |
 
 </ApiTable>
 
@@ -479,7 +484,7 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 ```ts
 export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> & {
-  children?: Array<IRGridLayoutItem>;
+    children?: Array<IRGridLayoutItem>;
 };
 ```
 
@@ -487,24 +492,26 @@ export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={212}>IRGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={211}>IRGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员           | 类型                                                                                                                                                                                                               | 默认值 | 说明                                     |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------- |
-| `alignSelf?`   | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | 覆盖垂直对齐                             |
-| `child`        | `IRChild`                                                                                                                                                                                                          | —      | 任意可 JSON 序列化的 Core 子图形         |
-| `column?`      | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 列放置范围                               |
-| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —      | 覆盖水平对齐                             |
-| `key?`         | `string`                                                                                                                                                                                                           | —      | 可选稳定身份；省略时按 source index 生成 |
-| `kind`         | `"grid"`                                                                                                                                                                                                           | —      | 网格布局子项判别字段                     |
-| `margin?`      | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`    | 轨道区域内缩前的子项外边距               |
-| `row?`         | `{ start?: number \| undefined; span?: number \| undefined; }`                                                                                                                                                     | —      | 行放置范围                               |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | 覆盖垂直对齐 |
+| `child` | `IRChild` | — | 任意可 JSON 序列化的 Core 子图形 |
+| `column?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | 列放置范围 |
+| `justifySelf?` | `"start" \| "center" \| "end" \| "stretch"` | — | 覆盖水平对齐 |
+| `key?` | `string` | — | 可选稳定身份；省略时按 source index 生成 |
+| `kind` | `"grid"` | — | 网格布局子项判别字段 |
+| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | 轨道区域内缩前的子项外边距 |
+| `row?` | `{ start?: number \| undefined; span?: number \| undefined; }` | — | 行放置范围 |
 
 </ApiTable>
 
@@ -513,15 +520,14 @@ export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> &
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'child'> &
-  Pick<ZodInfer<typeof GridLayoutItemSchema>, 'child'>;
+export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'child'> & Pick<ZodInfer<typeof GridLayoutItemSchema>, 'child'>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={175}>GridLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={174}>GridLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="GridLayoutSchema"
@@ -548,24 +554,19 @@ export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'chil
   }}
 />
 
-子项共用 `kind`、`key`、`child` 与 `margin`。完整联合见 [LayoutItemSchema](/library/layout/flex-layout/reference#layoutitemschema)，本容器的子项字段见[使用指南](/library/layout/grid-layout/usage)。
+子项共用 `kind`、`key`、`child` 与 `margin`。完整联合见 [LayoutItemSchema](/library/layout/mechanics/reference#layoutitemschema)，本容器的子项字段见[使用指南](/library/layout/grid-layout/usage)。
 
 ## 扩展定义与注册
 
 #### <ApiSourceLink label={"gridLayoutDefinition"} path={"packages/library/layout/src/grid/composite.ts"} startLine={13}>gridLayoutDefinition</ApiSourceLink>
 
 ```ts
-export const gridLayoutDefinition: CompositeDefinition<
-  IRGridLayout,
-  typeof LAYOUT_NAMESPACE,
-  'gridLayout',
-  GridLayoutArtifact
-> = defineComposite({
-  namespace: LAYOUT_NAMESPACE,
-  type: 'gridLayout',
-  schema: GridLayoutSchema,
-  compile: compileGridLayout,
-  artifactSchema: GridLayoutArtifactSchema,
+export const gridLayoutDefinition: CompositeDefinition<IRGridLayout, typeof LAYOUT_NAMESPACE, 'gridLayout', GridLayoutArtifact> = defineComposite({
+    namespace: LAYOUT_NAMESPACE,
+    type: 'gridLayout',
+    schema: GridLayoutSchema,
+    compile: compileGridLayout,
+    artifactSchema: GridLayoutArtifactSchema,
 });
 ```
 

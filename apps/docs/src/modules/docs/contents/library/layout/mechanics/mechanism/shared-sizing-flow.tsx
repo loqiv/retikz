@@ -11,20 +11,20 @@ import {
   logicFigureRelationKinds,
 } from '@/modules/docs/components/logic-figure';
 
-import { transactionFlowI18n } from './transaction-flow.i18n';
+import { sharedSizingFlowI18n } from './shared-sizing-flow.i18n';
 
-/** 布局事务流程图的语言参数 */
-export type TransactionFlowProps = Readonly<{ lang?: Lang }>;
+/** 单轴求解与有界分配流程图的语言参数 */
+export type SharedSizingFlowProps = Readonly<{ lang?: Lang }>;
 
 const lines = (pair: readonly [string, string]) => [
   { text: pair[0], font: { size: 13 } },
   { text: pair[1], font: { size: 11 }, fill: 'gray' },
 ];
 
-/** 展示一次布局编译事务的主链以及未选候选被丢弃、不进入发布的边界 */
-const TransactionFlow: FC<TransactionFlowProps> = props => {
+/** 展示从容器单轴尺寸求解、扣除内边距到有界加权分配与剩余空间分布的衔接主链 */
+const SharedSizingFlow: FC<SharedSizingFlowProps> = props => {
   const { lang = 'zh' } = props;
-  const t = transactionFlowI18n[lang];
+  const t = sharedSizingFlowI18n[lang];
 
   return (
     <PreviewFlowDiagram
@@ -32,63 +32,54 @@ const TransactionFlow: FC<TransactionFlowProps> = props => {
       relationKinds={logicFigureRelationKinds}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowLayout id="transaction-flow" kind="linear" direction="right" align="center">
+      <FlowLayout id="shared-sizing-flow" kind="linear" direction="right" align="center" gap={26}>
         <FlowEntities
           items={[
-            { id: 'parse', role: 'activity', text: lines(t.parse) },
-            { id: 'probe', role: 'activity', text: lines(t.probe) },
+            { id: 'policy', role: 'activity', text: lines(t.policy) },
+            { id: 'content', role: 'activity', text: lines(t.content) },
           ]}
         />
 
         <FlowLayout
-          id="solve-col"
+          id="weighted-col"
           kind="linear"
           direction="down"
-          gap={18}
+          gap={20}
           align="center"
-          excludeFromBounds={['unused']}
+          excludeFromBounds={['sum']}
         >
           <FlowEntities
             items={[
-              { id: 'solve', role: 'activity', text: lines(t.solve) },
+              { id: 'weighted', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.weighted) },
               {
-                id: 'unused',
+                id: 'sum',
                 role: 'activity',
                 kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.unused),
+                text: lines(t.sum),
               },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'replay',
-              role: 'activity',
-              kind: LogicFigureEntityKind.Important,
-              text: lines(t.replay),
-            },
-            { id: 'publish', role: 'activity', text: lines(t.publish) },
-          ]}
-        />
+        <FlowEntities items={[{ id: 'space', role: 'activity', text: lines(t.space) }]} />
       </FlowLayout>
+
       <FlowRelations
         items={[
-          { source: 'parse', target: 'probe' },
-          { source: 'probe', target: 'solve' },
+          { source: 'policy', target: 'content' },
+          { source: 'content', target: 'weighted' },
           {
-            source: 'solve',
-            target: 'unused',
+            source: 'sum',
+            target: 'weighted',
             role: BuiltinRelationRole.Dependency,
             kind: LogicFigureRelationKind.Secondary,
+            label: t.edgeSum,
           },
-          { source: 'solve', target: 'replay' },
-          { source: 'replay', target: 'publish' },
+          { source: 'weighted', target: 'space', label: t.edgeResidual },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
 
-export default TransactionFlow;
+export default SharedSizingFlow;

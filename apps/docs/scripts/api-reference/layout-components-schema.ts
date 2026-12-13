@@ -197,6 +197,55 @@ export const layoutComponentSchemaLocalizations = {
       y: '物理垂直方向的尺寸策略',
     },
   },
+  LayoutContainerBoxSchema: {
+    descriptions: {
+      size: '包含内边距的容器双轴分配尺寸策略。',
+      padding: '从容器分配区域到内容区域的内边距。',
+      overflow: '视觉溢出保持可见或裁切到容器分配区域的策略。',
+    },
+  },
+  LayoutItemBaseSchema: {
+    descriptions: {
+      kind: '选择拥有该子项的布局容器种类。',
+      key: '可选的容器局部稳定身份；显式值必须唯一。',
+      child: '参与布局、可 JSON 序列化的 Core 或已注册 Tier 2 子图形。',
+      margin: '分配区域外围间距，不进入子图形的空间提案。',
+    },
+  },
+  LayoutArtifactContainerSchema: {
+    descriptions: {
+      allocationBounds: '容器最终的分配矩形。',
+      contentBounds: '扣除内边距后的容器内容矩形。',
+    },
+  },
+  LayoutArtifactItemBaseSchema: {
+    descriptions: {
+      key: '容器局部有效身份键。',
+      sourceIndex: '零基作者声明顺序索引。',
+      marginBounds: '按解析后的子项外边距向外扩展的槽位矩形。',
+      slotBounds: '父容器最终分配给该子项的不含外边距槽位矩形。',
+      allocationBounds: '应用最终平移后的子项真实分配边界。',
+      visualBounds: '应用最终平移后的子项保守视觉包络。',
+      translation: '重放前施加在子项上的最终水平与垂直平移量。',
+      'translation.x': '水平平移量。',
+      'translation.y': '垂直平移量。',
+    },
+  },
+  LayoutArtifactRectSchema: {
+    descriptions: {
+      x: '矩形水平原点。',
+      y: '矩形垂直原点。',
+      width: '有限非负宽度。',
+      height: '有限非负高度。',
+    },
+  },
+  LayoutSpacingArtifactSchema: {
+    descriptions: {
+      kind: '固定 gap 或对齐产生的自由空间。',
+      axis: '该间距区域的物理主轴。',
+      bounds: '当前容器分配坐标中的间距矩形。',
+    },
+  },
   GridPlacementSchema: {
     descriptions: {
       start: '从零开始的显式轨道起点；省略时自动放置',

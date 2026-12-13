@@ -1,0 +1,42 @@
+---
+title: Foundations
+description: Learn the shared box model, container and item bounds, sizing constraints, and the Core measurement and layout protocol used by every Layout container.
+---
+
+`FlexLayout`, `GridLayout`, and `OverlayLayout` use different arrangement algorithms, but they share the same box-model vocabulary and build on the layout-aware composite protocol in `@retikz/core`. This group establishes that shared foundation: what each rectangle represents, how container sizing negotiates with parent proposals, and how Core probes and replays child graphics safely during compilation.
+
+## Responsibilities at a glance
+
+| Topic                                                                    | What it answers                                                                                       | When to read                                                                                              |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [Box model and sizing](/library/layout/foundation/box-and-sizing)        | Container and item bounds, dual-axis sizing policies, alignment, distribution, and clipping semantics | When reasoning about why a container or child occupies a given size, or diagnosing overflow and alignment |
+| [Core measurement protocol](/library/layout/foundation/core-measurement) | Core proposals, on-demand measurement, isolated trial probes, replay, and context forwarding          | Before reading container internals or authoring a custom layout-aware composite                           |
+
+## Scope and boundaries
+
+This group focuses on **shared models and protocol contracts** rather than package internals. Shared artifacts, debug guides, internal solving helpers, and public shared APIs provided by `@retikz/layout` live in [Shared mechanics](/library/layout/mechanics).
+
+<ComponentAlert
+  type="tip"
+  title="Boundary with Kernel docs"
+  description="This group explains Core measurement and layout capabilities from a layout author's perspective. For compiler internals and reconciler reuse details, see the Core composite compilation docs in Kernel."
+/>
+
+## Contents
+
+<LinkedSections
+  items={[
+    {
+      title: 'Box model and sizing',
+      description:
+        'Distinguish container and item bounds and learn content, fixed, and fill policies alongside alignment and clipping',
+      url: '/library/layout/foundation/box-and-sizing',
+    },
+    {
+      title: 'Core measurement protocol',
+      description:
+        'Learn Core layout proposals, on-demand contribution queries, isolated probes, replay, and bound children',
+      url: '/library/layout/foundation/core-measurement',
+    },
+  ]}
+/>

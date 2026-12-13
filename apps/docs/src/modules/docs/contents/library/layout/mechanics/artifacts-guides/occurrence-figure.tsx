@@ -7,10 +7,10 @@ import type { Lang } from '@/i18n';
 
 import { occurrenceFigureI18n } from './occurrence-figure.i18n';
 
-/** 图示语言参数 */
-export type OccurrenceFigureProps = { lang?: Lang };
+/** 嵌套产物隔离图的语言参数 */
+export type OccurrenceFigureProps = Readonly<{ lang?: Lang }>;
 
-/** 用 ObjectBlock 展示嵌套容器在同一次编译中各自保留局部 key 空间，并按独立 occurrence 发布产物 */
+/** 用 ObjectBlock 展示嵌套容器在同一次编译中各自保留局部 key 空间，并按独立 occurrence 发布 LayoutArtifact */
 const OccurrenceFigure: FC<OccurrenceFigureProps> = props => {
   const { lang = 'zh' } = props;
   const t = occurrenceFigureI18n[lang];
@@ -22,7 +22,7 @@ const OccurrenceFigure: FC<OccurrenceFigureProps> = props => {
           <ObjectBlock
             id="occ-outer"
             size={{ x: { kind: 'fixed', value: 200 } }}
-            name="Outer FlexLayout"
+            name="Outer Layout"
             description={t.outerDesc}
             hiddenSectionTitles
             sectionFieldDirections={{ attributes: 'column' }}
@@ -51,7 +51,7 @@ const OccurrenceFigure: FC<OccurrenceFigureProps> = props => {
                   <ObjectBlock
                     id="occ-art-1"
                     size={{ x: { kind: 'fixed', value: 230 } }}
-                    name="FlexLayoutArtifact"
+                    name="LayoutArtifact"
                     description={t.art1Desc}
                     hiddenSectionTitles
                     sectionFieldDirections={{ attributes: 'column' }}
@@ -80,7 +80,7 @@ const OccurrenceFigure: FC<OccurrenceFigureProps> = props => {
                   <ObjectBlock
                     id="occ-art-2"
                     size={{ x: { kind: 'fixed', value: 230 } }}
-                    name="FlexLayoutArtifact"
+                    name="LayoutArtifact"
                     description={t.art2Desc}
                     hiddenSectionTitles
                     sectionFieldDirections={{ attributes: 'column' }}

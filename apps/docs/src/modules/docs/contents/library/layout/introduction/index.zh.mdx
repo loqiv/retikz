@@ -52,22 +52,11 @@ Layout 只负责“这些内容如何排在一起”，不改变 `Node`、`Path`
 
 - `@retikz/layout-react`：在 React JSX 中组合布局容器与子项
 - `@retikz/layout-vanilla`：用普通 TypeScript 输入声明布局，通过 adapter 嵌入 Vanilla 场景
-- `@retikz/layout`：提供布局 schema 校验、工厂、Definition 与宿主无关的求解能力
-
-如果你直接调用 `contentRectOf` 等布局函数，矩形和四边间距的类型从 `@retikz/math` 导入。矩形用 `BoundsRect`，间距用 `BoundsInsets`。需要调整返回的几何数据时，请创建新对象，不要假定原对象可写。
-
-```ts
-import { contentRectOf } from '@retikz/layout';
-import type { BoundsInsets, BoundsRect } from '@retikz/math';
-
-const box: BoundsRect = { x: 0, y: 0, width: 100, height: 60 };
-const padding: BoundsInsets = { top: 4, right: 8, bottom: 4, left: 8 };
-const content = contentRectOf(box, padding); // { x: 8, y: 4, width: 84, height: 52 }
-```
+- `@retikz/layout`：提供布局 schema 校验、工厂、Definition、调试辅助框与跨容器共享的几何/会话原语（共享原语详见[公共机制 API 参考](/library/layout/mechanics/reference)）
 
 ## 按容器显示辅助框
 
-给任意容器传入 `guides` 即可在画布上查看它的轨道、间距或边界。下面的空 `GridLayout` 也会标出两列轨道，且不会影响父容器或兄弟容器：
+给任意容器传入 `guides={layoutGuides}` 即可在画布上查看它的轨道、间距或边界。下面的空 `GridLayout` 也会标出两列轨道，且不会影响父容器或兄弟容器：
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
@@ -118,70 +107,7 @@ const svg = renderToSvg(compileToScene(input).scene);
 </DocTab>
 </DocTabs>
 
-需要自定义图层、颜色或作用范围时，用 `createLayoutGuides()` 生成投影函数，并通过 `{ draw, scope }` 控制是否透传到后代布局。下面只绘制 gap 并覆盖整棵子树；如果某个子容器单独传入绘制函数，仅覆盖自身，更深层的后代继续沿用祖先配置：
-
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React">
-
-```tsx
-import { createLayoutGuides } from '@retikz/layout';
-import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
-import { Layout, Node } from '@retikz/react';
-
-const gapGuides = createLayoutGuides({
-  base: 'none',
-  layers: { gap: { color: '#0284c7' } },
-});
-
-export const GapGuidesExample = () => (
-  <Layout>
-    <FlexLayout gap={12} guides={{ draw: gapGuides, scope: 'subtree' }}>
-      <FlexLayoutItem>
-        <Node text="A" />
-      </FlexLayoutItem>
-      <FlexLayoutItem>
-        <Node text="B" />
-      </FlexLayoutItem>
-    </FlexLayout>
-  </Layout>
-);
-```
-
-</DocTab>
-<DocTab value="vanilla" label="Vanilla">
-
-```ts
-import { createLayoutGuides } from '@retikz/layout';
-import { flexLayout } from '@retikz/layout-vanilla';
-import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
-
-const gapGuides = createLayoutGuides({
-  base: 'none',
-  layers: { gap: { color: '#0284c7' } },
-});
-
-const input = scene({
-  children: [
-    flexLayout({
-      gap: 12,
-      guides: { draw: gapGuides, scope: 'subtree' },
-      children: [
-        { kind: 'flex', child: node({ text: 'A' }) },
-        { kind: 'flex', child: node({ text: 'B' }) },
-      ],
-    }),
-  ],
-});
-
-const svg = renderToSvg(compileToScene(input).scene);
-```
-
-</DocTab>
-</DocTabs>
-
-未指定颜色时，同一容器的辅助线共用当前主题的一种分类色：固定 gap 和 margin 使用 −45° 斜纹，padding 使用 +45° 斜纹，分配的剩余空间只画虚线边界而不填色。Flex 会区分固定 gap 与剩余空间分配，Overlay 只为显式定位项标出目标位置和槽位锚点。
-
-辅助框随布局一起裁剪和导出，不会扩大视口，也不拦截指针事件。你也可以传入自定义的 `LayoutGuides` 函数，把当前布局产物（artifact，即容器与子项求解出的最终槽位与边界信息）转成局部图元；该函数不进入持久化 IR，支持 tree-shaking 的生产构建在未引用默认辅助函数时不会打包其代码与配色（运行时关闭显示与构建时裁剪不同）。
+需要按图层开关、自定义颜色、开启 `scope: 'subtree'` 子树透传，或基于 `LayoutArtifact` 编写自定义辅助框时，详见[产物与辅助框](/library/layout/mechanics/artifacts-guides)。
 
 <ComponentAlert
   type="tip"
@@ -212,6 +138,16 @@ const svg = renderToSvg(compileToScene(input).scene);
       title: 'Overlay · 叠加布局',
       description: '在同一区域内对齐、叠放与定位浮层内容',
       url: '/library/layout/overlay-layout',
+    },
+    {
+      title: '布局基础',
+      description: '理解跨容器共用的盒模型边界、尺寸策略与 Core 测量协议',
+      url: '/library/layout/foundation',
+    },
+    {
+      title: '公共机制',
+      description: '查看 LayoutArtifact、调试辅助框、共享求解底座与公开原语参考',
+      url: '/library/layout/mechanics',
     },
   ]}
 />

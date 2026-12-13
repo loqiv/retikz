@@ -1,0 +1,222 @@
+---
+title: 产物与辅助框
+description: 理解三种布局容器共用的 LayoutArtifact 产物结构、occurrence 局部隔离、间距产物拆分，以及内置与自定义调试辅助框的实现机制。
+---
+
+当排版结果与预期有偏差时，直接读最终 Scene 的坐标往往很难分辨“这段空白是 `padding`、固定 `gap` 还是 `space-between` 分配出来的剩余空间”。`@retikz/layout` 为每个容器生成一份只读的领域编译产物 <ApiSourceLink label="LayoutArtifact" path="packages/library/layout/src/schema.ts" startLine={24}>`LayoutArtifact`</ApiSourceLink>，并基于这份产物通过运行时选项 `guides` 在画布上叠加调试辅助框。
+
+## 统一的 LayoutArtifact 结构
+
+三种容器各自发布带有 `kind` 判别字段的产物，共用 <ApiSourceLink label="LayoutArtifactContainer" path="packages/library/layout/src/_layout/schema.ts" startLine={191}>`LayoutArtifactContainer`</ApiSourceLink> 与 <ApiSourceLink label="LayoutArtifactItemBase" path="packages/library/layout/src/_layout/schema.ts" startLine={188}>`LayoutArtifactItemBase`</ApiSourceLink> 骨架（由内部辅助 <ApiSourceLink label="createLayoutArtifactItem" path="packages/library/layout/src/_layout/artifact.ts" startLine={200}>`createLayoutArtifactItem`</ApiSourceLink> 统一组装）：
+
+```ts
+type LayoutArtifactContainer = {
+  allocationBounds: LayoutArtifactRect; // 容器最终分配矩形
+  contentBounds: LayoutArtifactRect; // 扣除 padding 后的内容矩形
+};
+
+type LayoutArtifactItemBase = {
+  key: string; // 容器局部有效身份键
+  sourceIndex: number; // 零基作者声明顺序
+  marginBounds: LayoutArtifactRect; // slotBounds 外扩 margin
+  slotBounds: LayoutArtifactRect; // 父级分配槽位（不含 margin）
+  allocationBounds: LayoutArtifactRect; // 平移后的子项真实占用
+  visualBounds: LayoutArtifactRect; // 平移后的保守视觉包络
+  translation: { x: number; y: number };
+};
+```
+
+- **`container`**：坐标位于当前容器的局部分配坐标系。
+- **`items`**：始终按作者声明顺序（`sourceIndex` 升序）保存，即使 `OverlayLayout` 按 `zIndex` 重排了绘制顺序也不会打乱产物顺序。
+- **容器扩展字段**：
+  - 弹性布局产物 <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={181}>`FlexLayoutArtifact`</ApiSourceLink>（`kind: 'flex'`）增加 `lines`（按物理交叉轴顺序排列的布局行）与 `spacing`。
+  - 网格布局产物 <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={224}>`GridLayoutArtifact`</ApiSourceLink>（`kind: 'grid'`）增加 `columns`、`rows`（按物理起点排列的已求解轨道）与 `spacing`。
+  - 叠加布局产物 <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={212}>`OverlayLayoutArtifact`</ApiSourceLink>（`kind: 'overlay'`）在子项中记录 `placement` 模式及定位项解析后的 `target` 与 `slotAnchor`。
+
+### 固定间距与剩余空间的拆分
+
+在 Flex 与 Grid 产物中，`spacing` 数组中的每一项都是 <ApiSourceLink label="LayoutSpacingArtifact" path="packages/library/layout/src/_layout/schema.ts" startLine={185}>`LayoutSpacingArtifact`</ApiSourceLink>（`{ kind: 'gap' | 'distributed', axis: 'x' | 'y', bounds: LayoutArtifactRect }`），区分两种空白来源：
+
+- **`'gap'`**：由容器 `gap` / `rowGap` / `columnGap` 声明的固定物理间距。
+- **`'distributed'`**：由 `justifyContent`、`alignContent` 等分布规则在首尾或相邻项之间分配出的弹性剩余空间。
+
+单轴空隙由内部函数 <ApiSourceLink label="appendAxisSpacingSegments" path="packages/library/layout/src/_layout/artifact.ts" startLine={94}>`appendAxisSpacingSegments`</ApiSourceLink> 拆分：首项之前与末项之后的剩余空间直接记为 `'distributed'`；相邻两项之间的总空隙若大于固定 `gap`，则把固定 `gap` 片段居中放在空隙中，两侧多出的空白分别记录为 `'distributed'` 片段（非正长度直接忽略）。
+
+下图以宽 `360` 的容器放入两个宽 `100` 的子项、设置 `gap: 20` 与 `justifyContent: 'space-around'` 为例，展示首尾空隙与中间 `90` 单位空隙如何被拆成 5 段产物：
+
+<ComponentPreview files={['spacing-split-figure', 'spacing-split-figure.i18n.ts']} mode="simple" type="illustration" />
+
+所有片段最终由 <ApiSourceLink label="sortLayoutSpacing" path="packages/library/layout/src/_layout/artifact.ts" startLine={146}>`sortLayoutSpacing`</ApiSourceLink> 按规范顺序排序（先水平轴后垂直轴，同轴按主轴起点、交叉轴起点排序，固定 `gap` 排在 `'distributed'` 之前），便于稳定比对与可视化。
+
+### 嵌套容器与 occurrence 隔离
+
+多层嵌套布局都在同一次 Core 编译中完成。每个容器通过内部辅助 <ApiSourceLink label="createEffectiveLayoutItems" path="packages/library/layout/src/_layout/resolve.ts" startLine={40}>`createEffectiveLayoutItems`</ApiSourceLink> 维护自己的局部子项 `key` 空间：省略 `key`（React 中为 `itemKey`）时，引擎按 `sourceIndex` 生成确定的唯一有效键（`item:0`、`item:1`……，遇到显式键冲突时自动追加后缀）；这个自动键只写入产物，不改写原始 Source IR。
+
+不同容器实例的产物由 Core 分配的编译期 occurrence 隔离。下图展示一个外层容器包含两个内层容器的场景（编号仅作读图辅助，不是序列化格式）：两个内层布局都声明了 `key: 'item'`，编译时仍按各自独立的 occurrence 发布 `LayoutArtifact`。
+
+<ComponentPreview files={['occurrence-figure', 'occurrence-figure.i18n.ts']} mode="simple" type="code" />
+
+因此，跨容器回查产物时应结合容器对应的 occurrence，而不应假定全局只会出现一次某个局部 `key`。
+
+## 启用与定制调试辅助框
+
+`guides` 是挂载在容器上的**运行时选项**，不会进入持久化 IR。其输入契约由 <ApiSourceLink label="LayoutGuides" path="packages/library/layout/src/guides/contract.ts" startLine={12}>`LayoutGuides`</ApiSourceLink>、<ApiSourceLink label="LayoutGuideConfig" path="packages/library/layout/src/guides/contract.ts" startLine={21}>`LayoutGuideConfig`</ApiSourceLink> 与 <ApiSourceLink label="LayoutGuideInput" path="packages/library/layout/src/guides/contract.ts" startLine={35}>`LayoutGuideInput`</ApiSourceLink> 定义：
+
+```ts
+type LayoutGuides = (
+  artifact: LayoutArtifact,
+  appearance: Readonly<{ color: CssColorValue }>,
+) => ReadonlyArray<IRChild>;
+
+type LayoutGuideConfig = Readonly<{
+  draw: LayoutGuides;
+  scope?: 'self' | 'subtree';
+}>;
+
+type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
+```
+
+- 直接传入绘制函数（如预置的 <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/guides/builtin.ts" startLine={76}>`layoutGuides`</ApiSourceLink>）：仅作用于当前容器。
+- 传入 `LayoutGuideConfig`（`{ draw, scope }`）配置对象：`scope` 默认为 `'self'`；设为 `'subtree'` 时，容器在绑定子项的 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/guides/context.ts" startLine={43}>`selectLayoutChild`</ApiSourceLink> 阶段通过 <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/guides/context.ts" startLine={7}>`layoutGuideKey`</ApiSourceLink> 把 `draw` 写入分支上下文，自动透传到所有后代布局容器。如果某个后代容器又单独传入了绘制函数，仅覆盖该后代自身，更深层的子容器继续沿用祖先的 `subtree` 配置。
+
+下面的示例通过 <ApiSourceLink label="createLayoutGuides" path="packages/library/layout/src/guides/builtin.ts" startLine={11}>`createLayoutGuides`</ApiSourceLink>`({ defaultVisible: false, layers })` 只开启需要观察的图层并分别配色：蓝色 `+45°` 斜纹与边框标出容器 `padding` 和 `bounds`，紫色 `-45°` 斜纹标出中间子项的 `margin`，橙色 `-45°` 斜纹标出固定 `gap`，灰色虚线框则标出 `justifyContent="space-between"` 分配出的弹性剩余空间（`distributed`）与槽位边界（`slots`）：
+
+<ComponentPreview files={['guides-layers-figure', 'guides-layers-figure.i18n.ts']} mode="simple" type="illustration" />
+
+可以看到，每段相邻空隙中固定 `gap` 片段居中显示，两侧多出的空白由 `distributed` 虚线框承接，与外围 `padding` 和子项 `margin` 一眼可辨。
+
+### 内置图层与视觉编码
+
+工厂函数 <ApiSourceLink label="createLayoutGuides" path="packages/library/layout/src/guides/builtin.ts" startLine={11}>`createLayoutGuides`</ApiSourceLink> 接收 <ApiSourceLink label="LayoutGuideOptions" path="packages/library/layout/src/guides/contract.ts" startLine={50}>`LayoutGuideOptions`</ApiSourceLink>，通过 `defaultVisible`（布尔值，默认 `true`）以及按 <ApiSourceLink label="LayoutGuideLayer" path="packages/library/layout/src/guides/contract.ts" startLine={38}>`LayoutGuideLayer`</ApiSourceLink> 覆写的 `layers` 对象控制显隐与配色。每个图层可设为 `true`（启用并沿用容器主题分类色）、`false`（隐藏）或 `{ color }`（启用并覆写颜色）：
+
+| 图层名        | 适用容器    | 视觉编码                                                         |
+| ------------- | ----------- | ---------------------------------------------------------------- |
+| `padding`     | 全部        | `+45°` 斜纹环（容器 `allocationBounds` 与 `contentBounds` 之间） |
+| `margin`      | 全部        | `-45°` 斜纹环（子项 `marginBounds` 与 `slotBounds` 之间）        |
+| `gap`         | Flex / Grid | `-45°` 斜纹矩形（固定间距片段）                                  |
+| `distributed` | Flex / Grid | 虚线矩形边框，不填色（剩余空间分布片段）                         |
+| `lines`       | Flex        | 各布局行矩形边框                                                 |
+| `tracks`      | Grid        | 物理列轨道与行轨道矩形边框                                       |
+| `bounds`      | 全部        | 容器 `allocationBounds` 与 `contentBounds` 边框                  |
+| `slots`       | 全部        | 各子项 `slotBounds` 边框                                         |
+| `position`    | Overlay     | 仅对 `positioned` 子项标出目标点十字与槽位锚点小框               |
+
+未显式指定颜色时，同一容器的所有图层共享当前主题色板中的一种分类色。内置实现最终把所有辅助路径包裹在 `{ type: 'scope', defaults: { reset: true }, children: paths }` 中，重置继承样式，避免被主内容的填充、线宽或变换污染。
+
+### 编写自定义 LayoutGuides 投影
+
+当内置图层不够用（例如只想高亮超出槽位的子项或标注具体宽高）时，可以直接编写符合 `LayoutGuides` 签名的投影函数，把当前容器的 `artifact` 与默认配色 `appearance.color` 转为一组容器局部坐标下的 `IRChild`：
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+```tsx
+import type { LayoutGuides } from '@retikz/layout';
+import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
+import { Layout, Node } from '@retikz/react';
+
+const slotSizeLabelGuides: LayoutGuides = (artifact, { color }) =>
+  artifact.items.map(item => ({
+    type: 'node',
+    position: [item.slotBounds.x + item.slotBounds.width / 2, item.slotBounds.y + item.slotBounds.height / 2],
+    text: `${item.key}: ${Math.round(item.slotBounds.width)}×${Math.round(item.slotBounds.height)}`,
+    style: { stroke: color, fill: 'none', textColor: color, font: { size: 10 } },
+  }));
+
+export const CustomGuidesExample = () => (
+  <Layout>
+    <FlexLayout gap={12} guides={{ draw: slotSizeLabelGuides, scope: 'subtree' }}>
+      <FlexLayoutItem itemKey="lead">
+        <Node text="Lead" />
+      </FlexLayoutItem>
+      <FlexLayoutItem itemKey="body">
+        <Node text="Body" />
+      </FlexLayoutItem>
+    </FlexLayout>
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+```ts
+import type { LayoutGuides } from '@retikz/layout';
+import { flexLayout } from '@retikz/layout-vanilla';
+import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
+
+const slotSizeLabelGuides: LayoutGuides = (artifact, { color }) =>
+  artifact.items.map(item => ({
+    type: 'node',
+    position: [item.slotBounds.x + item.slotBounds.width / 2, item.slotBounds.y + item.slotBounds.height / 2],
+    text: `${item.key}: ${Math.round(item.slotBounds.width)}×${Math.round(item.slotBounds.height)}`,
+    style: { stroke: color, fill: 'none', textColor: color, font: { size: 10 } },
+  }));
+
+const input = scene({
+  children: [
+    flexLayout({
+      gap: 12,
+      guides: { draw: slotSizeLabelGuides, scope: 'subtree' },
+      children: [
+        { kind: 'flex', key: 'lead', child: node({ text: 'Lead' }) },
+        { kind: 'flex', key: 'body', child: node({ text: 'Body' }) },
+      ],
+    }),
+  ],
+});
+
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+## 运行时装配边界
+
+辅助框的解析、校验与最终叠加都在 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={171}>`createLayoutScope`</ApiSourceLink> 与 <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/guides/context.ts" startLine={16}>`localLayoutGuides`</ApiSourceLink> 中完成，核心装配逻辑如下：
+
+```ts
+const input = localLayoutGuides(context);
+const local = input?.guides;
+const draw = typeof local === 'function' ? local : (local?.draw ?? context.readContext(layoutGuideKey));
+if (draw !== undefined) {
+  const guides = draw(artifact, {
+    color: categoricalColorAt(context.theme.colors.categorical, input?.colorIndex ?? 0),
+  });
+  if (guides.length) {
+    scopeChildren = [
+      context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: -1 }, guides),
+      ...(children.length ? [context.createScope({ zIndex: 0 }, children)] : []),
+    ];
+  }
+}
+```
+
+这条装配链直接决定了三项运行时保证：
+
+- **不影响布局与交互，且位于内容下方**：辅助框被包裹在 `paintOnly: true`、`pointerEvents: 'none'`、`zIndex: -1` 的底层作用域中，常规子项包裹在独立的 `zIndex: 0` 内容作用域中置于其上方；辅助框不会改变任何子项或容器的尺寸、不扩大视口、不拦截指针事件，也不会压盖常规元素（即使 `OverlayLayout` 子项声明了负 `zIndex`）。
+- **跟随容器裁切与导出**：辅助框与普通子项处于同一个容器作用域内，容器开启 `overflow: 'clip'` 时辅助框会一起被裁切，静态导出 SVG / Canvas 时也会按所见保留。
+- **严格校验返回值与输入**：`localLayoutGuides` 会校验 `guides` 必须是函数或合法 `{ draw, scope }` 对象，自定义 `LayoutGuides` 必须返回数组，违约时均立即抛出契约违例错误。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '盒模型与尺寸约束',
+      description: '对照理解产物中各边界矩形的几何定义',
+      url: '/library/layout/foundation/box-and-sizing',
+    },
+    {
+      title: '公共机制实现原理',
+      description: '查看产物构造、间距拆分、作用域装配与共享求解器的内部流程',
+      url: '/library/layout/mechanics/mechanism',
+    },
+    {
+      title: '公共机制 API 参考',
+      description: '查阅 LayoutArtifactSchema、createLayoutGuides 与 LayoutGuideOptions 的完整签名',
+      url: '/library/layout/mechanics/reference',
+    },
+  ]}
+/>

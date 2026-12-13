@@ -52,22 +52,11 @@ Each published package has a focused entry role:
 
 - `@retikz/layout-react`: compose layout containers and items in React JSX
 - `@retikz/layout-vanilla`: describe layouts with plain TypeScript inputs and embed them in Vanilla scenes via adapters
-- `@retikz/layout`: validate or persist Layout IR and use host-independent factories, Definitions, and solvers directly
-
-When calling layout functions such as `contentRectOf` directly, import `BoundsRect` for rectangles and `BoundsInsets` for four-sided spacing from `@retikz/math`. If you need to adjust the returned geometry, create a new object rather than assuming the original is writable.
-
-```ts
-import { contentRectOf } from '@retikz/layout';
-import type { BoundsInsets, BoundsRect } from '@retikz/math';
-
-const box: BoundsRect = { x: 0, y: 0, width: 100, height: 60 };
-const padding: BoundsInsets = { top: 4, right: 8, bottom: 4, left: 8 };
-const content = contentRectOf(box, padding); // { x: 8, y: 4, width: 84, height: 52 }
-```
+- `@retikz/layout`: validate or persist Layout IR and use host-independent factories, Definitions, debug guides, and shared geometry/session helpers (see the [Shared mechanics API Reference](/library/layout/mechanics/reference))
 
 ## Inspecting layout with guides
 
-Pass `guides` to any container to visualize its tracks, spacing, or bounds. Even an empty `GridLayout` renders its two column tracks, without enabling guides on its parent or siblings:
+Pass `guides={layoutGuides}` to any container to visualize its tracks, spacing, or bounds. Even an empty `GridLayout` renders its two column tracks, without enabling guides on its parent or siblings:
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
@@ -118,70 +107,7 @@ const svg = renderToSvg(compileToScene(input).scene);
 </DocTab>
 </DocTabs>
 
-To customize layers, colors, or scope, build a projection with `createLayoutGuides()` and pass `{ draw, scope }`. The snippet below highlights only gaps across the container and all descendant layouts; a child that supplies a plain drawing function overrides only itself while deeper descendants keep the ancestor configuration:
-
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React">
-
-```tsx
-import { createLayoutGuides } from '@retikz/layout';
-import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
-import { Layout, Node } from '@retikz/react';
-
-const gapGuides = createLayoutGuides({
-  base: 'none',
-  layers: { gap: { color: '#0284c7' } },
-});
-
-export const GapGuidesExample = () => (
-  <Layout>
-    <FlexLayout gap={12} guides={{ draw: gapGuides, scope: 'subtree' }}>
-      <FlexLayoutItem>
-        <Node text="A" />
-      </FlexLayoutItem>
-      <FlexLayoutItem>
-        <Node text="B" />
-      </FlexLayoutItem>
-    </FlexLayout>
-  </Layout>
-);
-```
-
-</DocTab>
-<DocTab value="vanilla" label="Vanilla">
-
-```ts
-import { createLayoutGuides } from '@retikz/layout';
-import { flexLayout } from '@retikz/layout-vanilla';
-import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
-
-const gapGuides = createLayoutGuides({
-  base: 'none',
-  layers: { gap: { color: '#0284c7' } },
-});
-
-const input = scene({
-  children: [
-    flexLayout({
-      gap: 12,
-      guides: { draw: gapGuides, scope: 'subtree' },
-      children: [
-        { kind: 'flex', child: node({ text: 'A' }) },
-        { kind: 'flex', child: node({ text: 'B' }) },
-      ],
-    }),
-  ],
-});
-
-const svg = renderToSvg(compileToScene(input).scene);
-```
-
-</DocTab>
-</DocTabs>
-
-Unless overridden, all guides for a container share one categorical color from its effective theme: fixed gaps and margins use −45° hatching, padding uses +45° hatching, and distributed space renders a dashed outline without fill. Flex distinguishes fixed gaps from distributed space, while Overlay marks target coordinates and slot anchors only for explicitly positioned items.
-
-Guides follow clipping and static export without expanding the viewport or intercepting pointer hits. You can also pass a custom `LayoutGuides` function to turn the container artifact (the solved container and item geometry) into local primitives; the function stays outside persisted IR, and tree-shaking production builds omit the default guide drawing code and palette when unused (toggling display at runtime is not the same as omitting the import at build time).
+For per-layer toggles, custom colors, `scope: 'subtree'` propagation, and custom `LayoutGuides` projections over `LayoutArtifact`, see [Artifacts and guides](/library/layout/mechanics/artifacts-guides).
 
 <ComponentAlert
   type="tip"
@@ -212,6 +138,16 @@ Guides follow clipping and static export without expanding the viewport or inter
       title: 'OverlayLayout',
       description: 'Align, stack, and anchor floating elements within a shared region',
       url: '/library/layout/overlay-layout',
+    },
+    {
+      title: 'Foundations',
+      description: 'Learn the shared box bounds, sizing policies, and Core measurement protocol',
+      url: '/library/layout/foundation',
+    },
+    {
+      title: 'Shared mechanics',
+      description: 'Explore LayoutArtifact, debug guides, shared solving internals, and shared primitives',
+      url: '/library/layout/mechanics',
     },
   ]}
 />

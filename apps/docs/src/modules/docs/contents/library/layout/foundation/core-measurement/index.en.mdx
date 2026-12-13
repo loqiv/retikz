@@ -1,0 +1,99 @@
+---
+title: Core measurement protocol
+description: Learn how @retikz/core provides layout proposals, on-demand contribution queries, isolated probes, transactional replay, and branch context for layout-aware composites.
+---
+
+Layout containers do not embed their own text engine or primitive renderer. Instead, they execute as **layout-aware composites** inside `@retikz/core`. Core defines a container-agnostic negotiation and commit protocol so `FlexLayout`, `GridLayout`, `OverlayLayout`, and custom layouts can probe children safely, evaluate candidate sizes, and commit only the chosen result to the final Scene.
+
+## Proposals and evaluation modes
+
+Parent-child sizing negotiation is driven by `LayoutProposal`, which specifies an independent constraint along physical `x` and `y`:
+
+| Axis proposal                                          | Meaning                                                                      | Typical use                                                                   |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `kind: 'intrinsic'`<br />`mode: 'minimum'`             | Requests the smallest valid size (such as the narrowest unbroken word width) | Flex minimum profiles, Grid lower track bounds, minimum wrapped width         |
+| `kind: 'intrinsic'`<br />`mode: 'natural'`             | Requests the unconstrained natural size (such as single-line text width)     | Default root natural proposal (`naturalLayoutProposal`), `content` sizing     |
+| `kind: 'range'`<br />`min: number`<br />`max?: number` | Provides an allowed size interval (omitting `max` means unbounded)           | Remeasuring wrapped height under a known width limit, non-`stretch` placement |
+| `kind: 'exact'`<br />`value: number`                   | Requests layout at an exact slot dimension                                   | Exact remeasurement after locking tracks or main slots, `stretch` placement   |
+
+When Core invokes a composite's compile callback, it passes a `CompositeCompileContext`. Alongside `context.proposal`, `context.evaluation` states why the composite is being evaluated:
+
+- **`evaluation.kind === 'contribution'`**: the caller only needs the container's footprint on `axis` (`'x'`, `'y'`, or `'both'`) without emitting primitives or artifacts. The container returns `{ kind: 'contribution', contribution }` early.
+- **`evaluation.kind === 'layout'`**: the container runs full layout, replays selected children, and publishes final `children`, `allocationBounds`, outgoing `alignmentGuides`, and its domain `artifact`.
+
+Compare the two branches below: the upper `contribution` path queries sizes and exits early, whereas the lower `layout` path performs isolated trial probes (`layoutChild`) and commits only replayed winners while dropping unused candidates (each API is detailed in the next two sections):
+
+<ComponentPreview files={['protocol-flow', 'protocol-flow.i18n.ts']} mode="simple" type="flow" />
+
+Separating dimension queries from full emission prevents deeply nested layouts from building full primitive trees during exploratory sizing passes. Note that even in `layout` mode, a container can still call `measureChild` first for lightweight axis sizing before issuing full `layoutChild` probes for final slots.
+
+## Contribution queries vs. full probes
+
+To support both modes cleanly, the compile context (`CompositeCompileContext`) exposes two child probing methods:
+
+### On-demand contributions: `measureChild`
+
+When a container only needs a child's width or height along one axis (such as Flex collecting main-axis sizes or Grid solving column widths first), it calls `context.measureChild(child, proposal, axis)`.
+
+- Returns a `LayoutMeasurementProbe`: a resolved probe yields numeric `LayoutContribution` values only (no primitives, not replayable); a failed probe yields an opaque `LayoutChildFailure` handle.
+- **Intra-compilation sharing**: successful contributions with identical inputs, proposals, and effective environment (theme, defaults, context) are reused within the same compilation, avoiding redundant subtree walks.
+
+### Full layout probes: `layoutChild`
+
+When a container needs alignment guides, full bounds, or a replayable child output, it calls `context.layoutChild(child, proposal)`.
+
+A resolved `LayoutChildResult` carries five fields:
+
+| Field              | Role                                                                          |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `slotSize`         | Evaluated slot width and height without an origin                             |
+| `allocationBounds` | Real occupied layout bounds in the child's local coordinates                  |
+| `visualBounds`     | Conservative painted bounds including strokes, shadows, and decorations       |
+| `alignmentGuides?` | Published alignment guides (built-in `first-baseline` and `last-baseline`)    |
+| `replay`           | Opaque single-use replay token valid only within the current compile callback |
+
+Every probe is **isolated**: a container can probe the same child with `minimum`, `natural`, and `exact` proposals, and unchosen candidates never emit primitives, resources, namespaces, or composite artifacts into the Scene.
+
+When a probe returns `{ kind: 'failed', failure }`, the container may either discard that branch or call `context.raise(failure)` to surface the original error and abort compilation.
+
+## Transactional replay and scope wrapping
+
+Once final candidates and translations are decided, the container converts each chosen `LayoutChildResult` into an output handle via `context.replay(result, wrapper)`:
+
+- `wrapper.transforms` applies the final translation (such as `{ kind: 'translate', x, y }`) aligning the child's local `allocationBounds` into its slot.
+- `wrapper.clip` optionally attaches a post-placement clip region.
+- Each replay token can be committed at most once in the callback that created it; unplayed candidates are discarded automatically.
+
+Containers then wrap replayed outputs with `context.createScope(props, children)`—for example, adding a rectangular `clip` for `overflow: 'clip'`, or placing a debug underlay scope marked `{ paintOnly: true, pointerEvents: 'none', zIndex: -1 }` beneath the content scope. Elements inside a `paintOnly` scope paint visually without expanding layout bounds, publishing targets, or intercepting pointer hits.
+
+## Bound children, branch context, and occurrence isolation
+
+When layouts nest other composites (including nested `FlexLayout`, `GridLayout`, or custom composites), Core provides three essential capabilities:
+
+1. **Bound source children (`selectSourceChild`)**: passing raw IR directly to `measureChild` or `layoutChild` omits runtime inputs attached to the authored slot (such as [debug `guides`](/library/layout/mechanics/artifacts-guides)). Binding the slot first via `context.selectSourceChild(['children', index, 'child'])` produces a `CompositeBoundChild` handle that preserves and forwards runtime inputs down the tree.
+2. **Scoped branch context (`provideContext` / `readContext`)**: a parent container can attach typed values via a `CompositeContextKey` to a bound child so descendants read them through `readContext`. Subtree propagation of `guides` (`scope: 'subtree'`) relies directly on this mechanism.
+3. **Occurrence-scoped artifacts**: each composite expansion during compilation receives an independent instance identifier called an `occurrence`. Even when two nested containers both have an item with `key: 'item'`, their published artifacts stay isolated by occurrence without requiring globally unique public ids.
+
+When a layout needs to probe children under a local theme or scope defaults, Core also provides `withTheme` and `withScope` derived contexts; mirroring the same scope on the final output keeps measurement aligned with final rendering.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Box model and sizing',
+      description: 'Review container and item bounds alongside content, fixed, and fill sizing policies',
+      url: '/library/layout/foundation/box-and-sizing',
+    },
+    {
+      title: 'Shared mechanics implementation',
+      description: 'See how @retikz/layout builds sessions, axis sizing, and weighted distribution on top of Core',
+      url: '/library/layout/mechanics/mechanism',
+    },
+    {
+      title: 'Core composite compilation',
+      description: 'Dive into Kernel compiler internals for composite resolution, scheduling, and incremental reuse',
+      url: '/kernel/packages/core/composite',
+    },
+  ]}
+/>

@@ -1219,20 +1219,55 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'OverlayLayout',
     url: '/library/layout/overlay-layout/reference#overlaylayoutschema',
   },
+  LayoutContainerBoxSchema: {
+    schema: LayoutIR.LayoutContainerBoxSchema,
+    label: 'LayoutContainerBox',
+    url: '/library/layout/mechanics/reference#irlayoutcontainerbox--layoutcontainerboxschema',
+  },
+  LayoutSizeSchema: {
+    schema: LayoutIR.LayoutSizeSchema,
+    label: 'LayoutSize',
+    url: '/library/layout/mechanics/reference#irlayoutsize--layoutsizeschema',
+  },
+  LayoutAxisSizeSchema: {
+    schema: LayoutIR.LayoutAxisSizeSchema,
+    label: 'LayoutAxisSize',
+    url: '/library/layout/mechanics/reference#irlayoutaxissize--layoutaxissizeschema',
+  },
+  LayoutItemBaseSchema: {
+    schema: LayoutIR.LayoutItemBaseSchema,
+    label: 'LayoutItemBase',
+    url: '/library/layout/mechanics/reference#layoutitembaseschema',
+  },
   LayoutItemSchema: {
     schema: LayoutIR.LayoutItemSchema,
     label: 'LayoutItem',
-    url: '/library/layout/flex-layout/reference#layoutitemschema',
+    url: '/library/layout/mechanics/reference#layoutitemschema',
   },
   LayoutArtifactSchema: {
     schema: LayoutIR.LayoutArtifactSchema,
     label: 'LayoutArtifact',
-    url: '/library/layout/flex-layout/reference#flexlayoutartifact',
+    url: '/library/layout/mechanics/reference#layoutartifact--layoutartifactschema',
+  },
+  LayoutArtifactContainerSchema: {
+    schema: LayoutIR.LayoutArtifactContainerSchema,
+    label: 'LayoutArtifactContainer',
+    url: '/library/layout/mechanics/reference#layoutartifactcontainer--layoutartifactcontainerschema',
+  },
+  LayoutArtifactItemBaseSchema: {
+    schema: LayoutIR.LayoutArtifactItemBaseSchema,
+    label: 'LayoutArtifactItemBase',
+    url: '/library/layout/mechanics/reference#layoutartifactitembase--layoutartifactitembaseschema',
+  },
+  LayoutArtifactRectSchema: {
+    schema: LayoutIR.LayoutArtifactRectSchema,
+    label: 'LayoutArtifactRect',
+    url: '/library/layout/mechanics/reference#layoutartifactrect--layoutartifactrectschema',
   },
   LayoutSpacingArtifactSchema: {
     schema: LayoutIR.LayoutSpacingArtifactSchema,
     label: 'LayoutSpacingArtifact',
-    url: '/library/layout/flex-layout/reference#flexlayoutartifact',
+    url: '/library/layout/mechanics/reference#layoutspacingartifact--layoutspacingartifactschema',
   },
   FlexLayoutArtifactSchema: {
     schema: LayoutIR.FlexLayoutArtifactSchema,
