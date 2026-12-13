@@ -2,11 +2,10 @@ import type { ThemeMode } from '@retikz/core';
 
 import type { IRTableDefaults } from '../../schemas';
 import { TableDefaultsSchema } from '../../schemas';
-import { deepFreeze } from '../../shared';
 
 const line = (stroke: string, width: number) => ({ kind: 'line' as const, stroke, width });
 
-const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = deepFreeze({
+const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = {
   light: TableDefaultsSchema.parse({
     defaultAppearance: {
       body: {
@@ -73,7 +72,7 @@ const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = deepFreeze({
     layout: { borders: { horizontal: line('#27272a', 1) } },
     defaultVisual: { sequential: ['#172554', '#60a5fa'] },
   }),
-});
+};
 
 /**
  * 克隆指定主题模式下的内置表格基线默认值

@@ -1,12 +1,7 @@
 import { RetikzTableError } from '../../error';
 import type { IRTableLayout, IRTableTrackOverride, IRTableTrackSize } from '../../schemas';
 import { TableTrackSizeKind } from '../../schemas';
-import {
-  DEFAULT_TABLE_COLUMN_WIDTH,
-  DEFAULT_TABLE_ROW_HEIGHT,
-  DEFAULT_TABLE_TRACK_GAP,
-  deepFreeze,
-} from '../../shared';
+import { DEFAULT_TABLE_COLUMN_WIDTH, DEFAULT_TABLE_ROW_HEIGHT, DEFAULT_TABLE_TRACK_GAP } from '../../shared';
 import { expandTableTrackSize, applyTableTrackOverrides } from './track-resolution';
 import { assertFiniteNonnegative, assertTableTrackSize } from './track-validation';
 import type { CanonicalTableLayout, CanonicalTableTrackSize } from './types';
@@ -64,16 +59,16 @@ export const resolveTableLayout = (spec?: IRTableLayout): CanonicalTableLayout =
     parsed.rowSize ?? { kind: TableTrackSizeKind.Fixed, value: DEFAULT_TABLE_ROW_HEIGHT },
   );
 
-  return Object.freeze({
+  return {
     columnSize: resolveTableTrackSize(
       parsed.columnSize ?? { kind: TableTrackSizeKind.Fixed, value: DEFAULT_TABLE_COLUMN_WIDTH },
     ),
     rowSize,
     headerRowSize: parsed.headerRowSize === undefined ? rowSize : resolveTableTrackSize(parsed.headerRowSize),
-    columns: deepFreeze(structuredClone(parsed.columns ?? [])),
-    rows: deepFreeze(structuredClone(parsed.rows ?? [])),
+    columns: parsed.columns ?? [],
+    rows: parsed.rows ?? [],
     columnGap: parsed.columnGap ?? DEFAULT_TABLE_TRACK_GAP,
     rowGap: parsed.rowGap ?? DEFAULT_TABLE_TRACK_GAP,
     ...(parsed.borders === undefined ? {} : { borders: parsed.borders }),
-  });
+  };
 };

@@ -1,6 +1,5 @@
 import type { TableBorderContribution } from '../../../contract/manifest';
 import { RetikzTableError } from '../../../error';
-import { deepFreeze } from '../../../shared';
 import type { CompiledTableBorderAtom, TableBorderAtom } from './types';
 import { tableBorderSourceOrderKey } from './types';
 
@@ -118,5 +117,5 @@ export const resolveCanonicalTableBorderAtoms = (
     };
   });
 
-  return deepFreeze(resolved);
+  return resolved;
 };

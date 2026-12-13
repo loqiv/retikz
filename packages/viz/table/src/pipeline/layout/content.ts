@@ -1,6 +1,5 @@
 import type { BoundsRect } from '@retikz/math';
 
-import { deepFreeze } from '../../shared';
 import type { TableCellAlignment, TableCellTranslation } from './cell';
 import { calculateTableCellTranslation } from './cell';
 import type { TableCellFit, TableCellFitScale } from './fit';
@@ -61,23 +60,23 @@ export const placeTableCellContent = (input: InputTableCellContentPlacement): Ta
   const transformedVisualBounds = projectTableCellBounds(input.sourceVisualOverflowBounds, scale, translation);
 
   if (input.overflow === 'visible') {
-    return deepFreeze({
+    return {
       scale,
       translation,
       contentAllocationBounds,
       visualOverflowBounds: transformedVisualBounds,
       replayContent: true,
-    });
+    };
   }
 
   if (input.contentBox.width === 0 || input.contentBox.height === 0) {
-    return deepFreeze({
+    return {
       scale,
       translation,
       contentAllocationBounds,
       visualOverflowBounds: { ...input.contentBox },
       replayContent: false,
-    });
+    };
   }
 
   const contentRight = input.contentBox.x + input.contentBox.width;
@@ -93,12 +92,12 @@ export const placeTableCellContent = (input: InputTableCellContentPlacement): Ta
     height: Math.max(0, bottom - y),
   };
 
-  return deepFreeze({
+  return {
     scale,
     translation,
     contentAllocationBounds,
     visualOverflowBounds,
     clipBounds: { ...input.contentBox },
     replayContent: true,
-  });
+  };
 };

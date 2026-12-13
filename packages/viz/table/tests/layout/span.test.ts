@@ -53,9 +53,6 @@ describe('Table 跨度贡献传播', () => {
       unmet: [],
     });
     expect(input).toEqual(snapshot);
-    expect(Object.isFrozen(result)).toBe(true);
-    expect(Object.isFrozen(result.contributions)).toBe(true);
-    expect(Object.isFrozen(result.contributions[0])).toBe(true);
   });
 
   it('在自动增长之前计算固定的自然尺寸和内部间隙', () => {

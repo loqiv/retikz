@@ -2,7 +2,6 @@ import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import { isFiniteBoundsRect } from '@retikz/math';
 
 import { RetikzTableError } from '../../error';
-import { deepFreeze } from '../../shared';
 import type { CompiledTableTrackLayout } from './types';
 
 /** 单元格几何计算支持的轴向对齐方式 */
@@ -107,7 +106,7 @@ export const computeTableCellOuterSize = (
     throw new RetikzTableError('table: Cell outer size must be finite');
   }
 
-  return deepFreeze({ width, height });
+  return { width, height };
 };
 
 /**
@@ -133,7 +132,7 @@ export const computeTableCellBox = (input: InputTableCellBox): BoundsRect => {
   const box = { x: column.offset, y: row.offset, width, height };
   assertFiniteBox(box, 'Cell box');
 
-  return deepFreeze(box);
+  return box;
 };
 
 /**
@@ -152,7 +151,7 @@ export const computeTableCellContentBox = (box: BoundsRect, padding: Readonly<Bo
   };
   assertFiniteBox(contentBox, 'Cell contentBox');
 
-  return deepFreeze(contentBox);
+  return contentBox;
 };
 
 /**
@@ -172,5 +171,5 @@ export const calculateTableCellTranslation = (input: InputTableCellTranslation):
     throw new RetikzTableError('table: Cell translation must contain finite x and y');
   }
 
-  return deepFreeze({ x, y });
+  return { x, y };
 };

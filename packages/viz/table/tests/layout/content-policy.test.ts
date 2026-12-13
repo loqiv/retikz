@@ -162,8 +162,6 @@ describe('Table Cell 内容政策', () => {
       fit: 'none',
       overflow: 'clip',
     });
-    expect(Object.isFrozen(result)).toBe(true);
-    expect(Object.isFrozen(result.visualOverflowBounds)).toBe(true);
   });
 
   it('当有限拟合输入溢出比例或投影边界时失败', () => {

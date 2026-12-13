@@ -1,9 +1,8 @@
-import { NonBlankStringSchema } from '@retikz/foundation';
+import { isRecord } from '@retikz/foundation';
 
-import type { TableBorderContribution, TableBorderSource } from '../../../contract/manifest';
-import { TableBorderLineSchema, TableBorderContributionOrigin } from '../../../contract/manifest';
+import type { TableBorderContribution, TableBorderLine, TableBorderSource } from '../../../contract/manifest';
+import { TableBorderContributionOrigin } from '../../../contract/manifest';
 import { RetikzTableError } from '../../../error';
-import { deepFreeze } from '../../../shared';
 import type { CompiledTableTrackLayout } from '../types';
 import { resolveCanonicalTableBorderAtoms } from './atom-resolution';
 import { mergeTableBorderAtoms } from './merge';
@@ -52,6 +51,44 @@ const isTableBorderMode = (value: unknown): value is 'collapse' | 'separate' =>
 const candidateKindOf = (candidate: unknown): unknown =>
   typeof candidate === 'object' && candidate !== null ? Reflect.get(candidate, 'kind') : undefined;
 
+/** 断言字符串非空白 */
+const assertNonBlankString = (value: unknown, label: string): void => {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new RetikzTableError(`table: ${label} must be a non-blank string`);
+  }
+};
+
+/** 断言边框线条几何与样式字段有效 */
+const assertBorderLine = (line: TableBorderLine): void => {
+  if (
+    !Number.isFinite(line.width) ||
+    line.width < 0 ||
+    !Number.isFinite(line.strokeOpacity) ||
+    line.strokeOpacity < 0 ||
+    line.strokeOpacity > 1 ||
+    !Number.isFinite(line.dashOffset)
+  ) {
+    throw new RetikzTableError('table: Border line numeric properties must be valid finite numbers');
+  }
+
+  if (
+    line.dashPattern !== undefined &&
+    (line.dashPattern.length === 0 || line.dashPattern.some(segment => !Number.isFinite(segment) || segment <= 0))
+  ) {
+    throw new RetikzTableError('table: Border line dashPattern must be a non-empty array of positive finite numbers');
+  }
+
+  const validStroke =
+    typeof line.stroke === 'string'
+      ? line.stroke !== 'none' && line.stroke.trim().length > 0
+      : typeof line.stroke === 'number'
+        ? Number.isFinite(line.stroke) && line.stroke >= 0 && line.stroke <= 1
+        : isRecord(line.stroke);
+  if (!validStroke || line.color.trim().length === 0) {
+    throw new RetikzTableError('table: Border line style contract is invalid');
+  }
+};
+
 /** 校验并规范化单条边框候选的优先级、默认值溯源及完整线条样式 */
 const resolveBorderCandidate = (candidate: TableBorderCandidateResolution): TableBorderCandidateResolution => {
   const kind = candidateKindOf(candidate);
@@ -67,8 +104,11 @@ const resolveBorderCandidate = (candidate: TableBorderCandidateResolution): Tabl
     throw new RetikzTableError('table: Source defaults Border candidate priority must be -100');
   }
 
-  const defaults =
-    candidate.defaults === undefined ? undefined : { path: NonBlankStringSchema.parse(candidate.defaults.path) };
+  let defaults: { path: string } | undefined;
+  if (candidate.defaults !== undefined) {
+    assertNonBlankString(candidate.defaults.path, 'Border defaults path');
+    defaults = { path: candidate.defaults.path };
+  }
 
   if (candidate.kind === 'none') {
     return {
@@ -78,10 +118,11 @@ const resolveBorderCandidate = (candidate: TableBorderCandidateResolution): Tabl
     };
   }
 
+  assertBorderLine(candidate.line);
   return {
     kind: 'line',
     priority: candidate.priority,
-    line: TableBorderLineSchema.parse(candidate.line),
+    line: candidate.line,
     ...(defaults === undefined ? {} : { defaults }),
   };
 };
@@ -203,13 +244,16 @@ const boundaryCoordinates = (tracks: ReadonlyArray<CompiledTableTrackLayout>): R
   return coordinates;
 };
 
-const cellSource = (cell: InputTableBorderCell, side: TableBorderSide): TableBorderSource => ({
-  kind: 'cell',
-  ...(cell.cellId === undefined ? {} : { cellId: NonBlankStringSchema.parse(cell.cellId) }),
-  row: cell.rowIndex,
-  column: cell.columnIndex,
-  side,
-});
+const cellSource = (cell: InputTableBorderCell, side: TableBorderSide): TableBorderSource => {
+  if (cell.cellId !== undefined) assertNonBlankString(cell.cellId, 'Border cellId');
+  return {
+    kind: 'cell',
+    ...(cell.cellId === undefined ? {} : { cellId: cell.cellId }),
+    row: cell.rowIndex,
+    column: cell.columnIndex,
+    side,
+  };
+};
 
 /** 为合并模式的原子边段收集表格默认边框与两侧相邻单元格的候选贡献 */
 const collapseContributors = (
@@ -424,7 +468,7 @@ export const buildTableBorderGraph = (input: InputTableBorderGraph): TableBorder
   };
   const { cells, occupancy } = buildOccupancy(input.rows.length, input.columns.length, resolvedInput.cells);
   if (input.rows.length === 0 || input.columns.length === 0 || input.cells.length === 0) {
-    return deepFreeze({ atoms: [], edges: [] });
+    return { atoms: [], edges: [] };
   }
 
   const rawAtoms =
@@ -432,5 +476,5 @@ export const buildTableBorderGraph = (input: InputTableBorderGraph): TableBorder
   const atoms = resolveCanonicalTableBorderAtoms(rawAtoms);
   const edges = mergeTableBorderAtoms(atoms, input.mode);
 
-  return deepFreeze({ atoms, edges });
+  return { atoms, edges };
 };

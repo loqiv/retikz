@@ -74,15 +74,14 @@ const constrainedStateOf = (track: CanonicalTableTrackSize, contribution: number
       return { base: 0, growthLimit: Number.POSITIVE_INFINITY, flexFactor: track.weight };
     case TableTrackSizeKind.Minmax: {
       const base = track.min.kind === TableTrackSizeKind.Fixed ? track.min.value : contribution;
-      if (track.max.kind === TableTrackSizeKind.Fixed) {
-        return { base, growthLimit: Math.max(base, track.max.value), flexFactor: 0 };
+      switch (track.max.kind) {
+        case TableTrackSizeKind.Fixed:
+          return { base, growthLimit: Math.max(base, track.max.value), flexFactor: 0 };
+        case TableTrackSizeKind.Auto:
+          return { base, growthLimit: Math.max(base, contribution), flexFactor: 0 };
+        default:
+          return { base, growthLimit: Number.POSITIVE_INFINITY, flexFactor: track.max.weight };
       }
-
-      if (track.max.kind === TableTrackSizeKind.Auto) {
-        return { base, growthLimit: Math.max(base, contribution), flexFactor: 0 };
-      }
-
-      return { base, growthLimit: Number.POSITIVE_INFINITY, flexFactor: track.max.weight };
     }
   }
 };

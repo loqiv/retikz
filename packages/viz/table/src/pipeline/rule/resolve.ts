@@ -7,7 +7,10 @@ import type {
   TableCellPlanSource,
   TableLegendDescriptor,
 } from '../../contract';
-import { TableCellAppearanceTracePathSchema, TableCellPlanSourceKind } from '../../contract';
+import {
+  TableCellAppearanceTracePathSchema,
+  TableCellPlanSourceKind,
+} from '../../contract';
 import { RetikzTableError } from '../../error';
 import { resolveCellVisualScaleRegistry } from '../../providers';
 import { resolveCellVisualScale } from '../../providers/encoding';
@@ -27,7 +30,6 @@ import {
   BuiltinTableCellPresentation,
   TableVisualChannel,
 } from '../../schemas';
-import { deepFreeze } from '../../shared';
 import { cascadeTableCellAppearance } from './cascade';
 import { matchesTableCellSelector } from './match';
 import type {
@@ -40,6 +42,8 @@ import type {
 const DEFAULT_SOURCE = { kind: TableCellPlanSourceKind.Default } as const;
 
 const STRUCTURE_SOURCE = { kind: TableCellPlanSourceKind.Structure } as const;
+
+const VALID_TRACE_PATHS: ReadonlySet<string> = new Set(TableCellAppearanceTracePathSchema.options);
 
 type MutableValuePlan = {
   kind: 'value';
@@ -81,8 +85,9 @@ const traceAppearanceLeaves = (
 ): void => {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     const path = '/' + appearancePath.join('/');
-    const parsedPath = TableCellAppearanceTracePathSchema.safeParse(path);
-    if (parsedPath.success) trace[parsedPath.data] = defaultsSourceOf(options, defaultsPath);
+    if (VALID_TRACE_PATHS.has(path)) {
+      trace[path as TableCellAppearanceTracePath] = defaultsSourceOf(options, defaultsPath);
+    }
 
     return;
   }
@@ -92,12 +97,11 @@ const traceAppearanceLeaves = (
   );
 };
 
-/** 根据已解析的表格默认样式构造单元格默认外观及逐叶溯源 */
-const styleAppearanceOf = (
-  cell: SemanticTableCell,
+/** 根据已解析的表格默认样式构造指定区域单元格的默认外观及逐叶溯源 */
+const styleAppearanceForLocation = (
+  location: 'columnHeader' | 'body',
   options: TableCellPlansResolveOptions,
 ): Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }> => {
-  const location = cell.location === TableCellLocation.ColumnHeader ? 'columnHeader' : 'body';
   const defaults = options.defaultTable?.defaults.defaultAppearance?.[location];
   const trace: Partial<Record<TableCellAppearanceTracePath, TableCellPlanSource>> = {};
   const appearance: IRTableCellAppearance = {};
@@ -134,10 +138,14 @@ const styleAppearanceOf = (
     traceAppearanceLeaves(appearance.content, ['content'], ['defaultAppearance', location, 'content'], options, trace);
   if (appearance.borders !== undefined)
     Object.keys(appearance.borders).forEach(side => {
-      const path = `/${['borders', side].join('/')}`;
-      const parsedPath = TableCellAppearanceTracePathSchema.safeParse(path);
-      if (parsedPath.success) {
-        trace[parsedPath.data] = defaultsSourceOf(options, ['defaultAppearance', location, 'borders', side]);
+      const path = `/borders/${side}`;
+      if (VALID_TRACE_PATHS.has(path)) {
+        trace[path as TableCellAppearanceTracePath] = defaultsSourceOf(options, [
+          'defaultAppearance',
+          location,
+          'borders',
+          side,
+        ]);
       }
     });
 
@@ -147,10 +155,13 @@ const styleAppearanceOf = (
 /** 合并默认样式与结构显式边框以生成单元格初始外观 */
 const initialAppearanceOf = (
   cell: SemanticTableCell,
-  options: TableCellPlansResolveOptions,
+  styleByLocation: Readonly<
+    Record<'columnHeader' | 'body', Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }>>
+  >,
 ): Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }> => {
-  const style = styleAppearanceOf(cell, options);
-  if (cell.layout.borders === undefined) return deepFreeze(style);
+  const location = cell.location === TableCellLocation.ColumnHeader ? 'columnHeader' : 'body';
+  const style = styleByLocation[location];
+  if (cell.layout.borders === undefined) return style;
 
   return cascadeTableCellAppearance(
     style.appearance,
@@ -161,8 +172,13 @@ const initialAppearanceOf = (
 };
 
 /** 为单个规范单元格初始化包含默认值、默认样式与结构声明的计划 */
-const initialPlanOf = (cell: SemanticTableCell, options: TableCellPlansResolveOptions): MutablePlan => {
-  const initial = initialAppearanceOf(cell, options);
+const initialPlanOf = (
+  cell: SemanticTableCell,
+  styleByLocation: Readonly<
+    Record<'columnHeader' | 'body', Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }>>
+  >,
+): MutablePlan => {
+  const initial = initialAppearanceOf(cell, styleByLocation);
   if (cell.payload.kind === TableCellPayloadKind.Content) {
     return {
       kind: TableCellPayloadKind.Content,
@@ -175,8 +191,8 @@ const initialPlanOf = (cell: SemanticTableCell, options: TableCellPlansResolveOp
   return {
     kind: TableCellPayloadKind.Value,
     ...(cell.id === undefined ? {} : { cellId: cell.id }),
-    formatter: structuredClone(cell.payload.formatter ?? { name: BuiltinTableCellFormatter.Identity }),
-    presentation: structuredClone(cell.payload.presentation ?? { name: BuiltinTableCellPresentation.Text }),
+    formatter: cell.payload.formatter ?? { name: BuiltinTableCellFormatter.Identity },
+    presentation: cell.payload.presentation ?? { name: BuiltinTableCellPresentation.Text },
     appearance: initial.appearance,
     trace: {
       formatter: cell.payload.formatter === undefined ? DEFAULT_SOURCE : STRUCTURE_SOURCE,
@@ -237,12 +253,12 @@ const applyRule = (plan: MutablePlan, rule: IRTableCellRule, ruleIndex: number, 
     }
   } else {
     if (rule.formatter !== undefined) {
-      plan.formatter = structuredClone(rule.formatter);
+      plan.formatter = rule.formatter;
       plan.trace.formatter = source;
     }
 
     if (rule.presentation !== undefined) {
-      plan.presentation = structuredClone(rule.presentation);
+      plan.presentation = rule.presentation;
       plan.trace.presentation = source;
     }
   }
@@ -268,7 +284,11 @@ export const resolveTableCellPlans = (
   const parsedRules = options.rules ?? [];
   const parsedEncodings = options.encodings ?? [];
   const registry = resolveCellVisualScaleRegistry(options.visualScaleDefinitions);
-  const plans = model.cells.map(cell => initialPlanOf(cell, options));
+  const styleByLocation = {
+    columnHeader: styleAppearanceForLocation('columnHeader', options),
+    body: styleAppearanceForLocation('body', options),
+  };
+  const plans = model.cells.map(cell => initialPlanOf(cell, styleByLocation));
   const legendDescriptors: Array<TableLegendDescriptor> = [];
   const encodingSummaries = parsedEncodings.map(encoding => {
     const selected = model.cells.flatMap((cell, index) =>
@@ -323,9 +343,9 @@ export const resolveTableCellPlans = (
     });
   });
 
-  return deepFreeze({
+  return {
     cells: plans satisfies Array<TableCellPlanResolution>,
     legendDescriptors,
     encodings: encodingSummaries,
-  });
+  };
 };

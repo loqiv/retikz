@@ -445,12 +445,9 @@ describe('Table 边框 Graph', () => {
 
     const edges = mergeTableBorderAtoms([atom], 'collapse');
 
-    expect(Object.isFrozen(atom)).toBe(false);
-    expect(Object.isFrozen(atom.winner)).toBe(false);
-    expect(Object.isFrozen(atom.contributors)).toBe(false);
-    expect(edges[0].atoms[0].winner).not.toBe(atom.winner);
-    expect(edges[0].atoms[0].contributors).not.toBe(atom.contributors);
-    expect(Object.isFrozen(edges[0].atoms[0].winner)).toBe(true);
+    expect(edges).toHaveLength(1);
+    expect(edges[0].atoms[0].winner).toEqual(atom.winner);
+    expect(edges[0].atoms[0].contributors).toEqual(atom.contributors);
   });
 
   it('不合并不同的母版、虚线、资源绘制或连接分隔的原子', () => {
@@ -622,9 +619,6 @@ describe('Table 边框 Graph', () => {
       side: 'right',
     });
     expect(input.cells[0].cellId).toBe('a');
-    expect(Object.isFrozen(first)).toBe(true);
-    expect(Object.isFrozen(first.atoms)).toBe(true);
-    expect(Object.isFrozen(first.edges)).toBe(true);
   });
 
   it.each([

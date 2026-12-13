@@ -1,22 +1,20 @@
 import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
+import { isRecord } from '@retikz/foundation';
 
 import type { TableThemeDefinition } from '../../contract';
 import { RetikzTableError } from '../../error';
+import { TableDefaultsSchema } from '../../schemas';
 import type { IRTableDefaults } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
-import { deepFreeze } from '../../shared';
 import { cloneTableBaselineDefaults } from './presets';
 import { resolveTableThemeRegistry } from './registry';
 import type { TableThemeContext, TableThemeDefaultsResolution, TableThemeDefaultsSource } from './types';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
-
 /** 清除默认样式补丁中的 `null` 清除标记及由此产生的空分组对象 */
 const pruneClearedRecords = (value: unknown, preserveRoot = false): unknown => {
   if (value === null || value === undefined) return undefined;
-  if (Array.isArray(value)) return value.map(item => structuredClone(item));
-  if (!isRecord(value)) return structuredClone(value);
+  if (Array.isArray(value)) return [...value];
+  if (!isRecord(value)) return value;
 
   const result: Record<string, unknown> = {};
   Object.entries(value).forEach(([field, child]) => {
@@ -35,7 +33,7 @@ const mergeRecord = (
   patch: Record<string, unknown>,
   atomicField: 'padding' | 'background',
 ): Record<string, unknown> => {
-  const result = structuredClone(current);
+  const result: Record<string, unknown> = { ...current };
   Object.entries(patch).forEach(([field, value]) => {
     if (value === undefined) return;
     if (value === null) {
@@ -48,7 +46,7 @@ const mergeRecord = (
       isRecord(value) &&
       (Object.hasOwn(result[field], 'kind') || Object.hasOwn(value, 'kind'))
     ) {
-      result[field] = structuredClone(value);
+      result[field] = value;
       return;
     }
 
@@ -57,7 +55,7 @@ const mergeRecord = (
       return;
     }
 
-    result[field] = structuredClone(value);
+    result[field] = value;
   });
 
   return result;
@@ -67,15 +65,15 @@ const mergeRecord = (
  * 按表格默认样式语义合并两份稀疏默认值片段
  * @param current 下层默认值片段
  * @param patch 上层覆盖补丁；字段为 `null` 时清除下层对应默认值
- * @returns 合并并清理空分组后的独立默认值副本
+ * @returns 合并并清理空分组后的默认值对象
  */
 export const mergeTableDefaults = (
   current: IRTableDefaults | undefined,
   patch: DeepReadonly<IRTableDefaults> | undefined,
 ): IRTableDefaults => {
-  if (patch === undefined) return structuredClone(current ?? {});
+  if (patch === undefined) return { ...(current ?? {}) };
 
-  const result: Record<string, unknown> = structuredClone(current ?? {});
+  const result: Record<string, unknown> = { ...(current ?? {}) };
   for (const key of ['defaultAppearance', 'layout', 'defaultCellLayout', 'defaultVisual'] as const) {
     const group = patch[key];
     if (group === null) delete result[key];
@@ -96,7 +94,7 @@ const sourceRecordsOf = (layers: ReadonlyArray<TableThemeDefaultsSource>): Reado
   layers.map(layer => ({
     kind: layer.kind,
     path: layer.path,
-    ...(layer.defaults === undefined ? {} : { defaults: structuredClone(layer.defaults) }),
+    ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
   }));
 
 /**
@@ -125,11 +123,12 @@ export const resolveTableThemeDefaults = (
   ];
   if (definition !== undefined) {
     try {
-      const source = structuredClone(definition.resolve(effectiveTheme));
+      const source = definition.resolve(effectiveTheme);
+      const parsedDefaults = source.defaults === undefined ? undefined : TableDefaultsSchema.parse(source.defaults);
       layers.push({
         kind: 'style',
         path: `$style/${name}/${mode}`,
-        ...(source.defaults === undefined ? {} : { defaults: source.defaults }),
+        ...(parsedDefaults === undefined ? {} : { defaults: parsedDefaults }),
       });
     } catch (cause) {
       throw new RetikzTableError(`Table theme '${name}' resolution failed.`, { cause });
@@ -141,10 +140,10 @@ export const resolveTableThemeDefaults = (
     {},
   );
 
-  return deepFreeze({
+  return {
     ...(name === undefined ? {} : { name }),
     mode,
     defaults,
     layers: sourceRecordsOf(layers),
-  });
+  };
 };

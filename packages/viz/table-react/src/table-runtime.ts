@@ -121,8 +121,7 @@ const lowerOptionsOf = (props: TableCommonProps): TablesLoweringOptions => ({
 
 /** 统一提取 `<DetailTable>` 的 `columns` 属性或 `<DetailColumn>` 子节点 */
 const detailColumnsOf = (props: DetailTableProps): Array<InputTableDetailColumn> => {
-  if (props.columns !== undefined) return props.columns;
-  return buildDetailColumns(props.children);
+  return props.columns !== undefined ? props.columns : buildDetailColumns(props.children);
 };
 
 /** 统一提取 `<ManualTable>` 的 `rows` 属性或 `<Row>` / `<Cell>` 子节点 */
@@ -212,35 +211,40 @@ export const resolveReactTableRuntime = (
   let datasetSource: ExternalDatasets | Array<DataRecord>;
   let datasetReference: string | undefined;
   let preparedData: PreparedTableData | undefined;
-  if (kind === ReactTableRuntimeKind.Table) {
-    const tableProps = props as TableProps;
-    if (tableProps.dataExecution !== undefined && tableProps.spec.dataExecution !== undefined)
-      throw new RetikzTableReactError('Table dataExecution cannot be supplied in both spec and root props');
-
-    table = tableProps.spec;
-    if (tableProps.dataExecution !== undefined) {
-      const isManual = (source: IRTable): source is IRManualTable =>
-        source.structure.kind === TableStructureKind.Manual;
-      if (isManual(table)) throw new RetikzTableReactError('Manual Table does not accept dataExecution');
-      table = { ...table, dataExecution: tableProps.dataExecution };
+  switch (kind) {
+    case ReactTableRuntimeKind.Table: {
+      const tableProps = props as TableProps;
+      if (tableProps.dataExecution !== undefined && tableProps.spec.dataExecution !== undefined)
+        throw new RetikzTableReactError('Table dataExecution cannot be supplied in both spec and root props');
+      table = tableProps.spec;
+      if (tableProps.dataExecution !== undefined) {
+        const isManual = (source: IRTable): source is IRManualTable =>
+          source.structure.kind === TableStructureKind.Manual;
+        if (isManual(table)) throw new RetikzTableReactError('Manual Table does not accept dataExecution');
+        table = { ...table, dataExecution: tableProps.dataExecution };
+      }
+      datasets = tableProps.datasets ?? EMPTY_DATASETS;
+      datasetSource = datasets;
+      preparedData = tableProps.preparedData;
+      break;
     }
-
-    datasets = tableProps.datasets ?? EMPTY_DATASETS;
-    datasetSource = datasets;
-    preparedData = tableProps.preparedData;
-  } else if (kind === ReactTableRuntimeKind.Detail) {
-    const detailProps = props as DetailTableProps;
-    const detailTable = detailTableOf(detailProps);
-    table = detailTable;
-    datasets = detailProps.rows === undefined ? EMPTY_DATASETS : { [detailTable.input.dataRef]: detailProps.rows };
-    datasetSource = detailProps.rows ?? EMPTY_DATASETS;
-    datasetReference = detailTable.input.dataRef;
-    preparedData = detailProps.preparedData;
-  } else {
-    const manualProps = props as ManualTableProps;
-    table = manualTableOf(manualProps);
-    datasets = EMPTY_DATASETS;
-    datasetSource = EMPTY_DATASETS;
+    case ReactTableRuntimeKind.Detail: {
+      const detailProps = props as DetailTableProps;
+      const detailTable = detailTableOf(detailProps);
+      table = detailTable;
+      datasets = detailProps.rows === undefined ? EMPTY_DATASETS : { [detailTable.input.dataRef]: detailProps.rows };
+      datasetSource = detailProps.rows ?? EMPTY_DATASETS;
+      datasetReference = detailTable.input.dataRef;
+      preparedData = detailProps.preparedData;
+      break;
+    }
+    default: {
+      const manualProps = props as ManualTableProps;
+      table = manualTableOf(manualProps);
+      datasets = EMPTY_DATASETS;
+      datasetSource = EMPTY_DATASETS;
+      break;
+    }
   }
 
   if (options.embedded) {

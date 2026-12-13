@@ -96,7 +96,7 @@ export const buildTableLayoutManifest = (
           : {}),
         matchedRuleIndices: [...(plan?.trace.matchedRuleIndices ?? [])],
         encodingIds: [...(plan?.kind === 'value' ? (plan.trace.encodingIds ?? []) : [])],
-        appearance: structuredClone(presented.appearance),
+        appearance: presented.appearance,
         appearanceTrace: (Object.keys(trace) as Array<TableCellAppearanceTracePath>)
           .sort((left, right) => left.localeCompare(right))
           .flatMap(path => {
@@ -117,8 +117,8 @@ export const buildTableLayoutManifest = (
     style: {
       ...(manifestContext.name === undefined ? {} : { name: manifestContext.name }),
       themeMode: manifestContext.themeMode,
-      defaults: structuredClone(manifestContext.defaultTable.defaults),
-      layers: structuredClone(manifestContext.defaultTable.layers),
+      defaults: manifestContext.defaultTable.defaults,
+      layers: manifestContext.defaultTable.layers,
     },
     encodings: [...(manifestContext.encodings ?? [])],
     legendDescriptors: [...manifestContext.legendDescriptors],

@@ -4,7 +4,6 @@ import { mergeGraphicStyle, mergeArrowDefaults, mergeNodeLabelDefaults } from '@
 import type { TableCellAppearanceTracePath, TableCellPlanSource } from '../../contract';
 import { TableCellAppearanceTracePathSchema } from '../../contract';
 import type { IRTableCellAppearance } from '../../schemas';
-import { deepFreeze } from '../../shared';
 import type { TableCellAppearanceTrace } from './types';
 
 const CONTENT_ATOMIC_FIELDS = [
@@ -40,7 +39,7 @@ const removeTraceSubtree = (trace: MutableAppearanceTrace, path: string): void =
 
 /** 写入单个外观叶路径的胜出者来源 */
 const setTrace = (trace: MutableAppearanceTrace, path: string, source: TableCellPlanSource): void => {
-  trace[tracePathOf(path)] = structuredClone(source);
+  trace[tracePathOf(path)] = source;
 };
 
 /**
@@ -49,7 +48,7 @@ const setTrace = (trace: MutableAppearanceTrace, path: string, source: TableCell
  * @param currentTrace 当前外观的逐叶来源溯源
  * @param patch 待叠加的外观补丁
  * @param source 本次补丁对应的来源标识
- * @returns 已递归冻结的新外观对象与更新后的逐叶溯源
+ * @returns 新外观对象与更新后的逐叶溯源
  */
 export const cascadeTableCellAppearance = (
   appearance: IRTableCellAppearance,
@@ -57,8 +56,8 @@ export const cascadeTableCellAppearance = (
   patch: IRTableCellAppearance,
   source: TableCellPlanSource,
 ): Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }> => {
-  const next = structuredClone(appearance);
-  const trace: MutableAppearanceTrace = structuredClone(currentTrace);
+  const next: IRTableCellAppearance = { ...appearance };
+  const trace: MutableAppearanceTrace = { ...currentTrace };
 
   const applyOpacity = (
     destination: { opacity?: IRGraphicStyle['opacity'] },
@@ -75,14 +74,14 @@ export const cascadeTableCellAppearance = (
 
   if (patch.background !== undefined) {
     const background = { ...next.background } as Record<string, unknown>;
-    background.fill = structuredClone(patch.background.fill);
+    background.fill = patch.background.fill;
     setTrace(trace, '/background/fill', source);
     if (Object.hasOwn(patch.background, 'fillOpacity')) {
       if (patch.background.fillOpacity === undefined) {
         delete background.fillOpacity;
         removeTraceSubtree(trace, '/background/fillOpacity');
       } else {
-        background.fillOpacity = structuredClone(patch.background.fillOpacity);
+        background.fillOpacity = patch.background.fillOpacity;
         setTrace(trace, '/background/fillOpacity', source);
       }
     }
@@ -101,7 +100,7 @@ export const cascadeTableCellAppearance = (
           const value = patch.content?.defaults?.style?.[field];
           if (value === undefined) return;
 
-          Object.assign(style, { [field]: structuredClone(value) });
+          Object.assign(style, { [field]: value });
           setTrace(trace, `/content/defaults/style/${field}`, source);
         });
         applyOpacity(style, patch.content.defaults.style.opacity, '/content/defaults/style');
@@ -109,7 +108,7 @@ export const cascadeTableCellAppearance = (
       }
 
       if (defaultPatches.reset !== undefined) {
-        defaults.reset = structuredClone(defaultPatches.reset);
+        defaults.reset = defaultPatches.reset;
         setTrace(trace, '/content/defaults/reset', source);
       }
 
@@ -134,7 +133,7 @@ export const cascadeTableCellAppearance = (
                 const fontValue = (value as Record<string, unknown>)[fontField];
                 if (fontValue === undefined) return;
 
-                font[fontField] = structuredClone(fontValue);
+                font[fontField] = fontValue;
                 setTrace(trace, `${fieldPath}/${fontField}`, source);
               });
               destination.font = font;
@@ -147,18 +146,18 @@ export const cascadeTableCellAppearance = (
                 { pin: destination.pin as IRNodeLabelDefault['pin'] },
                 { pin: value as IRNodeLabelDefault['pin'] },
               );
-              destination.pin = structuredClone(merged.pin);
+              destination.pin = merged.pin;
               setTrace(trace, fieldPath, source);
               return;
             }
             if ((field === 'start' || field === 'end') && prefix.endsWith('/arrow')) {
               const merged = mergeArrowDefaults({ [field]: destination[field] }, { [field]: value });
-              destination[field] = structuredClone(merged[field]);
+              destination[field] = merged[field];
               setTrace(trace, fieldPath, source);
               return;
             }
             removeTraceSubtree(trace, fieldPath);
-            destination[field] = structuredClone(value);
+            destination[field] = value;
             setTrace(trace, fieldPath, source);
           });
         };
@@ -191,11 +190,11 @@ export const cascadeTableCellAppearance = (
     const borders = { ...next.borders };
     BORDER_SIDES.forEach(side => {
       if (patch.borders?.[side] === undefined) return;
-      borders[side] = structuredClone(patch.borders[side]);
+      borders[side] = patch.borders[side];
       setTrace(trace, `/borders/${side}`, source);
     });
     next.borders = borders;
   }
 
-  return deepFreeze({ appearance: next, trace });
+  return { appearance: next, trace };
 };

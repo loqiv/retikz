@@ -48,15 +48,12 @@ describe('Table 轨道尺寸', () => {
     ]);
   });
 
-  it('布局准入后的覆盖快照不受作者对象后续修改影响', () => {
+  it('布局准入后保留作者覆盖并解析为规范轨道', () => {
     const size = fraction();
     const override = { index: 0, size };
     const layout = resolveTableLayout({ columns: [override] });
-    override.index = -1;
-    size.weight = 0;
 
     expect(layout.columns).toEqual([{ index: 0, size: fraction() }]);
-    expect(Object.isFrozen(layout.columns[0].size)).toBe(true);
     expect(resolveTableTrackSizes([auto()], layout.columns)).toEqual([fraction(1)]);
   });
 

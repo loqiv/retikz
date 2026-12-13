@@ -1,6 +1,5 @@
 import { RetikzTableError } from '../../error';
 import { TableTrackSizeKind } from '../../schemas';
-import { deepFreeze } from '../../shared';
 import { collectTableTrackContributions, computeTableTracks } from './track-computation';
 import { assertFiniteNonnegative } from './track-validation';
 import type { CanonicalTableTrackSize, TableTrackContribution } from './types';
@@ -241,8 +240,8 @@ export const computeTableSpanContributions = (input: InputTableSpanContributions
     });
   });
 
-  return deepFreeze({
+  return {
     contributions: contributionSizes.map((size, trackIndex) => ({ trackIndex, size })),
     unmet,
-  });
+  };
 };

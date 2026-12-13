@@ -25,7 +25,6 @@ describe('Table Cell 几何形状', () => {
     expect(result).toEqual({ width: 36, height: 24 });
     expect(allocationBounds).toEqual({ x: -10, y: 5, width: 30, height: 20 });
     expect(padding).toEqual({ top: 1, right: 2, bottom: 3, left: 4 });
-    expect(Object.isFrozen(result)).toBe(true);
   });
 
   it('计算具有内部间隙的单轨和跨越框', () => {
@@ -103,7 +102,6 @@ describe('Table Cell 几何形状', () => {
     expect(first).toEqual(second);
     expect(first).not.toBe(second);
     expect(input).toEqual(snapshot);
-    expect(Object.isFrozen(first)).toBe(true);
   });
 
   it.each([

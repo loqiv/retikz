@@ -12,7 +12,6 @@ import type {
 import { RetikzTableError } from '../error';
 import { requireCellFormatterDefinition, resolveCellFormatterRegistry } from '../providers';
 import { TableCellPayloadKind } from '../schemas';
-import { deepFreeze } from '../shared';
 import type { TableCellPlanResolution } from './rule';
 
 /** 将单个规范单元格转换为格式化阶段结果 */
@@ -23,7 +22,7 @@ const formatCell = (
 ): FormattedTableCell => {
   // 从规范单元格构造独立且递归冻结的格式化上下文
   const formatterContextOf = (sourceCell: SemanticTableCell): TableCellContext =>
-    deepFreeze({
+    ({
       ...(sourceCell.id === undefined ? {} : { cellId: sourceCell.id }),
       ...(sourceCell.rowId === undefined ? {} : { rowId: sourceCell.rowId }),
       ...(sourceCell.columnId === undefined ? {} : { columnId: sourceCell.columnId }),
@@ -36,12 +35,11 @@ const formatCell = (
 
   const parsedPayload = cell.payload;
   if (parsedPayload.kind === TableCellPayloadKind.Content) {
-    return deepFreeze({
+    return {
       kind: TableCellPayloadKind.Content,
       ...(cell.id === undefined ? {} : { cellId: cell.id }),
-      // 拷贝内容副本以解除语义模型的只读投影
-      content: structuredClone(parsedPayload.content) as IRChild,
-    });
+      content: parsedPayload.content as IRChild,
+    };
   }
 
   const cellLabel = cell.id === undefined ? `${cell.rowIndex}:${cell.columnIndex}` : `"${cell.id}"`;
@@ -54,17 +52,17 @@ const formatCell = (
 
   try {
     const definition = requireCellFormatterDefinition(name, registry);
-    const parsedOptions = deepFreeze(definition.optionsSchema.parse(plan.formatter.options ?? {}));
+    const parsedOptions = definition.optionsSchema.parse(plan.formatter.options ?? {});
     const context = formatterContextOf(cell);
     const value = definition.format({ value: parsedPayload.value, context }, parsedOptions as never);
 
-    return deepFreeze({
+    return {
       kind: TableCellPayloadKind.Value,
       ...(cell.id === undefined ? {} : { cellId: cell.id }),
       rawValue: parsedPayload.value,
       value,
       formatterName: name,
-    });
+    };
   } catch (error) {
     throw new RetikzTableError(`${prefix}: ${safeThrownDetail(error)}`, { cause: error });
   }
@@ -103,9 +101,8 @@ export const formatTable = (model: SemanticTableModel, options: FormatTableOptio
   };
 
   assertPlanAlignment(model, options.cells);
-  const semantic = deepFreeze(structuredClone(model));
   const registry = resolveCellFormatterRegistry(options.formatterDefinitions);
-  const cells = Object.freeze(semantic.cells.map((cell, index) => formatCell(cell, options.cells[index], registry)));
+  const cells = model.cells.map((cell, index) => formatCell(cell, options.cells[index], registry));
 
-  return Object.freeze({ semantic, cells });
+  return { semantic: model, cells };
 };

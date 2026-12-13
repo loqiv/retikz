@@ -366,11 +366,7 @@ const refineBorderDefaultsProvenance = (
       return ['defaultAppearance', location, 'borders', source.side];
     }
 
-    if (source.scope === 'outer') {
-      return ['layout', 'borders', 'outer', source.side];
-    }
-
-    return ['layout', 'borders', source.scope];
+    return source.scope === 'outer' ? ['layout', 'borders', 'outer', source.side] : ['layout', 'borders', source.scope];
   })();
   const winner = style.layers.findLast(layer => readPropertyPath(layer.defaults, defaultsPath) !== undefined);
   if (winner?.path === contribution.defaults.path) return;

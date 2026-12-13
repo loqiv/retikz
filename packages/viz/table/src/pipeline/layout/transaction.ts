@@ -24,7 +24,6 @@ import { mergeTableDefaults, resolveTableThemeDefaults } from '../../providers/s
 import type { IRTable, IRTableBorder, IRTableCellBorders, IRTableDefaults, IRTableLayout } from '../../schemas';
 import { TableBorderKind, TableBorderMode, TableCellLocation, TableCellPayloadKind, TableRowKind } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
-import { deepFreeze } from '../../shared';
 import { formatTable } from '../formatter';
 import { emitTableBorderScope, emitTableBoundsSentinel, emitTableCellBackground } from '../lower';
 import { buildTableLayoutManifest } from '../manifest';
@@ -202,7 +201,7 @@ const resolveTableDefaults = (
   const layers: Array<TableDefaultsLayer> = [...base.layers];
 
   const append = (path: string, defaults: IRTableDefaults): void => {
-    layers.push({ kind: 'source', path, defaults: structuredClone(defaults) });
+    layers.push({ kind: 'source', path, defaults });
   };
 
   if (spec?.defaultTable !== undefined) append('$spec/defaultTable', spec.defaultTable);
@@ -224,12 +223,12 @@ const resolveTableDefaults = (
     {},
   );
 
-  return deepFreeze({
+  return {
     ...(base.name === undefined ? {} : { name: base.name }),
     mode: base.mode,
     defaults,
     layers,
-  });
+  };
 };
 
 /** 从已解析的默认样式层中查找指定属性路径的最终来源路径 */
@@ -282,7 +281,7 @@ const resolveDefaultBorderCandidate = (
   masterColor: string,
   sourcePath: string,
 ): TableBorderCandidateResolution => ({
-  ...resolveBorderCandidate({ ...structuredClone(border), priority: -100 }, masterColor),
+  ...resolveBorderCandidate({ ...border, priority: -100 }, masterColor),
   defaults: { path: sourcePath },
 });
 
@@ -683,13 +682,13 @@ const resolvePresentedTableTransaction = (
     visual = mergeBoundsRects(visual, borderResult.visualBounds);
   }
 
-  const layout: CompiledTableLayout = deepFreeze({
+  const layout: CompiledTableLayout = {
     allocationBounds: { x: 0, y: 0, width, height },
     visualOverflowBounds: visual ?? zeroBounds(),
     rows,
     columns,
     cells: placements,
-  });
+  };
   const cellOutputs = probes.map((probe, index) => cellOutputOf(context, probe, cellPlacements[index]));
   const root = context.createScope(
     {

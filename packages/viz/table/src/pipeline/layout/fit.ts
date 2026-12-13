@@ -2,7 +2,6 @@ import type { BoundsRect } from '@retikz/math';
 import { isFiniteBoundsRect } from '@retikz/math';
 
 import { RetikzTableError } from '../../error';
-import { deepFreeze } from '../../shared';
 import type { TableCellTranslation } from './cell';
 
 /** 单元格内容缩放计算支持的策略 */
@@ -81,7 +80,7 @@ export const calculateTableCellFitScale = (
 
   assertScale(scale);
 
-  return deepFreeze(scale);
+  return scale;
 };
 
 /**
@@ -105,5 +104,5 @@ export const projectTableCellBounds = (
   };
   assertBoundsRect(projected, 'projected bounds');
 
-  return deepFreeze(projected);
+  return projected;
 };
