@@ -11,7 +11,7 @@
 | 设计 | ADR 设计与镜像 `PLAN.md` 书写（[ADR 与镜像计划](../develop/feature/adr.md)）            | 主控编写；获批同源只读 subagent 审设计     | 任意 LLM（GPT / Gemini）主笔，互相调度另一模型族审阅（ADR / Plan Gate）                 |
 | 实现 | 按已批准 ADR 与 `PLAN.md` 实现并验证（[实现标准](../develop/feature/SKILL.md#实施)）    | 主控或获批同源 worker 实现，主控统一验证   | 按交付物由获批 LLM（GPT 或 Gemini）主控实现与验证                                       |
 | 审阅 | 对照 ADR 与 `PLAN.md` 审查已实现内容，含整体与专项审阅（[常规评审](../flow/review.md)） | 主控汇总；获批同源整体与专项 subagent 审阅 | 一般由**与实现相反的模型族**承担整体审阅；审阅方可按已批准计划派自身模型族专项 subagent |
-| 文档 | 补充 `apps/docs` 文档与双语同步（[文档写作](../docs/SKILL.md)）                         | 主控编写并按 `docs` 规则评审               | **固定由 Gemini 承担**；由 Gemini 按 `docs` 决定并执行独立读者评审（默认 Hydrogen）     |
+| 文档 | 补充 `apps/docs` 文档与双语同步（[文档写作](../docs/SKILL.md)）                         | 主控编写，读者评审固定用 Gemini            | **固定由 Gemini 承担**；按 `docs` 决定并执行独立读者评审                                |
 
 无需为局部 bugfix 或纯重构强造 ADR；计划中可裁剪不适用阶段。
 
@@ -39,6 +39,6 @@
 在执行计划中一次列明并等待用户确认：
 
 - 启用的阶段范围与裁减项。
-- 各阶段主控 / 审阅模型及档位（设计主笔、设计审阅、实现、审阅、文档；Gemini 默认 `Neon` `high`，其他模型调度默认也使用 `high` 思考强度，用户指定优先）。
-- 审阅方启用哪些[专项 reviewer](../flow/review.md#角色与授权)及文档是否启用 Hydrogen 读者评审。
+- 各阶段主控 / 审阅模型及档位，按[角色与委派](SKILL.md#角色与委派)选择不同于主控的评审模型，显式指定 `high`，用户指定优先。
+- 审阅方启用哪些[专项 reviewer](../flow/review.md#角色与授权)及文档是否启用 Gemini 读者评审。
 - 跨 LLM 执行方式（会话内调度 / 已授权外部 CLI / 人工切会话交接）与评审轮次上限（默认 1 轮）。

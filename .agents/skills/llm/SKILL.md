@@ -32,7 +32,8 @@ description: Use when matching GPT or Gemini to a Retikz task, orchestrating mul
 
 一个任务只设一名主控，不为委派拆碎问题。角色、文件范围、轮次和升级路径以已批准计划为准；复杂问题转交诊断时，原主控保留集成与裁决职责。记录当轮实际模型 ID、实例与思考强度；所有模型调度默认显式使用 `high` 思考强度（Gemini 默认 `Neon` `high`），沿用用户指定档位，不静默替换。
 
-[代码范式、跨包复用、性能 reviewer](../flow/review.md#角色与授权) 各用独立只读实例。按获批审阅方的模型族选型：GPT 默认 Sol，Gemini 默认 Neon。
+- 设计、计划、整体及[专项评审](../flow/review.md#角色与授权)各用独立只读实例，默认选与主 agent 不同的模型 ID，不以同模型的新实例代替。优先选 `gpt-6.2-sol` 或 `gemini-4-neon`，在计划和调度时显式指定模型与 `high` 思考强度。
+- 文档评审固定使用 Gemini，默认 `gemini-4-neon`（`high`）；主 agent 已用 Neon 时，优先另选 Gemini 模型（`high`）。按通道实际可用的模型 ID 制订计划；无符合条件的模型时说明差异并确认，不静默回退到主模型。
 
 主控负责 source of truth、计划、验收标准、任务拆分、依赖、集成验证与 finding 裁决。owning flow 允许主 agent 实现时，主控可以直接处理未委派文件。
 

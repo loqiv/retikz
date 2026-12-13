@@ -9,14 +9,14 @@
 | Hydrogen | `Gemini 4 Hydrogen` | 简单问题与文档：边界明确的实现、文档撰写与重写、视觉核验及局部评审 |
 
 - Gemini 默认使用 Neon（`high`）；调度其他 Gemini 档位或角色时默认也显式使用 `high` 思考强度，用户指定强度优先。
-- 专项 reviewer 的选型与授权见[角色与委派](../SKILL.md#角色与委派)。
+- 评审按[角色与委派](../SKILL.md#角色与委派)选型；Neon 主控时常规评审优先 Sol，文档评审仍用 Gemini。
 - 已授权最终交叉评审时，Carbon 主控优先 Neon + Hydrogen，Neon 主控优先 Carbon + Hydrogen；独立性与降级条件按 [多模型交叉评审](../../flow/cross-review.md)。
-- 启用[多 Agent 阶段协同](../collaboration.md)时，文档阶段固定由 Gemini 承担（仍按 `docs` 决定读者评审）；Gemini 也可承担设计或对 GPT 的设计与实现交叉审阅（审阅 GPT 实现时重点排查过度防御代码），担任审阅方时按已批准计划调度独立 Neon 专项 reviewer，将阶段交由 GPT 时不再派同源 subagent 重复执行。
+- 启用[多 Agent 阶段协同](../collaboration.md)时，文档阶段固定由 Gemini 承担（仍按 `docs` 决定读者评审）；Gemini 也可承担设计或对 GPT 的设计与实现交叉审阅（审阅 GPT 实现时重点排查过度防御代码），担任审阅方时按已批准计划调度独立专项 reviewer，将阶段交由 GPT 时不再派同源 subagent 重复执行。
 
 ## 文档写作与重写
 
 - Gemini 撰写或修改文档时，可直接从读者视角完全重写，无需向后兼容或沿用旧稿的句式、段落结构与措辞，只要准确传达原文意图并严格符合源码契约、`docs` 与[文档写作约束](doc-writing.md)即可。
 - 改动幅度由主控自行判断：一般润色、局部调整或单页重写直接执行；若判断需要大范围结构调整或跨多页重写，先通知用户并取得确认后再修改。
-- 新写、实质重写与文档重构均按[独立读者评审](../../docs/flow/review.md)安排获批 reviewer，默认 Hydrogen；主笔据源码裁决并修正。
+- 新写、实质重写与文档重构均按[独立读者评审](../../docs/flow/review.md)安排获批 reviewer；主笔据源码裁决并修正。
 
 Gemini 调度由 Carbon 或 Neon 主控；Neon 需要已授权的复杂诊断时优先 Carbon。文档重写规则也适用于单模型任务。
