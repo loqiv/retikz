@@ -32,10 +32,10 @@ description: Use when matching GPT or Gemini to a Retikz task, orchestrating mul
 
 一个任务只设一名主控，不为委派拆碎问题。角色、文件范围、轮次和升级路径以已批准计划为准；复杂问题转交诊断时，原主控保留集成与裁决职责。记录当轮实际模型 ID、实例与思考强度；所有模型调度默认显式使用 `high` 思考强度（Gemini 默认 `Neon` `high`），沿用用户指定档位，不静默替换。
 
-- 设计、计划、整体及[专项评审](../flow/review.md#角色与授权)各用独立只读实例，默认选与主模型**不同 LLM（不同模型族）**的评审模型（如主控为 Gemini 则选 GPT，反之亦然），不以同模型或同模型族新实例代替。优先选 `gpt-6.2-sol` 或 `gemini-4-neon`，在执行计划（含提议开启的候选 reviewer）和调度时均须显式标明主模型及各 reviewer 拟用的异源 LLM 模型与 `high` 思考强度。
+- 设计、计划、整体及[专项评审](../flow/review.md#角色与授权)各用独立只读实例，默认选与主模型**不同 LLM（不同模型族）**的评审模型（如主控为 Gemini 则选 GPT，反之亦然），不以同模型或同模型族新实例代替。优先选 `gpt-6.2-sol` 或 `gemini-4-neon`，在执行计划（含提议开启的候选 reviewer）和调度时均须显式标明主模型及各 reviewer 拟用的异源 LLM 模型与 `high` 思考强度；已获批的不同只读 reviewer 一般并发调度，单批上限为 3（超过时分批执行）。
 - 文档评审固定使用 Gemini，默认 `gemini-4-neon`（`high`）；主 agent 已用 Neon 时，优先另选 Gemini 模型（`high`）。按通道实际可用的模型 ID 制订计划；无符合条件的异源 LLM 模型时说明差异并确认，不静默回退到主模型或同模型族。
 
-主控负责 source of truth、计划、验收标准、任务拆分、依赖、集成验证与 finding 裁决。owning flow 允许主 agent 实现时，主控可以直接处理未委派文件。
+主控负责 source of truth、计划、验收标准、任务拆分、依赖、集成验证与 finding 裁决；对 reviewer 反馈须按本次任务 scope 选择性接受，与当前任务无关的建议不予采纳。owning flow 允许主 agent 实现时，主控可以直接处理未委派文件。
 
 只有已确认计划指定实现模型与职责时才调度 worker。给 worker 明确的输入、输出、文件所有权和依赖，并声明它不是仓库中唯一工作者，不得回滚或覆盖他人改动。worker 只完成分配的实现并报告改动文件、已知风险与待验证点，不运行 Oxlint、TypeScript 类型检查、测试或构建；这些命令由主控在整合该波改动后统一执行。依赖连续的步骤和返修优先复用原 worker；新 worker 只用于新的独立任务。
 

@@ -113,7 +113,7 @@ retikz 是受 LaTeX TikZ 启发的 TypeScript 绘图库：用组件或 JSON IR �
 - 调度 subagent / 外部模型必须来自用户已确认的中大型任务执行计划，或用户对当前小任务的单独明确授权；不得在执行中以“风险较高”为由临时追加。计划必须写明角色、数量、并发方式、review 时点与最大循环次数。
 - 小型任务默认由主 agent 自审；中大型按[常规评审](.agents/skills/flow/review.md)规划。额外评审须单独授权。
 - 同快照多实例交叉评审（[cross-review](.agents/skills/flow/cross-review.md)）仅用于大型任务最终整体 review 或用户明确要求的独立盲审，不用于常规 plan gate 或逐 commit review；按设计 / 实现 / 审阅 / 文档拆分的跨 LLM 阶段协同与互审按[多 Agent 阶段协同](.agents/skills/llm/collaboration.md)执行。两者均须在执行前由用户明确确认。
-- 为避免本地 Codex 在高负载下卡死，同一会话默认只运行一条长时命令或浏览器核验链路；未经用户明确授权，不并发启动 dev server、构建、测试或多 agent 批次。格式化命令使用 `oxfmt --threads 3`；确需并发时分批执行，并在每批结束后确认环境仍可响应。
+- 为避免本地 Codex 在高负载下卡死，同一会话默认只运行一条长时命令或浏览器核验链路；未经用户明确授权，不并发启动 dev server、构建、测试或写操作多 agent 批次（已获批的不同只读 reviewer 默认并发调度，单批上限 3）。格式化命令使用 `oxfmt --threads 3`；确需并发时分批执行，并在每批结束后确认环境仍可响应。
 - 不要 `git add -A` 混入无关改动。不要 `git reset --hard` / `git checkout --` 回滚用户改动，除非用户明确要求。
 
 ## 分支策略
