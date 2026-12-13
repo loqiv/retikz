@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
+import { createLayoutProbeRecoverableError, RetikzCoreError, RetikzCoreErrorCode } from '@retikz/core';
 import { SceneReconciler } from '@retikz/reconciler';
 import { assert, expect, onTestFinished, test, vi } from 'vitest';
 
@@ -274,6 +275,29 @@ test('leading --json works, option values do not enable JSON mode, and --theme k
   const overridden = await cli(['render', '-', '-o', join(directory, 'light.svg'), '--theme', 'light'], 0, darkIr);
   expect(overridden.data.theme).toBe('light');
   await cli(['render', '-', '-o', join(directory, 'auto.svg'), '--theme', 'auto'], 2, darkIr);
+});
+
+test('only registered layout probe failures unwrap to input diagnostics', () => {
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+  const cause = new RetikzCoreError(RetikzCoreErrorCode.Color, 'invalid fill');
+  const probe = createLayoutProbeRecoverableError('probe', { cause });
+  const unrelated = new RetikzCoreError(probe.code, 'probe', { cause });
+  const mount = vi.spyOn(SceneReconciler.prototype, 'mount');
+  mount.mockImplementationOnce(() => {
+    throw probe;
+  });
+  expect(() => prepareDiagram(ir)).toThrow(
+    expect.objectContaining({
+      cause: probe,
+      details: expect.objectContaining({ diagnostics: [{ code: cause.code, message: cause.message }] }),
+    }),
+  );
+  mount.mockImplementationOnce(() => {
+    throw unrelated;
+  });
+  expect(() => prepareDiagram(ir)).toThrow(unrelated);
 });
 
 test("validate and render preserve the compiler's structured field location", async () => {

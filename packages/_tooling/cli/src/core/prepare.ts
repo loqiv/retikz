@@ -1,5 +1,11 @@
-import { RetikzCoreError, RetikzCoreErrorCode, SceneSchema } from '@retikz/core';
-import type { IRScene, Scene } from '@retikz/core';
+import {
+  DEFAULT_CANONICAL_THEME,
+  isLayoutProbeRecoverableError,
+  RetikzCoreError,
+  RetikzCoreErrorCode,
+  SceneSchema,
+} from '@retikz/core';
+import type { IRScene, Scene, ThemeMode } from '@retikz/core';
 import { SceneReconciler } from '@retikz/reconciler';
 
 import { RetikzCliError, RetikzCliErrorCode } from './error.js';
@@ -14,7 +20,7 @@ export interface PreparedDiagram {
   /** 编译阶段产生的结构化告警 */
   warnings: Array<Diagnostic>;
   /** 生效的主题模式 */
-  theme: 'light' | 'dark';
+  theme: ThemeMode;
   /** 当前使用的文本度量器标识 */
   measurer: TextMeasurerKind;
 }
@@ -128,15 +134,12 @@ const compileIR = (ir: IRScene): PreparedDiagram => {
         message,
         path: pointer(path),
       })),
-      theme: ir.theme?.mode ?? 'light',
+      theme: ir.theme?.mode ?? DEFAULT_CANONICAL_THEME.mode,
       measurer,
     };
   } catch (error) {
     // 布局试算会包装节点字段错误；只解开已知的试算包装，不把任意内部异常归为输入错误
-    const failure =
-      error instanceof RetikzCoreError && error.code === RetikzCoreErrorCode.CompileLayoutProbeRecoverable
-        ? error.cause
-        : error;
+    const failure = isLayoutProbeRecoverableError(error) ? error.cause : error;
     if (failure instanceof RetikzCoreError && inputErrorCodes.has(failure.code)) {
       const diagnostic: Diagnostic = { code: failure.code, message: failure.message };
       const path = failure.details.fieldPath;
@@ -152,7 +155,7 @@ const compileIR = (ir: IRScene): PreparedDiagram => {
 };
 
 /** 校验原始 kernel IR 并试编译一次；显式主题优先于 IR 的根主题 */
-export const prepareDiagram = (input: unknown, theme?: 'light' | 'dark'): PreparedDiagram => {
+export const prepareDiagram = (input: unknown, theme?: ThemeMode): PreparedDiagram => {
   checkSize(input);
   const parsed = SceneSchema.safeParse(input);
   if (!parsed.success) {
