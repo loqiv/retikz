@@ -6,9 +6,7 @@ import { groupRowsOf, groupFieldsOf } from './aggregation-annotation.data';
 /** 本节控件对应的变换参数 */
 export type GroupAnnotateValues = { group: string; mode: string };
 /** 计算与展示共用同一组输入 */
-export const groupAnnotateRowsOf = (): Array<DataRecord> => {
-  return groupRowsOf();
-};
+export const groupAnnotateRowsOf = (): Array<DataRecord> => groupRowsOf();
 /** 使用公开 kind / params 声明实际变换 */
 export const groupAnnotateOperationOf = (values: GroupAnnotateValues): IRDataAnnotateTransform => ({
   kind: 'annotate',

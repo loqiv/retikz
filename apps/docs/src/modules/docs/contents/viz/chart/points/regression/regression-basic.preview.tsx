@@ -7,9 +7,8 @@ import { irisRegressionData } from './regression-basic.data';
 
 type RegressionMethodKind = IRRegressionMethod['kind'];
 
-const methodOf = (kind: RegressionMethodKind, order: number): IRRegressionMethod => {
-  return kind === 'polynomial' ? { kind, order } : { kind };
-};
+const methodOf = (kind: RegressionMethodKind, order: number): IRRegressionMethod =>
+  kind === 'polynomial' ? { kind, order } : { kind };
 
 /** 图形参数 */
 export type RegressionBasicPreviewValues = {

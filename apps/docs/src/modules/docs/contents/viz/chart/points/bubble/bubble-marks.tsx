@@ -10,14 +10,13 @@ import { renderBubbleMarksPreview } from './bubble-marks.preview';
 const contract = createPreviewControlContract();
 
 /** 在预览尺寸或源码基准尺寸中使用同一图表配置 */
-const render = (dimensions?: PreviewDimensions, values: DemoValues = contract.canonicalValues) => {
-  return renderBubbleMarksPreview({
+const render = (dimensions?: PreviewDimensions, values: DemoValues = contract.canonicalValues) =>
+  renderBubbleMarksPreview({
     dimensions,
     coordinateSystem: values.coordinateSystem === 'polar2D' ? 'polar2D' : 'cartesian2D',
     opacity: { fill: values.fillOpacity },
     strokeWidth: values.strokeWidth,
   });
-};
 
 /** 源码视图使用相同配置，避免依赖 React 容器上下文 */
 export const previewSource = {
@@ -27,9 +26,7 @@ export const previewSource = {
 };
 
 /** 随演示区域重新布局 */
-const BubbleMarks: FC = () => {
-  return render(usePreviewDimensions(), usePreviewControls(contract.controls));
-};
+const BubbleMarks: FC = () => render(usePreviewDimensions(), usePreviewControls(contract.controls));
 export default BubbleMarks;
 
 /** 控件模块的显式注册回退 */

@@ -6,9 +6,8 @@ import { numericRowsOf } from './numeric-derivation.data';
 /** 本节控件对应的变换参数 */
 export type NumericJitterValues = { axis: string; amount: number; seed: number };
 /** 计算与展示共用同一组输入 */
-export const numericJitterRowsOf = (): Array<DataRecord> => {
-  return numericRowsOf().map((row, index) => ({ team: row.team, x: Math.floor(index / 2), y: row.value }));
-};
+export const numericJitterRowsOf = (): Array<DataRecord> =>
+  numericRowsOf().map((row, index) => ({ team: row.team, x: Math.floor(index / 2), y: row.value }));
 /** 使用公开 kind / params 声明实际变换 */
 export const numericJitterOperationOf = (values: NumericJitterValues): IRDataJitterTransform => ({
   kind: 'jitter',

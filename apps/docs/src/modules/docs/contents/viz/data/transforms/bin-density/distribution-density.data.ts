@@ -6,9 +6,7 @@ import { distributionRowsOf } from './bin-density.data';
 /** 本节控件对应的变换参数 */
 export type DistributionDensityValues = { grouped: boolean; bandwidth: string; width: number; samples: number };
 /** 计算与展示共用同一组输入 */
-export const distributionDensityRowsOf = (): Array<DataRecord> => {
-  return distributionRowsOf();
-};
+export const distributionDensityRowsOf = (): Array<DataRecord> => distributionRowsOf();
 /** 使用公开 kind / params 声明实际变换 */
 export const distributionDensityOperationOf = (values: DistributionDensityValues): IRDataDensityTransform => ({
   kind: 'density',

@@ -56,9 +56,10 @@ const normalizeSvgInstanceIds = (markup: string): string => {
       /\bretikz-(clip|paint|shadow)-([^-"\s)]+)-/g,
       (_match, kind: string, prefix: string) => `retikz-${kind}-${alias(prefix)}-`,
     )
-    .replace(/\bretikz-([^-"\s)]+)-([kc]\d+)\b/g, (_match, prefix: string, suffix: string) => {
-      return `retikz-${alias(prefix)}-${suffix}`;
-    });
+    .replace(
+      /\bretikz-([^-"\s)]+)-([kc]\d+)\b/g,
+      (_match, prefix: string, suffix: string) => `retikz-${alias(prefix)}-${suffix}`,
+    );
 };
 
 /** 规范化内联 style 声明顺序，忽略浏览器/jsdom removeProperty 残留的空 style=""。 */

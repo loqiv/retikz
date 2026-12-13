@@ -21,9 +21,7 @@ export const previewSource = {
 };
 
 /** 随演示区域重新布局 */
-const ConnectedScatterMarks: FC = () => {
-  return render(usePreviewDimensions(), usePreviewControls(contract.controls));
-};
+const ConnectedScatterMarks: FC = () => render(usePreviewDimensions(), usePreviewControls(contract.controls));
 export default ConnectedScatterMarks;
 
 /** 控件模块的显式注册回退 */

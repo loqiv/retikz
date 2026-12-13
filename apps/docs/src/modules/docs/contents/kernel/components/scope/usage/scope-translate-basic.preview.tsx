@@ -95,45 +95,37 @@ export type ScopeTranslateBasicPreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const ScopeTranslateBasicPreview = (values: ScopeTranslateBasicPreviewValues) => {
-  return (
-    <Layout>
-      <Node id="O" position={[-100, 0]} shape="circle" style={{ stroke: 'none', fill: 'none' }} layout={{ padding: 4 }}>
-        o
-      </Node>
-      <Node
-        id="T"
-        position={[100, 0]}
-        shape="circle"
-        style={{ stroke: 'none', fill: 'none' }}
-        layout={{ padding: 4 }}
-      />
-      <Node position={[100, -32]} style={{ stroke: 'none', fill: 'none' }} layout={{ padding: 0 }}>
-        t
-      </Node>
-      <Circle
-        center={{ id: 'O' }}
-        radius={14}
-        style={{ stroke: 'gray', fill: 'none', dashPattern: [1, 4], lineCap: 'round' }}
-      />
-      <Circle
-        center={{ id: 'T' }}
-        radius={14}
-        style={{ stroke: 'gray', fill: 'none', dashPattern: [1, 4], lineCap: 'round' }}
-      />
-      <Draw way={['O', 'T']} style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }} />
+export const ScopeTranslateBasicPreview = (values: ScopeTranslateBasicPreviewValues) => (
+  <Layout>
+    <Node id="O" position={[-100, 0]} shape="circle" style={{ stroke: 'none', fill: 'none' }} layout={{ padding: 4 }}>
+      o
+    </Node>
+    <Node id="T" position={[100, 0]} shape="circle" style={{ stroke: 'none', fill: 'none' }} layout={{ padding: 4 }} />
+    <Node position={[100, -32]} style={{ stroke: 'none', fill: 'none' }} layout={{ padding: 0 }}>
+      t
+    </Node>
+    <Circle
+      center={{ id: 'O' }}
+      radius={14}
+      style={{ stroke: 'gray', fill: 'none', dashPattern: [1, 4], lineCap: 'round' }}
+    />
+    <Circle
+      center={{ id: 'T' }}
+      radius={14}
+      style={{ stroke: 'gray', fill: 'none', dashPattern: [1, 4], lineCap: 'round' }}
+    />
+    <Draw way={['O', 'T']} style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }} />
 
-      <Scope position={positionOf(values)} transforms={[transformOf(values)]}>
-        <Circle center={[0, 0]} radius={3} style={{ fill: 'gray', stroke: 'none' }} />
-        <Node
-          id="Q"
-          position={[30, -20]}
-          style={{ fill: 'none' }}
-          layout={{ minimumSize: { width: 80, height: 80 }, padding: 0 }}
-        >
-          q
-        </Node>
-      </Scope>
-    </Layout>
-  );
-};
+    <Scope position={positionOf(values)} transforms={[transformOf(values)]}>
+      <Circle center={[0, 0]} radius={3} style={{ fill: 'gray', stroke: 'none' }} />
+      <Node
+        id="Q"
+        position={[30, -20]}
+        style={{ fill: 'none' }}
+        layout={{ minimumSize: { width: 80, height: 80 }, padding: 0 }}
+      >
+        q
+      </Node>
+    </Scope>
+  </Layout>
+);
