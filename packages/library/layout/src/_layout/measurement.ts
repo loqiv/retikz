@@ -202,7 +202,7 @@ export const placedGuideCoordinate = (
 export const resolveOutgoingPlacedGuide = (
   traversal: ReadonlyArray<PlacedGuideTarget & { sourceIndex: number; alignment: LayoutAlignmentWithBaseline }>,
   name: BuiltinLayoutAlignmentGuideName,
-  layout: 'flex' | 'grid',
+  layout: 'flex' | 'grid' | 'track',
 ): number => {
   const participants = traversal
     .filter(placed => placed.alignment === name)
@@ -216,7 +216,7 @@ export const resolveOutgoingPlacedGuide = (
         Math.abs(candidate.coordinate - canonical.coordinate) >
         layoutEpsilon(candidate.coordinate, canonical.coordinate)
       ) {
-        const label = layout === 'flex' ? 'FlexLayout' : 'GridLayout';
+        const label = layout === 'flex' ? 'FlexLayout' : layout === 'grid' ? 'GridLayout' : 'TrackLayout';
         throw new RetikzLayoutError({
           code: RetikzLayoutErrorCode.PipelineInvariant,
           message: `${label} ${name} participants did not resolve to one aligned coordinate`,

@@ -10,6 +10,7 @@ import type {
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
+import type { LayoutTrackConstraint } from '../_layout';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -20,17 +21,18 @@ import {
   contentRectOf,
   createEffectiveLayoutItems,
   createLayoutContributionResult,
+  createLayoutScope,
   exactAxisProposal,
   findAlignmentGuidePosition,
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
   measureLayoutAxis,
   replayPlacedChildren,
-  createLayoutScope,
   requiredSourceChildProbe,
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
   resolveOutgoingPlacedGuide,
+  calculateLayoutTracks,
   structuralGuideOffsetOf,
 } from '../_layout';
 import { createGridLayoutArtifact } from './artifact';
@@ -39,8 +41,6 @@ import type { MeasuredGridItem, PlacedGridItem } from './layout-state';
 import { resolveGridLayout } from './resolve';
 import type { GridLayoutArtifact, IRGridLayout } from './schema';
 import { gridSpanRange, materializeGridTracks, positionGridTracks, resolveGridRowMetrics } from './solve';
-import type { GridTrackConstraint } from './tracks';
-import { solveGridTracks } from './tracks';
 
 /**
  * 计算单轴上所有轨道尺寸、相邻固定间距与容器两侧内边距的稳定总和
@@ -181,14 +181,14 @@ export function compileGridLayout(
     ),
   );
 
-  const columnConstraints: Array<GridTrackConstraint> = columnItems.map((item, index) => ({
+  const columnConstraints: Array<LayoutTrackConstraint> = columnItems.map((item, index) => ({
     start: item.columnStart,
     span: item.columnSpan,
     minimum: trackTargetOf(xMinimum[index], 'x', item.authored.margin, node.columnGap * (item.columnSpan - 1)),
     natural: trackTargetOf(xNatural[index], 'x', item.authored.margin, node.columnGap * (item.columnSpan - 1)),
   }));
 
-  const intrinsicColumns = solveGridTracks(columns, columnConstraints, {
+  const intrinsicColumns = calculateLayoutTracks(columns, columnConstraints, {
     gap: node.columnGap,
     distribution: node.justifyContent,
   });
@@ -214,7 +214,7 @@ export function compileGridLayout(
     return { kind: 'contribution', contribution: { axis: 'x', width } };
 
   const preliminary = contentRectOf({ x: 0, y: 0, width, height: 0 }, padding);
-  const solvedColumns = solveGridTracks(columns, columnConstraints, {
+  const solvedColumns = calculateLayoutTracks(columns, columnConstraints, {
     gap: node.columnGap,
     availableSize: preliminary.width,
     distribution: node.justifyContent,
@@ -238,7 +238,7 @@ export function compileGridLayout(
     };
   };
   const baselineProbes = new Map<number, { minimum: LayoutChildResult; natural: LayoutChildResult }>();
-  const rowConstraints: Array<GridTrackConstraint> = rowItems.map(item => {
+  const rowConstraints: Array<LayoutTrackConstraint> = rowItems.map(item => {
     const align = item.authored.alignSelf ?? node.alignItems;
     const isSingleRowBaseline =
       item.rowSpan === 1 &&
@@ -300,7 +300,7 @@ export function compileGridLayout(
     });
   }
 
-  const intrinsicRows = solveGridTracks(rows, rowConstraints, {
+  const intrinsicRows = calculateLayoutTracks(rows, rowConstraints, {
     gap: node.rowGap,
     distribution: node.alignContent,
   });
@@ -314,7 +314,7 @@ export function compileGridLayout(
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
   const allocation: BoundsRect = { x: 0, y: 0, width, height };
   const content = contentRectOf(allocation, padding);
-  const solvedRows = solveGridTracks(rows, rowConstraints, {
+  const solvedRows = calculateLayoutTracks(rows, rowConstraints, {
     gap: node.rowGap,
     availableSize: content.height,
     distribution: node.alignContent,

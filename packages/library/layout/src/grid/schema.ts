@@ -1,15 +1,11 @@
-import { CompositeBaseSchema, LayoutIntrinsicMode } from '@retikz/core';
-import {
-  NonNegativeIntegerSchema,
-  NonNegativeNumberSchema,
-  PositiveIntegerSchema,
-  PositiveNumberSchema,
-} from '@retikz/foundation';
+import { CompositeBaseSchema } from '@retikz/core';
+import { NonNegativeIntegerSchema, PositiveIntegerSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
-import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import { array, enum as zodEnum, literal, strictObject } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
 import {
+  LAYOUT_MAX_TRACKS_PER_AXIS,
   LAYOUT_NAMESPACE,
   LayoutAlignment,
   LayoutAlignmentSchema,
@@ -23,11 +19,10 @@ import {
   LayoutItemBaseSchema,
   LayoutItemKind,
   LayoutSpacingArtifactSchema,
+  LayoutTrackArtifactSchema,
+  LayoutTrackSizeSchema,
   refineUniqueLayoutItemKeys,
 } from '../_layout';
-
-/** 网格布局单个坐标轴允许解析的显式与隐式轨道总数上限 */
-export const GRID_LAYOUT_MAX_TRACKS_PER_AXIS = 10_000;
 
 /** 网格布局完全自动定位子项的填充方向 */
 export const GridAutoFlow = {
@@ -51,50 +46,10 @@ export const GridOverlap = {
 /** 网格布局显式区域重叠策略的可选值 */
 export type GridOverlap = ValueOf<typeof GridOverlap>;
 
-const GridFixedTrackBreadthSchema = strictObject({
-  kind: literal('fixed').describe('Discriminator for a fixed grid track breadth.'),
-  value: NonNegativeNumberSchema.describe('Finite authored fixed track breadth.'),
-}).describe('Fixed GridLayout track breadth.');
-
-const GridContentTrackBreadthSchema = strictObject({
-  kind: literal('content').describe('Discriminator for an intrinsic grid track breadth.'),
-  mode: zodEnum(LayoutIntrinsicMode).describe('Intrinsic contribution profile used by this breadth.'),
-}).describe('Intrinsic GridLayout track breadth.');
-
-const GridFractionTrackBreadthSchema = strictObject({
-  kind: literal('fraction').describe('Discriminator for a fractional grid track breadth.'),
-  factor: PositiveNumberSchema.describe('Finite positive share of remaining finite axis space.'),
-}).describe('Fractional GridLayout track breadth.');
-
-/** 校验单个网格轨道宽度定义，支持固定尺寸、按内容测量或按份额分配剩余空间三种模式 */
-export const GridTrackBreadthSchema = discriminatedUnion('kind', [
-  GridFixedTrackBreadthSchema,
-  GridContentTrackBreadthSchema,
-  GridFractionTrackBreadthSchema,
-]).describe('Closed GridLayout track breadth union.');
-
-const GridTrackMinimumSchema = discriminatedUnion('kind', [GridFixedTrackBreadthSchema, GridContentTrackBreadthSchema]);
-
-const GridMinmaxTrackSchema = strictObject({
-  kind: literal('minmax').describe('Discriminator for bounded GridLayout track sizing.'),
-  min: GridTrackMinimumSchema.describe('Non-fraction lower breadth.'),
-  max: GridTrackBreadthSchema.describe('Upper or fractional growth breadth.'),
-})
-  .refine(track => track.min.kind !== 'fixed' || track.max.kind !== 'fixed' || track.min.value <= track.max.value, {
-    path: ['max', 'value'],
-    error: 'Fixed max must be at least fixed min.',
-  })
-  .describe('Canonical minmax GridLayout track.');
-
-/** 校验网格轨道定义，支持单一宽度模式或带上下限约束的 `minmax` 区间模式 */
-export const GridTrackSchema = union([GridTrackBreadthSchema, GridMinmaxTrackSchema]).describe(
-  'Canonical GridLayout track definition.',
-);
-
 /** 校验单轴网格放置配置，包含可选的零基起始轨道索引与正整数跨度；省略起点时由自动放置决定位置 */
 export const GridPlacementSchema = strictObject({
   start: NonNegativeIntegerSchema.optional().describe('Optional zero-based explicit track start.'),
-  span: PositiveIntegerSchema.max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS)
+  span: PositiveIntegerSchema.max(LAYOUT_MAX_TRACKS_PER_AXIS)
     .default(1)
     .describe('Positive explicit or auto track span within the track guard.'),
 }).describe('Canonical zero-based GridLayout axis placement.');
@@ -112,18 +67,18 @@ const GridLayoutBaseSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
   type: literal('gridLayout').describe('Composite type for deterministic two-dimensional track layout.'),
-  columns: array(GridTrackSchema)
+  columns: array(LayoutTrackSizeSchema)
     .min(1)
-    .max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS)
+    .max(LAYOUT_MAX_TRACKS_PER_AXIS)
     .describe('Explicit physical column tracks.'),
-  rows: array(GridTrackSchema)
-    .max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS)
+  rows: array(LayoutTrackSizeSchema)
+    .max(LAYOUT_MAX_TRACKS_PER_AXIS)
     .default([])
     .describe('Explicit physical row tracks.'),
-  implicitColumn: GridTrackSchema.default({ kind: 'content', mode: 'natural' }).describe(
+  implicitColumn: LayoutTrackSizeSchema.default({ kind: 'content', mode: 'natural' }).describe(
     'Track definition for implicit columns.',
   ),
-  implicitRow: GridTrackSchema.default({ kind: 'content', mode: 'natural' }).describe(
+  implicitRow: LayoutTrackSizeSchema.default({ kind: 'content', mode: 'natural' }).describe(
     'Track definition for implicit rows.',
   ),
   autoFlow: zodEnum(GridAutoFlow).default(GridAutoFlow.Row).describe('Non-dense fully-auto placement flow.'),
@@ -157,8 +112,7 @@ const refineGridLayout = (layout: InputGridLayoutRefinement, context: Refinement
       const placement = item[axis];
       if (
         placement?.start !== undefined &&
-        (placement.start >= GRID_LAYOUT_MAX_TRACKS_PER_AXIS ||
-          placement.start > GRID_LAYOUT_MAX_TRACKS_PER_AXIS - placement.span)
+        (placement.start >= LAYOUT_MAX_TRACKS_PER_AXIS || placement.start > LAYOUT_MAX_TRACKS_PER_AXIS - placement.span)
       ) {
         context.addIssue({
           code: 'custom',
@@ -174,12 +128,6 @@ const refineGridLayout = (layout: InputGridLayoutRefinement, context: Refinement
 export const GridLayoutSchema = GridLayoutBaseSchema.superRefine(refineGridLayout).describe(
   'Sparse JSON-safe Layout GridLayout composite.',
 );
-
-/** 校验网格编译产物中单条已求解轨道的起始坐标与最终尺寸 */
-export const LayoutTrackArtifactSchema = strictObject({
-  start: number().describe('Finite physical track start in container allocation coordinates.'),
-  size: NonNegativeNumberSchema.describe('Finite non-negative resolved track size.'),
-}).describe('Resolved GridLayout track geometry.');
 
 const GridLayoutArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
   column: NonNegativeIntegerSchema.describe('Resolved zero-based column start.'),
@@ -197,12 +145,6 @@ export const GridLayoutArtifactSchema = strictObject({
   rows: array(LayoutTrackArtifactSchema).describe('Resolved rows in physical start order.'),
   spacing: array(LayoutSpacingArtifactSchema).describe('Resolved fixed gaps and distributed free-space segments.'),
 }).describe('Canonical JSON-safe GridLayout compile artifact payload.');
-
-/** 网格轨道宽度定义的输入类型 */
-export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
-
-/** 网格轨道定义的输入类型 */
-export type IRGridTrack = ZodInput<typeof GridTrackSchema>;
 
 /** 网格单轴放置配置的输入类型 */
 export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
@@ -222,6 +164,3 @@ export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> &
 
 /** 网格布局编译产物的数据结构，记录容器边界、子项网格位置、轨道几何与间距片段 */
 export type GridLayoutArtifact = ZodInfer<typeof GridLayoutArtifactSchema>;
-
-/** 网格布局编译产物中单条已求解轨道的几何信息 */
-export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;

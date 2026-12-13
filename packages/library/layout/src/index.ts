@@ -29,14 +29,16 @@ export * from './grid';
 export { createLayoutGuides, layoutGuides } from './guides';
 export type { LayoutGuideConfig, LayoutGuideInput, LayoutGuideLayer, LayoutGuideOptions, LayoutGuides } from './guides';
 export * from './overlay';
-export * from './paired-flow';
 export * from './schema';
+export * from './track';
 export type {
   CanonicalLayoutContainerBox,
   IRLayoutAxisSize,
   IRLayoutContainerBox,
   IRLayoutItemBase,
   IRLayoutSize,
+  IRLayoutTrackBreadth,
+  IRLayoutTrackSize,
   InputLayoutAxisSizeResolution,
   InputPositionedLayoutSlot,
   LayoutArtifactContainer,
@@ -45,10 +47,12 @@ export type {
   LayoutAxisSizeResolution,
   LayoutProbeChild,
   LayoutSpacingArtifact,
+  LayoutTrackArtifact,
   MeasuredLayoutChild,
   PlacedLayoutChild,
 } from './_layout';
 export {
+  LAYOUT_MAX_TRACKS_PER_AXIS,
   LAYOUT_NAMESPACE,
   LayoutAlignment,
   LayoutAlignmentSchema,
@@ -71,6 +75,9 @@ export {
   LayoutSizeSchema,
   LayoutSpacingArtifactSchema,
   LayoutSpacingKind,
+  LayoutTrackArtifactSchema,
+  LayoutTrackBreadthSchema,
+  LayoutTrackSizeSchema,
   compensatedLayoutSum,
   contentRectOf,
   exactLayoutProposal,

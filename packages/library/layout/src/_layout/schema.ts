@@ -1,5 +1,10 @@
-import { BoxSpacingValueSchema, ChildSchema, LayoutAlignmentGuideDimension } from '@retikz/core';
-import { NonBlankStringSchema, NonNegativeIntegerSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { BoxSpacingValueSchema, ChildSchema, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
+import {
+  NonBlankStringSchema,
+  NonNegativeIntegerSchema,
+  NonNegativeNumberSchema,
+  PositiveNumberSchema,
+} from '@retikz/foundation';
 import { discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { RefinementCtx, infer as ZodInfer, input as ZodInput } from 'zod';
 
@@ -93,13 +98,64 @@ export const LayoutDistributionSchema = zodEnum(LayoutDistribution).describe(
   'Distribution of positive or negative free space along one physical axis.',
 );
 
-/** 校验布局子项共用的容器类型标识、可选局部键、子节点与外边距配置 */
+/** 校验单子项布局容器（Flex、Grid、Overlay）共用的类型标识、可选局部键、子节点与外边距配置 */
 export const LayoutItemBaseSchema = strictObject({
-  kind: zodEnum(LayoutItemKind).describe('Discriminator selecting the owning Layout container.'),
+  kind: zodEnum([LayoutItemKind.Flex, LayoutItemKind.Grid, LayoutItemKind.Overlay]).describe(
+    'Discriminator selecting the owning single-child Layout container.',
+  ),
   key: NonBlankStringSchema.optional().describe('Optional container-local stable authored item identity.'),
   child: ChildSchema.describe('JSON-safe Core child laid out by the container.'),
   margin: BoxSpacingValueSchema.default(0).describe('Item margin outside the parent allocation slot.'),
 }).describe('Shared JSON-safe child item contract for Layouts.');
+
+const LayoutFixedTrackBreadthSchema = strictObject({
+  kind: literal('fixed').describe('Discriminator for a fixed layout track breadth.'),
+  value: NonNegativeNumberSchema.describe('Finite authored fixed track breadth.'),
+}).describe('Fixed layout track breadth.');
+
+const LayoutContentTrackBreadthSchema = strictObject({
+  kind: literal('content').describe('Discriminator for an intrinsic layout track breadth.'),
+  mode: zodEnum(LayoutIntrinsicMode).describe('Intrinsic contribution profile used by this breadth.'),
+}).describe('Intrinsic layout track breadth.');
+
+const LayoutFractionTrackBreadthSchema = strictObject({
+  kind: literal('fraction').describe('Discriminator for a fractional layout track breadth.'),
+  factor: PositiveNumberSchema.describe('Finite positive share of remaining finite axis space.'),
+}).describe('Fractional layout track breadth.');
+
+/** 校验单个轨道宽度定义，支持固定尺寸、按内容测量或按份额分配剩余空间三种模式 */
+export const LayoutTrackBreadthSchema = discriminatedUnion('kind', [
+  LayoutFixedTrackBreadthSchema,
+  LayoutContentTrackBreadthSchema,
+  LayoutFractionTrackBreadthSchema,
+]).describe('Closed layout track breadth union.');
+
+const LayoutTrackMinimumSchema = discriminatedUnion('kind', [
+  LayoutFixedTrackBreadthSchema,
+  LayoutContentTrackBreadthSchema,
+]);
+
+const LayoutMinmaxTrackSchema = strictObject({
+  kind: literal('minmax').describe('Discriminator for bounded layout track sizing.'),
+  min: LayoutTrackMinimumSchema.describe('Non-fraction lower breadth.'),
+  max: LayoutTrackBreadthSchema.describe('Upper or fractional growth breadth.'),
+})
+  .refine(track => track.min.kind !== 'fixed' || track.max.kind !== 'fixed' || track.min.value <= track.max.value, {
+    path: ['max', 'value'],
+    error: 'Fixed max must be at least fixed min.',
+  })
+  .describe('Canonical minmax layout track size.');
+
+/** 校验轨道尺寸定义，支持单一宽度模式或带上下限约束的 `minmax` 区间模式 */
+export const LayoutTrackSizeSchema = union([LayoutTrackBreadthSchema, LayoutMinmaxTrackSchema]).describe(
+  'Canonical layout track size definition.',
+);
+
+/** 校验布局编译产物中单条已求解轨道的起始坐标与最终尺寸 */
+export const LayoutTrackArtifactSchema = strictObject({
+  start: number().describe('Finite physical track start in container allocation coordinates.'),
+  size: NonNegativeNumberSchema.describe('Finite non-negative resolved track size.'),
+}).describe('Resolved layout track geometry in container allocation coordinates.');
 
 /** 校验将子项的分配边界起点移至父容器槽位起点所需的水平和垂直平移量 */
 const LayoutArtifactTranslationSchema = strictObject({
@@ -189,3 +245,12 @@ export type LayoutArtifactItemBase = ZodInfer<typeof LayoutArtifactItemBaseSchem
 
 /** 各类布局容器共用的分配区域与内容区域观测产物 */
 export type LayoutArtifactContainer = ZodInfer<typeof LayoutArtifactContainerSchema>;
+
+/** 布局轨道单端宽度定义的持久化 IR 类型 */
+export type IRLayoutTrackBreadth = ZodInput<typeof LayoutTrackBreadthSchema>;
+
+/** 布局轨道尺寸定义的持久化 IR 类型 */
+export type IRLayoutTrackSize = ZodInput<typeof LayoutTrackSizeSchema>;
+
+/** 布局编译产物中单条已求解轨道的几何信息 */
+export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;

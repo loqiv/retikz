@@ -20,8 +20,13 @@ export const createLayoutGuides =
     const padding = layerColor('padding');
     if (padding !== undefined) paths.push(...guideRing(artifact.container.allocationBounds, content, padding, 45));
     const margin = layerColor('margin');
-    if (margin !== undefined)
-      for (const item of artifact.items) paths.push(...guideRing(item.marginBounds, item.slotBounds, margin, -45));
+    if (margin !== undefined) {
+      if (artifact.kind === 'track') {
+        for (const item of artifact.items) paths.push(...guideRing(item.marginBounds, item.itemBounds, margin, -45));
+      } else {
+        for (const item of artifact.items) paths.push(...guideRing(item.marginBounds, item.slotBounds, margin, -45));
+      }
+    }
     if (artifact.kind !== 'overlay') {
       const gap = layerColor('gap');
       const distributed = layerColor('distributed');
@@ -49,12 +54,35 @@ export const createLayoutGuides =
           paths.push(guideFrame(rect, lines));
         }
       }
+    } else if (artifact.kind === 'track') {
+      const lines = layerColor('lines');
+      const tracks = layerColor('tracks');
+      for (const line of artifact.lines) {
+        if (lines !== undefined) paths.push(guideFrame(line.bounds, lines));
+        if (tracks !== undefined) {
+          for (const track of line.tracks) {
+            paths.push(
+              guideFrame({ x: track.start, y: line.bounds.y, width: track.size, height: line.bounds.height }, tracks),
+            );
+          }
+        }
+      }
     }
     const bounds = layerColor('bounds');
     if (bounds !== undefined)
       paths.push(guideFrame(artifact.container.allocationBounds, bounds), guideFrame(content, bounds));
     const slots = layerColor('slots');
-    if (slots !== undefined) for (const item of artifact.items) paths.push(guideFrame(item.slotBounds, slots));
+    if (slots !== undefined) {
+      if (artifact.kind === 'track') {
+        for (const item of artifact.items) {
+          for (const slot of item.slots) {
+            if (slot !== null) paths.push(guideFrame(slot.slotBounds, slots));
+          }
+        }
+      } else {
+        for (const item of artifact.items) paths.push(guideFrame(item.slotBounds, slots));
+      }
+    }
     if (artifact.kind === 'overlay') {
       const position = layerColor('position');
       if (position !== undefined) {

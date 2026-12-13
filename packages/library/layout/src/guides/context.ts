@@ -47,3 +47,27 @@ export const selectLayoutChild = (context: CompositeCompileContext, index: numbe
     ? context.provideContext(child, layoutGuideKey, guides.draw)
     : child;
 };
+
+/**
+ * 绑定轨道流布局指定条目与槽位处的非空子项，并在子树模式开启时向下透传辅助线绘制函数
+ * @param context 当前复合组件的编译上下文
+ * @param itemIndex 条目在容器 `children` 列表中的零基索引
+ * @param slotIndex 槽位在条目 `slots` 列表中的零基索引
+ * @param wrapped 槽位在源 IR 中是否为带 `child` 字段的包装对象
+ * @returns 已绑定源路径及可选辅助线上下文的子项句柄
+ */
+export const selectTrackLayoutSlotChild = (
+  context: CompositeCompileContext,
+  itemIndex: number,
+  slotIndex: number,
+  wrapped: boolean,
+): CompositeBoundChild => {
+  const path = wrapped
+    ? ['children', itemIndex, 'slots', slotIndex, 'child']
+    : ['children', itemIndex, 'slots', slotIndex];
+  const child = context.selectSourceChild(path);
+  const guides = localLayoutGuides(context)?.guides;
+  return typeof guides === 'object' && guides.scope === 'subtree'
+    ? context.provideContext(child, layoutGuideKey, guides.draw)
+    : child;
+};

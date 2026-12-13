@@ -1,21 +1,38 @@
 import { LayoutAxisProposalKind, LayoutIntrinsicMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import * as layoutExports from '../../src';
 import {
+  LAYOUT_MAX_TRACKS_PER_AXIS,
   compileFlexLayout,
+  compileTrackLayout,
   contentRectOf,
   placeLayoutChild,
   replayLayoutChildren,
   resolveLayoutAxisSize,
+  resolveTrackFlowIntrinsicMainProfile,
+  resolveTrackFlowPlan,
+  translateTrackFlowPlan,
 } from '../../src';
 
 describe('Layout 公共布局组合契约', () => {
-  it('公开规范编译器和原子布局助手', () => {
+  it('公开规范编译器、轨道流几何 API 与原子布局助手，并移除旧 PairedFlow 导出', () => {
     expect(compileFlexLayout).toBeTypeOf('function');
+    expect(compileTrackLayout).toBeTypeOf('function');
+    expect(resolveTrackFlowIntrinsicMainProfile).toBeTypeOf('function');
+    expect(resolveTrackFlowPlan).toBeTypeOf('function');
+    expect(translateTrackFlowPlan).toBeTypeOf('function');
     expect(contentRectOf).toBeTypeOf('function');
     expect(resolveLayoutAxisSize).toBeTypeOf('function');
     expect(placeLayoutChild).toBeTypeOf('function');
     expect(replayLayoutChildren).toBeTypeOf('function');
+    expect(LAYOUT_MAX_TRACKS_PER_AXIS).toBe(10_000);
+
+    const exportNames = Object.keys(layoutExports);
+    expect(exportNames.some(name => name.includes('PairedFlow') || name.includes('pairedFlow'))).toBe(false);
+    expect(exportNames).not.toContain('GRID_LAYOUT_MAX_TRACKS_PER_AXIS');
+    expect(exportNames).not.toContain('GridTrackSchema');
+    expect(exportNames).not.toContain('GridTrackBreadthSchema');
   });
 
   it('保留规范几何和故障语义', () => {
