@@ -79,7 +79,7 @@ type SceneOccurrence = Readonly<{
 <ComponentPreview files="occurrence-evolution-flow" mode="simple" type="flow" />
 
 - **怎么来的**：遍历作者原始树时，<ApiSourceLink label="CompileOccurrenceLocator" path="packages/kernel/core/src/contract/occurrence.ts" startLine={28}>`CompileOccurrenceLocator`</ApiSourceLink> 用 `sourcePath` 记录最近的原始 IR 路径（如 `['children', 2]`），`expansionPath` 为空；每进入一层复合输出、布局试算、重放或生成 Scope 子项，就在 `expansionPath` 末尾追加 `{ kind, index }`，精确区分同一复合声明展开出的不同子项。整图排序收尾后，`captureScene` 前序扫描最终图元树产出版本无关的 <ApiSourceLink label="CompileSceneOccurrence" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={53}>`CompileSceneOccurrence`</ApiSourceLink>；最终提交时再由 `resolveSceneTopology` 填入实际 `revision`，生成 <ApiSourceLink label="SceneOccurrence" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={75}>`SceneOccurrence`</ApiSourceLink>。
-- **怎么比较与排序**：编译期比较两个实例先后顺序调用 <ApiSourceLink label="compareCompileOccurrences" path="packages/kernel/core/src/contract/occurrence.ts" startLine={53}>`compareCompileOccurrences`</ApiSourceLink>（先按字典序比 `sourcePath`，再比 `expansionPath` 的 `index` 链），用于警告和 `artifacts` 的确定性排序；提交后跨版本匹配图元身份调用 <ApiSourceLink label="sceneIdentityEquals" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={34}>`sceneIdentityEquals`</ApiSourceLink>，逐段比对 `identity.path` 的字符串值，与图元在数组中的下标解耦。
+- **怎么比较与排序**：编译期比较两个实例先后顺序调用 <ApiSourceLink label="compareCompileOccurrences" path="packages/kernel/core/src/contract/occurrence.ts" startLine={53}>`compareCompileOccurrences`</ApiSourceLink>（先按字典序比 `sourcePath`，再比 `expansionPath` 的 `index` 链），用于警告和 `artifacts` 的确定性排序；提交后跨版本匹配图元身份调用 <ApiSourceLink label="sceneIdentityEquals" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={35}>`sceneIdentityEquals`</ApiSourceLink>，逐段比对 `identity.path` 的字符串值，与图元在数组中的下标解耦。
 
 ## 来源追踪：CompileProvenanceTracker
 
@@ -111,12 +111,12 @@ type SceneOccurrence = Readonly<{
 
 `provenance`（<ApiSourceLink label="CompileSceneProvenance" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={65}>`CompileSceneProvenance`</ApiSourceLink>）回答“**这次编译里每个图元是谁画的**”，是**不带版本号的半成品模板**——因为静态编译产出快照时，尚不知道它最终会被当作第几个 `revision` 提交。而提交阶段生成的 **`topology`** 回答“**在第 N 次提交里，画面上每个图元的正式身份证号与父子挂接关系是什么**”，专门供增量 diff（`SceneOutputPatch`）和保留式渲染器判断新旧版本中的两个图元能否原地复用同一宿主节点。
 
-在 `captureScene` 阶段，<ApiSourceLink label="createOwnerPathResolver" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={38}>`createOwnerPathResolver`</ApiSourceLink> 先为每个实体生成版本无关的 `ownerPath` 模板：
+在 `captureScene` 阶段，<ApiSourceLink label="createOwnerPathResolver" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={39}>`createOwnerPathResolver`</ApiSourceLink> 先为每个实体生成版本无关的 `ownerPath` 模板：
 
 - **稳定具名实体**（非生成、有非空 `id` 且在所属命名空间内无重名冲突）：路径为 `[...parent, kind, id]`，不依赖版本号，跨版本可稳定识别。
 - **候选实体**（匿名元素、复合生成元素，或同一命名空间内存在重名冲突的双方）：路径中插入一个 `null` 版本占位段（`[...parent, 'candidate', null, kind, index]`），避免把不同版本的同名歧义或匿名位置误判为同一实体。
 
-真正提交时，调用 <ApiSourceLink label="resolveSceneTopology" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={103}>`resolveSceneTopology`</ApiSourceLink> 传入 `provenance` 与实际提交版本号 `revision`。函数线性遍历 `provenance.occurrences`，由内部的 `createSceneBindingResolver` 把模板中的 `null` 段替换为 `String(revision)` 形成 `semanticOwner`，再追加 `'emission'`、`role` 与 `ordinal` 拼出每个图元的唯一 <ApiSourceLink label="SceneIdentity" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={72}>`SceneIdentity`</ApiSourceLink>：
+真正提交时，调用 <ApiSourceLink label="resolveSceneTopology" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={104}>`resolveSceneTopology`</ApiSourceLink> 传入 `provenance` 与实际提交版本号 `revision`。函数线性遍历 `provenance.occurrences`，由内部的 `createSceneBindingResolver` 把模板中的 `null` 段替换为 `String(revision)` 形成 `semanticOwner`，再追加 `'emission'`、`role` 与 `ordinal` 拼出每个图元的唯一 <ApiSourceLink label="SceneIdentity" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={72}>`SceneIdentity`</ApiSourceLink>：
 
 <ComponentPreview files="topology-binding-flow" mode="simple" type="flow" />
 

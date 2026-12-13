@@ -1,3 +1,4 @@
+import { isPropertyPathEqual } from '@retikz/foundation';
 import { assertNonEmptyString } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
@@ -32,7 +33,7 @@ const createTrustedSceneIdentity = (path: Array<string>): SceneIdentity => Objec
 
 /** 按路径长度、顺序和每段的字符串值比较身份 */
 export const sceneIdentityEquals = (left: SceneIdentity, right: SceneIdentity): boolean =>
-  left.path.length === right.path.length && left.path.every((segment, index) => segment === right.path[index]);
+  isPropertyPathEqual(left.path, right.path);
 
 /** 在最终命名空间中判重；路径中的 null 在提交时绑定实际版本 */
 export const createOwnerPathResolver = (

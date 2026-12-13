@@ -5,6 +5,16 @@ import type { PathCommand } from '../../../../../core/src/contract';
 
 const identity = (value: number) => value;
 
+it('端点控制点重合时，负缩进沿曲线的单侧切线延长', () => {
+  const commands: Array<PathCommand> = [
+    { kind: 'move', to: [2, 0] },
+    { kind: 'cubic', control1: [2, 0], control2: [2, 10], to: [2, 10] },
+  ];
+  shortenEndpointContacts(commands, { shrinkStart: -1, shrinkEnd: -2, strokeWidth: 1, round: identity });
+  expect(commands[0]).toEqual({ kind: 'move', to: [2, -1] });
+  expect(commands.at(-1)).toEqual({ kind: 'line', to: [2, 12] });
+});
+
 const arcOf = (commands: Array<PathCommand>) => {
   const command = commands.find(item => item.kind === 'arc');
   if (command?.kind !== 'arc') throw new Error('Expected arc command');
