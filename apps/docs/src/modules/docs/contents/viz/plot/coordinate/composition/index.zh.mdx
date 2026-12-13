@@ -114,6 +114,10 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
 
 轨道由作者逐条声明。每个 `<PlotTrack>` 都有稳定 `id`、明确 band 与局部内容，因此不同轨道可以使用不同 mark；`sharedRoles` 决定哪些坐标角色在轨道间复用。按字段值重复同一组 mark 属于 facet，而不是轨道。
 
+显式指定的 `PlotTrack.view` 是字面量视图 ID，轴绑定应原样引用它。只有省略 `view` 时才会展开 `viewIdTemplate` 中的 `{arrangement}` 和 `{track}`。
+
+骨架的 `header.track` 和单条轨道的 `header` 用来声明轨道标签的可见性。传 `false` 会在 IR 中明确关闭标签；省略则不写入该设置。当前内置布局不会自动绘制轨道标签。
+
 ### 直角坐标轨道
 
 三个指标共享交易日横轴，各自在独立纵向空间中绘制，适合时间对齐的运行指标。
@@ -154,11 +158,11 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
 
 下面三个 Props 类型都从 `@retikz/plot-react` 公开导出。表格只列组织坐标结构时最常查的字段。
 
-| 类型                | 关键字段                                                                     | 职责                               |
-| ------------------- | ---------------------------------------------------------------------------- | ---------------------------------- |
-| `PlotFacetProps`    | `id`、`row`、`column`、`empty`、`header`、`resolve`、`spacing`、`children`   | 声明按数据字段生成的分面面板       |
-| `PlotScaffoldProps` | `id`、`coordinate`、`sharedRoles`、`frame`、`resolve`、`spacing`、`children` | 声明共享角色、坐标与多条轨道的骨架 |
-| `PlotTrackProps`    | `id`、`band`、`view`、`order`、`coordinate`、`header`、`children`            | 声明单条轨道的占位区间与局部内容   |
+| 类型                | 关键字段                                                                                                 | 职责                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `PlotFacetProps`    | `id`、`row`、`column`、`empty`、`header`、`resolve`、`spacing`、`children`                               | 声明按数据字段生成的分面面板       |
+| `PlotScaffoldProps` | `id`、`coordinate`、`sharedRoles`、`frame`、`header`、`viewIdTemplate`、`resolve`、`spacing`、`children` | 声明共享角色、坐标与多条轨道的骨架 |
+| `PlotTrackProps`    | `id`、`band`、`view`、`order`、`coordinate`、`header`、`children`                                        | 声明单条轨道的占位区间与局部内容   |
 
 Facet 的 partition Source 原子从 `@retikz/plot` 包根导出：
 

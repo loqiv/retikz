@@ -3,6 +3,8 @@ import * as data from '@retikz/data';
 import {
   createOpenStringSchema,
   NonBlankStringSchema,
+  PositiveIntegerSchema,
+  NonNegativeIntegerSchema,
   NonNegativeNumberSchema,
   PositiveNumberSchema,
   NormalizedFractionSchema,
@@ -152,8 +154,8 @@ export const OrdinalScaleSchema = object({
   ),
   name: NonBlankStringSchema.describe('Scale name; referenced by a non-positional channel scale ref'),
   rangeIndex: strictObject({
-    step: number().int().positive().default(1),
-    offset: number().int().nonnegative().default(0),
+    step: PositiveIntegerSchema.default(1),
+    offset: NonNegativeIntegerSchema.default(0),
   })
     .optional()
     .describe('Map category index i to range[(i * step + offset) % range.length], including the theme palette'),

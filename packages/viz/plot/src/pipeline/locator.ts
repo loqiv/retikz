@@ -153,7 +153,7 @@ const collectRenderSeriesEntries = (
 const hasContextOptions = (opts: PlotLocatorOptions | undefined): boolean =>
   opts?.coordinateView !== undefined || opts?.facet !== undefined || opts?.track !== undefined;
 
-const isJsonObject = (value: JsonValue): value is { [key: string]: JsonValue } =>
+const isJsonObject = (value: JsonValue): value is JsonObject =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const facetMatches = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefined): boolean => {

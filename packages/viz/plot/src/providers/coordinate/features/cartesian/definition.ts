@@ -328,14 +328,7 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
           ? new Set<string>()
           : new Set(guide.dimension === 'x' ? visibleXTicks?.labels : visibleYTicks?.labels),
       );
-      const overflow = guideOverflowOf(
-        lowered,
-        tickLabelsByGuide,
-        ctx.width,
-        ctx.height,
-        ctx.fontSize,
-        ctx.textMeasurer,
-      );
+      const overflow = guideOverflowOf(lowered, tickLabelsByGuide, ctx);
       if (Object.values(overflow).every(value => value <= 1e-6)) break;
       guideReserve = addMarginReserve(guideReserve, overflow);
     }

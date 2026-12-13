@@ -1,4 +1,3 @@
-import type { DataRecord } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type {
   PlotDeclarationScopeContext,
@@ -7,11 +6,12 @@ import type {
   PlotDeclarationCollection,
   PlotDeclarationKind,
   PlotDeclarationPath,
-  ScaffoldTrack,
+  InputPlotTrack,
 } from '@retikz/plot-vanilla';
 import type { ReactElement, ReactNode } from 'react';
 import { Fragment, isValidElement } from 'react';
 
+import type { PlotTrackProps } from '../components';
 import {
   IntervalMark,
   PathMark,
@@ -121,8 +121,8 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
     visit(value, [...path, 0], context);
   };
 
-  const childTrackSpecsOf = (value: unknown): Array<ScaffoldTrack> => {
-    const tracks: Array<ScaffoldTrack> = [];
+  const childTrackSpecsOf = (value: unknown): Array<InputPlotTrack> => {
+    const tracks: Array<InputPlotTrack> = [];
 
     const visitTrack = (slot: unknown): void => {
       if (Array.isArray(slot) || isRawIterable(slot)) {
@@ -138,14 +138,9 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
 
       if (slot.type !== PlotTrack) return;
 
-      const props = slot.props as ScaffoldTrack & { children?: ReactNode };
-      tracks.push({
-        id: props.id,
-        band: props.band,
-        ...(props.view !== undefined ? { view: props.view } : {}),
-        ...(props.coordinate !== undefined ? { coordinate: props.coordinate } : {}),
-        ...(props.order !== undefined ? { order: props.order } : {}),
-      });
+      const { children: trackChildren, ...track } = slot.props as PlotTrackProps;
+      void trackChildren;
+      tracks.push(track);
     };
 
     visitContainer(value, [], {}, candidate => visitTrack(candidate));
@@ -184,7 +179,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
         kind: 'resolve-label',
         path: [...path, 'props', 'resolveLabel'],
         ...(typeof rawProps.id === 'string' ? { markId: rawProps.id } : {}),
-        resolveLabel: resolveLabel as (row: DataRecord) => string,
+        resolveLabel: resolveLabel as PlotAuthoringRuntimeSource['resolveLabel'],
       });
     }
 
@@ -231,7 +226,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
         }
 
         if (child.type === PlotTrack) {
-          const trackProps = child.props as ScaffoldTrack & { children?: ReactNode };
+          const trackProps = child.props as PlotTrackProps;
           visitContainer(
             trackProps.children,
             [...childPath, 'props', 'children'],

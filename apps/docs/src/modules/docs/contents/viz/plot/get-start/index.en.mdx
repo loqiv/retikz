@@ -112,6 +112,8 @@ To use your own data, replace `measurements` and change `time` and `value` to yo
 
 To trace marks back to their data, use `onLineage` on a standalone `<Plot>` after React commits. Embedding a Plot in a Vanilla scene does not dispatch lineage callbacks; consume lineage explicitly after the host succeeds. Standalone `renderPlot` and `renderPlotAsync` can return both SVG and lineage via the `lineage` option.
 
+Row values are omitted by default. To keep a small sample, set `lineage: { rowValues: { fields: ['sales'], maxRows: 3 } }`. Supply at least one field, use nonempty field names, and set a positive integer row limit.
+
 `buildPlotIR` returns only serializable Source. Use `buildPlotAuthoring` to obtain both `spec` and `runtime.resolveLabel` when marks supply label callbacks. Unspecified position scales default to field-based inference. Both renderers deliver lineage events to the sink only after rendering succeeds.
 
 ## Further reading

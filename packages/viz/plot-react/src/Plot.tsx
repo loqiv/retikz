@@ -6,6 +6,7 @@ import type {
   IRDataTransformDeclaration,
 } from '@retikz/data';
 import type { AssertEqual, RequireExactlyOne } from '@retikz/foundation';
+import { pickDefined } from '@retikz/foundation';
 import { readPreparedPlotLineage, preparePlotLineageData } from '@retikz/plot';
 import type {
   IRPlot,
@@ -30,7 +31,7 @@ import { useMemo } from 'react';
 import { PlotDisplayName } from './display-name';
 import { RetikzPlotReactError } from './error';
 import { resolvePlotAuthoring } from './plot-runtime';
-import { usePlotThemeDefinitions } from './theme-context';
+import { mergePlotThemeDefinitions, usePlotThemeDefinitions } from './theme-context';
 
 /** <Plot> 作为 Layout 子面板时可直接承接的 Scope 输入 */
 export type PlotPanelProps = InputPlotPanel;
@@ -132,24 +133,8 @@ export type PlotProps = PlotIRProps | PlotDslProps;
 
 /** 从 React 面板 props 组装 Plot Vanilla Input 的 Scope 部分 */
 const createPlotPanelInput = (props: PlotPanelProps): InputPlotPanel | undefined => {
-  const { position, transforms, zIndex, clip, theme } = props;
-  if (
-    position === undefined &&
-    transforms === undefined &&
-    zIndex === undefined &&
-    clip === undefined &&
-    theme === undefined
-  ) {
-    return undefined;
-  }
-
-  return {
-    ...(position === undefined ? {} : { position }),
-    ...(transforms === undefined ? {} : { transforms }),
-    ...(zIndex === undefined ? {} : { zIndex }),
-    ...(clip === undefined ? {} : { clip }),
-    ...(theme === undefined ? {} : { theme }),
-  };
+  const panel = pickDefined(props, ['position', 'transforms', 'zIndex', 'clip', 'theme']);
+  return Object.keys(panel).length === 0 ? undefined : panel;
 };
 
 /** 将 React Plot props 收敛为由 Plot Vanilla adapter 消费的 Input */
@@ -184,7 +169,6 @@ const PlotContent: FC<InputPlotEmbed> = () => null;
 const EmbeddablePlotContent = Object.assign(PlotContent, {
   isTier2Embeddable: true as const,
   inputEmbedAdapter: plotInputEmbedAdapter,
-  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => props,
 });
 
 const DEFAULT_LINEAGE: PlotLineageOptions = {};
@@ -199,8 +183,7 @@ const PlotComponent: FC<PlotProps> = props => {
       ...props,
       definitions: {
         ...definitions,
-        plotThemeDefinitions:
-          explicit === undefined ? ambientPlotThemeDefinitions : [...ambientPlotThemeDefinitions, ...explicit],
+        plotThemeDefinitions: mergePlotThemeDefinitions(ambientPlotThemeDefinitions, explicit),
       },
     };
   }, [ambientPlotThemeDefinitions, definitions, props]);

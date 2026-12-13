@@ -4,8 +4,7 @@ import {
   defineComposite,
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
-  resolveDefaultCoreThemeColors,
-  ThemeMode,
+  DEFAULT_CANONICAL_THEME,
 } from '@retikz/core';
 import type { DataLineageOptions, DataLineageRun, DataView, ExternalDatasets, ScaleDefinition } from '@retikz/data';
 import { assertFieldOrders, createDataView, resolveCategoryDomain } from '@retikz/data';
@@ -316,11 +315,6 @@ const withFacetGuideContext = (
   return { ...scoped, id: `${plotId}.view.${slug(panelId)}.${localId}` };
 };
 
-const DEFAULT_PLOT_THEME: CanonicalTheme = {
-  mode: ThemeMode.Light,
-  colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
-};
-
 /** 根据父级 proposal 解析 Plot 单轴的最终 lowering 尺寸 */
 const resolvePlotAxisSize = (intrinsic: number, proposal: LayoutAxisProposal): number => {
   if (proposal.kind === LayoutAxisProposalKind.Exact) return proposal.value;
@@ -366,7 +360,7 @@ export const lowerPlotWithDataArtifact = (
   node: IRPlot,
   datasets: ExternalDatasets,
   options: PlotLayoutOptions,
-  effectiveTheme: CanonicalTheme = DEFAULT_PLOT_THEME,
+  effectiveTheme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
   lineageOptions?: DataLineageOptions,
   preparedData?: PreparedPlotData,
 ): PlotDataArtifactLowerResult => {
@@ -1445,7 +1439,7 @@ const lowerPlot = (
   node: IRPlot,
   datasets: ExternalDatasets,
   options: PlotLayoutOptions,
-  effectiveTheme: CanonicalTheme = DEFAULT_PLOT_THEME,
+  effectiveTheme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
   preparedData?: PreparedPlotData,
 ): IRChild => lowerPlotWithDataArtifact(node, datasets, options, effectiveTheme, undefined, preparedData).child;
 

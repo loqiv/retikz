@@ -141,7 +141,7 @@ describe('Plot Vanilla Tier2 适配器', () => {
     const named = salesSpec('sales');
     const anonymous = salesSpec();
 
-    expect(plotInputEmbedAdapter.lower({ spec: named, datasets }, contextOf('panel')).node).toMatchObject({
+    expect(plotInputEmbedAdapter.lower({ spec: named, datasets, panel: {} }, contextOf('panel')).node).toMatchObject({
       id: 'sales',
     });
     expect(plotInputEmbedAdapter.lower({ spec: anonymous, datasets }, contextOf('panel')).node).not.toHaveProperty(
@@ -157,7 +157,7 @@ describe('Plot Vanilla Tier2 适配器', () => {
         panel: {
           position: [24, 12],
           transforms: [{ kind: 'scale', x: 0.5, y: 0.5 }],
-          zIndex: 3,
+          zIndex: 0,
         },
       },
       contextOf('panel'),
@@ -167,7 +167,7 @@ describe('Plot Vanilla Tier2 适配器', () => {
       type: 'scope',
       position: [24, 12],
       transforms: [{ kind: 'scale', x: 0.5, y: 0.5 }],
-      zIndex: 3,
+      zIndex: 0,
       children: [{ id: 'sales' }],
     });
   });

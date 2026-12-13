@@ -1,16 +1,17 @@
 import type { IRChild } from '@retikz/core';
-import type { DataLineageOptions, DataLineageRun, DataSourceIdentity, DataRecord } from '@retikz/data';
+import type {
+  DataLineageOptions,
+  DataLineageRun,
+  DataSourceIdentity,
+  DataRecord,
+  DataValueSampleOptions,
+} from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type { PlotAnchorResolution, PlotLocatorOptions } from './locator';
 
 /** 溯源记录中保留的行值样本配置 */
-export type PlotRowValueOptions = {
-  /** 最大记录行数，必须为正整数 */
-  maxRows: number;
-  /** 允许记录值的字段白名单，必须非空 */
-  fields: Array<string>;
-};
+export type PlotRowValueOptions = DataValueSampleOptions;
 
 /** 宿主传入的溯源元数据 */
 export type PlotHostLineageMetadata = {

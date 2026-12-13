@@ -12,6 +12,7 @@ import type {
   PlotMemberFragment,
 } from './contracts';
 import type { InputPlot, InputPlotMark } from './input';
+import { recordResolveLabel } from './mark-normalizers';
 import { applyDeclaration } from './member-normalizer';
 import { normalizePlotRoot } from './plot-root';
 
@@ -87,18 +88,13 @@ export const normalizePlotDeclarations = (
   }
 
   for (const source of collection.runtimeSources) {
-    if (source.markId === undefined) {
-      throw new RetikzPlotVanillaError(
-        'buildPlotIR: resolveLabel needs a mark id to be injected at runtime; set the mark id prop',
-      );
-    }
-
-    collected.resolveLabels[source.markId] = source.resolveLabel;
+    recordResolveLabel(collected, source.markId, source.resolveLabel);
   }
 
-  if (context.mode === 'chart-extension') {
-    return normalizeChartExtension(collection, context, collected);
-  }
-
-  return normalizePlotRoot(context, collected);
+  const fragment =
+    context.mode === 'chart-extension'
+      ? normalizeChartExtension(collection, context, collected)
+      : normalizePlotRoot(context, collected);
+  const runtime = Object.keys(collected.resolveLabels).length === 0 ? {} : { resolveLabel: collected.resolveLabels };
+  return { fragment, runtime };
 };

@@ -1,4 +1,5 @@
-import type { CssColorValue, NonEmptyReadonlyArray } from '@retikz/core';
+import type { CssColorValue } from '@retikz/core';
+import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
 import type { IRPlotPaletteDefaults } from '../../../schemas';
 import { BuiltinPlotColorScheme } from '../../../schemas';

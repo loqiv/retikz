@@ -1,5 +1,6 @@
-import type { CssColorValue, NonEmptyReadonlyArray, ThemeMode } from '@retikz/core';
+import type { CssColorValue, ThemeMode } from '@retikz/core';
 import { resolveDefaultCoreThemeColors } from '@retikz/core';
+import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
 import type { IRPlotDefaults } from '../../schemas';
 import {

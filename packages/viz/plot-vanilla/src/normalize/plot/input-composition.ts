@@ -1,10 +1,6 @@
-import type { IRPlot, IRPlotFacetConfiguration } from '@retikz/plot';
+import type { IRPlotFacetConfiguration } from '@retikz/plot';
 
-type Arrangement = NonNullable<NonNullable<IRPlot['composition']>['arrangements']>[number];
-
-type SharedScaffold = Extract<Arrangement, { kind: 'tracks' }>;
-
-type ScaffoldTrack = SharedScaffold['tracks'][number];
+import type { ScaffoldTrack } from './contracts';
 
 /** 分面维度输入：字段名简写或完整的分面维度配置 */
 export type InputPlotFacetDimension = string | NonNullable<IRPlotFacetConfiguration['row']>;

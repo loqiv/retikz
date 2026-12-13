@@ -13,7 +13,13 @@ const resolvePlotRowValueOptions = (value: false | PlotRowValueOptions | undefin
     throw new RetikzPlotError('plot lineage: rowValues.fields must be a non-empty field whitelist');
   }
 
-  return { maxRows: value.maxRows, fields: [...value.fields] };
+  value.fields.forEach((field, index) => {
+    if (field.length === 0) {
+      throw new RetikzPlotError(`plot lineage: rowValues.fields[${index}] must be a non-empty string`);
+    }
+  });
+
+  return value;
 };
 
 /** 解析 plot lineage 开关默认值 */

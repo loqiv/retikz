@@ -93,6 +93,7 @@ describe('异步 Plot 编写', () => {
       scene({
         children: [
           embed<InputPlotEmbed>({ adapter: plotInputEmbedAdapter, props: { spec: plot, datasets: { rows } } }),
+          embed<InputPlotEmbed>({ adapter: plotInputEmbedAdapter, props: { spec: plot, preparedData, panel: {} } }),
           embed<InputPlotEmbed>({
             adapter: plotInputEmbedAdapter,
             props: { spec: plot, preparedData, panel: { position: [24, 12] } },
@@ -100,7 +101,7 @@ describe('异步 Plot 编写', () => {
         ],
       }),
     );
-    expect(JSON.stringify(result.scene).match(/"type":"ellipse"/g)).toHaveLength(3);
+    expect(JSON.stringify(result.scene).match(/"type":"ellipse"/g)).toHaveLength(4);
   });
 });
 

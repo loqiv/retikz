@@ -1,5 +1,6 @@
 import type { IRNode, IRPath, IRScope, IRShapeValue, IRNodeLabel, IRPathLabel } from '@retikz/core';
 import type {
+  FieldCollector as DataFieldCollector,
   FieldModel,
   FieldMeasurementType,
   DataRecord,
@@ -205,11 +206,9 @@ export const channelScale = (channel: IRPlotChannel): string | undefined =>
   typeof channel === 'string' ? undefined : channel.scale;
 
 /** 字段收集器：把 mark / transform 声明中引用外部数据源的字段加入集合 */
-export type FieldCollector = {
+export type FieldCollector = Pick<DataFieldCollector, 'addFields'> & {
   /** 加入一个字段名；undefined 表示该位置没有字段引用 */
   addField: (field?: string) => void;
-  /** 一次加入多个字段名；undefined 会被跳过 */
-  addFields: (...fields: Array<string | undefined>) => void;
   /** 加入编码引用的字段路径，固定属性不经过字段收集器 */
   addChannel: (channel?: IRPlotChannel) => void;
 };

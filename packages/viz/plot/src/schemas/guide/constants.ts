@@ -1,4 +1,4 @@
-import { PathLabelPosition } from '@retikz/core';
+import { PathLabelPosition, Side } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 
 /**
@@ -33,13 +33,13 @@ export const AxisPlacementKind = {
  */
 export const AxisCardinalSide = {
   /** 绘图区上边 */
-  Top: 'top',
+  Top: Side.Top,
   /** 绘图区右边 */
-  Right: 'right',
+  Right: Side.Right,
   /** 绘图区下边 */
-  Bottom: 'bottom',
+  Bottom: Side.Bottom,
   /** 绘图区左边 */
-  Left: 'left',
+  Left: Side.Left,
 } as const;
 
 /** 坐标轴基线范围关键字常量 */
@@ -219,13 +219,13 @@ export const AxisCrossingCorner = {
  */
 export const LegendPosition = {
   /** 绘图区右侧 */
-  Right: 'right',
+  Right: Side.Right,
   /** 绘图区左侧 */
-  Left: 'left',
+  Left: Side.Left,
   /** 绘图区上方 */
-  Top: 'top',
+  Top: Side.Top,
   /** 绘图区下方 */
-  Bottom: 'bottom',
+  Bottom: Side.Bottom,
 } as const;
 
 /**

@@ -1,6 +1,6 @@
 import type { IRScope } from '@retikz/core';
 import type { DataRecord, IRDataScalarValue } from '@retikz/data';
-import type { BoundsInsets, Position } from '@retikz/math';
+import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
 import type { IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
@@ -12,16 +12,7 @@ import type { PositionScale, PositionScaleContinuity, TickSet } from '../scale';
 import type { CoordinateFrame, DimensionRole } from './types';
 
 /** 坐标系解析后可用的绘图区矩形，单位是最终画布坐标 */
-export type CoordinatePlotArea = {
-  /** 绘图区左上角 x 坐标 */
-  x: number;
-  /** 绘图区左上角 y 坐标 */
-  y: number;
-  /** 绘图区宽度 */
-  width: number;
-  /** 绘图区高度 */
-  height: number;
-};
+export type CoordinatePlotArea = BoundsRect;
 
 /**
  * 坐标系 definition 的解析结果

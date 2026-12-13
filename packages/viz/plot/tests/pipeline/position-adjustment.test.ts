@@ -93,6 +93,9 @@ describe('标记放置管线', () => {
     const base = positionsOf(specOf());
 
     expect(first).toEqual(second);
+    expect(
+      positionsOf(specOf([{ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.8 }, seed: 2 ** 32 + 3 }])),
+    ).toEqual(first);
     expect(first.some((position, index) => position[0] !== base[index][0])).toBe(true);
 
     for (let index = 0; index < first.length; index += 1) {

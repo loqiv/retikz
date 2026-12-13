@@ -140,8 +140,10 @@ describe('<Plot spec data> 薄包装', () => {
   it('resolvePlotAuthoring 保留 DSL mark 的 runtime label sidecar 并保持 Plot IR 可序列化', () => {
     const pointResolveLabel = (row: DataRecord): string => String(row.label);
     const intervalResolveLabel = (row: DataRecord): string => String(row.label);
+    const explicitResolveLabel = (row: DataRecord): string => String(row.revenue);
     const runtime = resolvePlotAuthoring({
       rows: [{ month: 'Jan', revenue: 10, label: 'January' }],
+      resolveLabel: { points: explicitResolveLabel },
       children: (
         <>
           <PointMark
@@ -158,7 +160,7 @@ describe('<Plot spec data> 薄包装', () => {
       ),
     });
 
-    expect(runtime.lowerOptions.resolveLabel?.points).toBe(pointResolveLabel);
+    expect(runtime.lowerOptions.resolveLabel?.points).toBe(explicitResolveLabel);
     expect(runtime.lowerOptions.resolveLabel?.bars).toBe(intervalResolveLabel);
 
     const serialized = JSON.stringify(runtime.spec);

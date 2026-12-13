@@ -1,6 +1,7 @@
 import { coerceTimestamp, inferCategoryDomain } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
+import { RetikzPlotError } from '../../../src';
 import { DEFAULT_TICK_COUNT, resolveScaleRegistry } from '../../../src/providers';
 import { resolvePositionScale as resolvePositionScaleOp } from '../../../src/resolve/scale';
 import type { IRPlotScaleOperation } from '../../../src/schemas';
@@ -221,6 +222,16 @@ describe('resolvePositionScale 域填充单元', () => {
     expect(() => resolvePositionScale(operation, [], [0, 100])).toThrow(/non-negative/i);
   });
 
+  it('反算上界溢出时拒绝留白，不静默使用原端点', () => {
+    expect(() =>
+      resolvePositionScale(
+        { type: 'log', name: 'x', domain: [1, 1e300], domainPadding: { kind: 'range', upper: 50 } },
+        [],
+        [0, 100],
+      ),
+    ).toThrow(RetikzPlotError);
+  });
+
   it('在应用范围填充之前扩展单值域', () => {
     const scale = resolvePositionScale(
       {
@@ -237,13 +248,14 @@ describe('resolvePositionScale 域填充单元', () => {
     expect(scale.domain()).toEqual([3.75, 6.25]);
   });
 
-  it('在范围填充后应用得很好', () => {
+  it('先在未限幅的原始映射上反算留白，再对最终定义域取整并限幅', () => {
     const scale = resolvePositionScale(
       {
         type: 'linear',
         name: 'x',
         domain: [1.1, 9.1],
         nice: true,
+        clamp: true,
         domainPadding: { kind: 'range', lower: 10, upper: 10 },
       },
       [],
@@ -251,6 +263,8 @@ describe('resolvePositionScale 域填充单元', () => {
     );
 
     expect(scale.domain()).toEqual([0, 11]);
+    expect(scale.coordinate(-1)).toBe(0);
+    expect(scale.coordinate(12)).toBe(100);
   });
 });
 

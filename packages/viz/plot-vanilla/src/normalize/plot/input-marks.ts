@@ -1,6 +1,6 @@
 import type { IRGraphicStyle } from '@retikz/core';
-import type { DataRecord } from '@retikz/data';
 import type {
+  LabelResolver,
   IRPlotPointMark,
   IRPlotPathMark,
   IRPlotIntervalMark,
@@ -25,7 +25,7 @@ type InputPlotCoordinateScope = PlotViewBinding<'coordinateView' | 'facetId' | '
 /** 数据行标签的运行时解析回调配置 */
 export type InputPlotDatumLabel = {
   /** 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` */
-  resolveLabel?: (row: DataRecord) => string;
+  resolveLabel?: LabelResolver;
 };
 
 /** 点图元的编写输入 */
@@ -95,8 +95,8 @@ export type InputPlotNodeLabel = string | IRPlotMarkNodeLabel;
 /** 路径标签输入：纯字符串或完整路径标签配置 */
 export type InputPlotPathLabel = string | IRPlotMarkPathLabel;
 /** 图元节点标签输入：纯字符串或完整节点标签配置 */
-export type InputPlotMarkNodeLabel = string | IRPlotMarkNodeLabel;
+export type InputPlotMarkNodeLabel = InputPlotNodeLabel;
 /** 图元路径标签输入：纯字符串或完整路径标签配置 */
-export type InputPlotMarkPathLabel = string | IRPlotMarkPathLabel;
+export type InputPlotMarkPathLabel = InputPlotPathLabel;
 /** 自定义扩展通道输入类型 */
 export type InputPlotExtensionChannel = IRPlotChannel;
