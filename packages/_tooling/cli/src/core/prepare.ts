@@ -98,7 +98,7 @@ const createInputError = (diagnostics: ReadonlyArray<Diagnostic>, cause?: unknow
   });
 
 /** 在递归 schema 处理前限制 JSON 嵌套和规模；共享引用不视作新的类型 */
-const checkSize = (input: unknown): void => {
+const assertSceneInputSize = (input: unknown): void => {
   let count = 0;
   const visit = (value: unknown, depth: number): void => {
     if (++count > 500_000 || depth > 128) {
@@ -156,7 +156,7 @@ const compileIR = (ir: IRScene): PreparedDiagram => {
 
 /** 校验原始 kernel IR 并试编译一次；显式主题优先于 IR 的根主题 */
 export const prepareDiagram = (input: unknown, theme?: ThemeMode): PreparedDiagram => {
-  checkSize(input);
+  assertSceneInputSize(input);
   const parsed = SceneSchema.safeParse(input);
   if (!parsed.success) {
     const diagnostics = parsed.error.issues.flatMap(issue => locateIssues(issue));

@@ -119,7 +119,7 @@ export const resolveParsedDataTransforms = (
           throw new RetikzDataError(`data: missing input field "${field}"`);
       }
 
-      definition.validate?.(operation as never, context);
+      definition.assert?.(operation as never, context);
       const dependencies = definition.dependencies?.(operation as never, context) ?? [];
       model = resolveDataTransformOutputModel(model, definition.outputModel(operation as never, context));
 

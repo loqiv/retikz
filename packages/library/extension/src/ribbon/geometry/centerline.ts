@@ -67,7 +67,7 @@ export const directionToSectionAxis = (direction: IRRibbonDirection, source: str
  * @throws 当路径未以 `move` 开头、包含多个 `move` 子路径或出现 `close` 闭合命令时抛出 `RetikzExtensionError`
  */
 export const commandsToCurves = (commands: ReadonlyArray<PathCommand>, source = 'centerline'): Array<CurveSegment> => {
-  const assertCursor = (cursor: IRPosition | undefined, command: PathCommand): IRPosition => {
+  const requireCursor = (cursor: IRPosition | undefined, command: PathCommand): IRPosition => {
     if (cursor !== undefined) return cursor;
 
     throw new RetikzExtensionError({
@@ -98,7 +98,7 @@ export const commandsToCurves = (commands: ReadonlyArray<PathCommand>, source = 
       case 'line':
       case 'quad':
       case 'cubic': {
-        const from = assertCursor(cursor, command);
+        const from = requireCursor(cursor, command);
         if (command.kind === 'line') curves.push({ ...command, from });
         else if (command.kind === 'quad') curves.push({ ...command, from, kind: 'quadraticBezier' });
         else curves.push({ ...command, from, kind: 'cubicBezier' });
@@ -107,7 +107,7 @@ export const commandsToCurves = (commands: ReadonlyArray<PathCommand>, source = 
       }
       case 'arc':
       case 'ellipseArc': {
-        assertCursor(cursor, command);
+        requireCursor(cursor, command);
         const angles = {
           startAngleDeg: command.startAngle,
           endAngleDeg: command.endAngle,

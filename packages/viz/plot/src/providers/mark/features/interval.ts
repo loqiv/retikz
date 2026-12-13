@@ -99,7 +99,7 @@ const buildBandContext = (
   return { bandwidth, group, seriesRank, subWidth };
 };
 
-const assertProportionalWidth = (field: string, value: unknown): number | null => {
+const readProportionalWidth = (field: string, value: unknown): number | null => {
   if (!isFiniteNumber(value)) return null;
   if (value < 0) {
     throw new RetikzPlotError(`plot: interval proportional bound requires a non-negative numeric ${field} field`);
@@ -123,7 +123,7 @@ export const buildProportionalIntervals = (
   const intervals = new Map<DataRecord, [number, number]>();
 
   for (const row of rows) {
-    const width = assertProportionalWidth(field, resolveFieldPath(row, field));
+    const width = readProportionalWidth(field, resolveFieldPath(row, field));
     if (width === null) {
       intervals.set(row, [Number.NaN, Number.NaN]);
       continue;
@@ -155,7 +155,7 @@ export const proportionalIntervalDomainValues = (field: string, rows: Array<Data
   let cursor = 0;
 
   for (const row of rows) {
-    const width = assertProportionalWidth(field, resolveFieldPath(row, field));
+    const width = readProportionalWidth(field, resolveFieldPath(row, field));
     if (width === null) continue;
 
     const next = cursor + width;

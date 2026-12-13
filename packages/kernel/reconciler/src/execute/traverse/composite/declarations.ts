@@ -45,7 +45,7 @@ export const createCompositeDeclarations = (
   list: (children: ReadonlyArray<CompositeOutputChild>) => CompositeOutputList;
   patch: (previous: CompositeOutputList, patches: ReadonlyArray<CompositeOutputPatch>) => CompositeOutputList;
   freshReplays: WeakMap<Declaration, CompositeOutputChild>;
-  validateNested: (item: Declaration, ids: ReadonlyMap<string, number>) => void;
+  assertNestedOwnership: (item: Declaration, ids: ReadonlyMap<string, number>) => void;
   readonly canBorrowChildren: boolean;
   hasOutputIdentity: (children: ReadonlyArray<CompositeOutputChild>) => boolean;
 } => {
@@ -166,7 +166,7 @@ export const createCompositeDeclarations = (
         if (!requests) guards.set(item, (requests = new Set()));
         requests.add(id);
       }),
-    validateNested: (item, ids) => {
+    assertNestedOwnership: (item, ids) => {
       for (const id of guards.get(item) ?? []) if (ids.has(id)) fail('output id belongs to a nested author: ' + id);
     },
     freshReplays,

@@ -3,9 +3,9 @@ import type { LayoutIntrinsicMode } from '@retikz/core';
 import {
   LayoutAlignment,
   alignedSlotStart,
+  assertFiniteNonNegative,
   compensatedLayoutSum,
   translateLayoutRect,
-  finiteNonNegative,
 } from '../_layout';
 import type { FlexMainItem } from '../flex';
 import {
@@ -38,44 +38,45 @@ type ItemPairProfiles = {
   natural: PairProfile;
 };
 
-/** 校验成对流布局数值为有限非负数，否则抛出几何无效错误 */
-const assertFiniteNonNegative = (value: number, label: string): number =>
-  finiteNonNegative(value, label, 'Paired flow ');
+/** 断言成对流布局数值为有限非负数，否则抛出几何无效错误 */
+const assertPairedFlowNonNegative = (value: number, label: string): void => {
+  assertFiniteNonNegative(value, label, 'Paired flow ');
+};
 
-/** 校验成对流配置中的间距与可选主轴可用尺寸均为有限非负数 */
-const validatePairedFlowOptions = (options: PairedFlowOptions): void => {
-  assertFiniteNonNegative(options.pairGap, 'pair gap');
-  assertFiniteNonNegative(options.gap.column, 'column gap');
-  assertFiniteNonNegative(options.gap.row, 'row gap');
+/** 断言成对流配置中的间距与可选主轴可用尺寸均为有限非负数 */
+const assertPairedFlowOptions = (options: PairedFlowOptions): void => {
+  assertPairedFlowNonNegative(options.pairGap, 'pair gap');
+  assertPairedFlowNonNegative(options.gap.column, 'column gap');
+  assertPairedFlowNonNegative(options.gap.row, 'row gap');
   if (options.availableMainSize !== undefined) {
-    assertFiniteNonNegative(options.availableMainSize, 'available main size');
+    assertPairedFlowNonNegative(options.availableMainSize, 'available main size');
   }
 };
 
 /** 计算单个成对内容项在指定固有测量模式下的合成宽高与主次宽度 */
 const pairProfileOf = (item: PairedFlowItem, pairGap: number, mode: LayoutIntrinsicMode): PairProfile => {
   const primary = item.primary[mode];
-  const primaryWidth = assertFiniteNonNegative(primary.width, 'primary width');
-  const primaryHeight = assertFiniteNonNegative(primary.height, 'primary height');
+  assertPairedFlowNonNegative(primary.width, 'primary width');
+  assertPairedFlowNonNegative(primary.height, 'primary height');
   const secondary = item.secondary?.[mode];
   if (secondary === undefined) {
     return {
-      width: primaryWidth,
-      height: primaryHeight,
-      primaryWidth,
+      width: primary.width,
+      height: primary.height,
+      primaryWidth: primary.width,
       secondaryWidth: 0,
       hasSecondary: false,
     };
   }
 
-  const secondaryWidth = assertFiniteNonNegative(secondary.width, 'secondary width');
-  const secondaryHeight = assertFiniteNonNegative(secondary.height, 'secondary height');
+  assertPairedFlowNonNegative(secondary.width, 'secondary width');
+  assertPairedFlowNonNegative(secondary.height, 'secondary height');
 
   return {
-    width: compensatedLayoutSum([primaryWidth, pairGap, secondaryWidth]),
-    height: Math.max(primaryHeight, secondaryHeight),
-    primaryWidth,
-    secondaryWidth,
+    width: compensatedLayoutSum([primary.width, pairGap, secondary.width]),
+    height: Math.max(primary.height, secondary.height),
+    primaryWidth: primary.width,
+    secondaryWidth: secondary.width,
     hasSecondary: true,
   };
 };
@@ -205,7 +206,7 @@ export const translatePairedFlowPlan = (
 export const resolvePairedFlowIntrinsicMainProfile = (
   options: PairedFlowOptions & Readonly<{ items: ReadonlyArray<PairedFlowItem> }>,
 ): Readonly<{ minimum: number; natural: number }> => {
-  validatePairedFlowOptions(options);
+  assertPairedFlowOptions(options);
 
   const mainGap = options.direction === 'horizontal' ? options.gap.column : options.gap.row;
   const profiles = buildItemPairProfiles(options.items, options.pairGap);
@@ -230,7 +231,7 @@ export const resolvePairedFlowIntrinsicMainProfile = (
 export const resolvePairedFlowPlan = (
   options: PairedFlowOptions & Readonly<{ items: ReadonlyArray<PairedFlowItem> }>,
 ): PairedFlowPlan => {
-  validatePairedFlowOptions(options);
+  assertPairedFlowOptions(options);
 
   const origin = options.origin ?? { x: 0, y: 0 };
   const mainGap = options.direction === 'horizontal' ? options.gap.column : options.gap.row;

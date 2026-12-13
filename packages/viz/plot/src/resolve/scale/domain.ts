@@ -49,15 +49,13 @@ type DomainPaddingResolution = Readonly<{
   upper: number;
 }>;
 
-const finiteDomain = (domain: readonly [number, number], scaleName: string): [number, number] => {
+const assertFiniteDomain = (domain: readonly [number, number], scaleName: string): void => {
   const [lower, upper] = domain;
   if (!isFiniteNumber(lower) || !isFiniteNumber(upper)) {
     throw new RetikzPlotError(
       `plot: scale "${scaleName}" domain must contain finite numbers (got [${lower}, ${upper}])`,
     );
   }
-
-  return [lower, upper];
 };
 
 const resolveDomainPadding = (padding: IRPlotDomainPadding | undefined): DomainPaddingResolution => {
@@ -213,7 +211,9 @@ const applyRangePadding = (
   const direction = Math.sign(rangeEnd - rangeStart);
   const innerRange: [number, number] = [rangeStart + direction * padding.lower, rangeEnd - direction * padding.upper];
 
-  return finiteDomain(invertRangeEndpoints(options, domain, innerRange), options.scaleName);
+  const inverted = invertRangeEndpoints(options, domain, innerRange);
+  assertFiniteDomain(inverted, options.scaleName);
+  return inverted;
 };
 
 /**
@@ -221,7 +221,8 @@ const applyRangePadding = (
  * @description 对单值 domain 先展开，再按显式 domain padding 单位与 scale 族约束处理 log / non-negative 等边界
  */
 export const resolvePaddedDomain = (options: PaddedDomainResolveOptions): [number, number] => {
-  const source = finiteDomain(options.domain, options.scaleName);
+  assertFiniteDomain(options.domain, options.scaleName);
+  const source: [number, number] = [options.domain[0], options.domain[1]];
   const base = options.base ?? DEFAULT_LOG_BASE;
   const clampLowerZero = requiresNonNegativeDomain(options);
 

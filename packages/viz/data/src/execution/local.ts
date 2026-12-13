@@ -161,9 +161,9 @@ export const createLocalTransformPreparation = <TSource>(
           if (dependency?.type !== 'regression') throw new RetikzDataError('data: undeclared regression dependency');
           return fitPreparedRegressionAsync(dependency, regressions, pairs, fitOptions);
         },
-        validateExtent: (extent: [number, number]) => {
+        assertExtent: (extent: [number, number]) => {
           if (dependency?.type === 'regression')
-            dependency.definition.validateExtent?.(dependency.operation as never, extent);
+            dependency.definition.assertExtent?.(dependency.operation as never, extent);
         },
       };
 

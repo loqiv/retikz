@@ -97,7 +97,7 @@ const sortTransformImplementation = defineTransformImplementation({
 const summarizeTransformDefinition = defineTransform({
   kind: 'summarize',
   paramsSchema: SummarizeParamsSchema,
-  validate: (operation, context) =>
+  assert: (operation, context) =>
     assertReducerMetrics(operation.params.metrics, context, {
       reservedFields: new Set(operation.params.groupBy ?? []),
       reservedLabel: 'a groupBy field',
@@ -153,7 +153,7 @@ const selectTransformImplementation = defineTransformImplementation({
 const annotateTransformDefinition = defineTransform({
   kind: 'annotate',
   paramsSchema: AnnotateParamsSchema,
-  validate: (operation, context) =>
+  assert: (operation, context) =>
     assertReducerMetrics(operation.params.metrics ?? [], context, {
       reservedFields: new Set((operation.params.selectors ?? []).map(selector => selector.as)),
       reservedLabel: 'an annotate selector output field',
@@ -234,7 +234,7 @@ const binOutputModel = (operation: IRDataBinTransform, context: TransformSemanti
 const binTransformDefinition = defineTransform({
   kind: 'bin',
   paramsSchema: BinParamsSchema,
-  validate: (operation, context) => {
+  assert: (operation, context) => {
     const groupFields = new Set(operation.params.groupBy ?? []);
     for (const metric of binMetricOperations(operation)) {
       for (const { field } of plannedReducerOutputs(metric, context)) {
@@ -512,7 +512,7 @@ export const createAsyncBuiltinTransformImplementations = (
   computation: GroupComputation,
   regression: {
     fit: (pairs: Array<RegressionPair>, options?: RegressionFitOptions) => RegressionModel | Promise<RegressionModel>;
-    validateExtent: (extent: [number, number]) => void;
+    assertExtent: (extent: [number, number]) => void;
   },
 ): ReadonlyArray<AnyTransformImplementation> => [
   sortTransformImplementation,

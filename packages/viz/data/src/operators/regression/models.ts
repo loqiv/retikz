@@ -17,9 +17,8 @@ const notApplicable = (method: IRRegressionMethod, message: string): RetikzDataE
     code: RetikzDataErrorCode.RegressionNotApplicable,
   });
 
-const assertFiniteResult = (method: IRRegressionMethod, value: number, label: string): number => {
+const assertFiniteResult = (method: IRRegressionMethod, value: number, label: string): void => {
   if (!isFiniteNumber(value)) throw regressionError(method, `produced a non-finite ${label}`);
-  return value;
 };
 
 const assertPairCount = (pairs: ReadonlyArray<RegressionPair>, minimum: number, method: IRRegressionMethod): void => {
@@ -72,7 +71,11 @@ export const linearModel = (
 ): RegressionModel => {
   const coefficients = fitCenteredLinear(pairs, method);
   return {
-    predict: x => assertFiniteResult(method, inverse(coefficients, x), 'prediction'),
+    predict: x => {
+      const prediction = inverse(coefficients, x);
+      assertFiniteResult(method, prediction, 'prediction');
+      return prediction;
+    },
   };
 };
 
@@ -203,7 +206,8 @@ export const fitPolynomial = (
 
       for (let index = degree - 1; index >= 0; index--) prediction = prediction * normalizedX + coefficients[index];
 
-      return assertFiniteResult(method, prediction, 'prediction');
+      assertFiniteResult(method, prediction, 'prediction');
+      return prediction;
     },
   };
 };

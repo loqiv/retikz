@@ -6,13 +6,12 @@ import type { CanonicalRibbonSampling } from '../resolve';
 const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 
 /**
- * 校验计算得到的带宽是否为有限非负数
- * @param width 待校验的带宽值
+ * 断言计算得到的带宽为有限非负数
+ * @param width 待断言的带宽值
  * @param source 宽度来源描述，用于在报错信息中定位问题
- * @returns 校验通过后的带宽值
  * @throws 当带宽为非有限数或负数时抛出 `RetikzExtensionError`
  */
-const checkedRibbonWidth = (width: number, source: string): number => {
+const assertRibbonWidth = (width: number, source: string): void => {
   if (!Number.isFinite(width) || width < 0) {
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.GeometryInvalid,
@@ -20,8 +19,6 @@ const checkedRibbonWidth = (width: number, source: string): number => {
       details: { source, width },
     });
   }
-
-  return width;
 };
 
 /** 区间带宽插值的输入参数 */
@@ -68,7 +65,7 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
     const stops = width.stops;
     const mode = width.interpolation;
     // 即使调用方直接构造宽度解析结果，也在创建采样函数时预先校验所有节点宽度
-    for (const stop of stops) checkedRibbonWidth(stop.value, 'stop');
+    for (const stop of stops) assertRibbonWidth(stop.value, 'stop');
 
     return offset => {
       if (offset === 1) return stops[stops.length - 1].value;
@@ -80,11 +77,9 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
         if (offset <= next.offset) {
           const span = next.offset - prev.offset;
           const localT = span === 0 ? 1 : (offset - prev.offset) / span;
-
-          return checkedRibbonWidth(
-            interpolate({ from: prev.value, to: next.value, t: localT, mode }),
-            `stops profile at offset ${offset}`,
-          );
+          const interpolated = interpolate({ from: prev.value, to: next.value, t: localT, mode });
+          assertRibbonWidth(interpolated, `stops profile at offset ${offset}`);
+          return interpolated;
         }
       }
 
@@ -116,7 +111,8 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
       });
     }
 
-    return checkedRibbonWidth(rawWidth, `profile "${width.name}" at offset ${offset}`);
+    assertRibbonWidth(rawWidth, `profile "${width.name}" at offset ${offset}`);
+    return rawWidth;
   };
 };
 

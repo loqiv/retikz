@@ -33,7 +33,7 @@ const DEFAULT_GRID_OFFSET = axisSchema.shape.grid.unwrap().options[1].shape.offs
  * @param key 所属轴标识（`'x'` 或 `'y'`），用于构造错误路径
  * @throws {RetikzStandardError} 格点数量越界或刻度标签未命中实际生成的刻度时抛出 `ResolveInvalid` 错误
  */
-const checkDefaultDependentValues = (source: IRAxes['x'], axis: CanonicalAxesAxis, key: string): void => {
+const assertDefaultDependentValues = (source: IRAxes['x'], axis: CanonicalAxesAxis, key: string): void => {
   const fail = (message: string, path: Array<string | number>): never => {
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.ResolveInvalid,
@@ -143,7 +143,7 @@ const resolveAxis = (source: IRAxes['x'], key: 'x' | 'y'): CanonicalAxesAxis => 
     },
     ticks,
   };
-  checkDefaultDependentValues(source, canonical, key);
+  assertDefaultDependentValues(source, canonical, key);
 
   return canonical;
 };

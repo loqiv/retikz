@@ -154,7 +154,7 @@ export type TransformDefinition<TTransform extends IRDataTransform = IRDataTrans
   /** 声明该变换对字段模型的完整影响；无确定类型证据的输出可省略字段 `type` */
   outputModel: (operation: TTransform, context: TransformSemanticContext) => DataTransformOutputModel;
   /** 校验字段模型与参数之间的领域约束，不满足时抛出 `RetikzDataError` */
-  validate?: (operation: TTransform, context: TransformSemanticContext) => void;
+  assert?: (operation: TTransform, context: TransformSemanticContext) => void;
   /** 声明当前操作间接依赖的归约、行选择或回归算子 */
   dependencies?: (operation: TTransform, context: TransformSemanticContext) => Array<DataTransformDependency>;
   /** 可选调度元信息，供上层宿主自动排序变换阶段 */
@@ -215,7 +215,7 @@ export const defineTransform = <
  */
 export type AnyTransformDefinition = Omit<
   TransformDefinition<IRDataTransform>,
-  'schema' | 'inputFields' | 'outputModel' | 'validate' | 'dependencies'
+  'schema' | 'inputFields' | 'outputModel' | 'assert' | 'dependencies'
 > & {
   /** 用于提取 `kind` 并解析变换参数的 schema */
   schema: ZodType<IRDataTransform>;
@@ -224,7 +224,7 @@ export type AnyTransformDefinition = Omit<
   /** 声明对字段模型的完整影响；调用前须用 `schema` 解析参数 */
   outputModel: (operation: never, context: TransformSemanticContext) => DataTransformOutputModel;
   /** 校验字段模型与参数的领域约束；调用前须用 `schema` 解析参数 */
-  validate?: (operation: never, context: TransformSemanticContext) => void;
+  assert?: (operation: never, context: TransformSemanticContext) => void;
   /** 声明间接统计依赖；调用前须用 `schema` 解析参数 */
   dependencies?: (operation: never, context: TransformSemanticContext) => Array<DataTransformDependency>;
 };

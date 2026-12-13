@@ -151,7 +151,7 @@ const snapshotCompositeCompileResult = (
     return {
       kind: 'layout' as const,
       tree,
-      validateNested: declarations.validateNested,
+      assertNestedOwnership: declarations.assertNestedOwnership,
       freshReplays: declarations.freshReplays,
       canBorrowChildren: declarations.canBorrowChildren,
       children,
@@ -482,7 +482,7 @@ export const compileComposite = (
   const publications = new Map<Declaration, ReadonlyMap<string, number>>();
   dispatcher.publishNestedIds = (nested, ids) => {
     const item = nestedOwnerAt(tree, nested.expansionPath, occurrence.expansionPath.length);
-    result.validateNested(item, ids);
+    result.assertNestedOwnership(item, ids);
     if (item.value.kind === 'bound' && !('namespace' in item.value.child) && item.value.child.type === 'scope') {
       const joined = new Map(publications.get(item) ?? opaqueDescendantIds(item.value.child));
       for (const [id, nestedIndex] of ids) joined.set(id, nestedIndex);

@@ -182,17 +182,18 @@ const resolveShapeChannel = (
         return typeof value === 'string' || typeof value === 'number' ? value : null;
       }),
     });
-    const checked = (value: number | string | undefined): string | undefined => {
-      if (value === undefined) return undefined;
+    function assertShapeScaleValue(value: number | string | undefined): asserts value is string | undefined {
+      if (value === undefined) return;
       if (typeof value !== 'string' || !ShapeNameSchema.safeParse(value).success)
         throw new RetikzPlotError(`shape scale "${scaleName}" must produce supported shape names`);
-      return value;
-    };
-    for (const value of mapping.range) checked(value);
+    }
+    for (const value of mapping.range) assertShapeScaleValue(value);
     return {
       resolver: row => {
         const value = resolveFieldPath(row, field);
-        return checked(mapping.map(typeof value === 'string' || typeof value === 'number' ? value : null));
+        const mapped = mapping.map(typeof value === 'string' || typeof value === 'number' ? value : null);
+        assertShapeScaleValue(mapped);
+        return mapped;
       },
       descriptor: {
         channel: 'shape',
@@ -201,7 +202,11 @@ const resolveShapeChannel = (
         domain: mapping.domain,
         range:
           mapping.thresholds === undefined
-            ? mapping.domain.map(value => checked(mapping.map(value)) ?? '')
+            ? mapping.domain.map(value => {
+                const mapped = mapping.map(value);
+                assertShapeScaleValue(mapped);
+                return mapped ?? '';
+              })
             : mapping.range,
         field,
         mapping,

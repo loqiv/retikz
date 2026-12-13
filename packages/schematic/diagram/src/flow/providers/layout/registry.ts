@@ -34,8 +34,8 @@ const invalidDefinition = (definition: FlowLayoutDefinition, reason: string, cau
   });
 };
 
-/** 校验单个 Flow 布局定义的名称、能力矩阵依赖关系与默认配置合法性 */
-const resolveFlowLayoutDefinition = (definition: FlowLayoutDefinition): FlowLayoutDefinition => {
+/** 断言单个 Flow 布局定义的名称、能力矩阵依赖关系与默认配置合法 */
+const assertFlowLayoutDefinition = (definition: FlowLayoutDefinition): void => {
   if (!definition.name.trim() || !definition.description.trim())
     invalidDefinition(definition, 'name and description must be non-blank.');
   const assertUniqueValues = <T>(
@@ -98,8 +98,6 @@ const resolveFlowLayoutDefinition = (definition: FlowLayoutDefinition): FlowLayo
   }
 
   if (radius !== undefined) assertFiniteNonNegative(radius, 'defaults.routing.orthogonalCornerRadius', definition);
-
-  return definition;
 };
 
 /**
@@ -112,7 +110,7 @@ export const resolveFlowLayoutRegistry = (options: FlowLayoutRegistryOptions = {
   const layouts = new Map<string, FlowLayoutDefinition>();
 
   for (const definition of [...BUILTIN_FLOW_LAYOUT_DEFINITIONS, ...(options.flowLayouts ?? [])]) {
-    resolveFlowLayoutDefinition(definition);
+    assertFlowLayoutDefinition(definition);
     const existing = layouts.get(definition.name);
     if (existing === definition) continue;
     if (existing !== undefined) {
