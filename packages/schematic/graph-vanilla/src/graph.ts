@@ -1,3 +1,4 @@
+import { pickDefined } from '@retikz/foundation';
 import type { GraphDefinitionOptions } from '@retikz/graph';
 import { graphProviderKey } from '@retikz/graph';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
@@ -5,7 +6,7 @@ import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { graphEmbedKind } from './constants';
 import { createGraphInputEmbed } from './input-embed';
 import type { InputGraph, WithoutInputType } from './normalize';
-import { createGraphProviderDependencies, graphDefinitionOptionsOf } from './providers';
+import { createGraphProviderDependencies, graphDefinitionKeys } from './providers';
 import { normalizeGraphAuthoringChildren } from './semantic-children';
 
 /** `graph()` 接收的图根配置项，包含 Graph 节点属性与自定义扩展定义 */
@@ -15,9 +16,9 @@ export type GraphOptions = WithoutInputType<InputGraph> & GraphDefinitionOptions
 export const graphInputEmbedAdapter: InputEmbedAdapter<GraphOptions> = {
   kind: graphEmbedKind,
   lower: (props, context) => {
-    const definitions = graphDefinitionOptionsOf(props);
+    const definitions = pickDefined(props, graphDefinitionKeys);
     const input: InputGraph = { ...props, type: 'graph' };
-    for (const key of Object.keys(definitions)) Reflect.deleteProperty(input, key);
+    for (const key of graphDefinitionKeys) Reflect.deleteProperty(input, key);
     const normalized = normalizeGraphAuthoringChildren(input.children ?? [], context, 'Graph.children');
     const dependencies = createGraphProviderDependencies(graphProviderKey, definitions, normalized.providerRoots);
 

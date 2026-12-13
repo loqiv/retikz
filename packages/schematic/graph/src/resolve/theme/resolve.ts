@@ -1,7 +1,7 @@
 import { mergeGraphicStyle } from '@retikz/core';
 import type { CanonicalTheme } from '@retikz/core';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
-import { mergeProperties } from '@retikz/foundation';
+import { mergeDefinedProperties } from '@retikz/foundation';
 
 import type { GraphThemeDefinition, GraphThemeResolution } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
@@ -22,7 +22,7 @@ import type { GraphAuthorLayer } from './types';
 
 /** 按字段合并两个可选配置对象，跳过 `undefined` 并在结果为空时返回 `undefined` */
 const mergeFields = <T extends object>(current: T | undefined, override: T | undefined): T | undefined => {
-  const merged = mergeProperties<Partial<T>>([current, override], { shouldOverride: value => value !== undefined });
+  const merged = mergeDefinedProperties<Partial<T>>([current, override]);
   return Object.keys(merged).length === 0 ? undefined : (merged as T);
 };
 
@@ -30,7 +30,7 @@ const mergeFields = <T extends object>(current: T | undefined, override: T | und
 const definedEntityStyle = (style: IRGraphEntityDefaultsStyle | undefined): IRGraphEntityDefaultsStyle | undefined => {
   if (style === undefined) return undefined;
 
-  const { font, ...fields } = mergeProperties([style], { shouldOverride: value => value !== undefined });
+  const { font, ...fields } = mergeDefinedProperties([style]);
   const definedFont = mergeFields(undefined, font);
 
   return { ...fields, ...(definedFont === undefined ? {} : { font: definedFont }) };
@@ -87,7 +87,7 @@ export const mergeGraphSurfaceDefaults = (
   override: IRGraphSurfaceDefaults | undefined,
 ): IRGraphSurfaceDefaults | undefined => {
   if (current === undefined && override === undefined) return undefined;
-  return mergeProperties([current, override], { shouldOverride: value => value !== undefined });
+  return mergeDefinedProperties([current, override]);
 };
 
 /**
@@ -108,7 +108,7 @@ export const mergeGraphDefaults = (
   const block = mergeGraphSurfaceDefaults(current?.block, override?.block);
 
   return {
-    ...mergeProperties([current, override], { shouldOverride: value => value !== undefined }),
+    ...mergeDefinedProperties([current, override]),
     ...(entity === undefined ? {} : { entity }),
     ...(relation === undefined ? {} : { relation }),
     ...(group === undefined ? {} : { group }),
@@ -146,14 +146,10 @@ const jsonEqual = (left: JsonValue, right: JsonValue): boolean => {
     );
   }
 
-  if (typeof left === 'object' && left !== null && typeof right === 'object' && right !== null) {
-    const leftObject = left as JsonObject;
-    const rightObject = right as JsonObject;
-    const keys = Object.keys(leftObject);
+  if (isJsonObject(left) && isJsonObject(right)) {
+    const keys = Object.keys(left);
 
-    return (
-      keys.length === Object.keys(rightObject).length && keys.every(key => jsonEqual(leftObject[key], rightObject[key]))
-    );
+    return keys.length === Object.keys(right).length && keys.every(key => jsonEqual(left[key], right[key]));
   }
 
   return left === right;

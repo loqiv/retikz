@@ -23,7 +23,6 @@ type GraphProjectionContext = Readonly<{
 type GroupColorContext = {
   palette: NonEmptyReadonlyArray<CssColorValue>;
   colorByGroup: Map<string, CssColorValue>;
-  nextGroupIndex: number;
 };
 
 const isGraphComposite = (child: IRChild, type: string): boolean =>
@@ -127,7 +126,6 @@ const projectChildren = (
 const createGroupColorContext = (theme: CanonicalTheme): GroupColorContext => ({
   palette: theme.colors.categorical,
   colorByGroup: new Map(),
-  nextGroupIndex: 0,
 });
 
 /** 按首次出现顺序从主题分类色板中为指定分组分配稳定颜色 */
@@ -135,10 +133,8 @@ const resolveGroupColor = (group: string, context: GroupColorContext): CssColorV
   const existingColor = context.colorByGroup.get(group);
   if (existingColor !== undefined) return existingColor;
 
-  const paletteIndex = context.nextGroupIndex % context.palette.length;
-  const color = categoricalColorAt(context.palette, paletteIndex);
+  const color = categoricalColorAt(context.palette, context.colorByGroup.size);
   context.colorByGroup.set(group, color);
-  context.nextGroupIndex += 1;
 
   return color;
 };
