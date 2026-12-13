@@ -118,8 +118,8 @@ export const PACKAGE_SKILLS = {
       '@retikz/tex/skills/retikz-tex/SKILL.md',
       texSkill,
       'retikz-tex',
-      '在 Core 文本中混排 LaTeX 公式，并用可选引擎校验和导出。',
-      'Typeset LaTeX in Core text with the optional engine.',
+      '在 Core 文本中排版 LaTeX，用局部着色对应图中对象，并通过 CLI 校验和导出。',
+      'Typeset LaTeX in Core text, match terms to diagram elements with color, and validate and export with the CLI.',
     ),
     {
       id: 'examples/showcase.json',

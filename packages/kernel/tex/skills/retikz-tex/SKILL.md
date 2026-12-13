@@ -13,6 +13,8 @@ To mix explicit text and math segments, put the following node in the scene's `c
 
 The [circle example](examples/showcase.json) uses inline and display math in strings. Leave extra vertical space for tall fractions, matrices, roots and limits. Keep descriptive prose outside math mode. For a matrix, start with standard row spacing: extra spacing can produce an unsupported nested SVG viewport in MathJax's output.
 
+When a formula refers to a drawn object, match the relevant term to the object's stroke or label. For example, `"text": "$$v={\\color{#067369}a}+b$$"` pairs just the term `a` with a teal arrow labeled `a`. Keep the braces around the colored term so the rest of the formula retains its color. In a matrix, group each entry separately; keep the whole matrix in one TeX expression.
+
 Install a CLI-compatible `@retikz/tex` and its optional engine `mathjax-full@3` in the project. **Pass the flag to both commands**:
 
 ```sh
