@@ -1,4 +1,4 @@
-import { parseStaticCssColor } from '@retikz/foundation';
+import { parsePaintColor } from '../_shared';
 
 /** 线性 sRGB 三元组（各 0..1）+ alpha（0..1） */
 type LinearRgb = { r: number; g: number; b: number; alpha: number };
@@ -24,32 +24,16 @@ const parseAlpha = (raw: string | undefined): number => {
 /** 解析 hex（含 `#rgba` / `#rrggbbaa`）/ rgb(a) 颜色串 → 线性 sRGB + alpha；无法解析返回 null */
 const parseToLinear = (color: string): LinearRgb | null => {
   const value = color.trim();
-  if (value.startsWith('#')) {
-    const parsed = parseStaticCssColor(value);
-    if (!parsed) return null;
-    return {
-      r: gammaToLinear(parsed.r),
-      g: gammaToLinear(parsed.g),
-      b: gammaToLinear(parsed.b),
-      alpha: parsed.a,
-    };
-  }
+  if (!value.startsWith('#') && !/^rgba?\(/.test(value)) return null;
 
-  const rgb = /^rgba?\(([^)]+)\)$/.exec(value);
-  if (rgb) {
-    const parts = rgb[1].split(/[,\s/]+/).filter(Boolean);
-    if (parts.length >= 3) {
-      const channel = (raw: string): number => (raw.endsWith('%') ? parseFloat(raw) / 100 : parseFloat(raw) / 255);
-      return {
-        r: gammaToLinear(channel(parts[0])),
-        g: gammaToLinear(channel(parts[1])),
-        b: gammaToLinear(channel(parts[2])),
-        alpha: parseAlpha(parts[3]),
-      };
-    }
-  }
-
-  return null;
+  const parsed = parsePaintColor(value);
+  if (!parsed) return null;
+  return {
+    r: gammaToLinear(parsed.r),
+    g: gammaToLinear(parsed.g),
+    b: gammaToLinear(parsed.b),
+    alpha: parsed.a,
+  };
 };
 
 /** 解析 `oklch(L C H[ / a])`（L 接受 0..1 或百分比；H 缺省 0；alpha 缺省 1）→ Oklch；非该形态返回 null */

@@ -1,7 +1,23 @@
-import type { IRAnimationTrack, Scene, SceneContentVisitContext, ScenePrimitive, SceneResource } from '@retikz/core';
+import type {
+  EllipsePrimitive,
+  IRAnimationTrack,
+  Scene,
+  SceneContentVisitContext,
+  ScenePrimitive,
+  SceneResource,
+} from '@retikz/core';
 import { visitSceneContent } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
 import { RetikzRenderError, RetikzRenderErrorCode } from '../error';
+
+/** 椭圆尚未施加旋转时的局部外接矩形 */
+export const getLocalEllipseBounds = (primitive: EllipsePrimitive): BoundsRect => ({
+  x: primitive.cx - primitive.rx,
+  y: primitive.cy - primitive.ry,
+  width: primitive.rx * 2,
+  height: primitive.ry * 2,
+});
 
 /** 内部 Runtime 持有的稳定场景内容，生命周期内不允许修改 */
 type PreparedSceneContent = {

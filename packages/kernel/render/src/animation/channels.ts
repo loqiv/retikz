@@ -1,5 +1,7 @@
 import type { IRAnimationOrigin, IRAnimationTrack, ScenePrimitive } from '@retikz/core';
-import { Anchor, AnimationProperty, CenterAnchor } from '@retikz/core';
+import { AnimationProperty, CenterAnchor, isDirectionalAnchor, rect } from '@retikz/core';
+
+import { getLocalEllipseBounds } from '../_shared';
 
 /** transform 类通道（落 transform，需支点 origin） */
 const TRANSFORM_PROPERTIES = new Set<string>([
@@ -22,49 +24,6 @@ export const classifyProperty = (property: IRAnimationTrack['property']): Proper
   return 'css';
 };
 
-/** 计算矩形或椭圆图元的轴对齐包围盒（绘图坐标单位）；其余图元返回 `undefined` */
-const primBBox = (prim: ScenePrimitive): { x: number; y: number; w: number; h: number } | undefined => {
-  if (prim.type === 'rect') return { x: prim.x, y: prim.y, w: prim.width, h: prim.height };
-  if (prim.type === 'ellipse') return { x: prim.cx - prim.rx, y: prim.cy - prim.ry, w: 2 * prim.rx, h: 2 * prim.ry };
-  return undefined;
-};
-
-/** 将中心或八方位锚点名称换算为包围盒上的坐标点 */
-const anchorOnBBox = (
-  name: string,
-  bbox: { x: number; y: number; w: number; h: number },
-): [number, number] | undefined => {
-  const cx = bbox.x + bbox.w / 2;
-  const cy = bbox.y + bbox.h / 2;
-  const left = bbox.x;
-  const right = bbox.x + bbox.w;
-  const top = bbox.y;
-  const bottom = bbox.y + bbox.h;
-
-  switch (name) {
-    case CenterAnchor.Center:
-      return [cx, cy];
-    case Anchor.Top:
-      return [cx, top];
-    case Anchor.Bottom:
-      return [cx, bottom];
-    case Anchor.Right:
-      return [right, cy];
-    case Anchor.Left:
-      return [left, cy];
-    case Anchor.TopRight:
-      return [right, top];
-    case Anchor.TopLeft:
-      return [left, top];
-    case Anchor.BottomRight:
-      return [right, bottom];
-    case Anchor.BottomLeft:
-      return [left, bottom];
-    default:
-      return undefined;
-  }
-};
-
 /**
  * 将变换动画支点解析为绘图坐标系中的坐标点（供缩放与旋转动画使用）
  * @description 坐标元组 `[x, y]` 直接使用；命名锚点换算为矩形或椭圆的包围盒对应点；省略时取几何中心。对于无直接几何尺寸的图元或无法识别的锚点返回 `undefined`，由各渲染后端使用默认支点
@@ -78,11 +37,15 @@ export const resolveTransformOrigin = (
 ): [number, number] | undefined => {
   if (Array.isArray(origin)) return [origin[0], origin[1]];
 
-  const bbox = primBBox(prim);
-  if (!bbox) return undefined;
-  if (origin === undefined) return [bbox.x + bbox.w / 2, bbox.y + bbox.h / 2];
+  if (prim.type !== 'rect' && prim.type !== 'ellipse') return undefined;
 
-  return anchorOnBBox(origin, bbox);
+  const { x, y, width, height } = prim.type === 'rect' ? prim : getLocalEllipseBounds(prim);
+  if (origin === undefined || origin === CenterAnchor.Center) return [x + width / 2, y + height / 2];
+  if (!isDirectionalAnchor(origin)) return undefined;
+
+  // 从局部左上角计算偏移，避免先加半宽再减半宽损失原点精度。
+  const [dx, dy] = rect.anchor({ x: width / 2, y: height / 2, width, height }, origin);
+  return [x + dx, y + dy];
 };
 
 /** prim 是否带描边（pathDraw 揭示需描边） */

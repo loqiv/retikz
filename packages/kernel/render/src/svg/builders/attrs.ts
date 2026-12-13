@@ -1,3 +1,5 @@
+import { pickDefined } from '@retikz/foundation';
+
 import type { SvgAttrs } from '../types';
 
 /**
@@ -6,12 +8,4 @@ import type { SvgAttrs } from '../types';
  *   `SvgNode.attrs` 只含真正出现的属性——序列化逐字吐、测试断言「某属性不存在」都依赖这个干净性
  *   （对齐 React「undefined prop 不渲染」的行为）
  */
-export const compact = (attrs: SvgAttrs): SvgAttrs => {
-  const out: Record<string, unknown> = {};
-
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v !== undefined) out[k] = v;
-  }
-
-  return out as SvgAttrs;
-};
+export const compact = (attrs: SvgAttrs): SvgAttrs => pickDefined(attrs, Object.keys(attrs) as Array<keyof SvgAttrs>);

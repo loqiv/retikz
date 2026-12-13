@@ -13,6 +13,8 @@ Canvas 后端把图画成像素位图，而不是 DOM。它和 SVG 消费同一�
 
 ## 怎么用
 
+阴影和渐变色标的 `opacity` 会与颜色自带的透明度相乘。例如，`rgb(255 0 0 / 40%)` 配合 `opacity: 0.5`，最终透明度为 20%。
+
 **React**——给 `<Layout>` 显式传 `renderer="canvas"`：
 
 ```tsx

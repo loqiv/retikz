@@ -1,13 +1,15 @@
 import type { ScenePrimitive } from '@retikz/core';
-import { calculatePathBounds } from '@retikz/core';
+import { calculatePathBounds, computeSceneTextBounds } from '@retikz/core';
 import { mergeBoundsRects } from '@retikz/math';
+import type { BoundsRect } from '@retikz/math';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
+import { getLocalEllipseBounds } from '../../_shared';
 import type { RenderSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
 import { createSceneIdentityMap } from '../shared';
 
 /** Canvas 局部重绘使用的 Scene 坐标包围盒 */
-export type CanvasBounds = Readonly<{ x: number; y: number; width: number; height: number }>;
+export type CanvasBounds = Readonly<BoundsRect>;
 
 /** 顶层稳定 occurrence 与其保守绘制范围 */
 export type CanvasDisplayItem = Readonly<{
@@ -66,34 +68,12 @@ const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined =>
       bounds = { x: primitive.x, y: primitive.y, width: primitive.width, height: primitive.height };
       break;
     case 'ellipse':
-      bounds = {
-        x: primitive.cx - primitive.rx,
-        y: primitive.cy - primitive.ry,
-        width: primitive.rx * 2,
-        height: primitive.ry * 2,
-      };
       if (primitive.rotate !== undefined && primitive.rotate !== 0) return undefined;
-
+      bounds = getLocalEllipseBounds(primitive);
       break;
-    case 'text': {
-      const x =
-        primitive.align === 'middle'
-          ? primitive.x - primitive.measuredWidth / 2
-          : primitive.align === 'end'
-            ? primitive.x - primitive.measuredWidth
-            : primitive.x;
-      const y =
-        primitive.baseline === 'top'
-          ? primitive.y
-          : primitive.baseline === 'middle'
-            ? primitive.y - primitive.measuredHeight / 2
-            : primitive.y - primitive.measuredHeight;
-      bounds = expandBounds(
-        { x, y, width: primitive.measuredWidth, height: primitive.measuredHeight },
-        primitive.fontSize,
-      );
+    case 'text':
+      bounds = expandBounds(computeSceneTextBounds(primitive), primitive.fontSize);
       break;
-    }
     case 'path': {
       const path = calculatePathBounds(primitive.commands);
       if (!path) return undefined;

@@ -1,33 +1,13 @@
 import { parseStaticCssColor } from '@retikz/foundation';
 
-/** sRGB 字节通道（各 0..255） */
-type RgbBytes = {
-  /** 红色通道字节值，范围为 0 到 255 */
-  r: number;
-  /** 绿色通道字节值，范围为 0 到 255 */
-  g: number;
-  /** 蓝色通道字节值，范围为 0 到 255 */
-  b: number;
-};
-
-/**
- * 解析 `#rgb` 或 `#rrggbb` 十六进制颜色为 sRGB 字节通道（`0..255`）
- * @description 仅接受不含透明度的十六进制颜色；其余格式返回 `null`
- * @param color 待解析的颜色字符串
- * @returns RGB 字节通道对象；非受支持十六进制格式返回 `null`
- */
-export const parseHexColor = (color: string): RgbBytes | null => {
+/** 渲染时 rgb 与 rgba 可互作别名；按分隔方式和分量数选择静态解析器的函数名 */
+export const parsePaintColor = (color: string) => {
   const value = color.trim();
-  if (!value.startsWith('#') || (value.length !== 4 && value.length !== 7)) return null;
+  if (!/^rgba?\(/i.test(value)) return parseStaticCssColor(value);
 
-  const parsed = parseStaticCssColor(value);
-  if (parsed === null) return null;
-
-  return {
-    r: Math.round(parsed.r * 255),
-    g: Math.round(parsed.g * 255),
-    b: Math.round(parsed.b * 255),
-  };
+  const body = value.slice(value.indexOf('('));
+  const name = body.includes(',') && body.split(',', 4).length === 4 ? 'rgba' : 'rgb';
+  return parseStaticCssColor(name + body);
 };
 
 /** 单位方框（objectBoundingBox，0..1）内的渐变线端点 */

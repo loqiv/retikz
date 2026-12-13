@@ -1,8 +1,7 @@
 import type { IRPaint, PaintResource, CompiledPatternTile } from '@retikz/core';
-import { parseStaticCssColor } from '@retikz/foundation';
-import { DEFAULT_EPSILON } from '@retikz/math';
+import { DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
 
-import { gradientLineFromAngle } from '../../_shared';
+import { gradientLineFromAngle, parsePaintColor } from '../../_shared';
 import type { SvgNode } from '../types';
 import { compact } from './attrs';
 import { buildPrim } from './prim';
@@ -59,8 +58,8 @@ const colorAt = (stops: ReadonlyArray<GradientStop>, t: number): { color: string
 
   const span = right.offset - left.offset;
   const localT = span <= DEFAULT_EPSILON ? 0 : (offset - left.offset) / span;
-  const leftRgb = parseStaticCssColor(left.color);
-  const rightRgb = parseStaticCssColor(right.color);
+  const leftRgb = parsePaintColor(left.color);
+  const rightRgb = parsePaintColor(right.color);
   const opacity =
     left.opacity === undefined && right.opacity === undefined
       ? undefined
@@ -78,13 +77,9 @@ const colorAt = (stops: ReadonlyArray<GradientStop>, t: number): { color: string
   };
 };
 
-const conicPoint = (cx: number, cy: number, radius: number, angleDeg: number): [number, number] => {
-  const rad = (angleDeg * Math.PI) / 180;
-  return [cx + Math.cos(rad) * radius, cy + Math.sin(rad) * radius];
-};
-
 const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, id: string): SvgNode => {
-  const [cx, cy] = spec.center ?? [0.5, 0.5];
+  const center: [number, number] = spec.center ?? [0.5, 0.5];
+  const [cx, cy] = center;
   const radius =
     Math.max(Math.hypot(cx, cy), Math.hypot(1 - cx, cy), Math.hypot(cx, 1 - cy), Math.hypot(1 - cx, 1 - cy)) * 1.02;
   const stops = resolveGradientStops(spec.stops);
@@ -94,8 +89,8 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
   for (let i = 0; i < CONIC_SEGMENTS; i += 1) {
     const t0 = i / CONIC_SEGMENTS;
     const t1 = (i + 1) / CONIC_SEGMENTS;
-    const [x0, y0] = conicPoint(cx, cy, radius, startAngle + t0 * 360 - CONIC_SEGMENT_OVERLAP_DEG);
-    const [x1, y1] = conicPoint(cx, cy, radius, startAngle + t1 * 360 + CONIC_SEGMENT_OVERLAP_DEG);
+    const [x0, y0] = pointAtArcAngle(center, radius, startAngle + t0 * 360 - CONIC_SEGMENT_OVERLAP_DEG);
+    const [x1, y1] = pointAtArcAngle(center, radius, startAngle + t1 * 360 + CONIC_SEGMENT_OVERLAP_DEG);
     const sample = colorAt(stops, (t0 + t1) / 2);
     children.push({
       tag: 'path',

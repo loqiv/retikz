@@ -1,4 +1,4 @@
-import { allocationPointsOf, calculatePathBounds } from '@retikz/core';
+import { allocationPointsOf, calculatePathBounds, computeSceneTextBounds } from '@retikz/core';
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
@@ -184,12 +184,7 @@ const includePoints = (
 const leafCorners = (prim: ScenePrimitive): Array<[number, number]> => {
   switch (prim.type) {
     case 'rect':
-      return [
-        [prim.x, prim.y],
-        [prim.x + prim.width, prim.y],
-        [prim.x + prim.width, prim.y + prim.height],
-        [prim.x, prim.y + prim.height],
-      ];
+      return allocationPointsOf(prim);
     case 'ellipse': {
       const corners: Array<[number, number]> = [
         [prim.cx - prim.rx, prim.cy - prim.ry],
@@ -211,27 +206,8 @@ const leafCorners = (prim: ScenePrimitive): Array<[number, number]> => {
         return [prim.cx + dx * cos - dy * sin, prim.cy + dx * sin + dy * cos];
       });
     }
-    case 'text': {
-      const left =
-        prim.align === 'middle'
-          ? prim.x - prim.measuredWidth / 2
-          : prim.align === 'end'
-            ? prim.x - prim.measuredWidth
-            : prim.x;
-      const top =
-        prim.baseline === 'top'
-          ? prim.y
-          : prim.baseline === 'middle'
-            ? prim.y - prim.measuredHeight / 2
-            : prim.y - prim.measuredHeight;
-
-      return [
-        [left, top],
-        [left + prim.measuredWidth, top],
-        [left + prim.measuredWidth, top + prim.measuredHeight],
-        [left, top + prim.measuredHeight],
-      ];
-    }
+    case 'text':
+      return allocationPointsOf(computeSceneTextBounds(prim));
     case 'path': {
       const bounds = calculatePathBounds(prim.commands);
       return bounds ? allocationPointsOf(bounds) : [];

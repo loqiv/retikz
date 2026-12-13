@@ -1,7 +1,7 @@
 import type { Transform } from '@retikz/core';
+import { createRound, DEFAULT_PRECISION } from '@retikz/core';
 
-/** 默认 round：保留 2 位小数，配 compile/scene/layout 的默认 */
-const defaultRound = (n: number) => Math.round(n * 100) / 100;
+const defaultRound = createRound(DEFAULT_PRECISION);
 
 /**
  * 将结构化变换列表转换为 SVG `transform` 属性字符串
