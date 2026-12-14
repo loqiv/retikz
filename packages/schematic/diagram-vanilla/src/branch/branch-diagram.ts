@@ -1,3 +1,4 @@
+import { DIAGRAM_NAMESPACE, DiagramType } from '@retikz/diagram';
 import type { BranchDiagramDefinitionOptions } from '@retikz/diagram/branch';
 import { createBranchDiagramProviderContribution } from '@retikz/diagram/branch';
 import { embed } from '@retikz/vanilla';
@@ -15,7 +16,7 @@ const branchDiagramDefinitionKeys = {
 } as const;
 
 /** Branch 分支图嵌入节点的稳定标识 */
-export const branchDiagramEmbedKind = 'diagram.branch';
+export const branchDiagramEmbedKind = `${DIAGRAM_NAMESPACE}.${DiagramType.Branch}` as const;
 
 /** `branchDiagram()` 接收的分支图配置项，包含分支图数据与自定义扩展定义 */
 export type BranchDiagramOptions = InputBranchDiagram & BranchDiagramDefinitionOptions;

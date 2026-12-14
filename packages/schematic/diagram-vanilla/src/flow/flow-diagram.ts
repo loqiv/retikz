@@ -1,3 +1,4 @@
+import { DIAGRAM_NAMESPACE, DiagramType } from '@retikz/diagram';
 import type { FlowDiagramDefinitionOptions } from '@retikz/diagram/flow';
 import { createFlowDiagramProviderContribution } from '@retikz/diagram/flow';
 import { embed } from '@retikz/vanilla';
@@ -16,7 +17,7 @@ const flowDiagramDefinitionKeys = {
 } as const;
 
 /** Flow 流程图嵌入节点的稳定标识 */
-export const flowDiagramEmbedKind = 'diagram.flow';
+export const flowDiagramEmbedKind = `${DIAGRAM_NAMESPACE}.${DiagramType.Flow}` as const;
 
 /** `flowDiagram()` 接收的流程图配置项，包含流程图数据与自定义扩展定义 */
 export type FlowDiagramOptions = InputFlowDiagram & FlowDiagramDefinitionOptions;

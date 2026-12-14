@@ -1,8 +1,5 @@
 import type { ValueOf } from '@retikz/foundation';
 
-/** Flow 流程图复合元素的类型标识 */
-export const FLOW_TYPE = 'flow' as const;
-
 /** Flow 不可见容器的固定排列方式 */
 export const FlowPlacementKind = {
   /** 沿单一轴顺序排列 */

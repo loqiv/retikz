@@ -4,6 +4,7 @@ import { createGraphProviders, graphProviderKey } from '@retikz/graph';
 import { overlayLayoutProvider, flexLayoutProvider } from '@retikz/layout';
 import { legendProvider } from '@retikz/standard/presentation';
 
+import { DIAGRAM_NAMESPACE, DiagramType } from '../../_diagram';
 import type { BranchDiagramDefinitionOptions } from '../contract';
 import { resolveBranchDefinitionOptions } from '../providers';
 import { BranchDiagramArtifactSchema, BranchDiagramSchema } from '../schema';
@@ -12,16 +13,16 @@ import { compileBranchDiagram } from './compile';
 /** Branch 分支图复合组件提供者的唯一标识键 */
 export const branchDiagramProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
-  namespace: 'diagram',
-  type: 'branch',
+  namespace: DIAGRAM_NAMESPACE,
+  type: DiagramType.Branch,
 });
 
 const makeDefinition: CoreDependencyProvider<BranchDiagramDefinitionOptions>['makeDefinition'] = optionSets => {
   const { definition, options } = resolveBranchDefinitionOptions(optionSets);
 
   return defineComposite({
-    namespace: 'diagram',
-    type: 'branch',
+    namespace: DIAGRAM_NAMESPACE,
+    type: DiagramType.Branch,
     schema: BranchDiagramSchema,
     artifactSchema: BranchDiagramArtifactSchema,
     compile: (source, context) => compileBranchDiagram(source, context, definition, options),

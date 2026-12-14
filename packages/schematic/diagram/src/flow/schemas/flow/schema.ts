@@ -47,10 +47,10 @@ import {
   DiagramDefaultsSchema,
   DiagramFrameSchema,
   DiagramPresentationSchema,
+  DiagramType,
 } from '../../../_diagram';
 import {
   FlowEndpointOverlap,
-  FLOW_TYPE,
   FlowDirection,
   FlowLayoutAlignment,
   FlowPlacementKind,
@@ -576,7 +576,7 @@ export const FlowRelationSchema = strictObject({
 
 /** 校验完整的 Flow 流程图输入（包含实体目录、分组目录、布局容器目录、根级关系与层级引用） */
 export const FlowDiagramSchema = strictObject({
-  type: literal(FLOW_TYPE).describe('Flow Diagram Source discriminator.'),
+  type: literal(DiagramType.Flow).describe('Flow Diagram Source discriminator.'),
   namespace: literal(DIAGRAM_NAMESPACE).describe('Diagram semantic element namespace.'),
   ...ScopePropsSchema.shape,
   presentation: DiagramPresentationSchema.optional().describe('Optional complete Diagram Presentation.'),

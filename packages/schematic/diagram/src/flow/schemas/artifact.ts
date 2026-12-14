@@ -14,6 +14,7 @@ import { array, discriminatedUnion, lazy, literal, strictObject, union, tuple, e
 import type { infer as ZodInfer, ZodType } from 'zod';
 
 import { createDiagramArtifactBoundsSchema } from '../../_diagram';
+import type { DIAGRAM_NAMESPACE, DiagramType } from '../../_diagram';
 import { FlowRoutingKind } from '../shared';
 import { FlowEndpointTargetSchema, FlowOrthogonalRoutingSchema } from './flow';
 
@@ -184,4 +185,8 @@ export type FlowRelationArtifact = ZodInfer<typeof FlowRelationArtifactSchema>;
 export type FlowDiagramArtifact = ZodInfer<typeof FlowDiagramArtifactSchema>;
 
 /** Core 编译结果中携带 `FlowDiagramArtifact` 的类型化复合组件产物信封 */
-export type FlowDiagramCompileArtifact = CompositeArtifact<'diagram', 'flow', FlowDiagramArtifact>;
+export type FlowDiagramCompileArtifact = CompositeArtifact<
+  typeof DIAGRAM_NAMESPACE,
+  typeof DiagramType.Flow,
+  FlowDiagramArtifact
+>;

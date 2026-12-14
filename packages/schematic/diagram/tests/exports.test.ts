@@ -17,15 +17,20 @@ describe('@retikz/diagram 封装外壳', () => {
     });
   });
 
-  it('将包内部 Foundation 契约保留在公共根之外', () => {
-    expect(Object.keys(diagramExports)).toEqual([]);
+  it('在公共根导出 Diagram 稳定命名空间与类型枚举，并隐藏内部 Foundation 契约', () => {
+    expect({ ...diagramExports }).toEqual({
+      DIAGRAM_NAMESPACE: 'diagram',
+      DiagramType: {
+        Branch: 'branch',
+        Flow: 'flow',
+      },
+    });
   });
 
   it('仅从显式对称子路径发布 Flow', () => {
     expect(manifest.exports).toHaveProperty('./flow');
     expect(flowExports).toEqual(
       expect.objectContaining({
-        FLOW_TYPE: 'flow',
         FlowDiagramSchema: expect.any(Object),
         FlowLayoutSchema: expect.any(Object),
         FlowDiagramArtifactSchema: expect.any(Object),
@@ -37,6 +42,7 @@ describe('@retikz/diagram 封装外壳', () => {
         defineFlowTheme: expect.any(Function),
       }),
     );
+    expect(flowExports).not.toHaveProperty('FLOW_TYPE');
     expect(flowExports).not.toHaveProperty('DIAGRAM_NAMESPACE');
     expect(flowExports).not.toHaveProperty('FlowType');
     expect(flowExports).not.toHaveProperty('FlowGroupKind');

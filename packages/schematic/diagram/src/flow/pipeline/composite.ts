@@ -4,22 +4,21 @@ import { graphProviderKey } from '@retikz/graph';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 import { legendProvider } from '@retikz/standard/presentation';
 
-import { DIAGRAM_NAMESPACE } from '../../_diagram';
+import { DIAGRAM_NAMESPACE, DiagramType } from '../../_diagram';
 import type { FlowDiagramDefinitionOptions } from '../contract';
 import type { FlowDiagramDefinitionRegistries } from '../providers';
 import { resolveFlowDiagramDefinitionOptions } from '../providers';
 import type { FlowDiagramArtifact, IRFlowDiagram } from '../schemas';
 import { FlowDiagramArtifactSchema, FlowDiagramSchema } from '../schemas';
-import { FLOW_TYPE } from '../shared';
 import { createCompileFlowDiagram } from './flow';
 
 /** 基于已解析的 Flow 注册表创建 Flow 流程图复合组件定义 */
 const createFlowDiagramDefinitionFromOptions = (
   options: FlowDiagramDefinitionRegistries,
-): CompositeDefinition<IRFlowDiagram, typeof DIAGRAM_NAMESPACE, typeof FLOW_TYPE, FlowDiagramArtifact> =>
+): CompositeDefinition<IRFlowDiagram, typeof DIAGRAM_NAMESPACE, typeof DiagramType.Flow, FlowDiagramArtifact> =>
   defineComposite({
     namespace: DIAGRAM_NAMESPACE,
-    type: FLOW_TYPE,
+    type: DiagramType.Flow,
     schema: FlowDiagramSchema,
     artifactSchema: FlowDiagramArtifactSchema,
     compile: createCompileFlowDiagram(options),
@@ -29,7 +28,7 @@ const createFlowDiagramDefinitionFromOptions = (
 export const flowDiagramDefinition: CompositeDefinition<
   IRFlowDiagram,
   typeof DIAGRAM_NAMESPACE,
-  typeof FLOW_TYPE,
+  typeof DiagramType.Flow,
   FlowDiagramArtifact
 > = createFlowDiagramDefinitionFromOptions(resolveFlowDiagramDefinitionOptions([{}]));
 
@@ -37,7 +36,7 @@ export const flowDiagramDefinition: CompositeDefinition<
 export const flowDiagramProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: DIAGRAM_NAMESPACE,
-  type: FLOW_TYPE,
+  type: DiagramType.Flow,
 });
 
 const makeFlowDiagramDefinition: CoreDependencyProvider<FlowDiagramDefinitionOptions>['makeDefinition'] =

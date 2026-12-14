@@ -7,9 +7,11 @@ import type { input, output } from 'zod';
 
 import {
   createDiagramArtifactBoundsSchema,
+  DIAGRAM_NAMESPACE,
   DiagramDefaultsSchema,
   DiagramFrameSchema,
   DiagramPresentationSchema,
+  DiagramType,
 } from '../_diagram';
 
 /** 校验分支图的推进方向及节点、泳道净间距配置 */
@@ -49,8 +51,8 @@ export const BranchSchema = strictObject({
 
 /** 校验以有序分支路径定义拓扑的分支图输入 */
 export const BranchDiagramSchema = strictObject({
-  namespace: literal('diagram'),
-  type: literal('branch'),
+  namespace: literal(DIAGRAM_NAMESPACE),
+  type: literal(DiagramType.Branch),
   ...ScopePropsSchema.shape,
   nodes: array(BranchNodeSchema).nonempty().describe('Flat node catalog in stable tie-breaking order.'),
   branches: array(BranchSchema).nonempty().describe('Ordered branch paths.'),
