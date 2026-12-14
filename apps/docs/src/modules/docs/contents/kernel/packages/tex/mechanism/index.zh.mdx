@@ -49,7 +49,7 @@ Retikz 的公式能力并不是在浏览器 DOM 里嵌套 MathJax 节点，而�
 
 MathJax SVG 的 `viewBox = [viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight]` 以 `1000` 内部单位对应 `1 em`，且排版基线位于 SVG 坐标系的 `y = 0`（`viewBoxY` 通常为负，代表基线以上的上升高度）。因此 `lowerMathJaxSvg()` 按 `fontScale = fontSize / 1000` 进行换算：
 
-- **几何点映射**：每条路径先乘节点树累积的二维仿射矩阵（复用 `@retikz/math` 的 `multiplyAffine` / `applyAffine`），再经 `pointMapper(x, y) = [(x - viewBoxX) * fontScale, (y - viewBoxY) * fontScale]` 归零到公式局部包围盒左上角。
+- **几何点映射**：路径先应用节点树的累积矩阵，再减去 viewBox 原点并乘以 `fontScale`。对只需平移和缩放的纯填充字形，`LoweredTexPath.commands` 保留字体单位的轮廓，`transforms` 单独保存到公式坐标的变换。装饰线、可见描边和非轴对齐变换仍直接换算各点坐标。
 - **公式度量**：输出 `width = viewBoxWidth * fontScale`、`height = viewBoxHeight * fontScale`，以及基线以下深度 `depth = (viewBoxY + viewBoxHeight) * fontScale`。
 
 ### 元素、路径命令与变换白名单
@@ -80,6 +80,8 @@ Core 收到 `LoweredTex` 后并不会无条件信任外部 provider，而是先�
 
 1. **快照脱离与契约校验**：`snapshotLoweredTex()` 将结果做 JSON 深拷贝快照，确保 `width`、`height`、`depth` 及每条路径的 `strokeWidth` 均非负，且满足 `depth <= height`。违反约束会立即抛出 Core 契约错误，避免自定义 lowerer 污染布局。
 2. **基线定位与图元发出**：文本行布局把 `height - depth` 计为基线以上高度（ascent），把 `depth` 计为基线以下深度（descent），使公式与同行的普通文字在基线上自然对齐。随后 `emitTexPrimitive()` 将每条 `LoweredTexPath` 物化为 `PathPrimitive`（此时才把 `currentColor` 替换为宿主文字色、将路径透明度与宿主透明度相乘），再装入一个带平移 `[originX, baselineY - (height - depth)]` 的 `GroupPrimitive`。
+
+若路径提供 `transforms`，Core 在公式组内用子组摆放该轮廓，SVG 和 Canvas 共用这份几何。CLI 导出独立 SVG 时，如果复用能缩小文件，相同轮廓只写入一次 `<defs>`，每个 `<use>` 保留自己的颜色。使用 `renderToSvgString` 直接导出文件时可设置 `reusePaths: true`；需要客户端水合时保留默认值 `false`。
 
 到达这一步，公式已经完全变成普通 Scene 图元，SVG 与 Canvas 渲染器无需任何公式特判逻辑。
 

@@ -7,12 +7,12 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 
 ## 命令一览
 
-| 命令                                            | 位置参数             | 专用选项                                      | 职责                                      |
-| ----------------------------------------------- | -------------------- | --------------------------------------------- | ----------------------------------------- |
-| `retikz doctor`                                 | 无                   | —                                             | 报告 Node 与包版本、文本度量器与可用格式  |
-| `retikz schema [<package> [<name>]]`            | `0–2` 个             | `--path <field.path>`、`--depth <levels>`     | 实时查询已安装包的输入侧 JSON Schema      |
-| `retikz validate <file\|->`                     | `1` 个（文件或 `-`） | —                                             | 校验 IR Schema 并试编译一次，返回诊断信息 |
-| `retikz render <file\|-> -o <out.svg\|out.png>` | `1` 个（文件或 `-`） | `-o` / `--output`、`--theme`、`--dpr`、`--bg` | 单次编译并原子写出 SVG 或 PNG             |
+| 命令                                            | 位置参数             | 专用选项                                               | 职责                                      |
+| ----------------------------------------------- | -------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| `retikz doctor`                                 | 无                   | —                                                      | 报告 Node 与包版本、文本度量器与可用格式  |
+| `retikz schema [<package> [<name>]]`            | `0–2` 个             | `--path <field.path>`、`--depth <levels>`              | 实时查询已安装包的输入侧 JSON Schema      |
+| `retikz validate <file\|->`                     | `1` 个（文件或 `-`） | `--tex`                                                | 校验 IR Schema 并试编译一次，返回诊断信息 |
+| `retikz render <file\|-> -o <out.svg\|out.png>` | `1` 个（文件或 `-`） | `-o` / `--output`、`--theme`、`--dpr`、`--bg`、`--tex` | 单次编译并原子写出 SVG 或 PNG             |
 
 通用选项适用于全部命令：
 
@@ -34,6 +34,7 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 | `packages`     | `Array<string>`          | 当前注册可用于 `schema` 查询的包短名列表（当前为 `['core']`）              |
 | `formats`      | `Array<'svg' \| 'png'>`  | 可用输出格式；原生 Canvas 不可用时只含 `['svg']`                           |
 | `measurer`     | `'canvas' \| 'fallback'` | 当前文本度量器；`'canvas'` 表示原生精准测量，`'fallback'` 表示估算         |
+| `tex`          | `boolean`                | 可选 TeX 数学引擎能否初始化                                                |
 | `nativeCanvas` | `boolean`                | `@napi-rs/canvas` 原生绑定是否可用                                         |
 | `png`          | `boolean`                | 是否支持 PNG 导出（与 `nativeCanvas` 一致）                                |
 
@@ -56,11 +57,14 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 
 成功时 `data` 返回 `{ theme, measurer }`，编译期产生的告警汇总在回执的 `warnings` 数组中。
 
+传 `--tex` 时，CLI 使用 MathJax 校验公式。公式无效（`TEX_INVALID`）或分隔符不配对（`TEXT_TEX_PARSE_ERROR`）时，退出码为 `3`。
+
 ### `render`
 
 复用与 `validate` 相同的校验与单次编译链路，再根据 `-o` / `--output` 的文件扩展名（忽略大小写，仅接受 `.svg` 或 `.png`）写出产物：
 
 - `--theme light|dark`：显式覆盖场景主题模式；省略时沿用 IR 中的 `theme.mode`（默认 `'light'`）。
+- `--tex`：在导出时排版公式。与 `validate --tex` 一样，公式错误返回退出码 `3`，不会写入或替换输出文件。
 - `--dpr <scale>`：仅限 PNG，正有限数，默认 `1`。
 - `--bg <color>`：仅限 PNG，非空白背景色字符串；省略时保留透明通道。
 - **原子替换**：输出先以独占方式写入目标目录中的临时文件，成功后再 `rename` 到目标路径，并在 `finally` 中清理临时文件；编译或写入失败不会损坏已有成品。
@@ -118,14 +122,14 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 
 ### 退出码契约
 
-| 退出码 | 含义             | 典型触发场景与回执码                                                                               |
-| ------ | ---------------- | -------------------------------------------------------------------------------------------------- |
-| `0`    | 成功             | 命令执行完成且无阻塞错误（允许携带 `warnings`）                                                    |
-| `1`    | 内部或未知异常   | 未分类异常（`INTERNAL`）、已安装包清单或 Schema 导出损坏                                           |
-| `2`    | 参数或用法错误   | 未知子命令、非法选项组合、`UNKNOWN_PACKAGE`、`UNKNOWN_SCHEMA`、`UNKNOWN_SCHEMA_PATH`、超限 `--dpr` |
-| `3`    | 输入与编译错误   | `IR_LIMIT`、`JSON_PARSE`、`IR_TYPE`、`IR_SCHEMA`、Core 编译错误、`PNG_SIZE`（基础画布超限）        |
-| `4`    | 依赖或后端不可用 | 目标包不可解析（`PACKAGE_UNAVAILABLE`）、PNG 缺少可用 `@napi-rs/canvas`（`CANVAS_UNAVAILABLE`）    |
-| `5`    | 文件 I/O 错误    | 源文件不存在、输出目录不可写等系统调用失败（`FILE_IO`）                                            |
+| 退出码 | 含义             | 典型触发场景与回执码                                                                                                                 |
+| ------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `0`    | 成功             | 命令执行完成且无阻塞错误（允许携带 `warnings`）                                                                                      |
+| `1`    | 内部或未知异常   | 未分类异常（`INTERNAL`）、已安装包清单或 Schema 导出损坏                                                                             |
+| `2`    | 参数或用法错误   | 未知子命令、非法选项组合、`UNKNOWN_PACKAGE`、`UNKNOWN_SCHEMA`、`UNKNOWN_SCHEMA_PATH`、超限 `--dpr`                                   |
+| `3`    | 输入与编译错误   | `IR_LIMIT`、`JSON_PARSE`、`IR_TYPE`、`IR_SCHEMA`、Core 编译错误、`TEX_INVALID`、`TEXT_TEX_PARSE_ERROR`、`PNG_SIZE`（基础画布超限）   |
+| `4`    | 依赖或后端不可用 | 目标包不可解析（`PACKAGE_UNAVAILABLE`）、PNG 缺少可用 `@napi-rs/canvas`（`CANVAS_UNAVAILABLE`）、TeX 无法初始化（`TEX_UNAVAILABLE`） |
+| `5`    | 文件 I/O 错误    | 源文件不存在、输出目录不可写等系统调用失败（`FILE_IO`）                                                                              |
 
 ### 输入与位图限制
 

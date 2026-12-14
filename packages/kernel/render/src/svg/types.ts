@@ -181,6 +181,7 @@ export type SvgTag =
   | 'ellipse'
   | 'circle'
   | 'path'
+  | 'use'
   | 'text'
   | 'tspan'
   | 'polygon'
