@@ -3,7 +3,7 @@ title: 实现原理
 description: 理解测量、空间求解与最终放置的关系
 ---
 
-先阅读[使用指南](/library/layout/overlay-layout/usage)。`OverlayLayout` 通过 <ApiSourceLink label="overlayLayoutDefinition" path="packages/library/layout/src/overlay/composite.ts" startLine={13}>`overlayLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="compileOverlayLayout" path="packages/library/layout/src/overlay/pipeline.ts" startLine={429}>`compileOverlayLayout`</ApiSourceLink> 完成尺寸贡献汇总、槽位放置与按层回放。本页解释布局结果为什么成立，日常使用时不需要调用这些内部步骤。
+先阅读[使用指南](/library/layout/overlay-layout/usage)。`OverlayLayout` 通过 <ApiSourceLink label="overlayLayoutDefinition" path="packages/library/layout/src/overlay/composite.ts" startLine={13}>`overlayLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="compileOverlayLayout" path="packages/library/layout/src/overlay/pipeline.ts" startLine={469}>`compileOverlayLayout`</ApiSourceLink> 完成尺寸贡献汇总、槽位放置与按层回放。本页解释布局结果为什么成立，日常使用时不需要调用这些内部步骤。
 
 ## 尺寸参与和最终放置是两条规则
 

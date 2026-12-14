@@ -3,7 +3,7 @@ title: Implementation
 description: Understand measurement, allocation, and final placement
 ---
 
-Read [Usage](/library/layout/overlay-layout/usage) first. `OverlayLayout` registers as a layout-aware composite through <ApiSourceLink label="overlayLayoutDefinition" path="packages/library/layout/src/overlay/composite.ts" startLine={13}>`overlayLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileOverlayLayout" path="packages/library/layout/src/overlay/pipeline.ts" startLine={429}>`compileOverlayLayout`</ApiSourceLink> to collect size contributions, place slots, and replay items in paint order. This page explains why the layout result holds; callers do not invoke these internal stages directly.
+Read [Usage](/library/layout/overlay-layout/usage) first. `OverlayLayout` registers as a layout-aware composite through <ApiSourceLink label="overlayLayoutDefinition" path="packages/library/layout/src/overlay/composite.ts" startLine={13}>`overlayLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileOverlayLayout" path="packages/library/layout/src/overlay/pipeline.ts" startLine={469}>`compileOverlayLayout`</ApiSourceLink> to collect size contributions, place slots, and replay items in paint order. This page explains why the layout result holds; callers do not invoke these internal stages directly.
 
 ## Size participation and placement are separate rules
 

@@ -183,13 +183,13 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [overlayLayo
 
 将 `placement.kind` 设为 `'positioned'` 时，子项以内容区左上角为原点，把自身槽位上的参考支点 `self` 精确落到目标点 `at`。
 
-| 属性               | 可用值                                                                                                                | 说明                                                                                                                  |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `placement.kind`   | `'positioned'`                                                                                                        | 启用局部坐标定位（默认分支为 `'aligned'`）                                                                            |
-| `placement.at`     | `x: number`<br />`y: number`                                                                                          | 相对内容区起点的有限目标坐标                                                                                          |
-| `placement.self`   | 9 宫格命名锚点<br />`{ kind: 'fraction', x, y }`<br />`{ kind: 'position', x, y }`                                    | 子项槽位自身参考支点，默认 `'center'`；支持 Core 9 宫格枚举、`[0, 1]` 归一化比例或相对槽位左上角的有限局部坐标        |
-| `placement.width`  | 可省略的有限非负数                                                                                                    | 指定定位槽位的精确宽度；省略时按子项自然宽度求解                                                                      |
-| `placement.height` | 可省略的有限非负数                                                                                                    | 指定定位槽位的精确高度；省略时按子项自然高度求解                                                                      |
+| 属性               | 可用值                                                                             | 说明                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `placement.kind`   | `'positioned'`                                                                     | 启用局部坐标定位（默认分支为 `'aligned'`）                                                                     |
+| `placement.at`     | `x: number`<br />`y: number`                                                       | 相对内容区起点的有限目标坐标                                                                                   |
+| `placement.self`   | 9 宫格命名锚点<br />`{ kind: 'fraction', x, y }`<br />`{ kind: 'position', x, y }` | 子项槽位自身参考支点，默认 `'center'`；支持 Core 9 宫格枚举、`[0, 1]` 归一化比例或相对槽位左上角的有限局部坐标 |
+| `placement.width`  | 可省略的有限非负数                                                                 | 指定定位槽位的精确宽度；省略时按子项自然宽度求解                                                               |
+| `placement.height` | 可省略的有限非负数                                                                 | 指定定位槽位的精确高度；省略时按子项自然高度求解                                                               |
 
 自身支点参照子项槽位矩形，不包含描边外扩或阴影。下面保持目标点不变，先切换自身支点（`'top-left'`、`'center'`、`'top-right'`），再调整定位槽位宽度，观察槽位如何围绕当前支点伸缩；最后拖动目标横纵坐标整体移动。定位子项不能使用基线对齐；当容器设置了 `first-baseline` 或 `last-baseline` 时，必须在定位子项上显式覆盖 `alignSelf` 为边缘对齐。
 
@@ -311,13 +311,13 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 `OverlayLayout` 在输入校验阶段由 `OverlayLayoutSchema` 检查结构与跨字段约束，在装配与求解阶段通过 `RetikzLayoutError`（错误码定义在 `RetikzLayoutErrorCode`）报告可观察错误：
 
-| 场景                                          | 报错阶段 / 错误码                                 | 约束说明                                                                                                                                                           |
-| --------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `positioned` 子项生效基线对齐                 | Schema 校验失败                                   | 定位子项禁止 `first-baseline` / `last-baseline`；容器启用基线对齐时须用 `alignSelf` 覆盖为边缘对齐                                                                 |
-| 基线对齐的 `aligned` 子项设置非零 `offset.y`  | Schema 校验失败                                   | 生效垂直对齐为 `first-baseline` 或 `last-baseline` 时，`offset.y` 必须为 `0`                                                                                       |
-| `self`、`zIndex`、尺寸或 `key` 超出合法范围   | Schema 校验失败                                   | `self` 须为合法 9 宫格锚点、`[0, 1]` 比例对象或有限局部坐标对象；`zIndex` 须为安全整数；`width` / `height` / `padding` / `margin` / `size` 非负且 `min <= max`；同容器显式 `key`（`itemKey`）非空且唯一 |
-| `size` 使用 `fill` 但父级未提供有限空间       | `RetikzLayoutError`（`LAYOUT_GEOMETRY_INVALID`）  | `fill` 依赖父布局或宿主传入有限分配尺寸；求解输入出现非有限或负值几何量也会抛出该错误码                                                                            |
-| React / Vanilla 子项嵌套或规范化不合法        | `RetikzLayoutError`（`LAYOUT_AUTHORING_INVALID`） | React 中 `OverlayLayoutItem` 必须作为 `OverlayLayout` 直属子元素且恰好包裹一个可绘制子内容（或 `ir`）；Vanilla 中单个子项 `child` 须归一化为恰好一个 Core 子图元   |
+| 场景                                         | 报错阶段 / 错误码                                 | 约束说明                                                                                                                                                                                                |
+| -------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `positioned` 子项生效基线对齐                | Schema 校验失败                                   | 定位子项禁止 `first-baseline` / `last-baseline`；容器启用基线对齐时须用 `alignSelf` 覆盖为边缘对齐                                                                                                      |
+| 基线对齐的 `aligned` 子项设置非零 `offset.y` | Schema 校验失败                                   | 生效垂直对齐为 `first-baseline` 或 `last-baseline` 时，`offset.y` 必须为 `0`                                                                                                                            |
+| `self`、`zIndex`、尺寸或 `key` 超出合法范围  | Schema 校验失败                                   | `self` 须为合法 9 宫格锚点、`[0, 1]` 比例对象或有限局部坐标对象；`zIndex` 须为安全整数；`width` / `height` / `padding` / `margin` / `size` 非负且 `min <= max`；同容器显式 `key`（`itemKey`）非空且唯一 |
+| `size` 使用 `fill` 但父级未提供有限空间      | `RetikzLayoutError`（`LAYOUT_GEOMETRY_INVALID`）  | `fill` 依赖父布局或宿主传入有限分配尺寸；求解输入出现非有限或负值几何量也会抛出该错误码                                                                                                                 |
+| React / Vanilla 子项嵌套或规范化不合法       | `RetikzLayoutError`（`LAYOUT_AUTHORING_INVALID`） | React 中 `OverlayLayoutItem` 必须作为 `OverlayLayout` 直属子元素且恰好包裹一个可绘制子内容（或 `ir`）；Vanilla 中单个子项 `child` 须归一化为恰好一个 Core 子图元                                        |
 
 除上述报错外，设计上还有三点行为边界需要注意：
 

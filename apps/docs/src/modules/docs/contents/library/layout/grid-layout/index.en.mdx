@@ -39,7 +39,7 @@ CSS Grid and GridLayout both organize content through row and column tracks. Thi
 
 | CSS Grid                                       | GridLayout IR                          | Corresponding meaning                                                      |
 | ---------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------- |
-| `display: grid`                                | `type: 'grid'`                   | Selects grid layout; the IR also requires the layout package's `namespace` |
+| `display: grid`                                | `type: 'grid'`                         | Selects grid layout; the IR also requires the layout package's `namespace` |
 | `grid-template-columns` / `grid-template-rows` | `columns` / `rows`                     | Explicit column and row tracks                                             |
 | Fixed lengths / `fr` / `minmax()`              | `fixed` / `fraction` / `minmax` tracks | Fixed sizing, fractional shares, and bounds                                |
 | `grid-auto-columns` / `grid-auto-rows`         | `implicitColumn` / `implicitRow`       | Sizing policies for generated tracks                                       |
