@@ -223,6 +223,46 @@ const measureOverlayHeightDemand = (
   ).height;
 
 /**
+ * 求解叠放容器在指定坐标轴上的最终分配尺寸
+ * @description 优先使用尺寸策略与提议直接决定的已知值，否则按最小与自然内禀需求汇总两端内边距后裁决分配尺寸
+ * @param state 当前叠放容器的测量上下文与缓存状态
+ * @param includedMeasured 参与容器尺寸计算的叠放子项列表
+ * @param axis 目标求解坐标轴
+ * @returns 容器在该坐标轴上的最终分配尺寸
+ */
+const resolveOverlayAxisSize = (
+  state: OverlayMeasureState,
+  includedMeasured: ReadonlyArray<MeasuredOverlayItem>,
+  axis: 'x' | 'y',
+): number => {
+  const { context, node } = state;
+  const policy = node.size[axis];
+  const proposal = context.proposal[axis];
+  const knownSize = resolveKnownLayoutAxisSize({ axis, policy, proposal });
+  if (knownSize !== undefined) return knownSize;
+
+  const startPadding = axis === 'x' ? node.padding.left : node.padding.top;
+  const endPadding = axis === 'x' ? node.padding.right : node.padding.bottom;
+  const measureDemand = axis === 'x' ? measureOverlayWidthDemand : measureOverlayHeightDemand;
+
+  return resolveLayoutAxisSize({
+    axis,
+    policy,
+    proposal,
+    minimumContribution: compensatedLayoutSum([
+      startPadding,
+      measureDemand(state, includedMeasured, LayoutIntrinsicMode.Minimum),
+      endPadding,
+    ]),
+    naturalContribution: compensatedLayoutSum([
+      startPadding,
+      measureDemand(state, includedMeasured, LayoutIntrinsicMode.Natural),
+      endPadding,
+    ]),
+  }).allocationSize;
+};
+
+/**
  * 基于最终容器内容区对全部子项（含 `exclude`）执行最终布局探测
  * @description `positioned` 子项按显式宽高或自然缓存发起精确探测；`aligned` 子项按扣除 `margin` 后的可用空间发起 `exact`（`stretch`）或 `bounded` 探测
  * @param state 当前叠放容器的测量上下文与缓存状态
@@ -377,7 +417,7 @@ const placeFinalOverlayItems = ({
  * @param lastTarget 容器内已求解的末基线纵坐标
  * @returns 对外发布的首末基线数组；无参与尺寸计算的对齐子项时返回 `undefined`
  */
-const buildOutgoingOverlayGuides = (
+const buildOutgoingAlignmentGuides = (
   placedBySource: ReadonlyArray<PlacedOverlayItem>,
   firstTarget: number | undefined,
   lastTarget: number | undefined,
@@ -465,43 +505,11 @@ export function compileOverlayLayout(
     yCache: new Map(),
   };
 
-  const width =
-    resolveKnownLayoutAxisSize({ axis: 'x', policy: node.size.x, proposal: context.proposal.x }) ??
-    resolveLayoutAxisSize({
-      axis: 'x',
-      policy: node.size.x,
-      proposal: context.proposal.x,
-      minimumContribution: compensatedLayoutSum([
-        padding.left,
-        measureOverlayWidthDemand(state, includedMeasured, LayoutIntrinsicMode.Minimum),
-        padding.right,
-      ]),
-      naturalContribution: compensatedLayoutSum([
-        padding.left,
-        measureOverlayWidthDemand(state, includedMeasured, LayoutIntrinsicMode.Natural),
-        padding.right,
-      ]),
-    }).allocationSize;
+  const width = resolveOverlayAxisSize(state, includedMeasured, 'x');
   if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x')
     return { kind: 'contribution', contribution: { axis: 'x', width } };
 
-  const height =
-    resolveKnownLayoutAxisSize({ axis: 'y', policy: node.size.y, proposal: context.proposal.y }) ??
-    resolveLayoutAxisSize({
-      axis: 'y',
-      policy: node.size.y,
-      proposal: context.proposal.y,
-      minimumContribution: compensatedLayoutSum([
-        padding.top,
-        measureOverlayHeightDemand(state, includedMeasured, LayoutIntrinsicMode.Minimum),
-        padding.bottom,
-      ]),
-      naturalContribution: compensatedLayoutSum([
-        padding.top,
-        measureOverlayHeightDemand(state, includedMeasured, LayoutIntrinsicMode.Natural),
-        padding.bottom,
-      ]),
-    }).allocationSize;
+  const height = resolveOverlayAxisSize(state, includedMeasured, 'y');
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
 
   // 3. 确定容器内容区，执行最终探测、共享基线求解与逐项定位
@@ -525,7 +533,7 @@ export function compileOverlayLayout(
     return context.createScope({ zIndex: placed.authored.zIndex }, [replay]);
   });
 
-  const alignmentGuides = buildOutgoingOverlayGuides(placedBySource, firstTarget, lastTarget);
+  const alignmentGuides = buildOutgoingAlignmentGuides(placedBySource, firstTarget, lastTarget);
   const artifact = createOverlayLayoutArtifact({ placedBySource, allocation, content });
   const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
   return {

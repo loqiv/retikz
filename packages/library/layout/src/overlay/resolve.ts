@@ -6,7 +6,6 @@ import { OverlayLayoutItemSchema, OverlayLayoutSchema, OverlayPlacementSchema } 
 import type { IROverlayLayout, IROverlayLayoutItem, IROverlayPlacement } from './schema';
 
 const DEFAULT_OVERLAY_CHILDREN = OverlayLayoutSchema.shape.children.parse(undefined);
-
 const DEFAULT_OVERLAY_JUSTIFY_ITEMS = OverlayLayoutSchema.shape.justifyItems.parse(undefined);
 const DEFAULT_OVERLAY_ALIGN_ITEMS = OverlayLayoutSchema.shape.alignItems.parse(undefined);
 const DEFAULT_OVERLAY_PLACEMENT = OverlayPlacementSchema.parse(undefined);
