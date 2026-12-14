@@ -1,7 +1,12 @@
-/** 折线所属 family */
-export const LineChartFamily = 'line';
-/** 折线 recipe 与 mark 的身份 */
-export const LineChartType = 'line';
+import type { ValueOf } from '@retikz/foundation';
 
-/** 坡度图 recipe 与 mark 的身份 */
-export const SlopeChartType = 'slope';
+/** Line family 下各图表的全局唯一 `chartType` 标识 */
+export const LineChartType = {
+  /** 折线图 */
+  Line: 'line',
+  /** 坡度图 */
+  Slope: 'slope',
+} as const;
+
+/** Line family 下的 `chartType` 标识取值 */
+export type LineChartType = ValueOf<typeof LineChartType>;

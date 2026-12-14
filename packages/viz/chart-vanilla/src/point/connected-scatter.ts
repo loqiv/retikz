@@ -1,5 +1,6 @@
+import { CHART_NAMESPACE, ChartType } from '@retikz/chart';
 import type { IRConnectedScatterChart } from '@retikz/chart/point';
-import { createConnectedScatterChartProviderContribution } from '@retikz/chart/point';
+import { createConnectedScatterChartProviderContribution, PointChartType } from '@retikz/chart/point';
 import type { InputEmbed } from '@retikz/vanilla';
 
 import type { InputChartCommon, InputTypedChart } from '../_authoring';
@@ -23,11 +24,16 @@ export type ConnectedScatterChartOptions = InputChartCommon<IRConnectedScatterCh
  * @returns 归一化后的连接散点图 Source IR
  */
 export const normalizeConnectedScatterChart = (input: InputConnectedScatterChart): IRConnectedScatterChart =>
-  chartSourceOf(input, 'point', 'connected-scatter', normalizeChartPartitionEncodings(input.encodings));
+  chartSourceOf(
+    input,
+    ChartType.Point,
+    PointChartType.ConnectedScatter,
+    normalizeChartPartitionEncodings(input.encodings),
+  );
 
 /** 连接散点图的同步 `InputEmbed` 适配器 */
 export const connectedScatterChartInputEmbedAdapter = createChartInputEmbedAdapter<ConnectedScatterChartOptions>(
-  'chart.connected-scatter',
+  `${CHART_NAMESPACE}.${PointChartType.ConnectedScatter}`,
   normalizeConnectedScatterChart,
   createConnectedScatterChartProviderContribution,
 );

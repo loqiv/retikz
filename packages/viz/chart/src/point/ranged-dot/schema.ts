@@ -4,9 +4,10 @@ import { PointAutoPaddingSchema, PathPropertiesSchema, PointPropertiesSchema } f
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, literal, strictObject, union } from 'zod';
 
+import { ChartType } from '../../_chart/constants';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
 import { PointPositionDomainPaddingSchema } from '../_shared';
-import { ChartFamily, ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import { RangedDotChartEncodingsSchema } from './encoding-schema';
 
 /** Ranged Dot endpoint 允许的常量 Point 表现 */
@@ -64,7 +65,7 @@ export const RangedDotMarkEncodingsSchema = strictObject({
 
 /** 范围点标记的作者侧载荷 */
 export const RangedDotChartMarkSchema = strictObject({
-  kind: literal(ChartType.RangedDot),
+  kind: literal(PointChartType.RangedDot),
   override: boolean().optional(),
   encodings: RangedDotMarkEncodingsSchema.optional(),
   properties: RangedDotMarkPropertiesSchema.optional(),
@@ -72,7 +73,7 @@ export const RangedDotChartMarkSchema = strictObject({
 
 /** 范围点配方的封装结构 */
 export const RangedDotChartRecipeSchema = strictObject({
-  chartType: literal(ChartType.RangedDot),
+  chartType: literal(PointChartType.RangedDot),
   encodings: RangedDotChartEncodingsSchema,
   properties: RangedDotChartPropertiesSchema.optional(),
   guides: ChartRecipeGuidesSchema.optional(),
@@ -80,7 +81,7 @@ export const RangedDotChartRecipeSchema = strictObject({
 }).describe('Ranged Dot Chart recipe payload');
 
 /** 校验范围点图精确输入结构的 schema */
-export const RangedDotChartSchema = createChartSourceSchema(ChartFamily.Point, RangedDotChartRecipeSchema).describe(
+export const RangedDotChartSchema = createChartSourceSchema(ChartType.Point, RangedDotChartRecipeSchema).describe(
   'Ranged Dot Chart Source IR',
 );
 

@@ -1,5 +1,6 @@
+import { CHART_NAMESPACE, ChartType } from '@retikz/chart';
 import type { IRLineChart, IRLineMark } from '@retikz/chart/line';
-import { createLineChartProviderContribution } from '@retikz/chart/line';
+import { createLineChartProviderContribution, LineChartType } from '@retikz/chart/line';
 import type { InputEmbed } from '@retikz/vanilla';
 
 import type { InputChartCommon, InputTypedChart } from '../_authoring';
@@ -23,18 +24,18 @@ export type LineChartOptions = InputChartCommon<IRLineChart> &
  * @returns 归一化后的折线图 Source IR
  */
 export const normalizeLineChart = (input: InputLineChart): IRLineChart =>
-  chartSourceOf(input, 'line', 'line', normalizeChartPartitionEncodings(input.encodings));
+  chartSourceOf(input, ChartType.Line, LineChartType.Line, normalizeChartPartitionEncodings(input.encodings));
 
 /**
  * 创建折线图作者侧图元对象（自动填充 `kind: 'line'`）
  * @param input 可选的覆盖开关、字段映射覆盖与样式属性，默认为空对象
  * @returns 完整的 `IRLineMark` 对象
  */
-export const lineMark = (input: Omit<IRLineMark, 'kind'> = {}): IRLineMark => ({ ...input, kind: 'line' });
+export const lineMark = (input: Omit<IRLineMark, 'kind'> = {}): IRLineMark => ({ ...input, kind: LineChartType.Line });
 
 /** 折线图的同步 `InputEmbed` 适配器 */
 export const lineChartInputEmbedAdapter = createChartInputEmbedAdapter<LineChartOptions>(
-  'chart.line',
+  `${CHART_NAMESPACE}.${LineChartType.Line}`,
   normalizeLineChart,
   createLineChartProviderContribution,
 );

@@ -2,6 +2,7 @@ import { PointAutoPaddingSchema, JitterPositionAdjustmentSchema } from '@retikz/
 import type { infer as ZodInfer } from 'zod';
 import { array, literal, strictObject } from 'zod';
 
+import { ChartType } from '../../_chart/constants';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
 import {
   createPointChartMarkSchema,
@@ -9,7 +10,7 @@ import {
   PointPositionDomainPaddingSchema,
   PointPropertiesSchema,
 } from '../_shared';
-import { ChartFamily, ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import { StripChartEncodingsSchema } from './encoding-schema';
 
 /** 条带图确定性抖动配置 schema，抖动坐标轴由 Plot 自动确定 */
@@ -31,14 +32,14 @@ export const StripChartMarkPropertiesSchema = PointPropertiesSchema.extend({
 
 /** 条带图作者侧图元载荷 schema */
 export const StripChartMarkSchema = createPointChartMarkSchema(
-  ChartType.Strip,
+  PointChartType.Strip,
   PointMarkEncodingSchema,
   StripChartMarkPropertiesSchema,
 ).describe('Strip Chart mark payload');
 
 /** 条带图配方载荷 schema */
 export const StripChartRecipeSchema = strictObject({
-  chartType: literal(ChartType.Strip).describe('Globally unique Strip recipe key'),
+  chartType: literal(PointChartType.Strip).describe('Globally unique Strip recipe key'),
   encodings: StripChartEncodingsSchema,
   properties: StripChartPropertiesSchema.optional(),
   guides: ChartRecipeGuidesSchema.optional(),
@@ -46,7 +47,7 @@ export const StripChartRecipeSchema = strictObject({
 }).describe('Strip Chart recipe payload');
 
 /** 条带图完整 Source IR 的精确校验 schema */
-export const StripChartSchema = createChartSourceSchema(ChartFamily.Point, StripChartRecipeSchema).describe(
+export const StripChartSchema = createChartSourceSchema(ChartType.Point, StripChartRecipeSchema).describe(
   'Strip Chart Source IR',
 );
 

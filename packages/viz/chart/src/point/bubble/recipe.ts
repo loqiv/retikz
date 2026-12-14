@@ -13,7 +13,7 @@ import {
   resolvePointScaleDefaults,
   sizeGuideOf,
 } from '../_shared';
-import { ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import { bubbleMarkDefinition, resolveBubbleMark } from './mark';
 import type { IRBubbleChart } from './schema';
 import { BubbleChartSchema } from './schema';
@@ -25,7 +25,7 @@ const bubblePropertySlots = [...pointPropertySlotsWithoutSize, 'domainPadding'] 
 
 /** Bubble Chart 的内建 semantic recipe Definition */
 export const bubbleChartDefinition: ChartRecipeDefinition<IRBubbleChart> = defineChartRecipe({
-  chartType: ChartType.Bubble,
+  chartType: PointChartType.Bubble,
   encodingSlots: bubbleChartEncodingSlots,
   schema: BubbleChartSchema,
   consumes: {
@@ -45,9 +45,9 @@ export const bubbleChartDefinition: ChartRecipeDefinition<IRBubbleChart> = defin
     const resolution = resolveChartEncodingMappings(
       context,
       bubbleChartEncodingSlots,
-      pointFieldConsumersOf(ChartType.Bubble),
+      pointFieldConsumersOf(PointChartType.Bubble),
     );
-    const spatial = chartSpatialResolutionOf(ChartType.Bubble, context.encodings);
+    const spatial = chartSpatialResolutionOf(PointChartType.Bubble, context.encodings);
 
     return spatial === undefined ? resolution : { ...resolution, spatial };
   },
@@ -56,7 +56,7 @@ export const bubbleChartDefinition: ChartRecipeDefinition<IRBubbleChart> = defin
     const mark = resolveBubbleMark(slots.encodings, slots.properties);
     const sizeGuide = sizeGuideOf(slots.encodings);
 
-    return chartResolutionOf(ChartType.Bubble, [{ kind: ChartType.Bubble, plotMarks: [mark] }], {
+    return chartResolutionOf(PointChartType.Bubble, [{ kind: PointChartType.Bubble, plotMarks: [mark] }], {
       guides: sizeGuide === undefined ? [] : [sizeGuide],
     });
   },

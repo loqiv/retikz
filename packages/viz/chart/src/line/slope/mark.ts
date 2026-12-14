@@ -6,7 +6,7 @@ import type { IRPlotMark, IRPlotPosition2DEncoding } from '@retikz/plot';
 import type { ChartMarkDefinition, ChartResolvedFieldMapping } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
-import { SlopeChartType } from '../constants';
+import { LineChartType } from '../constants';
 import { SlopeChartMarkSchema, SlopeChartPropertiesSchema, SlopePathPropertiesSchema } from './schema';
 import type { IRSlopeChartProperties, IRSlopeMark } from './schema';
 
@@ -58,8 +58,8 @@ export const resolveSlopeMarkGroup = (
     field: slopeFieldOf(encodings, Object.hasOwn(encodings, 'color') ? 'color' : 'entity'),
     scale:
       typeof colorMapping === 'object'
-        ? ((colorMapping as ChartResolvedFieldMapping).scale ?? chartRecipeId(SlopeChartType, 'scale.color'))
-        : chartRecipeId(SlopeChartType, 'scale.color'),
+        ? ((colorMapping as ChartResolvedFieldMapping).scale ?? chartRecipeId(LineChartType.Slope, 'scale.color'))
+        : chartRecipeId(LineChartType.Slope, 'scale.color'),
   };
   const path = properties.path ?? {};
   const marks: [IRPlotMark, ...Array<IRPlotMark>] = [
@@ -109,7 +109,7 @@ export const resolveSlopeMarkGroup = (
 
 /** 坡度图作者标记继承和整体语义组替换 */
 export const slopeMarkDefinition: ChartMarkDefinition = defineChartMark({
-  kind: SlopeChartType,
+  kind: LineChartType.Slope,
   schema: SlopeChartMarkSchema,
   resolve: context => {
     const source = context.source as IRSlopeMark;

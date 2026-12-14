@@ -5,6 +5,7 @@ import { PointPropertiesSchema, BuiltinPlotMark } from '@retikz/plot';
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { markOpacityOf, mergeMarkProperties, requiredFieldOf } from '../_shared';
+import { PointChartType } from '../constants';
 import type {
   IRRangedDotChartProperties,
   IRRangedDotMark,
@@ -119,7 +120,7 @@ const mergedPropertiesOf = (context: ChartMarkResolveContext, source: IRRangedDo
 
 /** 范围点标记的作者定义 */
 export const rangedDotMarkDefinition: ChartMarkDefinition = defineChartMark({
-  kind: 'ranged-dot',
+  kind: PointChartType.RangedDot,
   schema: RangedDotChartMarkSchema,
   resolve: context => {
     const source = context.source as IRRangedDotMark;

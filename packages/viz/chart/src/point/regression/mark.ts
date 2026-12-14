@@ -8,6 +8,7 @@ import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
 import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark } from '../_shared';
+import { PointChartType } from '../constants';
 import type { IRRegressionChartProperties, IRRegressionMark } from './schema';
 import { RegressionChartMarkSchema, RegressionTrendCurveSchema } from './schema';
 
@@ -15,9 +16,9 @@ const DEFAULT_SHOW_POINTS = RegressionChartMarkSchema.shape.showPoints.unwrap().
 
 const DEFAULT_TREND_CURVE = RegressionTrendCurveSchema.parse(undefined);
 
-const trendXField = chartRecipeId('regression', 'trend.x');
+const trendXField = chartRecipeId(PointChartType.Regression, 'trend.x');
 
-const trendYField = chartRecipeId('regression', 'trend.y');
+const trendYField = chartRecipeId(PointChartType.Regression, 'trend.y');
 
 type RegressionSeriesMapping = Readonly<{
   field: string;
@@ -28,7 +29,7 @@ const seriesMappingOf = (encodings: JsonObject): RegressionSeriesMapping | undef
   if (!Object.hasOwn(encodings, 'series')) return undefined;
 
   const value = encodings.series;
-  const fallbackScale = chartRecipeId('regression', 'scale.series');
+  const fallbackScale = chartRecipeId(PointChartType.Regression, 'scale.series');
   if (typeof value === 'string') return { field: value, scale: fallbackScale };
 
   const mapping = value as JsonObject;
@@ -155,7 +156,7 @@ export const resolveRegressionMarkGroup = (
 
 /** 回归标记的作者定义 */
 export const regressionMarkDefinition: ChartMarkDefinition = defineChartMark({
-  kind: 'regression',
+  kind: PointChartType.Regression,
   schema: RegressionChartMarkSchema,
   resolve: context => {
     const source = context.source as IRRegressionMark;

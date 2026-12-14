@@ -6,6 +6,7 @@ import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
 import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark } from '../_shared';
+import { PointChartType } from '../constants';
 import type { IRConnectedScatterChartProperties, IRConnectedScatterMark } from './schema';
 import { ConnectedScatterChartMarkSchema, ConnectedScatterChartPropertiesSchema } from './schema';
 
@@ -15,7 +16,7 @@ const DEFAULT_COLOR_MODE = ConnectedScatterChartPropertiesSchema.shape.colorMode
 export const resolveConnectedScatterColorMode = (properties: IRConnectedScatterChartProperties | undefined) =>
   properties?.colorMode ?? DEFAULT_COLOR_MODE;
 
-const seriesScaleName = chartRecipeId('connected-scatter', 'scale.series');
+const seriesScaleName = chartRecipeId(PointChartType.ConnectedScatter, 'scale.series');
 
 const seriesOf = (encodings: JsonObject): Readonly<{ field: string; scale: string }> | undefined => {
   if (!Object.hasOwn(encodings, 'series')) return undefined;
@@ -125,7 +126,7 @@ const mergedPropertiesOf = (
 
 /** 连接散点标记的作者定义 */
 export const connectedScatterMarkDefinition: ChartMarkDefinition = defineChartMark({
-  kind: 'connected-scatter',
+  kind: PointChartType.ConnectedScatter,
   schema: ConnectedScatterChartMarkSchema,
   resolve: context => {
     const source = context.source as IRConnectedScatterMark;

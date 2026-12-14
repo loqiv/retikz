@@ -14,9 +14,10 @@ import { PointAutoPaddingSchema, PathPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, strictObject, union } from 'zod';
 
+import { ChartType } from '../../_chart/constants';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
 import { PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
-import { ChartFamily, ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import { ConnectedScatterChartEncodingsSchema } from './encoding-schema';
 
 /** 连接散点图中观测点成员的常量视觉属性 schema */
@@ -71,7 +72,7 @@ export const ConnectedScatterMarkEncodingsSchema = strictObject({
 
 /** 连接散点标记的作者侧载荷 */
 export const ConnectedScatterChartMarkSchema = strictObject({
-  kind: literal(ChartType.ConnectedScatter),
+  kind: literal(PointChartType.ConnectedScatter),
   override: boolean().optional(),
   encodings: ConnectedScatterMarkEncodingsSchema.optional(),
   properties: ConnectedScatterMarkPropertiesSchema.optional(),
@@ -79,7 +80,7 @@ export const ConnectedScatterChartMarkSchema = strictObject({
 
 /** 连接散点配方的封装结构 */
 export const ConnectedScatterChartRecipeSchema = strictObject({
-  chartType: literal(ChartType.ConnectedScatter),
+  chartType: literal(PointChartType.ConnectedScatter),
   encodings: ConnectedScatterChartEncodingsSchema,
   properties: ConnectedScatterChartPropertiesSchema.optional(),
   guides: ChartRecipeGuidesSchema.optional(),
@@ -88,7 +89,7 @@ export const ConnectedScatterChartRecipeSchema = strictObject({
 
 /** 校验连接散点图精确输入结构的 schema */
 export const ConnectedScatterChartSchema = createChartSourceSchema(
-  ChartFamily.Point,
+  ChartType.Point,
   ConnectedScatterChartRecipeSchema,
 ).describe('Connected Scatter Chart Source IR');
 

@@ -5,6 +5,7 @@ import type { IRPlotMark, IRPlotPathMark, IRPlotPointMark } from '@retikz/plot';
 import type { ChartMarkDefinition, ChartResolvedFieldMapping } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
+import { LineChartType } from '../constants';
 import { LineChartMarkSchema, LineChartPropertiesSchema, LinePathPropertiesSchema } from './schema';
 import type { IRLineChartProperties, IRLineMark } from './schema';
 
@@ -36,8 +37,8 @@ export const resolveLineMarkGroup = (
         field: fieldOf(encodings, 'series'),
         scale:
           typeof series === 'string'
-            ? chartRecipeId('line', 'scale.series')
-            : ((series as ChartResolvedFieldMapping).scale ?? chartRecipeId('line', 'scale.series')),
+            ? chartRecipeId(LineChartType.Line, 'scale.series')
+            : ((series as ChartResolvedFieldMapping).scale ?? chartRecipeId(LineChartType.Line, 'scale.series')),
       };
   const pathProperties = properties.path ?? {};
   const path: IRPlotPathMark = {
@@ -74,7 +75,7 @@ export const resolveLineMarkGroup = (
 
 /** Line authored mark 与内建组共用同一解析链 */
 export const lineMarkDefinition: ChartMarkDefinition = defineChartMark({
-  kind: 'line',
+  kind: LineChartType.Line,
   schema: LineChartMarkSchema,
   resolve: context => {
     const source = context.source as IRLineMark;

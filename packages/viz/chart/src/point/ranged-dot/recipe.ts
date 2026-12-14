@@ -15,7 +15,7 @@ import {
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
 import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
-import { ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import { rangedDotMarkDefinition, resolveRangedDotMarkGroup } from './mark';
 import type { IRRangedDotChart } from './schema';
 import { RangedDotChartSchema } from './schema';
@@ -27,13 +27,13 @@ const markPropertySlots = ['point', 'startPoint', 'endPoint', 'range'] as const;
 
 const propertySlots = [...markPropertySlots, 'domainPadding', 'autoPadding'] as const;
 
-const xScaleName = chartRecipeId(ChartType.RangedDot, 'scale.x');
+const xScaleName = chartRecipeId(PointChartType.RangedDot, 'scale.x');
 
-const yScaleName = chartRecipeId(ChartType.RangedDot, 'scale.y');
+const yScaleName = chartRecipeId(PointChartType.RangedDot, 'scale.y');
 
-const colorScaleName = chartRecipeId(ChartType.RangedDot, 'scale.color');
+const colorScaleName = chartRecipeId(PointChartType.RangedDot, 'scale.color');
 
-const [xConsumer, yConsumer] = pointPositionFieldConsumersOf(ChartType.RangedDot);
+const [xConsumer, yConsumer] = pointPositionFieldConsumersOf(PointChartType.RangedDot);
 
 type RangedDotEncodingSlot = (typeof rangedDotChartEncodingSlots)[number];
 
@@ -88,7 +88,7 @@ const withColorFallback = (encodings: JsonObject): JsonObject => {
 
 /** Ranged Dot Chart 内建 recipe Definition */
 export const rangedDotChartDefinition: ChartRecipeDefinition<IRRangedDotChart> = defineChartRecipe({
-  chartType: ChartType.RangedDot,
+  chartType: PointChartType.RangedDot,
   encodingSlots: rangedDotChartEncodingSlots,
   schema: RangedDotChartSchema,
   consumes: { encodings: rangedDotChartEncodingSlots, properties: propertySlots },
@@ -101,7 +101,7 @@ export const rangedDotChartDefinition: ChartRecipeDefinition<IRRangedDotChart> =
   resolveEncodings: context => {
     const resolution = resolveChartEncodingMappings(context, rangedDotChartEncodingSlots, fieldConsumers);
     const encodings = withColorFallback(resolution.encodings);
-    const spatial = chartSpatialResolutionOf(ChartType.RangedDot, {
+    const spatial = chartSpatialResolutionOf(PointChartType.RangedDot, {
       row: context.encodings.row,
       column: context.encodings.column,
       facet: context.encodings.facet,
@@ -112,7 +112,7 @@ export const rangedDotChartDefinition: ChartRecipeDefinition<IRRangedDotChart> =
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);
     const hasColor = Object.hasOwn(slots.encodings, 'color');
-    const cartesian = chartCartesian2DOf(ChartType.RangedDot);
+    const cartesian = chartCartesian2DOf(PointChartType.RangedDot);
     const scales = [
       { value: cartesian.scales[0], replaceable: true },
       { value: { type: BuiltinPlotScale.Point, name: yScaleName }, replaceable: true },
@@ -130,7 +130,7 @@ export const rangedDotChartDefinition: ChartRecipeDefinition<IRRangedDotChart> =
         guides: { value: guides, replaceable: true },
       },
       semanticMarks: [
-        { kind: ChartType.RangedDot, plotMarks: resolveRangedDotMarkGroup(slots.encodings, slots.properties) },
+        { kind: PointChartType.RangedDot, plotMarks: resolveRangedDotMarkGroup(slots.encodings, slots.properties) },
       ],
     };
   },

@@ -20,7 +20,7 @@ import {
 } from '../../_chart/resolve';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
-import { ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import {
   resolveConnectedScatterColorMode,
   connectedScatterMarkDefinition,
@@ -38,10 +38,10 @@ const markPropertySlots = ['point', 'path', 'colorMode'] as const;
 
 const propertySlots = [...markPropertySlots, 'domainPadding', 'autoPadding'] as const;
 
-const seriesScaleName = chartRecipeId(ChartType.ConnectedScatter, 'scale.series');
+const seriesScaleName = chartRecipeId(PointChartType.ConnectedScatter, 'scale.series');
 
 const consumers: ReadonlyArray<ChartEncodingFieldConsumer<(typeof connectedScatterChartEncodingSlots)[number]>> = [
-  ...pointPositionFieldConsumersOf(ChartType.ConnectedScatter),
+  ...pointPositionFieldConsumersOf(PointChartType.ConnectedScatter),
   { slot: 'order' },
   {
     slot: 'series',
@@ -55,7 +55,7 @@ const consumers: ReadonlyArray<ChartEncodingFieldConsumer<(typeof connectedScatt
 
 /** Connected Scatter Chart 的内建 semantic recipe Definition */
 export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedScatterChart> = defineChartRecipe({
-  chartType: ChartType.ConnectedScatter,
+  chartType: PointChartType.ConnectedScatter,
   encodingSlots: connectedScatterChartEncodingSlots,
   schema: ConnectedScatterChartSchema,
   consumes: { encodings: connectedScatterChartEncodingSlots, properties: propertySlots },
@@ -67,7 +67,7 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
   ],
   resolveEncodings: context => {
     const resolution = resolveChartEncodingMappings(context, connectedScatterChartEncodingSlots, consumers);
-    const spatial = chartSpatialResolutionOf(ChartType.ConnectedScatter, context.encodings);
+    const spatial = chartSpatialResolutionOf(PointChartType.ConnectedScatter, context.encodings);
     return spatial === undefined ? resolution : { ...resolution, spatial };
   },
   resolve: (context: ChartRecipeResolveContext) => {
@@ -76,10 +76,10 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
     const guides: Array<IRPlotGuide> = hasSeries ? [{ type: PlotGuide.Legend, channel: 'color' }] : [];
 
     return chartResolutionOf(
-      ChartType.ConnectedScatter,
+      PointChartType.ConnectedScatter,
       [
         {
-          kind: ChartType.ConnectedScatter,
+          kind: PointChartType.ConnectedScatter,
           plotMarks: resolveConnectedScatterMarkGroup(slots.encodings, slots.properties),
         },
       ],

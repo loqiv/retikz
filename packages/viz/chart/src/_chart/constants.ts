@@ -1,5 +1,15 @@
+import type { ValueOf } from '@retikz/foundation';
+
 /** Chart Source 的固定命名空间 */
 export const CHART_NAMESPACE = 'chart' as const;
+
+/** Chart 内置复合元素类型（图表家族）标识 */
+export const ChartType = {
+  /** 点图家族 */
+  Point: 'point',
+  /** 折线图家族 */
+  Line: 'line',
+} as const;
 
 /** 固定 presentation slot 的顺序 */
 export const ChartPresentationSlot = {
@@ -14,3 +24,6 @@ export const ChartPresentationSlot = {
   /** 图表来源说明，位于所有其他区域之后 */
   Source: 'source',
 } as const;
+
+/** Chart 内置复合元素类型标识联合类型 */
+export type ChartType = ValueOf<typeof ChartType>;

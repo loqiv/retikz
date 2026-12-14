@@ -16,7 +16,7 @@ import {
 import type { IRChartRecipeGuides } from '../../_chart/schemas';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { pointFieldConsumersOf, pointPropertySlots, resolvePointScaleDefaults, sizeGuideOf } from '../_shared';
-import { ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import { resolveStripPointMark, stripMarkDefinition } from './mark';
 import type { IRStripChart, IRStripChartProperties } from './schema';
 import { StripChartSchema } from './schema';
@@ -132,7 +132,7 @@ const resolveStripGuideDefaults = (context: ChartGuideDefaultsResolveContext): R
 
 /** Strip Chart 的内建 semantic recipe Definition */
 export const stripChartDefinition: ChartRecipeDefinition<IRStripChart> = defineChartRecipe({
-  chartType: ChartType.Strip,
+  chartType: PointChartType.Strip,
   encodingSlots: stripChartEncodingSlots,
   schema: StripChartSchema,
   consumes: {
@@ -149,14 +149,14 @@ export const stripChartDefinition: ChartRecipeDefinition<IRStripChart> = defineC
     },
   ],
   resolveEncodings: context =>
-    resolveChartEncodingMappings(context, stripChartEncodingSlots, pointFieldConsumersOf(ChartType.Strip)),
+    resolveChartEncodingMappings(context, stripChartEncodingSlots, pointFieldConsumersOf(PointChartType.Strip)),
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);
     const properties = slots.properties as IRStripChartProperties;
     const mark = resolveStripPointMark(slots.encodings, properties);
     const sizeGuide = sizeGuideOf(slots.encodings);
 
-    return chartResolutionOf(ChartType.Strip, [{ kind: ChartType.Strip, plotMarks: [mark] }], {
+    return chartResolutionOf(PointChartType.Strip, [{ kind: PointChartType.Strip, plotMarks: [mark] }], {
       guides: sizeGuide === undefined ? [] : [sizeGuide],
     });
   },
