@@ -1,9 +1,23 @@
+import { Anchor, CenterAnchor } from '@retikz/core';
 import type { LayoutAlignmentGuideDimension, LayoutAxisProposal } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import { LayoutAlignment, LayoutAlignmentWithBaseline, LayoutAxisSizeKind } from './constants';
-import type { IRLayoutAxisSize } from './schema';
+import { LayoutAlignment, LayoutAlignmentWithBaseline, LayoutAxisSizeKind, LayoutSelfPointKind } from './constants';
+import type { IRLayoutAxisSize, IRLayoutSelfPoint } from './schema';
+
+/** 9 宫格命名锚点在子项槽位水平与垂直轴上的归一化比例查表 */
+const NAMED_SELF_ANCHOR_FRACTIONS: Readonly<Record<CenterAnchor | Anchor, readonly [number, number]>> = {
+  [CenterAnchor.Center]: [0.5, 0.5],
+  [Anchor.Top]: [0.5, 0],
+  [Anchor.Bottom]: [0.5, 1],
+  [Anchor.Left]: [0, 0.5],
+  [Anchor.Right]: [1, 0.5],
+  [Anchor.TopLeft]: [0, 0],
+  [Anchor.TopRight]: [1, 0],
+  [Anchor.BottomLeft]: [0, 1],
+  [Anchor.BottomRight]: [1, 1],
+};
 
 /** 单条物理轴上的区间起点与长度 */
 export type LayoutAxisSpan = {
@@ -13,7 +27,7 @@ export type LayoutAxisSpan = {
   size: number;
 };
 
-/** 根据容器内容区域、目标点、归一化锚点与偏移量计算定位槽位所需的输入参数 */
+/** 根据容器内容区域、目标点、自身参考支点与偏移量计算定位槽位所需的输入参数 */
 export type InputPositionedLayoutSlot = Readonly<{
   /** 提供局部原点的容器内容矩形 */
   content: BoundsRect;
@@ -24,14 +38,9 @@ export type InputPositionedLayoutSlot = Readonly<{
     /** 目标相对内容原点的垂直坐标 */
     y: number;
   }>;
-  /** 按槽位宽高归一化的锚点比例 */
-  anchor: Readonly<{
-    /** 锚点在槽位宽度上的归一化位置 */
-    x: number;
-    /** 锚点在槽位高度上的归一化位置 */
-    y: number;
-  }>;
-  /** 锚点定位后额外应用的物理偏移 */
+  /** 槽位自身的参考支点，支持 9 宫格命名锚点、归一化比例或局部绝对坐标 */
+  self: IRLayoutSelfPoint;
+  /** 定位后额外应用的物理偏移 */
   offset: Readonly<{
     /** 额外水平偏移量 */
     x: number;
@@ -95,16 +104,52 @@ const assertFiniteLayoutRect = (rect: BoundsRect, label: string): void => {
 };
 
 /**
- * 根据容器内容区域、目标点、归一化锚点与额外偏移计算定位槽位矩形
- * @description 将槽位自身的归一化锚点对齐到内容区内的目标坐标并叠加物理偏移量，输出容器局部坐标系下的槽位边界
- * @param input 容器内容区域、目标点、锚点比例、偏移量与槽位尺寸
+ * 计算定位槽位自身参考支点在指定物理轴上相对槽位起点的偏移量
+ * @description 命名锚点按 9 宫格比例乘以槽位尺寸，比例模式按 `[0, 1]` 分量乘以槽位尺寸，局部坐标模式直接返回坐标分量
+ * @param self 槽位自身参考支点（命名锚点、比例或局部坐标）
+ * @param axis 目标物理轴（`'x'` 或 `'y'`）
+ * @param slotSize 当前物理轴上的槽位长度
+ * @returns 支点相对槽位起点的物理偏移量
+ * @throws {RetikzLayoutError} 当传入未识别的锚点名或支点对象模式时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ */
+export const resolveLayoutSelfAxisOffset = (self: IRLayoutSelfPoint, axis: 'x' | 'y', slotSize: number): number => {
+  if (typeof self === 'string') {
+    if (!Object.hasOwn(NAMED_SELF_ANCHOR_FRACTIONS, self)) {
+      throw new RetikzLayoutError({
+        code: RetikzLayoutErrorCode.GeometryInvalid,
+        message: `Unknown layout self anchor '${self}'`,
+        details: { self },
+      });
+    }
+    const fractions = NAMED_SELF_ANCHOR_FRACTIONS[self];
+    return (axis === 'x' ? fractions[0] : fractions[1]) * slotSize;
+  }
+  const candidate: unknown = self;
+  if (typeof candidate === 'object' && candidate !== null && 'kind' in candidate) {
+    if (candidate.kind === LayoutSelfPointKind.Fraction) return (axis === 'x' ? self.x : self.y) * slotSize;
+    if (candidate.kind === LayoutSelfPointKind.Position) return axis === 'x' ? self.x : self.y;
+  }
+
+  throw new RetikzLayoutError({
+    code: RetikzLayoutErrorCode.GeometryInvalid,
+    message: 'Invalid layout self point',
+    details: { self },
+  });
+};
+
+/**
+ * 根据容器内容区域、目标点、自身参考支点与额外偏移计算定位槽位矩形
+ * @description 将槽位自身的参考支点（命名锚点、归一化比例或局部坐标）对齐到内容区内的目标坐标并叠加物理偏移量，输出容器局部坐标系下的槽位边界
+ * @param input 容器内容区域、目标点、自身参考支点、偏移量与槽位尺寸
  * @returns 容器局部坐标系下的定位槽位矩形
  * @throws {RetikzLayoutError} 当计算得到的原点坐标非有限或槽位宽高非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
 export const positionedLayoutSlotOf = (input: InputPositionedLayoutSlot): BoundsRect => {
+  const selfOffsetX = resolveLayoutSelfAxisOffset(input.self, 'x', input.size.width);
+  const selfOffsetY = resolveLayoutSelfAxisOffset(input.self, 'y', input.size.height);
   const rect: BoundsRect = {
-    x: input.content.x + input.at.x + input.offset.x - input.anchor.x * input.size.width,
-    y: input.content.y + input.at.y + input.offset.y - input.anchor.y * input.size.height,
+    x: input.content.x + input.at.x + input.offset.x - selfOffsetX,
+    y: input.content.y + input.at.y + input.offset.y - selfOffsetY,
     width: input.size.width,
     height: input.size.height,
   };

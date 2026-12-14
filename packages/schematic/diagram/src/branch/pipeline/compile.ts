@@ -125,7 +125,7 @@ export const compileBranchDiagram = (
           placement: {
             kind: 'positioned',
             at: { x: probe.allocationBounds.x - bounds.x, y: probe.allocationBounds.y - bounds.y },
-            anchor: { x: 0, y: 0 },
+            self: 'top-left',
           },
         },
       ],

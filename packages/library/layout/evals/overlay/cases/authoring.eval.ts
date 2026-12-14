@@ -7,7 +7,7 @@ const base = { namespace: 'layout', type: 'overlayLayout' } as const;
 const badge = { kind: 'overlay', child: { type: 'node', text: 'B', position: [0, 0] } } as const satisfies NonNullable<
   input<typeof OverlayLayoutSchema>['children']
 >[number];
-const placement = { kind: 'positioned', at: { x: 40, y: 10 }, anchor: { x: 1, y: 0 }, width: 16, height: 8 } as const;
+const placement = { kind: 'positioned', at: { x: 40, y: 10 }, self: 'top-right', width: 16, height: 8 } as const;
 const pinned = { ...badge, placement, offset: { x: -2, y: 3 } };
 export const cases: Array<LayoutCase<input<typeof OverlayLayoutSchema>>> = [
   {

@@ -27,7 +27,7 @@ The card below follows centered container alignment. The badge is positioned ind
 
 <ComponentPreview files="entry" hideCode size="sm" />
 
-The badge uses `at` for a position relative to the content-region start and `anchor` for the point on its own slot to place there. Here, `{ x: 0.5, y: 0.5 }` places the badge slot's center at the specified point.
+The badge uses `at` for a position relative to the content-region start and `self` for the reference point on its own slot to place there. Here, `'center'` (the default) places the badge slot's center at the specified point; in addition to 9-point named anchors, `self` also accepts normalized fractions `{ kind: 'fraction', x, y }` and local slot positions `{ kind: 'position', x, y }`.
 
 The badge uses explicit coordinates in this example; it is not automatically attached to a card corner. Changes to the card or container size require reconsidering the placement rule. Container alignment and local positioning serve different purposes.
 
@@ -40,12 +40,12 @@ CSS has no separate layout mode named Overlay. Understand OverlayLayout through 
 | CSS approach                                                           | OverlayLayout IR                                         | Corresponding meaning                                                                                        |
 | ---------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Align multiple Grid items in the same grid area                        | `placement: { kind: 'aligned' }` and container alignment | Items share the content region and default to centered alignment                                             |
-| `left` / `top` relative to a positioning reference                     | `placement: { kind: 'positioned', at, anchor }`          | Places a chosen slot anchor at a local point in the content region                                           |
+| `left` / `top` relative to a positioning reference                     | `placement: { kind: 'positioned', at, self }`            | Places a chosen child slot self point (anchor, fraction, or local position) at a local point in the content region |
 | Translation after positioning                                          | `offset`                                                 | Adds physical horizontal and vertical offsets after placement                                                |
 | `z-index`                                                              | `zIndex`                                                 | Controls sibling paint order                                                                                 |
 | Absolutely positioned elements do not contribute to normal-flow sizing | `sizeParticipation: 'exclude'`                           | Excludes intrinsic size contribution through an independent option, not automatically through placement mode |
 
-The card on this page uses default alignment, while the badge uses local positioning. Its center anchor resembles setting CSS `left` / `top` and applying `translate(-50%, -50%)`, but the reference regions differ: `at` is explicitly relative to the container's content-region start. The 0-to-1 `anchor` coordinates describe a point on the child slot, not percentages of the container.
+The card on this page uses default alignment, while the badge uses local positioning. Its center self point resembles setting CSS `left` / `top` and applying `translate(-50%, -50%)`, but the reference regions differ: `at` is explicitly relative to the container's content-region start, while `self` describes a reference point on the child slot itself (a 9-point anchor, 0-to-1 fraction, or local slot position), not percentages of the container.
 
 Positioned OverlayLayout items still participate in sizing by default. Only an explicit `sizeParticipation: 'exclude'` removes their contribution; CSS out-of-flow behavior is not reproduced automatically. Excluded items remain visible and are not clipped merely because they are excluded.
 

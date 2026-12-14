@@ -1,7 +1,13 @@
-import { ChildSchema, LayoutAxisProposalKind, LayoutIntrinsicMode } from '@retikz/core';
+import { Anchor, CenterAnchor, ChildSchema, LayoutAxisProposalKind, LayoutIntrinsicMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { IRLayoutAxisSize, IRLayoutContainerBox, IRLayoutItemBase, IRLayoutSize } from '../../src';
+import type {
+  IRLayoutAxisSize,
+  IRLayoutContainerBox,
+  IRLayoutItemBase,
+  IRLayoutSelfPoint,
+  IRLayoutSize,
+} from '../../src';
 import {
   LayoutAlignment,
   LayoutAlignmentSchema,
@@ -15,6 +21,8 @@ import {
   LayoutItemBaseSchema,
   LayoutItemKind,
   LayoutOverflow,
+  LayoutSelfPointKind,
+  LayoutSelfPointSchema,
   LayoutSizeSchema,
 } from '../../src';
 import { resolveLayoutContainerBox } from '../../src/_layout/resolve';
@@ -132,5 +140,39 @@ describe('共享布局 schema', () => {
     ] as const;
 
     expect(proposals.map(proposal => proposal.kind)).toEqual(['intrinsic', 'intrinsic', 'range', 'exact']);
+  });
+
+  it('校验槽位自身支点的命名锚点、归一化比例与局部坐标三类形态', () => {
+    const validAnchors = [...Object.values(CenterAnchor), ...Object.values(Anchor)] satisfies Array<IRLayoutSelfPoint>;
+    for (const anchor of validAnchors) {
+      expect(LayoutSelfPointSchema.parse(anchor)).toBe(anchor);
+    }
+
+    const validObjects = [
+      { kind: LayoutSelfPointKind.Fraction, x: 0, y: 0 },
+      { kind: LayoutSelfPointKind.Fraction, x: 0.5, y: 1 },
+      { kind: LayoutSelfPointKind.Position, x: 0, y: 0 },
+      { kind: LayoutSelfPointKind.Position, x: -12, y: 48.5 },
+    ] satisfies Array<IRLayoutSelfPoint>;
+    for (const point of validObjects) {
+      expect(LayoutSelfPointSchema.parse(point)).toEqual(point);
+    }
+
+    for (const invalid of [
+      'middle',
+      '',
+      { x: 0.5, y: 0.5 },
+      { kind: 'anchor', value: 'center' },
+      { kind: 'fraction', x: -0.1, y: 0.5 },
+      { kind: 'fraction', x: 0.5, y: 1.1 },
+      { kind: 'fraction', x: 0.5 },
+      { kind: 'fraction', x: 0.5, y: 0.5, extra: true },
+      { kind: 'position', x: Number.NaN, y: 0 },
+      { kind: 'position', x: 0, y: Number.POSITIVE_INFINITY },
+      { kind: 'position', x: 10 },
+      { kind: 'position', x: 10, y: 20, extra: true },
+    ]) {
+      expect(LayoutSelfPointSchema.safeParse(invalid).success).toBe(false);
+    }
   });
 });

@@ -32,7 +32,7 @@ const renderPreview = (lang: Lang = 'zh') => {
         </OverlayLayoutItem>
         <OverlayLayoutItem
           itemKey="badge"
-          placement={{ kind: 'positioned', at: { x: 280, y: 18 }, anchor: { x: 0.5, y: 0.5 } }}
+          placement={{ kind: 'positioned', at: { x: 280, y: 18 }, self: 'center' }}
           sizeParticipation="exclude"
           zIndex={1}
         >

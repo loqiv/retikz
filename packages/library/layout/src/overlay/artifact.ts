@@ -1,6 +1,6 @@
 import type { BoundsRect } from '@retikz/math';
 
-import { createLayoutArtifactItem } from '../_layout';
+import { createLayoutArtifactItem, resolveLayoutSelfAxisOffset } from '../_layout';
 import type { PlacedOverlayItem } from './layout-state';
 import { OverlayPlacementKind } from './schema';
 import type { OverlayLayoutArtifact } from './schema';
@@ -43,8 +43,12 @@ export const createOverlayLayoutArtifact = ({
             y: content.y + placed.authored.placement.at.y + placed.authored.offset.y,
           },
           slotAnchor: {
-            x: placed.slotBounds.x + placed.authored.placement.anchor.x * placed.slotBounds.width,
-            y: placed.slotBounds.y + placed.authored.placement.anchor.y * placed.slotBounds.height,
+            x:
+              placed.slotBounds.x +
+              resolveLayoutSelfAxisOffset(placed.authored.placement.self, 'x', placed.slotBounds.width),
+            y:
+              placed.slotBounds.y +
+              resolveLayoutSelfAxisOffset(placed.authored.placement.self, 'y', placed.slotBounds.height),
           },
         },
       };

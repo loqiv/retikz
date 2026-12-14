@@ -1239,6 +1239,11 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'LayoutAxisSize',
     url: '/library/layout/mechanics/reference#irlayoutaxissize--layoutaxissizeschema',
   },
+  LayoutSelfPointSchema: {
+    schema: LayoutIR.LayoutSelfPointSchema,
+    label: 'LayoutSelfPoint',
+    url: '/library/layout/mechanics/reference#irlayoutselfpoint--layoutselfpointschema',
+  },
   LayoutTrackBreadthSchema: {
     schema: LayoutIR.LayoutTrackBreadthSchema,
     label: 'LayoutTrackBreadth',

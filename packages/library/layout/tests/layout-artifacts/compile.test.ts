@@ -496,7 +496,7 @@ describe('布局编译产物', () => {
             placement: {
               kind: OverlayPlacementKind.Positioned,
               at: { x: 0, y: 0 },
-              anchor: { x: 0, y: 0 },
+              self: 'top-left',
               width: 40,
               height: 20,
             },
@@ -542,5 +542,57 @@ describe('布局编译产物', () => {
     expect(overlay.value.items[0].key).toBe('local');
     expect(flex.occurrence).not.toEqual(overlay.occurrence);
     expect(overlay.occurrence.expansionPath.some(segment => segment.kind === 'replay')).toBe(true);
+  });
+
+  it('OverlayLayout 对命名锚点、比例与局部坐标三类 self 支点均生成精确重合的 slotAnchor 产物', () => {
+    const output = compile([
+      createOverlayLayout({
+        size: { x: { kind: 'fixed', value: 120 }, y: { kind: 'fixed', value: 80 } },
+        padding: { top: 5, left: 10 },
+        children: [
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'anchor-self',
+            child: leaf('anchor-self', 20, 10),
+            placement: { kind: OverlayPlacementKind.Positioned, at: { x: 40, y: 20 }, self: 'bottom-right' },
+          },
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'fraction-self',
+            child: leaf('fraction-self', 20, 10),
+            placement: {
+              kind: OverlayPlacementKind.Positioned,
+              at: { x: 40, y: 20 },
+              self: { kind: 'fraction', x: 0.25, y: 0.5 },
+            },
+          },
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'position-self',
+            child: leaf('position-self', 20, 10),
+            placement: {
+              kind: OverlayPlacementKind.Positioned,
+              at: { x: 40, y: 20 },
+              self: { kind: 'position', x: 6, y: -2 },
+            },
+            offset: { x: 3, y: 1 },
+          },
+        ],
+      }),
+    ]);
+    const overlay = compositeArtifacts(output).find(
+      artifact => artifact.type === 'overlayLayout',
+    ) as OverlayLayoutCompileArtifact;
+
+    expect(overlay.value.items.map(item => (item.placement === 'positioned' ? item.slotBounds : null))).toEqual([
+      { x: 30, y: 15, width: 20, height: 10 },
+      { x: 45, y: 20, width: 20, height: 10 },
+      { x: 47, y: 28, width: 20, height: 10 },
+    ]);
+    expect(overlay.value.items.map(item => (item.placement === 'positioned' ? item.position : null))).toEqual([
+      { target: { x: 50, y: 25 }, slotAnchor: { x: 50, y: 25 } },
+      { target: { x: 50, y: 25 }, slotAnchor: { x: 50, y: 25 } },
+      { target: { x: 53, y: 26 }, slotAnchor: { x: 53, y: 26 } },
+    ]);
   });
 });

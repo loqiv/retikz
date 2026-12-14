@@ -99,12 +99,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member              | Type                                                                                                                                                                                             | Default | Description                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items.                               |
-| `readonly children` | `ReactNode`                                                                                                                                                                                      | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
-| `readonly ir?`      | `never`                                                                                                                                                                                          | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
-| `placement`         | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —       | Positioned item placement.                                                                                             |
+| Member              | Type                                        | Default | Description                                                                                                            |
+| ------------------- | ------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch"` | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items.                               |
+| `readonly children` | `ReactNode`                                 | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir?`      | `never`                                     | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
+| `placement`         | `OverlayLayoutItemProps["placement"]`       | —       | Positioned item placement.                                                                                             |
 
 </ApiTable>
 
@@ -114,12 +114,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member               | Type                                                                                                                                                                                             | Default | Description                                                                                                            |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `alignSelf?`         | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items.                               |
-| `readonly children?` | `never`                                                                                                                                                                                          | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
-| `readonly ir`        | `InputEmbedContribution['node']`                                                                                                                                                                 | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
-| `placement`          | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —       | Positioned item placement.                                                                                             |
+| Member               | Type                                        | Default | Description                                                                                                            |
+| -------------------- | ------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `alignSelf?`         | `"start" \| "center" \| "end" \| "stretch"` | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items.                               |
+| `readonly children?` | `never`                                     | —       | A single drawable JSX child in this slot, such as `<Node>`, `<Scope>` or a nested layout. Mutually exclusive with `ir` |
+| `readonly ir`        | `InputEmbedContribution['node']`            | —       | A prebuilt Core IR node for this item. Mutually exclusive with `children`                                              |
+| `placement`          | `OverlayLayoutItemProps["placement"]`       | —       | Positioned item placement.                                                                                             |
 
 </ApiTable>
 
@@ -223,10 +223,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member       | Type                                                                                                                                                                                             | Default | Description                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items. |
-| `placement`  | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —       | Positioned item placement.                                                               |
+| Member       | Type                                        | Default | Description                                                                              |
+| ------------ | ------------------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch"` | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items. |
+| `placement`  | `InputOverlayLayoutItem["placement"]`       | —       | Positioned item placement.                                                               |
 
 </ApiTable>
 
@@ -293,7 +293,7 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={203}>IROverlayLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={189}>IROverlayLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -323,7 +323,7 @@ export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'childr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={200}>IROverlayLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={186}>IROverlayLayoutItem</ApiSourceLink>
 
 **Common members**
 
@@ -363,10 +363,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member       | Type                                                                                                                                                                                             | Default | Description                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ---------------------------------------------------------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items. |
-| `placement`  | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —       | Positioned item placement.                                                               |
+| Member       | Type                                        | Default | Description                                                                              |
+| ------------ | ------------------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch"` | —       | Optional vertical edge alignment override; baseline is unavailable for positioned items. |
+| `placement`  | `IROverlayLayoutItem["placement"]`          | —       | Positioned item placement.                                                               |
 
 </ApiTable>
 
@@ -382,7 +382,7 @@ export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={159}>OverlayLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={110}>OverlayLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="OverlayLayoutSchema"
@@ -393,7 +393,7 @@ Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/librar
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={212}>OverlayLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={198}>OverlayLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -421,7 +421,7 @@ export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={197}>IROverlayPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={183}>IROverlayPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -436,7 +436,19 @@ export type IROverlayPlacement =
   | {
       kind: 'positioned';
       at: { x: number; y: number };
-      anchor?: { x?: number | undefined; y?: number | undefined } | undefined;
+      self?:
+        | 'left'
+        | 'right'
+        | 'top'
+        | 'bottom'
+        | 'center'
+        | 'top-right'
+        | 'top-left'
+        | 'bottom-right'
+        | 'bottom-left'
+        | { kind: 'fraction'; x: number; y: number }
+        | { kind: 'position'; x: number; y: number }
+        | undefined;
       width?: number | undefined;
       height?: number | undefined;
     };
@@ -454,7 +466,7 @@ export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutSizeParticipation"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={34}>LayoutSizeParticipation</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutSizeParticipation"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={35}>LayoutSizeParticipation</ApiSourceLink>
 
 ```ts
 export const LayoutSizeParticipation = {
@@ -465,7 +477,7 @@ export const LayoutSizeParticipation = {
 export type LayoutSizeParticipation = ValueOf<typeof LayoutSizeParticipation>;
 ```
 
-#### <ApiSourceLink label={"OverlayPlacementKind"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={23}>OverlayPlacementKind</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayPlacementKind"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={24}>OverlayPlacementKind</ApiSourceLink>
 
 ```ts
 export const OverlayPlacementKind = {

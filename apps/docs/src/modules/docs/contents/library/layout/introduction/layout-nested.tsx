@@ -56,7 +56,7 @@ const renderNestedLayout = (lang: Lang = 'zh') => {
                 </OverlayLayoutItem>
                 <OverlayLayoutItem
                   itemKey="badge"
-                  placement={{ kind: 'positioned', at: { x: 142, y: 4 }, anchor: { x: 1, y: 0 } }}
+                  placement={{ kind: 'positioned', at: { x: 142, y: 4 }, self: 'top-right' }}
                   sizeParticipation="exclude"
                   zIndex={1}
                 >

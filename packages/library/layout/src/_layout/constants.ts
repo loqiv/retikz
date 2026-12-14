@@ -76,6 +76,14 @@ export const LayoutSpacingKind = {
   Distributed: 'distributed',
 } as const;
 
+/** 定位槽位自身参考点对象形式的取值模式 */
+export const LayoutSelfPointKind = {
+  /** 相对槽位左上角的局部绝对坐标 */
+  Position: 'position',
+  /** 按槽位宽高归一化的比例坐标 */
+  Fraction: 'fraction',
+} as const;
+
 /** 单轴容器尺寸策略取值 */
 export type LayoutAxisSizeKind = ValueOf<typeof LayoutAxisSizeKind>;
 
@@ -96,3 +104,6 @@ export type LayoutOverflow = ValueOf<typeof LayoutOverflow>;
 
 /** 布局产物中间距区域的语义类型取值 */
 export type LayoutSpacingKind = ValueOf<typeof LayoutSpacingKind>;
+
+/** 定位槽位自身参考点对象形式的取值 */
+export type LayoutSelfPointKind = ValueOf<typeof LayoutSelfPointKind>;

@@ -30,7 +30,7 @@ it('默认容器对齐可显式写出，但不得覆盖另一项的锚点', () =
   const [a, b] = item.expected.children!;
   const children = [{ ...a, placement: { kind: 'aligned' } }, b];
   expect(overlay.grade(item, JSON.stringify({ ...item.expected, children })).success).toBe(true);
-  const placement = { ...b.placement, anchor: { x: 0.5, y: 0.5 } };
+  const placement = { ...b.placement, self: 'center' };
   expect(
     overlay.grade(item, JSON.stringify({ ...item.expected, children: [children[0], { ...b, placement }] })).success,
   ).toBe(false);

@@ -23,10 +23,7 @@ const preview = defineOverlayPreview(previewControlContract, values => (
         placement={{
           kind: 'positioned',
           at: { x: values.x, y: values.y },
-          anchor: {
-            x: values.anchor === 'left' ? 0 : values.anchor === 'center' ? 0.5 : 1,
-            y: values.anchor === 'center' ? 0.5 : 0,
-          },
+          self: values.self,
           width: values.width,
           height: 44,
         }}

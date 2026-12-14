@@ -19,7 +19,7 @@ import {
   OverlayLayoutItem,
   OverlayLayout,
 } from '@retikz/layout-react';
-import { flexLayout, gridLayout } from '@retikz/layout-vanilla';
+import { flexLayout, gridLayout, overlayLayout } from '@retikz/layout-vanilla';
 import { convertReactToInputScene, Node } from '@retikz/react';
 import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
 import { normalizeScene, compileToScene } from '@retikz/vanilla';
@@ -281,5 +281,58 @@ describe('Layout React 布局系列', () => {
       type: 'flexLayout',
       children: [{ kind: 'flex', key: 'foreign', child: { type: 'node', id: 'foreign', position: [0, 0] } }],
     });
+  });
+
+  it('React 与 Vanilla 对 OverlayLayout 坐标定位的三类 self 支点生成等价场景', () => {
+    const reactScene = convertReactToInputScene(
+      <OverlayLayout size={{ x: { kind: 'fixed', value: 120 }, y: { kind: 'fixed', value: 80 } }}>
+        <OverlayLayoutItem itemKey="anchor" placement={{ kind: 'positioned', at: { x: 20, y: 10 }, self: 'top-left' }}>
+          <Node id="a" position={[0, 0]} text="A" />
+        </OverlayLayoutItem>
+        <OverlayLayoutItem
+          itemKey="fraction"
+          placement={{ kind: 'positioned', at: { x: 40, y: 20 }, self: { kind: 'fraction', x: 0.5, y: 1 } }}
+        >
+          <Node id="f" position={[0, 0]} text="F" />
+        </OverlayLayoutItem>
+        <OverlayLayoutItem
+          itemKey="position"
+          placement={{ kind: 'positioned', at: { x: 60, y: 30 }, self: { kind: 'position', x: 4, y: 2 } }}
+        >
+          <Node id="p" position={[0, 0]} text="P" />
+        </OverlayLayoutItem>
+      </OverlayLayout>,
+    );
+    const vanillaScene = {
+      type: 'scene' as const,
+      children: [
+        overlayLayout({
+          size: { x: { kind: 'fixed', value: 120 }, y: { kind: 'fixed', value: 80 } },
+          children: [
+            {
+              kind: LayoutItemKind.Overlay,
+              key: 'anchor',
+              placement: { kind: 'positioned', at: { x: 20, y: 10 }, self: 'top-left' },
+              child: { type: 'node', id: 'a', position: [0, 0], text: 'A' },
+            },
+            {
+              kind: LayoutItemKind.Overlay,
+              key: 'fraction',
+              placement: { kind: 'positioned', at: { x: 40, y: 20 }, self: { kind: 'fraction', x: 0.5, y: 1 } },
+              child: { type: 'node', id: 'f', position: [0, 0], text: 'F' },
+            },
+            {
+              kind: LayoutItemKind.Overlay,
+              key: 'position',
+              placement: { kind: 'positioned', at: { x: 60, y: 30 }, self: { kind: 'position', x: 4, y: 2 } },
+              child: { type: 'node', id: 'p', position: [0, 0], text: 'P' },
+            },
+          ],
+        }),
+      ],
+    };
+
+    expect(normalizeScene(reactScene).ir).toEqual(normalizeScene(vanillaScene).ir);
+    expect(compileToScene(reactScene).scene).toEqual(compileToScene(vanillaScene).scene);
   });
 });

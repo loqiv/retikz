@@ -7,7 +7,7 @@ description: 理解四种布局容器共用的 LayoutArtifact 产物结构、occ
 
 ## 统一的 LayoutArtifact 结构
 
-四种容器各自发布带有 `kind` 判别字段的产物，共用 <ApiSourceLink label="LayoutArtifactContainer" path="packages/library/layout/src/_layout/schema.ts" startLine={247}>`LayoutArtifactContainer`</ApiSourceLink>，单子项容器共用 <ApiSourceLink label="LayoutArtifactItemBase" path="packages/library/layout/src/_layout/schema.ts" startLine={244}>`LayoutArtifactItemBase`</ApiSourceLink> 骨架（由内部辅助 <ApiSourceLink label="createLayoutArtifactItem" path="packages/library/layout/src/_layout/artifact.ts" startLine={200}>`createLayoutArtifactItem`</ApiSourceLink> 统一组装）：
+四种容器各自发布带有 `kind` 判别字段的产物，共用 <ApiSourceLink label="LayoutArtifactContainer" path="packages/library/layout/src/_layout/schema.ts" startLine={281}>`LayoutArtifactContainer`</ApiSourceLink>，单子项容器共用 <ApiSourceLink label="LayoutArtifactItemBase" path="packages/library/layout/src/_layout/schema.ts" startLine={278}>`LayoutArtifactItemBase`</ApiSourceLink> 骨架（由内部辅助 <ApiSourceLink label="createLayoutArtifactItem" path="packages/library/layout/src/_layout/artifact.ts" startLine={200}>`createLayoutArtifactItem`</ApiSourceLink> 统一组装）：
 
 ```ts
 type LayoutArtifactContainer = {
@@ -30,13 +30,13 @@ type LayoutArtifactItemBase = {
 - **`items`**：始终按作者声明顺序（`sourceIndex` 升序）保存，即使 `OverlayLayout` 按 `zIndex` 重排了绘制顺序也不会打乱产物顺序。
 - **容器扩展字段**：
   - 弹性布局产物 <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={162}>`FlexLayoutArtifact`</ApiSourceLink>（`kind: 'flex'`）增加 `lines`（按物理交叉轴顺序排列的布局行）与 `spacing`。
-  - 网格布局产物 <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={166}>`GridLayoutArtifact`</ApiSourceLink>（`kind: 'grid'`）增加 `columns`、`rows`（按物理起点排列的已求解轨道）与 `spacing`。
-  - 叠加布局产物 <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={212}>`OverlayLayoutArtifact`</ApiSourceLink>（`kind: 'overlay'`）在子项中记录 `placement` 模式及定位项解析后的 `target` 与 `slotAnchor`。
+  - 网格布局产物 <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={156}>`GridLayoutArtifact`</ApiSourceLink>（`kind: 'grid'`）增加 `columns`、`rows`（按物理起点排列的已求解轨道）与 `spacing`。
+  - 叠加布局产物 <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={198}>`OverlayLayoutArtifact`</ApiSourceLink>（`kind: 'overlay'`）在子项中记录 `placement` 模式及定位项解析后的 `target` 与 `slotAnchor`。
   - 轨道流布局产物 <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={217}>`TrackLayoutArtifact`</ApiSourceLink>（`kind: 'track'`）在每个条目中记录 `marginBounds`、`itemBounds` 与按槽索引排列的 `slots`（空槽为 `null`），并在容器级记录 `lines`（含每条行/列已求解的 `tracks`）与 `spacing`。
 
 ### 固定间距与剩余空间的拆分
 
-在 Flex、Grid 与 Track 产物中，`spacing` 数组中的每一项都是 <ApiSourceLink label="LayoutSpacingArtifact" path="packages/library/layout/src/_layout/schema.ts" startLine={241}>`LayoutSpacingArtifact`</ApiSourceLink>（`{ kind: 'gap' | 'distributed', axis: 'x' | 'y', bounds: LayoutArtifactRect }`），区分两种空白来源：
+在 Flex、Grid 与 Track 产物中，`spacing` 数组中的每一项都是 <ApiSourceLink label="LayoutSpacingArtifact" path="packages/library/layout/src/_layout/schema.ts" startLine={275}>`LayoutSpacingArtifact`</ApiSourceLink>（`{ kind: 'gap' | 'distributed', axis: 'x' | 'y', bounds: LayoutArtifactRect }`），区分两种空白来源：
 
 - **`'gap'`**：由容器 `gap` / `rowGap` / `columnGap` 声明的固定物理间距。
 - **`'distributed'`**：由 `justifyContent`、`alignContent` 等分布规则在首尾或相邻项之间分配出的弹性剩余空间。

@@ -92,16 +92,46 @@ describe('OverlayLayout 纯求解器', () => {
     expect(profile.contentSize).toEqual({ width: 30, height: 20 });
   });
 
-  it('仅使用定位槽、锚、偏移和边距进行正侧贡献', () => {
+  it('仅使用定位槽、自身支点、偏移和边距进行正侧贡献', () => {
     const positive = resolveOverlayProfile([
       {
         placement: {
           kind: OverlayPlacementKind.Positioned,
           at: { x: 20, y: 10 },
-          anchor: { x: 0.5, y: 0.5 },
+          self: 'center',
         },
         margin: margin(1),
         offset: { x: 2, y: -1 },
+        alignment: LayoutAlignment.Start,
+        sizeParticipation: LayoutSizeParticipation.Include,
+        xResult: result(10, 1),
+        yResult: result(1, 4),
+      },
+    ]);
+    const positionedOffset = resolveOverlayProfile([
+      {
+        placement: {
+          kind: OverlayPlacementKind.Positioned,
+          at: { x: 20, y: 10 },
+          self: { kind: 'position', x: 3, y: 1 },
+        },
+        margin: margin(1),
+        offset: { x: 0, y: 0 },
+        alignment: LayoutAlignment.Start,
+        sizeParticipation: LayoutSizeParticipation.Include,
+        xResult: result(10, 1),
+        yResult: result(1, 4),
+      },
+    ]);
+    const fractionPositive = resolveOverlayProfile([
+      {
+        placement: {
+          kind: OverlayPlacementKind.Positioned,
+          at: { x: 20, y: 10 },
+          self: { kind: 'fraction', x: 0.2, y: 0.25 },
+        },
+        margin: margin(1),
+        offset: { x: 0, y: 0 },
         alignment: LayoutAlignment.Start,
         sizeParticipation: LayoutSizeParticipation.Include,
         xResult: result(10, 1),
@@ -113,7 +143,7 @@ describe('OverlayLayout 纯求解器', () => {
         placement: {
           kind: OverlayPlacementKind.Positioned,
           at: { x: -100, y: -100 },
-          anchor: { x: 1, y: 1 },
+          self: { kind: 'fraction', x: 1, y: 1 },
         },
         margin: margin(0),
         offset: { x: 0, y: 0 },
@@ -125,6 +155,8 @@ describe('OverlayLayout 纯求解器', () => {
     ]);
 
     expect(positive.contentSize).toEqual({ width: 28, height: 12 });
+    expect(positionedOffset.contentSize).toEqual({ width: 28, height: 14 });
+    expect(fractionPositive.contentSize).toEqual({ width: 29, height: 14 });
     expect(negative.contentSize).toEqual({ width: 0, height: 0 });
   });
 
@@ -184,7 +216,7 @@ describe('OverlayLayout 纯求解器', () => {
       placement: {
         kind: OverlayPlacementKind.Positioned,
         at: { x: 50, y: 20 },
-        anchor: { x: 0.5, y: 0.5 },
+        self: 'center',
       },
       content: { x: 0, y: 0, width: 100, height: 50 },
       margin: margin(20),
@@ -193,10 +225,40 @@ describe('OverlayLayout 纯求解器', () => {
       align: LayoutAlignment.Start,
       result: result(20, 10, { allocationX: -5, allocationY: 2, allocationWidth: 30, allocationHeight: 10 }),
     });
+    const positionedByFraction = placeOverlayItem({
+      placement: {
+        kind: OverlayPlacementKind.Positioned,
+        at: { x: 50, y: 20 },
+        self: { kind: 'fraction', x: 0.25, y: 0.8 },
+      },
+      content: { x: 0, y: 0, width: 100, height: 50 },
+      margin: margin(0),
+      offset: { x: 0, y: 0 },
+      justify: LayoutAlignment.Start,
+      align: LayoutAlignment.Start,
+      result: result(20, 10),
+    });
+    const positionedByLocal = placeOverlayItem({
+      placement: {
+        kind: OverlayPlacementKind.Positioned,
+        at: { x: 50, y: 20 },
+        self: { kind: 'position', x: 4, y: 2 },
+      },
+      content: { x: 0, y: 0, width: 100, height: 50 },
+      margin: margin(0),
+      offset: { x: 0, y: 0 },
+      justify: LayoutAlignment.Start,
+      align: LayoutAlignment.Start,
+      result: result(20, 10),
+    });
 
     expect(aligned.translation).toEqual({ x: 45, y: 28 });
     expect(positioned.slot).toEqual({ x: 42, y: 14, width: 20, height: 10 });
     expect(positioned.translation).toEqual({ x: 37, y: 12 });
+    expect(positionedByFraction.slot).toEqual({ x: 45, y: 12, width: 20, height: 10 });
+    expect(positionedByFraction.translation).toEqual({ x: 45, y: 12 });
+    expect(positionedByLocal.slot).toEqual({ x: 46, y: 18, width: 20, height: 10 });
+    expect(positionedByLocal.translation).toEqual({ x: 46, y: 18 });
   });
 
   it('按 zIndex 排序绘制顺序，然后编写源索引', () => {

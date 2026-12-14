@@ -153,15 +153,54 @@ describe('共享布局盒几何形状', () => {
     expect(alignAllocationInSlot(slot, child, 'y', LayoutAlignment.End)).toBe(37);
   });
 
-  it('根据内容原点、目标、锚点和偏移量解析定位槽', () => {
-    expect(
-      positionedLayoutSlotOf({
-        content: { x: 10, y: 20, width: 100, height: 50 },
-        at: { x: 50, y: 25 },
-        anchor: { x: 0.5, y: 1 },
-        offset: { x: 2, y: -1 },
-        size: { width: 20, height: 10 },
-      }),
-    ).toEqual({ x: 52, y: 34, width: 20, height: 10 });
+  it('根据内容原点、目标、自身支点（全部 9 宫格锚点/比例/局部坐标）与偏移量解析定位槽并校验非法支点', () => {
+    const base = {
+      content: { x: 10, y: 20, width: 100, height: 50 },
+      at: { x: 50, y: 25 },
+      offset: { x: 2, y: -1 },
+      size: { width: 20, height: 10 },
+    };
+
+    const anchorCases = [
+      ['top-left', 62, 44],
+      ['top', 52, 44],
+      ['top-right', 42, 44],
+      ['left', 62, 39],
+      ['center', 52, 39],
+      ['right', 42, 39],
+      ['bottom-left', 62, 34],
+      ['bottom', 52, 34],
+      ['bottom-right', 42, 34],
+    ] as const;
+    for (const [self, x, y] of anchorCases) {
+      expect(positionedLayoutSlotOf({ ...base, self })).toEqual({ x, y, width: 20, height: 10 });
+    }
+
+    expect(positionedLayoutSlotOf({ ...base, self: { kind: 'fraction', x: 0.5, y: 1 } })).toEqual({
+      x: 52,
+      y: 34,
+      width: 20,
+      height: 10,
+    });
+    expect(positionedLayoutSlotOf({ ...base, self: { kind: 'position', x: 4, y: -2 } })).toEqual({
+      x: 58,
+      y: 46,
+      width: 20,
+      height: 10,
+    });
+    for (const invalidSelf of [
+      { kind: 'position', x: Number.NaN, y: 0 },
+      'invalid-anchor',
+      'toString',
+      { kind: 'unknown', x: 0.5, y: 0.5 },
+      null,
+    ]) {
+      expect(() =>
+        positionedLayoutSlotOf({
+          ...base,
+          self: invalidSelf as never,
+        }),
+      ).toThrow();
+    }
   });
 });

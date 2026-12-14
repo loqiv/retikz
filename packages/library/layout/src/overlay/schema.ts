@@ -1,5 +1,5 @@
-import { CompositeBaseSchema } from '@retikz/core';
-import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
+import { CenterAnchor, CompositeBaseSchema } from '@retikz/core';
+import { NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
@@ -15,6 +15,7 @@ import {
   LayoutContainerBoxSchema,
   LayoutItemBaseSchema,
   LayoutItemKind,
+  LayoutSelfPointSchema,
   refineUniqueLayoutItemKeys,
 } from '../_layout';
 
@@ -22,7 +23,7 @@ import {
 export const OverlayPlacementKind = {
   /** 在容器内容区域内按水平与垂直对齐规则放置 */
   Aligned: 'aligned',
-  /** 按相对内容区域起点的局部坐标与归一化锚点定位 */
+  /** 按相对内容区域起点的局部坐标与子项自身参考支点定位 */
   Positioned: 'positioned',
 } as const;
 
@@ -45,11 +46,6 @@ const OverlayAtPointSchema = strictObject({
   y: number().describe('Finite vertical position relative to the content-box start.'),
 });
 
-const OverlayAnchorPointSchema = strictObject({
-  x: NormalizedFractionSchema.default(0.5).describe('Normalized horizontal slot anchor.'),
-  y: NormalizedFractionSchema.default(0.5).describe('Normalized vertical slot anchor.'),
-});
-
 const OverlayOffsetPointSchema = strictObject({
   x: number().default(0).describe('Finite horizontal post-placement offset.'),
   y: number().default(0).describe('Finite vertical post-placement offset.'),
@@ -64,14 +60,14 @@ const OverlayDefaultPlacementSchema = OverlayAlignedPlacementSchema.default({ ki
 const OverlayPositionedPlacementSchema = strictObject({
   kind: literal(OverlayPlacementKind.Positioned).describe('Discriminator for local point positioning.'),
   at: OverlayAtPointSchema.describe('Finite local point relative to the content-box start.'),
-  anchor: OverlayAnchorPointSchema.default(() => OverlayAnchorPointSchema.parse({})).describe(
-    'Normalized child slot anchor.',
+  self: LayoutSelfPointSchema.default(CenterAnchor.Center).describe(
+    'Child slot reference point aligned to the target position.',
   ),
   width: NonNegativeNumberSchema.optional().describe('Optional exact child slot width.'),
   height: NonNegativeNumberSchema.optional().describe('Optional exact child slot height.'),
 }).describe('Positioned OverlayLayout placement.');
 
-/** 校验叠放子项的放置配置，支持对齐模式与坐标锚点定位模式，省略时默认采用对齐模式 */
+/** 校验叠放子项的放置配置，支持对齐模式与坐标支点定位模式，省略时默认采用对齐模式 */
 export const OverlayPlacementSchema = discriminatedUnion('kind', [
   OverlayAlignedPlacementSchema,
   OverlayPositionedPlacementSchema,

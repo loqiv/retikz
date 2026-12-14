@@ -263,27 +263,33 @@ const translations: Readonly<Record<string, string>> = {
   扣除内边距后的容器内容矩形: 'Inner content rectangle after subtracting padding',
   '当输入产生非有限坐标或无效尺寸时抛出 `RetikzLayoutErrorCode.GeometryInvalid`':
     'Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the input produces non-finite coordinates or invalid dimensions',
-  '根据容器内容区域、目标点、归一化锚点与额外偏移计算定位槽位矩形':
-    'Computes a positioned slot rectangle from a content box, local target point, normalized anchor, and extra offset',
-  '将槽位自身的归一化锚点对齐到内容区内的目标坐标并叠加物理偏移量，输出容器局部坐标系下的槽位边界':
-    'Aligns the slot’s normalized anchor to the target point inside the content box, applies the physical offset, and returns slot bounds in container-local coordinates',
-  '根据容器内容区域、目标点、归一化锚点与偏移量计算定位槽位所需的输入参数':
-    'Inputs for computing a positioned slot rectangle from content bounds, target point, normalized anchor, and offset',
+  '根据容器内容区域、目标点、自身参考支点与额外偏移计算定位槽位矩形':
+    'Computes a positioned slot rectangle from a content box, local target point, self reference point, and extra offset',
+  '将槽位自身的参考支点（命名锚点、归一化比例或局部坐标）对齐到内容区内的目标坐标并叠加物理偏移量，输出容器局部坐标系下的槽位边界':
+    'Aligns the slot’s self reference point (named anchor, normalized fraction, or local position) to the target point inside the content box, applies the physical offset, and returns slot bounds in container-local coordinates',
+  '根据容器内容区域、目标点、自身参考支点与偏移量计算定位槽位所需的输入参数':
+    'Inputs for computing a positioned slot rectangle from content bounds, target point, self reference point, and offset',
   提供局部原点的容器内容矩形: 'Container content rectangle providing the local origin',
   相对内容矩形原点的目标位置: 'Target position relative to the content rectangle origin',
   目标相对内容原点的水平坐标: 'Horizontal target coordinate relative to the content origin',
   目标相对内容原点的垂直坐标: 'Vertical target coordinate relative to the content origin',
-  按槽位宽高归一化的锚点比例: 'Normalized anchor ratios across the slot width and height',
-  锚点在槽位宽度上的归一化位置: 'Normalized horizontal anchor ratio within the slot width',
-  锚点在槽位高度上的归一化位置: 'Normalized vertical anchor ratio within the slot height',
-  锚点定位后额外应用的物理偏移: 'Additional physical offset applied after anchor placement',
+  '槽位自身的参考支点，支持 9 宫格命名锚点、归一化比例或局部绝对坐标':
+    'Self reference point on the slot: a 9-point named anchor, normalized fraction, or local slot position',
+  定位后额外应用的物理偏移: 'Additional physical offset applied after placement',
   额外水平偏移量: 'Additional horizontal offset',
   额外垂直偏移量: 'Additional vertical offset',
   被定位槽位的固定宽高: 'Fixed width and height of the positioned slot',
   槽位宽度: 'Slot width',
   槽位高度: 'Slot height',
-  '容器内容区域、目标点、锚点比例、偏移量与槽位尺寸':
-    'Content box, target point, normalized anchor, offset, and slot dimensions',
+  '容器内容区域、目标点、自身参考支点、偏移量与槽位尺寸':
+    'Content box, target point, self reference point, offset, and slot dimensions',
+  定位槽位自身参考点对象形式的取值模式: 'Object-form discriminator for a positioned slot self reference point',
+  定位槽位自身参考点对象形式的取值: 'Object-form kind values for a positioned slot self reference point',
+  相对槽位左上角的局部绝对坐标: 'Local absolute coordinates relative to the slot top-left corner',
+  按槽位宽高归一化的比例坐标: 'Normalized fraction coordinates relative to the slot width and height',
+  '定位槽位自身参考支点的持久化 IR 类型': 'Persistent IR type for a positioned slot self reference point',
+  按相对内容区域起点的局部坐标与子项自身参考支点定位:
+    'Position by local coordinates relative to the content-box start and a child slot self reference point',
   容器局部坐标系下的定位槽位矩形: 'Positioned slot rectangle in container-local coordinates',
   '当计算得到的原点坐标非有限或槽位宽高非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`':
     'Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the resulting origin is non-finite or slot dimensions are invalid',

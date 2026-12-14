@@ -308,7 +308,7 @@ describe('OverlayLayout 编译契约', () => {
           placement: {
             kind: OverlayPlacementKind.Positioned,
             at: { x: 10, y: 4 },
-            anchor: { x: 0, y: 0 },
+            self: 'top-left',
           },
         },
       ],
@@ -343,7 +343,7 @@ describe('OverlayLayout 编译契约', () => {
             placement: {
               kind: OverlayPlacementKind.Positioned,
               at: { x: 20, y: 10 },
-              anchor: { x: 0.5, y: 0.5 },
+              self: 'center',
             },
             offset: { x: 2, y: -1 },
           },
@@ -453,7 +453,7 @@ describe('OverlayLayout 编译契约', () => {
             placement: {
               kind: OverlayPlacementKind.Positioned,
               at: { x: 50, y: 20 },
-              anchor: { x: 0.5, y: 0.5 },
+              self: { kind: 'fraction', x: 0.5, y: 0.5 },
               width: 20,
               height: 10,
             },

@@ -346,11 +346,18 @@ export const layoutComponentSchemaLocalizations = {
       children: '按绘制顺序排列、由作者声明的多槽轨道流条目',
     },
   },
+  LayoutSelfPointSchema: {
+    descriptions: {
+      kind: '支点对象形式的判别字段（fraction 为归一化比例，position 为相对槽位左上角的局部坐标）',
+      x: '水平分量（fraction 时须在 [0, 1]，position 时为任意有限坐标）',
+      y: '垂直分量（fraction 时须在 [0, 1]，position 时为任意有限坐标）',
+    },
+  },
   OverlayPlacementSchema: {
     descriptions: {
       kind: '尺寸或放置形式的判别字段',
       at: '相对内容区域起点的局部目标点',
-      anchor: '分配区域上的归一化锚点，两个轴范围均为 0 到 1',
+      self: '子项槽位上的自身参考支点：支持 9 宫格命名锚点、{ kind: "fraction", x, y } 或 { kind: "position", x, y }，默认 "center"',
       width: '可选精确分配宽度',
       height: '可选精确分配高度',
     },

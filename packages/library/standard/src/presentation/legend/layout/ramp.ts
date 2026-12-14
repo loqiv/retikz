@@ -1,3 +1,4 @@
+import { Anchor } from '@retikz/core';
 import type { LayoutChildResult } from '@retikz/core';
 import { positionedLayoutSlotOf } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
@@ -52,7 +53,7 @@ const positionedSlot = (x: number, y: number, width: number, height: number): Bo
   positionedLayoutSlotOf({
     content: { x: 0, y: 0, width: 0, height: 0 },
     at: { x, y },
-    anchor: { x: 0, y: 0 },
+    self: Anchor.TopLeft,
     offset: { x: 0, y: 0 },
     size: { width, height },
   });
