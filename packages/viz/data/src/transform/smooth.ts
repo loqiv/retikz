@@ -80,7 +80,7 @@ export function* computeSmooth(
   context: TransformContext,
   regression: {
     fit: (pairs: Array<RegressionPair>, options?: RegressionFitOptions) => RegressionModel | Promise<RegressionModel>;
-    validateExtent: (extent: [number, number]) => void;
+    assertExtent: (extent: [number, number]) => void;
   },
 ): DataComputation<Array<DataRecord>> {
   const method = smoothMethodOf(operation);

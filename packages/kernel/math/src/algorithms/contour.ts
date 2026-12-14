@@ -10,17 +10,8 @@ import {
   vector2,
 } from '../primitives';
 import { intersectRayWithArc } from './arc-intersection';
+import type { LineCurveSegment } from './curve';
 import { intersect } from './intersect';
-
-/** 直线段：从 `from` 到 `to` 的有向线段 */
-export type LineSegment = {
-  /** 段类型标识 */
-  kind: 'line';
-  /** 起点坐标 `[x, y]` */
-  from: Position;
-  /** 终点坐标 `[x, y]` */
-  to: Position;
-};
 
 /** 圆弧段：由圆心、半径、起止角（度）与扫描方向定义 */
 export type ArcSegment = {
@@ -42,7 +33,7 @@ export type ArcSegment = {
 };
 
 /** 轮廓段：组成开放或闭合轮廓的直线段或圆弧段 */
-export type ContourSegment = LineSegment | ArcSegment;
+export type ContourSegment = LineCurveSegment | ArcSegment;
 
 /** 渲染无关的轮廓路径命令，描述移动、直线、圆弧与闭合 */
 export type ContourCommand =
@@ -493,7 +484,7 @@ const emitSegmentBody = (
  * @param vertices 按边界顺序排列的顶点列表
  * @returns 首尾相接的有向直线段数组
  */
-export const verticesToSegments = (vertices: Array<Position>): Array<LineSegment> =>
+export const verticesToSegments = (vertices: Array<Position>): Array<LineCurveSegment> =>
   vertices.map((from, index) => ({ kind: 'line', from, to: vertices[(index + 1) % vertices.length] }));
 
 /**
@@ -685,7 +676,5 @@ export const intersectContourRay = (
     }
   }
 
-  if (!Number.isFinite(best)) return undefined;
-
-  return [rayOrigin[0] + direction[0] * best, rayOrigin[1] + direction[1] * best];
+  return !Number.isFinite(best) ? undefined : [rayOrigin[0] + direction[0] * best, rayOrigin[1] + direction[1] * best];
 };

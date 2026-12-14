@@ -66,13 +66,13 @@ Coordinate 不参与样式继承与主题解析（详见[契约 / 声明解析](
 
 <ComponentPreview files="coordinate-resolve" mode="simple" type="code" />
 
-| 位置形式     | 示例输入                                                 | resolve 确定什么                                                                                                                                                           | compile 计算什么                              |
-| ------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| **坐标对**   | `[20, 10]`                                               | 保留确定元组                                                                                                                                                               | 直接作为 `localPoint`，再 `toWorld`           |
-| **极坐标**   | `{ angle: 90, radius: 40 }`                              | 省略 `origin` 时补 `[0, 0]`，递归整理嵌套极坐标                                                                                                                            | 求原点局部点，按度数与 y 向下规则偏移         |
-| **方向定位** | `{ of: 'A', direction: 'right' }`                        | 省略 `distance` 时从 `nodeDistance` 补齐                                                                                                                                   | 读取 `A` 中心转局部点，沿方向移 `distance`    |
-| **基点偏移** | `{ of: 'A', offset: [40, 0] }`                           | 保留 `offset`，递归整理嵌套极坐标基点                                                                                                                                      | 求基点局部坐标，再在**局部空间**叠加 `offset` |
-| **两点插值** | `{ between: [{ id: 'A' }, { id: 'B' }], fraction: 0.5 }` | 递归整理两端 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/between.ts" startLine={18}>`AbsoluteTargetSchema`</ApiSourceLink> | 求两个世界参考点并线性插值，再 `toLocal`      |
+| 位置形式     | 示例输入                                                   | resolve 确定什么                                                                                                                                                           | compile 计算什么                              |
+| ------------ | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **坐标对**   | `[20, 10]`                                                 | 保留确定元组                                                                                                                                                               | 直接作为 `localPoint`，再 `toWorld`           |
+| **极坐标**   | `angle: 90`<br />`radius: 40`                              | 省略 `origin` 时补 `[0, 0]`，递归整理嵌套极坐标                                                                                                                            | 求原点局部点，按度数与 y 向下规则偏移         |
+| **方向定位** | `of: 'A'`<br />`direction: 'right'`                        | 省略 `distance` 时从 `nodeDistance` 补齐                                                                                                                                   | 读取 `A` 中心转局部点，沿方向移 `distance`    |
+| **基点偏移** | `of: 'A'`<br />`offset: [40, 0]`                           | 保留 `offset`，递归整理嵌套极坐标基点                                                                                                                                      | 求基点局部坐标，再在**局部空间**叠加 `offset` |
+| **两点插值** | `between: [{ id: 'A' }, { id: 'B' }]`<br />`fraction: 0.5` | 递归整理两端 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/between.ts" startLine={18}>`AbsoluteTargetSchema`</ApiSourceLink> | 求两个世界参考点并线性插值，再 `toLocal`      |
 
 ```ts
 // resolve 阶段只补齐静态默认值，不查询任何引用位置或外层变换（Reconciler 默认 nodeDistance 为 24）

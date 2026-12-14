@@ -3,7 +3,7 @@ import type { infer as ZodInfer } from 'zod';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../errors';
 import type { RibbonPathSchema as CompleteRibbonPathSchema } from './path-schema';
-import type { RibbonWidthProfileDefinition } from './profile-types';
+import type { RibbonWidthProfileDefinition } from './profile-contract';
 import type { RibbonEndpointSchema, RibbonPathOptionsSchema, RibbonSamplingSchema, RibbonWidthSchema } from './schema';
 
 /** 经 `RibbonPathSchema` 校验并补齐默认值后的完整流带路径类型，供编译阶段使用 */

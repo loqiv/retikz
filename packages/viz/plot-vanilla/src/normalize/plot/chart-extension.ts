@@ -1,3 +1,4 @@
+import type { PropertyPath } from '@retikz/foundation';
 import type { IRPlotCoordinateOperation, IRPlotScaleOperation } from '@retikz/plot';
 import { PlotGuide } from '@retikz/plot';
 
@@ -8,25 +9,23 @@ import type {
   PlotDeclarationNormalizationState,
   PlotAuthoringContext,
   PlotAuthoringDeclaration,
-  PlotAuthoringRuntime,
   PlotDeclarationCollection,
   PlotDeclarationKind,
-  PlotDeclarationPath,
   PlotDeclarationSource,
   PlotMemberFragment,
 } from './contracts';
 import type { InputPlotGuide } from './input';
 import type { InputPlotScale } from './input-scales';
-import { buildPositionScale, collectExplicitScales, coordinateTypeOf } from './scale-coordinate';
+import {
+  AUTO_X,
+  AUTO_Y,
+  AUTO_ANGLE,
+  AUTO_RADIUS,
+  buildPositionScale,
+  collectExplicitScales,
+  coordinateTypeOf,
+} from './scale-coordinate';
 import { assembledTransformsOf } from './topology';
-
-const AUTO_X = '__x';
-
-const AUTO_Y = '__y';
-
-const AUTO_ANGLE = '__angle';
-
-const AUTO_RADIUS = '__radius';
 
 /** 创建携带稳定来源路径的 Plot declaration 错误 */
 const plotDeclarationError = (
@@ -34,8 +33,8 @@ const plotDeclarationError = (
     | typeof RetikzPlotVanillaErrorCode.NormalizeExtensionNonSerializable
     | typeof RetikzPlotVanillaErrorCode.NormalizeChartChildUnsupported
     | typeof RetikzPlotVanillaErrorCode.NormalizeDeclarationSourceDuplicate,
-  path: PlotDeclarationPath,
-  conflictingPath?: PlotDeclarationPath,
+  path: PropertyPath,
+  conflictingPath?: PropertyPath,
 ): RetikzPlotVanillaError =>
   new RetikzPlotVanillaError({
     code,
@@ -61,7 +60,7 @@ const firstScaleDeclarationOf = (collection: PlotDeclarationCollection): PlotAut
 
 const throwDuplicateDeclarationSource = (
   declaration: PlotAuthoringDeclaration,
-  conflictingPath: PlotDeclarationPath,
+  conflictingPath: PropertyPath,
 ): never => {
   throw plotDeclarationError(
     RetikzPlotVanillaErrorCode.NormalizeDeclarationSourceDuplicate,
@@ -156,7 +155,7 @@ export const normalizeChartExtension = (
   collection: PlotDeclarationCollection,
   context: PlotAuthoringContext,
   collected: PlotDeclarationNormalizationState,
-): { fragment: PlotMemberFragment; runtime: PlotAuthoringRuntime } => {
+): PlotMemberFragment => {
   const transforms = assembledTransformsOf(collected, context);
   const scales = chartExtensionScalesOf(collected, context);
   const declaredGuides: Array<InputPlotGuide> =
@@ -180,7 +179,7 @@ export const normalizeChartExtension = (
 
   const ownsScales = context.scales !== undefined || collected.scales.length > 0 || normalized.scales.length > 0;
   const ownsGuides = context.guides !== undefined || collected.guides.length > 0 || normalized.guides.length > 0;
-  const fragment: PlotMemberFragment = {
+  return {
     ...(context.dataTransforms !== undefined || transforms.length > 0 ? { transform: transforms } : {}),
     ...(ownsScales ? { scales: normalized.scales } : {}),
     ...(normalized.composition !== undefined
@@ -191,9 +190,4 @@ export const normalizeChartExtension = (
     ...(context.marks !== undefined || marks.length > 0 ? { marks: normalized.marks } : {}),
     ...(ownsGuides ? { guides: normalized.guides } : {}),
   };
-
-  const runtime: PlotAuthoringRuntime =
-    Object.keys(collected.resolveLabels).length === 0 ? {} : { resolveLabel: collected.resolveLabels };
-
-  return { fragment, runtime };
 };

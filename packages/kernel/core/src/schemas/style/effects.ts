@@ -3,7 +3,7 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { strictObject, enum as zodEnum, number } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { CssColorSchema, OpacitySchema } from './color';
+import { CssColorSchema, OpacitySchema } from './primitives';
 
 /**
  * 阴影预设档位关键字（Tailwind 风格刻度）

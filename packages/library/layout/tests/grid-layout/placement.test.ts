@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from '../../src';
+import { LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from '../../src';
 import { solveGridPlacements } from '../../src/grid/cell-placement';
 
 const item = (
@@ -102,17 +102,17 @@ describe('GridLayout 布局解算器', () => {
       solveGridPlacements(
         [
           item('item-0', {
-            column: { start: GRID_LAYOUT_MAX_TRACKS_PER_AXIS - 1, span: 1 },
+            column: { start: LAYOUT_MAX_TRACKS_PER_AXIS - 1, span: 1 },
             row: { start: 0, span: 1 },
           }),
         ],
         { explicitColumns: 1, explicitRows: 1, autoFlow: GridAutoFlow.Row, overlap: GridOverlap.Reject },
       ).columnCount,
-    ).toBe(GRID_LAYOUT_MAX_TRACKS_PER_AXIS);
+    ).toBe(LAYOUT_MAX_TRACKS_PER_AXIS);
 
     for (const column of [
-      { start: GRID_LAYOUT_MAX_TRACKS_PER_AXIS - 1, span: 2 },
-      { start: GRID_LAYOUT_MAX_TRACKS_PER_AXIS, span: 1 },
+      { start: LAYOUT_MAX_TRACKS_PER_AXIS - 1, span: 2 },
+      { start: LAYOUT_MAX_TRACKS_PER_AXIS, span: 1 },
       { start: Number.MAX_SAFE_INTEGER, span: 1 },
     ]) {
       expect(() =>
@@ -127,7 +127,7 @@ describe('GridLayout 布局解算器', () => {
   });
 
   it('在第一个需要第 10,001 个轨道的全自动项目上失败', () => {
-    const items = Array.from({ length: GRID_LAYOUT_MAX_TRACKS_PER_AXIS + 1 }, (_, index) => item(`item-${index}`));
+    const items = Array.from({ length: LAYOUT_MAX_TRACKS_PER_AXIS + 1 }, (_, index) => item(`item-${index}`));
 
     expect(() =>
       solveGridPlacements(items, {

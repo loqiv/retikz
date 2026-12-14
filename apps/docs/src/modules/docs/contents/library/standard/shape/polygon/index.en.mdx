@@ -79,10 +79,10 @@ console.log(svg);
 
 `Polygon` uses either a circumradius or a side length and expands into a closed `Path`. `sides` must be at least `3`, and `rotate` adjusts overall orientation.
 
-| Form                            | Best for           |
-| ------------------------------- | ------------------ |
-| `{ center, radius, sides }`     | Known circumradius |
-| `{ center, sideLength, sides }` | Known side length  |
+| Form                                                                | Best for           |
+| ------------------------------------------------------------------- | ------------------ |
+| `center: IRPosition`<br />`radius: number`<br />`sides: number`     | Known circumradius |
+| `center: IRPosition`<br />`sideLength: number`<br />`sides: number` | Known side length  |
 
 The playground shows both the circumcircle and the first-vertex direction. Adjust `sides`, radius, and `rotate` to see every vertex remain evenly distributed on the reference circle.
 

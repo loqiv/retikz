@@ -12,7 +12,7 @@ import type { IRPosition } from '../../../../schemas';
 import { BuiltinCompileWarningCode } from '../../../_shared';
 import { clipTarget, isSamePoint, isAutoBoundaryTarget } from '../../target';
 import type { StrokeLoweringContext } from '../types';
-import { nodeIdFromResolvableTarget } from './helpers';
+import { nodeIdFromResolvableTarget } from './utils';
 
 /** 由几何形状产生路径命令的 shape step */
 type StrokeShapeStep = Extract<

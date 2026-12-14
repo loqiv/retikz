@@ -5,6 +5,7 @@ import {
   NonNegativeNumberSchema,
   PositiveIntegerSchema,
   PositiveNumberSchema,
+  readPropertyPath,
 } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
@@ -15,6 +16,7 @@ import {
   TableCellRoleSchema,
   TableCellAppearanceSchema,
   TableDefaultsSchema,
+  TableLineBorderSchema,
   TableVisualChannel,
 } from '../../schemas';
 import { TableLegendDescriptorSchema } from '../encoding';
@@ -35,10 +37,6 @@ export type TableBorderContributionOrigin = ValueOf<typeof TableBorderContributi
 const TableBorderSideSchema = zodEnum(['top', 'right', 'bottom', 'left']);
 
 const TableBorderOrientationSchema = zodEnum(['horizontal', 'vertical']);
-
-const TableBorderPrioritySchema = number().refine(Number.isInteger, {
-  message: 'Border priority must be a finite integer.',
-});
 
 const TableDefaultsProvenanceSchema = strictObject({
   path: NonBlankStringSchema.describe('Stable Table Source defaults path.'),
@@ -96,7 +94,7 @@ export const TableBorderSourceSchema = union([
 const tableBorderContributionBaseShape = {
   key: NonBlankStringSchema.describe('Transaction-unique contribution key.'),
   source: TableBorderSourceSchema.describe('Canonical border candidate source.'),
-  priority: TableBorderPrioritySchema.describe('Resolved finite conflict priority.'),
+  priority: TableLineBorderSchema.shape.priority.unwrap().describe('Resolved finite conflict priority.'),
   specificity: union([literal(0), literal(1)]).describe('Default or Cell-side specificity rank.'),
   ownerSideRank: number().int().describe('Canonical physical owner-side rank.'),
   sourceOrderKey: NonBlankStringSchema.describe('Canonical source ordering key independent of Cell id.'),
@@ -243,6 +241,49 @@ export const TableDefaultsSourceRecordSchema: ReturnType<
   defaults: TableDefaultsSchema.optional().describe('Sparse defaults contributed by this source.'),
 }).describe('One Table defaults source preserved in effective cascade order.');
 
+/** 校验默认值来源顺序、路径唯一性以及所属主题 */
+const refineManifestStyle = (style: ZodInfer<typeof TableManifestStyleSchema>, context: RefinementCtx): void => {
+  const neutral = style.layers[0];
+  if (neutral.kind !== 'neutral' || neutral.path !== `$default/${style.themeMode}`) {
+    context.addIssue({
+      code: 'custom',
+      path: ['layers', 0],
+      message: 'Table defaults cascade must begin with the effective neutral source',
+    });
+  }
+
+  const seen = new Set<string>();
+  style.layers.forEach((layer, index) => {
+    if (seen.has(layer.path)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['layers', index, 'path'],
+        message: 'Table defaults source paths must be unique',
+      });
+    }
+
+    seen.add(layer.path);
+    if (layer.kind === 'style') {
+      const expected = style.name === undefined ? undefined : `$style/${style.name}/${style.themeMode}`;
+      if (expected === undefined || layer.path !== expected) {
+        context.addIssue({
+          code: 'custom',
+          path: ['layers', index, 'path'],
+          message: 'Table style defaults source path must identify the selected Core style',
+        });
+      }
+    }
+
+    if (layer.kind === 'source' && !layer.path.startsWith('$spec/')) {
+      context.addIssue({
+        code: 'custom',
+        path: ['layers', index, 'path'],
+        message: 'Table Source defaults path must start with $spec/',
+      });
+    }
+  });
+};
+
 /** 校验表格样式解析结果，包括生效主题模式、汇总默认值与级联来源层 */
 export const TableManifestStyleSchema: ReturnType<
   typeof strictObject<{
@@ -259,63 +300,12 @@ export const TableManifestStyleSchema: ReturnType<
     .min(1)
     .describe('Table defaults sources in their actual cascade order.'),
 })
-  .superRefine((style, context) => {
-    const neutral = style.layers[0];
-    if (neutral.kind !== 'neutral' || neutral.path !== `$default/${style.themeMode}`) {
-      context.addIssue({
-        code: 'custom',
-        path: ['layers', 0],
-        message: 'Table defaults cascade must begin with the effective neutral source',
-      });
-    }
-
-    const seen = new Set<string>();
-    style.layers.forEach((layer, index) => {
-      if (seen.has(layer.path)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['layers', index, 'path'],
-          message: 'Table defaults source paths must be unique',
-        });
-      }
-
-      seen.add(layer.path);
-      if (layer.kind === 'style') {
-        const expected = style.name === undefined ? undefined : `$style/${style.name}/${style.themeMode}`;
-        if (expected === undefined || layer.path !== expected) {
-          context.addIssue({
-            code: 'custom',
-            path: ['layers', index, 'path'],
-            message: 'Table style defaults source path must identify the selected Core style',
-          });
-        }
-      }
-
-      if (layer.kind === 'source' && !layer.path.startsWith('$spec/')) {
-        context.addIssue({
-          code: 'custom',
-          path: ['layers', index, 'path'],
-          message: 'Table Source defaults path must start with $spec/',
-        });
-      }
-    });
-  })
+  .superRefine(refineManifestStyle)
   .describe('Resolved Table defaults metadata.');
 
 type ManifestContribution = ZodInfer<typeof TableBorderContributionSchema>;
 
 type ManifestStyle = ZodInfer<typeof TableManifestStyleSchema>;
-
-const hasOwnPath = (value: unknown, path: ReadonlyArray<string>): boolean => {
-  let current: unknown = value;
-
-  for (const segment of path) {
-    if (current === null || typeof current !== 'object' || !Object.hasOwn(current, segment)) return false;
-    current = Reflect.get(current, segment);
-  }
-
-  return current !== undefined;
-};
 
 /** 将单元格外观追溯路径映射为默认样式来源中的属性路径 */
 const defaultsPathOfAppearanceTrace = (
@@ -337,9 +327,7 @@ const refineAppearanceDefaultsProvenance = (
   if (trace.source.kind !== 'defaults') return;
 
   const defaultsPath = defaultsPathOfAppearanceTrace(cell, trace.path);
-  const winner = [...style.layers]
-    .reverse()
-    .find(layer => layer.defaults !== undefined && hasOwnPath(layer.defaults, defaultsPath));
+  const winner = style.layers.findLast(layer => readPropertyPath(layer.defaults, defaultsPath) !== undefined);
   if (winner?.path === trace.source.path) return;
 
   context.addIssue({
@@ -378,15 +366,9 @@ const refineBorderDefaultsProvenance = (
       return ['defaultAppearance', location, 'borders', source.side];
     }
 
-    if (source.scope === 'outer') {
-      return ['layout', 'borders', 'outer', source.side];
-    }
-
-    return ['layout', 'borders', source.scope];
+    return source.scope === 'outer' ? ['layout', 'borders', 'outer', source.side] : ['layout', 'borders', source.scope];
   })();
-  const winner = [...style.layers]
-    .reverse()
-    .find(layer => layer.defaults !== undefined && hasOwnPath(layer.defaults, defaultsPath));
+  const winner = style.layers.findLast(layer => readPropertyPath(layer.defaults, defaultsPath) !== undefined);
   if (winner?.path === contribution.defaults.path) return;
 
   context.addIssue({

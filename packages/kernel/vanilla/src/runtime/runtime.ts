@@ -263,7 +263,7 @@ export class SceneRuntime {
   }
 }
 
-/** 同步编译作者输入或 IR，返回 Scene 与 artifacts */
+/** 同步编译作者输入或 IR，返回 Scene（传入 `reconciler.captureArtifacts: true` 时附带 `artifacts`） */
 export const compileToScene = (source: InputScene | IRScene, options: ProcessOptions = {}): CompileResult => {
   const runtime = isInputScene(source) ? SceneRuntime.fromInput(source, options) : new SceneRuntime(source, options);
   try {

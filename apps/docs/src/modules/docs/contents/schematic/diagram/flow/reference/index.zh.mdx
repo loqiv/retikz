@@ -9,6 +9,8 @@ description: 查询 Flow 的 React、Vanilla 和 Definition 公开入口。
 
 Source 字段的默认值列只展示 Schema 解析时写入的默认值；运行时选项展示 JSDoc 标注的默认值。`—` 表示没有此类默认值或该项不适用。继承、按内容计算和布局补全的行为见字段说明。
 
+独立渲染时，`BranchDiagram` 和 `FlowDiagram` 共用 <ApiSourceLink label="DiagramLayoutHostProps" path="packages/schematic/diagram-react/src/_diagram/authoring.ts" startLine={46}>`DiagramLayoutHostProps`</ApiSourceLink>。从 `@retikz/diagram-react` 根入口导入该类型，可配置画布尺寸（`width`、`height`）、渲染器（`renderer`）、主题（`themeDefinitions`）和编译结果回调（`onCompileResult`）等宿主属性。
+
 {/* @include schematic/diagram/flow/reference/generated */}
 
 ## 延伸阅读

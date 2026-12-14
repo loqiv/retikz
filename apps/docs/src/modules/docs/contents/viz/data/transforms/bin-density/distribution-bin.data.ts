@@ -6,9 +6,7 @@ import { distributionRowsOf } from './bin-density.data';
 /** 本节控件对应的变换参数 */
 export type DistributionBinValues = { grouped: boolean; strategy: string; count: number; step: number };
 /** 计算与展示共用同一组输入 */
-export const distributionBinRowsOf = (): Array<DataRecord> => {
-  return distributionRowsOf();
-};
+export const distributionBinRowsOf = (): Array<DataRecord> => distributionRowsOf();
 /** 使用公开 kind / params 声明实际变换 */
 export const distributionBinOperationOf = (values: DistributionBinValues): IRDataBinTransform => ({
   kind: 'bin',

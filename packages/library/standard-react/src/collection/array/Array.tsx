@@ -2,27 +2,19 @@ import type { ReactInputEmbedContext } from '@retikz/react';
 import type { InputArray } from '@retikz/standard-vanilla/collection';
 import { arrayInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRArrayCell } from '@retikz/standard/collection';
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../embeddable-component';
-import type { CellProps } from '../cell';
+import type { LinearCollectionProps } from '../cell';
 import { createLinearCellsInput } from '../cell';
 import { ArrayItem } from './ArrayItem';
-
-type ReactArrayInput<TInput> = TInput extends { items: Array<unknown> }
-  ? Omit<TInput, 'items'> &
-      (
-        | { items: Array<string | CellProps<IRArrayCell['layout']>>; children?: never }
-        | { items?: never; children?: ReactNode }
-      )
-  : TInput & { children?: never };
 
 /**
  * 一维连续数组容器 `Array` 的组件属性，用于配置单元格默认样式、排列方向、外置索引带及内容数据源
  * @description 内容来源在 `items`、`data`、`skeleton` 与由 `ArrayItem` 组成的 `children` 四者间互斥；四者全部省略时生成空数组，且 `dataExpand` 仅在使用 `data` 入口时生效
  */
-export type ArrayProps = ReactArrayInput<InputArray>;
+export type ArrayProps = LinearCollectionProps<InputArray, IRArrayCell['layout']>;
 
 /**
  * 将 `Array` 组件属性转换为 Vanilla `InputArray` 输入，透传 `skeleton` 与 `data` 入口，或收集 `items` 与 `ArrayItem` 子节点中的单元格内容

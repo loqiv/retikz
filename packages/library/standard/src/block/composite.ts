@@ -50,15 +50,16 @@ export const blockDefinitions = BlockPartSchema.options.map(schema =>
   }),
 );
 
+/** Block 部件的直接呈现依赖，按从外框到布局的顺序排列 */
+export const blockPresentationProviders = [surfaceProvider, flexLayoutProvider, gridLayoutProvider] as const;
+
 /** Block 部件家族的 Core 依赖提供者列表，包含字段锚点形状提供者及全部 Block 复合组件提供者 */
 export const blockProviders: Array<CoreDependencyProvider> = [
   blockFieldShapeProvider,
   ...blockDefinitions.map((definition): CoreDependencyProvider => ({
     key: { capability: 'composite', namespace: definition.namespace, type: definition.type },
     dependencies: [
-      surfaceProvider.key,
-      flexLayoutProvider.key,
-      gridLayoutProvider.key,
+      ...blockPresentationProviders.map(provider => provider.key),
       ...(definition.type === 'blockField' ? [blockFieldShapeProvider.key] : []),
     ],
     makeDefinition: () => definition,

@@ -9,8 +9,8 @@ import {
   ScatterChart,
   StripChart,
 } from '@retikz/chart-react/point';
+import type { DiagramLayoutHostProps } from '@retikz/diagram-react';
 import { BranchDiagram } from '@retikz/diagram-react/branch';
-import type { FlowDiagramLayoutHostProps } from '@retikz/diagram-react/flow';
 import { FlowDiagram } from '@retikz/diagram-react/flow';
 import type { AssertEqual } from '@retikz/foundation';
 import type { PlotLineageProps } from '@retikz/plot-react';
@@ -71,11 +71,11 @@ const FLOW_HOST_PROP_KEYS = [
   'lowerTex',
   'onArtifacts',
   'onCompileResult',
-] as const satisfies ReadonlyArray<keyof FlowDiagramLayoutHostProps>;
+] as const satisfies ReadonlyArray<keyof DiagramLayoutHostProps>;
 
 const flowHostPropKeys = new Set<string>(FLOW_HOST_PROP_KEYS);
 
-type FlowHostPropKeysCheck = AssertEqual<(typeof FLOW_HOST_PROP_KEYS)[number], keyof FlowDiagramLayoutHostProps>;
+type FlowHostPropKeysCheck = AssertEqual<(typeof FLOW_HOST_PROP_KEYS)[number], keyof DiagramLayoutHostProps>;
 
 const flowHostPropKeysCheck: FlowHostPropKeysCheck = true;
 void flowHostPropKeysCheck;

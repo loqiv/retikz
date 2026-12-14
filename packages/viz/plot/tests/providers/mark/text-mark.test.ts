@@ -24,9 +24,7 @@ const expandOf = (
   spec: IRPlot,
   datasets: Datasets,
   options: PlotsLoweringOptions = { layout: { width: WIDTH, height: HEIGHT } },
-): IRScope => {
-  return lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
-};
+): IRScope => lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 /** 收集 scope 树内所有 node */
 const nodesOf = (layer: IRScope): Array<IRNode> => {

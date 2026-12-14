@@ -6,9 +6,7 @@ import { numericRowsOf, groupFieldsOf } from './numeric-derivation.data';
 /** 本节控件对应的变换参数 */
 export type NumericNormalizeValues = { group: string; basis: string; overwrite: boolean };
 /** 计算与展示共用同一组输入 */
-export const numericNormalizeRowsOf = (): Array<DataRecord> => {
-  return numericRowsOf();
-};
+export const numericNormalizeRowsOf = (): Array<DataRecord> => numericRowsOf();
 /** 使用公开 kind / params 声明实际变换 */
 export const numericNormalizeOperationOf = (values: NumericNormalizeValues): IRDataNormalizeTransform => ({
   kind: 'normalize',

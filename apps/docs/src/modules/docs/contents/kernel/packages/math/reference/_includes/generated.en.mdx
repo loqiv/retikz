@@ -168,7 +168,7 @@ export declare const normalizeSignedDegrees: (degrees: number) => number;
 
 ## Contours and fillets
 
-#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={48}>ArcSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ArcSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={17}>ArcSegment</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -206,7 +206,7 @@ export type ArcSegment = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={70}>ContourCommand</ApiSourceLink>
+#### <ApiSourceLink label={"ContourCommand"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={39}>ContourCommand</ApiSourceLink>
 
 <DocTabs defaultValue="move">
 
@@ -294,7 +294,7 @@ export type ContourCommand =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={67}>ContourSegment</ApiSourceLink>
+#### <ApiSourceLink label={"ContourSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={36}>ContourSegment</ApiSourceLink>
 
 <DocTabs defaultValue="line">
 
@@ -332,14 +332,14 @@ export type ContourCommand =
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type ContourSegment = LineSegment | ArcSegment;
+export type ContourSegment = LineCurveSegment | ArcSegment;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FilletSolution"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={133}>FilletSolution</ApiSourceLink>
+#### <ApiSourceLink label={"FilletSolution"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={75}>FilletSolution</ApiSourceLink>
 
 The incoming segment ends at tangentInPoint and the outgoing segment starts at tangentOutPoint. The center, radius, and endpoint angles describe the connecting arc. clampedToZero means the radius was clamped to zero and the corner remains sharp.
 
@@ -383,39 +383,7 @@ export type FilletSolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LineSegment"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={30}>LineSegment</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member | Type       | Default | Description           |
-| ------ | ---------- | ------- | --------------------- |
-| `from` | `Position` | —       | Start point [x, y]    |
-| `kind` | `'line'`   | —       | Discriminator literal |
-| `to`   | `Position` | —       | End point [x, y]      |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type LineSegment = {
-  kind: 'line';
-  from: Position;
-  to: Position;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={523}>buildContourCommands</ApiSourceLink>
+#### <ApiSourceLink label={"buildContourCommands"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={540}>buildContourCommands</ApiSourceLink>
 
 An empty fillet list preserves the original contour. A nonempty list must match the same segment sequence and closed flag; segments are trimmed and tangent arcs inserted. Zero-radius seams remain sharp. No closing command is emitted when closed is false.
 
@@ -450,7 +418,7 @@ export declare const buildContourCommands: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={618}>intersectContourRay</ApiSourceLink>
+#### <ApiSourceLink label={"intersectContourRay"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={599}>intersectContourRay</ApiSourceLink>
 
 The explicit ray origin need not be the contour center; direction is toward minus rayOrigin. Tests trimmed lines, original arcs, and fillet arcs, selecting the smallest positive ray parameter. An empty fillet list queries the original contour; a nonempty list must match the segments. Returns undefined when no hit exists.
 
@@ -487,7 +455,7 @@ export declare const intersectContourRay: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={482}>solveContourFillets</ApiSourceLink>
+#### <ApiSourceLink label={"solveContourFillets"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={506}>solveContourFillets</ApiSourceLink>
 
 An omitted or nonpositive radius returns an empty list. Arc-to-arc seams requiring a fillet return undefined. closed defaults to true and includes the wraparound seam. For an open contour, only internal seams are rounded; a final clampedToZero placeholder preserves one result per segment so construction and intersection can skip the absent wraparound seam.
 
@@ -553,7 +521,7 @@ export declare const rectOutline: (from: Position, to: Position, cornerRadius?: 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={44}>verticesToSegments</ApiSourceLink>
+#### <ApiSourceLink label={"verticesToSegments"} path={"packages/kernel/math/src/algorithms/contour.ts"} startLine={487}>verticesToSegments</ApiSourceLink>
 
 An empty array returns an empty array; one vertex creates a self-loop, and two vertices create opposite segments. Input winding and repeated vertices are preserved. Segment endpoints reuse the input coordinates without modifying or copying them
 
@@ -563,10 +531,10 @@ An empty array returns an empty array; one vertex creates a self-loop, and two v
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature     | Description |
-| ---------- | ---------- | -------------------- | ----------- |
-| Parameters | `vertices` | `Array<Position>`    | —           |
-| Returns    | —          | `Array<LineSegment>` | —           |
+| Category   | Name       | Type / signature          | Description |
+| ---------- | ---------- | ------------------------- | ----------- |
+| Parameters | `vertices` | `Array<Position>`         | —           |
+| Returns    | —          | `Array<LineCurveSegment>` | —           |
 
 </ApiTable>
 
@@ -575,7 +543,7 @@ An empty array returns an empty array; one vertex creates a self-loop, and two v
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const verticesToSegments: (vertices: Array<Position>) => Array<LineSegment>;
+export declare const verticesToSegments: (vertices: Array<Position>) => Array<LineCurveSegment>;
 ```
 
 </DocTab>
@@ -1731,7 +1699,9 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 
 </DocTabs>
 
-#### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={174}>mergeBoundsRects</ApiSourceLink>
+#### <ApiSourceLink label={"mergeBoundsRects"} path={"packages/kernel/math/src/primitives/bounds.ts"} startLine={182}>mergeBoundsRects</ApiSourceLink>
+
+Merges any number of bounding rectangles and returns the smallest axis-aligned rectangle covering them all
 
 <DocTabs defaultValue="members">
 
@@ -1739,11 +1709,10 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature | Description |
-| ---------- | ------- | ---------------- | ----------- |
-| Parameters | `left`  | `BoundsRect`     | —           |
-|            | `right` | `BoundsRect`     | —           |
-| Returns    | —       | `BoundsRect`     | —           |
+| Category   | Name       | Type / signature                 | Description                                                                        |
+| ---------- | ---------- | -------------------------------- | ---------------------------------------------------------------------------------- |
+| Parameters | `...rects` | `Array<BoundsRect \| undefined>` | Bounding rectangles to merge, ignoring `undefined`                                 |
+| Returns    | —          | `BoundsRect \| undefined`        | Newly created merged rectangle, or `undefined` when no valid rectangle is provided |
 
 </ApiTable>
 
@@ -1752,7 +1721,7 @@ export declare const mergeBounds: (...bounds: Array<AxisAlignedBounds | undefine
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const mergeBoundsRects: (left: BoundsRect, right: BoundsRect) => BoundsRect;
+export declare const mergeBoundsRects: (...rects: Array<BoundsRect | undefined>) => BoundsRect | undefined;
 ```
 
 </DocTab>
@@ -2603,6 +2572,37 @@ export declare const vector2: {
   scale: (a: Vector2, k: number) => Vector2;
   sub: (a: Vector2, b: Vector2) => Vector2;
 };
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"clamp"} path={"packages/kernel/math/src/primitives/point.ts"} startLine={25}>clamp</ApiSourceLink>
+
+Clamps a number into the ordered closed interval `[min, max]`. Callers must ensure `min <= max`; returns `NaN` when any input is `NaN`.
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature | Description                                                |
+| ---------- | ------- | ---------------- | ---------------------------------------------------------- |
+| Parameters | `value` | `number`         | Number to clamp                                            |
+|            | `min`   | `number`         | Lower bound (must satisfy `min <= max`)                    |
+|            | `max`   | `number`         | Upper bound                                                |
+| Returns    | —       | `number`         | Number clamped into `[min, max]`, or `NaN` on `NaN` inputs |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const clamp: (value: number, min: number, max: number) => number;
 ```
 
 </DocTab>

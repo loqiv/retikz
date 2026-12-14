@@ -63,9 +63,8 @@ const canonicalScatterProps = (source: PreviewSourceConfig): Record<string, unkn
   return chart.props;
 };
 
-const canonicalScatterPropertiesProps = (source: PreviewSourceConfig): Record<string, unknown> => {
-  return canonicalDeclarationProps(source, ScatterProperties);
-};
+const canonicalScatterPropertiesProps = (source: PreviewSourceConfig): Record<string, unknown> =>
+  canonicalDeclarationProps(source, ScatterProperties);
 
 const canonicalDeclarationProps = (source: PreviewSourceConfig, component: unknown): Record<string, unknown> => {
   const chart = source.canonicalRender?.();

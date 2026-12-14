@@ -21,6 +21,21 @@ ids.next(); // 'tree-1/scope-1'
 
 每个分配器只管自己内部计数，不使用全局状态；如果你需要跨多个分配器实例保持唯一，只需要传入互不重叠的前缀命名域。
 
+## 避开已有 ID
+
+已有一组需要保留的 ID 时，用 <ApiSourceLink label="resolveUniqueId" path="packages/kernel/foundation/src/id.ts" startLine={25}>`resolveUniqueId(baseId, occupied)`</ApiSourceLink> 查找可用名称。候选 ID 未被占用时原样返回；否则从 `:1` 开始，选取第一个空闲编号。
+
+```ts
+import { resolveUniqueId } from '@retikz/foundation';
+
+const occupied = new Set(['item', 'item:1', 'item:3']);
+const id = resolveUniqueId('item', occupied); // 'item:2'
+occupied.add(id);
+resolveUniqueId('item', occupied); // 'item:4'
+```
+
+函数只查询集合。如果省略 `occupied.add(id)`，再次查询仍会得到 `'item:2'`。
+
 ## 只读集合快照
 
 把内部的 `Map` 暴露给下游读取时，直接返回原实例会被意外 `set` / `clear`，而整份深拷贝又会破坏里面扩展定义（Definition）或实例对象的引用身份。
@@ -49,9 +64,9 @@ snapshot.get('point') === definition; // true
 
 | 函数                                                                                                                                                       | 是否校验结构 | 是否复制并冻结 | 典型场景                                          |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------- | ------------------------------------------------- |
-| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={228}>`cloneAndFreezeJson`</ApiSourceLink>               | 是（全树）   | 是（深冻结）   | 把外部配置或 IR 保存为不可变快照                  |
-| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={216}>`assertPlainDataContainers`</ApiSourceLink> | 仅容器层     | 否             | 读取外部数据前拦住原型链污染、getter、symbol 与环 |
-| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={239}>`jsonStructuralEquals`</ApiSourceLink>           | 否           | 否             | 快速比较两份合法 JSON 树的值是否等价              |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | 是（全树）   | 是（深冻结）   | 把外部配置或 IR 保存为不可变快照                  |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | 仅容器层     | 否             | 读取外部数据前拦住原型链污染、getter、symbol 与环 |
+| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={238}>`jsonStructuralEquals`</ApiSourceLink>           | 否           | 否             | 快速比较两份合法 JSON 树的值是否等价              |
 
 ### 深冻结与容器断言
 
@@ -94,8 +109,8 @@ Foundation 提供 6 个配套纯函数：
 | <ApiSourceLink label="hasPropertyPathPrefix" path="packages/kernel/foundation/src/json.ts" startLine={19}>`hasPropertyPathPrefix`</ApiSourceLink> | 判断路径是否落在某个前缀子树内（包含前缀自身）                               |
 | <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | 按段排序：数字按数值大小且排在字符串之前，字符串按码点，祖先排在后代之前     |
 | <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON 编码为可用于 `Map` / `Set` 的稳定键，保留数字与字符串段的区别           |
-| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={53}>`formatPropertyPath`</ApiSourceLink>       | 转为人类可读表达式：标识符用点号，数字与特殊键用方括号，空路径显示为 `$`     |
-| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={70}>`readPropertyPath`</ApiSourceLink>           | 沿路径安全读取自身属性；容器与段类型不匹配、越界或非自身属性返回 `undefined` |
+| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={63}>`formatPropertyPath`</ApiSourceLink>       | 转为人类可读表达式：标识符用点号，数字与特殊键用方括号，空路径显示为 `$`     |
+| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={72}>`readPropertyPath`</ApiSourceLink>           | 沿路径安全读取自身属性；容器与段类型不匹配、越界或非自身属性返回 `undefined` |
 
 ```ts
 import {
@@ -147,11 +162,12 @@ compareProperties({ value: 1 }, { value: 1 }, { depth: 0 }); // false（等价�
 
 多层配置叠加时（例如默认主题 → 作用域 Scope 继承 → 节点显式 props），直接用对象展开 `{ ...parent, ...child }` 有一个常见坑：如果 `child` 里带着 `{ color: undefined }`，展开会把 `parent.color` 冲成 `undefined`。
 
-Foundation 提供三个递进的浅操作工具，均返回新对象、不修改输入、不递归合并嵌套对象：
+Foundation 提供四个递进的浅对象工具，均不修改输入、不递归合并嵌套对象：
 
-- **过滤 `undefined` 合并**（<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={134}>`mergeDefinedProperties(sources)`</ApiSourceLink>）：从左到右合并（右侧优先级更高），跳过 `undefined` 源和值为 `undefined` 的属性，但**完整保留 `null`、`false`、`0` 与空字符串**。
-- **自定义策略合并**（<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={95}>`mergeProperties(sources, options?)`</ApiSourceLink>）：通用底层版本。不传 `options` 时保留所有自身可枚举属性值（含 `undefined`）；传入 `shouldOverride(value, key)` 可自定义写入策略（首次写入也会调用，返回 `false` 仅跳过当前属性，不会删掉前面已合并的值）。因为任意字段都可能被过滤，返回类型为 `Partial<T>`。
-- **按字段浅选**（<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={147}>`pickDefined(source, fields)`</ApiSourceLink>）：只从单个源对象里挑出指定键，且自动跳过值为 `undefined` 的字段（同样保留 `null`、`false`、`0`、`''`），非常适合把组件 props 的子集透传给下游配置。
+- **对象值类型守卫**（<ApiSourceLink label="isRecord" path="packages/kernel/foundation/src/objects.ts" startLine={9}>`isRecord(value)`</ApiSourceLink>）：判断未知值是否为非 `null` 且非数组的对象并收窄为 `Record<string, unknown>`（不检查原型链，`Date`/`Map` 等实例同样返回 `true`）。
+- **过滤 `undefined` 合并**（<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={142}>`mergeDefinedProperties(sources)`</ApiSourceLink>）：从左到右合并（右侧优先级更高），跳过 `undefined` 源和值为 `undefined` 的属性，但**完整保留 `null`、`false`、`0` 与空字符串**。
+- **自定义策略合并**（<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={103}>`mergeProperties(sources, options?)`</ApiSourceLink>）：通用底层版本。不传 `options` 时保留所有自身可枚举属性值（含 `undefined`）；传入 `shouldOverride(value, key)` 可自定义写入策略（首次写入也会调用，返回 `false` 仅跳过当前属性，不会删掉前面已合并的值）。因为任意字段都可能被过滤，返回类型为 `Partial<T>`。
+- **按字段浅选**（<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={155}>`pickDefined(source, fields)`</ApiSourceLink>）：只从单个源对象里挑出指定键，且自动跳过值为 `undefined` 的字段（同样保留 `null`、`false`、`0`、`''`），非常适合把组件 props 的子集透传给下游配置。
 
 ```ts
 import { mergeDefinedProperties, mergeProperties, pickDefined } from '@retikz/foundation';
@@ -225,6 +241,12 @@ compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
       kind: 'function',
       type: '(prefix: string) => IdAllocator',
       description: '创建实例级递增 ID 分配器，输出 `<prefix>-0`、`<prefix>-1`；不共享全局状态。',
+    },
+    {
+      name: 'resolveUniqueId',
+      kind: 'function',
+      type: '(baseId: string, occupied: ReadonlySet<string>) => string',
+      description: '返回可用 ID，冲突时从 `:1` 开始追加数字后缀，不修改集合。',
     },
     {
       name: 'createReadonlyMap',

@@ -51,15 +51,7 @@ const localize = createSchemaLocalizationResolver([
 export const branchApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
   {
     owner: 'diagram-react',
-    symbols: [
-      'BranchDiagram',
-      'BranchDiagramProps',
-      'BranchDiagramLayoutHostProps',
-      'BranchNode',
-      'BranchNodeProps',
-      'Branch',
-      'BranchProps',
-    ],
+    symbols: ['BranchDiagram', 'BranchDiagramProps', 'BranchNode', 'BranchNodeProps', 'Branch', 'BranchProps'],
     pairs: [
       ['BranchDiagram', 'BranchDiagramProps'],
       ['BranchNode', 'BranchNodeProps'],

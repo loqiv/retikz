@@ -1,20 +1,10 @@
-import type { IRPlotDomainPadding, IRPlotScaleOperation } from '@retikz/plot';
-import { BuiltinPlotCoordinate, BuiltinPlotScale } from '@retikz/plot';
+import type { IRPlotPointAutoPadding, IRPlotDomainPadding, IRPlotScaleOperation } from '@retikz/plot';
+import { BuiltinPlotCoordinate, PositionScaleContinuity, resolvePositionScalePolicy } from '@retikz/plot';
 
 import type { ChartScaleDefaultsResolveContext } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
-import type { IRPointAutoPadding, IRPointPositionDomainPadding } from './schema';
-
-const pointContinuousPositionScaleTypes = new Set<string>([
-  BuiltinPlotScale.Linear,
-  BuiltinPlotScale.Time,
-  BuiltinPlotScale.Log,
-  BuiltinPlotScale.Pow,
-  BuiltinPlotScale.Sqrt,
-  BuiltinPlotScale.Symlog,
-  BuiltinPlotScale.Radial,
-]);
+import type { IRPointPositionDomainPadding } from './schema';
 
 /**
  * 将点图配方显式声明的 `domainPadding` 转换为位置比例尺上的默认定义域留白
@@ -27,7 +17,7 @@ export const resolvePointScaleDefaults = (
 ): ReadonlyArray<IRPlotScaleOperation> => {
   const padding = context.source.recipe.properties?.domainPadding as IRPointPositionDomainPadding | undefined;
   if (padding === undefined) return context.scales;
-  const strategy = context.source.recipe.properties?.autoPadding as IRPointAutoPadding | undefined;
+  const strategy = context.source.recipe.properties?.autoPadding as IRPlotPointAutoPadding | undefined;
   const pointAware = (typeof strategy === 'object' ? strategy.kind : strategy) === 'point-aware';
   const coordinates =
     context.spatial.coordinate === undefined
@@ -60,7 +50,11 @@ export const resolvePointScaleDefaults = (
   return context.scales.map(scale => {
     const role = roles.get(scale.name);
     if (role === undefined || extensions.has(scale.name) || Object.hasOwn(scale, 'domainPadding')) return scale;
-    if (!pointAware && !pointContinuousPositionScaleTypes.has(scale.type)) return scale;
+    if (!pointAware) {
+      // 普通留白只适用于 Plot 内置连续位置映射，不替自定义通道声明留白语义。
+      const policy = resolvePositionScalePolicy(scale.type, { registry: context.runtime.scales, role });
+      if (policy?.continuity !== PositionScaleContinuity.Continuous) return scale;
+    }
     if (typeof padding === 'number') return { ...scale, domainPadding: padding };
     const start = padding[role === 'x' ? 'left' : 'top'] ?? padding[role] ?? padding.default;
     const end = padding[role === 'x' ? 'right' : 'bottom'] ?? padding[role] ?? padding.default;

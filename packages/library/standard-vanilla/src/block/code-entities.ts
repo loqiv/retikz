@@ -1,3 +1,4 @@
+import type { PropertyPath } from '@retikz/foundation';
 import {
   codeEntityContribution,
   createClassBlock,
@@ -94,26 +95,19 @@ const createBodyEntityAdapter = <TOptions extends { body?: FunctionBody<InputChi
       };
     }
 
-    const drawingPaths: Array<ReadonlyArray<string | number>> = [];
+    const drawingPaths: Array<PropertyPath> = [];
     const drawings: Array<InputChild> = [];
 
-    if (Array.isArray(body)) {
-      body.forEach((row, index) => {
-        if (isFunctionBodyDrawing(row)) {
-          drawings.push(row);
-          drawingPaths.push(['body', index]);
-        }
+    const collectDrawings = (items: ReadonlyArray<FunctionBodyItem<InputChild>>, path: PropertyPath): void => {
+      items.forEach((item, index) => {
+        if (!isFunctionBodyDrawing(item)) return;
+        drawings.push(item);
+        drawingPaths.push([...path, index]);
       });
-    } else {
-      body.sections.forEach((section, sectionIndex) => {
-        section.items.forEach((item, itemIndex) => {
-          if (isFunctionBodyDrawing(item)) {
-            drawings.push(item);
-            drawingPaths.push(['body', 'sections', sectionIndex, 'items', itemIndex]);
-          }
-        });
-      });
-    }
+    };
+    if (Array.isArray(body)) collectDrawings(body, ['body']);
+    else
+      body.sections.forEach((section, index) => collectDrawings(section.items, ['body', 'sections', index, 'items']));
 
     if (drawings.length === 0) {
       return {
@@ -132,12 +126,14 @@ const createBodyEntityAdapter = <TOptions extends { body?: FunctionBody<InputChi
 
     const nested = context.normalizeChildren(drawings);
     let cursor = 0;
+    const normalizeItem = (item: FunctionBodyItem<InputChild>): FunctionBodyItem =>
+      isFunctionBodyDrawing(item) ? nested.children[cursor++] : item;
     const normalizedBody: FunctionBody = Array.isArray(body)
-      ? body.map(row => (isFunctionBodyDrawing(row) ? nested.children[cursor++] : row))
+      ? body.map(normalizeItem)
       : {
           sections: body.sections.map(section => ({
             ...section,
-            items: section.items.map(item => (isFunctionBodyDrawing(item) ? nested.children[cursor++] : item)),
+            items: section.items.map(normalizeItem),
           })),
         };
 

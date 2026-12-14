@@ -1,13 +1,13 @@
 import type { IRChild } from '@retikz/core';
+import { safeThrownDetail } from '@retikz/core';
+import { assertPlainDataContainers } from '@retikz/foundation';
 
 import type { AnyCellPresentationDefinition, InputCellPresentation } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { requireCellPresentationDefinition } from '../../providers';
 import type { IRTableCellContentStyle, IRTablePresentationRef } from '../../schemas';
+import { BuiltinTableCellPresentation } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
-import { deepFreeze } from '../../shared';
-
-const errorMessageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
  * 当单元格内容样式存在实际覆盖项时，使用单层匿名 Core Scope 包裹内容子节点
@@ -29,10 +29,35 @@ export const applyTableCellContentStyle = (
     return child;
   }
 
-  // 拷贝样式副本以解除只读投影并隔离作者侧对象
-  const contentStyle = structuredClone(style) as IRTableCellContentStyle;
+  return { type: 'scope', ...(style as IRTableCellContentStyle), children: [child] };
+};
 
-  return deepFreeze({ type: 'scope', ...contentStyle, children: [child] });
+/** 递归校验已通过容器检查的呈现器输出叶子值均为严格 JSON 可序列化值 */
+const assertJsonSafeLeaves = (value: unknown, path: string): void => {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      throw new RetikzTableError(`table: presentation output at ${path} must be a finite number`);
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      if (value[index] === undefined) {
+        throw new RetikzTableError(`table: presentation output at ${path}[${index}] cannot be undefined`);
+      }
+      assertJsonSafeLeaves(value[index], `${path}[${index}]`);
+    }
+    return;
+  }
+  if (typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      if (child === undefined) continue;
+      assertJsonSafeLeaves(child, `${path}.${key}`);
+    }
+    return;
+  }
+  throw new RetikzTableError(`table: presentation output at ${path} must be JSON-serializable`);
 };
 
 /**
@@ -40,7 +65,7 @@ export const applyTableCellContentStyle = (
  * @param input 标量值、单元格上下文与最终外观
  * @param presentation 目标呈现器引用及选项
  * @param registry 已解析的呈现器注册表
- * @returns 独立且递归冻结的 Core 内容子节点
+ * @returns Core 内容子节点
  * @throws {RetikzTableError} 当呈现器未注册、选项校验失败或呈现器执行抛错时抛出
  */
 export const presentCellValue = (
@@ -57,9 +82,14 @@ export const presentCellValue = (
 
   try {
     const definition = requireCellPresentationDefinition(name, registry);
-    const parsedOptions = deepFreeze(definition.optionsSchema.parse(presentation.options ?? {}));
-    return deepFreeze(structuredClone(definition.present(input, parsedOptions as never)));
+    const parsedOptions = definition.optionsSchema.parse(presentation.options ?? {});
+    const output = definition.present(input, parsedOptions as never);
+    if (name === BuiltinTableCellPresentation.Text) return output;
+
+    assertPlainDataContainers(output, 'presentationOutput');
+    assertJsonSafeLeaves(output, 'presentationOutput');
+    return structuredClone(output);
   } catch (error) {
-    throw new RetikzTableError(`${prefix}: ${errorMessageOf(error)}`, { cause: error });
+    throw new RetikzTableError(`${prefix}: ${safeThrownDetail(error)}`, { cause: error });
   }
 };

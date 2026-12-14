@@ -79,12 +79,12 @@ console.log(svg);
 
 `Rectangle` can use two opposite corners, or derive its corners from a center and size or one corner and size; `cornerRadius` controls corner rounding.
 
-| Form                         | Best for               |
-| ---------------------------- | ---------------------- |
-| `{ corner1, corner2 }`       | Known opposite corners |
-| `{ center, width, height }`  | Known center and size  |
-| `{ center, side }`           | Square                 |
-| `{ corner1, width, height }` | Expand from one corner |
+| Form                                                            | Best for               |
+| --------------------------------------------------------------- | ---------------------- |
+| `corner1: IRTarget`<br />`corner2: IRTarget`                    | Known opposite corners |
+| `center: IRPosition`<br />`width: number`<br />`height: number` | Known center and size  |
+| `center: IRPosition`<br />`side: number`                        | Square                 |
+| `corner1: IRTarget`<br />`width: number`<br />`height: number`  | Expand from one corner |
 
 <ComponentPreview files="rectangle-basic" size="sm" />
 

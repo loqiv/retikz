@@ -45,11 +45,13 @@ const LoadedComponentPreview: FC<LoadedPreviewProps> = props => {
   const [sourceBuilder, setSourceBuilder] = useState<typeof preparePreviewSource>(() => preparePreviewSource);
   const [sourceError, setSourceError] = useState<Error>();
   const sourceRequested = sourceBuilder !== preparePreviewSource;
-  const requestSource = useCallback(() => {
-    return import('./source-panel/build-preview-source')
-      .then(({ buildPreviewSource }) => setSourceBuilder(() => buildPreviewSource))
-      .catch((cause: Error) => setSourceError(cause));
-  }, []);
+  const requestSource = useCallback(
+    () =>
+      import('./source-panel/build-preview-source')
+        .then(({ buildPreviewSource }) => setSourceBuilder(() => buildPreviewSource))
+        .catch((cause: Error) => setSourceError(cause)),
+    [],
+  );
   const [themeNameSelection, setThemeSelection] = useState<PreviewThemeSelection>('inherit');
   const controlOptions = controls ?? {};
   const { name, diffFrom, sourceFiles, lang, segments } = request;

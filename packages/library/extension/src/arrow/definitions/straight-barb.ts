@@ -1,6 +1,7 @@
 import type { CoreDependencyProvider } from '@retikz/core';
 import { defineArrow } from '@retikz/core';
 
+import { markerStyleOf } from '../../marker-style';
 import { BuiltinExtensionArrowName } from '../constants';
 
 /**
@@ -21,17 +22,8 @@ export const straightBarbArrowDefinition = defineArrow({
         { kind: 'line', to: [9, 5] },
         { kind: 'line', to: [1, 9] },
       ],
+      ...markerStyleOf(context),
       fill: 'none',
-      stroke: context.stroke,
-      strokeWidth: context.strokeWidth,
-      fillOpacity: context.fillOpacity,
-      strokeOpacity: context.strokeOpacity,
-      blendMode: context.blendMode,
-      shadow: context.shadow,
-      lineCap: context.lineCap,
-      lineJoin: context.lineJoin,
-      dashOffset: context.dashOffset,
-      dashPattern: context.dashPattern,
     },
   ],
 });

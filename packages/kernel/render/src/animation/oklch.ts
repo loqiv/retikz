@@ -1,4 +1,6 @@
-import { parseStaticCssColor } from '@retikz/foundation';
+import { clamp, DEG_TO_RAD, RAD_TO_DEG } from '@retikz/math';
+
+import { parsePaintColor } from '../_shared';
 
 /** 线性 sRGB 三元组（各 0..1）+ alpha（0..1） */
 type LinearRgb = { r: number; g: number; b: number; alpha: number };
@@ -12,44 +14,34 @@ const gammaToLinear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0
 /** 线性分量 → sRGB gamma 分量 */
 const linearToGamma = (c: number): number => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 
-const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
+const clamp01 = (n: number): number => clamp(n, 0, 1);
 
-/** 解析 alpha 分量（`0..1` 或百分比）；缺省 / 非法 → 1 */
-const parseAlpha = (raw: string | undefined): number => {
+const CSS_DECIMAL_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+
+/** 严格解析 CSS alpha 分量（十进制 `0..1` 或百分比）；缺省返回 `1`，非法返回 `null` */
+const parseAlpha = (raw: string | undefined): number | null => {
   if (raw === undefined) return 1;
-  const value = raw.endsWith('%') ? parseFloat(raw) / 100 : parseFloat(raw);
-  return Number.isFinite(value) ? clamp01(value) : 1;
+  const isPercent = raw.endsWith('%');
+  const numericText = isPercent ? raw.slice(0, -1) : raw;
+  if (!CSS_DECIMAL_PATTERN.test(numericText)) return null;
+  const value = Number(numericText);
+  if (!Number.isFinite(value)) return null;
+  return clamp01(isPercent ? value / 100 : value);
 };
 
 /** 解析 hex（含 `#rgba` / `#rrggbbaa`）/ rgb(a) 颜色串 → 线性 sRGB + alpha；无法解析返回 null */
 const parseToLinear = (color: string): LinearRgb | null => {
   const value = color.trim();
-  if (value.startsWith('#')) {
-    const parsed = parseStaticCssColor(value);
-    if (!parsed) return null;
-    return {
-      r: gammaToLinear(parsed.r),
-      g: gammaToLinear(parsed.g),
-      b: gammaToLinear(parsed.b),
-      alpha: parsed.a,
-    };
-  }
+  if (!value.startsWith('#') && !/^rgba?\(/.test(value)) return null;
 
-  const rgb = /^rgba?\(([^)]+)\)$/.exec(value);
-  if (rgb) {
-    const parts = rgb[1].split(/[,\s/]+/).filter(Boolean);
-    if (parts.length >= 3) {
-      const channel = (raw: string): number => (raw.endsWith('%') ? parseFloat(raw) / 100 : parseFloat(raw) / 255);
-      return {
-        r: gammaToLinear(channel(parts[0])),
-        g: gammaToLinear(channel(parts[1])),
-        b: gammaToLinear(channel(parts[2])),
-        alpha: parseAlpha(parts[3]),
-      };
-    }
-  }
-
-  return null;
+  const parsed = parsePaintColor(value);
+  if (!parsed) return null;
+  return {
+    r: gammaToLinear(parsed.r),
+    g: gammaToLinear(parsed.g),
+    b: gammaToLinear(parsed.b),
+    alpha: parsed.a,
+  };
 };
 
 /** 解析 `oklch(L C H[ / a])`（L 接受 0..1 或百分比；H 缺省 0；alpha 缺省 1）→ Oklch；非该形态返回 null */
@@ -57,15 +49,28 @@ const parseOklchLiteral = (color: string): Oklch | null => {
   const match = /^oklch\(([^)]+)\)$/i.exec(color.trim());
   if (!match) return null;
 
-  const parts = match[1].split(/[\s/]+/).filter(Boolean);
-  if (parts.length < 2) return null;
+  const slashParts = match[1].split('/');
+  if (slashParts.length > 2) return null;
 
-  const L = parts[0].endsWith('%') ? parseFloat(parts[0]) / 100 : parseFloat(parts[0]);
-  const C = parseFloat(parts[1]);
-  const H = parts.length >= 3 ? parseFloat(parts[2]) : 0;
+  const channelParts = slashParts[0].trim().split(/\s+/).filter(Boolean);
+  if (channelParts.length < 2 || channelParts.length > 3) return null;
+
+  let alphaRaw: string | undefined;
+  if (slashParts.length === 2) {
+    const trimmedAlpha = slashParts[1].trim();
+    if (trimmedAlpha.length === 0 || /\s/.test(trimmedAlpha)) return null;
+    alphaRaw = trimmedAlpha;
+  }
+
+  const L = channelParts[0].endsWith('%') ? parseFloat(channelParts[0]) / 100 : parseFloat(channelParts[0]);
+  const C = parseFloat(channelParts[1]);
+  const H = channelParts.length >= 3 ? parseFloat(channelParts[2]) : 0;
   if (!Number.isFinite(L) || !Number.isFinite(C) || !Number.isFinite(H)) return null;
 
-  return { L, C, H, alpha: parseAlpha(parts[3]) };
+  const alpha = parseAlpha(alphaRaw);
+  if (alpha === null) return null;
+
+  return { L, C, H, alpha };
 };
 
 /** 线性 sRGB → oklch（保留 alpha） */
@@ -77,7 +82,7 @@ const linearToOklch = ({ r, g, b, alpha }: LinearRgb): Oklch => {
   const okA = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
   const okB = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
   const C = Math.hypot(okA, okB);
-  const H = (Math.atan2(okB, okA) * 180) / Math.PI;
+  const H = Math.atan2(okB, okA) * RAD_TO_DEG;
 
   return { L: okL, C, H: (H + 360) % 360, alpha };
 };
@@ -90,7 +95,7 @@ const byteToHex = (n: number): string =>
 
 /** oklch → sRGB gamma hex（钳到 gamut）；alpha<1 时输出 `#rrggbbaa`，否则 `#rrggbb` */
 const oklchToHex = ({ L, C, H, alpha }: Oklch): string => {
-  const rad = (H * Math.PI) / 180;
+  const rad = H * DEG_TO_RAD;
   const a = C * Math.cos(rad);
   const b = C * Math.sin(rad);
   const l_ = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;

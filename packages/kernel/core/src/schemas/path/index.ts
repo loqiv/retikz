@@ -17,12 +17,11 @@ export {
   PathGeometrySchema,
   PathScaleSchema,
   PathSchema,
-  PathStrokeSchema,
   PathStyleSchema,
   PathTransformSchema,
   StrokePathSchema,
 } from './path';
-export type { IRPath, IRPathBase, IRPathScale, IRPathStroke, IRPathStyle } from './path';
+export type { IRPath, IRPathBase, IRPathScale, IRPathStyle } from './path';
 export * from './step';
 export * from './position';
 export { TargetSchema } from './target';

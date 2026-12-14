@@ -5,7 +5,8 @@ import { strictObject, union } from 'zod';
 import {
   createChartPositionEncodingSchema,
   ChartPartitionEncodingSchema,
-  refineChartFacetEncodings,
+  chartFacetError,
+  hasValidChartFacet,
 } from '../../_chart/schemas';
 import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas';
 
@@ -23,5 +24,5 @@ export const LineChartEncodingsSchema = strictObject({
   column: ChartPartitionEncodingSchema.optional(),
   facet: PlotFacetOptionsSchema.optional(),
 })
-  .superRefine((encodings, context) => refineChartFacetEncodings(encodings, context, 'Line'))
+  .refine(hasValidChartFacet, chartFacetError('Line'))
   .describe('Line Chart exact field mapping plan');

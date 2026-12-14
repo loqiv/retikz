@@ -6,6 +6,19 @@ import type { ScaleResolution } from '../../src/scale';
 import { defineScale, parseScaleOperation, resolveScale, resolveScaleRegistry } from '../../src/scale';
 
 describe('宿主无关的值映射', () => {
+  it('稀疏比例尺声明与入口补全后的声明具有相同的外推和分类映射行为', () => {
+    const power = { type: 'pow', domain: [0, 2], range: [0, 1] };
+    const ordinal = { type: 'ordinal', domain: ['a', 'b'], range: [1, 2, 3], params: { offset: 1 } };
+
+    for (const operation of [power, parseScaleOperation(power)]) {
+      expect(resolveScale(operation).map(4)).toBe(4);
+    }
+    for (const operation of [ordinal, parseScaleOperation(ordinal)]) {
+      const scale = resolveScale(operation);
+      expect([scale.map('a'), scale.map('b'), scale.map('c')]).toEqual([2, 3, undefined]);
+    }
+  });
+
   it('重建域和钳位设置保持独立，反向计算遵守合法输入范围', () => {
     const original = resolveScale({ type: 'sqrt', domain: [0, 100], range: [0, 1], params: { clamp: true } });
     const rebuilt = original.rebuild?.({ domain: [0, 400], clamp: false });

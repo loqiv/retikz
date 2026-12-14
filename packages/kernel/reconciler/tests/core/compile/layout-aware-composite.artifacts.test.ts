@@ -19,7 +19,7 @@ import {
   LayoutIntrinsicMode,
   naturalLayoutProposal,
 } from '../../../../core/src';
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 
 const scene = (children: IRScene['children']): IRScene => ({
   version: 1,
@@ -97,7 +97,7 @@ describe('布局感知的复合事务和产物', () => {
       },
     });
 
-    const result = compileTestResult(scene([{ namespace: 'test', type: 'multiProposalIsolation' }]), {
+    const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'multiProposalIsolation' }]), {
       composites: [definition],
     });
     const serialized = JSON.stringify(result);
@@ -238,7 +238,7 @@ describe('布局感知的复合事务和产物', () => {
     });
     const warnings: Array<{ code: string }> = [];
 
-    const result = compileTestResult(scene([{ namespace: 'test', type: 'failedSideEffectIsolation' }]), {
+    const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'failedSideEffectIsolation' }]), {
       composites: [failure, parent],
 
       onWarn: warning => warnings.push(warning),
@@ -389,7 +389,7 @@ describe('布局感知的复合事务和产物', () => {
       },
     });
 
-    const result = compileTestResult(scene([{ namespace: 'test', type: 'parent' }]), {
+    const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'parent' }]), {
       composites: [child, parent],
     });
 
@@ -429,7 +429,7 @@ describe('布局感知的复合事务和产物', () => {
       compile: () => ({ children: [{ namespace: 'test', type: 'layoutArtifact' }] }),
     });
 
-    const result = compileTestResult(scene([{ namespace: 'test', type: 'wrapper' }]), {
+    const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'wrapper' }]), {
       composites: [wrapper, layout],
     });
 
@@ -466,7 +466,7 @@ describe('布局感知的复合事务和产物', () => {
         ],
       }),
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       scene([
         { namespace: 'test', type: 'scopeOutput' },
         {
@@ -526,7 +526,7 @@ describe('布局感知的复合事务和产物', () => {
         return { children: [context.replay(selected)] };
       },
     });
-    const result = compileTestResult(scene([{ namespace: 'test', type: 'replayedScope' }]), {
+    const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'replayedScope' }]), {
       composites: [leaf, parent],
     });
 
@@ -558,7 +558,7 @@ describe('布局感知的复合事务和产物', () => {
       { type: 'node', id: 'node', position: [0, 0], text: 'N' },
     ]);
 
-    const withoutLayouts = compileTestResult(ir, { composites: [definition] });
+    const withoutLayouts = compileTestResultWithArtifacts(ir, { composites: [definition] });
     payload.width = 99;
 
     expect(withoutLayouts.artifacts).toHaveLength(1);

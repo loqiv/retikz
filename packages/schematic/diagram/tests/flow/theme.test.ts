@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../src/errors';
 import type { FlowThemeDefinition } from '../../src/flow';
 import { defineFlowTheme } from '../../src/flow';
-import { resolveFlowThemeRegistry } from '../../src/flow/providers';
+import { resolveFlowDiagramDefinitionOptions, resolveFlowThemeRegistry } from '../../src/flow/providers';
 import { resolveFlowDiagram } from '../../src/flow/resolve';
 import { parseTestFlowDiagram } from './fixtures';
 
@@ -18,6 +18,20 @@ const registryOf = (...definitions: ReadonlyArray<FlowThemeDefinition>): Readonl
   resolveFlowThemeRegistry(definitions);
 
 describe('Flow 主题 Definition 和注册表', () => {
+  it('装配阶段先去重共享的 Diagram 主题引用，同名不同对象仍冲突', () => {
+    const shared = { name: 'shared', resolve: () => ({}) };
+    const options = { diagramThemeDefinitions: [shared] };
+    expect(resolveFlowDiagramDefinitionOptions([options, options]).diagramThemeDefinitions.get('shared')).toBe(shared);
+    expect(() =>
+      resolveFlowDiagramDefinitionOptions([options, { diagramThemeDefinitions: [{ ...shared }] }]),
+    ).toThrowError(
+      expect.objectContaining({
+        code: RetikzDiagramErrorCode.ProviderDefinitionDuplicate,
+        details: { capability: 'diagram-theme', key: 'shared' },
+      }),
+    );
+  });
+
   it('将确切的 Definition 对象保留为类型标识', () => {
     const definition = {
       name: 'brand',

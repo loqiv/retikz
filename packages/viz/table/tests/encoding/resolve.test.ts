@@ -38,9 +38,7 @@ describe('Cell 视觉秤运行时防护', () => {
     });
 
     expect(scale?.of(1)).toBe('red');
-    expect(observed).not.toBe(input);
-    expect(Object.isFrozen(observed)).toBe(true);
-    expect(Object.isFrozen((observed as typeof input).nested.colors)).toBe(true);
+    expect(observed).toEqual(input);
 
     let transformedOptions: unknown;
     const transformed = defineCellVisualScale<JsonObject>({
@@ -54,10 +52,9 @@ describe('Cell 视觉秤运行时防护', () => {
 
     expect(runCustom(transformed)).toBeUndefined();
     expect((transformedOptions as { run: () => string }).run()).toBe('x');
-    expect(Object.isFrozen(transformedOptions)).toBe(true);
   });
 
-  it('分离并冻结解析结果数组而不探测求值器', () => {
+  it('保留解析结果数组而不探测求值器', () => {
     let calls = 0;
     const domain = [1, 2];
     const range = ['red', 'blue'];
@@ -79,9 +76,6 @@ describe('Cell 视觉秤运行时防护', () => {
     expect(calls).toBe(0);
     expect(scale?.domain).not.toBe(domain);
     expect(scale?.range).not.toBe(range);
-    expect(Object.isFrozen(scale)).toBe(true);
-    expect(Object.isFrozen(scale?.domain)).toBe(true);
-    expect(Object.isFrozen(scale?.range)).toBe(true);
 
     domain[0] = 9;
     range[0] = 'orange';

@@ -388,6 +388,24 @@ describe('绘制血缘运行时间', () => {
     );
   });
 
+  it('按行数上限采样白名单中的嵌套路径，优先保留同名顶层字段', () => {
+    const sales = SALES.map((row, index) => ({
+      ...row,
+      customer: { city: 'Paris', name: 'unlisted' },
+      ...(index === 0 ? { 'customer.city': 'London' } : {}),
+    }));
+    const { lineage } = lowerPlotWithLineage(
+      pointSpec(),
+      { sales },
+      {
+        environment: {},
+        lineage: { rowValues: { maxRows: 2, fields: ['customer.city'] } },
+      },
+    );
+
+    expect(lineage.marks[0]?.rowValues).toEqual([{ 'customer.city': 'London' }, { 'customer.city': 'Paris' }]);
+  });
+
   it('拒绝无界行值选项', () => {
     expect(() =>
       lowerPlotWithLineage(pointSpec(), datasets, {
@@ -401,6 +419,12 @@ describe('绘制血缘运行时间', () => {
         lineage: { rowValues: { maxRows: 1, fields: [] } },
       }),
     ).toThrow(/rowValues.fields/);
+    expect(() =>
+      lowerPlotWithLineage(pointSpec(), datasets, {
+        environment: {},
+        lineage: { rowValues: { maxRows: 1, fields: ['region', ''] } },
+      }),
+    ).toThrow('plot lineage: rowValues.fields[1] must be a non-empty string');
   });
 
   it.each([0.5, 1.5, NaN, Infinity])('拒绝 rowValues.maxRows=%s', maxRows => {

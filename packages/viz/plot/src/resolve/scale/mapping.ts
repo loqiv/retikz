@@ -255,16 +255,18 @@ export const resolveColorMapping = (
             context.fieldType === FieldMeasurementType.Temporal
           ? 'continuous'
           : 'categories';
+  const validRangeColors = new Set<string>();
   for (const value of mapping.range) {
     if (typeof value !== 'string' || !CssColorSchema.safeParse(value).success)
       throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
+    validRangeColors.add(value);
   }
   const edges = mapping.thresholds;
   const categories = legend === 'categories';
   const convert = (value: IRDataScalarValue): string | undefined => {
     const mapped = mapping.map(value);
     if (mapped === undefined) return undefined;
-    if (typeof mapped !== 'string' || !CssColorSchema.safeParse(mapped).success)
+    if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && mapped.trim().length === 0))
       throw new RetikzPlotError(`scale "${operation.name}" is not a color scale`);
     return operation.type === 'sequential' || operation.type === 'diverging' ? toHexColor(mapped) : mapped;
   };

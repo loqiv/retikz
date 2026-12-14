@@ -67,14 +67,16 @@ describe('Core Runtime 领域产物事务', () => {
     children: [{ namespace: 'test', type: 'artifact', label }],
   });
   it('Scene 和领域产物同次提交，失败保留上一 revision', () => {
-    const session = new SceneReconciler({ composites: [definition] });
+    const session = new SceneReconciler({ composites: [definition] }, { captureArtifacts: true });
     session.mount(source('A'));
     const before = session.read();
     session.replace(source('B'));
     const after = session.read();
-    expect(after.compilation.result).toEqual(compileTestResult(source('B'), { composites: [definition] }));
-    expect(after.compilation.result.artifacts[0].value).toEqual({ label: 'B' });
-    expect(before.compilation.result.artifacts[0].value).toEqual({ label: 'A' });
+    expect(after.compilation.result).toEqual(
+      compileTestResult(source('B'), { composites: [definition] }, { captureArtifacts: true }),
+    );
+    expect(after.compilation.result.artifacts?.[0].value).toEqual({ label: 'B' });
+    expect(before.compilation.result.artifacts?.[0].value).toEqual({ label: 'A' });
     expect(after.revision).not.toBe(before.revision);
     expect(() => session.replace(source('fail'))).toThrow();
     expect(session.read()).toBe(after);

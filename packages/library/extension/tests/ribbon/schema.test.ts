@@ -3,6 +3,7 @@ import { toJSONSchema } from 'zod';
 
 import * as RibbonExports from '../../src/ribbon';
 import {
+  CenterlineRibbonPathOptionsSchema,
   RibbonPathSchema,
   RibbonPathOptionsSchema,
   RibbonWidthSchema,
@@ -85,6 +86,16 @@ describe('色带识别宽度输入', () => {
     expect(RibbonPathOptionsSchema.safeParse({ width, start: { width: 8 } }).success).toBe(false);
     expect(RibbonPathOptionsSchema.safeParse({ width, interpolation: 'smooth' }).success).toBe(false);
     expect(RibbonPathOptionsSchema.safeParse({}).success).toBe(false);
+  });
+
+  it('导出的中心线端点默认值与省略端点时的解析结果一致', () => {
+    const { start, end } = CenterlineRibbonPathOptionsSchema.parse({ width: { kind: 'fixed', value: 12 } });
+
+    for (const io of ['input', 'output'] as const) {
+      expect(toJSONSchema(CenterlineRibbonPathOptionsSchema, { io, reused: 'ref' })).toMatchObject({
+        properties: { start: { default: start }, end: { default: end } },
+      });
+    }
   });
 
   it('实现自动方向并通过 JSON 保留显式方向', () => {

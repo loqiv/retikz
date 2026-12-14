@@ -28,7 +28,7 @@ import {
   RelationRoleSchema,
   RelationSchema,
 } from '@retikz/graph';
-import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS } from '@retikz/layout';
+import { LAYOUT_MAX_TRACKS_PER_AXIS } from '@retikz/layout';
 import {
   array,
   boolean as zodBoolean,
@@ -56,6 +56,8 @@ import {
   FlowPlacementKind,
   FlowRoutingKind,
 } from '../../shared';
+
+const hasOverrides = (value: object): boolean => Object.keys(value).length > 0;
 
 const requireOverrides = (label: string) => ({
   message: `${label} must contain at least one override.`,
@@ -161,7 +163,7 @@ const FlowLayoutIntentBaseSchema = strictObject({
 
 /** 校验至少包含一项覆盖值的 Flow 方向与布局间距 */
 export const FlowLayoutIntentSchema = FlowLayoutIntentBaseSchema.refine(
-  value => Object.keys(value).length > 0,
+  hasOverrides,
   requireOverrides('Flow layout intent'),
 ).describe('Non-empty provider-neutral layout overrides for one Flow scope.');
 
@@ -194,13 +196,13 @@ const FlowEntityLayoutFieldsSchema = EntitySchema.shape.layout.unwrap().pick({
 
 /** 校验至少包含一项 Graph 兼容视觉覆盖值的实体样式 */
 export const FlowEntityStyleSchema = FlowEntityStyleFieldsSchema.refine(
-  value => Object.keys(value).length > 0,
+  hasOverrides,
   requireOverrides('Flow Entity style'),
 ).describe('Non-empty Graph-compatible visual overrides for one Flow Entity.');
 
 /** 校验至少包含一项尺寸、避碰外边距或文本布局覆盖值的实体布局 */
 export const FlowEntityLayoutSchema = FlowEntityLayoutFieldsSchema.refine(
-  value => Object.keys(value).length > 0,
+  hasOverrides,
   requireOverrides('Flow Entity layout'),
 ).describe('Non-empty size, collision-margin, and text-layout overrides for one Flow Entity.');
 
@@ -208,7 +210,7 @@ export const FlowEntityLayoutSchema = FlowEntityLayoutFieldsSchema.refine(
 export const FlowRelationStyleSchema = strictObject({
   ...RelationSchema.shape.style.unwrap().shape,
 })
-  .refine(value => Object.keys(value).length > 0, requireOverrides('Flow Relation style'))
+  .refine(hasOverrides, requireOverrides('Flow Relation style'))
   .describe('Non-empty Graph-compatible path style overrides for one Flow Relation.');
 
 /** 校验 Flow 布局间距的稀疏默认值（`nodeGap` 与 `rankGap`） */
@@ -404,14 +406,12 @@ const FlowLinearLayoutSchema = discriminatedUnion('direction', [
 ]);
 
 const FlowGridPlacementSchema = strictObject({
-  row: NonNegativeIntegerSchema.max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS - 1).describe('Zero-based physical row index.'),
-  column: NonNegativeIntegerSchema.max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS - 1).describe(
-    'Zero-based physical column index.',
-  ),
+  row: NonNegativeIntegerSchema.max(LAYOUT_MAX_TRACKS_PER_AXIS - 1).describe('Zero-based physical row index.'),
+  column: NonNegativeIntegerSchema.max(LAYOUT_MAX_TRACKS_PER_AXIS - 1).describe('Zero-based physical column index.'),
 });
 
-const FlowGridPlacementMatrixSchema = array(array(NonBlankStringSchema.nullable()).max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS))
-  .max(GRID_LAYOUT_MAX_TRACKS_PER_AXIS)
+const FlowGridPlacementMatrixSchema = array(array(NonBlankStringSchema.nullable()).max(LAYOUT_MAX_TRACKS_PER_AXIS))
+  .max(LAYOUT_MAX_TRACKS_PER_AXIS)
   .describe(
     'Physical Grid rows. Each non-null cell references one direct child; row and column indices derive from array positions.',
   );

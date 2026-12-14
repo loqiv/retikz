@@ -151,7 +151,7 @@ describe('回归注册表', () => {
       ).toBeCloseTo(predict(2.5));
 
     expect(() => resolveRegression({ kind: 'polynomial', order: 7 })).toThrow();
-    expect(() => resolveRegression({ kind: 'logarithmic' }).validateExtent([-1, 2])).toThrow(/positive/);
+    expect(() => resolveRegression({ kind: 'logarithmic' }).assertExtent([-1, 2])).toThrow(/positive/);
   });
 
   it('保留回调原因并拒绝非有限预测', () => {

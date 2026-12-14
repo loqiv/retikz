@@ -5,24 +5,22 @@ import { Matrix } from '@retikz/standard-react/collection';
 export type MatrixPreviewValues = { mode: 'items' | 'data' };
 
 /** 按当前参数绘制矩阵 */
-export const renderMatrixPreview = (values: MatrixPreviewValues) => {
-  return (
-    <Layout>
-      <Matrix
-        {...(values.mode === 'items'
-          ? {
-              items: [
-                ['A', 'B'],
-                ['C', 'D'],
-              ],
-            }
-          : {
-              data: [
-                ['A', 'B'],
-                [42, true],
-              ],
-            })}
-      />
-    </Layout>
-  );
-};
+export const renderMatrixPreview = (values: MatrixPreviewValues) => (
+  <Layout>
+    <Matrix
+      {...(values.mode === 'items'
+        ? {
+            items: [
+              ['A', 'B'],
+              ['C', 'D'],
+            ],
+          }
+        : {
+            data: [
+              ['A', 'B'],
+              [42, true],
+            ],
+          })}
+    />
+  </Layout>
+);

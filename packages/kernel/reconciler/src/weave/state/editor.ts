@@ -277,22 +277,27 @@ export class WeaveEditor {
   /** 解析元素地址，不允许把 Root 当成基础元素 */
   private requireTargetEntry(target: WeaveTarget): WeaveEntry {
     let container = this.findScope(target.scopeId);
-    if (target.kind === 'scope') {
-      if (container.type !== 'root') return container;
-    } else if (target.kind === 'child') {
-      const child =
-        Number.isInteger(target.index) && target.index >= 0
-          ? this.transaction.readState(container).children[target.index]
-          : undefined;
-      if (child !== undefined) return child;
-    } else {
-      for (;;) {
-        const state = this.transaction.readState(container);
-        const found = state.ids?.get(target.id);
-        if (found !== undefined) return found;
-        if (state.parent === null) break;
-        container = state.parent;
+    switch (target.kind) {
+      case 'scope':
+        if (container.type !== 'root') return container;
+        break;
+      case 'child': {
+        const child =
+          Number.isInteger(target.index) && target.index >= 0
+            ? this.transaction.readState(container).children[target.index]
+            : undefined;
+        if (child !== undefined) return child;
+        break;
       }
+      default:
+        for (;;) {
+          const state = this.transaction.readState(container);
+          const found = state.ids?.get(target.id);
+          if (found !== undefined) return found;
+          if (state.parent === null) break;
+          container = state.parent;
+        }
+        break;
     }
     throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Unknown Weave target', {
       details: { target },

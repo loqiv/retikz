@@ -29,9 +29,14 @@ type AxesOriginLabel = Exclude<CanonicalAxes['origin']['label'], false>;
  * @returns 分别伸向垂直正侧与负侧的线段长度
  */
 const resolveTickSideLengths = (side: AxesTicks['side'], length: number): { negative: number; positive: number } => {
-  if (side === AxesTickSide.Positive) return { negative: 0, positive: length };
-  if (side === AxesTickSide.Negative) return { negative: length, positive: 0 };
-  return { negative: length / 2, positive: length / 2 };
+  switch (side) {
+    case AxesTickSide.Positive:
+      return { negative: 0, positive: length };
+    case AxesTickSide.Negative:
+      return { negative: length, positive: 0 };
+    default:
+      return { negative: length / 2, positive: length / 2 };
+  }
 };
 
 /**

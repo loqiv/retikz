@@ -67,12 +67,11 @@ export const expandMdxIncludes = async (
   source: string,
   lang: Lang,
   registry: MdxIncludeRegistry = getDefaultRegistry(),
-): Promise<string> => {
-  return expandIncludeMarkers(source, async name => {
+): Promise<string> =>
+  expandIncludeMarkers(source, async name => {
     const sources = registry.get(name);
     if (!sources) throw new Error(`Unknown MDX include "${name}"`);
     const loader = sources[lang];
     if (!loader) throw new Error(`MDX include "${name}" has no "${lang}" source`);
     return loader();
   });
-};

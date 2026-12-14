@@ -7,7 +7,7 @@ import { literal, strictObject } from 'zod';
 
 import type { GraphDefinitionOptions, IRGroup } from '../../src';
 import * as Graph from '../../src';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 import { compileInHarness, naturalProposal, primitivesOf } from './test-utils';
 
 type GroupShellMetrics = Readonly<{
@@ -58,7 +58,7 @@ const compileMeasurement = (
     artifactSchema: metricSchema,
     compile: (source, context) => ({ children: [], artifact: measureGroupShell(source.group, context, options) }),
   });
-  const output = compileTestResult(
+  const output = compileTestResultWithArtifacts(
     {
       type: 'scene',
       version: 1,

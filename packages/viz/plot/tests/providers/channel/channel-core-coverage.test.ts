@@ -9,9 +9,8 @@ import { measureLabel } from '../../helpers/text-measurement';
 
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
-const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope => {
-  return lowerPlotWithDataArtifact(spec, datasets, { ...opts, textMeasurer: measureLabel }).child as IRScope;
-};
+const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
+  lowerPlotWithDataArtifact(spec, datasets, { ...opts, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
   expandOf(spec, datasets).children[0] as IRScope;

@@ -126,7 +126,7 @@ const svg = renderTable(spec, { datasets: { scores: rows } });
 
 ### 从同次 compile 读取 manifest
 
-React standalone 入口从 `<Layout onArtifacts>` 选择 exact root Table artifact，并按 manifest 内容去重后调用 `onManifest`。嵌入外层 `<Layout>` 时，本地 `onManifest` 不受支持，应由宿主读取 `onArtifacts`。
+React standalone 入口在传入 `onManifest` 时会显式开启 `captureArtifacts: true`，从 `<Layout onArtifacts>` 选择 exact root Table artifact 并按 manifest 内容去重后调用 `onManifest`。嵌入外层 `<Layout>` 时，本地 `onManifest` 不受支持，应由外层宿主通过 `reconciler={{ captureArtifacts: true }}` 配合 `onArtifacts` 读取。
 
 ```tsx
 <DetailTable

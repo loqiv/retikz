@@ -21,7 +21,7 @@ import {
   LayoutIntrinsicMode,
   naturalLayoutProposal,
 } from '../../../../core/src';
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 
 const fixedMeasurer: TextMeasurer = text => ({
   width: text.length * 10,
@@ -271,7 +271,7 @@ describe('布局感知复合', () => {
         return output;
       },
     };
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       sceneOf({
         namespace: 'test',
         type: 'layout',
@@ -352,7 +352,7 @@ describe('布局感知复合', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'scopeConstraint' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'scopeConstraint' }), {
       composites: [parent, nested],
     });
 

@@ -18,12 +18,27 @@ describe('颜色解析等价', () => {
     expect(lerpColorOklch('#f00', '#00f', 0.5)).toEqual(lerpColorOklch('#ff0000', '#0000ff', 0.5));
   });
 
+  it.each([
+    ['rgba(255 0 0 / 50%)', 'rgb(255 0 0 / 50%)'],
+    ['rgb(255, 0, 0, 0.5)', 'rgba(255, 0, 0, 0.5)'],
+    ['rgba(255, 0, 0)', '#ff0000'],
+  ])('%s 与 %s 的中间帧一致', (alias, canonical) => {
+    const frame = lerpColorOklch(alias, '#00f', 0.25);
+    expect(frame).not.toBe(alias);
+    expect(frame).toBe(lerpColorOklch(canonical, '#00f', 0.25));
+  });
+
   it('rgb() 与 hex 解析一致', () => {
     expect(lerpColorOklch('rgb(255, 0, 0)', 'rgb(0, 0, 255)', 0.5)).toBe(lerpColorOklch('#ff0000', '#0000ff', 0.5));
   });
 });
 
 describe('无法解析回退', () => {
+  it.each(['rgb(none 0 0)', 'rgb(255 0 0 / none)', 'hsl(0 100% 50%)'])('%s 与 hex 之间离散切换', color => {
+    expect(lerpColorOklch(color, '#00f', 0.25)).toBe(color);
+    expect(lerpColorOklch(color, '#00f', 0.5)).toBe('#00f');
+  });
+
   it('命名色 / 不支持串 → 按 t 直选端点（不平滑）', () => {
     expect(lerpColorOklch('red', 'blue', 0.3)).toBe('red');
     expect(lerpColorOklch('red', 'blue', 0.7)).toBe('blue');

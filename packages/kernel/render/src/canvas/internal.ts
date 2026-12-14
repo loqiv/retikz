@@ -1,5 +1,9 @@
 import type { Scene } from '@retikz/core';
 
+/** Canvas 宿主没有提供有效像素比时按 1:1 绘制 */
+export const resolveCanvasPixelRatio = (ratio: number | undefined): number =>
+  ratio !== undefined && Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+
 /**
  * 计算从场景坐标到 Canvas `setTransform` 的二维仿射矩阵（等比缩放、居中留边并乘以设备像素比）
  * @description 取宽高缩放比中较小者以保证整图完整可见，居中偏移后再乘以 `devicePixelRatio` 映射到位图像素

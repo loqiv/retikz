@@ -5,7 +5,8 @@ import { strictObject, union } from 'zod';
 import {
   ChartPartitionEncodingSchema,
   createChartPositionEncodingSchema,
-  refineChartFacetEncodings,
+  chartFacetError,
+  hasValidChartFacet,
 } from '../../_chart/schemas';
 import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas';
 
@@ -23,5 +24,5 @@ export const ConnectedScatterChartEncodingsSchema = strictObject({
   column: ChartPartitionEncodingSchema.optional(),
   facet: PlotFacetOptionsSchema.optional(),
 })
-  .superRefine((encodings, context) => refineChartFacetEncodings(encodings, context, 'Connected Scatter'))
+  .refine(hasValidChartFacet, chartFacetError('Connected Scatter'))
   .describe('Connected Scatter Chart exact field mapping plan');

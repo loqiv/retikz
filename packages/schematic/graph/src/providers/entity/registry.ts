@@ -1,23 +1,10 @@
 import type { EntityKindDefinition, EntityPredicateDefinition, EntityRoleDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
+import { duplicateDefinition, missingDefinition } from '../definition';
 import { BUILTIN_ENTITY_ROLE_DEFINITIONS } from './definitions';
 
 /** 按实体角色分组索引的实体子类型注册表 */
 export type EntityKindRegistry = ReadonlyMap<string, ReadonlyMap<string, EntityKindDefinition>>;
-
-const duplicateDefinition = (capability: string, key: string): RetikzGraphError =>
-  new RetikzGraphError({
-    code: RetikzGraphErrorCode.ProviderDefinitionDuplicate,
-    message: `${capability} '${key}' is already registered.`,
-    details: { capability, key },
-  });
-
-const missingDefinition = (capability: string, key: string, availableKeys: Iterable<string>): RetikzGraphError =>
-  new RetikzGraphError({
-    code: RetikzGraphErrorCode.ProviderDefinitionNotRegistered,
-    message: `${capability} '${key}' is not registered.`,
-    details: { capability, key, availableKeys: [...availableKeys] },
-  });
 
 /**
  * 查询指定实体角色下已注册的子类型定义

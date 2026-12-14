@@ -1,8 +1,9 @@
 import type { KeyedLayoutItem } from '../_layout';
+import { LAYOUT_MAX_TRACKS_PER_AXIS } from '../_layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import type { MeasuredGridItem } from './layout-state';
 import type { CanonicalGridLayoutItem } from './resolve';
-import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from './schema';
+import { GridAutoFlow, GridOverlap } from './schema';
 
 /** 网格单元格放置求解器所需的子项位置摘要 */
 type GridPlacementItem = Pick<KeyedLayoutItem<CanonicalGridLayoutItem>, 'key' | 'column' | 'row'> &
@@ -40,14 +41,14 @@ type OccupiedRect = {
  * @param axis 当前校验的轨道轴方向
  * @param key 子项标识，用于构造错误信息
  * @returns 结束轨道索引（不含）
- * @throws 当起始索引与跨度之和超出 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `RetikzLayoutError`（错误码 `PlacementInvalid`）
+ * @throws 当起始索引与跨度之和超出 `LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `RetikzLayoutError`（错误码 `PlacementInvalid`）
  */
 const guardedEnd = (start: number, span: number, axis: 'column' | 'row', key: string): number => {
-  if (start > GRID_LAYOUT_MAX_TRACKS_PER_AXIS - span) {
+  if (start > LAYOUT_MAX_TRACKS_PER_AXIS - span) {
     throw new RetikzLayoutError({
       code: RetikzLayoutErrorCode.PlacementInvalid,
       message: `GridLayout item '${key}' exceeds the ${axis} track guard`,
-      details: { axis, key, span, start, trackGuard: GRID_LAYOUT_MAX_TRACKS_PER_AXIS },
+      details: { axis, key, span, start, trackGuard: LAYOUT_MAX_TRACKS_PER_AXIS },
     });
   }
 
@@ -79,7 +80,7 @@ const firstOverlap = (candidate: OccupiedRect, occupied: ReadonlyArray<OccupiedR
  * @param options.autoFlow 完全自动定位子项的填充方向
  * @param options.overlap 行列均显式定位的子项发生区域重叠时的处理策略
  * @returns 包含最终列数、行数以及按作者顺序排列的子项放置结果
- * @throws 当显式定位子项在禁止重叠策略下发生冲突，或任意子项的轨道范围超出 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `RetikzLayoutError`（错误码 `PlacementInvalid`）
+ * @throws 当显式定位子项在禁止重叠策略下发生冲突，或任意子项的轨道范围超出 `LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `RetikzLayoutError`（错误码 `PlacementInvalid`）
  */
 export const solveGridPlacements = (
   items: ReadonlyArray<GridPlacementItem>,

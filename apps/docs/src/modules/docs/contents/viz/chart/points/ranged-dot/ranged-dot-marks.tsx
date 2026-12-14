@@ -21,9 +21,7 @@ export const previewSource = {
 };
 
 /** 随演示区域重新布局 */
-const RangedDotMarks: FC = () => {
-  return render(usePreviewDimensions(), usePreviewControls(contract.controls));
-};
+const RangedDotMarks: FC = () => render(usePreviewDimensions(), usePreviewControls(contract.controls));
 export default RangedDotMarks;
 
 /** 控件模块的显式注册回退 */

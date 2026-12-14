@@ -2,7 +2,6 @@ import { jsonStructuralEquals } from '@retikz/foundation';
 
 import type { TableBorderLine } from '../../../contract/manifest';
 import { RetikzTableError } from '../../../error';
-import { deepFreeze } from '../../../shared';
 import type { CompiledTableBorderAtom, TableBorderEdge, TableBorderVertex } from './types';
 
 /** 判断线条样式是否为实线纯色，允许合并共线原子边段而不改变绘制结果 */
@@ -51,7 +50,7 @@ const edgeOf = (atom: CompiledTableBorderAtom): TableBorderEdge => {
     throw new RetikzTableError(`table: visible Border Graph atom "${atom.key}" must have a line winner`);
   }
 
-  const contributors = structuredClone(atom.contributors);
+  const contributors = atom.contributors;
   const winner = contributors.find(contribution => contribution.key === atom.winner.key);
   if (winner?.kind !== 'line') {
     throw new RetikzTableError(`table: visible Border Graph atom "${atom.key}" winner must match its contributors`);
@@ -83,7 +82,7 @@ export const mergeTableBorderAtoms = (
   }
 
   const visible = atoms.filter(atom => atom.visible).sort(compareVisibleAtoms);
-  if (mode === 'separate') return deepFreeze(visible.map(edgeOf));
+  if (mode === 'separate') return visible.map(edgeOf);
 
   const perpendicularVertices = new Map<'horizontal' | 'vertical', Set<string>>([
     ['horizontal', new Set<string>()],
@@ -127,5 +126,5 @@ export const mergeTableBorderAtoms = (
     };
   });
 
-  return deepFreeze(edges);
+  return edges;
 };

@@ -31,10 +31,16 @@ it('只为嵌套 Grid 绘制辅助框，不改变源 IR、父布局或产物', (
     return layoutGuides(artifact, appearance);
   });
   expect(normalizeScene(on).ir).toEqual(normalizeScene(off).ir);
-  const baseline = compileToScene(off);
-  const enabled = compileToScene(on);
+  const defaultGuided = compileToScene(on);
+  expect('artifacts' in defaultGuided).toBe(false);
+  expect(defaultGuided.artifacts).toBeUndefined();
+  expect(JSON.stringify(defaultGuided.scene.primitives)).toContain('"paintOnly":true');
+
+  const baseline = compileToScene(off, { reconciler: { captureArtifacts: true } });
+  const enabled = compileToScene(on, { reconciler: { captureArtifacts: true } });
   expect(enabled.artifacts).toEqual(baseline.artifacts);
   expect(enabled.scene.layout).toEqual(baseline.scene.layout);
+  expect(enabled.scene).toEqual(defaultGuided.scene);
   expect(JSON.stringify(enabled.scene.primitives)).toContain('"pointerEvents":"none"');
   expect(JSON.stringify(enabled.scene.primitives)).toContain('"paintOnly":true');
   expect(compileToScene(source(() => [])).scene).toEqual(baseline.scene);
@@ -57,21 +63,24 @@ it('祖先的路径填充和旋转不改变默认辅助框', () => {
   expect(render(true)).toEqual(render(false));
 });
 
-it('Overlay 高 zIndex 子项不会遮挡辅助框', () => {
+it('辅助框始终绘制在常规内容下方，即使 Overlay 子项声明极低负 zIndex', () => {
   const result = compileToScene({
     type: 'scene',
     children: [
       overlayLayout({
         size: { x: { kind: 'fixed', value: 60 }, y: { kind: 'fixed', value: 40 } },
         guides: layoutGuides,
-        children: [{ kind: 'overlay', zIndex: 9999, child: node({ id: 'top', position: [0, 0], text: 'top' }) }],
+        children: [{ kind: 'overlay', zIndex: -9999, child: node({ id: 'bottom', position: [0, 0], text: 'bottom' }) }],
       }),
     ],
   });
   const container = result.scene.primitives[0];
   expect(container.type).toBe('group');
   if (container.type !== 'group') throw Error('expected overlay group');
-  expect(container.children.at(-1)).toMatchObject({ type: 'group', paintOnly: true, pointerEvents: 'none' });
+  expect(container.children).toHaveLength(2);
+  expect(container.children[0]).toMatchObject({ type: 'group', paintOnly: true, pointerEvents: 'none' });
+  expect(container.children[1]).toMatchObject({ type: 'group' });
+  expect(container.children[1]).not.toHaveProperty('paintOnly');
 });
 
 it('本地覆盖不截断祖先绑定；子树覆盖仅影响自己的分支', () => {

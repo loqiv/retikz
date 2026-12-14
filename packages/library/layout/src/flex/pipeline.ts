@@ -11,8 +11,8 @@ import {
   LayoutAxisProposalKind,
   LayoutIntrinsicMode,
 } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
-import type { LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -204,7 +204,7 @@ export function compileFlexLayout(
       contribution: axes.main === 'x' ? { axis: 'x', width: mainAllocation } : { axis: 'y', height: mainAllocation },
     };
 
-  const preliminaryAllocation: LayoutRect =
+  const preliminaryAllocation: BoundsRect =
     axes.main === 'x'
       ? { x: 0, y: 0, width: mainAllocation, height: 0 }
       : { x: 0, y: 0, width: 0, height: mainAllocation };
@@ -315,7 +315,7 @@ export function compileFlexLayout(
       axes.main === 'y' ? mainAllocation : crossAllocation,
     );
 
-  const allocation: LayoutRect =
+  const allocation: BoundsRect =
     axes.main === 'x'
       ? { x: 0, y: 0, width: mainAllocation, height: crossAllocation }
       : { x: 0, y: 0, width: crossAllocation, height: mainAllocation };

@@ -120,6 +120,8 @@ spacing 默认 steps，直属项共享步骤轨道；independent 让各支路独
 
 ## 扩展用法
 
+并行块可以单独调整连线的整体透明度。只设置 `opacity.overall` 时，连线仍沿用上层的 `opacity.stroke`；将 `opacity.overall` 设为 `0` 会让连线完全透明，不会回退到继承值。
+
 ### 组合图形内容
 
 JSX 的结构关系为：

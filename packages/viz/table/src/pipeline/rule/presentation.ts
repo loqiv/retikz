@@ -1,5 +1,4 @@
 import { TableCellPayloadKind } from '../../schemas';
-import { deepFreeze } from '../../shared';
 import type { InputTableCellPresentation } from '../presentation';
 import type { TableCellPlanResolution } from './types';
 
@@ -11,13 +10,12 @@ import type { TableCellPlanResolution } from './types';
 export const presentationInputsOfTableCellPlans = (
   plans: ReadonlyArray<TableCellPlanResolution>,
 ): ReadonlyArray<InputTableCellPresentation> =>
-  deepFreeze(
-    plans.map(plan =>
+  plans.map(plan =>
       plan.kind === TableCellPayloadKind.Value
         ? {
             kind: plan.kind,
             ...(plan.cellId === undefined ? {} : { cellId: plan.cellId }),
-            presentation: structuredClone(plan.presentation),
+            presentation: plan.presentation,
             appearance: plan.appearance,
           }
         : {
@@ -25,5 +23,4 @@ export const presentationInputsOfTableCellPlans = (
             ...(plan.cellId === undefined ? {} : { cellId: plan.cellId }),
             appearance: plan.appearance,
           },
-    ),
-  );
+    );

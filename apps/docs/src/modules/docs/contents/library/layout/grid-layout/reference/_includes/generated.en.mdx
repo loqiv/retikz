@@ -109,7 +109,7 @@ export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind
 
 ## Direct calls
 
-#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={41}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={41}>GridLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={36}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={61}>GridLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -146,7 +146,7 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGridLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={24}>InputGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputGridLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={27}>InputGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -220,7 +220,7 @@ export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={225}>GridLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={166}>GridLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -251,7 +251,7 @@ export type GridLayoutArtifact = ZodInfer<typeof GridLayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={209}>IRGridPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={150}>IRGridPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -278,160 +278,7 @@ export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridTrackBreadth"} path={"packages/library/layout/src/grid/schema.ts"} startLine={203}>IRGridTrackBreadth</ApiSourceLink>
-
-<DocTabs defaultValue="fixed">
-
-<DocTab value="fixed" label="Members · Fixed">
-
-<ApiTable>
-
-| Member  | Type      | Default | Description                                   |
-| ------- | --------- | ------- | --------------------------------------------- |
-| `kind`  | `"fixed"` | —       | Discriminator for a fixed grid track breadth. |
-| `value` | `number`  | —       | Finite authored fixed track breadth.          |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="content" label="Members · Content">
-
-<ApiTable>
-
-| Member | Type                     | Default | Description                                          |
-| ------ | ------------------------ | ------- | ---------------------------------------------------- |
-| `kind` | `"content"`              | —       | Discriminator for an intrinsic grid track breadth.   |
-| `mode` | `"minimum" \| "natural"` | —       | Intrinsic contribution profile used by this breadth. |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="fraction" label="Members · Fraction">
-
-<ApiTable>
-
-| Member   | Type         | Default | Description                                           |
-| -------- | ------------ | ------- | ----------------------------------------------------- |
-| `factor` | `number`     | —       | Finite positive share of remaining finite axis space. |
-| `kind`   | `"fraction"` | —       | Discriminator for a fractional grid track breadth.    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"IRGridTrack"} path={"packages/library/layout/src/grid/schema.ts"} startLine={206}>IRGridTrack</ApiSourceLink>
-
-<DocTabs defaultValue="fixed">
-
-<DocTab value="fixed" label="Members · Fixed">
-
-<ApiTable>
-
-| Member  | Type      | Default | Description                                   |
-| ------- | --------- | ------- | --------------------------------------------- |
-| `kind`  | `"fixed"` | —       | Discriminator for a fixed grid track breadth. |
-| `value` | `number`  | —       | Finite authored fixed track breadth.          |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="content" label="Members · Content">
-
-<ApiTable>
-
-| Member | Type                     | Default | Description                                          |
-| ------ | ------------------------ | ------- | ---------------------------------------------------- |
-| `kind` | `"content"`              | —       | Discriminator for an intrinsic grid track breadth.   |
-| `mode` | `"minimum" \| "natural"` | —       | Intrinsic contribution profile used by this breadth. |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="fraction" label="Members · Fraction">
-
-<ApiTable>
-
-| Member   | Type         | Default | Description                                           |
-| -------- | ------------ | ------- | ----------------------------------------------------- |
-| `factor` | `number`     | —       | Finite positive share of remaining finite axis space. |
-| `kind`   | `"fraction"` | —       | Discriminator for a fractional grid track breadth.    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="minmax" label="Members · Minmax">
-
-<ApiTable>
-
-| Member | Type                                                                                                                               | Default | Description                                        |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- |
-| `kind` | `"minmax"`                                                                                                                         | —       | Discriminator for bounded GridLayout track sizing. |
-| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | —       | Upper or fractional growth breadth.                |
-| `min`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }`                                          | —       | Non-fraction lower breadth.                        |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type IRGridTrack = ZodInput<typeof GridTrackSchema>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={228}>LayoutTrackArtifact</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member  | Type     | Default | Description                                                      |
-| ------- | -------- | ------- | ---------------------------------------------------------------- |
-| `size`  | `number` | —       | Finite non-negative resolved track size.                         |
-| `start` | `number` | —       | Finite physical track start in container allocation coordinates. |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"GRID_LAYOUT_MAX_TRACKS_PER_AXIS"} path={"packages/library/layout/src/grid/schema.ts"} startLine={30}>GRID_LAYOUT_MAX_TRACKS_PER_AXIS</ApiSourceLink>
-
-```ts
-export const GRID_LAYOUT_MAX_TRACKS_PER_AXIS = 10000;
-```
-
-#### <ApiSourceLink label={"GridAutoFlow"} path={"packages/library/layout/src/grid/schema.ts"} startLine={33}>GridAutoFlow</ApiSourceLink>
+#### <ApiSourceLink label={"GridAutoFlow"} path={"packages/library/layout/src/grid/schema.ts"} startLine={28}>GridAutoFlow</ApiSourceLink>
 
 ```ts
 export const GridAutoFlow = {
@@ -442,7 +289,7 @@ export const GridAutoFlow = {
 export type GridAutoFlow = ValueOf<typeof GridAutoFlow>;
 ```
 
-#### <ApiSourceLink label={"GridOverlap"} path={"packages/library/layout/src/grid/schema.ts"} startLine={44}>GridOverlap</ApiSourceLink>
+#### <ApiSourceLink label={"GridOverlap"} path={"packages/library/layout/src/grid/schema.ts"} startLine={39}>GridOverlap</ApiSourceLink>
 
 ```ts
 export const GridOverlap = {
@@ -455,7 +302,7 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 ## Persistent configuration
 
-#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={216}>IRGridLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={157}>IRGridLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -485,7 +332,7 @@ export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={212}>IRGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={153}>IRGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -519,14 +366,14 @@ export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'chil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={175}>GridLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={128}>GridLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="GridLayoutSchema"
   description="Canonical input for two-dimensional tracks, spans, and non-dense auto placement."
 />
 
-Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/library/layout/flex-layout/reference#layoutitemschema) for the complete union and [Usage](/library/layout/grid-layout/usage) for this container’s fields.
+Items share `kind`, `key`, `child`, and `margin`. See [LayoutItemSchema](/library/layout/mechanics/reference#layoutitemschema) for the complete union and [Usage](/library/layout/grid-layout/usage) for this container’s fields.
 
 ## Extension definitions and registration
 

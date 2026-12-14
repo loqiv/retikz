@@ -12,8 +12,7 @@ import type { IRStack } from './schema';
  */
 export const compileStack = (source: IRStack, context: CompositeCompileContext): CompositeCompileResult => {
   const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = resolveStack(source);
-  const input = typeof arrow === 'object' ? arrow.input : arrow;
-  const output = typeof arrow === 'object' ? arrow.output : arrow;
+  const { input, output } = arrow;
   void namespace;
   void type;
   const { direction, reverseArrows } = layout;

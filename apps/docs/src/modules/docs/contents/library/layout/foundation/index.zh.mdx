@@ -1,0 +1,40 @@
+---
+title: 布局基础
+description: 理解所有 Layout 容器共用的盒模型、容器与子项边界、尺寸协商约束，以及 Core 提供的底层测量与布局协议。
+---
+
+`FlexLayout`、`GridLayout`、`OverlayLayout` 与 `TrackLayout` 各自有不同的排列算法，但它们共享同一套几何边界语义，并建立在 `@retikz/core` 的布局感知复合组件协议之上。本组先把这套跨容器的共同语言讲清楚：容器和子项的矩形边界各自代表什么、尺寸策略如何与父级提案协商，以及 Core 如何在编译期安全地试算与回放子图形。
+
+## 职责一览
+
+| 章节                                                               | 关注的问题                                          | 何时阅读                                                           |
+| ------------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------ |
+| [盒模型与尺寸约束](/library/layout/foundation/box-and-sizing)      | 容器与子项边界、双轴尺寸策略、对齐、分布与裁切语义  | 需要准确理解容器和子项为何占用当前尺寸，或排查溢出与对齐偏差时     |
+| [Core 测量与布局能力](/library/layout/foundation/core-measurement) | Core 提案协议、按需测量、隔离试算、重放与上下文透传 | 准备深入阅读容器实现原理，或计划基于 Core 编写自定义布局复合组件时 |
+
+## 从概念到实现的分工
+
+本组只讲**公开模型与协议契约**，帮助你建立跨容器通用的判断标准；`@retikz/layout` 在这套协议之上沉淀的调试辅助框、统一产物结构、公共求解器与共享原语 API，则由下一组[公共机制](/library/layout/mechanics)承接。
+
+<ComponentAlert
+  type="tip"
+  title="与 Kernel 文档的边界"
+  description="本组从布局消费方与容器作者的视角解释 Core 的测量和布局能力。若想追踪编译器内部如何执行复合组件与协调复用，可继续阅读 Kernel 的复合组件编译文档。"
+/>
+
+## 章节内容
+
+<LinkedSections
+  items={[
+    {
+      title: '盒模型与尺寸约束',
+      description: '区分容器与子项的各层边界，理解 content、fixed、fill 策略及对齐与裁切规则',
+      url: '/library/layout/foundation/box-and-sizing',
+    },
+    {
+      title: 'Core 测量与布局能力',
+      description: '理解 Core 的尺寸提案、按需贡献查询、隔离试算、选中重放与绑定子项',
+      url: '/library/layout/foundation/core-measurement',
+    },
+  ]}
+/>

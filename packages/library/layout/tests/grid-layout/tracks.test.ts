@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { LayoutDistribution } from '../../src';
-import { solveGridTracks } from '../../src/grid/tracks';
+import { calculateLayoutTracks } from '../../src/_layout/tracks';
 
 describe('GridLayout 轨迹解算器', () => {
   it('构建单独的最小和自然轮廓并解析有限分数', () => {
@@ -14,8 +14,8 @@ describe('GridLayout 轨迹解算器', () => {
       { start: 1, span: 1, minimum: 10, natural: 30 },
       { start: 2, span: 1, minimum: 5, natural: 15 },
     ];
-    const indefinite = solveGridTracks(tracks, constraints, { gap: 0, distribution: LayoutDistribution.Start });
-    const finite = solveGridTracks(tracks, constraints, {
+    const indefinite = calculateLayoutTracks(tracks, constraints, { gap: 0, distribution: LayoutDistribution.Start });
+    const finite = calculateLayoutTracks(tracks, constraints, {
       gap: 0,
       availableSize: 100,
       distribution: LayoutDistribution.Start,
@@ -32,7 +32,7 @@ describe('GridLayout 轨迹解算器', () => {
       { kind: 'content', mode: 'minimum' },
       { kind: 'content', mode: 'minimum' },
     ] as const;
-    const forward = solveGridTracks(
+    const forward = calculateLayoutTracks(
       tracks,
       [
         { start: 0, span: 2, minimum: 40, natural: 70 },
@@ -40,7 +40,7 @@ describe('GridLayout 轨迹解算器', () => {
       ],
       { gap: 0, distribution: LayoutDistribution.Start },
     );
-    const reverse = solveGridTracks(
+    const reverse = calculateLayoutTracks(
       tracks,
       [
         { start: 0, span: 2, minimum: 50, natural: 80 },
@@ -56,22 +56,30 @@ describe('GridLayout 轨迹解算器', () => {
 
   it('在两个配置中均遵循最小最大下限和最大宽度语义', () => {
     const constraint = [{ start: 0, span: 1, minimum: 5, natural: 30 }];
-    const minNatural = solveGridTracks(
+    const minMinimum = calculateLayoutTracks(
+      [{ kind: 'minmax', min: { kind: 'content', mode: 'minimum' }, max: { kind: 'fixed', value: 10 } }],
+      [{ start: 0, span: 1, minimum: 30, natural: 40 }],
+      { gap: 0, distribution: LayoutDistribution.Start },
+    );
+    const minNatural = calculateLayoutTracks(
       [{ kind: 'minmax', min: { kind: 'content', mode: 'natural' }, max: { kind: 'fixed', value: 10 } }],
       constraint,
       { gap: 0, distribution: LayoutDistribution.Start },
     );
-    const maxMinimum = solveGridTracks(
+    const maxMinimum = calculateLayoutTracks(
       [{ kind: 'minmax', min: { kind: 'fixed', value: 0 }, max: { kind: 'content', mode: 'minimum' } }],
       constraint,
       { gap: 0, distribution: LayoutDistribution.Start },
     );
-    const maxNatural = solveGridTracks(
+    const maxNatural = calculateLayoutTracks(
       [{ kind: 'minmax', min: { kind: 'fixed', value: 0 }, max: { kind: 'content', mode: 'natural' } }],
       constraint,
       { gap: 0, distribution: LayoutDistribution.Start },
     );
 
+    expect(minMinimum.minimumProfile).toEqual([30]);
+    expect(minMinimum.naturalProfile).toEqual([30]);
+    expect(minMinimum.sizes).toEqual([30]);
     expect(minNatural.minimumProfile).toEqual([30]);
     expect(minNatural.naturalProfile).toEqual([30]);
     expect(maxMinimum.minimumProfile).toEqual([5]);
@@ -81,7 +89,7 @@ describe('GridLayout 轨迹解算器', () => {
   });
 
   it('选择内在最小最大最大值的最小或自然贡献目标', () => {
-    const maximumMinimum = solveGridTracks(
+    const maximumMinimum = calculateLayoutTracks(
       [
         { kind: 'minmax', min: { kind: 'fixed', value: 0 }, max: { kind: 'content', mode: 'minimum' } },
         { kind: 'content', mode: 'natural' },
@@ -92,7 +100,7 @@ describe('GridLayout 轨迹解算器', () => {
       ],
       { gap: 0, distribution: LayoutDistribution.Start },
     );
-    const maximumNatural = solveGridTracks(
+    const maximumNatural = calculateLayoutTracks(
       [
         { kind: 'minmax', min: { kind: 'fixed', value: 0 }, max: { kind: 'content', mode: 'natural' } },
         { kind: 'content', mode: 'natural' },
@@ -119,7 +127,7 @@ describe('GridLayout 轨迹解算器', () => {
     const beforeTracks = structuredClone(tracks);
     const beforeConstraints = structuredClone(constraints);
 
-    const result = solveGridTracks(tracks, constraints, {
+    const result = calculateLayoutTracks(tracks, constraints, {
       gap: 5,
       availableSize: 25,
       distribution: LayoutDistribution.Start,
@@ -133,7 +141,7 @@ describe('GridLayout 轨迹解算器', () => {
   });
 
   it('冻结超大分数基数并仅拉伸非固定轨道', () => {
-    const fractions = solveGridTracks(
+    const fractions = calculateLayoutTracks(
       [
         { kind: 'fraction', factor: 1 },
         { kind: 'fraction', factor: 3 },
@@ -141,7 +149,7 @@ describe('GridLayout 轨迹解算器', () => {
       [{ start: 0, span: 1, minimum: 40, natural: 40 }],
       { gap: 0, availableSize: 100, distribution: LayoutDistribution.Start },
     );
-    const stretched = solveGridTracks(
+    const stretched = calculateLayoutTracks(
       [
         { kind: 'fixed', value: 20 },
         { kind: 'content', mode: 'natural' },
@@ -155,7 +163,7 @@ describe('GridLayout 轨迹解算器', () => {
   });
 
   it('保持负溢出显式并计算确定性内容偏移', () => {
-    const overflow = solveGridTracks(
+    const overflow = calculateLayoutTracks(
       [
         { kind: 'fixed', value: 40 },
         { kind: 'fixed', value: 40 },
@@ -163,7 +171,7 @@ describe('GridLayout 轨迹解算器', () => {
       [],
       { gap: 10, availableSize: 50, distribution: LayoutDistribution.Center },
     );
-    const spaced = solveGridTracks(
+    const spaced = calculateLayoutTracks(
       [
         { kind: 'fixed', value: 20 },
         { kind: 'fixed', value: 20 },

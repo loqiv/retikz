@@ -626,8 +626,21 @@ export const kernelSection: Array<Section> = [
         id: 'skill',
         label: 'kernel.skill',
         sidebarGroup: 'kernel.tooling',
-        difficulty: DocDifficulty.Beginner,
         meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+        children: [
+          {
+            id: 'core',
+            label: 'kernel.skillCore',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'tex',
+            label: 'kernel.skillTex',
+            difficulty: DocDifficulty.Beginner,
+            meta: { pageType: 'guide', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+        ],
       },
     ],
   },

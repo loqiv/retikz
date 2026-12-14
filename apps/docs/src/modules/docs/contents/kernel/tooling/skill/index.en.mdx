@@ -1,27 +1,57 @@
 ---
 title: Skill
-description: Browse the retikz-core SKILL.md, component manifest.json, JSON examples, and a Node.js generator shipped with @retikz/core.
+description: Choose a Kernel package Skill for your drawing task.
 ---
 
-`@retikz/core` ships `skills/retikz-core/` with authoring instructions, the queryable component catalog, and runnable Core JSON IR examples for AI agents. When paired with [`@retikz/cli`](/kernel/packages/cli), register the packaged `skills/retikz-core/` directory explicitly with your agent host.
+Skills are Agent guides and examples bundled with Retikz npm packages to help AI coding assistants author, validate, and render diagrams.
 
-Choose a ready-to-render JSON scene from `examples/`, or open the Node.js generator in `scripts/` to see how it builds JSON IR. Click any card to read the rendered document or copy the raw file in a dialog:
+## Selection and Installation
 
-<PackageSkill skill="retikz-core" />
+| What should the agent do?                     | Skills to load                                                  | Project dependencies                                       |
+| --------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------- |
+| Draw nodes and paths, then export the diagram | `retikz` to run the CLI and `retikz-core` to author the drawing | `@retikz/cli` and `@retikz/core`                           |
+| Typeset formulas or LaTeX in the diagram      | Add `retikz-tex` to the two Skills above                        | Also install compatible `@retikz/tex` and `mathjax-full@3` |
 
-## Further reading
+## Registering with an Agent Host
+
+Installing npm packages does not automatically register Skills. For hosts that discover `.agents/skills/`, copy or symlink each complete Skill directory (rather than a single file) from `node_modules` into `.agents/skills/`, for example:
+
+```bash
+mkdir -p .agents/skills
+cp -R node_modules/@retikz/core/skills/retikz-core .agents/skills/
+```
+
+Register the CLI’s `retikz` Skill the same way. Register `retikz-tex` only for diagrams with formulas. The [Agent Skill registration guide](/kernel/packages/cli/skills) lists the directories for all three packages.
+
+## Running and Output (Circle-Area Example)
+
+Once installed and registered, follow this short path to verify TeX support and render the bundled circle-area example from `@retikz/tex`:
+
+1. Check the environment. A value of `true` for `data.tex` means the CLI can typeset formulas:
+
+   ```bash
+   pnpm exec retikz doctor --json
+   ```
+
+2. Render the circle-area example directly. `render --tex` checks the scene and formulas. On failure, read `errors` in the receipt:
+
+   ```bash
+   pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o circle.svg --json
+   ```
+
+Open the generated `circle.svg` to see inline math inside the body text and a standalone display integral below it.
 
 <LinkedSections
   items={[
     {
-      title: 'Agent Skills',
-      description: 'Understand how the @retikz/cli entry Skill pairs with per-package domain Skills',
-      url: '/kernel/packages/cli/skills',
+      title: '@retikz/core',
+      description: 'Browse the component catalog and start from a JSON example or a Node.js generator.',
+      url: '/kernel/tooling/skill/core',
     },
     {
-      title: 'cli',
-      description: 'Read the @retikz/cli package overview, workflows, machine receipts, and Node API',
-      url: '/kernel/packages/cli',
+      title: '@retikz/tex',
+      description: 'Write inline or display math in node text, then render it directly with the CLI.',
+      url: '/kernel/tooling/skill/tex',
     },
   ]}
 />

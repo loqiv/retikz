@@ -1,4 +1,4 @@
-import type { IRChild, IRNode, IRScope } from '@retikz/core';
+import type { IRNode, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
@@ -9,6 +9,7 @@ import { createCoordinateFrame, defineCoordinate } from '../../src/contract';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
+import { isIRNode, isIRScope } from '../../src/shared';
 import { measureLabel } from '../helpers/text-measurement';
 
 const rows = [
@@ -36,10 +37,6 @@ const specOf = (adjustments?: Array<Record<string, unknown>>): IRPlot =>
     ],
   });
 
-const isNodeChild = (child: IRChild): child is IRNode => child.type === 'node' && 'position' in child;
-
-const isScopeChild = (child: IRChild): child is IRScope => child.type === 'scope' && 'children' in child;
-
 const loweredOf = (
   spec: IRPlot,
   options: Omit<Parameters<typeof lowerPlotWithDataArtifact>[2], 'textMeasurer'> = {},
@@ -61,8 +58,8 @@ const positionsOf = (
 
   const visit = (scope: IRScope): void => {
     for (const child of scope.children) {
-      if (isNodeChild(child) && Array.isArray(child.position)) nodes.push(child);
-      if (isScopeChild(child)) visit(child);
+      if (isIRNode(child) && Array.isArray(child.position)) nodes.push(child);
+      if (isIRScope(child)) visit(child);
     }
   };
 
@@ -93,6 +90,9 @@ describe('标记放置管线', () => {
     const base = positionsOf(specOf());
 
     expect(first).toEqual(second);
+    expect(
+      positionsOf(specOf([{ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.8 }, seed: 2 ** 32 + 3 }])),
+    ).toEqual(first);
     expect(first.some((position, index) => position[0] !== base[index][0])).toBe(true);
 
     for (let index = 0; index < first.length; index += 1) {
@@ -328,7 +328,7 @@ describe('标记放置管线', () => {
       });
     const axisLinesOf = (scope: IRScope): Array<unknown> =>
       scope.children.flatMap(child => {
-        if (!isScopeChild(child)) return [];
+        if (!isIRScope(child)) return [];
         if (child.meta?.layer === 'axis') {
           const path = child.children.find(item => item.type === 'path');
           return path === undefined ? [] : [path];
@@ -348,8 +348,8 @@ describe('标记放置管线', () => {
     expect(boundary).toBeDefined();
     const markNodesOf = (scope: IRScope): Array<IRNode> =>
       scope.children.flatMap(child => {
-        if (!isScopeChild(child)) return [];
-        return child.meta?.layer === 'mark' ? child.children.filter(isNodeChild) : markNodesOf(child);
+        if (!isIRScope(child)) return [];
+        return child.meta?.layer === 'mark' ? child.children.filter(isIRNode) : markNodesOf(child);
       });
     const nodes = markNodesOf(jittered.child as IRScope);
     expect(nodes).toHaveLength(jitterRows.length);

@@ -1,9 +1,16 @@
 import type { IRNode } from '@retikz/core';
+import { mergeGraphicStyle } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
+import { mergeCollectionStyle } from '../../style';
 import { TreeLayoutSchema, TreeNodeDefaultsSchema, TreeConnectionDefaultsSchema } from '../schema';
 import type { IRTree, IRTreeConnection, IRTreeItem } from '../schema';
 import type { CanonicalTree, CanonicalTreeConnection, CanonicalTreeItem } from './types';
+
+const DEFAULT_CONNECTION = TreeConnectionDefaultsSchema.options[0].parse({ path: { style: {} } });
+const DEFAULT_NODE = TreeNodeDefaultsSchema.parse({ style: {}, layout: {} });
+
+const DEFAULT_LAYOUT = TreeLayoutSchema.parse({});
 
 /**
  * 合并树级别的默认连线配置与当前节点的局部连线覆盖，并补齐路径默认外观
@@ -22,7 +29,7 @@ const resolveConnection = (
   const path = {
     ...parent?.path,
     ...local?.path,
-    style: mergeDefinedProperties([parent?.path?.style ?? {}, local?.path?.style ?? {}]),
+    style: mergeGraphicStyle(parent?.path?.style, local?.path?.style),
     marks: local?.path?.marks ?? parent?.path?.marks,
   };
   const fraction =
@@ -30,21 +37,19 @@ const resolveConnection = (
       ? (local?.fraction ??
         (local?.route === undefined || local.route === parent?.route ? parent?.fraction : undefined))
       : undefined;
-  const defaults = TreeConnectionDefaultsSchema.options[0].shape;
-  const styleDefaults = defaults.path.shape.style.shape;
   const resolvedPath = {
     ...path,
     style: {
       ...path.style,
-      stroke: path.style.stroke ?? styleDefaults.stroke.parse(undefined),
-      strokeWidth: path.style.strokeWidth ?? styleDefaults.strokeWidth.parse(undefined),
-      fill: path.style.fill ?? styleDefaults.fill.parse(undefined),
+      stroke: path.style.stroke ?? DEFAULT_CONNECTION.path.style.stroke,
+      strokeWidth: path.style.strokeWidth ?? DEFAULT_CONNECTION.path.style.strokeWidth,
+      fill: path.style.fill ?? DEFAULT_CONNECTION.path.style.fill,
     },
-    marks: path.marks ?? defaults.path.shape.marks.parse(undefined),
+    marks: path.marks ?? [...DEFAULT_CONNECTION.path.marks],
   };
   return route === '-|-' || route === '|-|'
     ? { route, path: resolvedPath, ...(fraction === undefined ? {} : { fraction }) }
-    : { route: route ?? defaults.route.parse(undefined), path: resolvedPath };
+    : { route: route ?? DEFAULT_CONNECTION.route, path: resolvedPath };
 };
 
 /**
@@ -57,24 +62,23 @@ export const resolveTree = (source: IRTree): CanonicalTree => {
   void namespace;
   void type;
   const makeNode = (item?: Exclude<IRTreeItem, string>): IRNode => {
-    const style = mergeDefinedProperties([node?.style ?? {}, item?.node?.style ?? {}]);
+    const style = mergeCollectionStyle(node?.style, item?.node?.style);
     const nodeLayout = mergeDefinedProperties([node?.layout ?? {}, item?.node?.layout ?? {}]);
-    const defaults = TreeNodeDefaultsSchema.shape;
     return {
       type: 'node',
       ...(item?.id === undefined ? {} : { id: item.id }),
-      shape: item?.node?.shape ?? node?.shape ?? defaults.shape.parse(undefined),
+      shape: item?.node?.shape ?? node?.shape ?? DEFAULT_NODE.shape,
       style: {
         ...style,
-        stroke: style.stroke ?? defaults.style.shape.stroke.parse(undefined),
-        strokeWidth: style.strokeWidth ?? defaults.style.shape.strokeWidth.parse(undefined),
-        fill: style.fill ?? defaults.style.shape.fill.parse(undefined),
+        stroke: style.stroke ?? DEFAULT_NODE.style.stroke,
+        strokeWidth: style.strokeWidth ?? DEFAULT_NODE.style.strokeWidth,
+        fill: style.fill ?? DEFAULT_NODE.style.fill,
       },
       layout: {
         ...nodeLayout,
-        minimumSize: nodeLayout.minimumSize ?? defaults.layout.shape.minimumSize.parse(undefined),
-        padding: nodeLayout.padding ?? defaults.layout.shape.padding.parse(undefined),
-        margin: nodeLayout.margin ?? defaults.layout.shape.margin.parse(undefined),
+        minimumSize: nodeLayout.minimumSize ?? DEFAULT_NODE.layout.minimumSize,
+        padding: nodeLayout.padding ?? DEFAULT_NODE.layout.padding,
+        margin: nodeLayout.margin ?? DEFAULT_NODE.layout.margin,
       },
       ...(item?.content === undefined || item.content === '' ? {} : { text: item.content }),
     };
@@ -92,9 +96,9 @@ export const resolveTree = (source: IRTree): CanonicalTree => {
     root: explicit(root),
     emptyNode: makeNode(),
     layout: {
-      direction: layout?.direction ?? TreeLayoutSchema.shape.direction.parse(undefined),
-      levelGap: layout?.levelGap ?? TreeLayoutSchema.shape.levelGap.parse(undefined),
-      siblingGap: layout?.siblingGap ?? TreeLayoutSchema.shape.siblingGap.parse(undefined),
+      direction: layout?.direction ?? DEFAULT_LAYOUT.direction,
+      levelGap: layout?.levelGap ?? DEFAULT_LAYOUT.levelGap,
+      siblingGap: layout?.siblingGap ?? DEFAULT_LAYOUT.siblingGap,
     },
     scope,
     label,

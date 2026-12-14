@@ -113,6 +113,8 @@ defaultConnection 配置父子边默认值，false 隐藏连接；逐项 connect
 
 ## 扩展用法
 
+节点可以只覆盖部分字体属性。例如，树已指定字体族时，子节点只设置字号就会沿用该字体族。
+
 ### 自定义节点形状
 
 通过某个节点对象上的 node.shape 单独设置形状，其余节点保留默认圆形。下面将长文本节点设置为 rectangle，并使用 `{ type: 'rectangle', params: { cornerRadius: 8 } }` 添加圆角；局部 node.layout.padding 为文字留出空间。
@@ -137,6 +139,8 @@ defaultConnection.route 支持 straight、`-|`、`|-`、`-|-` 和 `|-|`。三段
 />
 
 root 入口显式节点 id 可从外部引用，例如 `{ id: 'selected', anchor: 'right' }`。引用的是 Core Node 的真实边界，不是矩形单元格。Tree 根级 id、transforms、theme、defaults 与 label 保留作用域和整体标注语义。
+
+匿名节点的 ID 只用于树内连线。例如，若显式节点已占用 `tree-node-0`，匿名根节点会依次尝试 `tree-node-0:1`、`tree-node-0:2`。需要从外部引用节点时，请显式指定 ID。
 
 ## 错误与限制
 

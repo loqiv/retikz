@@ -23,9 +23,9 @@ export type LogicFigureRelationProps = RelationWithoutKind<RelationProps> &
   }>;
 
 /** 注入站点逻辑图 definition 与语义外观规则 */
-export const LogicFigure: FC<LogicFigureProps> = props => {
-  return <Graph {...props} {...logicFigureGraphProps()} relationKinds={logicFigureRelationKinds} />;
-};
+export const LogicFigure: FC<LogicFigureProps> = props => (
+  <Graph {...props} {...logicFigureGraphProps()} relationKinds={logicFigureRelationKinds} />
+);
 
 /** 以 site kind 声明连线语义，并由 vocabulary 选择 Graph role */
 export const LogicFigureRelation: FC<LogicFigureRelationProps> = props => {

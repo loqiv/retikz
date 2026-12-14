@@ -28,7 +28,7 @@ import {
   OverlayPlacementKind,
 } from '../../src';
 import { sortLayoutSpacing } from '../../src/_layout/artifact';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const ArtifactLeafSchema = CompositeBaseSchema.extend({
   namespace: literal('layout-artifact-test'),
@@ -126,7 +126,7 @@ const definitions = [
 
 const compileWithWarnings = (children: IRScene['children']) => {
   const warnings: Array<string> = [];
-  const output = compileTestResult(
+  const output = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children },
     { composites: definitions, padding: 0, onWarn: warning => warnings.push(warning.code) },
   );
@@ -285,14 +285,14 @@ describe('布局编译产物', () => {
     if (flex.kind !== 'flex') throw Error('expected Flex artifact');
     expect(flex.lines).toHaveLength(2);
     expect(new Set(flex.spacing.map(space => space.kind))).toEqual(new Set(['gap', 'distributed']));
-    const onlyGaps = createLayoutGuides({ base: 'none', layers: { gap: { color: '#abcdef' } } });
+    const onlyGaps = createLayoutGuides({ defaultVisible: false, layers: { gap: { color: '#abcdef' } } });
     const [gaps] = onlyGaps(flex, { color: '#123456' });
     if (gaps.type !== 'scope' || 'namespace' in gaps) throw Error('expected gap scope');
     expect(gaps.children).toHaveLength(flex.spacing.filter(space => space.kind === 'gap').length);
     for (const child of gaps.children)
       expect(child).toMatchObject({ style: { stroke: '#abcdef', fill: { rotation: -45, color: '#abcdef' } } });
     expect(onlyGaps(overlay, { color: '#123456' })).toEqual([]);
-    const themeGaps = createLayoutGuides({ base: 'none', layers: { gap: true } });
+    const themeGaps = createLayoutGuides({ defaultVisible: false, layers: { gap: true } });
     const [inheritedGaps] = themeGaps(flex, { color: '#123456' });
     if (inheritedGaps.type !== 'scope' || 'namespace' in inheritedGaps) throw Error('expected theme gap scope');
     for (const child of inheritedGaps.children)

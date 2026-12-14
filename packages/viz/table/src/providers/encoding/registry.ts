@@ -1,6 +1,15 @@
 import type { AnyCellVisualScaleDefinition } from '../../contract';
-import { RetikzTableError } from '../../error';
-import { BUILTIN_CELL_VISUAL_SCALES } from './definitions';
+import { requireCellDefinition, resolveCellDefinitionRegistry } from '../registry';
+import { ORDINAL_COLOR_CELL_VISUAL_SCALE } from './ordinal';
+import { SEQUENTIAL_COLOR_CELL_VISUAL_SCALE } from './sequential';
+import { THRESHOLD_COLOR_CELL_VISUAL_SCALE } from './threshold';
+
+/** 内置单元格视觉比例尺定义列表 */
+export const BUILTIN_CELL_VISUAL_SCALES: ReadonlyArray<AnyCellVisualScaleDefinition> = [
+  ORDINAL_COLOR_CELL_VISUAL_SCALE,
+  SEQUENTIAL_COLOR_CELL_VISUAL_SCALE,
+  THRESHOLD_COLOR_CELL_VISUAL_SCALE,
+];
 
 /**
  * 合并内置与自定义单元格视觉比例尺定义并构建只读注册表
@@ -10,19 +19,8 @@ import { BUILTIN_CELL_VISUAL_SCALES } from './definitions';
  */
 export const resolveCellVisualScaleRegistry = (
   custom?: ReadonlyArray<AnyCellVisualScaleDefinition>,
-): ReadonlyMap<string, AnyCellVisualScaleDefinition> => {
-  const registry = new Map<string, AnyCellVisualScaleDefinition>();
-
-  for (const definition of [...BUILTIN_CELL_VISUAL_SCALES, ...(custom ?? [])]) {
-    if (registry.has(definition.name)) {
-      throw new RetikzTableError(`duplicate cell visual scale registration: "${definition.name}"`);
-    }
-
-    registry.set(definition.name, definition);
-  }
-
-  return registry;
-};
+): ReadonlyMap<string, AnyCellVisualScaleDefinition> =>
+  resolveCellDefinitionRegistry(BUILTIN_CELL_VISUAL_SCALES, custom, 'visual scale');
 
 /**
  * 从注册表中查找指定名称的单元格视觉比例尺定义
@@ -34,11 +32,5 @@ export const resolveCellVisualScaleRegistry = (
 export const requireCellVisualScaleDefinition = (
   name: string,
   registry: ReadonlyMap<string, AnyCellVisualScaleDefinition>,
-): AnyCellVisualScaleDefinition => {
-  const definition = registry.get(name);
-  if (definition !== undefined) return definition;
-
-  throw new RetikzTableError(
-    `Cell visual scale "${name}" is not registered; pass a definition via options.visualScaleDefinitions`,
-  );
-};
+): AnyCellVisualScaleDefinition =>
+  requireCellDefinition(name, registry, { label: 'visual scale', option: 'visualScaleDefinitions' });

@@ -530,6 +530,9 @@ importers:
         specifier: workspace:^
         version: link:../../kernel/render
     devDependencies:
+      '@retikz/tex':
+        specifier: workspace:^
+        version: link:../../kernel/tex
       '@types/node':
         specifier: 'catalog:'
         version: 25.6.0
@@ -1452,6 +1455,9 @@ importers:
       '@retikz/plot-react':
         specifier: workspace:^
         version: link:../plot-react
+      '@retikz/plot-vanilla':
+        specifier: workspace:^
+        version: link:../plot-vanilla
       '@retikz/react':
         specifier: workspace:^
         version: link:../../kernel/react

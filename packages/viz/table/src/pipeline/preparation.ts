@@ -1,3 +1,4 @@
+import { safeThrownDetail } from '@retikz/core';
 import type { DataTransformResult, InputDataTransformStage, ExternalDatasets, DataRecord } from '@retikz/data';
 import {
   applyTransformsToDataView,
@@ -47,9 +48,13 @@ const tableDataRegistries = (options: TableDataOptions) => {
 };
 
 /** 对原始数据行应用源格式解析并构造完整数据视图结果 */
-const tableRowsResult = (spec: IRTable, rows: Array<DataRecord>, options: TableDataOptions): DataTransformResult => {
+const tableRowsResult = (
+  spec: IRTable,
+  rows: Array<DataRecord>,
+  options: TableDataOptions,
+  registries = tableDataRegistries(options),
+): DataTransformResult => {
   const fields = new Set(spec.data?.model?.map(field => field.name) ?? rows.flatMap(row => Object.keys(row)));
-  const registries = tableDataRegistries(options);
   const required = new Set<string>();
   const derived = new Set<string>();
 
@@ -118,17 +123,12 @@ const resolveTableDataImpl = (
   assertFieldOrders(spec.data?.model, fieldOrderRegistry);
   if (spec.data === undefined) return undefined;
   if (!spec.transform?.length) {
-    if (spec.data.model?.some(field => field.format !== undefined)) {
-      if (!Object.hasOwn(datasets, spec.data.reference))
-        throw new RetikzTableError(`Table dataset "${spec.data.reference}" not found`);
-      return tableRowsResult(spec, datasets[spec.data.reference], options);
-    }
-    if (spec.data.model?.some(field => field.order !== undefined)) {
-      if (!Object.hasOwn(datasets, spec.data.reference))
-        throw new RetikzTableError(`Table dataset "${spec.data.reference}" not found`);
-      tableRowsResult(spec, datasets[spec.data.reference], options);
-    }
-    return undefined;
+    const parseFormats = spec.data.model?.some(field => field.format !== undefined);
+    if (!parseFormats && !spec.data.model?.some(field => field.order !== undefined)) return undefined;
+    if (!Object.hasOwn(datasets, spec.data.reference))
+      throw new RetikzTableError(`Table dataset "${spec.data.reference}" not found`);
+    const result = tableRowsResult(spec, datasets[spec.data.reference], options);
+    return parseFormats ? result : undefined;
   }
 
   for (const declaration of spec.transform) {
@@ -139,8 +139,9 @@ const resolveTableDataImpl = (
   if (!Object.hasOwn(datasets, spec.data.reference))
     throw new RetikzTableError(`Table dataset "${spec.data.reference}" not found`);
 
-  const result = tableRowsResult(spec, datasets[spec.data.reference], options);
-  const { transformRegistry, context } = tableDataRegistries(options);
+  const registries = tableDataRegistries(options);
+  const result = tableRowsResult(spec, datasets[spec.data.reference], options, registries);
+  const { transformRegistry, context } = registries;
   const completeContext = {
     ...context,
     transformImplementationRegistry: resolveTransformImplementationRegistry(
@@ -200,8 +201,11 @@ const prepareTableDataImpl = async <TSource = never>(
 
   const binding = request.dataBindings[reference];
   let input: InputDataTransformStage<TSource>;
-  if (binding.kind === 'rows') input = { kind: 'result', result: tableRowsResult(spec, binding.rows, options) };
-  else {
+  let registries: ReturnType<typeof tableDataRegistries> | undefined;
+  if (binding.kind === 'rows') {
+    registries = tableDataRegistries(options);
+    input = { kind: 'result', result: tableRowsResult(spec, binding.rows, options, registries) };
+  } else {
     if (spec.data.model?.some(field => field.format !== undefined))
       throw new RetikzTableError('Table canonical result/source cannot use source formats');
     if (binding.kind === 'source') {
@@ -223,7 +227,8 @@ const prepareTableDataImpl = async <TSource = never>(
     }
   }
 
-  assertFieldOrders(describeDataTransformInput(input).model, fieldOrderRegistry);
+  const descriptor = describeDataTransformInput(input);
+  assertFieldOrders(descriptor.model, fieldOrderRegistry);
 
   if (binding.kind === 'rows' && !spec.transform?.length && input.kind === 'result') {
     const result = input.result;
@@ -241,8 +246,7 @@ const prepareTableDataImpl = async <TSource = never>(
     };
   }
 
-  const { transformRegistry, context } = tableDataRegistries(options);
-  const descriptor = describeDataTransformInput(input);
+  const { transformRegistry, context } = registries ?? tableDataRegistries(options);
   const resolution = resolveDataTransforms(spec.transform ?? [], descriptor.model, { transformRegistry, ...context });
   for (const stage of resolution.stages) assertFieldOrders(stage.outputModel, fieldOrderRegistry);
   const executor = request.dataTransformExecutor ?? createDataTransformExecutor<TSource>(options);
@@ -270,10 +274,9 @@ const prepareTableDataImpl = async <TSource = never>(
 const tableDataError = (spec: IRTable, cause: unknown): RetikzTableError =>
   cause instanceof RetikzTableError
     ? cause
-    : new RetikzTableError(
-        `Table data "${spec.data?.reference ?? spec.id ?? 'unbound'}": ${cause instanceof Error ? cause.message : String(cause)}`,
-        { cause },
-      );
+    : new RetikzTableError(`Table data "${spec.data?.reference ?? spec.id ?? 'unbound'}": ${safeThrownDetail(cause)}`, {
+        cause,
+      });
 
 /**
  * 同步解析表格所需的外部数据格式与内置数据变换

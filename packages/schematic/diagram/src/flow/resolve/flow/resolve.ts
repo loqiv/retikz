@@ -1,4 +1,5 @@
 import type { CanonicalTheme, IRChild, IRTarget } from '@retikz/core';
+import type { PropertyPath } from '@retikz/foundation';
 import { mergeProperties } from '@retikz/foundation';
 import type {
   GraphDefinitionRegistries,
@@ -41,8 +42,12 @@ import type {
   CanonicalFlowLayout,
   CanonicalFlowRelation,
   FlowResolveContext,
-  FlowSourcePath,
 } from './types';
+
+const DEFAULT_ENDPOINT_OVERLAP = FlowEndpointOverlapSchema.parse(undefined);
+
+const DEFAULT_FLOW_GROUPS = FlowDiagramSchema.shape.groups.parse(undefined);
+const DEFAULT_FLOW_LAYOUTS = FlowDiagramSchema.shape.layouts.parse(undefined);
 
 /** 补全默认空数组后的 Flow 目录输入形态 */
 type FlowCatalogSource = Required<Pick<IRFlowDiagram, 'groups' | 'layouts'>> & IRFlowDiagram;
@@ -50,14 +55,14 @@ type FlowCatalogSource = Required<Pick<IRFlowDiagram, 'groups' | 'layouts'>> & I
 type FlowResolveState = Readonly<{
   graph: GraphDefinitionRegistries;
   defaults: IRFlowDefaults;
-  ids: Map<string, FlowSourcePath>;
+  ids: Map<string, PropertyPath>;
   entities: Map<string, IRFlowEntity>;
   groups: Map<string, IRFlowGroup>;
   layouts: Map<string, IRFlowLayout>;
   owners: Map<string, string | undefined>;
 }>;
 
-const registerId = (state: FlowResolveState, id: string, path: FlowSourcePath): void => {
+const registerId = (state: FlowResolveState, id: string, path: PropertyPath): void => {
   if (state.ids.has(id)) {
     throw new RetikzDiagramError({
       code: RetikzDiagramErrorCode.FlowDuplicateId,
@@ -71,17 +76,17 @@ const registerId = (state: FlowResolveState, id: string, path: FlowSourcePath): 
 
 const registerCatalogs = (source: FlowCatalogSource, state: FlowResolveState): void => {
   source.entities.forEach((entity, entityIndex) => {
-    const path: FlowSourcePath = ['entities', entityIndex];
+    const path: PropertyPath = ['entities', entityIndex];
     registerId(state, entity.id, path);
     state.entities.set(entity.id, entity);
   });
   source.groups.forEach((group, groupIndex) => {
-    const path: FlowSourcePath = ['groups', groupIndex];
+    const path: PropertyPath = ['groups', groupIndex];
     registerId(state, group.id, path);
     state.groups.set(group.id, group);
   });
   source.layouts.forEach((layout, layoutIndex) => {
-    const path: FlowSourcePath = ['layouts', layoutIndex];
+    const path: PropertyPath = ['layouts', layoutIndex];
     registerId(state, layout.id, path);
     state.layouts.set(layout.id, layout);
   });
@@ -89,7 +94,7 @@ const registerCatalogs = (source: FlowCatalogSource, state: FlowResolveState): v
 
 const containmentFailure = (
   message: string,
-  path: FlowSourcePath,
+  path: PropertyPath,
   id: string,
   reason: 'duplicate-child' | 'multiple-parents' | 'orphan' | 'self-containment' | 'cycle',
 ): never => {
@@ -103,11 +108,11 @@ const containmentFailure = (
 const registerChildren = (
   state: FlowResolveState,
   children: ReadonlyArray<string>,
-  path: FlowSourcePath,
+  path: PropertyPath,
   ownerId?: string,
 ): void => {
   children.forEach((childId, childIndex) => {
-    const childPath: FlowSourcePath = [...path, childIndex];
+    const childPath: PropertyPath = [...path, childIndex];
     if (!state.ids.has(childId)) {
       throw new RetikzDiagramError({
         code: RetikzDiagramErrorCode.FlowReferenceNotFound,
@@ -209,7 +214,7 @@ const entityDefaultsOf = (defaults: IRFlowDefaultsEntity | undefined, source: IR
 
 const resolveEntityRecord = (
   source: IRFlowEntity,
-  path: FlowSourcePath,
+  path: PropertyPath,
   state: FlowResolveState,
 ): CanonicalFlowEntity => {
   const defaults = entityDefaultsOf(state.defaults.entity, source);
@@ -272,7 +277,7 @@ const groupDefaultsOverrideOf = (source: IRFlowGroup): IRFlowDefaults => {
   };
 };
 
-const resolveGroupRecord = (source: IRFlowGroup, path: FlowSourcePath, state: FlowResolveState): CanonicalFlowGroup => {
+const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: FlowResolveState): CanonicalFlowGroup => {
   const groupDefaults = mergeFlowDefaults(state.defaults, groupDefaultsOverrideOf(source)).group ?? {};
   const { title, description, ...arrangement } = groupDefaults.caption ?? {};
   const caption =
@@ -366,7 +371,7 @@ const relationDefaultsOf = (defaults: IRFlowDefaultsRelation | undefined, source
 };
 
 /** 递归校验穿点样条中间点中引用的节点标识均属于当前 Flow 的实体或分组 */
-const assertWaypointReferences = (target: IRTarget | string, path: FlowSourcePath, state: FlowResolveState): void => {
+const assertWaypointReferences = (target: IRTarget | string, path: PropertyPath, state: FlowResolveState): void => {
   if (typeof target === 'string' || (!Array.isArray(target) && 'id' in target)) {
     const id = typeof target === 'string' ? target : target.id;
     if (!state.ids.has(id) || state.layouts.has(id))
@@ -398,12 +403,12 @@ const resolveRelationRecord = (
 
     return {
       ...fields,
-      overlap: FlowEndpointOverlapSchema.parse(fields.overlap ?? state.defaults.relation?.[key]?.overlap),
+      overlap: fields.overlap ?? state.defaults.relation?.[key]?.overlap ?? DEFAULT_ENDPOINT_OVERLAP,
     };
   };
 
   const source = { ...authored, source: resolveEndpoint('source'), target: resolveEndpoint('target') };
-  const path: FlowSourcePath = ['relations', index];
+  const path: PropertyPath = ['relations', index];
   if (source.routing?.kind === 'smooth')
     source.routing.points.forEach((point, pointIndex) =>
       assertWaypointReferences(point, [...path, 'routing', 'points', pointIndex], state),
@@ -553,8 +558,8 @@ export const resolveFlowDiagram = (source: IRFlowDiagram, context: FlowResolveCo
   };
   const catalogs = {
     ...source,
-    groups: source.groups ?? FlowDiagramSchema.shape.groups.parse(undefined),
-    layouts: source.layouts ?? FlowDiagramSchema.shape.layouts.parse(undefined),
+    groups: source.groups ?? DEFAULT_FLOW_GROUPS,
+    layouts: source.layouts ?? DEFAULT_FLOW_LAYOUTS,
   };
   registerCatalogs(catalogs, state);
   assertCompleteContainment(catalogs, state);

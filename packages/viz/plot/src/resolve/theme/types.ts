@@ -1,23 +1,10 @@
-import type { IRNode, IRShapeValue } from '@retikz/core';
+import type { IRShapeValue } from '@retikz/core';
 
 import type { IRPlotAxisDefaults, IRPlotDefaults, IRPlotLegendGuide } from '../../schemas';
+import type { GuideTextStyle } from '../../shared';
 
-type GuideTextStyle = Partial<
-  Pick<
-    NonNullable<IRNode['style']> & NonNullable<IRNode['layout']> & Pick<IRNode, 'rotate'>,
-    | 'font'
-    | 'textColor'
-    | 'opacity'
-    | 'textAlign'
-    | 'lineHeight'
-    | 'maxTextWidth'
-    | 'textWrap'
-    | 'textOverflow'
-    | 'rotate'
-  >
->;
-
-type LegendStyle = NonNullable<IRPlotLegendGuide['style']>;
+/** 图例样式的非空配置，供主题合并和布局共用 */
+export type LegendStyle = NonNullable<IRPlotLegendGuide['style']>;
 
 /** Plot palette 解析结果：所有默认配色入口收敛到一个对象 */
 export type CanonicalPlotPalette = {

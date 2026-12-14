@@ -64,6 +64,7 @@
   "files": [
     "LICENSE",
     "README.md",
+    "skills",
     "dist/**/*"
   ],
   "scripts": {

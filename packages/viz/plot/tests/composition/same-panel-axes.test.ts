@@ -98,13 +98,12 @@ const sharedYOverlaySpec = {
 
 const parsePlotIR = (spec: unknown): IRPlot => PlotSchema.parse(spec);
 
-const expandOf = (spec: IRPlot): IRScope => {
-  return lowerPlotWithDataArtifact(
+const expandOf = (spec: IRPlot): IRScope =>
+  lowerPlotWithDataArtifact(
     spec,
     { weather: rows },
     { layout: { width: 480, height: 300 }, textMeasurer: measureLabel, provenance: true },
   ).child as IRScope;
-};
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 

@@ -4,7 +4,6 @@ export type {
   ChartExtensionProps,
   ChartLayoutProps,
   ChartPanelProps,
-  ChartTextAuthoring,
   ChartThemeDefinitionsProps,
   InputEmbeddableChartComponent,
 } from '../_shared';

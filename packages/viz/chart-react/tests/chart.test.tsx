@@ -916,14 +916,16 @@ describe('类型化点 Chart React 声明', () => {
         <ChartSource>Source</ChartSource>
         <ChartSubtitle>Subtitle</ChartSubtitle>
         <ChartTitle>
-          <Text font={{ weight: 'bold' }}>Title</Text>
+          <Text fill={0} font={{ weight: 'bold' }}>
+            Title
+          </Text>
         </ChartTitle>
         <ChartNote>Note</ChartNote>
       </>,
     );
 
     expect(input.source.presentation).toEqual({
-      title: { text: [{ text: 'Title', font: { weight: 'bold' } }] },
+      title: { text: [{ text: 'Title', fill: 0, font: { weight: 'bold' } }] },
       subtitle: { text: 'Subtitle' },
       note: { text: 'Note' },
       source: { text: 'Source' },

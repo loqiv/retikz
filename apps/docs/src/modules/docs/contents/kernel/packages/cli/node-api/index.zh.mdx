@@ -91,6 +91,8 @@ try {
 
 ## 错误与限制
 
+同步 Node API 不读取 CLI 开关。使用命令行可在 `validate` 和 `render` 时传 `--tex`；应用内接线见 [TeX](/kernel/packages/tex)。
+
 - **仅限 Node.js 环境**：`@retikz/cli` 使用 `node:fs`、`node:path` 与模块解析探测已安装包清单，并按需动态导入 `@napi-rs/canvas`，不适用于浏览器打包。浏览器或无框架通用运行时请使用 [`@retikz/vanilla`](/kernel/packages/vanilla)。
 - **输入保持稳定**：在调用 `prepareDiagram` 与渲染期间，调用方应保持传入的 JSON 对象不被原地修改。
 - **单进程共享度量器**：模块首次加载时会尝试初始化一次原生 `@napi-rs/canvas` 文本度量上下文并复用；缺失时统一降级为 `'fallback'`，且不阻止 SVG 导出。

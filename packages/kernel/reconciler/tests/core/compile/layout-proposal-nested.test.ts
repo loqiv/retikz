@@ -21,7 +21,7 @@ import {
   LayoutIntrinsicMode,
 } from '../../../../core/src';
 import type { CompileResult } from '../../../src/execute';
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 
 const fixedMeasurer: TextMeasurer = text => ({
   width: [...text].length * 10,
@@ -75,7 +75,7 @@ type NestedObservation = Readonly<{
 }>;
 
 type FixtureRun = Readonly<{
-  result: CompileResult;
+  result: Required<CompileResult>;
   warnings: ReadonlyArray<CompileWarning>;
   nestedObservations: ReadonlyArray<NestedObservation>;
   parentResults: ReadonlyArray<LayoutChildResult>;
@@ -241,7 +241,7 @@ const runNestedFixture = (): FixtureRun => {
       },
     ],
   };
-  const result = compileTestResult(scene, {
+  const result = compileTestResultWithArtifacts(scene, {
     composites: [failing, nested, parent],
     measureText: fixedMeasurer,
     padding: 0,

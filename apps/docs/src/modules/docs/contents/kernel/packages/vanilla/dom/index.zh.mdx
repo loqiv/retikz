@@ -52,15 +52,15 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 
 `mountSceneView()` 会在容器末尾插入根元素（`<svg>` 或 `<canvas>`）并返回 `SceneView` 实例，常用成员如下：
 
-| 成员                             | 用途                                      | 语义要点                                    |
-| -------------------------------- | ----------------------------------------- | ------------------------------------------- |
-| `view.root`                      | 访问挂载的 `<svg>` 或 `<canvas>` 元素     | 释放时自动从 DOM 移除                       |
-| `view.compileResult`             | 读取最近一次成功提交的 `CompileResult`    | 包含 `scene` 与 `artifacts`                 |
-| `view.animation`                 | 读取当前帧的动画控制器                    | 来自底层 `RenderTarget` 当前状态            |
-| `view.replace(source, options?)` | 用新的 `InputScene` 或 `IRScene` 替换场景 | 原子提交；失败保留旧帧与原动画配置          |
-| `view.hydrate({ handlers })`     | 追加一组按图元 ID 绑定的事件处理器        | 返回幂等 `{ dispose }` 句柄，仅解除本次注册 |
-| `view.diagnostics()`             | 读取并清空当前视图会话诊断                | 返回 `ReadonlyArray<ReconcilerDiagnostic>`  |
-| `view.dispose()`                 | 释放会话、取消系统偏好订阅并移除根元素    | 重复调用安全，不会二次卸载                  |
+| 成员                             | 用途                                      | 语义要点                                                   |
+| -------------------------------- | ----------------------------------------- | ---------------------------------------------------------- |
+| `view.root`                      | 访问挂载的 `<svg>` 或 `<canvas>` 元素     | 释放时自动从 DOM 移除                                      |
+| `view.compileResult`             | 读取最近一次成功提交的 `CompileResult`    | 包含 `scene`；仅开启 `captureArtifacts` 时包含 `artifacts` |
+| `view.animation`                 | 读取当前帧的动画控制器                    | 来自底层 `RenderTarget` 当前状态                           |
+| `view.replace(source, options?)` | 用新的 `InputScene` 或 `IRScene` 替换场景 | 原子提交；失败保留旧帧与原动画配置                         |
+| `view.hydrate({ handlers })`     | 追加一组按图元 ID 绑定的事件处理器        | 返回幂等 `{ dispose }` 句柄，仅解除本次注册                |
+| `view.diagnostics()`             | 读取并清空当前视图会话诊断                | 返回 `ReadonlyArray<ReconcilerDiagnostic>`                 |
+| `view.dispose()`                 | 释放会话、取消系统偏好订阅并移除根元素    | 重复调用安全，不会二次卸载                                 |
 
 ### 替换场景与回滚
 

@@ -64,7 +64,7 @@ export const emitTableCellBackground = (
     ],
     style: {
       color: masterColor,
-      fill: structuredClone(background.fill) as IRPaintValue,
+      fill: background.fill as IRPaintValue,
       stroke: 'none',
       opacity: { fill: background.fillOpacity ?? 1, stroke: 0 },
     },
@@ -77,7 +77,7 @@ export const emitTableCellBackground = (
  * @param tableId 可选的所属表格标识，提供时会据此生成稳定的路径 `id`
  * @returns 携带完整描边样式与边框元数据的 Core 路径
  */
-export const emitTableBorderPath = (edge: TableBorderEdge, tableId?: string): IRPath => ({
+const emitTableBorderPath = (edge: TableBorderEdge, tableId?: string): IRPath => ({
   type: 'path',
   ...(tableId === undefined ? {} : { id: `${tableId}/border/${edge.key}` }),
   meta: tableBorderPathMetaOf(edge, tableId),
@@ -88,7 +88,7 @@ export const emitTableBorderPath = (edge: TableBorderEdge, tableId?: string): IR
   style: {
     fill: 'none',
     color: edge.style.color,
-    stroke: structuredClone(edge.style.stroke) as IRPaintValue,
+    stroke: edge.style.stroke as IRPaintValue,
     strokeWidth: edge.style.width,
     ...(edge.style.dashPattern === undefined ? {} : { dashPattern: [...edge.style.dashPattern] }),
     dashOffset: edge.style.dashOffset,

@@ -1,5 +1,5 @@
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
-import { boundsToRect, mergeBounds, rectToBounds } from '@retikz/math';
+import { mergeBoundsRects } from '@retikz/math';
 
 import type {
   CanonicalFlowLayoutOptions,
@@ -11,6 +11,7 @@ import type {
   InputFlowLayoutRelation,
 } from '../../../contract';
 import type { FlowDirection } from '../../../shared';
+import { findCommonFlowScope } from '../../../shared/geometry';
 import { routeFlowRelations } from '../routing';
 import type { LayeredRankEdge } from './topology';
 import { resolveLayeredRanks } from './topology';
@@ -44,28 +45,25 @@ const ZERO_INSETS: Readonly<BoundsInsets> = Object.freeze({ top: 0, right: 0, bo
 
 /** 将分组内固定容器溢出后代的完整占位并入分组内容边界，并将子树平移至原点对齐 */
 const encloseGroupContent = (content: ScopeLayoutResult): ScopeLayoutResult => {
-  let bounds = rectToBounds({ x: 0, y: 0, width: content.width, height: content.height });
+  let complete: BoundsRect = { x: 0, y: 0, width: content.width, height: content.height };
 
   const visit = (elements: ReadonlyArray<PlacedElement>, offsetX: number, offsetY: number): void => {
     for (const element of elements) {
       const x = element.bounds.x + offsetX;
       const y = element.bounds.y + offsetY;
       const margin = element.input.kind === 'leaf' ? element.input.margin : ZERO_INSETS;
-      bounds = mergeBounds(
-        bounds,
-        rectToBounds({
+      complete =
+        mergeBoundsRects(complete, {
           x: x - margin.left,
           y: y - margin.top,
           width: element.bounds.width + margin.left + margin.right,
           height: element.bounds.height + margin.top + margin.bottom,
-        }),
-      )!;
+        }) ?? complete;
       if (element.input.kind === 'layout' && element.children !== undefined) visit(element.children.elements, x, y);
     }
   };
 
   visit(content.elements, 0, 0);
-  const complete = boundsToRect(bounds);
 
   return {
     width: complete.width,
@@ -94,18 +92,6 @@ const buildInputIndex = (elements: ReadonlyArray<InputFlowLayoutElement>): Layer
   return { scopes, kinds };
 };
 
-const commonScope = (source: ReadonlyArray<string>, target: ReadonlyArray<string>): string | undefined => {
-  let result: string | undefined;
-  const length = Math.min(source.length, target.length);
-
-  for (let index = 0; index < length; index += 1) {
-    if (source[index] !== target[index]) break;
-    result = source[index];
-  }
-
-  return result;
-};
-
 const directChildId = (endpoint: string, scopes: ReadonlyArray<string>, scopeId: string | undefined): string => {
   if (scopeId === undefined) return scopes[0] ?? endpoint;
   const index = scopes.indexOf(scopeId);
@@ -124,7 +110,7 @@ const rankEdgesForScope = (
 
         const sourceScopes = index.scopes.get(relation.source.id) ?? [];
         const targetScopes = index.scopes.get(relation.target.id) ?? [];
-        if (commonScope(sourceScopes, targetScopes) !== scopeId) return [];
+        if (findCommonFlowScope(sourceScopes, targetScopes) !== scopeId) return [];
 
         const authoredSource = directChildId(relation.source.id, sourceScopes, scopeId);
         const authoredTarget = directChildId(relation.target.id, targetScopes, scopeId);
@@ -155,7 +141,7 @@ const withLayoutLabelMargins = (
 
     const sourceScopes = index.scopes.get(relation.source.id) ?? [];
     const targetScopes = index.scopes.get(relation.target.id) ?? [];
-    if (commonScope(sourceScopes, targetScopes) !== layoutId) continue;
+    if (findCommonFlowScope(sourceScopes, targetScopes) !== layoutId) continue;
 
     const source = directChildId(relation.source.id, sourceScopes, layoutId);
     const target = directChildId(relation.target.id, targetScopes, layoutId);
@@ -169,18 +155,23 @@ const withLayoutLabelMargins = (
       (layout.direction === 'right' || layout.direction === 'left'
         ? relation.labelSize.width
         : relation.labelSize.height) / 2;
-    if (layout.direction === 'right') {
-      reserveMargin(first, 'right', halfExtent);
-      reserveMargin(second, 'left', halfExtent);
-    } else if (layout.direction === 'left') {
-      reserveMargin(first, 'left', halfExtent);
-      reserveMargin(second, 'right', halfExtent);
-    } else if (layout.direction === 'down') {
-      reserveMargin(first, 'bottom', halfExtent);
-      reserveMargin(second, 'top', halfExtent);
-    } else {
-      reserveMargin(first, 'top', halfExtent);
-      reserveMargin(second, 'bottom', halfExtent);
+    switch (layout.direction) {
+      case 'right':
+        reserveMargin(first, 'right', halfExtent);
+        reserveMargin(second, 'left', halfExtent);
+        break;
+      case 'left':
+        reserveMargin(first, 'left', halfExtent);
+        reserveMargin(second, 'right', halfExtent);
+        break;
+      case 'down':
+        reserveMargin(first, 'bottom', halfExtent);
+        reserveMargin(second, 'top', halfExtent);
+        break;
+      default:
+        reserveMargin(first, 'top', halfExtent);
+        reserveMargin(second, 'bottom', halfExtent);
+        break;
     }
   }
 
@@ -264,33 +255,35 @@ const sizeElement = (
 
 /** 将任意主方向下的元素物理尺寸与外边距统一旋转投影到向右的规范主轴坐标系 */
 const projectSizedElementToCanonicalAxes = (element: SizedElement, direction: FlowDirection): SizedElement => {
-  if (direction === 'right') return element;
-  if (direction === 'left') {
-    return {
-      ...element,
-      margin: { ...element.margin, right: element.margin.left, left: element.margin.right },
-    };
+  switch (direction) {
+    case 'right':
+      return element;
+    case 'left':
+      return {
+        ...element,
+        margin: { ...element.margin, right: element.margin.left, left: element.margin.right },
+      };
+    default:
+      return {
+        ...element,
+        width: element.height,
+        height: element.width,
+        margin:
+          direction === 'down'
+            ? {
+                top: element.margin.left,
+                right: element.margin.bottom,
+                bottom: element.margin.right,
+                left: element.margin.top,
+              }
+            : {
+                top: element.margin.left,
+                right: element.margin.top,
+                bottom: element.margin.right,
+                left: element.margin.bottom,
+              },
+      };
   }
-
-  return {
-    ...element,
-    width: element.height,
-    height: element.width,
-    margin:
-      direction === 'down'
-        ? {
-            top: element.margin.left,
-            right: element.margin.bottom,
-            bottom: element.margin.right,
-            left: element.margin.top,
-          }
-        : {
-            top: element.margin.left,
-            right: element.margin.top,
-            bottom: element.margin.right,
-            left: element.margin.bottom,
-          },
-  };
 };
 
 const transformBounds = (
@@ -298,18 +291,21 @@ const transformBounds = (
   direction: FlowDirection,
   width: number,
 ): Readonly<BoundsRect> => {
-  if (direction === 'right') return bounds;
-  if (direction === 'left') return { ...bounds, x: width - bounds.x - bounds.width };
-  if (direction === 'down') {
-    return { x: bounds.y, y: bounds.x, width: bounds.height, height: bounds.width };
+  switch (direction) {
+    case 'right':
+      return bounds;
+    case 'left':
+      return { ...bounds, x: width - bounds.x - bounds.width };
+    case 'down':
+      return { x: bounds.y, y: bounds.x, width: bounds.height, height: bounds.width };
+    default:
+      return {
+        x: bounds.y,
+        y: width - bounds.x - bounds.width,
+        width: bounds.height,
+        height: bounds.width,
+      };
   }
-
-  return {
-    x: bounds.y,
-    y: width - bounds.x - bounds.width,
-    width: bounds.height,
-    height: bounds.width,
-  };
 };
 
 /** 计算作用域内各相邻层级间距，为跨层关系标签预留完整主轴尺寸 */
@@ -329,7 +325,7 @@ const rankGapsForScope = (
 
     const sourceScopes = index.scopes.get(relation.source.id) ?? [];
     const targetScopes = index.scopes.get(relation.target.id) ?? [];
-    if (commonScope(sourceScopes, targetScopes) !== scopeId) continue;
+    if (findCommonFlowScope(sourceScopes, targetScopes) !== scopeId) continue;
 
     const source = directChildId(relation.source.id, sourceScopes, scopeId);
     const target = directChildId(relation.target.id, targetScopes, scopeId);

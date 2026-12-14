@@ -1,3 +1,4 @@
+import { PathLabelPosition } from '@retikz/core';
 import type { IRNode, IRPath, IRStep } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 
@@ -11,12 +12,11 @@ import {
   AxisTickShapeOrientation,
   AxisTitleAnchor,
   AxisTitleOrientation,
-  AxisTitlePlacementKeyword,
   PlotLayerZIndex,
 } from '../../schemas';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../shared';
-import type { GuideTextStyle } from '../../shared';
+import type { AxisGridConfig, GuideLineStyle, GuidePathStyle, GuideTextStyle } from '../../shared';
 
 /** 一段直线（首尾两点） */
 export type Segment = [readonly [number, number], readonly [number, number]];
@@ -33,16 +33,6 @@ export type TickShapePlacement = {
   normal: readonly [number, number];
   tangent: readonly [number, number];
 };
-
-type GuideLineStyle = Partial<
-  Pick<NonNullable<IRPath['style']>, 'stroke' | 'strokeWidth' | 'opacity' | 'dashPattern' | 'dashOffset' | 'lineCap'>
-> & {
-  drawOpacity?: number;
-};
-
-type GuidePathStyle = Partial<
-  Pick<NonNullable<IRPath['style']>, 'stroke' | 'strokeWidth' | 'opacity' | 'dashPattern' | 'dashOffset' | 'lineCap'>
->;
 
 type AxisTickMarkToken = Exclude<NonNullable<AxisTicksToken['mark']>, false>;
 
@@ -70,11 +60,9 @@ type AxisTitleConfig = {
   layout?: AxisTitleLayoutValue;
 } & GuideTextStyle;
 
-type AxisGridToken = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
+type AxisMinorGridToken = Exclude<NonNullable<AxisGridConfig['minor']>, false>;
 
-type AxisMinorGridToken = Exclude<NonNullable<AxisGridToken['minor']>, false>;
-
-type AxisGridTickOptions = Pick<AxisGridToken, 'ticks' | 'density' | 'includeDomain' | 'bandPosition'>;
+type AxisGridTickOptions = Pick<AxisGridConfig, 'ticks' | 'density' | 'includeDomain' | 'bandPosition'>;
 
 const textStyleProps = (style: GuideTextStyle | undefined): GuideTextStyle => ({
   ...(style?.font !== undefined ? { font: style.font } : {}),
@@ -170,14 +158,15 @@ const appendMissingScaleRangeBoundaries = (scale: PositionScale, coordinates: Ar
 
   boundaries.forEach(boundary => {
     if (!Number.isFinite(boundary)) return;
-    if (result.some(existing => Number.isFinite(existing) && Math.abs(existing - boundary) <= 1e-6)) return;
+    if (result.some(existing => Math.abs(existing - boundary) <= 1e-6)) return;
     result.push(boundary);
   });
 
   return result;
 };
 
-const resolveLineStyleProps = (style: GuideLineStyle | undefined): GuidePathStyle => ({
+/** 提取指南线段样式字段为 Core Path 样式 */
+export const lineStyleProps = (style: GuideLineStyle | undefined): GuidePathStyle => ({
   ...(style?.stroke !== undefined ? { stroke: style.stroke } : {}),
   ...(style?.strokeWidth !== undefined ? { strokeWidth: style.strokeWidth } : {}),
   ...(style?.opacity !== undefined
@@ -198,7 +187,7 @@ const axisTickLineMarkOf = (
   if (mark === undefined) {
     return {
       length: guide.ticks?.length ?? DEFAULT_AXIS_TICK_LENGTH,
-      line: guide.ticks?.line === false ? false : resolveLineStyleProps(guide.ticks?.line),
+      line: guide.ticks?.line === false ? false : lineStyleProps(guide.ticks?.line),
     };
   }
 
@@ -206,16 +195,13 @@ const axisTickLineMarkOf = (
 
   return {
     length: mark.length ?? DEFAULT_AXIS_TICK_LENGTH,
-    line: mark.line === false ? false : resolveLineStyleProps(mark.line),
+    line: mark.line === false ? false : lineStyleProps(mark.line),
   };
 };
 
-/** 提取指南线段样式字段为 Core Path 样式 */
-export const lineStyleProps = resolveLineStyleProps;
-
 /** 读取坐标轴主线样式，关闭时返回 false */
 export const axisLineStyleOf = (guide: IRPlotAxisGuide): GuidePathStyle | false =>
-  guide.line === false ? false : resolveLineStyleProps(guide.line);
+  guide.line === false ? false : lineStyleProps(guide.line);
 
 /** 读取启用状态下的坐标轴主线对象配置 */
 export const axisLineTokenOf = (guide: IRPlotAxisGuide): AxisLineToken | undefined =>
@@ -246,8 +232,7 @@ export const axisTickLengthOf = (guide: IRPlotAxisGuide): number => {
 /** 读取线段刻度样式，非线段或关闭时返回 false */
 export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): GuidePathStyle | false => {
   const line = axisTickLineMarkOf(guide);
-  if (line === null || line === false || line.line === false) return false;
-  return line.line;
+  return line === null || line === false || line.line === false ? false : line.line;
 };
 
 /** 将轴标题位置关键字或数值折算为 [0, 1] 沿轴比例 */
@@ -255,17 +240,17 @@ export const axisTitlePlacementRatioOf = (placement: AxisTitlePlacementValue | u
   if (typeof placement === 'number') return placement;
 
   switch (placement) {
-    case AxisTitlePlacementKeyword.AtStart:
+    case PathLabelPosition.AtStart:
       return 0;
-    case AxisTitlePlacementKeyword.VeryNearStart:
+    case PathLabelPosition.VeryNearStart:
       return 0.125;
-    case AxisTitlePlacementKeyword.NearStart:
+    case PathLabelPosition.NearStart:
       return 0.25;
-    case AxisTitlePlacementKeyword.NearEnd:
+    case PathLabelPosition.NearEnd:
       return 0.75;
-    case AxisTitlePlacementKeyword.VeryNearEnd:
+    case PathLabelPosition.VeryNearEnd:
       return 0.875;
-    case AxisTitlePlacementKeyword.AtEnd:
+    case PathLabelPosition.AtEnd:
       return 1;
     default:
       return 0.5;
@@ -365,15 +350,15 @@ export const axisTickLabelGapOf = (guide: IRPlotAxisGuide): number =>
   guide.tickLabels !== false ? (guide.tickLabels?.gap ?? DEFAULT_AXIS_LABEL_GAP) : DEFAULT_AXIS_LABEL_GAP;
 
 /** 读取对象形态的网格配置 */
-export const axisGridTokenOf = (guide: IRPlotAxisGuide): AxisGridToken | undefined =>
+export const axisGridTokenOf = (guide: IRPlotAxisGuide): AxisGridConfig | undefined =>
   typeof guide.grid === 'object' ? guide.grid : undefined;
 
 /** 读取启用状态下的次网格配置 */
-export const axisMinorGridTokenOf = (grid: AxisGridToken | undefined): AxisMinorGridToken | undefined =>
+export const axisMinorGridTokenOf = (grid: AxisGridConfig | undefined): AxisMinorGridToken | undefined =>
   grid?.minor !== undefined && grid.minor !== false ? grid.minor : undefined;
 
 /** 提取网格线样式 */
-export const axisGridStyleOf = (grid: AxisGridToken | AxisMinorGridToken | undefined): GuidePathStyle | undefined =>
+export const axisGridStyleOf = (grid: AxisGridConfig | AxisMinorGridToken | undefined): GuidePathStyle | undefined =>
   grid === undefined ? undefined : lineStyleProps(grid);
 
 /** 计算带状比例尺上按 bandPosition 偏移后的网格线坐标 */

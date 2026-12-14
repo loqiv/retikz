@@ -1,4 +1,13 @@
-import type { IRAxisScale, IRBoxSize, IRChild, IRNode, IRNodeDefault, IRNodeLabel, IRScope } from '@retikz/core';
+import type {
+  IRPaintValue,
+  IRAxisScale,
+  IRBoxSize,
+  IRChild,
+  IRNode,
+  IRNodeDefault,
+  IRNodeLabel,
+  IRScope,
+} from '@retikz/core';
 
 import type {
   CoordinateFrame,
@@ -11,7 +20,6 @@ import { markProperty, unencodedMarkProperties, markInstances, markInstanceKey }
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
 import { BuiltinPlotMark, PointMarkSchema } from '../../../schemas';
-import type { MarkPaint } from '../_shared';
 import {
   attachMarkAnchor,
   attachDatumLabel,
@@ -32,8 +40,7 @@ import {
   resolveNodeMarkLabels,
 } from '../_shared';
 import type { MarkDefinition } from '../types';
-import { pointGlyphStyle } from './point-glyph';
-import { POINT_DEFAULT_RADIUS } from './point-glyph';
+import { pointGlyphStyle, POINT_DEFAULT_RADIUS } from './point-glyph';
 
 /** 自由文本 node 样式（无 shape 边框：padding0 + 无描边 + textColor 上提到子 Scope；色走文本而非 fill） */
 const textStyle = (textColor: string, mark: IRPlotPointMark): IRNodeDefault => {
@@ -98,8 +105,8 @@ export const lowerPoint = (
   }
   const colorOf = channelValueOf<string>(channels, 'color');
   const fillOf =
-    mark.encodings.fill !== undefined && !colorOf ? channelValueOf<MarkPaint>(channels, 'fill') : undefined;
-  const strokeOf = mark.encodings.stroke !== undefined ? channelValueOf<MarkPaint>(channels, 'stroke') : undefined;
+    mark.encodings.fill !== undefined && !colorOf ? channelValueOf<IRPaintValue>(channels, 'fill') : undefined;
+  const strokeOf = mark.encodings.stroke !== undefined ? channelValueOf<IRPaintValue>(channels, 'stroke') : undefined;
   const defaultColor = channelDefaultOf<string>(channels, 'color') ?? DEFAULT_FILL;
   const isText = mark.encodings.text !== undefined || mark.properties?.text !== undefined;
   const textOf = isText ? channelValueOf<NonNullable<IRNode['text']>>(channels, 'label') : undefined;
@@ -241,7 +248,7 @@ export const lowerPoint = (
 
   if (placed.length === 0) return null;
 
-  const fillConstant = channelDefaultOf<MarkPaint>(channels, 'fill') ?? markProperty<MarkPaint>(mark, 'fill');
+  const fillConstant = channelDefaultOf<IRPaintValue>(channels, 'fill') ?? markProperty<IRPaintValue>(mark, 'fill');
   const layer: IRScope = !colorOf
     ? {
         type: 'scope',

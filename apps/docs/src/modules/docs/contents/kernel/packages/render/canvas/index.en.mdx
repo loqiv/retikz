@@ -13,6 +13,8 @@ The preview below shares the same IR as the [SVG page](/kernel/packages/render/s
 
 ## How to use it
 
+Shadow and gradient stop opacity multiplies the alpha in the color. For example, `rgb(255 0 0 / 40%)` with `opacity: 0.5` gives 20% opacity.
+
 **React** — pass `renderer="canvas"` to `<Layout>` explicitly:
 
 ```tsx

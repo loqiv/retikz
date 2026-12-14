@@ -1,15 +1,22 @@
+import type { ScaleResolution } from '@retikz/data';
+import { BuiltinDataScale, parseScaleOperation, resolveScale } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
-import {
-  scaleLinear as d3ScaleLinear,
-  scaleLog as d3ScaleLog,
-  scalePow as d3ScalePow,
-  scaleRadial as d3ScaleRadial,
-  scaleSymlog as d3ScaleSymlog,
-} from 'd3-scale';
 
 import { RetikzPlotError } from '../../error';
 import type { IRPlotDomainPadding } from '../../schemas';
 import { PlotDomainPaddingKind } from '../../schemas';
+
+/** 从 Data 内置比例尺的参数契约读取用于值域扩展与反算的数值默认值 */
+const readScaleNumberDefault = (type: BuiltinDataScale, key: string): number => {
+  const value = parseScaleOperation({ type }).params?.[key];
+  if (typeof value !== 'number') throw new RetikzPlotError(`plot: missing numeric default for ${type}.${key}`);
+  return value;
+};
+
+const DEFAULT_LOG_BASE = readScaleNumberDefault(BuiltinDataScale.Log, 'base');
+
+/** 位置比例尺的指数校验与值域计算使用同一个默认指数 */
+export const DEFAULT_POW_EXPONENT = readScaleNumberDefault(BuiltinDataScale.Pow, 'exponent');
 
 /** 可按连续值域规则扩展的 position scale 族 */
 type PositionDomainFamily = 'linear' | 'time' | 'log' | 'pow' | 'sqrt' | 'symlog' | 'radial';
@@ -42,15 +49,13 @@ type DomainPaddingResolution = Readonly<{
   upper: number;
 }>;
 
-const finiteDomain = (domain: readonly [number, number], scaleName: string): [number, number] => {
+const assertFiniteDomain = (domain: readonly [number, number], scaleName: string): void => {
   const [lower, upper] = domain;
   if (!isFiniteNumber(lower) || !isFiniteNumber(upper)) {
     throw new RetikzPlotError(
       `plot: scale "${scaleName}" domain must contain finite numbers (got [${lower}, ${upper}])`,
     );
   }
-
-  return [lower, upper];
 };
 
 const resolveDomainPadding = (padding: IRPlotDomainPadding | undefined): DomainPaddingResolution => {
@@ -99,8 +104,7 @@ const expandAdditiveSingleValue = (
   clampLowerZero: boolean,
 ): [number, number] => {
   const span = singleValueSpan ?? defaultSingleValueSpan(value);
-  if (clampLowerZero) return [Math.max(0, value - span / 2), value + span / 2];
-  return [value - span / 2, value + span / 2];
+  return clampLowerZero ? [Math.max(0, value - span / 2), value + span / 2] : [value - span / 2, value + span / 2];
 };
 
 const expandLogSingleValue = (value: number, singleValueSpan: number | undefined, base: number): [number, number] => {
@@ -140,47 +144,46 @@ const applyLogRatioPadding = (
     : [power(lower + span * padding.lower), power(upper - span * padding.upper)];
 };
 
+const requiresNonNegativeDomain = ({ family, exponent }: PaddedDomainResolveOptions): boolean =>
+  family === 'sqrt' || family === 'radial' || (family === 'pow' && !Number.isInteger(exponent ?? DEFAULT_POW_EXPONENT));
+
 const invertRangeEndpoints = (
   options: PaddedDomainResolveOptions,
   domain: readonly [number, number],
   range: readonly [number, number],
 ): [number, number] => {
-  switch (options.family) {
-    case 'linear':
-    case 'time': {
-      const scale = d3ScaleLinear().domain([domain[0], domain[1]]).range([range[0], range[1]]);
-      return [scale.invert(options.range[0]), scale.invert(options.range[1])];
-    }
-    case 'log': {
-      const scale = d3ScaleLog()
-        .base(options.base ?? 10)
-        .domain([domain[0], domain[1]])
-        .range([range[0], range[1]]);
-      return [scale.invert(options.range[0]), scale.invert(options.range[1])];
-    }
-    case 'pow': {
-      const scale = d3ScalePow()
-        .exponent(options.exponent ?? 2)
-        .domain([domain[0], domain[1]])
-        .range([range[0], range[1]]);
-      return [scale.invert(options.range[0]), scale.invert(options.range[1])];
-    }
-    case 'sqrt': {
-      const scale = d3ScalePow().exponent(0.5).domain([domain[0], domain[1]]).range([range[0], range[1]]);
-      return [scale.invert(options.range[0]), scale.invert(options.range[1])];
-    }
-    case 'symlog': {
-      const scale = d3ScaleSymlog()
-        .constant(options.constant ?? 1)
-        .domain([domain[0], domain[1]])
-        .range([range[0], range[1]]);
-      return [scale.invert(options.range[0]), scale.invert(options.range[1])];
-    }
-    case 'radial': {
-      const scale = d3ScaleRadial().domain([domain[0], domain[1]]).range([range[0], range[1]]);
-      return [scale.invert(options.range[0]), scale.invert(options.range[1])];
-    }
+  const { family, scaleName, base, exponent, constant } = options;
+  // 反算只使用原始数学映射；nice 和 clamp 留到最终位置映射再应用。
+  const params = {
+    nice: false,
+    clamp: false,
+    ...(base === undefined ? {} : { base }),
+    ...(exponent === undefined ? {} : { exponent }),
+    ...(constant === undefined ? {} : { constant }),
+  };
+  let invert: ScaleResolution['invert'];
+  try {
+    invert = resolveScale({ type: family, domain: [...domain], range: [...range], params }).invert;
+  } catch (cause) {
+    throw new RetikzPlotError(`plot: ${family} scale "${scaleName}" failed to resolve domainPadding`, { cause });
   }
+  if (invert === undefined)
+    throw new RetikzPlotError(`plot: scale "${scaleName}" requires an inverse for domainPadding`);
+
+  const lower = invert(options.range[0]);
+  const upper = invert(options.range[1]);
+  if (lower === undefined || upper === undefined) {
+    // Data 不返回超出输入约束的反算值；不能用原端点替代，否则会静默丢失留白。
+    const constraint =
+      family === 'log'
+        ? 'strictly positive and finite'
+        : requiresNonNegativeDomain(options)
+          ? 'non-negative and finite'
+          : 'finite';
+    throw new RetikzPlotError(`plot: ${family} scale "${scaleName}" padded domain must be ${constraint}`);
+  }
+
+  return [lower, upper];
 };
 
 const applyRangePadding = (
@@ -207,7 +210,9 @@ const applyRangePadding = (
   const direction = Math.sign(rangeEnd - rangeStart);
   const innerRange: [number, number] = [rangeStart + direction * padding.lower, rangeEnd - direction * padding.upper];
 
-  return finiteDomain(invertRangeEndpoints(options, domain, innerRange), options.scaleName);
+  const inverted = invertRangeEndpoints(options, domain, innerRange);
+  assertFiniteDomain(inverted, options.scaleName);
+  return inverted;
 };
 
 /**
@@ -215,13 +220,10 @@ const applyRangePadding = (
  * @description 对单值 domain 先展开，再按显式 domain padding 单位与 scale 族约束处理 log / non-negative 等边界
  */
 export const resolvePaddedDomain = (options: PaddedDomainResolveOptions): [number, number] => {
-  const source = finiteDomain(options.domain, options.scaleName);
-  const exponent = options.exponent ?? 2;
-  const base = options.base ?? 10;
-  const clampLowerZero =
-    options.family === 'sqrt' ||
-    options.family === 'radial' ||
-    (options.family === 'pow' && !Number.isInteger(exponent));
+  assertFiniteDomain(options.domain, options.scaleName);
+  const source: [number, number] = [options.domain[0], options.domain[1]];
+  const base = options.base ?? DEFAULT_LOG_BASE;
+  const clampLowerZero = requiresNonNegativeDomain(options);
 
   if (options.family === 'log') assertStrictlyPositive(source, options.scaleName, 'source');
   if (clampLowerZero) assertNonNegative(source, options.scaleName, options.family, 'source');

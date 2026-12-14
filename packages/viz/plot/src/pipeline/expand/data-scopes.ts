@@ -12,12 +12,12 @@ import {
 import type { PreparedPlotData, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { createFieldCollector } from '../../providers';
-import { isSingleMark, resolvePlotDataExecution } from '../../resolve';
+import { isSingleMark } from '../../resolve';
 import { resolveComposition, resolveFacetPanels } from '../../resolve/composition';
 import type { MarkDataView } from '../../resolve/coordinate';
 import { collectMarkFields } from '../../resolve/mark';
 import type { IRPlot, IRPlotMark } from '../../schemas';
-import { applyMarkTransforms, preparePlotRegistries, prepareRows } from './data';
+import { applyMarkTransforms, preparePlotRegistries, prepareRows, resolvePlotDataExecution } from './data';
 import { plotMarkTransformsOf } from './preparation';
 import type { PlotsLoweringOptions } from './types';
 

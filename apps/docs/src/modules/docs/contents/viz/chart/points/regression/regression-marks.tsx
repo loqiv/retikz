@@ -21,9 +21,7 @@ export const previewSource = {
 };
 
 /** 随演示区域重新布局 */
-const RegressionMarks: FC = () => {
-  return render(usePreviewDimensions(), usePreviewControls(contract.controls));
-};
+const RegressionMarks: FC = () => render(usePreviewDimensions(), usePreviewControls(contract.controls));
 export default RegressionMarks;
 
 /** 控件模块的显式注册回退 */

@@ -7,14 +7,16 @@ retikz 使用一组统一的位置表达来描述实体放置与路径目标解�
 
 笛卡尔、极坐标、user units 与 viewBox 的完整模型集中在[坐标系](/kernel/components/basic/coordinate-system)。本页从“一个位置如何依赖另一个实体”开始，只讲关系型定位与路径 target。
 
-| 任务         | 典型写法                                  | 可用位置                          |
-| ------------ | ----------------------------------------- | --------------------------------- |
-| 绝对位置     | `[x, y]` / `{ angle, radius }`            | 实体位置、路径目标                |
-| 引用图元     | `{ id, anchor? }`                         | 路径目标                          |
-| 方向 / 偏移  | `{ direction, of }` / `{ of, offset }`    | 实体位置；偏移也可作路径目标      |
-| 锚点对齐     | `{ kind: 'anchor', target, selfAnchor? }` | `Node.position`、`Scope.position` |
-| 两点之间     | `{ between: [A, B], fraction }`           | 实体位置、路径目标                |
-| 路径相对移动 | `{ relative }` / `{ relativeAccumulate }` | 仅路径目标                        |
+| 任务         | 典型写法                                                                                      | 可用位置                          |
+| ------------ | --------------------------------------------------------------------------------------------- | --------------------------------- |
+| 笛卡尔坐标   | `[x, y]`                                                                                      | 实体位置、路径目标                |
+| 极坐标       | `origin?: string \| IRPosition \| IRPolarPosition`<br />`angle: number`<br />`radius: number` | 实体位置、路径目标                |
+| 引用图元     | `id: string`<br />`anchor?: IRAnchorRef`                                                      | 路径目标                          |
+| 方向相对     | `direction: Anchor`<br />`of: string`<br />`distance?: number`                                | 实体位置                          |
+| 基点偏移     | `of: string \| IRPosition \| IRPolarPosition`<br />`offset: [number, number]`                 | 实体位置、路径目标                |
+| 锚点对齐     | `kind: 'anchor'`<br />`target: IRNodeTarget`<br />`selfAnchor?: IRAnchorRef`                  | `Node.position`、`Scope.position` |
+| 两点之间     | `between: [IRAbsoluteTarget, IRAbsoluteTarget]`<br />`fraction: number`                       | 实体位置、路径目标                |
+| 路径相对移动 | `{ relative }` / `{ relativeAccumulate }`                                                     | 仅路径目标                        |
 
 ## 节点 id 引用
 

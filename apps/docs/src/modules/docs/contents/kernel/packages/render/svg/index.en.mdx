@@ -17,6 +17,8 @@ Document builders and string output in `@retikz/render/svg` accept `defaultFontF
 
 ## How to use it
 
+For standalone files, `renderToSvgString(scene, { idPrefix, reusePaths: true })` can replace repeated anonymous filled paths with references inside the SVG. CLI exports enable this option. Leave it at the default (`false`) for hydration or CSS that targets individual path elements.
+
 **React** — `<Layout>` defaults to SVG, so `renderer` is optional:
 
 ```tsx

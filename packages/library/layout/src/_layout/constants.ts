@@ -3,6 +3,9 @@ import type { ValueOf } from '@retikz/foundation';
 /** Layout 复合组件在 Core 中注册使用的命名空间 */
 export const LAYOUT_NAMESPACE = 'layout' as const;
 
+/** 布局单个坐标轴允许解析的显式与隐式轨道总数上限 */
+export const LAYOUT_MAX_TRACKS_PER_AXIS = 10_000;
+
 /** 容器在单条物理轴上的尺寸策略种类 */
 export const LayoutAxisSizeKind = {
   /** 根据子内容尺寸贡献决定容器尺寸 */
@@ -21,6 +24,8 @@ export const LayoutItemKind = {
   Grid: 'grid',
   /** 叠层布局容器 */
   Overlay: 'overlay',
+  /** 多槽轨道流布局容器 */
+  Track: 'track',
 } as const;
 
 /** 子项在物理轴上的基础对齐方式 */

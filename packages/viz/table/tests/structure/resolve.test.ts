@@ -1,4 +1,4 @@
-﻿import type { IRChild } from '@retikz/core';
+import type { IRChild } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal, strictObject, string } from 'zod';
 
@@ -90,10 +90,6 @@ describe('resolveTableStructure', () => {
         source: { kind: 'manual', row: 1, column: 1 },
       },
     ]);
-    expect(Object.isFrozen(model)).toBe(true);
-    expect(Object.isFrozen(model.cells)).toBe(true);
-    expect(Object.isFrozen(model.cells[0].payload)).toBe(true);
-    expect(Object.isFrozen(model.cells[0].source)).toBe(true);
   });
 
   it('实现手动标题/正文位置并拒绝语义不匹配', () => {
@@ -327,14 +323,10 @@ describe('resolveTableStructure', () => {
     const presented = presentTable(formatDefaultTable(semantic));
     const customPresented = presentTable(formatDefaultTable(semanticWithCustom), { presentationDefinitions: [custom] });
 
-    expect(presented.semantic).not.toBe(semantic);
     expect(presented.semantic).toEqual(semantic);
     expect(presented.cells.map(cell => cell.cellId)).toEqual(semantic.cells.map(cell => cell.id));
     expect(presented.cells[0].content).toMatchObject({ text: 'A' });
     expect(presented.cells[1].content).toEqual({ type: 'node', position: [0, 0] });
     expect((customPresented.cells[0].content as IRChild & { text?: string }).text).toBe('CUSTOM');
-    expect(Object.isFrozen(presented)).toBe(true);
-    expect(Object.isFrozen(presented.cells)).toBe(true);
-    expect(Object.isFrozen(presented.cells[0])).toBe(true);
   });
 });

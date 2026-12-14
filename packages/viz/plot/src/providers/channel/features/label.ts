@@ -1,12 +1,12 @@
 import { FontSchema, NodeLabelSchema, PathLabelSchema } from '@retikz/core';
 import { resolveFieldPath } from '@retikz/data';
+import type { JsonValue } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
-import type { ChannelValue, LabelChannelDefinition, LabelHost } from '../../../contract';
+import type { LabelChannelDefinition, LabelHost } from '../../../contract';
 import { channelField, channelScale, defineLabelChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { booleanChannelValue } from '../_shared';
-import { OPACITY_MIN, resolveNumericNodeChannel } from './node';
+import { booleanChannelValue, OPACITY_MIN, resolveNumericChannel } from '../_shared';
 import { makeColorChannelDefinition } from './paint';
 
 /** 创建复用 Core 值约束的标签叶子通道 */
@@ -24,7 +24,7 @@ const labelChannel = (
         throw new RetikzPlotError(`Label ${target} only accepts a field binding`);
       const numeric =
         mapping === 'opacity' || (mapping === 'number' && channelScale(binding) !== undefined)
-          ? resolveNumericNodeChannel(
+          ? resolveNumericChannel(
               context,
               binding,
               `label.${target}`,
@@ -46,7 +46,7 @@ const labelChannel = (
           );
           if (!parsed.success || parsed.data === undefined)
             throw new RetikzPlotError(`Invalid label ${target} value from field "${field}"`);
-          return parsed.data as ChannelValue;
+          return parsed.data as JsonValue;
         },
       };
     },

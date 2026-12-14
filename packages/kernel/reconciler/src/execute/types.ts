@@ -117,8 +117,8 @@ export type CompileOptions<TComposite extends AnyCompositeDefinition = AnyCompos
 export type CompileResult<TCompositeArtifact extends CompositeArtifact = CompositeArtifact> = Readonly<{
   /** 可由渲染器直接消费的完整场景 */
   scene: Scene;
-  /** 本次编译收集的复合组件产物 */
-  artifacts: ReadonlyArray<TCompositeArtifact>;
+  /** 按需收集的复合组件产物；仅当 `captureArtifacts: true` 时提供，默认省略 */
+  artifacts?: ReadonlyArray<TCompositeArtifact>;
 }>;
 
 /**
@@ -136,6 +136,14 @@ export type SceneCompilationSnapshot<TComposite extends AnyCompositeDefinition> 
 
 /** 编译执行时的运行配置项 */
 export type ExecuteOptions = Readonly<{
-  /** 是否收集编译来源信息，默认不收集 */
+  /**
+   * 是否收集编译来源信息
+   * @default false
+   */
   captureProvenance?: boolean;
+  /**
+   * 是否收集复合组件产物
+   * @default false
+   */
+  captureArtifacts?: boolean;
 }>;

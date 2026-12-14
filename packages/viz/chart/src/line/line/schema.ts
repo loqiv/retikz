@@ -1,18 +1,8 @@
-import {
-  BlendMode,
-  CssColorSchema,
-  DropShadowSchema,
-  PathLineCapSchema,
-  PathLineJoinSchema,
-  ShadowPreset,
-  StrokeDashPatternSchema,
-  GraphicOpacityValueSchema,
-  StrokeWidthSchema,
-} from '@retikz/core';
+import { CssColorSchema, StrokeWidthSchema } from '@retikz/core';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { PathPropertiesSchema, PointPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
-import { array, boolean, enum as zodEnum, literal, strictObject, union } from 'zod';
+import { array, boolean, literal, strictObject, union } from 'zod';
 
 import { createChartSourceSchema, ChartRecipeGuidesSchema } from '../../_chart/schemas';
 import { LineChartFamily, LineChartType } from '../constants';
@@ -29,34 +19,26 @@ export const LinePointPropertiesSchema = PointPropertiesSchema.pick({
 }).describe('Line Point constant properties without zIndex');
 
 /** 折线图中路径成员的常量视觉与连接属性 schema */
-export const LinePathPropertiesSchema = strictObject({
-  /** 相邻观测点的连接方式，省略时使用直线 */
-  curve: PathPropertiesSchema.shape.curve,
-  /** 固定路径描边颜色，优先于系列颜色 */
-  stroke: CssColorSchema.optional(),
-  /**
-   * 路径描边宽度
-   * @default 2
-   */
-  strokeWidth: StrokeWidthSchema.default(2).optional(),
-  /** 整体或独立通道透明度 */
-  opacity: GraphicOpacityValueSchema.optional(),
-  /** 路径端点样式 */
-  lineCap: PathLineCapSchema.optional(),
-  /** 路径转角样式 */
-  lineJoin: PathLineJoinSchema.optional(),
-  /** 描边虚线模式 */
-  dashPattern: StrokeDashPatternSchema.optional(),
-  /** 路径阴影 */
-  shadow: union([zodEnum(ShadowPreset), DropShadowSchema]).optional(),
-  /** 路径混合模式 */
-  blendMode: zodEnum(BlendMode).optional(),
-  /**
-   * 是否跨空值点直接连线桥接
-   * @default false
-   */
-  connectNulls: PathPropertiesSchema.shape.connectNulls,
-}).describe('Line open Path constant properties');
+export const LinePathPropertiesSchema = PathPropertiesSchema.pick({
+  curve: true,
+  opacity: true,
+  lineCap: true,
+  lineJoin: true,
+  dashPattern: true,
+  shadow: true,
+  blendMode: true,
+  connectNulls: true,
+})
+  .extend({
+    /** 固定路径描边颜色，优先于系列颜色 */
+    stroke: CssColorSchema.optional(),
+    /**
+     * 路径描边宽度
+     * @default 2
+     */
+    strokeWidth: StrokeWidthSchema.default(2).optional(),
+  })
+  .describe('Line open Path constant properties');
 
 /** 折线图作者侧图元的成员属性 schema */
 const LineMarkPropertiesSchema = strictObject({

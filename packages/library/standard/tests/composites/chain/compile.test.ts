@@ -27,6 +27,21 @@ it('分支中 undefined 间距继承父级，零间距则为显式覆盖', () =>
   expect(gapOf(0)).toBe(0);
 });
 
+it('并行块将整体透明度覆盖为零时仍继承连线描边透明度', () => {
+  const { items } = resolveChain({
+    ...base,
+    defaultConnection: { path: { style: { opacity: { stroke: 0.6 } } } },
+    items: [
+      {
+        kind: 'parallel',
+        defaultConnection: { path: { style: { opacity: 0 } } },
+        branches: [{ items: ['A', 'B'] }, { items: ['C'] }],
+      },
+    ],
+  });
+  expect(items[0]).toMatchObject({ connection: { path: { style: { opacity: { overall: 0, stroke: 0.6 } } } } });
+});
+
 const flat = (nodes: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
   nodes.flatMap(node => (node.type === 'group' ? flat(node.children) : [node]));
 

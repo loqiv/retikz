@@ -2,10 +2,8 @@ import { literal, number, strictObject, discriminatedUnion } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { ScopeSelfPointSchema } from '../scope/self-point';
-import { AtPositionSchema } from './at';
-import { BetweenPositionSchema } from './between';
-import { OffsetPositionSchema } from './offset';
-import { PolarPositionSchema } from './polar';
+import { AtPositionSchema, OffsetPositionSchema, PolarPositionSchema } from './position';
+import { BetweenPositionSchema } from './target';
 
 /** 校验水平和竖直平移量 */
 const TranslateSchema = strictObject({

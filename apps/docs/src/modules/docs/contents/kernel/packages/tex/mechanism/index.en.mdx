@@ -50,7 +50,7 @@ This is not a general-purpose SVG importer—it is a strict subset lowerer tailo
 
 MathJax SVG emits a `viewBox = [viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight]` scaled so that `1000` internal units equal `1 em`, with the typographic baseline at `y = 0` (`viewBoxY` is typically negative, representing height above the baseline). `lowerMathJaxSvg()` scales everything by `fontScale = fontSize / 1000`:
 
-- **Point mapping**: each command point is first multiplied by the accumulated 2D affine matrix (reusing `@retikz/math`'s `multiplyAffine` and `applyAffine`), then normalized to the formula's local box origin via `pointMapper(x, y) = [(x - viewBoxX) * fontScale, (y - viewBoxY) * fontScale]`.
+- **Point mapping**: apply the accumulated transform, subtract the viewBox origin, then multiply by `fontScale`. For fill-only glyphs placed by translation and scaling, `LoweredTexPath.commands` keeps the outline in font units and `transforms` maps it into formula coordinates. Decorations, visible strokes and non-axis-aligned transforms still use individually mapped points.
 - **Formula metrics**: outputs `width = viewBoxWidth * fontScale`, `height = viewBoxHeight * fontScale`, and baseline descent `depth = (viewBoxY + viewBoxHeight) * fontScale`.
 
 ### Element, Path Command, and Transform Allowlists
@@ -81,6 +81,8 @@ Core never trusts external provider output blindly; it finalizes a `LoweredTex` 
 
 1. **Snapshot isolation and invariant checks**: `snapshotLoweredTex()` deep-clones the result as JSON and asserts that `width`, `height`, `depth`, and every path's `strokeWidth` are non-negative with `depth <= height`. Violations throw a Core contract error so a faulty custom lowerer cannot corrupt layout.
 2. **Baseline positioning and primitive emission**: text-line layout allocates `height - depth` above the baseline (ascent) and `depth` below it (descent), aligning formulas naturally with sibling text. `emitTexPrimitive()` then converts each `LoweredTexPath` into a `PathPrimitive` (binding `currentColor` to host text color and combining opacity) inside a `GroupPrimitive` translated by `[originX, baselineY - (height - depth)]`.
+
+When a path supplies `transforms`, Core places its outline in a subgroup. SVG and Canvas consume the same geometry. When sharing saves space in a standalone CLI export, the SVG stores matching outlines once in `<defs>`; each `<use>` keeps its own color. Set `reusePaths: true` when exporting a standalone file with `renderToSvgString`. For client hydration, leave it at the default (`false`).
 
 From here on, the formula is indistinguishable from ordinary Scene geometry, requiring zero formula awareness in SVG or Canvas renderers.
 

@@ -42,7 +42,7 @@ export type WeavePreparedUpdate<TComposite extends AnyCompositeDefinition = AnyC
   };
 
 /** 当前模块实例内的树编号分配器，用于生成各树独立的 scopeId 前缀 */
-let nextTreeId = 0;
+const treeIds = createIdAllocator('weave');
 
 /** 管理 Weave 声明树、阶段缓存、依赖记录与候选事务；每次准备独占可变状态 */
 export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyCompositeDefinition> {
@@ -72,7 +72,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
   ) {
     const shared = createSharedCompileContext(options);
     this.context = { shared, output: { padding: options.padding }, execution };
-    const rootId = `weave-${nextTreeId++}`;
+    const rootId = treeIds.next();
     const { children, ...own } = source;
     void children;
     const root: WeaveRoot = {

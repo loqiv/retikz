@@ -115,9 +115,7 @@ export const resolveChartGuideDefaults = (context: ChartGuideDefaultsResolveCont
       if (grid === true && guide.dimension === 'y') return [{ ...guide, grid: true }];
     }
 
-    if (guide.type === PlotGuide.Legend && !legendEnabled) return [];
-
-    return [guide];
+    return guide.type === PlotGuide.Legend && !legendEnabled ? [] : [guide];
   });
 };
 

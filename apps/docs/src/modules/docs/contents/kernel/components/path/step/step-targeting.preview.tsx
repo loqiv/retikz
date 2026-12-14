@@ -38,16 +38,14 @@ export type StepTargetingPreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const StepTargetingPreview = (values: StepTargetingPreviewValues) => {
-  return (
-    <Layout viewBox={{ x: -190, y: -120, width: 380, height: 240 }}>
-      <Node id="A" position={[-100, 40]} style={{ stroke: 'gray', dashed: true }}>
-        a
-      </Node>
-      <Path arrow="->">
-        <Step kind="move" to="A" />
-        {targetsOf(values)}
-      </Path>
-    </Layout>
-  );
-};
+export const StepTargetingPreview = (values: StepTargetingPreviewValues) => (
+  <Layout viewBox={{ x: -190, y: -120, width: 380, height: 240 }}>
+    <Node id="A" position={[-100, 40]} style={{ stroke: 'gray', dashed: true }}>
+      a
+    </Node>
+    <Path arrow="->">
+      <Step kind="move" to="A" />
+      {targetsOf(values)}
+    </Path>
+  </Layout>
+);

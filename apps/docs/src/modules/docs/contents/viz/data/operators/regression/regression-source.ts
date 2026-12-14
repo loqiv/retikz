@@ -27,7 +27,7 @@ export const regressionSourceOf = (
               `const method = ${methodCode} satisfies IRRegressionMethod;`,
               'const regression = resolveRegression(method);',
               'const extent: [number, number] = [rows[0].x, rows[rows.length - 1].x];',
-              'regression.validateExtent(extent);',
+              'regression.assertExtent(extent);',
               'const model = regression.fit(rows);',
               '',
               'export const fittedRows = rows.map(row => ({ ...row, fittedY: model.predict(row.x) }));',

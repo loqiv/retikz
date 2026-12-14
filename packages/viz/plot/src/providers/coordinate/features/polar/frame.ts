@@ -1,6 +1,6 @@
 import type { IRStep } from '@retikz/core';
 import type { Position } from '@retikz/math';
-import { DEFAULT_EPSILON, isFiniteNumber, pointAtArcAngle } from '@retikz/math';
+import { DEFAULT_EPSILON, isFiniteNumber, lerp, point, pointAtArcAngle } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, PolarCoordinateFrame, PositionScale } from '../../../../contract';
 import { cellInterval, RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../../../contract';
@@ -137,16 +137,13 @@ const polarChordSegmentOf = (input: InputPolarCoordinate, thetaDeg: number): Pol
 };
 
 /** 归一化二维向量；退化向量返回 null */
-const normalizePolarVector = (vector: readonly [number, number]): readonly [number, number] | null => {
+const normalizePolarVector = (vector: Position): Position | null => {
   const length = Math.hypot(vector[0], vector[1]);
   return length <= DEFAULT_EPSILON ? null : [vector[0] / length, vector[1] / length];
 };
 
 /** 直弦段沿数值角度增加方向的屏幕单位切向 */
-const polarChordTangent = (
-  input: InputPolarCoordinate,
-  segment: PolarChordSegment,
-): readonly [number, number] | null => {
+const polarChordTangent = (input: InputPolarCoordinate, segment: PolarChordSegment): Position | null => {
   const start = polarPoint(input.center, segment.startAngle, 1);
   const end = polarPoint(input.center, segment.endAngle, 1);
   if (start === null || end === null) return null;
@@ -171,7 +168,7 @@ const polarTangentAt = (
       if (role === 'y') {
         const start = pointAtArcAngle([0, 0], 1, segment.startAngle);
         const end = pointAtArcAngle([0, 0], 1, segment.endAngle);
-        return [start[0] + (end[0] - start[0]) * segment.ratio, start[1] + (end[1] - start[1]) * segment.ratio];
+        return lerp(start, end, segment.ratio);
       }
       if (role !== 'x') return null;
       const tangent = polarChordTangent(input, segment);
@@ -182,15 +179,20 @@ const polarTangentAt = (
         const after = polarChordSegmentOf(input, theta + delta);
         const left = before && polarChordTangent(input, before);
         const right = after && polarChordTangent(input, after);
-        if (!left || !right || Math.hypot(left[0] - right[0], left[1] - right[1]) > DEFAULT_EPSILON) return null;
+        if (!left || !right || point.distance(left, right) > DEFAULT_EPSILON) return null;
       }
       return [tangent[0] * Math.sign(radius), tangent[1] * Math.sign(radius)];
     }
   }
   const radians = (theta * Math.PI) / 180;
-  if (role === 'x') return [-radius * Math.sin(radians), radius * Math.cos(radians)];
-  if (role === 'y') return [Math.cos(radians), Math.sin(radians)];
-  return null;
+  switch (role) {
+    case 'x':
+      return [-radius * Math.sin(radians), radius * Math.cos(radians)];
+    case 'y':
+      return [Math.cos(radians), Math.sin(radians)];
+    default:
+      return null;
+  }
 };
 
 /** 直弦段背离圆心的屏幕单位法向 */
@@ -252,7 +254,7 @@ const polarChordGlyphExtentInRoleUnits = (
     const end = polarPoint(input.center, segment.endAngle, role === 'x' ? radius : 1);
     if (start === null || end === null) return [];
     if (role === 'x') {
-      const chordLength = Math.hypot(end[0] - start[0], end[1] - start[1]);
+      const chordLength = point.distance(start, end);
       const angleSpan = Math.abs(segment.endAngle - segment.startAngle);
 
       return chordLength <= DEFAULT_EPSILON || angleSpan <= DEFAULT_EPSILON
@@ -283,9 +285,7 @@ const projectPolarChord = (input: InputPolarCoordinate, thetaDeg: number, radius
 
   const start = polarPoint(input.center, segment.startAngle, radius);
   const end = polarPoint(input.center, segment.endAngle, radius);
-  if (start === null || end === null) return null;
-
-  return [start[0] + (end[0] - start[0]) * segment.ratio, start[1] + (end[1] - start[1]) * segment.ratio];
+  return start === null || end === null ? null : lerp(start, end, segment.ratio);
 };
 
 /**
@@ -366,17 +366,26 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
           const segment = polarChordSegmentOf(input, theta);
           if (segment !== null) {
-            if (role === 'x') return polarChordTangent(input, segment);
-            if (role === 'y') return polarChordOutwardNormal(input, segment);
-            return null;
+            switch (role) {
+              case 'x':
+                return polarChordTangent(input, segment);
+              case 'y':
+                return polarChordOutwardNormal(input, segment);
+              default:
+                return null;
+            }
           }
         }
 
         const radians = (theta * Math.PI) / 180;
-        if (role === 'x') return [-Math.sin(radians), Math.cos(radians)];
-        if (role === 'y') return [Math.cos(radians), Math.sin(radians)];
-
-        return null;
+        switch (role) {
+          case 'x':
+            return [-Math.sin(radians), Math.cos(radians)];
+          case 'y':
+            return [Math.cos(radians), Math.sin(radians)];
+          default:
+            return null;
+        }
       },
       glyphExtentInRoleUnits: (role, mappedRoles, screenExtent) => {
         if (input.interpolation === PolarInterpolation.Chord && input.primary.step > 0) {
@@ -388,9 +397,9 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
         if (role !== 'x') return null;
 
         const radius = Math.abs(mappedRoles[1]);
-        if (!Number.isFinite(radius) || radius <= screenExtent) return null;
-
-        return (Math.asin(screenExtent / radius) * 180) / Math.PI;
+        return !Number.isFinite(radius) || radius <= screenExtent
+          ? null
+          : (Math.asin(screenExtent / radius) * 180) / Math.PI;
       },
     },
     projectPolar,
@@ -625,10 +634,8 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
         const radians = (mappedRoles[0] * Math.PI) / 180;
         return [-Math.sin(radians), Math.cos(radians)];
       },
-      glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) => {
-        if (role !== 'x' || input.radius <= screenExtent) return null;
-        return (Math.asin(screenExtent / input.radius) * 180) / Math.PI;
-      },
+      glyphExtentInRoleUnits: (role, _mappedRoles, screenExtent) =>
+        role !== 'x' || input.radius <= screenExtent ? null : (Math.asin(screenExtent / input.radius) * 180) / Math.PI,
     },
   };
 };

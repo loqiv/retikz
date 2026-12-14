@@ -1,7 +1,8 @@
+import type { JsonValue } from '@retikz/foundation';
+
 import type {
   LabelChannelDelivery,
   AnyChannelDefinition,
-  ChannelValue,
   ChannelDefinitionResolveContext,
   MarkChannels,
   NodeChannelDelivery,
@@ -165,7 +166,7 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
     }
 
     if (definition.kind === ChannelDefinitionKind.Path) {
-      const property = markProperty<ChannelValue>(mark, definition.channel);
+      const property = markProperty<JsonValue>(mark, definition.channel);
       if (property !== undefined) {
         pathDeliveries.push({
           channel: definition.channel,
@@ -187,7 +188,7 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
     }
 
     if (definition.kind !== ChannelDefinitionKind.Node) continue;
-    const property = markProperty<ChannelValue>(mark, definition.channel);
+    const property = markProperty<JsonValue>(mark, definition.channel);
     if (property !== undefined) {
       nodeDeliveries.push({
         channel: definition.channel,

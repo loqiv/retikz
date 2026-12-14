@@ -1,7 +1,8 @@
 import type { LayoutChildResult } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
-import type { LayoutAlignment, LayoutAlignmentWithBaseline, LayoutRect } from '../_layout';
+import type { LayoutAlignment, LayoutAlignmentWithBaseline } from '../_layout';
 import {
   alignAllocationInSlot,
   compensatedLayoutSum,
@@ -39,7 +40,7 @@ export type OverlayHeightProfileItem =
 /** 计算单个叠放子项槽位矩形与最终平移量所需的输入 */
 type InputOverlayItemPlacement = Pick<CanonicalOverlayLayoutItem, 'placement' | 'margin' | 'offset'> & {
   /** 容器中可用于放置子项的内容区域矩形 */
-  content: LayoutRect;
+  content: BoundsRect;
   /** 子项在水平槽位内生效的对齐方式 */
   justify: LayoutAlignment;
   /** 子项在垂直槽位内生效的对齐方式 */
@@ -137,8 +138,8 @@ export const resolveOverlayHeight = (items: ReadonlyArray<OverlayHeightProfileIt
  */
 export const placeOverlayItem = (
   input: InputOverlayItemPlacement,
-): { slot: LayoutRect; translation: { x: number; y: number } } => {
-  const slot: LayoutRect =
+): { slot: BoundsRect; translation: { x: number; y: number } } => {
+  const slot: BoundsRect =
     input.placement.kind === OverlayPlacementKind.Aligned
       ? contentRectOf(input.content, input.margin)
       : positionedLayoutSlotOf({

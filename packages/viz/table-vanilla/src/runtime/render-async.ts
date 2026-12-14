@@ -1,16 +1,25 @@
 import type { IRTable } from '@retikz/table';
-import { prepareTableData, isRootTableArtifact } from '@retikz/table';
-import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+import { prepareTableData } from '@retikz/table';
+import { compileToScene, scene } from '@retikz/vanilla';
 
-import { RetikzTableVanillaError } from '../error';
 import { embedTable } from '../spec';
-import type { AsyncTableRenderer, TableRenderArtifactResult, TableRenderAsyncCommonOptions } from './types';
+import { renderTableOutput } from './output';
+import type { TableRenderArtifactResult, TableRenderAsyncCommonOptions } from './types';
 
-/** 异步完成表格数据准备，再同步编译并渲染为 SVG */
-const renderTableAsyncImpl = async <TSource = never>(
+/** 异步准备数据并返回 SVG 与同次布局清单 */
+export function renderTableAsync<TSource = never>(
+  spec: IRTable,
+  options: TableRenderAsyncCommonOptions<TSource> & { artifacts: true },
+): Promise<TableRenderArtifactResult>;
+/** 异步准备数据并返回 SVG 字符串 */
+export function renderTableAsync<TSource = never>(
+  spec: IRTable,
+  options?: TableRenderAsyncCommonOptions<TSource> & { artifacts?: false },
+): Promise<string>;
+export async function renderTableAsync<TSource = never>(
   spec: IRTable,
   options: TableRenderAsyncCommonOptions<TSource> & { artifacts?: boolean } = {},
-): Promise<string | TableRenderArtifactResult> => {
+): Promise<string | TableRenderArtifactResult> {
   const preparation = await prepareTableData(
     spec,
     {
@@ -29,17 +38,8 @@ const renderTableAsyncImpl = async <TSource = never>(
     scene({ ...(options.theme === undefined ? {} : { theme: options.theme }), children: [input] }),
     {
       compile: options.compile,
+      ...(options.artifacts === true ? { reconciler: { captureArtifacts: true } } : {}),
     },
   );
-  const svg = renderToSvg(result.scene, { output: options.output, animation: options.animation });
-  if (options.artifacts !== true) return svg;
-
-  const artifacts = result.artifacts.filter(isRootTableArtifact);
-  if (artifacts.length !== 1)
-    throw new RetikzTableVanillaError(`Table expected exactly one root artifact, received ${artifacts.length}`);
-
-  return Object.freeze({ svg, manifest: artifacts[0].value });
-};
-
-/** 异步准备数据并将单个表格 IR 渲染为 SVG 字符串；当 `artifacts: true` 时一并返回同次布局清单 */
-export const renderTableAsync = renderTableAsyncImpl as AsyncTableRenderer;
+  return renderTableOutput(result, options);
+}

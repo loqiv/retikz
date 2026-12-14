@@ -67,8 +67,8 @@ The diagram below traces the horizontal compilation spine across Core Path parsi
 
 One compilation runs through four stages:
 
-1. During Path lookup, Core resolves `kind: 'ribbon'` to the assembled <ApiSourceLink label="ribbonPathDefinition" path="packages/library/extension/src/ribbon/definition.ts" startLine={47}>`ribbonPathDefinition`</ApiSourceLink> (or one built via <ApiSourceLink label="createRibbonProviderContribution" path="packages/library/extension/src/ribbon/provider.ts" startLine={39}>`createRibbonProviderContribution`</ApiSourceLink>) and parses the full subject with `RibbonPathSchema`.
-2. The entry point <ApiSourceLink label="compileRibbonPath" path="packages/library/extension/src/ribbon/geometry/compile.ts" startLine={92}>`compileRibbonPath`</ApiSourceLink> sorts width stops via <ApiSourceLink label="resolveRibbonOptions" path="packages/library/extension/src/ribbon/resolve.ts" startLine={35}>`resolveRibbonOptions`</ApiSourceLink>, then invokes Core's `materializePath` to finish target resolution, anchor lookup, and step lowering.
+1. During Path lookup, Core resolves `kind: 'ribbon'` to the assembled <ApiSourceLink label="ribbonPathDefinition" path="packages/library/extension/src/ribbon/definition.ts" startLine={53}>`ribbonPathDefinition`</ApiSourceLink> (or one built via <ApiSourceLink label="createRibbonProviderContribution" path="packages/library/extension/src/ribbon/provider.ts" startLine={44}>`createRibbonProviderContribution`</ApiSourceLink>) and parses the full subject with `RibbonPathSchema`.
+2. The entry point <ApiSourceLink label="compileRibbonPath" path="packages/library/extension/src/ribbon/geometry/compile.ts" startLine={129}>`compileRibbonPath`</ApiSourceLink> sorts width stops via <ApiSourceLink label="resolveRibbonOptions" path="packages/library/extension/src/ribbon/resolve.ts" startLine={40}>`resolveRibbonOptions`</ApiSourceLink>, then invokes Core's `materializePath` to finish target resolution, anchor lookup, and step lowering.
 3. Extension builds the closed outline: `centerline` samples cross-sections, attaches caps, and emits centerline and cap labels through Core host helpers; `boundary` closes the authored curves directly.
 4. Core's `wrapOutput` applies Path-level `rotate` / `scale` around the combined outline-and-label bounds and attaches provenance and diagnostics so renderers consume ordinary Scene Paths.
 
@@ -84,9 +84,9 @@ From left to right, Ribbon samples the centerline by arc length, offsets each sa
 
 ### Arc-length sampling with preserved feature points
 
-Materialized lines, Bézier curves, and arcs are converted by <ApiSourceLink label="segmentsFromCommands" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={266}>`segmentsFromCommands`</ApiSourceLink> into queryable curve segments with accumulated total length $L$. Normalized `offset` always means arc-length fraction along the whole path (`offset = 0.5` is half the total length, not a per-segment parameter midpoint); lines and circular arcs use analytic lengths while Béziers and elliptical arcs reuse Math's numeric length and distance inversion (see <ApiSourceLink label="sampleAtDistance" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={235}>`sampleAtDistance`</ApiSourceLink>).
+Materialized lines, Bézier curves, and arcs are converted by <ApiSourceLink label="segmentsFromCommands" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={185}>`segmentsFromCommands`</ApiSourceLink> into queryable curve segments with accumulated total length $L$. Normalized `offset` always means arc-length fraction along the whole path (`offset = 0.5` is half the total length, not a per-segment parameter midpoint); lines and circular arcs use analytic lengths while Béziers and elliptical arcs reuse Math's numeric length and distance inversion (see <ApiSourceLink label="sampleAtDistance" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={151}>`sampleAtDistance`</ApiSourceLink>).
 
-Base sample count $N$ is calculated by <ApiSourceLink label="resolveSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={109}>`resolveSampleCount`</ApiSourceLink>:
+Base sample count $N$ is calculated by <ApiSourceLink label="resolveSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={128}>`resolveSampleCount`</ApiSourceLink>:
 
 - `fixed` uses `samples` directly (defaulting to 64 when `sampling` is omitted)
 - `adaptive` estimates sample count from total length $L$ and target spacing `tolerance`, capped by `maxSamples`:
@@ -99,9 +99,9 @@ Base offsets sit at $i/(N-1)$ including endpoints. `adaptive` sets global sample
 
 ### Connecting cross-sections into through-point curves
 
-At each sample, <ApiSourceLink label="ribbonCrossSection" path="packages/library/extension/src/ribbon/geometry/outline/cross-section.ts" startLine={34}>`ribbonCrossSection`</ApiSourceLink> offsets left and right boundary points from the center, tangent, and width: `align="center"` splits half-width to each side, `left` / `right` puts full width on one side, and explicit endpoint `direction` replaces only the start or end section axis.
+At each sample, <ApiSourceLink label="ribbonCrossSection" path="packages/library/extension/src/ribbon/geometry/outline/cross-section.ts" startLine={38}>`ribbonCrossSection`</ApiSourceLink> offsets left and right boundary points from the center, tangent, and width: `align="center"` splits half-width to each side, `left` / `right` puts full width on one side, and explicit endpoint `direction` replaces only the start or end section axis.
 
-Helper <ApiSourceLink label="outlineCommands" path="packages/library/extension/src/ribbon/geometry/outline/sampled.ts" startLine={69}>`outlineCommands`</ApiSourceLink> assembles the closed contour:
+Helper <ApiSourceLink label="outlineCommands" path="packages/library/extension/src/ribbon/geometry/outline/sampled.ts" startLine={82}>`outlineCommands`</ApiSourceLink> assembles the closed contour:
 
 1. Splits at tangent-discontinuous segment joins and `step` width jumps so each side evaluates pre- and post-join tangents/widths cleanly (exact 180° centerline reversals fail compilation).
 2. Deduplicates adjacent coincident points per span: two-point spans become straight lines, while three or more points are interpolated with centripetal Catmull–Rom converted to cubic Bézier commands, with straight bevel/step connectors between spans.
@@ -122,7 +122,7 @@ This example uses a straight centerline so all side curvature comes purely from 
   caption="Adjust the three widths; orange dots mark centerline samples and side points, dotted lines mark stop sections, and w is full width."
 />
 
-At runtime, <ApiSourceLink label="widthFunction" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={43}>`widthFunction`</ApiSourceLink> locates the bracketing stops for each offset and calls <ApiSourceLink label="interpolate" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={33}>`interpolate`</ApiSourceLink>: `linear` interpolates linearly per interval, `smooth` evaluates $3u^2 - 2u^3$ on local fraction $u$, and `step` holds the previous width until the next stop. Width evaluation and Catmull–Rom side fitting are separate steps; see [Custom usage](/library/extension/ribbon/custom) for custom analytical width profiles.
+At runtime, <ApiSourceLink label="widthFunction" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={57}>`widthFunction`</ApiSourceLink> locates the bracketing stops for each offset and calls <ApiSourceLink label="interpolate" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={42}>`interpolate`</ApiSourceLink>: `linear` interpolates linearly per interval, `smooth` evaluates $3u^2 - 2u^3$ on local fraction $u$, and `step` holds the previous width until the next stop. Width evaluation and Catmull–Rom side fitting are separate steps; see [Custom usage](/library/extension/ribbon/custom) for custom analytical width profiles.
 
 ## boundary: preserving authored sides
 
@@ -134,18 +134,18 @@ The figure keeps both curves unchanged, with `upper` in blue, `lower` in orange,
 
 The middle panel reverses only the lower curve's traversal; the right panel starts along `upper`, links across the right end with a line, returns along reversed `lower` to its start, and closes back to the start of `upper` with a left-end line.
 
-After validating that both curves are non-zero-length open paths, <ApiSourceLink label="boundaryOutlineCommands" path="packages/library/extension/src/ribbon/geometry/outline/boundary.ts" startLine={7}>`boundaryOutlineCommands`</ApiSourceLink> closes the band in four steps:
+After validating that both curves are non-zero-length open paths, <ApiSourceLink label="boundaryOutlineCommands" path="packages/library/extension/src/ribbon/geometry/outline/boundary.ts" startLine={14}>`boundaryOutlineCommands`</ApiSourceLink> closes the band in four steps:
 
 1. Keep all `upper` commands in forward order.
 2. Connect the end of `upper` to the end of `lower` with a line.
-3. Reverse `lower` via <ApiSourceLink label="reverseCommands" path="packages/library/extension/src/ribbon/geometry/commands.ts" startLine={45}>`reverseCommands`</ApiSourceLink>: cubics swap control handles, quadratics keep their control point, and arcs swap start/end angles so the exact curve geometry is preserved.
+3. Reverse `lower` via <ApiSourceLink label="reverseCommands" path="packages/library/extension/src/ribbon/geometry/commands.ts" startLine={57}>`reverseCommands`</ApiSourceLink>: cubics swap control handles, quadratics keep their control point, and arcs swap start/end angles so the exact curve geometry is preserved.
 4. Close back to the start of `upper` with `close`.
 
 Only the two end closures are newly added straight lines; authored lines, Béziers, and arcs stay intact, and self-intersections or mismatched directions are preserved as authored.
 
 ## Caps and labels anchored to final geometry
 
-In `centerline` mode, built-in and custom caps share <ApiSourceLink label="resolveEndpointCap" path="packages/library/extension/src/ribbon/geometry/caps.ts" startLine={27}>`resolveEndpointCap`</ApiSourceLink>: parameters are validated against `paramsSchema`, `resolve` runs in the final section frame, and the returned open command chain is verified to start and end on both attachments. Explicit `start.direction` / `end.direction` overrides only the section frame—centerline labels continue tracking the centerline tangent while caps and cap labels track the final section.
+In `centerline` mode, built-in and custom caps share <ApiSourceLink label="resolveEndpointCap" path="packages/library/extension/src/ribbon/geometry/caps.ts" startLine={34}>`resolveEndpointCap`</ApiSourceLink>: parameters are validated against `paramsSchema`, `resolve` runs in the final section frame, and the returned open command chain is verified to start and end on both attachments. Explicit `start.direction` / `end.direction` overrides only the section frame—centerline labels continue tracking the centerline tangent while caps and cap labels track the final section.
 
 In the interactive preview below, M is a centerline label and A / B are cap labels; switch caps or widths to watch the gray support lines move with the cap geometry (the arc angle control derives `center` and `radius` from width):
 
@@ -158,7 +158,7 @@ In the interactive preview below, M is a centerline label and A / B are cap labe
 
 Cap label placement runs in two steps:
 
-1. **Outward support line**: helper <ApiSourceLink label="endpointLabelInput" path="packages/library/extension/src/ribbon/geometry/endpoint-label.ts" startLine={10}>`endpointLabelInput`</ApiSourceLink> projects every curve segment of the final cap onto the outward unit normal $n$ to find $\max(p \cdot n)$, subtracts the section center $c$ projection to get $h$, and places the anchor at $q = c + h n$. Because semicircular or arc caps peak inside the curve rather than at attachment corners, projection extrema reuse Math's analytic curve extrema (see [Curve projection extrema](/kernel/packages/math/algorithms#curve-projection-extrema)) independently of ribbon sampling density.
+1. **Outward support line**: helper <ApiSourceLink label="endpointLabelInput" path="packages/library/extension/src/ribbon/geometry/endpoint-label.ts" startLine={18}>`endpointLabelInput`</ApiSourceLink> projects every curve segment of the final cap onto the outward unit normal $n$ to find $\max(p \cdot n)$, subtracts the section center $c$ projection to get $h$, and places the anchor at $q = c + h n$. Because semicircular or arc caps peak inside the curve rather than at attachment corners, projection extrema reuse Math's analytic curve extrema (see [Curve projection extrema](/kernel/packages/math/algorithms#curve-projection-extrema)) independently of ribbon sampling density.
 2. **Rotated text-box offset**: Core computes the half-extent $e$ of the rotated text box along $n$; a centered outside label places its box center at $q + n(\text{distance} + e)$, so `distance` is always the clear gap between support line and text box. Combined bounds encompass outline, caps, and all labels, and changing caps leaves centerline label M untouched.
 
 ## Further reading

@@ -1,9 +1,9 @@
 import type {
-  CompositeCompileChild,
   CompositeBoundChild,
+  CompositeCompileChild,
+  CompositeCompileContext,
   IRChild,
   LayoutChildResult,
-  CompositeCompileContext,
   LayoutProposal,
 } from '@retikz/core';
 import {
@@ -14,13 +14,12 @@ import {
   LayoutIntrinsicMode,
   naturalLayoutProposal,
 } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
 import { layoutGuideKey, localLayoutGuides } from '../guides/context';
 import type { LayoutArtifact } from '../schema';
 import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
-import type { LayoutRect } from './geometry';
-import { layoutClipOf } from './geometry';
 import type { LayoutArtifactItemBase } from './schema';
 
 /** 可提交给布局探测的子项输入，可以是原始 IR 子节点或已绑定上下文的复合子节点句柄 */
@@ -39,7 +38,7 @@ export type PlacedLayoutChild = Readonly<{
   /** 最终采用的子元素布局结果 */
   result: LayoutChildResult;
   /** 父布局为该子元素分配的槽位边界 */
-  slotBounds: LayoutRect;
+  slotBounds: BoundsRect;
   /** 将真实分配边界定位到父槽位的平移量 */
   translation: Readonly<{
     /** 水平平移量 */
@@ -56,15 +55,10 @@ export type PlacedLayoutChild = Readonly<{
  * @param slot 提供目标宽高的槽位矩形
  * @returns 双轴均为精确尺寸模式的布局提案
  */
-export const exactLayoutProposal = (slot: LayoutRect): LayoutProposal => ({
+export const exactLayoutProposal = (slot: BoundsRect): LayoutProposal => ({
   x: { kind: LayoutAxisProposalKind.Exact, value: slot.width },
   y: { kind: LayoutAxisProposalKind.Exact, value: slot.height },
 });
-
-const MINIMUM_LAYOUT_PROPOSAL: LayoutProposal = {
-  x: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
-  y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
-};
 
 /**
  * 构造水平与垂直双轴一致的固有尺寸提案
@@ -72,7 +66,12 @@ const MINIMUM_LAYOUT_PROPOSAL: LayoutProposal = {
  * @returns 双轴均为对应固有尺寸模式的布局提案
  */
 export const intrinsicLayoutProposal = (mode: LayoutIntrinsicMode): LayoutProposal =>
-  mode === LayoutIntrinsicMode.Minimum ? MINIMUM_LAYOUT_PROPOSAL : naturalLayoutProposal;
+  mode === LayoutIntrinsicMode.Minimum
+    ? {
+        x: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
+        y: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
+      }
+    : naturalLayoutProposal;
 
 /**
  * 对子项执行一次必须成功的布局探测，探测失败时直接通过编译上下文上报原始错误
@@ -87,8 +86,7 @@ export const requiredLayoutProbe = (
   proposal: LayoutProposal,
 ): LayoutChildResult => {
   const probe = context.layoutChild(handle, proposal);
-  if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-  return probe.result;
+  return probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result;
 };
 
 /**
@@ -115,7 +113,7 @@ export const placeLayoutChild = (
   input: Readonly<{
     context: CompositeCompileContext;
     handle: LayoutProbeChild;
-    slotBounds: LayoutRect;
+    slotBounds: BoundsRect;
     key: string;
     sourceIndex: number;
     existingResult?: LayoutChildResult;
@@ -161,8 +159,8 @@ export const replayPlacedChildren = (
   );
 
 /**
- * 为布局容器创建输出作用域，按需叠加顶层调试辅助线并应用容器溢出裁剪
- * @description 当提供了 `artifact` 且当前容器或继承上下文配置了布局辅助线绘制函数时，会将辅助线包裹为仅绘制、忽略指针事件的最高层级作用域追加在普通子项之后，并与子项共用同一容器裁剪
+ * 为布局容器创建输出作用域，按需在常规内容下方放置调试辅助线并应用容器溢出裁剪
+ * @description 当提供了 `artifact` 且当前容器或继承上下文配置了布局辅助线绘制函数时，会将辅助线包裹为仅绘制、忽略指针事件的底层作用域（`zIndex: -1`），并将常规子项包裹在独立内容作用域（`zIndex: 0`）中置于其上方，两者共用同一容器裁剪
  * @param context 当前复合组件的编译上下文
  * @param children 已排布好的普通子项节点列表
  * @param allocation 容器自身的分配矩形，用于裁剪模式下确定裁剪范围
@@ -173,7 +171,7 @@ export const replayPlacedChildren = (
 export const createLayoutScope = (
   context: CompositeCompileContext,
   children: ReadonlyArray<CompositeCompileChild>,
-  allocation: LayoutRect,
+  allocation: BoundsRect,
   overflow: LayoutOverflow,
   artifact?: LayoutArtifact,
 ): CompositeCompileChild => {
@@ -190,12 +188,17 @@ export const createLayoutScope = (
         throw createContractViolationError('Layout guides must return an array of drawing elements.');
       if (guides.length)
         scopeChildren = [
-          ...children,
-          context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: Number.MAX_SAFE_INTEGER }, guides),
+          context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: -1 }, guides),
+          ...(children.length ? [context.createScope({ zIndex: 0 }, children)] : []),
         ];
     }
   }
-  return context.createScope(overflow === LayoutOverflow.Clip ? { clip: layoutClipOf(allocation) } : {}, scopeChildren);
+  return context.createScope(
+    overflow === LayoutOverflow.Clip
+      ? { clip: { kind: 'rect', params: { x: 0, y: 0, width: allocation.width, height: allocation.height } } }
+      : {},
+    scopeChildren,
+  );
 };
 
 /**
@@ -209,6 +212,6 @@ export const createLayoutScope = (
 export const replayLayoutChildren = (
   context: CompositeCompileContext,
   children: ReadonlyArray<Pick<PlacedLayoutChild, 'result' | 'translation'>>,
-  allocation: LayoutRect,
+  allocation: BoundsRect,
   overflow: LayoutOverflow,
 ): CompositeCompileChild => createLayoutScope(context, replayPlacedChildren(context, children), allocation, overflow);

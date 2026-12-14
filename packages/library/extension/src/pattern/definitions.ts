@@ -54,6 +54,16 @@ const strokeStyleOf = (
   ...(context.lineJoin === undefined ? {} : { lineJoin: context.lineJoin }),
 });
 
+/** 填充纹样仅在显式指定描边时附加线条样式 */
+const fillStyleOf = (context: PatternEmitContext) => ({
+  fill: context.fill ?? context.color,
+  opacity: context.opacity,
+  fillOpacity: context.fillOpacity,
+  shadow: context.shadow,
+  blendMode: context.blendMode,
+  ...(context.stroke === undefined ? {} : strokeStyleOf(context)),
+});
+
 /**
  * 构造无填充的线框纹样路径图元
  * @param context 图案绘制上下文
@@ -74,15 +84,7 @@ export const checkerboardPatternDefinition = definePattern({
   emit: context => {
     const cell = context.round(context.size);
     const tileSize = context.round(cell * 2);
-    const fill = context.fill ?? context.color;
-    const shared = {
-      fill,
-      opacity: context.opacity,
-      fillOpacity: context.fillOpacity,
-      shadow: context.shadow,
-      blendMode: context.blendMode,
-      ...(context.stroke === undefined ? {} : strokeStyleOf(context)),
-    };
+    const shared = fillStyleOf(context);
 
     return {
       tileSize,
@@ -137,12 +139,7 @@ export const staggeredDotsPatternDefinition = definePattern({
     const shared = {
       rx: radius,
       ry: radius,
-      fill: context.fill ?? context.color,
-      opacity: context.opacity,
-      fillOpacity: context.fillOpacity,
-      shadow: context.shadow,
-      blendMode: context.blendMode,
-      ...(context.stroke === undefined ? {} : strokeStyleOf(context)),
+      ...fillStyleOf(context),
     };
 
     return withBackground(context, s, [
@@ -177,13 +174,8 @@ export const starsPatternDefinition = definePattern({
       {
         type: 'path',
         commands,
-        fill: context.fill ?? context.color,
+        ...fillStyleOf(context),
         fillRule: context.fillRule,
-        opacity: context.opacity,
-        fillOpacity: context.fillOpacity,
-        shadow: context.shadow,
-        blendMode: context.blendMode,
-        ...(context.stroke === undefined ? {} : strokeStyleOf(context)),
       },
     ]);
   },

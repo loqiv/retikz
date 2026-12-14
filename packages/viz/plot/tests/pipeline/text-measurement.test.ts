@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createPlotLineageLocator, createPlotLocator, lowerPlotWithLineage } from '../../src';
 import { createPlotCompositeDefinitions } from '../../src/pipeline/expand';
 import { PlotSchema } from '../../src/schemas';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 /** 收集最终绘制的叶子图元，忽略分组层级 */
 const leaves = (primitives: Array<ScenePrimitive>): Array<ScenePrimitive> =>
@@ -42,7 +42,7 @@ const compileFrame = (
     ],
     ...extra,
   });
-  return compileTestResult(
+  return compileTestResultWithArtifacts(
     { version: 1, type: 'scene', children: [plot] },
     {
       composites: createPlotCompositeDefinitions({

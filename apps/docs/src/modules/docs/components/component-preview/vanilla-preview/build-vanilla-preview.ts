@@ -68,8 +68,10 @@ import {
   GridLayoutSchema,
   overlayLayoutDefinition,
   OverlayLayoutSchema,
+  trackLayoutDefinition,
+  TrackLayoutSchema,
 } from '@retikz/layout';
-import { flexLayout, gridLayout, overlayLayout } from '@retikz/layout-vanilla';
+import { flexLayout, gridLayout, overlayLayout, trackLayout } from '@retikz/layout-vanilla';
 import type { IRPlot, PlotProviderParams } from '@retikz/plot';
 import { PlotSchema } from '@retikz/plot';
 import { renderPlot } from '@retikz/plot-vanilla';
@@ -256,7 +258,7 @@ type StandardKind =
   | 'array'
   | 'map';
 
-type LayoutKind = 'flexLayout' | 'gridLayout' | 'overlayLayout';
+type LayoutKind = 'flexLayout' | 'gridLayout' | 'overlayLayout' | 'trackLayout';
 
 type LibraryKind = StandardKind | LayoutKind;
 
@@ -621,6 +623,27 @@ const convertLayoutChild = (
         })),
       });
     }
+    case 'trackLayout': {
+      const { namespace: _namespace, type: _type, children, ...input } = TrackLayoutSchema.parse(child);
+      void _namespace;
+      void _type;
+
+      return trackLayout({
+        ...input,
+        children: children.map(item => ({
+          ...item,
+          slots: item.slots.map(slot => {
+            if (slot === null) return null;
+            if ('type' in slot) return convertPreviewChild(slot, state, graphState);
+
+            return {
+              ...slot,
+              child: slot.child === null ? null : convertPreviewChild(slot.child, state, graphState),
+            };
+          }),
+        })),
+      });
+    }
     default:
       throw new Error(`Unsupported Layout composite "${child.namespace}.${child.type}".`);
   }
@@ -734,6 +757,7 @@ const layoutDefinitionByName = {
   flexLayoutDefinition,
   gridLayoutDefinition,
   overlayLayoutDefinition,
+  trackLayoutDefinition,
 } as const;
 
 const graphDefinitionByName = {
@@ -786,7 +810,7 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
     ),
     new Set(
       Array.from(libraryState.kinds).filter((kind): kind is LayoutKind =>
-        ['flexLayout', 'gridLayout', 'overlayLayout'].includes(kind),
+        ['flexLayout', 'gridLayout', 'overlayLayout', 'trackLayout'].includes(kind),
       ),
     ),
     new Set(graphState.kinds),

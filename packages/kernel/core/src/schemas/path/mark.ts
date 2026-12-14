@@ -9,7 +9,6 @@ import type { ValueOf } from '@retikz/foundation';
 import { strictObject, literal, union, number } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { PathFillRuleSchema } from '../style/fill-rule';
 import {
   GraphicEffectsSchema,
   GraphicOpacitySchema,
@@ -17,6 +16,7 @@ import {
   ContextualColorSchema,
   PaintValueSchema,
 } from '../style/graphic';
+import { PathFillRuleSchema } from '../style/primitives';
 import { PathPositionGeometrySchema, PathPositionModeSchema } from './position';
 
 /** 内置普通标记形状名称 */

@@ -79,7 +79,7 @@ export const TreeLayoutSchema = strictObject({
 });
 
 /** 校验显式树节点对象除 `children` 外的字段，包含节点 `id`、文本内容 `content`、局部节点覆盖 `node` 及入边配置 `connection` */
-export const TreeItemFieldsSchema = strictObject({
+const TreeItemFieldsSchema = strictObject({
   id: NodeSchema.shape.id,
   content: string().optional().describe('Literal node text; omitted means an empty visible node.'),
   node: TreeNodeSchema.optional().describe('Sparse node shape, style, and layout overrides.'),

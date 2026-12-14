@@ -174,6 +174,24 @@ describe('Graph 上下文投影', () => {
     expect(projected[4]).not.toHaveProperty('style');
   });
 
+  it('分类色循环后，重复组沿用原色且不占用下一种颜色', () => {
+    const palette = DEFAULT_CANONICAL_THEME.colors.categorical;
+    const source = Graph.GraphSchema.parse({
+      namespace: 'graph',
+      type: 'graph',
+      children: [
+        ...palette.map((_, index) => entity(`item-${index}`, { group: `group-${index}` })),
+        entity('wrapped', { group: 'new' }),
+        entity('repeated', { group: 'group-0' }),
+        entity('next', { group: 'next' }),
+      ],
+    });
+    const projected = Graph.resolveGraph(source, Graph.resolveGraphDefinitionOptions());
+    expect(projected.at(-3)).toHaveProperty('style.color', palette[0]);
+    expect(projected.at(-2)).toHaveProperty('style.color', palette[0]);
+    expect(projected.at(-1)).toHaveProperty('style.color', palette.at(1));
+  });
+
   it('将规则、显式路径和标记颜色保留在 Relation 组回退之上', () => {
     const source = Graph.GraphSchema.parse({
       namespace: 'graph',

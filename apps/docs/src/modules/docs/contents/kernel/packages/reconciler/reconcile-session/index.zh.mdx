@@ -29,7 +29,7 @@ description: 理解 SceneReconciler 的五态会话状态机、全量与增量�
 
 ## 编译模式与更新策略
 
-通过 `new SceneReconciler(compileOptions, executionOptions)` 构造会话：第一个参数传入 `CompileOptions`（跨次复用的布局、宿主与注册表配置），第二个参数传入 <ApiSourceLink label="SceneReconcilerOptions" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={73}>`SceneReconcilerOptions`</ApiSourceLink> 决定执行模式、单一输出目标、是否公开来源（`captureProvenance`，默认 `false`）以及可选性能观测回调（`trace: PerformanceTraceSink`，记录每次挂载/更新的编译工作量与卸载生命周期事件）：
+通过 `new SceneReconciler(compileOptions, executionOptions)` 构造会话：第一个参数传入 `CompileOptions`（跨次复用的布局、宿主与注册表配置），第二个参数传入 <ApiSourceLink label="SceneReconcilerOptions" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={73}>`SceneReconcilerOptions`</ApiSourceLink> 决定执行模式、单一输出目标、是否收集复合产物（`captureArtifacts`，默认 `false`）、是否公开来源（`captureProvenance`，默认 `false`）以及可选性能观测回调（`trace: PerformanceTraceSink`，记录每次挂载/更新的编译工作量与卸载生命周期事件）：
 
 <ComponentPreview files="reconciler-api" mode="simple" type="code" />
 

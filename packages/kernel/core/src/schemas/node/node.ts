@@ -8,15 +8,10 @@ import {
 import { strictObject, union, preprocess, NEVER, boolean, literal, array, number, string } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { AnchorPositionSchema } from '../position/anchor';
-import { AtPositionSchema } from '../position/at';
-import { BetweenPositionSchema } from '../position/between';
-import { OffsetPositionSchema } from '../position/offset';
-import { PolarPositionSchema } from '../position/polar';
-import { PositionSchema } from '../position/position';
+import { AtPositionSchema, OffsetPositionSchema, PolarPositionSchema, PositionSchema } from '../position/position';
+import { AnchorPositionSchema, BetweenPositionSchema } from '../position/target';
 import { AnimationTrackSchema } from '../scene/animation';
 import { ElementParticipationSchema } from '../scene/participation';
-import { PathFillRuleSchema } from '../style/fill-rule';
 import {
   GraphicStrokeSchema,
   GraphicColorSchema,
@@ -24,6 +19,7 @@ import {
   GraphicOpacitySchema,
   GraphicEffectsSchema,
 } from '../style/graphic';
+import { PathFillRuleSchema } from '../style/primitives';
 import { TextVisualSchema, TextLayoutSchema, TextBlockSchema } from '../text/text';
 import { BoundarySchema } from './boundary';
 import { NodeLabelSchema } from './label';

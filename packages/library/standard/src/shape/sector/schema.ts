@@ -51,9 +51,9 @@ export const SectorSchema = union([
     radius: NonNegativeNumberSchema.describe('Circular sector radius in user units.'),
     /** 圆形扇区内半径（用户单位），非负数且不得超过外半径 `radius` */
     innerRadius: NonNegativeNumberSchema.optional().describe('Inner radius; cannot exceed the outer radius.'),
-  }).superRefine((input, ctx) => {
-    if (input.innerRadius !== undefined && input.innerRadius > input.radius)
-      ctx.addIssue({ code: 'custom', path: ['innerRadius'], message: 'Inner radius cannot exceed outer radius.' });
+  }).refine(input => input.innerRadius === undefined || input.innerRadius <= input.radius, {
+    path: ['innerRadius'],
+    error: 'Inner radius cannot exceed outer radius.',
   }),
   strictObject({
     ...properties,

@@ -8,10 +8,30 @@ export const layoutV01: Release = {
       pkg: '@retikz/layout',
       version: 'v0.1',
       description: {
-        zh: '领域无关的排版布局库：提供 Flex、Grid、Overlay 的 JSON-safe schema、确定性求解、类型化产物。',
-        en: 'Domain-neutral layout composition with JSON-safe Flex, Grid, and Overlay schemas, deterministic solving, typed artifacts.',
+        zh: '领域无关的排版布局库：提供 Flex、Grid、Overlay、Track 的 JSON-safe schema、确定性求解、类型化产物。',
+        en: 'Domain-neutral layout composition with JSON-safe Flex, Grid, Overlay, and Track schemas, deterministic solving, typed artifacts.',
       },
       highlights: [
+        {
+          label: {
+            zh: '新增 TrackLayout 多槽轨道流布局并统一共享轨道契约',
+            en: 'Add TrackLayout multi-slot track flow container and shared track contracts',
+          },
+          content: {
+            zh: '新增 `TrackLayout`（`layout.trackLayout`）与 `TrackFlow` 纯几何求解，支持跨多槽条目同步轨道宽、整条折列/折行与 `uniform` / `per-line` 轨道作用域；将原 `GridTrack*` 与 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS` 提升为 `LayoutTrack*` 与 `LAYOUT_MAX_TRACKS_PER_AXIS`，并移除旧 `paired-flow` 导出。',
+            en: 'Adds `TrackLayout` (`layout.trackLayout`) and pure `TrackFlow` geometry solving with synchronized multi-slot track widths, atomic item wrapping, and `uniform` / `per-line` track scopes. Promotes `GridTrack*` and `GRID_LAYOUT_MAX_TRACKS_PER_AXIS` to `LayoutTrack*` and `LAYOUT_MAX_TRACKS_PER_AXIS`, and removes legacy `paired-flow` exports.',
+          },
+        },
+        {
+          label: {
+            zh: 'BREAKING：布局几何类型直接从 Math 导入',
+            en: 'BREAKING: import layout geometry types from Math',
+          },
+          content: {
+            zh: '移除 `@retikz/layout` 的 `LayoutRect` 和 `LayoutInsets`。请改从 `@retikz/math` 导入 `BoundsRect` 和 `BoundsInsets`。不再额外添加只读修饰，布局结果和运行时冻结行为不变。',
+            en: '`@retikz/layout` no longer exports `LayoutRect` or `LayoutInsets`. Import `BoundsRect` and `BoundsInsets` from `@retikz/math` instead. Layout no longer adds a readonly wrapper. Layout results and runtime freezing are unchanged.',
+          },
+        },
         {
           label: {
             zh: 'BREAKING：拆分基础对齐与基线对齐',
