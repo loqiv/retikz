@@ -75,7 +75,7 @@ const CompileScene: FC<CompileSceneProps> = props => {
                 description={t.outDesc}
                 hiddenSectionTitles
                 attributes={[
-                  { name: 'result', type: '{ scene, artifacts }' },
+                  { name: 'result', type: '{ scene, artifacts? }' },
                   { name: 'diagnostics', type: 'CompileWarning[]' },
                   { name: 'provenance?', type: 'CompileSceneProvenance' },
                 ]}

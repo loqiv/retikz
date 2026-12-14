@@ -82,7 +82,7 @@ Standalone 的 `theme` 写入根 Core Scene；embedded Table 不启动局部 com
 | `composites?`              | `ReadonlyArray<AnyCompositeDefinition>`            | `[]`   | Cell 内嵌 Tier 2 内容使用的额外 definitions        |
 | `onManifest?`              | `(manifest: TableLayoutManifest) => void`          | —      | standalone commit 后接收同次 compile 的根 manifest |
 
-standalone runtime 构造 canonical `children[0]` 根 Scene，并从 `Layout.onArtifacts` 只选择 definition key 为 `table.table`、`sourcePath: 'children[0]'`、`expansionPath: []` 的 artifact。回调按 manifest 的序列化内容去重；SSR render 不触发副作用。
+standalone runtime 构造 canonical `children[0]` 根 Scene；在传入 `onManifest` 时显式向内部 `<Layout>` 传入 `reconciler={{ captureArtifacts: true }}`，并从 `Layout.onArtifacts` 只选择 definition key 为 `table.table`、`sourcePath: 'children[0]'`、`expansionPath: []` 的 artifact。回调按 manifest 的序列化内容去重；SSR render 不触发副作用。
 
 五类 definitions 与 composites 由所属方工厂按稳定 key 和对象 identity 合并。Table provider 的 `params` 携带 `datasets` 与 `lowerOptions`，不再需要单独的 runtime reference。创建 contribution 时复制并冻结 definitions 数组与选项容器，调用方后续 `push` 不会改变已创建的贡献；definition/composite 对象与行数组仍由调用方拥有，不会被 clone 或 freeze。同名数据集必须引用同一行数组；图元 ID 的重复诊断由宿主 Core 编译器负责。
 
@@ -100,7 +100,7 @@ standalone runtime 构造 canonical `children[0]` 根 Scene，并从 `Layout.onA
 
 ### Embedded
 
-Table 作为父级 `<Layout>` child 时可以保持匿名；只有作者显式传入 `id` 时，才把它保留为 Table 模型与 lowering 后根 Scope 的身份。datasets、Table definitions 与 `composites` 会贡献给外层宿主；局部 `onManifest` 和任一 standalone host prop 都会 fail-loud，并在同一错误中提示把字段移动到外层 `<Layout>`。宿主需要 artifact 时使用外层 `onArtifacts`，并通过 compile occurrence 区分匿名或同 id 的实例。
+Table 作为父级 `<Layout>` child 时可以保持匿名；只有作者显式传入 `id` 时，才把它保留为 Table 模型与 lowering 后根 Scope 的身份。datasets、Table definitions 与 `composites` 会贡献给外层宿主；局部 `onManifest` 和任一 standalone host prop 都会 fail-loud，并在同一错误中提示把字段移动到外层 `<Layout>`。宿主需要 artifact 时在外层开启 `reconciler={{ captureArtifacts: true }}` 并使用 `onArtifacts`，通过 compile occurrence 区分匿名或同 id 的实例。
 
 ## 自定义视觉比例尺
 
@@ -184,7 +184,7 @@ result.manifest;
 | `createTableCompositeDefinitions()` | 创建 layout-aware `table.table` composite definition，供宿主 compile |
 | `compileTable()`                    | 编译 canonical 单根 Table，返回 Scene、完整 artifacts 与根 manifest  |
 | `CompileTableOptions`               | 分开承载 `lower` 与 `compile` 选项                                   |
-| `CompileTableResult`                | `CompileResult` 加 exact root `manifest`                             |
+| `CompileTableResult`                | 必选冻结 `artifacts` 的 `CompileResult` 加 exact root `manifest`     |
 | `TableCompileArtifact`              | `CompositeArtifact<'table', 'table', TableLayoutManifest>`           |
 
 `compileTable(spec, datasets, options?)` 合并 `createTableCompositeDefinitions()` 与 `compile.composites` 后只调用一次 `SceneReconciler`。返回的 `manifest` 与 exact root artifact 的 `value` 是同一 immutable 引用；nested Table、重复 table id 或其它 composite artifacts 不会误选。
@@ -195,11 +195,11 @@ manifest 是 JSON-safe、detached、递归冻结的 typed artifact payload；字
 
 ## 运行时入口边界
 
-| 旧写法                             | 当前写法                                        |
-| ---------------------------------- | ----------------------------------------------- |
-| `lowerTableWithArtifacts()`        | `compileTable()`                                |
-| `renderTable(..., { composites })` | `renderTable(..., { compile: { composites } })` |
-| embedded Table 的 `onManifest`     | 外层 `<Layout onArtifacts>`                     |
+| 旧写法                             | 当前写法                                                            |
+| ---------------------------------- | ------------------------------------------------------------------- |
+| `lowerTableWithArtifacts()`        | `compileTable()`                                                    |
+| `renderTable(..., { composites })` | `renderTable(..., { compile: { composites } })`                     |
+| embedded Table 的 `onManifest`     | 外层 `<Layout reconciler={{ captureArtifacts: true }} onArtifacts>` |
 
 Table 始终先按 host `theme.mode` 建立 owner-local 默认 preset。省略 `theme.name` 时直接使用该基线；显式选择命名主题 时，宿主必须通过 `tableThemeDefinitions` 注入同名 `TableThemeDefinition`，未注册名称会 fail-loud。definition 返回 `{ defaults?: TableDefaults }` 稀疏片段，缺失字段继续继承默认 preset；IRTable 的 `defaultTable`、`defaultAppearance`、`defaultVisual` 与显式 `layout.borders` 再按 Source 级联覆盖它。Core `themeDefinitions` 独立提供同名 Core definition，宿主 CSS 继续使用 `containerStyle`，两者都不进入 IRTable。resolved manifest 的样式结果记录 `name`、`themeMode`、完整 defaults 与来源层。
 

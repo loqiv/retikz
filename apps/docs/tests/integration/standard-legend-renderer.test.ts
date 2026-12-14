@@ -10,7 +10,7 @@ import { normalizeScene, scene } from '@retikz/vanilla';
 import { createElement, Fragment } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const recordingContext = (calls: Array<string>): CanvasRenderingContext2D =>
   new Proxy(
@@ -95,7 +95,7 @@ describe('Standard Legend 渲染器边界', () => {
     const vanillaInput = scene({ children: [legend(input)] });
     const vanilla = LegendSchema.parse(normalizeScene(vanillaInput).ir.children[0]);
     const compile = (node: IRChild) =>
-      compileTestResult(
+      compileTestResultWithArtifacts(
         { type: 'scene', version: 1, children: [node] },
         { composites: [legendDefinition], padding: 0 },
       );
