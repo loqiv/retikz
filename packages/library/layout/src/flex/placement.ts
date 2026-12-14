@@ -1,7 +1,8 @@
 import type { CompositeCompileContext, LayoutChildResult, LayoutProposal } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
-import type { LayoutAxisSpan, LayoutRect } from '../_layout';
+import type { LayoutAxisSpan } from '../_layout';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -107,7 +108,7 @@ export const placeFlexItems = ({
       const guideOffset = structuralGuideOffsetOf(finalResult, axes.cross, guideName).offset;
       const crossSlotStart = resolveFlexItemCrossSlotStart(line, crossSlotSize, crossMargins, alignment, guideOffset);
 
-      const physicalSlot: LayoutRect =
+      const physicalSlot: BoundsRect =
         axes.main === 'x'
           ? { x: mainSlotStart, y: crossSlotStart, width: mainSlot, height: crossSlotSize }
           : { x: crossSlotStart, y: mainSlotStart, width: crossSlotSize, height: mainSlot };

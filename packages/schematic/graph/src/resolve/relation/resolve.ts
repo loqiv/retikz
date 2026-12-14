@@ -3,6 +3,7 @@ import type { JsonObject } from '@retikz/foundation';
 
 import type { GraphThemeResolution, RelationPredicateDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
+import { requiredDefinition } from '../../providers/definition';
 import type {
   IRGraphRelation,
   IRGraphRelationDefaults,
@@ -28,17 +29,6 @@ import type {
   RelationResolveContext,
   RelationStructureResolveContext,
 } from './types';
-
-const requiredDefinition = <T>(registry: ReadonlyMap<string, T>, key: string, capability: string): T => {
-  const definition = registry.get(key);
-  if (definition !== undefined) return definition;
-
-  throw new RetikzGraphError({
-    code: RetikzGraphErrorCode.ProviderDefinitionNotRegistered,
-    message: `${capability} '${key}' is not registered.`,
-    details: { capability, key, availableKeys: [...registry.keys()] },
-  });
-};
 
 const resolvePredicate = (
   source: IRGraphRelation,

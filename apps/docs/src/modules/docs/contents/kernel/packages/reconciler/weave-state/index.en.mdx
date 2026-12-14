@@ -67,12 +67,12 @@ Parent-child hierarchy describes where declarations sit, not which path endpoint
 
 Taking <ApiSourceLink label="WeaveNodeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={127}>`WeaveNodeState`</ApiSourceLink> as an example, caching by compilation stage lets later updates recompute only invalidated phases:
 
-| Field           | Contents                                     | Purpose                                                                                                         |
-| --------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `origin`        | `{ own, context }`                           | Latest authored input plus effective inherited context (defaults + theme)                                       |
-| `resolve?`      | `{ input, context, value }`                  | Core canonicalized output (e.g. `CanonicalNode`) plus defaults and theme mode used                              |
-| `compile?`      | `{ context, resources, diagnostics, value }` | Core compiled output (e.g. `CompiledNode`), transform chain, layout proposal, resources, and replay diagnostics |
-| `contribution?` | `WeaveContribution`                          | Local output handed to parent assembly: primitives, name bindings, bounds, and resources                        |
+| Field           | Contents                                                                                                                                          | Purpose                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `origin`        | `own: IRNode`<br />`context: CanonicalScopeInheritance`                                                                                           | Latest authored input plus effective inherited context (defaults + theme)                                       |
+| `resolve?`      | `input: IRNode`<br />`context: { nodeDefaults, mode }`<br />`value: CanonicalNode`                                                                | Core canonicalized output (e.g. `CanonicalNode`) plus defaults and theme mode used                              |
+| `compile?`      | `context: { scopeChain, proposal }`<br />`resources: SceneResources`<br />`diagnostics: ReadonlyArray<CompileWarning>`<br />`value: CompiledNode` | Core compiled output (e.g. `CompiledNode`), transform chain, layout proposal, resources, and replay diagnostics |
+| `contribution?` | `WeaveContribution`                                                                                                                               | Local output handed to parent assembly: primitives, name bindings, bounds, and resources                        |
 
 These four state fields are evaluated progressively along `origin → resolve → compile → contribution` against cached values rather than recomputed from scratch on every edit (solid edges show recomputation when inputs change; dashed edges show stage skips when cached content still matches):
 
@@ -118,11 +118,11 @@ const next = session.update({
 
 `update` and `remove` resolve targets through <ApiSourceLink label="WeaveTarget" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={440}>`WeaveTarget`</ApiSourceLink> using three addressing forms:
 
-| Target Kind  | Example                                | Resolution Rule & Boundaries                                                                                                    |
-| ------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Child index  | `{ kind: 'child', scopeId, index: 1 }` | Selects `children[index]` of the candidate container; earlier inserts/removes shift subsequent indices immediately              |
-| Drawing ID   | `{ kind: 'id', scopeId, id: 'B' }`     | Starts at `scopeId` and walks up `parent` through enclosing `localNamespace` scopes and root `ids` tables                       |
-| Scope itself | `{ kind: 'scope', scopeId }`           | Targets the Scope entry identified by `scopeId`; root cannot be updated or removed, though its ID is valid as `insert.parentId` |
+| Target Kind  | Example                                                     | Resolution Rule & Boundaries                                                                                                    |
+| ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Child index  | `kind: 'child'`<br />`scopeId: string`<br />`index: number` | Selects `children[index]` of the candidate container; earlier inserts/removes shift subsequent indices immediately              |
+| Drawing ID   | `kind: 'id'`<br />`scopeId: string`<br />`id: string`       | Starts at `scopeId` and walks up `parent` through enclosing `localNamespace` scopes and root `ids` tables                       |
+| Scope itself | `kind: 'scope'`<br />`scopeId: string`                      | Targets the Scope entry identified by `scopeId`; root cannot be updated or removed, though its ID is valid as `insert.parentId` |
 
 When applying each patch, <ApiSourceLink label="WeaveEditor.applyPatch" path="packages/kernel/reconciler/src/weave/state/editor.ts" startLine={51}>`WeaveEditor.applyPatch`</ApiSourceLink> enforces index bounds, matching element kinds, and binding constraints. For basic-element `update` patches, when reuse is enabled (not forced full and no diagnostics from the previous run) and the new `origin.own` is structurally equal to the previous one, it takes a fast path that swaps the input reference without scheduling downstream recomputation.
 
@@ -132,7 +132,7 @@ In the example above, inserting `X` never modified node `B`'s declaration, yet s
 
 <ComponentPreview files="address-index" mode="simple" type="illustration" />
 
-The contract diagram below expands `WeaveAddressIndex` together with its backing <ApiSourceLink label="WeaveLookup" path="packages/kernel/reconciler/src/weave/state/lookup.ts" startLine={21}>`WeaveLookup`</ApiSourceLink> and <ApiSourceLink label="WeaveNameIndex" path="packages/kernel/reconciler/src/weave/state/namespace.ts" startLine={25}>`WeaveNameIndex`</ApiSourceLink> classes:
+The contract diagram below expands `WeaveAddressIndex` together with its backing <ApiSourceLink label="WeaveLookup" path="packages/kernel/reconciler/src/weave/state/lookup.ts" startLine={21}>`WeaveLookup`</ApiSourceLink> and <ApiSourceLink label="WeaveNameIndex" path="packages/kernel/reconciler/src/weave/state/namespace.ts" startLine={26}>`WeaveNameIndex`</ApiSourceLink> classes:
 
 <ComponentPreview files="address-index-block" mode="simple" type="code" />
 

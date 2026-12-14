@@ -39,7 +39,7 @@ export const regressionDataOf = (method: string, values: RegressionValues) => {
   const rows = regressionSamplesOf(values.tail);
   const regression = resolveRegression(regressionMethodOf(method, values.order));
   const extent: [number, number] = [rows[0].x, rows[rows.length - 1].x];
-  regression.validateExtent(extent);
+  regression.assertExtent(extent);
   const model = regression.fit(rows);
   const fittedRows = rows.map(row => ({ ...row, fittedY: model.predict(row.x) }));
   const curveRows =

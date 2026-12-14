@@ -114,6 +114,10 @@ Shared tracks fix the scale and axis for one direction, then divide the other di
 
 Tracks are authored explicitly. Every `<PlotTrack>` has a stable `id`, a defined band, and local content, so different tracks can use different marks; `sharedRoles` determines which coordinate roles are reused across tracks. Repeating the same marks by field value is a facet, not a track.
 
+An explicit `PlotTrack.view` is a literal view ID. Use that exact ID in axis bindings. The `{arrangement}` and `{track}` placeholders in `viewIdTemplate` expand only when `view` is omitted.
+
+The scaffold’s `header.track` and each track’s `header` specify track label visibility. Setting either to `false` explicitly disables labels in the IR. Omitting it leaves the setting unspecified. The built-in layout does not currently draw track labels automatically.
+
 ### Cartesian Tracks
 
 Three metrics share the trading-day x-axis and draw in separate vertical spaces, which fits operational metrics that must stay time-aligned.
@@ -154,11 +158,11 @@ The container relationship stays the same after changing coordinates: the shared
 
 All three Props types are public exports of `@retikz/plot-react`. This table keeps only the fields most useful when assembling coordinate structures.
 
-| Type                | Key fields                                                                   | Responsibility                                |
-| ------------------- | ---------------------------------------------------------------------------- | --------------------------------------------- |
-| `PlotFacetProps`    | `id`, `row`, `column`, `empty`, `header`, `resolve`, `spacing`, `children`   | Declare facet panels generated from data      |
-| `PlotScaffoldProps` | `id`, `coordinate`, `sharedRoles`, `frame`, `resolve`, `spacing`, `children` | Declare shared roles, coordinates, and tracks |
-| `PlotTrackProps`    | `id`, `band`, `view`, `order`, `coordinate`, `header`, `children`            | Declare one track's band and local content    |
+| Type                | Key fields                                                                                               | Responsibility                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `PlotFacetProps`    | `id`, `row`, `column`, `empty`, `header`, `resolve`, `spacing`, `children`                               | Declare facet panels generated from data      |
+| `PlotScaffoldProps` | `id`, `coordinate`, `sharedRoles`, `frame`, `header`, `viewIdTemplate`, `resolve`, `spacing`, `children` | Declare shared roles, coordinates, and tracks |
+| `PlotTrackProps`    | `id`, `band`, `view`, `order`, `coordinate`, `header`, `children`                                        | Declare one track's band and local content    |
 
 Facet partition Source atoms are exported from the `@retikz/plot` package root:
 

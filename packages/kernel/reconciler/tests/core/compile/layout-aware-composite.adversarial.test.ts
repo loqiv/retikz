@@ -43,7 +43,7 @@ import { compileScene } from '../../../src/execute';
 import * as compileProvenance from '../../../src/execute/provenance/tracker';
 import { createExecutionInvariantError, createCompileRuntime, NamespaceStack } from '../../../src/execute/runtime';
 import { wrapLayoutProbeError } from '../../../src/execute/shared';
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 import { pathArrows } from '../../helpers/path-arrows';
 
 const fixedMeasurer: TextMeasurer = text => ({
@@ -114,7 +114,7 @@ const createBoundsProbe = () =>
 describe('布局感知的复契约束和边界', () => {
   it('在分配中保持边距，同时视觉边界遵循绘制和阴影', () => {
     const definition = createBoundsProbe();
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       sceneOf({
         namespace: 'test',
         type: 'boundsProbe',
@@ -146,7 +146,7 @@ describe('布局感知的复契约束和边界', () => {
 
   it('将 maxWidth 视为回流上限，而不缩放固定几何形状', () => {
     const definition = createBoundsProbe();
-    const pathResult = compileTestResult(
+    const pathResult = compileTestResultWithArtifacts(
       sceneOf({
         namespace: 'test',
         type: 'boundsProbe',
@@ -161,7 +161,7 @@ describe('布局感知的复契约束和边界', () => {
       }),
       { composites: [definition] },
     );
-    const emptyTextResult = compileTestResult(
+    const emptyTextResult = compileTestResultWithArtifacts(
       sceneOf({
         namespace: 'test',
         type: 'boundsProbe',
@@ -188,7 +188,7 @@ describe('布局感知的复契约束和边界', () => {
 
   it('布局 Coordinate、Scope 和具有有限边界的空输出', () => {
     const definition = createBoundsProbe();
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       sceneOf(
         {
           namespace: 'test',
@@ -285,7 +285,7 @@ describe('布局感知的复契约束和边界', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'constraintParent' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'constraintParent' }), {
       composites: [nested, parent],
     });
 
@@ -300,7 +300,7 @@ describe('布局感知的复契约束和边界', () => {
 
   it('将箭头标记绘制保留在路径分配之外但在视觉边界内', () => {
     const definition = createBoundsProbe();
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       sceneOf({
         namespace: 'test',
         type: 'boundsProbe',
@@ -572,7 +572,7 @@ describe('布局感知的复契约束和边界', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'zeroParent' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'zeroParent' }), {
       composites: [nested, parent],
     });
 
@@ -682,7 +682,7 @@ describe('布局感知的复契约束和边界', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'discardFailures' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'discardFailures' }), {
       composites: [ordinary, nonError, parent],
     });
 
@@ -1874,12 +1874,10 @@ describe('布局感知的复契约束和边界', () => {
       kind: 'badResolvedClip',
       schema: strictObject({ kind: literal('badResolvedClip'), params: strictObject({}) }),
 
-      lower: () => {
-        return {
-          commands: [{ kind: 'line', to: [1, 1] }],
-          fillRule: 'nonzero',
-        };
-      },
+      lower: () => ({
+        commands: [{ kind: 'line', to: [1, 1] }],
+        fillRule: 'nonzero',
+      }),
     });
 
     const parent = defineComposite({
@@ -2811,7 +2809,7 @@ describe('布局感知的复合回放所有权', () => {
         };
       },
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       sceneOf(
         { namespace: 'test', type: 'outer' },
         {
@@ -2880,7 +2878,7 @@ describe('布局感知复合组件的产物与下沉错误', () => {
     });
 
     expect(() =>
-      compileTestResult(sceneOf({ namespace: 'test', type: 'unsafeArtifact' }), {
+      compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'unsafeArtifact' }), {
         composites: [definition],
       }),
     ).toThrow(/plain objects and arrays/i);
@@ -2899,7 +2897,7 @@ describe('布局感知复合组件的产物与下沉错误', () => {
       compile: () => ({ children: [], artifact: payload }),
     });
 
-    const artifact = compileTestResult(sceneOf({ namespace: 'test', type: 'specialArtifactKeys' }), {
+    const artifact = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'specialArtifactKeys' }), {
       composites: [definition],
     }).artifacts[0];
     expect(Object.hasOwn(artifact.value as object, '__proto__')).toBe(true);
@@ -2920,7 +2918,7 @@ describe('布局感知复合组件的产物与下沉错误', () => {
     });
 
     expect(() =>
-      compileTestResult(sceneOf({ namespace: 'test', type: 'symbolArtifactKey' }), {
+      compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'symbolArtifactKey' }), {
         composites: [definition],
       }),
     ).toThrow(/symbol key/i);

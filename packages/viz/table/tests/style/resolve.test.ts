@@ -29,9 +29,6 @@ describe('Table Source 默认解析结果', () => {
       },
     ]);
     expect(resolved.layers).toHaveLength(1);
-    expect(Object.isFrozen(resolved)).toBe(true);
-    expect(Object.isFrozen(resolved.defaults)).toBe(true);
-    expect(Object.isFrozen(resolved.layers)).toBe(true);
   });
 
   it('在分离输入的同时，通过正式组合并稀疏的 Source 默认值', () => {

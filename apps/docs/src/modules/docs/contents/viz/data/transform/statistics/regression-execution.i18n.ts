@@ -5,14 +5,14 @@ export const regressionExecutionI18n: Record<Lang, Array<string>> = {
   zh: [
     'computeSmooth：分组并提取有限观测',
     'regression.fit → implementation.fit',
-    'sampleExtentOf → validateExtent',
+    'sampleExtentOf → assertExtent',
     'linearSamplesOf → model.predict',
     'computeSmooth：生成预测行',
   ],
   en: [
     'computeSmooth: group finite observations',
     'regression.fit → implementation.fit',
-    'sampleExtentOf → validateExtent',
+    'sampleExtentOf → assertExtent',
     'linearSamplesOf → model.predict',
     'computeSmooth: emit prediction rows',
   ],

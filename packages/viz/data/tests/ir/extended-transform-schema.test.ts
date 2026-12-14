@@ -4,6 +4,7 @@ import {
   BinTransformSchema,
   ExternalTransformSchema,
   resolveRegression,
+  SmoothTransformSchema,
   SortTransformSchema,
   TransformSchema,
 } from '../../src';
@@ -614,26 +615,28 @@ describe('SmoothTransformSchema', () => {
     expect(() => TransformSchema.parse(operation)).toThrow();
   });
 
-  it.each([
-    [
-      'extent order',
-      { kind: 'smooth', params: { x: 'time', y: 'value', extent: [10, 0], xAs: 'trendX', yAs: 'trendY' } },
-    ],
-    [
-      'method kind',
-      {
+  it('平滑采样范围乱序时将错误定位到参数中的 extent', () => {
+    const result = SmoothTransformSchema.safeParse({
+      kind: 'smooth',
+      params: { x: 'time', y: 'value', extent: [10, 0], xAs: 'trendX', yAs: 'trendY' },
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]).toMatchObject({
+        path: ['params', 'extent'],
+        message: 'smooth extent lower bound must be less than upper bound',
+      });
+    }
+  });
+
+  it('平滑拒绝空方法名', () => {
+    expect(() =>
+      TransformSchema.parse({
         kind: 'smooth',
-        params: {
-          x: 'time',
-          y: 'value',
-          method: { kind: '' },
-          xAs: 'trendX',
-          yAs: 'trendY',
-        },
-      },
-    ],
-  ])('平滑拒绝无效的 %s', (_name, operation) => {
-    expect(() => TransformSchema.parse(operation)).toThrow();
+        params: { x: 'time', y: 'value', method: { kind: '' }, xAs: 'trendX', yAs: 'trendY' },
+      }),
+    ).toThrow();
   });
 
   it.each([

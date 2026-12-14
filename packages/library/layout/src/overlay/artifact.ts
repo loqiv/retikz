@@ -1,4 +1,5 @@
-import type { LayoutRect } from '../_layout';
+import type { BoundsRect } from '@retikz/math';
+
 import { createLayoutArtifactItem } from '../_layout';
 import type { PlacedOverlayItem } from './layout-state';
 import { OverlayPlacementKind } from './schema';
@@ -19,8 +20,8 @@ export const createOverlayLayoutArtifact = ({
   content,
 }: {
   placedBySource: ReadonlyArray<PlacedOverlayItem>;
-  allocation: LayoutRect;
-  content: LayoutRect;
+  allocation: BoundsRect;
+  content: BoundsRect;
 }): OverlayLayoutArtifact => {
   const items = placedBySource.map(placed => {
     const base = createLayoutArtifactItem({

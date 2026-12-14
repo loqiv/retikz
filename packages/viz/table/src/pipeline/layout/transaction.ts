@@ -6,7 +6,13 @@ import type {
   LayoutChildProbe,
   LayoutChildResult,
 } from '@retikz/core';
-import { LayoutAxisProposalKind, LayoutChildProbeKind, LayoutIntrinsicMode, naturalLayoutProposal } from '@retikz/core';
+import {
+  LayoutAxisProposalKind,
+  LayoutChildProbeKind,
+  LayoutIntrinsicMode,
+  naturalLayoutProposal,
+  safeThrownDetail,
+} from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { mergeBoundsRects } from '@retikz/math';
@@ -18,7 +24,6 @@ import { mergeTableDefaults, resolveTableThemeDefaults } from '../../providers/s
 import type { IRTable, IRTableBorder, IRTableCellBorders, IRTableDefaults, IRTableLayout } from '../../schemas';
 import { TableBorderKind, TableBorderMode, TableCellLocation, TableCellPayloadKind, TableRowKind } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
-import { deepFreeze } from '../../shared';
 import { formatTable } from '../formatter';
 import { emitTableBorderScope, emitTableBoundsSentinel, emitTableCellBackground } from '../lower';
 import { buildTableLayoutManifest } from '../manifest';
@@ -106,7 +111,7 @@ const tableTransactionStageError = (
       : cellLocator.id === undefined
         ? `: Cell ${cellLocator.rowIndex}:${cellLocator.columnIndex}`
         : `: Cell "${cellLocator.id}" at ${cellLocator.rowIndex}:${cellLocator.columnIndex}`;
-  const message = cause instanceof Error ? cause.message : String(cause);
+  const message = safeThrownDetail(cause);
 
   return new RetikzTableError({
     code: RetikzTableErrorCode.TransactionStageFailed,
@@ -167,13 +172,6 @@ const availableColumnSizeOf = (proposal: LayoutAxisProposal): number | undefined
   return undefined;
 };
 
-/** 合并两个非空可见边界矩形 */
-const unionBounds = (left: BoundsRect | undefined, right: BoundsRect): BoundsRect => {
-  if (left === undefined) return { ...right };
-
-  return mergeBoundsRects(left, right);
-};
-
 /** 判断边界矩形是否具有正面积 */
 const hasArea = (bounds: BoundsRect): boolean => bounds.width > 0 && bounds.height > 0;
 
@@ -203,7 +201,7 @@ const resolveTableDefaults = (
   const layers: Array<TableDefaultsLayer> = [...base.layers];
 
   const append = (path: string, defaults: IRTableDefaults): void => {
-    layers.push({ kind: 'source', path, defaults: structuredClone(defaults) });
+    layers.push({ kind: 'source', path, defaults });
   };
 
   if (spec?.defaultTable !== undefined) append('$spec/defaultTable', spec.defaultTable);
@@ -225,12 +223,12 @@ const resolveTableDefaults = (
     {},
   );
 
-  return deepFreeze({
+  return {
     ...(base.name === undefined ? {} : { name: base.name }),
     mode: base.mode,
     defaults,
     layers,
-  });
+  };
 };
 
 /** 从已解析的默认样式层中查找指定属性路径的最终来源路径 */
@@ -283,7 +281,7 @@ const resolveDefaultBorderCandidate = (
   masterColor: string,
   sourcePath: string,
 ): TableBorderCandidateResolution => ({
-  ...resolveBorderCandidate({ ...structuredClone(border), priority: -100 }, masterColor),
+  ...resolveBorderCandidate({ ...border, priority: -100 }, masterColor),
   defaults: { path: sourcePath },
 });
 
@@ -573,7 +571,7 @@ const resolvePresentedTableTransaction = (
       background === undefined
         ? placement.visualOverflowBounds
         : hasArea(placement.visualOverflowBounds)
-          ? unionBounds(placement.visualOverflowBounds, box)
+          ? (mergeBoundsRects(placement.visualOverflowBounds, box) ?? { ...box })
           : { ...box };
 
     return {
@@ -677,20 +675,20 @@ const resolvePresentedTableTransaction = (
   let visual: BoundsRect | undefined;
   placements.forEach(cell => {
     if (hasArea(cell.visualOverflowBounds)) {
-      visual = unionBounds(visual, cell.visualOverflowBounds);
+      visual = mergeBoundsRects(visual, cell.visualOverflowBounds);
     }
   });
   if (borderResult !== undefined && borderResult.visualBounds.width > 0 && borderResult.visualBounds.height > 0) {
-    visual = unionBounds(visual, borderResult.visualBounds);
+    visual = mergeBoundsRects(visual, borderResult.visualBounds);
   }
 
-  const layout: CompiledTableLayout = deepFreeze({
+  const layout: CompiledTableLayout = {
     allocationBounds: { x: 0, y: 0, width, height },
     visualOverflowBounds: visual ?? zeroBounds(),
     rows,
     columns,
     cells: placements,
-  });
+  };
   const cellOutputs = probes.map((probe, index) => cellOutputOf(context, probe, cellPlacements[index]));
   const root = context.createScope(
     {

@@ -228,14 +228,14 @@ export const CenterlineRibbonPathOptionsSchema = strictObject({
   width: RibbonWidthSchema.describe('Required discriminated width strategy.'),
   /**
    * 起点截面与端帽配置，省略时使用 `RibbonEndpointSchema` 默认值
-   * @default {}
+   * @default RibbonEndpointSchema.parse({})
    */
-  start: RibbonEndpointSchema.prefault({}).describe('Start section and cap.'),
+  start: RibbonEndpointSchema.default(() => RibbonEndpointSchema.parse({})).describe('Start section and cap.'),
   /**
    * 终点截面与端帽配置，省略时使用 `RibbonEndpointSchema` 默认值
-   * @default {}
+   * @default RibbonEndpointSchema.parse({})
    */
-  end: RibbonEndpointSchema.prefault({}).describe('End section and cap.'),
+  end: RibbonEndpointSchema.default(() => RibbonEndpointSchema.parse({})).describe('End section and cap.'),
   /**
    * 中心线基础采样策略，几何特征点会单独保留
    * @default { kind: 'fixed', samples: 64 }

@@ -114,13 +114,39 @@ export const layoutComponentSchemaLocalizations = {
   },
   LayoutArtifactSchema: {
     descriptions: {
-      kind: '布局编译产物的容器判别字段（flex、grid 或 overlay）。',
+      kind: '布局编译产物的容器判别字段（flex、grid、overlay 或 track）。',
       container: '已求解的容器几何。',
       items: '按作者声明顺序排列的子项结果。',
-      lines: '按最终物理交叉轴顺序排列的布局行。',
+      lines: '按最终物理顺序排列的布局行或列。',
       spacing: '按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。',
       columns: '按物理起点顺序排列的已求解列轨道。',
       rows: '按物理起点顺序排列的已求解行轨道。',
+    },
+  },
+  TrackLayoutArtifactSchema: {
+    descriptions: {
+      kind: 'TrackLayout 产物的判别字段。',
+      container: '已求解的容器几何。',
+      'container.allocationBounds': '容器最终的分配矩形。',
+      'container.allocationBounds.x': '容器分配矩形的水平原点。',
+      'container.allocationBounds.y': '容器分配矩形的垂直原点。',
+      'container.allocationBounds.width': '容器分配矩形的非负宽度。',
+      'container.allocationBounds.height': '容器分配矩形的非负高度。',
+      'container.contentBounds': '扣除内边距后的容器内容矩形。',
+      'container.contentBounds.x': '容器内容矩形的水平原点。',
+      'container.contentBounds.y': '容器内容矩形的垂直原点。',
+      'container.contentBounds.width': '容器内容矩形的非负宽度。',
+      'container.contentBounds.height': '容器内容矩形的非负高度。',
+      items: '按作者声明顺序排列的多槽条目定位结果。',
+      lines: '按最终物理顺序排列的折列或折行几何与轨道列表。',
+      spacing: '按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。',
+      'spacing.kind': '固定 gap 或对齐产生的自由空间。',
+      'spacing.axis': '该间距区域的物理主轴。',
+      'spacing.bounds': '当前容器分配坐标中的间距矩形。',
+      'spacing.bounds.x': '间距矩形的水平原点。',
+      'spacing.bounds.y': '间距矩形的垂直原点。',
+      'spacing.bounds.width': '间距矩形的非负宽度；x 主轴时必须为正。',
+      'spacing.bounds.height': '间距矩形的非负高度；y 主轴时必须为正。',
     },
   },
   FlexLayoutSchema: {
@@ -197,13 +223,62 @@ export const layoutComponentSchemaLocalizations = {
       y: '物理垂直方向的尺寸策略',
     },
   },
+  LayoutContainerBoxSchema: {
+    descriptions: {
+      size: '包含内边距的容器双轴分配尺寸策略。',
+      padding: '从容器分配区域到内容区域的内边距。',
+      overflow: '视觉溢出保持可见或裁切到容器分配区域的策略。',
+    },
+  },
+  LayoutItemBaseSchema: {
+    descriptions: {
+      kind: '选择拥有该子项的布局容器种类。',
+      key: '可选的容器局部稳定身份；显式值必须唯一。',
+      child: '参与布局、可 JSON 序列化的 Core 或已注册 Tier 2 子图形。',
+      margin: '分配区域外围间距，不进入子图形的空间提案。',
+    },
+  },
+  LayoutArtifactContainerSchema: {
+    descriptions: {
+      allocationBounds: '容器最终的分配矩形。',
+      contentBounds: '扣除内边距后的容器内容矩形。',
+    },
+  },
+  LayoutArtifactItemBaseSchema: {
+    descriptions: {
+      key: '容器局部有效身份键。',
+      sourceIndex: '零基作者声明顺序索引。',
+      marginBounds: '按解析后的子项外边距向外扩展的槽位矩形。',
+      slotBounds: '父容器最终分配给该子项的不含外边距槽位矩形。',
+      allocationBounds: '应用最终平移后的子项真实分配边界。',
+      visualBounds: '应用最终平移后的子项保守视觉包络。',
+      translation: '重放前施加在子项上的最终水平与垂直平移量。',
+      'translation.x': '水平平移量。',
+      'translation.y': '垂直平移量。',
+    },
+  },
+  LayoutArtifactRectSchema: {
+    descriptions: {
+      x: '矩形水平原点。',
+      y: '矩形垂直原点。',
+      width: '有限非负宽度。',
+      height: '有限非负高度。',
+    },
+  },
+  LayoutSpacingArtifactSchema: {
+    descriptions: {
+      kind: '固定 gap 或对齐产生的自由空间。',
+      axis: '该间距区域的物理主轴。',
+      bounds: '当前容器分配坐标中的间距矩形。',
+    },
+  },
   GridPlacementSchema: {
     descriptions: {
       start: '从零开始的显式轨道起点；省略时自动放置',
       span: '跨越的正整数轨道数量',
     },
   },
-  GridTrackBreadthSchema: {
+  LayoutTrackBreadthSchema: {
     descriptions: {
       kind: '尺寸或放置形式的判别字段',
       value: '固定非负尺寸',
@@ -211,7 +286,7 @@ export const layoutComponentSchemaLocalizations = {
       factor: '有限剩余空间中的正份额权重',
     },
   },
-  GridTrackSchema: {
+  LayoutTrackSizeSchema: {
     descriptions: {
       kind: '尺寸或放置形式的判别字段',
       value: '固定非负尺寸',
@@ -219,6 +294,56 @@ export const layoutComponentSchemaLocalizations = {
       max: '固定、内容或份额上界；固定上下界时 max 不小于 min',
       mode: '使用 minimum 最小贡献或 natural 自然贡献',
       factor: '有限剩余空间中的正份额权重',
+    },
+  },
+  TrackLayoutTrackSchema: {
+    descriptions: {
+      kind: '轨道尺寸策略的判别字段',
+      value: '固定非负轨道宽度',
+      min: '固定或内容下界，不接受份额轨道',
+      max: '固定、内容或份额上界；固定上下界时 max 不小于 min',
+      mode: '使用 minimum 最小贡献或 natural 自然贡献',
+      factor: '有限剩余空间中的正份额权重',
+      size: '覆盖当前槽位默认尺寸策略的轨道定义',
+      justify: '当前槽位轨道的默认水平对齐方式',
+    },
+  },
+  TrackLayoutSlotSchema: {
+    descriptions: {
+      child: '槽位内的可 JSON 序列化 Core 子图形，或 null 表示显式空槽',
+      justify: '覆写当前槽位的水平对齐方式',
+    },
+  },
+  TrackLayoutItemSchema: {
+    descriptions: {
+      kind: '轨道流布局条目判别字段',
+      key: '可选稳定身份；省略时按 source index 生成',
+      slots: '条目内按从左到右排列的槽位列表，至少包含一个非空子图形',
+      margin: '包裹全部槽位外边界的条目外边距',
+      alignSelf: '覆写当前条目内槽位的垂直对齐方式',
+    },
+  },
+  TrackLayoutSchema: {
+    descriptions: {
+      paintOnly: '绘制容器但不向外发布名称或布局贡献。',
+      pointerEvents: '禁用容器的指针命中，不改变布局。',
+      id: '场景中的声明地址，不发布组件几何。',
+      key: '同级子项的协调身份，省略时使用字符串索引。',
+      namespace: 'Layout 排版能力的复合组件命名空间',
+      type: '确定性多槽轨道流布局的复合组件类型',
+      size: '包含内边距的容器双轴分配尺寸策略',
+      padding: '从容器分配区域到内容区域的内边距',
+      overflow: '视觉溢出保持可见或裁切到容器分配区域的策略',
+      direction: '条目主排布方向（vertical 按列排列、horizontal 按行排列）',
+      wrap: '主轴空间不足时整条折列或折行的策略',
+      trackScope: '内容驱动槽轨道宽度的同步作用域（uniform 全局对齐，per-line 按列或按条独立）',
+      tracks: '可选有序槽轨道定义；省略或不足时槽 0 默认内容宽、槽 1 起默认 1fr',
+      slotGap: '条目内部相邻槽位之间的水平间距',
+      gap: '条目与折列/折行之间的行列间距；数字同时应用于双轴',
+      alignItems: '条目内各槽位默认的垂直对齐方式',
+      justifyContent: '内容区水平剩余空间的分布方式',
+      alignContent: '内容区垂直剩余空间的分布方式',
+      children: '按绘制顺序排列、由作者声明的多槽轨道流条目',
     },
   },
   OverlayPlacementSchema: {

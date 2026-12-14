@@ -6,6 +6,7 @@ import type {
   IRDataTransformDeclaration,
 } from '@retikz/data';
 import type { AssertEqual, RequireExactlyOne } from '@retikz/foundation';
+import { pickDefined } from '@retikz/foundation';
 import { readPreparedPlotLineage, preparePlotLineageData } from '@retikz/plot';
 import type {
   IRPlot,
@@ -27,13 +28,9 @@ import { Layout } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 import { useMemo } from 'react';
 
-import { PlotDisplayName } from './display-name';
 import { RetikzPlotReactError } from './error';
 import { resolvePlotAuthoring } from './plot-runtime';
-import { usePlotThemeDefinitions } from './theme-context';
-
-/** <Plot> 作为 Layout 子面板时可直接承接的 Scope 输入 */
-export type PlotPanelProps = InputPlotPanel;
+import { mergePlotThemeDefinitions, usePlotThemeDefinitions } from './theme-context';
 
 type PlotLayoutHostProps = Pick<LayoutProps, 'className' | 'style' | 'renderer'> &
   Pick<NonNullable<LayoutProps['compile']>, 'themeDefinitions'>;
@@ -68,7 +65,7 @@ void plotStandalonePropKeysCheck;
 
 /** `<Plot>` 两条入口共享的展示属性与下沉选项 */
 export type PlotCommonProps = PlotStandaloneProps &
-  PlotPanelProps &
+  InputPlotPanel &
   Pick<IRPlot, 'width' | 'height'> &
   PlotsLoweringOptions & {
     /** 根级数据执行配置；`spec` 已声明时不能重复提供 */
@@ -131,25 +128,9 @@ export type PlotDslProps = PlotCommonProps &
 export type PlotProps = PlotIRProps | PlotDslProps;
 
 /** 从 React 面板 props 组装 Plot Vanilla Input 的 Scope 部分 */
-const createPlotPanelInput = (props: PlotPanelProps): InputPlotPanel | undefined => {
-  const { position, transforms, zIndex, clip, theme } = props;
-  if (
-    position === undefined &&
-    transforms === undefined &&
-    zIndex === undefined &&
-    clip === undefined &&
-    theme === undefined
-  ) {
-    return undefined;
-  }
-
-  return {
-    ...(position === undefined ? {} : { position }),
-    ...(transforms === undefined ? {} : { transforms }),
-    ...(zIndex === undefined ? {} : { zIndex }),
-    ...(clip === undefined ? {} : { clip }),
-    ...(theme === undefined ? {} : { theme }),
-  };
+const createPlotPanelInput = (props: InputPlotPanel): InputPlotPanel | undefined => {
+  const panel = pickDefined(props, ['position', 'transforms', 'zIndex', 'clip', 'theme']);
+  return Object.keys(panel).length === 0 ? undefined : panel;
 };
 
 /** 将 React Plot props 收敛为由 Plot Vanilla adapter 消费的 Input */
@@ -184,7 +165,6 @@ const PlotContent: FC<InputPlotEmbed> = () => null;
 const EmbeddablePlotContent = Object.assign(PlotContent, {
   isTier2Embeddable: true as const,
   inputEmbedAdapter: plotInputEmbedAdapter,
-  createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => props,
 });
 
 const DEFAULT_LINEAGE: PlotLineageOptions = {};
@@ -199,8 +179,7 @@ const PlotComponent: FC<PlotProps> = props => {
       ...props,
       definitions: {
         ...definitions,
-        plotThemeDefinitions:
-          explicit === undefined ? ambientPlotThemeDefinitions : [...ambientPlotThemeDefinitions, ...explicit],
+        plotThemeDefinitions: mergePlotThemeDefinitions(ambientPlotThemeDefinitions, explicit),
       },
     };
   }, [ambientPlotThemeDefinitions, definitions, props]);
@@ -246,7 +225,7 @@ const PlotComponent: FC<PlotProps> = props => {
 /** Plot React 绘图组件，支持独立渲染或嵌入 `<Layout>` 场景 */
 export const Plot = PlotComponent as InputEmbeddablePlotComponent;
 
-Plot.displayName = PlotDisplayName.Plot;
+Plot.displayName = 'RetikzPlotPlot';
 Plot.isTier2Embeddable = true;
 Plot.inputEmbedAdapter = plotInputEmbedAdapter;
 Plot.createInputEmbedProps = createPlotInput;

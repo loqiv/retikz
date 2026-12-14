@@ -1,5 +1,6 @@
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { FlowLayoutDefinition } from '../../contract';
+import { findCommonFlowScope } from '../../shared/geometry';
 import type { CanonicalFlowDiagram, CanonicalFlowElement } from '../flow';
 
 type CapabilityEvidence = Readonly<{
@@ -27,18 +28,6 @@ const indexElementScopes = (diagram: CanonicalFlowDiagram): ElementScopeIndex =>
   visit(diagram.elements, []);
 
   return { scopes, elementsById };
-};
-
-const commonScope = (sourceScopes: ReadonlyArray<string>, targetScopes: ReadonlyArray<string>): string | undefined => {
-  let result: string | undefined;
-  const length = Math.min(sourceScopes.length, targetScopes.length);
-
-  for (let index = 0; index < length; index += 1) {
-    if (sourceScopes[index] !== targetScopes[index]) break;
-    result = sourceScopes[index];
-  }
-
-  return result;
 };
 
 const hasDirectedCycle = (diagram: CanonicalFlowDiagram): boolean => {
@@ -152,7 +141,7 @@ const deriveFlowLayoutCapabilities = (
       pushEvidence(evidence, `direction:${direction}`, relationEndpointIds);
     }
 
-    const scopeId = commonScope(sourceScopes, targetScopes);
+    const scopeId = findCommonFlowScope(sourceScopes, targetScopes);
     const scopeRouting = inheritedRoutingForScope(diagram, scopeId, sourceScopes, index.elementsById);
     const routingKind = relation.routing?.kind ?? scopeRouting?.kind ?? definition.defaults.routing.kind;
     const routingCapability = definition.capabilities.routing.find(item => item.kind === routingKind);

@@ -19,7 +19,9 @@ describe('异步 Table 编写', () => {
     const rows = [{ value: 2 }, { value: 6 }];
     const expected = renderTable(spec, { datasets: { rows }, artifacts: true });
 
-    expect(await renderTableAsync(spec, { datasets: { rows }, artifacts: true })).toEqual(expected);
+    const actual = await renderTableAsync(spec, { datasets: { rows }, artifacts: true });
+    expect(actual).toEqual(expected);
+    expect(Object.isFrozen(actual)).toBe(true);
     expect(await renderTableAsync(spec, { datasets: { rows } })).toBe(expected.svg);
     expect(expected.svg).toContain('0.75');
   });
@@ -61,13 +63,15 @@ describe('异步 Table 编写', () => {
       });
       return embedTable(spec, { preparedData: await task.execute() });
     };
-    const result = compileToScene(scene({ children: await Promise.all([input([2, 6]), input([4])]) }));
+    const result = compileToScene(scene({ children: await Promise.all([input([2, 6]), input([4])]) }), {
+      reconciler: { captureArtifacts: true },
+    });
     const svg = renderToSvg(result.scene);
 
     expect(svg).toContain('0.25');
     expect(svg).toContain('0.75');
     expect(svg).toContain('0.5');
     expect(executions).toBe(2);
-    expect(result.artifacts.filter(artifact => artifact.namespace === 'table')).toHaveLength(2);
+    expect(result.artifacts?.filter(artifact => artifact.namespace === 'table')).toHaveLength(2);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Position, Vector2 } from '../../src';
-import { isFiniteNumber, isFinitePoint, lerp, point, vector2 } from '../../src';
+import { clamp, isFiniteNumber, isFinitePoint, lerp, point, vector2 } from '../../src';
 
 describe('point / vector2 原语', () => {
   it('区分有限数值与非有限值', () => {
@@ -62,5 +62,16 @@ describe('point / vector2 原语', () => {
     expect(r).toEqual([5, 10]);
     expect(lerp([2, 3], [10, 20], 0)).toEqual([2, 3]); // t=0 → a
     expect(lerp([2, 3], [10, 20], 1)).toEqual([10, 20]); // t=1 → b
+  });
+
+  it('clamp 将数值钳制到闭区间 [min, max] 并透传 NaN', () => {
+    expect(clamp(5, 0, 10)).toBe(5);
+    expect(clamp(-2, 0, 10)).toBe(0);
+    expect(clamp(12, 0, 10)).toBe(10);
+    expect(clamp(0, 0, 1)).toBe(0);
+    expect(clamp(1, 0, 1)).toBe(1);
+    expect(clamp(Number.POSITIVE_INFINITY, 0, 1)).toBe(1);
+    expect(clamp(Number.NEGATIVE_INFINITY, 0, 1)).toBe(0);
+    expect(clamp(Number.NaN, 0, 1)).toBeNaN();
   });
 });

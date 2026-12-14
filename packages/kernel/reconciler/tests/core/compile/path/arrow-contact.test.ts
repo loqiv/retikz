@@ -3,10 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { IRScene, IRStep, PathPrimitive, CompiledArrowEnd } from '../../../../../core/src';
 import { applyTransformChain } from '../../../../../core/src/compile/_shared';
-import {
-  createStrokePathGeometry,
-  curveSegmentOfOccurrence,
-} from '../../../../../core/src/compile/path/stroke/geometry';
+import { createStrokePathGeometry } from '../../../../../core/src/compile/path/stroke/geometry';
 import { compileTestResult } from '../../../helpers/compilation';
 import { flattenPrims } from '../../../helpers/flatten';
 
@@ -179,7 +176,7 @@ describe('保留端点几何形状', () => {
         const geometry = createStrokePathGeometry(path.commands, []);
         const occurrence = start ? geometry.occurrences[0] : geometry.occurrences.at(-1);
         if (!occurrence) throw new Error('Missing endpoint geometry');
-        const sample = curve.sampleAt(curveSegmentOfOccurrence(occurrence), start ? 0 : 1);
+        const sample = curve.sampleAt(occurrence.metrics.segment, start ? 0 : 1);
         const tip = markerPoint(spec, [spec.baseSize, spec.baseSize / 2], sample.point, sample.tangent, start);
         expect(tip[0]).toBeCloseTo(start ? 0 : 180, 1);
         expect(tip[1]).toBeCloseTo(0, 1);
@@ -189,7 +186,7 @@ describe('保留端点几何形状', () => {
       }
       if (step.kind === 'curve' || step.kind === 'cubic') {
         const path = paths[0];
-        const segment = curveSegmentOfOccurrence(createStrokePathGeometry(path.commands, []).occurrences[0]);
+        const segment = createStrokePathGeometry(path.commands, []).occurrences[0].metrics.segment;
         for (const parameter of [0, 0.25, 0.5, 0.75, 1]) {
           const position = curve.sampleAt(segment, parameter).point;
           const originalParameter = position[0] / 180;

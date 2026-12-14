@@ -133,11 +133,11 @@ See [Node usage](/kernel/components/node/usage) for shared sizing, boundary, and
 
 ### Shape options
 
-| `shape`                       | Boundary                                | Parameters                                                                    |
-| ----------------------------- | --------------------------------------- | ----------------------------------------------------------------------------- |
-| `{ type: 'polygon', params }` | Regular polygon circumscribing the text | `sides` (≥3) / `rotate?` / `cornerRadius?` / `aspectRatio?` (four sides only) |
-| `"diamond"`                   | = `polygon{ sides:4, rotate:0 }` preset | None                                                                          |
-| `{ type: 'diamond', params }` | Parametric four-sided diamond           | `aspectRatio?` (width / height, default `1`)                                  |
+| `shape`                                      | Boundary                                | Parameters                                                                    |
+| -------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------- |
+| `type: 'polygon'`<br />`params: JsonObject`  | Regular polygon circumscribing the text | `sides` (≥3) / `rotate?` / `cornerRadius?` / `aspectRatio?` (four sides only) |
+| `"diamond"`                                  | = `polygon{ sides:4, rotate:0 }` preset | None                                                                          |
+| `type: 'diamond'`<br />`params?: JsonObject` | Parametric four-sided diamond           | `aspectRatio?` (width / height, default `1`)                                  |
 
 `cornerRadius` (user units) rounds every vertex; omitted / `0` = sharp corners, clamped per corner to the largest non-self-intersecting radius.
 

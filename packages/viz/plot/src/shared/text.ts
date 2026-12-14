@@ -1,6 +1,21 @@
-import type { IRNode, CompositeCompileContext } from '@retikz/core';
+import type { IRNode, IRPath, CompositeCompileContext } from '@retikz/core';
 import { LayoutChildProbeKind, naturalLayoutProposal } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
+
+import type { IRPlotAxisGuide } from '../schemas';
+
+/** 坐标轴网格启用且以对象配置时可用的字段 */
+export type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
+
+/** 绘制辅助线时可直接交给 Core 路径的样式 */
+export type GuidePathStyle = Partial<
+  Pick<NonNullable<IRPath['style']>, 'stroke' | 'strokeWidth' | 'opacity' | 'dashPattern' | 'dashOffset' | 'lineCap'>
+>;
+
+/** 合并主题和轴配置时还需保留独立的描边不透明度 */
+export type GuideLineStyle = GuidePathStyle & {
+  drawOpacity?: number;
+};
 
 /** 使用当前 Core 编译环境测量标签的未旋转尺寸，保留字体、富文本和换行配置 */
 export type PlotLabelMeasure = (node: IRNode, fontSize: number) => Pick<BoundsRect, 'width' | 'height'>;
@@ -30,8 +45,7 @@ export const createPlotTextMeasurer =
   (context: CompositeCompileContext): PlotLabelMeasure =>
   (node, fontSize) => {
     const probe = context.layoutChild(textProbeOf(node, fontSize), naturalLayoutProposal);
-    if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-    return probe.result.visualBounds;
+    return probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result.visualBounds;
   };
 
 /** 轴与图例共用的文字外观配置 */

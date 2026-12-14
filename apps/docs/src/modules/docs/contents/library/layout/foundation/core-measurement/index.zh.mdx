@@ -1,0 +1,99 @@
+---
+title: Core 测量与布局能力
+description: 理解 @retikz/core 为布局感知复合组件提供的尺寸提案、按需贡献查询、隔离试算、选中重放与分支上下文能力。
+---
+
+Layout 容器本身不包含文本排版引擎，也不直接绘制图元，而是作为**布局感知复合组件**运行在 `@retikz/core` 的编译管线中。Core 提供了一套与具体容器无关的测量与提交协议，让 `FlexLayout`、`GridLayout`、`OverlayLayout` 以及任意自定义布局都能安全地测量子图形、尝试多种空间分配，并只把最终选中的结果写入场景。
+
+## 提案与两种求值模式
+
+父容器与子图形之间的尺寸协商由 `LayoutProposal` 驱动。每个提案分别在物理 `x` 与 `y` 两条轴上声明需求；单轴提案按 `kind` 分为三类（其中 `intrinsic` 区分 `minimum` 与 `natural` 两种模式），共四种形态：
+
+| 单轴提案                                               | 含义                                                             | 常见场景                                                                |
+| ------------------------------------------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `kind: 'intrinsic'`<br />`mode: 'minimum'`             | 请求子项能正常排布的最小固有尺寸（如单词不可再折行时的最小宽度） | 计算 Flex 最小轮廓、Grid 轨道下界或文本最短折行宽                       |
+| `kind: 'intrinsic'`<br />`mode: 'natural'`             | 请求子项在无约束下的自然尺寸（如单行文本自然展开的宽度）         | 根容器默认传入的自然提案（`naturalLayoutProposal`）、`content` 尺寸计算 |
+| `kind: 'range'`<br />`min: number`<br />`max?: number` | 给出允许的尺寸区间（`max` 省略表示无上限）                       | 已知主轴或容器上限时重测折行高度、非 `stretch` 槽位放置                 |
+| `kind: 'exact'`<br />`value: number`                   | 要求子项在固定槽位尺寸下布局                                     | 冻结轨道/主轴后的精确重测、`stretch` 对齐放置                           |
+
+Core 在调用布局复合组件的编译回调时，会传入编译上下文 `CompositeCompileContext`；除了 `context.proposal`，它还通过 `context.evaluation` 告知本次调用的目的：
+
+- **`evaluation.kind === 'contribution'`**：外层只需要该容器在 `axis`（`'x'`、`'y'` 或 `'both'`）上的布局占用尺寸，不需要生成最终图元或产物。容器算出对应轴的尺寸后，直接返回 `{ kind: 'contribution', contribution }` 即可提前结束。
+- **`evaluation.kind === 'layout'`**：需要完成真实排版、重放选中的子项，并输出最终的 `children`、容器 `allocationBounds`、对外 `alignmentGuides` 与领域 `artifact`。
+
+对比下图上下两条分支：上方 `contribution` 路径只查尺寸并提前返回；下方 `layout` 路径才进入隔离试算（`layoutChild`）与最终重放（`replay`），未选中的候选在此被直接丢弃（具体接口在下两节展开）：
+
+<ComponentPreview files={['protocol-flow', 'protocol-flow.i18n.ts']} mode="simple" type="flow" />
+
+把“只问尺寸”和“正式产出图形”拆开后，多层嵌套布局在试算阶段就不必反复构建整棵子树的最终图元。需要注意，实际进入 `layout` 模式时，容器在正式调用 `layoutChild` 前仍可以先用 `measureChild` 做轻量的单轴探索，最后只对确定槽位执行完整试算。
+
+## 贡献查询与完整试算
+
+为了配合上述两种模式，Core 在编译上下文 `CompositeCompileContext` 上提供了两类子项测量接口：
+
+### 按需贡献查询：`measureChild`
+
+当容器只需要知道子项在某条轴上“多宽”或“多高”（例如 Flex 收集主轴最小/自然宽度，或 Grid 先算列宽）时，调用 `context.measureChild(child, proposal, axis)`。
+
+- 返回 `LayoutMeasurementProbe`：成功时给出单轴或双轴纯数值 `LayoutContribution`（不含图元，也不可重放）；失败时返回不透明的 `LayoutChildFailure` 句柄。
+- **同次编译内共享缓存**：相同输入、提案和有效环境（主题、默认样式、上下文）下的成功贡献会在同一次编译内复用，减少嵌套布局重复遍历同一子树的开销。
+
+### 完整布局试算：`layoutChild`
+
+当容器需要基线参考线、真实边界，或准备拿到最终可提交的子图形时，调用 `context.layoutChild(child, proposal)`。
+
+成功时返回的 `LayoutChildResult` 包含五个核心字段：
+
+| 字段               | 作用                                                                 |
+| ------------------ | -------------------------------------------------------------------- |
+| `slotSize`         | 本次提案求值后不含原点的槽位宽高                                     |
+| `allocationBounds` | 子项在自身局部坐标中的真实布局占用矩形                               |
+| `visualBounds`     | 含描边、阴影与装饰的保守局部视觉包络                                 |
+| `alignmentGuides?` | 子项发布的对齐参考线列表（内置 `first-baseline` 与 `last-baseline`） |
+| `replay`           | 仅在当前编译回调内有效、最多消费一次的不透明重放令牌                 |
+
+试算本身完全**隔离**：即便容器对同一个子项连续以 `minimum`、`natural`、`exact` 调用多次 `layoutChild`，未被选中的试算结果既不会写入 Scene，也不会泄漏内部命名空间、资源或复合产物。
+
+如果某次试算返回 `{ kind: 'failed', failure }`，容器可以视策略舍弃该试算分支，或调用 `context.raise(failure)` 将原始错误原样上报并中止编译。
+
+## 选中重放与作用域包装
+
+确定每个子项的最终候选与平移量后，容器通过 `context.replay(result, wrapper)` 把不透明的 `LayoutChildResult` 转成可输出的子项句柄：
+
+- `wrapper.transforms` 负责施加最终平移（例如 `{ kind: 'translate', x, y }`），将子项局部 `allocationBounds` 对齐到目标槽位。
+- `wrapper.clip` 可在放置变换之后附加局部裁剪。
+- 每个 `result` 的重放令牌只能在创建它的同一次回调中提交一次，未调用 `replay` 的候选在回调结束后自动丢弃。
+
+容器还可以用 `context.createScope(props, children)` 把重放后的子项包进作用域：例如设置 `clip` 实现 `overflow: 'clip'`，或为调试辅助线创建 `{ paintOnly: true, pointerEvents: 'none', zIndex: -1 }` 的非布局底层作用域。标注了 `paintOnly: true` 的图元只参与绘制，不会扩大容器布局占用，也不会向外部发布命名目标或拦截指针事件。
+
+## 绑定子项、分支上下文与 occurrence 隔离
+
+当布局容器中嵌套了其他复合组件（包括内层 `FlexLayout`、`GridLayout` 或自定义组件）时，Core 提供了三项关键协作能力：
+
+1. **绑定作者槽位**（`selectSourceChild`）：直接把原始 IR 传给 `measureChild` / `layoutChild` 时，内层组件看不到挂在作者输入槽位上的运行时输入（例如[调试辅助框 `guides`](/library/layout/mechanics/artifacts-guides)）。先用 `context.selectSourceChild(['children', index, 'child'])` 选出绑定句柄 `CompositeBoundChild`，再交给探测接口，运行时输入才能沿嵌套链路完整透传。
+2. **分支级上下文**（`provideContext` / `readContext`）：父容器可以通过类型化的 `CompositeContextKey` 为某个绑定子项附加仅在该分支内生效的上下文，后代容器通过 `readContext` 读取。`guides` 的 `scope: 'subtree'` 透传正是建立在这一能力之上。
+3. **按 occurrence 隔离产物**：每次复合组件在编译期展开，都会获得一个独立的展开实例标识（`occurrence`）。即使两个内层布局都使用了相同的局部子项键（例如 `key: 'item'`），各自发布的 `artifact` 也按 occurrence 互不干扰，调用方无需为每个嵌套实例维护全局唯一 id。
+
+此外，当布局需要在试算阶段临时应用局部主题或默认样式时，Core 还提供 `withTheme` 与 `withScope` 派生上下文；最终输出端同步声明相同的作用域边界，即可保证测量结果与最终绘制完全一致。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '盒模型与尺寸约束',
+      description: '回顾容器与子项边界以及 content、fixed、fill 策略规则',
+      url: '/library/layout/foundation/box-and-sizing',
+    },
+    {
+      title: 'Layout 公共机制实现原理',
+      description: '查看 @retikz/layout 如何在 Core 协议之上封装会话、尺寸求解与加权分配',
+      url: '/library/layout/mechanics/mechanism',
+    },
+    {
+      title: 'Core 复合组件编译',
+      description: '深入 Kernel 编译器内部，了解复合组件解析、调度与增量复用的实现细节',
+      url: '/kernel/packages/core/composite',
+    },
+  ]}
+/>

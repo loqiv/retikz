@@ -1,4 +1,5 @@
 import {
+  GraphicStrokeSchema,
   ArrowStyleSchema,
   PathLabelSchema,
   NodeTargetSchema,
@@ -8,7 +9,6 @@ import {
   GraphicColorSchema,
   GraphicOpacitySchema,
   GraphicEffectsSchema,
-  PathStrokeSchema,
   PathStyleSchema,
   StepSchema,
 } from '@retikz/core';
@@ -16,11 +16,10 @@ import type { IRStep } from '@retikz/core';
 import { createOpenStringSchema, NonBlankStringSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, strictObject, string, union } from 'zod';
-import type { RefinementCtx, ZodType, infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { GRAPH_NAMESPACE, GraphType, BuiltinRelationRole } from '../shared';
-import { GraphPredicateRefSchema } from './predicate';
-import { GraphStatusSchema } from './status';
+import { GraphPredicateRefSchema, GraphStatusSchema } from './member';
 
 /** 关系的语义方向 */
 export const RelationDirection = {
@@ -35,12 +34,6 @@ export const RelationDirection = {
 } as const;
 
 export type RelationDirection = ValueOf<typeof RelationDirection>;
-
-const requireAtLeastOneField = (value: object, context: RefinementCtx): void => {
-  if (Object.keys(value).length === 0) {
-    context.addIssue({ code: 'custom', message: 'Relation structure overrides require at least one field.' });
-  }
-};
 
 /** 校验关系的语义方向 */
 export const RelationDirectionSchema = zodEnum(RelationDirection).describe('Semantic Relation direction.');
@@ -62,15 +55,10 @@ type GraphRelationRouteStep = IRStep extends infer TStep
   : never;
 
 /** 校验关系显式路由中的单个 Core 路径步骤；步骤内不可携带 `label`，标签需通过关系的 `labels` 字段声明 */
-export const GraphRelationRouteStepSchema: ZodType<GraphRelationRouteStep> = StepSchema.superRefine((step, context) => {
-  if ('label' in step) {
-    context.addIssue({
-      code: 'custom',
-      path: ['label'],
-      message: 'Relation route steps cannot contain labels; use the Relation labels field.',
-    });
-  }
-}).transform(step => step);
+export const GraphRelationRouteStepSchema: ZodType<GraphRelationRouteStep> = StepSchema.refine(
+  step => !('label' in step),
+  { path: ['label'], error: 'Relation route steps cannot contain labels; use the Relation labels field.' },
+).transform(step => step);
 
 /** 校验端点标记的几何结构配置（形状与尺寸） */
 export const GraphRelationMarkerRecipeSchema = ArrowStyleSchema.pick({
@@ -114,7 +102,7 @@ export const RelationSchema = strictObject({
     ...GraphicColorSchema.shape,
     ...GraphicOpacitySchema.shape,
     ...GraphicEffectsSchema.shape,
-    ...PathStrokeSchema.shape,
+    ...GraphicStrokeSchema.shape,
   })
     .optional()
     .describe('Path visual overrides without Relation fill fields.'),
@@ -157,7 +145,7 @@ export const GraphRelationStructureTokenOverridesSchema = strictObject({
   targetMarker: GraphRelationMarkerRecipeValueSchema.optional().describe('Sparse target marker structure override.'),
   dashPattern: GraphRelationDashPatternRecipeSchema.optional().describe('Sparse path dash structure override.'),
 })
-  .superRefine(requireAtLeastOneField)
+  .refine(value => Object.keys(value).length > 0, 'Relation structure overrides require at least one field.')
   .describe('Non-empty sparse Relation structure overrides.');
 
 export type IRGraphRelation = ZodInfer<typeof RelationSchema>;

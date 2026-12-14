@@ -2,6 +2,7 @@ import type { EntityPredicateDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
 import type { EntityKindRegistry } from '../../providers';
 import { entityKindDefinitionOf, entityKindKeys } from '../../providers';
+import { requiredDefinition } from '../../providers/definition';
 import type { IRGraphEntity, IRGraphEntityDefaults, IRGraphEntityRule } from '../../schemas';
 import type { CanonicalSelectorSubject } from '../theme';
 import {
@@ -18,17 +19,6 @@ import type {
   EntityGraphLayerResolveContext,
   EntityResolveContext,
 } from './types';
-
-const requiredDefinition = <T>(registry: ReadonlyMap<string, T>, key: string, capability: string): T => {
-  const definition = registry.get(key);
-  if (definition !== undefined) return definition;
-
-  throw new RetikzGraphError({
-    code: RetikzGraphErrorCode.ProviderDefinitionNotRegistered,
-    message: `${capability} '${key}' is not registered.`,
-    details: { capability, key, availableKeys: [...registry.keys()] },
-  });
-};
 
 const requiredEntityKindDefinition = (registry: EntityKindRegistry, role: string, kind: string, capability: string) => {
   const definition = entityKindDefinitionOf(registry, role, kind);

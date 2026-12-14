@@ -83,51 +83,49 @@ export type NodeShapeConnectionPreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const NodeShapeConnectionPreview = (values: NodeShapeConnectionPreviewValues) => {
-  return (
-    <Layout compile={{ shapes: [boundaryGuideShape, sectorShapeDefinition, starShapeDefinition] }}>
-      <Node
-        id="A"
-        position={[-150, 0]}
-        shape={nodeShapeOf(values.shapeA)}
-        boundary={boundaryOf(values.boundaryA, values.fitA, values.gapA)}
-        style={{ fill: '#fbbf24', stroke: '#b45309', textColor: '#78350f' }}
-      >
-        a
-      </Node>
-      <Node
-        id="B"
-        position={[150, 0]}
-        shape={nodeShapeOf(values.shapeB)}
-        boundary={boundaryOf(values.boundaryB, values.fitB, values.gapB)}
-        style={{ fill: '#93c5fd', stroke: '#1d4ed8', textColor: '#1e3a8a' }}
-      >
-        b
-      </Node>
-      <BoundaryGuide
-        position={[-150, 0]}
-        shape={values.shapeA}
-        boundary={values.boundaryA}
-        fit={values.fitA}
-        gap={values.gapA}
-      >
-        a
-      </BoundaryGuide>
-      <BoundaryGuide
-        position={[150, 0]}
-        shape={values.shapeB}
-        boundary={values.boundaryB}
-        fit={values.fitB}
-        gap={values.gapB}
-      >
-        b
-      </BoundaryGuide>
-      <Draw
-        way={[targetOf('A', values.anchorA), targetOf('B', values.anchorB)]}
-        arrow="->"
-        zIndex={-1}
-        style={{ stroke: 'gray' }}
-      />
-    </Layout>
-  );
-};
+export const NodeShapeConnectionPreview = (values: NodeShapeConnectionPreviewValues) => (
+  <Layout compile={{ shapes: [boundaryGuideShape, sectorShapeDefinition, starShapeDefinition] }}>
+    <Node
+      id="A"
+      position={[-150, 0]}
+      shape={nodeShapeOf(values.shapeA)}
+      boundary={boundaryOf(values.boundaryA, values.fitA, values.gapA)}
+      style={{ fill: '#fbbf24', stroke: '#b45309', textColor: '#78350f' }}
+    >
+      a
+    </Node>
+    <Node
+      id="B"
+      position={[150, 0]}
+      shape={nodeShapeOf(values.shapeB)}
+      boundary={boundaryOf(values.boundaryB, values.fitB, values.gapB)}
+      style={{ fill: '#93c5fd', stroke: '#1d4ed8', textColor: '#1e3a8a' }}
+    >
+      b
+    </Node>
+    <BoundaryGuide
+      position={[-150, 0]}
+      shape={values.shapeA}
+      boundary={values.boundaryA}
+      fit={values.fitA}
+      gap={values.gapA}
+    >
+      a
+    </BoundaryGuide>
+    <BoundaryGuide
+      position={[150, 0]}
+      shape={values.shapeB}
+      boundary={values.boundaryB}
+      fit={values.fitB}
+      gap={values.gapB}
+    >
+      b
+    </BoundaryGuide>
+    <Draw
+      way={[targetOf('A', values.anchorA), targetOf('B', values.anchorB)]}
+      arrow="->"
+      zIndex={-1}
+      style={{ stroke: 'gray' }}
+    />
+  </Layout>
+);

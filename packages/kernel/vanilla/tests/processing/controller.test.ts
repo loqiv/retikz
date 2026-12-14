@@ -108,12 +108,10 @@ describe('Vanilla 处理', () => {
   it('保留嵌套 Scope 的 Theme 供 Core 解析', () => {
     const adapter: InputEmbedAdapter<Record<string, never>> = {
       kind: 'theme-probe',
-      lower: () => {
-        return {
-          node: { type: 'node', id: 'theme-probe', position: [0, 0] },
-          providerDependencies: { roots: [], providers: [] },
-        };
-      },
+      lower: () => ({
+        node: { type: 'node', id: 'theme-probe', position: [0, 0] },
+        providerDependencies: { roots: [], providers: [] },
+      }),
     };
 
     const normalized = normalizeScene({

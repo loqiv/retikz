@@ -49,12 +49,11 @@ describe('Table 简单编写', () => {
     expect(input).toEqual(before);
     expect(spec.structure.kind).toBe('detail');
     expect(spec.structure.columns).not.toBe(columns);
-    expect(spec.data.model).not.toBe(model);
     expect(JSON.parse(JSON.stringify(spec))).toEqual(spec);
     expect(TableSchema.parse(spec)).toEqual(spec);
   });
 
-  it('保留和分离详细格式化程序、规则、编码和 Source 默认值', () => {
+  it('保留详细格式化程序、规则、编码和 Source 默认值', () => {
     const formatter = { name: 'number', options: { maximumFractionDigits: 1 } };
     const rules: NonNullable<InputDetailTableConfig['rules']> = [
       {
@@ -93,21 +92,6 @@ describe('Table 简单编写', () => {
       encodings,
       defaultTable,
     });
-    expect(spec.structure.columns[0]).not.toBe(input.columns[0]);
-    expect(spec.rules).not.toBe(rules);
-    expect(spec.encodings).not.toBe(encodings);
-    expect(spec.defaultTable).not.toBe(defaultTable);
-
-    formatter.options.maximumFractionDigits = 3;
-    rules[0].selector.fields!.push('ignored');
-    encodings[0].selector.fields!.push('ignored');
-
-    expect(spec.structure.columns[0]?.formatter).toEqual({
-      name: 'number',
-      options: { maximumFractionDigits: 1 },
-    });
-    expect(spec.rules?.[0]?.selector.fields).toEqual(['score']);
-    expect(spec.encodings?.[0]?.selector.fields).toEqual(['score']);
   });
 
   it('组装行优先手动结构而不修改其输入', () => {
@@ -132,14 +116,12 @@ describe('Table 简单编写', () => {
     });
     expect(input).toEqual(before);
     expect(spec.structure.kind).toBe('manual');
-    expect(spec.structure.rowKinds).not.toBe(rowKinds);
-    expect(spec.structure.rows).not.toBe(rows);
     expect('data' in spec).toBe(false);
     expect(JSON.parse(JSON.stringify(spec))).toEqual(spec);
     expect(TableSchema.parse(spec)).toEqual(spec);
   });
 
-  it('保留和分离手动格式化程序、规则、编码和 Source 默认值', () => {
+  it('保留手动格式化程序、规则、编码和 Source 默认值', () => {
     const rows: InputManualTableConfig['rows'] = [
       [{ value: 98, formatter: { name: 'number', options: { maximumFractionDigits: 0 } } }],
     ];
@@ -170,27 +152,6 @@ describe('Table 简单编写', () => {
       encodings,
       defaultTable,
     });
-    expect(spec.structure.rows).not.toBe(rows);
-    expect(spec.structure.rows[0]?.[0]).not.toBe(rows[0]?.[0]);
-    expect(spec.rules).not.toBe(rules);
-    expect(spec.encodings).not.toBe(encodings);
-    expect(spec.defaultTable).not.toBe(defaultTable);
-
-    const inputCell = rows[0]?.[0];
-    if (typeof inputCell !== 'object' || inputCell === null || !('formatter' in inputCell)) {
-      throw new Error('expected rich value Cell fixture');
-    }
-
-    inputCell.formatter!.options!.maximumFractionDigits = 2;
-    rules[0].selector.cellIds!.push('ignored');
-    encodings[0].selector.locations!.push('columnHeader');
-
-    expect(spec.structure.rows[0]?.[0]).toEqual({
-      value: 98,
-      formatter: { name: 'number', options: { maximumFractionDigits: 0 } },
-    });
-    expect(spec.rules?.[0]?.selector.cellIds).toEqual(['cell.r0.c0']);
-    expect(spec.encodings?.[0]?.selector.locations).toEqual(['body']);
   });
 
   it('验证 Table schema 边界处的外部详细信息和手动记录', () => {

@@ -10,9 +10,8 @@ import {
   RenderTraceUnit,
 } from '../../_shared';
 import { createSvgAnimationCollector } from '../animation';
-import { toSafeSvgToken } from '../safe-token';
 import type { SvgNode } from '../types';
-import { formatViewBox } from '../view-box';
+import { formatViewBox, toSafeSvgToken } from '../utils';
 import { buildClipDef } from './clip-defs';
 import { buildPaintDef } from './paint-defs';
 import type { SvgPrimitiveBuildContext } from './prim';

@@ -3,10 +3,10 @@ import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/found
 import { array, number, enum as zodEnum, strictObject, union, lazy } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
-import { CssColorSchema, OpacitySchema } from './color';
 import { ShadowPreset, DropShadowSchema, BlendMode } from './effects';
 import type { IRPaint } from './paint';
 import { PaintSchema } from './paint';
+import { CssColorSchema, OpacitySchema } from './primitives';
 
 /** 路径端点线帽关键字 */
 export const PathLineCap = {
@@ -52,7 +52,7 @@ export const PathLineJoinSchema = zodEnum(PathLineJoin);
 export const StrokeWidthSchema = NonNegativeNumberSchema.describe('Stroke width in user units.');
 
 /** 校验路径端点线帽与拐角连接样式 */
-export const StrokeCapJoinSchema = strictObject({
+const StrokeCapJoinSchema = strictObject({
   lineCap: PathLineCapSchema.optional().describe(
     'Stroke endpoint shape. Omitted fields use butt; round adds a half-disc cap and square extends past the endpoint.',
   ),
@@ -140,13 +140,9 @@ export const GraphicStyleSchema = strictObject({
 });
 
 /** 校验可向节点和路径后代级联继承的图形样式 */
-export const CascadingGraphicStyleSchema = strictObject({
-  ...GraphicColorSchema.shape,
-  ...GraphicFillSchema.shape,
-  ...GraphicStrokeSchema.shape,
-  ...GraphicOpacitySchema.shape,
-  ...GraphicEffectsSchema.shape,
-}).describe('Cascading graphic style fields shared by node and path-like elements.');
+export const CascadingGraphicStyleSchema = GraphicStyleSchema.describe(
+  'Cascading graphic style fields shared by node and path-like elements.',
+);
 
 /** 精确 CSS 颜色或从有效主色派生的归一化权重 */
 export type IRContextualColor = ZodInfer<typeof ContextualColorSchema>;

@@ -3,12 +3,14 @@ import { NonNegativeNumberSchema, NonBlankStringSchema, JsonObjectSchema } from 
 import { enum as zodEnum, strictObject, literal, number, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
+import { PathFillRule } from '../style';
+
 /** 裁切路径填充规则 */
 export const ClipFillRule = {
   /** 非零环绕数规则 */
-  NonZero: 'nonzero',
+  NonZero: PathFillRule.Nonzero,
   /** 奇偶填充规则 */
-  EvenOdd: 'evenodd',
+  EvenOdd: PathFillRule.EvenOdd,
 } as const;
 
 /** 裁切路径填充规则取值 */
@@ -33,14 +35,9 @@ const CustomClipSchema = strictObject({
   kind: NonBlankStringSchema.describe('Custom clip discriminator registered through CompileOptions.clips.'),
   params: JsonObjectSchema.describe('JSON parameters owned by the selected clip definition.'),
 })
-  .superRefine((value, ctx) => {
-    if (value.kind === 'rect') {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Builtin clip kind '${value.kind}' must match its builtin schema.`,
-        path: ['kind'],
-      });
-    }
+  .refine(value => value.kind !== 'rect', {
+    path: ['kind'],
+    error: "Builtin clip kind 'rect' must match its builtin schema.",
   })
   .describe('Custom clip selected by its registered kind.');
 

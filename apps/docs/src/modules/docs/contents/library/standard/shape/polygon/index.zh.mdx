@@ -79,10 +79,10 @@ console.log(svg);
 
 `Polygon` 用外接半径或边长确定大小，编译时展开为闭合 `Path`。`sides` 至少为 `3`，`rotate` 调整整体朝向。
 
-| 写法                            | 适合         |
-| ------------------------------- | ------------ |
-| `{ center, radius, sides }`     | 已知外接半径 |
-| `{ center, sideLength, sides }` | 已知边长     |
+| 写法                                                                | 适合         |
+| ------------------------------------------------------------------- | ------------ |
+| `center: IRPosition`<br />`radius: number`<br />`sides: number`     | 已知外接半径 |
+| `center: IRPosition`<br />`sideLength: number`<br />`sides: number` | 已知边长     |
 
 下面的 playground 同时显示外接圆和第一个顶点方向。调整 `sides`、半径与 `rotate`，观察顶点始终均匀落在参考圆上。
 

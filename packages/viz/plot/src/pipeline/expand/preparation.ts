@@ -25,10 +25,9 @@ import {
 import type { PlotDataPreparation, PlotDataPreparationOptions, PreparedPlotData } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { isSingleMark } from '../../resolve';
-import { resolvePlotDataExecution } from '../../resolve';
 import { resolveComposition, resolveFacetPanels } from '../../resolve/composition';
 import type { IRPlot, IRPlotMark } from '../../schemas';
-import { preparePlotRegistries, prepareRows } from './data';
+import { preparePlotRegistries, prepareRows, resolvePlotDataExecution } from './data';
 import type { PlotsLoweringOptions } from './types';
 
 /** 读取内置图元的局部 Data 变换声明 */

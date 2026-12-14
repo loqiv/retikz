@@ -6,16 +6,14 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 /** 用于连线的外包形状种类 */
 type ConnectionEnvelopeKind = 'circle' | 'ellipse' | 'rectangle';
 
-/** 检查半径是否为有限正数，无效时报告错误 */
-const positiveRadius = (radius: number): number => {
+/** 断言半径为有限正数，无效时抛出几何错误 */
+const assertPositiveRadius = (radius: number): void => {
   if (!Number.isFinite(radius) || radius <= 0) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Geometry,
       'connection envelope is degenerate: expected at least one positive half-axis',
     );
   }
-
-  return radius;
 };
 
 /**
@@ -30,13 +28,14 @@ export const boundsConnectionEnvelope = (rect: CenteredBox, kind: ConnectionEnve
   const halfHeight = rect.height / 2;
   if (kind === 'circle') {
     const axes = ellipse.circumscribedHalfAxes({ halfWidth, halfHeight }, 'equal');
-    positiveRadius(axes.halfWidth);
+    assertPositiveRadius(axes.halfWidth);
     return axes;
   }
 
   if (kind === 'ellipse') {
     if (halfWidth <= 0 || halfHeight <= 0) {
-      const radius = positiveRadius(Math.max(halfWidth, halfHeight));
+      const radius = Math.max(halfWidth, halfHeight);
+      assertPositiveRadius(radius);
       return { halfWidth: radius, halfHeight: radius };
     }
 
@@ -69,14 +68,14 @@ export const pointsConnectionEnvelope = (
   }
 
   if (kind === 'circle') {
-    const radius = positiveRadius(maxRadius);
-    return { halfWidth: radius, halfHeight: radius };
+    assertPositiveRadius(maxRadius);
+    return { halfWidth: maxRadius, halfHeight: maxRadius };
   }
 
   if (kind === 'rectangle') return { halfWidth: maxAbsX, halfHeight: maxAbsY };
   if (maxAbsX <= 0 || maxAbsY <= 0) {
-    const radius = positiveRadius(maxRadius);
-    return { halfWidth: radius, halfHeight: radius };
+    assertPositiveRadius(maxRadius);
+    return { halfWidth: maxRadius, halfHeight: maxRadius };
   }
 
   let scale = 1;

@@ -1,17 +1,16 @@
-import type { DataRecord } from '@retikz/data';
-import type { JsonObject } from '@retikz/foundation';
+import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type {
+  ScaffoldTrack,
   PlotDeclarationScopeContext,
   PlotAuthoringDeclarations,
   PlotAuthoringRuntimeSource,
   PlotDeclarationCollection,
   PlotDeclarationKind,
-  PlotDeclarationPath,
-  ScaffoldTrack,
 } from '@retikz/plot-vanilla';
 import type { ReactElement, ReactNode } from 'react';
 import { Fragment, isValidElement } from 'react';
 
+import type { PlotTrackProps } from '../components';
 import {
   IntervalMark,
   PathMark,
@@ -85,7 +84,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
   const appendDeclaration = (
     kind: PlotDeclarationKind,
     props: JsonObject,
-    path: PlotDeclarationPath,
+    path: PropertyPath,
     context: PlotDeclarationScopeContext,
   ): void => {
     declarations.push({
@@ -98,9 +97,9 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
 
   const visitContainer = (
     value: unknown,
-    path: PlotDeclarationPath,
+    path: PropertyPath,
     context: PlotDeclarationScopeContext,
-    visit: (slot: unknown, slotPath: PlotDeclarationPath, slotContext: PlotDeclarationScopeContext) => void,
+    visit: (slot: unknown, slotPath: PropertyPath, slotContext: PlotDeclarationScopeContext) => void,
   ): void => {
     if (Array.isArray(value)) {
       for (let index = 0; index < value.length; index += 1) visit(value[index], [...path, index], context);
@@ -138,14 +137,9 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
 
       if (slot.type !== PlotTrack) return;
 
-      const props = slot.props as ScaffoldTrack & { children?: ReactNode };
-      tracks.push({
-        id: props.id,
-        band: props.band,
-        ...(props.view !== undefined ? { view: props.view } : {}),
-        ...(props.coordinate !== undefined ? { coordinate: props.coordinate } : {}),
-        ...(props.order !== undefined ? { order: props.order } : {}),
-      });
+      const { children: trackChildren, ...track } = slot.props as PlotTrackProps;
+      void trackChildren;
+      tracks.push(track);
     };
 
     visitContainer(value, [], {}, candidate => visitTrack(candidate));
@@ -153,7 +147,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
     return tracks;
   };
 
-  const visitSlot = (slot: unknown, path: PlotDeclarationPath, context: PlotDeclarationScopeContext): void => {
+  const visitSlot = (slot: unknown, path: PropertyPath, context: PlotDeclarationScopeContext): void => {
     if (Array.isArray(slot) || isRawIterable(slot)) {
       visitContainer(slot, path, context, visitSlot);
       return;
@@ -184,7 +178,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
         kind: 'resolve-label',
         path: [...path, 'props', 'resolveLabel'],
         ...(typeof rawProps.id === 'string' ? { markId: rawProps.id } : {}),
-        resolveLabel: resolveLabel as (row: DataRecord) => string,
+        resolveLabel: resolveLabel as PlotAuthoringRuntimeSource['resolveLabel'],
       });
     }
 
@@ -207,7 +201,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
 
       const visitScaffoldSlot = (
         child: unknown,
-        childPath: PlotDeclarationPath,
+        childPath: PropertyPath,
         childContext: PlotDeclarationScopeContext,
       ): void => {
         if (Array.isArray(child) || isRawIterable(child)) {
@@ -231,7 +225,7 @@ export const collectPlotDeclarations = (children: ReactNode): PlotDeclarationCol
         }
 
         if (child.type === PlotTrack) {
-          const trackProps = child.props as ScaffoldTrack & { children?: ReactNode };
+          const trackProps = child.props as PlotTrackProps;
           visitContainer(
             trackProps.children,
             [...childPath, 'props', 'children'],

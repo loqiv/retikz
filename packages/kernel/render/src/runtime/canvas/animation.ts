@@ -27,10 +27,10 @@ import type { CanvasRendererImmutableOptions } from '../renderer';
 import { occurrenceAnimationTracks, SceneAnimationOccurrenceChangeKind } from '../runtime-options';
 import type { SceneAnimationDescriptorDiff } from '../runtime-options';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
+import { prepareCanvasScene, primitiveAtPath } from '../scene-frame';
 import { createSceneIdentityMap, createSemanticOwnerPublicIdMap, runBestEffortCleanup } from '../shared';
 import type { SceneIdentityMap } from '../shared';
 import type { CanvasImageResolver } from './images';
-import { prepareCanvasScene, primitiveAtPath } from './scene';
 
 /** Canvas 动画帧使用的 identity-tokenized Scene 与逐 occurrence clock resolver */
 export type CanvasAnimationFrame = Readonly<{
@@ -416,18 +416,14 @@ export const createCanvasAnimationCleanupQueue = (): CanvasAnimationCleanupQueue
 /** 恢复 Canvas animation setup 双重失败中的 primary cause 与 retryable state */
 export const recoverCanvasAnimationSetupFailure = (
   cause: unknown,
-): Readonly<{ cause: unknown; state: CanvasAnimationState }> | undefined => {
-  if (!(cause instanceof RetikzRenderError)) return undefined;
-  return canvasAnimationSetupFailures.get(cause);
-};
+): Readonly<{ cause: unknown; state: CanvasAnimationState }> | undefined =>
+  !(cause instanceof RetikzRenderError) ? undefined : canvasAnimationSetupFailures.get(cause);
 
 /** 恢复 Canvas animation clock 替换与回滚双重失败中的 primary cause 与 retryRollback */
 export const recoverCanvasAnimationCommitFailure = (
   cause: unknown,
-): Readonly<{ cause: unknown; retryRollback: () => void }> | undefined => {
-  if (!(cause instanceof RetikzRenderError)) return undefined;
-  return canvasAnimationCommitRecoveryFailures.get(cause);
-};
+): Readonly<{ cause: unknown; retryRollback: () => void }> | undefined =>
+  !(cause instanceof RetikzRenderError) ? undefined : canvasAnimationCommitRecoveryFailures.get(cause);
 
 /** 创建共享 coarse clock 与独立 per-id clock registry 驱动的 Canvas 动画 */
 export const createCanvasAnimation = (

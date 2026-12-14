@@ -50,7 +50,7 @@ const pickSlots = (values: JsonObject, names?: ReadonlyArray<string>): JsonObjec
 
   const picked: JsonObject = {};
 
-  for (const name of names) if (Object.hasOwn(values, name)) picked[name] = structuredClone(values[name]);
+  for (const name of names) if (Object.hasOwn(values, name)) picked[name] = values[name];
 
   return picked;
 };

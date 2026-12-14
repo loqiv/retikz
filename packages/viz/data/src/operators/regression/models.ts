@@ -17,9 +17,8 @@ const notApplicable = (method: IRRegressionMethod, message: string): RetikzDataE
     code: RetikzDataErrorCode.RegressionNotApplicable,
   });
 
-const assertFiniteResult = (method: IRRegressionMethod, value: number, label: string): number => {
+const assertFiniteResult = (method: IRRegressionMethod, value: number, label: string): void => {
   if (!isFiniteNumber(value)) throw regressionError(method, `produced a non-finite ${label}`);
-  return value;
 };
 
 const assertPairCount = (pairs: ReadonlyArray<RegressionPair>, minimum: number, method: IRRegressionMethod): void => {
@@ -35,9 +34,14 @@ export const assertPositiveDomain = (
   axis: 'x' | 'y' | 'x/y',
 ): void => {
   const valid = pairs.every(pair => {
-    if (axis === 'x') return pair.x > 0;
-    if (axis === 'y') return pair.y > 0;
-    return pair.x > 0 && pair.y > 0;
+    switch (axis) {
+      case 'x':
+        return pair.x > 0;
+      case 'y':
+        return pair.y > 0;
+      default:
+        return pair.x > 0 && pair.y > 0;
+    }
   });
   if (!valid) throw notApplicable(method, `requires positive ${axis} values`);
 };
@@ -72,7 +76,11 @@ export const linearModel = (
 ): RegressionModel => {
   const coefficients = fitCenteredLinear(pairs, method);
   return {
-    predict: x => assertFiniteResult(method, inverse(coefficients, x), 'prediction'),
+    predict: x => {
+      const prediction = inverse(coefficients, x);
+      assertFiniteResult(method, prediction, 'prediction');
+      return prediction;
+    },
   };
 };
 
@@ -203,7 +211,8 @@ export const fitPolynomial = (
 
       for (let index = degree - 1; index >= 0; index--) prediction = prediction * normalizedX + coefficients[index];
 
-      return assertFiniteResult(method, prediction, 'prediction');
+      assertFiniteResult(method, prediction, 'prediction');
+      return prediction;
     },
   };
 };

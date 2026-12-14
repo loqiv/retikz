@@ -35,10 +35,9 @@ export const manualTable = (input: InputManualTableConfig): IRManualTable => cre
 export const embedTable = (
   spec: IRTable,
   options: InputTableData & Pick<InputTableEmbed, 'composites' | 'lowerOptions'> = {},
-): InputEmbed<InputTableEmbed> => {
-  return embed({
+): InputEmbed<InputTableEmbed> =>
+  embed({
     adapter: tableInputEmbedAdapter,
     ...(spec.id === undefined ? {} : { id: spec.id }),
     props: { table: spec, ...options },
   });
-};

@@ -17,4 +17,4 @@ description: Use for Retikz functional and regression tests, behavior contract m
 
 “跑测试”默认只运行受影响的功能用例。性能、压力、基准和 LLM 评测按[根指南](../../../AGENTS.md)单独授权；获准测量不等于获准优化，测试资产评审也不自动修改用例。
 
-重构拍平目录模块（如 `foo/index.ts` → `foo.ts`）或移动源码后，若启用 `fsModuleCache: true` 的包报旧路径 `Cannot find module`，运行 `vitest run --no-fsModuleCache` 绕过陈旧模块解析缓存。
+重构拍平目录模块（如 `foo/index.ts` → `foo.ts`）或移动源码后，若启用 `fsModuleCache: true` 的包报旧路径 `Cannot find module`，清理根 `node_modules/.vitest-cache`（或运行 `vitest run --no-fsModuleCache`；Windows 下 `vitest --clearCache` 可能触发 `ENOTEMPTY`）。

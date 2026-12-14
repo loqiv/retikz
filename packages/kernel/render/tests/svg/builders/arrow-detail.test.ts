@@ -4,10 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { buildPrim } from '../../../src/svg';
 
 /** spec 转 marker id 的回调（按 detail 区分） */
-const markerIdFor = (spec: CompiledArrowEnd): string => {
+const markerIdFor = (spec: CompiledArrowEnd): string =>
   // 测试用简化 hash：JSON.stringify
-  return `mk-${JSON.stringify(spec)}`;
-};
+  `mk-${JSON.stringify(spec)}`;
 
 /** 构造一个已解析 CompiledArrowEnd（emit-in-compile 后的形态）；marker 颜色用来区分不同 detail */
 const resolvedSpec = (shape: string, fill?: string): CompiledArrowEnd => {

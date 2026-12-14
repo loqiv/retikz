@@ -50,6 +50,7 @@ const LayoutPackageOverview: FC<LayoutPackageOverviewProps> = props => {
               { id: 'layout-flex', name: 'flex', value: t.modFlex },
               { id: 'layout-grid', name: 'grid', value: t.modGrid },
               { id: 'layout-overlay', name: 'overlay', value: t.modOverlay },
+              { id: 'layout-track', name: 'track', value: t.modTrack },
               { id: 'layout-guides', name: 'guides', value: t.modGuides },
               { id: 'layout-errors', name: 'errors', value: t.modErrors },
             ]}
@@ -57,13 +58,13 @@ const LayoutPackageOverview: FC<LayoutPackageOverviewProps> = props => {
               {
                 id: 'layout-defs',
                 name: 'Definitions',
-                value: 'flexLayoutDefinition, gridLayoutDefinition, overlayLayoutDefinition',
+                value: 'flexLayoutDefinition, gridLayoutDefinition, overlayLayoutDefinition, trackLayoutDefinition',
                 direction: 'column',
               },
               {
                 id: 'layout-schemas',
                 name: 'Schemas',
-                value: 'FlexLayoutSchema, GridLayoutSchema, OverlayLayoutSchema',
+                value: 'FlexLayoutSchema, GridLayoutSchema, OverlayLayoutSchema, TrackLayoutSchema',
                 direction: 'column',
               },
               {
@@ -87,8 +88,16 @@ const LayoutPackageOverview: FC<LayoutPackageOverviewProps> = props => {
                 description={t.reactDesc}
                 hiddenSectionTitles={true}
                 exports={[
-                  { name: 'Containers', value: 'FlexLayout, GridLayout, OverlayLayout', direction: 'column' },
-                  { name: 'Items', value: 'FlexLayoutItem, GridLayoutItem, OverlayLayoutItem', direction: 'column' },
+                  {
+                    name: 'Containers',
+                    value: 'FlexLayout, GridLayout, OverlayLayout, TrackLayout',
+                    direction: 'column',
+                  },
+                  {
+                    name: 'Items',
+                    value: 'FlexLayoutItem, GridLayoutItem, OverlayLayoutItem, TrackLayoutItem, TrackLayoutSlot',
+                    direction: 'column',
+                  },
                 ]}
               />
             </FlexLayoutItem>
@@ -100,7 +109,11 @@ const LayoutPackageOverview: FC<LayoutPackageOverviewProps> = props => {
                 description={t.vanillaDesc}
                 hiddenSectionTitles={true}
                 exports={[
-                  { name: 'Factories', value: 'flexLayout, gridLayout, overlayLayout', direction: 'column' },
+                  {
+                    name: 'Factories',
+                    value: 'flexLayout, gridLayout, overlayLayout, trackLayout',
+                    direction: 'column',
+                  },
                   { name: 'Adapters', value: '*InputEmbedAdapter', direction: 'column' },
                 ]}
               />

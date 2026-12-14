@@ -155,7 +155,11 @@ export class CompileElementExecutor {
     for (const contribution of state.bounds) {
       visualBounds = mergeLayoutBounds(visualBounds, contribution.boundsPoints, contribution.shadow);
     }
-    return { primitives, visualBounds, artifacts: orderCompileArtifacts(state.artifacts) };
+    return {
+      primitives,
+      visualBounds,
+      artifacts: this.runtime.context.captureArtifacts ? orderCompileArtifacts(state.artifacts) : [],
+    };
   }
 
   /** 子树同时交付父布局测量与重放所需的几何和顺序 */

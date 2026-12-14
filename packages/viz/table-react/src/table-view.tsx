@@ -11,13 +11,12 @@ import { useCallback, useMemo, useRef } from 'react';
 import { TableDisplayName } from './display-name';
 import { RetikzTableReactError } from './error';
 import type { ReactTableRuntime } from './table-runtime';
-import { useTableThemeDefinitions } from './theme-context';
+import { mergeTableThemeDefinitions, useTableThemeDefinitions } from './theme-context';
 
-/** 独立表格运行时交给 `<Layout>` 的内部嵌入桥接组件属性 */
-type TableRuntimeEmbedProps = InputTableEmbed;
+const CAPTURE_ARTIFACTS_RECONCILER = Object.freeze({ captureArtifacts: true });
 
 /** 供 React `<Layout>` 识别的内部表格嵌入桥接组件类型 */
-type TableRuntimeEmbedComponent = FC<TableRuntimeEmbedProps> & {
+type TableRuntimeEmbedComponent = FC<InputTableEmbed> & {
   isTier2Embeddable: true;
   inputEmbedAdapter: InputEmbedAdapter<InputTableEmbed>;
 };
@@ -77,11 +76,10 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
   } = lowerOptions;
 
   const ambientTableThemeDefinitions = useTableThemeDefinitions();
-  const effectiveTableThemeDefinitions = useMemo(() => {
-    if (ambientTableThemeDefinitions === undefined) return tableThemeDefinitions;
-    if (tableThemeDefinitions === undefined) return ambientTableThemeDefinitions;
-    return [...ambientTableThemeDefinitions, ...tableThemeDefinitions];
-  }, [ambientTableThemeDefinitions, tableThemeDefinitions]);
+  const effectiveTableThemeDefinitions = useMemo(
+    () => mergeTableThemeDefinitions(ambientTableThemeDefinitions, tableThemeDefinitions),
+    [ambientTableThemeDefinitions, tableThemeDefinitions],
+  );
 
   const stableLowerOptions = useMemo(
     () => ({
@@ -155,6 +153,7 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
 
   return (
     <Layout
+      reconciler={onManifest === undefined ? undefined : CAPTURE_ARTIFACTS_RECONCILER}
       onArtifacts={onManifest === undefined ? undefined : handleArtifacts}
       {...hostProps}
       compile={{

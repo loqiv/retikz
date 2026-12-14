@@ -104,7 +104,7 @@ definition 是运行时对象，不进入 JSON IR；IR 只保存 `{ kind, params
 | `outputModel`       | `(operation: TTransform, context: TransformSemanticContext) => DataTransformOutputModel`       | —      | 完整字段影响；没有类型证据的输出只声明字段名                                         |
 | `schedule?`         | `DataTransformSchedule`                                                                        | —      | 允许上层宿主闭合调度该Definition的固定描述                                           |
 | `schema`            | `ZodType<TTransform>`                                                                          | —      | 完整 transform operation schema；必须含非空 z.literal('kind') 供 registry 提取注册键 |
-| `validate?`         | `(operation: TTransform, context: TransformSemanticContext) => void`                           | —      | 模型和参数的领域不变量                                                               |
+| `assert?`           | `(operation: TTransform, context: TransformSemanticContext) => void`                           | —      | 模型和参数的领域不变量                                                               |
 
 </ApiTable>
 
@@ -117,7 +117,7 @@ export type TransformDefinition<TTransform extends IRDataTransform = IRDataTrans
   schema: ZodType<TTransform>;
   inputFields?: (operation: TTransform, context: TransformSemanticContext) => Array<string>;
   outputModel: (operation: TTransform, context: TransformSemanticContext) => DataTransformOutputModel;
-  validate?: (operation: TTransform, context: TransformSemanticContext) => void;
+  assert?: (operation: TTransform, context: TransformSemanticContext) => void;
   dependencies?: (operation: TTransform, context: TransformSemanticContext) => Array<DataTransformDependency>;
   schedule?: DataTransformSchedule;
 };
@@ -190,7 +190,7 @@ registry 需要存放不同 operation 泛型的 definition；真正调用前必�
 | `outputModel`   | `(operation: never, context: TransformSemanticContext) => DataTransformOutputModel`                                        | —      | 内部宽类型占位；真正调用前必须用该definition.schema解析operation                |
 | `schedule?`     | `Readonly<{ phase: DataTransformPhase; bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; }>` | —      | 允许上层宿主闭合调度该Definition的固定描述                                      |
 | `schema`        | `ZodType<IRDataTransform>`                                                                                                 | —      | 不同 definition 的 schema 泛型不同，registry 只关心能从中提取 kind 并执行 parse |
-| `validate?`     | `(operation: never, context: TransformSemanticContext) => void`                                                            | —      | 解析完成后的领域不变量                                                          |
+| `assert?`       | `(operation: never, context: TransformSemanticContext) => void`                                                            | —      | 解析完成后的领域不变量                                                          |
 
 </ApiTable>
 
@@ -201,12 +201,12 @@ registry 需要存放不同 operation 泛型的 definition；真正调用前必�
 ```ts
 export type AnyTransformDefinition = Omit<
   TransformDefinition<IRDataTransform>,
-  'schema' | 'inputFields' | 'outputModel' | 'validate' | 'dependencies'
+  'schema' | 'inputFields' | 'outputModel' | 'assert' | 'dependencies'
 > & {
   schema: ZodType<IRDataTransform>;
   inputFields?: (operation: never, context: TransformSemanticContext) => Array<string>;
   outputModel: (operation: never, context: TransformSemanticContext) => DataTransformOutputModel;
-  validate?: (operation: never, context: TransformSemanticContext) => void;
+  assert?: (operation: never, context: TransformSemanticContext) => void;
   dependencies?: (operation: never, context: TransformSemanticContext) => Array<DataTransformDependency>;
 };
 ```
@@ -420,12 +420,12 @@ export const DEFAULT_TRANSFORM_CONTEXT: Readonly<TransformContext> = Object.free
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称            | 类型 / 签名                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | 说明                                               |
-| ------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| 泛型   | `TKind`         | `extends string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 变换操作的固定注册名称                             |
-|        | `TParamsSchema` | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 参数对象的输入与解析契约，决定回调中 params 的类型 |
-| 参数   | `def`           | `InputTransformDefinition<TKind, TParamsSchema>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 名称、参数 schema 与字段语义；不会自动注册         |
-| 返回值 | —               | `{ dependencies?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<DataTransformDependency>; inputFields?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<string>; outputModel: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => DataTransformOutputModel; schedule?: Readonly<{ bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; phase: DataTransformPhase }>; schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict>; validate?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void }` | 由统一工厂组装完整操作 schema 的语义定义           |
+| 类别   | 名称            | 类型 / 签名                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 说明                                               |
+| ------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| 泛型   | `TKind`         | `extends string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 变换操作的固定注册名称                             |
+|        | `TParamsSchema` | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 参数对象的输入与解析契约，决定回调中 params 的类型 |
+| 参数   | `def`           | `InputTransformDefinition<TKind, TParamsSchema>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 名称、参数 schema 与字段语义；不会自动注册         |
+| 返回值 | —               | `{ dependencies?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<DataTransformDependency>; inputFields?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<string>; outputModel: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => DataTransformOutputModel; schedule?: Readonly<{ bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; phase: DataTransformPhase }>; schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict>; assert?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void }` | 由统一工厂组装完整操作 schema 的语义定义           |
 
 </ApiTable>
 
@@ -462,7 +462,7 @@ export declare const defineTransform: <
     phase: DataTransformPhase;
   }>;
   schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict>;
-  validate?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void;
+  assert?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void;
 };
 ```
 
@@ -1635,10 +1635,10 @@ export type RegressionModel = Readonly<{
 
 <ApiTable>
 
-| 成员                      | 类型                                                                                        | 默认值 | 说明                                           |
-| ------------------------- | ------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------- |
-| `readonly fit`            | `(pairs: ReadonlyArray<RegressionPair>, options?: RegressionFitOptions) => RegressionModel` | —      | 拟合当前组，返回已包装异常与非有限值诊断的模型 |
-| `readonly validateExtent` | `(extent: readonly [`<br />`number,`<br />`number`<br />`]) => void`                        | —      | 校验当前预测域                                 |
+| 成员                    | 类型                                                                                        | 默认值 | 说明                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------- |
+| `readonly fit`          | `(pairs: ReadonlyArray<RegressionPair>, options?: RegressionFitOptions) => RegressionModel` | —      | 拟合当前组，返回已包装异常与非有限值诊断的模型 |
+| `readonly assertExtent` | `(extent: readonly [`<br />`number,`<br />`number`<br />`]) => void`                        | —      | 校验当前预测域                                 |
 
 </ApiTable>
 
@@ -1649,7 +1649,7 @@ export type RegressionModel = Readonly<{
 ```ts
 export type RegressionResolution = Readonly<{
   fit: (pairs: ReadonlyArray<RegressionPair>, options?: RegressionFitOptions) => RegressionModel;
-  validateExtent: (extent: readonly [number, number]) => void;
+  assertExtent: (extent: readonly [number, number]) => void;
 }>;
 ```
 
@@ -1671,7 +1671,7 @@ export type RegressionResolution = Readonly<{
 | `TOperation` (泛型) | `= TSource`                                                                                 | —      | schema 解析后传给拟合及范围校验回调的参数类型，默认与输入声明一致 |
 | `dependencies?`     | `(operation: TOperation) => ReadonlyArray<IRRegressionMethod>`                              | —      | 从精确参数声明有序拟合依赖，不读取观测                            |
 | `schema`            | `ZodType<TOperation, TSource>`                                                              | —      | 精确参数 schema，kind 必须是非空字面量                            |
-| `validateExtent?`   | `(operation: TOperation, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 方法专有预测域约束                                                |
+| `assertExtent?`     | `(operation: TOperation, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 方法专有预测域约束                                                |
 
 </ApiTable>
 
@@ -1683,7 +1683,7 @@ export type RegressionResolution = Readonly<{
 export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressionMethod, TOperation = TSource> = {
   schema: ZodType<TOperation, TSource>;
   dependencies?: (operation: TOperation) => ReadonlyArray<IRRegressionMethod>;
-  validateExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
+  assertExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
 };
 ```
 
@@ -1699,11 +1699,11 @@ export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressi
 
 <ApiTable>
 
-| 成员              | 类型                                                                                   | 默认值 | 说明                     |
-| ----------------- | -------------------------------------------------------------------------------------- | ------ | ------------------------ |
-| `dependencies?`   | `(operation: never) => ReadonlyArray<IRRegressionMethod>`                              | —      | 已解析参数对应的有序依赖 |
-| `schema`          | `ZodType`                                                                              | —      | 精确参数 schema          |
-| `validateExtent?` | `(operation: never, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 已解析参数的预测域校验   |
+| 成员            | 类型                                                                                   | 默认值 | 说明                     |
+| --------------- | -------------------------------------------------------------------------------------- | ------ | ------------------------ |
+| `dependencies?` | `(operation: never) => ReadonlyArray<IRRegressionMethod>`                              | —      | 已解析参数对应的有序依赖 |
+| `schema`        | `ZodType`                                                                              | —      | 精确参数 schema          |
+| `assertExtent?` | `(operation: never, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 已解析参数的预测域校验   |
 
 </ApiTable>
 
@@ -1715,7 +1715,7 @@ export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressi
 export type AnyRegressionDefinition = {
   schema: ZodType;
   dependencies?: (operation: never) => ReadonlyArray<IRRegressionMethod>;
-  validateExtent?: (operation: never, extent: readonly [number, number]) => void;
+  assertExtent?: (operation: never, extent: readonly [number, number]) => void;
 };
 ```
 

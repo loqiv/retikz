@@ -10,6 +10,7 @@ import {
   isFiniteBoundsRect,
   isPositiveBoundsRect,
   mergeBounds,
+  mergeBoundsRects,
   rectToBounds,
 } from '../../src';
 
@@ -94,6 +95,30 @@ describe('边界几何帮助器', () => {
     fromRightEmpty.maxX = 999;
 
     expect(bounds).toEqual({ minX: 1, minY: 2, maxX: 3, maxY: 4 });
+  });
+
+  it('合并任意数量的矩形并跳过空值，单输入时返回副本且不修改输入', () => {
+    const first = Object.freeze({ x: -4, y: -3, width: 12, height: 8 });
+    const second = Object.freeze({ x: -10, y: 0, width: 12, height: 9 });
+    const third = Object.freeze({ x: 1, y: -8, width: 11, height: 10 });
+
+    expect(mergeBoundsRects()).toBeUndefined();
+    expect(mergeBoundsRects(undefined, undefined)).toBeUndefined();
+    expect(mergeBoundsRects(undefined, first)).toEqual(first);
+    expect(mergeBoundsRects(first, undefined)).toEqual(first);
+    expect(mergeBoundsRects(first)).not.toBe(first);
+    expect(mergeBoundsRects(undefined, first, undefined, second, third, undefined)).toEqual({
+      x: -10,
+      y: -8,
+      width: 22,
+      height: 17,
+    });
+
+    const mutable = { x: 1, y: 2, width: 3, height: 4 };
+    const copied = mergeBoundsRects(undefined, mutable);
+    if (copied === undefined) throw new Error('Expected merged bounds rect.');
+    copied.x = -999;
+    expect(mutable).toEqual({ x: 1, y: 2, width: 3, height: 4 });
   });
 
   it('在轴对齐边界和左上角边界矩形之间转换', () => {

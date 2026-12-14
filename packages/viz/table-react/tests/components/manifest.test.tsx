@@ -2,6 +2,7 @@
 import type { IRChild } from '@retikz/core';
 import type { InputCellPresentation, TableLayoutManifest } from '@retikz/table';
 import { createManualTableIR, defineCellPresentation, defineCellVisualScale } from '@retikz/table';
+import { SceneRuntime } from '@retikz/vanilla';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { act } from 'react-dom/test-utils';
@@ -274,6 +275,45 @@ describe('Table React 明显观察', () => {
     expect(manifests[0].borders).toContainEqual(
       expect.objectContaining({ style: expect.objectContaining({ stroke: '#2563eb', width: 2 }) }),
     );
+
+    await act(() => root.unmount());
+    container.remove();
+  });
+
+  it('不传 onManifest 时不开启产物收集，传入时仅显式开启并回调清单', async () => {
+    const subscribeSpy = vi.spyOn(SceneRuntime.prototype, 'subscribe');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(() => {
+      root.render(<ManualTable rows={[['Ada']]} />);
+    });
+
+    expect(subscribeSpy).toHaveBeenCalledTimes(1);
+    const runtimeWithoutManifest = subscribeSpy.mock.contexts[0];
+    if (!(runtimeWithoutManifest instanceof SceneRuntime)) {
+      throw new Error('expected SceneRuntime context');
+    }
+    const withoutManifest = runtimeWithoutManifest.current.compilation.result;
+    expect('artifacts' in withoutManifest).toBe(false);
+    expect(withoutManifest.artifacts).toBeUndefined();
+
+    subscribeSpy.mockClear();
+    const onManifest = vi.fn();
+    await act(() => {
+      root.render(<ManualTable rows={[['Ada']]} onManifest={onManifest} />);
+    });
+
+    expect(onManifest).toHaveBeenCalledTimes(1);
+    expect(subscribeSpy).toHaveBeenCalledTimes(1);
+    const runtimeWithManifest = subscribeSpy.mock.contexts[0];
+    if (!(runtimeWithManifest instanceof SceneRuntime)) {
+      throw new Error('expected SceneRuntime context');
+    }
+    const withManifest = runtimeWithManifest.current.compilation.result;
+    expect(Array.isArray(withManifest.artifacts)).toBe(true);
+    expect(withManifest.artifacts?.length).toBeGreaterThan(0);
 
     await act(() => root.unmount());
     container.remove();

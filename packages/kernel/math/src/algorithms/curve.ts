@@ -1,6 +1,6 @@
 import { DEFAULT_EPSILON } from '../constants';
 import type { Position, Vector2 } from '../primitives';
-import { alignAngleSweep, DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
+import { alignAngleSweep, clamp, DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
 
 const DEFAULT_CURVE_SAMPLE_COUNT = 32;
 
@@ -199,19 +199,12 @@ const catmullRomToCubic = (knots: Array<Position>, tension: number): Array<Cubic
   return segments;
 };
 
-const clampUnit = (value: number): number => Math.max(0, Math.min(1, value));
+const clampUnit = (value: number): number => clamp(value, 0, 1);
 
 const copyPoint = (pointValue: Position): Position => [pointValue[0], pointValue[1]];
 
 const resolveSampleCount = (sampleCount: number | undefined): number =>
   Math.max(1, Math.floor(sampleCount ?? DEFAULT_CURVE_SAMPLE_COUNT));
-
-const resolveArcSweep = (segment: CurveArcSegment): { startAngleDeg: number; endAngleDeg: number } => {
-  const { startAngleDeg, endAngleDeg, counterClockwise: configuredCounterClockwise } = segment;
-  const counterClockwise = configuredCounterClockwise ?? endAngleDeg < startAngleDeg;
-  const aligned = alignAngleSweep(startAngleDeg, endAngleDeg, counterClockwise);
-  return { startAngleDeg: aligned.start, endAngleDeg: aligned.end };
-};
 
 /** 根据已归一化的角度计算弧上位置，复用圆弧与椭圆弧的旋转公式 */
 const evaluateArcPoint = (
@@ -229,9 +222,9 @@ const evaluateArcPoint = (
 
 const sampleArcAt = (segment: CurveArcSegment, parameter: number): CurveSegmentSample => {
   const sweep = resolveArcSweep(segment);
-  const angleDeg = sweep.startAngleDeg + (sweep.endAngleDeg - sweep.startAngleDeg) * parameter;
+  const angleDeg = sweep.start + (sweep.end - sweep.start) * parameter;
   const angleRad = angleDeg * DEG_TO_RAD;
-  const direction = sweep.endAngleDeg >= sweep.startAngleDeg ? 1 : -1;
+  const direction = sweep.end >= sweep.start ? 1 : -1;
   const radiusX = segment.kind === 'arc' ? segment.radius : segment.radiusX;
   const radiusY = segment.kind === 'arc' ? segment.radius : segment.radiusY;
   const rotationRad = segment.kind === 'ellipseArc' ? (segment.rotationDeg ?? 0) * DEG_TO_RAD : 0;
@@ -273,11 +266,16 @@ const evaluateCubicPoint = (segment: CubicBezierCurveSegment, t: number, inverse
 /** 仅计算单个参数位置，供裁切和投影使用 */
 const evaluateCurvePoint = (segment: CurveSegment, parameter: number): Position => {
   const t = clampUnit(parameter);
-  if (segment.kind === 'line') return lerp(segment.from, segment.to, t);
-  if (segment.kind === 'quadraticBezier') return evaluateQuadraticPoint(segment, t, 1 - t);
-  if (segment.kind === 'cubicBezier') return evaluateCubicPoint(segment, t, 1 - t);
+  switch (segment.kind) {
+    case 'line':
+      return lerp(segment.from, segment.to, t);
+    case 'quadraticBezier':
+      return evaluateQuadraticPoint(segment, t, 1 - t);
+    case 'cubicBezier':
+      return evaluateCubicPoint(segment, t, 1 - t);
+  }
   const sweep = resolveArcSweep(segment);
-  const angleRad = (sweep.startAngleDeg + (sweep.endAngleDeg - sweep.startAngleDeg) * t) * DEG_TO_RAD;
+  const angleRad = (sweep.start + (sweep.end - sweep.start) * t) * DEG_TO_RAD;
   const radiusX = segment.kind === 'arc' ? segment.radius : segment.radiusX;
   const radiusY = segment.kind === 'arc' ? segment.radius : segment.radiusY;
   const rotationRad = segment.kind === 'ellipseArc' ? (segment.rotationDeg ?? 0) * DEG_TO_RAD : 0;
@@ -333,7 +331,7 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
   }
   if (segment.kind === 'arc') {
     const sweep = resolveArcSweep(segment);
-    const length = Math.abs(sweep.endAngleDeg - sweep.startAngleDeg) * DEG_TO_RAD * Math.abs(segment.radius);
+    const length = Math.abs(sweep.end - sweep.start) * DEG_TO_RAD * Math.abs(segment.radius);
     return parameter => {
       const t = clampUnit(parameter);
       return t <= DEFAULT_EPSILON ? 0 : length * t;
@@ -341,24 +339,29 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
   }
 
   let evaluatePoint: (t: number) => Position;
-  if (segment.kind === 'quadraticBezier') {
-    evaluatePoint = t => evaluateQuadraticPoint(segment, t, 1 - t);
-  } else if (segment.kind === 'cubicBezier') {
-    evaluatePoint = t => evaluateCubicPoint(segment, t, 1 - t);
-  } else {
-    const sweep = resolveArcSweep(segment);
-    const rotationRad = (segment.rotationDeg ?? 0) * DEG_TO_RAD;
-    const cosRotation = Math.cos(rotationRad);
-    const sinRotation = Math.sin(rotationRad);
-    evaluatePoint = t =>
-      evaluateArcPoint(
-        segment.center,
-        segment.radiusX,
-        segment.radiusY,
-        (sweep.startAngleDeg + (sweep.endAngleDeg - sweep.startAngleDeg) * t) * DEG_TO_RAD,
-        cosRotation,
-        sinRotation,
-      );
+  switch (segment.kind) {
+    case 'quadraticBezier':
+      evaluatePoint = t => evaluateQuadraticPoint(segment, t, 1 - t);
+      break;
+    case 'cubicBezier':
+      evaluatePoint = t => evaluateCubicPoint(segment, t, 1 - t);
+      break;
+    default: {
+      const sweep = resolveArcSweep(segment);
+      const rotationRad = (segment.rotationDeg ?? 0) * DEG_TO_RAD;
+      const cosRotation = Math.cos(rotationRad);
+      const sinRotation = Math.sin(rotationRad);
+      evaluatePoint = t =>
+        evaluateArcPoint(
+          segment.center,
+          segment.radiusX,
+          segment.radiusY,
+          (sweep.start + (sweep.end - sweep.start) * t) * DEG_TO_RAD,
+          cosRotation,
+          sinRotation,
+        );
+      break;
+    }
   }
 
   const start = evaluatePoint(0);
@@ -464,8 +467,8 @@ const sliceCurveSegment = (segment: CurveSegment, fromParameter: number, toParam
   }
 
   const sweep = resolveArcSweep(segment);
-  const startAngleDeg = sweep.startAngleDeg + (sweep.endAngleDeg - sweep.startAngleDeg) * start;
-  const endAngleDeg = sweep.startAngleDeg + (sweep.endAngleDeg - sweep.startAngleDeg) * end;
+  const startAngleDeg = sweep.start + (sweep.end - sweep.start) * start;
+  const endAngleDeg = sweep.start + (sweep.end - sweep.start) * end;
   if (segment.kind === 'arc') {
     const sliced: CircularArcCurveSegment = {
       kind: 'arc',
@@ -499,7 +502,7 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
   let evaluatePoint = (t: number): Position => evaluateCurvePoint(segment, t);
   let arcParams:
     | {
-        sweep: { startAngleDeg: number; endAngleDeg: number };
+        sweep: ReturnType<typeof resolveArcSweep>;
         radiusX: number;
         radiusY: number;
         cosRotation: number;
@@ -520,7 +523,7 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
         segment.center,
         radiusX,
         radiusY,
-        (sweep.startAngleDeg + (sweep.endAngleDeg - sweep.startAngleDeg) * t) * DEG_TO_RAD,
+        (sweep.start + (sweep.end - sweep.start) * t) * DEG_TO_RAD,
         cosRotation,
         sinRotation,
       );
@@ -574,18 +577,18 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
     }
   } else if (arcParams !== undefined) {
     const { sweep, radiusX, radiusY, cosRotation, sinRotation } = arcParams;
-    const length = sweep.endAngleDeg - sweep.startAngleDeg;
+    const length = sweep.end - sweep.start;
     if (length !== 0) {
       const x = radiusX * (axis[0] * cosRotation + axis[1] * sinRotation);
       const y = radiusY * (-axis[0] * sinRotation + axis[1] * cosRotation);
       const extreme = Math.atan2(y, x) * RAD_TO_DEG;
-      const low = Math.min(sweep.startAngleDeg, sweep.endAngleDeg);
-      const high = Math.max(sweep.startAngleDeg, sweep.endAngleDeg);
+      const low = Math.min(sweep.start, sweep.end);
+      const high = Math.max(sweep.start, sweep.end);
 
       for (const angle of [extreme, extreme + 180]) {
         const first = Math.ceil((low - angle) / 360);
         const last = Math.floor((high - angle) / 360);
-        for (let turn = first; turn <= last; turn++) add((angle + turn * 360 - sweep.startAngleDeg) / length);
+        for (let turn = first; turn <= last; turn++) add((angle + turn * 360 - sweep.start) / length);
       }
     }
   }
@@ -594,6 +597,14 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
 };
 
 /** 可参数化曲线的几何运算集 */
+/** 采样和弧长积分共用的扫角方向，未指定时按端点顺序确定 */
+export const resolveArcSweep = ({
+  startAngleDeg,
+  endAngleDeg,
+  counterClockwise,
+}: Extract<CurveSegment, { kind: 'arc' | 'ellipseArc' }>) =>
+  alignAngleSweep(startAngleDeg, endAngleDeg, counterClockwise ?? endAngleDeg < startAngleDeg);
+
 export const curve = {
   /**
    * 计算曲线沿给定向量的精确标量投影极值范围（`min` 与 `max`）

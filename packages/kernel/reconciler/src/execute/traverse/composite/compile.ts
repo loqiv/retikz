@@ -125,7 +125,7 @@ const snapshotCompositeCompileResult = (
 
     /** 领域产物快照：检查产物声明，复制并冻结 JSON 值，记录组件类型和来源位置 */
     let compositeArtifact: CompositeArtifact | undefined;
-    if (artifact !== undefined) {
+    if (runtime.context.captureArtifacts && artifact !== undefined) {
       if (definition.artifactSchema === undefined) {
         throw createContractViolationError(`Composite '${key}' returned artifact without artifactSchema.`);
       }
@@ -151,7 +151,7 @@ const snapshotCompositeCompileResult = (
     return {
       kind: 'layout' as const,
       tree,
-      validateNested: declarations.validateNested,
+      assertNestedOwnership: declarations.assertNestedOwnership,
       freshReplays: declarations.freshReplays,
       canBorrowChildren: declarations.canBorrowChildren,
       children,
@@ -482,7 +482,7 @@ export const compileComposite = (
   const publications = new Map<Declaration, ReadonlyMap<string, number>>();
   dispatcher.publishNestedIds = (nested, ids) => {
     const item = nestedOwnerAt(tree, nested.expansionPath, occurrence.expansionPath.length);
-    result.validateNested(item, ids);
+    result.assertNestedOwnership(item, ids);
     if (item.value.kind === 'bound' && !('namespace' in item.value.child) && item.value.child.type === 'scope') {
       const joined = new Map(publications.get(item) ?? opaqueDescendantIds(item.value.child));
       for (const [id, nestedIndex] of ids) joined.set(id, nestedIndex);

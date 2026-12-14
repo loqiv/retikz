@@ -10,12 +10,12 @@ import {
   StrokeWidthSchema,
 } from '@retikz/core';
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { PathPropertiesSchema } from '@retikz/plot';
+import { PointAutoPaddingSchema, PathPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, strictObject, union } from 'zod';
 
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
-import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
+import { PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
 import { ChartFamily, ChartType } from '../constants';
 import { ConnectedScatterChartEncodingsSchema } from './encoding-schema';
 

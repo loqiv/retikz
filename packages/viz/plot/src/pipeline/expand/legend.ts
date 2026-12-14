@@ -1,16 +1,13 @@
-import type { IRScope } from '@retikz/core';
-import type { IRShapeValue } from '@retikz/core';
+import type { IRScope, IRShapeValue } from '@retikz/core';
 import { categoricalColorAt } from '@retikz/core';
 import type { ScaleDefinition } from '@retikz/data';
-import { createDataView, FieldMeasurementType } from '@retikz/data';
-import { resolveScale } from '@retikz/data';
+import { createDataView, FieldMeasurementType, resolveScale } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
-import type { AnyChannelDefinition, PositionScale } from '../../contract';
+import type { AnyChannelDefinition, PositionScale, ScaleDescriptor } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import type { ScaleDescriptor } from '../../providers';
 import type { ChannelResolveContext } from '../../resolve/channel';
 import { resolveChannelDefinition, resolveMarkChannels } from '../../resolve/channel';
 import { resolveGuideTicks } from '../../resolve/guide';
@@ -629,9 +626,11 @@ export const buildLegendLayers = (
     // number swatch 用透明度表达
     const [lo, hi] = [Number(descriptor.domain[0]), Number(descriptor.domain[descriptor.domain.length - 1])];
     const ticks = niceNumericTicks([lo, hi], guide.ticks?.count ?? 3);
-    const entries: Array<LegendEntry> = ticks.map(tick => {
-      return { label: showLabels ? tick.label : '', color: opacityColor, opacity: numericValue(tick.value) };
-    });
+    const entries: Array<LegendEntry> = ticks.map(tick => ({
+      label: showLabels ? tick.label : '',
+      color: opacityColor,
+      opacity: numericValue(tick.value),
+    }));
 
     return lowerLegend({ ...base, form: 'swatch', title, entries });
   });

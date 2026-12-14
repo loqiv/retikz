@@ -144,23 +144,23 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 
 `columns` 和 `rows` 用结构化轨道定义决定每一列和每一行如何求尺寸，与容器的 `size`、`padding`、`columnGap` 和 `rowGap` 共同确定内容区与各槽位边界。
 
-| 轨道 `kind` | 写法                           | 尺寸策略                                                                                     |
-| ----------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
-| `fixed`     | `{ kind: 'fixed', value }`     | 保留固定数值宽度或高度，取值非负                                                             |
-| `fraction`  | `{ kind: 'fraction', factor }` | 按正数权重分享有限剩余空间                                                                   |
-| `content`   | `{ kind: 'content', mode }`    | 按子项的 `minimum` 或 `natural` 内容贡献求值                                                 |
-| `minmax`    | `{ kind: 'minmax', min, max }` | 用 `min`（`fixed` 或 `content`）与 `max`（`fixed`、`content` 或 `fraction`）限制轨道变化范围 |
+| 轨道 `kind` | 写法                                                                           | 尺寸策略                                                                                     |
+| ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `fixed`     | `kind: 'fixed'`<br />`value: number`                                           | 保留固定数值宽度或高度，取值非负                                                             |
+| `fraction`  | `kind: 'fraction'`<br />`factor: number`                                       | 按正数权重分享有限剩余空间                                                                   |
+| `content`   | `kind: 'content'`<br />`mode: 'minimum' \| 'natural'`                          | 按子项的 `minimum` 或 `natural` 内容贡献求值                                                 |
+| `minmax`    | `kind: 'minmax'`<br />`min: fixed \| content`<br />`max: IRLayoutTrackBreadth` | 用 `min`（`fixed` 或 `content`）与 `max`（`fixed`、`content` 或 `fraction`）限制轨道变化范围 |
 
 ### 固定轨道与份额轨道
 
 固定列保留指定宽度，份额列按比例分享容器中扣除内边距、间距和固定列后剩余的有限空间。
 
-| 属性                 | 可用值                                                                                        | 解释                                                       |
-| -------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `columns`            | 轨道数组；本节用 `{ kind: 'fixed', value }`、`{ kind: 'fraction', factor }`                   | 至少一列；固定值非负，份额系数大于 0                       |
-| `size.x / size.y`    | `{ kind: 'content', min?, max? }`, `{ kind: 'fixed', value }`, `{ kind: 'fill', min?, max? }` | 容器的物理宽、高：按内容求尺寸、固定尺寸或接收父级有限空间 |
-| `padding`            | 非负数，或按 `x` / `y` / 四边配置的对象                                                       | 从容器四边留出内边距，剩余部分为内容区                     |
-| `columnGap / rowGap` | 非负数                                                                                        | 分别控制列间距和行间距；跨度区域包含内部间距               |
+| 属性                 | 可用值                                                                      | 解释                                                       |
+| -------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `columns`            | 轨道数组；本节用 `{ kind: 'fixed', value }`、`{ kind: 'fraction', factor }` | 至少一列；固定值非负，份额系数大于 0                       |
+| `size.x / size.y`    | `IRLayoutAxisSize`（`content` / `fixed` / `fill`）                          | 容器的物理宽、高：按内容求尺寸、固定尺寸或接收父级有限空间 |
+| `padding`            | 非负数，或按 `x` / `y` / 四边配置的对象                                     | 从容器四边留出内边距，剩余部分为内容区                     |
+| `columnGap / rowGap` | 非负数                                                                      | 分别控制列间距和行间距；跨度区域包含内部间距               |
 
 下面的示例第一列固定为 100，后两列按份额分配余量。调整末列份额，比较后两列宽度；再缩小容器宽度，观察槽位收紧与文字换行。增大内边距和列间距都会减少可分配宽度。未指定 `rows` 时，行高由内容决定；槽位宽度不等于 `Node` 边框宽度。
 
@@ -190,11 +190,11 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 
 未指定 `start` 的子项按 `autoFlow` 顺序搜索下一个可容纳其跨度的空位，并自动跳过已占用区域。
 
-| 属性           | 可用值                   | 解释                                                                     |
-| -------------- | ------------------------ | ------------------------------------------------------------------------ |
-| `column / row` | `{ start?, span? }`      | 子项的列、行位置；`start` 是从 0 开始的非负整数，`span` 是正整数，默认 1 |
-| `autoFlow`     | `row`, `column`          | 容器按行或按列搜索空位，不执行 `dense` 密集回填                          |
-| `rows`         | 轨道数组；本节用固定轨道 | 声明显式行轨道；本例保留两行便于比较自动排列方向                         |
+| 属性           | 可用值                                | 解释                                                                     |
+| -------------- | ------------------------------------- | ------------------------------------------------------------------------ |
+| `column / row` | `start?: number`<br />`span?: number` | 子项的列、行位置；`start` 是从 0 开始的非负整数，`span` 是正整数，默认 1 |
+| `autoFlow`     | `row`, `column`                       | 容器按行或按列搜索空位，不执行 `dense` 密集回填                          |
+| `rows`         | 轨道数组；本节用固定轨道              | 声明显式行轨道；本例保留两行便于比较自动排列方向                         |
 
 切换自动排列方向，观察子项顺序如何映射到格子；再将首项跨列从 1 改为 2，查看后续子项如何避开已占用区域。跨列区域包含中间列间距，但不会合并列轨道。
 
@@ -253,11 +253,11 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 
 多个子项占据同一格子属于区域重叠，图形绘制范围超出容器属于视觉溢出，两者由 `overlap` 与 `overflow` 分别控制。
 
-| 属性           | 可用值              | 解释                                                                                  |
-| -------------- | ------------------- | ------------------------------------------------------------------------------------- |
-| `overlap`      | `reject`, `allow`   | 容器属性：是否允许同时显式指定行列的子项区域重叠，默认 `reject`；不改变自动找空位规则 |
-| `column / row` | `{ start?, span? }` | 子项属性：指定占据区域；本例开启重叠时同时将第二项移到第一项区域                      |
-| `overflow`     | `visible`, `clip`   | 保留超出容器的内容，或按容器分配区域裁切；不重新求解布局                              |
+| 属性           | 可用值                                | 解释                                                                                  |
+| -------------- | ------------------------------------- | ------------------------------------------------------------------------------------- |
+| `overlap`      | `reject`, `allow`                     | 容器属性：是否允许同时显式指定行列的子项区域重叠，默认 `reject`；不改变自动找空位规则 |
+| `column / row` | `start?: number`<br />`span?: number` | 子项属性：指定占据区域；本例开启重叠时同时将第二项移到第一项区域                      |
+| `overflow`     | `visible`, `clip`                     | 保留超出容器的内容，或按容器分配区域裁切；不重新求解布局                              |
 
 关闭重叠时第二项位于相邻列；开启后同时设置 `overlap="allow"` 并将第二项移至第一项所在格子，保证每种控件状态都是合法输入。容器宽度刻意窄于两列之和，切换裁切模式即可观察右侧超出部分的可见性变化，而轨道与子项位置保持不变。
 
@@ -339,13 +339,13 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 | 场景                  | 触发条件                                                                                                                                                    | 结果或错误码                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 空列定义或轨道越界    | `columns` 为空数组，或显式 `columns` / `rows` 长度超过 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）                                                        | Schema 校验失败                                                     |
+| 空列定义或轨道越界    | `columns` 为空数组，或显式 `columns` / `rows` 长度超过 `LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）                                                             | Schema 校验失败                                                     |
 | 非法轨道上下界        | `minmax.min` 使用 `fraction`；`minmax` 两端同为 `fixed` 且 `max.value < min.value`；`fraction.factor <= 0`；固定尺寸、间距或边距为负数或非有限数            | Schema 校验失败                                                     |
 | 容器尺寸上下界倒置    | `size.x` 或 `size.y` 为 `content` / `fill` 且同时声明了 `min > max`                                                                                         | Schema 校验失败                                                     |
 | 重复或空白子项身份    | 同一容器直属子项存在重复 `key`（React 为 `itemKey`），或 `key` 为空白字符串                                                                                 | Schema 校验失败                                                     |
 | React 组合结构非法    | `GridLayout` 包含非 `GridLayoutItem` 的直属子元素、`GridLayoutItem` 脱离 `GridLayout` 渲染，或 `GridLayoutItem` 内部不是恰好一个可绘制子元素（且未传 `ir`） | `RetikzLayoutError`（`LAYOUT_AUTHORING_INVALID`）                   |
 | 显式区域重叠冲突      | `overlap` 为默认 `'reject'`，且两个同时显式指定 `column.start` 与 `row.start` 的子项占据区域相交                                                            | `RetikzLayoutError`（`LAYOUT_PLACEMENT_INVALID`）                   |
-| 单轴轨道总数超限      | 显式 `start + span` 或自动/隐式扩展导致列数或行数超过 `GRID_LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）                                                         | Schema 校验失败或 `RetikzLayoutError`（`LAYOUT_PLACEMENT_INVALID`） |
+| 单轴轨道总数超限      | 显式 `start + span` 或自动/隐式扩展导致列数或行数超过 `LAYOUT_MAX_TRACKS_PER_AXIS`（`10_000`）                                                              | Schema 校验失败或 `RetikzLayoutError`（`LAYOUT_PLACEMENT_INVALID`） |
 | 无有限父空间的 `fill` | `size.x` 或 `size.y` 设为 `{ kind: 'fill' }`，但父级未提供有限分配宽度或高度（如直接放在根场景中）                                                          | `RetikzLayoutError`（`LAYOUT_GEOMETRY_INVALID`）                    |
 
 此外，以下行为属于既定语义边界，不会抛错，但会影响布局结果：
@@ -366,7 +366,7 @@ const svg = renderToSvg(compileToScene(input).scene);
     {
       name: 'columns',
       kind: 'property',
-      type: 'Array<IRGridTrack>',
+      type: 'Array<IRLayoutTrackSize>',
       description:
         '显式物理列轨道，至少一列、最多 10_000 列。支持 `fixed`、`fraction`、`content`（`mode: "minimum" | "natural"`）与 `minmax`（下界不能为 `fraction`）。',
       required: true,
@@ -374,21 +374,21 @@ const svg = renderToSvg(compileToScene(input).scene);
     {
       name: 'rows',
       kind: 'property',
-      type: 'Array<IRGridTrack>',
+      type: 'Array<IRLayoutTrackSize>',
       description: '显式物理行轨道，最多 10_000 行；不足时按 `implicitRow` 补齐。',
       defaultValue: '[]',
     },
     {
       name: 'implicitColumn',
       kind: 'property',
-      type: 'IRGridTrack',
+      type: 'IRLayoutTrackSize',
       description: '显式列不足时补齐的列轨道定义，接受与 `columns` 相同的轨道策略。',
       defaultValue: '{ kind: "content", mode: "natural" }',
     },
     {
       name: 'implicitRow',
       kind: 'property',
-      type: 'IRGridTrack',
+      type: 'IRLayoutTrackSize',
       description: '显式行不足时补齐的行轨道定义，接受与 `rows` 相同的轨道策略。',
       defaultValue: '{ kind: "content", mode: "natural" }',
     },

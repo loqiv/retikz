@@ -64,7 +64,7 @@ describe('compileToScene 场景与编译结果', () => {
     expect(JSON.stringify(vanilla.scene)).not.toContain('theme');
   });
 
-  it('同次返回 Composite artifacts', () => {
+  it('默认省略 Composite artifacts，显式开启 captureArtifacts 后同次返回冻结产物', () => {
     const marker = defineComposite({
       namespace: 'test',
       type: 'marker',
@@ -73,7 +73,14 @@ describe('compileToScene 场景与编译结果', () => {
       compile: input => ({ children: [{ type: 'node', id: input.label, position: [0, 0] }], artifact: input.label }),
     });
     const ir: IRScene = { version: 1, type: 'scene', children: [{ namespace: 'test', type: 'marker', label: 'a' }] };
-    const compiled = compileToScene(ir, { compile: { composites: [marker] } });
+    const defaultCompiled = compileToScene(ir, { compile: { composites: [marker] } });
+    expect('artifacts' in defaultCompiled).toBe(false);
+    expect(defaultCompiled.artifacts).toBeUndefined();
+
+    const compiled = compileToScene(ir, {
+      compile: { composites: [marker] },
+      reconciler: { captureArtifacts: true },
+    });
     expect(compiled.artifacts).toMatchObject([
       { namespace: 'test', type: 'marker', occurrence: { sourcePath: ['children', 0], expansionPath: [] }, value: 'a' },
     ]);

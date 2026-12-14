@@ -7,6 +7,8 @@ description: 使用 retikz 检查运行环境、三级查询输入侧 Schema、�
 
 ## 端到端工作流
 
+以下 `retikz` 均指本项目安装的命令。例如使用 pnpm 时，在项目根目录运行 `pnpm exec retikz doctor --json`；使用 npm 时，运行 `npm exec -- retikz doctor --json`。
+
 <DocSteps>
 <DocStep title="检查环境与文本度量后端">
 
@@ -44,7 +46,7 @@ retikz schema core scene --depth 0
 `--path` 使用 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；`--depth` 只统计展开的对象属性层级。有限深度视图用于探索，不替代 `validate`。
 
 </DocStep>
-<DocStep title="校验并试编译 JSON IR">
+<DocStep title="准备 JSON IR">
 
 准备一份 UTF-8 JSON 场景文件 `scene.json`（例如最小双节点连线场景）：
 
@@ -77,30 +79,22 @@ retikz schema core scene --depth 0
 }
 ```
 
-可以手写 UTF-8 JSON，也可以用 [Core Skill](/kernel/tooling/skill) 随包提供的脚本按目标列表生成一对多分发图。在已安装 `@retikz/core` 的项目根目录运行以下命令，脚本会写入当前目录的 `scene.json`：
+可以手写 UTF-8 JSON，也可以用 [Core Skill](/kernel/tooling/skill/core) 的脚本生成一对多分发图。若要使用脚本，先把 `@retikz/core` 装为项目的直接依赖，再从项目根目录运行；生成文件为 `scene.json`：
 
 ```sh
 node node_modules/@retikz/core/skills/retikz-core/scripts/generate-scene.js
 ```
 
-运行 `validate` 同时执行 Schema 校验与单次试编译：
-
-```sh
-retikz validate scene.json --json
-```
-
-通过时退出码为 `0` 并返回生效的 `theme` 与 `measurer`；失败时退出码为 `3`，`errors` 中带有指向原始 IR 字段的 JSON Pointer `path`（如 `/children/0/position/1`），按路径修正后重试即可。
-
 </DocStep>
 <DocStep title="导出 SVG 或 PNG">
 
-`render` 按 `-o` 的扩展名选择 SVG 或 PNG 输出，单次调用只编译一次，并通过同目录临时文件原子替换目标文件：
+直接运行 `render`，无需先运行 `validate`。每次调用都会校验并编译场景，再按 `-o` 的扩展名导出 SVG 或 PNG：
 
 <DocTabs defaultValue="svg">
 <DocTab value="svg" label="导出 SVG">
 
 ```sh
-retikz render scene.json -o figure.svg
+retikz render scene.json -o figure.svg --json
 retikz render scene.json -o figure-dark.svg --theme dark --json
 ```
 
@@ -108,17 +102,27 @@ retikz render scene.json -o figure-dark.svg --theme dark --json
 <DocTab value="png" label="导出 PNG">
 
 ```sh
-retikz render scene.json -o figure.png
+retikz render scene.json -o figure.png --json
 retikz render scene.json -o figure@2x.png --dpr 2 --bg "#ffffff" --json
 ```
 
 </DocTab>
 </DocTabs>
 
+加上 `--json` 后，成功时从回执的 `artifacts` 读取输出路径。失败时退出码非零，查看 `errors` 中的错误码和消息；若有 `path`（如 `/children/0/position/1`），按该路径定位原始 IR 字段。修正后直接重试 `render`。失败不会替换已有文件，不能把旧图当作本次结果。
+
 </DocStep>
 </DocSteps>
 
 ## 基础用法
+
+### 只校验，不导出
+
+如果只想检查输入，运行 `validate`。它会校验 Schema 并试编译一次，成功时返回生效的 `theme` 和 `measurer`，不写图片文件。
+
+```sh
+retikz validate scene.json --json
+```
 
 ### 覆盖主题与 PNG 选项
 
@@ -137,14 +141,25 @@ retikz render scene.json -o figure@2x.png --dpr 2 --bg "#ffffff" --json
 把输入路径写成 `-`，`validate` 与 `render` 会直接从标准输入读取 UTF-8 JSON，适合脚本管道与无临时文件调用：
 
 ```sh
-cat scene.json | retikz validate - --json
 cat scene.json | retikz render - -o figure.svg --json
+```
+
+### 导出含公式的图
+
+在已安装 CLI 的同一项目中添加公式依赖。`@retikz/tex` 的版本须满足已安装 `@retikz/cli` 的 peer 依赖范围：
+
+<PackageManagerInstall packages="@retikz/tex mathjax-full@3" />
+
+用 `render --tex` 直接导出 [@retikz/tex](/kernel/tooling/skill/tex) 随包示例。只检查公式时用 `validate --tex`。若引擎不可用，运行 `pnpm exec retikz doctor --json` 查看 `data.tex`，核对 TeX 包版本和 MathJax 安装。
+
+```sh
+pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o formulas.svg --json
 ```
 
 ## 错误与限制
 
 - **文本度量降级**：当 `retikz doctor --json` 报告 `data.measurer` 为 `"fallback"` 且需要原生度量或 PNG 时，可在 CLI 所在项目显式补装可选依赖（如 `npm install --include=optional @retikz/cli@<version>`），再次运行 `doctor` 确认转为 `"canvas"`。
-- **当前已注册包范围**：独立 CLI 当前仅内置注册 `core`（`@retikz/core`）；Standard、Plot、Graph 等领域 Composite 需要对应领域包与 provider，不属于 Core 原语。
+- **Schema 查询范围**：`retikz schema` 列出的是可查询的包，目前只有 `core`。启用公式不会新增 `tex` 查询项；节点的文本字段仍用 `retikz schema core node --path text` 查询。
 - **输入与位图上限**：单份 IR 不超过 8 MiB、500,000 个 JSON 值与 128 层嵌套；PNG 限制见[命令行与回执](/kernel/packages/cli/commands#输入与位图限制)。
 
 ## 延伸阅读
@@ -167,9 +182,9 @@ cat scene.json | retikz render - -o figure.svg --json
       url: '/kernel/packages/cli/skills',
     },
     {
-      title: 'skill · 技能',
+      title: 'Core Skill',
       description: '查看 @retikz/core 随包分发的 retikz-core SKILL.md 与 manifest.json',
-      url: '/kernel/tooling/skill',
+      url: '/kernel/tooling/skill/core',
     },
   ]}
 />

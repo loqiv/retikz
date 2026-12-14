@@ -2,13 +2,7 @@ import type { Position } from '@retikz/math';
 
 import type { TextContentLine } from '../../contract';
 import { resolveTextMetrics } from '../../resolve';
-import {
-  ASCENT_FACTOR,
-  DESCENT_FACTOR,
-  calculateLabelProjectedHalfExtent,
-  calculateLabelRotation,
-  visitTextTokens,
-} from './helpers';
+import { ASCENT_FACTOR, DESCENT_FACTOR } from './metrics';
 import { applyTextOverflow } from './overflow';
 import { lowerTexSegment } from './tex';
 import type {
@@ -21,6 +15,7 @@ import type {
   TextLayoutContext,
   TextBlockLayoutOptions,
 } from './types';
+import { calculateLabelProjectedHalfExtent, calculateLabelRotation, visitTextTokens } from './utils';
 
 /** 度量一行 inline segment，并返回可 emit 的行布局 */
 const layoutTextLine = (

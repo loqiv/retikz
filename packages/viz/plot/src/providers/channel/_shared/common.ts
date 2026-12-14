@@ -1,12 +1,12 @@
+import { BlendMode, GraphicEffectsSchema } from '@retikz/core';
 import type { FieldModel, FieldMeasurementType } from '@retikz/data';
 import { resolveFieldPath } from '@retikz/data';
+import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelResolution } from '../../../contract';
 import { channelField, channelScale } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel } from '../../../schemas';
-
-export type { ChannelResolution, ScaleDescriptor } from '../../../contract';
 
 /**
  * mark 样式值解析出的逐行 resolver 与字段元数据
@@ -30,6 +30,26 @@ export type MarkValueResolverOptions<T> = {
   expectedFieldType?: FieldMeasurementType;
   /** 把数据行中的原始字段值转换为属性值；返回 undefined 表示该行跳过该属性 */
   parse: (value: unknown) => T | undefined;
+};
+
+/** `opacity` 通道连续映射的默认最小不透明度，避免最小值完全透明 */
+export const OPACITY_MIN = 0.2;
+
+/** `strokeWidth` 通道连续映射的默认最小描边宽度（用户坐标单位） */
+export const STROKE_WIDTH_MIN = 0.5;
+
+/** 数值描边宽度通道的默认最大输出值 */
+export const STROKE_WIDTH_MAX = 4;
+
+/** 节点和路径通道按输入字符串查找受支持的混合模式 */
+export const blendModeValues: ReadonlyMap<string, BlendMode> = new Map(
+  Object.values(BlendMode).map(mode => [mode, mode]),
+);
+
+/** 复用 Core 的预设和自定义阴影校验 */
+export const shadowValue = (value: unknown) => {
+  const result = GraphicEffectsSchema.shape.shadow.safeParse(value);
+  return result.success ? result.data : undefined;
 };
 
 /**
@@ -71,7 +91,18 @@ export const createMarkValueResolver = <T>(
  */
 export const booleanChannelValue = (value: unknown): boolean | undefined => {
   if (typeof value === 'boolean') return value;
-  if (value === 'true') return true;
-  if (value === 'false') return false;
-  return undefined;
+  switch (value) {
+    case 'true':
+      return true;
+    case 'false':
+      return false;
+    default:
+      return undefined;
+  }
 };
+
+/** 仅接受非空、各项有限且非负的虚线序列 */
+export const dashPatternValue = (value: unknown): Array<number> | undefined =>
+  Array.isArray(value) && value.length > 0 && value.every(item => isFiniteNumber(item) && item >= 0)
+    ? value
+    : undefined;

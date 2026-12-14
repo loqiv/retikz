@@ -2,7 +2,7 @@ import type { PlotThemeDefinition } from '@retikz/plot';
 import type { FC, ReactNode } from 'react';
 import { useMemo } from 'react';
 
-import { PlotThemeDefinitionsContext, usePlotThemeDefinitions } from './theme-context';
+import { mergePlotThemeDefinitions, PlotThemeDefinitionsContext, usePlotThemeDefinitions } from './theme-context';
 
 /** Plot 主题定义上下文组件的属性 */
 export type PlotThemeProviderProps = {
@@ -16,11 +16,7 @@ export type PlotThemeProviderProps = {
 export const PlotThemeProvider: FC<PlotThemeProviderProps> = props => {
   const { plotThemeDefinitions, children } = props;
   const parent = usePlotThemeDefinitions();
-  const merged = useMemo(() => {
-    if (parent === undefined) return plotThemeDefinitions;
-    if (plotThemeDefinitions === undefined) return parent;
-    return [...parent, ...plotThemeDefinitions];
-  }, [parent, plotThemeDefinitions]);
+  const merged = useMemo(() => mergePlotThemeDefinitions(parent, plotThemeDefinitions), [parent, plotThemeDefinitions]);
 
   return <PlotThemeDefinitionsContext.Provider value={merged}>{children}</PlotThemeDefinitionsContext.Provider>;
 };

@@ -26,16 +26,14 @@ const replayOccurrence = (
   index: number,
   origin: CompileOccurrenceLocator,
   child: CompileOccurrenceLocator,
-): CompileOccurrenceLocator => {
-  return {
-    sourcePath: parent.sourcePath,
-    expansionPath: [
-      ...parent.expansionPath,
-      { kind: CompileExpansionKind.Replay, index },
-      ...child.expansionPath.slice(origin.expansionPath.length),
-    ],
-  };
-};
+): CompileOccurrenceLocator => ({
+  sourcePath: parent.sourcePath,
+  expansionPath: [
+    ...parent.expansionPath,
+    { kind: CompileExpansionKind.Replay, index },
+    ...child.expansionPath.slice(origin.expansionPath.length),
+  ],
+});
 
 /**
  * 将选中试编译的全部贡献提交到当前输出帧
@@ -236,13 +234,15 @@ export const commitCompositeReplay = (
     });
   }
 
-  for (const artifact of transaction.artifacts) {
-    contribution.artifacts.push(
-      freezeCompileArtifact({
-        ...artifact,
-        occurrence: replayOccurrence(occurrence, outputIndex, transaction.originOccurrence, artifact.occurrence),
-      }),
-    );
+  if (execution.runtime.context.captureArtifacts) {
+    for (const artifact of transaction.artifacts) {
+      contribution.artifacts.push(
+        freezeCompileArtifact({
+          ...artifact,
+          occurrence: replayOccurrence(occurrence, outputIndex, transaction.originOccurrence, artifact.occurrence),
+        }),
+      );
+    }
   }
 
   /** 将整理后的图元、几何、边界和领域产物汇入当前输出帧 */

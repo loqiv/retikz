@@ -1,4 +1,4 @@
-import type { IRChild, IRCoordinate, IRNodeLabel, IRPath, IRScope, IRStep } from '@retikz/core';
+import type { IRPaintValue, IRChild, IRCoordinate, IRNodeLabel, IRPath, IRScope, IRStep } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { compareRowsByFieldPath, inferCategoryDomain, resolveFieldPath } from '@retikz/data';
@@ -28,7 +28,6 @@ import {
   isGenericCoordinateFrame,
   isPolarCoordinateFrame,
 } from '../../coordinate';
-import type { MarkPaint } from '../_shared';
 import {
   applyPathChannelDeliveries,
   attachMarkLayer,
@@ -160,12 +159,14 @@ const projectableClosurePoint = (
 ): boolean => {
   if (!projectableTopPoint(mark, row, frame)) return false;
 
-  if (closure.kind === PathClosureKind.Baseline)
-    return projectBaselinePoint(mark, row, frame, closure.baseline ?? pathDefaultBaseline(frame)) !== null;
-  if (closure.kind === PathClosureKind.Stack)
-    return projectBaselinePoint(mark, row, frame, resolveFieldPath(row, pathBaselineField(mark))) !== null;
-
-  return true;
+  switch (closure.kind) {
+    case PathClosureKind.Baseline:
+      return projectBaselinePoint(mark, row, frame, closure.baseline ?? pathDefaultBaseline(frame)) !== null;
+    case PathClosureKind.Stack:
+      return projectBaselinePoint(mark, row, frame, resolveFieldPath(row, pathBaselineField(mark))) !== null;
+    default:
+      return true;
+  }
 };
 
 const splitRowsByProjectability = (
@@ -237,15 +238,14 @@ const buildClosureReturnPoints = (
   frame: CoordinateFrame,
   closure: IRPlotPathClosure,
 ): Array<[number, number]> => {
-  if (closure.kind === PathClosureKind.Baseline) {
-    return buildConstantBaselinePoints(mark, ordered, frame, closure.baseline ?? pathDefaultBaseline(frame));
+  switch (closure.kind) {
+    case PathClosureKind.Baseline:
+      return buildConstantBaselinePoints(mark, ordered, frame, closure.baseline ?? pathDefaultBaseline(frame));
+    case PathClosureKind.Stack:
+      return buildStackBaselinePoints(mark, ordered, frame, pathBaselineField(mark));
+    default:
+      return [];
   }
-
-  if (closure.kind === PathClosureKind.Stack) {
-    return buildStackBaselinePoints(mark, ordered, frame, pathBaselineField(mark));
-  }
-
-  return [];
 };
 
 const buildLineStepSegments = (
@@ -371,9 +371,6 @@ const buildClosureStepSegments = (
 /** 多系列 series 拆分通用：每条 series 一个 Scope，内部承载一个或多个 Path segment */
 export type SeriesPathBuilder = (seriesRows: Array<DataRecord>) => Array<PathStepSegment>;
 
-/** path child 的可变形态（series 多段时按需补 segment id），直接复用 core IRPath 属性面 */
-type IRPathChild = IRPath;
-
 const pathMarkOptions = (mark: IRPlotPathMark): Partial<Pick<IRPath, 'marks' | 'arrow'>> => ({
   ...(mark.properties?.marks === undefined ? {} : { marks: mark.properties.marks }),
   ...(mark.properties?.arrow === undefined ? {} : { arrow: mark.properties.arrow }),
@@ -432,7 +429,7 @@ export const buildSeriesPathScopes = (
         mark.encodings.label,
         channels,
       );
-      const path: IRPathChild = applyPathChannelDeliveries(
+      const path: IRPath = applyPathChannelDeliveries(
         {
           type: 'path',
           ...pathMarkOptions(mark),
@@ -478,11 +475,12 @@ export const markPaintOf = (
   channels: MarkChannels,
   channel: 'fill' | 'stroke',
   rows: Array<DataRecord>,
-  fallback?: MarkPaint,
-): MarkPaint | undefined => {
-  const resolver = channelValueOf<MarkPaint>(channels, channel);
-  if (resolver !== undefined) return resolver(rows[0] ?? {});
-  return channelDefaultOf<MarkPaint>(channels, channel) ?? fallback;
+  fallback?: IRPaintValue,
+): IRPaintValue | undefined => {
+  const resolver = channelValueOf<IRPaintValue>(channels, channel);
+  return resolver !== undefined
+    ? resolver(rows[0] ?? {})
+    : (channelDefaultOf<IRPaintValue>(channels, channel) ?? fallback);
 };
 
 /**

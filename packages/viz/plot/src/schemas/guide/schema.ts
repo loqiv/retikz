@@ -1,3 +1,4 @@
+import type { IRTextBlock } from '@retikz/core';
 import {
   TextVisualSchema,
   TextLayoutSchema,
@@ -113,25 +114,12 @@ export const AxisPlacementSchema = discriminatedUnion('kind', [
   'Axis placement mode: automatic coordinate default, cardinal plot-area side, coordinate-native edge, or cartesian origin',
 );
 
-const textBlockHasContent = (value: unknown): boolean => {
+const textBlockHasContent = (value: IRTextBlock): boolean => {
   if (typeof value === 'string') return value.length > 0;
-  if (!Array.isArray(value)) return false;
-
   return value.some(line => {
     if (typeof line === 'string') return line.length > 0;
-    if (line && typeof line === 'object' && 'text' in line && typeof line.text === 'string')
-      return line.text.length > 0;
-    if (line && typeof line === 'object' && 'segments' in line && Array.isArray(line.segments)) {
-      return line.segments.some((segment: unknown) => {
-        if (!segment || typeof segment !== 'object') return false;
-        if ('text' in segment && typeof segment.text === 'string') return segment.text.length > 0;
-        if ('tex' in segment && typeof segment.tex === 'string') return segment.tex.length > 0;
-
-        return false;
-      });
-    }
-
-    return false;
+    if ('text' in line) return line.text.length > 0;
+    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).length > 0);
   });
 };
 
@@ -236,17 +224,10 @@ const AxisLineArrowSchema = strictObject({
   negative: AxisArrowEndSchema.optional().describe('Arrow at the negative axis direction endpoint'),
   positive: AxisArrowEndSchema.optional().describe('Arrow at the positive axis direction endpoint'),
 })
-  .superRefine((arrow, ctx) => {
-    const hasNegative = arrow.negative !== undefined && arrow.negative !== false;
-    const hasPositive = arrow.positive !== undefined && arrow.positive !== false;
-    if (!hasNegative && !hasPositive) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [],
-        message: 'axis line arrow requires negative or positive arrow endpoint',
-      });
-    }
-  })
+  .refine(
+    arrow => Boolean(arrow.negative || arrow.positive),
+    'axis line arrow requires negative or positive arrow endpoint',
+  )
   .describe('Axis endpoint arrows keyed by negative / positive axis direction');
 
 /** 校验轴基线样式与端点结构几何 */
@@ -269,15 +250,10 @@ export const AxisTickDensitySchema = discriminatedUnion('kind', [
     preserveEnds: boolean()
       .optional()
       .describe('Whether to always preserve first and last candidate ticks; omit = true'),
-  }).superRefine((density, ctx) => {
-    if (density.maxCount === undefined && density.minGap === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [],
-        message: 'sample tick density requires maxCount or minGap',
-      });
-    }
-  }),
+  }).refine(
+    density => density.maxCount !== undefined || density.minGap !== undefined,
+    'sample tick density requires maxCount or minGap',
+  ),
 ]).describe('Candidate tick to visible tick density strategy');
 
 const AxisTickEndpointPolicySchema = union([
@@ -449,15 +425,10 @@ const AxisTitleAnchorObjectSchema = strictObject({
     'Vertical title baseline hint reserved for text renderers',
   ),
 })
-  .superRefine((anchor, ctx) => {
-    if (anchor.align === undefined && anchor.baseline === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [],
-        message: 'axis title anchor object requires align or baseline',
-      });
-    }
-  })
+  .refine(
+    anchor => anchor.align !== undefined || anchor.baseline !== undefined,
+    'axis title anchor object requires align or baseline',
+  )
   .describe('Structured axis title text anchor');
 
 const AxisTitleAnchorSchema = union([zodEnum(AxisTitleAnchor), AxisTitleAnchorObjectSchema]).describe(
@@ -468,15 +439,7 @@ const AxisTitleShiftSchema = strictObject({
   along: number().optional().describe('Additional shift along the axis positive direction, in user units'),
   normal: number().optional().describe('Additional shift along the outward axis normal, in user units'),
 })
-  .superRefine((shift, ctx) => {
-    if (shift.along === undefined && shift.normal === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [],
-        message: 'axis title shift requires along or normal',
-      });
-    }
-  })
+  .refine(shift => shift.along !== undefined || shift.normal !== undefined, 'axis title shift requires along or normal')
   .describe('Axis title local offset in axis tangent/normal coordinates');
 
 const AxisTitleLayoutSchema = union([
@@ -500,14 +463,9 @@ const AxisCrossingSchema = union([
       .optional()
       .describe('How to render the tick label at the crossing value; omit = show'),
     corner: zodEnum(AxisCrossingCorner).optional().describe('Corner used when label is corner; omit = bottom-left'),
-  }).superRefine((crossing, ctx) => {
-    if (crossing.corner !== undefined && crossing.label !== AxisCrossingLabelPolicy.Corner) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['corner'],
-        message: 'axis crossing corner is only valid when label is corner',
-      });
-    }
+  }).refine(crossing => crossing.corner === undefined || crossing.label === AxisCrossingLabelPolicy.Corner, {
+    path: ['corner'],
+    error: 'axis crossing corner is only valid when label is corner',
   }),
 ]).describe('Axis crossing tick and label conflict policy');
 
@@ -600,15 +558,10 @@ export const GuideTargetSelectorSchema = strictObject({
   facet: FacetGridTargetSelectorSchema.optional().describe('Facet panel target selector'),
   track: TrackGridTargetSelectorSchema.optional().describe('Track arrangement target selector'),
 })
-  .superRefine((selector, ctx) => {
-    if (selector.view === undefined && selector.facet === undefined && selector.track === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [],
-        message: 'grid target selector requires view, facet, or track',
-      });
-    }
-  })
+  .refine(
+    selector => selector.view !== undefined || selector.facet !== undefined || selector.track !== undefined,
+    'grid target selector requires view, facet, or track',
+  )
   .describe('Axis grid target selector for coordinate views, facet panels, and shared tracks');
 
 const axisGridProjectionShape = {

@@ -1,11 +1,26 @@
 import { BuiltinDataTransform } from '@retikz/data';
 import { positionField } from '@retikz/plot';
-import type { IRPlotChannel, IRPlotIntervalMark } from '@retikz/plot';
+import type { IRPlotChannel, IRPlotIntervalMark, LabelResolver } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type { PlotDeclarationNormalizationState, PlotDeclarationScopeContext } from './contracts';
 import type { InputPlotIntervalMark } from './input-marks';
-import { recordResolveLabel } from './mark-normalizers';
+
+/** 收集某 mark 的运行时 resolveLabel；仅在配置 mark id 时按 id 注册，且不会进入 IR */
+export const recordResolveLabel = (
+  into: PlotDeclarationNormalizationState,
+  id: string | undefined,
+  resolveLabel: LabelResolver | undefined,
+): void => {
+  if (resolveLabel === undefined) return;
+  if (id === undefined) {
+    throw new RetikzPlotVanillaError(
+      'buildPlotIR: resolveLabel needs a mark id to be injected at runtime; set the mark id prop',
+    );
+  }
+
+  into.resolveLabels[id] = resolveLabel;
+};
 
 /** 收集颜色字段供自动比例尺装配，固定颜色不参与 */
 export const recordFieldColor = (into: PlotDeclarationNormalizationState, binding: IRPlotChannel | undefined): void => {

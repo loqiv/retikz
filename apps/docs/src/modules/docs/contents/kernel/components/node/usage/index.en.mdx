@@ -201,13 +201,13 @@ Put visual properties in `style`, and size and text layout in `layout`. [Scope](
 
 `position` accepts these five center-placement forms:
 
-| Form                 | Syntax                          | Purpose                                         |
-| -------------------- | ------------------------------- | ----------------------------------------------- |
-| Cartesian            | `[x, y]`                        | Specify a canvas coordinate directly            |
-| Polar                | `{ origin?, angle, radius }`    | Place from an origin by angle and radius        |
-| Directional relative | `{ direction, of, distance? }`  | Move from a named reference in a direction      |
-| Referent offset      | `{ of, offset }`                | Add a two-dimensional offset to a reference     |
-| Between two points   | `{ between: [a, b], fraction }` | Take a proportional position between two points |
+| Form                 | Syntax                                                                                        | Purpose                                         |
+| -------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Cartesian            | `[x, y]`                                                                                      | Specify a canvas coordinate directly            |
+| Polar                | `origin?: string \| IRPosition \| IRPolarPosition`<br />`angle: number`<br />`radius: number` | Place from an origin by angle and radius        |
+| Directional relative | `direction: Anchor`<br />`of: string`<br />`distance?: number`                                | Move from a named reference in a direction      |
+| Referent offset      | `of: string \| IRPosition \| IRPolarPosition`<br />`offset: [number, number]`                 | Add a two-dimensional offset to a reference     |
+| Between two points   | `between: [IRAbsoluteTarget, IRAbsoluteTarget]`<br />`fraction: number`                       | Take a proportional position between two points |
 
 <ComponentPreview
   files={['node-position', 'node-position.preview.tsx']}

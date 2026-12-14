@@ -38,9 +38,7 @@ export type PlotExtensionAuthoringResolution = Readonly<{
 export const normalizePlotExtensionDeclarations = (
   collection: PlotDeclarationCollection,
   context: Omit<PlotAuthoringContext, 'mode'>,
-): PlotExtensionAuthoringResolution => {
-  return normalizePlotDeclarations(collection, { ...context, mode: 'chart-extension' });
-};
+): PlotExtensionAuthoringResolution => normalizePlotDeclarations(collection, { ...context, mode: 'chart-extension' });
 
 /**
  * 将收集到的 Plot 声明集合组装为完整的 `IRPlot` 与运行时附属配置

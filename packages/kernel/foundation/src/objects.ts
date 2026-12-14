@@ -1,5 +1,14 @@
 import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
 
+/**
+ * 判断值是否为非 `null` 且非数组的对象值
+ * @description 仅排除原始值、`null` 与数组，不校验原型链；`Date`、`Map` 等对象实例同样返回 `true`
+ * @param value 待判断的值
+ * @returns 为非 `null`、非数组的对象时返回 `true` 并收窄类型为 `Record<string, unknown>`
+ */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
 /** 属性比较的配置项 */
 export type ComparePropertiesOptions = Readonly<{
   /**

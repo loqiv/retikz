@@ -1,3 +1,4 @@
+import { safeThrownDetail } from '@retikz/core';
 import type { TexLowerer } from '@retikz/core';
 
 import type { MathJaxEngineOptions } from '../mathjax';
@@ -38,7 +39,7 @@ export const createMathJaxLowerTex = async (options?: MathJaxLowerTexOptions): P
     options?.onDiagnostic?.({
       kind: 'engine-error',
       source: '',
-      message: error instanceof Error ? error.message : String(error),
+      message: safeThrownDetail(error),
     });
     throw error;
   }

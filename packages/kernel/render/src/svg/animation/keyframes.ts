@@ -9,15 +9,12 @@ import {
   sampleAnimationTrack,
   resolveTransformOrigin,
 } from '../../animation';
-import { toSafeSvgToken } from '../safe-token';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../types';
+import { toSafeSvgToken } from '../utils';
 import type { ExpandedTrack } from './shared';
 import { expandTrack, iterationsToCss, transformValue } from './shared';
 import type { WaapiDescriptor } from './waapi';
 import { buildWaapiDescriptor } from './waapi';
-
-/** load 触发（缺省即 load）→ 走 CSS 自播；其余 → WAAPI 描述 */
-const isLoadTrigger = (track: IRAnimationTrack): boolean => track.trigger === undefined || track.trigger === 'load';
 
 /** 百分比保留至多 4 位小数（offset 升序、确定性） */
 const pct = (offset: number): string => `${Math.round(offset * 1e6) / 1e4}%`;
@@ -110,7 +107,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
     ownerId: string | undefined,
   ): SvgNode => {
     const owner: SvgAttrs = ownerId !== undefined ? { 'data-retikz-animation-owner': ownerId } : {};
-    if (isLoadTrigger(track)) {
+    if (isAutoplayTrigger(track)) {
       const kf = nextName('k');
       rules.push(buildKeyframesRule(kf, expanded));
       const cls = nextName('c');
@@ -148,7 +145,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
       }
 
       if (expanded.setupAttrs) setupAttrs = { ...setupAttrs, ...expanded.setupAttrs };
-      if (isLoadTrigger(track)) {
+      if (isAutoplayTrigger(track)) {
         const kf = nextName('k');
         rules.push(buildKeyframesRule(kf, expanded));
         loadEntries.push(`${kf} ${shorthandTiming(track)}`);
@@ -192,7 +189,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
       if (track.property !== 'viewBox') continue;
 
       const expanded = expandCameraTrack(track, scene.layout);
-      if (isLoadTrigger(track)) {
+      if (isAutoplayTrigger(track)) {
         const kf = nextName('k');
         rules.push(buildKeyframesRule(kf, expanded));
         const cls = nextName('c');

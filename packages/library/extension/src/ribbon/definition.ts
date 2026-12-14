@@ -1,14 +1,13 @@
 import type { PathDefinition } from '@retikz/core';
 import { definePath } from '@retikz/core';
 
-import { BUILTIN_RIBBON_WIDTH_PROFILES } from './bulge';
 import { extensionRibbonCapDefinitions } from './cap';
+import type { RibbonCapDefinition } from './cap-contract';
 import { resolveRibbonCapRegistry } from './cap-registry';
-import type { RibbonCapDefinition } from './cap-types';
 import { compileRibbonPath } from './geometry';
 import { RibbonPathSchema } from './path-schema';
-import { resolveRibbonWidthProfileRegistry } from './profile-registry';
-import type { RibbonWidthProfileDefinition } from './profile-types';
+import type { RibbonWidthProfileDefinition } from './profile-contract';
+import { BUILTIN_RIBBON_WIDTH_PROFILES, resolveRibbonWidthProfileRegistry } from './profile-registry';
 import type { CanonicalRibbonPath } from './resolve';
 
 /**

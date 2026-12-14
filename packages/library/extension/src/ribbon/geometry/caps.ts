@@ -4,7 +4,7 @@ import { point, vector2 } from '@retikz/math';
 import type { Vector2 } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
-import type { RibbonCapDefinition } from '../cap-types';
+import type { RibbonCapDefinition } from '../cap-contract';
 import type { IRRibbonCap } from '../schema';
 import { commandBoundsPoints } from './commands';
 import type { RibbonCrossSection } from './types';

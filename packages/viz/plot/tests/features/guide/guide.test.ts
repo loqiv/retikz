@@ -145,13 +145,9 @@ const SALES = [
   { month: 2, revenue: 9 },
 ];
 
-const expandOf = (spec: IRPlot): IRScope => {
-  return lowerPlotWithDataArtifact(
-    spec,
-    { sales: SALES },
-    { layout: { width: 480, height: 300 }, textMeasurer: measureLabel },
-  ).child as IRScope;
-};
+const expandOf = (spec: IRPlot): IRScope =>
+  lowerPlotWithDataArtifact(spec, { sales: SALES }, { layout: { width: 480, height: 300 }, textMeasurer: measureLabel })
+    .child as IRScope;
 
 describe('lowerGuide（契约）', () => {
   // Happy path

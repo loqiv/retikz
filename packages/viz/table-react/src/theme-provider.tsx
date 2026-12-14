@@ -2,7 +2,7 @@ import type { TableThemeDefinition } from '@retikz/table';
 import type { FC, ReactNode } from 'react';
 import { useMemo } from 'react';
 
-import { TableThemeDefinitionsContext, useTableThemeDefinitions } from './theme-context';
+import { TableThemeDefinitionsContext, mergeTableThemeDefinitions, useTableThemeDefinitions } from './theme-context';
 
 /** `<TableThemeProvider>` 表格主题上下文组件的属性 */
 export type TableThemeProviderProps = {
@@ -16,11 +16,10 @@ export type TableThemeProviderProps = {
 export const TableThemeProvider: FC<TableThemeProviderProps> = props => {
   const { tableThemeDefinitions, children } = props;
   const parent = useTableThemeDefinitions();
-  const merged = useMemo(() => {
-    if (parent === undefined) return tableThemeDefinitions;
-    if (tableThemeDefinitions === undefined) return parent;
-    return [...parent, ...tableThemeDefinitions];
-  }, [parent, tableThemeDefinitions]);
+  const merged = useMemo(
+    () => mergeTableThemeDefinitions(parent, tableThemeDefinitions),
+    [parent, tableThemeDefinitions],
+  );
 
   return <TableThemeDefinitionsContext.Provider value={merged}>{children}</TableThemeDefinitionsContext.Provider>;
 };

@@ -3,6 +3,7 @@ import { ChildSchema } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { isBlockPart, mapBlockChildren } from '@retikz/standard/block';
 import { array, object } from 'zod';
+import type { RefinementCtx } from 'zod';
 
 import { GRAPH_NAMESPACE, GraphType } from '../shared';
 import { EntitySchema } from './entity';
@@ -24,8 +25,8 @@ const layerFields = object({
   graphRules: array(GraphRuleSchema).optional(),
 });
 
-/** 校验可被 Graph 作用域递归投影的子节点，仅验证 Graph 上下文需要读取的语义与局部配置字段 */
-export const GraphProjectableChildSchema = ChildSchema.superRefine((root, ctx) => {
+/** 递归校验可投影子项，保留原始槽位和子节点路径 */
+const refineProjectableChild = (root: IRChild, ctx: RefinementCtx): void => {
   const inspect = (value: unknown, path: PropertyPath): void => {
     const reject = (field: PropertyPath, message: string) =>
       ctx.addIssue({ code: 'custom', path: [...path, ...field], message });
@@ -70,4 +71,7 @@ export const GraphProjectableChildSchema = ChildSchema.superRefine((root, ctx) =
     children.forEach((child, index) => inspect(child, [...path, 'children', index]));
   };
   inspect(root, []);
-});
+};
+
+/** 校验可被 Graph 作用域递归投影的子节点，仅验证 Graph 上下文需要读取的语义与局部配置字段 */
+export const GraphProjectableChildSchema = ChildSchema.superRefine(refineProjectableChild);

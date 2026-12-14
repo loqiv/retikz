@@ -8,6 +8,9 @@ import { chartRecipeId } from '../../_chart/resolve';
 import { LineChartMarkSchema, LineChartPropertiesSchema, LinePathPropertiesSchema } from './schema';
 import type { IRLineChartProperties, IRLineMark } from './schema';
 
+const DEFAULT_STROKE_WIDTH = LinePathPropertiesSchema.shape.strokeWidth.unwrap().parse(undefined);
+const DEFAULT_POINT = LineChartPropertiesSchema.shape.point.unwrap().parse(undefined);
+
 /** 读取字段映射解析阶段已经确定的直接字段 */
 const fieldOf = (encodings: JsonObject, slot: string): string => {
   const value = encodings[slot];
@@ -48,11 +51,11 @@ export const resolveLineMarkGroup = (
     properties: {
       ...pathProperties,
       closed: false,
-      strokeWidth: pathProperties.strokeWidth ?? LinePathPropertiesSchema.shape.strokeWidth.unwrap().parse(undefined),
+      strokeWidth: pathProperties.strokeWidth ?? DEFAULT_STROKE_WIDTH,
       ...(typeof pathProperties.opacity === 'number' ? { opacity: { overall: pathProperties.opacity } } : {}),
     },
   };
-  const pointOption = properties.point ?? LineChartPropertiesSchema.shape.point.unwrap().parse(undefined);
+  const pointOption = properties.point ?? DEFAULT_POINT;
   if (pointOption === false) return [path];
   const pointProperties = pointOption === true ? {} : pointOption;
   const point: IRPlotPointMark = {

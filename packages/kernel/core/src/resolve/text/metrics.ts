@@ -6,22 +6,20 @@ import type { CanonicalTextMetrics } from './types';
 /** 校验并规范化单次文字度量结果 */
 export const resolveTextMetrics = (metrics: TextMetrics): CanonicalTextMetrics =>
   guardProviderOutput('resolveTextMetrics', () => {
-    const { width, height, ascent: rawAscent, descent: rawDescent } = metrics;
+    const { width, height, ascent: measuredAscent, descent: measuredDescent } = metrics;
 
-    const assertMetric = (name: keyof TextMetrics, value: number): number => {
+    const assertMetric = (name: keyof TextMetrics, value: number): void => {
       if (!Number.isFinite(value) || value < 0) {
         throw createContractViolationError(
           `resolveTextMetrics: invalid ${name} '${String(value)}'; must be a non-negative finite number`,
         );
       }
-
-      return value;
     };
 
-    const normalizedWidth = assertMetric('width', width);
-    const normalizedHeight = assertMetric('height', height);
-    const measuredAscent = rawAscent === undefined ? undefined : assertMetric('ascent', rawAscent);
-    const measuredDescent = rawDescent === undefined ? undefined : assertMetric('descent', rawDescent);
+    assertMetric('width', width);
+    assertMetric('height', height);
+    if (measuredAscent !== undefined) assertMetric('ascent', measuredAscent);
+    if (measuredDescent !== undefined) assertMetric('descent', measuredDescent);
 
     let ascent: number;
     let descent: number;
@@ -33,25 +31,25 @@ export const resolveTextMetrics = (metrics: TextMetrics): CanonicalTextMetrics =
         );
       }
 
-      const visualHeight = Math.max(normalizedHeight, measuredVerticalSpan);
+      const visualHeight = Math.max(height, measuredVerticalSpan);
       const leadingHalf = (visualHeight - measuredVerticalSpan) / 2;
       ascent = measuredAscent + leadingHalf;
       descent = measuredDescent + leadingHalf;
     } else if (measuredAscent !== undefined) {
-      const visualHeight = Math.max(normalizedHeight, measuredAscent);
+      const visualHeight = Math.max(height, measuredAscent);
       ascent = measuredAscent;
       descent = visualHeight - measuredAscent;
     } else if (measuredDescent !== undefined) {
-      const visualHeight = Math.max(normalizedHeight, measuredDescent);
+      const visualHeight = Math.max(height, measuredDescent);
       ascent = visualHeight - measuredDescent;
       descent = measuredDescent;
     } else {
-      ascent = normalizedHeight / 2;
-      descent = normalizedHeight / 2;
+      ascent = height / 2;
+      descent = height / 2;
     }
 
     return {
-      width: normalizedWidth,
+      width,
       height: ascent + descent,
       ascent,
       descent,

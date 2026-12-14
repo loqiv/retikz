@@ -2,7 +2,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import { defineArrow } from '@retikz/core';
 
 import { BuiltinExtensionArrowName } from '../constants';
-import { buildFilledPath, buildHollowPath } from './marker-path';
+import { buildClosedPath } from './marker-path';
 
 /**
  * 实心方形箭头定义（`square`）
@@ -13,7 +13,7 @@ export const squareArrowDefinition = defineArrow({
   backX: 0,
   lineContactX: 0,
   emit: context => [
-    buildFilledPath(context, [
+    buildClosedPath(context, [
       [0, 0],
       [10, 0],
       [10, 10],
@@ -39,7 +39,7 @@ export const openSquareArrowDefinition = defineArrow({
   lineContactX: 1,
   tipX: 9,
   emit: context => [
-    buildHollowPath(
+    buildClosedPath(
       context,
       [
         [1, 1],

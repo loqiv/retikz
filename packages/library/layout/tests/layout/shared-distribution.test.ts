@@ -81,9 +81,8 @@ describe('共享加权布局分布', () => {
     ).toThrow(/finite/i);
   });
 
-  it('使用有限尺度感知 epsilon，而不将无界值视为数字', () => {
+  it('按数值量级计算自适应浮点容差', () => {
     expect(layoutEpsilon(1, 1)).toBe(Number.EPSILON * 64);
     expect(layoutEpsilon(1e9, 1e9 + 1)).toBeGreaterThan(Number.EPSILON * 64);
-    expect(() => layoutEpsilon(Number.POSITIVE_INFINITY, 1)).toThrow(/finite/i);
   });
 });

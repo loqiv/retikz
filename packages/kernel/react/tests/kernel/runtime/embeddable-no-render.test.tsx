@@ -101,10 +101,13 @@ const StatefulHost: FC<{ label: string; bump?: number }> = props => {
 
   // useState + useEffect 让宿主持有真实 hook 序列；bump 进 state 初值，模拟「上次 state 变更」后的渲染。
   const [count] = useState(() => bump);
-  useEffect(() => {
-    // 无副作用的订阅型 effect：只为占据一个宿主 hook 槽位，验证 hook 顺序不被可嵌入误调污染。
-    return () => undefined;
-  }, [label, bump]);
+  useEffect(
+    () =>
+      // 无副作用的订阅型 effect：只为占据一个宿主 hook 槽位，验证 hook 顺序不被可嵌入误调污染。
+      () =>
+        undefined,
+    [label, bump],
+  );
 
   return (
     <span data-host-label={label} data-host-count={count} data-host-bump={bump}>

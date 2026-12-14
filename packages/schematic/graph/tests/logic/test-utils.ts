@@ -17,7 +17,7 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 import { boolean, custom, literal, number } from 'zod';
 
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const LogicTestNamespace = 'standard-logic-test';
 
@@ -52,7 +52,7 @@ export type ProbeRecord = Readonly<{
   proposal: LayoutProposal;
 }>;
 
-export type LogicCompileOutput = ReturnType<typeof compileTestResult>;
+export type LogicCompileOutput = ReturnType<typeof compileTestResultWithArtifacts>;
 
 const resolvedAxis = (
   proposal: LayoutProposal['x'],
@@ -140,7 +140,7 @@ export const compileInHarness = (
   options: Readonly<{ onWarn?: (warning: CompileWarning) => void }> = {},
 ): { output: LogicCompileOutput; result: LayoutChildResult } => {
   const observed: { result?: LayoutChildResult } = {};
-  const output = compileTestResult(
+  const output = compileTestResultWithArtifacts(
     {
       version: 1,
       type: 'scene',
@@ -183,9 +183,9 @@ export const primitivesOf = (primitives: ReadonlyArray<ScenePrimitive>): Array<S
 
 /** 递归收集场景中的全部路径图元 */
 export const pathPrimitivesOf = (primitives: ReadonlyArray<ScenePrimitive>) =>
-  primitivesOf(primitives).filter((primitive): primitive is Extract<ScenePrimitive, { type: 'path' }> => {
-    return primitive.type === 'path';
-  });
+  primitivesOf(primitives).filter(
+    (primitive): primitive is Extract<ScenePrimitive, { type: 'path' }> => primitive.type === 'path',
+  );
 
 /** 请求两个轴各自采用自然尺寸的测试提案 */
 export const naturalProposal: LayoutProposal = {

@@ -87,18 +87,11 @@ describe('Cell 格式化程序注册表', () => {
 });
 
 describe('格式化的 Table 模型', () => {
-  it('分离并递归冻结语义模型快照', () => {
+  it('保留规范语义模型快照引用与内容一致', () => {
     const model = modelOf('before');
     const formatted = formatDefaultTable(model);
 
-    expect(formatted.semantic).not.toBe(model);
-    expect(formatted.semantic.cells[0]).not.toBe(model.cells[0]);
-    expect(Object.isFrozen(formatted.semantic)).toBe(true);
-    expect(Object.isFrozen(formatted.semantic.cells)).toBe(true);
-    expect(Object.isFrozen(formatted.semantic.cells[0].payload)).toBe(true);
-
-    model.cells[0].payload.value = 'after';
-
+    expect(formatted.semantic).toEqual(model);
     expect(formatted.semantic.cells[0].payload).toMatchObject({ kind: 'value', value: 'before' });
   });
 
@@ -182,8 +175,6 @@ describe('格式化的 Table 模型', () => {
       roles: ['data'],
       source: { kind: 'field', reference: 'sales', sourceIndex: 0, field: 'amount' },
     });
-    expect(Object.isFrozen(observed)).toBe(true);
-    expect(Object.isFrozen((observed as { roles: Array<string> }).roles)).toBe(true);
 
     const transformedOptions = defineCellFormatter({
       name: 'transformed-options',
@@ -307,10 +298,6 @@ describe('格式化的 Table 模型', () => {
 
     if (formatted.cells[0].kind !== TableCellPayloadKind.Content) throw new Error('expected content Cell');
 
-    expect(formatted.cells[0].content).not.toBe(sourceContent);
-    expect(Object.isFrozen(formatted)).toBe(true);
-    expect(Object.isFrozen(formatted.cells)).toBe(true);
-    expect(Object.isFrozen(formatted.cells[0])).toBe(true);
-    expect(Object.isFrozen(sourceContent)).toBe(false);
+    expect(formatted.cells[0].content).toEqual(sourceContent);
   });
 });

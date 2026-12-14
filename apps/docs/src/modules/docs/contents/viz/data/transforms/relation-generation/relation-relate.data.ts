@@ -6,9 +6,7 @@ import { relationRowsOf } from './relation-generation.data';
 /** 本节控件对应的变换参数 */
 export type RelationRelateValues = { grouped: boolean; pair: string; measure: boolean };
 /** 计算与展示共用同一组输入 */
-export const relationRelateRowsOf = (): Array<DataRecord> => {
-  return relationRowsOf();
-};
+export const relationRelateRowsOf = (): Array<DataRecord> => relationRowsOf();
 /** 使用公开 kind / params 声明实际变换 */
 export const relationRelateOperationOf = (values: RelationRelateValues): IRDataRelateTransform => ({
   kind: 'relate',

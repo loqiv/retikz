@@ -1,6 +1,6 @@
-import type { DataLineageOptions } from '@retikz/data';
+import type { DataValueSampleOptions, DataLineageOptions } from '@retikz/data';
 
-import type { PlotLineageOptions, PlotRowValueOptions } from '../../contract';
+import type { PlotLineageOptions } from '../../contract';
 
 /** 单次运行调用中已解析默认值的绘图溯源选项 */
 export type CanonicalPlotLineageOptions = {
@@ -19,7 +19,7 @@ export type CanonicalPlotLineageOptions = {
   /** 是否记录数据目标的地址与最终锚点 */
   locatorAnchors: boolean;
   /** 禁用行值记录，或按字段白名单与行数限制采样 */
-  rowValues: false | PlotRowValueOptions;
+  rowValues: false | DataValueSampleOptions;
   /** 禁用宿主信息记录，或按选择开关透传 */
   hostMetadata: false | NonNullable<PlotLineageOptions['hostMetadata']>;
 };

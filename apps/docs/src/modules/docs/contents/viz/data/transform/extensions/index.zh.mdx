@@ -28,7 +28,7 @@ description: 定义并注册自定义数据变换、行选择器、统计归约�
 <DocSteps>
 <DocStep title="定义参数与字段变化">
 
-`defineTransform` 自动把 `kind` 与 `paramsSchema` 组装成完整操作 schema，同时声明输入字段、`outputModel`（`preserve` 保留并扩展，或 `replace` 重建）以及可选的 `schedule`、`validate` 与 `dependencies`：
+`defineTransform` 自动把 `kind` 与 `paramsSchema` 组装成完整操作 schema，同时声明输入字段、`outputModel`（`preserve` 保留并扩展，或 `replace` 重建）以及可选的 `schedule`、`assert` 与 `dependencies`：
 
 ```ts
 import {

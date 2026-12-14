@@ -2,7 +2,7 @@ import type { ChartThemeDefinition } from '@retikz/chart';
 import type { FC, ReactNode } from 'react';
 import { useMemo } from 'react';
 
-import { ChartThemeDefinitionsContext, useChartThemeDefinitions } from '../_shared';
+import { ChartThemeDefinitionsContext, mergeThemeDefinitions, useChartThemeDefinitions } from '../_shared';
 
 /** `ChartThemeProvider` 组件的属性 */
 export type ChartThemeProviderProps = Readonly<{
@@ -16,11 +16,7 @@ export type ChartThemeProviderProps = Readonly<{
 export const ChartThemeProvider: FC<ChartThemeProviderProps> = props => {
   const { chartThemeDefinitions, children } = props;
   const parent = useChartThemeDefinitions();
-  const merged = useMemo(() => {
-    if (parent === undefined) return chartThemeDefinitions;
-    if (chartThemeDefinitions === undefined) return parent;
-    return [...parent, ...chartThemeDefinitions];
-  }, [parent, chartThemeDefinitions]);
+  const merged = useMemo(() => mergeThemeDefinitions(parent, chartThemeDefinitions), [parent, chartThemeDefinitions]);
 
   return <ChartThemeDefinitionsContext.Provider value={merged}>{children}</ChartThemeDefinitionsContext.Provider>;
 };

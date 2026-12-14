@@ -505,6 +505,5 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
     },
     definition: pathDefinition.definition,
   };
-  if (pathDefinition.kind !== BuiltinPath.Stroke) return result;
-  return resolveStrokePathProviders(result, context);
+  return pathDefinition.kind !== BuiltinPath.Stroke ? result : resolveStrokePathProviders(result, context);
 };

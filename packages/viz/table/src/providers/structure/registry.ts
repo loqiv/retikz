@@ -3,7 +3,14 @@ import { ZodLiteral, ZodObject } from 'zod';
 import type { AnyTableStructureDefinition } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { RESERVED_TABLE_STRUCTURE_KINDS } from '../../schemas';
-import { BUILTIN_TABLE_STRUCTURES } from './definitions';
+import { DETAIL_TABLE_STRUCTURE } from './detail';
+import { MANUAL_TABLE_STRUCTURE } from './manual';
+
+/** 内置表格结构定义列表 */
+export const BUILTIN_TABLE_STRUCTURES: ReadonlyArray<AnyTableStructureDefinition> = [
+  MANUAL_TABLE_STRUCTURE,
+  DETAIL_TABLE_STRUCTURE,
+];
 
 /**
  * 从结构定义的 schema 中提取唯一的 `kind` 字面量键

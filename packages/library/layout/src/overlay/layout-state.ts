@@ -1,6 +1,7 @@
 import type { LayoutChildResult } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
-import type { KeyedLayoutItem, LayoutAlignmentWithBaseline, LayoutRect } from '../_layout';
+import type { KeyedLayoutItem, LayoutAlignmentWithBaseline } from '../_layout';
 import type { CanonicalOverlayLayoutItem } from './resolve';
 
 /** 已完成最终尺寸试算与坐标定位的叠放子项 */
@@ -10,7 +11,7 @@ export type PlacedOverlayItem = {
   /** 子项在作者声明列表中的零基索引 */
   sourceIndex: number;
   /** 子项在容器局部坐标系中解析后的槽位矩形 */
-  slotBounds: LayoutRect;
+  slotBounds: BoundsRect;
   /** 生效的垂直对齐方式 */
   alignment: LayoutAlignmentWithBaseline;
   /** 最终定位阶段试算得到的子项布局结果 */

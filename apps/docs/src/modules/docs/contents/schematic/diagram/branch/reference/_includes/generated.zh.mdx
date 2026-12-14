@@ -6,7 +6,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"BranchDiagram"} path={"packages/schematic/diagram-react/src/branch/BranchDiagram.tsx"} startLine={76}>BranchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramProps"} path={"packages/schematic/diagram-react/src/branch/authoring.ts"} startLine={103}>BranchDiagramProps</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagram"} path={"packages/schematic/diagram-react/src/branch/BranchDiagram.tsx"} startLine={73}>BranchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramProps"} path={"packages/schematic/diagram-react/src/branch/authoring.ts"} startLine={13}>BranchDiagramProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -31,9 +31,8 @@ export declare const BranchDiagram: {
   (props: BranchDiagramProps, context?: any): React.ReactNode;
 };
 
-export type BranchDiagramProps = Omit<InputBranchDiagram, 'nodes' | 'branches'> &
-  BranchDiagramDefinitionOptions &
-  BranchDiagramLayoutHostProps & {
+export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches'> &
+  DiagramLayoutHostProps & {
     children?: ReactNode;
   };
 ```
@@ -108,41 +107,6 @@ export type BranchProps = InputBranch;
 </DocTabs>
 
 ## 执行与辅助契约
-
-#### <ApiSourceLink label={"BranchDiagramLayoutHostProps"} path={"packages/schematic/diagram-react/src/branch/authoring.ts"} startLine={17}>BranchDiagramLayoutHostProps</ApiSourceLink>
-
-```ts
-export type BranchDiagramLayoutHostProps = Pick<
-  LayoutProps & CompileOptions,
-  | 'authoring'
-  | 'handlers'
-  | 'reconciler'
-  | 'onDiagnostic'
-  | 'width'
-  | 'height'
-  | 'viewBox'
-  | 'className'
-  | 'style'
-  | 'renderer'
-  | 'animate'
-  | 'snapshotAt'
-  | 'animationRef'
-  | 'idPrefix'
-  | 'nodeDistance'
-  | 'fontSize'
-  | 'shapes'
-  | 'boundaries'
-  | 'clips'
-  | 'arrows'
-  | 'patterns'
-  | 'paths'
-  | 'composites'
-  | 'themeDefinitions'
-  | 'lowerTex'
-  | 'onArtifacts'
-  | 'onCompileResult'
->;
-```
 
 #### <ApiSourceLink label={"branchDiagramEmbedKind"} path={"packages/schematic/diagram-vanilla/src/branch/constants.ts"} startLine={2}>branchDiagramEmbedKind</ApiSourceLink>
 

@@ -1,5 +1,6 @@
-import type { CssColorValue, NonEmptyReadonlyArray, ThemeMode, ThemeColorOverrides } from '@retikz/core';
+import type { CssColorValue, ThemeMode, ThemeColorOverrides } from '@retikz/core';
 import { defineTheme } from '@retikz/core';
+import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
 import { PreviewTheme } from '../constants';
 

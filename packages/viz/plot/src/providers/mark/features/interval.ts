@@ -1,4 +1,4 @@
-import type { IRChild, IRNode, IRNodeLabel, IRScope } from '@retikz/core';
+import type { IRPaintValue, IRChild, IRNode, IRNodeLabel, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import { inferCategoryDomain, resolveFieldPath } from '@retikz/data';
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
@@ -15,8 +15,8 @@ import type {
   InputMarkInstance,
   MarkLoweringContext,
   PositionScale,
+  PolarCoordinateFrame,
 } from '../../../contract';
-import type { PolarCoordinateFrame } from '../../../contract';
 import {
   hasProjectCell,
   isRenderableCellGeometry,
@@ -30,9 +30,8 @@ import type { IRPlotPositionInput, IRPlotIntervalBound, IRPlotIntervalMark, IRPl
 import { IntervalBoundKind, IntervalMarkSchema, BuiltinPlotCoordinate, BuiltinPlotMark } from '../../../schemas';
 import type { CartesianCoordinateFrame } from '../../coordinate';
 import { isCartesianCoordinateFrame, isGenericCoordinateFrame, isPolarCoordinateFrame } from '../../coordinate';
-import type { MarkPaint } from '../_shared';
-import { mappedRoleValue } from '../_shared';
 import {
+  mappedRoleValue,
   applyNodeChannelDeliveries,
   attachMarkAnchor,
   attachDatumLabel,
@@ -100,7 +99,7 @@ const buildBandContext = (
   return { bandwidth, group, seriesRank, subWidth };
 };
 
-const assertProportionalWidth = (field: string, value: unknown): number | null => {
+const readProportionalWidth = (field: string, value: unknown): number | null => {
   if (!isFiniteNumber(value)) return null;
   if (value < 0) {
     throw new RetikzPlotError(`plot: interval proportional bound requires a non-negative numeric ${field} field`);
@@ -124,7 +123,7 @@ export const buildProportionalIntervals = (
   const intervals = new Map<DataRecord, [number, number]>();
 
   for (const row of rows) {
-    const width = assertProportionalWidth(field, resolveFieldPath(row, field));
+    const width = readProportionalWidth(field, resolveFieldPath(row, field));
     if (width === null) {
       intervals.set(row, [Number.NaN, Number.NaN]);
       continue;
@@ -156,7 +155,7 @@ export const proportionalIntervalDomainValues = (field: string, rows: Array<Data
   let cursor = 0;
 
   for (const row of rows) {
-    const width = assertProportionalWidth(field, resolveFieldPath(row, field));
+    const width = readProportionalWidth(field, resolveFieldPath(row, field));
     if (width === null) continue;
 
     const next = cursor + width;
@@ -319,9 +318,7 @@ const boundOutputInterval = (
 
       const lo = scale.coordinate(raw[0]);
       const hi = scale.coordinate(raw[1]);
-      if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
-
-      return [lo, hi];
+      return !Number.isFinite(lo) || !Number.isFinite(hi) ? null : [lo, hi];
     }
     case IntervalBoundKind.Full: {
       if (axis === 'secondary' && frame.type === BuiltinPlotCoordinate.Polar2D)
@@ -426,9 +423,7 @@ const genericBoundOutputInterval = (
 
       const lo = scale.coordinate(raw[0]);
       const hi = scale.coordinate(raw[1]);
-      if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
-
-      return [lo, hi];
+      return !Number.isFinite(lo) || !Number.isFinite(hi) ? null : [lo, hi];
     }
     case IntervalBoundKind.Full:
       return scale.range();
@@ -590,8 +585,8 @@ const lowerCells = (
 ): IRScope | null => {
   const placed: Array<{ color: string | undefined; node: IRNode }> = [];
   const fillOf =
-    mark.encodings?.fill !== undefined && !colorOf ? channelValueOf<MarkPaint>(channels, 'fill') : undefined;
-  const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf<MarkPaint>(channels, 'stroke') : undefined;
+    mark.encodings?.fill !== undefined && !colorOf ? channelValueOf<IRPaintValue>(channels, 'fill') : undefined;
+  const strokeOf = mark.encodings?.stroke !== undefined ? channelValueOf<IRPaintValue>(channels, 'stroke') : undefined;
   let kind: CellGeometry['kind'] | undefined;
 
   for (const instance of markInstances(instances)) {
@@ -655,8 +650,8 @@ const lowerCells = (
     placed.push({ color: row === undefined ? undefined : colorOf?.(row), node });
   }
 
-  const defaultFill = channelDefaultOf<MarkPaint>(channels, 'fill') ?? defaultColor ?? undefined;
-  const defaultStroke = channelDefaultOf<MarkPaint>(channels, 'stroke');
+  const defaultFill = channelDefaultOf<IRPaintValue>(channels, 'fill') ?? defaultColor ?? undefined;
+  const defaultStroke = channelDefaultOf<IRPaintValue>(channels, 'stroke');
 
   return placed.length === 0 || kind === undefined
     ? null

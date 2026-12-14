@@ -12,13 +12,14 @@ import {
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
 } from '@retikz/core';
+import type { BoundsInsets } from '@retikz/math';
 
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import { selectLayoutChild } from '../guides/context';
 import type { LayoutAlignmentWithBaseline } from './constants';
 import { LayoutAxisSizeKind } from './constants';
 import { compensatedLayoutSum, layoutEpsilon } from './distribution';
-import type { InputLayoutAxisSizeResolution, LayoutInsets } from './geometry';
+import type { InputLayoutAxisSizeResolution } from './geometry';
 import { resolveLayoutAxisSize } from './geometry';
 import type { PlacedLayoutChild } from './layout-session';
 import type { IRLayoutAxisSize } from './schema';
@@ -67,8 +68,7 @@ export const requiredSourceChildProbe = (
   proposal: LayoutProposal,
 ): LayoutChildResult => {
   const probe = context.layoutChild(selectLayoutChild(context, sourceIndex), proposal);
-  if (probe.kind === LayoutChildProbeKind.Failed) return context.raise(probe.failure);
-  return probe.result;
+  return probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result;
 };
 
 /**
@@ -84,7 +84,7 @@ export const finiteAxisContentLimitOf = (
   size: { x: IRLayoutAxisSize; y: IRLayoutAxisSize },
   axis: LayoutAlignmentGuideDimension,
   proposal: LayoutAxisProposal,
-  padding: LayoutInsets,
+  padding: BoundsInsets,
 ): number | undefined => {
   const policy = size[axis];
   let allocation: number | undefined;
@@ -202,7 +202,7 @@ export const placedGuideCoordinate = (
 export const resolveOutgoingPlacedGuide = (
   traversal: ReadonlyArray<PlacedGuideTarget & { sourceIndex: number; alignment: LayoutAlignmentWithBaseline }>,
   name: BuiltinLayoutAlignmentGuideName,
-  layout: 'flex' | 'grid',
+  layout: 'flex' | 'grid' | 'track',
 ): number => {
   const participants = traversal
     .filter(placed => placed.alignment === name)
@@ -216,7 +216,7 @@ export const resolveOutgoingPlacedGuide = (
         Math.abs(candidate.coordinate - canonical.coordinate) >
         layoutEpsilon(candidate.coordinate, canonical.coordinate)
       ) {
-        const label = layout === 'flex' ? 'FlexLayout' : 'GridLayout';
+        const label = layout === 'flex' ? 'FlexLayout' : layout === 'grid' ? 'GridLayout' : 'TrackLayout';
         throw new RetikzLayoutError({
           code: RetikzLayoutErrorCode.PipelineInvariant,
           message: `${label} ${name} participants did not resolve to one aligned coordinate`,
@@ -229,9 +229,7 @@ export const resolveOutgoingPlacedGuide = (
   }
 
   const real = traversal.map(placed => placedGuideCoordinate(placed, name)).find(candidate => candidate.real);
-  if (real !== undefined) return real.coordinate;
-
-  return placedGuideCoordinate(traversal[0], name).coordinate;
+  return real !== undefined ? real.coordinate : placedGuideCoordinate(traversal[0], name).coordinate;
 };
 
 /**

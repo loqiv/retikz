@@ -8,6 +8,7 @@ import { SurfaceSchema } from '../../presentation/surface';
 import { DataExpandSchema } from '../_cell/data';
 import {
   LinearCellSkeletonSchema,
+  refineLinearCellIds,
   CellSchema,
   CellDefaultSchema,
   OpenBorderSchema,
@@ -76,15 +77,7 @@ const StackSkeletonInputSchema = StackBaseSchema.extend({
 export const StackSchema: ZodUnion<
   readonly [typeof StackItemsSchema, typeof StackDataSchema, typeof StackSkeletonInputSchema]
 > = union([StackItemsSchema, StackDataSchema, StackSkeletonInputSchema])
-  .superRefine((node, context) => {
-    const ids = new Set<string>();
-    node.items?.forEach((cell, index) => {
-      if (typeof cell === 'string' || cell.id === undefined) return;
-      if (ids.has(cell.id))
-        context.addIssue({ code: 'custom', path: ['items', index, 'id'], message: `Duplicate cell id '${cell.id}'.` });
-      ids.add(cell.id);
-    });
-  })
+  .superRefine(refineLinearCellIds)
   .describe('Static stack presentation with the last input cell at the open end.');
 
 /** 栈的堆叠方向、操作箭头侧向与单元格间距的声明配置 */

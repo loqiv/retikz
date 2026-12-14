@@ -1,4 +1,4 @@
-import type { GroupPrimitive, PathCommand, PathPrimitive } from '../../contract';
+import type { GroupPrimitive, PathCommand, PathPrimitive, Transform } from '../../contract';
 import { combineOpacity, guardProviderOutput, createContractViolationError } from '../../resolve';
 import type { IRTexContent } from '../../schemas';
 import { assertProviderOutputNonNegative, BuiltinCompileWarningCode, snapshotProviderOutputJson } from '../_shared';
@@ -27,8 +27,10 @@ export type LoweredTexPath = Pick<PathPrimitive, 'dashPattern' | 'dashOffset' | 
   strokeLinecap?: PathPrimitive['lineCap'];
   /** 字形描边连接方式 */
   strokeLinejoin?: PathPrimitive['lineJoin'];
-  /** 已换算到绘图坐标单位的路径命令 */
+  /** 路径局部坐标中的命令；没有变换时即为公式坐标 */
   commands: Array<PathCommand>;
+  /** 从路径局部坐标到公式坐标的有序变换；缺省为单位变换 */
+  transforms?: Array<Transform>;
   /** 填充通道 */
   fill: LoweredTexPaint;
   /** 填充不透明度 */
@@ -116,12 +118,17 @@ export const emitTexPrimitive = (
 ): GroupPrimitive => {
   /** 把 TeX paint 三态解析为 Scene paint */
   const materializeTexPaint = (glyphPaint: LoweredTexPaint, hostColor: string | undefined): string | undefined => {
-    if (glyphPaint.kind === 'none') return undefined;
-    if (glyphPaint.kind === 'color') return glyphPaint.value;
-    return hostColor ?? 'currentColor';
+    switch (glyphPaint.kind) {
+      case 'none':
+        return undefined;
+      case 'color':
+        return glyphPaint.value;
+      default:
+        return hostColor ?? 'currentColor';
+    }
   };
 
-  const children = layout.paths.map((path): PathPrimitive => {
+  const children = layout.paths.map((path): PathPrimitive | GroupPrimitive => {
     const glyph: PathPrimitive = {
       type: 'path',
       commands: path.commands,
@@ -149,7 +156,7 @@ export const emitTexPrimitive = (
     const opacity = combineOpacity(path.opacity, paint.opacity);
     if (opacity !== undefined) glyph.opacity = opacity;
 
-    return glyph;
+    return path.transforms?.length ? { type: 'group', transforms: path.transforms, children: [glyph] } : glyph;
   });
 
   return {

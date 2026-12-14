@@ -1,11 +1,7 @@
 import { RetikzTableError } from '../../error';
 import { TableTrackSizeKind } from '../../schemas';
+import { assertFiniteNonnegative } from './track-validation';
 import type { CanonicalTableTrackSize, InputTableTrackSizing } from './types';
-
-const assertFiniteNonnegative = (value: number, name: string): void => {
-  if (!Number.isFinite(value) || value < 0)
-    throw new RetikzTableError(`table: ${name} must be a finite nonnegative number`);
-};
 
 /** 单个轨道在受约束求解阶段的数值状态 */
 type TrackState = Readonly<{
@@ -78,15 +74,14 @@ const constrainedStateOf = (track: CanonicalTableTrackSize, contribution: number
       return { base: 0, growthLimit: Number.POSITIVE_INFINITY, flexFactor: track.weight };
     case TableTrackSizeKind.Minmax: {
       const base = track.min.kind === TableTrackSizeKind.Fixed ? track.min.value : contribution;
-      if (track.max.kind === TableTrackSizeKind.Fixed) {
-        return { base, growthLimit: Math.max(base, track.max.value), flexFactor: 0 };
+      switch (track.max.kind) {
+        case TableTrackSizeKind.Fixed:
+          return { base, growthLimit: Math.max(base, track.max.value), flexFactor: 0 };
+        case TableTrackSizeKind.Auto:
+          return { base, growthLimit: Math.max(base, contribution), flexFactor: 0 };
+        default:
+          return { base, growthLimit: Number.POSITIVE_INFINITY, flexFactor: track.max.weight };
       }
-
-      if (track.max.kind === TableTrackSizeKind.Auto) {
-        return { base, growthLimit: Math.max(base, contribution), flexFactor: 0 };
-      }
-
-      return { base, growthLimit: Number.POSITIVE_INFINITY, flexFactor: track.max.weight };
     }
   }
 };

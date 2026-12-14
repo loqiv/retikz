@@ -10,3 +10,12 @@ export const TableThemeDefinitionsContext = createContext<ReadonlyArray<TableThe
  */
 export const useTableThemeDefinitions = (): ReadonlyArray<TableThemeDefinition> | undefined =>
   useContext(TableThemeDefinitionsContext);
+
+/** 外层定义先于局部定义；未提供一侧时保留另一侧的引用 */
+export const mergeTableThemeDefinitions = (
+  ambient: ReadonlyArray<TableThemeDefinition> | undefined,
+  local: ReadonlyArray<TableThemeDefinition> | undefined,
+): ReadonlyArray<TableThemeDefinition> | undefined => {
+  if (ambient === undefined) return local;
+  return local === undefined ? ambient : [...ambient, ...local];
+};

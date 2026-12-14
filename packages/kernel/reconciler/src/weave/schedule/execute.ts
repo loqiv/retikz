@@ -399,52 +399,58 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
             );
             return;
           }
-          if (entry.type === 'coordinate') {
-            const own = transaction.readState(entry).origin.own;
-            if (frame.context.paintOnly && !frame.context.collectPaintGeometry) {
+          switch (entry.type) {
+            case 'coordinate': {
+              const own = transaction.readState(entry).origin.own;
+              if (frame.context.paintOnly && !frame.context.collectPaintGeometry) {
+                const target = transaction.editState(entry);
+                target.resolve = undefined;
+                target.compile = undefined;
+                execution.reads = [];
+                return;
+              }
+              const result = executeWeaveCoordinate(
+                execution.runtime,
+                own,
+                frame.context,
+                canReuse(entry) ? transaction.readState(entry) : undefined,
+              );
               const target = transaction.editState(entry);
-              target.resolve = undefined;
-              target.compile = undefined;
-              execution.reads = [];
-              return;
+              target.resolve = result.resolve;
+              target.compile = result.compile;
+              recordComputed(entry, result.compile, result.reused, result.referenceReads);
+              assembleCoordinate(execution.runtime, own, index, frame, result.compile.value);
+              break;
             }
-            const result = executeWeaveCoordinate(
-              execution.runtime,
-              own,
-              frame.context,
-              canReuse(entry) ? transaction.readState(entry) : undefined,
-            );
-            const target = transaction.editState(entry);
-            target.resolve = result.resolve;
-            target.compile = result.compile;
-            recordComputed(entry, result.compile, result.reused, result.referenceReads);
-            assembleCoordinate(execution.runtime, own, index, frame, result.compile.value);
-          } else if (entry.type === 'node') {
-            const own = transaction.readState(entry).origin.own;
-            const result = executeWeaveNode(
-              execution.runtime,
-              own,
-              path,
-              frame.context,
-              canReuse(entry) ? transaction.readState(entry) : undefined,
-            );
-            const target = transaction.editState(entry);
-            target.resolve = result.resolve;
-            target.compile = result.compile;
-            recordComputed(entry, result.compile, result.reused, result.referenceReads);
-            assembleNode(
-              { runtime: execution.runtime, output: executor.output },
-              { ir: own, irPath: path, semanticOwner: execution.semanticOwner },
-              frame,
-              result.compile.value,
-            );
-          } else {
-            queuePathChild(
-              { runtime: execution.runtime, output: executor.output },
-              transaction.readState(entry).origin.own,
-              frame,
-              { index, occurrence, semanticOwner: execution.semanticOwner },
-            );
+            case 'node': {
+              const own = transaction.readState(entry).origin.own;
+              const result = executeWeaveNode(
+                execution.runtime,
+                own,
+                path,
+                frame.context,
+                canReuse(entry) ? transaction.readState(entry) : undefined,
+              );
+              const target = transaction.editState(entry);
+              target.resolve = result.resolve;
+              target.compile = result.compile;
+              recordComputed(entry, result.compile, result.reused, result.referenceReads);
+              assembleNode(
+                { runtime: execution.runtime, output: executor.output },
+                { ir: own, irPath: path, semanticOwner: execution.semanticOwner },
+                frame,
+                result.compile.value,
+              );
+              break;
+            }
+            default:
+              queuePathChild(
+                { runtime: execution.runtime, output: executor.output },
+                transaction.readState(entry).origin.own,
+                frame,
+                { index, occurrence, semanticOwner: execution.semanticOwner },
+              );
+              break;
           }
         }),
       ),

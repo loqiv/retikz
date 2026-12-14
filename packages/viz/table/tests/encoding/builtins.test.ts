@@ -58,6 +58,13 @@ describe('内置 Cell 视觉标尺', () => {
     );
   });
 
+  it('自动连续域拒绝非有限观测，而显式域仅将非有限观测映射为缺失', () => {
+    expect(() => resolve('sequential-color', {}, [1, Number.NaN])).toThrow(/finite numeric domain/);
+    const scale = resolve('sequential-color', { domain: [0, 1] }, [Number.NaN]);
+    expect(scale?.domain).toEqual([0, 1]);
+    expect(scale?.of(Number.NaN)).toBeUndefined();
+  });
+
   it('使用 d3 阈值端点语义和令牌回退', () => {
     const scale = resolve('threshold-color', { thresholds: [10, 20] }, [9, 10, 20]);
 

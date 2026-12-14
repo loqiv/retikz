@@ -167,7 +167,7 @@ export declare const createSurface: (input: IRSurface) => IRSurface;
 
 **持久化配置**
 
-#### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={51}>IRSurface</ApiSourceLink>
+#### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={69}>IRSurface</ApiSourceLink>
 
 ```ts
 export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps | 'child'> &
@@ -175,7 +175,7 @@ export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps 
   Pick<ZodInfer<typeof SurfaceSchema>, 'child'>;
 ```
 
-#### <ApiSourceLink label={"SurfaceSchema"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={36}>SurfaceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SurfaceSchema"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={37}>SurfaceSchema</ApiSourceLink>
 
 <ZodSchema name="SurfaceSchema" />
 

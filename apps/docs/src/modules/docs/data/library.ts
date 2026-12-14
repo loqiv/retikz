@@ -205,6 +205,66 @@ export const librarySection: Array<Section> = [
           },
         ],
       },
+      {
+        id: 'track-layout',
+        label: 'library.trackLayout',
+        sidebarGroup: 'common.components',
+        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
+        children: [
+          { id: 'usage', label: 'common.usage', difficulty: 'beginner' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
+          {
+            id: 'reference',
+            label: 'common.apiReference',
+            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+        ],
+      },
+      {
+        id: 'foundation',
+        label: 'library.layoutFoundation',
+        sidebarGroup: 'common.internals',
+        meta: { pageType: 'group', audience: 'integrator', sourceOfTruth: 'docs' },
+        children: [
+          {
+            id: 'box-and-sizing',
+            label: 'library.layoutBoxAndSizing',
+            difficulty: 'advanced',
+            meta: { pageType: 'concept', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'core-measurement',
+            label: 'library.layoutCoreMeasurement',
+            difficulty: 'advanced',
+            meta: { pageType: 'concept', audience: 'integrator', sourceOfTruth: 'runtime' },
+          },
+        ],
+      },
+      {
+        id: 'mechanics',
+        label: 'library.layoutMechanics',
+        sidebarGroup: 'common.internals',
+        meta: { pageType: 'group', audience: 'integrator', sourceOfTruth: 'docs' },
+        children: [
+          {
+            id: 'artifacts-guides',
+            label: 'library.layoutArtifactsAndGuides',
+            difficulty: 'internals',
+            meta: { pageType: 'architecture', audience: 'integrator', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'mechanism',
+            label: 'common.implementation',
+            difficulty: 'internals',
+            meta: { pageType: 'architecture', audience: 'maintainer', sourceOfTruth: 'runtime' },
+          },
+          {
+            id: 'reference',
+            label: 'common.apiReference',
+            meta: { pageType: 'reference', audience: 'integrator', sourceOfTruth: 'runtime' },
+          },
+        ],
+      },
     ],
   },
   {

@@ -1,10 +1,10 @@
 import {
+  GraphicStrokeSchema,
   DrawableInstanceSchema,
   GraphicColorSchema,
   GraphicFillSchema,
   GraphicOpacitySchema,
   PathFillSchema,
-  PathStrokeSchema,
 } from '@retikz/core';
 import { strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
@@ -16,7 +16,7 @@ import type { infer as ZodInfer } from 'zod';
 export const StandardPathStrokeStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicOpacitySchema.shape,
-  ...PathStrokeSchema.shape,
+  ...GraphicStrokeSchema.shape,
   zIndex: DrawableInstanceSchema.shape.zIndex,
 }).describe('Standard presentation stroke style composed from Core graphic and path fragments.');
 

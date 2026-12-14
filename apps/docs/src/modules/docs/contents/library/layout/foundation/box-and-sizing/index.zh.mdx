@@ -1,0 +1,87 @@
+---
+title: 盒模型与尺寸约束
+description: 理解布局容器与子项共用的几何边界、双轴尺寸策略、对齐与空间分布规则，以及溢出裁切和局部坐标系约定。
+---
+
+在 `FlexLayout`、`GridLayout` 和 `OverlayLayout` 中，容器配置共享同一套盒模型（`size`、`padding`、`overflow`），子项共享同一套定位边界与外边距规则。排查“图形为什么没有撑满槽位”“粗描边为什么不影响行高”或“裁切发生在哪一层”时，先看清容器和子项各自的几何边界就能快速定位原因。
+
+## 容器边界与子项边界
+
+布局求解器不会把所有矩形混为一谈。容器侧区分两层边界（`container.allocationBounds` 与 `container.contentBounds`），子项侧则从外到内区分四层边界（`item.marginBounds`、`item.slotBounds`、`item.allocationBounds` 与 `item.visualBounds`）。
+
+先看下面的对照图：左侧展示容器如何通过 `padding` 从 `container.allocationBounds` 内缩得到 `container.contentBounds`；右侧展示单个子项从最外层 `item.marginBounds` 到 `item.slotBounds`、真实占用 `item.allocationBounds` 与视觉包络 `item.visualBounds` 的嵌套关系。
+
+<ComponentPreview files={['bounds-figure', 'bounds-figure.i18n.ts']} mode="simple" type="illustration" />
+
+可以看到，子项的真实占用不必等于父级给它的槽位，而描边、阴影或外挂装饰产生的视觉包络也可能超出真实占用。下表按所属层级总结各边界的职责：
+
+| 边界路径                     | 角色           | 含义与用途                                                                                                    |
+| ---------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
+| `container.allocationBounds` | 容器分配边界   | 容器在自身局部坐标系中最终占据的外部矩形，包含 `padding`，也是 `overflow: 'clip'` 的裁切框                    |
+| `container.contentBounds`    | 容器内容边界   | 从 `container.allocationBounds` 扣除四边 `padding` 后得到的内部区域；子项的轨道、行与定位目标都以此区域为基准 |
+| `item.marginBounds`          | 子项外边距边界 | 在 `item.slotBounds` 四周加上 `margin` 后形成的总占用区域；布局在计算间距与相邻位置时预留这部分空间           |
+| `item.slotBounds`            | 子项分配槽位   | 父容器经过求解后分给该子项的矩形槽位（不含 `margin`）；它是父级“愿意提供的空间”                               |
+| `item.allocationBounds`      | 子项真实占用   | 子图形在接收提案后实际占据的布局边界（转换到容器坐标系）；固定尺寸图形可以小于或大于 `item.slotBounds`        |
+| `item.visualBounds`          | 子项视觉包络   | 包含粗描边、阴影、箭头或外露装饰的保守视觉包络；用于视口与观测，不反过来改写轨道或槽位分配                    |
+
+容器与子项都把“真实布局占用”命名为 `allocationBounds`，是因为布局容器本身也能作为子项放进外层容器：内层容器对外汇报的 `container.allocationBounds`，在外层容器完成平移定位后，正是该子项的 `item.allocationBounds`。当容器四边 `padding` 之和超过分配尺寸时，对应方向的内容宽高会被钳制为 `0`，不会出现负尺寸。
+
+## 局部坐标系与平移定位
+
+每个放入布局子项的图形都在自己的局部坐标系中绘制，默认从 `[0, 0]` 开始。父容器不会改写子图形内部的点坐标，而是在求解完最终槽位后，计算从子项 `allocationBounds` 起点到目标对齐位置的平移量 `translation`，在最终提交并输出子图形的**重放阶段**（详见[Core 测量与布局能力](/library/layout/foundation/core-measurement)）整体平移子图形。
+
+这种分离带来两个直接推论：
+
+- 同一个子图形定义放到 `FlexLayout`、`GridLayout` 或 `OverlayLayout` 中，无需修改内部坐标。
+- 如果子图形自身带有非零局部原点（例如中心在 `[0, 0]` 的圆形，其 `allocationBounds` 从 `[-r, -r]` 开始），容器仍会把它的 `allocationBounds` 左上角对齐到目标槽位，不会发生半个尺寸的偏移。
+
+## 容器双轴尺寸策略
+
+布局容器的 `size` 分别在物理水平轴 `x` 和物理垂直轴 `y` 上声明尺寸策略，省略时双轴均默认为 `{ kind: 'content' }`。编译时，外层父容器会向下传入该轴的**空间提案**（告知当前要求固有尺寸、允许区间还是精确尺寸，详见[Core 测量与布局能力](/library/layout/foundation/core-measurement)），容器再结合自身策略算出最终分配尺寸。
+
+下面的同尺度对照以水平轴为例：假设父级给出有限上限 `240`、子内容自然宽度为 `120`，观察三种策略各自如何决定最终容器宽度：
+
+<ComponentPreview files={['sizing-policy-figure', 'sizing-policy-figure.i18n.ts']} mode="simple" type="illustration" />
+
+可以看到，`content` 默认紧贴内容（`120`），`fixed` 始终锁定作者指定的 `value`（`180`），`fill` 则直接吃满父级有限上限（`240`）。三者在约束与失败条件上的完整规则如下：
+
+| 策略       | 字段                                                      | 尺寸决定方式                                                                                                   | 约束与失败条件                                                 |
+| ---------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 内容驱动   | `kind: 'content'`<br />`min?: number`<br />`max?: number` | 依据父级提案选取子内容的最小尺寸贡献、自然尺寸贡献或父级精确尺寸，再钳制到 `[min, max]` 并与父级范围提案取交集 | `min`、`max` 均非负且 `min <= max`                             |
+| 固定尺寸   | `kind: 'fixed'`<br />`value: number`                      | 直接使用作者指定的 `value`，忽略父级空间约束与内容撑开                                                         | `value` 必须有限且非负                                         |
+| 填充父空间 | `kind: 'fill'`<br />`min?: number`<br />`max?: number`    | 填满父级提案提供的有限可用空间（精确尺寸或范围上限），再按 `[min, max]` 钳制                                   | 父级提案必须提供有限上限；处于无上限的固有尺寸提案中会直接报错 |
+
+把 `size: { x: { kind: 'fill' } }` 放在根 `<Layout>` 或外层 `content` 容器下时，由于外层提供的是无上限的自然固有提案（没有有限可用宽度），求解器会立即抛出几何错误（`LAYOUT_GEOMETRY_INVALID`），而不是悄悄回退成内容宽度。
+
+此外，当某条轴的策略为 `fixed`，为 `fill` 且父提案提供有限空间，或为 `content` 且父提案给出了精确尺寸时，容器在该轴的分配尺寸不依赖子内容即可提前确定；这也是多层嵌套布局能够跳过不必要子项测量的基础。
+
+## 对齐、剩余空间分布与溢出
+
+跨容器共用的对齐和分布取值都定义在同一套枚举语义下，但不同容器与不同轴支持的子集有所区别：
+
+- **基础对齐**：`start`、`center`、`end`、`stretch`。其中 `stretch` 表示父级向子图形发送与槽位一致的精确尺寸提案，并不强制固定几何变形——如果一个固定宽 `100` 的图形放进宽 `300` 的 `stretch` 槽位，它的真实占用仍是 `100`。
+- **基线对齐**：在基础对齐上增加 `first-baseline` 与 `last-baseline`，沿物理纵轴对齐子项提供的首行或末行参考线。若子项未显式发布基线，首行基线回退到 `allocationBounds` 顶边，末行基线回退到 `allocationBounds` 底边。`FlexLayout` 仅在交叉轴为 `y`（即 `row` / `row-reverse`）时接受基线对齐；`OverlayLayout` 的 `positioned` 子项不支持基线对齐。
+- **剩余空间分布**：在基础对齐之上增加 `space-between`、`space-around`、`space-evenly`。当剩余空间为负（内容溢出容器内容区）时，`end` 与 `center` 会产生负向起始偏移使内容保持靠右/居中，其余分布策略紧贴起始边排列；`stretch` 仅分配正剩余空间，且不用于 `FlexLayout` 主轴的 `justifyContent`（主轴伸展改由子项 `grow` 负责）。
+- **视觉溢出策略**：`overflow` 默认为 `'visible'`，超出容器分配边界的子项保持可见；设为 `'clip'` 时，容器在最终重放阶段按自身的 `allocationBounds`（起点 `[0, 0]`、宽高为容器分配尺寸）建立矩形裁切。裁切只作用于输出，不会反过来修改已求得的槽位或坐标。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Core 测量与布局能力',
+      description: '了解 Core 如何通过提案、按需测量与隔离试算向容器提供尺寸与边界',
+      url: '/library/layout/foundation/core-measurement',
+    },
+    {
+      title: '产物与辅助框',
+      description: '在画布上可视化 padding、margin、gap、槽位与容器边界',
+      url: '/library/layout/mechanics/artifacts-guides',
+    },
+    {
+      title: '公共机制 API 参考',
+      description: '查阅 LayoutContainerBoxSchema、LayoutAxisSizeSchema 与对齐枚举定义',
+      url: '/library/layout/mechanics/reference',
+    },
+  ]}
+/>

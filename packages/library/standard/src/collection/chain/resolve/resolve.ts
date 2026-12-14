@@ -1,11 +1,16 @@
+import { mergeGraphicStyle } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
-import { createDataCell, DataExpandSchema } from '../../_cell/data';
+import { createDataCell, DEFAULT_DATA_EXPAND } from '../../_cell/data';
 import { resolveCell } from '../../_cell/resolve';
-import { ChainParallelLayoutSchema, ChainLayoutSchema, ChainConnectionSchema } from '../schema';
+import { ChainLayoutSchema, ChainConnectionSchema } from '../schema';
 import type { IRChain, IRChainItem, IRChainConnection, IRChainSkeleton } from '../schema';
 import type { CanonicalChain, CanonicalChainConnection, CanonicalChainItem, CanonicalChainLayout } from './types';
+
+const DEFAULT_ROUTE = ChainConnectionSchema.options[0].shape.route.parse(undefined);
+
+const DEFAULT_LAYOUT = ChainLayoutSchema.parse({});
 
 /**
  * 合并当前层级与父级的连接配置，并补齐默认路由、描边色与终点箭头
@@ -18,10 +23,10 @@ const resolveConnection = (
   source: IRChainConnection | undefined,
   parent?: CanonicalChainConnection,
 ): CanonicalChainConnection => {
-  const route = source?.route ?? parent?.route ?? ChainConnectionSchema.options[0].shape.route.parse(undefined);
+  const route = source?.route ?? parent?.route ?? DEFAULT_ROUTE;
   const path: CanonicalChainConnection['path'] = {
     ...mergeDefinedProperties([parent?.path, source?.path]),
-    style: mergeDefinedProperties([{ stroke: 'currentColor' }, parent?.path.style, source?.path?.style]),
+    style: { stroke: 'currentColor', ...mergeGraphicStyle(parent?.path.style, source?.path?.style) },
     arrow: source?.path?.arrow ?? parent?.path.arrow ?? { end: {} },
   };
 
@@ -53,11 +58,11 @@ export const resolveChain = (source: IRChain): CanonicalChain => {
     );
 
   const resolveLayout = (value: IRChain['layout']): CanonicalChainLayout => ({
-    gap: value?.gap ?? ChainParallelLayoutSchema.shape.gap.parse(undefined),
-    branchGap: value?.branchGap ?? ChainParallelLayoutSchema.shape.branchGap.parse(undefined),
-    branchAlign: value?.branchAlign ?? ChainParallelLayoutSchema.shape.branchAlign.parse(undefined),
-    spacing: value?.spacing ?? ChainParallelLayoutSchema.shape.spacing.parse(undefined),
-    justify: value?.justify ?? ChainParallelLayoutSchema.shape.justify.parse(undefined),
+    gap: value?.gap ?? DEFAULT_LAYOUT.gap,
+    branchGap: value?.branchGap ?? DEFAULT_LAYOUT.branchGap,
+    branchAlign: value?.branchAlign ?? DEFAULT_LAYOUT.branchAlign,
+    spacing: value?.spacing ?? DEFAULT_LAYOUT.spacing,
+    justify: value?.justify ?? DEFAULT_LAYOUT.justify,
   });
   const layout = resolveLayout(source.layout);
 
@@ -103,7 +108,7 @@ export const resolveChain = (source: IRChain): CanonicalChain => {
       : source.data !== undefined
         ? source.data.map(value => ({
             kind: 'cell',
-            ...createDataCell(value, source.dataExpand ?? DataExpandSchema.parse(undefined)),
+            ...createDataCell(value, source.dataExpand ?? DEFAULT_DATA_EXPAND),
           }))
         : source.items;
 
@@ -111,6 +116,6 @@ export const resolveChain = (source: IRChain): CanonicalChain => {
     items: visit(items, layout, connection, source.items === undefined ? undefined : ['items']),
     layout,
     connection,
-    direction: source.layout?.direction ?? ChainLayoutSchema.shape.direction.parse(undefined),
+    direction: source.layout?.direction ?? DEFAULT_LAYOUT.direction,
   };
 };

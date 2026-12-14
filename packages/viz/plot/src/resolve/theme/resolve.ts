@@ -3,7 +3,7 @@ import type { CanonicalTheme } from '@retikz/core';
 import type { PlotThemeDefinition } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { buildNeutralPlotDefaults, resolvePlotThemeRegistry } from '../../providers/theme';
-import { getNeutralAxisRules } from '../../providers/theme/preset';
+import { getNeutralAxisRules } from '../../providers/theme/presets';
 import type { IRPlot, IRPlotAxisRule, IRPlotDefaults, IRPlotThemeResolution } from '../../schemas';
 import { PlotThemeLayerKind } from '../../schemas';
 import { applyPlotDefaults } from './mapping';
@@ -19,7 +19,7 @@ const sourceRecordsOf = (layers: ReadonlyArray<DefaultsLayer>) =>
   layers.map(layer => ({
     kind: layer.kind,
     path: layer.path,
-    ...(layer.defaults === undefined ? {} : { defaults: structuredClone(layer.defaults) }),
+    ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
   }));
 
 const ruleSourcesOf = (layers: ReadonlyArray<DefaultsLayer>) =>
@@ -28,7 +28,7 @@ const ruleSourcesOf = (layers: ReadonlyArray<DefaultsLayer>) =>
       kind: layer.kind,
       sourcePath: layer.path,
       path: layer.path + '/plotRules/' + index,
-      rule: structuredClone(rule),
+      rule,
     })),
   );
 
@@ -62,7 +62,7 @@ export const resolvePlotTheme = (
   ];
   if (definition !== undefined) {
     try {
-      const source = structuredClone(definition.resolve(effectiveTheme));
+      const source = definition.resolve(effectiveTheme);
       layers.push({
         kind: PlotThemeLayerKind.Style,
         path: '$style/' + name + '/' + mode,
@@ -110,7 +110,7 @@ export const resolvePlotTheme = (
       series: [...palette.series],
       sequential: palette.sequential,
       diverging: palette.diverging,
-      shape: structuredClone(palette.shape),
+      shape: [...palette.shape],
     },
   };
 };

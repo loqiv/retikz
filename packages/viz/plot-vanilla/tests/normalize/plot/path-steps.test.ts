@@ -1,3 +1,4 @@
+import { DrawWay } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
 import { normalizePlot, normalizePlotPathMark } from '../../../src';
@@ -61,9 +62,15 @@ describe('普通路径构造', () => {
   });
 
   it('保留相对简写和完整源步骤', () => {
-    expect(normalizePlotPathMark({ way: ['A', '++2,3'] }).encodings.steps).toEqual([
+    expect(
+      normalizePlotPathMark({
+        way: ['A', '++2,3', { type: DrawWay.Relative, position: [4, 5] }, { horizontalTo: 'B' }],
+      }).encodings.steps,
+    ).toEqual([
       { kind: 'move', to: { id: 'A' } },
       { kind: 'line', to: { relativeAccumulate: [2, 3] } },
+      { kind: 'line', to: { relative: [4, 5] } },
+      { kind: 'axis-line', axis: 'horizontal', to: { id: 'B' } },
     ]);
     const source: InputPlotPathMark = {
       encodings: {
@@ -74,5 +81,11 @@ describe('普通路径构造', () => {
       },
     };
     expect(normalizePlotPathMark(source)).toEqual(source);
+  });
+
+  it('拒绝单轴目标的相对偏移，同时保留 Plot 错误和底层原因', () => {
+    expect(() => normalizePlotPathMark({ way: ['A', { verticalTo: '+2,3' }] })).toThrow(
+      expect.objectContaining({ code: 'PLOT_VANILLA_ERROR', cause: expect.any(Error) }),
+    );
   });
 });

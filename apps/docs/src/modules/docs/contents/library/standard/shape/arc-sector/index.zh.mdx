@@ -83,10 +83,10 @@ console.log(svg);
 
 `<Arc>` 默认画一段不闭合的弧。它适合做箭头弧线、环形标记或装饰线。
 
-| 写法                                   | 适合   |
-| -------------------------------------- | ------ |
-| `{ center, radius: number, angles }`   | 圆弧   |
-| `{ center, radius: { x, y }, angles }` | 椭圆弧 |
+| 写法                                                                                                         | 适合   |
+| ------------------------------------------------------------------------------------------------------------ | ------ |
+| `center: IRTarget`<br />`radius: number`<br />`startAngle / endAngle / sweepAngle: number`                   | 圆弧   |
+| `center: IRTarget`<br />`radius: { x: number; y: number }`<br />`startAngle / endAngle / sweepAngle: number` | 椭圆弧 |
 
 角度从 +x 方向开始；`90` 指向屏幕下方。角度三选二：`startAngle` / `endAngle` / `sweepAngle`（扫掠角）任给两个即可，例如 `{ startAngle: 30, sweepAngle: 90 }`。`center` 接任意 target（节点 id / 极坐标 / 笛卡尔）。
 
@@ -118,12 +118,12 @@ console.log(svg);
 
 `<Sector>` 会从圆心出发，画弧，再回到圆心。给 `innerRadius` 可以画空心扇形；圆使用 `number`，椭圆使用 `{ x, y }`。
 
-| 写法                                   | 适合         |
-| -------------------------------------- | ------------ |
-| `{ center, radius: number, angles }`   | 圆扇形       |
-| `{ center, radius: { x, y }, angles }` | 椭圆扇形     |
-| 加 `innerRadius: number`               | 空心圆扇形   |
-| 加 `innerRadius: { x, y }`             | 空心椭圆扇形 |
+| 写法                                                                                                         | 适合         |
+| ------------------------------------------------------------------------------------------------------------ | ------------ |
+| `center: IRTarget`<br />`radius: number`<br />`startAngle / endAngle / sweepAngle: number`                   | 圆扇形       |
+| `center: IRTarget`<br />`radius: { x: number; y: number }`<br />`startAngle / endAngle / sweepAngle: number` | 椭圆扇形     |
+| 加 `innerRadius: number`                                                                                     | 空心圆扇形   |
+| 加 `innerRadius: { x, y }`                                                                                   | 空心椭圆扇形 |
 
 <ComponentPreview files="sector-basic" size="sm" />
 

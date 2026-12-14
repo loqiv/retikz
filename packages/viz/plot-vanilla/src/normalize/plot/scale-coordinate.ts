@@ -1,6 +1,5 @@
 import type { IRDataModel, IRDataTransform } from '@retikz/data';
 import { FieldMeasurementType } from '@retikz/data';
-import {} from '@retikz/plot';
 import type { IRPlotMark } from '@retikz/plot';
 import type { IRPlotScale } from '@retikz/plot';
 import { BuiltinPlotScale } from '@retikz/plot';
@@ -14,11 +13,17 @@ import type {
 } from './contracts';
 import type { InputPlotPositionScaleType, InputPlotScale, InputPlotScaleDimension } from './input-scales';
 
-const AUTO_X = '__x';
+/** 省略横轴比例尺名称时的引用 */
+export const AUTO_X = '__x';
 
-const AUTO_Y = '__y';
+/** 省略纵轴比例尺名称时的引用 */
+export const AUTO_Y = '__y';
 
-const AUTO_ANGLE = '__angle';
+/** 省略角向比例尺名称时的引用 */
+export const AUTO_ANGLE = '__angle';
+
+/** 省略径向比例尺名称时的引用 */
+export const AUTO_RADIUS = '__radius';
 
 const AUTO_COLOR = '__color';
 

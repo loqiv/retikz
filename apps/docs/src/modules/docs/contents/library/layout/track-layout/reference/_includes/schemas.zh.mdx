@@ -1,0 +1,25 @@
+## TrackLayoutSchema
+
+<ZodSchema
+  name="TrackLayoutSchema"
+  description="跨多槽条目同步轨道宽度并支持整条折列或折行的规范输入。"
+  descriptions={{
+    size: '包含内边距的容器双轴分配尺寸策略。',
+    padding: '从容器分配区域到内容区域的内边距。',
+    overflow: '视觉溢出保持可见或裁切到容器分配区域的策略。',
+    namespace: 'Layout 排版能力的复合组件命名空间。',
+    type: '确定性多槽轨道流布局的复合组件类型。',
+    direction: '条目主排布方向（vertical 按列排列、horizontal 按行排列）。',
+    wrap: '主轴空间不足时整条折列或折行的策略。',
+    trackScope: '内容驱动槽轨道宽度的同步作用域（uniform 全局对齐，per-line 按列或按条独立）。',
+    tracks: '可选有序槽轨道定义；省略或不足时槽 0 默认内容宽、槽 1 起默认 1fr。',
+    slotGap: '条目内部相邻槽位之间的水平间距。',
+    gap: '条目与折列/折行之间的行列间距；数字同时应用于双轴。',
+    alignItems: '条目内各槽位默认的垂直对齐方式。',
+    justifyContent: '内容区水平剩余空间的分布方式。',
+    alignContent: '内容区垂直剩余空间的分布方式。',
+    children: '按绘制顺序排列、由作者声明的多槽轨道流条目。',
+  }}
+/>
+
+`TrackLayoutItem` 使用有序多槽字段 `slots` 替代单子项 `child`，完整子项联合见 [LayoutItemSchema](/library/layout/mechanics/reference#layoutitemschema)，本容器的多槽写法与行为规则见[使用指南](/library/layout/track-layout/usage)。

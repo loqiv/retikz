@@ -112,9 +112,24 @@ describe('端点标签盖间隙', () => {
         ],
       }),
     });
-    expect(
-      labeledScene({ name: 'rotated' }, { text: 'endpoint' }, createRibbonPathDefinition({ caps: [cap] })).layout.width,
-    ).toBeGreaterThan(100);
+    const scene = labeledScene({ name: 'rotated' }, { text: 'endpoint' }, createRibbonPathDefinition({ caps: [cap] }));
+    expect(scene.layout.x + scene.layout.width).toBeCloseTo(148, 2);
+  });
+
+  it('显式逆时针优先于递增角度，端帽标签避开向右凸出的半圆', () => {
+    const cap = defineRibbonCap({
+      name: 'reverse',
+      paramsSchema: strictObject({}),
+      resolve: ({ center }) => ({
+        extension: 0,
+        commands: [
+          { kind: 'move', to: [center[0], center[1] + 10] },
+          { kind: 'arc', center, radius: 10, startAngle: 90, endAngle: 270, counterClockwise: true },
+        ],
+      }),
+    });
+    const scene = labeledScene({ name: 'reverse' }, { text: 'endpoint' }, createRibbonPathDefinition({ caps: [cap] }));
+    expect(scene.layout.x + scene.layout.width).toBeCloseTo(154, 2);
   });
 
   it('使用二次曲线端帽的实际极值而非控制点', () => {

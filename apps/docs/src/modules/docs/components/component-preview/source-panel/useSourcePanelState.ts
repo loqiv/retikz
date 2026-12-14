@@ -86,11 +86,12 @@ export const useSourcePanelState = (
 
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
-  }, []);
+    },
+    [],
+  );
 
   const copyActiveFile = useCallback(() => {
     void navigator.clipboard.writeText(activeFile?.code ?? '');

@@ -60,15 +60,14 @@ const circleBoundary = defineBoundary({
 const rectangleBoundary = defineBoundary({
   name: BuiltinShape.Rectangle,
   paramsSchema: builtinBoundaryParamsSchema,
-  resolveRect: (context, params: BuiltinBoundaryParams) => {
-    return withGap(
+  resolveRect: (context, params: BuiltinBoundaryParams) =>
+    withGap(
       context.visualRect,
       context.visualRect.width / 2,
       context.visualRect.height / 2,
       params.gap,
       BuiltinShape.Rectangle,
-    );
-  },
+    ),
   computeBoundaryPoint: rectangle.computeBoundaryPoint,
   resolveAnchor: rectangle.resolveAnchor,
 });

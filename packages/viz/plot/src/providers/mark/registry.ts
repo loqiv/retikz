@@ -48,11 +48,10 @@ export const lowerMark = (
   frame: CoordinateFrame,
   channels: MarkChannels = {},
   markContext?: MarkLoweringContext,
-): IRChild | null => {
-  return applyScopeChannelDeliveries(
+): IRChild | null =>
+  applyScopeChannelDeliveries(
     resolution.definition.lower(resolution.operation as never, instances, frame, channels, markContext),
     resolution.operation,
     instances.kind === 'rows' ? instances.rows : [],
     channels,
   );
-};

@@ -4,7 +4,7 @@ import { getPathArrowPlacement } from '../../../../contract';
 import type { CompiledArrowEnd, PathCommand } from '../../../../contract';
 import type { IRPosition } from '../../../../schemas';
 import type { StrokeCommandOccurrence } from '../geometry';
-import { createStrokePathGeometry, curveSegmentOfOccurrence, sliceOccurrenceCommand } from '../geometry';
+import { createStrokePathGeometry, sampleStrokeOccurrence, sliceOccurrenceCommand } from '../geometry';
 
 /** 路径首尾箭头 */
 export type EndpointArrowSpecs = {
@@ -53,7 +53,7 @@ const findContact = (
   const endpointIndex = start ? 0 : occurrences.length - 1;
   const endpoint = occurrences[endpointIndex];
   const parameter = start ? 0 : 1;
-  const origin = curve.sampleAt(curveSegmentOfOccurrence(endpoint), parameter);
+  const origin = sampleStrokeOccurrence(endpoint, parameter);
   const outward: IRPosition = start ? [-origin.tangent[0], -origin.tangent[1]] : origin.tangent;
   let best: EndpointContact = { index: endpointIndex, parameter, position: origin.point, direction: outward, scale: 1 };
   if (distance <= 0) {
@@ -64,7 +64,7 @@ const findContact = (
   for (let index = endpointIndex; index >= 0 && index < occurrences.length; index += start ? 1 : -1) {
     const occurrence = occurrences[index];
     if (occurrence.subPathIndex !== endpoint.subPathIndex) break;
-    const segment = curveSegmentOfOccurrence(occurrence);
+    const segment = occurrence.metrics.segment;
     let inside = start ? 0 : 1;
     // ⚡直线到固定端点的距离是凸函数；首、末采样都在接触圆内时中间不会出界，
     // 最远点也在这两个采样端点之一。曲线仍逐点寻找首次出界区间
@@ -192,7 +192,7 @@ export const shortenEndpointContacts = (
     const toParameter = index === end.index ? end.parameter : 1;
     if (fromParameter > toParameter) continue;
     if (index === start.index) {
-      const position = curve.sampleAt(curveSegmentOfOccurrence(occurrence), fromParameter).point;
+      const position = curve.sampleAt(occurrence.metrics.segment, fromParameter).point;
       output.push({ kind: 'move', to: [round(position[0]), round(position[1])] });
     } else {
       output.push(...commands.slice(occurrences[index - 1].commandIndex + 1, occurrence.commandIndex));

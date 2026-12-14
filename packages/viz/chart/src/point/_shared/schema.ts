@@ -1,22 +1,12 @@
+import { BoxSpacingSchema, CssColorSchema, ShapeNameSchema } from '@retikz/core';
+import { JsonObjectSchema, NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import {
-  BoxSpacingSchema,
-  CssColorSchema,
-  GraphicOpacityValueSchema,
-  ShapeNameSchema,
-  StrokeDashPatternSchema,
-  StrokeWidthSchema,
-} from '@retikz/core';
-import {
-  JsonObjectSchema,
-  NonBlankStringSchema,
-  NonNegativeNumberSchema,
-  PositiveNumberSchema,
-} from '@retikz/foundation';
-import { MarkNodeLabelListSchema, PlotDomainPaddingKind, PointAutoPaddingSchema } from '@retikz/plot';
+  PointPropertiesSchema as PlotPointPropertiesSchema,
+  PlotDomainPaddingKind,
+  PointAutoPaddingSchema,
+} from '@retikz/plot';
 import type { infer as ZodInfer, ZodType } from 'zod';
 import { boolean, discriminatedUnion, literal, number, strictObject, union, enum as zodEnum } from 'zod';
-
-export { PointAutoPaddingSchema } from '@retikz/plot';
 
 const pointPositionDomainPaddingFields = Object.keys(BoxSpacingSchema.shape);
 
@@ -77,34 +67,34 @@ export const PointMarkEncodingWithoutSizeSchema = PointMarkEncodingSchema.omit({
  */
 export const PointPropertiesSchema = strictObject({
   autoPadding: PointAutoPaddingSchema.optional(),
-  color: CssColorSchema.optional().describe('Constant point color'),
+  color: PlotPointPropertiesSchema.shape.color.describe('Constant point color'),
   textColor: CssColorSchema.optional().describe('Constant point text color'),
-  size: NonNegativeNumberSchema.optional().describe('Constant point radius'),
+  size: PlotPointPropertiesSchema.shape.size.describe('Constant point radius'),
   shape: ShapeNameSchema.optional().describe('Constant point shape'),
   fill: union([CssColorSchema, JsonObjectSchema]).optional().describe('Constant point fill paint'),
   stroke: union([CssColorSchema, JsonObjectSchema]).optional().describe('Constant point stroke paint'),
-  strokeWidth: StrokeWidthSchema.optional().describe('Constant point stroke width'),
-  opacity: GraphicOpacityValueSchema.optional().describe('Constant point opacity'),
-  rotate: number().optional().describe('Constant point rotation'),
+  strokeWidth: PlotPointPropertiesSchema.shape.strokeWidth.describe('Constant point stroke width'),
+  opacity: PlotPointPropertiesSchema.shape.opacity.describe('Constant point opacity'),
+  rotate: PlotPointPropertiesSchema.shape.rotate.describe('Constant point rotation'),
   minimumSize: union([NonNegativeNumberSchema, JsonObjectSchema]).optional(),
-  zIndex: number().int().optional().describe('Constant point drawing order'),
+  zIndex: PlotPointPropertiesSchema.shape.zIndex.describe('Constant point drawing order'),
   align: zodEnum(['start', 'middle', 'end']).optional().describe('Constant point text alignment'),
-  lineHeight: PositiveNumberSchema.optional().describe('Constant point line height'),
-  maxTextWidth: PositiveNumberSchema.optional().describe('Constant point maximum text width'),
-  cornerRadius: NonNegativeNumberSchema.optional().describe('Constant point corner radius'),
+  lineHeight: PlotPointPropertiesSchema.shape.lineHeight.describe('Constant point line height'),
+  maxTextWidth: PlotPointPropertiesSchema.shape.maxTextWidth.describe('Constant point maximum text width'),
+  cornerRadius: PlotPointPropertiesSchema.shape.cornerRadius.describe('Constant point corner radius'),
   scale: union([number(), JsonObjectSchema]).optional().describe('Constant point scale'),
   padding: union([NonNegativeNumberSchema, JsonObjectSchema]).optional(),
   margin: union([NonNegativeNumberSchema, JsonObjectSchema]).optional(),
-  dashed: boolean().optional(),
-  dotted: boolean().optional(),
-  dashPattern: StrokeDashPatternSchema.optional(),
+  dashed: PlotPointPropertiesSchema.shape.dashed,
+  dotted: PlotPointPropertiesSchema.shape.dotted,
+  dashPattern: PlotPointPropertiesSchema.shape.dashPattern,
   font: JsonObjectSchema.optional(),
   boundary: union([JsonObjectSchema, boolean()]).optional(),
   shadow: union([NonBlankStringSchema, JsonObjectSchema]).optional(),
   blendMode: NonBlankStringSchema.optional(),
-  dx: number().optional(),
-  dy: number().optional(),
-  label: MarkNodeLabelListSchema.optional(),
+  dx: PlotPointPropertiesSchema.shape.dx,
+  dy: PlotPointPropertiesSchema.shape.dy,
+  label: PlotPointPropertiesSchema.shape.label,
 }).describe('Point Chart constant properties');
 
 /** 不含常量 `size` 字段的点图属性 schema */
@@ -137,9 +127,6 @@ export const createPointChartMarkSchema = <
     encodings: encodingsSchema.optional(),
     properties: propertiesSchema.optional(),
   });
-
-/** 点图自动留白配置类型 */
-export type IRPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
 
 /** 点图常量视觉属性类型 */
 export type IRPointProperties = ZodInfer<typeof PointPropertiesSchema>;

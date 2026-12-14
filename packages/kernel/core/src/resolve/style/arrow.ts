@@ -1,15 +1,13 @@
 import type { IRArrowDetail, IRMarkStyle, IRPathArrow, IRPathArrowEnd, IRPathMark } from '../../schemas';
-import { mergeGraphicStyle } from './opacity';
+import { mergeGraphicStyle } from './merge';
 import type { MergedScopeDefaults } from './types';
 
 /** 合并单侧箭头样式：下层只覆盖已声明字段，其余继承上层默认值 */
 const mergeArrowEnd = (
   parent: IRPathArrowEnd | undefined,
   own: IRPathArrowEnd | undefined,
-): IRPathArrowEnd | undefined => {
-  if (parent === undefined && own === undefined) return undefined;
-  return mergeGraphicStyle(parent, own);
-};
+): IRPathArrowEnd | undefined =>
+  parent === undefined && own === undefined ? undefined : mergeGraphicStyle(parent, own);
 
 /** 合并路径箭头默认值：own 中非 undefined 的字段覆盖 parent，start / end 各自逐字段合并 */
 export const mergeArrowDefaults = (parent: IRArrowDetail, own: IRArrowDetail): IRArrowDetail => {

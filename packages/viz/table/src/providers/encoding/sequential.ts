@@ -20,16 +20,18 @@ export const SEQUENTIAL_COLOR_CELL_VISUAL_SCALE = defineCellVisualScale({
     range: rangeSchema.optional(),
   }),
   resolve: (options, values, context) => {
-    const numbers = values.map(value => {
+    if (options.domain === undefined && values.length === 0) return undefined;
+    // Data 自动推域会跳过非有限值；表格须让这些值进入显式域校验。
+    let minimum = Infinity;
+    let maximum = -Infinity;
+    for (const value of values) {
       if (typeof value !== 'number') throw new RetikzTableError('sequential-color selected values must be numbers');
-      return value;
-    });
-    if (options.domain === undefined && numbers.length === 0) return undefined;
-
-    const domain: [number, number] =
-      options.domain === undefined
-        ? [Math.min(...numbers), Math.max(...numbers)]
-        : [options.domain[0], options.domain[1]];
+      if (options.domain === undefined) {
+        minimum = Math.min(minimum, value);
+        maximum = Math.max(maximum, value);
+      }
+    }
+    const domain: [number, number] = options.domain ?? [minimum, maximum];
     const selectedRange = options.range ?? context.sequentialColors;
     if (selectedRange === undefined) {
       throw new RetikzTableError('sequential-color requires a range or sequential Table defaults');

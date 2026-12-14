@@ -10,17 +10,9 @@ import {
   rect,
 } from '@retikz/core';
 import { localToWorld, verticesToSegments } from '@retikz/math';
-import type { CenteredBox, Position } from '@retikz/math';
+import type { BoundsHalfAxes, CenteredBox, Position } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
-
-/** 形状外接矩形的半宽与半高 */
-type ShapeHalfAxes = {
-  /** 形状外接矩形的半宽 */
-  halfWidth: number;
-  /** 形状外接矩形的半高 */
-  halfHeight: number;
-};
 
 /** 根据最终外接半宽与半高生成闭合多边形局部顶点的函数签名 */
 type PolygonVertices = (halfWidth: number, halfHeight: number) => Array<Position>;
@@ -46,7 +38,7 @@ const invalidGeometry = (shape: string, details: Readonly<Record<string, unknown
  * @param vertices 待校验的多边形顶点列表
  * @throws {RetikzExtensionError} 当半轴或任意顶点坐标非有限数值时抛出
  */
-const assertFiniteGeometry = (shape: string, halfAxes: ShapeHalfAxes, vertices: ReadonlyArray<Position>): void => {
+const assertFiniteGeometry = (shape: string, halfAxes: BoundsHalfAxes, vertices: ReadonlyArray<Position>): void => {
   if (
     !Number.isFinite(halfAxes.halfWidth) ||
     !Number.isFinite(halfAxes.halfHeight) ||
@@ -70,7 +62,7 @@ const containsContentCorners = (
   shape: string,
   innerHalfWidth: number,
   innerHalfHeight: number,
-  halfAxes: ShapeHalfAxes,
+  halfAxes: BoundsHalfAxes,
   cornerRadius: number,
   verticesFor: PolygonVertices,
 ): boolean => {
@@ -111,15 +103,15 @@ export const circumscribeRoundedPolygon = (
   shape: string,
   innerHalfWidth: number,
   innerHalfHeight: number,
-  sharpHalfAxes: ShapeHalfAxes,
+  sharpHalfAxes: BoundsHalfAxes,
   cornerRadius: number | undefined,
   verticesFor: PolygonVertices,
-): ShapeHalfAxes => {
+): BoundsHalfAxes => {
   const sharpVertices = verticesFor(sharpHalfAxes.halfWidth, sharpHalfAxes.halfHeight);
   assertFiniteGeometry(shape, sharpHalfAxes, sharpVertices);
   if (cornerRadius === undefined || cornerRadius <= 0) return sharpHalfAxes;
 
-  const atScale = (scale: number): ShapeHalfAxes => ({
+  const atScale = (scale: number): BoundsHalfAxes => ({
     halfWidth: sharpHalfAxes.halfWidth * scale,
     halfHeight: sharpHalfAxes.halfHeight * scale,
   });
@@ -141,7 +133,7 @@ export const circumscribeRoundedPolygon = (
   if (!Number.isFinite(upper)) invalidGeometry(shape, { ...sharpHalfAxes, cornerRadius });
 
   for (let iteration = 0; iteration < 48; iteration += 1) {
-    const middle = (lower + upper) / 2;
+    const middle = lower + (upper - lower) / 2;
     if (containsContentCorners(shape, innerHalfWidth, innerHalfHeight, atScale(middle), cornerRadius, verticesFor)) {
       upper = middle;
     } else {
@@ -205,8 +197,7 @@ export const polygonConnectionEnvelope = (
   bounds: CenteredBox,
   kind: 'circle' | 'ellipse' | 'rectangle',
   verticesFor: PolygonVertices,
-): { halfWidth: number; halfHeight: number } =>
-  pointsConnectionEnvelope(verticesFor(bounds.width / 2, bounds.height / 2), kind);
+): BoundsHalfAxes => pointsConnectionEnvelope(verticesFor(bounds.width / 2, bounds.height / 2), kind);
 
 /**
  * 发射与边界求解共享同一套顶点与圆角语义的闭合多边形路径图元

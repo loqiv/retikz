@@ -1,5 +1,5 @@
 import { curve, DEFAULT_EPSILON } from '@retikz/math';
-import type { BoundsRect, CurveSegment } from '@retikz/math';
+import type { BoundsRect, CurveSegment, Position } from '@retikz/math';
 
 /** 曲线细分检测的空间分辨率（单位为用户单位） */
 const CURVE_TOLERANCE = 0.25;
@@ -74,3 +74,27 @@ export const findFlowCurveObstacleIntervals = (
 
 /** 自动求解对称 `bend` 路由时的候选弯曲角度列表（单位为度），靠前角度在同分时优先选中 */
 export const FLOW_BEND_ANGLES: ReadonlyArray<number> = [30, 45, 60];
+
+/** 返回从根向下的两条包含路径中最深的公共作用域 */
+export const findCommonFlowScope = (
+  sourceScopes: ReadonlyArray<string>,
+  targetScopes: ReadonlyArray<string>,
+): string | undefined => {
+  let result: string | undefined;
+  const length = Math.min(sourceScopes.length, targetScopes.length);
+
+  for (let index = 0; index < length; index += 1) {
+    if (sourceScopes[index] !== targetScopes[index]) break;
+    result = sourceScopes[index];
+  }
+
+  return result;
+};
+
+/** 只折叠相邻的同坐标点，保留路径回访和输入点的只读约束 */
+export const collapseFlowPoints = <TPoint extends Readonly<Position>>(
+  points: ReadonlyArray<TPoint>,
+): ReadonlyArray<TPoint> =>
+  points.filter(
+    (point, index) => index === 0 || point[0] !== points[index - 1][0] || point[1] !== points[index - 1][1],
+  );

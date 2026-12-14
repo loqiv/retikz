@@ -6,7 +6,8 @@ import type { infer as ZodInfer } from 'zod';
 import {
   ChartPartitionEncodingSchema,
   createChartPositionEncodingSchema,
-  refineChartFacetEncodings,
+  chartFacetError,
+  hasValidChartFacet,
   createChartDirectMappingSchema,
   createChartScaleBindingSchema,
 } from '../../_chart/schemas';
@@ -37,7 +38,7 @@ export const RegressionChartEncodingsSchema = strictObject({
   column: ChartPartitionEncodingSchema.optional(),
   facet: PlotFacetOptionsSchema.optional(),
 })
-  .superRefine((encodings, context) => refineChartFacetEncodings(encodings, context, 'Regression'))
+  .refine(hasValidChartFacet, chartFacetError('Regression'))
   .describe('Regression Chart exact field mapping plan');
 
 /** Regression series ordinal scale 绑定 */

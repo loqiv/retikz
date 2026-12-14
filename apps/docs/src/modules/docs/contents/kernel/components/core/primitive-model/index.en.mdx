@@ -110,18 +110,18 @@ Anchors are the stable points that a Node exposes to other primitives. Paths, po
 | Direction       | `top`, `right`, `bottom-left`        | Common connections and layout         |
 | Angle           | `'A.35'` / `{ id: 'A', anchor: 35 }` | Intersecting a ray with the boundary  |
 | Shape-specific  | star tips, sector arc endpoints      | Semantic points on complex shapes     |
-| Edge proportion | `{ side: 'top', fraction: 0.25 }`    | Tables, lanes, frame edges            |
+| Edge proportion | `side: 'top'`<br />`fraction: 0.25`  | Tables, lanes, frame edges            |
 
 <ComponentPreview files="anchors" mode="simple" type="illustration" />
 
 The top row uses a rectangle to explain standard directional, angle, and edge-proportional anchors. The bottom row shows that complex shapes may add semantic points. The concept page distinguishes geometry owners instead of cataloging every shape-specific name:
 
-| Anchor family        | Geometry owner                | Authority                                        |
-| -------------------- | ----------------------------- | ------------------------------------------------ |
-| `center` / direction | Node shape / boundary         | [Node usage](/kernel/components/node/usage)      |
-| Numeric angle        | Selected connection boundary  | [Path target](/kernel/components/path/reference) |
-| Shape-specific name  | The corresponding shape       | [Node shapes](/kernel/components/node/shape)     |
-| `{ side, fraction }` | Real edge of the visual shape | [Node usage](/kernel/components/node/usage)      |
+| Anchor family                        | Geometry owner                | Authority                                        |
+| ------------------------------------ | ----------------------------- | ------------------------------------------------ |
+| `center` / direction                 | Node shape / boundary         | [Node usage](/kernel/components/node/usage)      |
+| Numeric angle                        | Selected connection boundary  | [Path target](/kernel/components/path/reference) |
+| Shape-specific name                  | The corresponding shape       | [Node shapes](/kernel/components/node/shape)     |
+| `side: Side`<br />`fraction: number` | Real edge of the visual shape | [Node usage](/kernel/components/node/usage)      |
 
 IR / schema keeps `top` / `right` / `bottom` / `left` plus four corners as its standard directional vocabulary, with `center` separate. A named direction asks the shape / boundary first and falls back to its AABB when absent; a numeric angle casts a ray onto the selected boundary; shape-specific names and edge proportions remain owned by the visual shape.
 

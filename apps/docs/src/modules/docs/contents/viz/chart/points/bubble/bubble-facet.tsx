@@ -15,15 +15,14 @@ import type { DemoValues } from './bubble-facet.controls';
 const contract = createPreviewControlContract();
 
 /** 在预览尺寸或源码基准尺寸中使用同一图表配置 */
-const render = (lang: Lang, dimensions?: PreviewDimensions, values: DemoValues = contract.canonicalValues) => {
-  return renderBubbleFacetPreview({
+const render = (lang: Lang, dimensions?: PreviewDimensions, values: DemoValues = contract.canonicalValues) =>
+  renderBubbleFacetPreview({
     lang,
     dimensions,
     header: values.header,
     panelGap: values.panelGap,
     opacity: { fill: values.fillOpacity },
   });
-};
 
 /** 源码视图使用相同配置，避免依赖 React 容器上下文 */
 export const previewSource = {

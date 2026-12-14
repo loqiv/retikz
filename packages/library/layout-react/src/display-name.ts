@@ -6,4 +6,7 @@ export const LayoutDisplayName = {
   GridLayoutItem: 'RetikzLayoutGridLayoutItem',
   OverlayLayout: 'RetikzLayoutOverlayLayout',
   OverlayLayoutItem: 'RetikzLayoutOverlayLayoutItem',
+  TrackLayout: 'RetikzLayoutTrackLayout',
+  TrackLayoutItem: 'RetikzLayoutTrackLayoutItem',
+  TrackLayoutSlot: 'RetikzLayoutTrackLayoutSlot',
 } as const;

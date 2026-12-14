@@ -96,9 +96,9 @@ Both hosts render a circle and a rectangle side by side (`direction: 'row'` by d
 
 React, Vanilla, and direct IR compilation share one set of schemas, Definitions, solvers, and artifact semantics; they differ only in how declarations reach the compiler:
 
-- **React (`@retikz/layout-react`)**: each container takes matching direct `FlexLayoutItem`, `GridLayoutItem`, or `OverlayLayoutItem` children (Fragments and arrays flatten transparently). Each item accepts one drawable via `children` or `ir` and uses optional `itemKey` for stable identity (never React's reserved `key`). Containers do not run local compilation or DOM measurement; they contribute declarations and Definitions to the outer `<Layout>`.
-- **Vanilla (`@retikz/layout-vanilla`)**: `flexLayout()`, `gridLayout()`, and `overlayLayout()` return embed values with their adapters already bound, so `scene()` needs no extra registration.
-- **Direct IR / Core (`@retikz/layout`)**: pass `flexLayoutDefinition`, `gridLayoutDefinition`, or `overlayLayoutDefinition` in `CompileOptions.composites` when compiling persisted JSON directly.
+- **React (`@retikz/layout-react`)**: each container takes matching direct `FlexLayoutItem`, `GridLayoutItem`, `OverlayLayoutItem`, or `TrackLayoutItem` children (Fragments and arrays flatten transparently). Single-child items accept one drawable via `children` or `ir`, while `TrackLayoutItem` maps direct children left-to-right to slots (with `TrackLayoutSlot` for empty slots or per-slot horizontal alignment overrides); all items use optional `itemKey` for stable identity (never React's reserved `key`). Containers do not run local compilation or DOM measurement; they contribute declarations and Definitions to the outer `<Layout>`.
+- **Vanilla (`@retikz/layout-vanilla`)**: `flexLayout()`, `gridLayout()`, `overlayLayout()`, and `trackLayout()` return embed values with their adapters already bound, so `scene()` needs no extra registration.
+- **Direct IR / Core (`@retikz/layout`)**: pass `flexLayoutDefinition`, `gridLayoutDefinition`, `overlayLayoutDefinition`, or `trackLayoutDefinition` in `CompileOptions.composites` when compiling persisted JSON directly.
 
 ## Further reading
 
@@ -120,6 +120,11 @@ Adjust `gap.column` to change spacing. To distribute remaining space, give the c
       title: 'OverlayLayout',
       description: 'Align, stack, and anchor floating elements within a shared region',
       url: '/library/layout/overlay-layout',
+    },
+    {
+      title: 'TrackLayout',
+      description: 'Synchronize slot track widths across multi-slot items and wrap whole items',
+      url: '/library/layout/track-layout',
     },
     {
       title: 'Changelog',

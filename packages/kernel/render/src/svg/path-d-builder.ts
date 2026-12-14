@@ -3,10 +3,9 @@ import { commandArcStart, commandArcSweep, commandEndpoint, commandArcPointAt } 
 import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
+import { defaultRound } from './utils';
 
-/** 默认 round：保留 2 位小数，配 compile/scene/layout 的默认 */
-const defaultRound = (n: number) => Math.round(n * 100) / 100;
+type ArcCommand = ArcPathCommand | EllipseArcPathCommand;
 
 /**
  * SVG `<path>` A 命令的 large-arc-flag 与 sweep-flag

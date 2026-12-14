@@ -24,7 +24,8 @@
 
 - 使用 TypeScript ESM；禁止对同一模块拆写重复 `import` / `import type`。
 - 互斥判别值达到 3 个及以上（含默认分支）时，使用 `switch/case`，不用 `if/else if/else` 链（数值区间、`in` 窄化与异构可选字段组合除外）。
-- 数组类型写 `Array<T>`，不用 `T[]`；函数优先箭头形式，仅重载、`function*` 生成器、`asserts` 或必要 hoisting 例外。
+- 简单的条件返回值优先使用三元表达式，不拆成冗余的 `if/return`；分支含多条语句或嵌套过深时改用 `if` / `switch`。
+- 数组类型写 `Array<T>`，不用 `T[]`；函数优先箭头形式，仅重载、`function*` 生成器、`asserts` 或必要 hoisting 例外；函数体仅含单条 `return` 的箭头函数省略花括号与 `return`（由 Oxlint `eslint/arrow-body-style` 强制）。
 
 ## 注释与 JSDoc
 

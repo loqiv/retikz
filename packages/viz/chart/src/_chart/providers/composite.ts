@@ -1,4 +1,4 @@
-import type { CompositeCoreProviderKey, LayoutAxisProposal, CompositeDefinition } from '@retikz/core';
+import type { CompositeCoreProviderKey, LayoutAxisProposal, LayoutProposal, CompositeDefinition } from '@retikz/core';
 import { defineComposite, LayoutAxisProposalKind, LayoutChildProbeKind } from '@retikz/core';
 import type { PreparedPlotData } from '@retikz/plot';
 
@@ -20,8 +20,8 @@ export const chartProviderKeyOf = (family: string): CompositeCoreProviderKey =>
 const chartProposalOf = (
   source: IRChartSource,
   layout: Readonly<{ width: number; height: number }>,
-  proposal: Readonly<{ x: LayoutAxisProposal; y: LayoutAxisProposal }>,
-): Readonly<{ x: LayoutAxisProposal; y: LayoutAxisProposal }> => {
+  proposal: LayoutProposal,
+): LayoutProposal => {
   const resolveAxis = (
     authored: number | undefined,
     preferred: number,

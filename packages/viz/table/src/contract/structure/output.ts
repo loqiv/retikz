@@ -37,7 +37,7 @@ export const TableCellSourceSchema = union([
 ]).describe('Runtime-only Table Cell source identity.');
 
 /** 校验表格结构定义产出的声明式行列与单元格输出 */
-const TableStructureOutputSchema = strictObject({
+export const TableStructureOutputSchema = strictObject({
   rows: array(
     strictObject({
       id: NonBlankStringSchema.optional().describe('Optional stable row id supplied by the structure definition.'),

@@ -1,3 +1,5 @@
+import { isFiniteNumber } from '@retikz/math';
+
 import { RetikzDataError } from '../error';
 import type { FieldModel, DataTransformResult, DataView } from '../model';
 import { createDataView, prepareFieldReader } from '../model';
@@ -47,10 +49,7 @@ export const assertDataTransformResult = (expected: FieldModel, result: DataTran
       const value = read(row);
       if (value === undefined || (typeof value === 'number' && Number.isNaN(value))) continue;
 
-      const valid =
-        field.type === 'categorical'
-          ? typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))
-          : typeof value === 'number' && Number.isFinite(value);
+      const valid = isFiniteNumber(value) || (field.type === 'categorical' && typeof value === 'string');
       if (!valid) throw new RetikzDataError(`data: result value does not match field "${field.name}"`);
     }
   }

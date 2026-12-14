@@ -27,7 +27,7 @@ export {
   PointMark,
 } from './components';
 export * from './error';
-export type { PlotDslProps, PlotIRProps, PlotLineageProps, PlotPanelProps, PlotProps } from './Plot';
+export type { PlotDslProps, PlotIRProps, PlotLineageProps, PlotProps } from './Plot';
 export { Plot } from './Plot';
 export type { PlotAuthoringResolution, PlotAuthoringResolveOptions } from './plot-runtime';
 export { resolvePlotAuthoring, compilePlotLineageFromProps } from './plot-runtime';

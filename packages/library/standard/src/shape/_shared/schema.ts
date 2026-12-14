@@ -127,6 +127,11 @@ export type RequiredShapeAngles =
  */
 export type ShapeProperties<TShape> = TShape extends object ? Omit<TShape, 'namespace' | 'type'> : never;
 
+const countShapeAngles = (shape: ShapeAngles): number =>
+  Number(shape.startAngle !== undefined) +
+  Number(shape.endAngle !== undefined) +
+  Number(shape.sweepAngle !== undefined);
+
 /**
  * 判断图形输入是否恰好提供了起始角、终止角与扫角中的两项
  * @template TShape 包含角度字段的图形输入类型
@@ -135,8 +140,7 @@ export type ShapeProperties<TShape> = TShape extends object ? Omit<TShape, 'name
  */
 export const hasRequiredShapeAngles = <TShape extends ShapeAngles>(
   shape: TShape,
-): shape is TShape & RequiredShapeAngles =>
-  [shape.startAngle, shape.endAngle, shape.sweepAngle].filter(angle => angle !== undefined).length === 2;
+): shape is TShape & RequiredShapeAngles => countShapeAngles(shape) === 2;
 
 /**
  * 校验支持完整轮廓图形的角度组合与局部闭合字段
@@ -145,7 +149,7 @@ export const hasRequiredShapeAngles = <TShape extends ShapeAngles>(
  * @param ctx Zod 校验上下文，用于在规则不满足时记录问题
  */
 export const refineShapeAngles = (input: ShapeAngles & { closed?: string }, ctx: RefinementCtx): void => {
-  const count = [input.startAngle, input.endAngle, input.sweepAngle].filter(value => value !== undefined).length;
+  const count = countShapeAngles(input);
   if (count !== 2 && count !== 0)
     ctx.addIssue({ code: 'custom', path: ['startAngle'], message: 'Supply exactly two angle fields.' });
   if (count === 0 && input.closed !== undefined)

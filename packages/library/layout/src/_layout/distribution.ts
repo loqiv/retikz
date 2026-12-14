@@ -26,57 +26,23 @@ type WeightedLayoutDistribution = {
  * @param first 第一个参与比较的有限数值
  * @param second 第二个参与比较的有限数值
  * @returns 以两者绝对值与 `1` 中最大值为基准缩放后的相对容差
- * @throws {RetikzLayoutError} 当任一输入不是有限数时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
-export const layoutEpsilon = (first: number, second: number): number => {
-  if (!Number.isFinite(first) || !Number.isFinite(second)) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: 'layoutEpsilon inputs must be finite',
-      details: { first, second },
-    });
-  }
-
-  return Math.max(1, Math.abs(first), Math.abs(second)) * Number.EPSILON * 64;
-};
+export const layoutEpsilon = (first: number, second: number): number =>
+  Math.max(1, Math.abs(first), Math.abs(second)) * Number.EPSILON * 64;
 
 /**
  * 按输入顺序使用 Neumaier 补偿求和算法计算一组有限数值的和，降低浮点累加误差
  * @param values 待累加的有限数值列表
  * @returns 补偿求和后的有限累加结果
- * @throws {RetikzLayoutError} 当任一输入值或累加中间结果不是有限数时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ * @throws {RetikzLayoutError} 当累加结果溢出为非有限数时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
 export const compensatedLayoutSum = (values: ReadonlyArray<number>): number => {
   let sum = 0;
   let compensation = 0;
 
-  for (const [index, value] of values.entries()) {
-    if (!Number.isFinite(value)) {
-      throw new RetikzLayoutError({
-        code: RetikzLayoutErrorCode.GeometryInvalid,
-        message: 'Layout sum values must be finite',
-        details: { index, value },
-      });
-    }
-
+  for (const value of values) {
     const next = sum + value;
-    if (!Number.isFinite(next)) {
-      throw new RetikzLayoutError({
-        code: RetikzLayoutErrorCode.GeometryInvalid,
-        message: 'Layout sum must remain finite',
-        details: { next, value },
-      });
-    }
-
     compensation += Math.abs(sum) >= Math.abs(value) ? sum - next + value : value - next + sum;
-    if (!Number.isFinite(compensation)) {
-      throw new RetikzLayoutError({
-        code: RetikzLayoutErrorCode.GeometryInvalid,
-        message: 'Layout sum must remain finite',
-        details: { compensation, value },
-      });
-    }
-
     sum = next;
   }
 
@@ -96,19 +62,6 @@ export const compensatedLayoutSum = (values: ReadonlyArray<number>): number => {
 const clampWeightedValue = (value: number, item: WeightedLayoutSize): number =>
   item.max === undefined ? Math.max(value, item.min) : Math.min(Math.max(value, item.min), item.max);
 
-/** 校验当前项权重为有限非负数，并将基础尺寸限制在允许范围内 */
-const initialValueOf = (item: WeightedLayoutSize, index: number): number => {
-  if (!Number.isFinite(item.weight) || item.weight < 0) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: `Weighted layout item ${index} weight must be finite and non-negative`,
-      details: { field: 'weight', index, value: item.weight },
-    });
-  }
-
-  return clampWeightedValue(item.base, item);
-};
-
 /** 判断当前项在给定增减方向上是否仍未触及上下限、可以继续吸收剩余空间 */
 const canAccept = (item: WeightedLayoutSize, value: number, direction: 1 | -1): boolean =>
   direction > 0
@@ -119,23 +72,15 @@ const canAccept = (item: WeightedLayoutSize, value: number, direction: 1 | -1): 
  * 在给定总空间与上下限约束下，按权重迭代分配各项尺寸并返回无法吸收的剩余空间
  * @description 每一轮按未触及边界项的权重占比分摊当前剩余空间并钳制到上下限；迭代结束后若仍存在可由末尾未饱和项吸收的残差，则由最后一个满足边界约束的项吸收
  * @param items 待分配尺寸的项目列表，包含基础尺寸、上下限与权重
- * @param total 需要分配的目标总空间，必须为有限非负数
+ * @param total 需要分配的目标总空间
  * @returns 按输入顺序排列的最终尺寸数组，以及受上下限限制仍未被吸收的剩余空间
- * @throws {RetikzLayoutError} 当 `total` 或任一项的 `weight` 非有限或小于 `0` 时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
+ * @throws {RetikzLayoutError} 当求和结果溢出为非有限数时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
 export const distributeWeightedLayoutSizes = (
   items: ReadonlyArray<WeightedLayoutSize>,
   total: number,
 ): WeightedLayoutDistribution => {
-  if (!Number.isFinite(total) || total < 0) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: 'Weighted layout total must be finite and non-negative',
-      details: { total },
-    });
-  }
-
-  const values = items.map(initialValueOf);
+  const values = items.map(item => clampWeightedValue(item.base, item));
   let remaining = total - compensatedLayoutSum(values);
 
   for (let round = 0; round <= items.length; round += 1) {
@@ -199,9 +144,14 @@ export const resolveSpaceDistribution = (
 ): SpaceDistributionOffsets => {
   if (itemCount === 0) return { leading: 0, between: 0 };
   if (remaining <= 0) {
-    if (distribution === LayoutDistribution.End) return { leading: remaining, between: 0 };
-    if (distribution === LayoutDistribution.Center) return { leading: remaining / 2, between: 0 };
-    return { leading: 0, between: 0 };
+    switch (distribution) {
+      case LayoutDistribution.End:
+        return { leading: remaining, between: 0 };
+      case LayoutDistribution.Center:
+        return { leading: remaining / 2, between: 0 };
+      default:
+        return { leading: 0, between: 0 };
+    }
   }
 
   if (distribution === LayoutDistribution.End) return { leading: remaining, between: 0 };

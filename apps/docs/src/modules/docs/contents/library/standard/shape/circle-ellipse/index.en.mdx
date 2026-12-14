@@ -81,16 +81,16 @@ console.log(svg);
 
 `Circle` and `Ellipse` draw geometric outlines and expand into an underlying `Path`. The common form is `center + radius`; when you already have a rectangular area, use `corner1 + corner2` or `box`.
 
-| Form                         | Best for                                                   |
-| ---------------------------- | ---------------------------------------------------------- |
-| `{ center, radius }`         | Known center and radius                                    |
-| `{ center, diameter }`       | Known diameter                                             |
-| `{ from, to }`               | Diameter endpoints                                         |
-| `{ corner1, corner2 }`       | Fit inside a box                                           |
-| `{ box }`                    | Describe the box with `x + y + width + height`             |
-| + `fit="contain" \| "cover"` | Fit the circle inside or outside the box                   |
-| + `inset` / `outset`         | Shrink or expand the box before fitting                    |
-| + angles + `closed="sector"` | Draw a partial circle whose arc ends connect to the center |
+| Form                                             | Best for                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| `center: IRTarget`<br />`radius: number`         | Known center and radius                                    |
+| `center: IRTarget`<br />`diameter: number`       | Known diameter                                             |
+| `from: IRPosition`<br />`to: IRPosition`         | Diameter endpoints                                         |
+| `corner1: IRPosition`<br />`corner2: IRPosition` | Fit inside a box                                           |
+| `box: BoundsRect`                                | Describe the box with `x + y + width + height`             |
+| + `fit="contain" \| "cover"`                     | Fit the circle inside or outside the box                   |
+| + `inset` / `outset`                             | Shrink or expand the box before fitting                    |
+| + angles + `closed="sector"`                     | Draw a partial circle whose arc ends connect to the center |
 
 Here `angles` means supplying any two of `startAngle`, `endAngle`, and `sweepAngle`.
 
@@ -100,14 +100,14 @@ Here `angles` means supplying any two of `startAngle`, `endAngle`, and `sweepAng
 
 Ellipse works like Circle, but the radius is split into `radius: { x, y }`. It also supports `corner1 + corner2` and `box`.
 
-| Form                               | Best for                                                    |
-| ---------------------------------- | ----------------------------------------------------------- |
-| `{ center, radius }`               | Known center and radii                                      |
-| `{ center, diameterX, diameterY }` | Known diameters                                             |
-| `{ corner1, corner2 }`             | Fit inside a box                                            |
-| `{ box }`                          | Describe the box with `x + y + width + height`              |
-| + `inset` / `outset`               | Shrink or expand the box before fitting                     |
-| + angles + `closed="sector"`       | Draw a partial ellipse whose arc ends connect to the center |
+| Form                                                                 | Best for                                                    |
+| -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `center: IRTarget`<br />`radius: { x: number; y: number }`           | Known center and radii                                      |
+| `center: IRTarget`<br />`diameterX: number`<br />`diameterY: number` | Known diameters                                             |
+| `corner1: IRPosition`<br />`corner2: IRPosition`                     | Fit inside a box                                            |
+| `box: BoundsRect`                                                    | Describe the box with `x + y + width + height`              |
+| + `inset` / `outset`                                                 | Shrink or expand the box before fitting                     |
+| + angles + `closed="sector"`                                         | Draw a partial ellipse whose arc ends connect to the center |
 
 <ComponentPreview files="ellipse-basic" size="sm" />
 

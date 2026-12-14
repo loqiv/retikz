@@ -1,10 +1,12 @@
 import type { AnyPositionAdjustmentDefinition } from '../../contract';
 import { extractPositionAdjustmentKind } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { jitterPositionAdjustment } from './jitter';
+import { jitterPositionAdjustmentDefinition } from './jitter';
 
 /** 内置位置调整定义集合 */
-export const BUILTIN_POSITION_ADJUSTMENTS: ReadonlyArray<AnyPositionAdjustmentDefinition> = [jitterPositionAdjustment];
+export const BUILTIN_POSITION_ADJUSTMENTS: ReadonlyArray<AnyPositionAdjustmentDefinition> = [
+  jitterPositionAdjustmentDefinition,
+];
 
 /**
  * 合并内置与自定义位置调整定义并建立按 `kind` 索引的注册表

@@ -11,14 +11,12 @@ export type ConnectedScatterEncodingsPreviewValues = {
 export const renderConnectedScatterEncodingsPreview = (
   values: ConnectedScatterEncodingsPreviewValues,
   dimensions?: { width: number; height: number },
-) => {
-  return (
-    <ConnectedScatterChart
-      coordinate={values.coordinateSystem === 'polar2D' ? { type: 'polar2D' } : { type: 'cartesian2D' }}
-      rows={connectedScatterData}
-      layout={dimensions}
-    >
-      <ConnectedScatterEncodings x="urbanization" y="lifeExpectancy" order="year" series="country" />
-    </ConnectedScatterChart>
-  );
-};
+) => (
+  <ConnectedScatterChart
+    coordinate={values.coordinateSystem === 'polar2D' ? { type: 'polar2D' } : { type: 'cartesian2D' }}
+    rows={connectedScatterData}
+    layout={dimensions}
+  >
+    <ConnectedScatterEncodings x="urbanization" y="lifeExpectancy" order="year" series="country" />
+  </ConnectedScatterChart>
+);

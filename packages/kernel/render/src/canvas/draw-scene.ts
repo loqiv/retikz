@@ -12,12 +12,15 @@ import type {
   TextPrimitive,
 } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
+import type { BoundsRect, Position } from '@retikz/math';
 
 import {
+  DEFAULT_SHADOW_COLOR,
+  parsePaintColor,
   resolveSceneResourceMap,
   countScenePrimitiveOccurrences,
   firstLineDy,
-  parseHexColor,
+  getLocalEllipseBounds,
   RenderTracePhase,
   RenderTraceUnit,
 } from '../_shared';
@@ -27,18 +30,12 @@ import { buildGradientStrokeStyle, fillObjectGradient } from './gradient-paint';
 import { applyClip, applyTransform, buildPath, roundedRectPath } from './path-geometry';
 import type { CanvasFeature, CanvasWarning, DrawOptions } from './types';
 
-/** shadow color 缺省（半透明黑）；compile 通常已补，渲染端再兜一层 */
-const DEFAULT_SHADOW_COLOR = 'rgba(0,0,0,0.5)';
-
 /** 资源内容继承的绘制上下文，不创建独立 authoring 节点 */
 type SceneDrawOptions = DrawOptions & {
   hostId?: string;
   isResourceContent?: boolean;
   contextStroke?: PaintValue;
 };
-
-/** 被填充图元的包围盒（user units）；gradient/image 的 objectBoundingBox(0..1) 据此映射为绝对坐标 */
-type BBox = { x: number; y: number; w: number; h: number };
 
 /** Scene 资源按 id 索引（fill resourceRef 查表） */
 type ResourceMap = ReadonlyMap<string, SceneResource>;
@@ -50,8 +47,6 @@ type DrawState = {
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
 
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
-
-type Point = [number, number];
 
 const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeature, message: string): void => {
   const warning: CanvasWarning = { feature, message };
@@ -67,10 +62,8 @@ const warnUnsupported = (options: SceneDrawOptions, feature: CanvasFeature, mess
  * 解析颜色串：`currentColor` → `DrawOptions.currentColor`（缺省保持原串）
  * @description canvas 不继承 CSS `color`，故主题色 `currentColor` 需显式解析；其余颜色原样返回
  */
-const resolveColor = (color: string | undefined, options: SceneDrawOptions): string | undefined => {
-  if (color === 'currentColor' && options.currentColor !== undefined) return options.currentColor;
-  return color;
-};
+const resolveColor = (color: string | undefined, options: SceneDrawOptions): string | undefined =>
+  color === 'currentColor' && options.currentColor !== undefined ? options.currentColor : color;
 
 const withOpacity = (ctx: CanvasRenderingContext2D, opacity: number | undefined, draw: () => void): void => {
   if (opacity === undefined) {
@@ -106,26 +99,6 @@ const applyStrokeStyle = (
 };
 
 /**
- * 把 hex / rgb(a) 颜色乘上 alpha 转成 rgba 串；无法正则解析则返回 undefined
- * @description 纯字符串解析（不依赖 ctx），命名色 / hsl 等返回 undefined 交由上层归一后重试
- */
-const bakeAlpha = (color: string, opacity: number): string | undefined => {
-  const bytes = parseHexColor(color);
-  if (bytes) {
-    return `rgba(${bytes.r}, ${bytes.g}, ${bytes.b}, ${opacity})`;
-  }
-
-  const rgb = /^rgba?\(([^)]+)\)$/.exec(color);
-  if (rgb) {
-    const parts = rgb[1].split(',').map(s => s.trim());
-    const a = parts.length > 3 ? parseFloat(parts[3]) : 1;
-    return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${a * opacity})`;
-  }
-
-  return undefined;
-};
-
-/**
  * 把 shadow 的 user-unit 口径映射到 Canvas shadow* 属性
  * @description Canvas shadowOffset / shadowBlur 不会稳定跟随当前变换；这里显式读取 CTM，让预览缩放 / camera
  *   下的投影尺寸继续贴近 SVG 的 user-space filter 口径。无 getTransform 的宿主保持旧行为
@@ -156,11 +129,7 @@ const resolveCanvasShadowStyle = (ctx: CanvasRenderingContext2D, shadow: IRDropS
   };
 };
 
-/**
- * 把独立 opacity 烘焙进 CSS 颜色
- * @description 先直接正则烘焙 hex / rgb；命名色 / hsl 等用宿主 `resolveCssColor` 归一成 hex / rgb 后再烘焙。
- *   归一器缺省（无宿主）时按 best-effort 忽略命名色 / hsl 的独立 opacity
- */
+/** 将独立 opacity 乘入静态颜色的 alpha；只有无法静态解析时才询问宿主 */
 const applyColorAlpha = (
   color: string,
   opacity: number | undefined,
@@ -168,16 +137,16 @@ const applyColorAlpha = (
 ): string => {
   if (opacity === undefined || opacity >= 1) return color;
 
-  const direct = bakeAlpha(color, opacity);
-  if (direct !== undefined) return direct;
-
-  const normalized = resolveCssColor?.(color);
-  if (normalized !== undefined && normalized !== color) {
-    const baked = bakeAlpha(normalized, opacity);
-    if (baked !== undefined) return baked;
+  let parsed = parsePaintColor(color);
+  if (!parsed) {
+    const normalized = resolveCssColor?.(color);
+    if (normalized === undefined || normalized === color) return color;
+    parsed = parsePaintColor(normalized);
+    if (!parsed) return color;
   }
 
-  return color;
+  const { r, g, b, a } = parsed;
+  return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a * opacity})`;
 };
 
 /**
@@ -268,7 +237,7 @@ const imageNaturalSize = (img: CanvasImageSource): { w: number; h: number } => {
 const fillImage = (
   ctx: CanvasRenderingContext2D,
   spec: ImagePaint,
-  bbox: BBox,
+  bbox: BoundsRect,
   fillOpacity: number | undefined,
   options: SceneDrawOptions,
 ): void => {
@@ -291,12 +260,13 @@ const fillImage = (
   const { w: iw, h: ih } = imageNaturalSize(img);
   const fit = spec.fit ?? 'cover';
   if (fit === 'fill' || iw <= 0 || ih <= 0) {
-    ctx.drawImage(img, bbox.x, bbox.y, bbox.w, bbox.h);
+    ctx.drawImage(img, bbox.x, bbox.y, bbox.width, bbox.height);
   } else {
-    const scale = fit === 'contain' ? Math.min(bbox.w / iw, bbox.h / ih) : Math.max(bbox.w / iw, bbox.h / ih);
+    const scale =
+      fit === 'contain' ? Math.min(bbox.width / iw, bbox.height / ih) : Math.max(bbox.width / iw, bbox.height / ih);
     const dw = iw * scale;
     const dh = ih * scale;
-    ctx.drawImage(img, bbox.x + (bbox.w - dw) / 2, bbox.y + (bbox.h - dh) / 2, dw, dh);
+    ctx.drawImage(img, bbox.x + (bbox.width - dw) / 2, bbox.y + (bbox.height - dh) / 2, dw, dh);
   }
 
   ctx.restore();
@@ -310,7 +280,7 @@ const fillCurrentPath = (
   fillRule: CanvasFillRule | undefined,
   options: SceneDrawOptions,
   resources: ResourceMap,
-  bbox: BBox,
+  bbox: BoundsRect,
 ): void => {
   if (fill !== undefined && typeof fill !== 'string' && fill.kind === 'resourceRef') {
     const resource = resources.get(fill.id);
@@ -361,7 +331,7 @@ const strokeCurrentPath = (
   dashOffset: number | undefined,
   options: SceneDrawOptions,
   resources: ResourceMap,
-  bbox: BBox,
+  bbox: BoundsRect,
   state: DrawState,
 ): void => {
   // Canvas 会忽略 <= 0 或非有限值的 lineWidth 并沿用当前线宽描边
@@ -511,7 +481,7 @@ const buildPattern = (
 const drawArrowMarker = (
   ctx: CanvasRenderingContext2D,
   spec: CompiledArrowEnd,
-  vertex: Point,
+  vertex: Position,
   angle: number,
   strokeWidth: number,
   pathStroke: PaintValue | undefined,
@@ -631,7 +601,6 @@ const drawPrim = (
     case 'rect': {
       ctx.lineCap = primitive.lineCap ?? 'butt';
       ctx.lineJoin = primitive.lineJoin ?? 'miter';
-      const bbox = { x: primitive.x, y: primitive.y, w: primitive.width, h: primitive.height };
       withPaintEffects(ctx, primitive, options, () => {
         roundedRectPath(ctx, primitive.x, primitive.y, primitive.width, primitive.height, primitive.cornerRadius);
         fillCurrentPath(
@@ -642,7 +611,7 @@ const drawPrim = (
           undefined,
           options,
           resources,
-          bbox,
+          primitive,
         );
         strokeCurrentPath(
           ctx,
@@ -653,7 +622,7 @@ const drawPrim = (
           primitive.dashOffset,
           options,
           resources,
-          bbox,
+          primitive,
           state,
         );
       });
@@ -662,12 +631,7 @@ const drawPrim = (
     case 'ellipse': {
       ctx.lineCap = primitive.lineCap ?? 'butt';
       ctx.lineJoin = primitive.lineJoin ?? 'miter';
-      const bbox = {
-        x: primitive.cx - primitive.rx,
-        y: primitive.cy - primitive.ry,
-        w: 2 * primitive.rx,
-        h: 2 * primitive.ry,
-      };
+      const bbox = getLocalEllipseBounds(primitive);
       withPaintEffects(ctx, primitive, options, () => {
         const shouldRestore = primitive.rotate !== undefined;
         if (shouldRestore) ctx.save();
@@ -716,9 +680,7 @@ const drawPrim = (
           typeof primitive.fill === 'object' || typeof primitive.stroke === 'object'
             ? calculatePathBounds(primitive.commands)
             : undefined;
-        const bbox = geometry
-          ? { x: geometry.x, y: geometry.y, w: geometry.width, h: geometry.height }
-          : { x: 0, y: 0, w: 0, h: 0 };
+        const bbox = geometry ?? { x: 0, y: 0, width: 0, height: 0 };
         fillCurrentPath(
           ctx,
           primitive.fill,

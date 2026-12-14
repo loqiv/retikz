@@ -2,40 +2,13 @@ import type { IRDataTransformDeclaration } from '@retikz/data';
 import { PlotGuide } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
-import type {
-  PlotDeclarationNormalizationState,
-  PlotAuthoringDeclaration,
-  PlotComposition,
-  ScaffoldTrack,
-  SharedScaffold,
-  AxisBoundMark,
-} from './contracts';
-import type { InputPlotFacet } from './input';
-import type { InputPlotFacetDimension } from './input-composition';
+import type { PlotDeclarationNormalizationState, PlotAuthoringDeclaration, AxisBoundMark } from './contracts';
+import type { InputPlotFacet, InputPlotScaffold } from './input';
 import type { InputPlotAxis, InputPlotLegend } from './input-guides';
 import type { InputPlotIntervalMark, InputPlotPathMark, InputPlotPointMark } from './input-marks';
 import type { InputPlotScale } from './input-scales';
-import { normalizeIntervalDeclaration, recordFieldColor } from './interval';
-import { recordResolveLabel } from './mark-normalizers';
+import { normalizeIntervalDeclaration, recordFieldColor, recordResolveLabel } from './interval';
 import { normalizePlotPathMark } from './path';
-
-type Composition = PlotComposition;
-
-const facetDimensionOf = (
-  dimension: InputPlotFacetDimension | undefined,
-): Exclude<InputPlotFacetDimension, string> | undefined => {
-  if (dimension === undefined) return undefined;
-  return typeof dimension === 'string' ? { field: dimension } : dimension;
-};
-
-const scaffoldTracksOf = (scaffoldId: string, propTracks: Array<ScaffoldTrack> | undefined): Array<ScaffoldTrack> => {
-  const tracks = [...(propTracks ?? [])];
-  if (tracks.length === 0) {
-    throw new RetikzPlotVanillaError(`buildPlotIR: <PlotScaffold id="${scaffoldId}"> requires at least one track`);
-  }
-
-  return tracks;
-};
 
 /** 把单个 JSON-safe declaration 写入 normalization 累加器 */
 export const applyDeclaration = (
@@ -45,39 +18,17 @@ export const applyDeclaration = (
   const context = declaration.context ?? {};
   const child: { props: unknown } = { props: declaration.props };
   if (declaration.kind === 'facet') {
-    const { row, column, ...facet } = child.props as InputPlotFacet;
-    into.facets.push({
-      ...facet,
-      ...(facetDimensionOf(row) !== undefined ? { row: facetDimensionOf(row) } : {}),
-      ...(facetDimensionOf(column) !== undefined ? { column: facetDimensionOf(column) } : {}),
-    });
-
+    into.facets.push(child.props as InputPlotFacet);
     return;
   }
 
   if (declaration.kind === 'scaffold') {
-    const { id, coordinate, sharedRoles, frame, tracks, viewIdTemplate, spacing, resolve } = child.props as {
-      id: string;
-      coordinate?: SharedScaffold['coordinate'];
-      sharedRoles: SharedScaffold['sharedRoles'];
-      frame?: SharedScaffold['frame'];
-      tracks?: Array<ScaffoldTrack>;
-      viewIdTemplate?: SharedScaffold['viewIdTemplate'];
-      spacing?: Composition['spacing'];
-      resolve?: Composition['resolve'];
-    };
-    into.scaffolds.push({
-      kind: 'tracks',
-      id,
-      sharedRoles,
-      tracks: scaffoldTracksOf(id, tracks),
-      ...(coordinate !== undefined ? { coordinate } : {}),
-      ...(frame !== undefined ? { frame } : {}),
-      ...(viewIdTemplate !== undefined ? { viewIdTemplate } : {}),
-      ...(spacing !== undefined ? { spacing } : {}),
-      ...(resolve !== undefined ? { resolve } : {}),
-    });
+    const scaffold = child.props as InputPlotScaffold;
+    if (!Array.isArray(declaration.props.tracks) || declaration.props.tracks.length === 0) {
+      throw new RetikzPlotVanillaError(`buildPlotIR: <PlotScaffold id="${scaffold.id}"> requires at least one track`);
+    }
 
+    into.scaffolds.push(scaffold);
     return;
   }
 

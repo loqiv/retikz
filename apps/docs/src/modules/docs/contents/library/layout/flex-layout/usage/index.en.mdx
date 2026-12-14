@@ -151,12 +151,12 @@ Within each line, items start from a base size and then grow or shrink according
 
 Set allocation weights on each item (container width comes from `size.x`):
 
-| Property | Available values                   | Explanation                                                                                            |
-| -------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `basis`  | `content` or a non-negative number | Item main-axis starting size; `content` uses intrinsic measurement                                     |
-| `grow`   | Non-negative number                | Item weight for extra space; `0` disables growth. This is not a final size ratio                       |
-| `shrink` | Non-negative number                | Item shrink weight; `0` disables shrinking. Effective weight also includes the unconstrained base size |
-| `size.x` | `{ kind: "fixed", value }`         | Fixed container width; `value` is non-negative                                                         |
+| Property | Available values                     | Explanation                                                                                            |
+| -------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `basis`  | `content` or a non-negative number   | Item main-axis starting size; `content` uses intrinsic measurement                                     |
+| `grow`   | Non-negative number                  | Item weight for extra space; `0` disables growth. This is not a final size ratio                       |
+| `shrink` | Non-negative number                  | Item shrink weight; `0` disables shrinking. Effective weight also includes the unconstrained base size |
+| `size.x` | `kind: 'fixed'`<br />`value: number` | Fixed container width; `value` is non-negative                                                         |
 
 The demo gives all three items the same base size and a minimum allocation of 32. Reduce the base size and adjust the first item's `grow` to compare how surplus space is shared; then increase the base size or narrow the container and adjust the second item's `shrink` to compare shrinkage. The third item keeps `grow=1` and `shrink=1` as a reference. Fixed geometry does not automatically scale to its slot.
 
@@ -211,7 +211,7 @@ The demo uses a horizontal arrangement with growth disabled. Change main-axis di
 | `wrap`           | `nowrap`, `wrap`, `wrap-reverse`                                                     | Keep one line, wrap, or reverse line placement without changing authored item order            |
 | `alignContent`   | `start`, `center`, `end`, `stretch`, `space-between`, `space-around`, `space-evenly` | Distribute lines across the cross axis; requires multiple lines and available cross-axis space |
 | `justifyContent` | `start`, `center`, `end`, `space-between`, `space-around`, `space-evenly`            | Distribute remaining main-axis space independently within each line                            |
-| `size.x`         | `{ kind: "fixed", value }`                                                           | Set horizontal space, affecting how many items fit on a line                                   |
+| `size.x`         | `kind: 'fixed'`<br />`value: number`                                                 | Set horizontal space, affecting how many items fit on a line                                   |
 
 The demo keeps a horizontal main axis. Switch wrapping and adjust the base size or container width until at least two lines appear, then change `alignContent` and `justifyContent` separately to compare spacing between lines and between items. `wrap-reverse` reverses line placement on the cross axis; `direction` controls main-axis reversal.
 
@@ -247,12 +247,12 @@ When content exceeds its slot or container bounds, `overflow` decides whether th
 
 When content does not fit, it can remain visible or be clipped. Clipping affects visibility without changing space allocation.
 
-| Property                        | Available values           | Explanation                                                                       |
-| ------------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
-| `overflow`                      | `visible`, `clip`          | Keep overflow visible or clip to the container allocation; neither reruns layout  |
-| `size.x`                        | `{ kind: "fixed", value }` | Fixed container width, which determines the clipping region width                 |
-| `basis`                         | Non-negative number        | Item slot size; this demo applies the same value to `min` and `max` to lock width |
-| `Node.layout.minimumSize.width` | Non-negative number        | The node's own minimum width, which can exceed its slot                           |
+| Property                        | Available values                     | Explanation                                                                       |
+| ------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
+| `overflow`                      | `visible`, `clip`                    | Keep overflow visible or clip to the container allocation; neither reruns layout  |
+| `size.x`                        | `kind: 'fixed'`<br />`value: number` | Fixed container width, which determines the clipping region width                 |
+| `basis`                         | Non-negative number                  | Item slot size; this demo applies the same value to `min` and `max` to lock width |
+| `Node.layout.minimumSize.width` | Non-negative number                  | The node's own minimum width, which can exceed its slot                           |
 
 Narrow the container or increase the node minimum width until it extends beyond the boundary, then switch between `visible` and `clip`. Changing the base size changes slot width without forcing the node to shrink. To make content fit, adjust sizing, wrapping, or item constraints; choose clipping when external overflow should be hidden.
 
@@ -271,7 +271,7 @@ import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 
 const spacingGuides = createLayoutGuides({
-  base: 'none',
+  defaultVisible: false,
   layers: {
     lines: true,
     gap: { color: '#0284c7' },
@@ -307,7 +307,7 @@ import { flexLayout } from '@retikz/layout-vanilla';
 import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
 
 const spacingGuides = createLayoutGuides({
-  base: 'none',
+  defaultVisible: false,
   layers: {
     lines: true,
     gap: { color: '#0284c7' },

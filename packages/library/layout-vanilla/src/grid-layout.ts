@@ -4,7 +4,7 @@ import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import type { GridLayoutOptions } from './normalize';
-import { normalizeLayoutItems } from './normalize';
+import { lowerLayout } from './normalize';
 
 /** 网格布局嵌入项在场景归一化中使用的稳定类型标识 */
 const gridLayoutEmbedKind = 'layout.gridLayout';
@@ -18,17 +18,12 @@ export const gridLayoutInputEmbedAdapter: InputEmbedAdapter<GridLayoutOptions> =
   kind: gridLayoutEmbedKind,
   lower: (props, context) => {
     const { children, guides, ...input } = props;
-    const normalized = normalizeLayoutItems<IRGridLayoutItem>(children, context, guides);
-
-    return {
-      runtimeInputs: normalized.runtimeInputs,
-      node: createGridLayout({ ...input, children: normalized.items }),
-      providerDependencies: {
-        roots: [gridLayoutProvider.key, ...normalized.providerDependencies.roots],
-        providers: [gridLayoutProvider, ...normalized.providerDependencies.providers],
-      },
-      ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
-    };
+    return lowerLayout<IRGridLayoutItem>(context, {
+      children,
+      guides,
+      provider: gridLayoutProvider,
+      createNode: items => createGridLayout({ ...input, children: items }),
+    });
   },
 };
 

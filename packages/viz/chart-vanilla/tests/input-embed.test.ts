@@ -18,6 +18,7 @@ describe('Chart Vanilla 标准组成', () => {
 
     expect(chart).toEqual({ type: 'embed', adapter: scatterChartInputEmbedAdapter, id: 'scatter', props: input });
     expect(chart.props).toBe(input);
+    expect(scatterChart({ rows: input.rows, encodings: input.encodings })).not.toHaveProperty('id');
   });
 
   it('渲染为共享 Vanilla 场景的子级', () => {

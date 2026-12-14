@@ -1,11 +1,28 @@
 import {
   compareProperties,
+  isRecord,
   mergeDefinedProperties,
   mergeProperties,
   pickDefined,
   RetikzFoundationError,
 } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
+
+describe('isRecord', () => {
+  it('区分非 null 非数组对象与原始值、null、数组', () => {
+    expect(isRecord({})).toBe(true);
+    expect(isRecord({ a: 1 })).toBe(true);
+    expect(isRecord(Object.create(null))).toBe(true);
+    expect(isRecord(new Date(0))).toBe(true);
+    expect(isRecord(new Map())).toBe(true);
+    expect(isRecord(null)).toBe(false);
+    expect(isRecord(undefined)).toBe(false);
+    expect(isRecord([])).toBe(false);
+    expect(isRecord('text')).toBe(false);
+    expect(isRecord(42)).toBe(false);
+    expect(isRecord(() => undefined)).toBe(false);
+  });
+});
 
 describe('compareProperties', () => {
   it('默认展开一层，深度边界保留引用比较', () => {

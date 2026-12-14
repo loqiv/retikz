@@ -161,14 +161,14 @@ definition 始终留在运行时，不进入 Plot IR。
     {
       name: 'defineNodeChannel',
       kind: 'function',
-      type: "<T extends ChannelValue>(definition: WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>) => NodeChannelDefinition<T>",
+      type: "<T extends JsonValue>(definition: WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>) => NodeChannelDefinition<T>",
       description:
-        '定义逐节点通道。definition 包含唯一 channel、输出元数据 output、可选 legend，以及 resolve 和 deliver；kind 可省略，由 helper 填入 node。',
+        "定义逐节点通道。definition 包含唯一 channel、输出元数据 output、可选 legend，以及 resolve 和 deliver；kind 可省略，由 helper 填入 'node'。",
     },
     {
       name: 'NodeChannelDefinition',
       kind: 'type',
-      type: 'NodeChannelDefinition<T extends ChannelValue = ChannelValue>',
+      type: 'NodeChannelDefinition<T extends JsonValue = JsonValue>',
       description:
         '本例的定义类型。resolve 同时接收数据上下文与当前图元，产出逐行 resolver 和可选 descriptor；deliver 接收节点、解析值与交付上下文。legend 支持 swatch、ramp、size、symbol，本例用 ramp 展示连续透明度。',
     },
@@ -182,8 +182,8 @@ definition 始终留在运行时，不进入 Plot IR。
     {
       name: 'PointMark.encodings',
       kind: 'property',
-      type: 'Record<string, InputPlotExtensionChannel>',
-      description: '按注册名绑定字段，字符串直接保留为 Source 字段名。',
+      type: 'Record<string, IRPlotChannel>',
+      description: '以注册的通道名为键绑定 IRPlotChannel；字符串值表示 Source 中的字段名。',
     },
   ]}
 />

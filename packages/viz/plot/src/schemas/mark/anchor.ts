@@ -41,15 +41,10 @@ export const AnchorIdSchema = strictObject({
     'Runtime generator key resolved from PlotsLoweringOptions.anchorIdGenerators; the function itself is not stored in the IRPlot',
   ),
 })
-  .superRefine((spec, ctx) => {
-    const count = [spec.template, spec.generator].filter(value => value !== undefined).length;
-    if (count > 1) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'anchorId template and generator are mutually exclusive',
-      });
-    }
-  })
+  .refine(
+    spec => spec.template === undefined || spec.generator === undefined,
+    'anchorId template and generator are mutually exclusive',
+  )
   .describe('Mark-scoped stable anchor id rule for generated core Node / Coordinate ids');
 
 /**
