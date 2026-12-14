@@ -47,6 +47,7 @@ import type { IRBranchDiagram } from '@retikz/diagram/branch';
 import { BranchDiagramSchema } from '@retikz/diagram/branch';
 import type { IRFlowDiagram } from '@retikz/diagram/flow';
 import { FlowDiagramSchema } from '@retikz/diagram/flow';
+import type { PropertyPath } from '@retikz/foundation';
 import {
   createGraphProviders,
   entityDefinition,
@@ -61,6 +62,7 @@ import {
 } from '@retikz/graph';
 import type { InputGraphChild, InputGroupChild } from '@retikz/graph-vanilla';
 import { entity, graph, group, relation } from '@retikz/graph-vanilla';
+import type { LayoutGuideInput } from '@retikz/layout';
 import {
   flexLayoutDefinition,
   FlexLayoutSchema,
@@ -267,6 +269,15 @@ type GraphKind = 'graph' | 'group' | 'entity' | 'relation';
 type LibraryConversionState = {
   standardKinds: Set<StandardKind>;
   layoutKinds: Set<LayoutKind>;
+  runtimeInputsByPath: ReadonlyMap<string, unknown>;
+};
+
+const layoutGuidesAt = (state: LibraryConversionState, path: PropertyPath): LayoutGuideInput | undefined => {
+  const input = state.runtimeInputsByPath.get(path.join('.'));
+  if (typeof input === 'object' && input !== null && 'guides' in input) {
+    return (input as { guides?: LayoutGuideInput }).guides;
+  }
+  return undefined;
 };
 
 type GraphConversionState = {
@@ -581,8 +592,11 @@ const convertLayoutChild = (
   child: CompositeChild,
   state: LibraryConversionState,
   graphState: GraphConversionState,
+  path: PropertyPath,
 ): InputChild => {
   state.layoutKinds.add(child.type as LayoutKind);
+  const guides = layoutGuidesAt(state, path);
+  const guidesProps = guides === undefined ? {} : { guides };
 
   switch (child.type) {
     case LayoutType.Flex: {
@@ -592,9 +606,10 @@ const convertLayoutChild = (
 
       return flexLayout({
         ...input,
-        children: children.map(item => ({
+        ...guidesProps,
+        children: children.map((item, index) => ({
           ...item,
-          child: convertPreviewChild(item.child, state, graphState),
+          child: convertPreviewChild(item.child, state, graphState, [...path, 'children', index, 'child']),
         })),
       });
     }
@@ -605,9 +620,10 @@ const convertLayoutChild = (
 
       return gridLayout({
         ...input,
-        children: children.map(item => ({
+        ...guidesProps,
+        children: children.map((item, index) => ({
           ...item,
-          child: convertPreviewChild(item.child, state, graphState),
+          child: convertPreviewChild(item.child, state, graphState, [...path, 'children', index, 'child']),
         })),
       });
     }
@@ -618,9 +634,10 @@ const convertLayoutChild = (
 
       return overlayLayout({
         ...input,
-        children: children.map(item => ({
+        ...guidesProps,
+        children: children.map((item, index) => ({
           ...item,
-          child: convertPreviewChild(item.child, state, graphState),
+          child: convertPreviewChild(item.child, state, graphState, [...path, 'children', index, 'child']),
         })),
       });
     }
@@ -631,15 +648,28 @@ const convertLayoutChild = (
 
       return trackLayout({
         ...input,
-        children: children.map(item => ({
+        ...guidesProps,
+        children: children.map((item, itemIndex) => ({
           ...item,
-          slots: item.slots.map(slot => {
+          slots: item.slots.map((slot, slotIndex) => {
             if (slot === null) return null;
-            if ('type' in slot) return convertPreviewChild(slot, state, graphState);
+            if ('type' in slot) {
+              return convertPreviewChild(slot, state, graphState, [...path, 'children', itemIndex, 'slots', slotIndex]);
+            }
 
             return {
               ...slot,
-              child: slot.child === null ? null : convertPreviewChild(slot.child, state, graphState),
+              child:
+                slot.child === null
+                  ? null
+                  : convertPreviewChild(slot.child, state, graphState, [
+                      ...path,
+                      'children',
+                      itemIndex,
+                      'slots',
+                      slotIndex,
+                      'child',
+                    ]),
             };
           }),
         })),
@@ -711,10 +741,11 @@ const convertPreviewChild = (
   child: IRChild,
   libraryState: LibraryConversionState,
   graphState: GraphConversionState,
+  path: PropertyPath = [],
 ): InputChild => {
   if (isComposite(child)) {
     if (child.namespace === 'standard') return convertStandardChild(child, libraryState, graphState);
-    if (child.namespace === LAYOUT_NAMESPACE) return convertLayoutChild(child, libraryState, graphState);
+    if (child.namespace === LAYOUT_NAMESPACE) return convertLayoutChild(child, libraryState, graphState, path);
     if (child.namespace === 'graph') return convertGraphChild(child, graphState, libraryState);
 
     throw new Error(`Unsupported composite "${child.namespace}.${child.type}".`);
@@ -727,7 +758,9 @@ const convertPreviewChild = (
 
   return scope(
     config,
-    children.map(nested => convertPreviewChild(nested, libraryState, graphState)),
+    children.map((nested, index) =>
+      convertPreviewChild(nested, libraryState, graphState, [...path, 'children', index]),
+    ),
   );
 };
 
@@ -772,6 +805,7 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
   const libraryState: LibraryConversionState = {
     standardKinds: new Set(),
     layoutKinds: new Set(),
+    runtimeInputsByPath: new Map((preview.runtimeInputs ?? []).map(binding => [binding.path.join('.'), binding.input])),
   };
   const graphState: GraphConversionState = {
     kinds: new Set(),
@@ -780,7 +814,9 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
     ...(options.theme === undefined ? {} : { theme: options.theme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
     ...(preview.ir.animations !== undefined ? { animations: preview.ir.animations } : {}),
-    children: preview.ir.children.map(child => convertPreviewChild(child, libraryState, graphState)),
+    children: preview.ir.children.map((child, index) =>
+      convertPreviewChild(child, libraryState, graphState, ['children', index]),
+    ),
   });
 
   const definitionNames = collectPreviewDefinitions(
@@ -824,7 +860,10 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
 
   const compileResult = compileToScene(renderInput, { compile });
   return {
-    code: irToVanillaCode(preview.sourceIr, { theme: options.theme }),
+    code: irToVanillaCode(preview.sourceIr, {
+      theme: options.theme,
+      ...(preview.runtimeInputs === undefined ? {} : { runtimeInputs: preview.runtimeInputs }),
+    }),
     svg: renderToSvg(compileResult.scene, { output: outputSize(preview) }),
   };
 };

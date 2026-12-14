@@ -1,4 +1,6 @@
 import type {
+  AnyPathDefinition,
+  CompositeInputBinding,
   IRArcStep,
   IRBendStep,
   IRChild,
@@ -10,7 +12,6 @@ import type {
   IRScene,
   IRScope,
   IRStep,
-  AnyPathDefinition,
   ShapeDefinition,
 } from '@retikz/core';
 import type { IRFlowDiagram } from '@retikz/diagram/flow';
@@ -27,10 +28,11 @@ import {
   starShapeDefinition,
   trapezoidShapeDefinition,
 } from '@retikz/extension';
+import type { PropertyPath } from '@retikz/foundation';
 import type { IRGraph, IRGroup } from '@retikz/graph';
 import { EntitySchema, GraphSchema, GroupSchema, RelationSchema } from '@retikz/graph';
 import type { InputGraphChild } from '@retikz/graph-vanilla';
-import { LAYOUT_NAMESPACE, LayoutType } from '@retikz/layout';
+import { LAYOUT_NAMESPACE, layoutGuides, LayoutType } from '@retikz/layout';
 import { BlockPartSchema, isBlockPart, mapBlockChildren, codeEntityContribution } from '@retikz/standard/block';
 import type {
   IRQueue,
@@ -141,6 +143,8 @@ type Ctx = {
   standardCounts: Map<string, number>;
   layoutHelpers: Set<string>;
   layoutCounts: Map<string, number>;
+  usesLayoutGuides: boolean;
+  runtimeInputsByPath: ReadonlyMap<string, unknown>;
   graphHelpers: Set<string>;
   graphCounts: Map<string, number>;
   flowCount: number;
@@ -154,6 +158,8 @@ export type IrToVanillaCodeOptions = Readonly<{
   paths?: ReadonlyArray<AnyPathDefinition>;
   /** 当前图显式装配的形状定义 */
   shapes?: ReadonlyArray<ShapeDefinition>;
+  /** 布局 guides 等非 JSON 运行时输入绑定 */
+  runtimeInputs?: ReadonlyArray<CompositeInputBinding>;
 }>;
 
 type WayFrag = { text: string; comment?: boolean };
@@ -316,10 +322,10 @@ const pathCode = (path: IRPathBase, indent: number, ctx: Ctx): string => {
   return `path(${pathConfig})`;
 };
 
-const scopeCode = (scope: IRScope, indent: number, ctx: Ctx): string => {
+const scopeCode = (scope: IRScope, indent: number, ctx: Ctx, path: PropertyPath = []): string => {
   ctx.used.add('scope');
   const config = stripKeys(scope, ['type', 'children']);
-  const childrenStr = childListCode(scope.children, indent, ctx);
+  const childrenStr = childListCode(scope.children, indent, ctx, [...path, 'children']);
 
   return `scope(${formatObject(config, indent)}, ${childrenStr})`;
 };
@@ -778,7 +784,27 @@ const standardCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string
   return `${record.type}(${formatObject(input, indent)})`;
 };
 
-const layoutCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string => {
+const formatLayoutGuidesCode = (value: unknown, indent: number, ctx: Ctx): string | undefined => {
+  if (value === layoutGuides) {
+    ctx.usesLayoutGuides = true;
+    return 'layoutGuides';
+  }
+  if (typeof value === 'object' && value !== null && 'draw' in value) {
+    const record = value as Record<string, unknown>;
+    if (record.draw === layoutGuides) {
+      ctx.usesLayoutGuides = true;
+      const { draw: _draw, ...rest } = record;
+      void _draw;
+      return formatObject({ draw: '__LAYOUT_GUIDES_DRAW__', ...rest }, indent).replace(
+        "'__LAYOUT_GUIDES_DRAW__'",
+        'layoutGuides',
+      );
+    }
+  }
+  return undefined;
+};
+
+const layoutCompositeCode = (child: IRChild, indent: number, ctx: Ctx, path: PropertyPath = []): string => {
   const record = child as IRChild & { namespace: string; type: string; id?: string };
   const helper = Object.hasOwn(LAYOUT_HELPER_BY_TYPE, record.type) ? LAYOUT_HELPER_BY_TYPE[record.type] : undefined;
   if (!helper) {
@@ -789,6 +815,15 @@ const layoutCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string =
   ctx.layoutCounts.set(record.type, count);
   ctx.layoutHelpers.add(helper);
   const input = stripKeys(record, ['namespace', 'type']);
+  const runtimeInput = ctx.runtimeInputsByPath.get(path.join('.'));
+  const guidesCode =
+    typeof runtimeInput === 'object' && runtimeInput !== null && 'guides' in runtimeInput
+      ? formatLayoutGuidesCode((runtimeInput as { guides?: unknown }).guides, indent + 1, ctx)
+      : undefined;
+
+  if (guidesCode !== undefined) {
+    return `${helper}(${formatObject({ guides: '__LAYOUT_GUIDES__', ...input }, indent).replace("'__LAYOUT_GUIDES__'", guidesCode)})`;
+  }
 
   return `${helper}(${formatObject(input, indent)})`;
 };
@@ -902,10 +937,10 @@ const flowCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string => 
     .replace("'__GRAPH_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.graph')})`;
 };
 
-const childCode = (child: IRChild, indent: number, ctx: Ctx): string => {
+const childCode = (child: IRChild, indent: number, ctx: Ctx, path: PropertyPath = []): string => {
   if ('namespace' in child) {
     if (child.namespace === 'standard') return standardCompositeCode(child, indent, ctx);
-    if (child.namespace === LAYOUT_NAMESPACE) return layoutCompositeCode(child, indent, ctx);
+    if (child.namespace === LAYOUT_NAMESPACE) return layoutCompositeCode(child, indent, ctx, path);
     if (child.namespace === 'graph') return graphCompositeCode(child, indent, ctx);
     if (child.namespace === 'diagram' && child.type === 'flow') return flowCompositeCode(child, indent, ctx);
 
@@ -920,13 +955,20 @@ const childCode = (child: IRChild, indent: number, ctx: Ctx): string => {
     case 'path':
       return pathCode(child, indent, ctx);
     case 'scope':
-      return scopeCode(child, indent, ctx);
+      return scopeCode(child, indent, ctx, path);
   }
 };
 
-const childListCode = (children: ReadonlyArray<IRChild>, indent: number, ctx: Ctx): string => {
+const childListCode = (
+  children: ReadonlyArray<IRChild>,
+  indent: number,
+  ctx: Ctx,
+  parentPath: PropertyPath = ['children'],
+): string => {
   if (children.length === 0) return '[]';
-  const lines = children.map(child => `${pad(indent + 1)}${childCode(child, indent + 1, ctx)},`);
+  const lines = children.map(
+    (child, index) => `${pad(indent + 1)}${childCode(child, indent + 1, ctx, [...parentPath, index])},`,
+  );
   return `[\n${lines.join('\n')}\n${pad(indent)}]`;
 };
 
@@ -972,6 +1014,8 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
     standardCounts: new Map(),
     layoutHelpers: new Set(),
     layoutCounts: new Map(),
+    usesLayoutGuides: false,
+    runtimeInputsByPath: new Map((options.runtimeInputs ?? []).map(binding => [binding.path.join('.'), binding.input])),
     graphHelpers: new Set(),
     graphCounts: new Map(),
     flowCount: 0,
@@ -1068,8 +1112,9 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
       imports.push(`import { ${collectionDefinitions.join(', ')} } from '@retikz/standard/collection';`);
   }
 
-  if (definitions.layout.length > 0) {
-    imports.push(`import { ${definitions.layout.join(', ')} } from '@retikz/layout';`);
+  const layoutImports = [...(ctx.usesLayoutGuides ? ['layoutGuides'] : []), ...definitions.layout];
+  if (layoutImports.length > 0) {
+    imports.push(`import { ${layoutImports.join(', ')} } from '@retikz/layout';`);
   }
 
   if (definitions.graph.length > 0 && !hasStandaloneGraphMembers) {
