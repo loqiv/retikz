@@ -13,6 +13,8 @@ import { RetikzTableReactError } from './error';
 import type { ReactTableRuntime } from './table-runtime';
 import { mergeTableThemeDefinitions, useTableThemeDefinitions } from './theme-context';
 
+const CAPTURE_ARTIFACTS_RECONCILER = Object.freeze({ captureArtifacts: true });
+
 /** 供 React `<Layout>` 识别的内部表格嵌入桥接组件类型 */
 type TableRuntimeEmbedComponent = FC<InputTableEmbed> & {
   isTier2Embeddable: true;
@@ -151,6 +153,7 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
 
   return (
     <Layout
+      reconciler={onManifest === undefined ? undefined : CAPTURE_ARTIFACTS_RECONCILER}
       onArtifacts={onManifest === undefined ? undefined : handleArtifacts}
       {...hostProps}
       compile={{

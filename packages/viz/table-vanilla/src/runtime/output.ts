@@ -16,7 +16,7 @@ export const renderTableOutput = (
 
   let manifest = result.manifest;
   if (manifest === undefined) {
-    const artifacts = result.artifacts.filter(isRootTableArtifact);
+    const artifacts = (result.artifacts ?? []).filter(isRootTableArtifact);
     if (artifacts.length !== 1)
       throw new RetikzTableVanillaError(`Table expected exactly one root artifact, received ${artifacts.length}`);
     manifest = artifacts[0].value;

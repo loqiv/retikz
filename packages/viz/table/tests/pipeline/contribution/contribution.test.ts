@@ -22,7 +22,7 @@ import {
   TableComposite,
   TableRowKind,
 } from '../../../src';
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 
 const outputOf = (kind: string): TableStructureOutput => ({
   rows: [{ id: 'row.0', kind: TableRowKind.Body }],
@@ -182,7 +182,7 @@ describe('Table 运行时贡献', () => {
     const contribution = createTableRuntimeContribution({
       lowerOptions: { tableThemeDefinitions: [tableStyle] },
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       {
         version: 1,
         type: 'scene',
