@@ -10,7 +10,7 @@
   - MDX 写 `<ComponentPreview files="<name>" />`，宿主自动传入 `lang`（`*.demo.tsx` / `*.zh.demo.tsx` 仅作既有兼容，新图不创建）。
 - **`mode`、`hideCode` 与 `type`**：
   - 显式 `hideCode={true/false}` 强制控制；未传时，带 controls 或 `mode="simple"` 默认收起源码，其他默认展开。
-  - 叙述图与常规静态图使用 `mode="simple"`（无边框、无内边距、按图自然高度展示，不写 `size` 与多余 `hideCode`，仅左下角保留源码 / `?` / 下载 / 放大），并设 `type="flow"`（`FlowDiagram` / `FlowLayout` / `FlowEntities` / `FlowRelations`）、`type="code"`（`TypeBlock` / `FunctionBlock` / `ClassBlock` / `ObjectBlock` / `InstanceBlock`）或 `type="illustration"`（其他叙述图）。可复制组件用法 demo 不设 `type`。
+  - 叙述图、总览与接入方式中的无 controls 纯展示图及常规静态图使用 `mode="simple"`（无边框、无内边距、按图自然高度展示，不写 `size` 与多余 `hideCode`，仅左下角保留源码 / `?` / 下载 / 放大），并按图类设 `type="flow"`（`FlowDiagram` / `FlowLayout` / `FlowEntities` / `FlowRelations`）、`type="code"`（`TypeBlock` / `FunctionBlock` / `ClassBlock` / `ObjectBlock` / `InstanceBlock`）或 `type="illustration"`（其他叙述图）；可复制组件用法 demo 不设 `type`。带 `responsive` 的预览不得使用 `mode="simple"`（会丢失高度容器），纯展示时改用 `mode="showcase"`。
 - **拆出纯预览文件**：可查看源码的 demo 若入口含 controls、尺寸测量或源码派生包装，将纯图形 JSX 拆到 `<name>.preview.tsx` 并在 `files` 中通过 `defaultSourceFile` 默认选中它。
 - **源码派生（IR / Vanilla）**：
   - 静态 demo 自动静态执行派生 Source IR 与 Vanilla 代码（保持上层 authoring 语义，不暴露 lower 后的 `base`）。
