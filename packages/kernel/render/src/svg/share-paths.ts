@@ -1,5 +1,5 @@
-import { toSafeSvgToken } from './safe-token';
 import type { SvgNode } from './types';
+import { toSafeSvgToken } from './utils';
 
 const fillAttrs = new Set(['d', 'fill', 'fill-opacity', 'fill-rule', 'opacity']);
 

@@ -1,7 +1,6 @@
+// @vitest-environment jsdom
 import type { IRScene } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
-
-// @vitest-environment jsdom
 import type { CompileResult } from '@retikz/reconciler';
 import { SceneRuntime } from '@retikz/vanilla';
 import { createRoot } from 'react-dom/client';
@@ -61,7 +60,7 @@ describe('<Layout onCompileResult>', () => {
           ir={scene(10)}
           compile={{ composites: [card] }}
           onCompileResult={onCompileResult}
-          reconciler={{ mode }}
+          reconciler={{ mode, captureArtifacts: true }}
         />,
       ),
     );
@@ -74,12 +73,21 @@ describe('<Layout onCompileResult>', () => {
 
   it('保留直接编译的Scene 和领域产物', async () => {
     const compile = { composites: [card], padding: 36, precision: 1 };
-    const direct = compileTestResult(scene(10), compile);
+    const direct = compileTestResult(scene(10), compile, { captureArtifacts: true });
     const onCompileResult = vi.fn();
     const container = document.createElement('div');
     const root = createRoot(container);
 
-    await act(() => root.render(<Layout ir={scene(10)} compile={compile} onCompileResult={onCompileResult} />));
+    await act(() =>
+      root.render(
+        <Layout
+          ir={scene(10)}
+          compile={compile}
+          reconciler={{ captureArtifacts: true }}
+          onCompileResult={onCompileResult}
+        />,
+      ),
+    );
 
     const reactResult = onCompileResult.mock.calls[0]?.[0] as CompileResult;
     expect(reactResult).toEqual(direct);
@@ -99,15 +107,30 @@ describe('<Layout onCompileResult>', () => {
 
   it('将每个成功的保留模式更新发布一次', async () => {
     const onCompileResult = vi.fn();
+    const reconciler = { captureArtifacts: true } as const;
     const container = document.createElement('div');
     const root = createRoot(container);
 
     await act(() =>
-      root.render(<Layout ir={scene(10)} compile={{ composites: [card] }} onCompileResult={onCompileResult} />),
+      root.render(
+        <Layout
+          ir={scene(10)}
+          compile={{ composites: [card] }}
+          reconciler={reconciler}
+          onCompileResult={onCompileResult}
+        />,
+      ),
     );
     const initial = onCompileResult.mock.calls[0]?.[0];
     await act(() =>
-      root.render(<Layout ir={scene(20)} compile={{ composites: [card] }} onCompileResult={onCompileResult} />),
+      root.render(
+        <Layout
+          ir={scene(20)}
+          compile={{ composites: [card] }}
+          reconciler={reconciler}
+          onCompileResult={onCompileResult}
+        />,
+      ),
     );
 
     expect(onCompileResult).toHaveBeenCalledTimes(2);
@@ -129,7 +152,14 @@ describe('<Layout onCompileResult>', () => {
     });
 
     await act(() =>
-      root.render(<Layout ir={scene(10)} compile={{ composites: [card] }} onCompileResult={onCompileResult} />),
+      root.render(
+        <Layout
+          ir={scene(10)}
+          compile={{ composites: [card] }}
+          reconciler={{ captureArtifacts: true }}
+          onCompileResult={onCompileResult}
+        />,
+      ),
     );
 
     expect(container.querySelector('svg')).not.toBeNull();

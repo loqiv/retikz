@@ -1,5 +1,5 @@
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { GRID_LAYOUT_MAX_TRACKS_PER_AXIS } from '@retikz/layout';
+import { LAYOUT_MAX_TRACKS_PER_AXIS } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 
 import type { FlowDiagramDefinitionOptions } from '../../src/flow';
@@ -12,7 +12,7 @@ import {
   createFlowLayoutCatalog,
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const layout = {
   kind: 'grid',
@@ -53,7 +53,7 @@ const compile = (
     children: ['grid'],
     relations,
   });
-  const result = compileTestResult(
+  const result = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [source] },
     {
       ...resolveCoreProviderDependencies({ contributions: [createFlowDiagramProviderContribution(options)] }),
@@ -310,7 +310,7 @@ describe('Flow 网格布局', () => {
     { ...layout, placements: { ...objectPlacements, a: { row: 0.5, column: 0 } } },
     {
       ...layout,
-      placements: { ...objectPlacements, a: { row: 0, column: GRID_LAYOUT_MAX_TRACKS_PER_AXIS } },
+      placements: { ...objectPlacements, a: { row: 0, column: LAYOUT_MAX_TRACKS_PER_AXIS } },
     },
     { ...layout, placements: { ...objectPlacements, a: { row: 0, column: 1 } } },
     { ...layout, placements: { b: objectPlacements.b, c: objectPlacements.c, d: objectPlacements.d } },
@@ -338,14 +338,12 @@ describe('Flow 网格布局', () => {
     },
     {
       ...layout,
-      placements: Array.from({ length: GRID_LAYOUT_MAX_TRACKS_PER_AXIS + 1 }, (_, index) =>
-        index === 0 ? ['a', 'b'] : [],
-      ),
+      placements: Array.from({ length: LAYOUT_MAX_TRACKS_PER_AXIS + 1 }, (_, index) => (index === 0 ? ['a', 'b'] : [])),
     },
     {
       ...layout,
       placements: [
-        ['a', 'b', ...Array.from({ length: GRID_LAYOUT_MAX_TRACKS_PER_AXIS - 1 }, () => null)],
+        ['a', 'b', ...Array.from({ length: LAYOUT_MAX_TRACKS_PER_AXIS - 1 }, () => null)],
         ['c', 'd'],
       ],
     },

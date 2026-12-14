@@ -1,5 +1,14 @@
 import type { IRClip, IRPath } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 import { rectOutline } from '@retikz/math';
+
+/** 按指定偏移量平移矩形，保留宽高 */
+export const translateBounds = (bounds: BoundsRect, offset: Pick<BoundsRect, 'x' | 'y'>): BoundsRect => ({
+  x: bounds.x + offset.x,
+  y: bounds.y + offset.y,
+  width: bounds.width,
+  height: bounds.height,
+});
 
 /**
  * 构造以 `[0, 0]` 到 `[width, height]` 为边界的圆角矩形路径节点，供容器背景或边框绘制复用

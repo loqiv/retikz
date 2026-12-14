@@ -54,12 +54,11 @@ const expandOf = (
   spec: IRPlot,
   options: { width?: number; height?: number } = {},
   datasets: { sales: Array<Record<string, string | number>> } = { sales: salesRows },
-): IRScope => {
-  return lowerPlotWithDataArtifact(spec, datasets, {
+): IRScope =>
+  lowerPlotWithDataArtifact(spec, datasets, {
     layout: { width: options.width ?? 480, height: options.height ?? 300 },
     textMeasurer: measureLabel,
   }).child as IRScope;
-};
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 

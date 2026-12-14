@@ -208,7 +208,7 @@ type ExecutionCompileContext = {
 
 ### theme: Origin, Data Structure & Injection Flow
 
-The active read-only theme <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/shared/theme/types.ts" startLine={36}>`CanonicalTheme`</ApiSourceLink> holds the style name, color mode, and resolved semantic/categorical palettes:
+The active read-only theme <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/shared/theme/types.ts" startLine={38}>`CanonicalTheme`</ApiSourceLink> holds the style name, color mode, and resolved semantic/categorical palettes:
 
 ```ts showLineNumbers={false}
 type CanonicalTheme = Readonly<{
@@ -292,7 +292,7 @@ The composer <ApiSourceLink label="ScopeTransformComposer" path="packages/kernel
 
 <ComponentPreview files="transform-composer" mode="simple" type="code" />
 
-Nested Scopes accumulate a discrete `Transform[]` chain of translations, rotations, and scales from the root down. <ApiSourceLink label="ComposedScopeTransform" path="packages/kernel/core/src/compile/shared/transform.ts" startLine={72}>`ComposedScopeTransform`</ApiSourceLink> collapses that chain ahead of time into a ready-to-consume bundle: precomputed 2D `forward` and `inverse` affine matrices turn both forward projection and inverse lookup into a single `O(1)` matrix multiply (marking `inverse` as `null` on a zero-scale axis and throwing only if inverse projection is actually requested), while accumulated `rotation`, `scaleX`, and `scaleY` feed node and envelope projection, and `chain` plus the finite-value guards allow falling back to step-by-step evaluation if extreme numbers overflow.
+Nested Scopes accumulate a discrete `Transform[]` chain of translations, rotations, and scales from the root down. <ApiSourceLink label="ComposedScopeTransform" path="packages/kernel/core/src/compile/_shared/transform.ts" startLine={9}>`ComposedScopeTransform`</ApiSourceLink> collapses that chain ahead of time into a ready-to-consume bundle: precomputed 2D `forward` and `inverse` affine matrices turn both forward projection and inverse lookup into a single `O(1)` matrix multiply (marking `inverse` as `null` on a zero-scale axis and throwing only if inverse projection is actually requested), while accumulated `rotation`, `scaleX`, and `scaleY` feed node and envelope projection, and `chain` plus the finite-value guards allow falling back to step-by-step evaluation if extreme numbers overflow.
 
 Caching it **amortizes trigonometry and matrix multiplication to once per Scope level**: dozens of sibling nodes, labels, and path endpoints inside the same Scope share one chain reference and reuse its composed matrices in `O(1)`; entering a child Scope via `append` multiplies only the new layer onto the parent's cached result rather than recomposing from the root. Two `WeakMap`-backed caches work together to make this hit reliably (with `Chain = ReadonlyArray<Transform>`):
 

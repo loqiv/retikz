@@ -287,6 +287,9 @@ describe('扩展容器形状几何形状', () => {
     expect(cylinderShapeDefinition.computeBoundaryPoint({ x: 0, y: 0, width: 40, height: 36 }, [0, -100], {})).toEqual([
       0, -18,
     ]);
+    const cylinder = { x: 0, y: 0, width: 40, height: 36 };
+    expect(cylinderShapeDefinition.computeBoundaryPoint(cylinder, [100, 25], {})).toEqual([20, 5]);
+    expect(cylinderShapeDefinition.computeBoundaryPoint(cylinder, [100, 50], {})).toEqual([20, 10]);
     expect(
       ellipticCapsuleShapeDefinition.computeBoundaryPoint({ x: 0, y: 0, width: 40, height: 36 }, [0, -100], {}),
     ).toEqual([0, -18]);

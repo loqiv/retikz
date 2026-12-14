@@ -71,11 +71,20 @@ export const reverseCommands = (commands: ReadonlyArray<PathCommand>): Array<Pat
         details: {},
       });
 
-    if (command.kind === 'line') reversed.push({ kind: 'line', to: cursor });
-    else if (command.kind === 'quad') reversed.push({ ...command, to: cursor });
-    else if (command.kind === 'cubic')
-      reversed.push({ kind: 'cubic', control1: command.control2, control2: command.control1, to: cursor });
-    else reversed.push({ ...command, startAngle: command.endAngle, endAngle: command.startAngle });
+    switch (command.kind) {
+      case 'line':
+        reversed.push({ kind: 'line', to: cursor });
+        break;
+      case 'quad':
+        reversed.push({ ...command, to: cursor });
+        break;
+      case 'cubic':
+        reversed.push({ kind: 'cubic', control1: command.control2, control2: command.control1, to: cursor });
+        break;
+      default:
+        reversed.push({ ...command, startAngle: command.endAngle, endAngle: command.startAngle });
+        break;
+    }
 
     cursor = commandEndpoint(command) ?? undefined;
   }

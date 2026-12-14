@@ -32,6 +32,12 @@ import { buildElementBatch } from './element-batch';
 import { collectHydrationHandlers } from './hydration';
 import { LayoutOutput } from './render/LayoutOutput';
 
+/** 规范化可省略的布尔执行开关，避免 `undefined` 与 `false` 互相切换时重建会话 */
+const normalizeReconcilerOptions = (reconciler: ProcessOptions['reconciler']) => ({
+  ...reconciler,
+  captureArtifacts: reconciler?.captureArtifacts === true,
+});
+
 /** React 场景声明与提交生命周期的适配属性 */
 type LayoutAdapterProps = (
   | {
@@ -54,7 +60,7 @@ type LayoutAdapterProps = (
   style?: CSSProperties;
   /** 动画控制器出口 */
   animationRef?: Ref<AnimationControls | null>;
-  /** 编译附加产物成功提交后的通知 */
+  /** 编译附加产物成功提交后的通知；需通过 `reconciler={{ captureArtifacts: true }}` 显式开启，未开启时不触发 */
   onArtifacts?: (artifacts: ReadonlyArray<CompositeArtifact>) => void;
   /** Core 完整编译结果通知 */
   onCompileResult?: (result: CompileResult) => void;
@@ -203,7 +209,14 @@ export const Layout: FC<LayoutProps> = props => {
     }
     const { host } = rendererInput;
     const isInput = isInputScene(resolvedIR);
-    if (!previous || previous.host !== host || !compareProperties(previous.options.reconciler, options.reconciler)) {
+    if (
+      !previous ||
+      previous.host !== host ||
+      !compareProperties(
+        normalizeReconcilerOptions(previous.options.reconciler),
+        normalizeReconcilerOptions(options.reconciler),
+      )
+    ) {
       const config = { current: renderConfig };
       let target: RenderTarget;
       const normalized = isInput ? normalizeScene(resolvedIR) : { ir: resolvedIR, contributions: [] };
@@ -300,7 +313,7 @@ export const Layout: FC<LayoutProps> = props => {
       className={className}
       style={style}
       animationRef={animationRef}
-      onArtifacts={frame.hasCommitted ? onArtifacts : undefined}
+      onArtifacts={frame.hasCommitted && reconciler?.captureArtifacts === true ? onArtifacts : undefined}
       onCompileResult={frame.hasCommitted ? onCompileResult : undefined}
     />
   );

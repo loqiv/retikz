@@ -129,8 +129,8 @@ const expectedSource = {
 const measureText = (text: string) => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 });
 
 const artifactValueOf = (
-  result: Readonly<{ artifacts: ReadonlyArray<Readonly<{ namespace?: string; type?: string; value?: unknown }>> }>,
-) => result.artifacts.find(artifact => artifact.namespace === 'diagram' && artifact.type === 'flow')?.value;
+  result: Readonly<{ artifacts?: ReadonlyArray<Readonly<{ namespace?: string; type?: string; value?: unknown }>> }>,
+) => result.artifacts?.find(artifact => artifact.namespace === 'diagram' && artifact.type === 'flow')?.value;
 
 describe('@retikz/diagram-vanilla/flow', () => {
   it.each(['-|', '|-'] as const)('通过公共 Vanilla 适配器编译 %s 路由', kind => {
@@ -148,7 +148,7 @@ describe('@retikz/diagram-vanilla/flow', () => {
           }),
         ],
       },
-      { compile: { measureText } },
+      { compile: { measureText }, reconciler: { captureArtifacts: true } },
     );
 
     expect(artifactValueOf(result)).toMatchObject({ relations: [{ route: { kind, cornerRadius: 0 } }] });
@@ -233,11 +233,12 @@ describe('@retikz/diagram-vanilla/flow', () => {
     if (flowDiagram === undefined || adapter === undefined) return;
 
     const flowTheme = DiagramFlow.defineFlowTheme({ name: 'brand', resolve: () => ({}) });
-    const embed = flowDiagram({ ...sourceInput, flowThemeDefinitions: [flowTheme] });
+    const embed = flowDiagram({ ...sourceInput, flowThemeDefinitions: [flowTheme], entityRoles: undefined });
     const contribution = adapter.lower(embed.props, context);
 
     expect(contribution.node).toEqual(expectedSource);
     expect(contribution.node).not.toHaveProperty('flowThemeDefinitions');
+    expect(contribution.node).not.toHaveProperty('entityRoles');
     expect(contribution.providerDependencies.roots).toEqual([DiagramFlow.flowDiagramProviderKey]);
   });
 
@@ -252,7 +253,7 @@ describe('@retikz/diagram-vanilla/flow', () => {
 
     const vanillaResult = compileToScene(
       { type: 'scene', children: [flowDiagram(sourceInput)] },
-      { compile: { padding: 0, measureText } },
+      { compile: { padding: 0, measureText }, reconciler: { captureArtifacts: true } },
     );
 
     expect(artifactValueOf(vanillaResult)).toMatchObject({

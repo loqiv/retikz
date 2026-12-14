@@ -1,5 +1,5 @@
 import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
-import { boundsOf, boundsToRect, expandBounds, mergeBoundsRects } from '@retikz/math';
+import { boundsOf, boundsToRect, expandBounds } from '@retikz/math';
 
 import type { Transform } from '../../contract';
 import type { CanonicalDropShadow } from '../../contract';
@@ -64,25 +64,12 @@ export const mergeLayoutBounds = (
 };
 
 /** 将分配矩形转换为四角贡献点 */
-export const allocationPointsOf = (bounds: BoundsRect): Array<IRPosition> => {
-  return [
-    [bounds.x, bounds.y],
-    [bounds.x + bounds.width, bounds.y],
-    [bounds.x, bounds.y + bounds.height],
-    [bounds.x + bounds.width, bounds.y + bounds.height],
-  ];
-};
-
-/** 合并两个可选矩形，保留空贡献语义 */
-export const unionBoundsRects = (
-  left: BoundsRect | undefined,
-  right: BoundsRect | undefined,
-): BoundsRect | undefined => {
-  if (left === undefined) return right;
-  if (right === undefined) return left;
-
-  return mergeBoundsRects(left, right);
-};
+export const allocationPointsOf = (bounds: BoundsRect): Array<IRPosition> => [
+  [bounds.x, bounds.y],
+  [bounds.x + bounds.width, bounds.y],
+  [bounds.x, bounds.y + bounds.height],
+  [bounds.x + bounds.width, bounds.y + bounds.height],
+];
 
 /** 求矩形交集，无交集时返回 undefined */
 export const intersectBoundsRects = (left: BoundsRect, right: BoundsRect): BoundsRect | undefined => {

@@ -4,7 +4,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { CanonicalPathStep } from '../../../../resolve';
 import type { IRPosition, IRTarget } from '../../../../schemas';
 import type { StrokeLoweringContext } from '../types';
-import { isStrokeTargetStep } from './helpers';
+import { isStrokeTargetStep } from './utils';
 
 /** 根据当前游标基线求值相对目标，并更新后续步骤使用的基线 */
 export const evaluateStrokeStep = (

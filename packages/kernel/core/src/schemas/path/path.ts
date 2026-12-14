@@ -9,7 +9,6 @@ import { strictObject, union, literal, number, array, unknown, never } from 'zod
 import type { infer as ZodInfer } from 'zod';
 
 import { DrawableInstanceSchema } from '../scene/drawable';
-import { PathFillRuleSchema } from '../style/fill-rule';
 import {
   GraphicStrokeSchema,
   GraphicColorSchema,
@@ -17,9 +16,11 @@ import {
   GraphicOpacitySchema,
   GraphicEffectsSchema,
 } from '../style/graphic';
+import { PathFillRuleSchema } from '../style/primitives';
 import { PathArrowSchema } from './arrow';
 import { PathLabelSchema } from './label';
 import { PathMarkPlacementSchema } from './mark';
+import type { IRStep } from './step';
 import { StepSchema } from './step';
 
 /** 路径编译 kind 关键字 */
@@ -40,11 +41,6 @@ const PathAnisotropicScaleSchema = strictObject({
 export const PathScaleSchema = union([PositiveNumberSchema, PathAnisotropicScaleSchema]).describe(
   'Scale about the path bounding-box center; a number scales both axes equally.',
 );
-
-/** 校验路径描边颜色、线宽、虚线、端点线帽与拐角样式 */
-export const PathStrokeSchema = strictObject({
-  ...GraphicStrokeSchema.shape,
-});
 
 /** 校验路径填充区域的环绕判定字段 */
 export const PathFillSchema = strictObject({
@@ -93,7 +89,7 @@ export const PathDecorationSchema = strictObject({
 });
 
 /** 校验开放路径定义的判别字段和能力选项 */
-export const PathStructureSchema = strictObject({
+const PathStructureSchema = strictObject({
   type: literal('path').describe('Discriminator marking this child as a path.'),
   kind: createOpenStringSchema(BuiltinPath).optional().describe('Path provider name. Omitted means built-in `stroke`.'),
   kindOptions: JsonObjectSchema.optional().describe('JSON-safe option object consumed by the selected path provider.'),
@@ -105,7 +101,7 @@ export const PathStyleSchema = strictObject({
   ...GraphicFillSchema.shape,
   ...GraphicOpacitySchema.shape,
   ...GraphicEffectsSchema.shape,
-  ...PathStrokeSchema.shape,
+  ...GraphicStrokeSchema.shape,
   ...PathFillSchema.shape,
 }).describe('Path visual overrides; fields independently override inherited defaults.');
 
@@ -137,16 +133,13 @@ export const StrokePathSchema = PathSchema.extend({
 /** 路径整条缩放类型：number（等比）或 {x,y}（非等比） */
 export type IRPathScale = ZodInfer<typeof PathScaleSchema>;
 
-/** 路径描边片段类型 */
-export type IRPathStroke = ZodInfer<typeof PathStrokeSchema>;
-
 /** Path schema 的原始输出类型：供 kind 派生与特殊形态使用 */
 export type IRPathBase = ZodInfer<typeof PathSchema>;
 
 /** 路径：由若干 step 动作（move/line/...）组成并携带 children */
 export type IRPath = Omit<IRPathBase, 'children'> & {
   /** 按执行顺序排列的路径步骤 */
-  children: Array<ZodInfer<typeof StepSchema>>;
+  children: Array<IRStep>;
 };
 
 export type IRPathStyle = ZodInfer<typeof PathStyleSchema>;

@@ -2,13 +2,13 @@ import { prepareChartData } from '@retikz/chart';
 import type { IRChartSource } from '@retikz/chart';
 import type { CoreProviderContribution } from '@retikz/core';
 import type { PlotDataPreparationOptions, PlotsLoweringOptions } from '@retikz/plot';
+import type { InputPlotPanel } from '@retikz/plot-vanilla';
 import type { CompileResult } from '@retikz/reconciler';
-import type { ProcessOptions, RenderToStringOptions } from '@retikz/vanilla';
+import type { ProcessOptions, RenderToStringOptions, AnyInputEmbed } from '@retikz/vanilla';
 import { renderToSvg, scene, compileToScene, embed } from '@retikz/vanilla';
-import type { AnyInputEmbed } from '@retikz/vanilla';
 
 import { lowerChartInput } from '../_shared';
-import type { InputChartPanel, InputChartHostTheme } from '../_shared';
+import type { InputChartHostTheme } from '../_shared';
 
 /** Chart 服务端渲染选项 */
 export type ChartRenderOptions = RenderToStringOptions & Pick<ProcessOptions, 'compile'>;
@@ -33,7 +33,7 @@ export type ChartRenderAsyncOptions<TSource = never> = ChartRenderOptions &
     /** 领域准备与同步绘图共享的配置 */
     lowerOptions?: PlotsLoweringOptions;
     /** Chart 的宿主面板 */
-    panel?: InputChartPanel;
+    panel?: InputPlotPanel;
   };
 
 type InputChartRender = AnyInputEmbed & { props: InputChartHostTheme & { layout?: IRChartSource['layout'] } };

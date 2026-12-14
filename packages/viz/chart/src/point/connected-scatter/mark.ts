@@ -7,7 +7,13 @@ import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
 import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark } from '../_shared';
 import type { IRConnectedScatterChartProperties, IRConnectedScatterMark } from './schema';
-import { ConnectedScatterChartMarkSchema } from './schema';
+import { ConnectedScatterChartMarkSchema, ConnectedScatterChartPropertiesSchema } from './schema';
+
+const DEFAULT_COLOR_MODE = ConnectedScatterChartPropertiesSchema.shape.colorMode.unwrap().parse(undefined);
+
+/** 按连接散点图属性契约确定序列与图元的配色分组 */
+export const resolveConnectedScatterColorMode = (properties: IRConnectedScatterChartProperties | undefined) =>
+  properties?.colorMode ?? DEFAULT_COLOR_MODE;
 
 const seriesScaleName = chartRecipeId('connected-scatter', 'scale.series');
 
@@ -31,7 +37,10 @@ const pathPropertiesOf = (properties: IRConnectedScatterChartProperties): JsonOb
   }
 
   const opacity = markOpacityOf(
-    mergeMarkProperties(properties.colorMode === 'muted' ? { opacity: { stroke: 0.6 } } : {}, source),
+    mergeMarkProperties(
+      resolveConnectedScatterColorMode(properties) === 'muted' ? { opacity: { stroke: 0.6 } } : {},
+      source,
+    ),
   );
   if (opacity !== undefined) result.opacity = opacity;
 
@@ -61,7 +70,7 @@ export const resolveConnectedScatterMarkGroup = (
     ...(properties.autoPadding === undefined ? {} : { autoPadding: properties.autoPadding }),
     ...(properties.point ?? {}),
   };
-  const separateColors = properties.colorMode === 'mark';
+  const separateColors = resolveConnectedScatterColorMode(properties) === 'mark';
   const pathBindings: IRPlotPathMark['encodings'] = {
     position: { x: { field: x }, y: { field: y } },
     order,

@@ -2,12 +2,11 @@ import type { GraphDefinitionOptions } from '@retikz/graph';
 import { mergeGraphDefinitionOptions } from '@retikz/graph';
 
 import type { DiagramThemeDefinition } from '../../_diagram';
-import { resolveDiagramThemeRegistry } from '../../_diagram';
+import { indexThemeDefinitions, resolveDiagramThemeRegistry } from '../../_diagram';
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../errors';
 import type { FlowDiagramDefinitionOptions, FlowThemeDefinition } from '../contract';
 import type { FlowLayoutRegistryResolution } from './layout';
 import { resolveFlowLayoutRegistry } from './layout';
-import { resolveFlowThemeRegistry } from './theme';
 
 type NamedDefinition = Readonly<{ name: string }>;
 
@@ -50,16 +49,6 @@ const mergeDefaultFlowLayout = (optionSets: ReadonlyArray<FlowDiagramDefinitionO
   });
 };
 
-const graphOptionsOf = (options: FlowDiagramDefinitionOptions): GraphDefinitionOptions => ({
-  entityRoles: options.entityRoles,
-  entityKinds: options.entityKinds,
-  entityPredicates: options.entityPredicates,
-  relationRoles: options.relationRoles,
-  relationKinds: options.relationKinds,
-  relationPredicates: options.relationPredicates,
-  graphThemeDefinitions: options.graphThemeDefinitions,
-});
-
 /** 单次 Flow 流程图编译共享的已解析主题、布局与 Graph 扩展注册表集合 */
 export type FlowDiagramDefinitionRegistries = Readonly<{
   /** 按名称索引的 Diagram 外框与标题区主题注册表 */
@@ -78,6 +67,16 @@ export type FlowDiagramDefinitionRegistries = Readonly<{
  * @returns 合并并校验完成的注册表集合
  * @throws {RetikzDiagramError} 存在同名冲突定义、冲突默认布局名或未注册默认布局时抛出对应错误码
  */
+/**
+ * 校验自定义 Flow 主题定义并构建按名称索引的注册表；相同对象引用自动去重
+ * @param custom 自定义 Flow 主题定义列表
+ * @returns 按主题名称索引的只读映射
+ * @throws {RetikzDiagramError} 同名收到不同主题定义对象时抛出 `DIAGRAM_PROVIDER_DEFINITION_DUPLICATE`
+ */
+export const resolveFlowThemeRegistry = (
+  custom: ReadonlyArray<FlowThemeDefinition> | undefined = undefined,
+): ReadonlyMap<string, FlowThemeDefinition> => indexThemeDefinitions(custom, 'Flow', 'deduplicate');
+
 export const resolveFlowDiagramDefinitionOptions = (
   optionSets: ReadonlyArray<FlowDiagramDefinitionOptions>,
 ): FlowDiagramDefinitionRegistries => {
@@ -94,6 +93,6 @@ export const resolveFlowDiagramDefinitionOptions = (
     diagramThemeDefinitions: resolveDiagramThemeRegistry(diagramThemeDefinitions),
     flowThemeDefinitions: resolveFlowThemeRegistry(flowThemeDefinitions),
     flowLayouts: resolveFlowLayoutRegistry({ flowLayouts, defaultFlowLayout }),
-    graph: mergeGraphDefinitionOptions(optionSets.map(graphOptionsOf)),
+    graph: mergeGraphDefinitionOptions(optionSets),
   };
 };

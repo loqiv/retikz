@@ -50,8 +50,9 @@ const splitChildTextLines = (text: string): Array<string> => {
       continue;
     }
 
-    if (text[index] === '\n' && !inDisplayTex) {
+    if (!inDisplayTex && (text[index] === '\r' || text[index] === '\n')) {
       lines.push(text.slice(start, index));
+      if (text[index] === '\r' && text[index + 1] === '\n') index += 1;
       start = index + 1;
     }
   }
@@ -69,31 +70,17 @@ const collectNodeContent = (children: ReactNode) => {
   let hasBuffer = false;
 
   const flush = (): void => {
-    if (hasBuffer) lines.push(buffer);
+    if (hasBuffer) {
+      for (const line of splitChildTextLines(buffer)) lines.push(line);
+    }
     buffer = '';
     hasBuffer = false;
   };
 
-  const append = (text: string): void => {
-    buffer += text;
-    hasBuffer = true;
-  };
-
   const visit = (node: unknown): void => {
-    if (typeof node === 'string') {
-      const parts = splitChildTextLines(node);
-      append(parts[0] ?? '');
-
-      for (let index = 1; index < parts.length; index += 1) {
-        flush();
-        append(parts[index] ?? '');
-      }
-
-      return;
-    }
-
-    if (typeof node === 'number') {
-      append(String(node));
+    if (typeof node === 'string' || typeof node === 'number') {
+      buffer += node;
+      hasBuffer = true;
       return;
     }
 

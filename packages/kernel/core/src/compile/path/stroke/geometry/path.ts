@@ -1,5 +1,5 @@
 import type { CurveSegment, CurveSegmentSample, CurveLengthModel } from '@retikz/math';
-import { curve, curveMetrics } from '@retikz/math';
+import { clamp, curve, curveMetrics } from '@retikz/math';
 
 import type { PathCommand } from '../../../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
@@ -69,19 +69,16 @@ export type StrokeLabelSample = {
 
 type StrokeCommandGeometry = Pick<StrokeCommandOccurrence, 'command' | 'from' | 'to'>;
 
-const clampUnit = (value: number): number => Math.max(0, Math.min(1, value));
+const clampUnit = (value: number): number => clamp(value, 0, 1);
 
-const roundPoint = (point: IRPosition, round: (value: number) => number): IRPosition => [
+/** 按描边输出精度对两个坐标分量分别舍入 */
+export const roundPoint = (point: IRPosition, round: (value: number) => number): IRPosition => [
   round(point[0]),
   round(point[1]),
 ];
 
-/** 复用曲线度量计算参数对应的前缀长度 */
-const approximateOccurrenceLengthTo = (occurrence: StrokeCommandOccurrence, end: number): number =>
-  curveMetrics.distanceAt(occurrence.metrics, end);
-
 /** 将 Core 的最终 drawable command 映射为不含 Drawing 语义的 Math 曲线段 */
-export const curveSegmentOfOccurrence = ({ command, from, to }: StrokeCommandGeometry): CurveSegment => {
+const curveSegmentOfOccurrence = ({ command, from, to }: StrokeCommandGeometry): CurveSegment => {
   if (command.kind === 'line' || command.kind === 'close') {
     return { kind: 'line', from, to };
   }
@@ -130,10 +127,6 @@ export const sampleStrokeOccurrence = (occurrence: StrokeCommandOccurrence, para
   const magnitude = Math.hypot(dx, dy);
   return magnitude === 0 ? sample : { point: sample.point, tangent: [dx / magnitude, dy / magnitude] };
 };
-
-/** 将 occurrence 内的弧长距离换算为曲线参数 */
-export const parameterAtStrokeOccurrenceDistance = (occurrence: StrokeCommandOccurrence, distance: number): number =>
-  curveMetrics.parameterAt(occurrence.metrics, distance);
 
 /** 从最终 commands 与其 source step provenance 建立逻辑绘制 occurrence */
 export const createStrokePathGeometry = (
@@ -242,7 +235,7 @@ export const sampleStrokePathGeometry = (
     if (length <= DISTANCE_EPSILON) continue;
     if (target < consumed + length - DISTANCE_EPSILON || index === lastDrawableIndex) {
       const localDistance = Math.max(0, Math.min(length, target - consumed));
-      const parameter = parameterAtStrokeOccurrenceDistance(occurrence, localDistance);
+      const parameter = curveMetrics.parameterAt(occurrence.metrics, localDistance);
 
       return {
         sample: sampleStrokeOccurrence(occurrence, parameter),
@@ -287,7 +280,7 @@ export const createStrokeStepSampler = (geometry: StrokePathGeometry) => {
         : Math.min(Math.floor(scaled), occurrences.length - 1);
     const localParameter = position === 1 ? 1 : scaled - occurrenceIndex;
     const occurrence = occurrences[occurrenceIndex];
-    const localDistance = approximateOccurrenceLengthTo(occurrence, localParameter);
+    const localDistance = curveMetrics.distanceAt(occurrence.metrics, localParameter);
 
     return {
       sample: sampleStrokeOccurrence(occurrence, localParameter),
@@ -306,7 +299,7 @@ export const sliceOccurrenceCommand = (
 ): PathCommand => {
   const start = clampUnit(fromParameter);
   const end = clampUnit(toParameter);
-  const segment = curve.slice(curveSegmentOfOccurrence(occurrence), start, end);
+  const segment = curve.slice(occurrence.metrics.segment, start, end);
 
   switch (segment.kind) {
     case 'line': {

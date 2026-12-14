@@ -14,3 +14,20 @@ export const createIdAllocator = (prefix: string): IdAllocator => {
   let nextId = 0;
   return Object.freeze({ next: () => `${prefix}-${nextId++}` });
 };
+
+/**
+ * 在指定集合之外查找首个可用的 ID
+ * @description 候选 ID 已占用时依次尝试 `:1`、`:2` 等后缀。不修改占用集合，需要保留结果时由调用方登记
+ * @param baseId 原样保留的候选 ID，已有后缀也视为名称的一部分
+ * @param occupied 当前命名范围内已被占用的 ID
+ * @returns 候选 ID 或追加数字后缀后的可用 ID
+ */
+export const resolveUniqueId = (baseId: string, occupied: ReadonlySet<string>): string => {
+  let candidate = baseId;
+  let suffix = 1;
+  while (occupied.has(candidate)) {
+    candidate = `${baseId}:${suffix}`;
+    suffix += 1;
+  }
+  return candidate;
+};

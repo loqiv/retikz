@@ -27,30 +27,32 @@ export {
 } from './flex';
 export * from './grid';
 export { createLayoutGuides, layoutGuides } from './guides';
-export type { LayoutGuideInput, LayoutGuideLayer, LayoutGuideOptions, LayoutGuides } from './guides';
+export type { LayoutGuideConfig, LayoutGuideInput, LayoutGuideLayer, LayoutGuideOptions, LayoutGuides } from './guides';
 export * from './overlay';
-export * from './paired-flow';
 export * from './schema';
+export * from './track';
 export type {
   CanonicalLayoutContainerBox,
   IRLayoutAxisSize,
   IRLayoutContainerBox,
   IRLayoutItemBase,
   IRLayoutSize,
+  IRLayoutTrackBreadth,
+  IRLayoutTrackSize,
   InputLayoutAxisSizeResolution,
   InputPositionedLayoutSlot,
   LayoutArtifactContainer,
   LayoutArtifactItemBase,
   LayoutArtifactRect,
   LayoutAxisSizeResolution,
-  LayoutInsets,
   LayoutProbeChild,
-  LayoutRect,
   LayoutSpacingArtifact,
+  LayoutTrackArtifact,
   MeasuredLayoutChild,
   PlacedLayoutChild,
 } from './_layout';
 export {
+  LAYOUT_MAX_TRACKS_PER_AXIS,
   LAYOUT_NAMESPACE,
   LayoutAlignment,
   LayoutAlignmentSchema,
@@ -73,6 +75,9 @@ export {
   LayoutSizeSchema,
   LayoutSpacingArtifactSchema,
   LayoutSpacingKind,
+  LayoutTrackArtifactSchema,
+  LayoutTrackBreadthSchema,
+  LayoutTrackSizeSchema,
   compensatedLayoutSum,
   contentRectOf,
   exactLayoutProposal,
@@ -84,5 +89,4 @@ export {
   requiredLayoutProbe,
   resolveLayoutAxisSize,
   resolveLayoutContainerBox,
-  unionLayoutArtifactRects,
 } from './_layout';

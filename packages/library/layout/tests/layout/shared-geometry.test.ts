@@ -1,11 +1,10 @@
-import { LayoutAxisProposalKind, LayoutIntrinsicMode, RectClipSchema } from '@retikz/core';
+import { LayoutAxisProposalKind, LayoutIntrinsicMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { LayoutAlignment, LayoutAxisSizeKind } from '../../src';
 import {
   alignAllocationInSlot,
   contentRectOf,
-  layoutClipOf,
   outsetLayoutRect,
   positionedLayoutSlotOf,
   resolveLayoutAxisSize,
@@ -164,15 +163,5 @@ describe('共享布局盒几何形状', () => {
         size: { width: 20, height: 10 },
       }),
     ).toEqual({ x: 52, y: 34, width: 20, height: 10 });
-  });
-
-  it('使用 Core 矩形裁剪进行正区域和零区域分配', () => {
-    const positive = layoutClipOf({ width: 20, height: 10 });
-    const zeroWidth = layoutClipOf({ width: 0, height: 10 });
-
-    expect(positive).toEqual({ kind: 'rect', params: { x: 0, y: 0, width: 20, height: 10 } });
-    expect(RectClipSchema.safeParse(positive).success).toBe(true);
-    expect(zeroWidth).toEqual({ kind: 'rect', params: { x: 0, y: 0, width: 0, height: 10 } });
-    expect(RectClipSchema.safeParse(zeroWidth).success).toBe(true);
   });
 });

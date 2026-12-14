@@ -1,10 +1,11 @@
 import type {
+  IRPathLabel,
+  IRPosition,
   IRArcStep,
   IRAxisLineStep,
   IRAxisLineTarget,
   IRBendStep,
   IRCirclePathStep,
-  IRControlPoint,
   IRCubicStep,
   IRCurveStep,
   IREllipsePathStep,
@@ -13,7 +14,6 @@ import type {
   IRMoveStep,
   IRStep,
   IRStepAnisotropicRadius,
-  IRStepLabel,
   IRStepRadius,
   IRTarget,
 } from '@retikz/core';
@@ -69,18 +69,18 @@ export type WayRelativeItem = {
 
 /**
  * 二次贝塞尔中缀算子，将前后两项之间的连接转为二次贝塞尔曲线
- * @template TControl 控制点类型，默认为 `IRControlPoint`
+ * @template TControl 控制点类型，默认为 `IRPosition`
  */
-export type WayCurveOp<TControl = IRControlPoint> = {
+export type WayCurveOp<TControl = IRPosition> = {
   /** 上一目标与下一目标之间的二次贝塞尔控制点 */
   curve: TControl;
 };
 
 /**
  * 三次贝塞尔中缀算子，将前后两项之间的连接转为三次贝塞尔曲线
- * @template TControl 控制点类型，默认为 `IRControlPoint`
+ * @template TControl 控制点类型，默认为 `IRPosition`
  */
-export type WayCubicOp<TControl = IRControlPoint> = {
+export type WayCubicOp<TControl = IRPosition> = {
   /** 从上一目标到下一目标依次使用的两个三次贝塞尔控制点 */
   cubic: [TControl, TControl];
 };
@@ -131,7 +131,7 @@ export type WayEllipseOp = {
 };
 
 /** 路径段标注输入：纯字符串等价于 `{ text }`，对象形式直接沿用 Core IR 步骤标注配置 */
-export type WayLabel = IRStepLabel | string;
+export type WayLabel = IRPathLabel | string;
 
 /**
  * 路径段标注前缀算子，为紧随其后的绘制段附加标注
@@ -160,10 +160,10 @@ export type WayAxisLineOp<TAxisTarget = IRAxisLineTarget> =
  * 路径 `way` 简写数组中的单个元素
  * @description 坐标、极坐标或节点引用字符串会展开为 `line`（首项为 `move`）；`WayRelativeItem` 展开为相对偏移；`horizontalTo`/`verticalTo` 展开为单轴直线；折线、贝塞尔与弯曲算子与下一项合并；圆弧、整圆、整椭圆算子以上一项为圆心；`DrawWay.Cycle` 闭合当前子路径
  * @template TTarget 目标点类型，默认为 `IRTarget`
- * @template TControl 贝塞尔控制点类型，默认为 `IRControlPoint`
+ * @template TControl 贝塞尔控制点类型，默认为 `IRPosition`
  * @template TAxisTarget 单轴直线目标类型，默认为 `IRAxisLineTarget`
  */
-export type WayItem<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget = IRAxisLineTarget> =
+export type WayItem<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRAxisLineTarget> =
   | TTarget
   // 支持节点 ID、锚点、角度或相对偏移的字符串简写，由 parseTargetSugar 转为对象形式
   | string
@@ -183,14 +183,14 @@ export type WayItem<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget =
 /**
  * 路径 `way` 简写数组，作为路径步骤序列的紧凑输入形态
  * @template TTarget 目标点类型，默认为 `IRTarget`
- * @template TControl 贝塞尔控制点类型，默认为 `IRControlPoint`
+ * @template TControl 贝塞尔控制点类型，默认为 `IRPosition`
  * @template TAxisTarget 单轴直线目标类型，默认为 `IRAxisLineTarget`
  */
-export type WayDSL<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget = IRAxisLineTarget> = Array<
+export type WayDSL<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRAxisLineTarget> = Array<
   WayItem<TTarget, TControl, TAxisTarget>
 >;
 
-const normalizeLabel = (label: WayLabel): IRStepLabel => (typeof label === 'string' ? { text: label } : label);
+const normalizeLabel = (label: WayLabel): IRPathLabel => (typeof label === 'string' ? { text: label } : label);
 
 /**
  * 统一路径语法的位置适配契约，适配器只做结构转换，不执行几何或数据求值
@@ -277,7 +277,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
   const output: Array<WayParsedStep<TTarget, TControl, TAxisTarget>> = [
     { type: 'step', kind: 'move', to: target(way[0]) },
   ];
-  let pendingLabel: IRStepLabel | undefined;
+  let pendingLabel: IRPathLabel | undefined;
   for (let index = 1; index < way.length; index += 1) {
     const item = way[index];
     const operation = operator(item);
@@ -305,48 +305,55 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
         );
       }
       const to = target(way[++index]);
-      if (operation === 'via') {
-        if (typeof item === 'string') {
-          output.push({ type: 'step', kind: 'fold', via: item as WayVia, to, ...label });
-        } else {
-          const { via, fraction } = item as WayFoldOp;
+      switch (operation) {
+        case 'via':
+          if (typeof item === 'string') {
+            output.push({ type: 'step', kind: 'fold', via: item as WayVia, to, ...label });
+          } else {
+            const { via, fraction } = item as WayFoldOp;
+            output.push({
+              type: 'step',
+              kind: 'fold',
+              via,
+              to,
+              ...(fraction === undefined ? {} : { fraction }),
+              ...label,
+            });
+          }
+          break;
+        case 'curve':
           output.push({
             type: 'step',
-            kind: 'fold',
-            via,
+            kind: 'curve',
             to,
-            ...(fraction === undefined ? {} : { fraction }),
+            control: adapter.control((item as WayCurveOp<TControl>).curve),
             ...label,
           });
+          break;
+        case 'cubic': {
+          const controls = (item as WayCubicOp<TControl>).cubic;
+          output.push({
+            type: 'step',
+            kind: 'cubic',
+            to,
+            control1: adapter.control(controls[0]),
+            control2: adapter.control(controls[1]),
+            ...label,
+          });
+          break;
         }
-      } else if (operation === 'curve') {
-        output.push({
-          type: 'step',
-          kind: 'curve',
-          to,
-          control: adapter.control((item as WayCurveOp<TControl>).curve),
-          ...label,
-        });
-      } else if (operation === 'cubic') {
-        const controls = (item as WayCubicOp<TControl>).cubic;
-        output.push({
-          type: 'step',
-          kind: 'cubic',
-          to,
-          control1: adapter.control(controls[0]),
-          control2: adapter.control(controls[1]),
-          ...label,
-        });
-      } else {
-        const bend = item as WayBendOp;
-        output.push({
-          type: 'step',
-          kind: 'bend',
-          to,
-          bendDirection: bend.bend,
-          ...(bend.angle === undefined ? {} : { bendAngle: bend.angle }),
-          ...label,
-        });
+        default: {
+          const bend = item as WayBendOp;
+          output.push({
+            type: 'step',
+            kind: 'bend',
+            to,
+            bendDirection: bend.bend,
+            ...(bend.angle === undefined ? {} : { bendAngle: bend.angle }),
+            ...label,
+          });
+          break;
+        }
       }
     } else if (operation === 'horizontalTo' || operation === 'verticalTo') {
       const axis = item as WayAxisLineOp<TAxisTarget>;

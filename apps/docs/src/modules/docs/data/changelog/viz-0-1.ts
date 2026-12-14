@@ -190,6 +190,13 @@ export const vizV01: Release = {
       },
       highlights: [
         {
+          label: { zh: '待发布：自动生成的图元 ID', en: 'Unreleased: generated mark IDs' },
+          content: {
+            zh: '配方按需生成图元 ID 时，冲突后缀从重复的 `.point` 改为 `:1`、`:2` 等。`plotExtension.marks` 中的显式 ID 不变。',
+            en: 'When a recipe requests a mark ID, collisions now use `:1`, `:2`, and so on instead of repeating `.point`. Explicit IDs in `plotExtension.marks` are unchanged.',
+          },
+        },
+        {
           label: { zh: '待发布：Slope 坡度图', en: 'Unreleased: Slope charts' },
           content: {
             zh: '通过 /line 入口提供 SlopeChart 与 SlopeMark，每行配对两个阶段，共用数值尺度。支持独立端点样式、单个实体标签、分面，默认数值尺度上下各留 32 个绘图单位；缺失一端时保留另一端，不补零或连线。',

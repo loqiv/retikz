@@ -67,16 +67,14 @@ export type RenderToStringOptions = SvgDocumentOptions & {
 };
 
 /** 为根 `<svg>` 节点写入显示宽高属性 */
-const withRootSize = (root: SvgNode, width: number, height: number): SvgNode => {
-  return {
-    ...root,
-    attrs: {
-      ...root.attrs,
-      width,
-      height,
-    },
-  };
-};
+const withRootSize = (root: SvgNode, width: number, height: number): SvgNode => ({
+  ...root,
+  attrs: {
+    ...root.attrs,
+    width,
+    height,
+  },
+});
 
 /**
  * 将场景序列化为完整的 SVG 字符串（适用于 SSR 与构建期导出）

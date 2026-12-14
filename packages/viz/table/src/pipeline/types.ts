@@ -54,7 +54,7 @@ export type CompileTableOptions<TComposite extends AnyCompositeDefinition = neve
  * @template TComposite 额外注册的组合定义类型联合，决定编译结果中可出现的扩展产物类型，默认为 `never`
  */
 export type CompileTableResult<TComposite extends AnyCompositeDefinition = never> = Readonly<
-  CompileResult<TableCompileArtifact | CompositeArtifactOf<TComposite>> & {
+  Required<CompileResult<TableCompileArtifact | CompositeArtifactOf<TComposite>>> & {
     /** 与根表格编译产物共享同一引用的只读布局清单 */
     manifest: TableLayoutManifest;
   }

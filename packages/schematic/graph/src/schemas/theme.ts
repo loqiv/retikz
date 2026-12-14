@@ -1,20 +1,14 @@
 import { JsonObjectSchema, NonBlankStringSchema } from '@retikz/foundation';
 import { SurfaceSchema } from '@retikz/standard/presentation';
 import { array, discriminatedUnion, literal, strictObject, union } from 'zod';
-import type { RefinementCtx, ZodType, infer as ZodInfer } from 'zod';
+import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { GraphType } from '../shared';
 import { EntityRoleSchema, EntitySchema } from './entity';
+import { GraphStatusSchema } from './member';
 import { RelationDirectionSchema, RelationKindSchema, RelationRoleSchema, RelationSchema } from './relation';
-import { GraphStatusSchema } from './status';
 
-const requireAtLeastOneField =
-  (label: string) =>
-  (value: object, context: RefinementCtx): void => {
-    if (Object.keys(value).length === 0) {
-      context.addIssue({ code: 'custom', message: `${label} requires at least one field.` });
-    }
-  };
+const hasSelectorField = (value: object): boolean => Object.keys(value).length > 0;
 
 const selectorKeySchema = (keySchema: ZodType<string>, label: string) =>
   union([
@@ -53,7 +47,7 @@ export const GraphEntityThemeSelectorSchema = strictObject({
     .optional()
     .describe('One or more closed Entity semantic statuses.'),
 })
-  .superRefine(requireAtLeastOneField('Entity Graph selector'))
+  .refine(hasSelectorField, 'Entity Graph selector requires at least one field.')
   .describe('Entity selector over complete Canonical semantics.');
 
 /** 校验按解析后关系语义及有效方向匹配的主题选择器，至少指定一个条件 */
@@ -72,7 +66,7 @@ export const GraphRelationThemeSelectorSchema = strictObject({
     .optional()
     .describe('One or more effective Relation directions.'),
 })
-  .superRefine(requireAtLeastOneField('Relation Graph selector'))
+  .refine(hasSelectorField, 'Relation Graph selector requires at least one field.')
   .describe('Relation selector over complete Canonical semantics and effective direction.');
 
 /** 校验实体可继承的稀疏样式默认值 */

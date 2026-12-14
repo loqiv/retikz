@@ -11,7 +11,7 @@ import {
   projectLayoutWithTransform,
   projectPublishedCompileLayout,
 } from '../../src/compile/boundary';
-import { calculateExpandedBoundaryRect } from '../../src/compile/boundary/helpers';
+import { calculateExpandedBoundaryRect } from '../../src/compile/boundary/projection';
 import type { IRAnchorRef, IRPosition } from '../../src/schemas';
 import {
   createBoundaryGeometry,

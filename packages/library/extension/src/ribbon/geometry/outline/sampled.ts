@@ -3,7 +3,7 @@ import type { Vector2 } from '@retikz/math';
 import { curve, point } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../../errors';
-import type { RibbonCapDefinition } from '../../cap-types';
+import type { RibbonCapDefinition } from '../../cap-contract';
 import type { RibbonAlignment } from '../../constants';
 import type { IRRibbonCap } from '../../schema';
 import type { RibbonEndpointGeometry } from '../caps';
@@ -193,16 +193,19 @@ export const outlineCommands = (
   const rounded = commands.map(command => {
     const position = (value: IRPosition): IRPosition => [round(value[0]), round(value[1])];
     if (command.kind === 'move' || command.kind === 'line') return { ...command, to: position(command.to) };
-    if (command.kind === 'quad') return { ...command, to: position(command.to), control: position(command.control) };
-    if (command.kind === 'cubic')
-      return {
-        ...command,
-        to: position(command.to),
-        control1: position(command.control1),
-        control2: position(command.control2),
-      };
-
-    return command;
+    switch (command.kind) {
+      case 'quad':
+        return { ...command, to: position(command.to), control: position(command.control) };
+      case 'cubic':
+        return {
+          ...command,
+          to: position(command.to),
+          control1: position(command.control1),
+          control2: position(command.control2),
+        };
+      default:
+        return command;
+    }
   });
 
   return { commands: rounded, points: commandBoundsPoints(rounded), start, end };

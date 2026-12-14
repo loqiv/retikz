@@ -9,7 +9,7 @@ import type {
   LayoutArtifactContainer,
   LayoutArtifactItemBase,
   LayoutProbeChild,
-  LayoutRect,
+  MeasuredLayoutChild,
   PlacedLayoutChild,
 } from '@retikz/layout';
 import {
@@ -22,10 +22,10 @@ import {
   resolveFlexLineCrossMetrics,
   resolveFlexLineMainProfile,
   resolveLayoutAxisSize,
-  unionLayoutArtifactRects,
 } from '@retikz/layout';
+import type { BoundsRect } from '@retikz/math';
+import { mergeBoundsRects } from '@retikz/math';
 
-import type { MeasuredLegendChild } from './layout';
 import type { CanonicalLegend } from './resolve';
 import type { LegendArtifactGeometry, LegendPlacedChildArtifact } from './schema';
 
@@ -84,7 +84,7 @@ export const paddingAxisSize = (
  * @returns 标题在该轴上的最小与自然尺寸
  */
 export const titleAxisProfile = (
-  title: MeasuredLegendChild | undefined,
+  title: MeasuredLayoutChild | undefined,
   axis: 'x' | 'y',
 ): Readonly<{ minimum: number; natural: number }> => ({
   minimum: title === undefined ? 0 : axis === 'x' ? title.minimum.slotSize.width : title.minimum.slotSize.height,
@@ -208,27 +208,28 @@ export const finalTitleProbe = (
  * @returns 对齐后的结构块左上角横坐标
  */
 export const alignedContentX = (
-  contentBounds: LayoutRect,
+  contentBounds: BoundsRect,
   structuralWidth: number,
   alignment: CanonicalLegend['contentAlign'],
 ): number => {
-  if (alignment === LayoutAlignment.End) return contentBounds.x + contentBounds.width - structuralWidth;
-  if (alignment === LayoutAlignment.Center) {
-    return contentBounds.x + (contentBounds.width - structuralWidth) / 2;
+  switch (alignment) {
+    case LayoutAlignment.End:
+      return contentBounds.x + contentBounds.width - structuralWidth;
+    case LayoutAlignment.Center:
+      return contentBounds.x + (contentBounds.width - structuralWidth) / 2;
+    default:
+      return contentBounds.x;
   }
-
-  return contentBounds.x;
 };
 
 /** 提取共享布局子项产物中的槽位、分配边界、视觉边界与平移量，构造成图例子元素产物 */
-const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChildArtifact => {
-  return Object.freeze({
+const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChildArtifact =>
+  Object.freeze({
     slotBounds: artifact.slotBounds,
     allocationBounds: artifact.allocationBounds,
     visualBounds: artifact.visualBounds,
     translation: artifact.translation,
   });
-};
 
 /**
  * 按目标槽位完成图例子元素的精确探测与最终定位，并生成可观测放置产物
@@ -243,7 +244,7 @@ const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChil
 export const placeFinalChild = (
   context: CompositeCompileContext,
   handle: LayoutProbeChild,
-  slotBounds: LayoutRect,
+  slotBounds: BoundsRect,
   key: string,
   sourceIndex: number,
   existingResult?: LayoutChildResult,
@@ -268,8 +269,18 @@ export const placeFinalChild = (
  * @returns 聚合后的分配边界与视觉边界
  */
 export const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArtifactGeometry => {
-  const allocationBounds = unionLayoutArtifactRects(children.map(child => child.artifact.allocationBounds));
-  const visualBounds = unionLayoutArtifactRects(children.map(child => child.artifact.visualBounds));
+  const allocationBounds = mergeBoundsRects(...children.map(child => child.artifact.allocationBounds)) ?? {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+  };
+  const visualBounds = mergeBoundsRects(...children.map(child => child.artifact.visualBounds)) ?? {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+  };
 
   return Object.freeze({
     allocationBounds,
@@ -291,8 +302,8 @@ export const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArt
 export const finishLegendLayout = (
   context: CompositeCompileContext,
   node: CanonicalLegend,
-  allocation: LayoutRect,
-  contentBounds: LayoutRect,
+  allocation: BoundsRect,
+  contentBounds: BoundsRect,
   titleHandle: LayoutProbeChild | undefined,
   titleResult: LayoutChildResult | undefined,
   body: Array<FinalPlacedChild>,

@@ -11,28 +11,26 @@ export type ScaleBandPreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const ScaleBandPreview = (values: ScaleBandPreviewValues) => {
-  return (
-    <Plot rows={segments} width={400} height={270}>
-      {values.scaleType === 'band' ? (
-        <IntervalMark encodings={{ position: { x: { field: 'segment' }, y: { field: 'revenue' } } }} />
-      ) : (
-        <>
-          <PathMark encodings={{ position: { x: { field: 'segment' }, y: { field: 'revenue' } } }} />
-          <PointMark
-            encodings={{ position: { x: { field: 'segment' }, y: { field: 'revenue' } } }}
-            properties={{ size: 6 }}
-          />
-        </>
-      )}
-      {values.scaleType === 'band' ? (
-        <PlotScale dimension="x" type="band" paddingInner={values.paddingInner} paddingOuter={values.paddingOuter} />
-      ) : (
-        <PlotScale dimension="x" type="point" padding={values.padding} />
-      )}
-      <PlotScale dimension="y" type="linear" domainPadding={0} />
-      <PlotAxis dimension="x" />
-      <PlotAxis dimension="y" grid />
-    </Plot>
-  );
-};
+export const ScaleBandPreview = (values: ScaleBandPreviewValues) => (
+  <Plot rows={segments} width={400} height={270}>
+    {values.scaleType === 'band' ? (
+      <IntervalMark encodings={{ position: { x: { field: 'segment' }, y: { field: 'revenue' } } }} />
+    ) : (
+      <>
+        <PathMark encodings={{ position: { x: { field: 'segment' }, y: { field: 'revenue' } } }} />
+        <PointMark
+          encodings={{ position: { x: { field: 'segment' }, y: { field: 'revenue' } } }}
+          properties={{ size: 6 }}
+        />
+      </>
+    )}
+    {values.scaleType === 'band' ? (
+      <PlotScale dimension="x" type="band" paddingInner={values.paddingInner} paddingOuter={values.paddingOuter} />
+    ) : (
+      <PlotScale dimension="x" type="point" padding={values.padding} />
+    )}
+    <PlotScale dimension="y" type="linear" domainPadding={0} />
+    <PlotAxis dimension="x" />
+    <PlotAxis dimension="y" grid />
+  </Plot>
+);

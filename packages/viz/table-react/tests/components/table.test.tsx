@@ -153,7 +153,9 @@ describe('Table React 元件', () => {
     const clean = renderMountedSvg(
       <ThemeProvider theme={{ name: 'clean', mode: 'light' }} themeDefinitions={[cleanCoreTheme]}>
         <TableThemeProvider tableThemeDefinitions={[cleanTableTheme]}>
-          <Table spec={createManualTableIR({ rows: [['Ada']] })} />
+          <TableThemeProvider tableThemeDefinitions={[]}>
+            <Table spec={createManualTableIR({ rows: [['Ada']] })} tableThemeDefinitions={[]} />
+          </TableThemeProvider>
         </TableThemeProvider>
       </ThemeProvider>,
     );

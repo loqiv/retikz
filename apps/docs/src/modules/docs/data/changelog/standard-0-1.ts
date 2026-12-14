@@ -13,6 +13,13 @@ export const standardV01: Release = {
       },
       highlights: [
         {
+          label: { zh: '待发布：匿名树节点 ID', en: 'Unreleased: anonymous tree node IDs' },
+          content: {
+            zh: '树内匿名节点的 ID 与显式 ID 冲突时，改用 `:1`、`:2` 等数字后缀，不再重复追加 `-`。外部引用请使用显式 ID。',
+            en: 'When an anonymous tree node ID conflicts with an explicit ID, it now uses `:1`, `:2`, and so on instead of repeated hyphens. Use explicit IDs for external references.',
+          },
+        },
+        {
           label: { zh: 'Tree 树', en: 'Tree' },
           content: {
             zh: '新增静态 Tree：root 支持文字叶节点与递归对象配置，圆形文字节点、空子槽、四向子树包络排列及可定制父子连接；支持真实节点引用、React、Vanilla 和双语交互文档。',

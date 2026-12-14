@@ -11,9 +11,8 @@ import { renderClipDefs } from './resource-fixtures';
  *   主张：物化不抛、不串话、按 kind 严格分流
  */
 
-const clipPathsOf = (resources: Array<SceneResource>): Array<SvgNode> => {
-  return renderClipDefs({ resources, idFor: (id: string) => `c-${id}` });
-};
+const clipPathsOf = (resources: Array<SceneResource>): Array<SvgNode> =>
+  renderClipDefs({ resources, idFor: (id: string) => `c-${id}` });
 
 const clipResource = (id: string, path: SceneClipPath): SceneResource => ({ kind: 'clip', id, path });
 

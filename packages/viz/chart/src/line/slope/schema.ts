@@ -33,14 +33,9 @@ export const SlopePathPropertiesSchema = PathPropertiesSchema.pick({
 /** 单个实体标签的样式；内容固定来自 entity，复用节点标签布局契约 */
 export const SlopeLabelPropertiesSchema = strictObject(MarkNodeLabelSchema.shape)
   .omit({ text: true })
-  .superRefine((label, context) => {
-    if (label.placement === 'inside' && label.pin) {
-      context.addIssue({
-        code: 'custom',
-        path: ['pin'],
-        message: 'Node label pin is only supported for outside placement.',
-      });
-    }
+  .refine(label => label.placement !== 'inside' || !label.pin, {
+    path: ['pin'],
+    error: 'Node label pin is only supported for outside placement.',
   });
 
 /** 坡度图公开属性 */
@@ -86,17 +81,15 @@ export const SlopeChartRecipeSchema = strictObject({
   properties: SlopeChartPropertiesSchema.optional(),
   guides: ChartRecipeGuidesSchema.optional(),
   marks: array(SlopeChartMarkSchema).optional(),
-}).superRefine((recipe, context) => {
-  const fieldOf = (mapping: typeof recipe.encodings.start): string =>
-    typeof mapping === 'string' ? mapping : mapping.field;
-  if (recipe.properties?.stages === undefined && fieldOf(recipe.encodings.start) === fieldOf(recipe.encodings.end)) {
-    context.addIssue({
-      code: 'custom',
-      path: ['properties', 'stages'],
-      message: 'Identical endpoint fields require distinct explicit stage names',
-    });
-  }
-});
+}).refine(
+  recipe => {
+    if (recipe.properties?.stages !== undefined) return true;
+    const { start, end } = recipe.encodings;
+    const fieldOf = (mapping: typeof start): string => (typeof mapping === 'string' ? mapping : mapping.field);
+    return fieldOf(start) !== fieldOf(end);
+  },
+  { path: ['properties', 'stages'], error: 'Identical endpoint fields require distinct explicit stage names' },
+);
 
 /** 坡度图 Source IR */
 export const SlopeChartSchema = createChartSourceSchema(LineChartFamily, SlopeChartRecipeSchema).describe(

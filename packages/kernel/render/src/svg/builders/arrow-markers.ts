@@ -1,7 +1,7 @@
 import type { CompiledArrowEnd } from '@retikz/core';
 
 import type { SvgNode } from '../types';
-import { compact } from './attrs';
+import { compact } from '../utils';
 import { buildPrim } from './prim';
 import type { SvgPrimitiveBuildContext } from './prim';
 

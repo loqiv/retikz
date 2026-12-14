@@ -1,11 +1,14 @@
 import type {
-  InputFlexLayoutConfig,
   IRFlexLayoutItem,
-  LayoutGuideInput,
-  InputGridLayoutConfig,
   IRGridLayoutItem,
-  InputOverlayLayoutConfig,
   IROverlayLayoutItem,
+  IRTrackLayoutItem,
+  InputFlexLayoutConfig,
+  InputGridLayoutConfig,
+  InputOverlayLayoutConfig,
+  InputTrackLayoutConfig,
+  LayoutAlignment,
+  LayoutGuideInput,
 } from '@retikz/layout';
 import type { InputChild } from '@retikz/vanilla';
 
@@ -25,6 +28,23 @@ export type InputGridLayoutItem = InputLayoutItem<IRGridLayoutItem>;
 
 /** 传给 `overlayLayout` 的叠放布局子项配置，保留 `IROverlayLayoutItem` 的定位、偏移与层级字段，并将 `child` 放宽为任意 Vanilla 子图形输入 */
 export type InputOverlayLayoutItem = InputLayoutItem<IROverlayLayoutItem>;
+
+/** 传给 `trackLayout` 的单个槽位输入，支持直接 Vanilla 子图形、`null` 空槽或带水平对齐覆写的包装对象 */
+export type InputTrackLayoutSlot =
+  | InputChild
+  | null
+  | Readonly<{
+      /** 放入当前槽位的单个 Vanilla 子图形输入；为 `null` 时表示显式空槽占位 */
+      child: InputChild | null;
+      /** 可选的单槽水平对齐覆写 */
+      justify?: LayoutAlignment;
+    }>;
+
+/** 传给 `trackLayout` 的多槽轨道流条目配置，保留 `IRTrackLayoutItem` 的标识、外边距与对齐字段，并将槽位放宽为 Vanilla 子图形输入 */
+export type InputTrackLayoutItem = Omit<IRTrackLayoutItem, 'slots'> & {
+  /** 按从左到右排列的槽位输入列表 */
+  slots: ReadonlyArray<InputTrackLayoutSlot>;
+};
 
 /** 传给 `flexLayout` 的弹性布局容器配置，继承 `@retikz/layout` 的容器箱体、主轴方向、换行、间距与对齐选项，并支持辅助参考线与 Vanilla 子项输入 */
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
@@ -57,4 +77,15 @@ export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & 
    * @default []
    */
   children?: ReadonlyArray<InputOverlayLayoutItem>;
+};
+
+/** 传给 `trackLayout` 的多槽轨道流布局容器配置，继承 `@retikz/layout` 的方向、折列、轨道作用域、轨道定义与间距对齐选项，并支持辅助参考线与 Vanilla 条目输入 */
+export type TrackLayoutOptions = Omit<InputTrackLayoutConfig, 'children'> & {
+  /** 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） */
+  guides?: LayoutGuideInput;
+  /**
+   * 按声明顺序排列的轨道流布局直属条目列表
+   * @default []
+   */
+  children?: ReadonlyArray<InputTrackLayoutItem>;
 };

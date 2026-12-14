@@ -29,7 +29,5 @@ export const roleAnchor = (
  * @param frame 当前运行时坐标帧
  * @returns 可连接锚点的屏幕坐标；坐标系不支持单元投影或单元不可渲染时返回 `null`
  */
-export const cellAnchor = (cell: Cell | null, frame: CoordinateFrame): [number, number] | null => {
-  if (cell === null || !hasProjectCell(frame)) return null;
-  return cellGeometryAnchor(frame.projectCell(cell));
-};
+export const cellAnchor = (cell: Cell | null, frame: CoordinateFrame): [number, number] | null =>
+  cell === null || !hasProjectCell(frame) ? null : cellGeometryAnchor(frame.projectCell(cell));

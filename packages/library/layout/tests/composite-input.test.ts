@@ -23,7 +23,7 @@ import {
   layoutGuides,
   replayLayoutChildren,
 } from '../src';
-import { compileTestResult } from './helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from './helpers/compilation';
 
 const leaf = defineComposite({
   namespace: 'fixture',
@@ -137,7 +137,7 @@ describe('Layout 准备子输入', () => {
         createGridLayout({ ...identity, columns: [{ kind: 'fixed', value: 40 }] }),
         createOverlayLayout(identity),
       ]) {
-        const result = compileTestResult(
+        const result = compileTestResultWithArtifacts(
           { type: 'scene', version: 1, children: [child] },
           { composites: [gridLayoutDefinition, overlayLayoutDefinition] },
         );

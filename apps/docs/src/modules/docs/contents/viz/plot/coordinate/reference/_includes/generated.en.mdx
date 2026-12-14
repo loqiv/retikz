@@ -50,7 +50,7 @@ At least one of `row` and `column` must be declared.
 
 ## Coordinate configuration
 
-#### <ApiSourceLink label={"InputPlotCoordinate"} path={"packages/viz/plot-vanilla/src/normalize/plot/contracts.ts"} startLine={23}>InputPlotCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotCoordinate"} path={"packages/viz/plot-vanilla/src/normalize/plot/contracts.ts"} startLine={18}>InputPlotCoordinate</ApiSourceLink>
 
 ```ts
 export type InputPlotCoordinate =
@@ -210,7 +210,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## Definitions and registration
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={148}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={134}>CoordinateDefinition</ApiSourceLink>
 
 A definition is a runtime object containing functions and is not stored in JSON IR; IR stores only the coordinate operation as `{ type, ...config }`
 
@@ -249,7 +249,7 @@ export type CoordinateDefinition<TCoordinateOperation extends IRPlotCoordinateOp
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={293}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={280}>AnyCoordinateDefinition</ApiSourceLink>
 
 The registry stores definitions with different operation types. Each schema narrows its operation before invocation; never prevents calling resolve directly through the wide registry type.
 
@@ -291,7 +291,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={230}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={216}>defineCoordinate</ApiSourceLink>
 
 The shared registration unit for built-in and custom coordinates. schema defines permitted IR operations, roles defines required position channels, and resolve produces the runtime frame and guide layers.
 
@@ -357,7 +357,7 @@ export declare const resolveCoordinateRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDefinitionResolveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={64}>CoordinateDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinitionResolveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={50}>CoordinateDefinitionResolveContext</ApiSourceLink>
 
 Provides coordinate-independent capabilities: canvas dimensions, data access, scale resolution, guide lowering, and provenance. Definitions should use these helpers to preserve shared data and scale semantics.
 
@@ -385,7 +385,7 @@ Provides coordinate-independent capabilities: canvas dimensions, data access, sc
 | `lowerGuide`                     | `(guide: IRPlotAxisGuide, ctx: GuideContext, provenance?: ProvenanceContext) => LoweredGuide`                                                                 | —       | Shared lowering entry for straight and built-in guides                                                                                                    |
 | `margin?`                        | `Partial<BoundsInsets>`                                                                                                                                       | —       | User margin overrides; custom coordinates may choose whether to consume them                                                                              |
 | `marks`                          | `ReadonlyArray<IRPlotMark>`                                                                                                                                   | —       | Marks in the current plot, primarily for scale compatibility and coordinate-specific validation                                                           |
-| `plotAreaOverride?`              | `CoordinatePlotArea`                                                                                                                                          | —       | Target plot area shared by overlay scopes; coordinates still train scales independently but use this rectangle as their range                             |
+| `plotAreaOverride?`              | `BoundsRect`                                                                                                                                                  | —       | Target plot area shared by overlay scopes; coordinates still train scales independently but use this rectangle as their range                             |
 | `provenance?`                    | `ProvenanceContext`                                                                                                                                           | —       | Provenance context passed into guide lowering to retain diagnostic sources                                                                                |
 | `resolveGuideTicks`              | `(scale: PositionScale, source?: NonNullable<IRPlotAxisGuide['ticks']>, labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false \| undefined>) => TickSet` | —       | Resolves candidate axis and grid ticks; injected by the resolve layer so providers do not depend directly on guide resolvers                              |
 | `resolvePositionScaleContinuity` | `(operation: IRPlotScaleOperation) => PositionScaleContinuity`                                                                                                | —       | Reads the continuity of a registered position scale definition; channel scales and unregistered types fail explicitly                                     |
@@ -412,7 +412,7 @@ export type CoordinateDefinitionResolveContext = {
   margin?: Partial<BoundsInsets>;
   layoutReserve?: Partial<BoundsInsets>;
   legendReserve: Partial<BoundsInsets>;
-  plotAreaOverride?: CoordinatePlotArea;
+  plotAreaOverride?: BoundsRect;
   roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
   guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
   provenance?: ProvenanceContext;
@@ -469,7 +469,7 @@ export type CoordinateDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={31}>CoordinateResolution</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={19}>CoordinateResolution</ApiSourceLink>
 
 frame projects marks; plotArea supports layout, clipping, and locators. gridLayers and axisLayers are guide layers lowered during coordinate resolution, keeping marks and guides on the same projection state.
 
@@ -479,12 +479,12 @@ frame projects marks; plotArea supports layout, clipping, and locators. gridLaye
 
 <ApiTable>
 
-| Member       | Type                 | Default | Description                                                    |
-| ------------ | -------------------- | ------- | -------------------------------------------------------------- |
-| `axisLayers` | `Array<IRScope>`     | —       | IR scopes produced by axis-guide lowering                      |
-| `frame`      | `CoordinateFrame`    | —       | Runtime coordinate frame shared by marks, guides, and locators |
-| `gridLayers` | `Array<IRScope>`     | —       | IR scopes produced by grid-guide lowering                      |
-| `plotArea`   | `CoordinatePlotArea` | —       | Plot area computed by the current coordinate                   |
+| Member       | Type              | Default | Description                                                    |
+| ------------ | ----------------- | ------- | -------------------------------------------------------------- |
+| `axisLayers` | `Array<IRScope>`  | —       | IR scopes produced by axis-guide lowering                      |
+| `frame`      | `CoordinateFrame` | —       | Runtime coordinate frame shared by marks, guides, and locators |
+| `gridLayers` | `Array<IRScope>`  | —       | IR scopes produced by grid-guide lowering                      |
+| `plotArea`   | `BoundsRect`      | —       | Plot area computed by the current coordinate                   |
 
 </ApiTable>
 
@@ -495,43 +495,9 @@ frame projects marks; plotArea supports layout, clipping, and locators. gridLaye
 ```ts
 export type CoordinateResolution = {
   frame: CoordinateFrame;
-  plotArea: CoordinatePlotArea;
+  plotArea: BoundsRect;
   gridLayers: Array<IRScope>;
   axisLayers: Array<IRScope>;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"CoordinatePlotArea"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={15}>CoordinatePlotArea</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member   | Type     | Default | Description                                     |
-| -------- | -------- | ------- | ----------------------------------------------- |
-| `height` | `number` | —       | Plot-area height                                |
-| `width`  | `number` | —       | Plot-area width                                 |
-| `x`      | `number` | —       | x coordinate of the plot area's top-left corner |
-| `y`      | `number` | —       | y coordinate of the plot area's top-left corner |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type CoordinatePlotArea = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 };
 ```
 
@@ -549,7 +515,7 @@ Built-in coordinates use x and y; custom definitions may declare any nonempty ro
 export type DimensionRole = string;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={43}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={31}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -575,7 +541,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={51}>CoordinateScaleBinding</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={39}>CoordinateScaleBinding</ApiSourceLink>
 
 read maps operation-specific fields to position roles; bind writes roles back to those fields. When omitted, Plot reads and writes operation fields with the same names as the roles.
 
@@ -608,7 +574,7 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={177}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={163}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -640,7 +606,7 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={200}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={186}>bindCoordinateScaleNames</ApiSourceLink>
 
 Receives the raw Source operation and writes bindings through the custom hook or same-name fields without applying field transforms
 
@@ -737,7 +703,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={235}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={221}>CoordinateFrameOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -779,7 +745,7 @@ export type CoordinateFrameOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={269}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={256}>createCoordinateFrame</ApiSourceLink>
 
 Wraps the registered type, roles, and projectRoles into a CoordinateFrame, preserving the actual type rather than replacing it with custom. Marks project through projectRoles. Options declare role scales, split projection, placement boundaries, tangents, coordinate paths, and cell projection. Plot-area support defaults to enabled and can be disabled explicitly; undeclared capabilities remain unavailable and consumers fail explicitly when they require them.
 

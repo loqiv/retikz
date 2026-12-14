@@ -3,6 +3,11 @@ import type { IRBranchDiagram } from '../schema';
 import { BranchLayoutIntentSchema, BranchNodeLayoutSchema, BranchNodeSchema } from '../schema';
 import type { CanonicalBranchDiagram } from './types';
 
+const DEFAULT_NODE_SHAPE = BranchNodeSchema.shape.shape.parse(undefined);
+const DEFAULT_NODE_MINIMUM_SIZE = BranchNodeLayoutSchema.shape.minimumSize.parse(undefined);
+
+const DEFAULT_BRANCH_LAYOUT = BranchLayoutIntentSchema.parse({});
+
 /**
  * 校验分支图的节点与分支引用完整性，并按声明顺序稳定拓扑排序节点
  * @param source 待解析的分支图 IR
@@ -67,9 +72,9 @@ export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDi
   return {
     source,
     layout: {
-      direction: source.layout?.direction ?? BranchLayoutIntentSchema.shape.direction.parse(undefined),
-      nodeGap: source.layout?.nodeGap ?? BranchLayoutIntentSchema.shape.nodeGap.parse(undefined),
-      laneGap: source.layout?.laneGap ?? BranchLayoutIntentSchema.shape.laneGap.parse(undefined),
+      direction: source.layout?.direction ?? DEFAULT_BRANCH_LAYOUT.direction,
+      nodeGap: source.layout?.nodeGap ?? DEFAULT_BRANCH_LAYOUT.nodeGap,
+      laneGap: source.layout?.laneGap ?? DEFAULT_BRANCH_LAYOUT.laneGap,
     },
     nodes: order.map(id => {
       const { labels, layout, shape, ...node } = byId.get(id)!;
@@ -77,11 +82,11 @@ export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDi
         ...node,
         type: 'node',
         position: [0, 0],
-        shape: shape ?? BranchNodeSchema.shape.shape.parse(undefined),
+        shape: shape ?? DEFAULT_NODE_SHAPE,
         ...(labels === undefined ? {} : { label: labels }),
         layout: {
           ...layout,
-          minimumSize: layout?.minimumSize ?? BranchNodeLayoutSchema.shape.minimumSize.parse(undefined),
+          minimumSize: layout?.minimumSize ?? DEFAULT_NODE_MINIMUM_SIZE,
           padding: 0,
           margin: 0,
         },

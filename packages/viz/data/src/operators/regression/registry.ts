@@ -132,7 +132,7 @@ const fitPreparedRegression = (
   regressionBoundary(node.operation, () => {
     const implementation = implementations.get(node.operation.kind);
     if (implementation?.fit === undefined) throw new RetikzDataError('data: missing prepared synchronous regression');
-    if (options.extent !== undefined) node.definition.validateExtent?.(node.operation as never, options.extent);
+    if (options.extent !== undefined) node.definition.assertExtent?.(node.operation as never, options.extent);
     const model = implementation.fit(pairs, node.operation as never, {
       ...options,
       fitRegression: (index, observations) => {
@@ -159,9 +159,9 @@ export const resolvePreparedRegression = (
     throw new RetikzDataError('data: regression dependency has no local implementation');
   return {
     fit: (pairs, options = {}) => fitPreparedRegression(dependency, implementations, pairs, options),
-    validateExtent: extent =>
+    assertExtent: extent =>
       regressionBoundary(dependency.operation, () =>
-        dependency.definition.validateExtent?.(dependency.operation as never, extent),
+        dependency.definition.assertExtent?.(dependency.operation as never, extent),
       ),
   };
 };
@@ -181,9 +181,7 @@ export const resolveRegression = (
     string,
     AnySynchronousRegressionImplementation
   > = resolveRegressionImplementationRegistry<AnySynchronousRegressionImplementation>(registry),
-): RegressionResolution => {
-  return resolvePreparedRegression(resolveRegressionDependency(method, registry), implementations);
-};
+): RegressionResolution => resolvePreparedRegression(resolveRegressionDependency(method, registry), implementations);
 
 /**
  * 在已预检的回归依赖树上执行异步拟合，按声明顺序调用子依赖并保留原始异常原因
@@ -206,7 +204,7 @@ export const fitPreparedRegressionAsync = async (
     if (implementation.fitAsync === undefined)
       return fitPreparedRegression(dependency, implementations, pairs, options);
     if (options.extent !== undefined)
-      dependency.definition.validateExtent?.(dependency.operation as never, options.extent);
+      dependency.definition.assertExtent?.(dependency.operation as never, options.extent);
     const model = await implementation.fitAsync(pairs, dependency.operation as never, {
       ...options,
       fitRegression: (index, observations) => {

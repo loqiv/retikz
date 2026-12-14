@@ -2,11 +2,10 @@ import type { ChartThemeDefinition, IRChartSource } from '@retikz/chart';
 import type { IRScene, ThemeDefinition } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
-import type { PreparedPlotData } from '@retikz/plot';
-import type { PlotsLoweringOptions } from '@retikz/plot';
+import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
+import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
 import type { InputChartCoordinate, InputChartPresentation } from '../_normalize/chart';
-import type { InputChartPanel } from '../_shared';
 
 /**
  * 各具体图表在 Vanilla 入口共用的配置字段
@@ -46,7 +45,7 @@ export type InputChartCommon<TSource extends IRChartSource> = InputChartPresenta
     /** 透传给 Plot lowering 的运行时选项 */
     lowerOptions?: PlotsLoweringOptions;
     /** 包裹在图表外层的可选宿主 Scope 面板配置 */
-    panel?: InputChartPanel;
+    panel?: InputPlotPanel;
     /** 宿主 Scene 的 Core 主题定义列表 */
     themeDefinitions?: ReadonlyArray<ThemeDefinition>;
     /** 显式补充的 Plot 级配置片段 */
@@ -64,3 +63,11 @@ export type InputTypedChart<TSource extends { data: object; recipe: object }> = 
     coordinate?: InputChartCoordinate;
   }> &
   Omit<TSource['recipe'], 'chartType'>;
+
+/** 共享组装过程读取的配方字段；具体输入继续由每种图表的精确类型约束 */
+export type ChartRecipeFields = Readonly<{
+  encodings: unknown;
+  properties?: unknown;
+  guides?: unknown;
+  marks?: unknown;
+}>;

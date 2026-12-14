@@ -781,8 +781,9 @@ describe('@retikz/diagram-react/flow', () => {
         padding: 0,
         measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
       },
+      reconciler: { captureArtifacts: true },
     });
-    const artifact = result.artifacts.find(entry => entry.namespace === 'diagram' && entry.type === 'flow');
+    const artifact = result.artifacts?.find(entry => entry.namespace === 'diagram' && entry.type === 'flow');
 
     expect(artifact?.value).toMatchObject({ elements: [{ id: 'only', kind: 'entity' }] });
   });

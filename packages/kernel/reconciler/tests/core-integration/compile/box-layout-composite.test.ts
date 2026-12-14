@@ -21,7 +21,7 @@ import { SceneReconciler } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject, string } from 'zod';
 
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 
 const fixedMeasurer: TextMeasurer = text => ({
   width: text.length * 10,
@@ -89,7 +89,7 @@ describe('盒子 Layout 综合契约', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'slotProbe', child: boxNode() }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'slotProbe', child: boxNode() }), {
       composites: [definition],
       measureText: fixedMeasurer,
       padding: 0,
@@ -133,7 +133,7 @@ describe('盒子 Layout 综合契约', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'intrinsicSlot' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'intrinsicSlot' }), {
       composites: [definition],
     });
 
@@ -179,7 +179,7 @@ describe('盒子 Layout 综合契约', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'zeroProbe' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'zeroProbe' }), {
       composites: [definition],
       measureText: fixedMeasurer,
     });
@@ -249,7 +249,7 @@ describe('盒子 Layout 综合契约', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'nestedParent' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'nestedParent' }), {
       composites: [nested, parent],
       padding: 0,
     });
@@ -307,7 +307,7 @@ describe('盒子 Layout 综合契约', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'emptyBoxParent' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'emptyBoxParent' }), {
       composites: [empty, parent],
     });
 
@@ -347,7 +347,7 @@ describe('盒子 Layout 综合契约', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'visibleOverflowParent' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'visibleOverflowParent' }), {
       composites: [leaf, parent],
       padding: 0,
     });
@@ -393,7 +393,7 @@ describe('盒子 Layout 综合契约', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'exactWidthReflow' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'exactWidthReflow' }), {
       composites: [definition],
       measureText: fixedMeasurer,
       padding: 0,
@@ -446,7 +446,7 @@ describe('盒子 Layout 综合契约', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'constraintOwner' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'constraintOwner' }), {
       composites: [nested, parent],
     });
 
@@ -518,7 +518,7 @@ describe('盒子 Layout 综合契约', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'clippedReplayParent' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'clippedReplayParent' }), {
       composites: [definition, parent],
       padding: 0,
     });
@@ -750,7 +750,7 @@ describe('盒子 Layout 综合契约', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'test', type: 'dynamicAllocationParent' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'test', type: 'dynamicAllocationParent' }), {
       composites: [child, parent],
     });
 

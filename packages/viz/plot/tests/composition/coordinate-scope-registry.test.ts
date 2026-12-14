@@ -73,13 +73,9 @@ const parsePlotIR = (spec: unknown): IRPlot => PlotSchema.parse(spec);
 
 const parsedComposition = (): IRPlot => parsePlotIR(compositionSpec);
 
-const expandOf = (spec: IRPlot): IRScope => {
-  return lowerPlotWithDataArtifact(
-    spec,
-    { sales: rows },
-    { layout: { width: 480, height: 300 }, textMeasurer: measureLabel },
-  ).child as IRScope;
-};
+const expandOf = (spec: IRPlot): IRScope =>
+  lowerPlotWithDataArtifact(spec, { sales: rows }, { layout: { width: 480, height: 300 }, textMeasurer: measureLabel })
+    .child as IRScope;
 
 describe('坐标组合注册表 schema', () => {
   it('兼容坐标简写解析', () => {

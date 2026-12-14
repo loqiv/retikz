@@ -100,13 +100,12 @@ const polarScaffoldSpec = {
 
 const parsePlotIR = (spec: unknown) => PlotSchema.parse(spec);
 
-const expandOf = (spec: unknown, provenance = false): IRScope => {
-  return lowerPlotWithDataArtifact(
+const expandOf = (spec: unknown, provenance = false): IRScope =>
+  lowerPlotWithDataArtifact(
     parsePlotIR(spec),
     { d: rows },
     { layout: { width: 480, height: 300 }, textMeasurer: measureLabel, provenance },
   ).child as IRScope;
-};
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 

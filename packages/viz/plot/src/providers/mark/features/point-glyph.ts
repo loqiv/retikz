@@ -1,8 +1,7 @@
-import type { IRNodeDefault } from '@retikz/core';
+import type { IRPaintValue, IRNodeDefault } from '@retikz/core';
 
 import type { IRPlotPointMark } from '../../../schemas';
 import { constantMarkOpacity } from '../_shared';
-import type { MarkPaint } from '../_shared';
 
 /** Point glyph 默认最终半径（user units） */
 export const POINT_DEFAULT_RADIUS = 5;
@@ -14,7 +13,7 @@ type PointGlyphStyleSource = Pick<
 >;
 
 /** 组装 Point 的 circle glyph 样式 */
-export const pointGlyphStyle = (fill: MarkPaint, mark: PointGlyphStyleSource): Omit<IRNodeDefault, 'label'> => {
+export const pointGlyphStyle = (fill: IRPaintValue, mark: PointGlyphStyleSource): Omit<IRNodeDefault, 'label'> => {
   const padding = mark.padding;
   const minimumSize = mark.size === undefined ? mark.minimumSize : mark.size * Math.SQRT2;
   const stroke = mark.stroke;

@@ -35,20 +35,18 @@ describe('提出 Table 布局交易', () => {
         type: literal('styled-wrap-probe'),
         contentId: NonBlankStringSchema,
       }),
-      compile: node => {
-        return {
-          children: [
-            {
-              type: 'node',
-              id: node.contentId,
-              position: [0, 0],
-              shape: 'rectangle',
-              text: 'wrapped cell content',
-              style: { fill: '#111111', stroke: 'none' },
-            },
-          ],
-        };
-      },
+      compile: node => ({
+        children: [
+          {
+            type: 'node',
+            id: node.contentId,
+            position: [0, 0],
+            shape: 'rectangle',
+            text: 'wrapped cell content',
+            style: { fill: '#111111', stroke: 'none' },
+          },
+        ],
+      }),
     });
     const structure: IRTable['structure'] = {
       kind: 'manual',

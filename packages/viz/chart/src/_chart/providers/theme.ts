@@ -123,7 +123,5 @@ const chartThemeChainOf = (
 export const chartThemeDefinitionsOf = (
   theme: CanonicalTheme,
   themes: ReadonlyMap<string, ChartThemeDefinition>,
-): ReadonlyArray<ChartThemeDefinition> => {
-  if (theme.name === undefined) return [];
-  return chartThemeChainOf(theme.name, themes, ['theme', 'name']);
-};
+): ReadonlyArray<ChartThemeDefinition> =>
+  theme.name === undefined ? [] : chartThemeChainOf(theme.name, themes, ['theme', 'name']);

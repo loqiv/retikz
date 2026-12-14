@@ -32,7 +32,7 @@ import type { CanvasDisplayItem } from './display-list';
 import { buildDisplayList, prepareDisplayListUpdate } from './display-list';
 import { createCanvasHydration } from './hydration';
 import { collectCanvasImageHrefs, createCanvasImageLoader } from './images';
-import { prepareCanvasScene } from './scene';
+import { prepareCanvasScene } from '../scene-frame';
 
 /** 创建内置 Canvas renderer */
 export const createBuiltinCanvasRenderer = (

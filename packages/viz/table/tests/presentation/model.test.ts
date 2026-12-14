@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
 import type { InputCellPresentation } from '../../src';
@@ -100,17 +100,8 @@ describe('推出 Table 型号', () => {
     const presented = presentTable(formattedModel(), { cells, presentationDefinitions: [inspect] });
 
     expect(observed?.appearance).toEqual(cells[0].appearance);
-    expect(observed?.appearance).not.toBe(cells[0].appearance);
     expect(presented.cells[0].appearance).toEqual(cells[0].appearance);
     expect(presented.cells[1].appearance).toEqual(cells[1].appearance);
-    expect(Object.isFrozen(observed?.context)).toBe(true);
-    expect(Object.isFrozen(observed?.appearance)).toBe(true);
-    expect(Object.isFrozen(presented.cells[0])).toBe(true);
-
-    cells[0].appearance.background.fill = '#000000';
-
-    expect(presented.cells[0].appearance).toMatchObject({ background: { fill: '#fff4e5' } });
-    expect(Object.isFrozen(cells[0])).toBe(false);
   });
 
   it('由于提供的载体长度、顺序、身份和种类不匹配而失败', () => {

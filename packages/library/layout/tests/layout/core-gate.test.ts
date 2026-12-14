@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, strictObject, enum as zodEnum } from 'zod';
 
 import { BUILTIN_SHAPES } from '../../../../kernel/core/src/providers/shape/shape';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const fixedMeasurer: TextMeasurer = text => ({
   width: [...text].length * 10,
@@ -377,7 +377,7 @@ describe('Layout Core 布局能力门', () => {
       },
     });
 
-    const result = compileTestResult(sceneOf({ namespace: 'layout-core-gate', type: 'nested-parent' }), {
+    const result = compileTestResultWithArtifacts(sceneOf({ namespace: 'layout-core-gate', type: 'nested-parent' }), {
       composites: [nested, parent],
       shapes: [customShape],
       lowerTex,
@@ -507,10 +507,13 @@ describe('Layout Core 布局能力门', () => {
     });
 
     const warnings: Array<string> = [];
-    const discarded = compileTestResult(sceneOf({ namespace: 'layout-core-gate', type: 'discard-failure' }), {
-      composites: [failure, discard],
-      onWarn: warning => warnings.push(warning.code),
-    });
+    const discarded = compileTestResultWithArtifacts(
+      sceneOf({ namespace: 'layout-core-gate', type: 'discard-failure' }),
+      {
+        composites: [failure, discard],
+        onWarn: warning => warnings.push(warning.code),
+      },
+    );
 
     expect(discarded.scene.primitives).toEqual([]);
     expect(discarded.scene.resources).toEqual({ paints: [], clips: [] });

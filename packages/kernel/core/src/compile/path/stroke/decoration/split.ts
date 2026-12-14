@@ -87,7 +87,5 @@ export const emitInterruptedPathFragments = (
       ...(fragment.hasPathEnd && endpointArrows.arrowEnd !== undefined ? { arrowEnd: endpointArrows.arrowEnd } : {}),
     };
   });
-  if (pathPrimitives.length === 1) return pathPrimitives[0];
-
-  return { type: 'group', children: pathPrimitives };
+  return pathPrimitives.length === 1 ? pathPrimitives[0] : { type: 'group', children: pathPrimitives };
 };

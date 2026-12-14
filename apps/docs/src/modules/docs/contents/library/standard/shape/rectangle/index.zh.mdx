@@ -79,12 +79,12 @@ console.log(svg);
 
 `Rectangle` 可以直接给两个对角，也可以从中心和尺寸或单角加尺寸推导出四个角；`cornerRadius` 用于控制圆角半径。
 
-| 写法                         | 适合               |
-| ---------------------------- | ------------------ |
-| `{ corner1, corner2 }`       | 已知两个对角       |
-| `{ center, width, height }`  | 已知中心和尺寸     |
-| `{ center, side }`           | 正方形             |
-| `{ corner1, width, height }` | 从一个角向右下展开 |
+| 写法                                                            | 适合               |
+| --------------------------------------------------------------- | ------------------ |
+| `corner1: IRTarget`<br />`corner2: IRTarget`                    | 已知两个对角       |
+| `center: IRPosition`<br />`width: number`<br />`height: number` | 已知中心和尺寸     |
+| `center: IRPosition`<br />`side: number`                        | 正方形             |
+| `corner1: IRTarget`<br />`width: number`<br />`height: number`  | 从一个角向右下展开 |
 
 <ComponentPreview files="rectangle-basic" size="sm" />
 

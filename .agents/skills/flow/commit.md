@@ -10,7 +10,7 @@ Control: <human-directed|llm-autonomous>[; llm=<模型 id>[,...]]
 ```
 
 - `Refs:` 字段用 `key=value`；没有内容就省略该字段（如无关联 ADR 时不写 `adr`），不使用占位值。没有任何字段时省略整行。
-- 在 `Control:` 末尾用 `llm=` 标记实际参与设计、实现或评审且可确认的模型，统一写作模型 id，如 `gpt-6.2-astra`、`gemini-4-neon`。主模型在前，逗号分隔并去重；无可确认模型时省略该字段。模型不写入 `Co-Authored-By:`。
+- 在 `Control:` 末尾用 `llm=` 标记实际参与设计、实现或评审且可确认的模型，统一写作模型 id，如 `gpt-6.3-astra`、`gemini-4-neon`。主模型在前，逗号分隔并去重；无可确认模型时省略该字段。模型不写入 `Co-Authored-By:`。
 - subject 只写改动内容，不写版本号、ADR 编号或“按 ADR 实现”；追溯信息放 footer。release / tag commit 可写版本。
 - `scope` 用包或分组名，不带 `@retikz/`：`core` / `render` / `react` / `vanilla` / `tex` / `plot` / `docs`。
 
@@ -38,7 +38,7 @@ Control: <human-directed|llm-autonomous>[; llm=<模型 id>[,...]]
 
 ## 开发者身份
 
-`git commit` 前核对实际生效的 `user.name` 与 `user.email`。精确命中下表某一行时免于确认身份；缺失、未命中或名称与邮箱未成对匹配时须先向用户确认。命中白名单不影响 commit 授权、分批 staging 或提交消息确认等其他要求。
+`git commit` 前核对实际生效的 `user.name` 与 `user.email`。精确命中下表某一行时静默通过，免于确认且无需在回复中重复提醒；缺失、未命中或名称与邮箱未成对匹配时须先向用户确认。命中白名单不影响 commit 授权、分批 staging 或提交消息确认等其他要求。
 
 | 开发者   | `user.name` | `user.email`       |
 | -------- | ----------- | ------------------ |

@@ -1,6 +1,10 @@
+import type { TickSet } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisCardinalSide, AxisPlacementKind } from '../../../schemas';
+
+/** 空刻度集：某维度无 axis 时给 GuideContext 的占位 */
+export const createEmptyTicks = (): TickSet => ({ values: [], labels: [] });
 
 /**
  * guide 维度到坐标角色的映射函数
@@ -27,12 +31,14 @@ export const axisPlacementKeyOf = (guide: IRPlotAxisGuide, roleOf: AxisRoleOf = 
   const role = roleOf(guide.dimension);
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;
-  if (placement.kind === AxisPlacementKind.Side) return `${role}:side:${placement.side}`;
-  if (placement.kind === AxisPlacementKind.Origin) {
-    return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? defaultOriginAxisTickSideOf(role)}`;
+  switch (placement.kind) {
+    case AxisPlacementKind.Side:
+      return `${role}:side:${placement.side}`;
+    case AxisPlacementKind.Origin:
+      return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? defaultOriginAxisTickSideOf(role)}`;
+    default:
+      return `${role}:edge:${placement.edge}`;
   }
-
-  return `${role}:edge:${placement.edge}`;
 };
 
 /**

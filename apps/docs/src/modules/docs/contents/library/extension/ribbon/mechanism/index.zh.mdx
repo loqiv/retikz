@@ -67,8 +67,8 @@ Scene Output
 
 整条主链分四步衔接：
 
-1. Core 在 Path lookup 阶段按 `kind: 'ribbon'` 找到当前图装配的 <ApiSourceLink label="ribbonPathDefinition" path="packages/library/extension/src/ribbon/definition.ts" startLine={47}>`ribbonPathDefinition`</ApiSourceLink>（或由 <ApiSourceLink label="createRibbonProviderContribution" path="packages/library/extension/src/ribbon/provider.ts" startLine={39}>`createRibbonProviderContribution`</ApiSourceLink> 汇总的 Definition），并用 `RibbonPathSchema` 校验完整输入。
-2. 入口函数 <ApiSourceLink label="compileRibbonPath" path="packages/library/extension/src/ribbon/geometry/compile.ts" startLine={92}>`compileRibbonPath`</ApiSourceLink> 先经 <ApiSourceLink label="resolveRibbonOptions" path="packages/library/extension/src/ribbon/resolve.ts" startLine={35}>`resolveRibbonOptions`</ApiSourceLink> 对 `stops` 排序，再调用 Core 宿主提供的 `materializePath` 完成目标解析、锚点求值与 step lowering。
+1. Core 在 Path lookup 阶段按 `kind: 'ribbon'` 找到当前图装配的 <ApiSourceLink label="ribbonPathDefinition" path="packages/library/extension/src/ribbon/definition.ts" startLine={53}>`ribbonPathDefinition`</ApiSourceLink>（或由 <ApiSourceLink label="createRibbonProviderContribution" path="packages/library/extension/src/ribbon/provider.ts" startLine={44}>`createRibbonProviderContribution`</ApiSourceLink> 汇总的 Definition），并用 `RibbonPathSchema` 校验完整输入。
+2. 入口函数 <ApiSourceLink label="compileRibbonPath" path="packages/library/extension/src/ribbon/geometry/compile.ts" startLine={129}>`compileRibbonPath`</ApiSourceLink> 先经 <ApiSourceLink label="resolveRibbonOptions" path="packages/library/extension/src/ribbon/resolve.ts" startLine={40}>`resolveRibbonOptions`</ApiSourceLink> 对 `stops` 排序，再调用 Core 宿主提供的 `materializePath` 完成目标解析、锚点求值与 step lowering。
 3. Extension 按模式构建闭合轮廓：`centerline` 走采样与端帽构造并借助 Core 宿主编排中心线与端帽标签；`boundary` 直接反向拼接上下边界。
 4. 结果交回 Core `wrapOutput` 统一处理包含标签的整图 `rotate` / `scale`、bounds 与诊断信息，渲染器只需绘制普通 Scene Path。
 
@@ -84,9 +84,9 @@ Scene Output
 
 ### 按弧长取样并保留特征位置
 
-物化后的直线、贝塞尔曲线和圆弧由 <ApiSourceLink label="segmentsFromCommands" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={266}>`segmentsFromCommands`</ApiSourceLink> 转换为可求位置与单位切线的曲线段并累计总长 $L$。归一化位置 `offset` 始终表示沿整条路径走过的弧长比例（例如 `offset = 0.5` 位于半程，而非曲线参数中点）；直线与圆弧采用解析长度，贝塞尔曲线与椭圆弧复用 Math 的数值长度与距离反解模型（见 <ApiSourceLink label="sampleAtDistance" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={235}>`sampleAtDistance`</ApiSourceLink>）。
+物化后的直线、贝塞尔曲线和圆弧由 <ApiSourceLink label="segmentsFromCommands" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={185}>`segmentsFromCommands`</ApiSourceLink> 转换为可求位置与单位切线的曲线段并累计总长 $L$。归一化位置 `offset` 始终表示沿整条路径走过的弧长比例（例如 `offset = 0.5` 位于半程，而非曲线参数中点）；直线与圆弧采用解析长度，贝塞尔曲线与椭圆弧复用 Math 的数值长度与距离反解模型（见 <ApiSourceLink label="sampleAtDistance" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={151}>`sampleAtDistance`</ApiSourceLink>）。
 
-基础采样数 $N$ 由 <ApiSourceLink label="resolveSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={109}>`resolveSampleCount`</ApiSourceLink> 决定：
+基础采样数 $N$ 由 <ApiSourceLink label="resolveSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={128}>`resolveSampleCount`</ApiSourceLink> 决定：
 
 - `fixed` 直接使用 `samples`（省略 `sampling` 时默认 64）
 - `adaptive` 根据总长 $L$ 和目标间距 `tolerance` 估算，并受 `maxSamples` 上限约束：
@@ -99,9 +99,9 @@ $$
 
 ### 从横截面连接成过点曲线
 
-在每个采样位置，计算横截面的 <ApiSourceLink label="ribbonCrossSection" path="packages/library/extension/src/ribbon/geometry/outline/cross-section.ts" startLine={34}>`ribbonCrossSection`</ApiSourceLink> 根据中心点、切线与宽度分配左右边界点：`align="center"` 各分配半宽，`left` / `right` 将全部宽度分配到单侧；显式端点 `direction` 仅替换首尾横截面的轴线。
+在每个采样位置，计算横截面的 <ApiSourceLink label="ribbonCrossSection" path="packages/library/extension/src/ribbon/geometry/outline/cross-section.ts" startLine={38}>`ribbonCrossSection`</ApiSourceLink> 根据中心点、切线与宽度分配左右边界点：`align="center"` 各分配半宽，`left` / `right` 将全部宽度分配到单侧；显式端点 `direction` 仅替换首尾横截面的轴线。
 
-左右两列点由 <ApiSourceLink label="outlineCommands" path="packages/library/extension/src/ribbon/geometry/outline/sampled.ts" startLine={69}>`outlineCommands`</ApiSourceLink> 拼装为闭合路径：
+左右两列点由 <ApiSourceLink label="outlineCommands" path="packages/library/extension/src/ribbon/geometry/outline/sampled.ts" startLine={82}>`outlineCommands`</ApiSourceLink> 拼装为闭合路径：
 
 1. 在切线不连续的段接点以及 `step` 宽度的跳变位置拆分为独立片段，接点处分别使用前后切线与宽度保留折角或台阶（中心线在接点完全 180° 反向时直接报错）。
 2. 每片段去除相邻重复点：两点片段直接用直线，三点及以上用向心 Catmull–Rom 过点插值转换为三次贝塞尔命令，片段之间以直线接合形成 bevel 转角或台阶。
@@ -122,7 +122,7 @@ $$
   caption="分别调整三处宽度；橙色点标出中心线采样点与对应两侧边界点，虚点线标出节点横截面，w 为完整宽度。"
 />
 
-运行时由 <ApiSourceLink label="widthFunction" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={43}>`widthFunction`</ApiSourceLink> 查找当前弧长位置两侧的相邻节点，再交给 <ApiSourceLink label="interpolate" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={33}>`interpolate`</ApiSourceLink> 在区间内求值：`linear` 做区间线性插值，`smooth` 按局部比例 $u$ 计算 $3u^2 - 2u^3$，`step` 保持前节点宽度直至下一节点跳变。宽度求值与侧边 Catmull–Rom 连接相互独立；需要自定义解析函数时见[自定义用法](/library/extension/ribbon/custom)。
+运行时由 <ApiSourceLink label="widthFunction" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={57}>`widthFunction`</ApiSourceLink> 查找当前弧长位置两侧的相邻节点，再交给 <ApiSourceLink label="interpolate" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={42}>`interpolate`</ApiSourceLink> 在区间内求值：`linear` 做区间线性插值，`smooth` 按局部比例 $u$ 计算 $3u^2 - 2u^3$，`step` 保持前节点宽度直至下一节点跳变。宽度求值与侧边 Catmull–Rom 连接相互独立；需要自定义解析函数时见[自定义用法](/library/extension/ribbon/custom)。
 
 ## boundary：保留两侧曲线并封口
 
@@ -134,18 +134,18 @@ $$
 
 中图仅反转下边界的遍历方向；末图从上边界出发，经右端直线转入下边界，反向回到 `lower` 起点后再经左端直线连回 `upper` 起点闭合。
 
-物化校验确认两条边界均为非零长度的开放路径后，由 <ApiSourceLink label="boundaryOutlineCommands" path="packages/library/extension/src/ribbon/geometry/outline/boundary.ts" startLine={7}>`boundaryOutlineCommands`</ApiSourceLink> 按四步闭合：
+物化校验确认两条边界均为非零长度的开放路径后，由 <ApiSourceLink label="boundaryOutlineCommands" path="packages/library/extension/src/ribbon/geometry/outline/boundary.ts" startLine={14}>`boundaryOutlineCommands`</ApiSourceLink> 按四步闭合：
 
 1. 原样保留 `upper` 的全部命令，从起点走到终点。
 2. 插入一条直线连接 `upper` 终点与 `lower` 终点。
-3. 调用 <ApiSourceLink label="reverseCommands" path="packages/library/extension/src/ribbon/geometry/commands.ts" startLine={45}>`reverseCommands`</ApiSourceLink> 反向遍历 `lower`：三次贝塞尔交换两个控制柄，二次贝塞尔保留控制点，圆弧交换起止角，从而严格保持原曲线几何不变。
+3. 调用 <ApiSourceLink label="reverseCommands" path="packages/library/extension/src/ribbon/geometry/commands.ts" startLine={57}>`reverseCommands`</ApiSourceLink> 反向遍历 `lower`：三次贝塞尔交换两个控制柄，二次贝塞尔保留控制点，圆弧交换起止角，从而严格保持原曲线几何不变。
 4. 用 `close` 直线连回 `upper` 起点。
 
 最终只有首尾封口是新建直线，两侧完全保留作者输入的直线、贝塞尔或圆弧；若两侧曲线存在交叉或方向相反，实现按输入原样闭合而不重排。
 
 ## 端帽与标签依附最终几何
 
-`centerline` 模式下，内置与自定义端帽统一经 <ApiSourceLink label="resolveEndpointCap" path="packages/library/extension/src/ribbon/geometry/caps.ts" startLine={27}>`resolveEndpointCap`</ApiSourceLink> 解析：先校验 `paramsSchema`，再执行端帽的 `resolve` 回调并核对返回的开放命令链是否精准衔接端面两侧接点。端面默认取端点切线法线，显式 `start.direction` / `end.direction` 仅覆写端面基底而不改动中心线；中心线标签继续沿中心线切线定位，端帽与端帽标签消费最终端面基底。
+`centerline` 模式下，内置与自定义端帽统一经 <ApiSourceLink label="resolveEndpointCap" path="packages/library/extension/src/ribbon/geometry/caps.ts" startLine={34}>`resolveEndpointCap`</ApiSourceLink> 解析：先校验 `paramsSchema`，再执行端帽的 `resolve` 回调并核对返回的开放命令链是否精准衔接端面两侧接点。端面默认取端点切线法线，显式 `start.direction` / `end.direction` 仅覆写端面基底而不改动中心线；中心线标签继续沿中心线切线定位，端帽与端帽标签消费最终端面基底。
 
 下例固定中心线和文字旋转，M 为中心线标签，A / B 为端帽标签；切换端帽形状或宽度，观察灰色支撑线与端点标签如何联动（圆弧控件按当前宽度推导 `center` 与 `radius`）：
 
@@ -158,7 +158,7 @@ $$
 
 端帽标签定位分两步完成：
 
-1. **求端帽外向支撑线**：辅助函数 <ApiSourceLink label="endpointLabelInput" path="packages/library/extension/src/ribbon/geometry/endpoint-label.ts" startLine={10}>`endpointLabelInput`</ApiSourceLink> 沿端面外向单位向量 $n$ 计算端帽各曲线段的最大投影 $\max(p \cdot n)$，减去端面中心 $c$ 的投影得到外向距离 $h$，定位基点为 $q = c + h n$。半圆或圆弧端帽的极值落在弧线内部而非接点，投影极值直接复用 Math 的解析极值算法（见[曲线投影极值](/kernel/packages/math/algorithms#曲线投影极值)），与流带采样数无关。
+1. **求端帽外向支撑线**：辅助函数 <ApiSourceLink label="endpointLabelInput" path="packages/library/extension/src/ribbon/geometry/endpoint-label.ts" startLine={18}>`endpointLabelInput`</ApiSourceLink> 沿端面外向单位向量 $n$ 计算端帽各曲线段的最大投影 $\max(p \cdot n)$，减去端面中心 $c$ 的投影得到外向距离 $h$，定位基点为 $q = c + h n$。半圆或圆弧端帽的极值落在弧线内部而非接点，投影极值直接复用 Math 的解析极值算法（见[曲线投影极值](/kernel/packages/math/algorithms#曲线投影极值)），与流带采样数无关。
 2. **偏移旋转后的文字布局框**：Core 按文字旋转角度计算布局框沿 $n$ 的半投影长度 $e$；居中外侧标签的文字框中心落在 $q + n(\text{distance} + e)$，使 `distance` 精确对应支撑线到文字框边缘的净间距。同时整体 bounds 自动包络轮廓、端帽与全部标签，改变端帽不会影响中心线标签 M。
 
 ## 延伸阅读

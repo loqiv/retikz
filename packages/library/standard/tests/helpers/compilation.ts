@@ -16,8 +16,20 @@ export const compileTestSnapshot = <const TComposite extends AnyCompositeDefinit
   }
 };
 
-/** 使用真实协调器构造测试所需的 Scene 与领域产物 */
+/** 使用真实协调器构造测试所需的 Scene 与按需领域产物 */
 export const compileTestResult = <const TComposite extends AnyCompositeDefinition = never>(
   source: IRScene,
   options: CompileOptions<TComposite> = {},
-): SceneCompilationSnapshot<TComposite>['result'] => compileTestSnapshot(source, options).result;
+  execution: ExecuteOptions = {},
+): SceneCompilationSnapshot<TComposite>['result'] => compileTestSnapshot(source, options, execution).result;
+
+/** 使用真实协调器显式开启产物收集并返回带 artifacts 的编译结果 */
+export const compileTestResultWithArtifacts = <const TComposite extends AnyCompositeDefinition = never>(
+  source: IRScene,
+  options: CompileOptions<TComposite> = {},
+  execution: Omit<ExecuteOptions, 'captureArtifacts'> = {},
+): Required<SceneCompilationSnapshot<TComposite>['result']> => {
+  const result = compileTestSnapshot(source, options, { ...execution, captureArtifacts: true }).result;
+  if (result.artifacts === undefined) throw new Error('Expected artifacts when captureArtifacts is true');
+  return { ...result, artifacts: result.artifacts };
+};

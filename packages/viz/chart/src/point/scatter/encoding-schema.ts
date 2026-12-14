@@ -6,7 +6,8 @@ import {
   ChartPositionScaleBindingSchema,
   ChartPartitionEncodingSchema,
   createChartPositionEncodingSchema,
-  refineChartFacetEncodings,
+  chartFacetError,
+  hasValidChartFacet,
 } from '../../_chart/schemas';
 import {
   PointColorEncodingSchema,
@@ -54,7 +55,7 @@ export const ScatterChartEncodingsSchema = strictObject({
   column: ChartPartitionEncodingSchema.optional(),
   facet: PlotFacetOptionsSchema.optional(),
 })
-  .superRefine((encodings, context) => refineChartFacetEncodings(encodings, context, 'Scatter'))
+  .refine(hasValidChartFacet, chartFacetError('Scatter'))
   .describe('Scatter Chart exact field mapping plan');
 
 /** 散点图位置轴比例尺绑定 */

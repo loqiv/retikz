@@ -118,9 +118,14 @@ export const emitTexPrimitive = (
 ): GroupPrimitive => {
   /** 把 TeX paint 三态解析为 Scene paint */
   const materializeTexPaint = (glyphPaint: LoweredTexPaint, hostColor: string | undefined): string | undefined => {
-    if (glyphPaint.kind === 'none') return undefined;
-    if (glyphPaint.kind === 'color') return glyphPaint.value;
-    return hostColor ?? 'currentColor';
+    switch (glyphPaint.kind) {
+      case 'none':
+        return undefined;
+      case 'color':
+        return glyphPaint.value;
+      default:
+        return hostColor ?? 'currentColor';
+    }
   };
 
   const children = layout.paths.map((path): PathPrimitive | GroupPrimitive => {

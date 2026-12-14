@@ -3,6 +3,14 @@ import { GridLineInputSchema, GridSchema } from '../schema';
 import type { IRGrid, IRGridLine } from '../schema';
 import type { CanonicalGrid, CanonicalGridLine } from './types';
 
+const DEFAULT_LINE = GridSchema.shape.line.parse(undefined);
+
+const DEFAULT_MAJOR_OFFSET = GridLineInputSchema.shape.major.unwrap().shape.offset.parse(undefined);
+
+const DEFAULT_BORDER = GridSchema.shape.border.unwrap().parse({});
+
+const DEFAULT_LINE_OPTIONS = GridLineInputSchema.parse({});
+
 /**
  * 补齐单个方向网格线的间距、边界补齐、主线偏移与对齐基准默认值
  * @description 未显式指定 `origin` 时默认对齐到当前方向的局部下界 `min`；单轴格点上限在后续枚举时统一检查
@@ -13,14 +21,14 @@ import type { CanonicalGrid, CanonicalGridLine } from './types';
 const resolveGridLine = (source: IRGridLine, min: number): CanonicalGridLine => {
   const line: CanonicalGridLine = {
     ...source,
-    spacing: source.spacing ?? GridLineInputSchema.shape.spacing.parse(undefined),
-    includeBoundary: source.includeBoundary ?? GridLineInputSchema.shape.includeBoundary.parse(undefined),
+    spacing: source.spacing ?? DEFAULT_LINE_OPTIONS.spacing,
+    includeBoundary: source.includeBoundary ?? DEFAULT_LINE_OPTIONS.includeBoundary,
     major:
       source.major === undefined
         ? undefined
         : {
             ...source.major,
-            offset: source.major.offset ?? GridLineInputSchema.shape.major.unwrap().shape.offset.parse(undefined),
+            offset: source.major.offset ?? DEFAULT_MAJOR_OFFSET,
           },
     origin: source.origin ?? min,
   };
@@ -35,7 +43,7 @@ const resolveGridLine = (source: IRGridLine, min: number): CanonicalGridLine => 
  */
 export const resolveGrid = (source: IRGrid): CanonicalGrid => {
   const bounds = computeGridBounds(source.bounds);
-  const line = source.line;
+  const line = source.line ?? DEFAULT_LINE;
   const pair =
     typeof line === 'object' && 'vertical' in line
       ? line
@@ -59,10 +67,9 @@ export const resolveGrid = (source: IRGrid): CanonicalGrid => {
         ? undefined
         : {
             ...source.border,
-            padding: source.border.padding ?? GridSchema.shape.border.unwrap().shape.padding.parse(undefined),
-            order: source.border.order ?? GridSchema.shape.border.unwrap().shape.order.parse(undefined),
-            extendLines:
-              source.border.extendLines ?? GridSchema.shape.border.unwrap().shape.extendLines.parse(undefined),
+            padding: source.border.padding ?? DEFAULT_BORDER.padding,
+            order: source.border.order ?? DEFAULT_BORDER.order,
+            extendLines: source.border.extendLines ?? DEFAULT_BORDER.extendLines,
           },
   };
 };

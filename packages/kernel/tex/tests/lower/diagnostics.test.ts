@@ -6,6 +6,19 @@ import { createLowerTex } from '../../src';
 const validSvg = '<svg viewBox="0 0 10 10"><path d="M0 0 L10 10"/></svg>';
 
 describe('[lower-tex] 诊断和缓存', () => {
+  it('引擎抛出无法转为字符串的值时仍交付失败诊断', () => {
+    const diagnostics: Array<TexLoweringDiagnostic> = [];
+    const lower = createLowerTex(
+      {
+        convert: () => {
+          throw Object.create(null);
+        },
+      },
+      { onDiagnostic: diagnostic => diagnostics.push(diagnostic) },
+    );
+    expect(lower({ tex: 'x' }, { fontSize: 16 })).toBeNull();
+    expect(diagnostics).toEqual([{ kind: 'engine-error', source: 'x', message: expect.any(String) }]);
+  });
   it('缓存确定失败并在每次公开调用向 callback 重放诊断', () => {
     let calls = 0;
     const diagnostics: Array<TexLoweringDiagnostic> = [];

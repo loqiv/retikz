@@ -1,3 +1,4 @@
+import { safeThrownDetail } from '@retikz/core';
 import type { LoweredTex, LoweredTexPaint, LoweredTexPath } from '@retikz/core';
 import { assertPositiveNumber } from '@retikz/foundation';
 import type { AffineMatrix } from '@retikz/math';
@@ -512,7 +513,7 @@ export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): 
       diagnostic: {
         kind,
         source: texSource,
-        message: error instanceof Error ? error.message : String(error),
+        message: safeThrownDetail(error),
       },
       cacheable: true,
     };

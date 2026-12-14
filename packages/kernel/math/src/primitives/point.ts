@@ -15,6 +15,16 @@ export type Position = Vector2;
 export const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
 
 /**
+ * 将数值钳制到有序闭区间 `[min, max]` 内
+ * @description 调用方须保证 `min <= max`；任一输入为 `NaN` 时返回 `NaN`
+ * @param value 待钳制的数值
+ * @param min 区间下界（须满足 `min <= max`）
+ * @param max 区间上界
+ * @returns 落入 `[min, max]` 内的数值；任一输入为 `NaN` 时返回 `NaN`
+ */
+export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+
+/**
  * 判断值是否为由两个有限数组成的二维坐标点
  * @param value 待判断的值
  * @returns 为有效二维点时返回 `true` 并收窄类型为 `Position`
@@ -45,8 +55,7 @@ export const vector2 = {
    */
   normalize: (a: Vector2, fallback: Vector2 = [1, 0], epsilon = DEFAULT_EPSILON): Vector2 => {
     const length = Math.hypot(a[0], a[1]);
-    if (length < epsilon) return fallback;
-    return [a[0] / length, a[1] / length];
+    return length < epsilon ? fallback : [a[0] / length, a[1] / length];
   },
   /**
    * 将向量单位化；长度为非有限数或不大于容差时返回 `null`
@@ -56,8 +65,7 @@ export const vector2 = {
    */
   normalizeOrNull: (a: Vector2, epsilon = 0): Vector2 | null => {
     const length = Math.hypot(a[0], a[1]);
-    if (!Number.isFinite(length) || length <= epsilon) return null;
-    return [a[0] / length, a[1] / length];
+    return !Number.isFinite(length) || length <= epsilon ? null : [a[0] / length, a[1] / length];
   },
   /** 将角度（度）转换为单位方向向量 */
   fromAngleDegrees: (angle: number): Vector2 => {

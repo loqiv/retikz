@@ -76,8 +76,7 @@ const matchChildren = (previous: ReadonlyArray<IRChild>, next: ReadonlyArray<IRC
     if (index < highest) reordered = true;
     else highest = index;
   }
-  if (reordered && !retainOrderedChildren(matches, next)) return undefined;
-  return matches;
+  return reordered && !retainOrderedChildren(matches, next) ? undefined : matches;
 };
 
 const childTarget = (scopeId: string, index: number) => ({ kind: 'child' as const, scopeId, index });

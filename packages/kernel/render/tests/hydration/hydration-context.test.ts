@@ -71,6 +71,32 @@ describe('metaOf（按 id 取 provenance）', () => {
 });
 
 describe('geometryOf（同 id 全部图元并集 bbox）', () => {
+  it.each([1, 2, 4])('%i 行 alphabetic 文本从首行基线向下展开', count => {
+    const height = 10 + (count - 1) * 14;
+    const scene: Scene = {
+      resources: { paints: [], clips: [] },
+      animations: [],
+      layout: { x: 0, y: 0, width: 100, height: 100 },
+      primitives: [
+        {
+          type: 'text',
+          id: 'label',
+          x: 40,
+          y: 30,
+          align: 'end',
+          baseline: 'alphabetic',
+          lines: Array.from({ length: count }, () => ({ text: 'A' })),
+          fontSize: 10,
+          lineHeight: 14,
+          measuredWidth: 12,
+          measuredHeight: height,
+        },
+      ],
+    };
+
+    expect(geometryOf(scene, 'label')?.bbox).toEqual({ x: 28, y: 20, width: 12, height });
+  });
+
   it('多平铺 shape 共享 id → 并集 bbox + 中心', () => {
     const scene: Scene = {
       resources: { paints: [], clips: [] },

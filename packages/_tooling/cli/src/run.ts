@@ -5,6 +5,8 @@ import { dirname, extname, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { parseArgs } from 'node:util';
 
+import { assertPositiveNumber } from '@retikz/foundation';
+
 import { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './core/error.js';
 import type { Diagnostic } from './core/index.js';
 import { describeSchema } from './core/registry.js';
@@ -136,9 +138,7 @@ const executeParsed = async (
   }
 
   const pixelRatio = dpr === undefined ? 1 : Number(dpr);
-  if (!Number.isFinite(pixelRatio) || pixelRatio <= 0) {
-    throw createArgumentError('--dpr must be positive and finite.');
-  }
+  assertPositiveNumber(pixelRatio, 'dpr', () => createArgumentError('--dpr must be positive and finite.'));
 
   if (command !== 'render' && (output !== undefined || theme !== undefined)) {
     throw createArgumentError(usage);

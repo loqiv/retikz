@@ -1,7 +1,6 @@
 import type { ZodType } from 'zod';
-import { ZodLiteral, ZodObject } from 'zod';
 
-import { RetikzDataError } from '../../error';
+import { extractRegistrationKind } from '../../shared';
 import type { IRRegressionMethod } from './schema';
 
 /** 单条有限数值回归观测点 */
@@ -45,7 +44,7 @@ export type AnyRegressionDefinition = {
   /** 根据已校验参数声明有序子回归依赖 */
   dependencies?: (operation: never) => ReadonlyArray<IRRegressionMethod>;
   /** 校验预测区间是否满足当前回归方法的定义域约束 */
-  validateExtent?: (operation: never, extent: readonly [number, number]) => void;
+  assertExtent?: (operation: never, extent: readonly [number, number]) => void;
 };
 
 /** 回归方法的静默依赖树（不含运行时执行状态） */
@@ -71,7 +70,7 @@ export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressi
   /** 根据已校验参数声明所需的有序子回归依赖 */
   dependencies?: (operation: TOperation) => ReadonlyArray<IRRegressionMethod>;
   /** 校验预测区间是否满足方法专有定义域约束 */
-  validateExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
+  assertExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
 };
 
 /**
@@ -177,21 +176,12 @@ export type AnySynchronousRegressionImplementation = Readonly<{
  * @returns 提取出的 `kind` 字面量字符串
  * @throws {RetikzDataError} Schema 不是对象或 `kind` 不是非空字面量时抛出
  */
-export const extractRegressionKind = (schema: ZodType): string => {
-  if (!(schema instanceof ZodObject))
-    throw new RetikzDataError('data: regression schema must be an object with a literal kind');
-
-  const kind = schema.shape.kind;
-  if (!(kind instanceof ZodLiteral) || typeof kind.value !== 'string' || kind.value.trim().length === 0)
-    throw new RetikzDataError('data: regression kind must be a non-blank literal');
-
-  return kind.value;
-};
+export const extractRegressionKind = (schema: ZodType): string => extractRegistrationKind(schema, 'regression');
 
 /** 经精确解析与实现绑定后的单次回归拟合句柄 */
 export type RegressionResolution = Readonly<{
   /** 拟合单组观测数据，返回包装异常与非有限值检查后的模型 */
   fit: (pairs: ReadonlyArray<RegressionPair>, options?: RegressionFitOptions) => RegressionModel;
   /** 校验预测区间是否合法 */
-  validateExtent: (extent: readonly [number, number]) => void;
+  assertExtent: (extent: readonly [number, number]) => void;
 }>;

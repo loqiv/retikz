@@ -198,13 +198,13 @@ Node 需要提供 `id` 才会登记为可引用的节点；Coordinate 也会登�
 
 `position` 的五种中心定位写法如下：
 
-| 形式       | 写法                            | 作用                         |
-| ---------- | ------------------------------- | ---------------------------- |
-| 笛卡尔坐标 | `[x, y]`                        | 直接指定画布坐标             |
-| 极坐标     | `{ origin?, angle, radius }`    | 从原点按角度和半径定位       |
-| 方向相对   | `{ direction, of, distance? }`  | 从已命名参照点向一个方向移动 |
-| 引用点偏移 | `{ of, offset }`                | 在参照点上叠加二维偏移       |
-| 两点之间   | `{ between: [a, b], fraction }` | 按比例取两个点之间的位置     |
+| 形式       | 写法                                                                                          | 作用                         |
+| ---------- | --------------------------------------------------------------------------------------------- | ---------------------------- |
+| 笛卡尔坐标 | `[x, y]`                                                                                      | 直接指定画布坐标             |
+| 极坐标     | `origin?: string \| IRPosition \| IRPolarPosition`<br />`angle: number`<br />`radius: number` | 从原点按角度和半径定位       |
+| 方向相对   | `direction: Anchor`<br />`of: string`<br />`distance?: number`                                | 从已命名参照点向一个方向移动 |
+| 引用点偏移 | `of: string \| IRPosition \| IRPolarPosition`<br />`offset: [number, number]`                 | 在参照点上叠加二维偏移       |
+| 两点之间   | `between: [IRAbsoluteTarget, IRAbsoluteTarget]`<br />`fraction: number`                       | 按比例取两个点之间的位置     |
 
 <ComponentPreview
   files={['node-position', 'node-position.preview.tsx']}

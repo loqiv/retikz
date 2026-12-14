@@ -7,7 +7,6 @@ import {
   OpacitySchema,
   PathDecorationSchema,
   PathFillSchema,
-  PathStrokeSchema,
   PathTransformSchema,
 } from '@retikz/core';
 import { CenterlineRibbonPathOptionsSchema, RibbonLabelSchema } from '@retikz/extension';
@@ -131,10 +130,10 @@ export const PathMarkAppearanceEncodingSchema = PathEncodingSchema.extend({
 });
 
 /** 开放轨迹跨缺值连接段的常量描边覆盖 */
-export const PlotPathConnectNullsStyleSchema = PathStrokeSchema.extend({
+export const PlotPathConnectNullsStyleSchema = GraphicStrokeSchema.extend({
   stroke: CssColorSchema.optional(),
   strokeOpacity: OpacitySchema.optional(),
-  dashPattern: PathStrokeSchema.shape.dashPattern.unwrap().default([6, 4]).optional(),
+  dashPattern: GraphicStrokeSchema.shape.dashPattern.unwrap().default([6, 4]).optional(),
 }).describe('Stroke overrides for bridges across missing projected points in an open unfilled path');
 
 /** 校验循环、基线或逐行堆叠基线闭合策略；几何闭合不自动开启填充 */

@@ -1,21 +1,16 @@
-import type { IRChild, IRNode, IRPathBase, IRScope } from '@retikz/core';
+import type { IRChild } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 
 import type { DimensionRole } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { isAxisGuide } from '../../resolve/composition';
 import type { IRPlotAxisGuide, IRPlotGuide } from '../../schemas';
+import { isIRNode, isIRScope, isIRPath } from '../../shared';
 
 const mergeContextMeta = (meta: JsonObject | undefined, context: JsonObject): JsonObject => ({
   ...(meta ?? {}),
   ...context,
 });
-
-const isIRScope = (child: IRChild): child is IRScope => child.type === 'scope' && 'children' in child;
-
-const isIRNode = (child: IRChild): child is IRNode => child.type === 'node' && 'position' in child;
-
-const isIRPath = (child: IRChild): child is IRPathBase => child.type === 'path' && 'children' in child;
 
 /** 关闭 axis guide 的 grid 输出，同时保留其它 guide 字段 */
 export const withoutAxisGrid = (guides: ReadonlyArray<IRPlotGuide>): Array<IRPlotGuide> =>

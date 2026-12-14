@@ -1,3 +1,4 @@
+import { safeThrownDetail } from '@retikz/core';
 import type { TexLowerer } from '@retikz/core';
 import { useEffect, useRef, useState } from 'react';
 
@@ -121,7 +122,7 @@ export const useLowerTex = (options?: MathJaxLowerTexOptions): MathJaxLowerTexSt
         const diagnostic: TexLoweringDiagnostic = {
           kind: 'engine-error',
           source: '',
-          message: error instanceof Error ? error.message : String(error),
+          message: safeThrownDetail(error),
         };
         setStateEntry({ key: engineKey, state: { status: 'error', diagnostic } });
         if (engineEntry.diagnosticReported) return;

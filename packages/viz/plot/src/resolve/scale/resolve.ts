@@ -14,7 +14,7 @@ import { RetikzPlotError } from '../../error';
 import { safeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
 import { PathClosureKind, BuiltinPlotMark, BuiltinPlotScale } from '../../schemas';
-import { resolvePaddedDomain } from './domain';
+import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
 import { positionScaleOf, resolvePositionMapping, domainPaddingScaleOf, resolveColorMapping } from './mapping';
 import type { ScaleResolveContext } from './types';
 
@@ -110,7 +110,7 @@ export const resolveBuiltinPositionOperation = (
     }
     case BuiltinPlotScale.Pow: {
       const sourceDomain = operation.domain ?? safeExtent(numericValues);
-      const exponent = operation.exponent ?? 2;
+      const exponent = operation.exponent ?? DEFAULT_POW_EXPONENT;
       if (!Number.isInteger(exponent) && (sourceDomain[0] < 0 || sourceDomain[1] < 0)) {
         throw new RetikzPlotError(
           `plot: pow scale "${operation.name}" with non-integer exponent ${exponent} requires a non-negative domain (got [${sourceDomain[0]}, ${sourceDomain[1]}])`,

@@ -110,15 +110,13 @@ describe('裁剪提供者', () => {
       kind: 'rect',
       schema: strictObject({ kind: literal('rect'), params: strictObject({}) }),
 
-      lower: () => {
-        return {
-          commands: [
-            { kind: 'move', to: [0, 0] },
-            { kind: 'line', to: [1, 1] },
-          ],
-          fillRule: 'nonzero',
-        };
-      },
+      lower: () => ({
+        commands: [
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [1, 1] },
+        ],
+        fillRule: 'nonzero',
+      }),
     });
 
     expect(
@@ -134,15 +132,13 @@ describe('裁剪提供者', () => {
       kind: 'other',
       schema: strictObject({ kind: literal('other'), params: strictObject({}) }),
 
-      lower: () => {
-        return {
-          commands: [
-            { kind: 'move', to: [0, 0] },
-            { kind: 'line', to: [1, 1] },
-          ],
-          fillRule: 'nonzero',
-        };
-      },
+      lower: () => ({
+        commands: [
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [1, 1] },
+        ],
+        fillRule: 'nonzero',
+      }),
     });
 
     expect(() =>

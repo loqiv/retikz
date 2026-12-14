@@ -1,10 +1,8 @@
 import type { IRPaintValue } from '@retikz/core';
-import { coerceTimestamp, resolveFieldPath } from '@retikz/data';
-import { FieldMeasurementType, BuiltinCategoryOrderMode } from '@retikz/data';
+import { coerceTimestamp, resolveFieldPath, FieldMeasurementType, BuiltinCategoryOrderMode } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
-import type { ChannelScaleResolveContext, MarkChannelDefinition } from '../../../contract';
-import type { ChannelPaletteContext } from '../../../contract';
+import type { ChannelScaleResolveContext, MarkChannelDefinition, ChannelPaletteContext } from '../../../contract';
 import {
   channelField,
   channelScale,
@@ -17,9 +15,6 @@ import { RetikzPlotError } from '../../../error';
 import type { IRPlotChannel, IRPlotMark, IRPlotScaleOperation } from '../../../schemas';
 import { BuiltinPlotScale } from '../../../schemas';
 
-/** plot 通道可下沉到 core 的颜色或 paint 值 */
-export type PlotPaint = IRPaintValue;
-
 /** 颜色通道 definition 的名称、取值与图例配置 */
 export type ColorChannelDefinitionOptions = {
   /** 创建的颜色类通道名称 */
@@ -27,7 +22,7 @@ export type ColorChannelDefinitionOptions = {
   /** 从 mark 中读取该通道的绑定 */
   pick: (mark: IRPlotMark) => IRPlotChannel | undefined;
   /** 无有效字段编码时使用的固定 paint 属性 */
-  property?: (mark: IRPlotMark) => PlotPaint | undefined;
+  property?: (mark: IRPlotMark) => IRPaintValue | undefined;
 };
 
 const colorResolveContext = (
@@ -52,7 +47,7 @@ const colorResolveContext = (
  */
 export const makeColorChannelDefinition = (
   options: ColorChannelDefinitionOptions,
-): MarkChannelDefinition<PlotPaint> => ({
+): MarkChannelDefinition<IRPaintValue> => ({
   channel: options.channel,
   kind: ChannelDefinitionKind.Mark,
   resolve: (ctx, mark) => {
@@ -122,11 +117,11 @@ export const makeColorChannelDefinition = (
 /** 内置 paint 通道 definition 的按名称索引类型 */
 type BuiltinPaintChannels = {
   /** 供 mark 消费的主颜色通道 */
-  color: MarkChannelDefinition<PlotPaint>;
+  color: MarkChannelDefinition<IRPaintValue>;
   /** 供 mark 消费的填充通道 */
-  fill: MarkChannelDefinition<PlotPaint>;
+  fill: MarkChannelDefinition<IRPaintValue>;
   /** 供 mark 消费的描边通道 */
-  stroke: MarkChannelDefinition<PlotPaint>;
+  stroke: MarkChannelDefinition<IRPaintValue>;
 };
 
 /**
@@ -137,16 +132,16 @@ export const createBuiltinPaintChannels = (): BuiltinPaintChannels => ({
   color: makeColorChannelDefinition({
     channel: 'color',
     pick: mark => markChannelEncoding(mark, 'color'),
-    property: mark => markProperty<PlotPaint>(mark, 'color'),
+    property: mark => markProperty<IRPaintValue>(mark, 'color'),
   }),
   fill: makeColorChannelDefinition({
     channel: 'fill',
     pick: mark => markChannelEncoding(mark, 'fill'),
-    property: mark => markProperty<PlotPaint>(mark, 'fill'),
+    property: mark => markProperty<IRPaintValue>(mark, 'fill'),
   }),
   stroke: makeColorChannelDefinition({
     channel: 'stroke',
     pick: mark => markChannelEncoding(mark, 'stroke'),
-    property: mark => markProperty<PlotPaint>(mark, 'stroke'),
+    property: mark => markProperty<IRPaintValue>(mark, 'stroke'),
   }),
 });

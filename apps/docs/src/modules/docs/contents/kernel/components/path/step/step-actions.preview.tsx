@@ -62,31 +62,29 @@ export type StepActionsPreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const StepActionsPreview = (values: StepActionsPreviewValues) => {
-  return (
-    <Layout viewBox={{ x: -140, y: -120, width: 280, height: 240 }}>
-      {values.actionKind !== 'rectangle' && values.actionKind !== 'move' && (
-        <>
-          <Node id="A" position={[-90, -45]} style={{ stroke: 'gray', dashed: true }}>
-            a
+export const StepActionsPreview = (values: StepActionsPreviewValues) => (
+  <Layout viewBox={{ x: -140, y: -120, width: 280, height: 240 }}>
+    {values.actionKind !== 'rectangle' && values.actionKind !== 'move' && (
+      <>
+        <Node id="A" position={[-90, -45]} style={{ stroke: 'gray', dashed: true }}>
+          a
+        </Node>
+        <Node id="B" position={[90, 45]} style={{ stroke: 'gray', dashed: true }}>
+          b
+        </Node>
+        {values.actionKind === 'cycle' && (
+          <Node id="C" position={[0, 90]} style={{ stroke: 'gray', dashed: true }}>
+            c
           </Node>
-          <Node id="B" position={[90, 45]} style={{ stroke: 'gray', dashed: true }}>
-            b
-          </Node>
-          {values.actionKind === 'cycle' && (
-            <Node id="C" position={[0, 90]} style={{ stroke: 'gray', dashed: true }}>
-              c
-            </Node>
-          )}
-        </>
-      )}
-      {values.actionKind === 'fold' && (
-        <Path style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }}>
-          <Step kind="move" to="A.center" />
-          <Step kind="line" to="B.center" />
-        </Path>
-      )}
-      {actionOf(values)}
-    </Layout>
-  );
-};
+        )}
+      </>
+    )}
+    {values.actionKind === 'fold' && (
+      <Path style={{ stroke: 'gray', dashPattern: [1, 4], lineCap: 'round' }}>
+        <Step kind="move" to="A.center" />
+        <Step kind="line" to="B.center" />
+      </Path>
+    )}
+    {actionOf(values)}
+  </Layout>
+);

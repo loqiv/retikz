@@ -20,7 +20,7 @@ const buildDetailColumn = (column: InputTableDetailColumn): IRTableDetailColumn 
  */
 export const createDetailTableIR = (input: InputDetailTableConfig): IRDetailTable => {
   const { dataRef, model, columns, header, ...root } = input;
-  return structuredClone({
+  return {
     namespace: TABLE_NAMESPACE,
     type: TableComposite.Table,
     ...root,
@@ -33,7 +33,7 @@ export const createDetailTableIR = (input: InputDetailTableConfig): IRDetailTabl
       columns: columns.map(buildDetailColumn),
       ...(header === undefined ? {} : { header }),
     },
-  });
+  };
 };
 
 /**
@@ -43,7 +43,7 @@ export const createDetailTableIR = (input: InputDetailTableConfig): IRDetailTabl
  */
 export const createManualTableIR = (input: InputManualTableConfig): IRManualTable => {
   const { rows, rowKinds, ...root } = input;
-  return structuredClone({
+  return {
     namespace: TABLE_NAMESPACE,
     type: TableComposite.Table,
     ...root,
@@ -52,5 +52,5 @@ export const createManualTableIR = (input: InputManualTableConfig): IRManualTabl
       rows,
       ...(rowKinds === undefined ? {} : { rowKinds }),
     },
-  });
+  };
 };

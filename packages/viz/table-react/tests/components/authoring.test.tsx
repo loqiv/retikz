@@ -55,6 +55,16 @@ const contributionOf = <TProps,>(component: InputTableComponent, props: TProps, 
   tableInputEmbedAdapter.lower(inputOf(component, props), contextOf(id));
 
 describe('Table React 组成编写收集器', () => {
+  it('通用 Table 不为手工表 IR 注入根数据执行选项', () => {
+    const spec = manualTable({ rows: [[0]] });
+    expect(() =>
+      resolveReactTableRuntime(ReactTableRuntimeKind.Table, {
+        spec,
+        dataExecution: { mode: 'builtin' },
+      }),
+    ).toThrow(/Manual Table does not accept dataExecution/);
+  });
+
   it('通过 Fragments、数组和空节点收集有序的 DetailColumn 标记', () => {
     const columns = buildDetailColumns(
       <>

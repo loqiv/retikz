@@ -1,4 +1,6 @@
-import type { IRFont, IRLine, IRTextBlock } from '@retikz/core';
+import type { IRLine, IRTextBlock } from '@retikz/core';
+import { pickDefined } from '@retikz/foundation';
+import type { TextProps } from '@retikz/react';
 import { Text } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 import { createElement, Fragment, isValidElement } from 'react';
@@ -6,13 +8,10 @@ import { createElement, Fragment, isValidElement } from 'react';
 import { ChartDisplayName } from '../display-name';
 import { RetikzChartReactError } from '../error';
 
-/** 图表展示文本标记允许传入的正文内容（字符串、透明 `Fragment` 或 Core `<Text>`） */
-export type ChartTextAuthoring = ReactNode;
-
 /** 图表展示文本标记组件（`ChartTitle`、`ChartSubtitle`、`ChartNote`、`ChartSource`）的公共属性 */
 export type ChartPresentationMarkerProps = Readonly<{
   /** 展示文本正文，支持字符串、透明 `Fragment` 或 Core `<Text>` */
-  children: ChartTextAuthoring;
+  children: ReactNode;
 }>;
 
 type ChartPresentationMarkerSlot = 'title' | 'subtitle' | 'note' | 'source';
@@ -48,10 +47,8 @@ export const ChartSource = createPresentationMarker('source', ChartDisplayName.C
 const isPresentationMarker = (value: unknown): value is ChartPresentationMarkerComponent =>
   value === ChartTitle || value === ChartSubtitle || value === ChartNote || value === ChartSource;
 
-type ChartTextLine = IRLine;
-
-const textLinesOf = (children: ReactNode): Array<ChartTextLine> => {
-  const lines: Array<ChartTextLine> = [];
+const textLinesOf = (children: ReactNode): Array<IRLine> => {
+  const lines: Array<IRLine> = [];
 
   const append = (value: ReactNode): void => {
     if (value === null || value === undefined || typeof value === 'boolean') return;
@@ -70,18 +67,13 @@ const textLinesOf = (children: ReactNode): Array<ChartTextLine> => {
       return;
     }
 
-    if (isValidElement(value) && value.type === Text) {
-      const props = value.props as { children: string | number; fill?: string; opacity?: number; font?: IRFont };
+    if (isValidElement<TextProps>(value) && value.type === Text) {
+      const props = value.props;
       const text = String(props.children);
-      const line: ChartTextLine =
+      const line: IRLine =
         props.fill === undefined && props.opacity === undefined && props.font === undefined
           ? text
-          : {
-              text,
-              ...(props.fill === undefined ? {} : { fill: props.fill }),
-              ...(props.opacity === undefined ? {} : { opacity: props.opacity }),
-              ...(props.font === undefined ? {} : { font: props.font }),
-            };
+          : { text, ...pickDefined(props, ['fill', 'opacity', 'font']) };
       lines.push(line);
 
       return;
@@ -91,9 +83,6 @@ const textLinesOf = (children: ReactNode): Array<ChartTextLine> => {
   };
 
   append(children);
-  if (lines.length === 0)
-    throw new RetikzChartReactError('chart react: presentation marker requires at least one text line');
-
   return lines;
 };
 

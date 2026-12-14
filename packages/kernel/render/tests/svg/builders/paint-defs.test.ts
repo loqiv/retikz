@@ -76,9 +76,8 @@ describe('buildPrim — PaintValue stroke 分派', () => {
 });
 
 describe('renderPaintDefs — 渐变物化', () => {
-  const childrenOf = (resources: Array<SceneResource>): Array<SvgNode> => {
-    return renderPaintDefs({ resources, idFor: id => `g-${id}` });
-  };
+  const childrenOf = (resources: Array<SceneResource>): Array<SvgNode> =>
+    renderPaintDefs({ resources, idFor: id => `g-${id}` });
 
   it('linearGradient：type / id / x1x2（angle 90 = 竖直）/ stops', () => {
     const [g] = childrenOf([

@@ -40,16 +40,14 @@ export type DrawLabelPreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const DrawLabelPreview = (values: DrawLabelPreviewValues) => {
-  return (
-    <Layout viewBox={{ x: -40, y: -120, width: 440, height: 240 }}>
-      <Node id="A" position={[0, -60]} style={{ stroke: 'gray', dashed: true }}>
-        a
-      </Node>
-      <Node id="B" position={[360, 60]} style={{ stroke: 'gray', dashed: true }}>
-        b
-      </Node>
-      <Draw cornerRadius={values.cornerRadius} way={wayOf(values)} arrow="->" />
-    </Layout>
-  );
-};
+export const DrawLabelPreview = (values: DrawLabelPreviewValues) => (
+  <Layout viewBox={{ x: -40, y: -120, width: 440, height: 240 }}>
+    <Node id="A" position={[0, -60]} style={{ stroke: 'gray', dashed: true }}>
+      a
+    </Node>
+    <Node id="B" position={[360, 60]} style={{ stroke: 'gray', dashed: true }}>
+      b
+    </Node>
+    <Draw cornerRadius={values.cornerRadius} way={wayOf(values)} arrow="->" />
+  </Layout>
+);

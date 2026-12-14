@@ -1,8 +1,10 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
 import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import type { AssertEqual, ValueOf } from '@retikz/foundation';
+import { pickDefined } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
 import type { PreparedTableData } from '@retikz/table';
+import { TableStructureKind } from '@retikz/table';
 import type {
   IRTable,
   IRManualTable,
@@ -118,10 +120,8 @@ const lowerOptionsOf = (props: TableCommonProps): TablesLoweringOptions => ({
 });
 
 /** 统一提取 `<DetailTable>` 的 `columns` 属性或 `<DetailColumn>` 子节点 */
-const detailColumnsOf = (props: DetailTableProps): Array<InputTableDetailColumn> => {
-  if (props.columns !== undefined) return props.columns;
-  return buildDetailColumns(props.children);
-};
+const detailColumnsOf = (props: DetailTableProps): Array<InputTableDetailColumn> =>
+  props.columns !== undefined ? props.columns : buildDetailColumns(props.children);
 
 /** 统一提取 `<ManualTable>` 的 `rows` 属性或 `<Row>` / `<Cell>` 子节点 */
 const manualStructureOf = (props: ManualTableProps): Pick<InputManualTableConfig, 'rows' | 'rowKinds'> => {
@@ -133,27 +133,29 @@ const manualStructureOf = (props: ManualTableProps): Pick<InputManualTableConfig
   };
 };
 
+/** 两种声明入口都可以提供的表格根配置；不把宿主或数据准备选项写入 Source */
+const TABLE_ROOT_KEYS = [
+  'id',
+  'layout',
+  'meta',
+  'rules',
+  'encodings',
+  'defaultCellLayout',
+  'defaultAppearance',
+  'defaultVisual',
+  'defaultTable',
+] as const satisfies ReadonlyArray<keyof (DetailTableProps | ManualTableProps)>;
+
 /** 从 `<DetailTable>` 属性构造无框架明细表格输入 */
 const detailTableOf = (props: DetailTableProps): InputDetailTable => {
   const columns = detailColumnsOf(props);
   return {
     kind: InputTableKind.Detail,
     input: {
-      ...(props.id === undefined ? {} : { id: props.id }),
+      ...pickDefined(props, TABLE_ROOT_KEYS),
       dataRef: props.dataRef,
-      ...(props.model === undefined ? {} : { model: props.model }),
-      ...(props.transform === undefined ? {} : { transform: props.transform }),
-      ...(props.dataExecution === undefined ? {} : { dataExecution: props.dataExecution }),
+      ...pickDefined(props, ['model', 'transform', 'dataExecution', 'header']),
       columns,
-      ...(props.header === undefined ? {} : { header: props.header }),
-      ...(props.layout === undefined ? {} : { layout: props.layout }),
-      ...(props.meta === undefined ? {} : { meta: props.meta }),
-      ...(props.rules === undefined ? {} : { rules: props.rules }),
-      ...(props.encodings === undefined ? {} : { encodings: props.encodings }),
-      ...(props.defaultCellLayout === undefined ? {} : { defaultCellLayout: props.defaultCellLayout }),
-      ...(props.defaultAppearance === undefined ? {} : { defaultAppearance: props.defaultAppearance }),
-      ...(props.defaultVisual === undefined ? {} : { defaultVisual: props.defaultVisual }),
-      ...(props.defaultTable === undefined ? {} : { defaultTable: props.defaultTable }),
     },
   };
 };
@@ -164,16 +166,8 @@ const manualTableOf = (props: ManualTableProps): InputManualTable => {
   return {
     kind: InputTableKind.Manual,
     input: {
-      ...(props.id === undefined ? {} : { id: props.id }),
+      ...pickDefined(props, TABLE_ROOT_KEYS),
       ...structure,
-      ...(props.layout === undefined ? {} : { layout: props.layout }),
-      ...(props.meta === undefined ? {} : { meta: props.meta }),
-      ...(props.rules === undefined ? {} : { rules: props.rules }),
-      ...(props.encodings === undefined ? {} : { encodings: props.encodings }),
-      ...(props.defaultCellLayout === undefined ? {} : { defaultCellLayout: props.defaultCellLayout }),
-      ...(props.defaultAppearance === undefined ? {} : { defaultAppearance: props.defaultAppearance }),
-      ...(props.defaultVisual === undefined ? {} : { defaultVisual: props.defaultVisual }),
-      ...(props.defaultTable === undefined ? {} : { defaultTable: props.defaultTable }),
     },
   };
 };
@@ -216,34 +210,40 @@ export const resolveReactTableRuntime = (
   let datasetSource: ExternalDatasets | Array<DataRecord>;
   let datasetReference: string | undefined;
   let preparedData: PreparedTableData | undefined;
-  if (kind === ReactTableRuntimeKind.Table) {
-    const tableProps = props as TableProps;
-    if (tableProps.dataExecution !== undefined && tableProps.spec.dataExecution !== undefined)
-      throw new RetikzTableReactError('Table dataExecution cannot be supplied in both spec and root props');
-
-    table = tableProps.spec;
-    if (tableProps.dataExecution !== undefined) {
-      const isManual = (source: IRTable): source is IRManualTable => source.structure.kind === InputTableKind.Manual;
-      if (isManual(table)) throw new RetikzTableReactError('Manual Table does not accept dataExecution');
-      table = { ...table, dataExecution: tableProps.dataExecution };
+  switch (kind) {
+    case ReactTableRuntimeKind.Table: {
+      const tableProps = props as TableProps;
+      if (tableProps.dataExecution !== undefined && tableProps.spec.dataExecution !== undefined)
+        throw new RetikzTableReactError('Table dataExecution cannot be supplied in both spec and root props');
+      table = tableProps.spec;
+      if (tableProps.dataExecution !== undefined) {
+        const isManual = (source: IRTable): source is IRManualTable =>
+          source.structure.kind === TableStructureKind.Manual;
+        if (isManual(table)) throw new RetikzTableReactError('Manual Table does not accept dataExecution');
+        table = { ...table, dataExecution: tableProps.dataExecution };
+      }
+      datasets = tableProps.datasets ?? EMPTY_DATASETS;
+      datasetSource = datasets;
+      preparedData = tableProps.preparedData;
+      break;
     }
-
-    datasets = tableProps.datasets ?? EMPTY_DATASETS;
-    datasetSource = datasets;
-    preparedData = tableProps.preparedData;
-  } else if (kind === ReactTableRuntimeKind.Detail) {
-    const detailProps = props as DetailTableProps;
-    const detailTable = detailTableOf(detailProps);
-    table = detailTable;
-    datasets = detailProps.rows === undefined ? EMPTY_DATASETS : { [detailTable.input.dataRef]: detailProps.rows };
-    datasetSource = detailProps.rows ?? EMPTY_DATASETS;
-    datasetReference = detailTable.input.dataRef;
-    preparedData = detailProps.preparedData;
-  } else {
-    const manualProps = props as ManualTableProps;
-    table = manualTableOf(manualProps);
-    datasets = EMPTY_DATASETS;
-    datasetSource = EMPTY_DATASETS;
+    case ReactTableRuntimeKind.Detail: {
+      const detailProps = props as DetailTableProps;
+      const detailTable = detailTableOf(detailProps);
+      table = detailTable;
+      datasets = detailProps.rows === undefined ? EMPTY_DATASETS : { [detailTable.input.dataRef]: detailProps.rows };
+      datasetSource = detailProps.rows ?? EMPTY_DATASETS;
+      datasetReference = detailTable.input.dataRef;
+      preparedData = detailProps.preparedData;
+      break;
+    }
+    default: {
+      const manualProps = props as ManualTableProps;
+      table = manualTableOf(manualProps);
+      datasets = EMPTY_DATASETS;
+      datasetSource = EMPTY_DATASETS;
+      break;
+    }
   }
 
   if (options.embedded) {

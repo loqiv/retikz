@@ -158,9 +158,8 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     dimension: DimensionRole,
   ): CompositionAxisPolicy => compositionAxisPolicyOf(resolve, compositionState, dimension);
 
-  const rolesOf = (coordinate: IRPlotCoordinateOperation): ReadonlySet<DimensionRole> => {
-    return new Set(resolveCoordinateDefinition(coordinate, coordinateRegistry).roles);
-  };
+  const rolesOf = (coordinate: IRPlotCoordinateOperation): ReadonlySet<DimensionRole> =>
+    new Set(resolveCoordinateDefinition(coordinate, coordinateRegistry).roles);
 
   const assertScaffoldRole = (role: DimensionRole, roles: ReadonlySet<DimensionRole>, scaffoldId: string): void => {
     if (!roles.has(role)) {
@@ -259,10 +258,16 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     if (sourceScope === undefined) return false;
 
     const applyTo = axisGridApplyToOf(guide, scopeResolveOf(sourceScope), compositionPolicyContext);
-    if (applyTo === null) return false;
-    if (applyTo === AxisGridApplyTo.None) return false;
-    if (applyTo === AxisGridApplyTo.Local) return sourceScope.id === scope.id;
-    if (applyTo === AxisGridApplyTo.All) return scopeSharesAxisRole(sourceScope, scope, guide.dimension);
+    switch (applyTo) {
+      case null:
+        return false;
+      case AxisGridApplyTo.None:
+        return false;
+      case AxisGridApplyTo.Local:
+        return sourceScope.id === scope.id;
+      case AxisGridApplyTo.All:
+        return scopeSharesAxisRole(sourceScope, scope, guide.dimension);
+    }
 
     const selector = axisGridSelectorOf(guide);
 

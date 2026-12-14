@@ -1,5 +1,11 @@
-import { RetikzCoreError, RetikzCoreErrorCode, SceneSchema } from '@retikz/core';
-import type { IRScene, Scene, TexLowerer } from '@retikz/core';
+import {
+  DEFAULT_CANONICAL_THEME,
+  isLayoutProbeRecoverableError,
+  RetikzCoreError,
+  RetikzCoreErrorCode,
+  SceneSchema,
+} from '@retikz/core';
+import type { IRScene, Scene, TexLowerer, ThemeMode } from '@retikz/core';
 import { SceneReconciler } from '@retikz/reconciler';
 
 import { RetikzCliError, RetikzCliErrorCode } from './error.js';
@@ -14,7 +20,7 @@ export interface PreparedDiagram {
   /** 编译阶段产生的结构化告警 */
   warnings: Array<Diagnostic>;
   /** 生效的主题模式 */
-  theme: 'light' | 'dark';
+  theme: ThemeMode;
   /** 当前使用的文本度量器标识 */
   measurer: TextMeasurerKind;
 }
@@ -92,7 +98,7 @@ const createInputError = (diagnostics: ReadonlyArray<Diagnostic>, cause?: unknow
   });
 
 /** 在递归 schema 处理前限制 JSON 嵌套和规模；共享引用不视作新的类型 */
-const checkSize = (input: unknown): void => {
+const assertSceneInputSize = (input: unknown): void => {
   let count = 0;
   const visit = (value: unknown, depth: number): void => {
     if (++count > 500_000 || depth > 128) {
@@ -128,15 +134,12 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
         message,
         path: pointer(path),
       })),
-      theme: ir.theme?.mode ?? 'light',
+      theme: ir.theme?.mode ?? DEFAULT_CANONICAL_THEME.mode,
       measurer,
     };
   } catch (error) {
     // 布局试算会包装节点字段错误；只解开已知的试算包装，不把任意内部异常归为输入错误
-    const failure =
-      error instanceof RetikzCoreError && error.code === RetikzCoreErrorCode.CompileLayoutProbeRecoverable
-        ? error.cause
-        : error;
+    const failure = isLayoutProbeRecoverableError(error) ? error.cause : error;
     if (failure instanceof RetikzCoreError && inputErrorCodes.has(failure.code)) {
       const diagnostic: Diagnostic = { code: failure.code, message: failure.message };
       const path = failure.details.fieldPath;
@@ -152,12 +155,8 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
 };
 
 /** 两种命令共用一次校验与编译；显式要求公式时拒绝包含公式降级的结果。 */
-export const prepareWithLowerer = (
-  input: unknown,
-  theme?: 'light' | 'dark',
-  lowerTex?: TexLowerer,
-): PreparedDiagram => {
-  checkSize(input);
+export const prepareWithLowerer = (input: unknown, theme?: ThemeMode, lowerTex?: TexLowerer): PreparedDiagram => {
+  assertSceneInputSize(input);
   const parsed = SceneSchema.safeParse(input);
   if (!parsed.success) {
     const diagnostics = parsed.error.issues.flatMap(issue => locateIssues(issue));
@@ -173,5 +172,4 @@ export const prepareWithLowerer = (
 };
 
 /** 校验原始 kernel IR 并试编译一次；显式主题优先于 IR 的根主题 */
-export const prepareDiagram = (input: unknown, theme?: 'light' | 'dark'): PreparedDiagram =>
-  prepareWithLowerer(input, theme);
+export const prepareDiagram = (input: unknown, theme?: ThemeMode): PreparedDiagram => prepareWithLowerer(input, theme);

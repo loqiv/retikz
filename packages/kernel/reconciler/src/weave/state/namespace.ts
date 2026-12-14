@@ -1,3 +1,4 @@
+import { hasPropertyPathPrefix } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { NamespaceFrameChange } from '../../execute';
@@ -140,7 +141,7 @@ export class WeaveNameIndex {
     let inclusive = false;
     for (;;) {
       const withinBoundary = (path: PropertyPath) => {
-        if (closed && boundary.every((part, index) => path[index] === part)) return true;
+        if (closed && hasPropertyPathPrefix(path, boundary)) return true;
         const order = this.compare(path, boundary);
         return order < 0 || (inclusive && order === 0);
       };

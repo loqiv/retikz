@@ -1089,16 +1089,16 @@ const resolveSourceSignature = (
       )
         return `export declare ${declarationKind} ${declaration.name.getText()}: ${print(explicitType)};`;
 
-      const overloads = callSignatures.map(signature => {
+      const overloads = callSignatures.map(signature =>
         // 读取实例化后的签名，避免泛型调用接口泄漏未绑定的类型参数
-        return checker.signatureToString(
+        checker.signatureToString(
           signature,
           declaration,
           ts.TypeFormatFlags.NoTruncation |
             ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
             ts.TypeFormatFlags.WriteArrayAsGenericType,
-        );
-      });
+        ),
+      );
 
       return `export declare ${declarationKind} ${declaration.name.getText()}: {\n${overloads.map(signature => `  ${signature};`).join('\n')}\n};`;
     }

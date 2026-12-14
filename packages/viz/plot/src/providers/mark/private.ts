@@ -1,13 +1,12 @@
-import type { IRNode, IRNodeDefault, IRScope } from '@retikz/core';
+import type { IRPaintValue, IRNode, IRNodeDefault, IRScope } from '@retikz/core';
 
 import { cellGeometryAnchor } from '../../contract';
 import type { CellGeometry, ChannelValueResolver } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
 import { colorGroupedScope, constantNodeStyleOverrides, DEFAULT_FILL } from './_shared';
-import type { MarkPaint } from './_shared';
 
 /** 柱 node 样式（rectangle + padding0 + 无描边，使 minimumSize 即真实柱尺寸） */
-const barStyle = (fill: MarkPaint, stroke: MarkPaint | undefined): IRNodeDefault => ({
+const barStyle = (fill: IRPaintValue, stroke: IRPaintValue | undefined): IRNodeDefault => ({
   shape: 'rectangle',
   style: {
     strokeWidth: stroke === undefined ? 0 : 1,
@@ -21,7 +20,7 @@ const barStyle = (fill: MarkPaint, stroke: MarkPaint | undefined): IRNodeDefault
 });
 
 /** sector / contour node 样式（shape 自带几何，padding0 + 无描边，纯填充） */
-const shapeStyle = (fill: MarkPaint, stroke: MarkPaint | undefined): IRNodeDefault => ({
+const shapeStyle = (fill: IRPaintValue, stroke: IRPaintValue | undefined): IRNodeDefault => ({
   style: {
     strokeWidth: stroke === undefined ? 0 : 1,
     ...(typeof fill === 'string' ? { color: fill } : {}),
@@ -37,7 +36,7 @@ const shapeStyle = (fill: MarkPaint, stroke: MarkPaint | undefined): IRNodeDefau
 const styleForGeometry = (
   kind: CellGeometry['kind'],
   mark: IRPlotMark,
-): ((fill: MarkPaint, stroke?: MarkPaint) => IRNodeDefault) => {
+): ((fill: IRPaintValue, stroke?: IRPaintValue) => IRNodeDefault) => {
   const base = kind === 'rect' ? barStyle : shapeStyle;
   return (fill, stroke) => {
     const defaults = base(fill, stroke);
@@ -51,8 +50,8 @@ export const cellLayer = (
   kind: CellGeometry['kind'],
   mark: IRPlotMark,
   colorOf: ChannelValueResolver<string> | undefined,
-  defaultFill: MarkPaint = DEFAULT_FILL,
-  defaultStroke?: MarkPaint,
+  defaultFill: IRPaintValue = DEFAULT_FILL,
+  defaultStroke?: IRPaintValue,
 ): IRScope => {
   const styleFor = styleForGeometry(kind, mark);
   return colorOf

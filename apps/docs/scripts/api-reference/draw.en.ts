@@ -362,6 +362,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   'Smooth action：过当前游标 + `points` 的平滑曲线': 'Smooth action: a smooth curve through the cursor and `points`',
   '游标为隐式首 knot，曲线依次穿过 `points` 每个点；编译期经 centripetal Catmull-Rom 转成 cubic 链。\n  需前置 step 设游标；游标终于 `points` 末项。`tension` 缺省 1（标准 centripetal CR），<1 更紧、>1 更鼓':
     'The cursor is the implicit first knot; the curve passes through each entry in `points`, using centripetal Catmull–Rom converted to cubics. A preceding step must set the cursor, which ends at the last point. `tension` defaults to 1; values below 1 tighten the curve and values above 1 increase the bulge',
+  平滑曲线按顺序经过的目标列表: 'Ordered targets through which the smooth curve passes',
   '平滑曲线 step 鉴别字面量': 'Discriminant for a smooth step',
   '边标注，沿生成 cubic 按贝塞尔参数定位': 'Edge label positioned by Bézier parameter along the generated cubics',
   '游标之后依次穿过的点（顺序敏感）；单点 = 一段曲线，游标终于末点':
@@ -543,7 +544,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '路径 `way` 简写数组，作为路径步骤序列的紧凑输入形态':
     'Compact `way` shorthand array representing a sequence of path steps',
   '目标点类型，默认为 `IRTarget`': 'Target point type; defaults to `IRTarget`',
-  '贝塞尔控制点类型，默认为 `IRControlPoint`': 'Bézier control point type; defaults to `IRControlPoint`',
+  '贝塞尔控制点类型，默认为 `IRPosition`': 'Bézier control point type; defaults to `IRPosition`',
   '单轴直线目标类型，默认为 `IRAxisLineTarget`': 'Axis-line target type; defaults to `IRAxisLineTarget`',
   '路径 `way` 简写数组中的单个元素': 'A single item in a path `way` shorthand array',
   '坐标、极坐标或节点引用字符串会展开为 `line`（首项为 `move`）；`WayRelativeItem` 展开为相对偏移；`horizontalTo`/`verticalTo` 展开为单轴直线；折线、贝塞尔与弯曲算子与下一项合并；圆弧、整圆、整椭圆算子以上一项为圆心；`DrawWay.Cycle` 闭合当前子路径':

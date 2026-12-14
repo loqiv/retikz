@@ -1,10 +1,4 @@
-export * from './anchor';
-export * from './at';
-export { BetweenPositionSchema } from './between';
-export type { IRAbsoluteTarget, IRBetweenPosition } from './between';
-export { AnchorRefSchema, NodeTargetSchema } from './target';
-export type { IRAnchorRef, IRNodeTarget } from './target';
-export * from './offset';
-export * from './polar';
 export * from './position';
+export { AnchorPositionSchema, AnchorRefSchema, BetweenPositionSchema, NodeTargetSchema } from './target';
+export type { IRAbsoluteTarget, IRAnchorPosition, IRAnchorRef, IRBetweenPosition, IRNodeTarget } from './target';
 export * from './transform';

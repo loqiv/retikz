@@ -1,6 +1,7 @@
 import type { LayoutAlignmentGuideDimension, LayoutChildResult } from '@retikz/core';
+import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
-import type { KeyedLayoutItem, LayoutAlignmentWithBaseline, LayoutInsets, LayoutRect } from '../_layout';
+import type { KeyedLayoutItem, LayoutAlignmentWithBaseline } from '../_layout';
 import type { CanonicalFlexLayoutItem } from './resolve';
 
 /** Flex 主轴与交叉轴对应的物理坐标轴 */
@@ -48,9 +49,9 @@ export type PlacedFlexItem = {
   /** 子项在原始输入列表中的零基索引 */
   sourceIndex: number;
   /** 已展开为四边数值的子项外边距 */
-  margin: LayoutInsets;
+  margin: BoundsInsets;
   /** 子项在容器坐标系中被分配的物理槽位矩形 */
-  slotBounds: LayoutRect;
+  slotBounds: BoundsRect;
   /** 子项在最终提案下的布局编译结果 */
   result: LayoutChildResult;
   /** 将子项自身分配边界对齐到目标位置所需的二维平移量 */

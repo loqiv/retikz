@@ -1,6 +1,6 @@
 import { Side } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
-import { LayoutAlignment } from '@retikz/layout';
+import { LayoutAlignment, LayoutArtifactRectSchema } from '@retikz/layout';
 import { SurfaceSchema } from '@retikz/standard/presentation';
 import { enum as zodEnum, strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
@@ -40,3 +40,10 @@ export const DiagramFrameSchema = DiagramFrameBaseSchema.refine(value => Object.
 
 /** 可 JSON 序列化的 Diagram 外框覆盖配置 */
 export type IRDiagramFrame = ZodInfer<typeof DiagramFrameSchema>;
+
+/** 外框和区域的分配与可见边界，坐标系由具体图类型指定 */
+export const createDiagramArtifactBoundsSchema = (drawing: string) =>
+  strictObject({
+    allocationBounds: LayoutArtifactRectSchema.describe(`Final allocation rectangle in ${drawing}-local coordinates.`),
+    visualBounds: LayoutArtifactRectSchema.describe(`Conservative visual rectangle in ${drawing}-local coordinates.`),
+  });

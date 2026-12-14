@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import { BranchDiagramSchema, createBranchDiagramProviderContribution } from '../../src/branch';
 import { resolveBranchDiagram } from '../../src/branch/resolve';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const compile = (source: Record<string, unknown>) =>
-  compileTestResult(
+  compileTestResultWithArtifacts(
     {
       version: 1,
       type: 'scene',
@@ -123,7 +123,7 @@ it('Branch 自身和父 Scope 的相同标签默认值产生等价几何产物',
     branches: [{ id: 'main', nodes: ['a'] }],
   });
   const run = (children: IRScene['children']) =>
-    compileTestResult({ type: 'scene', version: 1, children }, definition).artifacts.find(
+    compileTestResultWithArtifacts({ type: 'scene', version: 1, children }, definition).artifacts.find(
       item => item.namespace === 'diagram' && item.type === 'branch',
     )?.value;
   const expected = run([{ type: 'scope', defaults, children: [source] }]);

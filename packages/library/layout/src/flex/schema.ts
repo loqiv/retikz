@@ -73,14 +73,9 @@ export const FlexLayoutItemSchema = LayoutItemBaseSchema.extend({
     'Optional cross-axis alignment overriding the container alignment.',
   ),
 })
-  .superRefine((item, context) => {
-    if (item.min !== undefined && item.max !== undefined && item.min > item.max) {
-      context.addIssue({
-        code: 'custom',
-        path: ['max'],
-        message: 'max must be greater than or equal to min.',
-      });
-    }
+  .refine(item => item.min === undefined || item.max === undefined || item.min <= item.max, {
+    path: ['max'],
+    error: 'max must be greater than or equal to min.',
   })
   .describe('Sparse JSON-safe item owned by FlexLayout.');
 

@@ -40,9 +40,8 @@ const lowerMark = (mark: IRPlotIntervalMark, rows: Array<DataRecord>, frame: Coo
 const datumAnchor = (mark: IRPlotIntervalMark, row: DataRecord, frame: CoordinateFrame, context?: IntervalContext) =>
   resolveDatumAnchor(mark, { kind: 'row', row, transformedIndex: 0 }, frame, { registry: markRegistry }, context);
 
-const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope => {
-  return lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
-};
+const expandOf = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope =>
+  lowerPlotWithDataArtifact(spec, datasets, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const firstLayer = (spec: IRPlot, datasets: Datasets, options: PlotsLoweringOptions): IRScope =>
   expandOf(spec, datasets, options).children[0] as IRScope;

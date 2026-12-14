@@ -44,9 +44,7 @@ export const compareRowsByFieldPath = (
   b: DataRecord,
   path: string,
   order: DataSortOrder = DataSortOrder.Ascending,
-): number => {
-  return compareValues(resolveFieldPath(a, path), resolveFieldPath(b, path), order);
-};
+): number => compareValues(resolveFieldPath(a, path), resolveFieldPath(b, path), order);
 
 /** ⚡单键稳定排序，每行只读取一次排序值 */
 export const sortRowsByField = (

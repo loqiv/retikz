@@ -4,7 +4,7 @@ import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import type { FlexLayoutOptions } from './normalize';
-import { normalizeLayoutItems } from './normalize';
+import { lowerLayout } from './normalize';
 
 /** 弹性布局嵌入项在场景归一化中使用的稳定类型标识 */
 const flexLayoutEmbedKind = 'layout.flexLayout';
@@ -18,17 +18,12 @@ export const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOptions> =
   kind: flexLayoutEmbedKind,
   lower: (props, context) => {
     const { children, guides, ...input } = props;
-    const normalized = normalizeLayoutItems<IRFlexLayoutItem>(children, context, guides);
-
-    return {
-      runtimeInputs: normalized.runtimeInputs,
-      node: createFlexLayout({ ...input, children: normalized.items }),
-      providerDependencies: {
-        roots: [flexLayoutProvider.key, ...normalized.providerDependencies.roots],
-        providers: [flexLayoutProvider, ...normalized.providerDependencies.providers],
-      },
-      ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
-    };
+    return lowerLayout<IRFlexLayoutItem>(context, {
+      children,
+      guides,
+      provider: flexLayoutProvider,
+      createNode: items => createFlexLayout({ ...input, children: items }),
+    });
   },
 };
 

@@ -1,4 +1,4 @@
-import { PathLabelPosition } from '@retikz/core';
+import { Side } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 
 /**
@@ -33,13 +33,13 @@ export const AxisPlacementKind = {
  */
 export const AxisCardinalSide = {
   /** 绘图区上边 */
-  Top: 'top',
+  Top: Side.Top,
   /** 绘图区右边 */
-  Right: 'right',
+  Right: Side.Right,
   /** 绘图区下边 */
-  Bottom: 'bottom',
+  Bottom: Side.Bottom,
   /** 绘图区左边 */
-  Left: 'left',
+  Left: Side.Left,
 } as const;
 
 /** 坐标轴基线范围关键字常量 */
@@ -148,9 +148,6 @@ export const AxisTickLabelOverflow = {
   Flush: 'flush',
 } as const;
 
-/** 坐标轴标题沿轴线的定位常量，复用 Core 路径标签位置词表 */
-export const AxisTitlePlacementKeyword = PathLabelPosition;
-
 /** 坐标轴标题沿轴向的对齐锚点常量 */
 export const AxisTitleAnchor = {
   /** 由坐标轴和标题位置自动推导 */
@@ -219,13 +216,13 @@ export const AxisCrossingCorner = {
  */
 export const LegendPosition = {
   /** 绘图区右侧 */
-  Right: 'right',
+  Right: Side.Right,
   /** 绘图区左侧 */
-  Left: 'left',
+  Left: Side.Left,
   /** 绘图区上方 */
-  Top: 'top',
+  Top: Side.Top,
   /** 绘图区下方 */
-  Bottom: 'bottom',
+  Bottom: Side.Bottom,
 } as const;
 
 /**
@@ -288,9 +285,6 @@ export type AxisTickLabelHideStrategy = ValueOf<typeof AxisTickLabelHideStrategy
 
 /** 刻度标签越界处理策略取值 */
 export type AxisTickLabelOverflow = ValueOf<typeof AxisTickLabelOverflow>;
-
-/** 坐标轴标题沿轴线的定位常量取值 */
-export type AxisTitlePlacementKeyword = ValueOf<typeof AxisTitlePlacementKeyword>;
 
 /** 坐标轴标题对齐锚点取值 */
 export type AxisTitleAnchor = ValueOf<typeof AxisTitleAnchor>;

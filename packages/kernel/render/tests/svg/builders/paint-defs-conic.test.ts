@@ -4,9 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { SvgNode } from '../../../src/svg';
 import { renderPaintDefs } from './resource-fixtures';
 
-const childrenOf = (resources: Array<SceneResource>): Array<SvgNode> => {
-  return renderPaintDefs({ resources, idFor: id => `g-${id}` });
-};
+const childrenOf = (resources: Array<SceneResource>): Array<SvgNode> =>
+  renderPaintDefs({ resources, idFor: id => `g-${id}` });
 
 describe('renderPaintDefs 的 conicGradient 渲染', () => {
   it('将圆锥曲线具体化为 objectBoundingBox 图案', () => {
@@ -36,7 +35,15 @@ describe('renderPaintDefs 的 conicGradient 渲染', () => {
 
     expect(wedges.length).toBe(360);
     expect(wedges[0].tag).toBe('path');
-    expect(typeof wedges[0].attrs.d).toBe('string');
+    // 从 -90° 开始的扇区跨过正上方，四分之一圈后跨过正右方。
+    const first = wedges[0].attrs.d?.split(' ').map(Number) ?? [];
+    const quarter = wedges[90].attrs.d?.split(' ').map(Number) ?? [];
+    expect(first[4]).toBeLessThan(0.5);
+    expect(first[5]).toBeCloseTo(-0.221, 3);
+    expect(first[7]).toBeGreaterThan(0.5);
+    expect(quarter[4]).toBeCloseTo(1.221, 3);
+    expect(quarter[5]).toBeLessThan(0.5);
+    expect(quarter[8]).toBeGreaterThan(0.5);
     expect(wedges[0].attrs.stroke).toBeUndefined();
   });
 });

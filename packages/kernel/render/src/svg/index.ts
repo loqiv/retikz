@@ -13,7 +13,7 @@ export * from './serialize';
 
 export * from './path-d-builder';
 export * from './transform-builder';
-export * from './view-box';
+export { formatViewBox } from './utils';
 
 export type { CubicBezier, EasingFn } from '../animation';
 export { RenderTracePhase, RenderTraceUnit } from '../_shared';

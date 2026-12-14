@@ -8,6 +8,11 @@ import type {
 } from '../../contract';
 import type { IRFlowLayout, IRFlowLayoutIntent, IRFlowRouting } from '../../schemas';
 
+const DEFAULT_SMOOTH_TENSION = SmoothTensionSchema.parse(undefined);
+const DEFAULT_BEND_OUT_ANGLE = BendOutAngleSchema.parse(undefined);
+const DEFAULT_BEND_IN_ANGLE = BendInAngleSchema.parse(undefined);
+const DEFAULT_BEND_LOOSENESS = BendLoosenessSchema.parse(undefined);
+
 /**
  * 解析固定排列容器的完整有效配置；间距优先级为容器显式 `gap`、容器作用域 `nodeGap`、布局定义的物理轴默认间距
  * @param source 固定排列容器的原始 IR
@@ -56,8 +61,7 @@ const resolveFlowLayoutRouting = (
   inheritedRouting: FlowLayoutRouting | undefined,
 ): FlowLayoutRouting => {
   const routing = intent ?? inheritedRouting ?? definition.defaults.routing;
-  if (routing.kind === 'smooth')
-    return { ...routing, tension: routing.tension ?? SmoothTensionSchema.parse(undefined) };
+  if (routing.kind === 'smooth') return { ...routing, tension: routing.tension ?? DEFAULT_SMOOTH_TENSION };
   if (routing.kind === 'curve' || routing.kind === 'cubic') return routing;
   if (routing.kind === 'straight') return { kind: routing.kind };
   if (routing.kind === 'bend') {
@@ -70,9 +74,9 @@ const resolveFlowLayoutRouting = (
     if (localTangents || (!localSymmetric && inheritedTangents !== undefined)) {
       return {
         kind: 'bend',
-        outAngle: authored?.outAngle ?? inheritedTangents?.outAngle ?? BendOutAngleSchema.parse(undefined),
-        inAngle: authored?.inAngle ?? inheritedTangents?.inAngle ?? BendInAngleSchema.parse(undefined),
-        looseness: authored?.looseness ?? inheritedTangents?.looseness ?? BendLoosenessSchema.parse(undefined),
+        outAngle: authored?.outAngle ?? inheritedTangents?.outAngle ?? DEFAULT_BEND_OUT_ANGLE,
+        inAngle: authored?.inAngle ?? inheritedTangents?.inAngle ?? DEFAULT_BEND_IN_ANGLE,
+        looseness: authored?.looseness ?? inheritedTangents?.looseness ?? DEFAULT_BEND_LOOSENESS,
       };
     }
 

@@ -161,14 +161,14 @@ These are the entries used by this example. See the [encoding reference](/viz/pl
     {
       name: 'defineNodeChannel',
       kind: 'function',
-      type: "<T extends ChannelValue>(definition: WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>) => NodeChannelDefinition<T>",
+      type: "<T extends JsonValue>(definition: WithOptionalProperties<NodeChannelDefinition<T>, 'kind'>) => NodeChannelDefinition<T>",
       description:
-        'Defines a per-node channel. The definition supplies a unique channel name, output metadata, optional legend, resolve, and deliver. The helper supplies kind: node when omitted.',
+        "Defines a per-node channel. The definition supplies a unique channel name, output metadata, optional legend, resolve, and deliver. The helper supplies kind: 'node' when omitted.",
     },
     {
       name: 'NodeChannelDefinition',
       kind: 'type',
-      type: 'NodeChannelDefinition<T extends ChannelValue = ChannelValue>',
+      type: 'NodeChannelDefinition<T extends JsonValue = JsonValue>',
       description:
         'The definition type used here. resolve takes the data context and current mark together and produces a per-row resolver and optional descriptor. deliver receives the node, resolved value, and delivery context. legend supports swatch, ramp, size, and symbol; this example uses ramp for continuous opacity.',
     },
@@ -182,8 +182,8 @@ These are the entries used by this example. See the [encoding reference](/viz/pl
     {
       name: 'PointMark.encodings',
       kind: 'property',
-      type: 'Record<string, InputPlotExtensionChannel>',
-      description: 'Binds fields by registered name; strings remain field names in Source.',
+      type: 'Record<string, IRPlotChannel>',
+      description: 'Maps registered channel names to IRPlotChannel bindings. A string value names a field in Source.',
     },
   ]}
 />

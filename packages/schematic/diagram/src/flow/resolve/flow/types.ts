@@ -1,4 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
+import type { PropertyPath } from '@retikz/foundation';
 import type { GraphDefinitionOptions, IRGraphEntity, IRGraphRelation, IRGroup } from '@retikz/graph';
 
 import type { FlowLayoutEndpoint, FlowThemeDefinition } from '../../contract';
@@ -14,9 +15,6 @@ import type {
   IRFlowRelation,
   IRFlowRouting,
 } from '../../schemas';
-
-/** 指向 Flow 输入中某个字段的属性路径，用于诊断与报错定位 */
-export type FlowSourcePath = ReadonlyArray<string | number>;
 
 /** 解析 Flow 流程图所需的主题与扩展注册上下文 */
 export type FlowResolveContext = Readonly<{
@@ -45,7 +43,7 @@ export type CanonicalFlowEntity = Readonly<{
   /** 合并默认配置与实例覆盖后的有效尺寸与文本排版参数 */
   layout: IRFlowEntityLayout;
   /** 该实体在原始输入中的属性路径 */
-  path: FlowSourcePath;
+  path: PropertyPath;
 }>;
 
 /** 解析完成后的规范 Flow 可见分组 */
@@ -67,7 +65,7 @@ export type CanonicalFlowGroup = Readonly<{
   /** 按直接包含顺序排列的已解析子元素树 */
   elements: ReadonlyArray<CanonicalFlowElement>;
   /** 该分组在原始输入中的属性路径 */
-  path: FlowSourcePath;
+  path: PropertyPath;
 }>;
 
 /** 解析完成后的规范 Flow 不可见排列容器 */
@@ -85,7 +83,7 @@ export type CanonicalFlowLayout = Readonly<{
   /** 按直接包含顺序排列的已解析子元素树 */
   elements: ReadonlyArray<CanonicalFlowElement>;
   /** 该容器在原始输入中的属性路径 */
-  path: FlowSourcePath;
+  path: PropertyPath;
 }>;
 
 /** 解析完成后的 Flow 元素联合（实体、可见分组或不可见排列容器） */
@@ -105,7 +103,7 @@ export type CanonicalFlowRelation = Readonly<{
   /** 关系局部的显式路由覆盖 */
   routing?: IRFlowRouting;
   /** 该关系在原始输入中的属性路径 */
-  path: FlowSourcePath;
+  path: PropertyPath;
 }>;
 
 /** 解析完成后的规范 Flow 流程图模型 */

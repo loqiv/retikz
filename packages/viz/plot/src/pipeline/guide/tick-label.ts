@@ -1,11 +1,9 @@
 import type { IRNode } from '@retikz/core';
+import { DEG_TO_RAD } from '@retikz/math';
 
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../schemas';
 import type { PlotLabelMeasure } from '../../shared';
-
-/** 角度转弧度，用于文字旋转与角向轴方向计算 */
-export const DEG_TO_RAD = Math.PI / 180;
 
 type AxisTickLabelsToken = Exclude<NonNullable<IRPlotAxisGuide['tickLabels']>, false>;
 

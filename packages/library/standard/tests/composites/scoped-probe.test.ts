@@ -13,7 +13,7 @@ import {
   chainDefinition,
 } from '../../src/collection';
 import { createSurface, surfaceDefinition, createLegend, legendDefinition } from '../../src/presentation';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 import { compileMeasured } from '../helpers/compile-measured';
 
 const leaf = defineComposite({
@@ -93,12 +93,16 @@ it.each([
   createLegend({ defaults, content: { kind: 'items', items: [{ key: 'k', sample: node }] } }),
   createLegend({ defaults, content: { kind: 'ramp', sample: node, ticks: [] } }),
 ])('局部默认尺寸在 $type 分配与回放前生效', source => {
-  const result = compileMeasured(source, {
-    composites: [surfaceDefinition, legendDefinition],
-    clips: [pathClipDefinition],
-  });
+  const result = compileMeasured(
+    source,
+    {
+      composites: [surfaceDefinition, legendDefinition],
+      clips: [pathClipDefinition],
+    },
+    { captureArtifacts: true },
+  );
   const { defaults: localDefaults, ...unstyled } = source;
-  const inherited = compileTestResult(
+  const inherited = compileTestResultWithArtifacts(
     { version: 1, type: 'scene', children: [{ type: 'scope', defaults: localDefaults, children: [unstyled] }] },
     {
       composites: [surfaceDefinition, legendDefinition],
@@ -108,7 +112,9 @@ it.each([
   expect(result.scene.resources.clips.map(clip => clip.path)).toEqual(
     inherited.scene.resources.clips.map(clip => clip.path),
   );
-  expect(result.artifacts.map(artifact => artifact.value)).toEqual(inherited.artifacts.map(artifact => artifact.value));
+  expect((result.artifacts ?? []).map(artifact => artifact.value)).toEqual(
+    inherited.artifacts.map(artifact => artifact.value),
+  );
   expect(result.allocationBounds.width).toBeGreaterThanOrEqual(180);
   expect(result.allocationBounds.height).toBeGreaterThanOrEqual(95);
 });

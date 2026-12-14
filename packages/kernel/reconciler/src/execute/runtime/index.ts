@@ -1,4 +1,4 @@
 export * from './context';
-export * from './errors';
+export { createExecutionInvariantError } from '../shared/errors';
 export * from './runtime';
 export * from './state';

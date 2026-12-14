@@ -2,7 +2,8 @@ import { RetikzTableError } from '../../error';
 import { TableTrackSizeKind } from '../../schemas';
 import type { CanonicalTableTrackSize } from './types';
 
-const assertFiniteNonnegative = (value: number, name: string): void => {
+/** 校验表格布局的间距、轨道与单元格尺寸，允许零值 */
+export const assertFiniteNonnegative = (value: number, name: string): void => {
   if (!Number.isFinite(value) || value < 0) {
     throw new RetikzTableError(`table: ${name} must be a finite nonnegative number`);
   }

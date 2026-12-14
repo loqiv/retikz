@@ -1,7 +1,8 @@
 import type { DataRecord } from '@retikz/data';
 
-import type { IRPlot, IRPlotAxisGuide, IRPlotCoordinateOperation } from '../../schemas';
+import type { IRPlot, IRPlotCoordinateOperation } from '../../schemas';
 import type { CoordinateArrangementKind, CoordinateViewPlacementKind } from '../../schemas';
+import type { AxisGridConfig } from '../../shared';
 
 /** Plot composition schema 的消费态 */
 export type Composition = NonNullable<IRPlot['composition']>;
@@ -46,9 +47,6 @@ export type CompositionPolicyContext = {
 
 /** composition axis 输出策略消费值 */
 export type CompositionAxisPolicy = 'perScope' | 'outerShared' | 'none';
-
-/** axis grid object 配置 */
-type AxisGridConfig = Exclude<NonNullable<IRPlotAxisGuide['grid']>, boolean>;
 
 /** axis grid 显式目标选择器 */
 export type GridTargetSelector = NonNullable<AxisGridConfig['select']>;

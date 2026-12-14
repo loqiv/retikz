@@ -13,33 +13,31 @@ export type PathStylePreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const PathStylePreview = (values: PathStylePreviewValues) => {
-  return (
-    <Layout viewBox={{ x: -220, y: -120, width: 440, height: 240 }}>
-      <Path
-        style={{
-          stroke: values.stroke,
-          strokeWidth: values.strokeWidth,
-          ...(values.dashed ? { dashPattern: [18, 10] } : {}),
-          dashOffset: values.dashOffset,
-          lineCap: values.lineCap,
-          lineJoin: values.lineJoin,
-          opacity: { overall: values.opacity, stroke: values.strokeOpacity },
-        }}
-      >
-        <Step kind="move" to={[-175, 0]} />
-        <Step to={[-55, -82]} />
-        <Step to={[16, -28]} />
-        <Step to={[158, -62]} />
-        <Step to={[78, 0]} />
-        <Step to={[158, 62]} />
-        <Step to={[16, 28]} />
-        <Step to={[-55, 82]} />
-        <Step kind="cycle" />
-        <Step kind="move" to={[-126, 0]} />
-        <Step to={[-45, 0]} />
-        <Step to={[16, -28]} />
-      </Path>
-    </Layout>
-  );
-};
+export const PathStylePreview = (values: PathStylePreviewValues) => (
+  <Layout viewBox={{ x: -220, y: -120, width: 440, height: 240 }}>
+    <Path
+      style={{
+        stroke: values.stroke,
+        strokeWidth: values.strokeWidth,
+        ...(values.dashed ? { dashPattern: [18, 10] } : {}),
+        dashOffset: values.dashOffset,
+        lineCap: values.lineCap,
+        lineJoin: values.lineJoin,
+        opacity: { overall: values.opacity, stroke: values.strokeOpacity },
+      }}
+    >
+      <Step kind="move" to={[-175, 0]} />
+      <Step to={[-55, -82]} />
+      <Step to={[16, -28]} />
+      <Step to={[158, -62]} />
+      <Step to={[78, 0]} />
+      <Step to={[158, 62]} />
+      <Step to={[16, 28]} />
+      <Step to={[-55, 82]} />
+      <Step kind="cycle" />
+      <Step kind="move" to={[-126, 0]} />
+      <Step to={[-45, 0]} />
+      <Step to={[16, -28]} />
+    </Path>
+  </Layout>
+);

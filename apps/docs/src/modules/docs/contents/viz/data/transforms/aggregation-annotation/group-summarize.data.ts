@@ -6,9 +6,7 @@ import { groupRowsOf, groupFieldsOf } from './aggregation-annotation.data';
 /** 本节控件对应的变换参数 */
 export type GroupSummarizeValues = { group: string; metric: string };
 /** 计算与展示共用同一组输入 */
-export const groupSummarizeRowsOf = (): Array<DataRecord> => {
-  return groupRowsOf();
-};
+export const groupSummarizeRowsOf = (): Array<DataRecord> => groupRowsOf();
 /** 使用公开 kind / params 声明实际变换 */
 export const groupSummarizeOperationOf = (values: GroupSummarizeValues): IRDataSummarizeTransform => ({
   kind: 'summarize',

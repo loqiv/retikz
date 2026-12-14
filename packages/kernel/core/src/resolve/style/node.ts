@@ -1,8 +1,7 @@
 import { mergeDefinedProperties } from '@retikz/foundation';
 
 import type { IRNode, IRNodeStyle } from '../../schemas';
-import { mergeFont } from './font';
-import { mergeGraphicStyle } from './opacity';
+import { mergeFont, mergeGraphicStyle } from './merge';
 import type { MergedScopeDefaults } from './types';
 
 /** 将作用域默认值与节点自身配置合并，并用主色补齐缺省的填充、描边和文字色 */

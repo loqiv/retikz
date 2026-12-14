@@ -11,9 +11,9 @@ import { mergeCanvasAnimationEventHandlers } from '../../hydration/_runtime';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
+import { primitiveAtPath } from '../scene-frame';
 import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap } from '../shared';
 import type { CanvasAnimationState } from './animation';
-import { primitiveAtPath } from './scene';
 
 const resolveCanvasPoint = (
   host: HTMLCanvasElement,

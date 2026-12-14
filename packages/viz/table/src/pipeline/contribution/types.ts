@@ -1,4 +1,4 @@
-import type { AnyCompositeDefinition, CoreProviderContribution } from '@retikz/core';
+import type { AnyCompositeDefinition } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 
 import type { TablesLoweringOptions } from '../types';
@@ -12,6 +12,3 @@ export type InputTableRuntimeContribution = Readonly<{
   /** 单元格内嵌 Tier 2 内容所需的额外组合定义 */
   composites?: ReadonlyArray<AnyCompositeDefinition>;
 }>;
-
-/** 可由 React 与 Vanilla 宿主统一聚合的表格运行时提供者贡献 */
-export type TableRuntimeContribution = CoreProviderContribution;

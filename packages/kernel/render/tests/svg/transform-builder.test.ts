@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { buildTransform } from '../../src/svg';
 
 describe('buildTransform: 单 kind', () => {
+  it('默认两位舍入后负零输出为 0', () => {
+    expect(buildTransform([{ kind: 'translate', x: -0.001, y: 1.236 }])).toBe('translate(0 1.24)');
+  });
+
   it('翻译→"translate(x y)"', () => {
     const transforms: Array<Transform> = [{ kind: 'translate', x: 10, y: 20 }];
 

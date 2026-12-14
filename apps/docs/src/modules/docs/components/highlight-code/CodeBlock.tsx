@@ -40,11 +40,12 @@ export const CodeBlock: FC<CodeBlockProps> = ({ lang, code, showLineNumbers }) =
   const [isExpanded, setIsExpanded] = useState(false);
   const timerRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
-  }, []);
+    },
+    [],
+  );
 
   const handleCopy = () => {
     void navigator.clipboard.writeText(displayCode);

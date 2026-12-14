@@ -154,11 +154,16 @@ export const compositionAxisPolicyOf = (
   dimension: DimensionRole,
 ): CompositionAxisPolicy => {
   const mode = resolve?.axis?.[dimension];
-  if (mode === 'none') return 'none';
-  if (mode === 'outer') return 'outerShared';
-  if (mode === 'local') return 'perScope';
-
-  return context.hasFacets || context.hasScaffolds ? 'outerShared' : 'perScope';
+  switch (mode) {
+    case 'none':
+      return 'none';
+    case 'outer':
+      return 'outerShared';
+    case 'local':
+      return 'perScope';
+    default:
+      return context.hasFacets || context.hasScaffolds ? 'outerShared' : 'perScope';
+  }
 };
 
 /** 解析 composition grid 的默认与显式投放策略 */
@@ -253,12 +258,14 @@ export const scalarSelectorIncludes = (values: FacetPanelValue, value: FacetPane
 const axisGapKeyOf = (guide: IRPlotAxisGuide): string | null => {
   const placement = guide.placement;
   if (placement === undefined || placement.kind === 'auto') return null;
-  if (placement.kind === 'side') return `side:${placement.side}`;
-  if (placement.kind === 'origin') {
-    return `${guide.dimension}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? defaultOriginAxisTickSideOf(guide.dimension)}`;
+  switch (placement.kind) {
+    case 'side':
+      return `side:${placement.side}`;
+    case 'origin':
+      return `${guide.dimension}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? defaultOriginAxisTickSideOf(guide.dimension)}`;
+    default:
+      return `edge:${placement.edge}`;
   }
-
-  return `edge:${placement.edge}`;
 };
 
 /** 为同侧或同 edge 的多根 axis 累加 composition axis gap */
@@ -302,10 +309,7 @@ export const withAxisGapOffsets = (
 export const mergeCompositionMargin = (
   padding: CompositionLayout['padding'] | undefined,
   margin: Partial<BoundsInsets> | undefined,
-): Partial<BoundsInsets> | undefined => {
-  if (padding === undefined) return margin;
-  return { ...padding, ...margin };
-};
+): Partial<BoundsInsets> | undefined => (padding === undefined ? margin : { ...padding, ...margin });
 
 /** 判断显式网格选择是否命中当前 view 或 track */
 export const matchesCoordinateScope = (selector: GridTargetSelector, scope: CoordinateScopeRegistryEntry): boolean => {

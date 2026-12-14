@@ -58,12 +58,16 @@ describe('Plot React InputEmbed 路由', () => {
     );
   });
 
-  it('在 InputEmbed props 上保留环境 Plot 样式定义', () => {
+  it('在 InputEmbed props 上按祖先、嵌套环境和局部的顺序保留 Plot 样式定义', () => {
     capturedLayouts.length = 0;
+    const nested = definePlotTheme({ name: 'nested', resolve: () => ({}) });
+    const local = definePlotTheme({ name: 'local', resolve: () => ({}) });
 
     renderToStaticMarkup(
       <PlotThemeProvider plotThemeDefinitions={[plotTheme]}>
-        <Plot spec={spec} datasets={data} />
+        <PlotThemeProvider plotThemeDefinitions={[nested]}>
+          <Plot spec={spec} datasets={data} definitions={{ plotThemeDefinitions: [local] }} />
+        </PlotThemeProvider>
       </PlotThemeProvider>,
     );
 
@@ -72,7 +76,20 @@ describe('Plot React InputEmbed 路由', () => {
     expect(
       (layout!.children as { props?: { lowerOptions?: { definitions?: { plotThemeDefinitions?: unknown } } } }).props
         ?.lowerOptions?.definitions?.plotThemeDefinitions,
-    ).toEqual([plotTheme]);
+    ).toEqual([plotTheme, nested, local]);
+  });
+
+  it('显式空主题上下文与未提供上下文不同', () => {
+    const empty = [] as const;
+    renderToStaticMarkup(
+      <PlotThemeProvider plotThemeDefinitions={empty}>
+        <Plot spec={spec} datasets={data} />
+      </PlotThemeProvider>,
+    );
+    const child = capturedLayouts.at(-1)?.children as {
+      props: { lowerOptions: { definitions?: { plotThemeDefinitions?: unknown } } };
+    };
+    expect(child.props.lowerOptions.definitions?.plotThemeDefinitions).toBe(empty);
   });
 
   it('保留 InputEmbed 上的 React 面板标识和编写 props', () => {

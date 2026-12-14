@@ -46,12 +46,12 @@ A compact `label: 'Continue'` retains the default label strategy. A complete obj
 
 Prefer bend for simple curves. When its finite candidates are insufficient, use `curve` or `cubic` on an individual Relation. Omit all controls for automatic generation; there is no mode field. This example fixes rectangular Source and Target nodes: move the elliptical Obstacle and switch between quadratic and cubic routing to compare automatic detours. Disable automatic generation to edit control coordinates; the second control is available only for explicit cubic routing.
 
-| routing                                                       | Meaning                          |
-| ------------------------------------------------------------- | -------------------------------- |
-| `{ kind: 'curve' }`                                           | Automatic quadratic              |
-| `{ kind: 'cubic' }`                                           | Automatic cubic                  |
-| `{ kind: 'curve', control: [100, -80] }`                      | Explicit quadratic control       |
-| `{ kind: 'cubic', control1: [30, -80], control2: [160, 50] }` | Complete explicit cubic controls |
+| routing                                                               | Meaning                          |
+| --------------------------------------------------------------------- | -------------------------------- |
+| `{ kind: 'curve' }`                                                   | Automatic quadratic              |
+| `{ kind: 'cubic' }`                                                   | Automatic cubic                  |
+| `kind: 'curve'`<br />`control: [100, -80]`                            | Explicit quadratic control       |
+| `kind: 'cubic'`<br />`control1: [30, -80]`<br />`control2: [160, 50]` | Complete explicit cubic controls |
 
 <ComponentPreview
   files={['flow-bezier', 'flow-bezier.preview.tsx', 'obstacle-layout.ts']}

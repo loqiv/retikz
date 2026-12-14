@@ -1,8 +1,10 @@
 import type { LayoutChildResult } from '@retikz/core';
-import type { LayoutRect } from '@retikz/layout';
-import { positionedLayoutSlotOf, unionLayoutArtifactRects } from '@retikz/layout';
+import { positionedLayoutSlotOf } from '@retikz/layout';
+import type { BoundsRect } from '@retikz/math';
+import { mergeBoundsRects } from '@retikz/math';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared/errors';
+import { translateBounds } from '../../../_shared/geometry';
 import { LegendDirection } from '../constants';
 import type { CanonicalLegendRampContent } from '../resolve';
 
@@ -32,21 +34,21 @@ type LegendRampTickStructure = Readonly<{
     y: number;
   }>;
   /** 刻度标签的布局槽位，未声明标签时为 `null` */
-  labelSlot: LayoutRect | null;
+  labelSlot: BoundsRect | null;
 }>;
 
 /** 连续图例正文在局部坐标系中的样本与刻度布局结构 */
 type LegendRampStructure = Readonly<{
   /** 连续样本与所有刻度标签共同构成的整体包围矩形 */
-  bounds: LayoutRect;
+  bounds: BoundsRect;
   /** 连续样本的布局槽位 */
-  sampleSlot: LayoutRect;
+  sampleSlot: BoundsRect;
   /** 按原始声明顺序排列的刻度布局结构 */
   ticks: ReadonlyArray<LegendRampTickStructure>;
 }>;
 
 /** 按左上角坐标和宽高构造局部坐标系中的定位槽位矩形 */
-const positionedSlot = (x: number, y: number, width: number, height: number): LayoutRect =>
+const positionedSlot = (x: number, y: number, width: number, height: number): BoundsRect =>
   positionedLayoutSlotOf({
     content: { x: 0, y: 0, width: 0, height: 0 },
     at: { x, y },
@@ -54,6 +56,32 @@ const positionedSlot = (x: number, y: number, width: number, height: number): La
     offset: { x: 0, y: 0 },
     size: { width, height },
   });
+
+/**
+ * 按指定偏移平移连续图例布局结构
+ * @param structure 待平移的连续图例局部布局结构
+ * @param origin 结构整体的平移量
+ * @returns 整体边界、样本槽位及各刻度锚点与标签槽位均已平移的新结构
+ */
+export const translateLegendRampStructure = (
+  structure: LegendRampStructure,
+  origin: Readonly<{ x: number; y: number }>,
+): LegendRampStructure => {
+  const translateRect = (rect: BoundsRect): BoundsRect => Object.freeze(translateBounds(rect, origin));
+  return Object.freeze({
+    bounds: translateRect(structure.bounds),
+    sampleSlot: translateRect(structure.sampleSlot),
+    ticks: Object.freeze(
+      structure.ticks.map(tick =>
+        Object.freeze({
+          ...tick,
+          anchor: Object.freeze({ x: tick.anchor.x + origin.x, y: tick.anchor.y + origin.y }),
+          labelSlot: tick.labelSlot === null ? null : translateRect(tick.labelSlot),
+        }),
+      ),
+    ),
+  });
+};
 
 /**
  * 根据连续样本与刻度标签的测量结果构建图例正文的局部布局结构
@@ -106,58 +134,12 @@ export const createLegendRampStructure = (
     return Object.freeze({ key: tick.key, sourceIndex: tick.sourceIndex, anchor, labelSlot });
   });
 
-  const provisionalUnion = unionLayoutArtifactRects([
-    provisionalSample,
-    ...provisionalTicks.flatMap(tick => (tick.labelSlot === null ? [] : [tick.labelSlot])),
-  ]);
+  const provisionalUnion =
+    mergeBoundsRects(provisionalSample, ...provisionalTicks.map(tick => tick.labelSlot ?? undefined)) ??
+    provisionalSample;
 
-  const translation = Object.freeze({ x: -provisionalUnion.x, y: -provisionalUnion.y });
-  const translateRect = (rect: LayoutRect): LayoutRect =>
-    Object.freeze({
-      x: rect.x + translation.x,
-      y: rect.y + translation.y,
-      width: rect.width,
-      height: rect.height,
-    });
-
-  const canonicalTicks = provisionalTicks.map(tick =>
-    Object.freeze({
-      ...tick,
-      anchor: Object.freeze({ x: tick.anchor.x + translation.x, y: tick.anchor.y + translation.y }),
-      labelSlot: tick.labelSlot === null ? null : translateRect(tick.labelSlot),
-    }),
+  return translateLegendRampStructure(
+    { bounds: provisionalUnion, sampleSlot: provisionalSample, ticks: provisionalTicks },
+    { x: -provisionalUnion.x, y: -provisionalUnion.y },
   );
-
-  return Object.freeze({
-    bounds: Object.freeze({ x: 0, y: 0, width: provisionalUnion.width, height: provisionalUnion.height }),
-    sampleSlot: translateRect(provisionalSample),
-    ticks: Object.freeze(canonicalTicks),
-  });
-};
-
-/**
- * 将连续图例局部布局结构整体平移到指定的正文起点坐标
- * @param structure 待平移的连续图例局部布局结构
- * @param origin 目标正文区域左上角在图例坐标系中的偏移坐标
- * @returns 整体边界、样本槽位及各刻度锚点与标签槽位均已平移的新结构
- */
-export const translateLegendRampStructure = (
-  structure: LegendRampStructure,
-  origin: Readonly<{ x: number; y: number }>,
-): LegendRampStructure => {
-  const translateRect = (rect: LayoutRect): LayoutRect =>
-    Object.freeze({ x: rect.x + origin.x, y: rect.y + origin.y, width: rect.width, height: rect.height });
-  return Object.freeze({
-    bounds: translateRect(structure.bounds),
-    sampleSlot: translateRect(structure.sampleSlot),
-    ticks: Object.freeze(
-      structure.ticks.map(tick =>
-        Object.freeze({
-          ...tick,
-          anchor: Object.freeze({ x: tick.anchor.x + origin.x, y: tick.anchor.y + origin.y }),
-          labelSlot: tick.labelSlot === null ? null : translateRect(tick.labelSlot),
-        }),
-      ),
-    ),
-  });
 };

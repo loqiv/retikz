@@ -15,7 +15,7 @@ import { convertReactToInputScene, Node, Step, Text } from '@retikz/react';
 import type { InputEmbedAdapter, InputEmbedContext } from '@retikz/vanilla';
 import { normalizeScene, compileToScene } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
-import { createElement, Fragment } from 'react';
+import { Component, createElement, Fragment } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
@@ -280,6 +280,35 @@ describe('Entity 和 Relation React 编写', () => {
         ],
       },
     ]);
+  });
+
+  it('Relation 拒绝类和嵌入组件包装，并以路由错误报告包装器异常', () => {
+    class ClassRoute extends Component {
+      override render() {
+        return null;
+      }
+    }
+    const cause = new Error('invalid route');
+    const BrokenRoute = (): never => {
+      throw cause;
+    };
+    const collect = (child: ReactNode) =>
+      normalizeReact(
+        <Relation role="association" source="a" target="b">
+          {child}
+        </Relation>,
+      );
+    const invalid = { code: RetikzGraphReactErrorCode.RelationInputInvalid, details: { label: 'Relation' } };
+    expect(() => collect(<ClassRoute />)).toThrowError(expect.objectContaining(invalid));
+    expect(() => collect(<Entity role="concept" />)).toThrowError(expect.objectContaining(invalid));
+    expect(() => collect(<BrokenRoute />)).toThrowError(expect.objectContaining({ ...invalid, cause }));
+    expect(() =>
+      normalizeReact(
+        <Entity role="concept">
+          <BrokenRoute />
+        </Entity>,
+      ),
+    ).toThrowError(expect.objectContaining({ code: RetikzGraphReactErrorCode.EntityChildInvalid, cause }));
   });
 
   it('拒绝冲突的 Entity 文本和 Relation 路由编写', () => {

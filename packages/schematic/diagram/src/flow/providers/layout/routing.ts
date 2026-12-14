@@ -1,4 +1,3 @@
-import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type {
@@ -13,7 +12,13 @@ import type {
   InputFlowLayoutRelation,
 } from '../../contract';
 import { FlowRoutingKind } from '../../shared';
-import { FLOW_BEND_ANGLES, doFlowBoundsOverlap, findFlowCurveObstacleIntervals } from '../../shared/geometry';
+import {
+  findCommonFlowScope,
+  collapseFlowPoints,
+  FLOW_BEND_ANGLES,
+  doFlowBoundsOverlap,
+  findFlowCurveObstacleIntervals,
+} from '../../shared/geometry';
 import {
   createFlowBezierBaseline,
   flowPriorLabelReservations,
@@ -55,22 +60,6 @@ const buildRoutingIndex = (elements: ReadonlyArray<InputFlowLayoutElement>): Rou
 
   return { scopes, layouts };
 };
-
-const commonScope = (source: ReadonlyArray<string>, target: ReadonlyArray<string>): string | undefined => {
-  let result: string | undefined;
-
-  for (let index = 0; index < Math.min(source.length, target.length); index += 1) {
-    if (source[index] !== target[index]) break;
-    result = source[index];
-  }
-
-  return result;
-};
-
-const collapsePoints = (points: ReadonlyArray<Readonly<Position>>): ReadonlyArray<Readonly<Position>> =>
-  points.filter(
-    (point, index) => index === 0 || point[0] !== points[index - 1]?.[0] || point[1] !== points[index - 1]?.[1],
-  );
 
 /**
  * 基于全部元素的最终根坐标系边界计算所有关系的端点分配、参考路线与标签预留框
@@ -165,8 +154,8 @@ export const routeFlowRelations = (
         relation.routing.kind === 'straight'
           ? [source, target]
           : relation.routing.kind === FlowRoutingKind.HorizontalThenVertical
-            ? collapsePoints([source, [target[0], source[1]], target])
-            : collapsePoints([source, [source[0], target[1]], target]);
+            ? collapseFlowPoints([source, [target[0], source[1]], target])
+            : collapseFlowPoints([source, [source[0], target[1]], target]);
       const route: FlowLayoutRoute = { ...relation.routing, points };
       const labelBounds =
         relation.labelPlacement === undefined
@@ -209,7 +198,10 @@ export const routeFlowRelations = (
 
     const initialBezier = routed[relationIndex].route;
     if (isAutomatic(relation) && (initialBezier.kind === 'curve' || initialBezier.kind === 'cubic')) {
-      const scope = commonScope(index.scopes.get(relation.source.id) ?? [], index.scopes.get(relation.target.id) ?? []);
+      const scope = findCommonFlowScope(
+        index.scopes.get(relation.source.id) ?? [],
+        index.scopes.get(relation.target.id) ?? [],
+      );
       const scopeLayout = scope === undefined ? input.layout : (index.layouts.get(scope) ?? input.layout);
       routed[relationIndex] = selectFlowBezierRoute(
         initialBezier,

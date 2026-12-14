@@ -1,12 +1,11 @@
 import type { ReactInputEmbedContext } from '@retikz/react';
 import type { InputStack } from '@retikz/standard-vanilla/collection';
 import { stackInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
-import type { IRStack, IRCell } from '@retikz/standard/collection';
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../embeddable-component';
-import type { CellProps } from '../cell';
+import type { LinearCollectionProps } from '../cell';
 import { createLinearCellsInput } from '../cell';
 import { StackItem } from './StackItem';
 
@@ -14,45 +13,7 @@ import { StackItem } from './StackItem';
  * 栈容器 `Stack` 的组件属性，用于配置栈底到栈顶的堆叠方向、三边开放边框、单元格默认样式及元素来源
  * @description 内容来源在 `data`、`items`、`skeleton` 与由 `StackItem` 组成的 `children` 四者间互斥；四者全部省略时生成空栈，且 `dataExpand` 仅在使用 `data` 入口时生效
  */
-export type StackProps = Omit<IRStack, 'namespace' | 'type' | 'items' | 'data' | 'dataExpand' | 'skeleton'> &
-  (
-    | {
-        skeleton?: never;
-        /** 按栈底到栈顶顺序排列的 JSON 数据数组（最后一项位于开放栈顶），与 `items`、`skeleton`、`children` 互斥 */
-        data: NonNullable<IRStack['data']>;
-        items?: never;
-        children?: never;
-        /**
-         * 仅在使用 `data` 入口时生效的嵌套 JSON 数据展开策略，设为 `true` 时展开全部非空嵌套对象与数组，设为 `false` 时渲染为纯文本，也可传入数组仅展开指定类型
-         * @default true
-         */
-        dataExpand?: IRStack['dataExpand'];
-      }
-    | {
-        skeleton?: never;
-        data?: never;
-        /** 按栈底到栈顶顺序提供的纯文本字符串或单元格配置列表（最后一项位于开放栈顶），与 `data`、`skeleton`、`children` 互斥 */
-        items: Array<string | CellProps<IRCell['layout']>>;
-        children?: never;
-        dataExpand?: never;
-      }
-    | {
-        data?: never;
-        skeleton?: never;
-        items?: never;
-        /** 按栈底到栈顶顺序由 `StackItem` 组成的 JSX 栈元素声明，与 `data`、`items`、`skeleton` 互斥 */
-        children?: ReactNode;
-        dataExpand?: never;
-      }
-    | {
-        /** 不含真实数据的栈示意骨架，支持按数量生成空白格或按文本生成符号占位格，与 `data`、`items`、`children` 互斥 */
-        skeleton: NonNullable<IRStack['skeleton']>;
-        data?: never;
-        items?: never;
-        children?: never;
-        dataExpand?: never;
-      }
-  );
+export type StackProps = LinearCollectionProps<InputStack>;
 
 /**
  * 将 `Stack` 组件属性转换为 Vanilla `InputStack` 输入，透传 `skeleton` 与 `data` 入口，或收集 `items` 与 `StackItem` 子节点中的单元格内容

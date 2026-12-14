@@ -110,18 +110,18 @@ Anchor 是 Node 暴露给其它图元引用的点。路径、定位和标签都�
 | 方位点       | `top`、`right`、`bottom-left`        | 常规连线和布局           |
 | 角度点       | `'A.35'` / `{ id: 'A', anchor: 35 }` | 沿射线找边界交点         |
 | shape 专属点 | star 的尖角、sector 的圆弧端点       | 复杂形状的语义连接       |
-| 边比例点     | `{ side: 'top', fraction: 0.25 }`    | 表格、泳道、框图边缘定位 |
+| 边比例点     | `side: 'top'`<br />`fraction: 0.25`  | 表格、泳道、框图边缘定位 |
 
 <ComponentPreview files="anchors" mode="simple" type="illustration" />
 
 上排用矩形说明标准方位、角度与边比例 anchor；下排说明复杂 shape 还可以提供自己的语义点。这里的重点是区分几何所有者，不在概念页枚举每种 shape 的全部名称：
 
-| anchor 家族          | 几何所有者                 | 权威入口                                          |
-| -------------------- | -------------------------- | ------------------------------------------------- |
-| `center` / 标准方位  | Node 的 shape / boundary   | [Node 使用指南](/kernel/components/node/usage)    |
-| 数字角度             | 选定的 connection boundary | [Path target](/kernel/components/path/reference)  |
-| shape 专属名称       | 对应 shape                 | [shape · 节点形状](/kernel/components/node/shape) |
-| `{ side, fraction }` | 视觉 shape 的真实边        | [Node 使用指南](/kernel/components/node/usage)    |
+| anchor 家族                          | 几何所有者                 | 权威入口                                          |
+| ------------------------------------ | -------------------------- | ------------------------------------------------- |
+| `center` / 标准方位                  | Node 的 shape / boundary   | [Node 使用指南](/kernel/components/node/usage)    |
+| 数字角度                             | 选定的 connection boundary | [Path target](/kernel/components/path/reference)  |
+| shape 专属名称                       | 对应 shape                 | [shape · 节点形状](/kernel/components/node/shape) |
+| `side: Side`<br />`fraction: number` | 视觉 shape 的真实边        | [Node 使用指南](/kernel/components/node/usage)    |
 
 IR / schema 的标准方位只保留 `top` / `right` / `bottom` / `left` 与四个角点，`center` 独立存在。命名方位优先让 shape / boundary 自己解析，缺失时回退到 AABB；数字角度沿射线命中选定 boundary；shape 专属名称和边比例点始终由视觉 shape 负责。
 

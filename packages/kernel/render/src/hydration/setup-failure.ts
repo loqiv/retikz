@@ -26,7 +26,5 @@ export const createHydrationSetupError = (
 /** 读取 owner 必须重试清理的 Hydration controller 与 primary cause */
 export const recoverHydrationSetupFailure = (
   cause: unknown,
-): Readonly<{ cause: unknown; controller: HydrationController }> | undefined => {
-  if (!(cause instanceof RetikzRenderError)) return undefined;
-  return hydrationSetupFailures.get(cause);
-};
+): Readonly<{ cause: unknown; controller: HydrationController }> | undefined =>
+  !(cause instanceof RetikzRenderError) ? undefined : hydrationSetupFailures.get(cause);

@@ -1,6 +1,8 @@
+import type { NonEmptyReadonlyArray } from '@retikz/foundation';
+
 import type { ThemeColorOverrides, ThemeDefinition } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
-import type { CoreSemanticColors, CssColorValue, NonEmptyReadonlyArray, CanonicalThemeColors } from '../shared';
+import type { CoreSemanticColors, CssColorValue, CanonicalThemeColors } from '../shared';
 import { ThemeMode } from '../shared';
 import { createProviderRegistry } from './registry';
 

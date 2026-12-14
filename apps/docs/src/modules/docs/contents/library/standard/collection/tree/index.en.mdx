@@ -113,6 +113,8 @@ This example explicitly enables arrows and lets you adjust direction, missing sl
 
 ## Extended usage
 
+A node can override individual font properties. For example, setting only the font size on a child keeps the font family specified for the tree.
+
 ### Custom node shapes
 
 Set node.shape on an individual node object to override its shape while keeping other nodes circular. This example gives the long-text node a rectangle using `{ type: 'rectangle', params: { cornerRadius: 8 } }` for rounded corners. Local node.layout.padding adds space around the text.
@@ -137,6 +139,8 @@ defaultConnection.route accepts straight, `-|`, `|-`, `-|-`, and `|-|`. Three-se
 />
 
 Explicit node ids in root can be referenced externally, for example `{ id: 'selected', anchor: 'right' }`. References target the actual Core Node boundary rather than a rectangular cell. Tree-level id, transforms, theme, defaults, and label retain scope and overall annotation semantics.
+
+Anonymous node IDs are local to tree connections. If an explicit node already uses `tree-node-0`, an anonymous root tries `tree-node-0:1`, then `tree-node-0:2`, and so on. Assign an explicit ID to reference a node from outside the tree.
 
 ## Errors and limitations
 

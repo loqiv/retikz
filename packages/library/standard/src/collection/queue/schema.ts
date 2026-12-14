@@ -8,6 +8,7 @@ import { SurfaceSchema } from '../../presentation/surface';
 import { DataExpandSchema } from '../_cell/data';
 import {
   LinearCellSkeletonSchema,
+  refineLinearCellIds,
   CellSchema,
   CellDefaultSchema,
   OpenBorderSchema,
@@ -75,15 +76,7 @@ const QueueSkeletonInputSchema = QueueBaseSchema.extend({
 export const QueueSchema: ZodUnion<
   readonly [typeof QueueItemsSchema, typeof QueueDataSchema, typeof QueueSkeletonInputSchema]
 > = union([QueueItemsSchema, QueueDataSchema, QueueSkeletonInputSchema])
-  .superRefine((node, context) => {
-    const ids = new Set<string>();
-    node.items?.forEach((cell, index) => {
-      if (typeof cell === 'string' || cell.id === undefined) return;
-      if (ids.has(cell.id))
-        context.addIssue({ code: 'custom', path: ['items', index, 'id'], message: `Duplicate cell id '${cell.id}'.` });
-      ids.add(cell.id);
-    });
-  })
+  .superRefine(refineLinearCellIds)
   .describe('Static queue presentation ordered from front to back.');
 
 /** 队列排列方向与相邻单元格间距的声明配置 */

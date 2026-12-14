@@ -60,28 +60,26 @@ export type ScopeClipPreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const ScopeClipPreview = (values: ScopeClipPreviewValues) => {
-  return (
-    <Layout
-      compile={{
-        clips: [
-          circleClipDefinition,
-          ellipseClipDefinition,
-          polygonClipDefinition,
-          pathClipDefinition,
-          compoundClipDefinition,
-        ],
-      }}
-    >
-      <Scope clip={CLIP_BY_KIND[values.clipKind]}>
-        <Node
-          id="grid"
-          position={[0, 0]}
-          shape="rectangle"
-          style={{ stroke: 'none', fill: { kind: 'pattern', shape: 'grid', color: 'darkorange', size: 12 } }}
-          layout={{ minimumSize: { width: 140, height: 100 } }}
-        />
-      </Scope>
-    </Layout>
-  );
-};
+export const ScopeClipPreview = (values: ScopeClipPreviewValues) => (
+  <Layout
+    compile={{
+      clips: [
+        circleClipDefinition,
+        ellipseClipDefinition,
+        polygonClipDefinition,
+        pathClipDefinition,
+        compoundClipDefinition,
+      ],
+    }}
+  >
+    <Scope clip={CLIP_BY_KIND[values.clipKind]}>
+      <Node
+        id="grid"
+        position={[0, 0]}
+        shape="rectangle"
+        style={{ stroke: 'none', fill: { kind: 'pattern', shape: 'grid', color: 'darkorange', size: 12 } }}
+        layout={{ minimumSize: { width: 140, height: 100 } }}
+      />
+    </Scope>
+  </Layout>
+);

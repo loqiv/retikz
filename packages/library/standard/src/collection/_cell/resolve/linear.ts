@@ -1,8 +1,29 @@
 import type { JsonValue } from '@retikz/foundation';
 import type { input } from 'zod';
 
-import { createDataCell, DataExpandSchema } from '../data';
+import { createDataCell, DEFAULT_DATA_EXPAND } from '../data';
+import type { DataExpandSchema } from '../data';
 import type { IRCell, LinearCellSkeletonSchema } from '../schema';
+import { CollectionArrowSchema, OpenBorderSchema, OperationArrowSchema } from '../schema';
+
+const DEFAULT_BORDER_STYLE = OpenBorderSchema.shape.style.unwrap().parse({});
+
+const DEFAULT_ARROWS = CollectionArrowSchema.parse(undefined);
+const DEFAULT_ARROW = OperationArrowSchema.parse(undefined);
+
+/** 展开双向开关，独立指定箭头时只补齐缺省的一侧 */
+export const resolveCollectionArrows = (arrow: input<typeof CollectionArrowSchema> = DEFAULT_ARROWS) =>
+  typeof arrow === 'boolean'
+    ? { input: arrow, output: arrow }
+    : { input: arrow.input ?? DEFAULT_ARROW, output: arrow.output ?? DEFAULT_ARROW };
+
+/** 补全线性集合的开口边框和操作箭头共用的路径外观 */
+export const resolveOpenBorderStyle = (style: input<typeof OpenBorderSchema>['style']) => ({
+  ...style,
+  stroke: style?.stroke ?? DEFAULT_BORDER_STYLE.stroke,
+  strokeWidth: style?.strokeWidth ?? DEFAULT_BORDER_STYLE.strokeWidth,
+  fill: style?.fill ?? DEFAULT_BORDER_STYLE.fill,
+});
 
 /**
  * 将一维集合的数据源或骨架配置展开为单元格列表
@@ -19,7 +40,7 @@ export const expandLinearCells = (
   inheritContentWidth = false,
 ): Array<IRCell> => {
   if (source.data !== undefined) {
-    const expansion = source.dataExpand ?? DataExpandSchema.parse(undefined);
+    const expansion = source.dataExpand ?? DEFAULT_DATA_EXPAND;
     return source.data.map(value => createDataCell(value, expansion, inheritContentWidth));
   }
 

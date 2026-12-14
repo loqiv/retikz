@@ -19,29 +19,9 @@ import { extractTableStructureKind } from '../../providers';
 import { TABLE_NAMESPACE, TableComposite } from '../../schemas';
 import { createTableCompositeDefinitions } from '../resolve';
 import type { TablesLoweringOptions } from '../types';
+import { TABLE_DEFINITION_KEYS } from './option-keys';
 
-const STRUCTURE_DEFINITIONS_KEY = 'structureDefinitions';
-
-const FORMATTER_DEFINITIONS_KEY = 'formatterDefinitions';
-
-const PRESENTATION_DEFINITIONS_KEY = 'presentationDefinitions';
-
-const VISUAL_SCALE_DEFINITIONS_KEY = 'visualScaleDefinitions';
-
-const TABLE_THEME_STYLES_KEY = 'tableThemeDefinitions';
-
-const DATA_OPTIONS_KEYS = new Set([
-  'formatDefinitions',
-  'fieldOrderDefinitions',
-  'transformDefinitions',
-  'statisticsReducerDefinitions',
-  'rowSelectorDefinitions',
-  'regressionDefinitions',
-  'transformImplementations',
-  'statisticsReducerImplementations',
-  'rowSelectorImplementations',
-  'regressionImplementations',
-]);
+const definitionKeys = new Set<string>(TABLE_DEFINITION_KEYS);
 
 /** 表格组合提供者的运行时参数 */
 export type TableProviderParams = Readonly<{
@@ -60,14 +40,17 @@ export const tableProviderKey: CompositeCoreProviderKey = Object.freeze({
 
 /** 按稳定键合并多个定义列表，同键条目必须指向同一对象引用 */
 const mergeByIdentity = <T>(
-  values: ReadonlyArray<ReadonlyArray<T> | undefined>,
+  optionSets: ReadonlyArray<TablesLoweringOptions>,
+  entriesOf: (options: TablesLoweringOptions) => ReadonlyArray<T> | undefined,
   keyOf: (value: T) => string,
   label: string,
 ): Array<T> => {
   const merged = new Map<string, T>();
 
-  for (const entries of values) {
-    for (const value of entries ?? []) {
+  for (const options of optionSets) {
+    const entries = entriesOf(options);
+    if (entries === undefined) continue;
+    for (const value of entries) {
       const key = keyOf(value);
       const current = merged.get(key);
       if (current !== undefined && !Object.is(current, value)) {
@@ -87,16 +70,7 @@ const mergeSharedLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions
 
   for (const options of optionSets) {
     for (const [key, value] of Object.entries(options as Record<string, unknown>)) {
-      if (
-        value === undefined ||
-        key === STRUCTURE_DEFINITIONS_KEY ||
-        key === FORMATTER_DEFINITIONS_KEY ||
-        key === PRESENTATION_DEFINITIONS_KEY ||
-        key === VISUAL_SCALE_DEFINITIONS_KEY ||
-        key === TABLE_THEME_STYLES_KEY ||
-        DATA_OPTIONS_KEYS.has(key)
-      )
-        continue;
+      if (value === undefined || definitionKeys.has(key)) continue;
 
       if (Object.hasOwn(merged, key) && !Object.is(merged[key], value)) {
         throw new RetikzTableError(`table: runtime contribution lower option "${key}" conflict`);
@@ -112,27 +86,32 @@ const mergeSharedLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions
 /** 合并多份表格贡献中的编译选项 */
 const mergeLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): TablesLoweringOptions => {
   const structureDefinitions = mergeByIdentity<AnyTableStructureDefinition>(
-    optionSets.map(options => options.structureDefinitions),
+    optionSets,
+    options => options.structureDefinitions,
     extractTableStructureKind,
     'structure definition',
   );
   const presentationDefinitions = mergeByIdentity<AnyCellPresentationDefinition>(
-    optionSets.map(options => options.presentationDefinitions),
+    optionSets,
+    options => options.presentationDefinitions,
     definition => definition.name,
     'presentation definition',
   );
   const formatterDefinitions = mergeByIdentity<AnyCellFormatterDefinition>(
-    optionSets.map(options => options.formatterDefinitions),
+    optionSets,
+    options => options.formatterDefinitions,
     definition => definition.name,
     'formatter definition',
   );
   const visualScaleDefinitions = mergeByIdentity<AnyCellVisualScaleDefinition>(
-    optionSets.map(options => options.visualScaleDefinitions),
+    optionSets,
+    options => options.visualScaleDefinitions,
     definition => definition.name,
     'visual scale definition',
   );
   const tableThemeDefinitions = mergeByIdentity<TableThemeDefinition>(
-    optionSets.map(options => options.tableThemeDefinitions),
+    optionSets,
+    options => options.tableThemeDefinitions,
     definition => definition.name,
     'theme definition',
   );
@@ -140,52 +119,62 @@ const mergeLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): Ta
   return {
     ...mergeSharedLowerOptions(optionSets),
     fieldOrderDefinitions: mergeByIdentity(
-      optionSets.map(options => options.fieldOrderDefinitions),
+      optionSets,
+      options => options.fieldOrderDefinitions,
       definition => definition.name,
       'field order',
     ),
     formatDefinitions: mergeByIdentity(
-      optionSets.map(options => options.formatDefinitions),
+      optionSets,
+      options => options.formatDefinitions,
       definition => definition.name,
       'field format',
     ),
     transformDefinitions: mergeByIdentity(
-      optionSets.map(options => options.transformDefinitions),
+      optionSets,
+      options => options.transformDefinitions,
       definition => extractTransformKind(definition.schema),
       'transform definition',
     ),
     statisticsReducerDefinitions: mergeByIdentity(
-      optionSets.map(options => options.statisticsReducerDefinitions),
+      optionSets,
+      options => options.statisticsReducerDefinitions,
       definition => extractStatisticOperation(definition.schema),
       'reducer definition',
     ),
     rowSelectorDefinitions: mergeByIdentity(
-      optionSets.map(options => options.rowSelectorDefinitions),
+      optionSets,
+      options => options.rowSelectorDefinitions,
       definition => extractStatisticOperation(definition.schema),
       'selector definition',
     ),
     regressionDefinitions: mergeByIdentity(
-      optionSets.map(options => options.regressionDefinitions),
+      optionSets,
+      options => options.regressionDefinitions,
       definition => extractRegressionKind(definition.schema),
       'regression definition',
     ),
     transformImplementations: mergeByIdentity(
-      optionSets.map(options => options.transformImplementations),
+      optionSets,
+      options => options.transformImplementations,
       implementation => extractTransformKind(implementation.definition.schema),
       'transform implementation',
     ),
     statisticsReducerImplementations: mergeByIdentity(
-      optionSets.map(options => options.statisticsReducerImplementations),
+      optionSets,
+      options => options.statisticsReducerImplementations,
       implementation => extractStatisticOperation(implementation.definition.schema),
       'reducer implementation',
     ),
     rowSelectorImplementations: mergeByIdentity(
-      optionSets.map(options => options.rowSelectorImplementations),
+      optionSets,
+      options => options.rowSelectorImplementations,
       implementation => extractStatisticOperation(implementation.definition.schema),
       'selector implementation',
     ),
     regressionImplementations: mergeByIdentity(
-      optionSets.map(options => options.regressionImplementations),
+      optionSets,
+      options => options.regressionImplementations,
       implementation => extractRegressionKind(implementation.definition.schema),
       'regression implementation',
     ),

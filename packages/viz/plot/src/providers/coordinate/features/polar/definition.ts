@@ -12,20 +12,28 @@ import { RetikzPlotError } from '../../../../error';
 import type { IRPlotCoordinate, IRPlotPolar1DCoordinate, BuiltinPlotCoordinate } from '../../../../schemas';
 import { BuiltinPlotScale, Polar1DSchema, Polar2DSchema, PolarInterpolation } from '../../../../schemas';
 import { guideTextSourceProps } from '../../../../shared';
-import { assertUniqueAxisPlacement } from '../../_shared';
+import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { createPolarCoordinate, samePolarDirection, createPolar1DCoordinate } from './frame';
 import { computePolarCoordinate } from './layout';
 
-type Polar2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Polar2D }>;
+const EMPTY_TICKS = createEmptyTicks();
 
-/** 空刻度集：某维度无 axis 时给 GuideContext 的占位 */
-const EMPTY_TICKS: TickSet = { values: [], labels: [] };
+const DEFAULT_START_ANGLE = Polar2DSchema.shape.startAngle.parse(undefined);
+const DEFAULT_END_ANGLE = Polar2DSchema.shape.endAngle.parse(undefined);
+const DEFAULT_INNER_RADIUS = Polar2DSchema.shape.innerRadius.parse(undefined);
+
+type Polar2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Polar2D }>;
 
 /** guide 维度 → 极坐标定位角色 */
 const axisRole = (dimension: string): string => {
-  if (dimension === 'x') return 'angular';
-  if (dimension === 'y') return 'radial';
-  return dimension;
+  switch (dimension) {
+    case 'x':
+      return 'angular';
+    case 'y':
+      return 'radial';
+    default:
+      return dimension;
+  }
 };
 
 /** 连续角轴需要段内采样弯弧；分类角轴类别间无中间值，走弦 */
@@ -111,9 +119,9 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
   resolve: (source, ctx) => {
     const coordinate = {
       ...source,
-      startAngle: source.startAngle ?? Polar2DSchema.shape.startAngle.parse(undefined),
-      endAngle: source.endAngle ?? Polar2DSchema.shape.endAngle.parse(undefined),
-      innerRadius: source.innerRadius ?? Polar2DSchema.shape.innerRadius.parse(undefined),
+      startAngle: source.startAngle ?? DEFAULT_START_ANGLE,
+      endAngle: source.endAngle ?? DEFAULT_END_ANGLE,
+      innerRadius: source.innerRadius ?? DEFAULT_INNER_RADIUS,
     };
     const angleValues = ctx.collectPositionValues('x', { axis: 'primary' });
     const radiusValues = ctx.collectPositionValues('y', { axis: 'secondary', includeBaseline: true });

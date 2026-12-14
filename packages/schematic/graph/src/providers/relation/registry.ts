@@ -1,21 +1,8 @@
 import type { RelationKindDefinition, RelationPredicateDefinition, RelationRoleDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
 import type { RelationDirection } from '../../schemas';
+import { duplicateDefinition, missingDefinition } from '../definition';
 import { BUILTIN_RELATION_ROLE_DEFINITIONS } from './definitions';
-
-const duplicateDefinition = (capability: string, key: string): RetikzGraphError =>
-  new RetikzGraphError({
-    code: RetikzGraphErrorCode.ProviderDefinitionDuplicate,
-    message: `${capability} '${key}' is already registered.`,
-    details: { capability, key },
-  });
-
-const missingDefinition = (capability: string, key: string, availableKeys: Iterable<string>): RetikzGraphError =>
-  new RetikzGraphError({
-    code: RetikzGraphErrorCode.ProviderDefinitionNotRegistered,
-    message: `${capability} '${key}' is not registered.`,
-    details: { capability, key, availableKeys: [...availableKeys] },
-  });
 
 const conflictingDefinition = (capability: string, key: string, reason: string): RetikzGraphError =>
   new RetikzGraphError({

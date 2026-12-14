@@ -1,6 +1,6 @@
-import { resolveBoxSpacing, mergeGraphicStyle, resolveGraphicOpacity } from '@retikz/core';
+import { resolveBoxSpacing, resolveGraphicOpacity } from '@retikz/core';
 
-import type { IRCellStyle } from '../schema';
+import { mergeCollectionStyle } from '../../style';
 import {
   CellDefaultsSchema,
   CellLayoutDefaultsSchema,
@@ -10,36 +10,14 @@ import {
 } from '../schema';
 import type { CanonicalCell, CellResolveContext, CellResolveSource } from './types';
 
-/**
- * 按从低到高的优先级顺序合并多个稀疏单元格样式
- * @description 仅使用后续样式中已定义的字段覆盖前序配置；`font` 采用逐字段合并以保留前层继承的字体属性，基础图形与不透明度由 `mergeGraphicStyle` 合并
- * @param styles 按优先级从低到高排列的单元格样式列表
- * @returns 合并后的稀疏单元格样式
- */
-const mergeStyle = (styles: Array<IRCellStyle | undefined>): IRCellStyle => {
-  const result: IRCellStyle = mergeGraphicStyle(...styles);
-
-  for (const style of styles) {
-    if (style === undefined) continue;
-
-    for (const key of Object.keys(style) as Array<keyof IRCellStyle>) {
-      const value = style[key];
-      if (value === undefined || key === 'font' || key === 'opacity') continue;
-      Object.assign(result, { [key]: value });
-    }
-
-    if (style.font !== undefined) {
-      result.font = { ...result.font };
-
-      for (const key of Object.keys(style.font) as Array<keyof NonNullable<IRCellStyle['font']>>) {
-        const value = style.font[key];
-        if (value !== undefined) Object.assign(result.font, { [key]: value });
-      }
-    }
-  }
-
-  return result;
-};
+const DEFAULT_STYLE = CellDefaultsSchema.parse({});
+const DEFAULT_NESTED_STYLE = NestedCollectionCellDefaultsSchema.parse({});
+const DEFAULT_FILL_OPACITY = resolveGraphicOpacity(DEFAULT_STYLE.opacity).fillOpacity!;
+const DEFAULT_KEY_FILL_OPACITY = resolveGraphicOpacity(
+  KeyCellDefaultsSchema.shape.opacity.parse(undefined),
+).fillOpacity!;
+const DEFAULT_LAYOUT = CellLayoutDefaultsSchema.parse({});
+const DEFAULT_NESTED_LAYOUT = NestedCollectionCellLayoutDefaultsSchema.parse({});
 
 /**
  * 将单个单元格输入与继承上下文及默认规则合并为规范化单元格
@@ -67,9 +45,9 @@ export const resolveCell = (source: string | CellResolveSource, context: CellRes
       content.type === 'stack' ||
       content.type === 'queue' ||
       content.type === 'tree');
-  const defaultVisual = nestedCollection ? NestedCollectionCellDefaultsSchema : CellDefaultsSchema;
-  const layoutDefaults = nestedCollection ? NestedCollectionCellLayoutDefaultsSchema : CellLayoutDefaultsSchema;
-  const style = mergeStyle([overallStyle, roleStyle, cell.style]);
+  const defaultVisual = nestedCollection ? DEFAULT_NESTED_STYLE : DEFAULT_STYLE;
+  const layoutDefaults = nestedCollection ? DEFAULT_NESTED_LAYOUT : DEFAULT_LAYOUT;
+  const style = mergeCollectionStyle(overallStyle, roleStyle, cell.style);
   const width = cell.layout?.width ?? roleLayout?.width ?? overallLayout?.width;
   const height = cell.layout?.height ?? roleLayout?.height ?? overallLayout?.height;
   const fixed = typeof width === 'number' || typeof height === 'number';
@@ -89,32 +67,27 @@ export const resolveCell = (source: string | CellResolveSource, context: CellRes
         : cell.content,
     style: {
       ...style,
-      fill: style.fill ?? defaultVisual.shape.fill.parse(undefined),
-      stroke: style.stroke ?? CellDefaultsSchema.shape.stroke.parse(undefined),
-      cornerRadius: style.cornerRadius ?? CellDefaultsSchema.shape.cornerRadius.parse(undefined),
+      fill: style.fill ?? defaultVisual.fill,
+      stroke: style.stroke ?? defaultVisual.stroke,
+      cornerRadius: style.cornerRadius ?? defaultVisual.cornerRadius,
       opacity: {
         ...(typeof style.opacity === 'number' ? { overall: style.opacity } : style.opacity),
         fill:
-          resolveGraphicOpacity(style.opacity).fillOpacity ??
-          resolveGraphicOpacity((isKey ? KeyCellDefaultsSchema : CellDefaultsSchema).shape.opacity.parse(undefined))
-            .fillOpacity!,
+          resolveGraphicOpacity(style.opacity).fillOpacity ?? (isKey ? DEFAULT_KEY_FILL_OPACITY : DEFAULT_FILL_OPACITY),
       },
     },
     layout: {
       ...(width === undefined ? {} : { width }),
       ...(height === undefined ? {} : { height }),
       padding: resolveBoxSpacing(
-        cell.layout?.padding ??
-          roleLayout?.padding ??
-          overallLayout?.padding ??
-          layoutDefaults.shape.padding.parse(undefined),
+        cell.layout?.padding ?? roleLayout?.padding ?? overallLayout?.padding ?? layoutDefaults.padding,
         0,
       ),
       overflow:
         cell.layout?.overflow ??
         roleLayout?.overflow ??
         overallLayout?.overflow ??
-        (fixed ? 'clip' : CellLayoutDefaultsSchema.shape.overflow.parse(undefined)),
+        (fixed ? 'clip' : layoutDefaults.overflow),
     },
   };
 };

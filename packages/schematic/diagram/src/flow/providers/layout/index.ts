@@ -1,5 +1,4 @@
 export * from './bezier';
-export * from './definitions';
 export * from './endpoints';
 export * from './geometry';
 export * from './layered';

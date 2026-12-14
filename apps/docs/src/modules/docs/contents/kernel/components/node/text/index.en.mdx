@@ -98,7 +98,7 @@ Select “Wrapping a long sentence”, then adjust `maxTextWidth` to compare the
 
 <ComponentPreview files={['node-text', 'node-text.preview.tsx']} size="md" defaultSourceFile="node-text.preview.tsx" />
 
-- `text` accepts a string or an IRLine array; `'\n'` creates hard breaks, while the array form gives each line independent styles
+- `text` accepts a string or an IRLine array. In strings and JSX text, `\n`, `\r`, and `\r\n` each start a new line. A CRLF pair counts as one break. Use an array to style individual lines.
 - `layout.textAlign` controls horizontal alignment within the block and `layout.lineHeight` controls spacing; both are block-level properties
 - `layout.maxTextWidth` is a wrapping threshold, not a fixed paragraph width; wrapping prefers word boundaries, oversized words split at grapheme boundaries, and indivisible formulas may overflow on their own line
 - `layout.textWrap` wraps to available width by default and accepts `'nowrap'` to disable soft wrapping (preserving hard `\n` breaks); `layout.textOverflow` (`{ mode: 'clip' | 'trim' | 'ellipsis', maxLines? }`) controls truncation and visible line limits within `maxTextWidth` or fixed `layout.width`

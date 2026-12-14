@@ -45,9 +45,7 @@ export const evaluatePositionTargetWorld = (
     if (start === null || end === null) return { target, referencePoint: null };
 
     const referencePoint = lerp(start, end, target.fraction);
-    if (!isFinitePoint(referencePoint)) return { target, referencePoint: null };
-
-    return { target, referencePoint };
+    return !isFinitePoint(referencePoint) ? { target, referencePoint: null } : { target, referencePoint };
   }
 
   const position = evaluatePosition(

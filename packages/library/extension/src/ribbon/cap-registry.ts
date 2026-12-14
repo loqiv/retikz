@@ -1,6 +1,6 @@
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../errors';
-import { defineRibbonCap } from './cap-define';
-import type { RibbonCapDefinition } from './cap-types';
+import { defineRibbonCap } from './cap-contract';
+import type { RibbonCapDefinition } from './cap-contract';
 
 /**
  * 合并内置与自定义流带端帽定义并生成按名称索引的只读注册表

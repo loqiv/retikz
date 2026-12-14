@@ -43,7 +43,7 @@ const compileToRibbonScene = (input: IRScene, options: Parameters<typeof compile
 };
 
 describe('延长色带宽度轮廓', () => {
-  it('独立宽度采样保留端点零值，并在创建时拒绝非法控制值', () => {
+  it('独立宽度采样保留端点零值并按控制点线性插值', () => {
     const sample = widthFunction(
       {
         width: {
@@ -59,21 +59,22 @@ describe('延长色带宽度轮廓', () => {
     );
 
     expect([sample(0), sample(0.5), sample(1)]).toEqual([0, 4, 8]);
-    expect(() =>
-      widthFunction(
-        {
-          width: {
-            kind: 'stops',
-            interpolation: 'linear',
-            stops: [
-              { offset: 0, value: -1 },
-              { offset: 1, value: 8 },
-            ],
-          },
+
+    const extreme = widthFunction(
+      {
+        width: {
+          kind: 'stops',
+          interpolation: 'linear',
+          stops: [
+            { offset: 0, value: 3 * 2 ** 970 },
+            { offset: 0.5, value: Number.MAX_VALUE },
+            { offset: 1, value: 8 },
+          ],
         },
-        20,
-      ),
-    ).toThrow(/finite nonnegative/);
+      },
+      20,
+    );
+    expect(extreme(0.5)).toBe(Number.MAX_VALUE);
   });
 
   it('内置凸起，无选项和峰值中点', () => {

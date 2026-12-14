@@ -75,6 +75,12 @@ describe('共享布局 schema', () => {
         overflow: LayoutOverflow.Clip,
       }),
     ).toMatchObject({ padding: { default: 1, x: 2, left: 0 }, overflow: 'clip' });
+    expect(resolveLayoutContainerBox({ padding: { top: 10 } }).padding).toEqual({
+      top: 10,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    });
   });
 
   it('接受任何 JSON 安全的 Core 子项，并严格保持容器本地项身份', () => {

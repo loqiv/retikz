@@ -1,10 +1,11 @@
 import type { Buffer } from 'node:buffer';
 
 import type { Scene } from '@retikz/core';
+import { assertPositiveNumber } from '@retikz/foundation';
 
 import { drawScene } from '..';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { createCssColorNormalizer, sceneFitMatrix } from '../internal';
+import { createCssColorNormalizer, resolveCanvasPixelRatio, sceneFitMatrix } from '../internal';
 import type { CanvasNodeImageFormat, SceneImageRenderOptions } from './types';
 
 type NapiCanvas = {
@@ -25,22 +26,16 @@ const MIME_BY_FORMAT: Record<CanvasNodeImageFormat, string> = {
   webp: 'image/webp',
 };
 
-const assertPositiveFinite = (name: string, value: number): void => {
-  if (!Number.isFinite(value) || value <= 0) {
-    throw new RetikzRenderError(
-      RetikzRenderErrorCode.CanvasNode,
-      `renderSceneToImage: ${name} must be a positive finite number.`,
-    );
-  }
-};
-
-const getDevicePixelRatio = (options: SceneImageRenderOptions): number => {
-  if (options.devicePixelRatio !== undefined) {
-    return Number.isFinite(options.devicePixelRatio) && options.devicePixelRatio > 0 ? options.devicePixelRatio : 1;
-  }
-
-  return 1;
-};
+const assertPositiveFinite = (name: string, value: number): void =>
+  assertPositiveNumber(
+    value,
+    name,
+    () =>
+      new RetikzRenderError(
+        RetikzRenderErrorCode.CanvasNode,
+        `renderSceneToImage: ${name} must be a positive finite number.`,
+      ),
+  );
 
 const assertSceneLayout = (scene: Scene): void => {
   if (!Number.isFinite(scene.layout.x))
@@ -109,7 +104,7 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
   assertPositiveFinite('width', options.width);
   assertPositiveFinite('height', options.height);
   assertSceneLayout(scene);
-  const devicePixelRatio = getDevicePixelRatio(options);
+  const devicePixelRatio = resolveCanvasPixelRatio(options.devicePixelRatio);
   const format = options.format ?? 'png';
   const canvasApi = await loadCanvas();
   const bitmapWidth = Math.max(1, Math.ceil(options.width * devicePixelRatio));

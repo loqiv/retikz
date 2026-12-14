@@ -48,52 +48,48 @@ export type LegendProps = LegendItemsFormProps | LegendRampFormProps;
  * 将离散条目形态的 `Legend` 属性与子标记组件转换为标准库图例输入结构
  * @param props 离散条目形态的图例属性
  * @param context 当前嵌入节点的场景收集上下文
- * @returns 包含标准 `InputLegend` 对象的封装结果
+ * @returns 标准 `InputLegend` 输入对象
  */
 const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbedContext) => {
   const { kind, children, direction, wrap, gap, sampleGap, sampleAlign, ...legend } = props;
   const converted = convertLegendItemsChildren(children, context);
 
   return {
-    input: {
-      ...legend,
-      ...(converted.title === undefined ? {} : { title: converted.title }),
-      content: {
-        kind,
-        items: converted.items,
-        ...(direction === undefined ? {} : { direction }),
-        ...(wrap === undefined ? {} : { wrap }),
-        ...(gap === undefined ? {} : { gap }),
-        ...(sampleGap === undefined ? {} : { sampleGap }),
-        ...(sampleAlign === undefined ? {} : { sampleAlign }),
-      },
-    } satisfies InputLegend,
-  };
+    ...legend,
+    ...(converted.title === undefined ? {} : { title: converted.title }),
+    content: {
+      kind,
+      items: converted.items,
+      ...(direction === undefined ? {} : { direction }),
+      ...(wrap === undefined ? {} : { wrap }),
+      ...(gap === undefined ? {} : { gap }),
+      ...(sampleGap === undefined ? {} : { sampleGap }),
+      ...(sampleAlign === undefined ? {} : { sampleAlign }),
+    },
+  } satisfies InputLegend;
 };
 
 /**
  * 将连续色带形态的 `Legend` 属性与子标记组件转换为标准库图例输入结构
  * @param props 连续色带形态的图例属性
  * @param context 当前嵌入节点的场景收集上下文
- * @returns 包含标准 `InputLegend` 对象的封装结果
+ * @returns 标准 `InputLegend` 输入对象
  */
 const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedContext) => {
   const { kind, children, direction, sampleGap, ...legend } = props;
   const converted = convertLegendRampChildren(children, context);
 
   return {
-    input: {
-      ...legend,
-      ...(converted.title === undefined ? {} : { title: converted.title }),
-      content: {
-        kind,
-        sample: converted.sample,
-        ticks: converted.ticks,
-        ...(direction === undefined ? {} : { direction }),
-        ...(sampleGap === undefined ? {} : { sampleGap }),
-      },
-    } satisfies InputLegend,
-  };
+    ...legend,
+    ...(converted.title === undefined ? {} : { title: converted.title }),
+    content: {
+      kind,
+      sample: converted.sample,
+      ticks: converted.ticks,
+      ...(direction === undefined ? {} : { direction }),
+      ...(sampleGap === undefined ? {} : { sampleGap }),
+    },
+  } satisfies InputLegend;
 };
 
 /**
@@ -103,11 +99,10 @@ const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedCo
  * @returns 可交由 `legendInputEmbedAdapter` 降级的 `InputLegend` 数据
  */
 const createLegendInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const collected =
-    (props as LegendProps).kind === LegendContentKind.Items
-      ? createItemsLegend(props as LegendItemsFormProps, context)
-      : createRampLegend(props as LegendRampFormProps, context);
-  return collected.input;
+  const legend = props as LegendProps;
+  return legend.kind === LegendContentKind.Items
+    ? createItemsLegend(legend, context)
+    : createRampLegend(legend, context);
 };
 
 const LegendComponent: FC<LegendProps> = () => null;

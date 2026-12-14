@@ -2,8 +2,8 @@ import type { PathDefinitionConfig } from '@retikz/core';
 import type { PathCommand, PathCompileResult, PathLabel, ScenePrimitive } from '@retikz/core';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
-import type { RibbonCapDefinition } from '../cap-types';
-import type { RibbonWidthProfileDefinition } from '../profile-types';
+import type { RibbonCapDefinition } from '../cap-contract';
+import type { RibbonWidthProfileDefinition } from '../profile-contract';
 import { resolveRibbonOptions, resolveRibbonWidth } from '../resolve';
 import type { CanonicalRibbonPath } from '../resolve';
 import type { IRRibbonLabel } from '../schema';

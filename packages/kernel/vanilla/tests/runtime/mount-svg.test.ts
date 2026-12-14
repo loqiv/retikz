@@ -100,7 +100,15 @@ describe('@retikz/vanilla mount', () => {
       children: [{ namespace: 'test', type: 'marker', label: 'first' }],
     };
     const c = document.createElement('div');
-    const view = mountSceneView(c, ir, { compile: { composites: [marker] } });
+    const defaultView = mountSceneView(c, ir, { compile: { composites: [marker] } });
+    expect('artifacts' in defaultView.compileResult).toBe(false);
+    expect(defaultView.compileResult.artifacts).toBeUndefined();
+    defaultView.dispose();
+
+    const view = mountSceneView(c, ir, {
+      compile: { composites: [marker] },
+      reconciler: { captureArtifacts: true },
+    });
     expect(view.compileResult.artifacts).toMatchObject([{ namespace: 'test', type: 'marker', value: 'first' }]);
     expect(view.root.querySelector('[data-retikz-id="first"]')).not.toBeNull();
     view.replace({ version: 1, type: 'scene', children: [{ namespace: 'test', type: 'marker', label: 'second' }] });
