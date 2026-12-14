@@ -67,7 +67,7 @@ export const requiredSourceChildProbe = (
   sourceIndex: number,
   proposal: LayoutProposal,
 ): LayoutChildResult => {
-  const probe = context.layoutChild(selectLayoutChild(context, sourceIndex), proposal);
+  const probe = context.layoutChild(selectLayoutChild(context, ['children', sourceIndex, 'child']), proposal);
   return probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result;
 };
 
@@ -247,7 +247,7 @@ export const measureLayoutAxis = (
   proposal: LayoutProposal,
   axis: LayoutAlignmentGuideDimension,
 ): number => {
-  const probe = context.measureChild(selectLayoutChild(context, sourceIndex), proposal, axis);
+  const probe = context.measureChild(selectLayoutChild(context, ['children', sourceIndex, 'child']), proposal, axis);
   if (probe.kind === 'failed') return context.raise(probe.failure);
   if (axis === 'x' && probe.result.axis === 'x') return probe.result.width;
   if (axis === 'y' && probe.result.axis === 'y') return probe.result.height;

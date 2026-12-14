@@ -9,7 +9,7 @@ import type {
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
-import { selectTrackLayoutSlotChild } from '../_guides/context';
+import { selectLayoutChild } from '../_guides/context';
 import type { LayoutTrackArtifact } from '../_layout';
 import {
   LayoutAlignment,
@@ -187,7 +187,12 @@ export const compileTrackLayout = (
   const boundItems: Array<Array<BoundSlot | null>> = keyedItems.map((item, itemIndex) =>
     item.slots.map((slot, slotIndex) => {
       if (slot === null) return null;
-      const handle = selectTrackLayoutSlotChild(context, itemIndex, slotIndex, slot.wrapped);
+      const handle = selectLayoutChild(
+        context,
+        slot.wrapped
+          ? ['children', itemIndex, 'slots', slotIndex, 'child']
+          : ['children', itemIndex, 'slots', slotIndex],
+      );
       const track = canonicalTracks[slotIndex];
       const skipIntrinsic = track.size.kind === 'fixed' && !needsInitialHeight;
       if (skipIntrinsic) {

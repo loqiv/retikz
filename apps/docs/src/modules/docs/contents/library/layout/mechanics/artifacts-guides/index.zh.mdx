@@ -78,7 +78,7 @@ type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
 ```
 
 - 直接传入绘制函数（如预置的 <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={104}>`layoutGuides`</ApiSourceLink>）：仅作用于当前容器。
-- 传入 `LayoutGuideConfig`（`{ draw, scope }`）配置对象：`scope` 默认为 `'self'`；设为 `'subtree'` 时，容器在绑定子项的 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={43}>`selectLayoutChild`</ApiSourceLink> 阶段通过 <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/_guides/context.ts" startLine={7}>`layoutGuideKey`</ApiSourceLink> 把 `draw` 写入分支上下文，自动透传到所有后代布局容器。如果某个后代容器又单独传入了绘制函数，仅覆盖该后代自身，更深层的子容器继续沿用祖先的 `subtree` 配置。
+- 传入 `LayoutGuideConfig`（`{ draw, scope }`）配置对象：`scope` 默认为 `'self'`；设为 `'subtree'` 时，容器在绑定子项的 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={44}>`selectLayoutChild`</ApiSourceLink> 阶段通过 <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/_guides/context.ts" startLine={8}>`layoutGuideKey`</ApiSourceLink> 把 `draw` 写入分支上下文，自动透传到所有后代布局容器。如果某个后代容器又单独传入了绘制函数，仅覆盖该后代自身，更深层的子容器继续沿用祖先的 `subtree` 配置。
 
 下面的示例通过 <ApiSourceLink label="createLayoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={11}>`createLayoutGuides`</ApiSourceLink>`({ defaultVisible: false, layers })` 只开启需要观察的图层并分别配色：蓝色 `+45°` 斜纹与边框标出容器 `padding` 和 `bounds`，紫色 `-45°` 斜纹标出中间子项的 `margin`，橙色 `-45°` 斜纹标出固定 `gap`，灰色虚线框则标出 `justifyContent="space-between"` 分配出的弹性剩余空间（`distributed`）与槽位边界（`slots`）：
 
@@ -175,7 +175,7 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 ## 运行时装配边界
 
-辅助框的解析、校验与最终叠加都在 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={171}>`createLayoutScope`</ApiSourceLink> 与 <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={16}>`localLayoutGuides`</ApiSourceLink> 中完成，核心装配逻辑如下：
+辅助框的解析、校验与最终叠加都在 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={171}>`createLayoutScope`</ApiSourceLink> 与 <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={17}>`localLayoutGuides`</ApiSourceLink> 中完成，核心装配逻辑如下：
 
 ```ts
 const input = localLayoutGuides(context);

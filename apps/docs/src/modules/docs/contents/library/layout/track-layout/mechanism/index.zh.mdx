@@ -29,7 +29,7 @@ description: 理解多槽轨道流的单向求解顺序、轨道宽度同步与�
 
 ## 多槽路径绑定、终测回放与产物投影
 
-在 Vanilla 与 React 适配层中，嵌套复合组件可能直接作为裸槽（`slots[j]`）或包装槽（`slots[j].child`）出现。编译管线通过 `selectTrackLayoutSlotChild` 与适配层保持对称的源码路径映射，确保匿名嵌套复合组件的 `runtimeInputs` 与 `guides: { scope: 'subtree' }` 都能准确命中对应槽位。
+在 Vanilla 与 React 适配层中，嵌套复合组件可能直接作为裸槽（`slots[j]`）或包装槽（`slots[j].child`）出现。编译管线在槽位侧按两种形态构造对称的源码路径，并经 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={44}>`selectLayoutChild`</ApiSourceLink> 完成绑定，确保匿名嵌套复合组件的 `runtimeInputs` 与 `guides: { scope: 'subtree' }` 都能准确命中对应槽位。
 
 所有最终候选选定后，仅选中的非空槽位候选经 <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/_layout/layout-session.ts" startLine={151}>`replayPlacedChildren`</ApiSourceLink> 平移回放，并由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={171}>`createLayoutScope`</ApiSourceLink> 应用 `overflow` 裁切；随后由 <ApiSourceLink label="createTrackLayoutArtifact" path="packages/library/layout/src/track/artifact.ts" startLine={39}>`createTrackLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={234}>`TrackLayoutArtifact`</ApiSourceLink>，按作者声明顺序保存每个条目的 `marginBounds`、`itemBounds` 与 `slots`（空槽为 `null`），以及每条物理列/行的 `bounds`、`itemIndexes` 与 `tracks`。
 
