@@ -9,6 +9,7 @@ import type {
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
+import { selectTrackLayoutSlotChild } from '../_guides/context';
 import type { LayoutTrackArtifact } from '../_layout';
 import {
   LayoutAlignment,
@@ -36,7 +37,6 @@ import {
   structuralGuideOffsetOf,
   translateLayoutRect,
 } from '../_layout';
-import { selectTrackLayoutSlotChild } from '../guides/context';
 import { createTrackLayoutArtifact } from './artifact';
 import type { TrackFlowItem, TrackFlowMeasuredSlot } from './flow';
 import { lastNonNullSlotIndex, resolveTrackFlowFrozenX } from './flow';

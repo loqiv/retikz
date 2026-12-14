@@ -26,11 +26,17 @@ export {
   resolveFlexLineMainProfile,
 } from './flex';
 export * from './grid';
-export { createLayoutGuides, layoutGuides } from './guides';
-export type { LayoutGuideConfig, LayoutGuideInput, LayoutGuideLayer, LayoutGuideOptions, LayoutGuides } from './guides';
 export * from './overlay';
 export * from './schema';
 export * from './track';
+export type {
+  LayoutGuideConfig,
+  LayoutGuideInput,
+  LayoutGuideLayer,
+  LayoutGuideOptions,
+  LayoutGuides,
+} from './_guides';
+export { createLayoutGuides, layoutGuides } from './_guides';
 export type {
   CanonicalLayoutContainerBox,
   IRLayoutAxisSize,

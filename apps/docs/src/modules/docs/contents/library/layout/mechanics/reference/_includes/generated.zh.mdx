@@ -1265,7 +1265,7 @@ export const LayoutSpacingKind = {
 export type LayoutSpacingKind = ValueOf<typeof LayoutSpacingKind>;
 ```
 
-#### <ApiSourceLink label={"LayoutGuides"} path={"packages/library/layout/src/guides/contract.ts"} startLine={12}>LayoutGuides</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuides"} path={"packages/library/layout/src/_guides/contract.ts"} startLine={12}>LayoutGuides</ApiSourceLink>
 
 仅在编译期运行时调用，将返回的辅助图元绘制在布局内容下方
 
@@ -1300,7 +1300,7 @@ export type LayoutGuides = (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutGuideConfig"} path={"packages/library/layout/src/guides/contract.ts"} startLine={21}>LayoutGuideConfig</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuideConfig"} path={"packages/library/layout/src/_guides/contract.ts"} startLine={21}>LayoutGuideConfig</ApiSourceLink>
 
 显式指定辅助线绘制函数，并通过 `scope` 控制是否将同一绘制函数透传至后代布局容器
 
@@ -1332,7 +1332,7 @@ export type LayoutGuideConfig = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutGuideInput"} path={"packages/library/layout/src/guides/contract.ts"} startLine={35}>LayoutGuideInput</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuideInput"} path={"packages/library/layout/src/_guides/contract.ts"} startLine={35}>LayoutGuideInput</ApiSourceLink>
 
 可直接传入绘制函数（仅作用于当前容器），或传入 `LayoutGuideConfig` 配置对象以控制是否将同一绘制函数透传至后代布局容器
 
@@ -1340,7 +1340,7 @@ export type LayoutGuideConfig = Readonly<{
 export type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
 ```
 
-#### <ApiSourceLink label={"LayoutGuideOptions"} path={"packages/library/layout/src/guides/contract.ts"} startLine={50}>LayoutGuideOptions</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuideOptions"} path={"packages/library/layout/src/_guides/contract.ts"} startLine={50}>LayoutGuideOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1378,14 +1378,14 @@ export type LayoutGuideOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutGuideLayer"} path={"packages/library/layout/src/guides/contract.ts"} startLine={38}>LayoutGuideLayer</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuideLayer"} path={"packages/library/layout/src/_guides/contract.ts"} startLine={38}>LayoutGuideLayer</ApiSourceLink>
 
 ```ts
 export type LayoutGuideLayer =
   'padding' | 'margin' | 'gap' | 'distributed' | 'tracks' | 'lines' | 'bounds' | 'slots' | 'position';
 ```
 
-#### <ApiSourceLink label={"createLayoutGuides"} path={"packages/library/layout/src/guides/builtin.ts"} startLine={11}>createLayoutGuides</ApiSourceLink>
+#### <ApiSourceLink label={"createLayoutGuides"} path={"packages/library/layout/src/_guides/builtin.ts"} startLine={11}>createLayoutGuides</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1412,7 +1412,7 @@ export declare const createLayoutGuides: (options?: LayoutGuideOptions) => Layou
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/guides/builtin.ts"} startLine={104}>layoutGuides</ApiSourceLink>
+#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/_guides/builtin.ts"} startLine={104}>layoutGuides</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
