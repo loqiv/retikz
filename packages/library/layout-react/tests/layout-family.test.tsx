@@ -18,6 +18,7 @@ import {
   GridLayoutItem,
   OverlayLayoutItem,
   OverlayLayout,
+  TrackLayout,
 } from '@retikz/layout-react';
 import { flexLayout, gridLayout, overlayLayout } from '@retikz/layout-vanilla';
 import { convertReactToInputScene, Node } from '@retikz/react';
@@ -334,5 +335,23 @@ describe('Layout React 布局系列', () => {
 
     expect(normalizeScene(reactScene).ir).toEqual(normalizeScene(vanillaScene).ir);
     expect(compileToScene(reactScene).scene).toEqual(compileToScene(vanillaScene).scene);
+  });
+
+  it('四个布局容器组件均通过 itemKey 写入 IR key，不读取 React key', () => {
+    const result = normalizeReactInput(
+      <>
+        <FlexLayout key="rk-flex" itemKey="flex-root" />
+        <GridLayout key="rk-grid" itemKey="grid-root" columns={[{ kind: 'fixed', value: 20 }]} />
+        <OverlayLayout key="rk-overlay" itemKey="overlay-root" />
+        <TrackLayout key="rk-track" itemKey="track-root" />
+        <OverlayLayout key="rk-plain" />
+      </>,
+    );
+
+    expect(result.ir.children[0]).toMatchObject({ type: 'flex', key: 'flex-root' });
+    expect(result.ir.children[1]).toMatchObject({ type: 'grid', key: 'grid-root' });
+    expect(result.ir.children[2]).toMatchObject({ type: 'overlay', key: 'overlay-root' });
+    expect(result.ir.children[3]).toMatchObject({ type: 'track', key: 'track-root' });
+    expect(Object.hasOwn(result.ir.children[4], 'key')).toBe(false);
   });
 });

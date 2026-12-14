@@ -1,8 +1,8 @@
 import { LayoutItemKind, RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type { InputTrackLayoutItem, InputTrackLayoutSlot, TrackLayoutOptions } from '@retikz/layout-vanilla';
 import { trackLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
-import type { ReactInputEmbedContext } from '@retikz/react';
-import { convertReactToInputScene } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
 import type { FC, ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
@@ -13,7 +13,8 @@ import type { TrackLayoutItemProps, TrackLayoutSlotProps } from '../layout-item'
 import { TrackLayoutItem, TrackLayoutSlot } from '../layout-item';
 
 /** `TrackLayout` 的组件属性，继承 `TrackLayoutOptions` 的方向、折列、轨道作用域、轨道定义、间距、对齐与辅助参考线配置 */
-export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children'> &
+export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children' | 'key'> &
+  ReactItemKeyProps &
   Readonly<{
     /** 可选的自定义来源元数据，由 React 收集器透传并在场景归一化时原样保留，不进入持久化 IR */
     authoring?: unknown;
@@ -91,7 +92,7 @@ const collectTrackItemSlots = (
 
 /** 将 `TrackLayout` 的 React 属性转换为 `trackLayoutInputEmbedAdapter` 所需的 `TrackLayoutOptions` */
 const createTrackLayoutInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const { authoring: _authoring, children, ...input } = props as TrackLayoutProps;
+  const { authoring: _authoring, children, ...input } = mapReactItemKey(props as TrackLayoutProps);
   void _authoring;
 
   const collected: Array<InputTrackLayoutItem> = flattenLayoutChildren(children).map((child, itemIndex) => {
