@@ -1,4 +1,5 @@
 import type { ReactInputEmbedContext } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type { InputArray } from '@retikz/standard-vanilla/collection';
 import { arrayInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRArrayCell } from '@retikz/standard/collection';
@@ -24,7 +25,7 @@ export type ArrayProps = LinearCollectionProps<InputArray, IRArrayCell['layout']
  * @throws {RetikzStandardError} JSX 中存在非 `ArrayItem` 子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
  */
 const createArrayInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const authored = props as ArrayProps;
+  const authored = mapReactItemKey(props as ArrayProps);
   if (authored.skeleton !== undefined || authored.data !== undefined) return authored satisfies InputArray;
   const { items, children, ...input } = authored;
   const collected = createLinearCellsInput(items, children, ArrayItem, 'Array', context);

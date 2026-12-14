@@ -1,5 +1,5 @@
-import { convertReactToInputScene } from '@retikz/react';
-import type { ReactInputEmbedContext } from '@retikz/react';
+import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps, WithReactItemKey } from '@retikz/react';
 import { blockInputEmbedAdapter } from '@retikz/standard-vanilla/block';
 import { createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
 import type {
@@ -19,7 +19,7 @@ import type { StandardEmbeddableComponent } from '../embeddable-component';
 
 type PartProps = { part: BlockPart<ReactNode> };
 
-type WithChildren<TOptions> = Omit<TOptions, 'children'> & { children?: ReactNode };
+type WithChildren<TOptions> = WithReactItemKey<Omit<TOptions, 'children'>> & { children?: ReactNode };
 
 /**
  * 卡片外壳组件 `Block` 的属性配置
@@ -43,13 +43,14 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
  * 键值字段行组件 `BlockField` 的属性配置
  * @description 直接对应 `@retikz/standard/block` 的 `BlockFieldOptions`，用于配置必填 `value`、可选 `label`、双列比例、排列方向与首行连线锚点外延距离
  */
-export type BlockFieldProps = BlockFieldOptions;
+export type BlockFieldProps = WithReactItemKey<BlockFieldOptions>;
 
 /**
  * 主标题组件 `BlockTitle` 与辅助说明组件 `BlockDescription` 共用的属性配置
  * @description 继承 `@retikz/standard/block` 的 `BlockTextOptions`；正文内容既可通过 `text` 属性传入（支持富文本块），也可直接作为字符串 `children` 书写，两者互斥
  */
-export type BlockTextProps = Omit<BlockTextOptions, 'text'> &
+export type BlockTextProps = Omit<BlockTextOptions, 'text' | 'key'> &
+  ReactItemKeyProps &
   ({ text: BlockTextOptions['text']; children?: never } | { children: string; text?: never });
 
 const PartComponent: FC<PartProps> = () => null;
@@ -96,7 +97,7 @@ const collectDrawings = (children: ReactNode): Array<ReactNode> => {
  * @returns 替换 `children` 为有序元素数组后的属性对象；未传入 `children` 时省略该字段
  */
 const normalizeRegionProps = <TProps extends BlockProps>(props: TProps) => {
-  const { children, ...rest } = props;
+  const { children, ...rest } = mapReactItemKey(props);
   return children === undefined ? rest : { ...rest, children: collectDrawings(children) };
 };
 
@@ -176,18 +177,18 @@ export const BlockPropertySection = (props: BlockSectionProps) =>
  * 卡片键值字段行组件，对应 `@retikz/standard/block` 的 `blockField` 部件
  * @description 按左右双列或上下堆叠方式展示可选 `label` 与必填 `value`；指定 `id` 时会在首行左右边界自动提供 `in` 与 `out` 连线锚点
  */
-export const BlockField = (props: BlockFieldProps) => builders.blockField(props);
+export const BlockField = (props: BlockFieldProps) => builders.blockField(mapReactItemKey(props));
 
 /**
  * 卡片主标题文本组件，对应 `@retikz/standard/block` 的 `blockTitle` 部件
  * @description 默认采用加粗与单行省略样式；标题内容可通过 `text` 属性或字符串 `children` 提供，两者互斥
  */
 export const BlockTitle = ({ text, children, ...options }: BlockTextProps) =>
-  builders.blockTitle({ ...options, text: text ?? children });
+  builders.blockTitle({ ...mapReactItemKey(options), text: text ?? children });
 
 /**
  * 卡片辅助说明文本组件，对应 `@retikz/standard/block` 的 `blockDescription` 部件
  * @description 默认采用淡化小字号并支持自动换行，通常紧随 `BlockTitle` 之后；说明内容可通过 `text` 属性或字符串 `children` 提供，两者互斥
  */
 export const BlockDescription = ({ text, children, ...options }: BlockTextProps) =>
-  builders.blockDescription({ ...options, text: text ?? children });
+  builders.blockDescription({ ...mapReactItemKey(options), text: text ?? children });

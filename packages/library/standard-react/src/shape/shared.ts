@@ -1,4 +1,4 @@
-import { EVENT_PROP_TO_NAME } from '@retikz/react';
+import { EVENT_PROP_TO_NAME, mapReactItemKey } from '@retikz/react';
 
 /**
  * 过滤掉图形组件属性中的 React 宿主交互事件字段，仅保留可序列化的图形几何与样式配置
@@ -7,4 +7,4 @@ import { EVENT_PROP_TO_NAME } from '@retikz/react';
  * @returns 移除交互事件处理器后用于交由图形适配器降级的纯数据属性对象
  */
 export const shapeEmbedProps = (props: Readonly<Record<string, unknown>>): unknown =>
-  Object.fromEntries(Object.entries(props).filter(([key]) => !(key in EVENT_PROP_TO_NAME)));
+  mapReactItemKey(Object.fromEntries(Object.entries(props).filter(([key]) => !(key in EVENT_PROP_TO_NAME))));

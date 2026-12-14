@@ -1,4 +1,5 @@
 import type { ReactInputEmbedContext } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type { InputQueue } from '@retikz/standard-vanilla/collection';
 import { queueInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { FC } from 'react';
@@ -23,7 +24,7 @@ export type QueueProps = LinearCollectionProps<InputQueue>;
  * @throws {RetikzStandardError} JSX 中存在非 `QueueItem` 子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
  */
 const createQueueInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const { data, items, children, skeleton, dataExpand, ...input } = props as QueueProps;
+  const { data, items, children, skeleton, dataExpand, ...input } = mapReactItemKey(props as QueueProps);
   if (skeleton !== undefined) return { ...input, skeleton } satisfies InputQueue;
   if (data !== undefined)
     return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputQueue;

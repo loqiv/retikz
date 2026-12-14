@@ -1,4 +1,4 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { convertReactToInputScene } from '@retikz/react';
 import type { InputCell } from '@retikz/standard-vanilla/collection';
 import type { IRCell, IRArrayCell } from '@retikz/standard/collection';
@@ -23,13 +23,14 @@ export type CellProps<TLayout extends CellLayoutSource = IRCell['layout']> = Omi
   content?: string;
 };
 
-/** 只替换线性集合的 items 分支，数据与骨架分支沿用 Vanilla 的互斥字段 */
+/** 只替换线性集合的 items 分支，数据与骨架分支沿用 Vanilla 的互斥字段，并将底层 `key` 统一映射为 `itemKey` */
 export type LinearCollectionProps<TInput, TLayout extends CellLayoutSource = IRCell['layout']> = TInput extends {
   items: Array<unknown>;
 }
-  ? Omit<TInput, 'items'> &
+  ? Omit<TInput, 'items' | 'key'> &
+      ReactItemKeyProps &
       ({ items: Array<string | CellProps<TLayout>>; children?: never } | { items?: never; children?: ReactNode })
-  : TInput & { children?: never };
+  : Omit<TInput, 'key'> & ReactItemKeyProps & { children?: never };
 
 /**
  * 集合单元格标记组件共用的属性类型，支持通过 `text` 传入纯文本或通过 `children` 传入单个可绘制图形

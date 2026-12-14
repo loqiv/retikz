@@ -1,4 +1,5 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type { InputMap } from '@retikz/standard-vanilla/collection';
 import { mapInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRMap } from '@retikz/standard/collection';
@@ -14,7 +15,8 @@ import { collectMapEntries } from './convert-children';
  * 两列键值映射容器 `Map` 的组件属性，用于配置键值单元格样式、排布间距及条目来源
  * @description 内容来源在 `data`、`entries`、`skeleton` 与由 `MapEntry` 组成的 `children` 四者间互斥；四者全部省略时生成空映射，且 `dataExpand` 仅在使用 `data` 入口时生效。键列与值列的默认样式覆盖统一通过 `defaultCell.key` 与 `defaultCell.value` 配置
  */
-export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | 'dataExpand' | 'skeleton'> &
+export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | 'dataExpand' | 'skeleton' | 'key'> &
+  ReactItemKeyProps &
   (
     | {
         skeleton?: never;
@@ -68,7 +70,7 @@ export type MapProps = Omit<IRMap, 'namespace' | 'type' | 'entries' | 'data' | '
  * @throws {RetikzStandardError} JSX 条目结构非法，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
  */
 const createMapInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const { data, entries: dataEntries, children, skeleton, dataExpand, ...input } = props as MapProps;
+  const { data, entries: dataEntries, children, skeleton, dataExpand, ...input } = mapReactItemKey(props as MapProps);
   if (skeleton !== undefined) return { ...input, skeleton } satisfies InputMap;
   if (data !== undefined)
     return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputMap;

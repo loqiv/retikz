@@ -28,7 +28,7 @@ export type LegendRampProps = Readonly<{
 /** 连续图例刻度标记组件 `LegendTick` 的属性配置 */
 export type LegendTickProps = Readonly<{
   /** 刻度在当前图例内稳定且唯一的非空标识，映射到标准图例刻度的 `key` 字段 */
-  tickKey: string;
+  itemKey: string;
   /** 刻度沿连续样本主轴的归一化位置（范围 `0` 到 `1`），需按声明顺序非递减 */
   offset: number;
   /** 标注该刻度含义的单个可选说明标签绘图元素 */

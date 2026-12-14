@@ -1,4 +1,5 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type { InputMatrix } from '@retikz/standard-vanilla/collection';
 import { matrixInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { IRMatrix } from '@retikz/standard/collection';
@@ -15,7 +16,8 @@ import { MatrixRow } from './MatrixRow';
  * 二维网格矩阵容器 `Matrix` 的组件属性，用于配置行列间距、外侧行列索引、单元格默认样式及二维数据源
  * @description 内容来源在 `items`、`data`、`skeleton` 与由 `MatrixRow` 组成的 `children` 四者间互斥；四者全部省略时生成空矩阵，且 `dataExpand` 仅在使用 `data` 入口时生效。每行列数必须保持一致
  */
-export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data' | 'skeleton' | 'dataExpand'> &
+export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data' | 'skeleton' | 'dataExpand' | 'key'> &
+  ReactItemKeyProps &
   (
     | {
         /** 按行组织的显式二维单元格数组，与 `data`、`skeleton`、`children` 互斥；每格支持纯文本字符串或单元格配置对象 */
@@ -64,7 +66,7 @@ export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
  * @throws {RetikzStandardError} JSX 中存在非法行或单元格子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
  */
 const createMatrixInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const { items, data, skeleton, children, dataExpand, ...input } = props as MatrixProps;
+  const { items, data, skeleton, children, dataExpand, ...input } = mapReactItemKey(props as MatrixProps);
   if (skeleton !== undefined) return { ...input, skeleton } satisfies InputMatrix;
   if (data !== undefined)
     return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputMatrix;
