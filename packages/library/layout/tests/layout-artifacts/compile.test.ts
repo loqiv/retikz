@@ -309,8 +309,8 @@ describe('布局编译产物', () => {
     for (const line of flex.lines)
       expect(flexPaths).toContainEqual(
         rectangle(
-          [line.mainStart, line.crossStart],
-          [line.mainStart + line.mainSize, line.crossStart + line.crossSize],
+          [line.bounds.x, line.bounds.y],
+          [line.bounds.x + line.bounds.width, line.bounds.y + line.bounds.height],
         ),
       );
     expect(flexPaths).toEqual(
@@ -354,11 +354,9 @@ describe('布局编译产物', () => {
     const artifact = compositeArtifacts(output)[0] as FlexLayoutCompileArtifact;
 
     expect(artifact.value.kind).toBe('flex');
-    expect(
-      artifact.value.items.map(item => ({ key: item.key, sourceIndex: item.sourceIndex, line: item.line })),
-    ).toEqual([
-      { key: 'a', sourceIndex: 0, line: 0 },
-      { key: 'b', sourceIndex: 1, line: 1 },
+    expect(artifact.value.items.map(item => ({ key: item.key, sourceIndex: item.sourceIndex }))).toEqual([
+      { key: 'a', sourceIndex: 0 },
+      { key: 'b', sourceIndex: 1 },
     ]);
     expect(artifact.value.lines.map(line => line.itemKeys)).toEqual([['a'], ['b']]);
     expect(artifact.value.items[0].slotBounds).not.toEqual(artifact.value.items[0].allocationBounds);
@@ -383,13 +381,13 @@ describe('布局编译产物', () => {
     ]);
     const artifact = compositeArtifacts(output)[0] as FlexLayoutCompileArtifact;
 
-    expect(artifact.value.items.map(item => ({ key: item.key, line: item.line }))).toEqual([
-      { key: 'a', line: 2 },
-      { key: 'b', line: 1 },
-      { key: 'c', line: 0 },
-    ]);
+    expect(artifact.value.items.map(item => item.key)).toEqual(['a', 'b', 'c']);
     expect(artifact.value.lines.map(line => line.itemKeys)).toEqual([['c'], ['b'], ['a']]);
-    expect(artifact.value.lines.map(line => line.crossStart)).toEqual([10, 25, 40]);
+    expect(artifact.value.lines.map(line => line.bounds)).toEqual([
+      { x: 0, y: 10, width: 60, height: 10 },
+      { x: 0, y: 25, width: 60, height: 10 },
+      { x: 0, y: 40, width: 60, height: 10 },
+    ]);
   });
 
   it('记录 Grid 显式和隐式轨道几何以及已解析的项目跨度', () => {

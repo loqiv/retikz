@@ -29,10 +29,10 @@ type LayoutArtifactItemBase = {
 - **`container`**：坐标位于当前容器的局部分配坐标系。
 - **`items`**：始终按作者声明顺序（`sourceIndex` 升序）保存，即使 `OverlayLayout` 按 `zIndex` 重排了绘制顺序也不会打乱产物顺序。
 - **容器扩展字段**：
-  - 弹性布局产物 <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={181}>`FlexLayoutArtifact`</ApiSourceLink>（`kind: 'flex'`）增加 `lines`（按物理交叉轴顺序排列的布局行）与 `spacing`。
+  - 弹性布局产物 <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={162}>`FlexLayoutArtifact`</ApiSourceLink>（`kind: 'flex'`）增加 `lines`（按物理交叉轴顺序排列的布局行）与 `spacing`。
   - 网格布局产物 <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={166}>`GridLayoutArtifact`</ApiSourceLink>（`kind: 'grid'`）增加 `columns`、`rows`（按物理起点排列的已求解轨道）与 `spacing`。
   - 叠加布局产物 <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={212}>`OverlayLayoutArtifact`</ApiSourceLink>（`kind: 'overlay'`）在子项中记录 `placement` 模式及定位项解析后的 `target` 与 `slotAnchor`。
-  - 轨道流布局产物 <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={234}>`TrackLayoutArtifact`</ApiSourceLink>（`kind: 'track'`）在每个条目中记录 `marginBounds`、`itemBounds` 与按槽索引排列的 `slots`（空槽为 `null`），并在容器级记录 `lines`（含每条行/列已求解的 `tracks`）与 `spacing`。
+  - 轨道流布局产物 <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={217}>`TrackLayoutArtifact`</ApiSourceLink>（`kind: 'track'`）在每个条目中记录 `marginBounds`、`itemBounds` 与按槽索引排列的 `slots`（空槽为 `null`），并在容器级记录 `lines`（含每条行/列已求解的 `tracks`）与 `spacing`。
 
 ### 固定间距与剩余空间的拆分
 
@@ -77,7 +77,7 @@ type LayoutGuideConfig = Readonly<{
 type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
 ```
 
-- 直接传入绘制函数（如预置的 <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={104}>`layoutGuides`</ApiSourceLink>）：仅作用于当前容器。
+- 直接传入绘制函数（如预置的 <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={98}>`layoutGuides`</ApiSourceLink>）：仅作用于当前容器。
 - 传入 `LayoutGuideConfig`（`{ draw, scope }`）配置对象：`scope` 默认为 `'self'`；设为 `'subtree'` 时，容器在绑定子项的 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={44}>`selectLayoutChild`</ApiSourceLink> 阶段通过 <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/_guides/context.ts" startLine={8}>`layoutGuideKey`</ApiSourceLink> 把 `draw` 写入分支上下文，自动透传到所有后代布局容器。如果某个后代容器又单独传入了绘制函数，仅覆盖该后代自身，更深层的子容器继续沿用祖先的 `subtree` 配置。
 
 下面的示例通过 <ApiSourceLink label="createLayoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={11}>`createLayoutGuides`</ApiSourceLink>`({ defaultVisible: false, layers })` 只开启需要观察的图层并分别配色：蓝色 `+45°` 斜纹与边框标出容器 `padding` 和 `bounds`，紫色 `-45°` 斜纹标出中间子项的 `margin`，橙色 `-45°` 斜纹标出固定 `gap`，灰色虚线框则标出 `justifyContent="space-between"` 分配出的弹性剩余空间（`distributed`）与槽位边界（`slots`）：

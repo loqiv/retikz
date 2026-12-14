@@ -158,7 +158,7 @@ export const LayoutTrackArtifactSchema = strictObject({
 }).describe('Resolved layout track geometry in container allocation coordinates.');
 
 /** 校验将子项的分配边界起点移至父容器槽位起点所需的水平和垂直平移量 */
-const LayoutArtifactTranslationSchema = strictObject({
+export const LayoutArtifactTranslationSchema = strictObject({
   x: number().describe('Finite container-local horizontal translation applied to the child.'),
   y: number().describe('Finite container-local vertical translation applied to the child.'),
 });

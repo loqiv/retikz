@@ -37,18 +37,13 @@ import {
   structuralGuideOffsetOf,
   translateLayoutRect,
 } from '../_layout';
+import type { TrackLayoutResolvedArtifactLine } from './artifact';
 import { createTrackLayoutArtifact } from './artifact';
 import type { TrackFlowItem, TrackFlowMeasuredSlot } from './flow';
 import { lastNonNullSlotIndex, resolveTrackFlowFrozenX } from './flow';
 import type { CanonicalTrackLayoutTrack } from './resolve';
 import { materializeTrackLayoutTracks, resolveTrackLayout } from './resolve';
-import type {
-  IRTrackLayout,
-  TrackLayoutArtifact,
-  TrackLayoutArtifactItem,
-  TrackLayoutArtifactLine,
-  TrackLayoutArtifactSlot,
-} from './schema';
+import type { IRTrackLayout, TrackLayoutArtifact, TrackLayoutArtifactItem, TrackLayoutArtifactSlot } from './schema';
 import { TrackLayoutDirection, TrackLayoutWrap } from './schema';
 
 /** 单条条目内经宽度约束重测后求得的垂直行高与首末基线目标偏移 */
@@ -372,7 +367,7 @@ export const compileTrackLayout = (
   const content = contentRectOf(allocation, padding);
   const artifactItems: Array<TrackLayoutArtifactItem> = Array.from({ length: keyedItems.length });
   const itemTracks: Array<Array<LayoutTrackArtifact>> = Array.from({ length: keyedItems.length }, () => []);
-  const artifactLines: Array<TrackLayoutArtifactLine> = [];
+  const artifactLines: Array<TrackLayoutResolvedArtifactLine> = [];
   const placedForReplay: Array<{
     sourceIndex: number;
     alignment: LayoutAlignmentWithBaseline;
@@ -390,7 +385,6 @@ export const compileTrackLayout = (
 
   const placeItemSlots = (input: {
     itemIndex: number;
-    lineIndex: number;
     itemX: number;
     itemY: number;
     rowHeight: number;
@@ -453,8 +447,6 @@ export const compileTrackLayout = (
         placedForReplay.push(placedEntry);
         placedSlotsByItem[input.itemIndex].push(placedEntry);
         slotArtifacts[slotIndex] = {
-          slotIndex,
-          trackIndex: slotIndex,
           slotBounds,
           allocationBounds: translateLayoutRect(finalResult.allocationBounds, translation),
           visualBounds: translateLayoutRect(finalResult.visualBounds, translation),
@@ -470,7 +462,6 @@ export const compileTrackLayout = (
     artifactItems[input.itemIndex] = {
       key: item.key,
       sourceIndex: input.itemIndex,
-      lineIndex: input.lineIndex,
       marginBounds,
       itemBounds,
       slots: slotArtifacts,
@@ -500,7 +491,6 @@ export const compileTrackLayout = (
           return entry;
         });
         artifactLines.push({
-          index: lineIndex,
           bounds: { x: content.x + xDist.leading, y: rowY, width: lineWidth, height: lineHeight },
           itemIndexes: [],
           tracks,
@@ -530,7 +520,6 @@ export const compileTrackLayout = (
         const itemX = cursorX + item.margin.left;
         const { marginBounds, resolvedTracks } = placeItemSlots({
           itemIndex,
-          lineIndex,
           itemX,
           itemY: rowY + item.margin.top,
           rowHeight: rowMetrics[itemIndex].height,
@@ -543,7 +532,6 @@ export const compileTrackLayout = (
       const lineStartX = content.x + xDist.leading;
       const resolvedLineWidth = Math.max(0, cursorX - node.gap.column - xDist.between - lineStartX);
       artifactLines.push({
-        index: lineIndex,
         bounds: { x: lineStartX, y: rowY, width: resolvedLineWidth, height: lineHeight },
         itemIndexes: [...line.itemIndexes],
         tracks: lineTracks,
@@ -569,7 +557,6 @@ export const compileTrackLayout = (
 
       if (line.itemIndexes.length === 0) {
         artifactLines.push({
-          index: lineIndex,
           bounds: { x: columnX, y: content.y, width: colWidth, height: 0 },
           itemIndexes: [],
           tracks: colTracks,
@@ -584,7 +571,6 @@ export const compileTrackLayout = (
         const item = keyedItems[itemIndex];
         const { marginBounds } = placeItemSlots({
           itemIndex,
-          lineIndex,
           itemX: columnX + maxMarginLeft,
           itemY: cursorY + item.margin.top,
           rowHeight: rowMetrics[itemIndex].height,
@@ -596,7 +582,6 @@ export const compileTrackLayout = (
       const lineStartY = content.y + yDist.leading;
       const resolvedColHeight = Math.max(0, cursorY - node.gap.row - yDist.between - lineStartY);
       artifactLines.push({
-        index: lineIndex,
         bounds: { x: columnX, y: lineStartY, width: colWidth, height: resolvedColHeight },
         itemIndexes: [...line.itemIndexes],
         tracks: colTracks,

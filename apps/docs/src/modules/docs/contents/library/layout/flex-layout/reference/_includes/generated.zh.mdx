@@ -224,7 +224,7 @@ export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"FlexLayoutArtifact"} path={"packages/library/layout/src/flex/schema.ts"} startLine={181}>FlexLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutArtifact"} path={"packages/library/layout/src/flex/schema.ts"} startLine={162}>FlexLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -237,7 +237,7 @@ export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 | `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —      | 已求解的容器几何。                                       |
 | `items`     | `ZodInfer<typeof FlexLayoutArtifactSchema.shape["items"]>`                                                                                                 | —      | 按作者声明顺序排列的子项结果。                           |
 | `kind`      | `"flex"`                                                                                                                                                   | —      | FlexLayout 产物的判别字段。                              |
-| `lines`     | `Array<{ index: number; itemKeys: Array<string>; mainAxis: "x" \| "y"; mainStart: number; mainSize: number; crossStart: number; crossSize: number; }>`     | —      | 按最终物理交叉轴顺序排列的布局行。                       |
+| `lines`     | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; }>`                                                    | —      | 按最终物理交叉轴顺序排列的布局行。                       |
 | `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。 |
 
 </ApiTable>
@@ -254,7 +254,7 @@ export type FlexLayoutArtifact = ZodInfer<typeof FlexLayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexMainDistribution"} path={"packages/library/layout/src/flex/schema.ts"} startLine={165}>FlexMainDistribution</ApiSourceLink>
+#### <ApiSourceLink label={"FlexMainDistribution"} path={"packages/library/layout/src/flex/schema.ts"} startLine={146}>FlexMainDistribution</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -276,7 +276,7 @@ export type FlexMainDistribution = Exclude<LayoutDistribution, typeof LayoutDist
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexLayoutDirection"} path={"packages/library/layout/src/flex/schema.ts"} startLine={25}>FlexLayoutDirection</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutDirection"} path={"packages/library/layout/src/flex/schema.ts"} startLine={26}>FlexLayoutDirection</ApiSourceLink>
 
 ```ts
 export const FlexLayoutDirection = {
@@ -289,7 +289,7 @@ export const FlexLayoutDirection = {
 export type FlexLayoutDirection = ValueOf<typeof FlexLayoutDirection>;
 ```
 
-#### <ApiSourceLink label={"FlexLayoutWrap"} path={"packages/library/layout/src/flex/schema.ts"} startLine={37}>FlexLayoutWrap</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutWrap"} path={"packages/library/layout/src/flex/schema.ts"} startLine={38}>FlexLayoutWrap</ApiSourceLink>
 
 ```ts
 export const FlexLayoutWrap = {
@@ -303,7 +303,7 @@ export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRFlexLayout"} path={"packages/library/layout/src/flex/schema.ts"} startLine={172}>IRFlexLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlexLayout"} path={"packages/library/layout/src/flex/schema.ts"} startLine={153}>IRFlexLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -333,7 +333,7 @@ export type IRFlexLayout = Omit<ZodInput<typeof FlexLayoutSchema>, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRFlexLayoutItem"} path={"packages/library/layout/src/flex/schema.ts"} startLine={168}>IRFlexLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlexLayoutItem"} path={"packages/library/layout/src/flex/schema.ts"} startLine={149}>IRFlexLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -369,7 +369,7 @@ export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'chil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/flex/schema.ts"} startLine={137}>FlexLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/flex/schema.ts"} startLine={84}>FlexLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="FlexLayoutSchema"

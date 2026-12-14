@@ -3,13 +3,18 @@ import type { BoundsRect } from '@retikz/math';
 
 import type { LayoutSpacingArtifact, LayoutTrackArtifact } from '../_layout';
 import { LayoutItemKind, appendAxisSpacingSegments, sortLayoutSpacing } from '../_layout';
-import type {
-  TrackLayoutArtifact,
-  TrackLayoutArtifactItem,
-  TrackLayoutArtifactLine,
-  TrackLayoutDirection,
-} from './schema';
+import type { TrackLayoutArtifact, TrackLayoutArtifactItem, TrackLayoutDirection } from './schema';
 import { TrackLayoutDirection as Direction } from './schema';
+
+/** 构造轨道流产物时单条物理行或物理列的已求解内部状态 */
+export type TrackLayoutResolvedArtifactLine = Readonly<{
+  /** 物理行或物理列在容器分配坐标系中的边界 */
+  bounds: BoundsRect;
+  /** 属于该物理行或物理列的作者条目零基索引列表 */
+  itemIndexes: ReadonlyArray<number>;
+  /** 该物理行或物理列已求解的槽轨道几何 */
+  tracks: ReadonlyArray<LayoutTrackArtifact>;
+}>;
 
 /** 构造轨道流布局编译产物所需的全部已求解几何与间距参数 */
 type TrackLayoutArtifactInput = Readonly<{
@@ -27,8 +32,8 @@ type TrackLayoutArtifactInput = Readonly<{
   items: ReadonlyArray<TrackLayoutArtifactItem>;
   /** 按作者顺序对应的每个条目已定位有效槽轨道区间 */
   itemTracks: ReadonlyArray<ReadonlyArray<LayoutTrackArtifact>>;
-  /** 按物理排布顺序排列的行或列产物 */
-  lines: ReadonlyArray<TrackLayoutArtifactLine>;
+  /** 按物理排布顺序排列的已求解行或列数据 */
+  lines: ReadonlyArray<TrackLayoutResolvedArtifactLine>;
 }>;
 
 /**
@@ -98,7 +103,11 @@ export const createTrackLayoutArtifact = (input: TrackLayoutArtifactInput): Trac
       contentBounds: input.content,
     },
     items: [...input.items],
-    lines: [...input.lines],
+    lines: input.lines.map(line => ({
+      bounds: line.bounds,
+      itemKeys: line.itemIndexes.map(index => input.items[index].key),
+      tracks: [...line.tracks],
+    })),
     spacing: sortLayoutSpacing(spacing),
   };
 };

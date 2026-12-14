@@ -2,7 +2,7 @@ import { BoxSpacingValueSchema, ChildSchema, CompositeBaseSchema } from '@retikz
 import type { IRChild } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
-import { array, enum as zodEnum, literal, null as zodNull, number, strictObject, union } from 'zod';
+import { array, enum as zodEnum, literal, null as zodNull, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import {
@@ -13,6 +13,7 @@ import {
   LayoutAlignmentWithBaselineSchema,
   LayoutArtifactContainerSchema,
   LayoutArtifactRectSchema,
+  LayoutArtifactTranslationSchema,
   LayoutContainerBoxSchema,
   LayoutDistribution,
   LayoutDistributionSchema,
@@ -137,28 +138,20 @@ export const TrackLayoutSchema = CompositeBaseSchema.extend({
   .superRefine((layout, context) => refineUniqueLayoutItemKeys(layout.children, context, 'TrackLayout'))
   .describe('Sparse JSON-safe Layout TrackLayout composite.');
 
-const TrackLayoutArtifactTranslationSchema = strictObject({
-  x: number().describe('Finite container-local horizontal translation applied to the slot child.'),
-  y: number().describe('Finite container-local vertical translation applied to the slot child.'),
-});
-
 /** 校验轨道流编译产物中单个非空槽位的定位与边界信息 */
 export const TrackLayoutArtifactSlotSchema = strictObject({
-  slotIndex: NonNegativeIntegerSchema.describe('Zero-based slot index within the authored item.'),
-  trackIndex: NonNegativeIntegerSchema.describe('Zero-based resolved track index assigned to this slot.'),
   slotBounds: LayoutArtifactRectSchema.describe(
     'Final parent-assigned slot rectangle in container allocation coordinates.',
   ),
   allocationBounds: LayoutArtifactRectSchema.describe('Translated real child allocation bounds.'),
   visualBounds: LayoutArtifactRectSchema.describe('Translated conservative child visual bounds.'),
-  translation: TrackLayoutArtifactTranslationSchema.describe('Final translation applied before replay.'),
+  translation: LayoutArtifactTranslationSchema.describe('Final translation applied before replay.'),
 }).describe('Resolved placement artifact for one non-empty TrackLayout slot.');
 
 /** 校验轨道流编译产物中单个多槽条目的定位、外边距与全部槽位结果 */
 export const TrackLayoutArtifactItemSchema = strictObject({
   key: NonBlankStringSchema.describe('Container-local effective item identity.'),
   sourceIndex: NonNegativeIntegerSchema.describe('Zero-based authored item order.'),
-  lineIndex: NonNegativeIntegerSchema.describe('Zero-based physical column or row line index.'),
   marginBounds: LayoutArtifactRectSchema.describe('Outer item bounds expanded by resolved item margins.'),
   itemBounds: LayoutArtifactRectSchema.describe('Outer bounds covering the item slots without margins.'),
   slots: array(TrackLayoutArtifactSlotSchema.nullable()).describe(
@@ -166,11 +159,10 @@ export const TrackLayoutArtifactItemSchema = strictObject({
   ),
 }).describe('Resolved placement artifact for one authored TrackLayout item.');
 
-/** 校验轨道流编译产物中单条物理列或物理行的边界、成员索引与已求解轨道 */
+/** 校验轨道流编译产物中单条物理列或物理行的边界、成员键与已求解轨道 */
 export const TrackLayoutArtifactLineSchema = strictObject({
-  index: NonNegativeIntegerSchema.describe('Zero-based physical line index.'),
   bounds: LayoutArtifactRectSchema.describe('Physical line bounds in container allocation coordinates.'),
-  itemIndexes: array(NonNegativeIntegerSchema).describe('Zero-based authored item indexes belonging to this line.'),
+  itemKeys: array(NonBlankStringSchema).describe('Item keys belonging to this line in layout order.'),
   tracks: array(LayoutTrackArtifactSchema).describe('Resolved slot tracks in container allocation x coordinates.'),
 }).describe('Resolved physical line artifact in TrackLayout.');
 

@@ -1,7 +1,7 @@
-import { CompositeBaseSchema, LayoutAlignmentGuideDimension } from '@retikz/core';
-import { NonBlankStringSchema, NonNegativeIntegerSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { CompositeBaseSchema } from '@retikz/core';
+import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
-import { array, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import { array, enum as zodEnum, literal, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import {
@@ -11,6 +11,7 @@ import {
   LayoutAlignmentWithBaselineSchema,
   LayoutArtifactContainerSchema,
   LayoutArtifactItemBaseSchema,
+  LayoutArtifactRectSchema,
   LayoutContainerBoxSchema,
   LayoutDistribution,
   LayoutDistributionSchema,
@@ -127,25 +128,16 @@ export const FlexLayoutSchema = CompositeBaseSchema.extend({
   })
   .describe('Sparse JSON-safe Layout FlexLayout composite.');
 
-const FlexLayoutArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
-  line: NonNegativeIntegerSchema.describe('Resolved physical flex line index containing the item.'),
-}).describe('FlexLayout item placement artifact.');
-
 const FlexLayoutLineArtifactSchema = strictObject({
-  index: NonNegativeIntegerSchema.describe('Contiguous physical cross-axis line index.'),
+  bounds: LayoutArtifactRectSchema.describe('Physical line bounds in container allocation coordinates.'),
   itemKeys: array(NonBlankStringSchema).describe('Item keys in this line layout traversal order.'),
-  mainAxis: zodEnum(LayoutAlignmentGuideDimension).describe('Physical main axis used for line item distribution.'),
-  mainStart: number().describe('Finite main-axis line start in container allocation coordinates.'),
-  mainSize: NonNegativeNumberSchema.describe('Finite non-negative main-axis line size.'),
-  crossStart: number().describe('Finite physical cross-axis line start.'),
-  crossSize: NonNegativeNumberSchema.describe('Finite non-negative resolved line cross size.'),
 }).describe('Resolved FlexLayout line artifact.');
 
 /** 校验 Flex 布局编译产物的 Zod Schema，涵盖容器边界、子项定位、物理行信息及间距分布 */
 export const FlexLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Flex).describe('Discriminator for a FlexLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),
-  items: array(FlexLayoutArtifactItemSchema).describe('Items in authored source order.'),
+  items: array(LayoutArtifactItemBaseSchema).describe('Items in authored source order.'),
   lines: array(FlexLayoutLineArtifactSchema).describe('Lines in final physical cross-axis order.'),
   spacing: array(LayoutSpacingArtifactSchema).describe('Resolved fixed gaps and distributed free-space segments.'),
 }).describe('Canonical JSON-safe FlexLayout compile artifact payload.');

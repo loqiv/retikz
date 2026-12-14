@@ -43,13 +43,8 @@ export const createFlexLayoutArtifact = ({
   /** 相邻行之间的固定交叉轴间距 */
   crossGap: number;
 }): FlexLayoutArtifact => {
-  const lineIndexBySource = new Map<number, number>();
-  physicalLines.forEach((line, lineIndex) =>
-    line.itemIndexes.forEach(sourceIndex => lineIndexBySource.set(sourceIndex, lineIndex)),
-  );
-
-  const items = placedBySource.map((placed, sourceIndex) => ({
-    ...createLayoutArtifactItem({
+  const items = placedBySource.map((placed, sourceIndex) =>
+    createLayoutArtifactItem({
       key: measured[sourceIndex].authored.key,
       sourceIndex,
       margin: placed.margin,
@@ -57,17 +52,14 @@ export const createFlexLayoutArtifact = ({
       result: placed.result,
       translation: placed.translation,
     }),
-    line: lineIndexBySource.get(sourceIndex) ?? 0,
-  }));
+  );
 
-  const lines = physicalLines.map((line, index) => ({
-    index,
+  const lines = physicalLines.map(line => ({
+    bounds:
+      axes.main === 'x'
+        ? { x: mainContent.start, y: line.crossStart, width: mainContent.size, height: line.finalCrossSize }
+        : { x: line.crossStart, y: mainContent.start, width: line.finalCrossSize, height: mainContent.size },
     itemKeys: line.itemIndexes.map(sourceIndex => measured[sourceIndex].authored.key),
-    mainAxis: axes.main,
-    mainStart: mainContent.start,
-    mainSize: mainContent.size,
-    crossStart: line.crossStart,
-    crossSize: line.finalCrossSize,
   }));
 
   const spacing: Array<LayoutSpacingArtifact> = [];

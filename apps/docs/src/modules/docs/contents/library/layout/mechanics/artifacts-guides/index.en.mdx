@@ -29,10 +29,10 @@ type LayoutArtifactItemBase = {
 - **`container`**: coordinates live in the container's local allocation space.
 - **`items`**: always ordered by authored declaration order (`sourceIndex` ascending), even when `OverlayLayout` reorders replay by `zIndex`.
 - **Container-specific extensions**:
-  - Flex artifact <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={181}>`FlexLayoutArtifact`</ApiSourceLink> (`kind: 'flex'`) adds `lines` (ordered along the physical cross axis) and `spacing`.
+  - Flex artifact <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={162}>`FlexLayoutArtifact`</ApiSourceLink> (`kind: 'flex'`) adds `lines` (ordered along the physical cross axis) and `spacing`.
   - Grid artifact <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={166}>`GridLayoutArtifact`</ApiSourceLink> (`kind: 'grid'`) adds `columns`, `rows` (ordered by physical start), and `spacing`.
   - Overlay artifact <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={212}>`OverlayLayoutArtifact`</ApiSourceLink> (`kind: 'overlay'`) records each item's `placement` mode and, for positioned items, the resolved `target` and `slotAnchor`.
-  - Track artifact <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={234}>`TrackLayoutArtifact`</ApiSourceLink> (`kind: 'track'`) records per-item `marginBounds`, `itemBounds`, and ordered `slots` (`null` for empty slots), alongside container `lines` (with resolved `tracks`) and `spacing`.
+  - Track artifact <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={217}>`TrackLayoutArtifact`</ApiSourceLink> (`kind: 'track'`) records per-item `marginBounds`, `itemBounds`, and ordered `slots` (`null` for empty slots), alongside container `lines` (with resolved `tracks`) and `spacing`.
 
 ### Fixed gaps vs. distributed free space
 
@@ -77,7 +77,7 @@ type LayoutGuideConfig = Readonly<{
 type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
 ```
 
-- A plain drawing function (such as preset <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={104}>`layoutGuides`</ApiSourceLink>): applies only to the current container.
+- A plain drawing function (such as preset <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={98}>`layoutGuides`</ApiSourceLink>): applies only to the current container.
 - A `LayoutGuideConfig` (`{ draw, scope }`) object: `scope` defaults to `'self'`; setting `'subtree'` binds `draw` onto the child's branch context via <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/_guides/context.ts" startLine={8}>`layoutGuideKey`</ApiSourceLink> inside <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={44}>`selectLayoutChild`</ApiSourceLink>, propagating automatically to all descendant layouts. If a descendant supplies its own plain drawing function, it overrides only itself while deeper descendants keep inheriting the ancestor's `subtree` guides.
 
 The illustration below calls <ApiSourceLink label="createLayoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={11}>`createLayoutGuides`</ApiSourceLink>`({ defaultVisible: false, layers })` to isolate and color-code each spacing source: blue `+45°` hatching and outlines mark container `padding` and `bounds`, violet `-45°` hatching marks the middle item's `margin`, orange `-45°` hatching marks the fixed `gap`, and gray dashed outlines mark free space distributed by `justifyContent="space-between"` (`distributed`) and item `slots`:
