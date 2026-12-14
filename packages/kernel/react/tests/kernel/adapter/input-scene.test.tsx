@@ -5,7 +5,7 @@ import { normalizeScene } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { Node, Path, Scope, Step, Text } from '../../../src';
+import { Coordinate, Node, Path, Scope, Step, Text } from '../../../src';
 import { Draw, NodeLabel, PathLabel, StepLabel } from '../../../src/components';
 import { convertReactToInputScene } from '../../../src/container';
 import type { ReactInputEmbedContext } from '../../../src/shared';
@@ -520,5 +520,62 @@ describe('显式 undefined 与嵌套 Tier 2 闭环', () => {
     expect(Object.hasOwn(childNode, 'subtitle')).toBe(false);
     expect(Object.hasOwn(childNode.style as Record<string, unknown>, 'fill')).toBe(false);
     expect(() => SceneSchema.parse(ir)).not.toThrow();
+  });
+
+  it('核心图元与 Tier 2 嵌入组件统一通过 itemKey 写入 IR key，不读取 React 保留的 key', () => {
+    const adapter: InputEmbedAdapter<{ key?: string; label: string }> = {
+      kind: 'fixture.keyed',
+      lower: props => ({
+        node: {
+          namespace: 'fixture',
+          type: 'keyed',
+          ...(props.key === undefined ? {} : { key: props.key }),
+          label: props.label,
+        },
+        providerDependencies: { roots: [], providers: [] },
+      }),
+    };
+    const KeyedEmbed = Object.assign((() => null) as FC<{ itemKey?: string; label: string }>, {
+      isTier2Embeddable: true as const,
+      inputEmbedAdapter: adapter,
+    });
+
+    const source = convertReactToInputScene(
+      <>
+        <Node key="react-node" itemKey="n1" text="A" />
+        <Node key="react-only-node" text="B" />
+        <Path key="react-path" itemKey="p1">
+          <Step kind="move" to={[0, 0]} />
+          <Step kind="line" to={[10, 0]} />
+        </Path>
+        <Draw
+          key="react-draw"
+          itemKey="d1"
+          way={[
+            [0, 0],
+            [5, 5],
+          ]}
+        />
+        <Coordinate key="react-coord" itemKey="c1" id="origin" position={[1, 2]} />
+        <Scope key="react-scope" itemKey="s1">
+          <Node key="react-inner" text="inner" />
+        </Scope>
+        <KeyedEmbed key="react-embed" itemKey="e1" label="embed" />
+        <KeyedEmbed key="react-only-embed" label="plain" />
+      </>,
+    );
+
+    const ir = normalizeScene(source).ir;
+    expect(ir.children[0]).toMatchObject({ type: 'node', key: 'n1', text: 'A' });
+    expect(Object.hasOwn(ir.children[1], 'key')).toBe(false);
+    expect(ir.children[2]).toMatchObject({ type: 'path', key: 'p1' });
+    expect(ir.children[3]).toMatchObject({ type: 'path', key: 'd1' });
+    expect(ir.children[4]).toMatchObject({ type: 'coordinate', key: 'c1', id: 'origin' });
+    expect(ir.children[5]).toMatchObject({ type: 'scope', key: 's1' });
+    expect(Object.hasOwn((ir.children[5] as { children: Array<Record<string, unknown>> }).children[0], 'key')).toBe(
+      false,
+    );
+    expect(ir.children[6]).toMatchObject({ namespace: 'fixture', type: 'keyed', key: 'e1', label: 'embed' });
+    expect(Object.hasOwn(ir.children[7], 'key')).toBe(false);
   });
 });

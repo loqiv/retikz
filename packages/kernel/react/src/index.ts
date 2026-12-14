@@ -53,6 +53,14 @@ export {
   KernelDisplayName,
   createInputEmbedProps,
   isEmbeddableMarked,
+  mapReactItemKey,
   resolveInputEmbedAdapter,
 } from './shared';
-export type { HydrationEventPropName, HydrationEventProps, ReactInputEmbedContext } from './shared';
+export type {
+  HydrationEventPropName,
+  HydrationEventProps,
+  MappedReactItemKey,
+  ReactInputEmbedContext,
+  ReactItemKeyProps,
+  WithReactItemKey,
+} from './shared';

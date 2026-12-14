@@ -33,7 +33,7 @@ React 与 Vanilla 共享同一个 `SceneRuntime` 与 `@retikz/reconciler` 底座
 <DocTab value="react" label="React（<Layout>）">
 
 - **默认全量模式，按需开启增量**：未指定 `reconciler.mode` 时，`<Layout>` 与 Vanilla 保持一致，默认采用 `full` 模式，场景输入变化走 `runtime.replace()`；显式传入 `reconciler={{ mode: 'incremental' }}` 时启用增量会话。
-- **开启增量后自动构建元素批次**：在 `incremental` 模式下，当场景输入变化且根场景配置、编译选项与嵌入贡献都未变动时，`<Layout>` 会按同级显式 `key` / `id`（匿名元素按位置）对比新旧规范化 IR，把差异组装成元素级插入、移除与更新批次交给 `runtime.update(batch)`。
+- **开启增量后自动构建元素批次**：在 `incremental` 模式下，当场景输入变化且根场景配置、编译选项与嵌入贡献都未变动时，`<Layout>` 会按同级显式 `key`（React 组件中通过 `itemKey` 声明）/ `id`（匿名元素按位置）对比新旧规范化 IR，把差异组装成元素级插入、移除与更新批次交给 `runtime.update(batch)`。
 - **自动回退**：即使开启 `incremental` 模式，遇到根场景属性变化、Composite 节点新增 / 删除 / 重排、显式传入 `compile.compositeInputs`、同级身份冲突或编译选项变化时，仍会无缝回退为 `runtime.replace()`；若仅渲染配置变化，无论哪种模式都直接调用 `runtime.updateTarget()`。
 
 </DocTab>
@@ -53,7 +53,7 @@ React 与 Vanilla 共享同一个 `SceneRuntime` 与 `@retikz/reconciler` 底座
 
 - **纯视觉变化留在局部**：只修改 `Node A` 的填充色或描边色时，它的包围盒与锚点坐标不变，依赖 `A` 锚点的 `Path A → B` 与独立节点 `Node B` 都可以直接复用上次编译产物。
 - **几何或锚点变化沿依赖传播**：移动 `Node A` 或改变其文字尺寸时，它的边缘交点随之变化，协调器会沿依赖关系将 `Path A → B` 标脏并重算，而无关的 `Node B` 依然保持复用。
-- **同级稳定身份决定复用命中**：在动态列表中增删元素时，为元素提供稳定的 `key` 或 `id` 可以避免同级位置错位导致的整片重算。
+- **同级稳定身份决定复用命中**：在动态列表中增删元素时，为元素提供稳定的 `key`（React 中使用 `itemKey`）或 `id` 可以避免同级位置错位导致的整片重算。
 - **失败不污染旧画面**：无论走哪一条更新路径，编译与渲染目标准备都先在提交前完成。一旦发生校验错误、引用缺失或渲染目标准备异常，本轮更新会回滚并记录诊断，屏幕上始终保留上一次成功提交的完整帧。
 
 ## 延伸阅读

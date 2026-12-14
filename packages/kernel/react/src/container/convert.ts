@@ -1,14 +1,4 @@
-import type { IRPathBase } from '@retikz/core';
-import type {
-  AnyInputEmbed,
-  AnyInputEmbedAdapter,
-  InputChild,
-  InputCoordinate,
-  InputNode,
-  InputPath,
-  InputScene,
-  InputScope,
-} from '@retikz/vanilla';
+import type { AnyInputEmbed, AnyInputEmbedAdapter, InputChild, InputScene } from '@retikz/vanilla';
 import { embed } from '@retikz/vanilla';
 import type { ReactNode, ReactElement } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
@@ -76,23 +66,19 @@ const readSceneChildren = (children: ReactNode, context: InputContext): Array<In
         return;
       }
 
-      // React 的 key 不出现在 props 中；有显式 key 时交给同级声明匹配
-      const append = (input: InputNode | InputPath | IRPathBase | InputScope | InputCoordinate) => {
-        output.push(child.key === null ? input : { ...input, key: String(child.key) });
-      };
       switch (getDisplayName(child)) {
         case KernelDisplayName.Node:
-          append(convertNodeProps(child.props as NodeProps));
+          output.push(convertNodeProps(child.props as NodeProps));
           return;
         case KernelDisplayName.Path:
-          append(convertPathProps(child.props as PathProps));
+          output.push(convertPathProps(child.props as PathProps));
           return;
         case KernelDisplayName.Coordinate:
-          append(convertCoordinateProps(child.props as CoordinateProps));
+          output.push(convertCoordinateProps(child.props as CoordinateProps));
           return;
         case KernelDisplayName.Scope: {
           const props = child.props as ScopeProps;
-          append(convertScopeProps(props, readSceneChildren(props.children, context)));
+          output.push(convertScopeProps(props, readSceneChildren(props.children, context)));
           return;
         }
       }

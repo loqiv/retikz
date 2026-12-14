@@ -9,17 +9,17 @@ Authoring diagrams in `@retikz/react` describes a `@retikz/vanilla` `InputScene`
 
 Every Kernel primitive component is a side-effect-free function component that returns `null` and carries a static `displayName` from the public `KernelDisplayName` constant so the collector can recognize it synchronously. Component props are derived from the matching `@retikz/vanilla` option types rather than defining a parallel contract:
 
-| Group      | Component      | Props type                      | Purpose                                                                                                           |
-| ---------- | -------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Coordinate | `<Coordinate>` | `CoordinateProps`               | Named anchor point derived from `Omit<CoordinateOptions, 'key'>`; emits no visual geometry and has no event props |
-| Scope      | `<Scope>`      | `ScopeProps`, `ScopeStyleProps` | Local scope supporting cascading `defaults`, local `theme`, transforms, clipping, and hydration events            |
-| Node       | `<Node>`       | `NodeProps`                     | Node primitive; accepts `text` prop or JSX children, mixing `<Text>` and `<NodeLabel>`                            |
-|            | `<Text>`       | `TextProps`                     | Single-line text override inside `<Node>` with per-line `fill`, `opacity`, and `font`                             |
-|            | `<NodeLabel>`  | `NodeLabelProps`                | Declarative label attached to `<Node>` with content passed as `children`                                          |
-| Path       | `<Path>`       | `PathProps`                     | Explicit step-based path composing `<Step>` and `<PathLabel>`; custom `kind` may omit steps                       |
-|            | `<Step>`       | `StepProps` (13-branch union)   | Path step; supports `<StepLabel>`, defaulting omitted `kind` to `move` on step 0 and `line` afterward             |
-|            | `<PathLabel>`  | `PathLabelProps`                | Label attached to an entire `<Path>` or `<Draw>`                                                                  |
-|            | `<StepLabel>`  | `StepLabelProps`                | Segment label inside a `<Step>`; `children` must be a `string`                                                    |
+| Group      | Component      | Props type                      | Purpose                                                                                                                               |
+| ---------- | -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Coordinate | `<Coordinate>` | `CoordinateProps`               | Named anchor point derived from `Omit<CoordinateOptions, 'key'> & ReactItemKeyProps`; emits no visual geometry and has no event props |
+| Scope      | `<Scope>`      | `ScopeProps`, `ScopeStyleProps` | Local scope supporting cascading `defaults`, local `theme`, transforms, clipping, and hydration events                                |
+| Node       | `<Node>`       | `NodeProps`                     | Node primitive; accepts `text` prop or JSX children, mixing `<Text>` and `<NodeLabel>`                                                |
+|            | `<Text>`       | `TextProps`                     | Single-line text override inside `<Node>` with per-line `fill`, `opacity`, and `font`                                                 |
+|            | `<NodeLabel>`  | `NodeLabelProps`                | Declarative label attached to `<Node>` with content passed as `children`                                                              |
+| Path       | `<Path>`       | `PathProps`                     | Explicit step-based path composing `<Step>` and `<PathLabel>`; custom `kind` may omit steps                                           |
+|            | `<Step>`       | `StepProps` (13-branch union)   | Path step; supports `<StepLabel>`, defaulting omitted `kind` to `move` on step 0 and `line` afterward                                 |
+|            | `<PathLabel>`  | `PathLabelProps`                | Label attached to an entire `<Path>` or `<Draw>`                                                                                      |
+|            | `<StepLabel>`  | `StepLabelProps`                | Segment label inside a `<Step>`; `children` must be a `string`                                                                        |
 
 When wrapping Kernel primitives in custom helpers, import these prop types directly from `@retikz/react`. `<Step>` also exports individual branch prop types by `kind` (such as `LineStepProps`, `CurveStepProps`, and `ArcStepProps`; see [Step](/kernel/components/path/step) for the full list).
 
@@ -88,7 +88,7 @@ Follow three rules when writing custom diagram wrappers:
 
 1. **Currently limited to hook-free, side-effect-free pure functions**: The collector invokes wrapper functions synchronously without running React's DOM reconciler, so React hooks (`useState`, `useEffect`, `useContext`, etc.) and class components are not currently supported inside `<Layout>` (function binding and hook support will be evaluated after hydration capabilities mature in a future release). Read application state or contexts outside `<Layout>` and pass plain props down.
 2. **Fragments and arrays work naturally**: `<>...</>`, `Array.map(...)`, and conditional falsy values (`false`, `null`, `undefined`) are flattened or skipped automatically.
-3. **React `key` feeds incremental identity matching**: Providing an explicit `key` on `<Node>`, `<Path>`, `<Scope>`, or `<Coordinate>` forwards `String(element.key)` to `InputChild.key`, allowing `<Layout>`'s incremental diff to track sibling inserts, removals, and reorders accurately.
+3. **Declare incremental sibling identity with `itemKey`**: Providing `itemKey` on `<Node>`, `<Path>`, `<Draw>`, `<Scope>`, `<Coordinate>`, or a Tier 2 embeddable component forwards it to `InputChild.key`, allowing `<Layout>`'s incremental diff to track sibling inserts, removals, and reorders accurately; React's reserved `key` is never read.
 
 ## Hydration event props
 
@@ -147,7 +147,7 @@ For domain-package and extension authors: when a React component backs a `@retik
 
 - `isTier2Embeddable: true`: Instructs the collector to short-circuit as an embed node without calling the component function.
 - `inputEmbedAdapter`: The backing Vanilla `InputEmbedAdapter` (required whenever `isTier2Embeddable` is `true`).
-- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown` (optional): Transforms React props into the adapter's expected payload (for example, recursively collecting `children` slots into `InputScene`). Defaults to passing raw React `props` through. `context` supplies `{ id, kind }`. Before calling this hook, the collector strips outer `paintOnly` and `pointerEvents` and forwards them directly onto Vanilla `embed()`, so domain wrappers never need to forward them manually.
+- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown` (optional): Transforms React props into the adapter's expected payload (for example, recursively collecting `children` slots into `InputScene`). Defaults to passing mapped React `props` through. `context` supplies `{ id, kind }`. Before calling this hook, the collector strips outer `paintOnly` and `pointerEvents` onto Vanilla `embed()`, and `createInputEmbedProps` maps React `itemKey` to IR `key` via `mapReactItemKey`, so domain wrappers never need to forward participation flags manually.
 
 ```tsx
 import type { HydrationEventProps, ReactInputEmbedContext } from '@retikz/react';
@@ -189,11 +189,12 @@ export const Demo = () => (
 );
 ```
 
-Custom scanners and bridge utilities can reuse three root-exported helpers:
+Custom scanners and bridge utilities can reuse these root-exported helpers and types (including `ReactItemKeyProps`, `WithReactItemKey`, and `MappedReactItemKey`):
 
 - `isEmbeddableMarked(element.type)`: Returns `true` when `isTier2Embeddable === true` (returns `false` for host string tags).
 - `resolveInputEmbedAdapter(element.type)`: Returns the static `inputEmbedAdapter`, returns `null` for regular components, or throws `REACT_KERNEL_ERROR` when marked embeddable without an adapter.
-- `createInputEmbedProps(element.type, props, context)`: Invokes the static `createInputEmbedProps` factory or falls back to `props`.
+- `createInputEmbedProps(element.type, props, context)`: Maps `itemKey` to `key` via `mapReactItemKey`, then invokes the static `createInputEmbedProps` factory or falls back to the mapped `props`.
+- `mapReactItemKey(props)`: Idempotently maps React `itemKey` to Vanilla / IR `key` (returning `props` unchanged when `itemKey` is absent).
 
 ## Errors and limitations
 
