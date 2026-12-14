@@ -51,7 +51,7 @@ export const openKiteArrowDefinition = defineArrow({
         [9, 5],
         [3, 9],
       ],
-      { lineJoin: 'round' },
+      'round',
     ),
   ],
 });

@@ -14,10 +14,8 @@ export type GroupProps = Omit<InputGroup, 'children'> &
     children?: ReactNode;
   }>;
 
-const createGroupInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const collected = collectGroupInput(props, context.id);
-  return collected.input;
-};
+const createGroupInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) =>
+  collectGroupInput(props, context.id);
 
 const GroupComponent: FC<GroupProps> = () => null;
 

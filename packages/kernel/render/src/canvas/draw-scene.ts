@@ -40,10 +40,6 @@ type SceneDrawOptions = DrawOptions & {
 /** Scene 资源按 id 索引（fill resourceRef 查表） */
 type ResourceMap = ReadonlyMap<string, SceneResource>;
 
-type DrawState = {
-  gradientPatterns: Map<string, CanvasPattern>;
-};
-
 type CanvasShadowStyle = { offsetX: number; offsetY: number; blur: number };
 
 type ImagePaint = Extract<IRPaint, { kind: 'image' }>;
@@ -332,7 +328,7 @@ const strokeCurrentPath = (
   options: SceneDrawOptions,
   resources: ResourceMap,
   bbox: BoundsRect,
-  state: DrawState,
+  gradientPatterns: Map<string, CanvasPattern>,
 ): void => {
   // Canvas 会忽略 <= 0 或非有限值的 lineWidth 并沿用当前线宽描边
   if (strokeWidth !== undefined && !(strokeWidth > 0)) return;
@@ -356,7 +352,7 @@ const strokeCurrentPath = (
         bbox,
         createOffscreen: options.createOffscreen,
         outset,
-        cache: state.gradientPatterns,
+        cache: gradientPatterns,
         cacheKey: stroke.id,
         resolveStopColor: (color, opacity) =>
           applyColorAlpha(resolveColor(color, options) ?? color, opacity, options.resolveCssColor),
@@ -460,9 +456,7 @@ const buildPattern = (
   const motifColor = options.currentColor ?? '#000';
 
   for (const prim of tile.motif)
-    drawPrim(off, prim, { ...options, isResourceContent: true, contextStroke: motifColor }, resources, {
-      gradientPatterns: new Map(),
-    });
+    drawPrim(off, prim, { ...options, isResourceContent: true, contextStroke: motifColor }, resources, new Map());
   const pattern = ctx.createPattern(off.canvas, 'repeat');
   if (pattern === null) return undefined;
   if (tile.rotation) {
@@ -487,7 +481,7 @@ const drawArrowMarker = (
   pathStroke: PaintValue | undefined,
   options: SceneDrawOptions,
   resources: ResourceMap,
-  state: DrawState,
+  gradientPatterns: Map<string, CanvasPattern>,
 ): void => {
   ctx.save();
   if (spec.opacity !== undefined) ctx.globalAlpha *= spec.opacity;
@@ -501,7 +495,13 @@ const drawArrowMarker = (
   ctx.translate(-spec.refX, -spec.baseSize / 2);
 
   for (const prim of spec.marker)
-    drawPrim(ctx, prim, { ...options, isResourceContent: true, contextStroke: pathStroke }, resources, state);
+    drawPrim(
+      ctx,
+      prim,
+      { ...options, isResourceContent: true, contextStroke: pathStroke },
+      resources,
+      gradientPatterns,
+    );
   ctx.restore();
 };
 
@@ -520,7 +520,7 @@ const drawPathArrows = (
   primitive: Extract<ScenePrimitive, { type: 'path' }>,
   options: SceneDrawOptions,
   resources: ResourceMap,
-  state: DrawState,
+  gradientPatterns: Map<string, CanvasPattern>,
 ): void => {
   if (!primitive.arrowStart && !primitive.arrowEnd) return;
 
@@ -539,7 +539,7 @@ const drawPathArrows = (
         pathStroke,
         options,
         resources,
-        state,
+        gradientPatterns,
       );
     }
   }
@@ -556,7 +556,7 @@ const drawPathArrows = (
         pathStroke,
         options,
         resources,
-        state,
+        gradientPatterns,
       );
     }
   }
@@ -567,7 +567,7 @@ const drawPrim = (
   inputPrimitive: ScenePrimitive,
   inputOptions: SceneDrawOptions,
   resources: ResourceMap,
-  state: DrawState,
+  gradientPatterns: Map<string, CanvasPattern>,
 ): void => {
   const options: SceneDrawOptions = {
     ...inputOptions,
@@ -623,7 +623,7 @@ const drawPrim = (
           options,
           resources,
           primitive,
-          state,
+          gradientPatterns,
         );
       });
       break;
@@ -663,7 +663,7 @@ const drawPrim = (
           options,
           resources,
           bbox,
-          state,
+          gradientPatterns,
         );
         if (shouldRestore) ctx.restore();
       });
@@ -701,9 +701,9 @@ const drawPrim = (
           options,
           resources,
           bbox,
-          state,
+          gradientPatterns,
         );
-        drawPathArrows(ctx, primitive, options, resources, state);
+        drawPathArrows(ctx, primitive, options, resources, gradientPatterns);
       });
       break;
     case 'text':
@@ -726,7 +726,7 @@ const drawPrim = (
         }
       }
 
-      for (const child of primitive.children) drawPrim(ctx, child, options, resources, state);
+      for (const child of primitive.children) drawPrim(ctx, child, options, resources, gradientPatterns);
       ctx.restore();
       break;
     }
@@ -738,7 +738,7 @@ const drawPrim = (
 /** 绘制已编译 Scene 到 Canvas 2D context */
 export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: DrawOptions = {}): void => {
   const resources = resolveSceneResourceMap(scene);
-  const state: DrawState = { gradientPatterns: new Map() };
+  const gradientPatterns = new Map<string, CanvasPattern>();
 
   // 镜头：给定 time 且 scene 根有 viewBox track 时，先叠一层取景变换（包住全部 prim）
   const rootAnimationTime = options.rootAnimationTime ?? options.time;
@@ -748,7 +748,7 @@ export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: 
     applySceneCamera(ctx, scene, rootAnimationTime);
   }
 
-  for (const primitive of scene.primitives) drawPrim(ctx, primitive, options, resources, state);
+  for (const primitive of scene.primitives) drawPrim(ctx, primitive, options, resources, gradientPatterns);
   if (hasCamera) ctx.restore();
   if (options.trace !== undefined) {
     const visited = countScenePrimitiveOccurrences(scene.primitives);

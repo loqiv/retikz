@@ -97,12 +97,6 @@ export const graphLayoutHostPropsOf = (props: GraphLayoutHostProps): GraphLayout
   return output;
 };
 
-/** 收集 Graph JSX 子元素后的 Vanilla 输入列表 */
-type GraphChildCollection = Readonly<{
-  /** 按声明顺序收集得到的 Vanilla 子元素输入 */
-  children: ReadonlyArray<InputChild>;
-}>;
-
 /** 递归展开 `Fragment` 并忽略空值与布尔值，逐一访问实际子节点 */
 const visitTransparentChildren = (children: ReactNode, visit: (child: ReactNode) => void): void => {
   Children.forEach(children, child => {
@@ -314,29 +308,23 @@ export const collectRelationInput = (props: RelationProps, embedIdPrefix: string
  * 复用 `@retikz/react` 通用收集器遍历 Graph 或 Group 下的混合 JSX 子元素
  * @param children React 子元素树
  * @param embedIdPrefix 为嵌套嵌入节点分配的标识前缀
- * @returns 包含有序 Vanilla 子元素列表的收集结果
+ * @returns 按声明顺序收集得到的 Vanilla 子元素列表
  */
-export const collectGraphChildren = (children: ReactNode, embedIdPrefix: string): GraphChildCollection => {
-  const input = convertReactToInputScene(children, { embedIdPrefix });
-  return {
-    children: input.children,
-  };
-};
+export const collectGraphChildren = (children: ReactNode, embedIdPrefix: string): ReadonlyArray<InputChild> =>
+  convertReactToInputScene(children, { embedIdPrefix }).children;
 
 /**
  * 将 `<Group>` 的 JSX 属性与子节点收集为 Vanilla `GroupOptions`
  * @param props `<Group>` 组件属性
  * @param embedIdPrefix 为嵌套嵌入节点分配的标识前缀
- * @returns 包含组装后 `GroupOptions` 的包装对象
+ * @returns 组装后的 Vanilla `GroupOptions` 对象
  */
-export const collectGroupInput = (props: GroupProps, embedIdPrefix: string): Readonly<{ input: GroupOptions }> => {
+export const collectGroupInput = (props: GroupProps, embedIdPrefix: string): GroupOptions => {
   const { children, ...input } = props;
   const collected = collectGraphChildren(children, embedIdPrefix);
 
   return {
-    input: {
-      ...input,
-      ...(collected.children.length === 0 ? {} : { children: collected.children }),
-    },
+    ...input,
+    ...(collected.length === 0 ? {} : { children: collected }),
   };
 };

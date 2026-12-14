@@ -51,7 +51,7 @@ export const openDiamondArrowDefinition = defineArrow({
         [9, 5],
         [5, 9],
       ],
-      { lineJoin: 'round' },
+      'round',
     ),
   ],
 });

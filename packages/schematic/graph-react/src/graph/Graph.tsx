@@ -24,12 +24,8 @@ export type GraphProps = Omit<InputGraph, 'children'> &
     children?: ReactNode;
   }>;
 
-type GraphInputCollection = Readonly<{
-  input: GraphOptions;
-}>;
-
 /** 将 `<Graph>` 的 JSX 属性与子节点组装为 Vanilla `GraphOptions`，嵌入模式下禁止传入独立宿主属性 */
-const collectGraphInput = (props: GraphProps, embedId: string, rejectHostProps: boolean): GraphInputCollection => {
+const collectGraphInput = (props: GraphProps, embedId: string, rejectHostProps: boolean): GraphOptions => {
   const unsupported = rejectHostProps ? graphLayoutHostPropKeys.filter(key => Object.hasOwn(props, key)) : [];
   if (rejectHostProps && unsupported.length > 0) {
     throw new RetikzGraphReactError({
@@ -46,18 +42,14 @@ const collectGraphInput = (props: GraphProps, embedId: string, rejectHostProps: 
   const collected = collectGraphChildren(children, embedId);
 
   return {
-    input: {
-      ...input,
-      ...(collected.children.length === 0 ? {} : { children: collected.children }),
-    },
+    ...input,
+    ...(collected.length === 0 ? {} : { children: collected }),
   };
 };
 
 /** 将嵌入在 `<Layout>` 内的 `<Graph>` 属性转换为 Vanilla 嵌入配置 */
-const createGraphInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const collected = collectGraphInput(props, context.id, true);
-  return collected.input;
-};
+const createGraphInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) =>
+  collectGraphInput(props, context.id, true);
 
 type GraphRuntimeEmbedProps = Readonly<{
   input: GraphOptions;
@@ -78,18 +70,15 @@ const GraphComponent: FC<GraphProps> = props => {
   const generatedId = useId();
   const ambientGraphThemeDefinitions = useGraphThemeDefinitions();
   const collected = useMemo(() => {
-    const result = collectGraphInput(props, props.id ?? generatedId, false);
-    if (ambientGraphThemeDefinitions === undefined) return result;
+    const input = collectGraphInput(props, props.id ?? generatedId, false);
+    if (ambientGraphThemeDefinitions === undefined) return input;
 
     return {
-      ...result,
-      input: {
-        ...result.input,
-        graphThemeDefinitions:
-          result.input.graphThemeDefinitions === undefined
-            ? ambientGraphThemeDefinitions
-            : [...ambientGraphThemeDefinitions, ...result.input.graphThemeDefinitions],
-      },
+      ...input,
+      graphThemeDefinitions:
+        input.graphThemeDefinitions === undefined
+          ? ambientGraphThemeDefinitions
+          : [...ambientGraphThemeDefinitions, ...input.graphThemeDefinitions],
     };
   }, [ambientGraphThemeDefinitions, generatedId, props]);
   const {
@@ -124,7 +113,7 @@ const GraphComponent: FC<GraphProps> = props => {
         themeDefinitions,
       }}
     >
-      <GraphRuntimeEmbed input={collected.input} />
+      <GraphRuntimeEmbed input={collected} />
     </Layout>
   );
 };
