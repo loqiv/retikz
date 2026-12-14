@@ -1,13 +1,13 @@
 ---
 title: Introduction
-description: Layout arranges child graphics with flex, grid, and overlay containers so positions adapt automatically to content size.
+description: Layout arranges child graphics with flex, grid, overlay, and track containers so positions adapt automatically to content size.
 ---
 
 Manually maintaining coordinates breaks quickly when labels grow, entries are added, or available space changes. Layout lets you declare container spacing, alignment, and item constraints so each child's position and size are computed from its measured content. The family consists of the host-agnostic solver `@retikz/layout` plus React and Vanilla adapters; the diagram below shows how they build on `@retikz/core`:
 
 <ComponentPreview files={['layout-package-overview', 'layout-package-overview.i18n.ts']} mode="simple" type="code" />
 
-`@retikz/layout` owns solving, validation, and debug guides for all three containers, while the React and Vanilla packages adapt each host's authoring syntax to that same solver.
+`@retikz/layout` owns solving, validation, and debug guides for all four containers, while the React and Vanilla packages adapt each host's authoring syntax to that same solver.
 
 ## Declare arrangement instead of manual positions
 
@@ -23,15 +23,16 @@ Each item preserves its own local coordinate space: a `Node` placed inside a lay
 
 Layout owns arrangement and space allocation without changing what `Node` or `Path` represents. It does not interpret chart data semantics (use [Plot](/viz/plot) for data-driven scales and coordinates) and does not run graph-layout algorithms from node edges (use explicit `position` for fixed coordinates or a dedicated diagram layout for relationship-driven placement).
 
-## Three containers
+## Four containers
 
-| Container       | Arrangement                                                             | Typical use                                      |
-| --------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
-| `FlexLayout`    | Distributes space along one axis, with growing, shrinking, and wrapping | Label strips, legend entries, linear annotations |
-| `GridLayout`    | Allocates two-dimensional row and column tracks, including track spans  | Multi-panel views, matrices, structured regions  |
-| `OverlayLayout` | Aligns and stacks children within a shared region                       | Badges, floating overlays, local annotations     |
+| Container       | Arrangement                                                                   | Typical use                                      |
+| --------------- | ----------------------------------------------------------------------------- | ------------------------------------------------ |
+| `FlexLayout`    | Distributes space along one axis, with growing, shrinking, and wrapping       | Label strips, legend entries, linear annotations |
+| `GridLayout`    | Allocates two-dimensional row and column tracks, including track spans        | Multi-panel views, matrices, structured regions  |
+| `OverlayLayout` | Aligns and stacks children within a shared region                             | Badges, floating overlays, local annotations     |
+| `TrackLayout`   | Synchronizes multi-slot track widths across items with atomic column/row wrap | Forms, key-value lists, parameter bars, legends  |
 
-`FlexLayoutItem`, `GridLayoutItem`, and `OverlayLayoutItem` attach layout constraints—such as Flex `grow`, Grid spans, or Overlay placement anchors—to a single child graphic. Every container is an ordinary child itself, so containers compose recursively to any depth.
+`FlexLayoutItem`, `GridLayoutItem`, `OverlayLayoutItem`, and `TrackLayoutItem` (with `TrackLayoutSlot`) attach layout constraints—such as Flex `grow`, Grid spans, Overlay placement anchors, or Track per-slot alignment and explicit empty slots—to child graphics. Every container is an ordinary child itself, so containers compose recursively to any depth.
 
 ## Composing layouts
 
@@ -46,17 +47,17 @@ The example below stacks a header and body vertically with `FlexLayout`, splits 
 
 ## Two meanings of Layout and three packages
 
-`Layout` from `@retikz/react` hosts and renders the entire diagram. `FlexLayout`, `GridLayout`, and `OverlayLayout` from `@retikz/layout-react` arrange content inside that root, and the two are normally used together.
+`Layout` from `@retikz/react` hosts and renders the entire diagram. `FlexLayout`, `GridLayout`, `OverlayLayout`, and `TrackLayout` from `@retikz/layout-react` arrange content inside that root, and the two are normally used together.
 
 Each published package has a focused entry role:
 
 - `@retikz/layout-react`: compose layout containers and items in React JSX
 - `@retikz/layout-vanilla`: describe layouts with plain TypeScript inputs and embed them in Vanilla scenes via adapters
-- `@retikz/layout`: validate or persist Layout IR and use host-independent factories, Definitions, and solvers directly
+- `@retikz/layout`: validate or persist Layout IR and use host-independent factories, Definitions, debug guides, and shared geometry/session helpers (see the [Shared mechanics API Reference](/library/layout/mechanics/reference))
 
 ## Inspecting layout with guides
 
-Pass `guides` to any container to visualize its tracks, spacing, or bounds. Even an empty `GridLayout` renders its two column tracks, without enabling guides on its parent or siblings:
+Pass `guides={layoutGuides}` to any container to visualize its tracks, spacing, or bounds. Even an empty `GridLayout` renders its two column tracks, without enabling guides on its parent or siblings:
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
@@ -107,70 +108,7 @@ const svg = renderToSvg(compileToScene(input).scene);
 </DocTab>
 </DocTabs>
 
-To customize layers, colors, or scope, build a projection with `createLayoutGuides()` and pass `{ draw, scope }`. The snippet below highlights only gaps across the container and all descendant layouts; a child that supplies a plain drawing function overrides only itself while deeper descendants keep the ancestor configuration:
-
-<DocTabs defaultValue="react">
-<DocTab value="react" label="React">
-
-```tsx
-import { createLayoutGuides } from '@retikz/layout';
-import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
-import { Layout, Node } from '@retikz/react';
-
-const gapGuides = createLayoutGuides({
-  base: 'none',
-  layers: { gap: { color: '#0284c7' } },
-});
-
-export const GapGuidesExample = () => (
-  <Layout>
-    <FlexLayout gap={12} guides={{ draw: gapGuides, scope: 'subtree' }}>
-      <FlexLayoutItem>
-        <Node text="A" />
-      </FlexLayoutItem>
-      <FlexLayoutItem>
-        <Node text="B" />
-      </FlexLayoutItem>
-    </FlexLayout>
-  </Layout>
-);
-```
-
-</DocTab>
-<DocTab value="vanilla" label="Vanilla">
-
-```ts
-import { createLayoutGuides } from '@retikz/layout';
-import { flexLayout } from '@retikz/layout-vanilla';
-import { compileToScene, node, renderToSvg, scene } from '@retikz/vanilla';
-
-const gapGuides = createLayoutGuides({
-  base: 'none',
-  layers: { gap: { color: '#0284c7' } },
-});
-
-const input = scene({
-  children: [
-    flexLayout({
-      gap: 12,
-      guides: { draw: gapGuides, scope: 'subtree' },
-      children: [
-        { kind: 'flex', child: node({ text: 'A' }) },
-        { kind: 'flex', child: node({ text: 'B' }) },
-      ],
-    }),
-  ],
-});
-
-const svg = renderToSvg(compileToScene(input).scene);
-```
-
-</DocTab>
-</DocTabs>
-
-Unless overridden, all guides for a container share one categorical color from its effective theme: fixed gaps and margins use −45° hatching, padding uses +45° hatching, and distributed space renders a dashed outline without fill. Flex distinguishes fixed gaps from distributed space, while Overlay marks target coordinates and slot anchors only for explicitly positioned items.
-
-Guides follow clipping and static export without expanding the viewport or intercepting pointer hits. You can also pass a custom `LayoutGuides` function to turn the container artifact (the solved container and item geometry) into local primitives; the function stays outside persisted IR, and tree-shaking production builds omit the default guide drawing code and palette when unused (toggling display at runtime is not the same as omitting the import at build time).
+For per-layer toggles, custom colors, `scope: 'subtree'` propagation, and custom `LayoutGuides` projections over `LayoutArtifact`, see [Artifacts and guides](/library/layout/mechanics/artifacts-guides).
 
 <ComponentAlert
   type="tip"
@@ -201,6 +139,21 @@ Guides follow clipping and static export without expanding the viewport or inter
       title: 'OverlayLayout',
       description: 'Align, stack, and anchor floating elements within a shared region',
       url: '/library/layout/overlay-layout',
+    },
+    {
+      title: 'TrackLayout',
+      description: 'Synchronize multi-slot track widths across items and wrap whole items atomically',
+      url: '/library/layout/track-layout',
+    },
+    {
+      title: 'Foundations',
+      description: 'Learn the shared box bounds, sizing policies, and Core measurement protocol',
+      url: '/library/layout/foundation',
+    },
+    {
+      title: 'Shared mechanics',
+      description: 'Explore LayoutArtifact, debug guides, shared solving internals, and shared primitives',
+      url: '/library/layout/mechanics',
     },
   ]}
 />

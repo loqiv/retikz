@@ -1,4 +1,5 @@
-import { RetikzError } from '@retikz/foundation';
+import { assertPositiveNumber, RetikzError } from '@retikz/foundation';
+import { RetikzRenderErrorCode } from '@retikz/render/runtime';
 import { renderToSvgString } from '@retikz/render/svg';
 
 import { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './error.js';
@@ -40,6 +41,7 @@ export const renderPrepared = ({ scene }: PreparedDiagram): RenderedSvg => {
   const warnings: Array<Diagnostic> = [];
   const raw = renderToSvgString(scene, {
     idPrefix: 'retikz',
+    reusePaths: true,
     onAnimationWarn: message => {
       warnings.push({ code: 'SVG_ANIMATION_WARN', message });
     },
@@ -51,7 +53,7 @@ export const renderPrepared = ({ scene }: PreparedDiagram): RenderedSvg => {
 };
 
 /** 校验并编译 Retikz JSON IR，返回完整 SVG 字符串 */
-export const renderSvg = (input: unknown, theme?: 'light' | 'dark'): string =>
+export const renderSvg = (input: unknown, theme?: PreparedDiagram['theme']): string =>
   renderPrepared(prepareDiagram(input, theme)).content;
 
 /** 将已编译的 Scene 编码为 PNG；限制原生位图分配，不改变布局坐标 */
@@ -59,13 +61,16 @@ export const renderPng = async (
   { scene }: PreparedDiagram,
   { dpr = 1, background }: PngOptions = {},
 ): Promise<RenderedPng> => {
-  if (!Number.isFinite(dpr) || dpr <= 0) {
-    throw new RetikzCliError({
-      code: RetikzCliErrorCode.PngOption,
-      message: 'PNG DPR must be positive and finite.',
-      details: { exitCode: 2, receiptCode: 'ARGUMENT' },
-    });
-  }
+  assertPositiveNumber(
+    dpr,
+    'dpr',
+    () =>
+      new RetikzCliError({
+        code: RetikzCliErrorCode.PngOption,
+        message: 'PNG DPR must be positive and finite.',
+        details: { exitCode: 2, receiptCode: 'ARGUMENT' },
+      }),
+  );
   if (background !== undefined && !background.trim()) {
     throw new RetikzCliError({
       code: RetikzCliErrorCode.PngOption,
@@ -109,7 +114,7 @@ export const renderPng = async (
   } catch (error) {
     if (
       error instanceof RetikzError &&
-      error.code === 'RENDER_CANVAS_NODE_ERROR' &&
+      error.code === RetikzRenderErrorCode.CanvasNode &&
       error.details.reason === 'missing-peer'
     ) {
       throw new RetikzCliError({

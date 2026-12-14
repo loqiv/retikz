@@ -3,7 +3,7 @@ import { mergeDefinedProperties } from '@retikz/foundation';
 import type { IRPathLabelDefault, IRPathLabel, IRPathBase, IRPathStyle, IRStep } from '../../schemas';
 import { resolvePathArrows, resolvePathMarks } from './arrow';
 import { resolvePathLabel } from './label';
-import { mergeGraphicStyle } from './opacity';
+import { mergeGraphicStyle } from './merge';
 import type { MergedScopeDefaults } from './types';
 
 /** 为每个步骤已有的标签合入默认配置 */

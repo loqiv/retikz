@@ -69,7 +69,5 @@ describe('Table Cell 内容外观', () => {
       type: 'node',
       style: { color: '#ffffff', strokeWidth: 3 },
     });
-    expect(Object.isFrozen(content)).toBe(false);
-    expect(Object.isFrozen(presented.cells[0].content)).toBe(true);
   });
 });

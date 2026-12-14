@@ -1,7 +1,23 @@
 import type { IRAnimationTrack } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { resolveTransformOrigin } from '../../src/animation/channels';
 import { evaluateTrack } from '../../src/animation/evaluate';
+
+describe('变换动画支点', () => {
+  it('小数原点与较大尺寸共存时左上角不因中心坐标相减丢失精度', () => {
+    expect(resolveTransformOrigin({ type: 'rect', x: 0.1, y: -0.2, width: 100, height: 200 }, 'top-left')).toEqual([
+      0.1, -0.2,
+    ]);
+  });
+
+  it('椭圆以未旋转外框定位，缺省支点与 center 一致', () => {
+    const ellipse = { type: 'ellipse', cx: 20, cy: 30, rx: 4, ry: 9, rotate: 90 } as const;
+    expect(resolveTransformOrigin(ellipse, undefined)).toEqual([20, 30]);
+    expect(resolveTransformOrigin(ellipse, 'center')).toEqual([20, 30]);
+    expect(resolveTransformOrigin(ellipse, 'bottom-right')).toEqual([24, 39]);
+  });
+});
 
 /**
  * 共享插值引擎 evaluateTrack：数值 / 颜色 oklch / viewBox 分量插值；delay / iteration / direction / fill；

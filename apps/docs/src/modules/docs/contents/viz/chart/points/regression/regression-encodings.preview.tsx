@@ -12,14 +12,12 @@ export type RegressionEncodingsPreviewValues = {
 export const renderRegressionEncodingsPreview = (
   values: RegressionEncodingsPreviewValues,
   dimensions?: { width: number; height: number },
-) => {
-  return (
-    <RegressionChart
-      coordinate={values.coordinateSystem === 'polar2D' ? { type: 'polar2D' } : { type: 'cartesian2D' }}
-      rows={irisRegressionData}
-      layout={dimensions}
-    >
-      <RegressionEncodings x="sepalLengthCm" y="petalLengthCm" {...(values.group ? { series: 'species' } : {})} />
-    </RegressionChart>
-  );
-};
+) => (
+  <RegressionChart
+    coordinate={values.coordinateSystem === 'polar2D' ? { type: 'polar2D' } : { type: 'cartesian2D' }}
+    rows={irisRegressionData}
+    layout={dimensions}
+  >
+    <RegressionEncodings x="sepalLengthCm" y="petalLengthCm" {...(values.group ? { series: 'species' } : {})} />
+  </RegressionChart>
+);

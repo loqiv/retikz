@@ -427,7 +427,5 @@ export const bindWaapiDescriptorElements = (
 /** 从 WAAPI setup 双重失败中恢复 owner 必须重试的 controls 与 primary cause */
 export const recoverWaapiBindingSetupFailure = (
   cause: unknown,
-): Readonly<{ cause: unknown; controls: AnimationControls }> | undefined => {
-  if (!(cause instanceof RetikzRenderError)) return undefined;
-  return waapiBindingSetupFailures.get(cause);
-};
+): Readonly<{ cause: unknown; controls: AnimationControls }> | undefined =>
+  !(cause instanceof RetikzRenderError) ? undefined : waapiBindingSetupFailures.get(cause);

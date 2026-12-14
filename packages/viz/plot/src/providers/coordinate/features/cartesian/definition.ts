@@ -27,14 +27,13 @@ import {
   Cartesian1DSchema,
   Cartesian2DSchema,
 } from '../../../../schemas';
-import { assertUniqueAxisPlacement } from '../../_shared';
+import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { guideOverflowOf, addMarginReserve } from './guide-bounds';
 import { layoutPlotArea } from './layout';
 
-type Cartesian2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Cartesian2D }>;
+const EMPTY_TICKS = createEmptyTicks();
 
-/** 空刻度集：某维度无 axis 时给 GuideContext 的占位 */
-const EMPTY_TICKS: TickSet = { values: [], labels: [] };
+type Cartesian2DCoordinate = Extract<IRPlotCoordinate, { type: typeof BuiltinPlotCoordinate.Cartesian2D }>;
 
 /** tick label 视觉外延反馈到 plotArea 的最大收敛轮数 */
 const MAX_GUIDE_LAYOUT_PASSES = 3;
@@ -328,14 +327,7 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
           ? new Set<string>()
           : new Set(guide.dimension === 'x' ? visibleXTicks?.labels : visibleYTicks?.labels),
       );
-      const overflow = guideOverflowOf(
-        lowered,
-        tickLabelsByGuide,
-        ctx.width,
-        ctx.height,
-        ctx.fontSize,
-        ctx.textMeasurer,
-      );
+      const overflow = guideOverflowOf(lowered, tickLabelsByGuide, ctx);
       if (Object.values(overflow).every(value => value <= 1e-6)) break;
       guideReserve = addMarginReserve(guideReserve, overflow);
     }

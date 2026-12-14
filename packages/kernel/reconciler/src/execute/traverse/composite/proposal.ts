@@ -86,9 +86,8 @@ export const resolveLayoutAxisSlotSize = (actual: number, axis: LayoutAxisPropos
 export const resolveLayoutSlotSize = (
   allocationBounds: Readonly<BoundsRect>,
   proposal: LayoutProposal,
-): Readonly<{ width: number; height: number }> => {
-  return Object.freeze({
+): Readonly<{ width: number; height: number }> =>
+  Object.freeze({
     width: resolveLayoutAxisSlotSize(allocationBounds.width, proposal.x),
     height: resolveLayoutAxisSlotSize(allocationBounds.height, proposal.y),
   });
-};

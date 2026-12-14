@@ -83,10 +83,10 @@ console.log(svg);
 
 `points` is the number of star points and must be an integer of at least 2. Give `innerRadius` directly, or use `innerRatio` to derive it from the outer radius.
 
-| Form                                           | Best for                         |
-| ---------------------------------------------- | -------------------------------- |
-| `{ center, outerRadius, innerRadius, points }` | Control both radii               |
-| `{ center, outerRadius, points, innerRatio? }` | Derive inner radius from a ratio |
+| Form                                                                                             | Best for                         |
+| ------------------------------------------------------------------------------------------------ | -------------------------------- |
+| `center: IRPosition`<br />`outerRadius: number`<br />`innerRadius: number`<br />`points: number` | Control both radii               |
+| `center: IRPosition`<br />`outerRadius: number`<br />`points: number`<br />`innerRatio?: number` | Derive inner radius from a ratio |
 
 <ComponentPreview files="star-basic" size="sm" />
 

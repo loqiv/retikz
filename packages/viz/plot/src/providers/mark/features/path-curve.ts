@@ -26,14 +26,19 @@ const pointsToStepCurveSteps = (
   for (let i = 1; i < pathPoints.length; i++) {
     const prev = pathPoints[i - 1];
     const next = pathPoints[i];
-    if (curve === PathCurve.StepBefore) {
-      steps.push({ type: 'step', kind: 'line', to: [prev[0], next[1]] });
-    } else if (curve === PathCurve.StepAfter) {
-      steps.push({ type: 'step', kind: 'line', to: [next[0], prev[1]] });
-    } else {
-      const midX = (prev[0] + next[0]) / 2;
-      steps.push({ type: 'step', kind: 'line', to: [midX, prev[1]] });
-      steps.push({ type: 'step', kind: 'line', to: [midX, next[1]] });
+    switch (curve) {
+      case PathCurve.StepBefore:
+        steps.push({ type: 'step', kind: 'line', to: [prev[0], next[1]] });
+        break;
+      case PathCurve.StepAfter:
+        steps.push({ type: 'step', kind: 'line', to: [next[0], prev[1]] });
+        break;
+      default: {
+        const midX = (prev[0] + next[0]) / 2;
+        steps.push({ type: 'step', kind: 'line', to: [midX, prev[1]] });
+        steps.push({ type: 'step', kind: 'line', to: [midX, next[1]] });
+        break;
+      }
     }
 
     steps.push({ type: 'step', kind: 'line', to: next });

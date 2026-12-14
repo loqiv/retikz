@@ -9,7 +9,7 @@ import {
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
 import { FlowLayoutSchema } from '../../src/flow/schemas';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const source = (equal = true): IRFlowDiagram => ({
   namespace: 'diagram',
@@ -39,7 +39,7 @@ const source = (equal = true): IRFlowDiagram => ({
 });
 
 const compile = (input: IRFlowDiagram, definition = layeredFlowLayoutDefinition) => {
-  const result = compileTestResult(
+  const result = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [FlowDiagramSchema.parse(input)] },
     {
       ...resolveCoreProviderDependencies({

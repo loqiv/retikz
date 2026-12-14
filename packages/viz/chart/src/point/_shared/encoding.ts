@@ -14,7 +14,8 @@ const invalidPoint = (message: string, path: ReadonlyArray<string | number>): Re
     details: { path },
   });
 
-const isJsonObject = (value: JsonValue): value is JsonObject =>
+/** 仅对已校验的 JSON 值区分对象和数组 */
+export const isJsonObject = (value: JsonValue): value is JsonObject =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**

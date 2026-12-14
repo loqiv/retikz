@@ -45,20 +45,22 @@ export const comparePropertyPaths = (left: PropertyPath, right: PropertyPath): n
  */
 export const encodePropertyPath = (path: PropertyPath): string => JSON.stringify(path);
 
-/**
- * 将属性路径格式化为可读的属性访问表达式，空路径显示为 `$`
- * @param path 待格式化的属性路径
- * @returns 可读路径字符串；合法标识符用点号连接，数组下标与特殊键名使用方括号
- */
-export const formatPropertyPath = (path: PropertyPath): string => {
-  let formatted = '';
+const appendPropertyPath = (root: string, path: PropertyPath): string => {
+  let formatted = root;
   for (const segment of path) {
     if (typeof segment === 'number') formatted += `[${segment}]`;
     else if (/^[A-Za-z_$][\w$]*$/u.test(segment)) formatted += `${formatted.length === 0 ? '' : '.'}${segment}`;
     else formatted += `[${JSON.stringify(segment)}]`;
   }
-  return formatted || '$';
+  return formatted;
 };
+
+/**
+ * 将属性路径格式化为可读的属性访问表达式，空路径显示为 `$`
+ * @param path 待格式化的属性路径
+ * @returns 可读路径字符串；合法标识符用点号连接，数组下标与特殊键名使用方括号
+ */
+export const formatPropertyPath = (path: PropertyPath): string => appendPropertyPath('', path) || '$';
 
 /**
  * 沿属性路径读取自身属性
@@ -86,10 +88,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
   const pathSegments: Array<string | number> = [];
 
   const fail = (reason: string, cause?: unknown): never => {
-    let currentPath = path;
-    for (const segment of pathSegments) {
-      currentPath += typeof segment === 'number' ? `[${segment}]` : `.${segment}`;
-    }
+    const currentPath = appendPropertyPath(path, pathSegments);
     throw new RetikzFoundationError({
       code: RetikzFoundationErrorCode.Json,
       message: `${currentPath} ${reason}`,
@@ -102,11 +101,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
     if (!shouldCloneJson && (input === null || typeof input !== 'object')) return input;
     if (input === null || typeof input === 'string' || typeof input === 'boolean') return input;
     if (typeof input === 'number') {
-      if (!Number.isFinite(input)) {
-        return fail('must contain only finite JSON numbers', input);
-      }
-
-      return input;
+      return !Number.isFinite(input) ? fail('must contain only finite JSON numbers', input) : input;
     }
 
     if (typeof input !== 'object') return fail('must be JSON-safe plain data', input);
@@ -225,9 +220,7 @@ export const assertPlainDataContainers = (value: unknown, path = 'value'): void 
  * @returns 与输入结构相同、不共享可变容器的深冻结副本
  * @throws 遇到非有限数、非 JSON 标量、非普通对象/数组、accessor、symbol 键或循环引用时抛出 `RetikzFoundationError`
  */
-export const cloneAndFreezeJson = <T>(value: T, path = 'value'): T => {
-  return inspectPlainData(value, path, true) as T;
-};
+export const cloneAndFreezeJson = <T>(value: T, path = 'value'): T => inspectPlainData(value, path, true) as T;
 
 /**
  * 递归比较两棵 JSON 数据树的结构与值是否相等

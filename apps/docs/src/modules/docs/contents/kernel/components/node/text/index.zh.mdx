@@ -98,7 +98,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 <ComponentPreview files={['node-text', 'node-text.preview.tsx']} size="md" defaultSourceFile="node-text.preview.tsx" />
 
-- `text` 接字符串或 IRLine 数组；字符串里的 `'\n'` 是硬换行，数组则让每行拥有独立样式
+- `text` 可传字符串或 IRLine 数组。字符串和 JSX 正文中的 `\n`、`\r`、`\r\n` 都表示硬换行，其中 `\r\n` 只换一次行。要逐行设置样式，请使用数组。
 - `layout.textAlign` 控制多行块内的水平对齐，`layout.lineHeight` 控制行距；两者都是块级属性
 - `layout.maxTextWidth` 是文本的折行阈值，不是固定段落宽；优先按词折行，过长单词按完整字素拆分，公式不可拆分且可以单独溢出
 - `layout.textWrap` 默认按可用宽度折行，设为 `'nowrap'` 可关闭自动软换行（保留硬换行 `\n`）；`layout.textOverflow`（`{ mode: 'clip' | 'trim' | 'ellipsis', maxLines? }`）在固定宽度或 `maxTextWidth` 预算内控制超宽截断与最大行数，未配置时不会主动裁切内容

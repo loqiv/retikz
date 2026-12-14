@@ -1,9 +1,8 @@
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
 
-import type { LayoutAxisSpan } from '../_layout';
+import type { IRLayoutTrackSize, LayoutAxisSpan } from '../_layout';
 import { LayoutAlignmentWithBaseline, compensatedLayoutSum, structuralGuideOffsetOf } from '../_layout';
 import type { PlacedGridItem } from './layout-state';
-import type { IRGridTrack } from './schema';
 
 /** 单行网格轨道的求解行高及首末基线对齐目标 */
 type GridRowMetrics = {
@@ -23,10 +22,10 @@ type GridRowMetrics = {
  * @returns 长度为 `count` 的完整轨道定义数组
  */
 export const materializeGridTracks = (
-  explicit: ReadonlyArray<IRGridTrack>,
-  implicit: IRGridTrack,
+  explicit: ReadonlyArray<IRLayoutTrackSize>,
+  implicit: IRLayoutTrackSize,
   count: number,
-): Array<IRGridTrack> => Array.from({ length: count }, (_, index) => explicit[index] ?? implicit);
+): Array<IRLayoutTrackSize> => Array.from({ length: count }, (_, index) => explicit[index] ?? implicit);
 
 /**
  * 根据起始坐标、各轨道最终尺寸与分布间距计算每条轨道的物理区间

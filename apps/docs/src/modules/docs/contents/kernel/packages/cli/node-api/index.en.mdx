@@ -90,6 +90,8 @@ try {
 
 ## Errors and limitations
 
+The synchronous Node API does not read CLI flags. Use `--tex` with CLI validate or render, or integrate [TeX](/kernel/packages/tex) directly in an application.
+
 - **Node.js only**: `@retikz/cli` relies on `node:fs`, `node:path`, package resolution, and optional `@napi-rs/canvas` loading; it is not intended for browser bundles. Use [`@retikz/vanilla`](/kernel/packages/vanilla) for browser DOM or general runtime integration.
 - **Keep inputs stable**: Callers must not mutate the input object while `prepareDiagram` and rendering are running.
 - **Process-wide text measurer**: The module probes `@napi-rs/canvas` once on load and reuses that measurement context across compilations, falling back to `'fallback'` without blocking SVG output if unavailable.

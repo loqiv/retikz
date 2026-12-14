@@ -1,5 +1,6 @@
-import type { CssColorValue, NonEmptyReadonlyArray, ThemeMode } from '@retikz/core';
+import type { CssColorValue, ThemeMode } from '@retikz/core';
 import { resolveDefaultCoreThemeColors } from '@retikz/core';
+import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
 import type { IRPlotDefaults } from '../../schemas';
 import {
@@ -8,7 +9,7 @@ import {
   getNeutralPaletteDefaults,
   getNeutralPlotAreaDefaults,
   getNeutralTypographyDefaults,
-} from './preset';
+} from './presets';
 
 /**
  * 构造随主题明暗模式变化的中性 Plot 视觉默认值基线

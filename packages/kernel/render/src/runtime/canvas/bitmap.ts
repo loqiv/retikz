@@ -8,7 +8,7 @@ import type { CanvasAnimationFrame } from './animation';
 import type { CanvasBounds, CanvasDisplayItem } from './display-list';
 import { boundsIntersect } from './display-list';
 import type { CanvasImageResolver } from './images';
-import { prepareCanvasScene } from './scene';
+import { prepareCanvasScene } from '../scene-frame';
 
 /** Full 与 incremental bitmap 必须继承的宿主 CSS 绘制上下文 */
 export type CanvasHostStyle = Readonly<{

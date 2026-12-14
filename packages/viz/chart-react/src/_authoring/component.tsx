@@ -2,6 +2,7 @@ import type { IRChartPlotExtension, IRChartSource } from '@retikz/chart';
 import type { InputChartCoordinate } from '@retikz/chart-vanilla';
 import type { IRScene } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
+import type { PropertyPath } from '@retikz/foundation';
 import type { PreparedPlotData } from '@retikz/plot';
 import { collectPlotExtensionAuthoring, usePlotThemeDefinitions } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
@@ -12,7 +13,6 @@ import { createElement, useMemo } from 'react';
 import type {
   ChartDataProps,
   ChartDataRuntimeProps,
-  ChartDeclarationPath,
   ChartExtensionProps,
   ChartLayoutProps,
   ChartPanelProps,
@@ -28,7 +28,7 @@ import {
   useChartThemeDefinitions,
 } from '../_shared';
 import { RetikzChartReactError } from '../error';
-import { mergeAmbientPlotThemeDefinitions, mergePlotRuntimeLowerOptions } from './helpers';
+import { mergeAmbientPlotThemeDefinitions, mergePlotRuntimeLowerOptions } from './lower-options';
 
 /**
  * 各具体图表 React 组件共用的根级属性
@@ -87,13 +87,9 @@ type TypedChartRootRecipe<TInput extends InputChartFactory> = Readonly<{
 const plotExtensionContextOf = (
   data: ChartDataProps,
   extension: IRChartPlotExtension | undefined,
-  extensionPath: ChartDeclarationPath,
+  extensionPath: PropertyPath,
 ): PlotExtensionAuthoringContext => {
-  const extensionPropPath = (path: ChartDeclarationPath, prop: string): ChartDeclarationPath => [
-    ...path,
-    'props',
-    prop,
-  ];
+  const extensionPropPath = (path: PropertyPath, prop: string): PropertyPath => [...path, 'props', prop];
 
   return {
     data: { reference: data.reference ?? 'chart.data', ...(data.model === undefined ? {} : { model: data.model }) },
@@ -119,7 +115,7 @@ const extensionPartsOf = (
 ): Readonly<{
   children?: ReactNode;
   extension?: IRChartPlotExtension;
-  path: ChartDeclarationPath;
+  path: PropertyPath;
 }> => {
   if (declaration === undefined) return { path: ['children'] };
 
@@ -313,7 +309,7 @@ export const createTypedChartInput = <
       : undefined;
   const declaredPlotExtension = plotExtensionOf(extensionParts.extension, plotAuthoring?.fragment);
   const effectivePlotExtension = hasRootPlotExtension ? rootPlotExtension : declaredPlotExtension;
-  const effectiveLowerOptions = mergePlotRuntimeLowerOptions(lowerOptions, plotAuthoring?.runtime ?? {});
+  const effectiveLowerOptions = mergePlotRuntimeLowerOptions(lowerOptions, plotAuthoring?.runtime);
 
   const presentation = presentationOf(rootPresentation, declarations.presentation);
   const effectiveLayout = hasRootLayout ? rootLayout : declarations.layout?.props.layout;
@@ -371,7 +367,10 @@ export const createTypedChartComponent = <
     const ambientThemeDefinitions = useChartThemeDefinitions();
     const ambientPlotThemeDefinitions = usePlotThemeDefinitions();
     const effectiveProps = useMemo<TProps>(() => {
-      const effectiveThemeDefinitions = mergeThemeDefinitions(chartThemeDefinitions, ambientThemeDefinitions);
+      const effectiveThemeDefinitions = mergeThemeDefinitions(
+        ambientThemeDefinitions?.length ? ambientThemeDefinitions : undefined,
+        chartThemeDefinitions,
+      );
       const effectiveLowerOptions = mergeAmbientPlotThemeDefinitions(lowerOptions, ambientPlotThemeDefinitions);
 
       return {

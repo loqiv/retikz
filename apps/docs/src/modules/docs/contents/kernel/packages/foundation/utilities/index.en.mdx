@@ -21,6 +21,21 @@ ids.next(); // 'tree-1/scope-1'
 
 Each allocator tracks only its own counter with no global state. If you need uniqueness across multiple allocators, supply disjoint prefix namespaces.
 
+## Avoiding ID collisions
+
+When you already have IDs to preserve, use <ApiSourceLink label="resolveUniqueId" path="packages/kernel/foundation/src/id.ts" startLine={25}>`resolveUniqueId(baseId, occupied)`</ApiSourceLink>. It returns the candidate unchanged if available. Otherwise it tries suffixes starting at `:1` and returns the first available ID.
+
+```ts
+import { resolveUniqueId } from '@retikz/foundation';
+
+const occupied = new Set(['item', 'item:1', 'item:3']);
+const id = resolveUniqueId('item', occupied); // 'item:2'
+occupied.add(id);
+resolveUniqueId('item', occupied); // 'item:4'
+```
+
+The function only reads the set. Without `occupied.add(id)`, the next call would return `'item:2'` again.
+
 ## Readonly collection snapshot
 
 Exposing an internal `Map` directly lets callers mutate it via `set` or `clear`, while deep-cloning its contents breaks object identity for Definitions and runtime instances.
@@ -49,9 +64,9 @@ When configuration or IR must outlive the caller or sit in a cache, a shallow co
 
 | Function                                                                                                                                                   | Validates structure | Clones & freezes | Typical use                                                        |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------- | ------------------------------------------------------------------ |
-| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={228}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
-| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={216}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
-| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={239}>`jsonStructuralEquals`</ApiSourceLink>           | No                  | No               | Compare two valid JSON trees by structure and value                |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
+| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={238}>`jsonStructuralEquals`</ApiSourceLink>           | No                  | No               | Compare two valid JSON trees by structure and value                |
 
 ### Deep freeze and container assertion
 
@@ -94,8 +109,8 @@ Foundation exports six pure helpers for working with `PropertyPath`:
 | <ApiSourceLink label="hasPropertyPathPrefix" path="packages/kernel/foundation/src/json.ts" startLine={19}>`hasPropertyPathPrefix`</ApiSourceLink> | Checks whether a path sits under a prefix subtree (including the prefix itself)                                                 |
 | <ApiSourceLink label="comparePropertyPaths" path="packages/kernel/foundation/src/json.ts" startLine={29}>`comparePropertyPaths`</ApiSourceLink>   | Sorts segment by segment: numbers numerically before strings, strings by code point, ancestors before descendants               |
 | <ApiSourceLink label="encodePropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={46}>`encodePropertyPath`</ApiSourceLink>       | JSON-encodes a path into a stable `Map` / `Set` key preserving number vs. string distinctions                                   |
-| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={53}>`formatPropertyPath`</ApiSourceLink>       | Formats into a readable access expression: dot notation for identifiers, brackets for indices/special keys, `$` for empty paths |
-| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={70}>`readPropertyPath`</ApiSourceLink>           | Safely reads an own property along the path; returns `undefined` on type mismatch, out-of-range index, or missing key           |
+| <ApiSourceLink label="formatPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={63}>`formatPropertyPath`</ApiSourceLink>       | Formats into a readable access expression: dot notation for identifiers, brackets for indices/special keys, `$` for empty paths |
+| <ApiSourceLink label="readPropertyPath" path="packages/kernel/foundation/src/json.ts" startLine={72}>`readPropertyPath`</ApiSourceLink>           | Safely reads an own property along the path; returns `undefined` on type mismatch, out-of-range index, or missing key           |
 
 ```ts
 import {
@@ -147,11 +162,12 @@ compareProperties({ value: 1 }, { value: 1 }, { depth: 0 }); // false (Object.is
 
 When layering configuration (theme defaults → scope inheritance → explicit node props), plain object spread `{ ...parent, ...child }` has a subtle trap: `{ color: undefined }` on `child` overwrites `parent.color` with `undefined`.
 
-Foundation provides three shallow helpers that always return a new object without mutating inputs or recursively merging nested objects:
+Foundation provides four shallow object helpers that never mutate inputs or recursively merge nested objects:
 
-- **Merge defined properties** (<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={134}>`mergeDefinedProperties(sources)`</ApiSourceLink>): Merges left to right (later sources win), skipping `undefined` sources and `undefined` property values while **preserving `null`, `false`, `0`, and `""`**.
-- **Merge with custom policy** (<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={95}>`mergeProperties(sources, options?)`</ApiSourceLink>): General-purpose shallow merge. Keeps all own enumerable property values (including `undefined`) by default; pass `shouldOverride(value, key)` to customize writes (invoked for initial writes too; returning `false` skips the write without deleting an existing merged value). Returns `Partial<T>` because any field may be filtered out.
-- **Pick defined fields** (<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={147}>`pickDefined(source, fields)`</ApiSourceLink>): Extracts only the listed keys from a single source object while omitting `undefined` values (keeping `null`, `false`, `0`, and `""`)—handy when forwarding a clean prop subset downstream.
+- **Record type guard** (<ApiSourceLink label="isRecord" path="packages/kernel/foundation/src/objects.ts" startLine={9}>`isRecord(value)`</ApiSourceLink>): Checks whether an unknown value is a non-`null`, non-array object and narrows it to `Record<string, unknown>` (does not check the prototype chain; instances like `Date` or `Map` also return `true`).
+- **Merge defined properties** (<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={142}>`mergeDefinedProperties(sources)`</ApiSourceLink>): Merges left to right (later sources win), skipping `undefined` sources and `undefined` property values while **preserving `null`, `false`, `0`, and `""`**.
+- **Merge with custom policy** (<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={103}>`mergeProperties(sources, options?)`</ApiSourceLink>): General-purpose shallow merge. Keeps all own enumerable property values (including `undefined`) by default; pass `shouldOverride(value, key)` to customize writes (invoked for initial writes too; returning `false` skips the write without deleting an existing merged value). Returns `Partial<T>` because any field may be filtered out.
+- **Pick defined fields** (<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={155}>`pickDefined(source, fields)`</ApiSourceLink>): Extracts only the listed keys from a single source object while omitting `undefined` values (keeping `null`, `false`, `0`, and `""`)—handy when forwarding a clean prop subset downstream.
 
 ```ts
 import { mergeDefinedProperties, mergeProperties, pickDefined } from '@retikz/foundation';
@@ -226,6 +242,12 @@ This section summarizes the public utility members covered on this page. See the
       type: '(prefix: string) => IdAllocator',
       description:
         'Creates an instance-level incrementing ID allocator producing `<prefix>-0`, `<prefix>-1` without global state.',
+    },
+    {
+      name: 'resolveUniqueId',
+      kind: 'function',
+      type: '(baseId: string, occupied: ReadonlySet<string>) => string',
+      description: 'Returns an available ID, trying suffixes from `:1` upward without modifying the set.',
     },
     {
       name: 'createReadonlyMap',

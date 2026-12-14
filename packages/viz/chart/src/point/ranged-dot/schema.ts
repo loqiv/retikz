@@ -1,49 +1,44 @@
-import {
-  BlendMode,
-  CssColorSchema,
-  DropShadowSchema,
-  PaintSchema,
-  PathLineCapSchema,
-  PathLineJoinSchema,
-  ShadowPreset,
-  ShapeNameSchema,
-  StrokeDashPatternSchema,
-  GraphicOpacityValueSchema,
-  StrokeWidthSchema,
-} from '@retikz/core';
+import { CssColorSchema, PaintSchema, ShapeNameSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { PointAutoPaddingSchema, PathPropertiesSchema, PointPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
-import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
+import { array, boolean, literal, strictObject, union } from 'zod';
 
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
-import { PointAutoPaddingSchema, PointPositionDomainPaddingSchema } from '../_shared';
+import { PointPositionDomainPaddingSchema } from '../_shared';
 import { ChartFamily, ChartType } from '../constants';
 import { RangedDotChartEncodingsSchema } from './encoding-schema';
 
 /** Ranged Dot endpoint 允许的常量 Point 表现 */
-export const RangedDotPointPropertiesSchema = strictObject({
-  color: CssColorSchema.optional(),
-  size: NonNegativeNumberSchema.optional(),
-  shape: ShapeNameSchema.optional(),
-  fill: union([CssColorSchema, PaintSchema]).optional(),
-  stroke: union([CssColorSchema, PaintSchema]).optional(),
-  strokeWidth: StrokeWidthSchema.optional(),
-  opacity: GraphicOpacityValueSchema.optional(),
-  rotate: number().optional(),
-  minimumSize: NonNegativeNumberSchema.optional(),
-}).describe('Ranged Dot endpoint constant Point appearance');
+export const RangedDotPointPropertiesSchema = PointPropertiesSchema.pick({
+  color: true,
+  size: true,
+  strokeWidth: true,
+  opacity: true,
+  rotate: true,
+})
+  .extend({
+    shape: ShapeNameSchema.optional(),
+    fill: union([CssColorSchema, PaintSchema]).optional(),
+    stroke: union([CssColorSchema, PaintSchema]).optional(),
+    minimumSize: NonNegativeNumberSchema.optional(),
+  })
+  .describe('Ranged Dot endpoint constant Point appearance');
 
 /** Ranged Dot connector 允许的常量 Path 表现 */
-export const RangedDotRangePropertiesSchema = strictObject({
-  stroke: union([CssColorSchema, PaintSchema]).optional(),
-  strokeWidth: StrokeWidthSchema.optional(),
-  opacity: GraphicOpacityValueSchema.optional(),
-  lineCap: PathLineCapSchema.optional(),
-  lineJoin: PathLineJoinSchema.optional(),
-  dashPattern: StrokeDashPatternSchema.optional(),
-  shadow: union([zodEnum(ShadowPreset), DropShadowSchema]).optional(),
-  blendMode: zodEnum(BlendMode).optional(),
-}).describe('Ranged Dot connector constant Path appearance');
+export const RangedDotRangePropertiesSchema = PathPropertiesSchema.pick({
+  strokeWidth: true,
+  opacity: true,
+  lineCap: true,
+  lineJoin: true,
+  dashPattern: true,
+  shadow: true,
+  blendMode: true,
+})
+  .extend({
+    stroke: union([CssColorSchema, PaintSchema]).optional(),
+  })
+  .describe('Ranged Dot connector constant Path appearance');
 
 /** 范围点标记的作者侧成员属性 */
 const RangedDotMarkPropertiesSchema = strictObject({

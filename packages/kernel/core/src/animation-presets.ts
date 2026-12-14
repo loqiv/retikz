@@ -131,16 +131,14 @@ export type ColorShiftOptions = AnimationPresetOptions & {
  * @param opts 颜色起止值与可选动画配置；默认作用于 `'fill'` 通道、时长 `400ms`、缓动 `'ease-in-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const colorShift = (opts: ColorShiftOptions): IRAnimationTrack => {
-  return {
-    property: (opts.channel ?? 'fill') === 'stroke' ? AnimationProperty.Stroke : AnimationProperty.Fill,
-    keyframes: [
-      { at: 0, value: opts.from },
-      { at: 1, value: opts.to },
-    ],
-    ...applyBase({ duration: 400, easing: 'ease-in-out' }, opts),
-  };
-};
+export const colorShift = (opts: ColorShiftOptions): IRAnimationTrack => ({
+  property: (opts.channel ?? 'fill') === 'stroke' ? AnimationProperty.Stroke : AnimationProperty.Fill,
+  keyframes: [
+    { at: 0, value: opts.from },
+    { at: 1, value: opts.to },
+  ],
+  ...applyBase({ duration: 400, easing: 'ease-in-out' }, opts),
+});
 
 /** `cameraTo` 镜头过渡预设的配置项 */
 export type CameraToOptions = AnimationPresetOptions & {
@@ -156,16 +154,14 @@ export type CameraToOptions = AnimationPresetOptions & {
  * @param opts 起止视口区域与可选动画配置；默认时长 `800ms`、缓动 `'ease-in-out'`
  * @returns 可直接挂入场景根 `animations` 的 `IRAnimationTrack`
  */
-export const cameraTo = (opts: CameraToOptions): IRAnimationTrack => {
-  return {
-    property: AnimationProperty.ViewBox,
-    keyframes: [
-      { at: 0, value: opts.from },
-      { at: 1, value: opts.to },
-    ],
-    ...applyBase({ duration: 800, easing: 'ease-in-out' }, opts),
-  };
-};
+export const cameraTo = (opts: CameraToOptions): IRAnimationTrack => ({
+  property: AnimationProperty.ViewBox,
+  keyframes: [
+    { at: 0, value: opts.from },
+    { at: 1, value: opts.to },
+  ],
+  ...applyBase({ duration: 800, easing: 'ease-in-out' }, opts),
+});
 
 /** `loop` 循环包装函数的配置项 */
 export type LoopOptions = {

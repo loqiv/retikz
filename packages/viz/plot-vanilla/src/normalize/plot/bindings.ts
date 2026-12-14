@@ -10,32 +10,22 @@ import type {
 import { BuiltinPlotCoordinate, BuiltinPlotScale, PlotGuide, resolvePlotFacetComposition } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
+import type { ScaffoldTrack, Arrangement, PlotComposition, SharedScaffold } from './contracts';
 import type {
   InputPlotFacet,
   InputPlotGuide,
   InputPlotMark,
   InputPlotScaffold,
   PlotBindingsNormalizationContext,
+  InputPlotFacetDimension,
   PlotBindingsNormalizationResult,
 } from './input';
-import type { InputPlotTrack } from './input-composition';
 import { normalizePlotPathMark } from './path';
+import { AUTO_X, AUTO_Y } from './scale-coordinate';
 
-type Composition = NonNullable<IRPlot['composition']>;
-
-type CoordinateView = NonNullable<Composition['views']>[number];
-
-type Arrangement = NonNullable<Composition['arrangements']>[number];
+type CoordinateView = NonNullable<PlotComposition['views']>[number];
 
 type FacetGrid = Extract<Arrangement, { kind: 'facet' }>;
-
-type SharedScaffold = Extract<Arrangement, { kind: 'tracks' }>;
-
-type InputPlotFacetDimension = NonNullable<InputPlotFacet['row']>;
-
-const AUTO_X = '__x';
-
-const AUTO_Y = '__y';
 
 const DEFAULT_AXIS_SCOPE = 'default';
 
@@ -121,13 +111,8 @@ const assertGuideBindingCompatibility = (guide: InputPlotGuide): void => {
 };
 
 /** 把 facet 简写维度转为 canonical field 声明 */
-const facetDimensionOf = (
-  dimension: InputPlotFacetDimension | undefined,
-): NonNullable<IRPlotFacetConfiguration['row']> | undefined => {
-  if (dimension === undefined) return undefined;
-  if (typeof dimension === 'string') return { field: dimension };
-  return Array.isArray(dimension) ? dimension.map(entry => ({ ...entry })) : { ...dimension };
-};
+const facetDimensionOf = (dimension: InputPlotFacetDimension): NonNullable<IRPlotFacetConfiguration['row']> =>
+  typeof dimension === 'string' ? { field: dimension } : dimension;
 
 /** 按坐标系显式角色名复制并插入多轴 scale */
 const insertAxisBindingScales = (
@@ -300,30 +285,24 @@ const normalizeFacetConfiguration = (facet: InputPlotFacet): IRPlotFacetConfigur
 
   return {
     ...configuration,
-    ...(facetDimensionOf(row) !== undefined ? { row: facetDimensionOf(row) } : {}),
-    ...(facetDimensionOf(column) !== undefined ? { column: facetDimensionOf(column) } : {}),
+    ...(row !== undefined ? { row: facetDimensionOf(row) } : {}),
+    ...(column !== undefined ? { column: facetDimensionOf(column) } : {}),
   };
 };
 
+/** 显式视图用字面 ID；只有省略视图时才展开模板，骨架简写无模板时直接使用轨道 ID */
+const trackViewIdOf = (track: ScaffoldTrack, arrangementId: string, template: string | undefined): string =>
+  track.view ?? template?.replaceAll('{arrangement}', arrangementId).replaceAll('{track}', track.id) ?? track.id;
+
 /** 把 scaffold authoring 输入转为 canonical tracks arrangement */
 const normalizeScaffold = (scaffold: InputPlotScaffold, coordinate: IRPlotCoordinateOperation): SharedScaffold => {
-  // 按显式 view、scaffold 模板或默认规则解析轨道的视图 ID
-  const scaffoldTrackViewIdOf = (
-    sourceScaffold: Pick<InputPlotScaffold, 'id' | 'viewIdTemplate'>,
-    track: InputPlotTrack,
-  ): string => {
-    if (track.view !== undefined) return track.view;
-    if (sourceScaffold.viewIdTemplate === undefined) return track.id;
-    return sourceScaffold.viewIdTemplate.replaceAll('{arrangement}', sourceScaffold.id).replaceAll('{track}', track.id);
-  };
-
   const { coordinate: scaffoldCoordinate, spacing, resolve, ...rest } = scaffold;
   const { tracks } = rest;
   return {
     ...rest,
     kind: 'tracks',
     coordinate: fillCoordinateScaleBindings(scaffoldCoordinate ?? coordinate, coordinate),
-    tracks: tracks.map(track => ({ ...track, view: scaffoldTrackViewIdOf(scaffold, track) })),
+    tracks: tracks.map(track => ({ ...track, view: trackViewIdOf(track, scaffold.id, scaffold.viewIdTemplate) })),
     ...(spacing !== undefined ? { spacing } : {}),
     ...(resolve !== undefined ? { resolve } : {}),
   };
@@ -335,7 +314,7 @@ const buildTopologyComposition = (
   scaffolds: ReadonlyArray<InputPlotScaffold>,
   coordinate: IRPlotCoordinateOperation,
 ): {
-  composition: Composition;
+  composition: PlotComposition;
   facetViewById: Map<string, string>;
   trackViewById: Map<string, string>;
   scaffoldDefaultViewById: Map<string, string>;
@@ -587,18 +566,13 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
   const explicitComposition =
     composition !== undefined ? fillCompositionScaleBindings(composition, effectiveCoordinate) : undefined;
   if (explicitComposition !== undefined) {
-    const viewIds = new Set([
-      ...(explicitComposition.views ?? []).map(view => view.id),
-      ...(explicitComposition.arrangements ?? []).flatMap(arrangement =>
-        arrangement.kind === 'tracks'
-          ? arrangement.tracks.map(track =>
-              (track.view ?? arrangement.viewIdTemplate ?? '{arrangement}.track.{track}')
-                .replaceAll('{arrangement}', arrangement.id)
-                .replaceAll('{track}', track.id),
-            )
-          : [],
-      ),
-    ]);
+    const viewIds = new Set<string>();
+    for (const view of explicitComposition.views ?? []) viewIds.add(view.id);
+    for (const arrangement of explicitComposition.arrangements ?? []) {
+      if (arrangement.kind !== 'tracks') continue;
+      const template = arrangement.viewIdTemplate ?? '{arrangement}.track.{track}';
+      for (const track of arrangement.tracks) viewIds.add(trackViewIdOf(track, arrangement.id, template));
+    }
 
     for (const axisId of [...xAxisIds, ...yAxisIds]) {
       if (!viewIds.has(axisId)) {

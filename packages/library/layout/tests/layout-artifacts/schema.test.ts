@@ -8,6 +8,7 @@ import type {
   LayoutArtifactItemBase,
   LayoutSpacingArtifact,
   OverlayLayoutArtifact,
+  TrackLayoutArtifact,
 } from '../../src';
 import {
   FlexLayoutArtifactSchema,
@@ -17,6 +18,7 @@ import {
   LayoutArtifactSchema,
   LayoutSpacingArtifactSchema,
   OverlayLayoutArtifactSchema,
+  TrackLayoutArtifactSchema,
 } from '../../src';
 
 const rect = (x = 0, y = 0, width = 10, height = 10) => ({ x, y, width, height });
@@ -127,13 +129,56 @@ describe('布局产物 schema', () => {
     ).toThrow();
   });
 
+  it('验证 Track 产物结构', () => {
+    const value = {
+      kind: 'track',
+      container,
+      items: [
+        {
+          key: 'row-0',
+          sourceIndex: 0,
+          lineIndex: 0,
+          marginBounds: rect(5, 5, 90, 20),
+          itemBounds: rect(5, 5, 90, 20),
+          slots: [
+            {
+              slotIndex: 0,
+              trackIndex: 0,
+              slotBounds: rect(5, 5, 30, 20),
+              allocationBounds: rect(5, 5, 30, 20),
+              visualBounds: rect(5, 5, 30, 20),
+              translation: { x: 5, y: 5 },
+            },
+            null,
+          ],
+        },
+      ],
+      lines: [
+        {
+          index: 0,
+          bounds: rect(5, 5, 90, 20),
+          itemIndexes: [0],
+          tracks: [
+            { start: 5, size: 30 },
+            { start: 45, size: 50 },
+          ],
+        },
+      ],
+      spacing: [{ kind: 'gap', axis: 'x', bounds: rect(35, 5, 10, 20) }],
+    } satisfies TrackLayoutArtifact;
+
+    expect(TrackLayoutArtifactSchema.parse(JSON.parse(JSON.stringify(value)))).toEqual(value);
+    expect(() => TrackLayoutArtifactSchema.parse({ ...value, extra: true })).toThrow();
+  });
+
   it('为所有布局有效负载提供一个有区别的公共联盟', () => {
     const values: Array<LayoutArtifact> = [
       { kind: 'flex', container, items: [], lines: [], spacing: [] },
       { kind: 'grid', container, items: [], columns: [], rows: [], spacing: [] },
       { kind: 'overlay', container, items: [] },
+      { kind: 'track', container, items: [], lines: [], spacing: [] },
     ];
 
-    expect(values.map(value => LayoutArtifactSchema.parse(value).kind)).toEqual(['flex', 'grid', 'overlay']);
+    expect(values.map(value => LayoutArtifactSchema.parse(value).kind)).toEqual(['flex', 'grid', 'overlay', 'track']);
   });
 });

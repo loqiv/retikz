@@ -1,0 +1,88 @@
+---
+title: Box model and sizing
+description: Learn the container and item geometric bounds, dual-axis sizing policies, alignment and distribution semantics, overflow clipping, and local coordinate conventions.
+---
+
+`FlexLayout`, `GridLayout`, and `OverlayLayout` share one container box model (`size`, `padding`, `overflow`) and one item placement model. When diagnosing why a graphic did not stretch to fill its slot, why a thick stroke did not expand a row, or where clipping applies, distinguishing container and item bounds answers most questions directly.
+
+## Container bounds and item bounds
+
+Layout solvers keep allocation distinct from painted appearance. Each container tracks two bounds (`container.allocationBounds` and `container.contentBounds`), while each item tracks four concentric layers (`item.marginBounds`, `item.slotBounds`, `item.allocationBounds`, and `item.visualBounds`).
+
+In the diagram below, the left side shows how `padding` insets `container.allocationBounds` into `container.contentBounds`, and the right side shows an item's nesting from outer `item.marginBounds` down through `item.slotBounds`, real `item.allocationBounds`, and painted `item.visualBounds`:
+
+<ComponentPreview files={['bounds-figure', 'bounds-figure.i18n.ts']} mode="simple" type="illustration" />
+
+A child's real allocation does not have to match the slot assigned by its parent, and visual ink such as thick strokes or shadows may extend beyond its layout allocation.
+
+| Path                         | Role                  | Meaning and role                                                                                                                                                       |
+| ---------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `container.allocationBounds` | Container allocation  | Final outer rectangle of the container in its local coordinate space, including `padding`; also serves as the clip rectangle when `overflow` is `'clip'`               |
+| `container.contentBounds`    | Container content box | Inner area remaining after subtracting four-sided `padding` from `container.allocationBounds`; lines, tracks, and positioned targets use this box as their reference   |
+| `item.marginBounds`          | Item margin box       | `item.slotBounds` expanded outward by resolved four-sided `margin`; reserved when placing adjacent items                                                               |
+| `item.slotBounds`            | Assigned item slot    | Final rectangle assigned to the item by the parent solver (excluding `margin`); represents what the parent allocated                                                   |
+| `item.allocationBounds`      | Real item footprint   | Real layout footprint returned by the child (translated into container coordinates); fixed geometry may stay smaller or larger than `item.slotBounds`                  |
+| `item.visualBounds`          | Item visual envelope  | Conservative painted envelope including strokes, shadows, arrowheads, or external decorations; used for viewport bounds and inspection without rewriting layout tracks |
+
+Both containers and items name their real layout footprint `allocationBounds` for recursive composition: when a layout container is nested inside an outer container, the inner container's reported `container.allocationBounds` becomes that child's `item.allocationBounds` once translated into the outer space. If the sum of `padding` on an axis exceeds the container allocation, the resulting content width or height is clamped to `0` rather than becoming negative.
+
+## Local coordinates and translation
+
+Every child inside a layout item draws in its own local coordinate system, starting at `[0, 0]` by default. A parent container never rewrites internal geometry coordinates; once slots are solved, it computes a `translation` from the child's local `allocationBounds` origin to the aligned position inside its slot and applies that translation during final **replay** (the commit step covered in [Core measurement protocol](/library/layout/foundation/core-measurement)).
+
+This separation has two practical consequences:
+
+- The same child graphic works identically inside `FlexLayout`, `GridLayout`, or `OverlayLayout` without editing its coordinates.
+- A child whose local `allocationBounds` starts at a non-zero origin (such as a circle centered at `[0, 0]`, starting at `[-r, -r]`) still aligns cleanly by its allocation origin rather than shifting by half its size.
+
+## Dual-axis container sizing policies
+
+A container's `size` specifies independent policies for the physical `x` and `y` axes, defaulting to `{ kind: 'content' }` on both axes. During compilation, the parent passes an axis **proposal** (requesting intrinsic size, a bounded range, or an exact size—see [Core measurement protocol](/library/layout/foundation/core-measurement)), which the container combines with its own policy.
+
+The same-scale comparison below fixes a horizontal parent limit of `240` and a natural child content width of `120` so you can compare how each policy resolves the container width:
+
+<ComponentPreview files={['sizing-policy-figure', 'sizing-policy-figure.i18n.ts']} mode="simple" type="illustration" />
+
+Here `content` wraps tightly around the content (`120`), `fixed` locks strictly to the authored `value` (`180`), and `fill` consumes the full finite parent limit (`240`). The table below summarizes the full resolution and failure rules:
+
+| Policy  | Fields                                                    | How allocation is resolved                                                                                                                                                    | Constraints and failure                                                                    |
+| ------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Content | `kind: 'content'`<br />`min?: number`<br />`max?: number` | Picks the child content's minimum size, natural size, or the parent's exact size based on the incoming proposal, clamps to `[min, max]`, and intersects with any parent range | `min` and `max` must be non-negative with `min <= max`                                     |
+| Fixed   | `kind: 'fixed'`<br />`value: number`                      | Uses the authored `value` directly, ignoring parent bounds and content demand                                                                                                 | `value` must be finite and non-negative                                                    |
+| Fill    | `kind: 'fill'`<br />`min?: number`<br />`max?: number`    | Fills the finite space offered by the parent proposal (an exact size or a range upper bound), clamped to `[min, max]`                                                         | Requires a finite parent proposal; throws when probed with an unbounded intrinsic proposal |
+
+Placing `size: { x: { kind: 'fill' } }` directly inside a root `<Layout>` or an unbounded `content` container fails immediately with `LAYOUT_GEOMETRY_INVALID`, because an unbounded natural intrinsic proposal provides no finite width to fill.
+
+Whenever an axis uses `fixed`, uses `fill` under a finite parent proposal, or uses `content` under an exact parent proposal, the container's allocation on that axis is known before measuring any children—which lets nested layouts skip unnecessary subtree probes.
+
+## Alignment, free-space distribution, and overflow
+
+All containers share the same alignment and distribution vocabulary, with container-specific subsets where an axis or mode cannot support a value:
+
+- **Basic alignment**: `start`, `center`, `end`, and `stretch`. Here `stretch` sends the child an exact proposal matching its slot, without forcing rigid geometry to deform—a fixed 100-unit child still occupies 100 units inside a 300-unit stretched slot.
+- **Baseline alignment**: adds `first-baseline` and `last-baseline` along the vertical axis. When a child publishes no explicit baseline guide, `first-baseline` falls back to the top edge of `allocationBounds` and `last-baseline` falls back to its bottom edge. `FlexLayout` allows baseline values only when the cross axis is `y` (`row` or `row-reverse`), and `OverlayLayout` `positioned` items accept basic alignment only.
+- **Free-space distribution**: adds `space-between`, `space-around`, and `space-evenly`. When free space is negative (content overflows the content box), only `end` and `center` apply a negative leading offset while the remaining modes align flush to the start edge. `stretch` distributes positive free space only and is excluded from Flex `justifyContent` (main-axis expansion uses item `grow` instead).
+- **Visual overflow**: `overflow` defaults to `'visible'`, letting overflowing children remain painted. Setting `'clip'` applies a rectangular clip matching the container's `allocationBounds` (`[0, 0]` to container width and height) during final replay, without altering any solved slot or translation.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Core measurement protocol',
+      description:
+        'See how Core supplies dimensions and bounds through proposals, on-demand queries, and isolated probes',
+      url: '/library/layout/foundation/core-measurement',
+    },
+    {
+      title: 'Artifacts and guides',
+      description: 'Inspect padding, margin, gap, slots, and bounds directly on the canvas',
+      url: '/library/layout/mechanics/artifacts-guides',
+    },
+    {
+      title: 'Shared mechanics API Reference',
+      description: 'Look up LayoutContainerBoxSchema, LayoutAxisSizeSchema, and shared alignment enums',
+      url: '/library/layout/mechanics/reference',
+    },
+  ]}
+/>

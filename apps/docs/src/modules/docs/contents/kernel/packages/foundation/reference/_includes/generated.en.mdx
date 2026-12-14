@@ -10,9 +10,9 @@
 
 <ApiTable>
 
-| Member          | Type           | Default | Description                                                                                                          |
-| --------------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
-| `readonly next` | `() => string` | —       | Joins the prefix and an incrementing sequence number starting at 0 with a hyphen; allocated numbers are never reused |
+| Member          | Type           | Default | Description                                                       |
+| --------------- | -------------- | ------- | ----------------------------------------------------------------- |
+| `readonly next` | `() => string` | —       | Returns the next ID in sequence without reusing allocated numbers |
 
 </ApiTable>
 
@@ -30,9 +30,9 @@ export type IdAllocator = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createIdAllocator"} path={"packages/kernel/foundation/src/id.ts"} startLine={14}>createIdAllocator</ApiSourceLink>
+#### <ApiSourceLink label={"createIdAllocator"} path={"packages/kernel/foundation/src/id.ts"} startLine={13}>createIdAllocator</ApiSourceLink>
 
-Each instance counts independently without global state; callers requiring uniqueness across instances must provide non-overlapping prefix namespaces
+Each instance counts from 0 without global state. Use disjoint prefixes for uniqueness across instances.
 
 <DocTabs defaultValue="members">
 
@@ -43,11 +43,9 @@ Each instance counts independently without global state; callers requiring uniqu
 | Category   | Name     | Type / signature | Description                                                                           |
 | ---------- | -------- | ---------------- | ------------------------------------------------------------------------------------- |
 | Parameters | `prefix` | `string`         | ID prefix followed by an automatic hyphen; an empty prefix produces -0, -1, and so on |
-| Returns    | —        | `IdAllocator`    | Independent allocator instance starting at sequence number 0                          |
+| Returns    | —        | `IdAllocator`    | An independent readonly ID allocator                                                  |
 
 </ApiTable>
-
-> **Notes:** Callers manage allocator lifetimes and retain allocated IDs
 
 </DocTab>
 
@@ -55,6 +53,36 @@ Each instance counts independently without global state; callers requiring uniqu
 
 ```ts
 export declare const createIdAllocator: (prefix: string) => IdAllocator;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"resolveUniqueId"} path={"packages/kernel/foundation/src/id.ts"} startLine={25}>resolveUniqueId</ApiSourceLink>
+
+If the candidate is taken, tries `:1`, `:2`, and so on. The set is not modified. To reserve the result, add it to the set yourself.
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name       | Type / signature      | Description                                                                   |
+| ---------- | ---------- | --------------------- | ----------------------------------------------------------------------------- |
+| Parameters | `baseId`   | `string`              | Candidate ID, including any existing suffix as part of the name               |
+|            | `occupied` | `ReadonlySet<string>` | IDs already taken in the current namespace                                    |
+| Returns    | —          | `string`              | The candidate ID if available, otherwise the first available numbered variant |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const resolveUniqueId: (baseId: string, occupied: ReadonlySet<string>) => string;
 ```
 
 </DocTab>
@@ -883,6 +911,35 @@ export type MergePropertiesOptions<T extends object> = Readonly<{
 export type ComparePropertiesOptions = Readonly<{
   depth?: number;
 }>;
+```
+
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"isRecord"} path={"packages/kernel/foundation/src/objects.ts"} startLine={9}>isRecord</ApiSourceLink>
+
+Checks whether a value is a non-`null`, non-array object value. Excludes primitives, `null`, and arrays without checking the prototype chain; object instances such as `Date` and `Map` also return `true`.
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="Members">
+
+<ApiTable variant="parameters">
+
+| Category   | Name    | Type / signature                   | Description                                                                             |
+| ---------- | ------- | ---------------------------------- | --------------------------------------------------------------------------------------- |
+| Parameters | `value` | `unknown`                          | Value to check                                                                          |
+| Returns    | —       | `value is Record<string, unknown>` | Returns `true` and narrows the type to `Record<string, unknown>` for non-`null` objects |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="Type definition">
+
+```ts
+export declare const isRecord: (value: unknown) => value is Record<string, unknown>;
 ```
 
 </DocTab>

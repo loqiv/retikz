@@ -1,12 +1,8 @@
 import type { IRChartSource } from '@retikz/chart';
 import type { CoreProviderContribution, IRScene, ThemeDefinition } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
-import type { PreparedPlotData } from '@retikz/plot';
-import type { PlotsLoweringOptions } from '@retikz/plot';
-import type { InputScope } from '@retikz/vanilla';
-
-/** Chart 嵌入场景时可选的根 Scope 输入 */
-export type InputChartPanel = Pick<InputScope, 'clip' | 'position' | 'theme' | 'transforms' | 'zIndex'>;
+import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
+import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
 /**
  * adapter 内部规范化后用于依赖组装的运行时输入
@@ -24,7 +20,7 @@ export type InputChartRuntime<TSource extends IRChartSource = IRChartSource> = R
   /** Plot lowering 的运行时选项 */
   lowerOptions?: PlotsLoweringOptions;
   /** 可选的 Chart 宿主 Scope */
-  panel?: InputChartPanel;
+  panel?: InputPlotPanel;
 }>;
 
 /** Vanilla 创建入口的宿主 Core Theme 选项 */

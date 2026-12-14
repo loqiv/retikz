@@ -3,6 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { Node } from '../../../src/components';
 import { normalizeReactInput } from '../../helpers/normalize-input';
 
+it('跨 JSX 片段识别 CRLF、单独 CR 和空行，保留展示公式内部换行', () => {
+  const node = (
+    <Node>
+      {'a\r'}
+      {'\nb\r\r'}
+      {'$$x'}
+      {'\r\ny$$\n'}
+    </Node>
+  );
+  expect(normalizeReactInput(node).children).toStrictEqual([{ type: 'node', text: ['a', 'b', '', '$$x\r\ny$$', ''] }]);
+});
+
 describe('Node 可选位置', () => {
   it('省略位置的 JSX 节点不写入 position', () => {
     const ir = normalizeReactInput(<Node id="origin">Hello</Node>);

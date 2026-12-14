@@ -41,13 +41,13 @@ retikz 在二维屏幕坐标系中用用户单位（user units）描述所有位
 
 ## 怎么选择
 
-| 目标                    | 优先写法                        |
-| ----------------------- | ------------------------------- |
-| 复刻已有 SVG / 固定草图 | `[x, y]`                        |
-| 圆环、扇形、放射状布局  | `{ origin, angle, radius }`     |
-| 放在另一个图元上下左右  | `{ direction, of, distance? }`  |
-| 从某个点做任意二维偏移  | `{ of, offset }`                |
-| 放在两点之间的比例位置  | `{ between: [A, B], fraction }` |
+| 目标                    | 优先写法                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| 复刻已有 SVG / 固定草图 | `[x, y]`                                                                                      |
+| 圆环、扇形、放射状布局  | `origin?: string \| IRPosition \| IRPolarPosition`<br />`angle: number`<br />`radius: number` |
+| 放在另一个图元上下左右  | `direction: Anchor`<br />`of: string`<br />`distance?: number`                                |
+| 从某个点做任意二维偏移  | `of: string \| IRPosition \| IRPolarPosition`<br />`offset: [number, number]`                 |
+| 放在两点之间的比例位置  | `between: [IRAbsoluteTarget, IRAbsoluteTarget]`<br />`fraction: number`                       |
 
 坐标系页只讲坐标语境；完整的位置表达见 [定位](/kernel/components/basic/position)。
 
@@ -61,11 +61,11 @@ retikz 在二维屏幕坐标系中用用户单位（user units）描述所有位
 
 <ComponentPreview files="viewbox" mode="simple" type="illustration" />
 
-| 项                 | 控制什么                                     | 例子                                          |
-| ------------------ | -------------------------------------------- | --------------------------------------------- |
-| `viewBox`          | 内部坐标范围                                 | `{ x: -40, y: -45, width: 260, height: 170 }` |
-| `width` / `height` | 页面里的渲染尺寸                             | 默认跟随视框宽高                              |
-| 自动 bounds        | 未传 `viewBox` 时，由可见图元加 padding 算出 | 普通图默认用它                                |
+| 项                 | 控制什么                                     | 例子                                                        |
+| ------------------ | -------------------------------------------- | ----------------------------------------------------------- |
+| `viewBox`          | 内部坐标范围                                 | `x: -40`<br />`y: -45`<br />`width: 260`<br />`height: 170` |
+| `width` / `height` | 页面里的渲染尺寸                             | 默认跟随视框宽高                                            |
+| 自动 bounds        | 未传 `viewBox` 时，由可见图元加 padding 算出 | 普通图默认用它                                              |
 
 没有显式 `viewBox` 时，retikz 会根据可见 Node / Path / Scope 算出 layout bounds，再加 padding。`Coordinate` 只是命名点，不会自己撑大 bounds；如果远处只有一个 Coordinate，没有可见图元落在那里，画面不会自动扩过去。
 

@@ -1,20 +1,22 @@
 import type { CompositeCompileContext, CompositeCompileResult, LayoutChildResult } from '@retikz/core';
 import { LayoutAxisProposalKind } from '@retikz/core';
-import type { LayoutProbeChild, PairedFlowItem, PairedFlowPlan } from '@retikz/layout';
+import type { IRTrackLayoutTrack, LayoutProbeChild, TrackFlowItem, TrackFlowPlan } from '@retikz/layout';
 import {
+  LayoutAlignment,
   LayoutAxisSizeKind,
+  TrackLayoutTrackScope,
   contentRectOf,
   measureLayoutChild,
-  resolvePairedFlowIntrinsicMainProfile,
-  resolvePairedFlowPlan,
-  translatePairedFlowPlan,
-  unionLayoutArtifactRects,
+  resolveTrackFlowIntrinsicMainProfile,
+  resolveTrackFlowPlan,
+  translateTrackFlowPlan,
 } from '@retikz/layout';
+import { mergeBoundsRects } from '@retikz/math';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
 import { LegendContentKind, LegendDirection } from './constants';
 import type { MeasuredLegendItem } from './layout';
-import { createLegendRampStructure, pairedFlowItemsOf, translateLegendRampStructure } from './layout';
+import { createLegendRampStructure, trackFlowItemsOf, translateLegendRampStructure } from './layout';
 import {
   alignedContentX,
   finalTitleProbe,
@@ -39,21 +41,26 @@ type CompileMeasuredItem = MeasuredLegendItem &
     labelHandle?: LayoutProbeChild;
   }>;
 
-/** 根据规范化离散图例配置与测量条目构造共享成对流式布局的输入参数 */
-const pairedFlowOptionsOf = (content: CanonicalLegendItemsContent, items: ReadonlyArray<PairedFlowItem>) => ({
+const LEGEND_TRACK_FLOW_TRACKS: ReadonlyArray<IRTrackLayoutTrack> = [
+  { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Stretch },
+  { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Start },
+];
+
+/** 根据规范化离散图例配置与测量条目构造共享轨道流布局的输入参数 */
+const trackFlowOptionsOf = (content: CanonicalLegendItemsContent, items: ReadonlyArray<TrackFlowItem>) => ({
   direction: content.direction,
   wrap: content.wrap,
+  trackScope: TrackLayoutTrackScope.PerLine,
+  tracks: LEGEND_TRACK_FLOW_TRACKS,
   gap: content.gap,
-  pairGap: content.sampleGap,
-  primaryAlignment: content.sampleAlign,
-  secondaryAlignment: content.sampleAlign,
-  secondaryAlignmentBasis: 'pair' as const,
+  slotGap: content.sampleGap,
+  alignItems: content.sampleAlign,
   items,
 });
 
-/** 从成对流式布局方案中读取指定物理坐标轴上的最小尺寸与自然尺寸 */
-const pairedFlowAxisProfileOf = (
-  plan: PairedFlowPlan,
+/** 从轨道流布局方案中读取指定物理坐标轴上的最小尺寸与自然尺寸 */
+const trackFlowAxisProfileOf = (
+  plan: TrackFlowPlan,
   direction: CanonicalLegendItemsContent['direction'],
   axis: 'x' | 'y',
 ): Readonly<{ minimum: number; natural: number }> => {
@@ -63,14 +70,14 @@ const pairedFlowAxisProfileOf = (
     : { minimum: plan.minimumCrossSize, natural: plan.naturalCrossSize };
 };
 
-/** 计算离散图例的成对流式布局方案，在提供主轴可用空间时按预算执行折行或折列 */
-const pairedFlowPlanOf = (
+/** 计算离散图例的轨道流布局方案，在提供主轴可用空间时按预算执行折行或折列 */
+const trackFlowPlanOf = (
   content: CanonicalLegendItemsContent,
-  items: ReadonlyArray<PairedFlowItem>,
+  items: ReadonlyArray<TrackFlowItem>,
   options: Readonly<{ availableMainSize?: number }> = {},
-): PairedFlowPlan =>
-  resolvePairedFlowPlan({
-    ...pairedFlowOptionsOf(content, items),
+): TrackFlowPlan =>
+  resolveTrackFlowPlan({
+    ...trackFlowOptionsOf(content, items),
     ...(options.availableMainSize === undefined ? {} : { availableMainSize: options.availableMainSize }),
   });
 
@@ -148,7 +155,12 @@ const compileLegendRamp = (
   });
 
   const bodyChildren = [sample, ...finalTicks.flatMap(tick => (tick.label === null ? [] : [tick.label]))];
-  const bodyBounds = unionLayoutArtifactRects(bodyChildren.map(child => child.artifact.allocationBounds));
+  const bodyBounds = mergeBoundsRects(...bodyChildren.map(child => child.artifact.allocationBounds)) ?? {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+  };
 
   const root = finishLegendLayout(context, node, allocation, contentBounds, titleHandle, titleResult, bodyChildren);
 
@@ -210,22 +222,22 @@ export const compileLegend = (
   const effectiveTitleGap = titleMeasured !== undefined && hasBody ? node.titleGap : 0;
   const titleX = titleAxisProfile(titleMeasured, 'x');
 
-  const flowItems = pairedFlowItemsOf(measured);
-  const flowOptions = pairedFlowOptionsOf(node.content, flowItems);
-  const intrinsicMain = resolvePairedFlowIntrinsicMainProfile(flowOptions);
+  const flowItems = trackFlowItemsOf(measured);
+  const flowOptions = trackFlowOptionsOf(node.content, flowItems);
+  const intrinsicMain = resolveTrackFlowIntrinsicMainProfile(flowOptions);
 
   let allocationWidth: number;
   let allocationHeight: number;
-  let flowPlan: PairedFlowPlan;
+  let flowPlan: TrackFlowPlan;
   let titleResult: LayoutChildResult | undefined;
 
   if (node.content.direction === LegendDirection.Horizontal) {
     const preliminaryX = rootProfile(titleX, intrinsicMain, paddingX, 0, false);
     allocationWidth = resolveAxis(node, context, 'x', preliminaryX);
     const preliminaryContentWidth = Math.max(0, allocationWidth - paddingX);
-    flowPlan = pairedFlowPlanOf(node.content, flowItems, { availableMainSize: preliminaryContentWidth });
+    flowPlan = trackFlowPlanOf(node.content, flowItems, { availableMainSize: preliminaryContentWidth });
     if (node.size.x.kind === LayoutAxisSizeKind.Content && context.proposal.x.kind !== LayoutAxisProposalKind.Exact) {
-      const formedMain = pairedFlowAxisProfileOf(flowPlan, node.content.direction, 'x');
+      const formedMain = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'x');
       allocationWidth = resolveAxis(node, context, 'x', rootProfile(titleX, formedMain, paddingX, 0, false));
     }
 
@@ -235,7 +247,7 @@ export const compileLegend = (
       minimum: titleResult?.slotSize.height ?? 0,
       natural: titleResult?.slotSize.height ?? 0,
     };
-    const rowsCross = pairedFlowAxisProfileOf(flowPlan, node.content.direction, 'y');
+    const rowsCross = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'y');
     allocationHeight = resolveAxis(
       node,
       context,
@@ -243,8 +255,8 @@ export const compileLegend = (
       rootProfile(finalTitleY, rowsCross, paddingY, effectiveTitleGap, true),
     );
   } else {
-    const unwrappedPlan = resolvePairedFlowPlan({ ...flowOptions, wrap: 'nowrap' });
-    const preliminaryCross = pairedFlowAxisProfileOf(unwrappedPlan, node.content.direction, 'x');
+    const unwrappedPlan = resolveTrackFlowPlan({ ...flowOptions, wrap: 'nowrap' });
+    const preliminaryCross = trackFlowAxisProfileOf(unwrappedPlan, node.content.direction, 'x');
     allocationWidth = resolveAxis(node, context, 'x', rootProfile(titleX, preliminaryCross, paddingX, 0, false));
     const preliminaryContentWidth = Math.max(0, allocationWidth - paddingX);
     titleResult = finalTitleProbe(context, titleHandle, preliminaryContentWidth);
@@ -255,9 +267,9 @@ export const compileLegend = (
     const preliminaryY = rootProfile(finalTitleY, intrinsicMain, paddingY, effectiveTitleGap, true);
     allocationHeight = resolveAxis(node, context, 'y', preliminaryY);
     const preliminaryBodyHeight = Math.max(0, allocationHeight - paddingY - finalTitleY.natural - effectiveTitleGap);
-    flowPlan = pairedFlowPlanOf(node.content, flowItems, { availableMainSize: preliminaryBodyHeight });
+    flowPlan = trackFlowPlanOf(node.content, flowItems, { availableMainSize: preliminaryBodyHeight });
     if (node.size.y.kind === LayoutAxisSizeKind.Content && context.proposal.y.kind !== LayoutAxisProposalKind.Exact) {
-      const formedMain = pairedFlowAxisProfileOf(flowPlan, node.content.direction, 'y');
+      const formedMain = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'y');
       allocationHeight = resolveAxis(
         node,
         context,
@@ -267,7 +279,7 @@ export const compileLegend = (
     }
 
     if (node.size.x.kind === LayoutAxisSizeKind.Content && context.proposal.x.kind !== LayoutAxisProposalKind.Exact) {
-      const reconciledCross = pairedFlowAxisProfileOf(flowPlan, node.content.direction, 'x');
+      const reconciledCross = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'x');
       const reconciled = resolveAxis(node, context, 'x', rootProfile(titleX, reconciledCross, paddingX, 0, false));
       allocationWidth = Math.max(allocationWidth, reconciled);
     }
@@ -281,24 +293,33 @@ export const compileLegend = (
     x: alignedContentX(contentBounds, structuralBodyWidth, node.contentAlign),
     y: contentBounds.y + titleHeight + effectiveTitleGap,
   };
-  const structuralPlacement = translatePairedFlowPlan(flowPlan, bodyOrigin);
+  const structuralPlacement = translateTrackFlowPlan(flowPlan, bodyOrigin);
 
-  const finalItems = structuralPlacement.slots.map(slots => {
-    const measuredItem = measured[slots.sourceIndex];
+  const finalItems = structuralPlacement.slots.map(entry => {
+    const measuredItem = measured[entry.sourceIndex];
+    const primarySlot = entry.slots[0];
+    if (primarySlot === null) {
+      throw new RetikzStandardError({
+        code: RetikzStandardErrorCode.PipelineInvariant,
+        message: 'Expected primary sample slot for Legend item',
+        details: { key: measuredItem.authored.key, sourceIndex: entry.sourceIndex },
+      });
+    }
+    const secondarySlot = entry.slots.length > 1 ? entry.slots[1] : null;
     const sample = placeFinalChild(
       context,
       measuredItem.sampleHandle,
-      slots.primary,
+      primarySlot,
       `sample:${measuredItem.authored.key}`,
       measuredItem.sourceIndex,
     );
     const label =
-      slots.secondary === null || measuredItem.labelHandle === undefined
+      secondarySlot === null || measuredItem.labelHandle === undefined
         ? null
         : placeFinalChild(
             context,
             measuredItem.labelHandle,
-            slots.secondary,
+            secondarySlot,
             `label:${measuredItem.authored.key}`,
             measuredItem.sourceIndex,
           );
@@ -311,7 +332,7 @@ export const compileLegend = (
   const bodyBounds =
     structuralPlacement.lines.length === 0
       ? null
-      : unionLayoutArtifactRects([structuralPlacement.bounds, ...bodyAllocationRects]);
+      : (mergeBoundsRects(structuralPlacement.bounds, ...bodyAllocationRects) ?? structuralPlacement.bounds);
 
   const root = finishLegendLayout(
     context,

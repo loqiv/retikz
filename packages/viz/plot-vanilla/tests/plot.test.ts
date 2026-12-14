@@ -332,6 +332,46 @@ describe('情节', () => {
     ).toThrow(/missing.*y axis/i);
   });
 
+  it('轴绑定保留显式轨道视图的字面占位符，仅为缺省视图展开模板', () => {
+    const coordinate = { type: 'cartesian2D', x: '__x', y: '__y' };
+    const spec = plot({
+      data: { reference: 'ops' },
+      scales: [
+        { type: 'linear', name: '__x' },
+        { type: 'linear', name: '__y' },
+      ],
+      composition: {
+        defaultView: 'default',
+        views: [{ id: 'default', coordinate }],
+        arrangements: [
+          {
+            kind: 'tracks',
+            id: 'a',
+            coordinate,
+            sharedRoles: ['x'],
+            viewIdTemplate: '{arrangement}.{track}',
+            tracks: [
+              { id: 't', view: 'a.{track}', band: { role: 'y', start: 0, end: 0.4 } },
+              { id: 'u', band: { role: 'y', start: 0.6, end: 1 } },
+            ],
+          },
+        ],
+      },
+      marks: ['a.{track}', 'a.u'].map(yAxisId => ({
+        type: 'point' as const,
+        yAxisId,
+        encodings: { position: { x: { field: 'week' }, y: { field: 'load' } } },
+      })),
+      guides: [
+        { type: 'axis', id: 'a.{track}', dimension: 'y' },
+        { type: 'axis', id: 'a.u', dimension: 'y' },
+      ],
+    });
+
+    expect(PlotSchema.parse(spec).marks.map(mark => mark.coordinateView)).toEqual(['a.{track}', 'a.u']);
+    expect(spec.guides).toMatchObject([{ coordinateView: 'a.{track}' }, { coordinateView: 'a.u' }]);
+  });
+
   it('展开 track binding sugar 为 shared scaffold composition', () => {
     const spec = plot({
       data: { reference: 'ops' },

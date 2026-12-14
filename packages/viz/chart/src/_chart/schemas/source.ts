@@ -76,21 +76,15 @@ export type ChartSourceShape<TFamily extends string, TRecipe extends ZodType> = 
 export const createChartSourceSchema = <TFamily extends string, TRecipe extends ZodType>(
   family: TFamily,
   recipe: TRecipe,
-): ZodObject<ChartSourceShape<TFamily, TRecipe>> => {
-  return strictObject({
+): ZodObject<ChartSourceShape<TFamily, TRecipe>> =>
+  strictObject({
     ...ChartSourceFieldsSchema.shape,
     type: literal(family).describe('Stable Chart family discriminator'),
     recipe,
-  }).superRefine((source, context) => {
-    if (source.coordinate !== undefined && source.plotExtension?.composition !== undefined) {
-      context.addIssue({
-        code: 'custom',
-        path: ['plotExtension', 'composition'],
-        message: 'Chart Source cannot contain both root coordinate and Plot composition extension',
-      });
-    }
+  }).refine(source => source.coordinate === undefined || source.plotExtension?.composition === undefined, {
+    path: ['plotExtension', 'composition'],
+    error: 'Chart Source cannot contain both root coordinate and Plot composition extension',
   });
-};
 
 type IRChartSourceShell = ZodInfer<typeof ChartSourceShellSchema>;
 

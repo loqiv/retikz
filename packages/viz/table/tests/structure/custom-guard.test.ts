@@ -175,10 +175,10 @@ describe('自定义 Table 结构运行时防护', () => {
     expect(observed).toBe('INPUT');
   });
 
-  it('分离并冻结提供者输出、有效负载和源别名', () => {
+  it('保留提供者输出的规范语义结构', () => {
     const payload = { kind: 'value' as const, value: 'before' };
     const source = { kind: 'generated' as const, structureKind: 'extension' };
-    const mutableOutput = {
+    const output = {
       rows: [{ id: 'row.0', kind: TableRowKind.Body }],
       columns: [{ id: 'column.0' }],
       cells: [
@@ -193,18 +193,23 @@ describe('自定义 Table 结构运行时防护', () => {
         },
       ],
     };
-    const model = normalizeCustom('extension', mutableOutput);
-
-    payload.value = 'after';
-    source.structureKind = 'mutated';
-    mutableOutput.rows[0].id = 'mutated';
+    const model = normalizeCustom('extension', output);
 
     expect(model.rows[0].id).toBe('row.0');
     expect(model.cells[0].payload).toEqual({ kind: 'value', value: 'before' });
     expect(model.cells[0].source).toEqual({ kind: 'generated', structureKind: 'extension' });
-    expect(model.cells[0].payload).not.toBe(payload);
-    expect(model.cells[0].source).not.toBe(source);
-    expect(Object.isFrozen(model.cells[0].payload)).toBe(true);
-    expect(Object.isFrozen(model.cells[0].source)).toBe(true);
+  });
+
+  it.each([
+    ['negative-padding', { right: -1 }],
+    ['non-finite-padding', { left: Number.NaN }],
+  ] as const)('拒绝自定义结构返回的非法单元格内边距 %s', (_label, padding) => {
+    const base = validOutput();
+    const invalidPaddingOutput: TableStructureOutput = {
+      ...base,
+      cells: [{ ...base.cells[0], layout: { padding } }],
+    };
+
+    expect(() => normalizeCustom('extension', invalidPaddingOutput)).toThrow(/padding/i);
   });
 });

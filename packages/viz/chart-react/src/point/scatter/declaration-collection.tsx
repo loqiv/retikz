@@ -21,8 +21,8 @@ type CollectedScatterChartDeclarations = CollectedTypedChartDeclarations<
  * @param children `<ScatterChart>` 的 JSX 子节点
  * @returns 收集到的散点图子声明集合
  */
-export const collectScatterChartDeclarations = (children: ReactNode): CollectedScatterChartDeclarations => {
-  return collectTypedChartDeclarations(children, {
+export const collectScatterChartDeclarations = (children: ReactNode): CollectedScatterChartDeclarations =>
+  collectTypedChartDeclarations(children, {
     encodingsComponent: ScatterEncodings,
     encodingsName: 'ScatterEncodings',
     propertiesComponent: ScatterProperties,
@@ -30,4 +30,3 @@ export const collectScatterChartDeclarations = (children: ReactNode): CollectedS
     markComponent: ScatterMark,
     createMark: (props: ScatterMarkProps): ScatterChartMark => ({ ...props, kind: 'scatter' }),
   });
-};

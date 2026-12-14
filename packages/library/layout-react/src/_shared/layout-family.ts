@@ -21,6 +21,26 @@ type LayoutItemInputByKind = Readonly<{
   overlay: InputOverlayLayoutItem;
 }>;
 
+type SingleChildLayoutItemKind = Exclude<LayoutItemKind, 'track'>;
+
+/** 展平 Fragment 与数组并忽略直接空值和布尔值，保留需逐项校验的直属子节点 */
+export const flattenLayoutChildren = (childNodes: ReactNode): Array<ReactNode> => {
+  const flattened: Array<ReactNode> = [];
+  Children.forEach(childNodes, child => {
+    if (child === null || child === undefined || typeof child === 'boolean') return;
+    if (isValidElement(child) && child.type === Fragment) {
+      flattenLayoutChildren((child as ReactElement<{ children?: ReactNode }>).props.children).forEach(value =>
+        flattened.push(value),
+      );
+      return;
+    }
+
+    flattened.push(child);
+  });
+
+  return flattened;
+};
+
 /**
  * 收集并校验布局容器的直属 React 子项，组装为对应 Vanilla 布局适配器所需的输入数组
  * @description 会自动展平 `Fragment` 和数组并跳过空值与布尔值；其余直属子元素必须是与 `expectedKind` 匹配的布局子项组件，
@@ -32,29 +52,11 @@ type LayoutItemInputByKind = Readonly<{
  * @returns 与 `expectedKind` 对应的 Vanilla 布局子项输入数组，保持原声明顺序
  * @throws {RetikzLayoutError} 直属子元素不是对应的布局子项组件，或子项内容未解析出恰好一个可绘制节点时抛出
  */
-export const createInputLayoutItems = <TKind extends LayoutItemKind>(
+export const createInputLayoutItems = <TKind extends SingleChildLayoutItemKind>(
   children: ReactNode,
   expectedKind: TKind,
   context: ReactInputEmbedContext,
 ): Array<LayoutItemInputByKind[TKind]> => {
-  // 展平 Fragment 与数组并忽略空值和布尔值，保留需由容器逐项校验的直属子节点
-  const flattenLayoutChildren = (childNodes: ReactNode): Array<ReactNode> => {
-    const flattened: Array<ReactNode> = [];
-    Children.forEach(childNodes, child => {
-      if (child === null || child === undefined || typeof child === 'boolean') return;
-      if (isValidElement(child) && child.type === Fragment) {
-        flattenLayoutChildren((child as ReactElement<{ children?: ReactNode }>).props.children).forEach(value =>
-          flattened.push(value),
-        );
-        return;
-      }
-
-      flattened.push(child);
-    });
-
-    return flattened;
-  };
-
   // 解析单个布局子项的绘制内容：优先使用现成的 ir，否则将 JSX 子树转换为恰好一个 Vanilla 输入节点
   const resolveLayoutItemChild = (props: LayoutItemAuthoringProps, embedIdPrefix: string): InputChild => {
     if (props.ir !== undefined) return props.ir;

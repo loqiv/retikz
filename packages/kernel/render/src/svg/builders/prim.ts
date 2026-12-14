@@ -11,7 +11,7 @@ import { firstLineDy } from '../../_shared';
 import { buildPathD } from '../path-d-builder';
 import { buildTransform } from '../transform-builder';
 import type { SvgNode, SvgStyle } from '../types';
-import { compact } from './attrs';
+import { compact } from '../utils';
 import { shadowHash } from './shadow-defs';
 
 type DominantBaseline = 'text-before-edge' | 'central' | 'text-after-edge' | 'alphabetic';
@@ -104,10 +104,8 @@ const withStyle = (node: SvgNode, style: SvgStyle | undefined): SvgNode => (styl
  * 把可选 blendMode 合进（可能已含 fill/stroke 的）几何图元 style
  * @description `normal` / 省略不出 `mix-blend-mode`（逐字不变）；其余 emit CSS `mix-blend-mode`，与 var() 颜色共存
  */
-const mergeBlendStyle = (style: SvgStyle | undefined, blendMode: BlendMode | undefined): SvgStyle | undefined => {
-  if (blendMode === undefined || blendMode === 'normal') return style;
-  return { ...(style ?? {}), 'mix-blend-mode': blendMode };
-};
+const mergeBlendStyle = (style: SvgStyle | undefined, blendMode: BlendMode | undefined): SvgStyle | undefined =>
+  blendMode === undefined || blendMode === 'normal' ? style : { ...(style ?? {}), 'mix-blend-mode': blendMode };
 
 /**
  * IRDropShadow → `filter="url(#id)"` 值

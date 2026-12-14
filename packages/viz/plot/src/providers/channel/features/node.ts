@@ -12,15 +12,12 @@ import {
   PathLineJoinSchema,
   PathLineCap,
   PathLineJoin,
-  ShadowPreset,
-  BlendMode,
   NodeTextAlign,
   ContextualColorSchema,
   AxisScaleSchema,
   BoundarySchema,
   BoxSizeSchema,
   BoxSpacingSchema,
-  DropShadowSchema,
   FontSchema,
   ShapeNameSchema,
 } from '@retikz/core';
@@ -29,42 +26,33 @@ import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
 import type {
+  ChannelDefinitionResolveContext,
   AnyChannelDefinition,
   ChannelResolution,
   NodeChannelDefinition,
-  NodeChannelDefinitionResolveContext,
 } from '../../../contract';
 import { channelField, channelScale, markChannelEncoding, defineNodeChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotMark, IRPlotChannel } from '../../../schemas';
+import type { IRPlotMark } from '../../../schemas';
 import { BuiltinPlotScale } from '../../../schemas';
 import { PLOT_SHAPE_PALETTE } from '../../theme';
-import { createMarkValueResolver, booleanChannelValue, resolveNumericChannel } from '../_shared';
-
-/** `opacity` 通道连续映射的默认最小不透明度，避免最小值完全透明 */
-export const OPACITY_MIN = 0.2;
-
-/** `strokeWidth` 通道连续映射的默认最小描边宽度（用户坐标单位） */
-export const STROKE_WIDTH_MIN = 0.5;
-
-/** 数值描边宽度通道的默认最大输出值 */
-export const STROKE_WIDTH_MAX = 4;
+import {
+  dashPatternValue,
+  shadowValue,
+  OPACITY_MIN,
+  STROKE_WIDTH_MAX,
+  STROKE_WIDTH_MIN,
+  blendModeValues,
+  createMarkValueResolver,
+  booleanChannelValue,
+  resolveNumericChannel,
+} from '../_shared';
 
 /** size 通道自动半径映射的默认最大值 */
 export const SIZE_MAX_RADIUS = 20;
 
 /** size 通道最小半径（px，user units；对齐散点默认直径 10 量级）；core 换算细节，不外泄 IR */
 const SIZE_MIN_RADIUS = 2;
-
-/** 数值 Node 通道 resolver 的 range、clamp 与整数化选项 */
-type NumericNodeResolverOptions = {
-  /** 数值尺度的默认输出范围，可由命名尺度覆盖 */
-  range?: readonly [number, number];
-  /** 数值尺度的默认钳位策略，可由命名尺度覆盖 */
-  clamp?: boolean;
-  /** 是否将最终数值取整 */
-  integer?: boolean;
-};
 
 const positiveNumber = (value: unknown): number | undefined => (isFiniteNumber(value) && value > 0 ? value : undefined);
 
@@ -88,11 +76,6 @@ const boxSizeValue = (value: unknown): number | IRBoxSize | undefined => {
   const result = BoxSizeSchema.safeParse(value);
   return result.success ? result.data : undefined;
 };
-
-const dashPatternValue = (value: unknown): Array<number> | undefined =>
-  Array.isArray(value) && value.length > 0 && value.every(item => isFiniteNumber(item) && item >= 0)
-    ? value
-    : undefined;
 
 const schemaValue =
   <TValue>(schema: { safeParse: (value: unknown) => { success: boolean; data?: TValue } }) =>
@@ -135,22 +118,6 @@ const defineSimpleNodeChannel = <TValue extends JsonValue>(
   });
 
 /**
- * 解析数值类 Node 通道的字段编码
- * @description 指定比例尺或默认 `range` 时经过连续比例尺映射，否则直接使用字段原始有限数值
- * @param context Node 通道解析上下文
- * @param channel 字段编码绑定；省略时返回 `undefined`
- * @param channelName 通道名称
- * @param options 默认输出范围、钳位与取整选项
- * @returns 逐行数值解析器及可选图例描述符；未绑定时返回 `undefined`
- */
-export const resolveNumericNodeChannel = (
-  context: NodeChannelDefinitionResolveContext,
-  channel: IRPlotChannel | undefined,
-  channelName: string,
-  options: NumericNodeResolverOptions = {},
-): ChannelResolution<number> | undefined => resolveNumericChannel(context, channel, channelName, options);
-
-/**
  * 解析 `size` 通道的字段编码为逐行半径值
  * @description 显式指定比例尺时走对应数值比例尺；否则自动按 `sqrt` 比例尺将 `[0, maxPositive]` 映射到 `[SIZE_MIN_RADIUS, SIZE_MAX_RADIUS]`，全为 0 时回落到 `SIZE_MIN_RADIUS`
  * @param ctx Node 通道解析上下文
@@ -159,7 +126,7 @@ export const resolveNumericNodeChannel = (
  * @throws {RetikzPlotError} 当绑定字段含负数或字段类型非连续时抛出
  */
 export const resolveSizeChannel = (
-  ctx: NodeChannelDefinitionResolveContext,
+  ctx: ChannelDefinitionResolveContext,
   mark: IRPlotMark,
 ): ChannelResolution<number> | undefined => {
   const { rows, model } = ctx;
@@ -197,7 +164,7 @@ export const resolveSizeChannel = (
  * @description 指定比例尺时按比例尺映射并校验形状名称；未指定时要求分类字段，并按定义域顺序循环取用当前形状调色板
  */
 const resolveShapeChannel = (
-  ctx: NodeChannelDefinitionResolveContext,
+  ctx: ChannelDefinitionResolveContext,
   mark: IRPlotMark,
 ): ChannelResolution<JsonValue> | undefined => {
   const { rows, model, palette: channelPalette } = ctx;
@@ -215,17 +182,18 @@ const resolveShapeChannel = (
         return typeof value === 'string' || typeof value === 'number' ? value : null;
       }),
     });
-    const checked = (value: number | string | undefined): string | undefined => {
-      if (value === undefined) return undefined;
+    function assertShapeScaleValue(value: number | string | undefined): asserts value is string | undefined {
+      if (value === undefined) return;
       if (typeof value !== 'string' || !ShapeNameSchema.safeParse(value).success)
         throw new RetikzPlotError(`shape scale "${scaleName}" must produce supported shape names`);
-      return value;
-    };
-    for (const value of mapping.range) checked(value);
+    }
+    for (const value of mapping.range) assertShapeScaleValue(value);
     return {
       resolver: row => {
         const value = resolveFieldPath(row, field);
-        return checked(mapping.map(typeof value === 'string' || typeof value === 'number' ? value : null));
+        const mapped = mapping.map(typeof value === 'string' || typeof value === 'number' ? value : null);
+        assertShapeScaleValue(mapped);
+        return mapped;
       },
       descriptor: {
         channel: 'shape',
@@ -234,7 +202,11 @@ const resolveShapeChannel = (
         domain: mapping.domain,
         range:
           mapping.thresholds === undefined
-            ? mapping.domain.map(value => checked(mapping.map(value)) ?? '')
+            ? mapping.domain.map(value => {
+                const mapped = mapping.map(value);
+                assertShapeScaleValue(mapped);
+                return mapped ?? '';
+              })
             : mapping.range,
         field,
         mapping,
@@ -278,7 +250,7 @@ const numericNodeChannels: {
     output: { outputKind: 'number', range: [OPACITY_MIN, 1], clamp: true },
     legend: 'ramp',
     resolve: (ctx, mark) =>
-      resolveNumericNodeChannel(ctx, markChannelEncoding(mark, 'opacity'), 'opacity', {
+      resolveNumericChannel(ctx, markChannelEncoding(mark, 'opacity'), 'opacity', {
         range: [OPACITY_MIN, 1],
         clamp: true,
       }),
@@ -296,7 +268,7 @@ const numericNodeChannels: {
     channel: 'fillOpacity',
     output: { outputKind: 'number', range: [0.2, 1], clamp: true },
     resolve: (ctx, mark) =>
-      resolveNumericNodeChannel(ctx, markChannelEncoding(mark, 'fillOpacity'), 'fillOpacity', {
+      resolveNumericChannel(ctx, markChannelEncoding(mark, 'fillOpacity'), 'fillOpacity', {
         range: [0.2, 1],
         clamp: true,
       }),
@@ -314,7 +286,7 @@ const numericNodeChannels: {
     channel: 'strokeOpacity',
     output: { outputKind: 'number', range: [0.2, 1], clamp: true },
     resolve: (ctx, mark) =>
-      resolveNumericNodeChannel(ctx, markChannelEncoding(mark, 'strokeOpacity'), 'strokeOpacity', {
+      resolveNumericChannel(ctx, markChannelEncoding(mark, 'strokeOpacity'), 'strokeOpacity', {
         range: [0.2, 1],
         clamp: true,
       }),
@@ -331,7 +303,7 @@ const numericNodeChannels: {
   rotate: defineNodeChannel<number>({
     channel: 'rotate',
     output: { outputKind: 'number', range: [0, 0] },
-    resolve: (ctx, mark) => resolveNumericNodeChannel(ctx, markChannelEncoding(mark, 'rotate'), 'rotate'),
+    resolve: (ctx, mark) => resolveNumericChannel(ctx, markChannelEncoding(mark, 'rotate'), 'rotate'),
     deliver: (node, value) => {
       node.rotate = value;
     },
@@ -340,7 +312,7 @@ const numericNodeChannels: {
     channel: 'zIndex',
     output: { outputKind: 'number', range: [0, 0] },
     resolve: (ctx, mark) =>
-      resolveNumericNodeChannel(ctx, markChannelEncoding(mark, 'zIndex'), 'zIndex', {
+      resolveNumericChannel(ctx, markChannelEncoding(mark, 'zIndex'), 'zIndex', {
         integer: true,
       }),
     deliver: (node, value) => {
@@ -351,7 +323,7 @@ const numericNodeChannels: {
     channel: 'strokeWidth',
     output: { outputKind: 'number', range: [STROKE_WIDTH_MIN, STROKE_WIDTH_MAX], clamp: true },
     resolve: (ctx, mark) =>
-      resolveNumericNodeChannel(ctx, markChannelEncoding(mark, 'strokeWidth'), 'strokeWidth', {
+      resolveNumericChannel(ctx, markChannelEncoding(mark, 'strokeWidth'), 'strokeWidth', {
         range: [STROKE_WIDTH_MIN, STROKE_WIDTH_MAX],
         clamp: true,
       }),
@@ -363,10 +335,6 @@ const numericNodeChannels: {
 };
 
 const textAlignValues: ReadonlySet<string> = new Set(Object.values(NodeTextAlign));
-
-const blendModeValues: ReadonlySet<string> = new Set(Object.values(BlendMode));
-
-const shadowPresetValues: ReadonlySet<string> = new Set(Object.values(ShadowPreset));
 
 const directNodeChannels = {
   dashOffset: defineSimpleNodeChannel<number>(
@@ -494,21 +462,15 @@ const directNodeChannels = {
       node.boundary = value as IRBoundary;
     },
   ),
-  shadow: defineSimpleNodeChannel<JsonValue>(
-    'shadow',
-    { outputKind: 'json' },
-    value =>
-      typeof value === 'string' && shadowPresetValues.has(value) ? value : schemaValue(DropShadowSchema)(value),
-    (node, value) => {
-      node.style = { ...node.style, shadow: value as never };
-    },
-  ),
-  blendMode: defineSimpleNodeChannel<string>(
+  shadow: defineSimpleNodeChannel('shadow', { outputKind: 'json' }, shadowValue, (node, value) => {
+    node.style = { ...node.style, shadow: value };
+  }),
+  blendMode: defineSimpleNodeChannel(
     'blendMode',
-    { outputKind: 'symbol', palette: [...blendModeValues] },
-    value => (typeof value === 'string' && blendModeValues.has(value) ? value : undefined),
+    { outputKind: 'symbol', palette: [...blendModeValues.values()] },
+    value => (typeof value === 'string' ? blendModeValues.get(value) : undefined),
     (node, value) => {
-      node.style = { ...node.style, blendMode: value as never };
+      node.style = { ...node.style, blendMode: value };
     },
   ),
 };
@@ -571,8 +533,6 @@ type BuiltinNodeChannels = {
   strokeWidth: NodeChannelDefinition<number>;
 } & typeof directNodeChannels;
 
-const eraseNodeChannelDefinition = (def: unknown): AnyChannelDefinition => def as AnyChannelDefinition;
-
 /**
  * 内置 Node 通道定义：scale 管数学、node channel 管输出空间 + 默认范围 + legend 形态
  * @description 内置和自定义通道在 lowering 前合并进同一个 registry；差别只在 definition 来源
@@ -586,6 +546,4 @@ export const BUILTIN_NODE_CHANNELS: BuiltinNodeChannels = {
 };
 
 /** 内置 Node 通道 definition 集合 */
-export const NODE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = Object.values(BUILTIN_NODE_CHANNELS).map(def =>
-  eraseNodeChannelDefinition(def),
-);
+export const NODE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = Object.values(BUILTIN_NODE_CHANNELS);

@@ -20,7 +20,9 @@ import {
   union,
   enum as zodEnum,
 } from 'zod';
+import type { RefinementCtx } from 'zod';
 
+import type { IRDataReducerMetrics } from '../operators/reducer';
 import { ReducerMetricsSchema, reducerOutputFieldsOf } from '../operators/reducer';
 import { RegressionMethodSchema } from '../operators/regression';
 import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, RowSelectorTie, SelectorOperationSchema } from '../operators/selector';
@@ -57,24 +59,32 @@ export const SortTransformSchema = createTransformSchema(BuiltinDataTransform.So
   'SortTransform operation',
 );
 
+/** 按指标声明顺序报告输出字段与分组字段的冲突 */
+const refineMetricGroupFields = (
+  metrics: IRDataReducerMetrics,
+  groupFields: ReadonlySet<string>,
+  ctx: RefinementCtx,
+): void => {
+  metrics.forEach((metric, metricIndex) => {
+    for (const { field, path } of reducerOutputFieldsOf(metric)) {
+      if (!groupFields.has(field)) continue;
+
+      ctx.addIssue({
+        code: 'custom',
+        path: ['metrics', metricIndex, ...path],
+        message: `reducer output field "${field}" must not collide with a groupBy field`,
+      });
+    }
+  });
+};
+
 /** 校验将分组数据归约为指标行的操作，指标输出字段不得覆盖分组字段 */
 export const SummarizeParamsSchema = strictObject({
   groupBy: GroupBySchema,
   metrics: ReducerMetricsSchema.describe('Reducer metrics'),
 })
   .superRefine((operation, ctx) => {
-    const groupFields = new Set(operation.groupBy ?? []);
-    operation.metrics.forEach((metric, metricIndex) => {
-      for (const { field, path } of reducerOutputFieldsOf(metric)) {
-        if (!groupFields.has(field)) continue;
-
-        ctx.addIssue({
-          code: 'custom',
-          path: ['metrics', metricIndex, ...path],
-          message: `reducer output field "${field}" must not collide with a groupBy field`,
-        });
-      }
-    });
+    refineMetricGroupFields(operation.metrics, new Set(operation.groupBy), ctx);
   })
   .describe('Group rows into metric rows');
 
@@ -138,9 +148,10 @@ export const AnnotateParamsSchema = strictObject({
       });
     }
 
-    const outputFields = new Set(
-      (operation.metrics ?? []).flatMap(metric => reducerOutputFieldsOf(metric).map(output => output.field)),
-    );
+    const outputFields = new Set<string>();
+    for (const metric of operation.metrics ?? []) {
+      for (const { field } of reducerOutputFieldsOf(metric)) outputFields.add(field);
+    }
     operation.selectors?.forEach((selector, selectorIndex) => {
       if (outputFields.has(selector.as)) {
         ctx.addIssue({
@@ -237,16 +248,7 @@ export const BinParamsSchema = strictObject({
         });
     }
     const metrics = params.metrics ?? [{ kind: 'count' as const, as: 'binCount' }];
-    metrics.forEach((metric, metricIndex) => {
-      for (const { field, path } of reducerOutputFieldsOf(metric)) {
-        if (groupFields.has(field))
-          ctx.addIssue({
-            code: 'custom',
-            path: ['metrics', metricIndex, ...path],
-            message: `reducer output field "${field}" must not collide with a groupBy field`,
-          });
-      }
-    });
+    refineMetricGroupFields(metrics, groupFields, ctx);
   })
   .describe(
     'Bin a continuous field independently within each group, emitting group keys, midpoint, edges and reducer metrics for every bin',
@@ -405,6 +407,39 @@ export const DensityBandwidthSchema = discriminatedUnion('kind', [
   }).describe('Explicit bandwidth strategy'),
 ]).describe('Density transform bandwidth strategy');
 
+/** 密度与回归采样共享区间顺序、输出重名与分组字段冲突规则 */
+const refineSampleOutputs = (
+  operation: { extent?: [number, number]; groupBy?: Array<string>; xAs: string } & (
+    | { densityAs: string }
+    | { yAs: string }
+  ),
+  ctx: RefinementCtx,
+): void => {
+  const density = 'densityAs' in operation;
+  const name = density ? 'density' : 'smooth';
+  const key = density ? 'densityAs' : 'yAs';
+  const output = density ? operation.densityAs : operation.yAs;
+  if (operation.extent !== undefined && operation.extent[0] >= operation.extent[1]) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['extent'],
+      message: `${name} extent lower bound must be less than upper bound`,
+    });
+  }
+  if (operation.xAs === output) {
+    ctx.addIssue({ code: 'custom', path: [key], message: `${name} output fields xAs and ${key} must be different` });
+  }
+  operation.groupBy?.forEach((field, index) => {
+    if (field === operation.xAs || field === output) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['groupBy', index],
+        message: `${name} output field must not overwrite groupBy field "${field}"`,
+      });
+    }
+  });
+};
+
 /** 按组生成一维 Gaussian KDE 采样行的变换配置 */
 export const DensityParamsSchema = strictObject({
   field: NonBlankStringSchema.describe('Continuous source field used as the one-dimensional KDE sample value'),
@@ -423,33 +458,7 @@ export const DensityParamsSchema = strictObject({
   xAs: NonBlankStringSchema.describe('Output field receiving each density sample position'),
   densityAs: NonBlankStringSchema.describe('Output field receiving each KDE density value'),
 })
-  .superRefine((operation, ctx) => {
-    if (operation.extent !== undefined && operation.extent[0] >= operation.extent[1]) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['extent'],
-        message: 'density extent lower bound must be less than upper bound',
-      });
-    }
-
-    if (operation.xAs === operation.densityAs) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['densityAs'],
-        message: 'density output fields xAs and densityAs must be different',
-      });
-    }
-
-    for (const [index, field] of (operation.groupBy ?? []).entries()) {
-      if (field === operation.xAs || field === operation.densityAs) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['groupBy', index],
-          message: `density output field must not overwrite groupBy field "${field}"`,
-        });
-      }
-    }
-  })
+  .superRefine(refineSampleOutputs)
   .describe('Density transform: sample one-dimensional Gaussian KDE rows');
 
 /** DensityTransformSchema 的完整变换操作契约 */
@@ -474,33 +483,7 @@ export const SmoothParamsSchema = strictObject({
   xAs: NonBlankStringSchema.describe('Output field receiving each trend sample x position'),
   yAs: NonBlankStringSchema.describe('Output field receiving each predicted y value'),
 })
-  .superRefine((operation, ctx) => {
-    if (operation.extent !== undefined && operation.extent[0] >= operation.extent[1]) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['extent'],
-        message: 'smooth extent lower bound must be less than upper bound',
-      });
-    }
-
-    if (operation.xAs === operation.yAs) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['yAs'],
-        message: 'smooth output fields xAs and yAs must be different',
-      });
-    }
-
-    for (const [index, field] of (operation.groupBy ?? []).entries()) {
-      if (field === operation.xAs || field === operation.yAs) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['groupBy', index],
-          message: `smooth output field must not overwrite groupBy field "${field}"`,
-        });
-      }
-    }
-  })
+  .superRefine(refineSampleOutputs)
   .describe('Smooth transform: sample regression trend rows');
 
 /** SmoothTransformSchema 的完整变换操作契约 */

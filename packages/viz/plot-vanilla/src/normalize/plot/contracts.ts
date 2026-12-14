@@ -1,11 +1,5 @@
-import type {
-  DataRecord,
-  IRDataModel,
-  IRDataReference,
-  IRDataTransform,
-  IRDataTransformDeclaration,
-} from '@retikz/data';
-import type { JsonObject } from '@retikz/foundation';
+import type { IRDataModel, IRDataReference, IRDataTransform, IRDataTransformDeclaration } from '@retikz/data';
+import type { PropertyPath, JsonObject } from '@retikz/foundation';
 import type {
   IRPlot,
   IRPlotCoordinateOperation,
@@ -13,10 +7,11 @@ import type {
   IRPlotMark,
   IRPlotScaleOperation,
   PolarInterpolation,
+  LabelResolver,
+  PlotsLoweringOptions,
 } from '@retikz/plot';
 
-import type { InputPlotGuide } from './input';
-import type { InputPlotFacet, InputPlotMark } from './input';
+import type { InputPlotGuide, InputPlotFacet, InputPlotMark, InputPlotScaffold } from './input';
 import type { InputPlotScale } from './input-scales';
 
 /** Plot 坐标系编写输入：字符串简写、内置对象配置或自定义坐标配置 */
@@ -137,9 +132,6 @@ export type PlotBuildOptions = {
 /** Plot 组合布局的规范 IR 形态 */
 export type PlotComposition = NonNullable<IRPlot['composition']>;
 
-/** 声明节点在输入树中的结构化来源路径 */
-export type PlotDeclarationPath = ReadonlyArray<string | number>;
-
 /**
  * 带来源路径的显式 Plot 声明值
  * @template T 携带来源路径的具体声明值类型
@@ -148,7 +140,7 @@ export type PlotDeclarationSource<T> = {
   /** 声明值 */
   value: T;
   /** 声明来源路径 */
-  path: PlotDeclarationPath;
+  path: PropertyPath;
 };
 
 /** Plot 声明归一化的宿主上下文 */
@@ -192,7 +184,7 @@ export type PlotMemberFragment = {
 };
 
 /** 运行时数据标签解析器映射表 */
-export type LabelResolverByField = Record<string, (row: DataRecord) => string>;
+export type LabelResolverByField = NonNullable<PlotsLoweringOptions['resolveLabel']>;
 
 /** 声明归一化产生的运行时附属对象 */
 export type PlotAuthoringRuntime = {
@@ -212,19 +204,6 @@ export type SharedScaffold = Extract<Arrangement, { kind: 'tracks' }>;
 /** 布局骨架中的轨道 */
 export type ScaffoldTrack = SharedScaffold['tracks'][number];
 
-/** normalization 中暂存的 facet */
-type CollectedFacet = InputPlotFacet;
-
-/** normalization 中暂存的 scaffold */
-type CollectedScaffold = Omit<SharedScaffold, 'coordinate'> & {
-  /** 布局骨架使用的坐标系 */
-  coordinate?: SharedScaffold['coordinate'];
-  /** 组合布局的间距 */
-  spacing?: PlotComposition['spacing'];
-  /** 组合布局的解析选项 */
-  resolve?: PlotComposition['resolve'];
-};
-
 /** declaration normalization 的可变累加器 */
 export type PlotDeclarationNormalizationState = {
   /** 已收集的 mark */
@@ -232,9 +211,9 @@ export type PlotDeclarationNormalizationState = {
   /** 已收集的 guide */
   guides: Array<InputPlotGuide>;
   /** 已收集的 facet */
-  facets: Array<CollectedFacet>;
+  facets: Array<InputPlotFacet>;
   /** 已收集的 scaffold */
-  scaffolds: Array<CollectedScaffold>;
+  scaffolds: Array<InputPlotScaffold>;
   /** 显式变换 */
   transforms: Array<IRDataTransformDeclaration>;
   /** mark 简写自动装配的变换 */
@@ -290,7 +269,7 @@ export type PlotAuthoringDeclaration = {
   /** 已剥离嵌套子节点与运行时函数的纯属性对象 */
   props: JsonObject;
   /** 声明在原始组件树中的结构化路径 */
-  path: PlotDeclarationPath;
+  path: PropertyPath;
   /** 由外层分面、布局骨架或轨道提供的声明上下文 */
   context?: PlotDeclarationScopeContext;
 };
@@ -303,11 +282,11 @@ export type PlotAuthoringRuntimeSource = {
   /** 运行时数据源种类 */
   kind: 'resolve-label';
   /** 原始回调属性在输入树中的路径 */
-  path: PlotDeclarationPath;
+  path: PropertyPath;
   /** 回调绑定的图元 ID */
   markId?: string;
   /** 仅在运行时使用的标签解析函数 */
-  resolveLabel: (row: DataRecord) => string;
+  resolveLabel: LabelResolver;
 };
 
 /** 声明收集器的完整输出 */

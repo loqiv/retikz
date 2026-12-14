@@ -1,14 +1,9 @@
 import { RetikzTableError } from '../../error';
 import type { IRTableLayout, IRTableTrackOverride, IRTableTrackSize } from '../../schemas';
 import { TableTrackSizeKind } from '../../schemas';
-import {
-  DEFAULT_TABLE_COLUMN_WIDTH,
-  DEFAULT_TABLE_ROW_HEIGHT,
-  DEFAULT_TABLE_TRACK_GAP,
-  deepFreeze,
-} from '../../shared';
+import { DEFAULT_TABLE_COLUMN_WIDTH, DEFAULT_TABLE_ROW_HEIGHT, DEFAULT_TABLE_TRACK_GAP } from '../../shared';
 import { expandTableTrackSize, applyTableTrackOverrides } from './track-resolution';
-import { assertTableTrackSize } from './track-validation';
+import { assertFiniteNonnegative, assertTableTrackSize } from './track-validation';
 import type { CanonicalTableLayout, CanonicalTableTrackSize } from './types';
 
 /** 补齐轨道默认值并在首次确定化时建立数值保证 */
@@ -58,24 +53,22 @@ export const resolveTableLayout = (spec?: IRTableLayout): CanonicalTableLayout =
   assertTableTrackOverrides(parsed.columns ?? []);
   assertTableTrackOverrides(parsed.rows ?? []);
   for (const gap of [parsed.columnGap, parsed.rowGap]) {
-    if (gap !== undefined && (!Number.isFinite(gap) || gap < 0)) {
-      throw new RetikzTableError('table: gap must be a finite nonnegative number');
-    }
+    if (gap !== undefined) assertFiniteNonnegative(gap, 'gap');
   }
   const rowSize = resolveTableTrackSize(
     parsed.rowSize ?? { kind: TableTrackSizeKind.Fixed, value: DEFAULT_TABLE_ROW_HEIGHT },
   );
 
-  return Object.freeze({
+  return {
     columnSize: resolveTableTrackSize(
       parsed.columnSize ?? { kind: TableTrackSizeKind.Fixed, value: DEFAULT_TABLE_COLUMN_WIDTH },
     ),
     rowSize,
     headerRowSize: parsed.headerRowSize === undefined ? rowSize : resolveTableTrackSize(parsed.headerRowSize),
-    columns: deepFreeze(structuredClone(parsed.columns ?? [])),
-    rows: deepFreeze(structuredClone(parsed.rows ?? [])),
+    columns: parsed.columns ?? [],
+    rows: parsed.rows ?? [],
     columnGap: parsed.columnGap ?? DEFAULT_TABLE_TRACK_GAP,
     rowGap: parsed.rowGap ?? DEFAULT_TABLE_TRACK_GAP,
     ...(parsed.borders === undefined ? {} : { borders: parsed.borders }),
-  });
+  };
 };

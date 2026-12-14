@@ -14,7 +14,7 @@ import { renderToSvg, scene, compileToScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
 import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/mounted-markup';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const source: IRScene = {
   version: 1,
@@ -87,8 +87,8 @@ describe('扩展根条目集成', () => {
   });
 
   it('保持直接 Core 编译和 Vanilla 编译场景与精确的功能条目等效', () => {
-    const direct = compileTestResult(source, definitions);
-    const vanilla = compileToScene(source, { compile: definitions });
+    const direct = compileTestResultWithArtifacts(source, definitions);
+    const vanilla = compileToScene(source, { compile: definitions, reconciler: { captureArtifacts: true } });
     const svg = renderToSvg(vanilla.scene);
 
     expect(vanilla.scene).toEqual(direct.scene);

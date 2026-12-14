@@ -6,6 +6,7 @@ import type {
   LayoutProposal,
 } from '@retikz/core';
 import { canonicalizeBoundsRect, mergeLayoutBounds, createContractViolationError } from '@retikz/core';
+import { isFiniteNumber } from '@retikz/math';
 import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
 import { boundsToRect } from '@retikz/math';
 
@@ -52,15 +53,18 @@ export const contributionOfBounds = (axis: LayoutMeasurementAxis, bounds: Bounds
 
 /** 共享既有单轴槽位语义，隔离并冻结可缓存贡献 */
 export const projectContribution = (contribution: LayoutContribution, proposal: LayoutProposal): LayoutContribution => {
-  if (contribution.axis === 'x')
-    return Object.freeze({ axis: 'x', width: resolveLayoutAxisSlotSize(contribution.width, proposal.x) });
-  if (contribution.axis === 'y')
-    return Object.freeze({ axis: 'y', height: resolveLayoutAxisSlotSize(contribution.height, proposal.y) });
-  return Object.freeze({
-    axis: 'both',
-    width: resolveLayoutAxisSlotSize(contribution.width, proposal.x),
-    height: resolveLayoutAxisSlotSize(contribution.height, proposal.y),
-  });
+  switch (contribution.axis) {
+    case 'x':
+      return Object.freeze({ axis: 'x', width: resolveLayoutAxisSlotSize(contribution.width, proposal.x) });
+    case 'y':
+      return Object.freeze({ axis: 'y', height: resolveLayoutAxisSlotSize(contribution.height, proposal.y) });
+    default:
+      return Object.freeze({
+        axis: 'both',
+        width: resolveLayoutAxisSlotSize(contribution.width, proposal.x),
+        height: resolveLayoutAxisSlotSize(contribution.height, proposal.y),
+      });
+  }
 };
 
 /** 汇总对父布局可见的分配贡献；空内容保留零尺寸边界 */
@@ -88,30 +92,28 @@ export const snapshotAllocationBounds = (
 
   const input = bounds as Record<string, unknown>;
   const unsupportedKeys = Object.keys(input).filter(key => !['x', 'y', 'width', 'height'].includes(key));
-  const [x, y, width, height] = [input.x, input.y, input.width, input.height];
+  const { x, y, width, height } = input;
   if (
     unsupportedKeys.length > 0 ||
-    ![x, y, width, height].every(value => typeof value === 'number' && Number.isFinite(value)) ||
-    (width as number) < 0 ||
-    (height as number) < 0
+    !isFiniteNumber(x) ||
+    !isFiniteNumber(y) ||
+    !isFiniteNumber(width) ||
+    !isFiniteNumber(height) ||
+    width < 0 ||
+    height < 0
   ) {
     throw createContractViolationError(
       `Composite '${compositeKey}' at ${formatCompileOccurrence(occurrence)} returned invalid allocationBounds; x/y must be finite and width/height must be finite non-negative numbers.`,
     );
   }
 
-  const right = (x as number) + (width as number);
-  const bottom = (y as number) + (height as number);
+  const right = x + width;
+  const bottom = y + height;
   if (!Number.isFinite(right) || !Number.isFinite(bottom)) {
     throw createContractViolationError(
       `Composite '${compositeKey}' at ${formatCompileOccurrence(occurrence)} returned invalid allocationBounds; derived edges must remain finite.`,
     );
   }
 
-  return Object.freeze({
-    x: Object.is(x, -0) ? 0 : (x as number),
-    y: Object.is(y, -0) ? 0 : (y as number),
-    width: Object.is(width, -0) ? 0 : (width as number),
-    height: Object.is(height, -0) ? 0 : (height as number),
-  });
+  return Object.freeze(canonicalizeBoundsRect({ x, y, width, height }));
 };

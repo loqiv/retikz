@@ -7,7 +7,6 @@ import type {
 } from '../../contract';
 import { RetikzTableError } from '../../error';
 import type { IRTableVisualScaleRef } from '../../schemas';
-import { deepFreeze } from '../../shared';
 import { requireCellVisualScaleDefinition } from './registry';
 
 /** 包内解析单次视觉比例尺的输入参数 */
@@ -68,13 +67,13 @@ const guardResolution = (name: string, resolution: CellVisualScaleResolution): C
     return color;
   };
 
-  return deepFreeze({
+  return {
     of: guardedOf,
     legendForm,
     domain,
     range,
     ...(edges === undefined ? {} : { edges }),
-  });
+  };
 };
 
 /**
@@ -88,12 +87,8 @@ export const resolveCellVisualScale = (
 ): CellVisualScaleResolution | undefined => {
   const definition = requireCellVisualScaleDefinition(input.ref.name, input.registry);
   const parsedOptions = definition.optionsSchema.parse(input.ref.options ?? {});
-  const options = deepFreeze(parsedOptions);
-  const resolution = definition.resolve(
-    options as never,
-    deepFreeze([...input.values]),
-    deepFreeze(structuredClone(input.context)),
-  );
+  const options = parsedOptions;
+  const resolution = definition.resolve(options as never, [...input.values], input.context);
 
   return resolution === undefined ? undefined : guardResolution(definition.name, resolution);
 };

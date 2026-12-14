@@ -6,19 +6,20 @@ import {
   contourToPathPrimitive,
   defineShape,
   pointsConnectionEnvelope,
+  PositionSchema,
 } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { boundsOf, centerOfBounds, halfAxesOfBounds, localToWorld, vector2, verticesToSegments } from '@retikz/math';
 import type { CenteredBox, Position } from '@retikz/math';
 import type { infer as ZodInfer } from 'zod';
-import { array, number, strictObject, tuple } from 'zod';
+import { array, strictObject } from 'zod';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import { BuiltinExtensionShapeName } from '../constants';
 
 const ContourShapeParamsSchema = strictObject({
   /** 按绘制顺序排列的二维顶点列表，至少包含 3 个顶点以构成闭合轮廓 */
-  points: array(tuple([number(), number()]))
+  points: array(PositionSchema)
     .min(3)
     .describe('At least three two-dimensional vertices forming a closed contour in order.'),
   /** 所有拐角的统一圆角半径（用户单位），省略或为 `0` 时保持尖角，单个拐角会自动钳制以避免自交 */

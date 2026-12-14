@@ -110,7 +110,7 @@ export type GridLayoutItemProps = Omit<IRGridLayoutItem, 'child' | 'key' | 'kind
 
 ## 直接调用
 
-#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={41}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={41}>GridLayoutOptions</ApiSourceLink>
+#### <ApiSourceLink label={"gridLayout"} path={"packages/library/layout-vanilla/src/grid-layout.ts"} startLine={36}>gridLayout</ApiSourceLink> / <ApiSourceLink label={"GridLayoutOptions"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={61}>GridLayoutOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -147,7 +147,7 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputGridLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={24}>InputGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"InputGridLayoutItem"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={27}>InputGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -222,7 +222,7 @@ export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={225}>GridLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={166}>GridLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -253,7 +253,7 @@ export type GridLayoutArtifact = ZodInfer<typeof GridLayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={209}>IRGridPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridPlacement"} path={"packages/library/layout/src/grid/schema.ts"} startLine={150}>IRGridPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -280,160 +280,7 @@ export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridTrackBreadth"} path={"packages/library/layout/src/grid/schema.ts"} startLine={203}>IRGridTrackBreadth</ApiSourceLink>
-
-<DocTabs defaultValue="fixed">
-
-<DocTab value="fixed" label="属性 · 固定尺寸">
-
-<ApiTable>
-
-| 成员    | 类型      | 默认值 | 说明                     |
-| ------- | --------- | ------ | ------------------------ |
-| `kind`  | `"fixed"` | —      | 尺寸或放置形式的判别字段 |
-| `value` | `number`  | —      | 固定非负尺寸             |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="content" label="属性 · 内容尺寸">
-
-<ApiTable>
-
-| 成员   | 类型                     | 默认值 | 说明                                     |
-| ------ | ------------------------ | ------ | ---------------------------------------- |
-| `kind` | `"content"`              | —      | 尺寸或放置形式的判别字段                 |
-| `mode` | `"minimum" \| "natural"` | —      | 使用 minimum 最小贡献或 natural 自然贡献 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="fraction" label="属性 · 份额">
-
-<ApiTable>
-
-| 成员     | 类型         | 默认值 | 说明                       |
-| -------- | ------------ | ------ | -------------------------- |
-| `factor` | `number`     | —      | 有限剩余空间中的正份额权重 |
-| `kind`   | `"fraction"` | —      | 尺寸或放置形式的判别字段   |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type IRGridTrackBreadth = ZodInput<typeof GridTrackBreadthSchema>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"IRGridTrack"} path={"packages/library/layout/src/grid/schema.ts"} startLine={206}>IRGridTrack</ApiSourceLink>
-
-<DocTabs defaultValue="fixed">
-
-<DocTab value="fixed" label="属性 · 固定尺寸">
-
-<ApiTable>
-
-| 成员    | 类型      | 默认值 | 说明                     |
-| ------- | --------- | ------ | ------------------------ |
-| `kind`  | `"fixed"` | —      | 尺寸或放置形式的判别字段 |
-| `value` | `number`  | —      | 固定非负尺寸             |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="content" label="属性 · 内容尺寸">
-
-<ApiTable>
-
-| 成员   | 类型                     | 默认值 | 说明                                     |
-| ------ | ------------------------ | ------ | ---------------------------------------- |
-| `kind` | `"content"`              | —      | 尺寸或放置形式的判别字段                 |
-| `mode` | `"minimum" \| "natural"` | —      | 使用 minimum 最小贡献或 natural 自然贡献 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="fraction" label="属性 · 份额">
-
-<ApiTable>
-
-| 成员     | 类型         | 默认值 | 说明                       |
-| -------- | ------------ | ------ | -------------------------- |
-| `factor` | `number`     | —      | 有限剩余空间中的正份额权重 |
-| `kind`   | `"fraction"` | —      | 尺寸或放置形式的判别字段   |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="minmax" label="属性 · 上下界">
-
-<ApiTable>
-
-| 成员   | 类型                                                                                                                               | 默认值 | 说明                                              |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------- |
-| `kind` | `"minmax"`                                                                                                                         | —      | 尺寸或放置形式的判别字段                          |
-| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | —      | 固定、内容或份额上界；固定上下界时 max 不小于 min |
-| `min`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }`                                          | —      | 固定或内容下界，不接受份额轨道                    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type IRGridTrack = ZodInput<typeof GridTrackSchema>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/grid/schema.ts"} startLine={228}>LayoutTrackArtifact</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员    | 类型     | 默认值 | 说明                 |
-| ------- | -------- | ------ | -------------------- |
-| `size`  | `number` | —      | 已求解的非负轨道尺寸 |
-| `start` | `number` | —      | 轨道的物理起点       |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"GRID_LAYOUT_MAX_TRACKS_PER_AXIS"} path={"packages/library/layout/src/grid/schema.ts"} startLine={30}>GRID_LAYOUT_MAX_TRACKS_PER_AXIS</ApiSourceLink>
-
-```ts
-export const GRID_LAYOUT_MAX_TRACKS_PER_AXIS = 10000;
-```
-
-#### <ApiSourceLink label={"GridAutoFlow"} path={"packages/library/layout/src/grid/schema.ts"} startLine={33}>GridAutoFlow</ApiSourceLink>
+#### <ApiSourceLink label={"GridAutoFlow"} path={"packages/library/layout/src/grid/schema.ts"} startLine={28}>GridAutoFlow</ApiSourceLink>
 
 ```ts
 export const GridAutoFlow = {
@@ -444,7 +291,7 @@ export const GridAutoFlow = {
 export type GridAutoFlow = ValueOf<typeof GridAutoFlow>;
 ```
 
-#### <ApiSourceLink label={"GridOverlap"} path={"packages/library/layout/src/grid/schema.ts"} startLine={44}>GridOverlap</ApiSourceLink>
+#### <ApiSourceLink label={"GridOverlap"} path={"packages/library/layout/src/grid/schema.ts"} startLine={39}>GridOverlap</ApiSourceLink>
 
 ```ts
 export const GridOverlap = {
@@ -457,7 +304,7 @@ export type GridOverlap = ValueOf<typeof GridOverlap>;
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={216}>IRGridLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayout"} path={"packages/library/layout/src/grid/schema.ts"} startLine={157}>IRGridLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -487,7 +334,7 @@ export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={212}>IRGridLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLayoutItem"} path={"packages/library/layout/src/grid/schema.ts"} startLine={153}>IRGridLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -521,7 +368,7 @@ export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'chil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={175}>GridLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"GridLayoutSchema"} path={"packages/library/layout/src/grid/schema.ts"} startLine={128}>GridLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="GridLayoutSchema"
@@ -548,7 +395,7 @@ export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'chil
   }}
 />
 
-子项共用 `kind`、`key`、`child` 与 `margin`。完整联合见 [LayoutItemSchema](/library/layout/flex-layout/reference#layoutitemschema)，本容器的子项字段见[使用指南](/library/layout/grid-layout/usage)。
+子项共用 `kind`、`key`、`child` 与 `margin`。完整联合见 [LayoutItemSchema](/library/layout/mechanics/reference#layoutitemschema)，本容器的子项字段见[使用指南](/library/layout/grid-layout/usage)。
 
 ## 扩展定义与注册
 

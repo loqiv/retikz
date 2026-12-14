@@ -1,6 +1,6 @@
 import type { AnyChannelDefinition, ScopeChannelDefinition } from '../../../contract';
 import { defineScopeChannel, markProperty } from '../../../contract';
-import { OPACITY_MIN, STROKE_WIDTH_MAX, STROKE_WIDTH_MIN } from './node';
+import { OPACITY_MIN, STROKE_WIDTH_MAX, STROKE_WIDTH_MIN } from '../_shared';
 
 const numericScopeChannel = (
   channel: 'strokeWidth' | 'opacity' | 'fillOpacity' | 'strokeOpacity',
@@ -85,9 +85,5 @@ const BUILTIN_SCOPE_CHANNELS = {
   ),
 };
 
-const eraseScopeChannelDefinition = (def: unknown): AnyChannelDefinition => def as AnyChannelDefinition;
-
 /** 内置 Scope 通道 definition 集合 */
-export const SCOPE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = Object.values(BUILTIN_SCOPE_CHANNELS).map(def =>
-  eraseScopeChannelDefinition(def),
-);
+export const SCOPE_CHANNELS: ReadonlyArray<AnyChannelDefinition> = Object.values(BUILTIN_SCOPE_CHANNELS);

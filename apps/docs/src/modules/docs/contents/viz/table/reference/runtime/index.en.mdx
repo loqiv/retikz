@@ -82,7 +82,7 @@ The two `ManualTable` authoring modes are mutually exclusive. Props mode forward
 | `composites?`              | `ReadonlyArray<AnyCompositeDefinition>`            | `[]`    | Extra definitions required by Tier 2 Cell content      |
 | `onManifest?`              | `(manifest: TableLayoutManifest) => void`          | —       | Reports the same compile's root manifest after commit  |
 
-The standalone runtime builds a canonical `children[0]` Scene. From `Layout.onArtifacts` it selects exactly one artifact with definition key `table.table`, `sourcePath: 'children[0]'`, and `expansionPath: []`. Notifications are deduplicated by serialized manifest content, and SSR render causes no callback side effect.
+The standalone runtime builds a canonical `children[0]` Scene. When `onManifest` is provided, it passes `reconciler={{ captureArtifacts: true }}` to the internal `<Layout>` and selects from `Layout.onArtifacts` exactly one artifact with definition key `table.table`, `sourcePath: 'children[0]'`, and `expansionPath: []`. Notifications are deduplicated by serialized manifest content, and SSR render causes no callback side effect.
 
 The owner factories merge the five definition categories and composites by stable key and object identity. Table provider `params` carries `datasets` and `lowerOptions`, without a separate runtime reference. Contribution creation copies and freezes definition arrays and option containers, so later caller `push` operations cannot mutate an existing contribution. Definition and composite objects, along with row arrays, remain caller-owned and are neither cloned nor frozen. Datasets with the same name must reference the same row array; the host Core compiler handles duplicate drawing IDs.
 
@@ -100,7 +100,7 @@ The owner factories merge the five definition categories and composites by stabl
 
 ### Embedded
 
-A Table used as a parent `<Layout>` child may remain anonymous. Only an explicitly authored `id` is retained as the Table model and lowered root-Scope identity. Datasets, Table definitions, and `composites` contribute to the outer host. Local `onManifest` and every standalone host prop fail loudly in one diagnostic that asks callers to move them to the outer `<Layout>`. Use the host's `onArtifacts` for embedded artifacts and distinguish anonymous or repeated-id instances by compile occurrence.
+A Table used as a parent `<Layout>` child may remain anonymous. Only an explicitly authored `id` is retained as the Table model and lowered root-Scope identity. Datasets, Table definitions, and `composites` contribute to the outer host. Local `onManifest` and every standalone host prop fail loudly in one diagnostic that asks callers to move them to the outer `<Layout>`. To read embedded artifacts on the outer host, enable `reconciler={{ captureArtifacts: true }}` alongside `onArtifacts` and distinguish anonymous or repeated-id instances by compile occurrence.
 
 ## Custom Visual Scales
 
@@ -179,13 +179,13 @@ Top-level `composites` has been removed; use `compile.composites`. `renderTable(
 
 `compileTable<TComposite>`, `CompileTableOptions<TComposite>`, and `CompileTableResult<TComposite>` use the union of additional Composite Definition element types. The default `never` means no additional definitions are registered. The definitions array is still passed through `compile.composites`, and its type is usually inferred. Returned `artifacts` retain the union of Table artifacts and artifacts from those definitions, while the root `manifest` keeps its precise Table type.
 
-| Export                              | Purpose                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------------- |
-| `createTableCompositeDefinitions()` | Creates the layout-aware `table.table` definition for a host compile      |
-| `compileTable()`                    | Compiles one canonical root Table into Scene, all artifacts, and manifest |
-| `CompileTableOptions`               | Separates `lower` options from Core `compile` options                     |
-| `CompileTableResult`                | `CompileResult` plus the exact-root `manifest`                            |
-| `TableCompileArtifact`              | `CompositeArtifact<'table', 'table', TableLayoutManifest>`                |
+| Export                              | Purpose                                                                     |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| `createTableCompositeDefinitions()` | Creates the layout-aware `table.table` definition for a host compile        |
+| `compileTable()`                    | Compiles one canonical root Table into Scene, all artifacts, and manifest   |
+| `CompileTableOptions`               | Separates `lower` options from Core `compile` options                       |
+| `CompileTableResult`                | `CompileResult` with required frozen `artifacts` plus exact-root `manifest` |
+| `TableCompileArtifact`              | `CompositeArtifact<'table', 'table', TableLayoutManifest>`                  |
 
 `compileTable(spec, datasets, options?)` merges `createTableCompositeDefinitions()` with `compile.composites`, then calls `SceneReconciler` once. Its `manifest` is the same immutable reference as the exact root artifact's `value`; nested Tables, repeated table ids, and unrelated composite artifacts cannot be mistaken for the root.
 
@@ -195,11 +195,11 @@ The manifest is a JSON-safe, detached, recursively frozen typed-artifact payload
 
 ## Runtime entry boundaries
 
-| Previous form                      | Current form                                    |
-| ---------------------------------- | ----------------------------------------------- |
-| `lowerTableWithArtifacts()`        | `compileTable()`                                |
-| `renderTable(..., { composites })` | `renderTable(..., { compile: { composites } })` |
-| Embedded Table `onManifest`        | Outer `<Layout onArtifacts>`                    |
+| Previous form                      | Current form                                                         |
+| ---------------------------------- | -------------------------------------------------------------------- |
+| `lowerTableWithArtifacts()`        | `compileTable()`                                                     |
+| `renderTable(..., { composites })` | `renderTable(..., { compile: { composites } })`                      |
+| Embedded Table `onManifest`        | Outer `<Layout reconciler={{ captureArtifacts: true }} onArtifacts>` |
 
 Table always establishes its owner-local default preset from host `theme.mode`. Omitting `theme.name` uses that baseline directly. Selecting a named theme requires the host to inject a same-named `TableThemeDefinition` through `tableThemeDefinitions`; an unregistered name fails loudly. The definition returns `{ defaults?: TableDefaults }`, missing fields continue to inherit the default preset, and Source `defaultTable`, `defaultAppearance`, `defaultVisual`, and explicit `layout.borders` override that result in order. Core `themeDefinitions` independently supplies the same-named Core definition, while host CSS remains in `containerStyle`; neither enters IRTable. The resolved manifest style result records `name`, `themeMode`, complete defaults, and defaults source layers.
 

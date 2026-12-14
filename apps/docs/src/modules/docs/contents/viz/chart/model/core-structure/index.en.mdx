@@ -59,6 +59,8 @@ Each mark has `{ kind, override?, encodings?, properties? }`. The `chartType` de
 
 The default `override: false` appends a mark. Setting it to `true` replaces the entire built-in semantic group of the same kind in place, even if that group contains multiple Plot marks. If there is no group of that kind, the mark is still appended and `onWarn` reports the missing replacement target. Chart marks differ from independent `plotExtension.marks`, which do not inherit recipe channels or properties.
 
+A recipe assigns an ID to an anonymous mark only when it needs to reference it. If an extension mark already uses `__chart.mark.0`, the first chart mark tries `__chart.mark.0:1`, then `__chart.mark.0:2`, and so on. The extension mark keeps its ID.
+
 ## Plot extension
 
 `plotExtension` is a root Chart Source field, but its role is easiest to understand beside the recipe. The recipe generates the Plot content required by its chart type; authors can then provide an explicit lower-level Plot fragment through `plotExtension`. The generated Plot result is never written back into this field.

@@ -79,7 +79,7 @@ export const resolveNumericChannel = (
           fieldType,
           defaultRange: options.range === undefined ? [0, 1] : [...options.range],
         });
-  const checked = (value: unknown): number | undefined => {
+  const resolveNumericScaleValue = (value: unknown): number | undefined => {
     if (value === undefined) return undefined;
     if (!isFiniteNumber(value)) throw new RetikzPlotError(`${channelName} scale must produce finite numbers`);
     if (
@@ -89,13 +89,13 @@ export const resolveNumericChannel = (
       throw new RetikzPlotError(`${channelName} scale produced an out-of-range value ${value}`);
     return options.integer ? Math.trunc(value) : value;
   };
-  if (mapping !== undefined) for (const value of mapping.range) checked(value);
+  if (mapping !== undefined) for (const value of mapping.range) resolveNumericScaleValue(value);
   return {
     resolver: row => {
       const raw = resolveFieldPath(row, field);
       if (mapping === undefined) return isFiniteNumber(raw) ? (options.integer ? Math.trunc(raw) : raw) : undefined;
       const scalar = typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean' ? raw : null;
-      return checked(mapping.map(scalar));
+      return resolveNumericScaleValue(mapping.map(scalar));
     },
     descriptor:
       mapping === undefined || operation === undefined

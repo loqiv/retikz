@@ -7,8 +7,8 @@ import type {
   LayoutChildResult,
 } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
+import type { BoundsRect } from '@retikz/math';
 
-import type { LayoutRect } from '../_layout';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -109,9 +109,7 @@ const outgoingOverlayGuide = (
   const ordered = [...placed].sort((first, second) => first.sourceIndex - second.sourceIndex);
   const traversal = name === BuiltinLayoutAlignmentGuideName.FirstBaseline ? ordered : [...ordered].reverse();
   const real = traversal.map(item => placedGuideCoordinate(item, name)).find(candidate => candidate.real);
-  if (real !== undefined) return real.coordinate;
-
-  return placedGuideCoordinate(traversal[0], name).coordinate;
+  return real !== undefined ? real.coordinate : placedGuideCoordinate(traversal[0], name).coordinate;
 };
 
 /**
@@ -260,7 +258,7 @@ export function compileOverlayLayout(
     }).allocationSize;
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
 
-  const allocation: LayoutRect = { x: 0, y: 0, width, height };
+  const allocation: BoundsRect = { x: 0, y: 0, width, height };
   const content = contentRectOf(allocation, padding);
 
   const finalResults = measured.map(item => {

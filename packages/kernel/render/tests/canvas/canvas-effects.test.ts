@@ -171,19 +171,27 @@ describe('[画布效果]阴影', () => {
     expect(at('shadowBlur')).toBe(8);
   });
 
-  it('shadow opacity → 烘焙进 shadowColor alpha', () => {
+  it.each([
+    ['#000', 'rgba(0, 0, 0, 0.5)'],
+    ['  #abc  ', 'rgba(170, 187, 204, 0.5)'],
+    ['rgb(255 0 0 / 40%)', 'rgba(255, 0, 0, 0.2)'],
+    ['rgba(255 0 0 / 40%)', 'rgba(255, 0, 0, 0.2)'],
+    ['rgb(255, 0, 0, 0.4)', 'rgba(255, 0, 0, 0.2)'],
+    ['#ff000066', 'rgba(255, 0, 0, 0.2)'],
+    ['darkorange', 'rgba(255, 140, 0, 0.5)'],
+  ])('无宿主解析器时 shadow opacity 与 %s 的 alpha 相乘', (color, expected) => {
     const snaps: Array<{ key: string; value: unknown }> = [];
     const ctx = makeRecordingCtx(snaps);
-    drawScene(ctx, rectScene({ shadow: { offsetX: 0, offsetY: 1, blur: 2, color: '#000', opacity: 0.5 } }), {});
+    drawScene(ctx, rectScene({ shadow: { offsetX: 0, offsetY: 1, blur: 2, color, opacity: 0.5 } }), {});
 
-    expect(snaps.find(s => s.key === 'shadowColor')?.value).toBe('rgba(0, 0, 0, 0.5)');
+    expect(snaps.find(s => s.key === 'shadowColor')?.value).toBe(expected);
   });
 
-  it('shadow opacity + 命名色 → 先归一 CSS 颜色再烘焙 alpha', () => {
+  it('shadow opacity + 动态色 → 先由宿主归一 CSS 颜色再烘焙 alpha', () => {
     const snaps: Array<{ key: string; value: unknown }> = [];
     const ctx = makeRecordingCtx(snaps);
-    drawScene(ctx, rectScene({ shadow: { offsetX: 0, offsetY: 1, blur: 2, color: 'darkorange', opacity: 0.25 } }), {
-      resolveCssColor: color => (color === 'darkorange' ? '#ff8c00' : color),
+    drawScene(ctx, rectScene({ shadow: { offsetX: 0, offsetY: 1, blur: 2, color: 'var(--shadow)', opacity: 0.25 } }), {
+      resolveCssColor: color => (color === 'var(--shadow)' ? '#ff8c00' : color),
     });
 
     expect(snaps.find(s => s.key === 'shadowColor')?.value).toBe('rgba(255, 140, 0, 0.25)');

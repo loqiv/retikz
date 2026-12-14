@@ -61,17 +61,20 @@ describe('Layout React 布局系列', () => {
         </FlexLayout>,
       );
     expect(normalizeScene(source(true)).ir).toEqual(normalizeScene(source(false)).ir);
-    const enabled = compileToScene(source(true));
-    const vanilla = compileToScene({
-      type: 'scene',
-      children: [
-        flexLayout({
-          children: [
-            { kind: 'flex', child: gridLayout({ columns: [{ kind: 'fixed', value: 20 }], guides: layoutGuides }) },
-          ],
-        }),
-      ],
-    });
+    const enabled = compileToScene(source(true), { reconciler: { captureArtifacts: true } });
+    const vanilla = compileToScene(
+      {
+        type: 'scene',
+        children: [
+          flexLayout({
+            children: [
+              { kind: 'flex', child: gridLayout({ columns: [{ kind: 'fixed', value: 20 }], guides: layoutGuides }) },
+            ],
+          }),
+        ],
+      },
+      { reconciler: { captureArtifacts: true } },
+    );
     expect(enabled.scene).toEqual(vanilla.scene);
     expect(enabled.artifacts).toEqual(vanilla.artifacts);
     expect(JSON.stringify(enabled.scene.primitives)).toContain('"paintOnly":true');

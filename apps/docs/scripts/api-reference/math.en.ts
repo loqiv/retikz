@@ -1,5 +1,13 @@
 /** @retikz/math 中文 JSDoc 的审阅后英文投影 */
 const translations: Readonly<Record<string, string>> = {
+  '将数值钳制到有序闭区间 `[min, max]` 内': 'Clamps a number into the ordered closed interval `[min, max]`',
+  '调用方须保证 `min <= max`；任一输入为 `NaN` 时返回 `NaN`':
+    'Callers must ensure `min <= max`; returns `NaN` when any input is `NaN`',
+  待钳制的数值: 'Number to clamp',
+  '区间下界（须满足 `min <= max`）': 'Lower bound (must satisfy `min <= max`)',
+  区间上界: 'Upper bound',
+  '落入 `[min, max]` 内的数值；任一输入为 `NaN` 时返回 `NaN`':
+    'Number clamped into `[min, max]`, or `NaN` if any input is `NaN`',
   '一段曲线的只读累计长度模型，独立于查询位置':
     'Read-only cumulative length model for a curve, independent of query position',
   '原始曲线，不得在模型生命周期内修改': 'Original curve, which must not be modified during the model lifetime',
@@ -294,8 +302,11 @@ const translations: Readonly<Record<string, string>> = {
   有限二维点守卫: 'Finite two-dimensional point guard',
   '无限数值守卫，仅接受正负 Infinity': 'Infinite-number guard that accepts only positive or negative Infinity',
   '线性插值：a + (b - a) * t': 'Linear interpolation: `a + (b - a) * t`',
-  '合并两个非空矩形，返回覆盖两者的最小轴对齐矩形':
-    'Returns the smallest axis-aligned rectangle containing both input rectangles',
+  '合并任意数量的外接矩形，返回覆盖全部矩形的最小轴对齐矩形':
+    'Merges any number of bounding rectangles and returns the smallest axis-aligned rectangle covering them all',
+  '待合并的外接矩形，忽略 `undefined`': 'Bounding rectangles to merge, ignoring `undefined`',
+  '新建的合并矩形；没有有效矩形时返回 `undefined`':
+    'Newly created merged rectangle, or `undefined` when no valid rectangle is provided',
   合并任意数量的轴对齐外接范围: 'Merges any number of axis-aligned bounds',
   复合二维仿射矩阵: 'Composes two-dimensional affine matrices',
   '返回 `outer × inner`，即对点先应用 `inner`，再应用 `outer`':

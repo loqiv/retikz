@@ -147,11 +147,11 @@ describe('React 与 framework-neutral authoring parity', () => {
     expect(react).toEqual(plain);
   });
 
-  it('单 scaffold 产出完全一致的 IRPlot', () => {
+  it('单 scaffold 的骨架与轨道 header 保留显式 false 和缺省差异', () => {
     const react = buildPlotIR(
       <>
-        <PlotScaffold id="ops" sharedRoles={['x']}>
-          <PlotTrack id="incidents" band={{ role: 'y', start: 0, end: 0.42 }} />
+        <PlotScaffold id="ops" sharedRoles={['x']} header={{ track: false }}>
+          <PlotTrack id="incidents" band={{ role: 'y', start: 0, end: 0.42 }} header={false} />
           <PlotTrack id="load" band={{ role: 'y', start: 0.58, end: 1 }} />
         </PlotScaffold>
         <PathMark
@@ -178,8 +178,9 @@ describe('React 与 framework-neutral authoring parity', () => {
         {
           id: 'ops',
           sharedRoles: ['x'],
+          header: { track: false },
           tracks: [
-            { id: 'incidents', band: { role: 'y', start: 0, end: 0.42 } },
+            { id: 'incidents', band: { role: 'y', start: 0, end: 0.42 }, header: false },
             { id: 'load', band: { role: 'y', start: 0.58, end: 1 } },
           ],
         },
@@ -200,6 +201,9 @@ describe('React 与 framework-neutral authoring parity', () => {
     });
 
     expect(react).toEqual(plain);
+    expect(react.composition?.arrangements).toMatchObject([
+      { header: { track: false }, tracks: [{ id: 'incidents', header: false }, { id: 'load' }] },
+    ]);
   });
 
   it('facet 在 model 驱动推断时不把分类位置字段固定为 linear scale', () => {

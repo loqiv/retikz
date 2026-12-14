@@ -21,7 +21,7 @@ import {
   LayoutItemKind,
   LayoutOverflow,
 } from '../../src';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const LeafSchema = CompositeBaseSchema.extend({
   namespace: literal('grid-test'),
@@ -135,7 +135,7 @@ const compileGrid = (child: IRChild, proposal: LayoutProposal) => {
       return { children: [context.replay(probe.result)] };
     },
   });
-  const output = compileTestResult(
+  const output = compileTestResultWithArtifacts(
     {
       version: 1,
       type: 'scene',
@@ -183,7 +183,7 @@ const translationOf = (primitives: ReadonlyArray<ScenePrimitive>, id: string): R
   return result;
 };
 
-const gridArtifactOf = (output: ReturnType<typeof compileTestResult>): GridLayoutCompileArtifact => {
+const gridArtifactOf = (output: ReturnType<typeof compileTestResultWithArtifacts>): GridLayoutCompileArtifact => {
   const artifact = output.artifacts.find(value => value.type === 'gridLayout');
   if (artifact === undefined) throw new Error('Expected GridLayout compile artifact');
   return artifact as GridLayoutCompileArtifact;

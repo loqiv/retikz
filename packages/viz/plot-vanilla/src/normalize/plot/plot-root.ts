@@ -3,15 +3,14 @@ import { BuiltinPlotCoordinate, PlotGuide, BuiltinPlotMark } from '@retikz/plot'
 
 import { RetikzPlotVanillaError } from '../../error';
 import { normalizePlotBindings } from './bindings';
-import type {
-  PlotDeclarationNormalizationState,
-  PlotAuthoringContext,
-  PlotAuthoringRuntime,
-  PlotMemberFragment,
-} from './contracts';
+import type { PlotDeclarationNormalizationState, PlotAuthoringContext, PlotMemberFragment } from './contracts';
 import type { InputPlotGuide } from './input';
 import type { PolarConfig } from './scale-coordinate';
 import {
+  AUTO_X,
+  AUTO_Y,
+  AUTO_ANGLE,
+  AUTO_RADIUS,
   buildAngleScale,
   buildCartesianXScale,
   buildCartesianYScale,
@@ -24,14 +23,6 @@ import {
 } from './scale-coordinate';
 import { assembledTransformsOf } from './topology';
 
-const AUTO_X = '__x';
-
-const AUTO_Y = '__y';
-
-const AUTO_ANGLE = '__angle';
-
-const AUTO_RADIUS = '__radius';
-
 type PlotRootNormalizationContext = PlotAuthoringContext & {
   deferPositionScaleInference?: boolean;
 };
@@ -40,7 +31,7 @@ type PlotRootNormalizationContext = PlotAuthoringContext & {
 export const normalizePlotRoot = (
   context: PlotAuthoringContext,
   collected: PlotDeclarationNormalizationState,
-): { fragment: PlotMemberFragment; runtime: PlotAuthoringRuntime } => {
+): PlotMemberFragment => {
   const rootContext = context as PlotRootNormalizationContext;
 
   // transform 装配序：<Plot transforms> 直传 → <PlotTransform> 收集 → mark shortcut transforms
@@ -202,7 +193,7 @@ export const normalizePlotRoot = (
         )
       : normalizedAxisBinding.scales;
 
-  const fragment: PlotMemberFragment = {
+  return {
     ...(transforms.length > 0 ? { transform: transforms } : {}),
     scales: normalizedScales,
     ...(normalizedAxisBinding.composition !== undefined
@@ -211,8 +202,4 @@ export const normalizePlotRoot = (
     marks: normalizedAxisBinding.marks,
     guides: normalizedAxisBinding.guides,
   };
-  const runtime: PlotAuthoringRuntime =
-    Object.keys(collected.resolveLabels).length === 0 ? {} : { resolveLabel: collected.resolveLabels };
-
-  return { fragment, runtime };
 };

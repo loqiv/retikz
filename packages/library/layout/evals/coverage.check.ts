@@ -40,8 +40,8 @@ it('完整容器、子项及组合输入覆盖包根公开作者 schema', () => 
     LayoutGapSchema: grid.cases.map(c => c.expected.columnGap),
     LayoutRowColumnGapSchema: flex.cases.map(c => c.expected.gap),
     GridPlacementSchema: grid.cases.flatMap(c => c.expected.children?.map(i => i.column) ?? []),
-    GridTrackSchema: grid.cases.flatMap(c => c.expected.columns),
-    GridTrackBreadthSchema: grid.cases.flatMap(c => c.expected.columns.filter(t => t.kind !== 'minmax')),
+    LayoutTrackSizeSchema: grid.cases.flatMap(c => c.expected.columns),
+    LayoutTrackBreadthSchema: grid.cases.flatMap(c => c.expected.columns.filter(t => t.kind !== 'minmax')),
     OverlayPlacementSchema: overlay.cases.flatMap(c => c.expected.children?.map(i => i.placement) ?? []),
   };
   expect(Object.keys(samples).sort()).toEqual(publicInputs);

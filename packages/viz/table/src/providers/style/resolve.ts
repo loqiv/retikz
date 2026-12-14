@@ -1,29 +1,20 @@
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
+import { isRecord } from '@retikz/foundation';
 
 import type { TableThemeDefinition } from '../../contract';
 import { RetikzTableError } from '../../error';
+import { TableDefaultsSchema } from '../../schemas';
 import type { IRTableDefaults } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
-import { deepFreeze } from '../../shared';
 import { cloneTableBaselineDefaults } from './presets';
 import { resolveTableThemeRegistry } from './registry';
 import type { TableThemeContext, TableThemeDefaultsResolution, TableThemeDefaultsSource } from './types';
 
-const defaultTheme: TableThemeContext = {
-  mode: ThemeMode.Light,
-  colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
-};
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
-
-const clone = <T>(value: T): T => structuredClone(value);
-
 /** 清除默认样式补丁中的 `null` 清除标记及由此产生的空分组对象 */
 const pruneClearedRecords = (value: unknown, preserveRoot = false): unknown => {
   if (value === null || value === undefined) return undefined;
-  if (Array.isArray(value)) return value.map(item => clone(item));
-  if (!isRecord(value)) return clone(value);
+  if (Array.isArray(value)) return [...value];
+  if (!isRecord(value)) return value;
 
   const result: Record<string, unknown> = {};
   Object.entries(value).forEach(([field, child]) => {
@@ -40,9 +31,9 @@ const pruneClearedRecords = (value: unknown, preserveRoot = false): unknown => {
 const mergeRecord = (
   current: Record<string, unknown>,
   patch: Record<string, unknown>,
-  atomicField = 'background',
+  atomicField: 'padding' | 'background',
 ): Record<string, unknown> => {
-  const result = clone(current);
+  const result: Record<string, unknown> = { ...current };
   Object.entries(patch).forEach(([field, value]) => {
     if (value === undefined) return;
     if (value === null) {
@@ -55,7 +46,7 @@ const mergeRecord = (
       isRecord(value) &&
       (Object.hasOwn(result[field], 'kind') || Object.hasOwn(value, 'kind'))
     ) {
-      result[field] = clone(value);
+      result[field] = value;
       return;
     }
 
@@ -64,64 +55,36 @@ const mergeRecord = (
       return;
     }
 
-    result[field] = clone(value);
+    result[field] = value;
   });
 
   return result;
 };
 
-const mergeAppearanceDefaults = (
-  current: Record<string, unknown> | undefined,
-  patch: Record<string, unknown>,
-): Record<string, unknown> => mergeRecord(current ?? {}, patch);
-
-const mergeLayoutDefaults = (
-  current: Record<string, unknown> | undefined,
-  patch: Record<string, unknown>,
-): Record<string, unknown> => mergeRecord(current ?? {}, patch);
-
 /**
  * 按表格默认样式语义合并两份稀疏默认值片段
  * @param current 下层默认值片段
  * @param patch 上层覆盖补丁；字段为 `null` 时清除下层对应默认值
- * @returns 合并并清理空分组后的独立默认值副本
+ * @returns 合并并清理空分组后的默认值对象
  */
 export const mergeTableDefaults = (
   current: IRTableDefaults | undefined,
   patch: DeepReadonly<IRTableDefaults> | undefined,
 ): IRTableDefaults => {
-  if (patch === undefined) return clone(current ?? {});
+  if (patch === undefined) return { ...(current ?? {}) };
 
-  const result: Record<string, unknown> = clone(current ?? {});
-  if (patch.defaultAppearance === null) {
-    delete result.defaultAppearance;
-  } else if (isRecord(patch.defaultAppearance)) {
-    result.defaultAppearance = mergeAppearanceDefaults(
-      isRecord(result.defaultAppearance) ? result.defaultAppearance : undefined,
-      patch.defaultAppearance,
-    );
-  }
-
-  if (patch.layout === null) {
-    delete result.layout;
-  } else if (isRecord(patch.layout)) {
-    result.layout = mergeLayoutDefaults(isRecord(result.layout) ? result.layout : undefined, patch.layout);
-  }
-
-  if (patch.defaultCellLayout === null) {
-    delete result.defaultCellLayout;
-  } else if (isRecord(patch.defaultCellLayout)) {
-    result.defaultCellLayout = mergeRecord(
-      isRecord(result.defaultCellLayout) ? result.defaultCellLayout : {},
-      patch.defaultCellLayout,
-      'padding',
-    );
-  }
-
-  if (patch.defaultVisual === null) {
-    delete result.defaultVisual;
-  } else if (isRecord(patch.defaultVisual)) {
-    result.defaultVisual = mergeRecord(isRecord(result.defaultVisual) ? result.defaultVisual : {}, patch.defaultVisual);
+  const result: Record<string, unknown> = { ...(current ?? {}) };
+  for (const key of ['defaultAppearance', 'layout', 'defaultCellLayout', 'defaultVisual'] as const) {
+    const group = patch[key];
+    if (group === null) delete result[key];
+    else if (isRecord(group)) {
+      const base = result[key];
+      result[key] = mergeRecord(
+        isRecord(base) ? base : {},
+        group,
+        key === 'defaultCellLayout' ? 'padding' : 'background',
+      );
+    }
   }
 
   return pruneClearedRecords(result, true) as IRTableDefaults;
@@ -131,7 +94,7 @@ const sourceRecordsOf = (layers: ReadonlyArray<TableThemeDefaultsSource>): Reado
   layers.map(layer => ({
     kind: layer.kind,
     path: layer.path,
-    ...(layer.defaults === undefined ? {} : { defaults: clone(layer.defaults) }),
+    ...(layer.defaults === undefined ? {} : { defaults: layer.defaults }),
   }));
 
 /**
@@ -142,7 +105,7 @@ const sourceRecordsOf = (layers: ReadonlyArray<TableThemeDefaultsSource>): Reado
  * @throws {RetikzTableError} 当指定了主题名称但未注册对应定义、存在重复注册或主题解析器抛错时抛出
  */
 export const resolveTableThemeDefaults = (
-  effectiveTheme: TableThemeContext = defaultTheme,
+  effectiveTheme: TableThemeContext = DEFAULT_CANONICAL_THEME,
   tableThemeDefinitions: ReadonlyArray<TableThemeDefinition> | undefined = undefined,
 ): TableThemeDefaultsResolution => {
   const { name, mode, colors } = effectiveTheme;
@@ -160,11 +123,12 @@ export const resolveTableThemeDefaults = (
   ];
   if (definition !== undefined) {
     try {
-      const source = clone(definition.resolve(effectiveTheme));
+      const source = definition.resolve(effectiveTheme);
+      const parsedDefaults = source.defaults === undefined ? undefined : TableDefaultsSchema.parse(source.defaults);
       layers.push({
         kind: 'style',
         path: `$style/${name}/${mode}`,
-        ...(source.defaults === undefined ? {} : { defaults: source.defaults }),
+        ...(parsedDefaults === undefined ? {} : { defaults: parsedDefaults }),
       });
     } catch (cause) {
       throw new RetikzTableError(`Table theme '${name}' resolution failed.`, { cause });
@@ -176,10 +140,10 @@ export const resolveTableThemeDefaults = (
     {},
   );
 
-  return deepFreeze({
+  return {
     ...(name === undefined ? {} : { name }),
     mode,
     defaults,
     layers: sourceRecordsOf(layers),
-  });
+  };
 };

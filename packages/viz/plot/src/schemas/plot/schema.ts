@@ -12,7 +12,6 @@ import type { infer as ZodInfer, RefinementCtx, ZodArray, ZodObject, input as Zo
 
 import { CoordinateOperationSchema } from '../coordinate';
 import { GuideSchema, GuideTextStyleSchema } from '../guide';
-import { BoxPaddingSchema } from '../layout';
 import { MarkSchema } from '../mark';
 import { ScaleOperationSchema } from '../scale';
 import { PlotAxisRulesSchema, PlotDefaultsSchema } from '../theme';
@@ -39,6 +38,14 @@ export const PlotScopedDataExecutionSchema = strictObject({
 export const PlotDataExecutionSchema = union([DataExecutionSchema, PlotScopedDataExecutionSchema]).describe(
   'Shared execution defaults or independent root and marks defaults; individual declarations override their scope',
 );
+
+/** 校验绘图组合边框周围的可选四边内边距 */
+export const BoxPaddingSchema = strictObject({
+  top: NonNegativeNumberSchema.optional().describe('Top padding in user units'),
+  right: NonNegativeNumberSchema.optional().describe('Right padding in user units'),
+  bottom: NonNegativeNumberSchema.optional().describe('Bottom padding in user units'),
+  left: NonNegativeNumberSchema.optional().describe('Left padding in user units'),
+}).describe('Optional per-side padding around a plot composition frame');
 
 /** 校验绘图组合中面板、轨道、坐标轴、标签及外缘间距 */
 export const CompositionSpacingSchema = strictObject({
@@ -138,22 +145,15 @@ const PlotFacetConfigurationBaseSchema = strictObject({
   ...PlotFacetOptionsSchema.shape,
 });
 
-const refinePlotFacetConfiguration = (
-  facet: ZodInfer<typeof PlotFacetConfigurationBaseSchema>,
-  context: RefinementCtx,
-): void => {
-  if (facet.row === undefined && facet.column === undefined) {
-    context.addIssue({
-      code: 'custom',
-      path: ['row'],
-      message: 'facet grid requires at least one of row or column',
-    });
-  }
-};
+const hasFacetDimension = (facet: ZodInfer<typeof PlotFacetConfigurationBaseSchema>): boolean =>
+  facet.row !== undefined || facet.column !== undefined;
+
+const facetDimensionError = { path: ['row'], error: 'facet grid requires at least one of row or column' };
 
 /** 校验 Plot 与上层分面编写入口共用的可序列化事实 */
-export const PlotFacetConfigurationSchema = PlotFacetConfigurationBaseSchema.superRefine(
-  refinePlotFacetConfiguration,
+export const PlotFacetConfigurationSchema = PlotFacetConfigurationBaseSchema.refine(
+  hasFacetDimension,
+  facetDimensionError,
 ).describe('JSON-safe authored facts shared by Plot and higher-level facet authoring');
 
 /** 校验从数据行派生面板坐标视图的分面排列 */
@@ -168,7 +168,7 @@ export const FacetArrangementSchema = strictObject({
     'Panel view id template supporting {arrangement}, {row}, {column}, and {panel} placeholders',
   ),
 })
-  .superRefine(refinePlotFacetConfiguration)
+  .refine(hasFacetDimension, facetDimensionError)
   .describe('Facet arrangement that derives panel coordinate views from data rows');
 
 const ScaffoldTrackBandSchema = strictObject({

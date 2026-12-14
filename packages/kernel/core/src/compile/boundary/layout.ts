@@ -20,7 +20,7 @@ import type { IRAnchorRef, IRBoundary, IRPosition } from '../../schemas';
 import type { Side } from '../../shared';
 import { boundsConnectionEnvelope, CenterAnchor, isAnchor, rect as rectOps } from '../../shared';
 import { BuiltinCompileWarningCode, snapshotProviderPosition } from '../_shared';
-import { calculateExpandedBoundaryRect } from './helpers';
+import { calculateExpandedBoundaryRect } from './projection';
 import type { BoundaryResolution, BoundaryState, BoundaryVisualResolution, CompiledBoundaryGeometry } from './types';
 
 /** 同一 layout 在局部 / 全局投影后尺寸可能不同，缓存 key 必须包含 rect 几何 */

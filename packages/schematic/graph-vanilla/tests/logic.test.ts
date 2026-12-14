@@ -512,6 +512,10 @@ describe('Graph Vanilla 嵌入适配器', () => {
   });
 
   it('将 Graph 定义保留在 Source IR 之外，并使用内置定义编译独立成员', () => {
+    const empty = lower(graph({ entityRoles: undefined, graphThemeDefinitions: undefined }), graphInputEmbedAdapter);
+    expect(empty.node).not.toHaveProperty('entityRoles');
+    expect(empty.node).not.toHaveProperty('graphThemeDefinitions');
+
     const entityRole = defineEntityRole({
       role: 'custom-entity',
       description: 'Custom Entity role',

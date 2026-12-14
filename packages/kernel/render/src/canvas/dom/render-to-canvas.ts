@@ -1,9 +1,10 @@
 import type { Scene } from '@retikz/core';
+import { assertPositiveNumber } from '@retikz/foundation';
 
 import { drawScene } from '..';
 import type { DrawOptions } from '..';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { createCssColorNormalizer, sceneFitMatrix } from '../internal';
+import { createCssColorNormalizer, resolveCanvasPixelRatio, sceneFitMatrix } from '../internal';
 
 /** HTMLCanvasElement 渲染选项 */
 export type RenderOptions = DrawOptions & {
@@ -13,15 +14,13 @@ export type RenderOptions = DrawOptions & {
   devicePixelRatio?: number;
 };
 
-const getDevicePixelRatio = (options: RenderOptions): number => {
-  if (options.devicePixelRatio !== undefined) {
-    return Number.isFinite(options.devicePixelRatio) && options.devicePixelRatio > 0 ? options.devicePixelRatio : 1;
-  }
-
-  const ratio = globalThis.devicePixelRatio;
-
-  return typeof ratio === 'number' && Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
-};
+const assertPositiveFinite = (name: string, value: number): void =>
+  assertPositiveNumber(
+    value,
+    name,
+    () =>
+      new RetikzRenderError(RetikzRenderErrorCode.Canvas, `renderToCanvas: ${name} must be a positive finite number.`),
+  );
 
 const getCanvasDefaultFontFamily = (canvas: HTMLCanvasElement): string | undefined => {
   if (typeof getComputedStyle === 'undefined') return undefined;
@@ -60,20 +59,13 @@ const normalizeCssColorViaCanvas = createCssColorNormalizer(() =>
 
 /** 将 Scene 渲染到 HTMLCanvasElement */
 export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options: RenderOptions = {}): void => {
-  const assertPositiveFinite = (name: string, value: number): void => {
-    if (!Number.isFinite(value) || value <= 0) {
-      throw new RetikzRenderError(
-        RetikzRenderErrorCode.Canvas,
-        `renderToCanvas: ${name} must be a positive finite number.`,
-      );
-    }
-  };
-
   const ctx = canvas.getContext('2d');
   if (!ctx)
     throw new RetikzRenderError(RetikzRenderErrorCode.Canvas, 'renderToCanvas: unable to acquire 2d canvas context.');
 
-  const devicePixelRatio = getDevicePixelRatio(options);
+  const devicePixelRatio = resolveCanvasPixelRatio(
+    options.devicePixelRatio === undefined ? globalThis.devicePixelRatio : options.devicePixelRatio,
+  );
   if (!Number.isFinite(scene.layout.x)) {
     throw new RetikzRenderError(
       RetikzRenderErrorCode.Canvas,

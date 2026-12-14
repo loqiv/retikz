@@ -11,49 +11,47 @@ export type ScopeZIndexPreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const ScopeZIndexPreview = (values: ScopeZIndexPreviewValues) => {
-  return (
-    <Layout>
-      <Scope position={[-22, -14]} zIndex={values.scopeA}>
-        <Node
-          id="a1"
-          position={[0, 0]}
-          zIndex={values.nodeA1}
-          style={{ fill: 'tomato', stroke: 'darkred', strokeWidth: 1 }}
-          layout={{ minimumSize: 76 }}
-        >
-          A1
-        </Node>
-        <Node
-          id="a2"
-          position={[40, 0]}
-          zIndex={values.nodeA2}
-          style={{ fill: 'gold', stroke: 'darkorange', strokeWidth: 1 }}
-          layout={{ minimumSize: 76 }}
-        >
-          A2
-        </Node>
-      </Scope>
-      <Scope position={[22, 26]} zIndex={values.scopeB}>
-        <Node
-          id="b1"
-          position={[0, 0]}
-          zIndex={values.nodeB1}
-          style={{ fill: 'dodgerblue', stroke: 'darkblue', strokeWidth: 1 }}
-          layout={{ minimumSize: 76 }}
-        >
-          B1
-        </Node>
-        <Node
-          id="b2"
-          position={[40, 0]}
-          zIndex={values.nodeB2}
-          style={{ fill: 'mediumseagreen', stroke: 'darkgreen', strokeWidth: 1 }}
-          layout={{ minimumSize: 76 }}
-        >
-          B2
-        </Node>
-      </Scope>
-    </Layout>
-  );
-};
+export const ScopeZIndexPreview = (values: ScopeZIndexPreviewValues) => (
+  <Layout>
+    <Scope position={[-22, -14]} zIndex={values.scopeA}>
+      <Node
+        id="a1"
+        position={[0, 0]}
+        zIndex={values.nodeA1}
+        style={{ fill: 'tomato', stroke: 'darkred', strokeWidth: 1 }}
+        layout={{ minimumSize: 76 }}
+      >
+        A1
+      </Node>
+      <Node
+        id="a2"
+        position={[40, 0]}
+        zIndex={values.nodeA2}
+        style={{ fill: 'gold', stroke: 'darkorange', strokeWidth: 1 }}
+        layout={{ minimumSize: 76 }}
+      >
+        A2
+      </Node>
+    </Scope>
+    <Scope position={[22, 26]} zIndex={values.scopeB}>
+      <Node
+        id="b1"
+        position={[0, 0]}
+        zIndex={values.nodeB1}
+        style={{ fill: 'dodgerblue', stroke: 'darkblue', strokeWidth: 1 }}
+        layout={{ minimumSize: 76 }}
+      >
+        B1
+      </Node>
+      <Node
+        id="b2"
+        position={[40, 0]}
+        zIndex={values.nodeB2}
+        style={{ fill: 'mediumseagreen', stroke: 'darkgreen', strokeWidth: 1 }}
+        layout={{ minimumSize: 76 }}
+      >
+        B2
+      </Node>
+    </Scope>
+  </Layout>
+);

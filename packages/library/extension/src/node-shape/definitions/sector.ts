@@ -23,7 +23,7 @@ import {
   pointAtArcAngle,
   worldToLocal,
 } from '@retikz/math';
-import type { CenteredBox, Position } from '@retikz/math';
+import type { BoundsHalfAxes, CenteredBox, Position } from '@retikz/math';
 import type { infer as ZodInfer } from 'zod';
 import { number, strictObject } from 'zod';
 
@@ -64,7 +64,7 @@ type SectorGeometry = {
   /** 归一化后的起止与中间角度（角度制） */
   range: { start: number; end: number; mid: number };
   /** 扇区轴对齐包围盒的半宽与半高 */
-  aabbHalfAxes: { halfWidth: number; halfHeight: number };
+  aabbHalfAxes: BoundsHalfAxes;
   /** 扇区圆心相对轴对齐包围盒中心的偏移量 */
   apexOffset: Position;
   /** 扇区面积质心相对轴对齐包围盒中心的偏移量 */

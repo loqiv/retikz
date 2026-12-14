@@ -16,6 +16,7 @@ import type {
 } from '@retikz/core';
 import { BuiltinCompileWarningCode, calculateBoundsOfPrimitives, createContractViolationError } from '@retikz/core';
 import { jsonStructuralEquals } from '@retikz/foundation';
+import { isFiniteBoundsRect } from '@retikz/math';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import { CompileProvenanceTracker } from '../../provenance';
@@ -341,10 +342,7 @@ export const probeCompositeLayout = (
   const probeFrameDepth = namespaceStack.depth - 1;
   const allocationBounds = boundsRectOf(laid);
   if (
-    !Number.isFinite(allocationBounds.x) ||
-    !Number.isFinite(allocationBounds.y) ||
-    !Number.isFinite(allocationBounds.width) ||
-    !Number.isFinite(allocationBounds.height) ||
+    !isFiniteBoundsRect(allocationBounds) ||
     !Number.isFinite(allocationBounds.x + allocationBounds.width) ||
     !Number.isFinite(allocationBounds.y + allocationBounds.height)
   ) {

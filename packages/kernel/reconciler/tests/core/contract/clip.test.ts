@@ -63,15 +63,13 @@ describe('裁剪定义契约', () => {
       kind: 'ticket',
       schema: TicketClipSchema,
 
-      lower: spec => {
-        return {
-          commands: [
-            { kind: 'move', to: [0, 0] },
-            { kind: 'line', to: [spec.params.size, spec.params.size] },
-          ],
-          fillRule: 'nonzero',
-        };
-      },
+      lower: spec => ({
+        commands: [
+          { kind: 'move', to: [0, 0] },
+          { kind: 'line', to: [spec.params.size, spec.params.size] },
+        ],
+        fillRule: 'nonzero',
+      }),
     });
     const spec = { kind: 'ticket', params: { size: 4 } } as const;
 

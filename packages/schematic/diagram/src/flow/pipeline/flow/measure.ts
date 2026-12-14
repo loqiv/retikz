@@ -26,6 +26,7 @@ import type {
 import { mergeFlowLayoutIntent, resolveEffectiveFlowLayout, resolveEffectiveFlowPlacement } from '../../resolve';
 import type { IRFlowLayout } from '../../schemas';
 import type { IRFlowLayoutIntent } from '../../schemas';
+import { findCommonFlowScope } from '../../shared/geometry';
 import { allocateFlowGroupHeights } from './container-height';
 import { allocateFlowContainerWidths } from './container-width';
 import type { FlowElementMeasurement, FlowMeasurement } from './types';
@@ -246,21 +247,6 @@ const measureElements = (
     }
   });
 
-const commonScopeId = (
-  sourceScopes: ReadonlyArray<string>,
-  targetScopes: ReadonlyArray<string>,
-): string | undefined => {
-  let scopeId: string | undefined;
-  const sharedLength = Math.min(sourceScopes.length, targetScopes.length);
-
-  for (let index = 0; index < sharedLength; index += 1) {
-    if (sourceScopes[index] !== targetScopes[index]) break;
-    scopeId = sourceScopes[index];
-  }
-
-  return scopeId;
-};
-
 const relationInputs = (
   diagram: CanonicalFlowDiagram,
   context: CompositeCompileContext,
@@ -272,7 +258,7 @@ const relationInputs = (
   diagram.relations.map(relation => {
     const sourceScopes = state.scopePaths.get(relation.source.source.id) ?? [];
     const targetScopes = state.scopePaths.get(relation.source.target.id) ?? [];
-    const scopeId = commonScopeId(sourceScopes, targetScopes);
+    const scopeId = findCommonFlowScope(sourceScopes, targetScopes);
     const scopeLayout = scopeId === undefined ? rootLayout : (state.effectiveLayouts.get(scopeId) ?? rootLayout);
     const routing = resolveEffectiveFlowLayout(definition, {}, scopeLayout, relation.routing).routing;
     const labelSize = measureRelationLabel(relation, context, graphOptions);

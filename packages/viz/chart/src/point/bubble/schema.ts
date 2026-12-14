@@ -1,3 +1,4 @@
+import { PointAutoPaddingSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, literal, strictObject } from 'zod';
 
@@ -5,7 +6,6 @@ import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/s
 import {
   createPointChartMarkSchema,
   PointMarkEncodingWithoutSizeSchema,
-  PointAutoPaddingSchema,
   PointPositionDomainPaddingSchema,
   PointPropertiesWithoutSizeSchema,
 } from '../_shared';

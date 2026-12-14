@@ -28,7 +28,7 @@ const ProvenanceContract: FC<ProvenanceContractProps> = props => {
             sectionFieldDirections={{ attributes: 'column' }}
             attributes={[
               { name: 'result.scene', type: 'Scene' },
-              { name: 'result.artifacts', type: 'CompositeArtifact[]' },
+              { name: 'result.artifacts?', type: 'CompositeArtifact[]' },
               { name: 'diagnostics', type: 'CompileWarning[]' },
               { id: 'pc-f-prov', name: 'provenance?', type: 'CompileSceneProvenance' },
             ]}

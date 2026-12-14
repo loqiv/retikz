@@ -19,7 +19,8 @@ import { resolveGraphThemeRegistry } from '../theme';
 
 /** 按注册键合并多组定义，相同对象引用自动去重，不同引用视为冲突 */
 const mergeDefinitionCollection = <TDefinition>(
-  collections: ReadonlyArray<ReadonlyArray<TDefinition> | undefined>,
+  optionSets: ReadonlyArray<GraphDefinitionOptions>,
+  selectDefinitions: (options: GraphDefinitionOptions) => ReadonlyArray<TDefinition> | undefined,
   options: {
     /** 当前合并的扩展能力字段名 */
     capability: keyof GraphDefinitionOptions;
@@ -32,8 +33,8 @@ const mergeDefinitionCollection = <TDefinition>(
   const definitions = new Map<string, TDefinition>();
   const { capability, label, keyOf } = options;
 
-  for (const collection of collections) {
-    for (const definition of collection ?? []) {
+  for (const optionSet of optionSets) {
+    for (const definition of selectDefinitions(optionSet) ?? []) {
       const key = keyOf(definition);
       const existing = definitions.get(key);
       if (existing === undefined) {
@@ -81,62 +82,41 @@ export type GraphDefinitionRegistries = Readonly<{
 export const mergeGraphDefinitionOptions = (
   optionSets: ReadonlyArray<GraphDefinitionOptions>,
 ): GraphDefinitionOptions => ({
-  entityRoles: mergeDefinitionCollection(
-    optionSets.map(options => options.entityRoles),
-    {
-      capability: 'entityRoles',
-      label: 'Entity role',
-      keyOf: definition => definition.role,
-    },
-  ),
-  entityKinds: mergeDefinitionCollection(
-    optionSets.map(options => options.entityKinds),
-    {
-      capability: 'entityKinds',
-      label: 'Entity kind',
-      keyOf: definition => JSON.stringify([definition.role, definition.kind]),
-    },
-  ),
-  entityPredicates: mergeDefinitionCollection(
-    optionSets.map(options => options.entityPredicates),
-    {
-      capability: 'entityPredicates',
-      label: 'Entity predicate',
-      keyOf: definition => definition.name,
-    },
-  ),
-  relationRoles: mergeDefinitionCollection(
-    optionSets.map(options => options.relationRoles),
-    {
-      capability: 'relationRoles',
-      label: 'Relation role',
-      keyOf: definition => definition.role,
-    },
-  ),
-  relationKinds: mergeDefinitionCollection(
-    optionSets.map(options => options.relationKinds),
-    {
-      capability: 'relationKinds',
-      label: 'Relation kind',
-      keyOf: definition => definition.kind,
-    },
-  ),
-  relationPredicates: mergeDefinitionCollection(
-    optionSets.map(options => options.relationPredicates),
-    {
-      capability: 'relationPredicates',
-      label: 'Relation predicate',
-      keyOf: definition => definition.name,
-    },
-  ),
-  graphThemeDefinitions: mergeDefinitionCollection(
-    optionSets.map(options => options.graphThemeDefinitions),
-    {
-      capability: 'graphThemeDefinitions',
-      label: 'Graph theme',
-      keyOf: definition => definition.name,
-    },
-  ),
+  entityRoles: mergeDefinitionCollection(optionSets, options => options.entityRoles, {
+    capability: 'entityRoles',
+    label: 'Entity role',
+    keyOf: definition => definition.role,
+  }),
+  entityKinds: mergeDefinitionCollection(optionSets, options => options.entityKinds, {
+    capability: 'entityKinds',
+    label: 'Entity kind',
+    keyOf: definition => JSON.stringify([definition.role, definition.kind]),
+  }),
+  entityPredicates: mergeDefinitionCollection(optionSets, options => options.entityPredicates, {
+    capability: 'entityPredicates',
+    label: 'Entity predicate',
+    keyOf: definition => definition.name,
+  }),
+  relationRoles: mergeDefinitionCollection(optionSets, options => options.relationRoles, {
+    capability: 'relationRoles',
+    label: 'Relation role',
+    keyOf: definition => definition.role,
+  }),
+  relationKinds: mergeDefinitionCollection(optionSets, options => options.relationKinds, {
+    capability: 'relationKinds',
+    label: 'Relation kind',
+    keyOf: definition => definition.kind,
+  }),
+  relationPredicates: mergeDefinitionCollection(optionSets, options => options.relationPredicates, {
+    capability: 'relationPredicates',
+    label: 'Relation predicate',
+    keyOf: definition => definition.name,
+  }),
+  graphThemeDefinitions: mergeDefinitionCollection(optionSets, options => options.graphThemeDefinitions, {
+    capability: 'graphThemeDefinitions',
+    label: 'Graph theme',
+    keyOf: definition => definition.name,
+  }),
 });
 
 /**
@@ -163,3 +143,13 @@ export const resolveGraphDefinitionOptions = (options: GraphDefinitionOptions = 
     graphThemeDefinitions: resolveGraphThemeRegistry(options.graphThemeDefinitions),
   };
 };
+
+/**
+ * 合并全部 Graph 运行时提供者贡献并构建共享注册表
+ * @param contributions 各宿主或嵌入节点提交的扩展定义集合
+ * @returns 合并并校验完成的 Graph 注册表集合
+ * @throws {RetikzGraphError} 存在定义冲突、重复注册或无效引用时抛出对应错误码
+ */
+export const resolveGraphRuntimeOptions = (
+  contributions: ReadonlyArray<GraphDefinitionOptions>,
+): GraphDefinitionRegistries => resolveGraphDefinitionOptions(mergeGraphDefinitionOptions(contributions));

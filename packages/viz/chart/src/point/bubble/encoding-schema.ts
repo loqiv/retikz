@@ -6,7 +6,8 @@ import {
   ChartPositionScaleBindingSchema,
   ChartPartitionEncodingSchema,
   createChartPositionEncodingSchema,
-  refineChartFacetEncodings,
+  chartFacetError,
+  hasValidChartFacet,
 } from '../../_chart/schemas';
 import {
   PointColorEncodingSchema,
@@ -54,7 +55,7 @@ export const BubbleChartEncodingsSchema = strictObject({
   column: ChartPartitionEncodingSchema.optional(),
   facet: PlotFacetOptionsSchema.optional(),
 })
-  .superRefine((encodings, context) => refineChartFacetEncodings(encodings, context, 'Bubble'))
+  .refine(hasValidChartFacet, chartFacetError('Bubble'))
   .describe('Bubble Chart exact field mapping plan');
 
 /** 气泡图位置轴比例尺绑定 */

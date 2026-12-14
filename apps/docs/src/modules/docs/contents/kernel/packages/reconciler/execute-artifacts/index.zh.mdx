@@ -7,16 +7,16 @@ description: 理解 SceneCompilationSnapshot 如何汇集 Scene、领域产物�
 
 ## 快照结构：四个消费入口
 
-收尾函数 <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink> 把已完成绘制收尾的子树输出打包成冻结的 <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/execute/types.ts" startLine={128}>`SceneCompilationSnapshot`</ApiSourceLink>：其中 `result` 承载给下游直接消费的编译产物（`scene` 与 `artifacts`），顶层并列附带 `diagnostics` 与可选的 `provenance`。
+收尾函数 <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink> 把已完成绘制收尾的子树输出打包成冻结的 <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/execute/types.ts" startLine={128}>`SceneCompilationSnapshot`</ApiSourceLink>：其中 `result` 承载给下游直接消费的编译产物（`scene` 与按需收集的 `artifacts`），顶层并列附带 `diagnostics` 与可选的 `provenance`。
 
 <ComponentPreview files="snapshot-overview-flow" mode="simple" type="flow" />
 
-| 消费需求                     | 读取路径           | 成功编译时的保证                                                             |
-| ---------------------------- | ------------------ | ---------------------------------------------------------------------------- |
-| 绘制完整画面                 | `result.scene`     | 始终存在；`resources.paints`、`resources.clips` 与 `animations` 允许为空数组 |
-| 读取复合组件附带数据         | `result.artifacts` | 始终为冻结数组，按声明与展开序稳定排列；无产物时为 `[]`                      |
-| 获取全部编译期警告           | `diagnostics`      | 始终为冻结数组，合并根动画解析警告并按确定性顺序排序；无警告时为 `[]`        |
-| 追溯“某条声明画出了哪些图元” | `provenance`       | 仅当执行选项 `captureProvenance: true` 时提供；默认省略该字段且零追踪开销    |
+| 消费需求                     | 读取路径           | 成功编译时的保证                                                                                                    |
+| ---------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 绘制完整画面                 | `result.scene`     | 始终存在；`resources.paints`、`resources.clips` 与 `animations` 允许为空数组                                        |
+| 读取复合组件附带数据         | `result.artifacts` | 仅当执行选项 `captureArtifacts: true` 时提供，为按声明与展开序稳定排列的冻结数组（无产物时为 `[]`）；默认省略该字段 |
+| 获取全部编译期警告           | `diagnostics`      | 始终为冻结数组，合并根动画解析警告并按确定性顺序排序；无警告时为 `[]`                                               |
+| 追溯“某条声明画出了哪些图元” | `provenance`       | 仅当执行选项 `captureProvenance: true` 时提供；默认省略该字段且零追踪开销                                           |
 
 ## 场景收尾：排序、视口、资源与根动画
 
@@ -25,7 +25,7 @@ description: 理解 SceneCompilationSnapshot 如何汇集 Scene、领域产物�
 - **编译期确定绘制顺序**：每个 Scope 组内与根层在完成延迟路径回填后，都会按 `zIndex`（未指定按 `0` 处理）对同层图元执行稳定排序，同值保持原始声明顺序。排序完成后 `zIndex` 不再写入最终图元，下游渲染器直接按数组顺序绘制即可。
 - **自动视口与显式 `viewBox`**：若根声明未提供 `viewBox`，收尾器先校验 `padding`（默认 `10`，必须为非负有限数），再结合子树汇总的 `visualBounds` 与运行环境的数值舍入器（`context.layout.round`）计算自动布局视口；若作者指定了 `viewBox`，则直接转换并按同一规则舍入输出，不再受 `padding` 影响。
 - **资源与根动画封装**：从本次工作区取出 `paintRegistry` 与 `clipRegistry` 登记的渐变、图案和裁剪资源写入 `scene.resources`；同时调用 Core 解析根声明上的镜头动画轨道写入 `scene.animations`，期间产生的根动画警告也会一并合入 `diagnostics`。
-- **领域产物冻结**：`result.artifacts` 收集复合组件显式返回的 <ApiSourceLink label="CompositeArtifact" path="packages/kernel/core/src/contract/composite/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> 列表。每条记录包含 `namespace`、`type`、`occurrence`（产生该数据的声明与展开位置）以及经 `artifactSchema` 校验并深度冻结的 JSON `value`。普通节点和路径不会产出领域产物。
+- **领域产物按需冻结**：仅当执行选项 `captureArtifacts: true` 时，`result.artifacts` 才会收集复合组件显式返回的 <ApiSourceLink label="CompositeArtifact" path="packages/kernel/core/src/contract/composite/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> 列表。每条记录包含 `namespace`、`type`、`occurrence`（产生该数据的声明与展开位置）以及经 `artifactSchema` 声明检查并深度冻结的 JSON `value`（运行时不重复执行 Zod 解析）；未开启 `captureArtifacts` 时会跳过产物克隆、冻结与排序并省略 `result.artifacts`。普通节点和路径不会产出领域产物。
 
 ## 三层 Occurrence：从遍历定位到跨版本比较
 
@@ -79,7 +79,7 @@ type SceneOccurrence = Readonly<{
 <ComponentPreview files="occurrence-evolution-flow" mode="simple" type="flow" />
 
 - **怎么来的**：遍历作者原始树时，<ApiSourceLink label="CompileOccurrenceLocator" path="packages/kernel/core/src/contract/occurrence.ts" startLine={28}>`CompileOccurrenceLocator`</ApiSourceLink> 用 `sourcePath` 记录最近的原始 IR 路径（如 `['children', 2]`），`expansionPath` 为空；每进入一层复合输出、布局试算、重放或生成 Scope 子项，就在 `expansionPath` 末尾追加 `{ kind, index }`，精确区分同一复合声明展开出的不同子项。整图排序收尾后，`captureScene` 前序扫描最终图元树产出版本无关的 <ApiSourceLink label="CompileSceneOccurrence" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={53}>`CompileSceneOccurrence`</ApiSourceLink>；最终提交时再由 `resolveSceneTopology` 填入实际 `revision`，生成 <ApiSourceLink label="SceneOccurrence" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={75}>`SceneOccurrence`</ApiSourceLink>。
-- **怎么比较与排序**：编译期比较两个实例先后顺序调用 <ApiSourceLink label="compareCompileOccurrences" path="packages/kernel/core/src/contract/occurrence.ts" startLine={53}>`compareCompileOccurrences`</ApiSourceLink>（先按字典序比 `sourcePath`，再比 `expansionPath` 的 `index` 链），用于警告和 `artifacts` 的确定性排序；提交后跨版本匹配图元身份调用 <ApiSourceLink label="sceneIdentityEquals" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={34}>`sceneIdentityEquals`</ApiSourceLink>，逐段比对 `identity.path` 的字符串值，与图元在数组中的下标解耦。
+- **怎么比较与排序**：编译期比较两个实例先后顺序调用 <ApiSourceLink label="compareCompileOccurrences" path="packages/kernel/core/src/contract/occurrence.ts" startLine={53}>`compareCompileOccurrences`</ApiSourceLink>（先按字典序比 `sourcePath`，再比 `expansionPath` 的 `index` 链），用于警告和 `artifacts` 的确定性排序；提交后跨版本匹配图元身份调用 <ApiSourceLink label="sceneIdentityEquals" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={35}>`sceneIdentityEquals`</ApiSourceLink>，逐段比对 `identity.path` 的字符串值，与图元在数组中的下标解耦。
 
 ## 来源追踪：CompileProvenanceTracker
 
@@ -111,12 +111,12 @@ type SceneOccurrence = Readonly<{
 
 `provenance`（<ApiSourceLink label="CompileSceneProvenance" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={65}>`CompileSceneProvenance`</ApiSourceLink>）回答“**这次编译里每个图元是谁画的**”，是**不带版本号的半成品模板**——因为静态编译产出快照时，尚不知道它最终会被当作第几个 `revision` 提交。而提交阶段生成的 **`topology`** 回答“**在第 N 次提交里，画面上每个图元的正式身份证号与父子挂接关系是什么**”，专门供增量 diff（`SceneOutputPatch`）和保留式渲染器判断新旧版本中的两个图元能否原地复用同一宿主节点。
 
-在 `captureScene` 阶段，<ApiSourceLink label="createOwnerPathResolver" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={38}>`createOwnerPathResolver`</ApiSourceLink> 先为每个实体生成版本无关的 `ownerPath` 模板：
+在 `captureScene` 阶段，<ApiSourceLink label="createOwnerPathResolver" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={39}>`createOwnerPathResolver`</ApiSourceLink> 先为每个实体生成版本无关的 `ownerPath` 模板：
 
 - **稳定具名实体**（非生成、有非空 `id` 且在所属命名空间内无重名冲突）：路径为 `[...parent, kind, id]`，不依赖版本号，跨版本可稳定识别。
 - **候选实体**（匿名元素、复合生成元素，或同一命名空间内存在重名冲突的双方）：路径中插入一个 `null` 版本占位段（`[...parent, 'candidate', null, kind, index]`），避免把不同版本的同名歧义或匿名位置误判为同一实体。
 
-真正提交时，调用 <ApiSourceLink label="resolveSceneTopology" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={103}>`resolveSceneTopology`</ApiSourceLink> 传入 `provenance` 与实际提交版本号 `revision`。函数线性遍历 `provenance.occurrences`，由内部的 `createSceneBindingResolver` 把模板中的 `null` 段替换为 `String(revision)` 形成 `semanticOwner`，再追加 `'emission'`、`role` 与 `ordinal` 拼出每个图元的唯一 <ApiSourceLink label="SceneIdentity" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={72}>`SceneIdentity`</ApiSourceLink>：
+真正提交时，调用 <ApiSourceLink label="resolveSceneTopology" path="packages/kernel/reconciler/src/execute/provenance/identity.ts" startLine={104}>`resolveSceneTopology`</ApiSourceLink> 传入 `provenance` 与实际提交版本号 `revision`。函数线性遍历 `provenance.occurrences`，由内部的 `createSceneBindingResolver` 把模板中的 `null` 段替换为 `String(revision)` 形成 `semanticOwner`，再追加 `'emission'`、`role` 与 `ordinal` 拼出每个图元的唯一 <ApiSourceLink label="SceneIdentity" path="packages/kernel/reconciler/src/execute/provenance/types.ts" startLine={72}>`SceneIdentity`</ApiSourceLink>：
 
 <ComponentPreview files="topology-binding-flow" mode="simple" type="flow" />
 

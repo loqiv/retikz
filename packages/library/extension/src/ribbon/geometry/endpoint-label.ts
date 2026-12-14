@@ -1,10 +1,10 @@
 import type { InputPathBoundaryLabel } from '@retikz/core';
-import { curve } from '@retikz/math';
+import { curve, vector2 } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { CanonicalRibbonEndpoint } from '../resolve';
 import type { RibbonEndpointGeometry } from './caps';
-import { commandsToSegmentInputs, segmentInputToCurve } from './centerline';
+import { commandsToCurves } from './centerline';
 
 /**
  * 根据端帽在端面外向上的最远突出位置生成端点边界标签的布局请求
@@ -23,14 +23,13 @@ export const endpointLabelInput = (
   if (config.label === undefined) return [];
 
   const { center, outward, commands } = geometry;
-  const projections = commandsToSegmentInputs(commands, `${endpoint}.cap`).map(
-    input => curve.projectedRange(segmentInputToCurve(input), outward).max,
-  );
-
-  // 即使端帽宽度为零导致所有退化曲线段被过滤，也保留起点投影以保证结果有效
+  // 零宽端帽也可用起点的投影定位标签。
   const first = commands[0];
-  if (first.kind === 'move') projections.push(first.to[0] * outward[0] + first.to[1] * outward[1]);
-  const h = Math.max(...projections) - center[0] * outward[0] - center[1] * outward[1];
+  let support = first.kind === 'move' ? vector2.dot(first.to, outward) : -Infinity;
+  for (const segment of commandsToCurves(commands, `${endpoint}.cap`)) {
+    support = Math.max(support, curve.projectedRange(segment, outward).max);
+  }
+  const h = support - vector2.dot(center, outward);
   if (!Number.isFinite(h))
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.GeometryInvalid,

@@ -153,7 +153,7 @@ const collectRenderSeriesEntries = (
 const hasContextOptions = (opts: PlotLocatorOptions | undefined): boolean =>
   opts?.coordinateView !== undefined || opts?.facet !== undefined || opts?.track !== undefined;
 
-const isJsonObject = (value: JsonValue): value is { [key: string]: JsonValue } =>
+const isJsonObject = (value: JsonValue): value is JsonObject =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const facetMatches = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefined): boolean => {
@@ -181,10 +181,8 @@ const facetMatches = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefin
   return true;
 };
 
-const trackMatches = (meta: JsonObject, track: PlotLocatorOptions['track']): boolean => {
-  if (track === undefined) return true;
-  return meta.track === track;
-};
+const trackMatches = (meta: JsonObject, track: PlotLocatorOptions['track']): boolean =>
+  track === undefined ? true : meta.track === track;
 
 const contextMatches = (meta: JsonObject, opts: PlotLocatorOptions | undefined): boolean => {
   if (opts?.coordinateView !== undefined && meta.coordinateView !== opts.coordinateView) return false;
@@ -402,14 +400,12 @@ export const buildPlotLocatorFromDataArtifact = (
 
     if (rest[0] === 'view' && rest.length === 4 && rest[2] === 'datum') {
       const index = Number(rest[3]);
-      if (!Number.isInteger(index)) return null;
-      return datum(index, { coordinateView: rest[1] });
+      return !Number.isInteger(index) ? null : datum(index, { coordinateView: rest[1] });
     }
 
     if (rest[0] === 'track' && rest.length === 4 && rest[2] === 'datum') {
       const index = Number(rest[3]);
-      if (!Number.isInteger(index)) return null;
-      return datum(index, { track: rest[1] });
+      return !Number.isInteger(index) ? null : datum(index, { track: rest[1] });
     }
 
     if (rest[0] === 'facet' && rest.length === 6 && rest[4] === 'datum') {
@@ -426,15 +422,10 @@ export const buildPlotLocatorFromDataArtifact = (
     const [kind, token] = rest;
     if (kind === 'datum') {
       const index = Number(token);
-      if (!Number.isInteger(index)) return null;
-      return datum(index);
+      return !Number.isInteger(index) ? null : datum(index);
     }
 
-    if (kind === 'series') {
-      return series(token);
-    }
-
-    return null;
+    return kind === 'series' ? series(token) : null;
   };
 
   return { datum, series, resolve };

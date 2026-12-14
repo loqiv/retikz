@@ -162,7 +162,7 @@ export const mdxComponents: MDXComponents = {
   strong: ({ className, ...props }) => <strong className={cn('font-medium', className)} {...props} />,
   ul: ({ className, ...props }) => <ul className={cn('my-6 ml-6 list-disc', className)} {...props} />,
   ol: ({ className, ...props }) => <ol className={cn('my-6 ml-6 list-decimal', className)} {...props} />,
-  li: ({ className, ...props }) => <li className={cn('mt-2', className)} {...props} />,
+  li: ({ className, ...props }) => <li className={cn('mt-2 [&>ol]:my-0 [&>ul]:my-0', className)} {...props} />,
   blockquote: ({ className, ...props }) => (
     <blockquote className={cn('mt-6 border-l-2 pl-6 italic', className)} {...props} />
   ),
@@ -196,7 +196,7 @@ export const mdxComponents: MDXComponents = {
   td: ({ className, ...props }) => (
     <td
       className={cn(
-        'px-4 py-2 text-left align-middle leading-5.5 first:font-semibold first:break-keep [&_br+code]:mt-1 [&_br+code]:inline-block [&[align=center]]:text-center [&[align=right]]:text-right',
+        'px-4 py-2 text-left align-middle leading-5.5 first:font-semibold first:break-keep [&_br+code]:mt-1 [&_br+code]:inline-block [&_br+code]:whitespace-nowrap [&_code:has(+br)]:inline-block [&_code:has(+br)]:whitespace-nowrap [&[align=center]]:text-center [&[align=right]]:text-right',
         className,
       )}
       {...props}

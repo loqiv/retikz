@@ -23,7 +23,7 @@ import LegendRampZhDemo from '@/modules/docs/contents/library/standard/presentat
 import { expandMdxIncludes } from '@/modules/docs/lib';
 import type { PreviewControlsDefinition } from '@/modules/docs/preview';
 
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const legendRoot = resolve(process.cwd(), 'src/modules/docs/contents/library/standard/presentation/legend');
 
@@ -50,7 +50,7 @@ const legendOf = (values: Parameters<typeof LegendPlaygroundPreview>[0]) => {
 
 const legendHorizontalCenterDelta = (Preview: FC): number => {
   const preview = buildPreviewIR(Preview);
-  const output = compileTestResult(preview.ir, { composites: [legendDefinition], padding: 0 });
+  const output = compileTestResultWithArtifacts(preview.ir, { composites: [legendDefinition], padding: 0 });
   const viewBox = output.scene.layout;
   const envelope = output.artifacts.at(0);
   if (envelope === undefined) throw new Error('Expected a Legend compile artifact');

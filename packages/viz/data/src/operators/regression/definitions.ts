@@ -48,7 +48,7 @@ const polynomialRegressionImplementation = defineRegressionImplementation({
 /** Logarithmic 拟合的纯语义定义 */
 const logarithmicRegressionDefinition = defineRegression({
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic,
-  validateExtent: assertPositiveExtent,
+  assertExtent: assertPositiveExtent,
 });
 
 /** Logarithmic 的内置计算 */
@@ -79,7 +79,7 @@ const exponentialRegressionImplementation = defineRegressionImplementation({
 /** Power 拟合的纯语义定义 */
 const powerRegressionDefinition = defineRegression({
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Power,
-  validateExtent: assertPositiveExtent,
+  assertExtent: assertPositiveExtent,
 });
 
 /** Power 的内置计算 */

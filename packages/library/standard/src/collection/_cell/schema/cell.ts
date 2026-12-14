@@ -1,16 +1,16 @@
 import {
+  GraphicStrokeSchema,
   ChildSchema,
   GraphicColorSchema,
   GraphicOpacitySchema,
   GraphicFillSchema,
-  PathStrokeSchema,
   TextVisualSchema,
   ScopePropsSchema,
 } from '@retikz/core';
 import type { IRChild } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, string, union } from 'zod';
-import type { input } from 'zod';
+import type { input, RefinementCtx } from 'zod';
 
 import { SurfaceSchema } from '../../../presentation/surface';
 
@@ -18,7 +18,7 @@ import { SurfaceSchema } from '../../../presentation/surface';
 export const CellStyleSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicOpacitySchema.shape,
-  ...PathStrokeSchema.shape,
+  ...GraphicStrokeSchema.shape,
   ...GraphicFillSchema.shape,
   ...TextVisualSchema.shape,
   cornerRadius: SurfaceSchema.shape.cornerRadius.unwrap().optional(),
@@ -97,3 +97,17 @@ export type IRCellStyle = input<typeof CellStyleSchema>;
 
 /** 集合单元格稀疏布局配置的输入类型 */
 export type IRCellLayout = input<typeof CellLayoutSchema>;
+
+/** 校验队列与栈的显式单元格标识，按输入顺序报告每个重复项 */
+export const refineLinearCellIds = (
+  node: { items?: ReadonlyArray<string | { id?: string }> },
+  context: RefinementCtx,
+): void => {
+  const ids = new Set<string>();
+  node.items?.forEach((cell, index) => {
+    if (typeof cell === 'string' || cell.id === undefined) return;
+    if (ids.has(cell.id))
+      context.addIssue({ code: 'custom', path: ['items', index, 'id'], message: `Duplicate cell id '${cell.id}'.` });
+    ids.add(cell.id);
+  });
+};

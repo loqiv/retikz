@@ -1,6 +1,6 @@
 import type { TextContentLine, TextFont } from '../../contract';
 import { resolveTextMetrics } from '../../resolve';
-import { ASCENT_FACTOR, DESCENT_FACTOR } from './helpers';
+import { ASCENT_FACTOR, DESCENT_FACTOR } from './metrics';
 import type {
   CompiledTextBlockLayout,
   CompiledTextLineLayout,

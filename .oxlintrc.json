@@ -92,7 +92,8 @@
         "eslint/no-shadow": "warn",
         "eslint/no-var": "error",
         "eslint/prefer-const": "error",
-        "eslint/object-shorthand": ["error", "always"]
+        "eslint/object-shorthand": ["error", "always"],
+        "eslint/arrow-body-style": ["error", "as-needed"]
       }
     },
     {

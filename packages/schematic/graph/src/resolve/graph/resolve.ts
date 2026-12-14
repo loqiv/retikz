@@ -3,13 +3,16 @@ import { categoricalColorAt, DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 import { isBlockPart, mapBlockChildren } from '@retikz/standard/block';
 
+import type { GraphDefinitionRegistries } from '../../providers';
 import type { IRGraph, IRGraphEntity, IRGraphRelation, IRGroup } from '../../schemas';
 import { GRAPH_NAMESPACE, GraphType } from '../../shared';
 import { projectEntityGraphLayers, resolveEntity } from '../entity';
 import { projectRelationGraphLayers, resolveRelation } from '../relation';
 import type { GraphAuthorLayer } from '../theme';
 import { resolveGraphAuthorSurfaceDefaults, resolveGraphTheme } from '../theme';
-import type { GraphResolveContext } from './types';
+
+/** 解析 Graph 作用域上下文投影所需的完整注册表集合 */
+export type GraphResolveContext = GraphDefinitionRegistries;
 
 type GraphSurfaceSource = Pick<IRGroup, 'background' | 'border' | 'cornerRadius'>;
 
@@ -23,7 +26,6 @@ type GraphProjectionContext = Readonly<{
 type GroupColorContext = {
   palette: NonEmptyReadonlyArray<CssColorValue>;
   colorByGroup: Map<string, CssColorValue>;
-  nextGroupIndex: number;
 };
 
 const isGraphComposite = (child: IRChild, type: string): boolean =>
@@ -127,7 +129,6 @@ const projectChildren = (
 const createGroupColorContext = (theme: CanonicalTheme): GroupColorContext => ({
   palette: theme.colors.categorical,
   colorByGroup: new Map(),
-  nextGroupIndex: 0,
 });
 
 /** 按首次出现顺序从主题分类色板中为指定分组分配稳定颜色 */
@@ -135,10 +136,8 @@ const resolveGroupColor = (group: string, context: GroupColorContext): CssColorV
   const existingColor = context.colorByGroup.get(group);
   if (existingColor !== undefined) return existingColor;
 
-  const paletteIndex = context.nextGroupIndex % context.palette.length;
-  const color = categoricalColorAt(context.palette, paletteIndex);
+  const color = categoricalColorAt(context.palette, context.colorByGroup.size);
   context.colorByGroup.set(group, color);
-  context.nextGroupIndex += 1;
 
   return color;
 };

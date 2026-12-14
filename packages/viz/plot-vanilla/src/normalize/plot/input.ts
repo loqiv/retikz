@@ -11,13 +11,11 @@ import type {
   IRPlotScaleOperation,
 } from '@retikz/plot';
 
+import type { PlotComposition, SharedScaffold } from './contracts';
 import type { InputPlotPathMark } from './input-marks';
 
-type PlotComposition = NonNullable<IRPlot['composition']>;
-
-type PlotArrangement = NonNullable<PlotComposition['arrangements']>[number];
-
-type SharedScaffold = Extract<PlotArrangement, { kind: 'tracks' }>;
+/** 分面维度输入：字段名简写或完整的分面维度配置 */
+export type InputPlotFacetDimension = string | NonNullable<IRPlotFacetConfiguration['row']>;
 
 /** 支持按坐标轴分配 coordinate view 的内置 position mark */
 type PlotAxisBindableMark = IRPlotPathMark | IRPlotPointMark | IRPlotIntervalMark;
@@ -42,9 +40,9 @@ export type InputPlotGuide = IRPlotGuide & PlotViewBinding<'coordinateView' | 'f
 /** 分面组合布局的编写输入 */
 export type InputPlotFacet = Omit<IRPlotFacetConfiguration, 'row' | 'column'> & {
   /** 行方向分面字段名或完整维度配置 */
-  row?: string | NonNullable<IRPlotFacetConfiguration['row']>;
+  row?: InputPlotFacetDimension;
   /** 列方向分面字段名或完整维度配置 */
-  column?: string | NonNullable<IRPlotFacetConfiguration['column']>;
+  column?: InputPlotFacetDimension;
   /** 分面模板对应的坐标视图 ID */
   view?: string;
   /** 每个分面面板使用的坐标系配置 */

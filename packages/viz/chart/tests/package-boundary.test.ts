@@ -107,6 +107,7 @@ const publishablePackageExpectations = {
       '@retikz/foundation': 'workspace:^',
       '@retikz/plot': 'workspace:^',
       '@retikz/plot-react': 'workspace:^',
+      '@retikz/plot-vanilla': 'workspace:^',
       '@retikz/react': 'workspace:^',
       '@retikz/vanilla': 'workspace:^',
     },

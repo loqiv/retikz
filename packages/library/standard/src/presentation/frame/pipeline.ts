@@ -9,10 +9,12 @@ import type {
   CompositeCompileResult,
 } from '@retikz/core';
 import { naturalLayoutProposal } from '@retikz/core';
+import { mergeDefinedProperties } from '@retikz/foundation';
 import { requiredLayoutProbe } from '@retikz/layout';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
+import { translateBounds } from '../../_shared/geometry';
 import type { CanonicalFrame } from './resolve';
 import { resolveFrame } from './resolve';
 import { FrameHeaderDirection } from './schema';
@@ -32,15 +34,6 @@ type PlacedFrameChild = Readonly<{
 }>;
 
 /**
- * 过滤对象中取值为 `undefined` 的属性，防止展开合并时覆盖预设的默认样式
- * @template T 待过滤的对象类型
- * @param value 输入对象
- * @returns 仅保留非 `undefined` 字段的浅拷贝对象
- */
-const omitUndefined = <T extends object>(value: T): Partial<T> =>
-  Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as Partial<T>;
-
-/**
  * 将画框主标题或辅助说明配置组装为可用于布局测量的无边框核心 `Node`
  * @description 默认移除描边、填充与内边距并应用传入的字号或透明度预设，同时保留作者显式指定的样式覆盖
  * @param header 主标题或辅助说明的输入配置
@@ -53,33 +46,19 @@ const frameHeaderNodeOf = (header: InputFrameHeader, options: FrameHeaderOptions
     type: 'node',
     shape: 'rectangle',
     zIndex: 1,
-    ...omitUndefined(nodeFields),
+    ...mergeDefinedProperties([nodeFields]),
     text,
     position: [0, 0],
     style: {
       stroke: 'none',
       fill: 'none',
       ...(options.opacity === undefined ? {} : { opacity: options.opacity }),
-      ...omitUndefined(style ?? {}),
-      font: { ...options.font, ...omitUndefined(style?.font ?? {}) },
+      ...mergeDefinedProperties([style]),
+      font: mergeDefinedProperties([options.font, style?.font]),
     },
-    layout: { padding: 0, ...omitUndefined(layout ?? {}) },
+    layout: { padding: 0, ...mergeDefinedProperties([layout]) },
   };
 };
-
-/**
- * 将矩形包围盒按给定偏移量平移并保持宽高不变
- * @param bounds 原始矩形包围盒
- * @param x 水平方向平移距离
- * @param y 垂直方向平移距离
- * @returns 平移后的新包围盒
- */
-const translateBounds = (bounds: BoundsRect, x: number, y: number): BoundsRect => ({
-  x: bounds.x + x,
-  y: bounds.y + y,
-  width: bounds.width,
-  height: bounds.height,
-});
 
 /**
  * 将已测量的子图元按指定角点对齐到目标坐标，并生成带平移变换的复用句柄
@@ -102,7 +81,7 @@ const placeChild = (
 
   return {
     result,
-    bounds: translateBounds(result.allocationBounds, translation.x, translation.y),
+    bounds: translateBounds(result.allocationBounds, translation),
     replay: context.replay(result, {
       transforms: [{ kind: 'translate', x: translation.x, y: translation.y }],
     }),
@@ -203,9 +182,7 @@ export const compileFrame = (sourceFrame: IRFrame, context: CompositeCompileCont
     }
   }
 
-  const contentBounds = [body, title, description]
-    .filter((child): child is PlacedFrameChild => child !== undefined)
-    .reduce((bounds, child) => mergeBoundsRects(bounds, child.bounds), body.bounds);
+  const contentBounds = mergeBoundsRects(body.bounds, title?.bounds, description?.bounds) ?? body.bounds;
   const insets = frame.padding;
   const allocationBounds = {
     x: contentBounds.x - insets.left,

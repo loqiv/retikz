@@ -6,6 +6,7 @@ import type {
   IRStep,
   LayoutChildResult,
 } from '@retikz/core';
+import { resolveUniqueId } from '@retikz/foundation';
 import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
@@ -55,8 +56,7 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
   collectIds(root);
   let nodeOrdinal = 0;
   const measure = (item: CanonicalTreeItem | null, depth: number): MeasuredTreeItem => {
-    let targetId = item?.node.id ?? `tree-node-${nodeOrdinal}`;
-    while (item?.node.id === undefined && explicitIds.has(targetId)) targetId += '-';
+    const targetId = item?.node.id ?? resolveUniqueId(`tree-node-${nodeOrdinal}`, explicitIds);
     nodeOrdinal++;
     const result = requiredLayoutProbe(
       context,

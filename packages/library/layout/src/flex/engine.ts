@@ -7,7 +7,6 @@ import {
   layoutEpsilon,
   resolveSpaceDistribution,
 } from '../_layout';
-import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import type { FlexLayoutWrap } from './schema';
 
 /** 参与 Flex 主轴尺寸计算的子项输入参数 */
@@ -106,23 +105,14 @@ const hypotheticalOuterMainSizeOf = (item: FlexMainItem): number =>
  * 计算单条 Flex 行在主轴上的最小尺寸与自然尺寸
  * @param items 容器内所有 Flex 子项的主轴参数列表
  * @param itemIndexes 当前行包含的子项索引列表
- * @param gap 同一行相邻子项之间的固定间距，必须为有限非负数
+ * @param gap 同一行相邻子项之间的固定间距
  * @returns 包含子项外边距与行内间距的最小及自然主轴尺寸
- * @throws {RetikzLayoutError} 当 `gap` 不是有限数或小于 `0` 时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
 export const resolveFlexLineMainProfile = (
   items: ReadonlyArray<FlexMainItem>,
   itemIndexes: ReadonlyArray<number>,
   gap: number,
 ): FlexLineMainProfile => {
-  if (!Number.isFinite(gap) || gap < 0) {
-    throw new RetikzLayoutError({
-      code: RetikzLayoutErrorCode.GeometryInvalid,
-      message: 'Flex line gap must be finite and non-negative',
-      details: { gap },
-    });
-  }
-
   const gapTotal = gap * Math.max(0, itemIndexes.length - 1);
   const minimum = compensatedLayoutSum([
     ...itemIndexes.map(index => {

@@ -3,7 +3,7 @@ import type { IRChain, IRChainConnection, IRChainParallel, IRChainItem } from '@
 import { chainProvider, createChain } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputPath, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
-import { normalizePath } from '@retikz/vanilla';
+import { normalizePathArrow } from '@retikz/vanilla';
 
 import { standardChainEmbedKind } from '../constants';
 import { createCellCollector, dataCellDependencies } from './cell';
@@ -77,7 +77,7 @@ export type InputChain = Omit<
 
 /**
  * 将链连接线的 Vanilla 路径配置归一化为 `IRChainConnection`
- * @description 通过 `normalizePath` 展开 `arrow` 箭头简写并剔除临时几何字段，仅保留路径外观与标记配置；
+ * @description 通过 `normalizePathArrow` 展开 `arrow` 箭头简写，保留其余路径外观与标记配置；
  * 当输入显式声明了 `arrow` 或 `marks` 时，保留显式空数组 `marks: []` 以覆盖默认连接线标记
  * @param defaultConnection 待归一化的 Vanilla 连接线配置
  * @returns 可直接写入 `IRChain` 的标准连接线配置
@@ -86,19 +86,10 @@ const normalizeConnection = (defaultConnection: InputChainConnection): IRChainCo
   const { path: inputPath, ...connection } = defaultConnection;
   if (inputPath === undefined) return connection;
 
-  const { type, children, ...path } = normalizePath({
-    type: 'path',
-    ...inputPath,
-    way: [
-      [0, 0],
-      [1, 0],
-    ],
-  });
-  void type;
-  void children;
-  const explicit = inputPath.arrow !== undefined || inputPath.marks !== undefined;
+  const { arrow, ...path } = inputPath;
+  if (arrow === undefined) return { ...connection, path };
 
-  return { ...connection, path: { ...path, ...(explicit ? { marks: path.marks ?? [] } : {}) } };
+  return { ...connection, path: { ...path, arrow: normalizePathArrow(arrow), marks: path.marks ?? [] } };
 };
 
 /**

@@ -1,4 +1,4 @@
-import type { RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
+import type { PathPrimitive, RectPrimitive, Scene, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { renderToSvgString } from '../../../src/svg/serialize';
@@ -11,6 +11,17 @@ const sceneOf = (primitives: Scene['primitives'], resources?: Scene['resources']
 });
 
 describe('renderToSvgString —— SvgNode → 字符串', () => {
+  it('共享不能节省字节或路径带有宿主身份、描边时保留原标记', () => {
+    const small: PathPrimitive = { type: 'path', fill: 'blue', commands: [{ kind: 'move', to: [1, 2] }] };
+    const large: PathPrimitive = {
+      ...small,
+      commands: Array.from({ length: 40 }, (_, i) => ({ kind: 'line', to: [i, i + 1] })),
+    };
+    const scene = sceneOf([small, small, large, { ...large, id: 'named' }, { ...large, stroke: 'green' }]);
+    expect(renderToSvgString(scene, { idPrefix: 'math', reusePaths: true })).toBe(
+      renderToSvgString(scene, { idPrefix: 'math' }),
+    );
+  });
   it.each([
     [{}, 240, 120],
     [{ width: 480 }, 480, 240],

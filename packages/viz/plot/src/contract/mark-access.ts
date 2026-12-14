@@ -12,10 +12,16 @@ export const markChannelEncoding = (mark: IRPlotMark, target: string): IRPlotCha
         opacity?: { overall?: IRPlotChannel; fill?: IRPlotChannel; stroke?: IRPlotChannel };
       })
     | undefined;
-  if (target === 'opacity') return encodings?.opacity?.overall;
-  if (target === 'fillOpacity') return encodings?.opacity?.fill;
-  if (target === 'strokeOpacity') return encodings?.opacity?.stroke;
-  return encodings?.[target];
+  switch (target) {
+    case 'opacity':
+      return encodings?.opacity?.overall;
+    case 'fillOpacity':
+      return encodings?.opacity?.fill;
+    case 'strokeOpacity':
+      return encodings?.opacity?.stroke;
+    default:
+      return encodings?.[target];
+  }
 };
 
 /**
@@ -29,10 +35,16 @@ export const markProperty = <T>(mark: IRPlotMark, target: string): T | undefined
   if (markChannelEncoding(mark, target) !== undefined) return undefined;
   const properties: Record<string, unknown> | undefined = mark.properties;
   const opacity = properties?.opacity as number | { overall?: number; fill?: number; stroke?: number } | undefined;
-  if (target === 'opacity') return (typeof opacity === 'number' ? opacity : opacity?.overall) as T | undefined;
-  if (target === 'fillOpacity') return (typeof opacity === 'number' ? undefined : opacity?.fill) as T | undefined;
-  if (target === 'strokeOpacity') return (typeof opacity === 'number' ? undefined : opacity?.stroke) as T | undefined;
-  return properties?.[target === 'align' ? 'textAlign' : target] as T | undefined;
+  switch (target) {
+    case 'opacity':
+      return (typeof opacity === 'number' ? opacity : opacity?.overall) as T | undefined;
+    case 'fillOpacity':
+      return (typeof opacity === 'number' ? undefined : opacity?.fill) as T | undefined;
+    case 'strokeOpacity':
+      return (typeof opacity === 'number' ? undefined : opacity?.stroke) as T | undefined;
+    default:
+      return properties?.[target === 'align' ? 'textAlign' : target] as T | undefined;
+  }
 };
 
 /**

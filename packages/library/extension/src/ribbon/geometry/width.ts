@@ -6,13 +6,12 @@ import type { CanonicalRibbonSampling } from '../resolve';
 const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 
 /**
- * 校验计算得到的带宽是否为有限非负数
- * @param width 待校验的带宽值
+ * 断言计算得到的带宽为有限非负数
+ * @param width 待断言的带宽值
  * @param source 宽度来源描述，用于在报错信息中定位问题
- * @returns 校验通过后的带宽值
  * @throws 当带宽为非有限数或负数时抛出 `RetikzExtensionError`
  */
-const checkedRibbonWidth = (width: number, source: string): number => {
+const assertRibbonWidth = (width: number, source: string): void => {
   if (!Number.isFinite(width) || width < 0) {
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.GeometryInvalid,
@@ -20,8 +19,6 @@ const checkedRibbonWidth = (width: number, source: string): number => {
       details: { source, width },
     });
   }
-
-  return width;
 };
 
 /** 区间带宽插值的输入参数 */
@@ -51,12 +48,11 @@ export const interpolate = ({ from, to, t, mode }: InputRibbonWidthInterpolation
 /**
  * 将已解析的带状路径宽度配置编译为按归一化位置求值的带宽函数
  * @description 根据宽度模式采用不同求值策略：`fixed` 恒定返回固定宽度；`taper` 在起止宽度间插值；
- * `stops` 按已排序的宽度控制点分段插值，并在创建函数时预校验各节点值；
- * `profile` 调用已绑定的宽度轮廓定义并校验每次求值结果
+ * `stops` 按已排序的宽度控制点分段插值；`profile` 调用已绑定的宽度轮廓定义并校验每次求值结果
  * @param resolution 已完成轮廓绑定与参数校验的宽度解析结果
  * @param totalLength 中心线总弧长，用于传递给自定义宽度轮廓的 `widthAt` 回调
  * @returns 接收 0 到 1 归一化弧长位置并返回对应带宽的求值函数
- * @throws 当节点宽度非法、`profile` 缺少已绑定的定义或参数，或轮廓回调执行失败、返回非法宽度时抛出 `RetikzExtensionError`
+ * @throws 当 `profile` 缺少已绑定的定义或参数，或轮廓回调执行失败、返回非法宽度时抛出 `RetikzExtensionError`
  */
 export const widthFunction = (resolution: RibbonWidthResolution, totalLength: number): ((offset: number) => number) => {
   const { width, definition: profile, params } = resolution;
@@ -67,8 +63,6 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
   if (width.kind === 'stops') {
     const stops = width.stops;
     const mode = width.interpolation;
-    // 即使调用方直接构造宽度解析结果，也在创建采样函数时预先校验所有节点宽度
-    for (const stop of stops) checkedRibbonWidth(stop.value, 'stop');
 
     return offset => {
       if (offset === 1) return stops[stops.length - 1].value;
@@ -78,13 +72,15 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
         const prev = stops[i - 1];
         const next = stops[i];
         if (offset <= next.offset) {
+          if (mode !== 'step') {
+            if (offset === next.offset) return next.value;
+            if (offset === prev.offset) return prev.value;
+          }
           const span = next.offset - prev.offset;
           const localT = span === 0 ? 1 : (offset - prev.offset) / span;
-
-          return checkedRibbonWidth(
-            interpolate({ from: prev.value, to: next.value, t: localT, mode }),
-            `stops profile at offset ${offset}`,
-          );
+          const interpolated = interpolate({ from: prev.value, to: next.value, t: localT, mode });
+          assertRibbonWidth(interpolated, `stops profile at offset ${offset}`);
+          return interpolated;
         }
       }
 
@@ -116,7 +112,8 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
       });
     }
 
-    return checkedRibbonWidth(rawWidth, `profile "${width.name}" at offset ${offset}`);
+    assertRibbonWidth(rawWidth, `profile "${width.name}" at offset ${offset}`);
+    return rawWidth;
   };
 };
 

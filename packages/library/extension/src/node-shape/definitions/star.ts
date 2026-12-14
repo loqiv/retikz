@@ -9,7 +9,7 @@ import {
 } from '@retikz/core';
 import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { DEG_TO_RAD, localToWorld, verticesToSegments } from '@retikz/math';
-import type { CenteredBox, Position } from '@retikz/math';
+import type { BoundsHalfAxes, CenteredBox, Position } from '@retikz/math';
 import type { infer as ZodInfer } from 'zod';
 import { number, strictObject } from 'zod';
 
@@ -57,7 +57,7 @@ type StarGeometry = {
   /** 按外尖与内凹交替顺序排列的局部顶点数组 */
   vertices: Array<Position>;
   /** 对称轴对齐包围盒的半宽与半高 */
-  aabbHalfAxes: { halfWidth: number; halfHeight: number };
+  aabbHalfAxes: BoundsHalfAxes;
 };
 
 /**

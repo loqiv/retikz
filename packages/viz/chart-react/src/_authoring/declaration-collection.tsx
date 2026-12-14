@@ -1,9 +1,8 @@
 import type { IRTextBlock } from '@retikz/core';
 import type { FC, ReactNode } from 'react';
 
-import type { ChartDeclarationPath, CollectedChartDeclaration, CollectedChartDeclarations } from '../_shared';
-import { collectChartDeclarations, splitPresentationMarkers } from '../_shared';
-import { RetikzChartReactError } from '../error';
+import type { CollectedChartDeclaration, CollectedChartDeclarations } from '../_shared';
+import { collectChartDeclarations, duplicateDeclarationError, splitPresentationMarkers } from '../_shared';
 
 /**
  * 具体 Chart chartType direct-child declarations 的共享收集结果
@@ -31,9 +30,6 @@ type ChartDeclarationCollectionOptions<TEncodings, TProperties, TMarkProps, TMar
   markComponent: FC<TMarkProps>;
   createMark: (props: TMarkProps) => TMark;
 }>;
-
-const duplicateDeclarationError = (name: string, path: ChartDeclarationPath): RetikzChartReactError =>
-  new RetikzChartReactError(`chart react: ${name} may appear at most once at ${JSON.stringify(path)}`);
 
 /**
  * 收集具体图表组件下的公共子声明、展示文本标记与图表专属的 encodings / properties / mark 子声明

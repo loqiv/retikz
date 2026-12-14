@@ -110,10 +110,14 @@ const addUtcMonths = (stamp: number, months: number): number => {
 
 const addTimeInterval = (stamp: number, unit: GuideTickTimeUnit, step: number): number => {
   if (unit in TIME_UNIT_MS) return stamp + TIME_UNIT_MS[unit as keyof typeof TIME_UNIT_MS] * step;
-  if (unit === GuideTickTimeUnit.Month) return addUtcMonths(stamp, step);
-  if (unit === GuideTickTimeUnit.Quarter) return addUtcMonths(stamp, step * 3);
-
-  return addUtcMonths(stamp, step * 12);
+  switch (unit) {
+    case GuideTickTimeUnit.Month:
+      return addUtcMonths(stamp, step);
+    case GuideTickTimeUnit.Quarter:
+      return addUtcMonths(stamp, step * 3);
+    default:
+      return addUtcMonths(stamp, step * 12);
+  }
 };
 
 const timeIntervalTicks = (
@@ -213,11 +217,14 @@ const resolveIntervalValues = (
   scale: PositionScale,
   source: NonNullable<IRPlotGuideTickSource['interval']>,
 ): Array<IRDataScalarValue> => {
-  if (source.kind === GuideTickIntervalKind.Number) return numberIntervalTicks(scale, source.step, source.anchor);
-  if (source.kind === GuideTickIntervalKind.Time)
-    return timeIntervalTicks(scale, source.unit, source.step ?? 1, source.anchor);
-
-  return categoryIntervalTicks(scale, source.step, source.offset);
+  switch (source.kind) {
+    case GuideTickIntervalKind.Number:
+      return numberIntervalTicks(scale, source.step, source.anchor);
+    case GuideTickIntervalKind.Time:
+      return timeIntervalTicks(scale, source.unit, source.step ?? 1, source.anchor);
+    default:
+      return categoryIntervalTicks(scale, source.step, source.offset);
+  }
 };
 
 /**

@@ -633,7 +633,7 @@ const chart = regressionChart({
 
 Direct IR stores the same JSON object in `recipe.properties.method`; pass the same `lowerOptions` to both `createRegressionChartProviderContribution([], lowerOptions)` and `createPlotProviderContribution({ rows }, lowerOptions)`, imported from `@retikz/chart/point` and `@retikz/plot`, respectively.
 
-Custom methods also work in `extraMethods[].method`. Each group is fitted independently. `fit` must be synchronous and pure without mutating observations. Nonfinite predictions, unknown parameters, missing methods and duplicate registrations fail explicitly. Use `validateExtent(operation, extent)` for method-specific prediction domains.
+Custom methods also work in `extraMethods[].method`. Each group is fitted independently. `fit` must be synchronous and pure without mutating observations. Nonfinite predictions, unknown parameters, missing methods and duplicate registrations fail explicitly. Use `assertExtent(operation, extent)` for method-specific prediction domains.
 
 ## API Reference
 

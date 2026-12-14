@@ -120,7 +120,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'resolveCoordinateRegistry',
         'CoordinateDefinitionResolveContext',
         'CoordinateResolution',
-        'CoordinatePlotArea',
       ],
     },
     {
@@ -303,11 +302,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       title: { zh: '解析上下文与结果', en: 'Resolution context and results' },
       members: [
         'ChannelDefinitionResolveContext',
-        'NodeChannelDefinitionResolveContext',
-        'PathChannelDefinitionResolveContext',
-        'ScopeChannelDefinitionResolveContext',
         'ChannelPaletteContext',
-        'ChannelValue',
         'ChannelValueResolver',
         'ChannelBindingResolver',
         'LabelResolver',
@@ -339,7 +334,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
     },
     {
       title: { zh: '定义构造', en: 'Definition factories' },
-      members: ['ColorChannelDefinitionOptions', 'PlotPaint', 'makeColorChannelDefinition'],
+      members: ['ColorChannelDefinitionOptions', 'makeColorChannelDefinition'],
     },
     {
       title: { zh: '字段与取值', en: 'Fields and values' },
@@ -629,7 +624,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
   'kernel/packages/foundation': [
     {
       title: { zh: 'ID 分配', en: 'ID allocation' },
-      members: ['IdAllocator', 'createIdAllocator'],
+      members: ['IdAllocator', 'createIdAllocator', 'resolveUniqueId'],
       schemas: [],
     },
     {
@@ -704,6 +699,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'MergePropertiesOptions',
         'ComparePropertiesOptions',
         'compareProperties',
+        'isRecord',
         'assertNonEmptyString',
         'assertPositiveNumber',
         'createReadonlyMap',
@@ -760,7 +756,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'ContourCommand',
         'ContourSegment',
         'FilletSolution',
-        'LineSegment',
         'buildContourCommands',
         'intersectContourRay',
         'solveContourFillets',
@@ -886,6 +881,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'DEFAULT_EPSILON',
         'point',
         'vector2',
+        'clamp',
         'isFiniteNumber',
         'isFinitePoint',
         'lerp',
@@ -1198,27 +1194,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '执行与辅助契约',
         en: 'Execution and supporting contracts',
       },
-      members: [
-        'FlexLayoutArtifact',
-        'LayoutArtifact',
-        'LayoutGuides',
-        'LayoutGuideInput',
-        'LayoutGuideOptions',
-        'LayoutGuideLayer',
-        'createLayoutGuides',
-        'layoutGuides',
-        'FlexMainDistribution',
-        'IRLayoutAxisSize',
-        'IRLayoutSize',
-        'FlexLayoutDirection',
-        'FlexLayoutWrap',
-        'LayoutAlignment',
-        'LayoutAlignmentWithBaseline',
-        'LayoutAxisSizeKind',
-        'LayoutDistribution',
-        'LayoutItemKind',
-        'LayoutOverflow',
-      ],
+      members: ['FlexLayoutArtifact', 'FlexMainDistribution', 'FlexLayoutDirection', 'FlexLayoutWrap'],
       schemas: [],
     },
     {
@@ -1227,7 +1203,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Persistent configuration',
       },
       members: ['IRFlexLayout', 'IRFlexLayoutItem'],
-      schemas: ['FlexLayoutSchema', 'LayoutItemSchema'],
+      schemas: ['FlexLayoutSchema'],
     },
     {
       title: {
@@ -1236,6 +1212,104 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: ['flexLayoutDefinition', 'flexLayoutProvider'],
       schemas: [],
+    },
+  ],
+  'library/layout/mechanics': [
+    {
+      title: {
+        zh: '容器盒模型与子项契约',
+        en: 'Container box and item contracts',
+      },
+      members: [
+        'LAYOUT_NAMESPACE',
+        'LAYOUT_MAX_TRACKS_PER_AXIS',
+        'IRLayoutContainerBox',
+        'CanonicalLayoutContainerBox',
+        'IRLayoutSize',
+        'IRLayoutAxisSize',
+        'IRLayoutTrackBreadth',
+        'IRLayoutTrackSize',
+        'IRLayoutItemBase',
+        'IRLayoutItem',
+        'LayoutAxisSizeKind',
+        'LayoutItemKind',
+        'LayoutAlignment',
+        'LayoutAlignmentWithBaseline',
+        'LayoutDistribution',
+        'LayoutOverflow',
+      ],
+      schemas: [
+        'LayoutContainerBoxSchema',
+        'LayoutSizeSchema',
+        'LayoutAxisSizeSchema',
+        'LayoutTrackBreadthSchema',
+        'LayoutTrackSizeSchema',
+        'LayoutItemBaseSchema',
+        'LayoutItemSchema',
+      ],
+    },
+    {
+      title: {
+        zh: '尺寸求解与几何辅助',
+        en: 'Sizing resolution and geometry helpers',
+      },
+      members: [
+        'resolveLayoutContainerBox',
+        'resolveLayoutAxisSize / InputLayoutAxisSizeResolution',
+        'LayoutAxisSizeResolution',
+        'contentRectOf',
+        'positionedLayoutSlotOf / InputPositionedLayoutSlot',
+        'compensatedLayoutSum',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '测量、放置与回放会话',
+        en: 'Measurement, placement, and replay session',
+      },
+      members: [
+        'LayoutProbeChild',
+        'MeasuredLayoutChild',
+        'PlacedLayoutChild',
+        'intrinsicLayoutProposal',
+        'exactLayoutProposal',
+        'requiredLayoutProbe',
+        'measureLayoutChild',
+        'placeLayoutChild',
+        'replayLayoutChildren',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '编译产物与调试辅助框',
+        en: 'Compile artifacts and layout guides',
+      },
+      members: [
+        'LayoutArtifact',
+        'LayoutArtifactContainer',
+        'LayoutArtifactItemBase',
+        'LayoutArtifactRect',
+        'LayoutSpacingArtifact',
+        'LayoutTrackArtifact',
+        'LayoutSpacingKind',
+        'LayoutGuides',
+        'LayoutGuideConfig',
+        'LayoutGuideInput',
+        'LayoutGuideOptions',
+        'LayoutGuideLayer',
+        'createLayoutGuides',
+        'layoutGuides',
+      ],
+      schemas: [
+        'LayoutArtifactSchema',
+        'LayoutArtifactContainerSchema',
+        'LayoutArtifactItemBaseSchema',
+        'LayoutArtifactRectSchema',
+        'LayoutSpacingArtifactSchema',
+        'LayoutTrackArtifactSchema',
+      ],
     },
     {
       title: {
@@ -1273,16 +1347,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         zh: '执行与辅助契约',
         en: 'Execution and supporting contracts',
       },
-      members: [
-        'GridLayoutArtifact',
-        'IRGridPlacement',
-        'IRGridTrackBreadth',
-        'IRGridTrack',
-        'LayoutTrackArtifact',
-        'GRID_LAYOUT_MAX_TRACKS_PER_AXIS',
-        'GridAutoFlow',
-        'GridOverlap',
-      ],
+      members: ['GridLayoutArtifact', 'IRGridPlacement', 'GridAutoFlow', 'GridOverlap'],
       schemas: [],
     },
     {
@@ -1349,6 +1414,65 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       schemas: [],
     },
   ],
+  'library/layout/track-layout': [
+    {
+      title: {
+        zh: '组件声明',
+        en: 'Component declarations',
+      },
+      members: [
+        'TrackLayout / TrackLayoutProps',
+        'TrackLayoutItem / TrackLayoutItemProps',
+        'TrackLayoutSlot / TrackLayoutSlotProps',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '直接调用',
+        en: 'Direct calls',
+      },
+      members: [
+        'trackLayout / TrackLayoutOptions',
+        'InputTrackLayoutItem',
+        'InputTrackLayoutSlot',
+        'trackLayoutInputEmbedAdapter',
+        'createTrackLayout / InputTrackLayoutConfig',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '执行与辅助契约',
+        en: 'Execution and supporting contracts',
+      },
+      members: [
+        'TrackLayoutArtifact',
+        'TrackLayoutDirection',
+        'TrackLayoutWrap',
+        'TrackLayoutTrackScope',
+        'IRTrackLayoutTrack',
+        'IRTrackLayoutSlot',
+      ],
+      schemas: [],
+    },
+    {
+      title: {
+        zh: '持久化配置',
+        en: 'Persistent configuration',
+      },
+      members: ['IRTrackLayout', 'IRTrackLayoutItem'],
+      schemas: ['TrackLayoutSchema'],
+    },
+    {
+      title: {
+        zh: '扩展定义与注册',
+        en: 'Extension definitions and registration',
+      },
+      members: ['trackLayoutDefinition', 'trackLayoutProvider'],
+      schemas: [],
+    },
+  ],
   'schematic/diagram/branch': [
     {
       title: {
@@ -1364,7 +1488,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Execution and supporting contracts',
       },
       members: [
-        'BranchDiagramLayoutHostProps',
         'branchDiagramEmbedKind',
         'BranchDiagramArtifact',
         'InputBranchLayout',

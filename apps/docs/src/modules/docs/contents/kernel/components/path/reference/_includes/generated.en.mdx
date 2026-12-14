@@ -158,7 +158,7 @@ export type DrawProps = Readonly<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"Step"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={108}>Step</ApiSourceLink> / <ApiSourceLink label={"StepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={89}>StepProps</ApiSourceLink>
+#### <ApiSourceLink label={"Step"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={104}>Step</ApiSourceLink> / <ApiSourceLink label={"StepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={85}>StepProps</ApiSourceLink>
 
 Declares a path action such as moving, drawing a segment, or closing a subpath
 
@@ -210,7 +210,7 @@ Declares a segment label as a Step child; an explicit label takes precedence
 ```ts
 export declare const StepLabel: FC<StepLabelProps>;
 
-export type StepLabelProps = Pick<IRStepLabel, 'position' | 'side' | 'sloped' | 'interrupt'> & {
+export type StepLabelProps = Pick<IRPathLabel, 'position' | 'side' | 'sloped' | 'interrupt'> & {
   children: string;
 };
 ```
@@ -253,7 +253,7 @@ export type PathLabelProps = Omit<IRPathLabel, 'text'> & {
 
 ## Execution and supporting contracts
 
-#### <ApiSourceLink label={"ArcStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={65}>ArcStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"ArcStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={64}>ArcStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -285,7 +285,7 @@ export type ArcStepProps = StepFields<InputArcStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisLineStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={41}>AxisLineStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={40}>AxisLineStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -315,7 +315,7 @@ export type AxisLineStepProps = StepFields<InputAxisLineStep> & StepLabelChildre
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BendStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={62}>BendStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"BendStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={61}>BendStepProps</ApiSourceLink>
 
 Supports symmetric bends and asymmetric bends or self-loops. Supplying `outAngle` or `inAngle` computes control points from exit/entry angles; omitting both enters symmetric mode (`bendDirection` defaults to `'left'`, `bendAngle` defaults to `30`). Coincident endpoints with `outAngle` / `inAngle` draw a self-loop
 
@@ -351,7 +351,7 @@ export type BendStepProps = StepFields<InputBendStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CirclePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={68}>CirclePathStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"CirclePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={67}>CirclePathStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -383,7 +383,7 @@ export type CirclePathStepProps = StepFields<IRCirclePathStep> & StepLabelChildr
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CubicStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={56}>CubicStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"CubicStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={55}>CubicStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -414,7 +414,7 @@ export type CubicStepProps = StepFields<InputCubicStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CurveStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={53}>CurveStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"CurveStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={52}>CurveStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -444,7 +444,7 @@ export type CurveStepProps = StepFields<InputCurveStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CycleStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={50}>CycleStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"CycleStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={49}>CycleStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -477,7 +477,7 @@ export type CycleStepProps = StepFields<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"EllipsePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={71}>EllipsePathStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"EllipsePathStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={70}>EllipsePathStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -509,7 +509,7 @@ export type EllipsePathStepProps = StepFields<IREllipsePathStep> & StepLabelChil
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FoldStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={47}>FoldStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"FoldStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={46}>FoldStepProps</ApiSourceLink>
 
 `-|` / `|-` uses one corner; `-|-` / `|-|` uses two corners with a normalized `fraction` controlling the middle segment position
 
@@ -565,7 +565,7 @@ export type FoldStepProps = StepFields<InputFoldStep> & StepLabelChildren;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LineStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={36}>LineStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"LineStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={35}>LineStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -596,7 +596,7 @@ export type LineStepProps = Omit<InputLineStep, 'type' | 'kind'> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"MoveStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={33}>MoveStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"MoveStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={32}>MoveStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -623,7 +623,7 @@ export type MoveStepProps = StepFields<InputMoveStep>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RectangleStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={74}>RectangleStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"RectangleStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={73}>RectangleStepProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -652,7 +652,7 @@ export type RectangleStepProps = StepFields<InputRectangleStep>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"SmoothStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={80}>SmoothStepProps</ApiSourceLink>
+#### <ApiSourceLink label={"SmoothStepProps"} path={"packages/kernel/react/src/components/path/Step.tsx"} startLine={79}>SmoothStepProps</ApiSourceLink>
 
 Uses the current cursor as the implicit start point, compiles via centripetal Catmull-Rom splines into continuous cubic Bézier segments, and ends at the last point; `tension` defaults to `1` (smaller values hug the polyline, larger values curve more widely)
 
@@ -666,8 +666,8 @@ Uses the current cursor as the implicit start point, compiles via centripetal Ca
 | ----------- | ---------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children?` | `ReactNode`                  | —       | Declare step labels through `<StepLabel>` children                                                                                                |
 | `kind`      | `"smooth"`                   | —       | —                                                                                                                                                 |
-| `label?`    | `InputSmoothStep['label']`   | —       | Edge label attached to the generated curve; positioned along the produced cubic commands by Bezier parameter (same as curve / cubic step labels). |
-| `points`    | `ReadonlyArray<InputTarget>` | —       | Ordered list of target points to pass through after the current cursor; a single point produces a one-segment curve                               |
+| `label?`    | `SmoothStepProps["label"]`   | —       | Edge label attached to the generated curve; positioned along the produced cubic commands by Bezier parameter (same as curve / cubic step labels). |
+| `points`    | `ReadonlyArray<InputTarget>` | —       | Ordered targets through which the smooth curve passes                                                                                             |
 | `tension?`  | `number`                     | —       | Tangent-length multiplier controlling curve slackness; defaults to 1.                                                                             |
 
 </ApiTable>
@@ -677,9 +677,7 @@ Uses the current cursor as the implicit start point, compiles via centripetal Ca
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type SmoothStepProps = Omit<InputSmoothStep, 'type' | 'points'> & {
-  points: ReadonlyArray<InputTarget>;
-} & StepLabelChildren;
+export type SmoothStepProps = StepFields<InputSmoothStep> & StepLabelChildren;
 ```
 
 </DocTab>
@@ -888,11 +886,11 @@ export type PathCompileResult = {
 
 <ApiTable>
 
-| Member                         | Type                 | Default | Description                                             |
-| ------------------------------ | -------------------- | ------- | ------------------------------------------------------- |
-| `TTarget` (Type parameter)     | `= IRTarget`         | —       | Target point type; defaults to `IRTarget`               |
-| `TControl` (Type parameter)    | `= IRControlPoint`   | —       | Bézier control point type; defaults to `IRControlPoint` |
-| `TAxisTarget` (Type parameter) | `= IRAxisLineTarget` | —       | Axis-line target type; defaults to `IRAxisLineTarget`   |
+| Member                         | Type                 | Default | Description                                           |
+| ------------------------------ | -------------------- | ------- | ----------------------------------------------------- |
+| `TTarget` (Type parameter)     | `= IRTarget`         | —       | Target point type; defaults to `IRTarget`             |
+| `TControl` (Type parameter)    | `= IRPosition`       | —       | Bézier control point type; defaults to `IRPosition`   |
+| `TAxisTarget` (Type parameter) | `= IRAxisLineTarget` | —       | Axis-line target type; defaults to `IRAxisLineTarget` |
 
 </ApiTable>
 
@@ -901,7 +899,7 @@ export type PathCompileResult = {
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type WayDSL<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget = IRAxisLineTarget> = Array<
+export type WayDSL<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRAxisLineTarget> = Array<
   WayItem<TTarget, TControl, TAxisTarget>
 >;
 ```
@@ -920,11 +918,11 @@ Coordinates, polar positions, and node reference strings expand to `line` (or `m
 
 <ApiTable>
 
-| Member                         | Type                 | Default | Description                                             |
-| ------------------------------ | -------------------- | ------- | ------------------------------------------------------- |
-| `TTarget` (Type parameter)     | `= IRTarget`         | —       | Target point type; defaults to `IRTarget`               |
-| `TControl` (Type parameter)    | `= IRControlPoint`   | —       | Bézier control point type; defaults to `IRControlPoint` |
-| `TAxisTarget` (Type parameter) | `= IRAxisLineTarget` | —       | Axis-line target type; defaults to `IRAxisLineTarget`   |
+| Member                         | Type                 | Default | Description                                           |
+| ------------------------------ | -------------------- | ------- | ----------------------------------------------------- |
+| `TTarget` (Type parameter)     | `= IRTarget`         | —       | Target point type; defaults to `IRTarget`             |
+| `TControl` (Type parameter)    | `= IRPosition`       | —       | Bézier control point type; defaults to `IRPosition`   |
+| `TAxisTarget` (Type parameter) | `= IRAxisLineTarget` | —       | Axis-line target type; defaults to `IRAxisLineTarget` |
 
 </ApiTable>
 
@@ -933,7 +931,7 @@ Coordinates, polar positions, and node reference strings expand to `line` (or `m
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type WayItem<TTarget = IRTarget, TControl = IRControlPoint, TAxisTarget = IRAxisLineTarget> =
+export type WayItem<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRAxisLineTarget> =
   | TTarget
   | string
   | WayRelativeItem
@@ -1003,7 +1001,7 @@ export declare const resolvePathLabelPlacement: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={346}>samplePathRoute</ApiSourceLink>
+#### <ApiSourceLink label={"samplePathRoute"} path={"packages/kernel/core/src/compile/path/stroke/geometry/path.ts"} startLine={353}>samplePathRoute</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1398,67 +1396,67 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
 
 ## Configuration and validation
 
-#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={113}>PathSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathSchema"} path={"packages/kernel/core/src/schemas/path/path.ts"} startLine={109}>PathSchema</ApiSourceLink>
 
 A paint-only path can draw from existing anchors without publishing a name or affecting layout. Set `pointerEvents="none"` independently to disable pointer targeting.
 
 <ZodSchema shallow name="PathSchema" />
 
-#### <ApiSourceLink label={"StepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={316}>StepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"StepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={310}>StepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="StepSchema" />
 
-#### <ApiSourceLink label={"MoveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={59}>MoveStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"MoveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={58}>MoveStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="MoveStepSchema" />
 
-#### <ApiSourceLink label={"LineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={66}>LineStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={65}>LineStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="LineStepSchema" />
 
-#### <ApiSourceLink label={"AxisLineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={77}>AxisLineStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={76}>AxisLineStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="AxisLineStepSchema" />
 
-#### <ApiSourceLink label={"FoldStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={115}>FoldStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FoldStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={114}>FoldStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="FoldStepSchema" />
 
-#### <ApiSourceLink label={"CycleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={120}>CycleStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CycleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={119}>CycleStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CycleStepSchema" />
 
-#### <ApiSourceLink label={"CurveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={126}>CurveStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CurveStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={125}>CurveStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CurveStepSchema" />
 
-#### <ApiSourceLink label={"CubicStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={135}>CubicStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CubicStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={134}>CubicStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CubicStepSchema" />
 
 Either tangent angle selects tangent mode; the omitted outgoing/incoming angle defaults to 0/180. Angles are absolute screen angles (0 right, 90 down). Looseness defaults to 1 and affects only tangent mode.
 
-#### <ApiSourceLink label={"BendStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={171}>BendStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BendStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={170}>BendStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="BendStepSchema" />
 
-#### <ApiSourceLink label={"ArcStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={216}>ArcStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArcStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={214}>ArcStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArcStepSchema" />
 
-#### <ApiSourceLink label={"CirclePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={252}>CirclePathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CirclePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={250}>CirclePathStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="CirclePathStepSchema" />
 
-#### <ApiSourceLink label={"EllipsePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={280}>EllipsePathStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"EllipsePathStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={276}>EllipsePathStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="EllipsePathStepSchema" />
 
-#### <ApiSourceLink label={"RectangleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={285}>RectangleStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"RectangleStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={279}>RectangleStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="RectangleStepSchema" />
 
-#### <ApiSourceLink label={"SmoothStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={301}>SmoothStepSchema</ApiSourceLink>
+#### <ApiSourceLink label={"SmoothStepSchema"} path={"packages/kernel/core/src/schemas/path/step.ts"} startLine={295}>SmoothStepSchema</ApiSourceLink>
 
 <ZodSchema shallow name="SmoothStepSchema" />
 
@@ -1466,7 +1464,7 @@ Either tangent angle selects tangent mode; the omitted outgoing/incoming angle d
 
 <ZodSchema shallow name="PathLabelSchema" />
 
-#### <ApiSourceLink label={"PathArrowSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={47}>PathArrowSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PathArrowSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={45}>PathArrowSchema</ApiSourceLink>
 
 <ZodSchema shallow name="PathArrowSchema" />
 
@@ -1478,7 +1476,7 @@ Either tangent angle selects tangent mode; the omitted outgoing/incoming angle d
 
 <ZodSchema shallow name="PathMarkPlacementSchema" />
 
-#### <ApiSourceLink label={"ArrowDetailSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={55}>ArrowDetailSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ArrowDetailSchema"} path={"packages/kernel/core/src/schemas/path/arrow.ts"} startLine={51}>ArrowDetailSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ArrowDetailSchema" />
 

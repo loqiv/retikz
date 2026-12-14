@@ -18,7 +18,7 @@ Source omits positions and routes derived by layout. Runtime Definition defaults
 
 ## Component declarations
 
-#### <ApiSourceLink label={"FlowDiagram"} path={"packages/schematic/diagram-react/src/flow/FlowDiagram.tsx"} startLine={76}>FlowDiagram</ApiSourceLink> / <ApiSourceLink label={"FlowDiagramProps"} path={"packages/schematic/diagram-react/src/flow/authoring.ts"} startLine={289}>FlowDiagramProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlowDiagram"} path={"packages/schematic/diagram-react/src/flow/FlowDiagram.tsx"} startLine={73}>FlowDiagram</ApiSourceLink> / <ApiSourceLink label={"FlowDiagramProps"} path={"packages/schematic/diagram-react/src/flow/authoring.ts"} startLine={175}>FlowDiagramProps</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -43,9 +43,8 @@ export declare const FlowDiagram: {
   (props: FlowDiagramProps, context?: any): React.ReactNode;
 };
 
-export type FlowDiagramProps = Omit<InputFlowDiagram, 'entities' | 'groups' | 'layouts' | 'children' | 'relations'> &
-  FlowDiagramDefinitionOptions &
-  FlowDiagramLayoutHostProps &
+export type FlowDiagramProps = Omit<FlowDiagramOptions, 'entities' | 'groups' | 'layouts' | 'children' | 'relations'> &
+  DiagramLayoutHostProps &
   Readonly<{
     children?: ReactNode;
   }>;

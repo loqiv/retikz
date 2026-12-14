@@ -102,33 +102,31 @@ export type NgonPreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const NgonPreview = (values: NgonPreviewValues) => {
-  return (
-    <Layout viewBox={{ x: -230, y: -125, width: 460, height: 250 }} compile={{ shapes: [ngon] }}>
-      <Node
-        id="source"
-        position={[-155, 0]}
-        shape="circle"
-        style={{ fill: 'gray', stroke: 'none' }}
-        layout={{ minimumSize: 18 }}
-      />
-      <Node
-        id="shape"
-        shape={{ type: 'ngon', params: { sides: values.sides } }}
-        position={[0, 0]}
-        text={String(values.sides)}
-        scale={values.scale}
-        style={{ fill: values.fill, stroke: values.stroke, strokeWidth: values.strokeWidth }}
-        layout={{ padding: 12 }}
-      />
-      <Node
-        id="sink"
-        position={[155, 0]}
-        shape="circle"
-        style={{ fill: 'gray', stroke: 'none' }}
-        layout={{ minimumSize: 18 }}
-      />
-      <Draw way={['source', 'shape', 'sink']} arrow="->" style={{ stroke: 'gray' }} />
-    </Layout>
-  );
-};
+export const NgonPreview = (values: NgonPreviewValues) => (
+  <Layout viewBox={{ x: -230, y: -125, width: 460, height: 250 }} compile={{ shapes: [ngon] }}>
+    <Node
+      id="source"
+      position={[-155, 0]}
+      shape="circle"
+      style={{ fill: 'gray', stroke: 'none' }}
+      layout={{ minimumSize: 18 }}
+    />
+    <Node
+      id="shape"
+      shape={{ type: 'ngon', params: { sides: values.sides } }}
+      position={[0, 0]}
+      text={String(values.sides)}
+      scale={values.scale}
+      style={{ fill: values.fill, stroke: values.stroke, strokeWidth: values.strokeWidth }}
+      layout={{ padding: 12 }}
+    />
+    <Node
+      id="sink"
+      position={[155, 0]}
+      shape="circle"
+      style={{ fill: 'gray', stroke: 'none' }}
+      layout={{ minimumSize: 18 }}
+    />
+    <Draw way={['source', 'shape', 'sink']} arrow="->" style={{ stroke: 'gray' }} />
+  </Layout>
+);

@@ -41,12 +41,15 @@ it('三入口和嵌套内容进入编译会话时保持 JSON-safe', () => {
     controller.dispose();
   }
 });
-it('显式空箭头与空 marks 均被保留', () => {
-  for (const path of [{ arrow: {} }, { arrow: {}, marks: [] }]) {
-    const result = normalizeScene(scene({ children: [chain({ items: ['a', 'b'], defaultConnection: { path } })] }));
+it('连接线仅在省略箭头和标记时继承标记，显式空数组或单独声明箭头均清空标记', () => {
+  const normalize = (path: Pick<InputPath, 'arrow' | 'marks'>) =>
+    normalizeScene(scene({ children: [chain({ items: ['a', 'b'], defaultConnection: { path } })] })).ir.children[0];
 
-    expect(JSON.stringify(result.ir)).toContain('"arrow":{}');
-  }
+  expect(normalize({})).not.toHaveProperty('defaultConnection.path.marks');
+  expect(normalize({ marks: [] })).toHaveProperty('defaultConnection.path.marks', []);
+  expect(normalize({ arrow: {} })).toHaveProperty('defaultConnection.path', { arrow: {}, marks: [] });
+  const marks = [{ pos: 1, shape: 'circle' }];
+  expect(normalize({ marks, arrow: '->' })).toHaveProperty('defaultConnection.path', { arrow: { end: {} }, marks });
 });
 
 it('连接箭头方向简写与端点对象经 Kernel 归一化后等价', () => {

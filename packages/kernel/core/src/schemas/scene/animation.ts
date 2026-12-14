@@ -9,8 +9,8 @@ import { union, tuple, number, strictObject, discriminatedUnion, enum as zodEnum
 import type { infer as ZodInfer, ZodType } from 'zod';
 
 import { CenterAnchor, Anchor } from '../../shared';
-import { OpacitySchema, CssColorSchema } from '../style/color';
 import { StrokeWidthSchema, StrokeDashOffsetSchema } from '../style/graphic';
+import { CssColorSchema, OpacitySchema } from '../style/primitives';
 
 /**
  * 内置可动画属性通道

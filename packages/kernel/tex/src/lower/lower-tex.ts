@@ -1,3 +1,4 @@
+import { safeThrownDetail } from '@retikz/core';
 import type { LoweredTex, TexLowerer } from '@retikz/core';
 
 import type { MathJaxSvgEngine } from '../mathjax';
@@ -50,7 +51,7 @@ export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOp
         diagnostic: {
           kind: 'engine-error',
           source: content.tex,
-          message: error instanceof Error ? error.message : String(error),
+          message: safeThrownDetail(error),
         },
         cacheable: false,
       };

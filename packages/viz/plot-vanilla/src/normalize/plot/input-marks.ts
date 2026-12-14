@@ -1,18 +1,16 @@
 import type { IRGraphicStyle } from '@retikz/core';
-import type { DataRecord } from '@retikz/data';
 import type {
+  LabelResolver,
   IRPlotPointMark,
   IRPlotPathMark,
   IRPlotIntervalMark,
   IRPlotMarkNodeLabel,
   IRPlotMarkPathLabel,
-  IRPlotChannel,
   IRPlotPathStep,
   IRPlotPathStepTarget,
   IRPlotPathAppearanceEncoding,
 } from '@retikz/plot';
-import type { WayDSL } from '@retikz/vanilla';
-import type { InputPath } from '@retikz/vanilla';
+import type { WayDSL, InputPath } from '@retikz/vanilla';
 
 import type { PlotViewBinding } from './input';
 
@@ -25,7 +23,7 @@ type InputPlotCoordinateScope = PlotViewBinding<'coordinateView' | 'facetId' | '
 /** 数据行标签的运行时解析回调配置 */
 export type InputPlotDatumLabel = {
   /** 根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id` */
-  resolveLabel?: (row: DataRecord) => string;
+  resolveLabel?: LabelResolver;
 };
 
 /** 点图元的编写输入 */
@@ -94,9 +92,3 @@ export type InputPlotOpacity = NonNullable<IRGraphicStyle['opacity']>;
 export type InputPlotNodeLabel = string | IRPlotMarkNodeLabel;
 /** 路径标签输入：纯字符串或完整路径标签配置 */
 export type InputPlotPathLabel = string | IRPlotMarkPathLabel;
-/** 图元节点标签输入：纯字符串或完整节点标签配置 */
-export type InputPlotMarkNodeLabel = string | IRPlotMarkNodeLabel;
-/** 图元路径标签输入：纯字符串或完整路径标签配置 */
-export type InputPlotMarkPathLabel = string | IRPlotMarkPathLabel;
-/** 自定义扩展通道输入类型 */
-export type InputPlotExtensionChannel = IRPlotChannel;

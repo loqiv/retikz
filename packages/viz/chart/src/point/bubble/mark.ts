@@ -3,10 +3,10 @@ import type { JsonObject } from '@retikz/foundation';
 import type { ChartMarkDefinition } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { mergeMarkProperties, markSlotsOf, resolvePointMark } from '../_shared';
-import { BubbleChartMarkSchema } from './schema';
+import { BubbleChartMarkSchema, BubbleChartPropertiesSchema } from './schema';
 
 const bubbleDefaultProperties: JsonObject = {
-  autoPadding: 'point-aware',
+  autoPadding: BubbleChartPropertiesSchema.shape.autoPadding.unwrap().parse(undefined),
   opacity: { fill: 0.7 },
   strokeWidth: 1,
 };

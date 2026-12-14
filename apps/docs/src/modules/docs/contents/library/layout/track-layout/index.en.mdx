@@ -1,0 +1,81 @@
+---
+title: TrackLayout
+description: Synchronize slot track widths across multi-slot items and wrap whole items into columns or rows
+---
+
+`TrackLayout` arranges structured multi-slot items such as form label-control pairs, parameter rows (`name + type + description`), or multi-column legend entries. It measures matching slots across items to synchronize track widths automatically while keeping each multi-slot item atomic when wrapping across columns or rows.
+
+When `tracks` is omitted, slot 0 defaults to the widest natural content width (`justify: 'start'`) and every subsequent slot defaults to `1fr` (`justify: 'stretch'`). You can also declare explicit `fixed`, `content`, `fraction`, or `minmax` track sizes and default horizontal alignments per slot.
+
+## Responsibilities at a glance
+
+Serializable IR separates container rules, multi-slot items, and slot graphics:
+
+| IR layer                                 | Describes                                                                   | Scope                                                     |
+| ---------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Layout container                         | Flow direction, wrapping, track scope, slot track definitions, and gaps     | Governs track synchronization and whole-item flow         |
+| Multi-slot item (an entry in `children`) | Item identity, ordered `slots` list, outer margin, and vertical alignment   | Defines one indivisible multi-slot unit                   |
+| Slot content (an entry in `item.slots`)  | Direct child graphic, `null` empty slot, or wrapper with `justify` override | Defines what each slot draws and its horizontal alignment |
+
+Each item wraps as a single indivisible unit, so earlier and later slots of the same item are never split across different lines. Adjusting `tracks`, `trackScope`, or `direction` never requires rewriting the graphics inside slots.
+
+React composes items with `TrackLayoutItem` and optional `TrackLayoutSlot`, Vanilla uses functions and plain objects, and persisted IR can be passed directly. [Usage](/library/layout/track-layout/usage) compares all entry points against the same layout contract.
+
+## Aligning key-value rows to the widest label
+
+The three rows below omit `tracks`: slot 0 automatically sizes to the widest label (`Connection timeout`) and aligns left, while slot 1 absorbs the remaining width after padding, slot 0, and `slotGap`.
+
+<ComponentPreview files="entry" hideCode size="sm" />
+
+When any label grows or shrinks, every control column shifts together without manual fixed widths. Passing `guides={layoutGuides}` highlights container padding, resolved slot tracks, and slot bounds.
+
+<Comparison target="css" title="Mapping to CSS Grid and Flex patterns">
+
+CSS has no single layout primitive that synchronizes inner column tracks to the widest label while wrapping whole multi-slot items across columns. Common CSS workarounds rely on Grid or `subgrid`, which cannot automatically wrap whole rows into new columns when height is constrained.
+
+| Goal                                          | TrackLayout IR                                                            | Meaning                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Widest label column + flexible remaining slot | Omit `tracks` (defaults to `[content(natural), 1fr, ...]`)                | Synchronizes slot 0 across items and shares remaining width        |
+| Fixed or bounded slot track                   | `tracks: [{ kind: 'fixed', value: 80 }, { kind: 'fraction', factor: 1 }]` | Shares the same `LayoutTrackSize` syntax as `GridLayout`           |
+| Wrap whole items into columns on height limit | `direction: 'vertical'`, `wrap: 'wrap'`                                   | Wraps entire items atomically without splitting slots              |
+| Size tracks independently per wrapped column  | `trackScope: 'per-line'`                                                  | Prevents one wide label in one column from inflating other columns |
+| Leave a middle slot empty without shifting    | Put `null` in `slots` (or `<TrackLayoutSlot />` in React)                 | Emits no graphic while keeping the track placeholder               |
+
+Unlike iterative browser layout passes, `TrackLayout` runs a deterministic one-way pipeline (group items, freeze horizontal track widths, then remeasure vertical heights) so constrained remeasurement never regroups lines.
+
+</Comparison>
+
+## Choosing a layout and understanding its limits
+
+| Arrangement goal                                                    | Choice                                          |
+| ------------------------------------------------------------------- | ----------------------------------------------- |
+| Multi-slot items with synchronized track widths and whole-item wrap | `TrackLayout`                                   |
+| Single-child items flowing, flexing, or wrapping along one axis     | [FlexLayout](/library/layout/flex-layout)       |
+| Explicit 2D cell placement, row/column spanning, or overlap rules   | [GridLayout](/library/layout/grid-layout)       |
+| Shared region with alignment, local anchors, and paint order        | [OverlayLayout](/library/layout/overlay-layout) |
+
+`TrackLayout` does not support slot spanning (`colspan` / `rowspan`) or draw table rules; choose `GridLayout` for spanning 2D cells and `@retikz/table` for data tables with headers and rules.
+
+Start with [Usage](/library/layout/track-layout/usage) for multi-slot authoring, default and explicit tracks, empty slots, wrapping, and `trackScope`. Use [API Reference](/library/layout/track-layout/reference) for public components, types, and schemas, and [Implementation](/library/layout/track-layout/mechanism) for the one-way solving pipeline.
+
+## Contents
+
+<LinkedSections
+  items={[
+    {
+      title: 'Usage',
+      description: 'Declare multi-slot items, track sizes, empty slots, per-slot alignment, wrapping, and trackScope',
+      url: '/library/layout/track-layout/usage',
+    },
+    {
+      title: 'Implementation',
+      description: 'Understand grouping, horizontal track freezing, and constrained vertical remeasurement',
+      url: '/library/layout/track-layout/mechanism',
+    },
+    {
+      title: 'API Reference',
+      description: 'Look up public components, inputs, types, and persistent schemas',
+      url: '/library/layout/track-layout/reference',
+    },
+  ]}
+/>

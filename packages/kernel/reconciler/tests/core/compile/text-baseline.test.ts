@@ -18,7 +18,7 @@ import {
 } from '../../../../core/src';
 import type { TexLowerer } from '../../../../core/src/compile/text';
 import { calculateAlphabeticBaselineY } from '../../../../core/src/compile/text';
-import { ASCENT_FACTOR, DESCENT_FACTOR } from '../../../../core/src/compile/text/helpers';
+import { ASCENT_FACTOR, DESCENT_FACTOR } from '../../../../core/src/compile/text/metrics';
 import { compileTestResult } from '../../helpers/compilation';
 import { sceneRectangles } from '../../helpers/scene-rectangles';
 

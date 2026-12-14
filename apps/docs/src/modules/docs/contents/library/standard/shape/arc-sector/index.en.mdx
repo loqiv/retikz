@@ -83,10 +83,10 @@ console.log(svg);
 
 `<Arc>` draws an open arc by default. It is useful for curved arrows, ring markers, and decorative strokes.
 
-| Form                                   | Best for       |
-| -------------------------------------- | -------------- |
-| `{ center, radius: number, angles }`   | Circular arc   |
-| `{ center, radius: { x, y }, angles }` | Elliptical arc |
+| Form                                                                                                         | Best for       |
+| ------------------------------------------------------------------------------------------------------------ | -------------- |
+| `center: IRTarget`<br />`radius: number`<br />`startAngle / endAngle / sweepAngle: number`                   | Circular arc   |
+| `center: IRTarget`<br />`radius: { x: number; y: number }`<br />`startAngle / endAngle / sweepAngle: number` | Elliptical arc |
 
 Angles start from +x; `90` points downward on screen. Angles take any two of `startAngle` / `endAngle` / `sweepAngle`, e.g. `{ startAngle: 30, sweepAngle: 90 }`. `center` accepts any target (node id / polar / Cartesian).
 
@@ -118,12 +118,12 @@ Arcs are open by default; pass `close` to turn the arc into a fillable region:
 
 `<Sector>` starts from the center, draws an arc, then closes back to the center. Add `innerRadius` for a hollow sector; circles use a `number`, while ellipses use `{ x, y }`.
 
-| Form                                   | Best for                 |
-| -------------------------------------- | ------------------------ |
-| `{ center, radius: number, angles }`   | Circular sector          |
-| `{ center, radius: { x, y }, angles }` | Elliptical sector        |
-| add `innerRadius: number`              | Hollow circular sector   |
-| add `innerRadius: { x, y }`            | Hollow elliptical sector |
+| Form                                                                                                         | Best for                 |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| `center: IRTarget`<br />`radius: number`<br />`startAngle / endAngle / sweepAngle: number`                   | Circular sector          |
+| `center: IRTarget`<br />`radius: { x: number; y: number }`<br />`startAngle / endAngle / sweepAngle: number` | Elliptical sector        |
+| add `innerRadius: number`                                                                                    | Hollow circular sector   |
+| add `innerRadius: { x, y }`                                                                                  | Hollow elliptical sector |
 
 <ComponentPreview files="sector-basic" size="sm" />
 

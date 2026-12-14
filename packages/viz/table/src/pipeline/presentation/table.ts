@@ -8,35 +8,36 @@ import type {
 } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { resolveCellPresentationRegistry } from '../../providers';
+import type { IRTableCellAppearance } from '../../schemas';
 import { TableCellPayloadKind, BuiltinTableCellPresentation } from '../../schemas';
-import { deepFreeze } from '../../shared';
 import { applyTableCellContentStyle, presentCellValue } from './present';
 import type { PresentTableOptions, InputTableCellPresentation } from './types';
 
 /** 从规范单元格构造独立且递归冻结的呈现上下文 */
-const presentationContextOf = (cell: SemanticTableCell): TableCellContext =>
-  deepFreeze({
-    ...(cell.id === undefined ? {} : { cellId: cell.id }),
-    ...(cell.rowId === undefined ? {} : { rowId: cell.rowId }),
-    ...(cell.columnId === undefined ? {} : { columnId: cell.columnId }),
-    rowIndex: cell.rowIndex,
-    columnIndex: cell.columnIndex,
-    location: cell.location,
-    roles: [...cell.roles],
-    ...(cell.source === undefined ? {} : { source: { ...cell.source } }),
-  });
+const presentationContextOf = (cell: SemanticTableCell): TableCellContext => ({
+  ...(cell.id === undefined ? {} : { cellId: cell.id }),
+  ...(cell.rowId === undefined ? {} : { rowId: cell.rowId }),
+  ...(cell.columnId === undefined ? {} : { columnId: cell.columnId }),
+  rowIndex: cell.rowIndex,
+  columnIndex: cell.columnIndex,
+  location: cell.location,
+  roles: [...cell.roles],
+  ...(cell.source === undefined ? {} : { source: { ...cell.source } }),
+});
 
 /** 根据格式化单元格与语义单元格构造默认呈现载体 */
 const defaultCarrierOf = (formatted: FormattedTableCell, semantic: SemanticTableCell): InputTableCellPresentation => {
-  const appearance = structuredClone({
-    ...(semantic.layout.borders === undefined ? {} : { borders: semantic.layout.borders }),
-  });
+  const appearance: IRTableCellAppearance = {
+    ...(semantic.layout.borders === undefined
+      ? {}
+      : { borders: semantic.layout.borders as IRTableCellAppearance['borders'] }),
+  };
   if (formatted.kind === TableCellPayloadKind.Content) {
-    return deepFreeze({
+    return {
       kind: TableCellPayloadKind.Content,
       ...(formatted.cellId === undefined ? {} : { cellId: formatted.cellId }),
       appearance,
-    });
+    };
   }
 
   if (semantic.payload.kind !== TableCellPayloadKind.Value) {
@@ -44,12 +45,12 @@ const defaultCarrierOf = (formatted: FormattedTableCell, semantic: SemanticTable
     throw new RetikzTableError(`table: presentation Cell "${cellLabel}" kind differs from semantic model`);
   }
 
-  return deepFreeze({
+  return {
     kind: TableCellPayloadKind.Value,
     ...(formatted.cellId === undefined ? {} : { cellId: formatted.cellId }),
-    presentation: structuredClone(semantic.payload.presentation ?? { name: BuiltinTableCellPresentation.Text }),
+    presentation: semantic.payload.presentation ?? { name: BuiltinTableCellPresentation.Text },
     appearance,
-  });
+  };
 };
 
 /** 校验外部传入的呈现载体与格式化及语义单元格的数量、标识和载荷类型一致 */
@@ -65,25 +66,23 @@ const resolvePresentationCarriers = (
     throw new RetikzTableError('table: presentation carrier Cell count differs from formatted model');
   }
 
-  return deepFreeze(
-    model.cells.map((formatted, index) => {
-      const semantic = model.semantic.cells[index];
-      if (semantic.id !== formatted.cellId || semantic.payload.kind !== formatted.kind) {
-        throw new RetikzTableError(`table: presentation Cell ${index} identity differs from formatted model`);
-      }
+  return model.cells.map((formatted, index) => {
+    const semantic = model.semantic.cells[index];
+    if (semantic.id !== formatted.cellId || semantic.payload.kind !== formatted.kind) {
+      throw new RetikzTableError(`table: presentation Cell ${index} identity differs from formatted model`);
+    }
 
-      const carrier = cells === undefined ? defaultCarrierOf(formatted, semantic) : structuredClone(cells[index]);
-      if (carrier.cellId !== formatted.cellId) {
-        throw new RetikzTableError(`table: presentation carrier Cell ${index} identity differs from formatted model`);
-      }
+    const carrier = cells === undefined ? defaultCarrierOf(formatted, semantic) : cells[index];
+    if (carrier.cellId !== formatted.cellId) {
+      throw new RetikzTableError(`table: presentation carrier Cell ${index} identity differs from formatted model`);
+    }
 
-      if (carrier.kind !== formatted.kind) {
-        throw new RetikzTableError(`table: presentation carrier Cell ${index} kind differs from formatted model`);
-      }
+    if (carrier.kind !== formatted.kind) {
+      throw new RetikzTableError(`table: presentation carrier Cell ${index} kind differs from formatted model`);
+    }
 
-      return carrier;
-    }),
-  );
+    return carrier;
+  });
 };
 
 /**
@@ -100,8 +99,7 @@ export const presentTable = (model: FormattedTableModel, options: PresentTableOp
     const semantic = model.semantic.cells[index];
     const carrier = carriers[index];
     if (formatted.kind === TableCellPayloadKind.Content && carrier.kind === TableCellPayloadKind.Content) {
-      // 拷贝内容副本以解除只读投影
-      const content = applyTableCellContentStyle(structuredClone(formatted.content), carrier.appearance.content);
+      const content = applyTableCellContentStyle(formatted.content, carrier.appearance.content);
       return {
         kind: TableCellPayloadKind.Content,
         ...(formatted.cellId === undefined ? {} : { cellId: formatted.cellId }),
@@ -121,12 +119,12 @@ export const presentTable = (model: FormattedTableModel, options: PresentTableOp
     const appearance = carrier.appearance;
     const content = applyTableCellContentStyle(
       presentCellValue(
-        deepFreeze({
+        {
           rawValue: formatted.rawValue,
           value: formatted.value,
           context: presentationContextOf(semantic),
           appearance,
-        }),
+        },
         carrier.presentation,
         registry,
       ),
@@ -145,5 +143,5 @@ export const presentTable = (model: FormattedTableModel, options: PresentTableOp
     };
   });
 
-  return deepFreeze({ semantic: model.semantic, cells });
+  return { semantic: model.semantic, cells };
 };

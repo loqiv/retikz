@@ -16,9 +16,8 @@ import type { IRPlotChannel } from '../../../schemas';
  * @param row 当前图元使用的数据行
  * @returns 字段值；绑定或字段缺失时返回 undefined
  */
-export const channelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown => {
-  return channel === undefined ? undefined : resolveFieldPath(row, channelField(channel));
-};
+export const channelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown =>
+  channel === undefined ? undefined : resolveFieldPath(row, channelField(channel));
 
 /**
  * 把字段值按展示格式串格式化
@@ -31,13 +30,10 @@ const applyDisplayFormat = (
 ): string => {
   try {
     if (fieldType === FieldMeasurementType.Temporal) {
-      if (!isFiniteNumber(value)) return String(value);
-      return d3UtcFormat(displayFormat)(new Date(value));
+      return !isFiniteNumber(value) ? String(value) : d3UtcFormat(displayFormat)(new Date(value));
     }
 
-    if (!isFiniteNumber(value)) return String(value);
-
-    return d3Format(displayFormat)(value);
+    return !isFiniteNumber(value) ? String(value) : d3Format(displayFormat)(value);
   } catch {
     return String(value);
   }

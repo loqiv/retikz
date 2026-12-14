@@ -2,8 +2,14 @@ import { NonBlankStringSchema } from '@retikz/foundation';
 import { OrdinalScaleSchema, PlotFacetOptionsSchema } from '@retikz/plot';
 import { strictObject, union } from 'zod';
 
-import { ChartPartitionEncodingSchema, ChartPositionScaleBindingSchema } from '../../_chart/schemas';
-import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas';
+import {
+  ChartPartitionEncodingSchema,
+  ChartPositionScaleBindingSchema,
+  createChartDirectMappingSchema,
+  createChartScaleBindingSchema,
+  hasValidChartFacet,
+  hasMatchingEndpointScales,
+} from '../../_chart/schemas';
 
 /** 坡度图端点数值字段的直接映射及可选位置比例尺绑定 schema */
 export const SlopeValueEncodingSchema = union([
@@ -28,19 +34,10 @@ export const SlopeChartEncodingsSchema = strictObject({
   facet: PlotFacetOptionsSchema.optional(),
 })
   .superRefine((encodings, context) => {
-    if (encodings.facet !== undefined && encodings.row === undefined && encodings.column === undefined) {
+    if (!hasValidChartFacet(encodings)) {
       context.addIssue({ code: 'custom', path: ['facet'], message: 'Slope facet options require row or column' });
     }
-    const scaleName = (mapping: typeof encodings.start): string | undefined => {
-      if (typeof mapping === 'string' || mapping.scale === undefined) return undefined;
-      const parsed = ChartPositionScaleBindingSchema.safeParse(mapping.scale);
-      if (!parsed.success) return undefined;
-      const scale = parsed.data;
-      return 'reference' in scale ? scale.reference : scale.operation.name;
-    };
-    const start = scaleName(encodings.start);
-    const end = scaleName(encodings.end);
-    if (start !== undefined && end !== undefined && start !== end) {
+    if (!hasMatchingEndpointScales(encodings.start, encodings.end)) {
       context.addIssue({
         code: 'custom',
         path: ['end', 'scale'],

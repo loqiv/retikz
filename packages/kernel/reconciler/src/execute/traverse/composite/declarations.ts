@@ -45,7 +45,7 @@ export const createCompositeDeclarations = (
   list: (children: ReadonlyArray<CompositeOutputChild>) => CompositeOutputList;
   patch: (previous: CompositeOutputList, patches: ReadonlyArray<CompositeOutputPatch>) => CompositeOutputList;
   freshReplays: WeakMap<Declaration, CompositeOutputChild>;
-  validateNested: (item: Declaration, ids: ReadonlyMap<string, number>) => void;
+  assertNestedOwnership: (item: Declaration, ids: ReadonlyMap<string, number>) => void;
   readonly canBorrowChildren: boolean;
   hasOutputIdentity: (children: ReadonlyArray<CompositeOutputChild>) => boolean;
 } => {
@@ -166,7 +166,7 @@ export const createCompositeDeclarations = (
         if (!requests) guards.set(item, (requests = new Set()));
         requests.add(id);
       }),
-    validateNested: (item, ids) => {
+    assertNestedOwnership: (item, ids) => {
       for (const id of guards.get(item) ?? []) if (ids.has(id)) fail('output id belongs to a nested author: ' + id);
     },
     freshReplays,
@@ -205,10 +205,16 @@ export const materializeCompositeDeclaration = (
   if (duplicates?.has(item.key ?? String(index))) ops.identify?.(occurrence, null);
   else if (item.key !== undefined) ops.identify?.(occurrence, item.key);
   const value = item.value;
-  if (value.kind === 'ir') return value.child;
-  if (value.kind === 'irScope') return ops.irScope(value.props, value.children, occurrence, value.provided);
-  if (value.kind === 'bound') return ops.bind(value.inputs);
-  if (value.kind === 'replay') return ops.freshReplays.get(item) ?? ops.replay(value.probe, value.wrapper);
+  switch (value.kind) {
+    case 'ir':
+      return value.child;
+    case 'irScope':
+      return ops.irScope(value.props, value.children, occurrence, value.provided);
+    case 'bound':
+      return ops.bind(value.inputs);
+    case 'replay':
+      return ops.freshReplays.get(item) ?? ops.replay(value.probe, value.wrapper);
+  }
   if (value.children.pages.length > 1) return ops.pagedScope(value.props, value.children, occurrence);
   const children: Array<CompositeOutputChild> = [];
   for (const page of value.children.pages)

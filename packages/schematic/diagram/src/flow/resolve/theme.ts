@@ -1,8 +1,8 @@
 import type { CanonicalTheme } from '@retikz/core';
-import { mergeProperties } from '@retikz/foundation';
+import { mergeDefinedProperties } from '@retikz/foundation';
 import { mergeGraphDefaults } from '@retikz/graph';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../errors';
+import { mergeThemeFields, resolveRegisteredDefaults } from '../../_diagram';
 import type { FlowThemeDefinition } from '../contract';
 import type {
   IRFlowDefaults,
@@ -10,11 +10,6 @@ import type {
   IRFlowDefaultsGroupCaptionText,
   IRFlowLayoutIntent,
 } from '../schemas';
-
-const mergeFields = <T extends object>(base: T | undefined, override: T | undefined): T | undefined => {
-  const merged = mergeProperties<Partial<T>>([base, override], { shouldOverride: value => value !== undefined });
-  return Object.keys(merged).length === 0 ? undefined : (merged as T);
-};
 
 /**
  * 合并两层稀疏 Flow 布局意图，高优先级覆盖中非 `undefined` 的字段替换基础值
@@ -25,7 +20,7 @@ const mergeFields = <T extends object>(base: T | undefined, override: T | undefi
 export const mergeFlowLayoutIntent = (
   base: IRFlowLayoutIntent | undefined,
   override: IRFlowLayoutIntent | undefined,
-): IRFlowLayoutIntent => mergeFields(base, override) ?? {};
+): IRFlowLayoutIntent => mergeThemeFields(base, override) ?? {};
 
 /** 合并实体与关系默认片段，复用 Graph 字段级覆盖粒度 */
 const mergeGraphFlowDefaults = (
@@ -43,8 +38,8 @@ const mergeGraphFlowDefaults = (
       : {
           relation: {
             ...merged?.relation,
-            source: mergeFields(base?.relation?.source, override?.relation?.source),
-            target: mergeFields(base?.relation?.target, override?.relation?.target),
+            source: mergeThemeFields(base?.relation?.source, override?.relation?.source),
+            target: mergeThemeFields(base?.relation?.target, override?.relation?.target),
           },
         }),
   };
@@ -55,16 +50,14 @@ const mergeGroupCaptionText = (
   base: IRFlowDefaultsGroupCaptionText | undefined,
   override: IRFlowDefaultsGroupCaptionText | undefined,
 ): IRFlowDefaultsGroupCaptionText | undefined => {
-  const merged = mergeFields(base, override);
+  const merged = mergeThemeFields(base, override);
   if (merged === undefined) return undefined;
 
   const { font: _font, ...fields } = merged;
   void _font;
-  const definedOverride = mergeProperties([override?.font], { shouldOverride: value => value !== undefined });
+  const definedOverride = mergeDefinedProperties([override?.font]);
   const candidateFont =
-    Object.keys(definedOverride).length === 0
-      ? mergeProperties([base?.font], { shouldOverride: value => value !== undefined })
-      : definedOverride;
+    Object.keys(definedOverride).length === 0 ? mergeDefinedProperties([base?.font]) : definedOverride;
   const font = Object.keys(candidateFont).length === 0 ? undefined : candidateFont;
   const result = { ...fields, ...(font === undefined ? {} : { font }) };
 
@@ -79,7 +72,7 @@ const mergeGroupDefaults = (
 
   const { caption: baseCaption, ...baseSurface } = base ?? {};
   const { caption: overrideCaption, ...overrideSurface } = override ?? {};
-  const surface = mergeFields(baseSurface, overrideSurface);
+  const surface = mergeThemeFields(baseSurface, overrideSurface);
   const { title: baseTitle, description: baseDescription, ...baseArrangement } = baseCaption ?? {};
   const { title: overrideTitle, description: overrideDescription, ...overrideArrangement } = overrideCaption ?? {};
   const title = mergeGroupCaptionText(baseTitle, overrideTitle);
@@ -88,7 +81,7 @@ const mergeGroupDefaults = (
     baseCaption === undefined && overrideCaption === undefined
       ? undefined
       : {
-          ...mergeFields(baseArrangement, overrideArrangement),
+          ...mergeThemeFields(baseArrangement, overrideArrangement),
           ...(title === undefined ? {} : { title }),
           ...(description === undefined ? {} : { description }),
         };
@@ -110,7 +103,7 @@ export const mergeFlowDefaults = (
   override: IRFlowDefaults | undefined,
 ): IRFlowDefaults => {
   const graph = mergeGraphFlowDefaults(base, override);
-  const layout = mergeFields(base?.layout, override?.layout);
+  const layout = mergeThemeFields(base?.layout, override?.layout);
   const group = mergeGroupDefaults(base?.group, override?.group);
 
   return {
@@ -119,33 +112,6 @@ export const mergeFlowDefaults = (
     ...(group === undefined ? {} : { group }),
     ...(graph.relation === undefined ? {} : { relation: graph.relation }),
   };
-};
-
-const resolveRegisteredDefaults = (
-  theme: CanonicalTheme,
-  registry: ReadonlyMap<string, FlowThemeDefinition>,
-): IRFlowDefaults | undefined => {
-  if (theme.name === undefined) return undefined;
-
-  const definition = registry.get(theme.name);
-  if (definition === undefined) {
-    throw new RetikzDiagramError({
-      code: RetikzDiagramErrorCode.ProviderDefinitionNotRegistered,
-      message: `Flow theme '${theme.name}' is not registered.`,
-      details: { capability: 'flow-theme', key: theme.name, availableKeys: [...registry.keys()] },
-    });
-  }
-
-  try {
-    return structuredClone(definition.resolve(theme));
-  } catch (cause) {
-    throw new RetikzDiagramError({
-      code: RetikzDiagramErrorCode.ProviderDefinitionCallbackFailed,
-      message: `Flow theme '${theme.name}' resolution failed.`,
-      details: { capability: 'flow-theme', key: theme.name },
-      cause,
-    });
-  }
 };
 
 /**
@@ -161,7 +127,6 @@ export const resolveFlowTheme = (
   styles: ReadonlyMap<string, FlowThemeDefinition>,
   inline?: IRFlowDefaults,
 ): IRFlowDefaults => {
-  const registered = resolveRegisteredDefaults(theme, styles);
-  const source = inline;
-  return mergeFlowDefaults(registered, source);
+  const registered = resolveRegisteredDefaults('Flow', theme, styles);
+  return mergeFlowDefaults(registered, inline);
 };

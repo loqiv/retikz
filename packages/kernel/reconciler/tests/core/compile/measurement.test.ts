@@ -9,7 +9,7 @@ import {
   defineComposite,
   naturalLayoutProposal,
 } from '../../../../core/src';
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 
 const schema = <const TType extends string>(type: TType) =>
   CompositeBaseSchema.extend({ namespace: literal('measurement-test'), type: literal(type) });
@@ -384,7 +384,7 @@ it('隔离完整的回退候选者并仅发布独立的最终回放', () => {
       return { children: [context.replay(final.result)] };
     },
   });
-  const output = compileTestResult(
+  const output = compileTestResultWithArtifacts(
     {
       version: 1,
       type: 'scene',
@@ -398,7 +398,7 @@ it('隔离完整的回退候选者并仅发布独立的最终回放', () => {
     },
     { composites: [host, leaf] },
   );
-  const expected = compileTestResult(
+  const expected = compileTestResultWithArtifacts(
     { version: 1, type: 'scene', children: [{ namespace: 'measurement-test', type: 'fallback' }] },
     { composites: [leaf] },
   );

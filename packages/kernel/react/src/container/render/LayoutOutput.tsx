@@ -54,6 +54,7 @@ export const LayoutOutput: FC<LayoutOutputProps> = props => {
   }, [animationRef, animation]);
 
   useEffect(() => {
+    if (result.artifacts === undefined) return;
     try {
       onArtifacts?.(result.artifacts);
     } catch (cause) {

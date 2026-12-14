@@ -32,44 +32,37 @@ export type NodePositionPreviewValues = {
 };
 
 /** 绘制示例图形 */
-export const NodePositionPreview = (values: NodePositionPreviewValues) => {
-  return (
-    <Layout>
-      <Draw
-        way={[
-          [-240, 0],
-          [240, 0],
-        ]}
-        arrow="->"
-        style={{ stroke: 'lightgray' }}
-      />
-      <Draw
-        way={[
-          [0, 130],
-          [0, -130],
-        ]}
-        arrow="->"
-        style={{ stroke: 'lightgray' }}
-      />
+export const NodePositionPreview = (values: NodePositionPreviewValues) => (
+  <Layout>
+    <Draw
+      way={[
+        [-240, 0],
+        [240, 0],
+      ]}
+      arrow="->"
+      style={{ stroke: 'lightgray' }}
+    />
+    <Draw
+      way={[
+        [0, 130],
+        [0, -130],
+      ]}
+      arrow="->"
+      style={{ stroke: 'lightgray' }}
+    />
 
-      <Node id="A" position={[-130, 0]} shape="circle" style={{ stroke: 'gray', dashed: true }} layout={{ padding: 5 }}>
-        a
-      </Node>
-      <Node id="B" position={[130, 0]} shape="circle" style={{ stroke: 'gray', dashed: true }} layout={{ padding: 5 }}>
-        b
-      </Node>
-      <Draw way={['A', 'B']} style={{ stroke: 'lightgray', dashPattern: [4, 3] }} />
+    <Node id="A" position={[-130, 0]} shape="circle" style={{ stroke: 'gray', dashed: true }} layout={{ padding: 5 }}>
+      a
+    </Node>
+    <Node id="B" position={[130, 0]} shape="circle" style={{ stroke: 'gray', dashed: true }} layout={{ padding: 5 }}>
+      b
+    </Node>
+    <Draw way={['A', 'B']} style={{ stroke: 'lightgray', dashPattern: [4, 3] }} />
 
-      <Node
-        id="Q"
-        position={positionOf(values)}
-        style={{ fill: '#f97316', textColor: 'white' }}
-        layout={{ padding: 8 }}
-      >
-        q
-      </Node>
-      <Draw way={['A', 'Q']} style={{ stroke: 'gray', dashPattern: [4, 3] }} />
-      <Draw way={['B', 'Q']} style={{ stroke: 'gray', dashPattern: [4, 3] }} />
-    </Layout>
-  );
-};
+    <Node id="Q" position={positionOf(values)} style={{ fill: '#f97316', textColor: 'white' }} layout={{ padding: 8 }}>
+      q
+    </Node>
+    <Draw way={['A', 'Q']} style={{ stroke: 'gray', dashPattern: [4, 3] }} />
+    <Draw way={['B', 'Q']} style={{ stroke: 'gray', dashPattern: [4, 3] }} />
+  </Layout>
+);

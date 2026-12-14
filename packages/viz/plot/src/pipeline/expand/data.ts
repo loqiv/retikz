@@ -6,6 +6,7 @@ import type {
   DataView,
   ExternalDatasets,
   DataRecord,
+  IRDataExecution,
   TransformContext,
 } from '@retikz/data';
 import {
@@ -35,7 +36,7 @@ import { markPositionInputs, positionField } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { MARK_REGISTRY, resolvePositionAdjustmentRegistry, resolveScaleRegistry } from '../../providers';
-import type { IRPlot, IRPlotMark } from '../../schemas';
+import type { IRPlot, IRPlotDataExecution, IRPlotMark } from '../../schemas';
 import { collectSourceFields } from '../source-fields';
 import type { PlotsLoweringOptions } from './types';
 
@@ -248,3 +249,9 @@ export const prepareRows = (
     fieldOrderRegistry,
   };
 };
+
+/** 选择指定数据作用域的稀疏执行策略，保留 Data 执行器默认值及声明级覆盖 */
+export const resolvePlotDataExecution = (
+  execution: IRPlotDataExecution | undefined,
+  scope: 'root' | 'marks',
+): IRDataExecution | undefined => (execution !== undefined && 'root' in execution ? execution[scope] : execution);

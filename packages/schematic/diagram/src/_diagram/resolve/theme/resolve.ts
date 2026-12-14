@@ -1,6 +1,6 @@
 import type { CanonicalTheme } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
-import { mergeProperties } from '@retikz/foundation';
+import { mergeDefinedProperties } from '@retikz/foundation';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { DiagramThemeDefinition } from '../../contract';
@@ -12,16 +12,15 @@ type DiagramDefaultsFrame = NonNullable<IRDiagramDefaults['frame']>;
 
 type DiagramDefaultsTextStyle = NonNullable<IRDiagramDefaultsPresentationText['style']>;
 
-type DiagramDefaultsTextLayout = NonNullable<IRDiagramDefaultsPresentationText['layout']>;
-
-const mergeFields = <T extends object>(base: T | undefined, override: T | undefined): T | undefined => {
-  const merged = mergeProperties<Partial<T>>([base, override], { shouldOverride: value => value !== undefined });
+/** 合并非空主题片段；无已定义属性时折叠为空缺 */
+export const mergeThemeFields = <T extends object>(base: T | undefined, override: T | undefined): T | undefined => {
+  const merged = mergeDefinedProperties<Partial<T>>([base, override]);
   return Object.keys(merged).length === 0 ? undefined : (merged as T);
 };
 
 /** 合并字体覆盖配置；非空 `override` 整体替换 `base`，空对象则沿用 `base` */
 const mergeFont = <T extends object>(base: T | undefined, override: T | undefined): T | undefined => {
-  const definedOverride = mergeProperties<Partial<T>>([override], { shouldOverride: value => value !== undefined });
+  const definedOverride = mergeDefinedProperties<Partial<T>>([override]);
   return Object.keys(definedOverride).length === 0 ? base : (definedOverride as T);
 };
 
@@ -29,18 +28,13 @@ const mergeTextStyle = (
   base: DiagramDefaultsTextStyle | undefined,
   override: DiagramDefaultsTextStyle | undefined,
 ): DiagramDefaultsTextStyle | undefined => {
-  const merged = mergeFields(base, override);
+  const merged = mergeThemeFields(base, override);
   if (merged === undefined) return undefined;
 
   const font = mergeFont(base?.font, override?.font);
 
   return { ...merged, ...(font === undefined ? {} : { font }) };
 };
-
-const mergeTextLayout = (
-  base: DiagramDefaultsTextLayout | undefined,
-  override: DiagramDefaultsTextLayout | undefined,
-): DiagramDefaultsTextLayout | undefined => mergeFields(base, override);
 
 const mergePresentationText = (
   base: IRDiagramDefaultsPresentationText | undefined,
@@ -49,7 +43,7 @@ const mergePresentationText = (
   if (base === undefined && override === undefined) return undefined;
 
   const style = mergeTextStyle(base?.style, override?.style);
-  const layout = mergeTextLayout(base?.layout, override?.layout);
+  const layout = mergeThemeFields(base?.layout, override?.layout);
 
   return {
     ...(style === undefined ? {} : { style }),
@@ -62,7 +56,7 @@ const mergeDiagramDefaults = (
   base: IRDiagramDefaults | undefined,
   override: IRDiagramDefaults | undefined,
 ): IRDiagramDefaults => {
-  const frame = mergeFields(base?.frame, override?.frame);
+  const frame = mergeThemeFields(base?.frame, override?.frame);
   const title = mergePresentationText(base?.presentation?.title, override?.presentation?.title);
   const description = mergePresentationText(base?.presentation?.description, override?.presentation?.description);
   const presentation =
@@ -79,28 +73,30 @@ const mergeDiagramDefaults = (
   };
 };
 
-const resolveRegisteredDefaults = (
+/** 解析命名主题，并按具体图类型保留错误域与失败原因 */
+export const resolveRegisteredDefaults = <TDefaults>(
+  owner: string,
   theme: CanonicalTheme,
-  registry: ReadonlyMap<string, DiagramThemeDefinition>,
-): IRDiagramDefaults | undefined => {
+  registry: ReadonlyMap<string, { resolve: (theme: CanonicalTheme) => TDefaults }>,
+): TDefaults | undefined => {
   if (theme.name === undefined) return undefined;
 
   const definition = registry.get(theme.name);
   if (definition === undefined) {
     throw new RetikzDiagramError({
       code: RetikzDiagramErrorCode.ProviderDefinitionNotRegistered,
-      message: `Diagram theme '${theme.name}' is not registered.`,
-      details: { capability: 'diagram-theme', key: theme.name, availableKeys: [...registry.keys()] },
+      message: `${owner} theme '${theme.name}' is not registered.`,
+      details: { capability: `${owner.toLowerCase()}-theme`, key: theme.name, availableKeys: [...registry.keys()] },
     });
   }
 
   try {
-    return structuredClone(definition.resolve(theme));
+    return definition.resolve(theme);
   } catch (cause) {
     throw new RetikzDiagramError({
       code: RetikzDiagramErrorCode.ProviderDefinitionCallbackFailed,
-      message: `Diagram theme '${theme.name}' resolution failed.`,
-      details: { capability: 'diagram-theme', key: theme.name },
+      message: `${owner} theme '${theme.name}' resolution failed.`,
+      details: { capability: `${owner.toLowerCase()}-theme`, key: theme.name },
       cause,
     });
   }
@@ -139,9 +135,8 @@ export const resolveDiagramTheme = (
   inline?: IRDiagramDefaults,
 ): CanonicalDiagramTheme => {
   const neutral = getDefaultDiagramTheme(theme);
-  const registered = resolveRegisteredDefaults(theme, styles);
-  const source = inline;
-  const defaults = mergeDiagramDefaults(mergeDiagramDefaults(neutral, registered), source);
+  const registered = resolveRegisteredDefaults('Diagram', theme, styles);
+  const defaults = mergeDiagramDefaults(mergeDiagramDefaults(neutral, registered), inline);
 
   return Object.freeze({
     frame: completeFrame(defaults.frame),

@@ -480,8 +480,7 @@ const authoredSlot = (node: IRChild, from: PropertyPath): Lowered => ({ node, sl
 const lowerWrapped = (child: IRChild, from: PropertyPath, color: string): Lowered | undefined => {
   if (isBlockPart(child)) {
     // 嵌套外框建立自己的颜色作用域，交给注册的 Block definition 编译
-    if (child.type === 'block') return undefined;
-    return lowerBlock(BlockPartSchema.parse(child), from, color);
+    return child.type === 'block' ? undefined : lowerBlock(BlockPartSchema.parse(child), from, color);
   }
 
   const slots: Array<CompositeSlotTransfer> = [];

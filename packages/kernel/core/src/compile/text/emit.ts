@@ -1,13 +1,10 @@
 import type { Position } from '@retikz/math';
 
 import type { GroupPrimitive, TextContentLine, TextPrimitive } from '../../contract';
-import { combineOpacity } from '../../resolve';
+import { combineOpacity, DEFAULT_TEXT_LINE_HEIGHT_FACTOR } from '../../resolve';
 import { createCompileInvariantError } from '../_shared';
 import { emitTexPrimitive } from './tex';
 import type { CompiledTextBlockLayout, CompiledTextLineLayout, TextEmitContext, TextLinePaint } from './types';
-
-/** 行高近似系数 */
-const LINE_HEIGHT_FACTOR = 1.2;
 
 /** 用当前外观绘制既有布局，不调用测量或公式降解服务 */
 export const emitTextLine = (
@@ -31,7 +28,7 @@ export const emitTextLine = (
         fontSize: piece.font.size,
         align: 'start',
         baseline: 'alphabetic',
-        lineHeight: round(piece.font.size * LINE_HEIGHT_FACTOR),
+        lineHeight: round(piece.font.size * DEFAULT_TEXT_LINE_HEIGHT_FACTOR),
         measuredWidth: round(piece.width),
         measuredHeight: round(piece.measuredHeight),
         fill: segmentPaint.fill ?? paint.color ?? 'currentColor',

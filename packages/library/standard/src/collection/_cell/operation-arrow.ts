@@ -1,7 +1,8 @@
 import type { IRPath } from '@retikz/core';
 import type { input } from 'zod';
 
-import { OperationArrowSchema } from './schema';
+import { resolveOpenBorderStyle } from './resolve';
+import type { OperationArrowSchema } from './schema';
 
 /**
  * 根据操作箭头外观配置与折线顶点序列生成带末端箭头的路径 IR
@@ -15,15 +16,9 @@ export const createOperationArrow = (
   points: Array<[number, number]>,
 ): IRPath => {
   const options = typeof config === 'object' ? config : {};
-  const styleSchema = OperationArrowSchema.unwrap().options[1].shape.style.unwrap().shape;
   return {
     type: 'path',
-    style: {
-      ...options.style,
-      stroke: options.style?.stroke ?? styleSchema.stroke.parse(undefined),
-      strokeWidth: options.style?.strokeWidth ?? styleSchema.strokeWidth.parse(undefined),
-      fill: options.style?.fill ?? styleSchema.fill.parse(undefined),
-    },
+    style: resolveOpenBorderStyle(options.style),
     arrow: { end: { ...options.arrowDetail } },
     children: points.map((point, index) => ({ type: 'step', kind: index === 0 ? 'move' : 'line', to: point })),
   };

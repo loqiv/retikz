@@ -14,9 +14,9 @@ export const evaluateBlockChild = (
 ): CompositeEvaluationResult => {
   if (context.evaluation.kind === 'contribution') {
     const probe = context.measureChild(child, context.proposal, context.evaluation.axis);
-    if (probe.kind === 'failed') return context.raise(probe.failure);
-
-    return { kind: 'contribution', contribution: probe.result };
+    return probe.kind === 'failed'
+      ? context.raise(probe.failure)
+      : { kind: 'contribution', contribution: probe.result };
   }
 
   const result = requiredLayoutProbe(context, child, context.proposal);

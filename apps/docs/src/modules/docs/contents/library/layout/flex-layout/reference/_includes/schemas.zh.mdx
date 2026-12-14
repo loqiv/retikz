@@ -19,36 +19,4 @@
   }}
 />
 
-## 子项对齐与空间分配
-
-- **子项对齐**：`LayoutAlignmentSchema` 接受 `start`、`center`、`end` 和 `stretch`。`stretch` 请求子项填满可用槽位。若槽位宽 300、子容器固定宽 100，子容器仍宽 100。
-- **基线对齐**：`LayoutAlignmentWithBaselineSchema` 在四个基础值上增加 `first-baseline` 和 `last-baseline`。Flex 只在交叉轴为 `y` 时支持基线对齐（`row`、`row-reverse`）。方向为 `column` 或 `column-reverse` 时，Schema 校验会拒绝 `alignItems` 或 `alignSelf` 中的基线值。
-- **空间分配**：`LayoutDistributionSchema` 在四个基础值上增加 `space-between`、`space-around` 和 `space-evenly`。此处的 `stretch` 只分配正的剩余空间。Flex 的 `alignContent` 将交叉轴余量均分给多条布局行；Grid 的 `justifyContent` 和 `alignContent` 分别将水平和垂直余量均分给没有固定上限的列轨道和行轨道。
-
-Flex 主轴上的 `justifyContent` 使用 `FlexMainDistributionSchema`，接受上述七种分配方式中除 `stretch` 以外的六种。要让子项沿主轴伸展，请设置子项的 `grow`。
-
-## 公共间距 Schema
-
-`@retikz/layout` 导出 `LayoutGapSchema`，表示单个有限非负间距；`LayoutRowColumnGapSchema` 接受单个间距或 `{ row, column }`。对象形式要求两个字段齐全：`row` 表示垂直间距，`column` 表示水平间距。允许零，拒绝负数和额外对象字段。
-
-两个公共 Schema 均不设置默认值。FlexLayout 使用 `0`，Map 使用 `2`，Legend 图例项间距使用 `8`，三者共用 `LayoutRowColumnGapSchema`。
-
-## LayoutItem 联合
-
-### LayoutItemSchema
-
-<ZodSchema
-  name="LayoutItemSchema"
-  description="由 kind 判别的 FlexLayoutItem、GridLayoutItem 与 OverlayLayoutItem 闭合联合。"
-/>
-
-所有子项共享以下基础字段；具体容器页记录各自增加的分配字段。
-
-| 字段      | 类型                            | 默认值   | 描述                                                   |
-| --------- | ------------------------------- | -------- | ------------------------------------------------------ |
-| `kind`    | `'flex' \| 'grid' \| 'overlay'` | —        | 选择拥有该子项的布局容器                               |
-| `key?`    | `string`                        | 内部生成 | 可选的容器局部稳定身份；显式值必须唯一                 |
-| `child`   | `IRChild`                       | —        | 参与布局、可 JSON 序列化的 Core 或已注册 Tier 2 子图形 |
-| `margin?` | `number` \| `IRBoxSpacing`      | `0`      | 分配区域外围间距，不进入子图形的空间提案               |
-
-React 中把可选 JSON `key` 写成 `itemKey`，并通过一个可绘制子元素或 `ir` 提供 `child`。省略时，Layout 按 source index 生成确定且唯一的有效 key；自动 key 只存在于内部产物，不写回 Source IR。若插入、删除或重排子项，按位置生成的身份可能变化；需要跨重排保持稳定身份时应显式传入 `key`。React 使用 `FlexLayoutItem`、`GridLayoutItem` 或 `OverlayLayoutItem` 表达对应容器的直属子项，不会单独生成图元；`kind` 由 adapter 按组件身份补充，Vanilla 与 IR 仍显式填写。
+子项共用 `kind`、`key`、`child` 与 `margin`，对齐、分布与共享间距 Schema 见[公共机制 API 参考](/library/layout/mechanics/reference)，本容器的子项字段见[使用指南](/library/layout/flex-layout/usage)。

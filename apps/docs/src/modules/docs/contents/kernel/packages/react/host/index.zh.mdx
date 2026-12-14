@@ -13,14 +13,14 @@ description: 配置 @retikz/react 的 Layout 宿主容器、Theme / Renderer / A
 - **共享视图选项**（继承自 `@retikz/vanilla` 的 `SceneViewOptions`）：`renderer`、`width`、`height`、`idPrefix`、`animate`、`snapshotAt`、`handlers`、`compile`、`reconciler`。
 - **React 宿主专属属性**：
 
-| 属性              | 类型                                                    | 说明                                                                                             |
-| ----------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `className`       | `string`                                                | 透传给底层 `<svg>` 或 `<canvas>` 根元素                                                          |
-| `style`           | `CSSProperties`                                         | 内联样式；Canvas 模式下会合并在内置的 `objectFit` / `contain` / `aspectRatio` 样式之后           |
-| `animationRef`    | `Ref<AnimationControls \| null>`                        | 接收当前渲染后端发布的动画控制器；卸载或无动画控制器时置为 `null`                                |
-| `onArtifacts`     | `(artifacts: ReadonlyArray<CompositeArtifact>) => void` | 客户端成功提交后触发，交付本次编译产出的附加产物，不在 SSR 期间调用                              |
-| `onCompileResult` | `(result: CompileResult) => void`                       | 客户端成功提交后触发，交付完整的 `CompileResult`（含 `scene` 与 `artifacts`），不在 SSR 期间调用 |
-| `onDiagnostic`    | `(diagnostic: ReconcilerDiagnostic) => void`            | 客户端挂载或每次更新后，读出并清空本次新产生的结构化诊断并逐条交付（不会跨次重复上报）           |
+| 属性              | 类型                                                    | 说明                                                                                                                    |
+| ----------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `className`       | `string`                                                | 透传给底层 `<svg>` 或 `<canvas>` 根元素                                                                                 |
+| `style`           | `CSSProperties`                                         | 内联样式；Canvas 模式下会合并在内置的 `objectFit` / `contain` / `aspectRatio` 样式之后                                  |
+| `animationRef`    | `Ref<AnimationControls \| null>`                        | 接收当前渲染后端发布的动画控制器；卸载或无动画控制器时置为 `null`                                                       |
+| `onArtifacts`     | `(artifacts: ReadonlyArray<CompositeArtifact>) => void` | 客户端成功提交后触发，需显式传入 `reconciler={{ captureArtifacts: true }}` 才会交付附加产物；未开启或 SSR 期间不触发    |
+| `onCompileResult` | `(result: CompileResult) => void`                       | 客户端成功提交后触发，交付 `CompileResult`（含 `scene`，仅开启 `captureArtifacts` 时含 `artifacts`），不在 SSR 期间调用 |
+| `onDiagnostic`    | `(diagnostic: ReconcilerDiagnostic) => void`            | 客户端挂载或每次更新后，读出并清空本次新产生的结构化诊断并逐条交付（不会跨次重复上报）                                  |
 
 ### 资源前缀 `idPrefix`
 

@@ -6,6 +6,7 @@ import type {
   IRChild,
   IRScopeProps,
 } from '@retikz/core';
+import { hasPropertyPathPrefix } from '@retikz/foundation';
 
 import type { CompositeReplayDeclaration, ProvidedInputs } from '../../runtime';
 
@@ -396,7 +397,7 @@ export const applyOutputPatches = (
         });
       } else {
         const source = [...from.path, from.index];
-        if (source.every((n, depth) => n === to.path[depth])) fail('cannot move a scope into its own subtree');
+        if (hasPropertyPathPrefix(to.path, source)) fail('cannot move a scope into its own subtree');
         remove(from);
         // 移除可能改变目标祖先的下标；在候选树上重新定位插入点
         insert(placement(patch.to), [item]);

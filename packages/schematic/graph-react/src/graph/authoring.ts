@@ -1,8 +1,9 @@
 import type { IRTextBlock } from '@retikz/core';
+import type { AssertEqual } from '@retikz/foundation';
 import type { IRGraphRelationRouteStep } from '@retikz/graph';
 import type { EntityOptions, GroupOptions, RelationOptions } from '@retikz/graph-vanilla';
 import type { LayoutProps } from '@retikz/react';
-import { convertReactToInputScene, Node, Path, Step, Text } from '@retikz/react';
+import { convertReactToInputScene, isEmbeddableMarked, Node, Path, Step, Text } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
 import type { InputChild } from '@retikz/vanilla';
 import { normalizePath } from '@retikz/vanilla';
@@ -76,9 +77,6 @@ export const graphLayoutHostPropKeys = [
   'onCompileResult',
 ] as const satisfies ReadonlyArray<keyof GraphLayoutHostProps>;
 
-type AssertEqual<TLeft, TRight> =
-  (<T>() => T extends TLeft ? 1 : 2) extends <T>() => T extends TRight ? 1 : 2 ? true : false;
-
 type GraphLayoutHostPropKeysCheck = AssertEqual<(typeof graphLayoutHostPropKeys)[number], keyof GraphLayoutHostProps>;
 
 const graphLayoutHostPropKeysCheck: GraphLayoutHostPropKeysCheck = true;
@@ -119,15 +117,18 @@ const visitTransparentChildren = (children: ReactNode, visit: (child: ReactNode)
 };
 
 /** 展开普通函数组件包装并返回其子元素，拒绝类组件与 Tier 2 嵌入组件 */
-const renderFunctionElement = (element: ReactElement, label: string): ReactNode => {
+const renderFunctionElement = (element: ReactElement, label: 'Entity' | 'Relation'): ReactNode => {
+  const code =
+    label === 'Relation'
+      ? RetikzGraphReactErrorCode.RelationInputInvalid
+      : RetikzGraphReactErrorCode.EntityChildInvalid;
   const component = element.type as {
     (props: unknown): ReactNode;
     prototype?: { isReactComponent?: unknown };
-    isTier2Embeddable?: boolean;
   };
-  if (component.prototype?.isReactComponent !== undefined || component.isTier2Embeddable === true) {
+  if (component.prototype?.isReactComponent !== undefined || isEmbeddableMarked(element.type)) {
     throw new RetikzGraphReactError({
-      code: RetikzGraphReactErrorCode.EntityChildInvalid,
+      code,
       message: `${label} does not accept class or Tier 2 embeddable component wrappers.`,
       details: { label },
     });
@@ -137,7 +138,7 @@ const renderFunctionElement = (element: ReactElement, label: string): ReactNode 
     return component(element.props);
   } catch (cause) {
     throw new RetikzGraphReactError({
-      code: RetikzGraphReactErrorCode.EntityChildInvalid,
+      code,
       message: `${label} function-component wrapper could not be evaluated.`,
       details: { label },
       cause,

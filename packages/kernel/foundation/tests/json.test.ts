@@ -44,6 +44,11 @@ describe('jsonStructuralEquals', () => {
 });
 
 describe('cloneAndFreezeJson', () => {
+  it('诊断路径区分含点键、嵌套属性及非标识符根标签', () => {
+    expect(() => cloneAndFreezeJson({ 'a.b': undefined }, 'source data')).toThrow('source data["a.b"]');
+    expect(() => cloneAndFreezeJson({ a: { b: undefined } }, 'source data')).toThrow('source data.a.b');
+  });
+
   it('返回分离的深度冻结的 JSON 树', () => {
     const input: { nested: { label: string }; values: [number, { enabled: boolean }] } = {
       nested: { label: 'before' },

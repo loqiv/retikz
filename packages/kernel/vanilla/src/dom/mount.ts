@@ -5,7 +5,7 @@ import type { InputScene } from '../normalize';
 import { isInputScene, normalizeScene } from '../normalize';
 import type { SceneInputBindings } from '../runtime';
 import { DEFAULT_ID_PREFIX } from '../runtime';
-import type { MountOptions } from './types';
+import type { MountOptions } from './view';
 import { SceneView } from './view';
 
 /** 从作者输入或完整 IR 挂载场景视图，默认使用 SVG */

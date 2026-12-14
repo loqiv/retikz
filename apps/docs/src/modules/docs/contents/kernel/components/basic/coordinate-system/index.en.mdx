@@ -41,13 +41,13 @@ Angles follow screen-coordinate direction: `0°` points right, `90°` points dow
 
 ## Which Form to Use
 
-| Goal                                              | Prefer                          |
-| ------------------------------------------------- | ------------------------------- |
-| Reproduce existing SVG / fixed sketch coordinates | `[x, y]`                        |
-| Circular, sector, or radial layouts               | `{ origin, angle, radius }`     |
-| Place around another primitive by side            | `{ direction, of, distance? }`  |
-| Apply arbitrary 2D offset from a base             | `{ of, offset }`                |
-| Place at a proportional point between two targets | `{ between: [A, B], fraction }` |
+| Goal                                              | Prefer                                                                                        |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Reproduce existing SVG / fixed sketch coordinates | `[x, y]`                                                                                      |
+| Circular, sector, or radial layouts               | `origin?: string \| IRPosition \| IRPolarPosition`<br />`angle: number`<br />`radius: number` |
+| Place around another primitive by side            | `direction: Anchor`<br />`of: string`<br />`distance?: number`                                |
+| Apply arbitrary 2D offset from a base             | `of: string \| IRPosition \| IRPolarPosition`<br />`offset: [number, number]`                 |
+| Place at a proportional point between two targets | `between: [IRAbsoluteTarget, IRAbsoluteTarget]`<br />`fraction: number`                       |
 
 This page explains the coordinate context; the full position vocabulary lives in [Positioning](/kernel/components/basic/position).
 
@@ -61,11 +61,11 @@ Compare the two sides below: the left shows the full user-unit world with the da
 
 <ComponentPreview files="viewbox" mode="simple" type="illustration" />
 
-| Item               | Controls                                                                          | Example                                       |
-| ------------------ | --------------------------------------------------------------------------------- | --------------------------------------------- |
-| `viewBox`          | Internal coordinate range                                                         | `{ x: -40, y: -45, width: 260, height: 170 }` |
-| `width` / `height` | Rendered size in the page                                                         | Defaults to the frame dimensions              |
-| Auto bounds        | Used when no `viewBox` is supplied; computed from visible primitives plus padding | The default for ordinary figures              |
+| Item               | Controls                                                                          | Example                                                     |
+| ------------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `viewBox`          | Internal coordinate range                                                         | `x: -40`<br />`y: -45`<br />`width: 260`<br />`height: 170` |
+| `width` / `height` | Rendered size in the page                                                         | Defaults to the frame dimensions                            |
+| Auto bounds        | Used when no `viewBox` is supplied; computed from visible primitives plus padding | The default for ordinary figures                            |
 
 Without an explicit `viewBox`, retikz computes layout bounds from visible Nodes, Paths, and Scopes and adds padding. A `Coordinate` only names a point; it does not expand bounds by itself. If a far-away Coordinate has no visible primitive near it, the final view will not automatically grow to include that point.
 

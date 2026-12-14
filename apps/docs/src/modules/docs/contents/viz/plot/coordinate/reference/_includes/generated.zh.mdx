@@ -158,7 +158,7 @@ React / Vanilla authoring 保留省略字段。`polar2D` 的起始角 `0`、终�
 
 ## 坐标配置
 
-#### <ApiSourceLink label={"InputPlotCoordinate"} path={"packages/viz/plot-vanilla/src/normalize/plot/contracts.ts"} startLine={23}>InputPlotCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotCoordinate"} path={"packages/viz/plot-vanilla/src/normalize/plot/contracts.ts"} startLine={18}>InputPlotCoordinate</ApiSourceLink>
 
 ```ts
 export type InputPlotCoordinate =
@@ -360,7 +360,7 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 ## 定义与注册
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={148}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={134}>CoordinateDefinition</ApiSourceLink>
 
 definition 是含函数的运行时对象，不进入 JSON IR；IR 只保存 `{ type, ...config }` 形态的 coordinate operation
 
@@ -399,7 +399,7 @@ export type CoordinateDefinition<TCoordinateOperation extends IRPlotCoordinateOp
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={293}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={280}>AnyCoordinateDefinition</ApiSourceLink>
 
 registry 需要存放不同 operation 泛型的 definition；取出后由具体 schema parse 收窄，因此 resolve 入参在表内用 never 防止误调
 
@@ -441,7 +441,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={230}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={216}>defineCoordinate</ApiSourceLink>
 
 这是坐标系扩展的唯一注册单元：schema 决定 IR 中允许的 coordinate operation，
 roles 决定 mark 必填位置通道，resolve 把 JSON operation 解析成运行时 frame 与 guide 层。内置坐标系和
@@ -511,7 +511,7 @@ export declare const resolveCoordinateRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDefinitionResolveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={64}>CoordinateDefinitionResolveContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinitionResolveContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={50}>CoordinateDefinitionResolveContext</ApiSourceLink>
 
 这里暴露的是坐标系无关的能力：画布尺寸、数据取值、scale 解析、guide 下沉与 provenance。
 definition 不应该绕过这些 helper 另建平行数据 / scale 语义
@@ -540,7 +540,7 @@ definition 不应该绕过这些 helper 另建平行数据 / scale 语义
 | `lowerGuide`                     | `(guide: IRPlotAxisGuide, ctx: GuideContext, provenance?: ProvenanceContext) => LoweredGuide`                                                                 | —      | 下沉直线 / 内置 guide 的通用入口                                                                  |
 | `margin?`                        | `Partial<BoundsInsets>`                                                                                                                                       | —      | 用户传入的边距覆盖；自定义坐标系可选择是否消费                                                    |
 | `marks`                          | `ReadonlyArray<IRPlotMark>`                                                                                                                                   | —      | 当前 plot 的 mark 列表；主要用于 scale 兼容性与坐标系特定校验                                     |
-| `plotAreaOverride?`              | `CoordinatePlotArea`                                                                                                                                          | —      | overlay scope 共享的目标 plotArea；给定时坐标系仍独立训练 scale，但使用该矩形作为 range           |
+| `plotAreaOverride?`              | `BoundsRect`                                                                                                                                                  | —      | overlay scope 共享的目标 plotArea；给定时坐标系仍独立训练 scale，但使用该矩形作为 range           |
 | `provenance?`                    | `ProvenanceContext`                                                                                                                                           | —      | provenance 上下文，透传给 guide 下沉以保留诊断来源                                                |
 | `resolveGuideTicks`              | `(scale: PositionScale, source?: NonNullable<IRPlotAxisGuide['ticks']>, labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false \| undefined>) => TickSet` | —      | 解析轴 / 网格候选刻度；由 resolve 层注入，provider 不直接依赖 guide resolver                      |
 | `resolvePositionScaleContinuity` | `(operation: IRPlotScaleOperation) => PositionScaleContinuity`                                                                                                | —      | 读取已注册 position scale definition 的拓扑连续性；channel scale 与未注册 type 会 fail-loud       |
@@ -567,7 +567,7 @@ export type CoordinateDefinitionResolveContext = {
   margin?: Partial<BoundsInsets>;
   layoutReserve?: Partial<BoundsInsets>;
   legendReserve: Partial<BoundsInsets>;
-  plotAreaOverride?: CoordinatePlotArea;
+  plotAreaOverride?: BoundsRect;
   roleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
   guideRoleRangeOverrides?: Partial<Record<DimensionRole, readonly [number, number]>>;
   provenance?: ProvenanceContext;
@@ -624,7 +624,7 @@ export type CoordinateDefinitionResolveContext = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={31}>CoordinateResolution</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateResolution"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={19}>CoordinateResolution</ApiSourceLink>
 
 frame 负责 mark 投影；plotArea 供布局 / clipping / locator 使用；gridLayers 与 axisLayers
 是坐标系在解析阶段同步下沉出的 guide 层，避免 mark 与 guide 使用不同的临时投影状态
@@ -635,12 +635,12 @@ frame 负责 mark 投影；plotArea 供布局 / clipping / locator 使用；grid
 
 <ApiTable>
 
-| 成员         | 类型                 | 默认值 | 说明                                      |
-| ------------ | -------------------- | ------ | ----------------------------------------- |
-| `axisLayers` | `Array<IRScope>`     | —      | guide axis 下沉后的 IR scope 列表         |
-| `frame`      | `CoordinateFrame`    | —      | mark / guide / locator 共用的运行时坐标帧 |
-| `gridLayers` | `Array<IRScope>`     | —      | guide grid 下沉后的 IR scope 列表         |
-| `plotArea`   | `CoordinatePlotArea` | —      | 当前坐标系计算出的绘图区                  |
+| 成员         | 类型              | 默认值 | 说明                                      |
+| ------------ | ----------------- | ------ | ----------------------------------------- |
+| `axisLayers` | `Array<IRScope>`  | —      | guide axis 下沉后的 IR scope 列表         |
+| `frame`      | `CoordinateFrame` | —      | mark / guide / locator 共用的运行时坐标帧 |
+| `gridLayers` | `Array<IRScope>`  | —      | guide grid 下沉后的 IR scope 列表         |
+| `plotArea`   | `BoundsRect`      | —      | 当前坐标系计算出的绘图区                  |
 
 </ApiTable>
 
@@ -651,43 +651,9 @@ frame 负责 mark 投影；plotArea 供布局 / clipping / locator 使用；grid
 ```ts
 export type CoordinateResolution = {
   frame: CoordinateFrame;
-  plotArea: CoordinatePlotArea;
+  plotArea: BoundsRect;
   gridLayers: Array<IRScope>;
   axisLayers: Array<IRScope>;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"CoordinatePlotArea"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={15}>CoordinatePlotArea</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable>
-
-| 成员     | 类型     | 默认值 | 说明                |
-| -------- | -------- | ------ | ------------------- |
-| `height` | `number` | —      | 绘图区高度          |
-| `width`  | `number` | —      | 绘图区宽度          |
-| `x`      | `number` | —      | 绘图区左上角 x 坐标 |
-| `y`      | `number` | —      | 绘图区左上角 y 坐标 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type CoordinatePlotArea = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 };
 ```
 
@@ -706,7 +672,7 @@ schema 只保留 JSON 形状，角色是否被坐标系支持由 definition.role
 export type DimensionRole = string;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={43}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={31}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -732,7 +698,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={51}>CoordinateScaleBinding</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleBinding"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={39}>CoordinateScaleBinding</ApiSourceLink>
 
 read 把 operation 自有字段投影为统一 role；bind 将统一 role 写回 operation 自有字段。
 省略该契约时，Plot 默认读取和写入与 role 同名的 operation 字段
@@ -766,7 +732,7 @@ export type CoordinateScaleBinding<TCoordinateOperation extends IRPlotCoordinate
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={177}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={163}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -798,7 +764,7 @@ export declare const readCoordinateScaleNames: <TCoordinateOperation extends IRP
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={200}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={186}>bindCoordinateScaleNames</ApiSourceLink>
 
 消费原始 Source operation；自定义 hook 与默认同名字段路径直接返回类型化绑定结果，不重复解析
 
@@ -899,7 +865,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={235}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={221}>CoordinateFrameOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -941,7 +907,7 @@ export type CoordinateFrameOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={269}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={256}>createCoordinateFrame</ApiSourceLink>
 
 把 definition 注册 type、roles 与 projectRoles 包成 CoordinateFrame。`type` 会保留调用方注册的真实判别值，
 不会压成 `custom`；point/path/region 等按 `projectRoles` 投影。第四参 options 逐项声明额外能力：

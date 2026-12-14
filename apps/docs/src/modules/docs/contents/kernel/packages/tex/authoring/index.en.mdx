@@ -23,12 +23,12 @@ Inspect the preview source below to compare the three most common forms side by 
 
 Core's text resolver accepts both string sugar and structured segments:
 
-| Form                                                | Meaning and effect                                                                |
-| --------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `$...$`                                             | Inline formula using inline metrics, aligned to the surrounding text baseline     |
-| `$$...$$`                                           | Display formula with roomier vertical metrics (larger fractions and limits)       |
-| `\$`                                                | Literal dollar sign (written `'\\$'` in JS/TS string literals), not a delimiter   |
-| `{ tex, displayMode?, fontSize?, fill?, opacity? }` | Explicit math segment (`IRMathSegment`) with per-segment mode, size, color, alpha |
+| Form                                                                                                                                  | Meaning and effect                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `$...$`                                                                                                                               | Inline formula using inline metrics, aligned to the surrounding text baseline     |
+| `$$...$$`                                                                                                                             | Display formula with roomier vertical metrics (larger fractions and limits)       |
+| `\$`                                                                                                                                  | Literal dollar sign (written `'\\$'` in JS/TS string literals), not a delimiter   |
+| `tex: string`<br />`displayMode?: boolean`<br />`fontSize?: number \| string`<br />`fill?: IRContextualColor`<br />`opacity?: number` | Explicit math segment (`IRMathSegment`) with per-segment mode, size, color, alpha |
 
 Explicit math segments can sit alongside ordinary text segments in a `segments` line, overriding `fill` (either a static CSS color like `'crimson'` or a contextual color weight derived from the host text color), `fontSize`, or `opacity` locally; each element of the `text` array represents one line:
 

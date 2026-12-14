@@ -1,12 +1,15 @@
 import { compileCoordinate, resolveCoordinate } from '@retikz/core';
-import type { IRCoordinate } from '@retikz/core';
+import type { CanonicalCoordinate, IRCoordinate } from '@retikz/core';
 import { compareProperties } from '@retikz/foundation';
 
 import type { CompileRuntime, SubtreeCompileContext } from '../../../execute';
 import { createTreePositionContext } from '../../../execute';
 import { createWeaveObservation, matchWeaveReferences, restoreWeaveResources } from '../../shared';
 import type { WeaveStages, WeaveCoordinateState } from '../../shared';
-import { compareCanonicalCoordinates } from './compare';
+
+/** ⚡只展开坐标字段与位置顶层属性；嵌套位置引用变化时保守重算 */
+export const compareCanonicalCoordinates = (left: CanonicalCoordinate, right: CanonicalCoordinate): boolean =>
+  compareProperties(left, right, { depth: 2 });
 
 /** 按输入、编译上下文与引用依赖复用或重新计算坐标产物 */
 export const executeWeaveCoordinate = (

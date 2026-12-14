@@ -10,9 +10,7 @@ import { normalizeGraphAuthoringChildren } from './semantic-children';
 /** `group()` 接收的分组配置项 */
 export type GroupOptions = WithoutInputType<InputGroup>;
 
-const inputOf = (props: GroupOptions): InputGroup => {
-  return { type: 'group', ...props };
-};
+const inputOf = (props: GroupOptions): InputGroup => ({ type: 'group', ...props });
 
 /** 将 Vanilla 分组嵌入节点转换为 Graph 分组 IR 并收集依赖提供者的适配器 */
 export const groupInputEmbedAdapter: InputEmbedAdapter<GroupOptions> = {

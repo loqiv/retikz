@@ -7,7 +7,7 @@ import { NodeTextColor } from '../../schemas';
 import { resolvePaint } from '../resource';
 import { resolveDropShadow, resolveGraphicOpacity, mergeNodeLabelDefaults, resolveContextualColor } from '../style';
 import type { TextLineColorSource } from '../text';
-import { resolveTextLineColors } from '../text';
+import { DEFAULT_BOUNDARY_LABEL, resolveTextLineColors } from '../text';
 import type {
   NodePrimaryColorSource,
   NodeColorSource,
@@ -150,9 +150,9 @@ const expandNodeLabel = (
   const normalized: NodeLabelPlacementSource = {
     ...configuration,
     text: label.text,
-    align: configuration.align ?? 'middle',
+    align: configuration.align ?? DEFAULT_BOUNDARY_LABEL.align,
     position: expandNodeLabelPosition(configuration.position),
-    placement: configuration.placement ?? 'outside',
+    placement: configuration.placement ?? DEFAULT_BOUNDARY_LABEL.placement,
     distance: configuration.distance ?? labelDistance,
   };
   if (normalized.textColor === undefined && color !== undefined) normalized.textColor = color;

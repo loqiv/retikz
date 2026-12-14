@@ -1,11 +1,8 @@
+import { isRecord } from '@retikz/foundation';
+
 import type { IRPlotAxisDefaults, IRPlotDefaults, IRPlotTypographyDefaults } from '../../schemas';
 
 type JsonRecord = Record<string, unknown>;
-
-const isPlainRecord = (value: unknown): value is JsonRecord =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
-
-const cloneValue = <T>(value: T): T => structuredClone(value);
 
 const hasDefinedValue = (value: unknown, field?: string): boolean => {
   if (value === undefined) return false;
@@ -30,9 +27,9 @@ const discriminatorOf = (value: JsonRecord): string | undefined => {
  * @description array、scalar、false、null、font、textOverflow 与不同 discriminator 整体替换；同 discriminator 的 object 逐字段合并。空对象和空 font 不产生覆盖
  */
 const mergeSourceValue = (base: unknown, override: unknown, field: string | undefined = undefined): unknown => {
-  if (override === undefined || !hasDefinedValue(override, field)) return cloneValue(base);
-  if (field === 'font' || field === 'textOverflow') return cloneValue(override);
-  if (!isPlainRecord(base) || !isPlainRecord(override)) return cloneValue(override);
+  if (override === undefined || !hasDefinedValue(override, field)) return base;
+  if (field === 'font' || field === 'textOverflow') return override;
+  if (!isRecord(base) || !isRecord(override)) return override;
 
   const baseDiscriminator = discriminatorOf(base);
   const overrideDiscriminator = discriminatorOf(override);
@@ -41,10 +38,10 @@ const mergeSourceValue = (base: unknown, override: unknown, field: string | unde
     overrideDiscriminator !== undefined &&
     baseDiscriminator !== overrideDiscriminator
   ) {
-    return cloneValue(override);
+    return override;
   }
 
-  const merged: JsonRecord = cloneValue(base);
+  const merged: JsonRecord = { ...base };
 
   for (const [key, value] of Object.entries(override)) {
     if (value === undefined) continue;
@@ -117,12 +114,12 @@ export const applyPlotDefaults = (
   base: IRPlotDefaults | undefined,
   source: IRPlotDefaults | undefined,
 ): IRPlotDefaults => {
-  if (!hasPlotDefaultsValue(source)) return cloneValue(base ?? {});
+  if (!hasPlotDefaultsValue(source)) return base ?? {};
 
   const typography = source?.typography;
   if (typography === undefined || !hasDefinedValue(typography)) return mergePlotDefaults(base, source);
 
-  const current = cloneValue(base ?? {});
+  const current = base ?? {};
   const typographyDefaults = mergeGuideTextStyle(current.typography, typography);
   const axis = typographyAppliedToAxis(current.axis, typography);
   const legend = typographyAppliedToLegend(current.legend, typography);

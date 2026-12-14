@@ -20,8 +20,6 @@ export const TableTrackSizeKind = {
 /** Table 轨道尺寸判别值 */
 export type TableTrackSizeKind = ValueOf<typeof TableTrackSizeKind>;
 
-const NonnegativeGapSchema = NonNegativeNumberSchema;
-
 /** 校验表格轨道尺寸的判别种类 */
 export const TableTrackSizeKindSchema = zodEnum(TableTrackSizeKind).describe(
   'Discriminator for a Table track sizing variant.',
@@ -58,19 +56,13 @@ export const TableMinmaxTrackSizeSchema = strictObject({
   min: TableMinTrackSizeSchema.describe('Fixed or content-derived lower track bound.'),
   max: TableMaxTrackSizeSchema.describe('Fixed, content-derived, or fractional upper track bound.'),
 })
-  .superRefine((track, context) => {
-    if (
-      track.min.kind === TableTrackSizeKind.Fixed &&
-      track.max.kind === TableTrackSizeKind.Fixed &&
-      track.min.value > track.max.value
-    ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['max', 'value'],
-        message: 'fixed max must be greater than or equal to fixed min',
-      });
-    }
-  })
+  .refine(
+    track =>
+      track.min.kind !== TableTrackSizeKind.Fixed ||
+      track.max.kind !== TableTrackSizeKind.Fixed ||
+      track.min.value <= track.max.value,
+    { path: ['max', 'value'], error: 'fixed max must be greater than or equal to fixed min' },
+  )
   .describe('Table track constrained by explicit minimum and maximum sizing variants.');
 
 /** 校验固定、自适应、比例分配或最小最大约束的轨道尺寸 */
@@ -114,10 +106,10 @@ export const TableLayoutSchema = strictObject({
   ),
   columns: TableTrackOverridesSchema.optional().describe('Sparse canonical column-size overrides.'),
   rows: TableTrackOverridesSchema.optional().describe('Sparse canonical row-size overrides.'),
-  columnGap: NonnegativeGapSchema.optional().describe(
+  columnGap: NonNegativeNumberSchema.optional().describe(
     'Nonnegative finite gap between adjacent columns. Omitted fields use 0.',
   ),
-  rowGap: NonnegativeGapSchema.optional().describe(
+  rowGap: NonNegativeNumberSchema.optional().describe(
     'Nonnegative finite gap between adjacent rows. Omitted fields use 0.',
   ),
   borders: TableBordersSchema.optional().describe('Optional Table border topology and defaults.'),

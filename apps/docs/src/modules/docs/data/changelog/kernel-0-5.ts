@@ -13,6 +13,13 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
+          label: { zh: '待发布：避开已有 ID', en: 'Unreleased: avoid ID collisions' },
+          content: {
+            zh: '新增 `resolveUniqueId(baseId, occupied)`。候选 ID 已占用时，从 `:1` 开始选取首个可用后缀。函数不修改集合，需要保留结果时请自行登记。',
+            en: 'Use `resolveUniqueId(baseId, occupied)` to find the first available ID. If the candidate is taken, suffixes start at `:1`. The function leaves the set unchanged, so add the result yourself to reserve it.',
+          },
+        },
+        {
           label: { zh: '统一的基础根入口', en: 'Unified foundation root entry' },
           content: {
             zh: '`@retikz/foundation` 从根入口公开无领域的 type-only 契约与 runtime 原子，包括 `JsonValue` / `JsonObject`、通用递归 JSON schema、六个非变换 Zod 标量 schema、`createOpenStringSchema(values)` 以及静态颜色原子；不提供 subpath、IR、领域对象 schema 或 Diagnostic。',
@@ -1892,6 +1899,13 @@ export const kernelV05: Release = {
         en: 'Formulas gain more MathJax extensions, multi-path styles, reusable configuration, and React integration. Content that cannot be converted faithfully reports explicit diagnostics.',
       },
       highlights: [
+        {
+          label: { zh: '可选 CLI 公式排版', en: 'Optional CLI formula typesetting' },
+          content: {
+            zh: 'TeX 随包提供公式 Skill 和示例。安装兼容的 CLI 与 MathJax 后，validate 和 render 可显式使用 --tex 校验公式、导出 SVG 或 PNG；普通绘图无需安装引擎。',
+            en: 'TeX ships a formula Skill and example. With a compatible CLI and MathJax installed, use --tex on validate and render to check formulas and export SVG or PNG. Ordinary drawings do not need the engine.',
+          },
+        },
         {
           label: { zh: 'MathJax 数学 profile', en: 'MathJax math profile' },
           content: {

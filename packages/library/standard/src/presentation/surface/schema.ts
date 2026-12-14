@@ -1,10 +1,10 @@
 import {
+  GraphicStrokeSchema,
   BoxSpacingValueSchema,
   ChildSchema,
   CompositeBaseSchema,
   GraphicColorSchema,
   GraphicOpacitySchema,
-  PathStrokeSchema,
   PaintValueSchema,
   ScopePropsSchema,
 } from '@retikz/core';
@@ -30,7 +30,7 @@ export const SurfaceBackgroundSchema = strictObject({
 export const SurfaceBorderSchema = strictObject({
   ...GraphicColorSchema.shape,
   ...GraphicOpacitySchema.shape,
-  ...PathStrokeSchema.shape,
+  ...GraphicStrokeSchema.shape,
 }).describe('Optional stroke appearance drawn on the Surface allocation boundary.');
 
 /** 承托面板复合节点校验 schema，为单个子画布或图元提供内边距、背景、边框、圆角与溢出裁剪包装 */

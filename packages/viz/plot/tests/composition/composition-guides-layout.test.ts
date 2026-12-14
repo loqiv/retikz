@@ -166,14 +166,13 @@ const lanesSpec = {
   guides: [{ type: 'axis', dimension: 'x', coordinateView: 'events', grid: true }],
 };
 
-const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope => {
-  return lowerPlotWithDataArtifact(spec, datasets, {
+const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
+  lowerPlotWithDataArtifact(spec, datasets, {
     layout: { width: 480, height: 300 },
     textMeasurer: measureLabel,
 
     provenance: true,
   }).child as IRScope;
-};
 
 const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
 

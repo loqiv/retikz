@@ -83,7 +83,7 @@ Definitions stay outside JSON IR; IRDataTransform stores only &#123; kind, param
 | `outputModel`                 | `(operation: TTransform, context: TransformSemanticContext) => DataTransformOutputModel`       | —       | Complete field-model effect; outputs without type evidence declare names only        |
 | `schedule?`                   | `DataTransformSchedule`                                                                        | —       | Fixed description allowing hosts to schedule this Definition                         |
 | `schema`                      | `ZodType<TTransform>`                                                                          | —       | Full transform schema with a nonempty literal kind used as the registry key          |
-| `validate?`                   | `(operation: TTransform, context: TransformSemanticContext) => void`                           | —       | Domain invariants involving the model and parameters                                 |
+| `assert?`                     | `(operation: TTransform, context: TransformSemanticContext) => void`                           | —       | Domain invariants involving the model and parameters                                 |
 
 </ApiTable>
 
@@ -96,7 +96,7 @@ export type TransformDefinition<TTransform extends IRDataTransform = IRDataTrans
   schema: ZodType<TTransform>;
   inputFields?: (operation: TTransform, context: TransformSemanticContext) => Array<string>;
   outputModel: (operation: TTransform, context: TransformSemanticContext) => DataTransformOutputModel;
-  validate?: (operation: TTransform, context: TransformSemanticContext) => void;
+  assert?: (operation: TTransform, context: TransformSemanticContext) => void;
   dependencies?: (operation: TTransform, context: TransformSemanticContext) => Array<DataTransformDependency>;
   schedule?: DataTransformSchedule;
 };
@@ -169,7 +169,7 @@ Stores definitions with different operation generics; parse with the matching sc
 | `outputModel`   | `(operation: never, context: TransformSemanticContext) => DataTransformOutputModel`                                        | —       | Broad callback placeholder; parse the operation with definition.schema before calling             |
 | `schedule?`     | `Readonly<{ phase: DataTransformPhase; bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; }>` | —       | Fixed description allowing hosts to schedule this Definition                                      |
 | `schema`        | `ZodType<IRDataTransform>`                                                                                                 | —       | Definitions have different schema generics; the registry only extracts kind and parses operations |
-| `validate?`     | `(operation: never, context: TransformSemanticContext) => void`                                                            | —       | Domain invariants checked after parsing                                                           |
+| `assert?`       | `(operation: never, context: TransformSemanticContext) => void`                                                            | —       | Domain invariants checked after parsing                                                           |
 
 </ApiTable>
 
@@ -180,12 +180,12 @@ Stores definitions with different operation generics; parse with the matching sc
 ```ts
 export type AnyTransformDefinition = Omit<
   TransformDefinition<IRDataTransform>,
-  'schema' | 'inputFields' | 'outputModel' | 'validate' | 'dependencies'
+  'schema' | 'inputFields' | 'outputModel' | 'assert' | 'dependencies'
 > & {
   schema: ZodType<IRDataTransform>;
   inputFields?: (operation: never, context: TransformSemanticContext) => Array<string>;
   outputModel: (operation: never, context: TransformSemanticContext) => DataTransformOutputModel;
-  validate?: (operation: never, context: TransformSemanticContext) => void;
+  assert?: (operation: never, context: TransformSemanticContext) => void;
   dependencies?: (operation: never, context: TransformSemanticContext) => Array<DataTransformDependency>;
 };
 ```
@@ -397,12 +397,12 @@ export const DEFAULT_TRANSFORM_CONTEXT: Readonly<TransformContext> = Object.free
 
 <ApiTable variant="parameters">
 
-| Category        | Name            | Type / signature                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Description                                                                     |
-| --------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Type parameters | `TKind`         | `extends string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Fixed registered transform kind                                                 |
-|                 | `TParamsSchema` | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Parameter input and parsed-output contract determining the callback params type |
-| Parameters      | `def`           | `InputTransformDefinition<TKind, TParamsSchema>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Kind, parameter schema, and field semantics; does not register the Definition   |
-| Returns         | —               | `{ dependencies?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<DataTransformDependency>; inputFields?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<string>; outputModel: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => DataTransformOutputModel; schedule?: Readonly<{ bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; phase: DataTransformPhase }>; schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict>; validate?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void }` | Definition whose complete operation schema is assembled by the shared factory   |
+| Category        | Name            | Type / signature                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Description                                                                     |
+| --------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Type parameters | `TKind`         | `extends string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Fixed registered transform kind                                                 |
+|                 | `TParamsSchema` | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Parameter input and parsed-output contract determining the callback params type |
+| Parameters      | `def`           | `InputTransformDefinition<TKind, TParamsSchema>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Kind, parameter schema, and field semantics; does not register the Definition   |
+| Returns         | —               | `{ dependencies?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<DataTransformDependency>; inputFields?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<string>; outputModel: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => DataTransformOutputModel; schedule?: Readonly<{ bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; phase: DataTransformPhase }>; schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict>; assert?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void }` | Definition whose complete operation schema is assembled by the shared factory   |
 
 </ApiTable>
 
@@ -439,7 +439,7 @@ export declare const defineTransform: <
     phase: DataTransformPhase;
   }>;
   schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict>;
-  validate?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void;
+  assert?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void;
 };
 ```
 
@@ -1578,10 +1578,10 @@ export type RegressionModel = Readonly<{
 
 <ApiTable>
 
-| Member                    | Type                                                                                        | Default | Description                                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `readonly fit`            | `(pairs: ReadonlyArray<RegressionPair>, options?: RegressionFitOptions) => RegressionModel` | —       | Fits the current group and returns a model with wrapped errors and nonfinite-prediction diagnostics |
-| `readonly validateExtent` | `(extent: readonly [`<br />`number,`<br />`number`<br />`]) => void`                        | —       | Validates the current prediction extent                                                             |
+| Member                  | Type                                                                                        | Default | Description                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `readonly fit`          | `(pairs: ReadonlyArray<RegressionPair>, options?: RegressionFitOptions) => RegressionModel` | —       | Fits the current group and returns a model with wrapped errors and nonfinite-prediction diagnostics |
+| `readonly assertExtent` | `(extent: readonly [`<br />`number,`<br />`number`<br />`]) => void`                        | —       | Validates the current prediction extent                                                             |
 
 </ApiTable>
 
@@ -1592,7 +1592,7 @@ export type RegressionModel = Readonly<{
 ```ts
 export type RegressionResolution = Readonly<{
   fit: (pairs: ReadonlyArray<RegressionPair>, options?: RegressionFitOptions) => RegressionModel;
-  validateExtent: (extent: readonly [number, number]) => void;
+  assertExtent: (extent: readonly [number, number]) => void;
 }>;
 ```
 
@@ -1614,7 +1614,7 @@ export type RegressionResolution = Readonly<{
 | `TOperation` (Type parameter) | `= TSource`                                                                                 | —       | Parsed parameters passed to fitting and extent validation; defaults to the source declaration type |
 | `dependencies?`               | `(operation: TOperation) => ReadonlyArray<IRRegressionMethod>`                              | —       | Declares ordered regression dependencies from parsed parameters without reading observations       |
 | `schema`                      | `ZodType<TOperation, TSource>`                                                              | —       | Exact parameter schema with a nonempty literal kind                                                |
-| `validateExtent?`             | `(operation: TOperation, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Method-specific prediction-domain constraints                                                      |
+| `assertExtent?`               | `(operation: TOperation, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Method-specific prediction-domain constraints                                                      |
 
 </ApiTable>
 
@@ -1626,7 +1626,7 @@ export type RegressionResolution = Readonly<{
 export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressionMethod, TOperation = TSource> = {
   schema: ZodType<TOperation, TSource>;
   dependencies?: (operation: TOperation) => ReadonlyArray<IRRegressionMethod>;
-  validateExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
+  assertExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
 };
 ```
 
@@ -1642,11 +1642,11 @@ export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressi
 
 <ApiTable>
 
-| Member            | Type                                                                                   | Default | Description                                         |
-| ----------------- | -------------------------------------------------------------------------------------- | ------- | --------------------------------------------------- |
-| `dependencies?`   | `(operation: never) => ReadonlyArray<IRRegressionMethod>`                              | —       | Ordered dependencies derived from parsed parameters |
-| `schema`          | `ZodType`                                                                              | —       | Exact parameter schema                              |
-| `validateExtent?` | `(operation: never, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Prediction-domain validation for parsed parameters  |
+| Member          | Type                                                                                   | Default | Description                                         |
+| --------------- | -------------------------------------------------------------------------------------- | ------- | --------------------------------------------------- |
+| `dependencies?` | `(operation: never) => ReadonlyArray<IRRegressionMethod>`                              | —       | Ordered dependencies derived from parsed parameters |
+| `schema`        | `ZodType`                                                                              | —       | Exact parameter schema                              |
+| `assertExtent?` | `(operation: never, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Prediction-domain validation for parsed parameters  |
 
 </ApiTable>
 
@@ -1658,7 +1658,7 @@ export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressi
 export type AnyRegressionDefinition = {
   schema: ZodType;
   dependencies?: (operation: never) => ReadonlyArray<IRRegressionMethod>;
-  validateExtent?: (operation: never, extent: readonly [number, number]) => void;
+  assertExtent?: (operation: never, extent: readonly [number, number]) => void;
 };
 ```
 

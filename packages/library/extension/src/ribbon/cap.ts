@@ -3,8 +3,8 @@ import { point } from '@retikz/math';
 import { strictObject } from 'zod';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../errors';
-import { defineRibbonCap } from './cap-define';
-import type { RibbonCapContext, RibbonCapDefinition, RibbonCapGeometry } from './cap-types';
+import { defineRibbonCap } from './cap-contract';
+import type { RibbonCapContext, RibbonCapDefinition, RibbonCapGeometry } from './cap-contract';
 import { RibbonArcCapSchema } from './schema';
 
 /**

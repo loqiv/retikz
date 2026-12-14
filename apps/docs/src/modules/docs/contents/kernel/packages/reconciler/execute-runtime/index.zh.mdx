@@ -208,7 +208,7 @@ type ExecutionCompileContext = {
 
 ### theme：来源、数据结构与注入机制
 
-当前作用域生效的完整只读主题 <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/shared/theme/types.ts" startLine={36}>`CanonicalTheme`</ApiSourceLink> 包含主题风格名、明暗模式以及解析后的语义色与分类调色板：
+当前作用域生效的完整只读主题 <ApiSourceLink label="CanonicalTheme" path="packages/kernel/core/src/shared/theme/types.ts" startLine={38}>`CanonicalTheme`</ApiSourceLink> 包含主题风格名、明暗模式以及解析后的语义色与分类调色板：
 
 ```ts showLineNumbers={false}
 type CanonicalTheme = Readonly<{
@@ -292,7 +292,7 @@ type ExecutionCompileState = {
 
 <ComponentPreview files="transform-composer" mode="simple" type="code" />
 
-嵌套 Scope 从根到当前层累积的是一条离散的 `Transform[]` 列表（平移、旋转、缩放交替出现）。<ApiSourceLink label="ComposedScopeTransform" path="packages/kernel/core/src/compile/shared/transform.ts" startLine={72}>`ComposedScopeTransform`</ApiSourceLink> 把整条链预先压成一份可直接消费的结果：正逆 2D 仿射矩阵 `forward` / `inverse` 让点投影和反投影都降成一次 `O(1)` 矩阵乘法（含零缩放轴时将 `inverse` 记为 `null`，直到真正反投影才报错）；同时汇总累计弧度 `rotation` 与逐轴缩放 `scaleX` / `scaleY` 供节点和包络投影使用，并保留 `chain` 与有限值守卫，在极端数值溢出时自动退回逐项计算。
+嵌套 Scope 从根到当前层累积的是一条离散的 `Transform[]` 列表（平移、旋转、缩放交替出现）。<ApiSourceLink label="ComposedScopeTransform" path="packages/kernel/core/src/compile/_shared/transform.ts" startLine={9}>`ComposedScopeTransform`</ApiSourceLink> 把整条链预先压成一份可直接消费的结果：正逆 2D 仿射矩阵 `forward` / `inverse` 让点投影和反投影都降成一次 `O(1)` 矩阵乘法（含零缩放轴时将 `inverse` 记为 `null`，直到真正反投影才报错）；同时汇总累计弧度 `rotation` 与逐轴缩放 `scaleX` / `scaleY` 供节点和包络投影使用，并保留 `chain` 与有限值守卫，在极端数值溢出时自动退回逐项计算。
 
 缓存它的原因在于**把按层重复的三角函数与矩阵连乘压缩为每层一次**：同一个 Scope 内往往有大量兄弟节点、标签和路径端点共用同一条变换链，缓存后只需合成一次矩阵即可全部 `O(1)` 复用；进一步进入子 Scope 时，`append` 直接在父链已缓存的结果上右乘本层变换，避免深层嵌套反复从根重算整条链。为此内部配合了两套 `WeakMap` 缓存（记 `Chain = ReadonlyArray<Transform>`）：
 

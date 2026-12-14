@@ -6,12 +6,12 @@ import type {
   InputGridLayoutConfig,
   IRGridLayoutItem,
   IRGridPlacement,
-  IRGridTrackBreadth,
-  IRGridTrack,
+  IRLayoutTrackBreadth,
+  IRLayoutTrackSize,
 } from '../../src';
 import {
   createGridLayout,
-  GRID_LAYOUT_MAX_TRACKS_PER_AXIS,
+  LAYOUT_MAX_TRACKS_PER_AXIS,
   GridAutoFlow,
   GridLayoutSchema,
   GridOverlap,
@@ -72,8 +72,8 @@ describe('GridLayout schema 和工厂', () => {
   });
 
   it('保持跟踪、放置和项目输入与解析的 schema 输出保持一致', () => {
-    const breadth = { kind: 'content', mode: 'minimum' } satisfies IRGridTrackBreadth;
-    const track = { kind: 'minmax', min: breadth, max: { kind: 'fraction', factor: 2 } } satisfies IRGridTrack;
+    const breadth = { kind: 'content', mode: 'minimum' } satisfies IRLayoutTrackBreadth;
+    const track = { kind: 'minmax', min: breadth, max: { kind: 'fraction', factor: 2 } } satisfies IRLayoutTrackSize;
     const placement = { start: 0 } satisfies IRGridPlacement;
 
     expect(
@@ -111,7 +111,7 @@ describe('GridLayout schema 和工厂', () => {
           kind: 'grid',
           key: 'guard',
           child,
-          column: { span: GRID_LAYOUT_MAX_TRACKS_PER_AXIS + 1 },
+          column: { span: LAYOUT_MAX_TRACKS_PER_AXIS + 1 },
         },
       ],
     });
@@ -161,7 +161,7 @@ describe('GridLayout schema 和工厂', () => {
   });
 
   it('保持对齐子集、流量值和公共轨道防护准确', () => {
-    expect(GRID_LAYOUT_MAX_TRACKS_PER_AXIS).toBe(10_000);
+    expect(LAYOUT_MAX_TRACKS_PER_AXIS).toBe(10_000);
     expect(Object.values(GridAutoFlow)).toEqual(['row', 'column']);
     expect(Object.values(GridOverlap)).toEqual(['reject', 'allow']);
     expect(
@@ -182,7 +182,7 @@ describe('GridLayout schema 和工厂', () => {
     ).toThrow();
     expect(() =>
       parseGridLayout({
-        columns: Array.from({ length: GRID_LAYOUT_MAX_TRACKS_PER_AXIS + 1 }, () => ({ kind: 'fixed', value: 1 })),
+        columns: Array.from({ length: LAYOUT_MAX_TRACKS_PER_AXIS + 1 }, () => ({ kind: 'fixed', value: 1 })),
       }),
     ).toThrow();
   });

@@ -86,11 +86,16 @@ const shouldUseCrossingCornerLabel = (guide: IRPlotAxisGuide, value: AxisGuideVa
   axisCrossingTokenOf(guide)?.label === AxisCrossingLabelPolicy.Corner && isCrossingTickValue(guide, value);
 
 const crossingCornerVectorOf = (corner: AxisCrossingToken['corner']): readonly [number, number] => {
-  if (corner === AxisCrossingCorner.TopLeft) return [-1, -1];
-  if (corner === AxisCrossingCorner.TopRight) return [1, -1];
-  if (corner === AxisCrossingCorner.BottomRight) return [1, 1];
-
-  return [-1, 1];
+  switch (corner) {
+    case AxisCrossingCorner.TopLeft:
+      return [-1, -1];
+    case AxisCrossingCorner.TopRight:
+      return [1, -1];
+    case AxisCrossingCorner.BottomRight:
+      return [1, 1];
+    default:
+      return [-1, 1];
+  }
 };
 
 const axisTickEndpointPolicyOf = (guide: IRPlotAxisGuide): AxisTickEndpointPolicyToken | undefined => {
@@ -484,22 +489,20 @@ export const lowerCartesianGuide = (
   if (titleNode) axisChildren.push(titleNode);
   const axisLayer: IRScope | null =
     axisChildren.length > 0
-      ? (() => {
-          return {
-            type: 'scope',
-            ...guideScopeProps(guide, 'axis', context),
-            children: axisChildren,
-            defaults: {
-              path: {
-                style: { stroke: 'currentColor' },
-              },
-              node: {
-                style: { stroke: 'none', fill: 'none' },
-                layout: { padding: 0 },
-              },
+      ? (() => ({
+          type: 'scope',
+          ...guideScopeProps(guide, 'axis', context),
+          children: axisChildren,
+          defaults: {
+            path: {
+              style: { stroke: 'currentColor' },
             },
-          };
-        })()
+            node: {
+              style: { stroke: 'none', fill: 'none' },
+              layout: { padding: 0 },
+            },
+          },
+        }))()
       : null;
 
   const gridLayer = lowerCartesianGrid(guide, plotArea, isX, project, ticks, context);

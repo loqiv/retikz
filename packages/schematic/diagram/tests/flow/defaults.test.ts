@@ -4,7 +4,7 @@ import { GraphSchema, resolveGraph, resolveGraphDefinitionOptions } from '@retik
 import { describe, expect, it } from 'vitest';
 
 import * as Flow from '../../src/flow';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const compileFlow = (source: unknown, options: Flow.FlowDiagramDefinitionOptions = {}) => {
   const flow = Flow.FlowDiagramSchema.parse(source);
@@ -12,7 +12,7 @@ const compileFlow = (source: unknown, options: Flow.FlowDiagramDefinitionOptions
     contributions: [Flow.createFlowDiagramProviderContribution(options)],
   });
 
-  return compileTestResult(
+  return compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [flow] },
     {
       ...definitions,

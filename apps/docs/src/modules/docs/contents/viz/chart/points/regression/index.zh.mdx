@@ -629,7 +629,7 @@ const chart = regressionChart({
 
 直接 IR 在 `recipe.properties.method` 保存同一 JSON 对象，并将同一 `lowerOptions` 分别交给 `createRegressionChartProviderContribution([], lowerOptions)` 与 `createPlotProviderContribution({ rows }, lowerOptions)`。这些入口分别从 `@retikz/chart/point` 与 `@retikz/plot` 导入。
 
-`extraMethods[].method` 也可以引用自定义方法。每个分组独立拟合，`fit` 必须是同步纯函数，不修改观测；输出非有限值、未知参数、未注册或重复方法都会报错。需要特殊预测域时使用 `validateExtent(operation, extent)`。
+`extraMethods[].method` 也可以引用自定义方法。每个分组独立拟合，`fit` 必须是同步纯函数，不修改观测；输出非有限值、未知参数、未注册或重复方法都会报错。需要特殊预测域时使用 `assertExtent(operation, extent)`。
 
 ## API 参考
 

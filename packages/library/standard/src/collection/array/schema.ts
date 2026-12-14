@@ -3,7 +3,7 @@ import type { IRChild, IRScopeProps } from '@retikz/core';
 import { JsonValueSchema, NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
-import type { ZodType, input, output } from 'zod';
+import type { ZodType, input, output, RefinementCtx } from 'zod';
 
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../_cell/schema';
@@ -86,60 +86,63 @@ const ArrayBaseSchema = CompositeBaseSchema.extend({
 
 const ArrayStructuredCellIdModeSchema = ArrayBaseSchema.shape.cellIdMode.unwrap().exclude(['String']);
 
+const StructuredCellIdModeWithDefaultSchema = ArrayStructuredCellIdModeSchema.default(
+  ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
+).describe(ArrayBaseSchema.shape.cellIdMode.description ?? '');
+
+const ArrayItemsSchema = ArrayBaseSchema.required({ items: true }).extend({
+  skeleton: never().optional().describe('Not accepted in this input branch.'),
+  data: never().optional().describe('Not accepted in this input branch.'),
+  dataExpand: never().optional().describe('Not accepted in this input branch.'),
+});
+
+/** 检查显式单元格和按模式派生的标识是否为空或重复 */
+const refineArrayCellIds = (node: output<typeof ArrayItemsSchema>, context: RefinementCtx): void => {
+  const seen = new Set<string>();
+  node.items.forEach((cell, index) => {
+    if (
+      typeof cell === 'string' &&
+      node.cellIdMode === ArrayCellIdMode.String &&
+      !NonBlankStringSchema.safeParse(cell).success
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['items', index],
+        message: 'String used as cell id must contain a non-whitespace character.',
+      });
+      return;
+    }
+
+    const explicitId =
+      typeof cell === 'string' ? (node.cellIdMode === ArrayCellIdMode.String ? cell : undefined) : cell.id;
+    const ids = new Set<string>();
+    if (node.cellIdMode === ArrayCellIdMode.Index) ids.add(`${node.id}-${index}`);
+    if (explicitId !== undefined) ids.add(explicitId);
+
+    for (const id of ids) {
+      if (seen.has(id))
+        context.addIssue({
+          code: 'custom',
+          path: typeof cell === 'string' ? ['items', index] : ['items', index, 'id'],
+          message: `Duplicate cell id '${id}'.`,
+        });
+
+      seen.add(id);
+    }
+  });
+};
+
 /** 数组三种互斥内容入口（`items`、`data`、`skeleton`）的联合校验 schema，并校验单元格标识唯一性与非空字符串规则 */
 const arraySources = union([
-  ArrayBaseSchema.required({ items: true })
-    .extend({
-      skeleton: never().optional().describe('Not accepted in this input branch.'),
-      data: never().optional().describe('Not accepted in this input branch.'),
-      dataExpand: never().optional().describe('Not accepted in this input branch.'),
-    })
-    .superRefine((node, context) => {
-      const seen = new Set<string>();
-      node.items.forEach((cell, index) => {
-        if (
-          typeof cell === 'string' &&
-          node.cellIdMode === ArrayCellIdMode.String &&
-          !NonBlankStringSchema.safeParse(cell).success
-        ) {
-          context.addIssue({
-            code: 'custom',
-            path: ['items', index],
-            message: 'String used as cell id must contain a non-whitespace character.',
-          });
-          return;
-        }
-
-        const explicitId =
-          typeof cell === 'string' ? (node.cellIdMode === ArrayCellIdMode.String ? cell : undefined) : cell.id;
-        const ids = new Set<string>();
-        if (node.cellIdMode === ArrayCellIdMode.Index) ids.add(`${node.id}-${index}`);
-        if (explicitId !== undefined) ids.add(explicitId);
-
-        for (const id of ids) {
-          if (seen.has(id))
-            context.addIssue({
-              code: 'custom',
-              path: typeof cell === 'string' ? ['items', index] : ['items', index, 'id'],
-              message: `Duplicate cell id '${id}'.`,
-            });
-
-          seen.add(id);
-        }
-      });
-    }),
+  ArrayItemsSchema.superRefine(refineArrayCellIds),
   ArrayBaseSchema.required({ data: true }).extend({
     skeleton: never().optional().describe('Not accepted in this input branch.'),
     items: never().optional().describe('Not accepted in this input branch.'),
     dataExpand: DataExpandSchema,
-    cellIdMode: ArrayStructuredCellIdModeSchema.default(
-      ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
-    ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? ''),
+    cellIdMode: StructuredCellIdModeWithDefaultSchema,
   }),
   ArrayBaseSchema.required({ skeleton: true }).extend({
-    cellIdMode: ArrayStructuredCellIdModeSchema.default(
-      ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
-    ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? ''),
+    cellIdMode: StructuredCellIdModeWithDefaultSchema,
     items: never().optional().describe('Not accepted in this input branch.'),
     data: never().optional().describe('Not accepted in this input branch.'),
     dataExpand: never().optional().describe('Not accepted in this input branch.'),
@@ -159,15 +162,14 @@ export const ArraySchema: typeof arraySources &
     (node): node is typeof node & ArrayIdentity => node.cellIdMode !== ArrayCellIdMode.Index || node.id !== undefined,
     { path: ['id'], message: 'Index cell identity requires an Array id.' },
   )
-  .superRefine((node, context) => {
-    const count = node.items?.length ?? node.data?.length ?? node.skeleton?.count ?? node.skeleton?.labels?.length;
-    if (typeof node.index === 'object' && node.index.labels !== undefined && node.index.labels.length !== count)
-      context.addIssue({
-        code: 'custom',
-        path: ['index', 'labels'],
-        message: 'Index labels must match the direct cell count.',
-      });
-  })
+  .refine(
+    node => {
+      if (typeof node.index !== 'object' || node.index.labels === undefined) return true;
+      const count = node.items?.length ?? node.data?.length ?? node.skeleton?.count ?? node.skeleton?.labels?.length;
+      return node.index.labels.length === count;
+    },
+    { path: ['index', 'labels'], error: 'Index labels must match the direct cell count.' },
+  )
   .describe('One-dimensional presentation from items, JSON data, or a schematic skeleton.');
 
 /** 启用数组外置索引带时的配置类型，包含放置位置、文本样式及自动编号或显式标签设置 */

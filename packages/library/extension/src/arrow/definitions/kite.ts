@@ -2,7 +2,7 @@ import type { CoreDependencyProvider } from '@retikz/core';
 import { defineArrow } from '@retikz/core';
 
 import { BuiltinExtensionArrowName } from '../constants';
-import { buildFilledPath, buildHollowPath } from './marker-path';
+import { buildClosedPath } from './marker-path';
 
 /**
  * 实心风筝形箭头定义（`kite`）
@@ -15,7 +15,7 @@ export const kiteArrowDefinition = defineArrow({
   defaultLength: 11,
   defaultWidth: 6,
   emit: context => [
-    buildFilledPath(context, [
+    buildClosedPath(context, [
       [0, 5],
       [2.5, 0],
       [10, 5],
@@ -43,7 +43,7 @@ export const openKiteArrowDefinition = defineArrow({
   defaultLength: 11,
   defaultWidth: 6,
   emit: context => [
-    buildHollowPath(
+    buildClosedPath(
       context,
       [
         [1, 5],

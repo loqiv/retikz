@@ -61,9 +61,7 @@ export const createIdClockRegistry = (): IdClockRegistry => {
       if (id === undefined) return globalTime;
 
       const entry = clockEntries.get(id);
-      if (!entry) return globalTime;
-
-      return entry.pausedAt ?? globalTime - entry.offset;
+      return !entry ? globalTime : (entry.pausedAt ?? globalTime - entry.offset);
     },
     isActive: id => (id === undefined ? false : (clockEntries.get(id)?.active ?? false)),
     isStopped: id => (id === undefined ? false : (clockEntries.get(id)?.stopped ?? false)),

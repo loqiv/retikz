@@ -10,6 +10,7 @@ keywords: 编译产物、CompositeArtifact、Inspect、observer、nodeLayouts、
 - 关联：[roadmap](../../roadmaps/v0.5.md) · [007](./007-layout-aware-composite.md) · [021](./021-extensible-inspector-content.md) · [028](./028-qualified-spatial-handles.md) · [039](./039-builtin-inspection.md) · [052](./052-unified-composite-compilation.md) · [绘图完备性](../../architecture/core-drawing-complete.md)
 
 > [090](./090-remove-inspect.md) 退役通用 Inspect 和单图只读辅助层；原有主图编译、领域产物与具名 Scene 图层不受影响。
+> [100](./100-opt-in-compile-artifacts.md) 将 Composite 领域产物收集调整为通过 `ExecuteOptions.captureArtifacts` 按需开启，默认关闭并省略 `CompileResult.artifacts`。
 
 ## 背景与目标
 

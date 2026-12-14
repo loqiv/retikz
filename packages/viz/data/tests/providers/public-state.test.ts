@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { literal, strictObject } from 'zod';
 
 import {
   BUILTIN_FORMATS,
@@ -6,6 +7,10 @@ import {
   BUILTIN_STATISTICS_REDUCERS,
   BUILTIN_TRANSFORMS,
   DEFAULT_TRANSFORM_CONTEXT,
+  extractRegressionKind,
+  extractStatisticOperation,
+  extractTransformKind,
+  RetikzDataError,
   resolveFormatRegistry,
   resolveRowSelectorRegistry,
   resolveStatisticsReducerRegistry,
@@ -27,6 +32,26 @@ const expectFrozenDefinitionList = (definitions: ReadonlyArray<object>, resolveF
     if (changed) Reflect.set(definitions, 0, original);
   }
 };
+
+describe('注册键提取', () => {
+  it.each([
+    ['regression', extractRegressionKind],
+    ['statistic', extractStatisticOperation],
+    ['transform', extractTransformKind],
+  ] as const)('%s 的错误保留注册上下文并要求唯一字符串字面量', (owner, extract) => {
+    expect(extract(strictObject({ kind: literal(' custom ') }))).toBe(' custom ');
+    expect(() => extract(literal('wrong'))).toThrow(`data: ${owner}`);
+    expect(() => extract(strictObject({ kind: literal('') }))).toThrow(`data: ${owner}`);
+    expect(() => extract(strictObject({ kind: literal(['a', 'b']) }))).toThrow(RetikzDataError);
+  });
+
+  it('仅回归注册拒绝纯空白字面量', () => {
+    const schema = strictObject({ kind: literal(' ') });
+    expect(() => extractRegressionKind(schema)).toThrow('data: regression kind must be a non-blank literal');
+    expect(extractStatisticOperation(schema)).toBe(' ');
+    expect(extractTransformKind(schema)).toBe(' ');
+  });
+});
 
 describe('数据公共默认状态', () => {
   it('保持默认转换上下文在运行时不可变', () => {

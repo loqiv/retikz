@@ -19,6 +19,21 @@ const styleRegistry = (definition: Graph.GraphThemeDefinition): ReadonlyMap<stri
   new Map([[definition.name, definition]]);
 
 describe('Graph Scope 和 Theme 编译语义', () => {
+  it('跨来源同名主题仅去重相同引用，保留首次顺序并拒绝冲突', () => {
+    const first = Graph.defineGraphTheme({ name: 'first', resolve: () => ({}) });
+    const second = Graph.defineGraphTheme({ name: 'second', resolve: () => ({}) });
+    const base = { graphThemeDefinitions: [first] };
+    const merged = Graph.mergeGraphDefinitionOptions([base, { graphThemeDefinitions: [second, first] }]);
+    expect(merged.graphThemeDefinitions).toEqual([first, second]);
+    expect(Object.isFrozen(merged.graphThemeDefinitions)).toBe(true);
+    expect(() => Graph.mergeGraphDefinitionOptions([base, { graphThemeDefinitions: [{ ...first }] }])).toThrowError(
+      expect.objectContaining({
+        code: Graph.RetikzGraphErrorCode.ProviderDefinitionConflict,
+        details: { capability: 'graphThemeDefinitions', key: 'first' },
+      }),
+    );
+  });
+
   it.each([
     { mode: ThemeMode.Light, color: '#777777' },
     { mode: ThemeMode.Dark, color: '#888888' },

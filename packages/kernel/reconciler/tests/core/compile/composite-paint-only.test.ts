@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { literal, strictObject } from 'zod';
 
 import { NamespaceStack } from '../../../src/execute/runtime/state/namespace';
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 
 const line: IRPathBase = {
   type: 'path',
@@ -472,7 +472,7 @@ describe('Composite 输出参与策略', () => {
         };
       },
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       {
         type: 'scene',
         version: 1,

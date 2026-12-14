@@ -30,9 +30,8 @@ const pointSpec = (extra: Record<string, unknown> = {}): IRPlot =>
     ...extra,
   });
 
-const expandOf = (spec: IRPlot, options?: PlotsLoweringOptions): IRScope => {
-  return lowerPlotWithDataArtifact(spec, { sales: SALES }, { ...options, textMeasurer: measureLabel }).child as IRScope;
-};
+const expandOf = (spec: IRPlot, options?: PlotsLoweringOptions): IRScope =>
+  lowerPlotWithDataArtifact(spec, { sales: SALES }, { ...options, textMeasurer: measureLabel }).child as IRScope;
 
 const nodeWidth = (node: IRNode): number => {
   const size = node.layout?.minimumSize;

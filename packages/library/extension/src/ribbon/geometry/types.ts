@@ -25,69 +25,6 @@ export type RibbonSegment = {
   length: number;
 };
 
-/** 从路径命令序列提取出的单段带状路径中心线输入 */
-export type InputRibbonSegment =
-  | {
-      /** 线段类型为直线段 */
-      kind: 'line';
-      /** 直线段的起点坐标 */
-      from: IRPosition;
-      /** 直线段的终点坐标 */
-      to: IRPosition;
-    }
-  | {
-      /** 线段类型为二次贝塞尔曲线 */
-      kind: 'quad';
-      /** 二次贝塞尔曲线的起点坐标 */
-      from: IRPosition;
-      /** 二次贝塞尔曲线的控制点坐标 */
-      control: IRPosition;
-      /** 二次贝塞尔曲线的终点坐标 */
-      to: IRPosition;
-    }
-  | {
-      /** 线段类型为三次贝塞尔曲线 */
-      kind: 'cubic';
-      /** 三次贝塞尔曲线的起点坐标 */
-      from: IRPosition;
-      /** 靠近起点的第一个控制点坐标 */
-      control1: IRPosition;
-      /** 靠近终点的第二个控制点坐标 */
-      control2: IRPosition;
-      /** 三次贝塞尔曲线的终点坐标 */
-      to: IRPosition;
-    }
-  | {
-      /** 线段类型为圆弧 */
-      kind: 'arc';
-      /** 圆弧的圆心坐标 */
-      center: IRPosition;
-      /** 圆弧半径 */
-      radius: number;
-      /** 圆弧起始角度，单位为度 */
-      startAngle: number;
-      /** 圆弧终止角度，单位为度 */
-      endAngle: number;
-      /** 圆弧的终点坐标 */
-      to: IRPosition;
-    }
-  | {
-      /** 线段类型为椭圆弧 */
-      kind: 'ellipseArc';
-      /** 椭圆弧的中心坐标 */
-      center: IRPosition;
-      /** 椭圆弧水平半轴长度 */
-      radiusX: number;
-      /** 椭圆弧垂直半轴长度 */
-      radiusY: number;
-      /** 椭圆弧起始角度，单位为度 */
-      startAngle: number;
-      /** 椭圆弧终止角度，单位为度 */
-      endAngle: number;
-      /** 椭圆弧的终点坐标 */
-      to: IRPosition;
-    };
-
 /** 带状路径在中心线某一采样点处的横截面几何信息 */
 export type RibbonCrossSection = {
   /** 经坐标取整后的中心线采样点 */

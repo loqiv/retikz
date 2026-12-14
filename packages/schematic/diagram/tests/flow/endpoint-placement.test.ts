@@ -10,7 +10,7 @@ import {
   createFlowDiagramProviderContribution,
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const compileEndpoints = (count: number, shared = false) => {
   const source = FlowDiagramSchema.parse({
@@ -28,7 +28,7 @@ const compileEndpoints = (count: number, shared = false) => {
       target: { id: 'output', side: 'left', overlap: shared && index < 2 ? 'allow' : 'separate' },
     })),
   });
-  const result = compileTestResult(
+  const result = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [source] },
     resolveCoreProviderDependencies({ contributions: [createFlowDiagramProviderContribution()] }),
   );
@@ -78,7 +78,7 @@ const compileRelations = (
     relations,
     ...extra,
   });
-  const result = compileTestResult(
+  const result = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [source] },
     resolveCoreProviderDependencies({
       contributions: [

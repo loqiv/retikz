@@ -1,7 +1,13 @@
 import type { PathCommand } from '@retikz/core';
-import { bendControlPoints, outInControlPoints, resolvePathLabelPlacement, samplePathRoute } from '@retikz/core';
-import type { BoundsRect, CurveSegment, Position } from '@retikz/math';
-import { applyAffine, boundsOf, boundsToRect, cornersOfBounds, curve, rectToBounds } from '@retikz/math';
+import {
+  allocationPointsOf,
+  bendControlPoints,
+  outInControlPoints,
+  resolvePathLabelPlacement,
+  samplePathRoute,
+} from '@retikz/core';
+import type { AffineMatrix, BoundsRect, CurveSegment, Position } from '@retikz/math';
+import { applyAffine, boundsOf, boundsToRect, curve } from '@retikz/math';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { FlowLayoutElementOutput, FlowLayoutSize } from '../../contract';
@@ -139,26 +145,35 @@ export const flowSmoothConflicts = (
 /** 将参考路线转换为 Core 路径命令序列，供采样与标签定位复用 */
 const routeCommands = (route: FlowLayoutRoute): Array<PathCommand> => {
   const commands: Array<PathCommand> = [{ kind: 'move', to: [...route.points[0]] }];
-  if (route.kind === 'smooth') {
-    for (const segment of curve.catmullRomToCubic(
-      route.points.map(point => [...point]),
-      route.tension,
-    ))
-      commands.push({ kind: 'cubic', control1: segment.control1, control2: segment.control2, to: segment.to });
-  } else if (route.kind === 'bend') {
-    const segment = createFlowBendCurve(route);
-    if (segment.kind === 'cubicBezier')
-      commands.push({ kind: 'cubic', control1: segment.control1, control2: segment.control2, to: segment.to });
-  } else if (route.kind === 'curve')
-    commands.push({ kind: 'quad', control: [...route.control], to: [...route.points[1]] });
-  else if (route.kind === 'cubic')
-    commands.push({
-      kind: 'cubic',
-      control1: [...route.control1],
-      control2: [...route.control2],
-      to: [...route.points[1]],
-    });
-  else for (const point of route.points.slice(1)) commands.push({ kind: 'line', to: [...point] });
+  switch (route.kind) {
+    case 'smooth':
+      for (const segment of curve.catmullRomToCubic(
+        route.points.map(point => [...point]),
+        route.tension,
+      ))
+        commands.push({ kind: 'cubic', control1: segment.control1, control2: segment.control2, to: segment.to });
+      break;
+    case 'bend': {
+      const segment = createFlowBendCurve(route);
+      if (segment.kind === 'cubicBezier')
+        commands.push({ kind: 'cubic', control1: segment.control1, control2: segment.control2, to: segment.to });
+      break;
+    }
+    case 'curve':
+      commands.push({ kind: 'quad', control: [...route.control], to: [...route.points[1]] });
+      break;
+    case 'cubic':
+      commands.push({
+        kind: 'cubic',
+        control1: [...route.control1],
+        control2: [...route.control2],
+        to: [...route.points[1]],
+      });
+      break;
+    default:
+      for (const point of route.points.slice(1)) commands.push({ kind: 'line', to: [...point] });
+      break;
+  }
 
   return commands;
 };
@@ -242,9 +257,8 @@ export const flowRouteLabelBounds = (
   const angle = Math.atan2(sample.tangent[1], sample.tangent[0]);
   const cosine = Math.cos(angle),
     sine = Math.sin(angle);
-  const corners = cornersOfBounds(rectToBounds(rectangle)).map(point =>
-    applyAffine([cosine, sine, -sine, cosine, x - cosine * x + sine * y, y - sine * x - cosine * y], point),
-  );
+  const rotation: AffineMatrix = [cosine, sine, -sine, cosine, x - cosine * x + sine * y, y - sine * x - cosine * y];
+  const corners = allocationPointsOf(rectangle).map(point => applyAffine(rotation, point));
 
   return boundsToRect(boundsOf(corners)!);
 };

@@ -17,6 +17,8 @@ import { resolveMarkOperation, resolveMarkInstances } from '../mark';
 import type { MarkPaddingResolution, MarkPaddingSample } from './mark-padding';
 import { solveMarkPadding } from './mark-padding';
 
+const DEFAULT_CLEARANCE = DomainPaddingClearanceSchema.parse(undefined);
+
 /** 保留原始值供最终 provider 映射验证的内部约束 */
 type MarkDomainSample = MarkPaddingSample & { value: unknown; actual?: number };
 
@@ -312,11 +314,9 @@ export const createMarkPaddingContext = (
           length,
           clearance: {
             lower:
-              (typeof source.clearance === 'object' ? source.clearance.lower : source.clearance) ??
-              DomainPaddingClearanceSchema.parse(undefined),
+              (typeof source.clearance === 'object' ? source.clearance.lower : source.clearance) ?? DEFAULT_CLEARANCE,
             upper:
-              (typeof source.clearance === 'object' ? source.clearance.upper : source.clearance) ??
-              DomainPaddingClearanceSchema.parse(undefined),
+              (typeof source.clearance === 'object' ? source.clearance.upper : source.clearance) ?? DEFAULT_CLEARANCE,
           },
           fixed: { lower: source.lower, upper: source.upper },
           minimum,
