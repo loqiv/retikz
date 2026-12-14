@@ -5,7 +5,7 @@ import {
   NonBlankStringSchema,
   JsonObjectSchema,
 } from '@retikz/foundation';
-import { strictObject, union, preprocess, NEVER, boolean, literal, array, number, string } from 'zod';
+import { strictObject, union, boolean, literal, array, number, string } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { AtPositionSchema, OffsetPositionSchema, PolarPositionSchema, PositionSchema } from '../position/position';
@@ -64,35 +64,15 @@ export const BoxSizeSchema = strictObject({
   height: NonNegativeNumberSchema.optional(),
 }).describe('Width and height each fall back to default when omitted.');
 
-/** 校验节点可使用的坐标与相对定位方式 */
-const SharedNodePositionSchema = union([
+/** 校验节点可使用的坐标、相对定位及锚点对锚点定位方式 */
+const NodePositionSchema = union([
   PositionSchema,
   PolarPositionSchema,
   AtPositionSchema,
   OffsetPositionSchema,
   BetweenPositionSchema,
+  AnchorPositionSchema,
 ]);
-
-/**
- * Node position 分支选择
- * @description 原始对象一旦带 `kind` 就只按 AnchorPosition 解析，避免宽松旧分支剥离 discriminator 后静默改写语义
- */
-const NodePositionSchema = preprocess(
-  (value, ctx) => {
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || !('kind' in value)) return value;
-
-    const result = AnchorPositionSchema.safeParse(value);
-    if (result.success) return result.data;
-
-    ctx.addIssue({
-      code: 'custom',
-      message: `Node position objects with 'kind' must match AnchorPositionSchema: ${result.error.issues[0]?.message ?? 'invalid anchor position'}`,
-    });
-
-    return NEVER;
-  },
-  union([SharedNodePositionSchema, AnchorPositionSchema]),
-);
 
 /** 校验节点描边及虚线快捷设置 */
 export const NodeStrokeSchema = strictObject({
@@ -194,13 +174,7 @@ export type IRAxisScale = ZodInfer<typeof AxisScaleSchema>;
 export type IRBoxSize = ZodInfer<typeof BoxSizeSchema>;
 
 /** 节点：可定位的形状容器（矩形/圆/椭圆/菱形）+ 可选文本标签 */
-export type IRNode = Omit<ZodInput<typeof NodeSchema>, 'position'> & {
-  /**
-   * 节点中心位置；省略时在 Core 解析为当前局部坐标系的原点
-   * @default [0, 0]
-   */
-  position?: ZodInfer<typeof NodeSchema>['position'];
-};
+export type IRNode = ZodInput<typeof NodeSchema>;
 
 export type IRNodeStyle = ZodInfer<typeof NodeStyleSchema>;
 

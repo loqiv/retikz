@@ -140,17 +140,10 @@ export const GridLayoutArtifactSchema = strictObject({
 export type IRGridPlacement = ZodInput<typeof GridPlacementSchema>;
 
 /** 网格布局子项的输入类型 */
-export type IRGridLayoutItem = Omit<ZodInput<typeof GridLayoutItemSchema>, 'child'> &
-  Pick<ZodInfer<typeof GridLayoutItemSchema>, 'child'>;
+export type IRGridLayoutItem = ZodInput<typeof GridLayoutItemSchema>;
 
 /** 网格布局容器的完整输入类型 */
-export type IRGridLayout = Omit<ZodInput<typeof GridLayoutSchema>, 'children'> & {
-  /**
-   * 作者声明的直属网格子项，按绘制顺序排列
-   * @default []
-   */
-  children?: Array<IRGridLayoutItem>;
-};
+export type IRGridLayout = ZodInput<typeof GridLayoutSchema>;
 
 /** 网格布局编译产物的数据结构，记录容器边界、子项网格位置、轨道几何与间距片段 */
 export type GridLayoutArtifact = ZodInfer<typeof GridLayoutArtifactSchema>;

@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import type { input as ZodInput } from 'zod';
 
+import type { IRChild, IRNode ,
+  SceneSchema} from '../../src/schemas';
 import {
   ChildSchema,
   ScopeSchema,
@@ -28,6 +31,13 @@ describe('Scope 递归子项接线', () => {
       children: [{ type: 'scope', children: [{ type: 'node', position: [0, Infinity] }] }],
     });
     expect(result.success).toBe(false);
+  });
+
+  it('ChildSchema 与关联容器的 ZodInput 保持精确 IRChild 类型而非 unknown', () => {
+    expectTypeOf<ZodInput<typeof ChildSchema>>().toEqualTypeOf<IRChild>();
+    expectTypeOf<ZodInput<typeof NodeSchema>>().toEqualTypeOf<IRNode>();
+    expectTypeOf<ZodInput<typeof ScopeSchema>['children']>().toEqualTypeOf<Array<IRChild>>();
+    expectTypeOf<ZodInput<typeof SceneSchema>['children']>().toEqualTypeOf<Array<IRChild>>();
   });
 });
 

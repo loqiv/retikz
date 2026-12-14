@@ -231,8 +231,7 @@ export type IRLayoutSize = ZodInput<typeof LayoutSizeSchema>;
 export type IRLayoutContainerBox = ZodInput<typeof LayoutContainerBoxSchema>;
 
 /** 布局子项通用字段的持久化 IR 类型 */
-export type IRLayoutItemBase = Omit<ZodInput<typeof LayoutItemBaseSchema>, 'child'> &
-  Pick<ZodInfer<typeof LayoutItemBaseSchema>, 'child'>;
+export type IRLayoutItemBase = ZodInput<typeof LayoutItemBaseSchema>;
 
 /** 容器局部坐标系下的布局产物矩形 */
 export type LayoutArtifactRect = ZodInfer<typeof LayoutArtifactRectSchema>;

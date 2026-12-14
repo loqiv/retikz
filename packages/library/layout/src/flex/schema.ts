@@ -146,17 +146,10 @@ export const FlexLayoutArtifactSchema = strictObject({
 export type FlexMainDistribution = Exclude<LayoutDistribution, typeof LayoutDistribution.Stretch>;
 
 /** Flex 布局子项的可序列化源 IR 类型 */
-export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'child'> &
-  Pick<ZodInfer<typeof FlexLayoutItemSchema>, 'child'>;
+export type IRFlexLayoutItem = ZodInput<typeof FlexLayoutItemSchema>;
 
 /** Flex 布局容器的可序列化源 IR 类型 */
-export type IRFlexLayout = Omit<ZodInput<typeof FlexLayoutSchema>, 'children'> & {
-  /**
-   * 容器直属的 Flex 子项列表，按输入顺序决定绘制层级与分行次序
-   * @default []
-   */
-  children?: Array<IRFlexLayoutItem>;
-};
+export type IRFlexLayout = ZodInput<typeof FlexLayoutSchema>;
 
 /** Flex 布局编译产出的可序列化布局几何数据 */
 export type FlexLayoutArtifact = ZodInfer<typeof FlexLayoutArtifactSchema>;

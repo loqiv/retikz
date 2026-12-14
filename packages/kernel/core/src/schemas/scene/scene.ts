@@ -26,7 +26,7 @@ export const CURRENT_IR_VERSION = 1 as const;
 export type IRChild = IRNode | IRPathBase | IRCoordinate | IRScope | IRComposite;
 
 /** 递归校验内核图元或组合节点；领域扩展字段由注册定义继续校验 */
-export const ChildSchema: ZodType<IRChild> = lazy(() =>
+export const ChildSchema: ZodType<IRChild, IRChild> = lazy(() =>
   union([
     discriminatedUnion('type', [NodeSchema, PathSchema, CoordinateSchema, ScopeSchema]).describe(
       'Built-in scene primitive.',

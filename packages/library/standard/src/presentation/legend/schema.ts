@@ -298,28 +298,19 @@ export const LegendArtifactSchema = discriminatedUnion('kind', [
 ]).describe('Typed artifact for a resolved Standard Legend.');
 
 /** 离散图例项的可序列化 IR 类型 */
-export type IRLegendItem = ZodInfer<typeof LegendItemSchema>;
+export type IRLegendItem = ZodInput<typeof LegendItemSchema>;
 
 /** 离散图例内容的可序列化 IR 输入类型，允许省略带有默认值的布局选项 */
-export type IRLegendItemsContent = Omit<ZodInput<typeof LegendItemsContentSchema>, 'items'> & {
-  /** 按声明顺序排列的样本与标签项列表 */
-  items: Array<IRLegendItem>;
-};
+export type IRLegendItemsContent = ZodInput<typeof LegendItemsContentSchema>;
 
 /** 连续图例刻度的可序列化 IR 类型 */
-export type IRLegendTick = ZodInfer<typeof LegendTickSchema>;
+export type IRLegendTick = ZodInput<typeof LegendTickSchema>;
 
 /** 连续图例内容的可序列化 IR 输入类型，允许省略带有默认值的方向与间距选项 */
-export type IRLegendRampContent = Omit<ZodInput<typeof LegendRampContentSchema>, 'sample' | 'ticks'> &
-  Pick<ZodInfer<typeof LegendRampContentSchema>, 'sample' | 'ticks'>;
+export type IRLegendRampContent = ZodInput<typeof LegendRampContentSchema>;
 
 /** 标准图例复合节点的可序列化 IR 类型 */
-export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProps | 'title' | 'content'> &
-  IRScopeProps &
-  Pick<ZodInfer<typeof LegendSchema>, 'title'> & {
-    /** 离散条目列表或连续色带刻度二选一的正文内容 */
-    content: IRLegendItemsContent | IRLegendRampContent;
-  };
+export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProps> & IRScopeProps;
 
 /** 图例单个呈现区域的分配边界与视觉边界汇总类型 */
 export type LegendArtifactGeometry = ZodInfer<typeof LegendArtifactGeometrySchema>;

@@ -12,7 +12,7 @@ import type { IRScopeProps } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { LayoutOverflow, LayoutOverflowSchema } from '@retikz/layout';
 import { literal, strictObject } from 'zod';
-import type { infer as ZodInfer, input as ZodInput } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import { STANDARD_NAMESPACE } from '../../_shared';
 
@@ -66,6 +66,4 @@ export const SurfaceSchema = CompositeBaseSchema.extend({
 });
 
 /** 标准承托面板复合节点的可序列化 IR 类型，允许省略带有默认值的盒模型字段 */
-export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps | 'child'> &
-  IRScopeProps &
-  Pick<ZodInfer<typeof SurfaceSchema>, 'child'>;
+export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps> & IRScopeProps;

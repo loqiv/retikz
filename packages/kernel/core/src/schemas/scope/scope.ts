@@ -1,7 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, JsonObjectSchema } from '@retikz/foundation';
 import { union, strictObject, literal, boolean, array, number, enum as zodEnum, lazy, string } from 'zod';
-import type { input as ZodInput, infer as ZodInfer } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import type { IRCoordinate } from '../node/coordinate';
 import type { IRNode } from '../node/node';
@@ -109,10 +109,7 @@ export type IRScopeAnchorPosition = ZodInput<typeof ScopeAnchorPositionSchema>;
 export type IRScopePosition = ZodInput<typeof ScopePositionSchema>;
 
 /** 作用域除 `type` 与 `children` 外的完整属性集合 */
-export type IRScopeProps = Omit<ZodInfer<typeof ScopePropsSchema>, 'position'> & {
-  /** 父坐标系原点位置或最终锚点对齐，省略时为原点 */
-  position?: IRScopePosition;
-};
+export type IRScopeProps = ZodInput<typeof ScopePropsSchema>;
 
 /** 分组容器及其递归子项，支持局部变换和样式继承 */
 export type IRScope = IRScopeProps & {

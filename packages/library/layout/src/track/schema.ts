@@ -1,5 +1,4 @@
 import { BoxSpacingValueSchema, ChildSchema, CompositeBaseSchema } from '@retikz/core';
-import type { IRChild } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, null as zodNull, strictObject, union } from 'zod';
@@ -179,30 +178,13 @@ export const TrackLayoutArtifactSchema = strictObject({
 export type IRTrackLayoutTrack = ZodInput<typeof TrackLayoutTrackSchema>;
 
 /** 轨道流单槽内容的持久化 IR 输入类型 */
-export type IRTrackLayoutSlot =
-  | IRChild
-  | null
-  | {
-      /** 槽位内的 Core 子图形节点；为 `null` 时表示显式空槽占位 */
-      child: IRChild | null;
-      /** 可选的单槽水平对齐覆写 */
-      justify?: LayoutAlignment;
-    };
+export type IRTrackLayoutSlot = ZodInput<typeof TrackLayoutSlotSchema>;
 
 /** 轨道流多槽条目的持久化 IR 输入类型 */
-export type IRTrackLayoutItem = Omit<ZodInput<typeof TrackLayoutItemSchema>, 'slots'> & {
-  /** 条目内按从左到右排列的槽位列表 */
-  slots: Array<IRTrackLayoutSlot>;
-};
+export type IRTrackLayoutItem = ZodInput<typeof TrackLayoutItemSchema>;
 
 /** 轨道流布局容器的完整持久化 IR 输入类型 */
-export type IRTrackLayout = Omit<ZodInput<typeof TrackLayoutSchema>, 'children'> & {
-  /**
-   * 作者声明的直属轨道流条目，按绘制顺序排列
-   * @default []
-   */
-  children?: Array<IRTrackLayoutItem>;
-};
+export type IRTrackLayout = ZodInput<typeof TrackLayoutSchema>;
 
 /** 轨道流编译产物中单个非空槽位的定位观测数据 */
 export type TrackLayoutArtifactSlot = ZodInfer<typeof TrackLayoutArtifactSlotSchema>;

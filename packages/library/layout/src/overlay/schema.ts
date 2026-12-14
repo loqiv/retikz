@@ -1,5 +1,4 @@
 import { CompositeBaseSchema } from '@retikz/core';
-import type { IRChild } from '@retikz/core';
 import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
@@ -181,22 +180,14 @@ export const OverlayLayoutArtifactSchema = strictObject({
   items: array(OverlayLayoutArtifactItemSchema).describe('Items in authored source order.'),
 }).describe('Canonical JSON-safe OverlayLayout compile artifact payload.');
 
-type DistributiveItemIR<TInput> = TInput extends unknown ? Omit<TInput, 'child'> & { child: IRChild } : never;
-
 /** 叠放子项放置配置的输入类型 */
 export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 
 /** 叠放布局子项的输入类型 */
-export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayoutItemSchema>>;
+export type IROverlayLayoutItem = ZodInput<typeof OverlayLayoutItemSchema>;
 
 /** 叠放布局容器的完整输入类型 */
-export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'children'> & {
-  /**
-   * 作者声明的直属叠放子项，按稳定标识顺序排列
-   * @default []
-   */
-  children?: Array<IROverlayLayoutItem>;
-};
+export type IROverlayLayout = ZodInput<typeof OverlayLayoutSchema>;
 
 /** 叠放布局编译产物的数据结构，记录容器边界与各子项的定位和锚点解析结果 */
 export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>;

@@ -23,7 +23,7 @@ import type { IRSurface } from '../presentation';
 
 const BlockIdentityShape = { ...CompositeBaseSchema.shape, namespace: literal('standard') };
 
-const BlockDrawingSchema: ZodType<IRChild> = lazy(() =>
+const BlockDrawingSchema: ZodType<IRChild, IRChild> = lazy(() =>
   union([BlockPartSchema, ChildSchema.refine(child => !isBlockPart(child))]),
 );
 
