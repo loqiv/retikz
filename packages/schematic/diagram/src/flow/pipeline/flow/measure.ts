@@ -10,11 +10,11 @@ import {
 import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
-import type { CanonicalFlowLayoutOptions } from '../../contract';
 import type {
+  CanonicalFlowLayoutOptions,
   FlowLayoutDefinition,
-  InputFlowLayoutLeaf,
   InputFlowLayoutElement,
+  InputFlowLayoutLeaf,
   InputFlowLayoutRelation,
 } from '../../contract';
 import type {
@@ -24,9 +24,8 @@ import type {
   CanonicalFlowRelation,
 } from '../../resolve';
 import { mergeFlowLayoutIntent, resolveEffectiveFlowLayout, resolveEffectiveFlowPlacement } from '../../resolve';
-import type { IRFlowLayout } from '../../schemas';
-import type { IRFlowLayoutIntent } from '../../schemas';
-import { findCommonFlowScope } from '../../shared/geometry';
+import type { IRFlowLayout, IRFlowLayoutIntent } from '../../schemas';
+import { findCommonFlowScope } from '../../shared';
 import { allocateFlowGroupHeights } from './container-height';
 import { allocateFlowContainerWidths } from './container-width';
 import type { FlowElementMeasurement, FlowMeasurement } from './types';

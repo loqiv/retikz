@@ -4,7 +4,7 @@ import { createBranchDiagramProviderContribution } from '@retikz/diagram/branch'
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { createDiagramInputAdapter, sharedDiagramDefinitionKeys } from '../_diagram/adapter';
+import { createDiagramInputAdapter, sharedDiagramDefinitionKeys } from '../_diagram';
 import type { InputBranchDiagram } from './normalize';
 import { normalizeBranchDiagram } from './normalize';
 

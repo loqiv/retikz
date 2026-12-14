@@ -1,8 +1,7 @@
 import type { EntityPredicateDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
 import type { EntityKindRegistry } from '../../providers';
-import { entityKindDefinitionOf, entityKindKeys } from '../../providers';
-import { requiredDefinition } from '../../providers/definition';
+import { entityKindDefinitionOf, entityKindKeys, requiredDefinition } from '../../providers';
 import type { IRGraphEntity, IRGraphEntityDefaults, IRGraphEntityRule } from '../../schemas';
 import type { CanonicalSelectorSubject } from '../theme';
 import {

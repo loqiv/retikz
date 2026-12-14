@@ -3,9 +3,9 @@ import type { ReactInputEmbedContext } from '@retikz/react';
 import type { ReactNode } from 'react';
 import { isValidElement } from 'react';
 
-import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '..';
-import type { DiagramLayoutHostProps } from '../_diagram/authoring';
-import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram/authoring';
+import type { DiagramLayoutHostProps } from '../_diagram';
+import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram';
+import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '../errors';
 import { Branch } from './Branch';
 import { BranchNode } from './BranchNode';
 

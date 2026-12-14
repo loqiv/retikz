@@ -9,9 +9,9 @@ import type { ReactInputEmbedContext } from '@retikz/react';
 import type { FC, ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
-import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '..';
-import type { DiagramLayoutHostProps } from '../_diagram/authoring';
-import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram/authoring';
+import type { DiagramLayoutHostProps } from '../_diagram';
+import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram';
+import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '../errors';
 import type { FlowEntitiesProps, FlowEntityItem } from './FlowEntities';
 import type { FlowGroupProps } from './FlowGroup';
 import type { FlowLayoutProps } from './FlowLayout';

@@ -1,6 +1,6 @@
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { FlowLayoutDefinition } from '../../contract';
-import { findCommonFlowScope } from '../../shared/geometry';
+import { findCommonFlowScope } from '../../shared';
 import type { CanonicalFlowDiagram, CanonicalFlowElement } from '../flow';
 
 type CapabilityEvidence = Readonly<{

@@ -1,15 +1,16 @@
 import type { BoundsRect, Position } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import type { FlowLayoutElementOutput, InputFlowLayoutElement } from '../../contract';
 import type {
-  FlowLayoutExecutionContext,
   CanonicalFlowLayoutOptions,
-  InputFlowLayoutComputation,
+  FlowLayoutElementOutput,
+  FlowLayoutExecutionContext,
   FlowLayoutRoute,
+  InputFlowLayoutComputation,
+  InputFlowLayoutElement,
   InputFlowLayoutRelation,
 } from '../../contract';
-import { doFlowBoundsOverlap } from '../../shared/geometry';
+import { doFlowBoundsOverlap } from '../../shared';
 import type { FlowRelationEndpoints } from './endpoints';
 import { resolveFlowEndpointPosition } from './endpoints';
 import type { flowRelationObstacles } from './geometry';

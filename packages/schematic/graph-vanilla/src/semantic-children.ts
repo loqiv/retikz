@@ -6,7 +6,7 @@ import type { InputChild, InputEmbedContext } from '@retikz/vanilla';
 
 import { RetikzGraphVanillaError, RetikzGraphVanillaErrorCode } from './errors';
 import type { InputGraphChild, InputGraphMember } from './normalize';
-import { createGraphNormalizers } from './normalize/graph/normalize';
+import { createGraphNormalizers } from './normalize';
 
 const providerKeyByType: Readonly<Record<GraphType, CompositeCoreProviderKey>> = Object.freeze({
   graph: graphProviderKey,

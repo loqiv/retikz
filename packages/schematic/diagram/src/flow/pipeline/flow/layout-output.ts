@@ -32,8 +32,7 @@ import {
   flowRouteLabelBounds,
 } from '../../providers';
 import type { FlowEndpointTarget } from '../../schemas';
-import { FlowRoutingKind } from '../../shared';
-import { collapseFlowPoints, FLOW_BEND_ANGLES } from '../../shared/geometry';
+import { FLOW_BEND_ANGLES, FlowRoutingKind, collapseFlowPoints } from '../../shared';
 
 /**
  * 抛出可定位至布局输出字段路径的 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID` 错误

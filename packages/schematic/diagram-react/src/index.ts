@@ -1,2 +1,2 @@
-export type { DiagramLayoutHostProps } from './_diagram/authoring';
+export type { DiagramLayoutHostProps } from './_diagram';
 export * from './errors';

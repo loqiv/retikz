@@ -5,8 +5,7 @@ import type { Position } from '@retikz/math';
 
 import { composeDiagramFoundation, resolveDiagramFoundation } from '../../../_diagram';
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
-import type { FlowLayoutElementOutput } from '../../contract';
-import type { FlowLayoutDefinition } from '../../contract';
+import type { FlowLayoutDefinition, FlowLayoutElementOutput } from '../../contract';
 import type { FlowDiagramDefinitionRegistries } from '../../providers';
 import type { CanonicalFlowElement, CanonicalFlowDiagram } from '../../resolve';
 import { assertFlowLayoutCapabilities, resolveFlowDiagram } from '../../resolve';

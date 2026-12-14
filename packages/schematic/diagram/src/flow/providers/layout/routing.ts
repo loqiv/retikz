@@ -11,14 +11,14 @@ import type {
   InputFlowLayoutElement,
   InputFlowLayoutRelation,
 } from '../../contract';
-import { FlowRoutingKind } from '../../shared';
 import {
-  findCommonFlowScope,
-  collapseFlowPoints,
   FLOW_BEND_ANGLES,
+  FlowRoutingKind,
+  collapseFlowPoints,
   doFlowBoundsOverlap,
+  findCommonFlowScope,
   findFlowCurveObstacleIntervals,
-} from '../../shared/geometry';
+} from '../../shared';
 import {
   createFlowBezierBaseline,
   flowPriorLabelReservations,

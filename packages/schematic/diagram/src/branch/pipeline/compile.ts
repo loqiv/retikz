@@ -1,9 +1,7 @@
-import type { IRPathBase } from '@retikz/core';
-import type { CompositeCompileContext, CompositeCompileResult, IRChild, IRScope } from '@retikz/core';
+import type { CompositeCompileContext, CompositeCompileResult, IRChild, IRPathBase, IRScope } from '@retikz/core';
 import { jsonStructuralEquals } from '@retikz/foundation';
-import { lowerRelation } from '@retikz/graph';
 import type { IRGraphRelation } from '@retikz/graph';
-import { resolveGraphDefinitionOptions, resolveRelation, resolveRelationDrawing } from '@retikz/graph';
+import { lowerRelation, resolveGraphDefinitionOptions, resolveRelation, resolveRelationDrawing } from '@retikz/graph';
 import { createOverlayLayout, intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
 import type { BoundsRect, Position } from '@retikz/math';
 

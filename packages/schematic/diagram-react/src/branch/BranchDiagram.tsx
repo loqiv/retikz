@@ -4,8 +4,8 @@ import { Layout } from '@retikz/react';
 import type { FC } from 'react';
 import { useId, useMemo } from 'react';
 
-import type { DiagramEmbeddableComponent } from '../_diagram/authoring';
-import { diagramLayoutHostPropsOf } from '../_diagram/authoring';
+import type { DiagramEmbeddableComponent } from '../_diagram';
+import { diagramLayoutHostPropsOf } from '../_diagram';
 import { DiagramDisplayName } from '../display-name';
 import type { BranchDiagramProps } from './authoring';
 import { collectBranchDiagramInput, createBranchDiagramInput } from './authoring';

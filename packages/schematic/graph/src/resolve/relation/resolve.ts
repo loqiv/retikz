@@ -3,7 +3,7 @@ import type { JsonObject } from '@retikz/foundation';
 
 import type { GraphThemeResolution, RelationPredicateDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
-import { requiredDefinition } from '../../providers/definition';
+import { requiredDefinition } from '../../providers';
 import type {
   IRGraphRelation,
   IRGraphRelationDefaults,

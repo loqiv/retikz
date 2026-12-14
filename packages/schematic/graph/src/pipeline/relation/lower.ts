@@ -1,5 +1,4 @@
-import type { IRPathArrow } from '@retikz/core';
-import type { IRArrowStyle, IRPathBase, IRPathStyle } from '@retikz/core';
+import type { IRArrowStyle, IRPathArrow, IRPathBase, IRPathStyle } from '@retikz/core';
 
 import type { CanonicalRelation, MergedRelationAppearance, MergedRelationStructure } from '../../resolve';
 import type { IRGraphRelation, IRGraphRelationMarkerAppearance, IRGraphRelationMarkerRecipe } from '../../schemas';

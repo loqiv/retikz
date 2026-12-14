@@ -2,8 +2,12 @@ import type { JsonObject } from '@retikz/foundation';
 
 import type { RelationKindDefinition, RelationPredicateDefinition, RelationRoleDefinition } from '../../contract';
 import type { GraphDefinitionRegistries } from '../../providers';
-import type { IRGraphRelation, IRGraphRelationDefaults, RelationDirection } from '../../schemas';
-import type { IRGraphRelationRoleTokenRecipe } from '../../schemas';
+import type {
+  IRGraphRelation,
+  IRGraphRelationDefaults,
+  IRGraphRelationRoleTokenRecipe,
+  RelationDirection,
+} from '../../schemas';
 import type { GraphAuthorLayer, GraphMemberAppearanceResolveContext } from '../theme';
 
 /** 已通过 Schema 校验的关系谓词解析结果 */

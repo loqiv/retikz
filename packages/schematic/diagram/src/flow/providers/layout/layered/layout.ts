@@ -11,7 +11,7 @@ import type {
   InputFlowLayoutRelation,
 } from '../../../contract';
 import type { FlowDirection } from '../../../shared';
-import { findCommonFlowScope } from '../../../shared/geometry';
+import { findCommonFlowScope } from '../../../shared';
 import { routeFlowRelations } from '../routing';
 import type { LayeredRankEdge } from './topology';
 import { resolveLayeredRanks } from './topology';

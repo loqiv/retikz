@@ -10,17 +10,18 @@ import type { AffineMatrix, BoundsRect, CurveSegment, Position } from '@retikz/m
 import { applyAffine, boundsOf, boundsToRect, curve } from '@retikz/math';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
-import type { FlowLayoutElementOutput, FlowLayoutSize } from '../../contract';
 import type {
   FlowBendRoute,
   FlowBezierRoute,
+  FlowLayoutElementOutput,
   FlowLayoutRoute,
+  FlowLayoutSize,
   FlowSmoothRoute,
   InputFlowLayoutComputation,
   InputFlowLayoutElement,
   InputFlowLayoutRelation,
 } from '../../contract';
-import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals, getFlowCurveBounds } from '../../shared/geometry';
+import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals, getFlowCurveBounds } from '../../shared';
 
 /**
  * 复用 Core 弯曲控制点公式将 `FlowBendRoute` 转换为三次贝塞尔曲线段

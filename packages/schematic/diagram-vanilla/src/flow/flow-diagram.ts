@@ -4,7 +4,7 @@ import { createFlowDiagramProviderContribution } from '@retikz/diagram/flow';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { createDiagramInputAdapter, sharedDiagramDefinitionKeys } from '../_diagram/adapter';
+import { createDiagramInputAdapter, sharedDiagramDefinitionKeys } from '../_diagram';
 import type { InputFlowDiagram } from './normalize';
 import { normalizeFlowDiagram } from './normalize';
 
