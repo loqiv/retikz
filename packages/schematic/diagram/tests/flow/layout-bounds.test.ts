@@ -10,10 +10,10 @@ import {
   FlowLayoutSchema,
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const compile = (source: unknown, options: FlowDiagramDefinitionOptions = {}) => {
-  const result = compileTestResult(
+  const result = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [FlowDiagramSchema.parse(source)] },
     {
       ...resolveCoreProviderDependencies({ contributions: [createFlowDiagramProviderContribution(options)] }),

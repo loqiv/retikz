@@ -16,7 +16,7 @@ import {
 import { executeFlowLayout } from '../../src/flow/pipeline';
 import { routeFlowRelations } from '../../src/flow/providers/layout/routing';
 import { resolveEffectiveFlowLayout } from '../../src/flow/resolve';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const inputFor = (kind: '-|' | '|-'): InputFlowLayoutComputation => ({
   layout: { direction: 'right', nodeGap: 48, rankGap: 48, routing: { kind, cornerRadius: 0 } },
@@ -72,7 +72,7 @@ describe('Flow 单弯头铣削', () => {
       },
     };
     const compile = (definition: typeof provider) =>
-      compileTestResult(
+      compileTestResultWithArtifacts(
         { type: 'scene', version: 1, children: [source] },
         resolveCoreProviderDependencies({
           contributions: [
@@ -141,7 +141,7 @@ describe('Flow 单弯头铣削', () => {
             { source: group ? 'g' : 'a', target: 'b', routing: { kind, cornerRadius }, style: { stroke: '#c026d3' } },
           ],
         });
-        const result = compileTestResult(
+        const result = compileTestResultWithArtifacts(
           { type: 'scene', version: 1, children: [source] },
           {
             ...resolveCoreProviderDependencies({ contributions: [createFlowDiagramProviderContribution()] }),

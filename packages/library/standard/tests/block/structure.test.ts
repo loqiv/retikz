@@ -30,7 +30,7 @@ import {
 } from '../../src/block';
 import { createSurface, surfaceDefinition } from '../../src/presentation';
 import { fullScopeProps } from '../composites/presentation/scope-props';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 import { sceneNodeBounds, sceneNodes } from '../helpers/scene-geometry';
 
 /** 以明确尺寸的普通 Node 验证布局，不引入实体或私有布局协议 */
@@ -67,7 +67,7 @@ const compile = (
       return { children: [context.replay(probe.result)] };
     },
   });
-  const output = compileTestResult(
+  const output = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [{ namespace: 'block-test', type: 'harness', child }] },
     {
       composites: [

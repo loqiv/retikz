@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as Flow from '../../src/flow';
 import { resolveFlowDiagram } from '../../src/flow/resolve';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const flow = (group: Omit<Flow.IRFlowGroup, 'id' | 'children'>): Flow.IRFlowDiagram => ({
   namespace: 'diagram',
@@ -20,7 +20,7 @@ const resolve = (source: Flow.IRFlowDiagram) =>
   resolveFlowDiagram(source, { theme: DEFAULT_CANONICAL_THEME, flowThemeDefinitions: new Map() });
 
 const compile = (source: Flow.IRFlowDiagram, options: Flow.FlowDiagramDefinitionOptions = {}) =>
-  compileTestResult(
+  compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [source] },
     {
       ...resolveCoreProviderDependencies({ contributions: [Flow.createFlowDiagramProviderContribution(options)] }),

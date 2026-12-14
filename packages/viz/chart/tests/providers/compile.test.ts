@@ -32,7 +32,7 @@ import { RangedDotChartSchema, createRangedDotChartProviderContribution } from '
 import { RegressionChartSchema, createRegressionChartProviderContribution } from '../../src/point/regression';
 import { ScatterChartSchema, createScatterChartProviderContribution } from '../../src/point/scatter';
 import { StripChartSchema, createStripChartProviderContribution } from '../../src/point/strip';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const resolveDirectEncodings = (context: { encodings: Readonly<Record<string, unknown>> }) => ({
   encodings: context.encodings as JsonObject,
@@ -187,7 +187,7 @@ describe('Chart 提供者通过 Core 编译', () => {
       ],
     });
 
-    const result = compileTestResult(sceneOf(source), definitions);
+    const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
     const points = scenePrimitivesOfType(result.scene.primitives, 'ellipse');
 
     expect(points).toHaveLength(stripRows.length);
@@ -320,7 +320,7 @@ describe('Chart 提供者通过 Core 编译', () => {
         { roots: [pathClipProvider.key], providers: [pathClipProvider] },
       ],
     });
-    const result = compileTestResult(sceneOf(source), definitions);
+    const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
     const trendPaths = scenePrimitivesOfType(result.scene.primitives, 'path').filter(
       primitive => primitive.strokeWidth === 7,
     );
@@ -356,7 +356,7 @@ describe('Chart 提供者通过 Core 编译', () => {
         { roots: [pathClipProvider.key], providers: [pathClipProvider] },
       ],
     });
-    const result = compileTestResult(sceneOf(source), definitions);
+    const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
     const trajectories = scenePrimitivesOfType(result.scene.primitives, 'path').filter(
       primitive => primitive.stroke === '#0f766e' && primitive.strokeWidth === 5,
     );
@@ -400,7 +400,7 @@ describe('Chart 提供者通过 Core 编译', () => {
         { roots: [pathClipProvider.key], providers: [pathClipProvider] },
       ],
     });
-    const result = compileTestResult(sceneOf(source), definitions);
+    const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
     const connectors = scenePrimitivesOfType(result.scene.primitives, 'path').filter(
       primitive => primitive.strokeWidth === 7,
     );
@@ -451,7 +451,7 @@ describe('Chart 提供者通过 Core 编译', () => {
         { roots: [pathClipProvider.key], providers: [pathClipProvider] },
       ],
     });
-    const result = compileTestResult(sceneOf(source), definitions);
+    const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
     const connectors = scenePrimitivesOfType(result.scene.primitives, 'path').filter(
       primitive => primitive.strokeWidth === 7,
     );
@@ -503,7 +503,7 @@ describe('Chart 提供者通过 Core 编译', () => {
         { roots: [pathClipProvider.key], providers: [pathClipProvider] },
       ],
     });
-    const result = compileTestResult(sceneOf(source), definitions);
+    const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
     const serialized = JSON.stringify(result.scene.primitives);
 
     expect(sceneIdsOf(result.scene.primitives)).toContain('regression');
@@ -557,7 +557,7 @@ describe('Chart 提供者通过 Core 编译', () => {
         { roots: [pathClipProvider.key], providers: [pathClipProvider] },
       ],
     });
-    const result = compileTestResult(sceneOf(source), definitions);
+    const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
     const serialized = JSON.stringify(result.scene.primitives);
 
     expect(sceneIdsOf(result.scene.primitives)).toContain('regression');
@@ -756,7 +756,7 @@ describe('Chart 提供者通过 Core 编译', () => {
           { roots: [pathClipProvider.key], providers: [pathClipProvider] },
         ],
       });
-      const result = compileTestResult(sceneOf(source), definitions);
+      const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
       const serializedScene = JSON.stringify(result.scene.primitives);
 
       expect(serializedScene).not.toContain('NaN');
@@ -872,7 +872,7 @@ describe('Chart 提供者通过 Core 编译', () => {
       return;
     }
 
-    const result = compileTestResult(sceneOf(source), definitions);
+    const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
     const artifact = result.artifacts.find(value => value.type === 'flexLayout');
     if (artifact === undefined) throw new Error('Expected Chart presentation FlexLayout compile artifact');
 

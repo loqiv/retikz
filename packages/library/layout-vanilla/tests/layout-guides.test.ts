@@ -31,10 +31,16 @@ it('只为嵌套 Grid 绘制辅助框，不改变源 IR、父布局或产物', (
     return layoutGuides(artifact, appearance);
   });
   expect(normalizeScene(on).ir).toEqual(normalizeScene(off).ir);
-  const baseline = compileToScene(off);
-  const enabled = compileToScene(on);
+  const defaultGuided = compileToScene(on);
+  expect('artifacts' in defaultGuided).toBe(false);
+  expect(defaultGuided.artifacts).toBeUndefined();
+  expect(JSON.stringify(defaultGuided.scene.primitives)).toContain('"paintOnly":true');
+
+  const baseline = compileToScene(off, { reconciler: { captureArtifacts: true } });
+  const enabled = compileToScene(on, { reconciler: { captureArtifacts: true } });
   expect(enabled.artifacts).toEqual(baseline.artifacts);
   expect(enabled.scene.layout).toEqual(baseline.scene.layout);
+  expect(enabled.scene).toEqual(defaultGuided.scene);
   expect(JSON.stringify(enabled.scene.primitives)).toContain('"pointerEvents":"none"');
   expect(JSON.stringify(enabled.scene.primitives)).toContain('"paintOnly":true');
   expect(compileToScene(source(() => [])).scene).toEqual(baseline.scene);

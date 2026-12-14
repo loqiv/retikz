@@ -28,7 +28,7 @@ import {
   OverlayPlacementKind,
 } from '../../src';
 import { sortLayoutSpacing } from '../../src/_layout/artifact';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const ArtifactLeafSchema = CompositeBaseSchema.extend({
   namespace: literal('layout-artifact-test'),
@@ -126,7 +126,7 @@ const definitions = [
 
 const compileWithWarnings = (children: IRScene['children']) => {
   const warnings: Array<string> = [];
-  const output = compileTestResult(
+  const output = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children },
     { composites: definitions, padding: 0, onWarn: warning => warnings.push(warning.code) },
   );
