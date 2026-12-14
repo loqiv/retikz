@@ -20,7 +20,7 @@ type OverlayProfileBase = Pick<CanonicalOverlayLayoutItem, 'placement' | 'margin
 /** 计算叠放容器水平内容宽度所需的子项输入 */
 export type OverlayWidthProfileItem = OverlayProfileBase & {
   /** 子项在当前模式下的水平槽位宽度测量结果 */
-  xResult: { slotSize: { width: number } };
+  slotWidth: number;
 };
 
 /** 计算叠放容器垂直内容高度与基线度量所需的子项输入 */
@@ -34,8 +34,8 @@ export type OverlayHeightProfileItem =
   | (OverlayProfileBase & {
       /** 不含基线的垂直对齐方式 */
       alignment: LayoutAlignment;
-      /** 仅需垂直槽位高度的轻量测量结果 */
-      yResult: { slotSize: { height: number } };
+      /** 子项在当前模式下的垂直槽位高度 */
+      slotHeight: number;
     });
 
 /** 计算单个叠放子项槽位矩形与最终平移量所需的输入 */
@@ -85,7 +85,7 @@ export const resolveOverlayWidth = (items: ReadonlyArray<OverlayWidthProfileItem
   let width = 0;
   for (const item of items) {
     if (item.sizeParticipation !== LayoutSizeParticipation.Include) continue;
-    const slotWidth = item.xResult.slotSize.width;
+    const slotWidth = item.slotWidth;
     const extent =
       item.placement.kind === OverlayPlacementKind.Aligned
         ? compensatedLayoutSum([item.margin.left, slotWidth, item.margin.right])
@@ -110,15 +110,12 @@ export const resolveOverlayHeight = (items: ReadonlyArray<OverlayHeightProfileIt
   let height = 0;
 
   for (const item of included) {
+    const slotHeight = 'slotHeight' in item ? item.slotHeight : item.yResult.slotSize.height;
     if (item.placement.kind === OverlayPlacementKind.Aligned) {
-      height = Math.max(
-        height,
-        compensatedLayoutSum([item.margin.top, item.yResult.slotSize.height, item.margin.bottom]),
-      );
+      height = Math.max(height, compensatedLayoutSum([item.margin.top, slotHeight, item.margin.bottom]));
       continue;
     }
 
-    const slotHeight = item.yResult.slotSize.height;
     const slotY =
       item.placement.at.y + item.offset.y - resolveLayoutSelfAxisOffset(item.placement.self, 'y', slotHeight);
     height = Math.max(height, slotY + slotHeight + item.margin.bottom, 0);

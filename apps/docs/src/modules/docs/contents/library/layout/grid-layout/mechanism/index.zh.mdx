@@ -9,7 +9,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 轨道尺寸求解前，必须先确定每个子项占据哪些格子。由 <ApiSourceLink label="solveGridPlacements" path="packages/library/layout/src/grid/cell-placement.ts" startLine={85}>`solveGridPlacements`</ApiSourceLink> 按三阶段顺序占位：完整显式位置先按 `start`、`span` 与 `overlap` 策略保留区域；仅固定单轴的子项在另一轴寻找空位；其余完全自动项再按作者顺序和 `autoFlow` 扫描可用区域。
 
-当最终行列范围超出显式轨道列表时，<ApiSourceLink label="materializeGridTracks" path="packages/library/layout/src/grid/solve.ts" startLine={24}>`materializeGridTracks`</ApiSourceLink> 会用 `implicitColumn` 与 `implicitRow` 补齐缺失轨道。下图汇总了三阶段占位、隐式轨道补齐以及进入双轴求解前的准备顺序：
+当最终行列范围超出显式轨道列表时，<ApiSourceLink label="materializeGridTracks" path="packages/library/layout/src/grid/layout.ts" startLine={24}>`materializeGridTracks`</ApiSourceLink> 会用 `implicitColumn` 与 `implicitRow` 补齐缺失轨道。下图汇总了三阶段占位、隐式轨道补齐以及进入双轴求解前的准备顺序：
 
 <ComponentPreview files="placement-flow" mode="simple" type="flow" />
 
@@ -27,7 +27,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 ## 跨度怎样变成连续槽位
 
-两列分别宽 100 与 140，中间间距 12，跨两列的槽位由 <ApiSourceLink label="gridSpanRange" path="packages/library/layout/src/grid/solve.ts" startLine={59}>`gridSpanRange`</ApiSourceLink> 计算为连续区间 `100 + 12 + 140 = 252`。子项跨过的是已有轨道组成的连续区域；下一行仍保留原来的两条独立列边界。求内容贡献时会先扣除跨度内部间距，避免把间距重复计入轨道需求。
+两列分别宽 100 与 140，中间间距 12，跨两列的槽位由 <ApiSourceLink label="gridSpanRange" path="packages/library/layout/src/grid/layout.ts" startLine={59}>`gridSpanRange`</ApiSourceLink> 计算为连续区间 `100 + 12 + 140 = 252`。子项跨过的是已有轨道组成的连续区域；下一行仍保留原来的两条独立列边界。求内容贡献时会先扣除跨度内部间距，避免把间距重复计入轨道需求。
 
 外边距随后缩小可用区域，对齐再把实际占用放入其中。槽位、真实占用和视觉边界必须分别记录：Node 的描边范围不能替代列区域。
 

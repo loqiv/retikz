@@ -37,10 +37,10 @@ import {
 } from '../_layout';
 import { createGridLayoutArtifact } from './artifact';
 import { solveGridPlacements } from './cell-placement';
+import { gridSpanRange, materializeGridTracks, positionGridTracks, resolveGridRowMetrics } from './layout';
 import type { MeasuredGridItem, PlacedGridItem } from './layout-state';
 import { resolveGridLayout } from './resolve';
 import type { GridLayoutArtifact, IRGridLayout } from './schema';
-import { gridSpanRange, materializeGridTracks, positionGridTracks, resolveGridRowMetrics } from './solve';
 
 /**
  * 计算单轴上所有轨道尺寸、相邻固定间距与容器两侧内边距的稳定总和

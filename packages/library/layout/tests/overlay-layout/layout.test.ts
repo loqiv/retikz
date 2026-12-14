@@ -8,7 +8,7 @@ import {
   resolveOverlayWidth,
   resolveOverlayHeight,
   sortOverlayPaintOrder,
-} from '../../src/overlay/solve';
+} from '../../src/overlay/layout';
 
 const result = (
   width: number,
@@ -75,8 +75,8 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignment.Center,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(20, 1),
-        yResult: result(1, 10),
+        slotWidth: 20,
+        slotHeight: 10,
       },
       {
         placement: { kind: OverlayPlacementKind.Aligned },
@@ -84,8 +84,8 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignment.Start,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(30, 1),
-        yResult: result(1, 20),
+        slotWidth: 30,
+        slotHeight: 20,
       },
     ]);
 
@@ -104,8 +104,8 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 2, y: -1 },
         alignment: LayoutAlignment.Start,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(10, 1),
-        yResult: result(1, 4),
+        slotWidth: 10,
+        slotHeight: 4,
       },
     ]);
     const positionedOffset = resolveOverlayProfile([
@@ -119,8 +119,8 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignment.Start,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(10, 1),
-        yResult: result(1, 4),
+        slotWidth: 10,
+        slotHeight: 4,
       },
     ]);
     const fractionPositive = resolveOverlayProfile([
@@ -134,8 +134,8 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignment.Start,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(10, 1),
-        yResult: result(1, 4),
+        slotWidth: 10,
+        slotHeight: 4,
       },
     ]);
     const negative = resolveOverlayProfile([
@@ -149,8 +149,8 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignment.Start,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(10, 1),
-        yResult: result(1, 4),
+        slotWidth: 10,
+        slotHeight: 4,
       },
     ]);
 
@@ -168,7 +168,7 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignmentWithBaseline.FirstBaseline,
         sizeParticipation: LayoutSizeParticipation.Exclude,
-        xResult: result(100, 100),
+        slotWidth: 100,
         yResult: result(100, 100, { firstBaseline: 90 }),
       },
     ]);
@@ -184,7 +184,7 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignmentWithBaseline.FirstBaseline,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(10, 1),
+        slotWidth: 10,
         yResult: result(1, 10, { firstBaseline: 7 }),
       },
       {
@@ -193,7 +193,7 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignmentWithBaseline.FirstBaseline,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(10, 1),
+        slotWidth: 10,
         yResult: result(1, 15),
       },
     ]);

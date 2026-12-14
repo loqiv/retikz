@@ -9,7 +9,7 @@ Read [Usage](/library/layout/grid-layout/usage) first. `GridLayout` registers as
 
 Before sizing tracks, placement must determine which cells each item occupies. Calling <ApiSourceLink label="solveGridPlacements" path="packages/library/layout/src/grid/cell-placement.ts" startLine={85}>`solveGridPlacements`</ApiSourceLink> resolves placement in three passes: fully explicit positions reserve areas first according to `start`, `span`, and `overlap`; items locked on one axis scan along the free axis; remaining automatic items then search in authored order using `autoFlow`.
 
-When the resulting extent exceeds the explicit track lists, <ApiSourceLink label="materializeGridTracks" path="packages/library/layout/src/grid/solve.ts" startLine={24}>`materializeGridTracks`</ApiSourceLink> appends tracks from `implicitColumn` and `implicitRow`. The flow below shows how three-pass occupancy leads into implicit track materialization before two-axis sizing begins:
+When the resulting extent exceeds the explicit track lists, <ApiSourceLink label="materializeGridTracks" path="packages/library/layout/src/grid/layout.ts" startLine={24}>`materializeGridTracks`</ApiSourceLink> appends tracks from `implicitColumn` and `implicitRow`. The flow below shows how three-pass occupancy leads into implicit track materialization before two-axis sizing begins:
 
 <ComponentPreview files="placement-flow" mode="simple" type="flow" />
 
@@ -27,7 +27,7 @@ Because column widths freeze before row sizing starts, text wrapping changes row
 
 ## How spans become continuous slots
 
-Columns of 100 and 140 with a gap of 12 produce a spanning slot of `100 + 12 + 140 = 252` via <ApiSourceLink label="gridSpanRange" path="packages/library/layout/src/grid/solve.ts" startLine={59}>`gridSpanRange`</ApiSourceLink>. The item occupies a continuous area across existing tracks while the next row retains both independent column boundaries. Contribution constraints subtract internal gaps first to avoid counting them again as track demand.
+Columns of 100 and 140 with a gap of 12 produce a spanning slot of `100 + 12 + 140 = 252` via <ApiSourceLink label="gridSpanRange" path="packages/library/layout/src/grid/layout.ts" startLine={59}>`gridSpanRange`</ApiSourceLink>. The item occupies a continuous area across existing tracks while the next row retains both independent column boundaries. Contribution constraints subtract internal gaps first to avoid counting them again as track demand.
 
 Margins then shrink the available area, and alignment places the actual allocation inside it. Slots, allocations, and visual bounds remain distinct: Node stroke bounds cannot stand in for the track area.
 
