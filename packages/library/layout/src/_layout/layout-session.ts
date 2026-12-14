@@ -2,7 +2,9 @@ import type {
   CompositeBoundChild,
   CompositeCompileChild,
   CompositeCompileContext,
+  CompositeCompileResult,
   IRChild,
+  LayoutAlignmentGuide,
   LayoutChildResult,
   LayoutProposal,
 } from '@retikz/core';
@@ -16,7 +18,7 @@ import {
 } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
-import { layoutGuideKey, localLayoutGuides } from '../_guides/context';
+import type { ResolvedLayoutGuides } from '../_guides/context';
 import type { LayoutArtifact } from '../schema';
 import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
@@ -46,8 +48,8 @@ export type PlacedLayoutChild = Readonly<{
     /** 垂直平移量 */
     y: number;
   }>;
-  /** 包含身份、槽位、边界与平移的基础布局产物 */
-  baseArtifact: LayoutArtifactItemBase;
+  /** 包含身份、槽位、边界与平移的基础布局产物；仅在 `context.captureArtifacts` 开启时生成 */
+  baseArtifact?: LayoutArtifactItemBase;
 }>;
 
 /**
@@ -104,10 +106,10 @@ export const measureLayoutChild = (
 });
 
 /**
- * 按最终槽位完成子项布局探测、平移量计算与通用子项产物构造
- * @description 若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量并生成基础产物
+ * 按最终槽位完成子项布局探测、平移量计算与按需通用子项产物构造
+ * @description 若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量，仅在 `input.context.captureArtifacts` 开启时生成 `baseArtifact`
  * @param input 编译上下文、子项句柄、最终槽位矩形、有效键、来源索引及可选的已缓存布局结果
- * @returns 包含布局结果、槽位边界、平移量与基础布局产物的放置结果
+ * @returns 包含布局结果、槽位边界、平移量与按需生成的基础布局产物的放置结果
  */
 export const placeLayoutChild = (
   input: Readonly<{
@@ -125,6 +127,13 @@ export const placeLayoutChild = (
     x: input.slotBounds.x - result.allocationBounds.x,
     y: input.slotBounds.y - result.allocationBounds.y,
   };
+  if (!input.context.captureArtifacts) {
+    return {
+      result,
+      slotBounds: input.slotBounds,
+      translation,
+    };
+  }
   const baseArtifact = createLayoutArtifactItem({
     key: input.key,
     sourceIndex: input.sourceIndex,
@@ -160,12 +169,12 @@ export const replayPlacedChildren = (
 
 /**
  * 为布局容器创建输出作用域，按需在常规内容下方放置调试辅助线并应用容器溢出裁剪
- * @description 当提供了 `artifact` 且当前容器或继承上下文配置了布局辅助线绘制函数时，会将辅助线包裹为仅绘制、忽略指针事件的底层作用域（`zIndex: -1`），并将常规子项包裹在独立内容作用域（`zIndex: 0`）中置于其上方，两者共用同一容器裁剪
+ * @description 当同时提供了布局编译产物与已解析的辅助线配置时，会将辅助线包裹为仅绘制、忽略指针事件的底层作用域（`zIndex: -1`），并将常规子项包裹在独立内容作用域（`zIndex: 0`）中置于其上方，两者共用同一容器裁剪
  * @param context 当前复合组件的编译上下文
  * @param children 已排布好的普通子项节点列表
  * @param allocation 容器自身的分配矩形，用于裁剪模式下确定裁剪范围
  * @param overflow 容器的视觉溢出策略
- * @param artifact 可选的布局编译产物，提供时用于驱动布局辅助线绘制
+ * @param guideRender 可选的辅助线渲染输入，同时包含已解析辅助线配置与同源布局产物
  * @returns 包裹后的容器复合子节点
  */
 export const createLayoutScope = (
@@ -173,25 +182,20 @@ export const createLayoutScope = (
   children: ReadonlyArray<CompositeCompileChild>,
   allocation: BoundsRect,
   overflow: LayoutOverflow,
-  artifact?: LayoutArtifact,
+  guideRender?: Readonly<{ guides: ResolvedLayoutGuides; artifact: LayoutArtifact }>,
 ): CompositeCompileChild => {
   let scopeChildren = children;
-  if (artifact !== undefined) {
-    const input = localLayoutGuides(context);
-    const local = input?.guides;
-    const draw = typeof local === 'function' ? local : (local?.draw ?? context.readContext(layoutGuideKey));
-    if (draw !== undefined) {
-      const guides = draw(artifact, {
-        color: categoricalColorAt(context.theme.colors.categorical, input?.colorIndex ?? 0),
-      });
-      if (!Array.isArray(guides))
-        throw createContractViolationError('Layout guides must return an array of drawing elements.');
-      if (guides.length)
-        scopeChildren = [
-          context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: -1 }, guides),
-          ...(children.length ? [context.createScope({ zIndex: 0 }, children)] : []),
-        ];
-    }
+  if (guideRender !== undefined) {
+    const guides = guideRender.guides.draw(guideRender.artifact, {
+      color: categoricalColorAt(context.theme.colors.categorical, guideRender.guides.colorIndex),
+    });
+    if (!Array.isArray(guides))
+      throw createContractViolationError('Layout guides must return an array of drawing elements.');
+    if (guides.length)
+      scopeChildren = [
+        context.createScope({ paintOnly: true, pointerEvents: 'none', zIndex: -1 }, guides),
+        ...(children.length ? [context.createScope({ zIndex: 0 }, children)] : []),
+      ];
   }
   return context.createScope(
     overflow === LayoutOverflow.Clip
@@ -199,6 +203,40 @@ export const createLayoutScope = (
       : {},
     scopeChildren,
   );
+};
+
+/**
+ * 统一收尾布局容器编译结果：装配容器作用域、按需叠加调试辅助线并仅在收集开启时附带对外产物
+ * @template TArtifact 对应布局容器的只读领域产物类型
+ * @param input 编译上下文、输出子项、容器分配矩形、溢出策略、可选对齐线、已解析辅助线及同源产物
+ * @returns 符合 Core 协议的完整布局编译结果
+ */
+export const finalizeLayoutResult = <TArtifact extends LayoutArtifact>(
+  input: Readonly<{
+    context: CompositeCompileContext;
+    children: ReadonlyArray<CompositeCompileChild>;
+    allocation: BoundsRect;
+    overflow: LayoutOverflow;
+    alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
+    guides?: ResolvedLayoutGuides;
+    artifact?: TArtifact;
+  }>,
+): CompositeCompileResult<TArtifact> => {
+  const scope = createLayoutScope(
+    input.context,
+    input.children,
+    input.allocation,
+    input.overflow,
+    input.guides !== undefined && input.artifact !== undefined
+      ? { guides: input.guides, artifact: input.artifact }
+      : undefined,
+  );
+  return {
+    children: [scope],
+    allocationBounds: input.allocation,
+    ...(input.alignmentGuides === undefined ? {} : { alignmentGuides: input.alignmentGuides }),
+    ...(input.context.captureArtifacts && input.artifact !== undefined ? { artifact: input.artifact } : {}),
+  };
 };
 
 /**

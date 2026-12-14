@@ -13,6 +13,7 @@ import {
 } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
+import { resolveLayoutGuides } from '../_guides/context';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -23,12 +24,12 @@ import {
   createEffectiveLayoutItems,
   createLayoutContributionResult,
   exactAxisProposal,
+  finalizeLayoutResult,
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
   measureLayoutAxis,
   rectAxis,
   replayPlacedChildren,
-  createLayoutScope,
   requiredSourceChildProbe,
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
@@ -369,11 +370,29 @@ export function compileFlexLayout(
 
   const outputChildren = replayPlacedChildren(context, placedBySource);
 
-  const physicalLines = [...lineStates].sort((first, second) => first.crossStart - second.crossStart);
+  const guides = resolveLayoutGuides(context);
+  const needsArtifact = context.captureArtifacts || guides !== undefined;
+  const physicalLines = needsArtifact
+    ? lineStates.length <= 1
+      ? lineStates
+      : [...lineStates].sort((first, second) => first.crossStart - second.crossStart)
+    : undefined;
   let alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
-  if (axes.main === 'x' && physicalLines.length > 0) {
-    const first = physicalLines[0];
-    const last = physicalLines[physicalLines.length - 1];
+  if (axes.main === 'x' && lineStates.length > 0) {
+    let first: (typeof lineStates)[number];
+    let last: (typeof lineStates)[number];
+    if (physicalLines !== undefined) {
+      first = physicalLines[0];
+      last = physicalLines[physicalLines.length - 1];
+    } else {
+      first = lineStates[0];
+      last = lineStates[0];
+      for (let index = 1; index < lineStates.length; index += 1) {
+        const line = lineStates[index];
+        if (line.crossStart < first.crossStart) first = line;
+        if (line.crossStart >= last.crossStart) last = line;
+      }
+    }
     alignmentGuides = [
       {
         name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
@@ -388,23 +407,28 @@ export function compileFlexLayout(
     ];
   }
 
-  const artifact = createFlexLayoutArtifact({
-    placedBySource,
+  const artifact =
+    needsArtifact && physicalLines !== undefined
+      ? createFlexLayoutArtifact({
+          placedBySource,
+          allocation,
+          content,
+          measured,
+          axes,
+          physicalLines,
+          mainContent,
+          crossContent,
+          mainGap,
+          crossGap,
+        })
+      : undefined;
+  return finalizeLayoutResult({
+    context,
+    children: outputChildren,
     allocation,
-    content,
-    measured,
-    axes,
-    physicalLines,
-    mainContent,
-    crossContent,
-    mainGap,
-    crossGap,
-  });
-  const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
-  return {
-    children: [scope],
-    allocationBounds: allocation,
+    overflow: node.overflow,
     ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    artifact,
-  };
+    ...(guides === undefined ? {} : { guides }),
+    ...(artifact === undefined ? {} : { artifact }),
+  });
 }

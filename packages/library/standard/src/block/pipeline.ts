@@ -362,7 +362,6 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
   const cells = label === undefined ? [createCell(value, false)] : [createCell(label, true), createCell(value, false)];
   const resolvedGap = gap ?? (stacked ? 2 : 8);
   const columnGap = typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.column;
-  const rowGap = typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.row;
 
   let naturalGridWidth: number | undefined;
   if (
@@ -395,7 +394,7 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
   const grid = createGridLayout({
     columns: (label === undefined || stacked ? [1] : columnRatio).map(factor => ({ kind: 'fraction', factor })),
     ...(naturalGridWidth === undefined ? {} : { size: { x: { kind: 'fixed', value: naturalGridWidth } } }),
-    ...(stacked ? { rowGap } : { columnGap }),
+    gap: resolvedGap,
     ...(justifyContent === undefined ? {} : { justifyContent }),
     alignItems,
     children: cells.map(child => ({ kind: 'grid', child })),
@@ -418,6 +417,7 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
     const handles = cells.map(node => next.bindChild(node, []));
     const result = compileGridLayout(grid, {
       ...next,
+      captureArtifacts: true,
       proposal,
       evaluation: { kind: 'layout' },
       selectSourceChild: path => handles[Number(path[1])],

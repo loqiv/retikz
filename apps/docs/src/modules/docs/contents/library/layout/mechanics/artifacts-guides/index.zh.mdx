@@ -38,7 +38,7 @@ type LayoutArtifactItemBase = {
 
 在 Flex、Grid 与 Track 产物中，`spacing` 数组中的每一项都是 <ApiSourceLink label="LayoutSpacingArtifact" path="packages/library/layout/src/_layout/schema.ts" startLine={275}>`LayoutSpacingArtifact`</ApiSourceLink>（`{ kind: 'gap' | 'distributed', axis: 'x' | 'y', bounds: LayoutArtifactRect }`），区分两种空白来源：
 
-- **`'gap'`**：由容器 `gap` / `rowGap` / `columnGap` 声明的固定物理间距。
+- **`'gap'`**：由容器 `gap`（含 `{ row, column }`）或 `slotGap` 声明的固定物理间距。
 - **`'distributed'`**：由 `justifyContent`、`alignContent` 等分布规则在首尾或相邻项之间分配出的弹性剩余空间。
 
 单轴空隙由内部函数 <ApiSourceLink label="appendAxisSpacingSegments" path="packages/library/layout/src/_layout/artifact.ts" startLine={94}>`appendAxisSpacingSegments`</ApiSourceLink> 拆分：首项之前与末项之后的剩余空间直接记为 `'distributed'`；相邻两项之间的总空隙若大于固定 `gap`，则把固定 `gap` 片段居中放在空隙中，两侧多出的空白分别记录为 `'distributed'` 片段（非正长度直接忽略）。
@@ -78,7 +78,7 @@ type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
 ```
 
 - 直接传入绘制函数（如预置的 <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={98}>`layoutGuides`</ApiSourceLink>）：仅作用于当前容器。
-- 传入 `LayoutGuideConfig`（`{ draw, scope }`）配置对象：`scope` 默认为 `'self'`；设为 `'subtree'` 时，容器在绑定子项的 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={44}>`selectLayoutChild`</ApiSourceLink> 阶段通过 <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/_guides/context.ts" startLine={8}>`layoutGuideKey`</ApiSourceLink> 把 `draw` 写入分支上下文，自动透传到所有后代布局容器。如果某个后代容器又单独传入了绘制函数，仅覆盖该后代自身，更深层的子容器继续沿用祖先的 `subtree` 配置。
+- 传入 `LayoutGuideConfig`（`{ draw, scope }`）配置对象：`scope` 默认为 `'self'`；设为 `'subtree'` 时，容器在绑定子项的 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={66}>`selectLayoutChild`</ApiSourceLink> 阶段通过 <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/_guides/context.ts" startLine={8}>`layoutGuideKey`</ApiSourceLink> 把 `draw` 写入分支上下文，自动透传到所有后代布局容器。如果某个后代容器又单独传入了绘制函数，仅覆盖该后代自身，更深层的子容器继续沿用祖先的 `subtree` 配置。
 
 下面的示例通过 <ApiSourceLink label="createLayoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={11}>`createLayoutGuides`</ApiSourceLink>`({ defaultVisible: false, layers })` 只开启需要观察的图层并分别配色：蓝色 `+45°` 斜纹与边框标出容器 `padding` 和 `bounds`，紫色 `-45°` 斜纹标出中间子项的 `margin`，橙色 `-45°` 斜纹标出固定 `gap`，灰色虚线框则标出 `justifyContent="space-between"` 分配出的弹性剩余空间（`distributed`）与槽位边界（`slots`）：
 
@@ -175,15 +175,15 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 ## 运行时装配边界
 
-辅助框的解析、校验与最终叠加都在 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={171}>`createLayoutScope`</ApiSourceLink> 与 <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={17}>`localLayoutGuides`</ApiSourceLink> 中完成，核心装配逻辑如下：
+辅助框的解析、校验与最终叠加由 <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={51}>`resolveLayoutGuides`</ApiSourceLink>、<ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={25}>`localLayoutGuides`</ApiSourceLink> 与 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={180}>`createLayoutScope`</ApiSourceLink> 协同完成。容器仅在 `context.captureArtifacts` 开启或解析到有效辅助框绘制器时按需构造一次产物；核心装配逻辑如下：
 
 ```ts
-const input = localLayoutGuides(context);
-const local = input?.guides;
-const draw = typeof local === 'function' ? local : (local?.draw ?? context.readContext(layoutGuideKey));
-if (draw !== undefined) {
-  const guides = draw(artifact, {
-    color: categoricalColorAt(context.theme.colors.categorical, input?.colorIndex ?? 0),
+const guides = resolveLayoutGuides(context);
+const artifact = context.captureArtifacts || guides !== undefined ? buildLayoutArtifact(...) : undefined;
+// 在 createLayoutScope 内，仅当同时存在 guides 与 artifact 时叠加辅助框作用域
+if (guideRender !== undefined) {
+  const guides = guideRender.guides.draw(guideRender.artifact, {
+    color: categoricalColorAt(context.theme.colors.categorical, guideRender.guides.colorIndex),
   });
   if (guides.length) {
     scopeChildren = [

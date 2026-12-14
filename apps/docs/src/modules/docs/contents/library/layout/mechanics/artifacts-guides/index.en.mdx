@@ -38,7 +38,7 @@ type LayoutArtifactItemBase = {
 
 In Flex, Grid, and Track artifacts, each entry in `spacing` is a <ApiSourceLink label="LayoutSpacingArtifact" path="packages/library/layout/src/_layout/schema.ts" startLine={275}>`LayoutSpacingArtifact`</ApiSourceLink> (`{ kind: 'gap' | 'distributed', axis: 'x' | 'y', bounds: LayoutArtifactRect }`) distinguishing two empty-space sources:
 
-- **`'gap'`**: fixed physical spacing authored via `gap`, `rowGap`, or `columnGap`.
+- **`'gap'`**: fixed physical spacing authored via `gap` (including `{ row, column }`) or `slotGap`.
 - **`'distributed'`**: elastic free space inserted before, after, or between items by `justifyContent` or `alignContent`.
 
 Single-axis intervals are split by internal <ApiSourceLink label="appendAxisSpacingSegments" path="packages/library/layout/src/_layout/artifact.ts" startLine={94}>`appendAxisSpacingSegments`</ApiSourceLink>: leading and trailing free space become `'distributed'` segments, and whenever the interval between two neighbors exceeds the authored `gap`, the fixed `'gap'` segment sits centered inside the interval while the remaining space on each side is emitted as `'distributed'` segments (non-positive segments are omitted).
@@ -78,7 +78,7 @@ type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
 ```
 
 - A plain drawing function (such as preset <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={98}>`layoutGuides`</ApiSourceLink>): applies only to the current container.
-- A `LayoutGuideConfig` (`{ draw, scope }`) object: `scope` defaults to `'self'`; setting `'subtree'` binds `draw` onto the child's branch context via <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/_guides/context.ts" startLine={8}>`layoutGuideKey`</ApiSourceLink> inside <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={44}>`selectLayoutChild`</ApiSourceLink>, propagating automatically to all descendant layouts. If a descendant supplies its own plain drawing function, it overrides only itself while deeper descendants keep inheriting the ancestor's `subtree` guides.
+- A `LayoutGuideConfig` (`{ draw, scope }`) object: `scope` defaults to `'self'`; setting `'subtree'` binds `draw` onto the child's branch context via <ApiSourceLink label="layoutGuideKey" path="packages/library/layout/src/_guides/context.ts" startLine={8}>`layoutGuideKey`</ApiSourceLink> inside <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={66}>`selectLayoutChild`</ApiSourceLink>, propagating automatically to all descendant layouts. If a descendant supplies its own plain drawing function, it overrides only itself while deeper descendants keep inheriting the ancestor's `subtree` guides.
 
 The illustration below calls <ApiSourceLink label="createLayoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={11}>`createLayoutGuides`</ApiSourceLink>`({ defaultVisible: false, layers })` to isolate and color-code each spacing source: blue `+45°` hatching and outlines mark container `padding` and `bounds`, violet `-45°` hatching marks the middle item's `margin`, orange `-45°` hatching marks the fixed `gap`, and gray dashed outlines mark free space distributed by `justifyContent="space-between"` (`distributed`) and item `slots`:
 
@@ -175,15 +175,15 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 ## Runtime assembly guarantees
 
-Guide resolution, contract validation, and overlay wrapping happen inside <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={171}>`createLayoutScope`</ApiSourceLink> and <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={17}>`localLayoutGuides`</ApiSourceLink>:
+Guide resolution, contract validation, and overlay wrapping are handled jointly by <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={51}>`resolveLayoutGuides`</ApiSourceLink>, <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={25}>`localLayoutGuides`</ApiSourceLink>, and <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={180}>`createLayoutScope`</ApiSourceLink>. Each container builds its layout artifact once on demand—only when `context.captureArtifacts` is enabled or an active guide drawer is resolved:
 
 ```ts
-const input = localLayoutGuides(context);
-const local = input?.guides;
-const draw = typeof local === 'function' ? local : (local?.draw ?? context.readContext(layoutGuideKey));
-if (draw !== undefined) {
-  const guides = draw(artifact, {
-    color: categoricalColorAt(context.theme.colors.categorical, input?.colorIndex ?? 0),
+const guides = resolveLayoutGuides(context);
+const artifact = context.captureArtifacts || guides !== undefined ? buildLayoutArtifact(...) : undefined;
+// Inside createLayoutScope, append the underlay guide scope only when guideRender is provided
+if (guideRender !== undefined) {
+  const guides = guideRender.guides.draw(guideRender.artifact, {
+    color: categoricalColorAt(context.theme.colors.categorical, guideRender.guides.colorIndex),
   });
   if (guides.length) {
     scopeChildren = [

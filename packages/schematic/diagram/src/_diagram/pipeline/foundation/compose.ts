@@ -24,14 +24,14 @@ type DiagramFoundationRegionGeometry = Readonly<{
   visualBounds: Readonly<BoundsRect>;
 }>;
 
-/** 单次 Diagram 外框装配探测产生的完整外框、各区域几何与绘图区偏移 */
+/** 单次 Diagram 外框装配探测产生的完整外框，以及开启产物收集时的各区域几何与绘图区偏移 */
 type DiagramFoundationComposition = Readonly<{
   /** 完整外框的布局探测结果，供最终编译结果重放 */
   frame: LayoutChildResult;
-  /** 将主绘图区局部坐标转换为外框坐标的平移量 */
-  drawingOffset: Readonly<Position>;
-  /** 实际参与排版的标题、说明、主绘图区与图例几何 */
-  regions: Readonly<{
+  /** 将主绘图区局部坐标转换为外框坐标的平移量；仅在 `context.captureArtifacts` 开启时生成 */
+  drawingOffset?: Readonly<Position>;
+  /** 实际参与排版的标题、说明、主绘图区与图例几何；仅在 `context.captureArtifacts` 开启时生成 */
+  regions?: Readonly<{
     /** 存在标题时的标题区域几何 */
     title?: DiagramFoundationRegionGeometry;
     /** 存在说明时的说明区域几何 */
@@ -125,6 +125,7 @@ const collectFoundationFlexRegions = (
   const children = flex.children?.map(item => context.bindChild(item.child, [])) ?? [];
   const artifact = compileFlexLayout(flex, {
     ...context,
+    captureArtifacts: true,
     evaluation: { kind: 'layout' },
     proposal,
     selectSourceChild: path => children[path[1] as number],
@@ -205,9 +206,13 @@ export const composeDiagramFoundation = (
   context: CompositeCompileContext,
 ): DiagramFoundationComposition => {
   const surface = lowerDiagramFoundation(resolution, drawingChild);
+  const frameProbe = requiredLayoutProbe(context, surface, context.proposal);
+  if (!context.captureArtifacts) {
+    return { frame: frameProbe };
+  }
+
   const { padding } = resolveSurface(surface);
   const contentPlacement = captureSurfaceContentPlacement(surface, context);
-  const frameProbe = requiredLayoutProbe(context, surface, context.proposal);
   const contentOffset: Position = [
     frameProbe.allocationBounds.x + padding.left - contentPlacement.result.allocationBounds.x,
     frameProbe.allocationBounds.y + padding.top - contentPlacement.result.allocationBounds.y,

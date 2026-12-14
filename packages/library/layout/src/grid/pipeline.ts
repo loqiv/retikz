@@ -10,6 +10,7 @@ import type {
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
+import { resolveLayoutGuides } from '../_guides/context';
 import type { LayoutTrackConstraint } from '../_layout';
 import {
   LayoutAlignment,
@@ -21,8 +22,8 @@ import {
   contentRectOf,
   createEffectiveLayoutItems,
   createLayoutContributionResult,
-  createLayoutScope,
   exactAxisProposal,
+  finalizeLayoutResult,
   findAlignmentGuidePosition,
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
@@ -442,20 +443,26 @@ export function compileGridLayout(
     ];
   }
 
-  const artifact = createGridLayoutArtifact({
-    placedBySource,
+  const guides = resolveLayoutGuides(context);
+  const artifact =
+    context.captureArtifacts || guides !== undefined
+      ? createGridLayoutArtifact({
+          placedBySource,
+          allocation,
+          content,
+          node,
+          measured,
+          positionedRows,
+          positionedColumns,
+        })
+      : undefined;
+  return finalizeLayoutResult({
+    context,
+    children: outputChildren,
     allocation,
-    content,
-    node,
-    measured,
-    positionedRows,
-    positionedColumns,
-  });
-  const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
-  return {
-    children: [scope],
-    allocationBounds: allocation,
+    overflow: node.overflow,
     ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    artifact,
-  };
+    ...(guides === undefined ? {} : { guides }),
+    ...(artifact === undefined ? {} : { artifact }),
+  });
 }

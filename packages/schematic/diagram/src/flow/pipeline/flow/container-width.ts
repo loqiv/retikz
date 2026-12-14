@@ -117,6 +117,7 @@ export const allocateFlowContainerWidths = (
     const children = (flex.children ?? []).map(item => context.bindChild(item.child, []));
     const artifact = compileFlexLayout(flex, {
       ...context,
+      captureArtifacts: true,
       evaluation: { kind: 'layout' },
       proposal: intrinsicLayoutProposal('natural'),
       selectSourceChild: path => children[path[1] as number],

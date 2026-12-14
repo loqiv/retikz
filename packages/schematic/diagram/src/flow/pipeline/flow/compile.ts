@@ -226,20 +226,32 @@ export const createCompileFlowDiagram =
       });
     }
 
-    const drawingOffset: Position = [foundation.drawingOffset[0], foundation.drawingOffset[1]];
-    const artifact = createFlowDiagramArtifact({
-      definitionName: definition.name,
-      frameAllocationBounds: foundation.frame.allocationBounds,
-      frameVisualBounds: foundation.frame.visualBounds,
-      regions: { ...foundation.regions, drawing: { ...foundation.regions.drawing, origin: drawingOffset } },
-      drawingOffset,
-      elements: diagram.elements,
-      relations: diagram.relations,
-      output,
-    });
+    let artifact: FlowDiagramArtifact | undefined;
+    if (context.captureArtifacts) {
+      if (foundation.drawingOffset === undefined || foundation.regions === undefined) {
+        return materializationFailure(
+          definition.name,
+          'assemble',
+          'Diagram Foundation returned no placement regions.',
+          new Error('Missing foundation regions'),
+          { path: [] },
+        );
+      }
+      const drawingOffset: Position = [foundation.drawingOffset[0], foundation.drawingOffset[1]];
+      artifact = createFlowDiagramArtifact({
+        definitionName: definition.name,
+        frameAllocationBounds: foundation.frame.allocationBounds,
+        frameVisualBounds: foundation.frame.visualBounds,
+        regions: { ...foundation.regions, drawing: { ...foundation.regions.drawing, origin: drawingOffset } },
+        drawingOffset,
+        elements: diagram.elements,
+        relations: diagram.relations,
+        output,
+      });
+    }
     return {
       allocationBounds: foundation.frame.allocationBounds,
       children: [context.createScope(flowScopeProps(source), [context.replay(foundation.frame)])],
-      artifact,
+      ...(artifact === undefined ? {} : { artifact }),
     };
   };

@@ -21,7 +21,7 @@ import { materializeFlowGraph } from '../../src/flow/pipeline/flow/materialize';
 import type { FlowMeasurement } from '../../src/flow/pipeline/flow/types';
 import { resolveFlowThemeRegistry } from '../../src/flow/providers';
 import { resolveFlowDiagram } from '../../src/flow/resolve';
-import { compileTestResultWithArtifacts } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 import { parseTestFlowDiagram } from './fixtures';
 
 type ExecuteFlowLayout = (
@@ -1491,5 +1491,67 @@ describe('Flow Graph 物化不变量', () => {
         reason: 'layout output omitted element bounds.',
       });
     }
+  });
+
+  it('关闭 captureArtifacts 时 Flow（含外框标题、网格/线性布局与宽匹配）省略 artifact 且渲染场景一致', () => {
+    const deps = resolveCoreProviderDependencies({ contributions: [Flow.createFlowDiagramProviderContribution()] });
+    const observedArtifacts: Array<unknown> = [];
+    const composites = (deps.composites ?? []).map(definition =>
+      definition.namespace === 'diagram' && definition.type === 'flow'
+        ? ({
+            ...definition,
+            compile: (node: never, context: Parameters<typeof definition.compile>[1], memo?: never) => {
+              const result = definition.compile(node, context, memo);
+              if (!('kind' in result)) observedArtifacts.push(result.artifact);
+              return result;
+            },
+          } as typeof definition)
+        : definition,
+    );
+    const scene = {
+      version: 1 as const,
+      type: 'scene' as const,
+      children: [
+        parseTestFlowDiagram({
+          namespace: 'diagram',
+          type: 'flow',
+          presentation: { title: { text: 'Pipeline' } },
+          entities: [
+            { id: 'a', text: 'A' },
+            { id: 'b', text: 'B' },
+            { id: 'c', text: 'Longer C' },
+            { id: 'd', text: 'Longer D' },
+            { id: 'e', text: 'E' },
+            { id: 'f', text: 'F' },
+          ],
+          layouts: [
+            { kind: 'linear', id: 'row1', direction: 'right', itemWidth: 'fill', children: ['a', 'b'] },
+            { kind: 'linear', id: 'row2', direction: 'right', children: ['c', 'd'] },
+            {
+              kind: 'linear',
+              id: 'outer',
+              direction: 'down',
+              containerWidth: 'match-largest',
+              children: ['row1', 'row2'],
+            },
+            { kind: 'grid', id: 'matrix', placements: [['e', 'f']], children: ['e', 'f'] },
+          ],
+          relations: [{ source: 'a', target: 'e' }],
+          children: ['outer', 'matrix'],
+        }),
+      ],
+    };
+    const options = { ...deps, composites, padding: 0 };
+
+    const disabled = compileTestResult(scene, options);
+    const enabled = compileTestResultWithArtifacts(scene, options);
+
+    expect(disabled.artifacts).toBeUndefined();
+    expect(enabled.artifacts.some(item => item.namespace === 'diagram' && item.type === 'flow')).toBe(true);
+    expect(observedArtifacts).toEqual([
+      undefined,
+      expect.objectContaining({ layout: { definition: expect.any(String) } }),
+    ]);
+    expect(disabled.scene).toEqual(enabled.scene);
   });
 });

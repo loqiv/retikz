@@ -3,7 +3,7 @@ title: 实现原理
 description: 理解测量、空间求解与最终放置的关系
 ---
 
-先阅读[使用指南](/library/layout/overlay-layout/usage)。`OverlayLayout` 通过 <ApiSourceLink label="overlayLayoutDefinition" path="packages/library/layout/src/overlay/composite.ts" startLine={13}>`overlayLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="compileOverlayLayout" path="packages/library/layout/src/overlay/pipeline.ts" startLine={469}>`compileOverlayLayout`</ApiSourceLink> 完成尺寸贡献汇总、槽位放置与按层回放。本页解释布局结果为什么成立，日常使用时不需要调用这些内部步骤。
+先阅读[使用指南](/library/layout/overlay-layout/usage)。`OverlayLayout` 通过 <ApiSourceLink label="overlayLayoutDefinition" path="packages/library/layout/src/overlay/composite.ts" startLine={13}>`overlayLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="compileOverlayLayout" path="packages/library/layout/src/overlay/pipeline.ts" startLine={470}>`compileOverlayLayout`</ApiSourceLink> 完成尺寸贡献汇总、槽位放置与按层回放。本页解释布局结果为什么成立，日常使用时不需要调用这些内部步骤。
 
 ## 尺寸参与和最终放置是两条规则
 
@@ -31,7 +31,7 @@ $$
 
 每个子项由 <ApiSourceLink label="placeOverlayItem" path="packages/library/layout/src/overlay/layout.ts" startLine={142}>`placeOverlayItem`</ApiSourceLink> 完成定位。两种放置模式都支持 `offset`，只是生效时机不同：`positioned` 子项已在 <ApiSourceLink label="positionedLayoutSlotOf" path="packages/library/layout/src/_layout/geometry.ts" startLine={147}>`positionedLayoutSlotOf`</ApiSourceLink> 中把 `offset` 折入定位槽位，随后经 <ApiSourceLink label="alignAllocationInSlot" path="packages/library/layout/src/_layout/geometry.ts" startLine={309}>`alignAllocationInSlot`</ApiSourceLink> 放入槽位时不再重复加偏移；`aligned` 子项先以扣除 `margin` 后的内容区为槽位完成对齐，再把 `offset` 叠加到最终平移上。固定几何可以拒绝拉伸，因此槽位大小不等于最终图形大小。
 
-回放时再由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={171}>`createLayoutScope`</ApiSourceLink> 按 `overflow` 应用容器裁切，不会改写已求得的槽位或真实占用。基线对齐需要共享纵向参照，所以采用基线的对齐子项不允许非零纵向偏移；定位子项只支持基础对齐（`start`、`center`、`end` 或 `stretch`）。如果容器的 `alignItems` 使用基线对齐，定位子项必须显式设置 `alignSelf`，例如 `alignSelf: 'center'`。下图汇总了从参照选择到槽位对齐、平移与回放裁切的顺序：
+回放时再由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={180}>`createLayoutScope`</ApiSourceLink> 按 `overflow` 应用容器裁切，不会改写已求得的槽位或真实占用。基线对齐需要共享纵向参照，所以采用基线的对齐子项不允许非零纵向偏移；定位子项只支持基础对齐（`start`、`center`、`end` 或 `stretch`）。如果容器的 `alignItems` 使用基线对齐，定位子项必须显式设置 `alignSelf`，例如 `alignSelf: 'center'`。下图汇总了从参照选择到槽位对齐、平移与回放裁切的顺序：
 
 <ComponentPreview files="placement-flow" mode="simple" type="flow" />
 

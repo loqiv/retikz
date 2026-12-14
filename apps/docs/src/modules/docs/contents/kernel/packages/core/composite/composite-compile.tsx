@@ -45,6 +45,7 @@ const CompositeCompile: FC<CompositeCompileProps> = props => {
                   { name: 'proposal', type: 'LayoutProposal' },
                   { name: 'evaluation', type: 'CompositeEvaluation' },
                   { name: 'canPatch', type: 'boolean' },
+                  { name: 'captureArtifacts', type: 'boolean' },
                 ]}
                 methods={[
                   'measureChild(child, proposal, axis) => MeasurementProbe',

@@ -141,6 +141,7 @@ export const createCompositeCallbackContext = (
         );
       },
       canPatch,
+      captureArtifacts: runtime.context.captureArtifacts && !frame.context.paintOnly,
       keyed: (key, output) => {
         const handle = Object.freeze({}) as CompositeCompileChild;
         (owner.keys ??= new WeakMap()).set(handle, { key, child: output });

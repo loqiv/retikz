@@ -29,11 +29,11 @@ import { mergeBoundsRects } from '@retikz/math';
 import type { CanonicalLegend } from './resolve';
 import type { LegendArtifactGeometry, LegendPlacedChildArtifact } from './schema';
 
-/** 已完成最终放置并附带图例对外子元素几何产物的布局子项 */
+/** 已完成最终放置并按需附带图例对外子元素几何产物的布局子项 */
 type FinalPlacedChild = PlacedLayoutChild &
   Readonly<{
-    /** 面向外部公开的图例子元素放置几何产物 */
-    artifact: LegendPlacedChildArtifact;
+    /** 面向外部公开的图例子元素放置几何产物；仅在 `context.captureArtifacts` 开启时生成 */
+    artifact?: LegendPlacedChildArtifact;
   }>;
 
 /** 从规范化图例配置中剥离图例专属布局字段，保留透传给根作用域的通用属性 */
@@ -232,14 +232,14 @@ const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChil
   });
 
 /**
- * 按目标槽位完成图例子元素的精确探测与最终定位，并生成可观测放置产物
+ * 按目标槽位完成图例子元素的精确探测与最终定位，并在开启产物收集时生成可观测放置产物
  * @param context 复合节点编译上下文
  * @param handle 子元素句柄
  * @param slotBounds 目标布局槽位矩形
  * @param key 子元素在布局流程中的标识名
  * @param sourceIndex 子元素在来源集合中的零基索引
  * @param existingResult 可选的已有测量结果，传入后可直接复用而避免重复探测
- * @returns 包含布局放置信息与图例子元素产物的最终放置对象
+ * @returns 包含布局放置信息与按需生成的图例子元素产物的最终放置对象
  */
 export const placeFinalChild = (
   context: CompositeCompileContext,
@@ -257,25 +257,31 @@ export const placeFinalChild = (
     sourceIndex,
     ...(existingResult === undefined ? {} : { existingResult }),
   });
-  return Object.freeze({
-    ...placed,
-    artifact: stripPlacedArtifact(placed.baseArtifact),
-  });
+  return placed.baseArtifact === undefined
+    ? placed
+    : Object.freeze({
+        ...placed,
+        artifact: stripPlacedArtifact(placed.baseArtifact),
+      });
 };
 
 /**
  * 汇总一组已放置子元素的分配边界并集与视觉边界并集
- * @param children 参与聚合的已放置图例子元素列表
+ * @param children 参与聚合的已放置图例子元素列表（须已生成子项产物）
  * @returns 聚合后的分配边界与视觉边界
  */
 export const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArtifactGeometry => {
-  const allocationBounds = mergeBoundsRects(...children.map(child => child.artifact.allocationBounds)) ?? {
+  const allocationBounds = mergeBoundsRects(
+    ...children.flatMap(child => (child.artifact === undefined ? [] : [child.artifact.allocationBounds])),
+  ) ?? {
     x: 0,
     y: 0,
     width: 0,
     height: 0,
   };
-  const visualBounds = mergeBoundsRects(...children.map(child => child.artifact.visualBounds)) ?? {
+  const visualBounds = mergeBoundsRects(
+    ...children.flatMap(child => (child.artifact === undefined ? [] : [child.artifact.visualBounds])),
+  ) ?? {
     x: 0,
     y: 0,
     width: 0,
@@ -289,7 +295,7 @@ export const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArt
 };
 
 /**
- * 放置可选标题并合并正文子元素，生成共享根作用域、容器几何产物与标题产物
+ * 放置可选标题并合并正文子元素，生成共享根作用域，并按需产出容器与标题几何产物
  * @param context 复合节点编译上下文
  * @param node 规范化后的图例配置
  * @param allocation 图例整体的分配边界矩形
@@ -297,7 +303,7 @@ export const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArt
  * @param titleHandle 标题子元素句柄，无标题时为 `undefined`
  * @param titleResult 标题最终测量结果，无标题时为 `undefined`
  * @param body 已完成最终放置的正文子元素列表
- * @returns 供编译结果返回的根作用域子节点列表、容器几何产物以及标题放置产物
+ * @returns 供编译结果返回的根作用域子节点列表，以及开启产物收集时的容器几何产物与标题放置产物
  */
 export const finishLegendLayout = (
   context: CompositeCompileContext,
@@ -309,18 +315,18 @@ export const finishLegendLayout = (
   body: Array<FinalPlacedChild>,
 ): {
   children: Array<CompositeCompileChild>;
-  container: LayoutArtifactContainer;
-  title: LegendPlacedChildArtifact | null;
+  container?: LayoutArtifactContainer;
+  title?: LegendPlacedChildArtifact | null;
 } => {
   const titleSlot =
     titleResult === undefined
       ? undefined
-      : Object.freeze({
+      : {
           x: alignedContentX(contentBounds, titleResult.slotSize.width, node.contentAlign),
           y: contentBounds.y,
           width: titleResult.slotSize.width,
           height: titleResult.slotSize.height,
-        });
+        };
   const title =
     titleHandle === undefined || titleResult === undefined || titleSlot === undefined
       ? null
@@ -330,6 +336,7 @@ export const finishLegendLayout = (
   const children: Array<CompositeCompileChild> = [
     context.createScope(authoredScopePropsOf(node), [replayLayoutChildren(context, placed, allocation, node.overflow)]),
   ];
+  if (!context.captureArtifacts) return { children };
   const container = Object.freeze({ allocationBounds: allocation, contentBounds });
   return { children, container, title: title?.artifact ?? null };
 };

@@ -136,31 +136,45 @@ export const compileBranchDiagram = (
       wrapped,
       context,
     );
-    const offset: Position = [foundation.drawingOffset[0] - bounds.x, foundation.drawingOffset[1] - bounds.y];
-    const translated = (position: Readonly<Position>): Position => [position[0] + offset[0], position[1] + offset[1]];
-    const segmentIndexes = new Map(
-      output.segments.map((segment, index) => [JSON.stringify([segment.source, segment.target]), index]),
-    );
+    let artifact: BranchDiagramArtifact | undefined;
+    if (context.captureArtifacts) {
+      if (foundation.drawingOffset === undefined || foundation.regions === undefined) {
+        throw new RetikzDiagramError({
+          code: RetikzDiagramErrorCode.BranchMaterializationFailed,
+          message: 'Branch Foundation returned no placement regions.',
+          details: { stage: 'materialize', path: [] },
+        });
+      }
+      const offset: Position = [foundation.drawingOffset[0] - bounds.x, foundation.drawingOffset[1] - bounds.y];
+      const translated = (position: Readonly<Position>): Position => [position[0] + offset[0], position[1] + offset[1]];
+      const segmentIndexes = new Map(
+        output.segments.map((segment, index) => [JSON.stringify([segment.source, segment.target]), index]),
+      );
 
-    const artifact: BranchDiagramArtifact = {
-      layout: { definition: definition.name },
-      frame: { allocationBounds: foundation.frame.allocationBounds, visualBounds: foundation.frame.visualBounds },
-      regions: foundation.regions,
-      nodes: measurements.map(node => ({
-        id: node.id,
-        position: translated(positions.get(node.id)!.position),
-        lane: positions.get(node.id)!.lane,
-        markerBounds: translateBounds(node.markerBounds, translated(positions.get(node.id)!.position)),
-        visualBounds: translateBounds(node.visualBounds, translated(positions.get(node.id)!.position)),
-      })),
-      segments: output.segments.map(segment => ({ ...segment, points: segment.points.map(translated) })),
-      branches: source.branches.map(branch => ({
-        id: branch.id,
-        segments: branch.nodes
-          .slice(1)
-          .map((target, index) => segmentIndexes.get(JSON.stringify([branch.nodes[index], target]))!),
-      })),
-    };
+      artifact = {
+        layout: { definition: definition.name },
+        frame: { allocationBounds: foundation.frame.allocationBounds, visualBounds: foundation.frame.visualBounds },
+        regions: foundation.regions,
+        nodes: measurements.map(node => {
+          const placed = positions.get(node.id)!;
+          const position = translated(placed.position);
+          return {
+            id: node.id,
+            position,
+            lane: placed.lane,
+            markerBounds: translateBounds(node.markerBounds, position),
+            visualBounds: translateBounds(node.visualBounds, position),
+          };
+        }),
+        segments: output.segments.map(segment => ({ ...segment, points: segment.points.map(translated) })),
+        branches: source.branches.map(branch => ({
+          id: branch.id,
+          segments: branch.nodes
+            .slice(1)
+            .map((target, index) => segmentIndexes.get(JSON.stringify([branch.nodes[index], target]))!),
+        })),
+      };
+    }
 
     const {
       namespace: _namespace,
@@ -178,7 +192,7 @@ export const compileBranchDiagram = (
     return {
       allocationBounds: foundation.frame.allocationBounds,
       children: [context.createScope(scope, [context.replay(foundation.frame)])],
-      artifact,
+      ...(artifact === undefined ? {} : { artifact }),
     };
   } catch (cause) {
     throw new RetikzDiagramError({

@@ -9,6 +9,7 @@ import type {
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
+import { resolveLayoutGuides } from '../_guides/context';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -18,8 +19,8 @@ import {
   contentRectOf,
   createEffectiveLayoutItems,
   createLayoutContributionResult,
-  createLayoutScope,
   exactAxisProposal,
+  finalizeLayoutResult,
   findAlignmentGuidePosition,
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
@@ -534,12 +535,18 @@ export function compileOverlayLayout(
   });
 
   const alignmentGuides = buildOutgoingAlignmentGuides(placedBySource, firstTarget, lastTarget);
-  const artifact = createOverlayLayoutArtifact({ placedBySource, allocation, content });
-  const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
-  return {
-    children: [scope],
-    allocationBounds: allocation,
+  const guides = resolveLayoutGuides(context);
+  const artifact =
+    context.captureArtifacts || guides !== undefined
+      ? createOverlayLayoutArtifact({ placedBySource, allocation, content })
+      : undefined;
+  return finalizeLayoutResult({
+    context,
+    children: outputChildren,
+    allocation,
+    overflow: node.overflow,
     ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    artifact,
-  };
+    ...(guides === undefined ? {} : { guides }),
+    ...(artifact === undefined ? {} : { artifact }),
+  });
 }

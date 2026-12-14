@@ -54,12 +54,12 @@ import type {
   TableTrackContribution,
 } from './types';
 
-/** 单次表格布局事务编译产出的子节点与布局清单 */
+/** 单次表格布局事务编译产出的子节点与按需生成的布局清单 */
 type TableTransactionCompilation = Readonly<{
   /** 可直接返回给 Core 组合编译回调的子节点列表 */
   children: ReadonlyArray<IRChild | CompositeCompileChild>;
-  /** 与输出子节点同源的布局清单 */
-  manifest: ReturnType<typeof buildTableLayoutManifest>;
+  /** 与输出子节点同源的布局清单；仅在 `context.captureArtifacts` 开启时生成 */
+  manifest?: ReturnType<typeof buildTableLayoutManifest>;
 }>;
 
 /** 已完成呈现阶段的表格布局事务输入 */
@@ -536,7 +536,8 @@ const resolvePresentedTableTransaction = (
 
   const backgroundOutputs: Array<IRChild> = [];
   const cellPlacements: Array<ReturnType<typeof placeTableCellContent>> = [];
-  const placements = probes.map((probe, index) => {
+  const placements: Array<CompiledTableCellLayout> | undefined = context.captureArtifacts ? [] : undefined;
+  probes.forEach((probe, index) => {
     const box = computeTableCellBox({
       rows,
       columns,
@@ -567,22 +568,24 @@ const resolvePresentedTableTransaction = (
     );
     if (background !== undefined) backgroundOutputs.push(background);
 
-    const visualOverflowBounds =
-      background === undefined
-        ? placement.visualOverflowBounds
-        : hasArea(placement.visualOverflowBounds)
-          ? (mergeBoundsRects(placement.visualOverflowBounds, box) ?? { ...box })
-          : { ...box };
+    if (placements !== undefined) {
+      const visualOverflowBounds =
+        background === undefined
+          ? placement.visualOverflowBounds
+          : hasArea(placement.visualOverflowBounds)
+            ? (mergeBoundsRects(placement.visualOverflowBounds, box) ?? { ...box })
+            : { ...box };
 
-    return {
-      ...(probe.semantic.id === undefined ? {} : { cellId: probe.semantic.id }),
-      box,
-      contentBox,
-      sourceAllocationBounds: { ...probe.final.allocationBounds },
-      sourceVisualOverflowBounds: { ...probe.final.visualBounds },
-      contentAllocationBounds: placement.contentAllocationBounds,
-      visualOverflowBounds,
-    } satisfies CompiledTableCellLayout;
+      placements.push({
+        ...(probe.semantic.id === undefined ? {} : { cellId: probe.semantic.id }),
+        box,
+        contentBox,
+        sourceAllocationBounds: { ...probe.final.allocationBounds },
+        sourceVisualOverflowBounds: { ...probe.final.visualBounds },
+        contentAllocationBounds: placement.contentAllocationBounds,
+        visualOverflowBounds,
+      });
+    }
   });
 
   const defaultBorders = defaultTable.defaults.layout?.borders;
@@ -672,6 +675,26 @@ const resolvePresentedTableTransaction = (
   const width =
     columnSizes.reduce((total, size) => total + size, 0) + Math.max(0, columns.length - 1) * resolved.columnGap;
   const height = rowSizes.reduce((total, size) => total + size, 0) + Math.max(0, rows.length - 1) * resolved.rowGap;
+  const allocationBounds: BoundsRect = { x: 0, y: 0, width, height };
+  const cellOutputs = probes.map((probe, index) => cellOutputOf(context, probe, cellPlacements[index]));
+  const root = context.createScope(
+    {
+      localNamespace: true,
+      ...(tableId === undefined ? {} : { id: tableId }),
+      ...(meta === undefined ? {} : { meta }),
+    },
+    [
+      emitTableBoundsSentinel(allocationBounds),
+      ...backgroundOutputs,
+      ...cellOutputs,
+      ...(borderResult === undefined ? [] : [context.replay(borderResult)]),
+    ],
+  );
+
+  if (placements === undefined) {
+    return { children: [root] };
+  }
+
   let visual: BoundsRect | undefined;
   placements.forEach(cell => {
     if (hasArea(cell.visualOverflowBounds)) {
@@ -683,26 +706,12 @@ const resolvePresentedTableTransaction = (
   }
 
   const layout: CompiledTableLayout = {
-    allocationBounds: { x: 0, y: 0, width, height },
+    allocationBounds,
     visualOverflowBounds: visual ?? zeroBounds(),
     rows,
     columns,
     cells: placements,
   };
-  const cellOutputs = probes.map((probe, index) => cellOutputOf(context, probe, cellPlacements[index]));
-  const root = context.createScope(
-    {
-      localNamespace: true,
-      ...(tableId === undefined ? {} : { id: tableId }),
-      ...(meta === undefined ? {} : { meta }),
-    },
-    [
-      emitTableBoundsSentinel(layout.allocationBounds),
-      ...backgroundOutputs,
-      ...cellOutputs,
-      ...(borderResult === undefined ? [] : [context.replay(borderResult)]),
-    ],
-  );
 
   return {
     children: [root],
@@ -724,7 +733,7 @@ const resolvePresentedTableTransaction = (
  * @param datasets 按数据集引用名索引的外部行数据集
  * @param options 表格扩展定义与数据选项
  * @param context Core 组合编译上下文，提供主题、父级布局提案与子项探测能力
- * @returns 可直接提交给 Core 组合编译回调的子节点列表与布局清单
+ * @returns 可直接提交给 Core 组合编译回调的子节点列表，以及在 `context.captureArtifacts` 开启时生成的布局清单
  */
 export const resolveTableTransaction = (
   spec: IRTable,

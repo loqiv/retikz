@@ -63,6 +63,7 @@ export function containerContext(count: number, responsive: boolean): LayoutCont
   const host = {
     runtimeInput: undefined,
     canPatch: false,
+    captureArtifacts: false,
     theme: DEFAULT_CANONICAL_THEME,
     transferChild: unsupported,
     bindChild: unsupported,

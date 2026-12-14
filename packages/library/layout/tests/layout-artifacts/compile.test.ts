@@ -3,17 +3,24 @@ import {
   BuiltinLayoutAlignmentGuideName,
   ChildSchema,
   CompositeBaseSchema,
+  createCompositeInputBindings,
   defineComposite,
   LayoutAlignmentGuideDimension,
 } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal, number, string } from 'zod';
 
-import type { FlexLayoutCompileArtifact, GridLayoutCompileArtifact, OverlayLayoutCompileArtifact } from '../../src';
+import type {
+  FlexLayoutCompileArtifact,
+  GridLayoutCompileArtifact,
+  OverlayLayoutCompileArtifact,
+  compileOverlayLayout,
+} from '../../src';
 import {
   createFlexLayout,
   createGridLayout,
   createOverlayLayout,
+  createTrackLayout,
   flexLayoutDefinition,
   FlexLayoutDirection,
   FlexLayoutWrap,
@@ -26,9 +33,11 @@ import {
   LayoutSizeParticipation,
   overlayLayoutDefinition,
   OverlayPlacementKind,
+  placeLayoutChild,
+  trackLayoutDefinition,
 } from '../../src';
 import { sortLayoutSpacing } from '../../src/_layout/artifact';
-import { compileTestResultWithArtifacts } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const ArtifactLeafSchema = CompositeBaseSchema.extend({
   namespace: literal('layout-artifact-test'),
@@ -594,5 +603,242 @@ describe('布局编译产物', () => {
       { target: { x: 50, y: 25 }, slotAnchor: { x: 50, y: 25 } },
       { target: { x: 53, y: 26 }, slotAnchor: { x: 53, y: 26 } },
     ]);
+  });
+
+  it('关闭 captureArtifacts 且无 guides 时四个布局省略 artifact 且场景与基线保持一致', () => {
+    const samples = [
+      {
+        definition: overlayLayoutDefinition,
+        ir: createOverlayLayout({
+          size: { x: { kind: 'fixed', value: 80 }, y: { kind: 'fixed', value: 40 } },
+          children: [
+            {
+              kind: LayoutItemKind.Overlay,
+              key: 'a',
+              child: leaf('a', 20, 10, { x: 0, y: 0 }, { firstBaseline: 8, lastBaseline: 8 }),
+            },
+          ],
+        }),
+      },
+      {
+        definition: flexLayoutDefinition,
+        ir: createFlexLayout({
+          gap: 6,
+          children: [
+            {
+              kind: LayoutItemKind.Flex,
+              key: 'a',
+              child: leaf('a', 20, 10, { x: 0, y: 0 }, { firstBaseline: 7, lastBaseline: 7 }),
+            },
+            { kind: LayoutItemKind.Flex, key: 'b', child: leaf('b', 16, 12) },
+          ],
+        }),
+      },
+      {
+        definition: gridLayoutDefinition,
+        ir: createGridLayout({
+          columns: [{ kind: 'fixed', value: 24 }],
+          children: [
+            {
+              kind: LayoutItemKind.Grid,
+              key: 'a',
+              child: leaf('a', 20, 10, { x: 0, y: 0 }, { firstBaseline: 6, lastBaseline: 6 }),
+            },
+          ],
+        }),
+      },
+      {
+        definition: trackLayoutDefinition,
+        ir: createTrackLayout({
+          tracks: [{ size: { kind: 'content', mode: 'natural' } }],
+          children: [
+            {
+              kind: LayoutItemKind.Track,
+              key: 'a',
+              slots: [leaf('a', 20, 10, { x: 0, y: 0 }, { firstBaseline: 7, lastBaseline: 7 })],
+            },
+          ],
+        }),
+      },
+    ] as const;
+
+    for (const sample of samples) {
+      const observedArtifacts: Array<unknown> = [];
+      const observedHasArtifactKey: Array<boolean> = [];
+      const observedBounds: Array<unknown> = [];
+      const observedGuides: Array<unknown> = [];
+      const wrapped = {
+        ...sample.definition,
+        compile: (node: never, context: Parameters<typeof compileOverlayLayout>[1]) => {
+          const result = (sample.definition.compile as typeof compileOverlayLayout)(node, context);
+          if (!('kind' in result)) {
+            observedArtifacts.push(result.artifact);
+            observedHasArtifactKey.push('artifact' in result);
+            observedBounds.push(result.allocationBounds);
+            observedGuides.push(result.alignmentGuides);
+          }
+          return result;
+        },
+      };
+      const scene: IRScene = {
+        type: 'scene',
+        version: 1,
+        children: [sample.ir],
+      };
+      const options = { composites: [ArtifactLeafDefinition, wrapped] };
+
+      const off = compileTestResult(scene, options);
+      expect(off.artifacts).toBeUndefined();
+      expect(observedArtifacts).toEqual([undefined]);
+      expect(observedHasArtifactKey).toEqual([false]);
+      const offBounds = observedBounds[0];
+      const offGuides = observedGuides[0];
+      expect(offGuides).toBeDefined();
+
+      observedArtifacts.length = 0;
+      observedHasArtifactKey.length = 0;
+      observedBounds.length = 0;
+      observedGuides.length = 0;
+      const on = compileTestResultWithArtifacts(scene, options);
+      expect(observedArtifacts[0]).toBeDefined();
+      expect(observedHasArtifactKey).toEqual([true]);
+      expect(observedBounds[0]).toEqual(offBounds);
+      expect(observedGuides[0]).toEqual(offGuides);
+      expect(off.scene).toEqual(on.scene);
+    }
+  });
+
+  it('关闭 captureArtifacts 但开启本地或子树 guides 时四个布局均正常绘制辅助线且非法配置仍报错', () => {
+    const cases = [
+      {
+        definition: overlayLayoutDefinition,
+        ir: createOverlayLayout({
+          size: { x: { kind: 'fixed', value: 80 }, y: { kind: 'fixed', value: 40 } },
+          children: [{ kind: LayoutItemKind.Overlay, key: 'a', child: leaf('a', 20, 10) }],
+        }),
+      },
+      {
+        definition: flexLayoutDefinition,
+        ir: createFlexLayout({
+          gap: 6,
+          children: [
+            { kind: LayoutItemKind.Flex, key: 'a', child: leaf('a', 20, 10) },
+            { kind: LayoutItemKind.Flex, key: 'b', child: leaf('b', 16, 12) },
+          ],
+        }),
+      },
+      {
+        definition: gridLayoutDefinition,
+        ir: createGridLayout({
+          columns: [{ kind: 'fixed', value: 24 }],
+          children: [{ kind: LayoutItemKind.Grid, key: 'a', child: leaf('a', 20, 10) }],
+        }),
+      },
+      {
+        definition: trackLayoutDefinition,
+        ir: createTrackLayout({
+          tracks: [{ size: { kind: 'content', mode: 'natural' } }],
+          children: [{ kind: LayoutItemKind.Track, key: 'a', slots: [leaf('a', 20, 10)] }],
+        }),
+      },
+    ] as const;
+
+    for (const entry of cases) {
+      const scene: IRScene = { type: 'scene', version: 1, children: [entry.ir] };
+      const options = {
+        composites: [ArtifactLeafDefinition, entry.definition],
+        compositeInputs: createCompositeInputBindings(scene, [
+          { path: ['children', 0], input: { guides: layoutGuides } },
+        ]),
+      };
+
+      const disabled = compileTestResult(scene, options);
+      const enabled = compileTestResultWithArtifacts(scene, options);
+      const withoutGuides = compileTestResult(scene, { composites: [ArtifactLeafDefinition, entry.definition] });
+      expect(disabled.artifacts).toBeUndefined();
+      expect(enabled.artifacts).toHaveLength(1);
+      expect(disabled.scene).toEqual(enabled.scene);
+      expect(disabled.scene).not.toEqual(withoutGuides.scene);
+    }
+
+    const nestedScene: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [
+        createFlexLayout({
+          children: [
+            {
+              kind: LayoutItemKind.Flex,
+              key: 'inner',
+              child: createOverlayLayout({
+                size: { x: { kind: 'fixed', value: 40 }, y: { kind: 'fixed', value: 20 } },
+                children: [{ kind: LayoutItemKind.Overlay, key: 'a', child: leaf('a', 10, 10) }],
+              }),
+            },
+          ],
+        }),
+      ],
+    };
+    const nestedComposites = [ArtifactLeafDefinition, flexLayoutDefinition, overlayLayoutDefinition];
+    const subtreeDisabled = compileTestResult(nestedScene, {
+      composites: nestedComposites,
+      compositeInputs: createCompositeInputBindings(nestedScene, [
+        { path: ['children', 0], input: { guides: { draw: layoutGuides, scope: 'subtree' } } },
+      ]),
+    });
+    const subtreeEnabled = compileTestResultWithArtifacts(nestedScene, {
+      composites: nestedComposites,
+      compositeInputs: createCompositeInputBindings(nestedScene, [
+        { path: ['children', 0], input: { guides: { draw: layoutGuides, scope: 'subtree' } } },
+      ]),
+    });
+    const subtreePlain = compileTestResult(nestedScene, { composites: nestedComposites });
+    expect(subtreeDisabled.artifacts).toBeUndefined();
+    expect(subtreeEnabled.artifacts).toHaveLength(2);
+    expect(subtreeDisabled.scene).toEqual(subtreeEnabled.scene);
+    expect(subtreeDisabled.scene).not.toEqual(subtreePlain.scene);
+
+    expect(() =>
+      compileTestResult(nestedScene, {
+        composites: nestedComposites,
+        compositeInputs: createCompositeInputBindings(nestedScene, [
+          { path: ['children', 0], input: { guides: 'invalid' } },
+        ]),
+      }),
+    ).toThrow(/Layout guides/);
+  });
+
+  it('placeLayoutChild 仅在 captureArtifacts 开启时构造 baseArtifact', () => {
+    const seen: Array<boolean> = [];
+    const probe = defineComposite({
+      namespace: 'layout-place-test',
+      type: 'host',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-place-test'),
+        type: literal('host'),
+        child: ChildSchema,
+      }),
+      compile: (_node, context) => {
+        const placed = placeLayoutChild({
+          context,
+          handle: context.selectSourceChild(['child']),
+          slotBounds: { x: 4, y: 6, width: 20, height: 10 },
+          key: 'item',
+          sourceIndex: 0,
+        });
+        seen.push(placed.baseArtifact !== undefined);
+        return { children: [context.replay(placed.result)] };
+      },
+    });
+    const scene: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [{ namespace: 'layout-place-test', type: 'host', child: leaf('a', 20, 10) }],
+    };
+    const options = { composites: [ArtifactLeafDefinition, probe] };
+
+    compileTestResult(scene, options);
+    compileTestResultWithArtifacts(scene, options);
+    expect(seen).toEqual([false, true]);
   });
 });

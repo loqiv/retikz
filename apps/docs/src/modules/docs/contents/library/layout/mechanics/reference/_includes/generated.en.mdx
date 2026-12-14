@@ -727,13 +727,13 @@ export declare const compensatedLayoutSum: (values: ReadonlyArray<number>) => nu
 
 ## Measurement, placement, and replay session
 
-#### <ApiSourceLink label={"LayoutProbeChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={26}>LayoutProbeChild</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutProbeChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={28}>LayoutProbeChild</ApiSourceLink>
 
 ```ts
 export type LayoutProbeChild = IRChild | CompositeBoundChild;
 ```
 
-#### <ApiSourceLink label={"MeasuredLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={29}>MeasuredLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"MeasuredLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={31}>MeasuredLayoutChild</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -763,7 +763,7 @@ export type MeasuredLayoutChild = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlacedLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={37}>PlacedLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"PlacedLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={39}>PlacedLayoutChild</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -771,12 +771,12 @@ export type MeasuredLayoutChild = Readonly<{
 
 <ApiTable>
 
-| Member                  | Type                                                       | Default | Description                                                                   |
-| ----------------------- | ---------------------------------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `readonly baseArtifact` | `LayoutArtifactItemBase`                                   | —       | Base layout artifact carrying identity, slot, bounds, and translation         |
-| `readonly result`       | `LayoutChildResult`                                        | —       | Final selected layout result for the child                                    |
-| `readonly slotBounds`   | `BoundsRect`                                               | —       | Slot bounds assigned to the child by the parent layout                        |
-| `readonly translation`  | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>` | —       | Translation that positions the child’s allocation bounds into the parent slot |
+| Member                   | Type                                                       | Default | Description                                                                                                                      |
+| ------------------------ | ---------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly baseArtifact?` | `LayoutArtifactItemBase`                                   | —       | Base layout artifact carrying identity, slot, bounds, and translation; generated only when `context.captureArtifacts` is enabled |
+| `readonly result`        | `LayoutChildResult`                                        | —       | Final selected layout result for the child                                                                                       |
+| `readonly slotBounds`    | `BoundsRect`                                               | —       | Slot bounds assigned to the child by the parent layout                                                                           |
+| `readonly translation`   | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>` | —       | Translation that positions the child’s allocation bounds into the parent slot                                                    |
 
 </ApiTable>
 
@@ -792,7 +792,7 @@ export type PlacedLayoutChild = Readonly<{
     x: number;
     y: number;
   }>;
-  baseArtifact: LayoutArtifactItemBase;
+  baseArtifact?: LayoutArtifactItemBase;
 }>;
 ```
 
@@ -800,7 +800,7 @@ export type PlacedLayoutChild = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={68}>intrinsicLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={70}>intrinsicLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -827,7 +827,7 @@ export declare const intrinsicLayoutProposal: (mode: LayoutIntrinsicMode) => Lay
 
 </DocTabs>
 
-#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={58}>exactLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={60}>exactLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -854,7 +854,7 @@ export declare const exactLayoutProposal: (slot: BoundsRect) => LayoutProposal;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"requiredLayoutProbe"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={83}>requiredLayoutProbe</ApiSourceLink>
+#### <ApiSourceLink label={"requiredLayoutProbe"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={85}>requiredLayoutProbe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -887,7 +887,7 @@ export declare const requiredLayoutProbe: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"measureLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={98}>measureLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"measureLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={100}>measureLayoutChild</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -918,9 +918,9 @@ export declare const measureLayoutChild: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"placeLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={112}>placeLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"placeLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={114}>placeLayoutChild</ApiSourceLink>
 
-If `input.existingResult` is omitted, probes the child with an exact proposal matching `slotBounds`, then computes the translation from the child’s allocation origin to the slot origin and constructs the base artifact
+If `input.existingResult` is omitted, probes the child with an exact proposal matching `slotBounds`, then computes the translation from the child’s allocation origin to the slot origin and builds `baseArtifact` only when `input.context.captureArtifacts` is enabled
 
 <DocTabs defaultValue="members">
 
@@ -931,7 +931,7 @@ If `input.existingResult` is omitted, probes the child with an exact proposal ma
 | Category   | Name    | Type / signature                                                                                                                                                                                                           | Description                                                                                                         |
 | ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Parameters | `input` | `Readonly<{`<br />`context: CompositeCompileContext;`<br />`handle: LayoutProbeChild;`<br />`slotBounds: BoundsRect;`<br />`key: string;`<br />`sourceIndex: number;`<br />`existingResult?: LayoutChildResult;`<br />`}>` | Compile context, child handle, final slot rectangle, effective key, source index, and optional cached layout result |
-| Returns    | —       | `PlacedLayoutChild`                                                                                                                                                                                                        | Placement record containing the layout result, slot bounds, translation, and base artifact                          |
+| Returns    | —       | `PlacedLayoutChild`                                                                                                                                                                                                        | Placement record containing the layout result, slot bounds, translation, and optional base artifact                 |
 
 </ApiTable>
 
@@ -956,7 +956,7 @@ export declare const placeLayoutChild: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"replayLayoutChildren"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={212}>replayLayoutChildren</ApiSourceLink>
+#### <ApiSourceLink label={"replayLayoutChildren"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={250}>replayLayoutChildren</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

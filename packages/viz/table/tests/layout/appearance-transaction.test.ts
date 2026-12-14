@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
 import type { IRTable } from '../../src';
-import { TableSchema } from '../../src';
+import { createTableCompositeDefinitions, TableSchema } from '../../src';
 import { resolveTableTransaction } from '../../src/pipeline/layout';
 import { CLEAN_TABLE_DEFAULTS } from '../fixtures/clean-table-defaults';
 import { compileTestResult } from '../helpers/compilation';
@@ -126,10 +126,12 @@ describe('提出 Table 布局交易', () => {
         ],
       },
       { composites: [wrapProbe, harness], padding: 0 },
+      { captureArtifacts: true },
     );
     const primitives = flattenScenePrimitives(result.scene.primitives);
 
-    transaction?.manifest.cells.forEach(cell => {
+    expect(transaction?.manifest).toBeDefined();
+    transaction?.manifest?.cells.forEach(cell => {
       expect(cell.visualOverflowBounds.x).toBeLessThanOrEqual(cell.box.x);
       expect(cell.visualOverflowBounds.y).toBeLessThanOrEqual(cell.box.y);
       expect(cell.visualOverflowBounds.x + cell.visualOverflowBounds.width).toBeGreaterThanOrEqual(
@@ -140,11 +142,11 @@ describe('提出 Table 布局交易', () => {
       );
     });
 
-    expect(transaction?.manifest.cells[0].sourceAllocationBounds.height).toBeGreaterThan(
-      transaction?.manifest.cells[1].sourceAllocationBounds.height ?? Number.POSITIVE_INFINITY,
+    expect(transaction?.manifest?.cells[0].sourceAllocationBounds.height).toBeGreaterThan(
+      transaction?.manifest?.cells[1].sourceAllocationBounds.height ?? Number.POSITIVE_INFINITY,
     );
 
-    const tableVisualBounds = transaction?.manifest.visualOverflowBounds;
+    const tableVisualBounds = transaction?.manifest?.visualOverflowBounds;
 
     expect(tableVisualBounds?.x).toBeLessThanOrEqual(0);
     expect(tableVisualBounds?.y).toBeLessThanOrEqual(0);
@@ -288,6 +290,7 @@ describe('提出 Table 布局交易', () => {
         children: [{ namespace: 'fixture', type: 'background-omission' }],
       },
       { composites: [harness], padding: 0 },
+      { captureArtifacts: true },
     );
     const backgrounds = flattenScenePrimitives(result.scene.primitives).filter(
       primitive =>
@@ -301,7 +304,7 @@ describe('提出 Table 布局交易', () => {
     expect(backgrounds[0]).toMatchObject({ fill: '#facc15', strokeOpacity: 0 });
     expect(backgrounds[0].type === 'path' && (backgrounds[0].fillOpacity ?? 1)).toBe(1);
     expect(result.scene.layout).toEqual({ x: 0, y: 0, width: 40, height: 8 });
-    expect(transaction?.manifest.cells.map(cell => cell.visualOverflowBounds)).toEqual([
+    expect(transaction?.manifest?.cells.map(cell => cell.visualOverflowBounds)).toEqual([
       { x: 5, y: 4, width: 0, height: 0 },
       { x: 15, y: 4, width: 0, height: 0 },
       { x: 25, y: 4, width: 0, height: 0 },
@@ -356,14 +359,68 @@ describe('提出 Table 布局交易', () => {
         children: [{ namespace: 'fixture', type: 'background-intrinsic' }],
       },
       { composites: [harness], padding: 0 },
+      { captureArtifacts: true },
     );
 
-    expect(transaction?.manifest.columns[0].size).toBe(transaction?.manifest.columns[1].size);
-    expect(transaction?.manifest.cells[1].box).toEqual({
-      x: transaction?.manifest.columns[1].offset,
+    expect(transaction?.manifest?.columns[0].size).toBe(transaction?.manifest?.columns[1].size);
+    expect(transaction?.manifest?.cells[1].box).toEqual({
+      x: transaction?.manifest?.columns[1].offset,
       y: 0,
-      width: transaction?.manifest.columns[1].size,
-      height: transaction?.manifest.rows[0].size,
+      width: transaction?.manifest?.columns[1].size,
+      height: transaction?.manifest?.rows[0].size,
     });
+  });
+
+  it('关闭 captureArtifacts 时跳过布局清单构造且渲染场景与开启时一致', () => {
+    const spec = TableSchema.parse({
+      namespace: 'table',
+      type: 'table',
+      defaultTable: CLEAN_TABLE_DEFAULTS,
+      structure: {
+        kind: 'manual',
+        rows: [
+          [
+            { id: 'a', content: contentNode('a-node', '#111111', 'A') },
+            { id: 'b', content: contentNode('b-node', '#111111', 'B') },
+          ],
+        ],
+      },
+      layout: { columnSize: { kind: 'fixed', value: 20 }, rowSize: { kind: 'fixed', value: 12 } },
+    });
+    const manifests: Array<unknown> = [];
+    const harness = defineComposite({
+      namespace: 'fixture',
+      type: 'table-skip-manifest',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('fixture'),
+        type: literal('table-skip-manifest'),
+      }),
+      compile: (_node, context) => {
+        const transaction = resolveTableTransaction(spec, {}, {}, context);
+        manifests.push(transaction.manifest);
+        return { children: transaction.children };
+      },
+    });
+    const scene = {
+      type: 'scene' as const,
+      version: 1 as const,
+      children: [{ namespace: 'fixture', type: 'table-skip-manifest' }],
+    };
+
+    const disabled = compileTestResult(scene, { composites: [harness], padding: 0 });
+    const enabled = compileTestResult(scene, { composites: [harness], padding: 0 }, { captureArtifacts: true });
+
+    expect(manifests[0]).toBeUndefined();
+    expect(manifests[1]).toBeDefined();
+    expect(disabled.scene).toEqual(enabled.scene);
+
+    // 同步验证 createTableCompositeDefinitions 正式组合定义在关闭与开启时的 artifacts 交付
+    const tableScene = { type: 'scene' as const, version: 1 as const, children: [spec] };
+    const tableOptions = { composites: createTableCompositeDefinitions({}, {}), padding: 0 };
+    const tableOff = compileTestResult(tableScene, tableOptions);
+    const tableOn = compileTestResult(tableScene, tableOptions, { captureArtifacts: true });
+    expect(tableOff.artifacts).toBeUndefined();
+    expect(tableOn.artifacts).toHaveLength(1);
+    expect(tableOff.scene).toEqual(tableOn.scene);
   });
 });

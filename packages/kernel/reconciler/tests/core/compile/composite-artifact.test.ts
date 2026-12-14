@@ -181,4 +181,78 @@ describe('Composite 产物交付', () => {
     expect(multiOrdered).toEqual([b, a]);
     expect(multiOrdered).not.toBe(multiInput);
   });
+
+  it('通过 context.captureArtifacts 向回调透传收集状态，并在 paintOnly 作用域内置为 false', () => {
+    const observed: Array<Readonly<{ role: string; direct: boolean; scoped: boolean; themed: boolean }>> = [];
+    const probe = defineComposite({
+      namespace: 'test',
+      type: 'capture-flag',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('test'),
+        type: literal('capture-flag'),
+        role: literal('normal').or(literal('paint-only')),
+      }),
+      artifactSchema: strictObject({ role: literal('normal').or(literal('paint-only')) }),
+      compile: (node, context) => {
+        const scoped = context.withScope({ defaults: { style: { stroke: '#111111' } } });
+        const themed = context.withTheme({ mode: 'dark' });
+        observed.push({
+          role: node.role,
+          direct: context.captureArtifacts,
+          scoped: scoped.captureArtifacts,
+          themed: themed.captureArtifacts,
+        });
+        return {
+          children: [],
+          ...(context.captureArtifacts ? { artifact: { role: node.role } } : {}),
+        };
+      },
+    });
+    const host = defineComposite({
+      namespace: 'test',
+      type: 'paint-host',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('paint-host') }),
+      compile: (_node, context) => ({
+        children: [
+          { namespace: 'test', type: 'capture-flag', role: 'normal' },
+          context.createScope({ paintOnly: true }, [{ namespace: 'test', type: 'capture-flag', role: 'paint-only' }]),
+        ],
+      }),
+    });
+    const scene = {
+      version: 1 as const,
+      type: 'scene' as const,
+      children: [{ namespace: 'test', type: 'paint-host' }],
+    };
+
+    const disabled = compileTestResult(scene, { composites: [probe, host] });
+    expect(disabled.artifacts).toBeUndefined();
+    expect(observed).toEqual([
+      { role: 'normal', direct: false, scoped: false, themed: false },
+      { role: 'paint-only', direct: false, scoped: false, themed: false },
+    ]);
+
+    observed.length = 0;
+    const explicitFalse = compileTestResult(scene, { composites: [probe, host] }, { captureArtifacts: false });
+    expect(explicitFalse.artifacts).toBeUndefined();
+    expect(observed).toEqual([
+      { role: 'normal', direct: false, scoped: false, themed: false },
+      { role: 'paint-only', direct: false, scoped: false, themed: false },
+    ]);
+
+    observed.length = 0;
+    const enabled = compileTestResultWithArtifacts(scene, { composites: [probe, host] });
+    expect(observed).toEqual([
+      { role: 'normal', direct: true, scoped: true, themed: true },
+      { role: 'paint-only', direct: false, scoped: false, themed: false },
+    ]);
+    expect(enabled.artifacts).toEqual([
+      {
+        namespace: 'test',
+        type: 'capture-flag',
+        occurrence: { sourcePath: ['children', 0], expansionPath: [{ kind: 'output', index: 0 }] },
+        value: { role: 'normal' },
+      },
+    ]);
+  });
 });

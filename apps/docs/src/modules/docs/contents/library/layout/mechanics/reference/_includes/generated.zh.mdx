@@ -767,13 +767,13 @@ export declare const compensatedLayoutSum: (values: ReadonlyArray<number>) => nu
 
 ## 测量、放置与回放会话
 
-#### <ApiSourceLink label={"LayoutProbeChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={26}>LayoutProbeChild</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutProbeChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={28}>LayoutProbeChild</ApiSourceLink>
 
 ```ts
 export type LayoutProbeChild = IRChild | CompositeBoundChild;
 ```
 
-#### <ApiSourceLink label={"MeasuredLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={29}>MeasuredLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"MeasuredLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={31}>MeasuredLayoutChild</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -803,7 +803,7 @@ export type MeasuredLayoutChild = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlacedLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={37}>PlacedLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"PlacedLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={39}>PlacedLayoutChild</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -811,12 +811,12 @@ export type MeasuredLayoutChild = Readonly<{
 
 <ApiTable>
 
-| 成员                    | 类型                                                       | 默认值 | 说明                                     |
-| ----------------------- | ---------------------------------------------------------- | ------ | ---------------------------------------- |
-| `readonly baseArtifact` | `LayoutArtifactItemBase`                                   | —      | 包含身份、槽位、边界与平移的基础布局产物 |
-| `readonly result`       | `LayoutChildResult`                                        | —      | 最终采用的子元素布局结果                 |
-| `readonly slotBounds`   | `BoundsRect`                                               | —      | 父布局为该子元素分配的槽位边界           |
-| `readonly translation`  | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>` | —      | 将真实分配边界定位到父槽位的平移量       |
+| 成员                     | 类型                                                       | 默认值 | 说明                                                                                 |
+| ------------------------ | ---------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `readonly baseArtifact?` | `LayoutArtifactItemBase`                                   | —      | 包含身份、槽位、边界与平移的基础布局产物；仅在 `context.captureArtifacts` 开启时生成 |
+| `readonly result`        | `LayoutChildResult`                                        | —      | 最终采用的子元素布局结果                                                             |
+| `readonly slotBounds`    | `BoundsRect`                                               | —      | 父布局为该子元素分配的槽位边界                                                       |
+| `readonly translation`   | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>` | —      | 将真实分配边界定位到父槽位的平移量                                                   |
 
 </ApiTable>
 
@@ -832,7 +832,7 @@ export type PlacedLayoutChild = Readonly<{
     x: number;
     y: number;
   }>;
-  baseArtifact: LayoutArtifactItemBase;
+  baseArtifact?: LayoutArtifactItemBase;
 }>;
 ```
 
@@ -840,7 +840,7 @@ export type PlacedLayoutChild = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={68}>intrinsicLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={70}>intrinsicLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -867,7 +867,7 @@ export declare const intrinsicLayoutProposal: (mode: LayoutIntrinsicMode) => Lay
 
 </DocTabs>
 
-#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={58}>exactLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={60}>exactLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -894,7 +894,7 @@ export declare const exactLayoutProposal: (slot: BoundsRect) => LayoutProposal;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"requiredLayoutProbe"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={83}>requiredLayoutProbe</ApiSourceLink>
+#### <ApiSourceLink label={"requiredLayoutProbe"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={85}>requiredLayoutProbe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -927,7 +927,7 @@ export declare const requiredLayoutProbe: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"measureLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={98}>measureLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"measureLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={100}>measureLayoutChild</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -958,9 +958,9 @@ export declare const measureLayoutChild: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"placeLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={112}>placeLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"placeLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={114}>placeLayoutChild</ApiSourceLink>
 
-若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量并生成基础产物
+若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量，仅在 `input.context.captureArtifacts` 开启时生成 `baseArtifact`
 
 <DocTabs defaultValue="members">
 
@@ -971,7 +971,7 @@ export declare const measureLayoutChild: (
 | 类别   | 名称    | 类型 / 签名                                                                                                                                                                                                                | 说明                                                                       |
 | ------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | 参数   | `input` | `Readonly<{`<br />`context: CompositeCompileContext;`<br />`handle: LayoutProbeChild;`<br />`slotBounds: BoundsRect;`<br />`key: string;`<br />`sourceIndex: number;`<br />`existingResult?: LayoutChildResult;`<br />`}>` | 编译上下文、子项句柄、最终槽位矩形、有效键、来源索引及可选的已缓存布局结果 |
-| 返回值 | —       | `PlacedLayoutChild`                                                                                                                                                                                                        | 包含布局结果、槽位边界、平移量与基础布局产物的放置结果                     |
+| 返回值 | —       | `PlacedLayoutChild`                                                                                                                                                                                                        | 包含布局结果、槽位边界、平移量与按需生成的基础布局产物的放置结果           |
 
 </ApiTable>
 
@@ -996,7 +996,7 @@ export declare const placeLayoutChild: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"replayLayoutChildren"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={212}>replayLayoutChildren</ApiSourceLink>
+#### <ApiSourceLink label={"replayLayoutChildren"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={250}>replayLayoutChildren</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 

@@ -144,25 +144,51 @@ const compileLegendRamp = (
   });
 
   const sample = placeFinalChild(context, sampleHandle, structure.sampleSlot, 'ramp-sample', 0);
-  const finalTicks = structure.ticks.map(tick => {
+  const bodyChildren = [sample];
+  const finalTicks:
+    | Array<Readonly<{ tick: (typeof structure.ticks)[number]; label: ReturnType<typeof placeFinalChild> | null }>>
+    | undefined = context.captureArtifacts ? [] : undefined;
+
+  for (const tick of structure.ticks) {
     const measured = measuredTicks[tick.sourceIndex];
     const label =
       tick.labelSlot === null || measured.labelHandle === undefined
         ? null
-        : placeFinalChild(context, measured.labelHandle, tick.labelSlot, `tick-label:${tick.key}`, tick.sourceIndex);
+        : placeFinalChild(
+            context,
+            measured.labelHandle,
+            tick.labelSlot,
+            context.captureArtifacts ? `tick-label:${tick.key}` : '',
+            tick.sourceIndex,
+          );
+    if (label !== null) bodyChildren.push(label);
+    if (finalTicks !== undefined) finalTicks.push({ tick, label });
+  }
 
-    return { tick, label };
-  });
+  const root = finishLegendLayout(context, node, allocation, contentBounds, titleHandle, titleResult, bodyChildren);
 
-  const bodyChildren = [sample, ...finalTicks.flatMap(tick => (tick.label === null ? [] : [tick.label]))];
-  const bodyBounds = mergeBoundsRects(...bodyChildren.map(child => child.artifact.allocationBounds)) ?? {
+  if (!context.captureArtifacts) {
+    return {
+      children: root.children,
+      allocationBounds: allocation,
+    };
+  }
+  if (root.container === undefined || sample.artifact === undefined || finalTicks === undefined) {
+    throw new RetikzStandardError({
+      code: RetikzStandardErrorCode.PipelineInvariant,
+      message: 'Expected Legend ramp artifacts when captureArtifacts is enabled',
+      details: { contentKind: node.content.kind },
+    });
+  }
+
+  const bodyBounds = mergeBoundsRects(
+    ...bodyChildren.flatMap(child => (child.artifact === undefined ? [] : [child.artifact.allocationBounds])),
+  ) ?? {
     x: 0,
     y: 0,
     width: 0,
     height: 0,
   };
-
-  const root = finishLegendLayout(context, node, allocation, contentBounds, titleHandle, titleResult, bodyChildren);
 
   return {
     children: root.children,
@@ -170,7 +196,7 @@ const compileLegendRamp = (
     artifact: Object.freeze({
       kind: LegendContentKind.Ramp,
       container: root.container,
-      title: root.title,
+      title: root.title ?? null,
       bodyBounds,
       sample: sample.artifact,
       ticks: finalTicks.map(({ tick, label }) =>
@@ -295,7 +321,18 @@ export const compileLegend = (
   };
   const structuralPlacement = translateTrackFlowPlan(flowPlan, bodyOrigin);
 
-  const finalItems = structuralPlacement.slots.map(entry => {
+  const bodyChildren: Array<ReturnType<typeof placeFinalChild>> = [];
+  const finalItems:
+    | Array<
+        Readonly<{
+          measured: CompileMeasuredItem;
+          sample: ReturnType<typeof placeFinalChild>;
+          label: ReturnType<typeof placeFinalChild> | null;
+        }>
+      >
+    | undefined = context.captureArtifacts ? [] : undefined;
+
+  for (const entry of structuralPlacement.slots) {
     const measuredItem = measured[entry.sourceIndex];
     const primarySlot = entry.slots[0];
     if (primarySlot === null) {
@@ -310,7 +347,7 @@ export const compileLegend = (
       context,
       measuredItem.sampleHandle,
       primarySlot,
-      `sample:${measuredItem.authored.key}`,
+      context.captureArtifacts ? `sample:${measuredItem.authored.key}` : '',
       measuredItem.sourceIndex,
     );
     const label =
@@ -320,38 +357,54 @@ export const compileLegend = (
             context,
             measuredItem.labelHandle,
             secondarySlot,
-            `label:${measuredItem.authored.key}`,
+            context.captureArtifacts ? `label:${measuredItem.authored.key}` : '',
             measuredItem.sourceIndex,
           );
-    const children = label === null ? [sample] : [sample, label];
+    bodyChildren.push(sample);
+    if (label !== null) bodyChildren.push(label);
+    if (finalItems !== undefined) finalItems.push({ measured: measuredItem, sample, label });
+  }
 
-    return { measured: measuredItem, sample, label, geometry: geometryOf(children) };
+  const root = finishLegendLayout(context, node, allocation, contentBounds, titleHandle, titleResult, bodyChildren);
+
+  if (!context.captureArtifacts) {
+    return {
+      children: root.children,
+      allocationBounds: allocation,
+    };
+  }
+  if (root.container === undefined || finalItems === undefined) {
+    throw new RetikzStandardError({
+      code: RetikzStandardErrorCode.PipelineInvariant,
+      message: 'Expected Legend item artifacts when captureArtifacts is enabled',
+      details: { contentKind: node.content.kind },
+    });
+  }
+
+  const artifactItems = finalItems.map(item => {
+    const sampleArtifact = item.sample.artifact;
+    if (sampleArtifact === undefined) {
+      throw new RetikzStandardError({
+        code: RetikzStandardErrorCode.PipelineInvariant,
+        message: 'Expected Legend sample artifact when captureArtifacts is enabled',
+        details: { key: item.measured.authored.key, sourceIndex: item.measured.sourceIndex },
+      });
+    }
+    const geometry = geometryOf(item.label === null ? [item.sample] : [item.sample, item.label]);
+    return Object.freeze({
+      key: item.measured.authored.key,
+      sourceIndex: item.measured.sourceIndex,
+      geometry,
+      sample: sampleArtifact,
+      label: item.label?.artifact ?? null,
+    });
   });
 
-  const bodyAllocationRects = finalItems.map(item => item.geometry.allocationBounds);
   const bodyBounds =
     structuralPlacement.lines.length === 0
       ? null
-      : (mergeBoundsRects(structuralPlacement.bounds, ...bodyAllocationRects) ?? structuralPlacement.bounds);
-
-  const root = finishLegendLayout(
-    context,
-    node,
-    allocation,
-    contentBounds,
-    titleHandle,
-    titleResult,
-    finalItems.flatMap(item => (item.label === null ? [item.sample] : [item.sample, item.label])),
-  );
-  const artifactItems = finalItems.map(item =>
-    Object.freeze({
-      key: item.measured.authored.key,
-      sourceIndex: item.measured.sourceIndex,
-      geometry: item.geometry,
-      sample: item.sample.artifact,
-      label: item.label?.artifact ?? null,
-    }),
-  );
+      : (mergeBoundsRects(structuralPlacement.bounds, ...artifactItems.map(item => item.geometry.allocationBounds)) ??
+        structuralPlacement.bounds);
 
   return {
     children: root.children,
@@ -359,7 +412,7 @@ export const compileLegend = (
     artifact: Object.freeze({
       kind: LegendContentKind.Items,
       container: root.container,
-      title: root.title,
+      title: root.title ?? null,
       bodyBounds,
       items: artifactItems,
     }),
