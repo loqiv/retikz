@@ -14,7 +14,7 @@ import { requiredLayoutProbe } from '@retikz/layout';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
-import { translateBounds } from '../../_shared/geometry';
+import { translateBounds } from '../../_shared';
 import type { CanonicalFrame } from './resolve';
 import { resolveFrame } from './resolve';
 import { FrameHeaderDirection } from './schema';

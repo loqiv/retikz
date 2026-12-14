@@ -10,8 +10,7 @@ import type {
 } from '@retikz/core';
 import { LayoutOverflow, requiredLayoutProbe } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
-import { roundedRectClip, roundedRectPath } from '../../_shared/geometry';
+import { RetikzStandardError, RetikzStandardErrorCode, roundedRectClip, roundedRectPath } from '../../_shared';
 import { resolveSurface } from './resolve';
 import type { CanonicalSurface } from './resolve';
 import type { IRSurface } from './schema';

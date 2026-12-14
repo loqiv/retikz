@@ -2,9 +2,8 @@ import { pathClipProvider } from '@retikz/extension';
 import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRChain, IRChainConnection, IRChainParallel, IRChainItem } from '@retikz/standard/collection';
 import { chainProvider, createChain } from '@retikz/standard/collection';
-import { embed } from '@retikz/vanilla';
-import type { InputPath, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
-import { normalizePathArrow } from '@retikz/vanilla';
+import type { InputEmbed, InputEmbedAdapter, InputPath } from '@retikz/vanilla';
+import { embed, normalizePathArrow } from '@retikz/vanilla';
 
 import { standardChainEmbedKind } from '../constants';
 import { createCellCollector, dataCellDependencies } from './cell';

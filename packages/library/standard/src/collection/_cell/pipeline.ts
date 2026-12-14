@@ -9,8 +9,7 @@ import type {
 } from '@retikz/core';
 import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
-import { roundedRectClip, roundedRectPath } from '../../_shared/geometry';
+import { RetikzStandardError, RetikzStandardErrorCode, roundedRectClip, roundedRectPath } from '../../_shared';
 import type { CanonicalCell } from './resolve';
 
 /** 单元格经过自然尺寸测量后的中间结果，记录规范化单元格、内容探测结果及含内边距的所需宽高 */

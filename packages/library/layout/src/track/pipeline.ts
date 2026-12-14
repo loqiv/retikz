@@ -9,7 +9,7 @@ import type {
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
-import { resolveLayoutGuides, selectLayoutChild } from '../_guides/context';
+import { resolveLayoutGuides, selectLayoutChild } from '../_guides';
 import type { LayoutTrackArtifact } from '../_layout';
 import {
   LayoutAlignment,

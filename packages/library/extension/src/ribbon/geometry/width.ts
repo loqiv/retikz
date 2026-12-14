@@ -1,6 +1,5 @@
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
-import type { RibbonWidthResolution } from '../resolve';
-import type { CanonicalRibbonSampling } from '../resolve';
+import type { CanonicalRibbonSampling, RibbonWidthResolution } from '../resolve';
 
 /** 计算标准三次平滑插值权重，用于平滑过渡带宽变化 */
 const smoothstep = (t: number): number => t * t * (3 - 2 * t);

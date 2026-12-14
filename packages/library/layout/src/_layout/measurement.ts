@@ -14,7 +14,7 @@ import {
 } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
-import { selectLayoutChild } from '../_guides/context';
+import { selectLayoutChild } from '../_guides';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
 import type { LayoutAlignmentWithBaseline } from './constants';
 import { LayoutAxisSizeKind } from './constants';

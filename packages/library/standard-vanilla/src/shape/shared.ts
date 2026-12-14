@@ -1,7 +1,6 @@
 import type { IRTarget } from '@retikz/core';
-import { parseTargetSugar } from '@retikz/vanilla';
 import type { InputPath, InputTarget } from '@retikz/vanilla';
-import { normalizePathArrow } from '@retikz/vanilla';
+import { normalizePathArrow, parseTargetSugar } from '@retikz/vanilla';
 
 /** 支持 Vanilla 路径简写语法的形状属性子集，目前包含 `arrow` 箭头配置 */
 type InputShapeProperties = Pick<InputPath, 'arrow'>;

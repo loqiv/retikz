@@ -15,9 +15,8 @@ import { compileGridLayout, createGridLayout, LAYOUT_NAMESPACE, LayoutType, requ
 import type { IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout';
 
 import { STANDARD_NAMESPACE, StandardType } from '../_shared';
-import { createSurface } from '../presentation';
+import { compileSurfaceContent, createSurface } from '../presentation';
 import type { IRSurface } from '../presentation';
-import { compileSurfaceContent } from '../presentation/surface/pipeline';
 import { evaluateBlockChild } from './evaluate';
 import { fieldReference } from './field-shape';
 import { BlockPartSchema, isBlockPart } from './schema';

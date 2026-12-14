@@ -1,3 +1,6 @@
+export { createLayoutGuides, layoutGuides } from './builtin';
+export type { ResolvedLayoutGuides } from './context';
+export { resolveLayoutGuides, selectLayoutChild } from './context';
 export type {
   LayoutGuideConfig,
   LayoutGuideInput,
@@ -5,4 +8,3 @@ export type {
   LayoutGuideOptions,
   LayoutGuides,
 } from './contract';
-export { createLayoutGuides, layoutGuides } from './builtin';

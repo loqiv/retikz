@@ -4,8 +4,7 @@ import { positionedLayoutSlotOf } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
 import { mergeBoundsRects } from '@retikz/math';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared/errors';
-import { translateBounds } from '../../../_shared/geometry';
+import { RetikzStandardError, RetikzStandardErrorCode, translateBounds } from '../../../_shared';
 import { LegendDirection } from '../constants';
 import type { CanonicalLegendRampContent } from '../resolve';
 

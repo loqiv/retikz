@@ -8,7 +8,7 @@ import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 import { blockPresentationProviders, blockProviders } from '../composite';
 import { block } from '../factories';
 import { resolveBlockSurface } from '../surface';

@@ -1,5 +1,4 @@
-import type { PathDefinitionConfig } from '@retikz/core';
-import type { PathCommand, PathCompileResult, PathLabel, ScenePrimitive } from '@retikz/core';
+import type { PathCommand, PathCompileResult, PathDefinitionConfig, PathLabel, ScenePrimitive } from '@retikz/core';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { RibbonCapDefinition } from '../cap-contract';

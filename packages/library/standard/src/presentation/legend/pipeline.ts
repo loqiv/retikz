@@ -13,7 +13,7 @@ import {
 } from '@retikz/layout';
 import { mergeBoundsRects } from '@retikz/math';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 import { LegendContentKind, LegendDirection } from './constants';
 import type { MeasuredLegendItem } from './layout';
 import { createLegendRampStructure, trackFlowItemsOf, translateLegendRampStructure } from './layout';

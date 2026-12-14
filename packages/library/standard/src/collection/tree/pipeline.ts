@@ -9,7 +9,7 @@ import type {
 import { resolveUniqueId } from '@retikz/foundation';
 import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 import type { CanonicalTreeItem } from './resolve';
 import { resolveTree } from './resolve';
 import type { IRTree } from './schema';

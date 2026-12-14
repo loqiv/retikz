@@ -18,7 +18,7 @@ import {
 } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
-import type { ResolvedLayoutGuides } from '../_guides/context';
+import type { ResolvedLayoutGuides } from '../_guides';
 import type { LayoutArtifact } from '../schema';
 import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
