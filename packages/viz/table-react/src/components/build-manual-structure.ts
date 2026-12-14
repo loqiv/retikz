@@ -5,10 +5,8 @@ import { isValidElement } from 'react';
 
 import { RetikzTableReactError } from '../error';
 import { visitTableChildren } from './child-traversal';
-import type { CellProps } from './manual-markers';
-import { Cell } from './manual-markers';
-import type { RowProps } from './manual-markers';
-import { Row } from './manual-markers';
+import type { CellProps, RowProps } from './manual-markers';
+import { Cell, Row } from './manual-markers';
 
 /** 收集 `<ManualTable>` 子节点后交给手工表格构造器的矩形结构输入 */
 type InputManualStructure = Pick<InputManualTableConfig, 'rows' | 'rowKinds'>;

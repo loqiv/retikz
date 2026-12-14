@@ -2,8 +2,7 @@ import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 import type { BoundsRect } from '@retikz/math';
 
-import type { PositionScale, TickSet } from '../../contract';
-import type { GuideContext, LoweredGuide, ProvenanceContext } from '../../contract';
+import type { GuideContext, LoweredGuide, PositionScale, ProvenanceContext, TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { defaultOriginAxisTickSideOf } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';

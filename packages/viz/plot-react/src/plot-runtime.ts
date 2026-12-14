@@ -1,7 +1,12 @@
 import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
-import type { PlotCompileEnvironment } from '@retikz/plot';
-import type { IRPlot, PreparedPlotData, PlotsLoweringOptions, PlotLineageRun } from '@retikz/plot';
+import type {
+  IRPlot,
+  PlotCompileEnvironment,
+  PlotLineageRun,
+  PlotsLoweringOptions,
+  PreparedPlotData,
+} from '@retikz/plot';
 import { lowerPlotWithLineage } from '@retikz/plot';
 import type { LabelResolverByField } from '@retikz/plot-vanilla';
 

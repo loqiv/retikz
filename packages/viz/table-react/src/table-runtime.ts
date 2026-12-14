@@ -3,21 +3,20 @@ import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import type { AssertEqual, ValueOf } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
-import type { PreparedTableData } from '@retikz/table';
-import { TableStructureKind } from '@retikz/table';
 import type {
-  IRTable,
   IRManualTable,
-  TablesLoweringOptions,
+  IRTable,
   InputManualTableConfig,
   InputTableDetailColumn,
+  PreparedTableData,
   TableLayoutManifest,
+  TablesLoweringOptions,
 } from '@retikz/table';
+import { TableStructureKind } from '@retikz/table';
 import type { InputDetailTable, InputManualTable, InputTableEmbed } from '@retikz/table-vanilla';
 import { InputTableKind } from '@retikz/table-vanilla';
 
-import { buildDetailColumns } from './components/build-detail-columns';
-import { buildManualStructure } from './components/build-manual-structure';
+import { buildDetailColumns, buildManualStructure } from './components';
 import type { DetailTableProps } from './DetailTable';
 import { RetikzTableReactError } from './error';
 import type { ManualTableProps } from './ManualTable';

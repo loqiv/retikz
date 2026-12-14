@@ -1,14 +1,14 @@
-import type { ScaleDefinition } from '@retikz/data';
-import type { AnyRegressionDefinition } from '@retikz/data';
 import type {
+  AnyRegressionDefinition,
   AnyRowSelectorDefinition,
   AnyStatisticsReducerDefinition,
   AnyTransformDefinition,
   ApplyTransformsOptions,
-  FieldSourcePathMap,
   FieldFormatDefinition,
   FieldOrderDefinition,
   FieldResolver,
+  FieldSourcePathMap,
+  ScaleDefinition,
 } from '@retikz/data';
 import type { BoundsInsets } from '@retikz/math';
 

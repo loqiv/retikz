@@ -5,7 +5,7 @@ import type { RequireExactlyOne } from '@retikz/foundation';
 import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
-import type { InputChartCoordinate, InputChartPresentation } from '../_normalize/chart';
+import type { InputChartCoordinate, InputChartPresentation } from '../_normalize';
 
 /**
  * 各具体图表在 Vanilla 入口共用的配置字段

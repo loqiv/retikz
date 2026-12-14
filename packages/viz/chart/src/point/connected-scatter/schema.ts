@@ -14,7 +14,7 @@ import { PointAutoPaddingSchema, PathPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, strictObject, union } from 'zod';
 
-import { ChartType } from '../../_chart/constants';
+import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
 import { PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
 import { PointChartType } from '../constants';

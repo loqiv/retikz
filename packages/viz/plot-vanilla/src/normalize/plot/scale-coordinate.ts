@@ -1,7 +1,6 @@
 import type { IRDataModel, IRDataTransform } from '@retikz/data';
 import { FieldMeasurementType } from '@retikz/data';
-import type { IRPlotMark } from '@retikz/plot';
-import type { IRPlotScale } from '@retikz/plot';
+import type { IRPlotMark, IRPlotScale } from '@retikz/plot';
 import { BuiltinPlotScale } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';

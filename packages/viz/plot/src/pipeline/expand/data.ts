@@ -1,12 +1,12 @@
-import type { ScaleDefinition } from '@retikz/data';
 import type {
   AnyTransformDefinition,
   ApplyTransformsOptions,
-  FieldMeasurementTypeMap,
+  DataRecord,
   DataView,
   ExternalDatasets,
-  DataRecord,
+  FieldMeasurementTypeMap,
   IRDataExecution,
+  ScaleDefinition,
   TransformContext,
 } from '@retikz/data';
 import {

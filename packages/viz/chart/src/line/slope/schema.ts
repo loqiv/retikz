@@ -4,7 +4,7 @@ import { MarkNodeLabelSchema, PathPropertiesSchema, PointPropertiesSchema } from
 import { array, boolean, literal, strictObject, tuple, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-import { ChartType } from '../../_chart/constants';
+import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
 import { LineChartType } from '../constants';
 import { SlopeChartEncodingsSchema } from './encoding-schema';

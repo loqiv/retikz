@@ -9,7 +9,7 @@ import { BuiltinDataTransform } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 
 import { RetikzChartError } from '../../../error';
-import type { ChartEncodingResolveContext, ChartResolvedFieldMapping } from '../../contract/recipe';
+import type { ChartEncodingResolveContext, ChartResolvedFieldMapping } from '../../contract';
 import type { IRChartSource } from '../../schemas';
 import { directFieldsOf, invalidEncoding, mappingKindOf, mappingPathOf, objectValueOf } from './shared';
 import type { ChartEncodingFieldConsumer, ChartAggregateOperation } from './types';

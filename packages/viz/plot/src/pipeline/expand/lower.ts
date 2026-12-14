@@ -30,7 +30,7 @@ import {
   createColorSchemeResolver,
   resolveChannelRegistry,
 } from '../../providers';
-import { resolveMarkInstances, resolveMarkTargets } from '../../resolve';
+import { resolveGuideTicks, resolveMarkInstances, resolveMarkTargets, resolveVisibleGuideTicks } from '../../resolve';
 import type { ChannelResolveContext } from '../../resolve/channel';
 import { resolveMarkChannels } from '../../resolve/channel';
 import type {
@@ -67,7 +67,6 @@ import {
 } from '../../resolve/composition';
 import type { CoordinateFrameResolution, CoordinateResolveContext } from '../../resolve/coordinate';
 import { resolveCoordinateFrame } from '../../resolve/coordinate';
-import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../resolve/guide';
 import { resolveMarkOperation } from '../../resolve/mark';
 import {
   createMarkPaddingContext,

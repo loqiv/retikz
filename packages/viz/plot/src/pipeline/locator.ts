@@ -19,10 +19,8 @@ import { datumAnchor } from '../resolve/mark';
 import { BuiltinPlotMark } from '../schemas';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';
-import type { PlotsLoweringOptions, MarkDataView } from './expand';
-import type { PlotDataArtifactLowerResult } from './expand/lower';
-import { lowerStandalonePlot } from './expand/standalone';
-import type { PlotStandaloneOptions } from './expand/standalone';
+import type { MarkDataView, PlotDataArtifactLowerResult, PlotStandaloneOptions, PlotsLoweringOptions } from './expand';
+import { lowerStandalonePlot } from './expand';
 
 type PlotFacetLocatorValue = Exclude<PlotFacetLocatorOptions['row'], undefined>;
 

@@ -1,9 +1,16 @@
-export { BUILTIN_CELL_VISUAL_SCALES, resolveCellVisualScaleRegistry } from './encoding/registry';
+export { BUILTIN_CELL_VISUAL_SCALES, resolveCellVisualScaleRegistry } from './encoding';
 export * from './formatter';
 export * from './presentation';
-export { BUILTIN_TABLE_STRUCTURES, extractTableStructureKind, resolveTableStructureRegistry } from './structure';
-export * from './structure/detail';
-export * from './structure/manual';
-export * from './style/presets';
-export * from './style/registry';
-export * from './style/resolve';
+export {
+  BUILTIN_TABLE_STRUCTURES,
+  DETAIL_TABLE_STRUCTURE,
+  MANUAL_TABLE_STRUCTURE,
+  extractTableStructureKind,
+  resolveTableStructureRegistry,
+} from './structure';
+export {
+  cloneTableBaselineDefaults,
+  mergeTableDefaults,
+  resolveTableThemeDefaults,
+  resolveTableThemeRegistry,
+} from './style';

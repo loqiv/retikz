@@ -3,8 +3,7 @@ import type { IRPlotMark } from '@retikz/plot';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { ChartWarningCode } from '../../warning';
-import type { ChartMarkBinding } from '../contract/mark';
-import type { ChartRecipeDefinition, ChartRecipeResolution, ChartSlotConsumption } from '../contract/recipe';
+import type { ChartMarkBinding, ChartRecipeDefinition, ChartRecipeResolution, ChartSlotConsumption } from '../contract';
 import type { IRChartSource } from '../schemas';
 import type { ChartResolveWarning, InheritedChartMarkSlots } from './types';
 

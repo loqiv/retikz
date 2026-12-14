@@ -8,9 +8,9 @@ import { tickFormat as d3TickFormat } from 'd3-scale';
 
 import type { AnyChannelDefinition, PositionScale, ScaleDescriptor } from '../../contract';
 import { RetikzPlotError } from '../../error';
+import { resolveGuideTicks } from '../../resolve';
 import type { ChannelResolveContext } from '../../resolve/channel';
 import { resolveChannelDefinition, resolveMarkChannels } from '../../resolve/channel';
-import { resolveGuideTicks } from '../../resolve/guide';
 import { positionScaleOf, resolveScaleDefinition } from '../../resolve/scale';
 import type { CanonicalPlotGuideTheme } from '../../resolve/theme';
 import { resolveLegendGuideTokens } from '../../resolve/theme';

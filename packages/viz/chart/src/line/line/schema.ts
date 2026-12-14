@@ -4,7 +4,7 @@ import { PathPropertiesSchema, PointPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, literal, strictObject, union } from 'zod';
 
-import { ChartType } from '../../_chart/constants';
+import { ChartType } from '../../_chart';
 import { createChartSourceSchema, ChartRecipeGuidesSchema } from '../../_chart/schemas';
 import { LineChartType } from '../constants';
 import { LineChartEncodingsSchema } from './encoding-schema';

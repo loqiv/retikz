@@ -28,9 +28,8 @@ import { isSingleMark } from '../resolve';
 import { resolvePlotLineageOptions } from '../resolve/lineage';
 import type { IRPlot, IRPlotMark, IRPlotScaleOperation } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
-import type { PlotDataArtifact } from './expand/lower';
-import type { PlotStandaloneOptions } from './expand/standalone';
-import { lowerStandalonePlot } from './expand/standalone';
+import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
+import { lowerStandalonePlot } from './expand';
 import { buildPlotLocatorFromDataArtifact } from './locator';
 
 /** `lowerPlotWithLineage` 与 `createPlotLineageLocator` 的运行时选项 */

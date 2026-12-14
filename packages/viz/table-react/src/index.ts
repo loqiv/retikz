@@ -1,4 +1,5 @@
-export * from './components';
+export type { CellProps, DetailColumnProps, RowProps } from './components';
+export { Cell, DetailColumn, Row } from './components';
 export * from './DetailTable';
 export * from './error';
 export * from './ManualTable';

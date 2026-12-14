@@ -2,7 +2,7 @@ import type { JsonObject } from '@retikz/foundation';
 import { resolvePositionScalePolicy } from '@retikz/plot';
 import type { IRPlotScaleOperation } from '@retikz/plot';
 
-import type { ChartEncodingResolveContext, ChartResolvedFieldMapping } from '../../contract/recipe';
+import type { ChartEncodingResolveContext, ChartResolvedFieldMapping } from '../../contract';
 import type { IRChartSource } from '../../schemas';
 import { invalidEncoding, mappingPathOf, mappingScaleOf, objectValueOf } from './shared';
 import type { ChartEncodingFieldConsumer, CanonicalScaleSource } from './types';

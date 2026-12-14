@@ -2,7 +2,7 @@ import type { IRNode, IRPath, IRScope, IRStep } from '@retikz/core';
 
 import type { CoordinateFrame, DimensionRole, LoweredGuide, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../resolve/guide';
+import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../resolve';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind } from '../../schemas';
 import type { PlotLabelMeasure } from '../../shared';

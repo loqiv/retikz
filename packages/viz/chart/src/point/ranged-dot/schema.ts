@@ -4,7 +4,7 @@ import { PointAutoPaddingSchema, PathPropertiesSchema, PointPropertiesSchema } f
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, literal, strictObject, union } from 'zod';
 
-import { ChartType } from '../../_chart/constants';
+import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
 import { PointPositionDomainPaddingSchema } from '../_shared';
 import { PointChartType } from '../constants';

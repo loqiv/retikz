@@ -1,6 +1,12 @@
 import type { IRScope } from '@retikz/core';
-import type { ScaleDefinition } from '@retikz/data';
-import type { FieldModel, DataView, FieldOrderDefinition, DataRecord, IRDataScalarValue } from '@retikz/data';
+import type {
+  DataRecord,
+  DataView,
+  FieldModel,
+  FieldOrderDefinition,
+  IRDataScalarValue,
+  ScaleDefinition,
+} from '@retikz/data';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type {

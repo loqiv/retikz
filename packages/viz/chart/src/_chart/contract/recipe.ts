@@ -1,4 +1,3 @@
-import type { ScaleDefinition } from '@retikz/data';
 import type {
   AnyRegressionDefinition,
   AnyRowSelectorDefinition,
@@ -6,10 +5,11 @@ import type {
   AnyTransformDefinition,
   IRDataTransform,
   IRDataTransformDeclaration,
+  ScaleDefinition,
 } from '@retikz/data';
 import type { JsonObject, NonEmptyReadonlyArray, ValueOf } from '@retikz/foundation';
-import type { AnyChannelDefinition } from '@retikz/plot';
 import type {
+  AnyChannelDefinition,
   AnyCoordinateDefinition,
   IRPlot,
   IRPlotCoordinateOperation,

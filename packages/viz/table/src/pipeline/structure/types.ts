@@ -1,7 +1,6 @@
 import type { ExternalDatasets, IRDataReference } from '@retikz/data';
 
-import type { PreparedTableData } from '../../contract';
-import type { AnyTableStructureDefinition } from '../../contract';
+import type { AnyTableStructureDefinition, PreparedTableData } from '../../contract';
 import type { IRTableCellLayoutDefaults } from '../../schemas';
 
 /** 表格结构解析选项 */

@@ -1,7 +1,7 @@
 import { resolveBoxSpacing, safeThrownDetail } from '@retikz/core';
 
 import type { SemanticTableModel, TableStructureOutput } from '../../contract';
-import { TableStructureOutputSchema } from '../../contract/structure/output';
+import { TableStructureOutputSchema } from '../../contract/structure';
 import { RetikzTableError } from '../../error';
 import { resolveTableStructureRegistry, requireTableStructureDefinition } from '../../providers/structure';
 import type { IRManualTableStructure, IRTableStructureOperation } from '../../schemas';

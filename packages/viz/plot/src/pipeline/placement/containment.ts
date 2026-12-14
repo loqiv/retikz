@@ -9,8 +9,7 @@ import type {
 } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { resolveMarkInstances } from '../../resolve';
-import { resolvePositionAdjustmentOperation } from '../../resolve/position-adjustment';
+import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
 
 /** 单个 Mark 对各 role 提出的最终 range inset */

@@ -5,7 +5,7 @@ import type { IRDataScalarValue } from '@retikz/data';
 import { guideLayerId, guideLayerMeta } from '../../contract';
 import type { PositionScale, ProvenanceContext, TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../resolve/guide';
+import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../resolve';
 import {
   AxisLineExtentTarget,
   AxisTickMarkKind,

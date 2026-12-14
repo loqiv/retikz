@@ -1,7 +1,6 @@
 import type { IRNodeLabel } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
-import { resolveFieldPath } from '@retikz/data';
-import { FieldMeasurementType } from '@retikz/data';
+import { FieldMeasurementType, resolveFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 import { format as d3Format } from 'd3-format';
 import { utcFormat as d3UtcFormat } from 'd3-time-format';

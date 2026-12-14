@@ -23,7 +23,7 @@ import type {
   ChartEncodingRuntime,
   ChartRecipeDefinition,
   ChartRecipeResolution,
-} from '../contract/recipe';
+} from '../contract';
 import type { IRChartPlotExtension, IRChartSource } from '../schemas';
 
 const invalidPlot = (message: string, path: ReadonlyArray<string | number>, cause?: unknown): RetikzChartError =>

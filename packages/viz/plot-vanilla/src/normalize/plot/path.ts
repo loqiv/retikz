@@ -1,7 +1,6 @@
 import { AxisLineTargetSchema } from '@retikz/core';
 import type { IRPlotPathMark, IRPlotPathStep } from '@retikz/plot';
-import { DrawWay, parseTargetSugar, parseWayWithTargets } from '@retikz/vanilla';
-import { normalizePathArrow } from '@retikz/vanilla';
+import { DrawWay, normalizePathArrow, parseTargetSugar, parseWayWithTargets } from '@retikz/vanilla';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type { InputPlotPathMark } from './input-marks';

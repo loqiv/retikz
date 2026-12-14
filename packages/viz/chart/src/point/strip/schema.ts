@@ -2,7 +2,7 @@ import { PointAutoPaddingSchema, JitterPositionAdjustmentSchema } from '@retikz/
 import type { infer as ZodInfer } from 'zod';
 import { array, literal, strictObject } from 'zod';
 
-import { ChartType } from '../../_chart/constants';
+import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
 import {
   createPointChartMarkSchema,

@@ -1,8 +1,7 @@
 import type { FieldMeasurementTypeMap, ExternalDatasets, IRDataReference, IRDataScalarValue } from '@retikz/data';
 import { createDataView, resolveFieldPath, resolveFieldTypes, ScalarValueSchema } from '@retikz/data';
 
-import type { PreparedTableData } from '../../contract';
-import type { TableStructureContext } from '../../contract';
+import type { PreparedTableData, TableStructureContext } from '../../contract';
 import { RetikzTableError } from '../../error';
 
 /**
