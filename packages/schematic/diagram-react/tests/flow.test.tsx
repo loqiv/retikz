@@ -1003,3 +1003,20 @@ it('分组等高在 React、Vanilla 和直接 IR 中保持同一 Source', () => 
   expect(FlowDiagramSchema.parse(normalized.ir.children[0])).toEqual(direct);
   expect(FlowDiagramSchema.parse(vanilla)).toEqual(direct);
 });
+
+it('FlowDiagram 与 FlowGroup 通过 itemKey 透传到 IR key，不读取 React key', () => {
+  const input = convertReactToInputScene(
+    <FlowReact.FlowDiagram key="rk-flow" itemKey="flow-1">
+      <FlowReact.FlowGroup key="rk-group" itemKey="group-1" id="g">
+        <FlowReact.FlowEntity id="a" text="A" />
+      </FlowReact.FlowGroup>
+    </FlowReact.FlowDiagram>,
+  );
+  const flow = normalizeScene(input).ir.children[0] as {
+    key?: string;
+    groups?: Array<{ id: string; key?: string }>;
+  };
+
+  expect(flow.key).toBe('flow-1');
+  expect(flow.groups?.[0]?.key).toBe('group-1');
+});
