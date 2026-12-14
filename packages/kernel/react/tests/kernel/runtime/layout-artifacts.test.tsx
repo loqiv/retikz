@@ -29,7 +29,31 @@ describe('<Layout onArtifacts>', () => {
     expect(onArtifacts).not.toHaveBeenCalled();
   });
 
-  it('普通 Node 编译后通知空的不可变产物数组', async () => {
+  it('未显式开启 captureArtifacts 时始终不触发 onArtifacts', async () => {
+    const onArtifacts = vi.fn();
+    const onCompileResult = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(() => {
+      root.render(
+        <Layout onArtifacts={onArtifacts} onCompileResult={onCompileResult}>
+          <Node id="a" position={[0, 0]} text="A" />
+        </Layout>,
+      );
+    });
+
+    expect(onArtifacts).not.toHaveBeenCalled();
+    expect(onCompileResult).toHaveBeenCalledTimes(1);
+    expect('artifacts' in onCompileResult.mock.calls[0][0]).toBe(false);
+    expect(onCompileResult.mock.calls[0][0].artifacts).toBeUndefined();
+
+    root.unmount();
+    container.remove();
+  });
+
+  it('显式开启 captureArtifacts 后，普通 Node 编译通知空的不可变产物数组', async () => {
     const onArtifacts = vi.fn();
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -37,7 +61,7 @@ describe('<Layout onArtifacts>', () => {
 
     await act(() => {
       root.render(
-        <Layout onArtifacts={onArtifacts}>
+        <Layout reconciler={{ captureArtifacts: true }} onArtifacts={onArtifacts}>
           <Node id="a" position={[0, 0]} text="A" />
         </Layout>,
       );
@@ -51,8 +75,38 @@ describe('<Layout onArtifacts>', () => {
     container.remove();
   });
 
+  it('动态将 reconciler 切换为 captureArtifacts: true 后重建会话并触发 onArtifacts', async () => {
+    const onArtifacts = vi.fn();
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ type: 'node', id: 'a', position: [0, 0], text: 'A' }],
+    };
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(() => {
+      root.render(<Layout ir={ir} onArtifacts={onArtifacts} />);
+    });
+
+    expect(onArtifacts).not.toHaveBeenCalled();
+
+    await act(() => {
+      root.render(<Layout ir={ir} reconciler={{ captureArtifacts: true }} onArtifacts={onArtifacts} />);
+    });
+
+    expect(onArtifacts).toHaveBeenCalledTimes(1);
+    expect(onArtifacts.mock.calls[0][0]).toEqual([]);
+    expect(Object.isFrozen(onArtifacts.mock.calls[0][0])).toBe(true);
+
+    root.unmount();
+    container.remove();
+  });
+
   it('父组件更新不重复通知相同输入的产物', async () => {
     const onArtifacts = vi.fn();
+    const reconciler = { captureArtifacts: true } as const;
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -63,7 +117,7 @@ describe('<Layout onArtifacts>', () => {
     const root = createRoot(container);
     const renderLayout = (tick: number) => (
       <div data-tick={tick}>
-        <Layout ir={ir} onArtifacts={onArtifacts} />
+        <Layout ir={ir} reconciler={reconciler} onArtifacts={onArtifacts} />
       </div>
     );
 
@@ -93,10 +147,12 @@ describe('<Layout onArtifacts>', () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
+    const reconciler = { captureArtifacts: true } as const;
     const renderLayout = (tick: number) => (
       <div data-tick={tick}>
         <Layout
           ir={ir}
+          reconciler={reconciler}
           onArtifacts={() => {
             notificationCount += 1;
           }}
@@ -115,6 +171,71 @@ describe('<Layout onArtifacts>', () => {
     });
 
     expect(notificationCount).toBe(2);
+
+    root.unmount();
+    container.remove();
+  });
+
+  it('从 captureArtifacts: true 切换为 false 且更换回调时，不向新回调泄露上一帧产物', async () => {
+    const firstCallback = vi.fn();
+    const secondCallback = vi.fn();
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ type: 'node', id: 'a', position: [0, 0], text: 'A' }],
+    };
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(() => {
+      root.render(<Layout ir={ir} reconciler={{ captureArtifacts: true }} onArtifacts={firstCallback} />);
+    });
+
+    expect(firstCallback).toHaveBeenCalledTimes(1);
+
+    await act(() => {
+      root.render(<Layout ir={ir} reconciler={{ captureArtifacts: false }} onArtifacts={secondCallback} />);
+    });
+
+    expect(secondCallback).not.toHaveBeenCalled();
+
+    root.unmount();
+    container.remove();
+  });
+
+  it('reconciler 在省略与 captureArtifacts: false 之间切换时不重复发布或触发 onArtifacts', async () => {
+    const onArtifacts = vi.fn();
+    const onCompileResult = vi.fn();
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [{ type: 'node', id: 'a', position: [0, 0], text: 'A' }],
+    };
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(() => {
+      root.render(<Layout ir={ir} onArtifacts={onArtifacts} onCompileResult={onCompileResult} />);
+    });
+
+    expect(onArtifacts).not.toHaveBeenCalled();
+    expect(onCompileResult).toHaveBeenCalledTimes(1);
+
+    await act(() => {
+      root.render(
+        <Layout
+          ir={ir}
+          reconciler={{ captureArtifacts: false }}
+          onArtifacts={onArtifacts}
+          onCompileResult={onCompileResult}
+        />,
+      );
+    });
+
+    expect(onArtifacts).not.toHaveBeenCalled();
+    expect(onCompileResult).toHaveBeenCalledTimes(1);
 
     root.unmount();
     container.remove();

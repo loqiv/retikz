@@ -125,7 +125,7 @@ const snapshotCompositeCompileResult = (
 
     /** 领域产物快照：检查产物声明，复制并冻结 JSON 值，记录组件类型和来源位置 */
     let compositeArtifact: CompositeArtifact | undefined;
-    if (artifact !== undefined) {
+    if (runtime.context.captureArtifacts && artifact !== undefined) {
       if (definition.artifactSchema === undefined) {
         throw createContractViolationError(`Composite '${key}' returned artifact without artifactSchema.`);
       }

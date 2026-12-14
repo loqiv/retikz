@@ -43,8 +43,10 @@ export const freezeCompileArtifact = <T extends CompositeArtifact>(artifact: T):
   });
 
 /** 按最终逻辑树 occurrence preorder 排列 compile artifacts */
-export const orderCompileArtifacts = (artifacts: ReadonlyArray<CompositeArtifact>): Array<CompositeArtifact> =>
-  [...artifacts].sort((left, right) => compareCompileOccurrences(left.occurrence, right.occurrence));
+export const orderCompileArtifacts = (artifacts: ReadonlyArray<CompositeArtifact>): Array<CompositeArtifact> => {
+  if (artifacts.length <= 1) return artifacts.length === 0 ? [] : [artifacts[0]];
+  return [...artifacts].sort((left, right) => compareCompileOccurrences(left.occurrence, right.occurrence));
+};
 
 /** 导入已编译资源，保留内容身份及图元引用 */
 export const importSceneResources = (resources: SceneResources, paint: PaintRegistry, clip: ClipRegistry): void => {
