@@ -19,6 +19,7 @@ import {
   LayoutItemKind,
   LayoutRowColumnGapSchema,
   LayoutSpacingArtifactSchema,
+  LayoutType,
   refineUniqueLayoutItemKeys,
 } from '../_layout';
 
@@ -83,7 +84,7 @@ export const FlexLayoutItemSchema = LayoutItemBaseSchema.extend({
 /** 校验 Flex 容器源 IR 配置的 Zod Schema，包含默认值补全与跨字段布局约束校验 */
 export const FlexLayoutSchema = CompositeBaseSchema.extend({
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
-  type: literal('flexLayout').describe('Composite type for deterministic one-dimensional box layout.'),
+  type: literal(LayoutType.Flex).describe('Composite type for deterministic one-dimensional box layout.'),
   ...LayoutContainerBoxSchema.shape,
   direction: zodEnum(FlexLayoutDirection).default(FlexLayoutDirection.Row).describe('Physical main-axis direction.'),
   wrap: zodEnum(FlexLayoutWrap).default(FlexLayoutWrap.NoWrap).describe('Line wrapping and cross traversal policy.'),

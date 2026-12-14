@@ -30,6 +30,7 @@ import {
 import type { IRGraph, IRGroup } from '@retikz/graph';
 import { EntitySchema, GraphSchema, GroupSchema, RelationSchema } from '@retikz/graph';
 import type { InputGraphChild } from '@retikz/graph-vanilla';
+import { LAYOUT_NAMESPACE, LayoutType } from '@retikz/layout';
 import { BlockPartSchema, isBlockPart, mapBlockChildren, codeEntityContribution } from '@retikz/standard/block';
 import type {
   IRQueue,
@@ -358,6 +359,13 @@ const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [
 
 const LAYOUT_HELPER_ORDER: ReadonlyArray<string> = ['flexLayout', 'gridLayout', 'overlayLayout', 'trackLayout'];
 
+const LAYOUT_HELPER_BY_TYPE: Readonly<Record<string, string | undefined>> = {
+  [LayoutType.Flex]: 'flexLayout',
+  [LayoutType.Grid]: 'gridLayout',
+  [LayoutType.Overlay]: 'overlayLayout',
+  [LayoutType.Track]: 'trackLayout',
+};
+
 const GRAPH_HELPER_ORDER: ReadonlyArray<string> = ['graph', 'group', 'entity', 'relation'];
 
 /** docs 预览能够显式注入的 Standard definition 名 */
@@ -419,10 +427,10 @@ const STANDARD_DEFINITION_BY_KIND: Readonly<Record<string, StandardPreviewDefini
 };
 
 const LAYOUT_DEFINITION_BY_KIND: Readonly<Record<string, LayoutPreviewDefinitionName>> = {
-  flexLayout: 'flexLayoutDefinition',
-  gridLayout: 'gridLayoutDefinition',
-  overlayLayout: 'overlayLayoutDefinition',
-  trackLayout: 'trackLayoutDefinition',
+  [LayoutType.Flex]: 'flexLayoutDefinition',
+  [LayoutType.Grid]: 'gridLayoutDefinition',
+  [LayoutType.Overlay]: 'overlayLayoutDefinition',
+  [LayoutType.Track]: 'trackLayoutDefinition',
 };
 
 const GRAPH_DEFINITION_BY_KIND: Readonly<Record<string, GraphPreviewDefinitionName>> = {
@@ -477,14 +485,14 @@ const previewOwnedChildren = (child: IRChild & { namespace: string; type: string
 
   if (child.namespace === 'standard' && child.type === 'surface') return [record.child as IRChild];
   if (
-    child.namespace === 'layout' &&
-    (child.type === 'flexLayout' || child.type === 'gridLayout' || child.type === 'overlayLayout')
+    child.namespace === LAYOUT_NAMESPACE &&
+    (child.type === LayoutType.Flex || child.type === LayoutType.Grid || child.type === LayoutType.Overlay)
   ) {
     const items = record.children as ReadonlyArray<{ child: IRChild }> | undefined;
     return items?.map(item => item.child) ?? [];
   }
 
-  if (child.namespace === 'layout' && child.type === 'trackLayout') {
+  if (child.namespace === LAYOUT_NAMESPACE && child.type === LayoutType.Track) {
     const items = record.children as
       | ReadonlyArray<{ slots: ReadonlyArray<IRChild | { child: IRChild | null } | null> }>
       | undefined;
@@ -602,7 +610,7 @@ export const collectPreviewDefinitions = (
             standard.add('mapDefinition');
           }
         }
-      } else if (child.namespace === 'layout') {
+      } else if (child.namespace === LAYOUT_NAMESPACE) {
         const definitionName = (
           LAYOUT_DEFINITION_BY_KIND as Readonly<Record<string, LayoutPreviewDefinitionName | undefined>>
         )[child.type];
@@ -772,16 +780,17 @@ const standardCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string
 
 const layoutCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string => {
   const record = child as IRChild & { namespace: string; type: string; id?: string };
-  if (!LAYOUT_HELPER_ORDER.includes(record.type)) {
+  const helper = Object.hasOwn(LAYOUT_HELPER_BY_TYPE, record.type) ? LAYOUT_HELPER_BY_TYPE[record.type] : undefined;
+  if (!helper) {
     throw new Error(`Cannot generate Vanilla code for Tier 2 composite "${record.namespace}.${record.type}".`);
   }
 
   const count = (ctx.layoutCounts.get(record.type) ?? 0) + 1;
   ctx.layoutCounts.set(record.type, count);
-  ctx.layoutHelpers.add(record.type);
+  ctx.layoutHelpers.add(helper);
   const input = stripKeys(record, ['namespace', 'type']);
 
-  return `${record.type}(${formatObject(input, indent)})`;
+  return `${helper}(${formatObject(input, indent)})`;
 };
 
 const graphAuthoringCode = (graph: IRGraph, indent: number, ctx: Ctx): string => {
@@ -896,7 +905,7 @@ const flowCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string => 
 const childCode = (child: IRChild, indent: number, ctx: Ctx): string => {
   if ('namespace' in child) {
     if (child.namespace === 'standard') return standardCompositeCode(child, indent, ctx);
-    if (child.namespace === 'layout') return layoutCompositeCode(child, indent, ctx);
+    if (child.namespace === LAYOUT_NAMESPACE) return layoutCompositeCode(child, indent, ctx);
     if (child.namespace === 'graph') return graphCompositeCode(child, indent, ctx);
     if (child.namespace === 'diagram' && child.type === 'flow') return flowCompositeCode(child, indent, ctx);
 

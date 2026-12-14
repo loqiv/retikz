@@ -1,5 +1,5 @@
 import type { IROverlayLayoutItem } from '@retikz/layout';
-import { createOverlayLayout, overlayLayoutProvider } from '@retikz/layout';
+import { LAYOUT_NAMESPACE, LayoutType, createOverlayLayout, overlayLayoutProvider } from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -7,7 +7,7 @@ import type { OverlayLayoutOptions } from './normalize';
 import { lowerLayout } from './normalize';
 
 /** 叠放布局嵌入项在场景归一化中使用的稳定类型标识 */
-const overlayLayoutEmbedKind = 'layout.overlayLayout';
+const overlayLayoutEmbedKind = `${LAYOUT_NAMESPACE}.${LayoutType.Overlay}`;
 
 /**
  * 叠放布局的 Vanilla 嵌入适配器

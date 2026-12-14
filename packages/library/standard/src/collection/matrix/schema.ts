@@ -5,6 +5,7 @@ import { LayoutRowColumnGapSchema } from '@retikz/layout';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 import type { input } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
@@ -55,8 +56,8 @@ export const MatrixSkeletonSchema = union([
 ]);
 
 const MatrixBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Standard composite namespace.'),
-  type: literal('matrix').describe('Rectangular cell presentation.'),
+  namespace: literal(STANDARD_NAMESPACE).describe('Standard composite namespace.'),
+  type: literal(StandardType.Matrix).describe('Rectangular cell presentation.'),
   ...ScopePropsSchema.shape,
   label: NodeSchema.shape.label,
   index: MatrixIndexSchema,

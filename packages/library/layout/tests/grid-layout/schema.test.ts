@@ -25,7 +25,7 @@ const child: IRChild = { type: 'node', position: [0, 0], text: 'Revenue' };
 
 /** 外部 payload 的唯一 schema 入口 */
 const parseGridLayout = (input: Record<string, unknown>) =>
-  GridLayoutSchema.parse({ namespace: 'layout', type: 'gridLayout', ...input });
+  GridLayoutSchema.parse({ namespace: 'layout', type: 'grid', ...input });
 
 describe('GridLayout schema 和工厂', () => {
   it('根据作者输入默认值创建规范的 JSON IR', () => {
@@ -33,7 +33,7 @@ describe('GridLayout schema 和工厂', () => {
     const input = { columns: [{ kind: 'fixed', value: 20 }], children: [item] } satisfies InputGridLayoutConfig;
     const source = createGridLayout(input);
 
-    expect(source).toEqual({ namespace: 'layout', type: 'gridLayout', ...input });
+    expect(source).toEqual({ namespace: 'layout', type: 'grid', ...input });
     expect(parseGridLayout(input)).toMatchObject({ rowGap: 0, rows: [], overlap: 'reject' });
     expect(resolveGridLayout(parseGridLayout(input))).toEqual(resolveGridLayout(source));
 
@@ -41,7 +41,7 @@ describe('GridLayout schema 和工厂', () => {
 
     expect(parsed).toEqual({
       namespace: 'layout',
-      type: 'gridLayout',
+      type: 'grid',
       size: { x: { kind: 'content' }, y: { kind: 'content' } },
       padding: { top: 0, right: 0, bottom: 0, left: 0 },
       overflow: 'visible',
@@ -104,7 +104,7 @@ describe('GridLayout schema 和工厂', () => {
   it('拒绝在编写的跨度路径上的轨道防护装置上方的自动跨度', () => {
     const result = GridLayoutSchema.safeParse({
       namespace: 'layout',
-      type: 'gridLayout',
+      type: 'grid',
       columns: [{ kind: 'fixed', value: 20 }],
       children: [
         {
@@ -157,7 +157,7 @@ describe('GridLayout schema 和工厂', () => {
       }),
     ).toThrow(/duplicate/i);
     expect(() => parseGridLayout({ ...base, children: [{ kind: 'flex', key: 'a', child }] })).toThrow();
-    expect(() => GridLayoutSchema.parse({ namespace: 'layout', type: 'gridLayout', ...base, unknown: true })).toThrow();
+    expect(() => GridLayoutSchema.parse({ namespace: 'layout', type: 'grid', ...base, unknown: true })).toThrow();
   });
 
   it('保持对齐子集、流量值和公共轨道防护准确', () => {

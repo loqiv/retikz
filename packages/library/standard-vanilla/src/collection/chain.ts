@@ -1,4 +1,5 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRChain, IRChainConnection, IRChainParallel, IRChainItem } from '@retikz/standard/collection';
 import { chainProvider, createChain } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
@@ -112,8 +113,8 @@ export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
       ...input
     } = props;
     const common = {
-      namespace: 'standard',
-      type: 'chain',
+      namespace: STANDARD_NAMESPACE,
+      type: StandardType.Chain,
       ...input,
       ...(defaultConnection === undefined ? {} : { defaultConnection: normalizeConnection(defaultConnection) }),
     } as const;

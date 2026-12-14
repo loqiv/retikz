@@ -1,4 +1,5 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRStack, IRCell } from '@retikz/standard/collection';
 import { createStack, stackProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
@@ -53,13 +54,13 @@ export const stackInputEmbedAdapter: InputEmbedAdapter<InputStack> = {
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createStack({ namespace: 'standard', type: 'stack', ...props }),
+        node: createStack({ namespace: STANDARD_NAMESPACE, type: StandardType.Stack, ...props }),
         providerDependencies: { roots: [stackProvider.key], providers: [stackProvider, pathClipProvider] },
       };
 
     if (props.data !== undefined)
       return {
-        node: createStack({ namespace: 'standard', type: 'stack', ...props }),
+        node: createStack({ namespace: STANDARD_NAMESPACE, type: StandardType.Stack, ...props }),
         providerDependencies: {
           roots: [stackProvider.key, ...dataCellDependencies.roots],
           providers: [stackProvider, ...dataCellDependencies.providers],
@@ -71,8 +72,8 @@ export const stackInputEmbedAdapter: InputEmbedAdapter<InputStack> = {
 
     return {
       node: createStack({
-        namespace: 'standard',
-        type: 'stack',
+        namespace: STANDARD_NAMESPACE,
+        type: StandardType.Stack,
         ...input,
         items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
       }),

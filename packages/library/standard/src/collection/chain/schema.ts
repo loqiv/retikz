@@ -4,6 +4,7 @@ import { JsonValueSchema, NonNegativeIntegerSchema, PositiveNumberSchema } from 
 import { strictObject, enum as zodEnum, union, literal, string, array, never } from 'zod';
 import type { ZodArray, ZodObject, ZodUnion, ZodString, input } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
@@ -102,8 +103,8 @@ export const ChainSkeletonSchema = union([
 ]);
 
 const ChainBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Standard collection namespace.'),
-  type: literal('chain').describe('Series-parallel chain discriminator.'),
+  namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
+  type: literal(StandardType.Chain).describe('Series-parallel chain discriminator.'),
   ...ScopePropsSchema.shape,
   defaultConnection: ChainConnectionSchema.optional().describe('Connection routing and path presentation.'),
   label: NodeSchema.shape.label,

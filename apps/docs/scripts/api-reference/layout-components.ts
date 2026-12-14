@@ -131,6 +131,8 @@ export const layoutSharedMechanicsApiReferenceConfig = (): ApiReferencePackageCo
         title: { zh: `\`${packageName}\``, en: `\`${packageName}\`` },
         symbols: [
           'LAYOUT_NAMESPACE',
+          'LayoutType',
+          'LayoutType',
           'LAYOUT_MAX_TRACKS_PER_AXIS',
           'LayoutAxisSizeKind',
           'LayoutAxisSizeKind',

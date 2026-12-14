@@ -1,4 +1,5 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRSurface } from '@retikz/standard/presentation';
 import {
   createSurface,
@@ -52,8 +53,8 @@ const createSurfaceContribution = (props: InputSurface, normalized: EmbedChildre
 
   return {
     node: createSurface({
-      namespace: 'standard',
-      type: 'surface',
+      namespace: STANDARD_NAMESPACE,
+      type: StandardType.Surface,
       ...input,
       ...(id === undefined ? {} : { id }),
       child: normalized.children[0],

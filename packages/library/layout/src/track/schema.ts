@@ -22,6 +22,7 @@ import {
   LayoutSpacingArtifactSchema,
   LayoutTrackArtifactSchema,
   LayoutTrackSizeSchema,
+  LayoutType,
   refineUniqueLayoutItemKeys,
 } from '../_layout';
 
@@ -105,7 +106,7 @@ export const TrackLayoutItemSchema = strictObject({
 export const TrackLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
-  type: literal('trackLayout').describe('Composite type for deterministic multi-slot track flow layout.'),
+  type: literal(LayoutType.Track).describe('Composite type for deterministic multi-slot track flow layout.'),
   direction: zodEnum(TrackLayoutDirection)
     .default(TrackLayoutDirection.Vertical)
     .describe('Primary item flow direction.'),

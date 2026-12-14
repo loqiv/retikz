@@ -18,10 +18,11 @@ import {
 } from 'zod';
 import type { ZodType, infer as ZodInfer, input as ZodInput } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../_shared';
 import { SurfaceSchema } from '../presentation';
 import type { IRSurface } from '../presentation';
 
-const BlockIdentityShape = { ...CompositeBaseSchema.shape, namespace: literal('standard') };
+const BlockIdentityShape = { ...CompositeBaseSchema.shape, namespace: literal(STANDARD_NAMESPACE) };
 
 const BlockDrawingSchema: ZodType<IRChild, IRChild> = lazy(() =>
   union([BlockPartSchema, ChildSchema.refine(child => !isBlockPart(child))]),
@@ -63,7 +64,7 @@ const BlockFieldTextSchema = union([string(), strictObject(BlockTextOptionsShape
 
 /** 卡片外壳 Schema，按声明顺序纵向堆叠子项并为头部前后缀装饰提供主题强调色 */
 export const BlockSchema = BlockRegionSchema.extend({
-  type: literal('block'),
+  type: literal(StandardType.Block),
   color: CssColorSchema.optional(),
   note: string()
     .optional()
@@ -72,25 +73,25 @@ export const BlockSchema = BlockRegionSchema.extend({
 
 /** 卡片头部区域 Schema，横向排布可选前置装饰、纵向内容栈与可选后置装饰 */
 export const BlockHeaderSchema = BlockRegionSchema.extend({
-  type: literal('blockHeader'),
+  type: literal(StandardType.BlockHeader),
   prefix: BlockDrawingSchema.optional(),
   suffix: BlockDrawingSchema.optional(),
   contentGap: flexShape.gap.unwrap().optional(),
 }).describe('Header row with optional prefix and suffix drawings around a vertical stack of children.');
 
 /** 卡片主体内容区 Schema，按声明顺序纵向堆叠分区及其他子图 */
-export const BlockContentSchema = BlockRegionSchema.extend({ type: literal('blockContent') }).describe(
+export const BlockContentSchema = BlockRegionSchema.extend({ type: literal(StandardType.BlockContent) }).describe(
   'Body of a card that stacks sections and other drawings in declaration order.',
 );
 
 /** 卡片底部区域 Schema，默认横向排列并靠末端对齐放置操作或附加子图 */
-export const BlockFooterSchema = BlockRegionSchema.extend({ type: literal('blockFooter') }).describe(
+export const BlockFooterSchema = BlockRegionSchema.extend({ type: literal(StandardType.BlockFooter) }).describe(
   'Footer row for actions or other drawings, aligned to the end by default.',
 );
 
 /** 卡片内容分区 Schema，支持可选标题、行内摘要、底部附注以及直接子字段的默认排版配置 */
 export const BlockSectionSchema = BlockRegionSchema.extend({
-  type: literal('blockSection'),
+  type: literal(StandardType.BlockSection),
   columnRatio: BlockColumnRatioSchema.describe('Default label and value weights for direct field children.'),
   fieldDirection: BlockFieldDirectionSchema.describe(
     "Default label and value layout direction for direct field children ('row' or 'column').",
@@ -108,7 +109,7 @@ export const BlockSectionSchema = BlockRegionSchema.extend({
 /** 键值字段行 Schema，支持双列或上下堆叠排布，具名时在首行中点处提供 `in` 与 `out` 连线锚点 */
 export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
   .extend({
-    type: literal('blockField'),
+    type: literal(StandardType.BlockField),
     columnRatio: BlockColumnRatioSchema.describe(
       'Positive label and value weights after the gap. Defaults to the section ratio or [1, 2].',
     ),
@@ -130,14 +131,15 @@ export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
   );
 
 /** 卡片主标题文本 Schema，默认采用 14px、字重 600 与单行省略样式 */
-export const BlockTitleSchema = strictObject({ ...BlockTextShape, type: literal('blockTitle') }).describe(
+export const BlockTitleSchema = strictObject({ ...BlockTextShape, type: literal(StandardType.BlockTitle) }).describe(
   'Primary title text for a card, styled with a default font weight of 600.',
 );
 
 /** 卡片辅助说明文本 Schema，默认采用淡化小字号并支持自动换行，通常紧随主标题之后 */
-export const BlockDescriptionSchema = strictObject({ ...BlockTextShape, type: literal('blockDescription') }).describe(
-  'Secondary text for a short description, typically placed after the card title.',
-);
+export const BlockDescriptionSchema = strictObject({
+  ...BlockTextShape,
+  type: literal(StandardType.BlockDescription),
+}).describe('Secondary text for a short description, typically placed after the card title.');
 
 /** 全部 Standard Block 结构部件按 `type` 区分的判别联合 Schema */
 export const BlockPartSchema = discriminatedUnion('type', [
@@ -216,15 +218,15 @@ export type BlockFieldOptions = Omit<BlockRegionOptions, 'children'> &
  * @template TChild 容器槽位接受的子节点类型
  */
 export type BlockPart<TChild> =
-  | ({ type: 'block' } & BlockOptions<TChild>)
-  | ({ type: 'blockHeader' } & BlockHeaderOptions<TChild>)
-  | ({ type: 'blockContent' | 'blockFooter' } & BlockRegionOptions<TChild>)
-  | ({ type: 'blockSection' } & BlockSectionOptions<TChild>)
-  | ({ type: 'blockField' } & BlockFieldOptions)
-  | ({ type: 'blockTitle' | 'blockDescription' } & BlockTextOptions);
+  | ({ type: typeof StandardType.Block } & BlockOptions<TChild>)
+  | ({ type: typeof StandardType.BlockHeader } & BlockHeaderOptions<TChild>)
+  | ({ type: typeof StandardType.BlockContent | typeof StandardType.BlockFooter } & BlockRegionOptions<TChild>)
+  | ({ type: typeof StandardType.BlockSection } & BlockSectionOptions<TChild>)
+  | ({ type: typeof StandardType.BlockField } & BlockFieldOptions)
+  | ({ type: typeof StandardType.BlockTitle | typeof StandardType.BlockDescription } & BlockTextOptions);
 
 /** 带 `'standard'` 命名空间的全部 Standard Block 结构部件联合 IR 类型 */
-export type IRBlock = { namespace: 'standard' } & BlockPart<IRChild>;
+export type IRBlock = { namespace: typeof STANDARD_NAMESPACE } & BlockPart<IRChild>;
 
 /**
  * 判断一个 Core 子节点是否为 Standard Block 结构部件
@@ -232,4 +234,4 @@ export type IRBlock = { namespace: 'standard' } & BlockPart<IRChild>;
  * @returns 若 `child` 属于 `'standard'` 命名空间且 `type` 为任意 Block 部件则返回 `true`
  */
 export const isBlockPart = (child: IRChild): child is IRBlock =>
-  'namespace' in child && child.namespace === 'standard' && blockTypes.has(child.type);
+  'namespace' in child && child.namespace === STANDARD_NAMESPACE && blockTypes.has(child.type);

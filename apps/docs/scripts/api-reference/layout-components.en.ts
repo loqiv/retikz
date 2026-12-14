@@ -49,8 +49,8 @@ const translations: Readonly<Record<string, string>> = {
     'Input to `createFlexLayout` without the fixed `namespace` and `type` fields. Schema parsing supplies defaults for omitted optional fields',
   'Flex 容器与子项配置，省略的可选字段在 Schema 校验解析时补全默认值':
     'Flex container and item configuration. Schema parsing supplies defaults for omitted optional fields',
-  '包含布局命名空间与 `flexLayout` 类型的 `IRFlexLayout` 对象':
-    'An `IRFlexLayout` object with the layout namespace and `flexLayout` type',
+  '包含布局命名空间与 `flex` 类型的 `IRFlexLayout` 对象':
+    'An `IRFlexLayout` object with the layout namespace and `flex` type',
   '布局包在声明校验、几何求解与编译阶段抛出的结构化错误':
     'Structured error thrown by Layout during input validation, geometry solving or compilation',
   创建布局包结构化错误实例: 'Creates a structured Layout error',
@@ -146,8 +146,7 @@ const translations: Readonly<Record<string, string>> = {
   未填写的可选字段会在后续校验与解析阶段补齐默认值:
     'Validation and resolution supply defaults for omitted optional fields',
   网格容器及子项配置: 'Grid container and item configuration',
-  '附带布局命名空间与 `gridLayout` 类型标识的网格布局输入对象':
-    'Grid input with the layout namespace and `gridLayout` type',
+  '附带布局命名空间与 `grid` 类型标识的网格布局输入对象': 'Grid input with the layout namespace and `grid` type',
   '网格布局编译产物的数据结构，记录容器边界、子项网格位置、轨道几何与间距片段':
     'Grid compilation artifact containing container bounds, grid positions, track geometry and spacing segments',
   网格布局容器的完整输入类型: 'Complete input for a grid container',
@@ -197,8 +196,8 @@ const translations: Readonly<Record<string, string>> = {
     'Options for `createOverlayLayout` without the namespace and type fields supplied by the factory',
   '作者声明的直属叠放子项，按稳定标识顺序排列': 'Direct overlay items in stable identity order',
   叠放容器及子项配置: 'Overlay container and item configuration',
-  '附带布局命名空间与 `overlayLayout` 类型标识的叠放布局输入对象':
-    'Overlay input with the layout namespace and `overlayLayout` type',
+  '附带布局命名空间与 `overlay` 类型标识的叠放布局输入对象':
+    'Overlay input with the layout namespace and `overlay` type',
   叠放布局容器的完整输入类型: 'Complete input for an overlay container',
   叠放布局子项的输入类型: 'Input for an overlay item',
   叠放子项放置配置的输入类型: 'Placement settings for an overlay item',
@@ -413,8 +412,8 @@ const translations: Readonly<Record<string, string>> = {
   '供 `createTrackLayout` 使用的输入配置，省略固定的 `namespace` 与 `type` 字段':
     'Input to `createTrackLayout` without the fixed `namespace` and `type` fields',
   轨道流容器及多槽条目配置: 'TrackLayout container and multi-slot item configuration',
-  '包含布局命名空间与 `trackLayout` 类型标识的 `IRTrackLayout` 对象':
-    'An `IRTrackLayout` object with the layout namespace and `trackLayout` type',
+  '包含布局命名空间与 `track` 类型标识的 `IRTrackLayout` 对象':
+    'An `IRTrackLayout` object with the layout namespace and `track` type',
   '轨道流布局容器的完整持久化 IR 输入类型': 'Complete persistent IR input for a track layout container',
   '作者声明的直属轨道流条目，按绘制顺序排列': 'Direct track layout items in paint order',
   '轨道流多槽条目的持久化 IR 输入类型': 'Persistent IR input for a multi-slot track layout item',
@@ -446,6 +445,11 @@ const translations: Readonly<Record<string, string>> = {
     'Synchronize matching content-driven slot tracks to the widest slot across the entire container',
   '垂直模式下各列独立按本列最宽对齐；水平模式下各条目按自身内容宽排布':
     'In vertical mode each column sizes tracks independently; in horizontal mode each item sizes to its own slot widths',
+  'Layout 复合组件在 Core 中注册使用的类型标识': 'Composite type identifiers registered by Layout with Core',
+  'Layout 复合组件类型标识取值': 'Composite type identifier values for Layout',
+  一维弹性布局容器: 'One-dimensional flex layout container',
+  二维网格轨道布局容器: 'Two-dimensional grid track layout container',
+  共享区域叠放布局容器: 'Shared-region overlay layout container',
 };
 
 /** 复用布局宿主词典，未收录说明仍阻止生成 */

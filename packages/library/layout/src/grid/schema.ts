@@ -21,6 +21,7 @@ import {
   LayoutSpacingArtifactSchema,
   LayoutTrackArtifactSchema,
   LayoutTrackSizeSchema,
+  LayoutType,
   refineUniqueLayoutItemKeys,
 } from '../_layout';
 
@@ -67,7 +68,7 @@ export const GridLayoutItemSchema = LayoutItemBaseSchema.extend({
 export const GridLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
-  type: literal('gridLayout').describe('Composite type for deterministic two-dimensional track layout.'),
+  type: literal(LayoutType.Grid).describe('Composite type for deterministic two-dimensional track layout.'),
   columns: array(LayoutTrackSizeSchema)
     .min(1)
     .max(LAYOUT_MAX_TRACKS_PER_AXIS)

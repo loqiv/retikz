@@ -184,10 +184,10 @@ export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps 
 #### <ApiSourceLink label={"surfaceDefinition"} path={"packages/library/standard/src/presentation/surface/composite.ts"} startLine={12}>surfaceDefinition</ApiSourceLink>
 
 ```ts
-export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_NAMESPACE, typeof SURFACE_TYPE> =
-  defineComposite<typeof STANDARD_NAMESPACE, 'surface', IRSurface>({
+export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_NAMESPACE, typeof StandardType.Surface> =
+  defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Surface, IRSurface>({
     namespace: STANDARD_NAMESPACE,
-    type: SURFACE_TYPE,
+    type: StandardType.Surface,
     schema: SurfaceSchema,
     compile: evaluateSurface,
   });

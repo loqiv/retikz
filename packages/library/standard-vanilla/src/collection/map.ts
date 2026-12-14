@@ -1,4 +1,5 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRMap } from '@retikz/standard/collection';
 import { createMap, mapProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
@@ -60,13 +61,13 @@ export const mapInputEmbedAdapter: InputEmbedAdapter<InputMap> = {
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createMap({ namespace: 'standard', type: 'map', ...props }),
+        node: createMap({ namespace: STANDARD_NAMESPACE, type: StandardType.Map, ...props }),
         providerDependencies: { roots: [mapProvider.key], providers: [mapProvider, pathClipProvider] },
       };
 
     if (props.data !== undefined)
       return {
-        node: createMap({ namespace: 'standard', type: 'map', ...props }),
+        node: createMap({ namespace: STANDARD_NAMESPACE, type: StandardType.Map, ...props }),
         providerDependencies: dataCellDependencies,
       };
 
@@ -74,8 +75,8 @@ export const mapInputEmbedAdapter: InputEmbedAdapter<InputMap> = {
     const normalized = createCellCollector(context, mapProvider);
     return {
       node: createMap({
-        namespace: 'standard',
-        type: 'map',
+        namespace: STANDARD_NAMESPACE,
+        type: StandardType.Map,
         ...input,
         entries: entries.map((entry, index) => ({
           key: normalized.normalize(entry.key, ['entries', index, 'key']),

@@ -3,7 +3,7 @@ import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/found
 import { literal, strictObject, union, number } from 'zod';
 import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { ShapePathSchema, ShapeVertexAngleSchema } from '../_shared';
 
 /**
@@ -20,7 +20,7 @@ const properties = {
   /** 所属标准图形命名空间，固定为 `'standard'` */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合图形类型标记，固定为 `'star'` */
-  type: literal('star').describe('Composite type for the star shape.'),
+  type: literal(StandardType.Star).describe('Composite type for the star shape.'),
   /** 星形中心的笛卡尔坐标 */
   center: PositionSchema.describe('Star center coordinates.'),
   /** 星形外角顶点数，必须为不小于 `2` 的整数 */

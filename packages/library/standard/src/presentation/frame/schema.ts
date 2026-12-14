@@ -11,7 +11,7 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, strictObject } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { StandardPathBorderStyleSchema } from '../_shared/path-style';
 
 /** 画框标题区中主标题与辅助说明的排列方向 */
@@ -61,7 +61,7 @@ export const FrameBorderSchema = strictObject({
  */
 export const FrameSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal('frame').describe('Composite type for a bordered semantic group of Core nodes.'),
+  type: literal(StandardType.Frame).describe('Composite type for a bordered semantic group of Core nodes.'),
   ...ScopePropsSchema.shape,
   id: NonBlankStringSchema.optional().describe('Optional stable identity for the compiled outer Scope.'),
   localNamespace: ScopePropsSchema.shape.localNamespace

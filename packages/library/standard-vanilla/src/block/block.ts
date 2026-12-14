@@ -1,6 +1,7 @@
 import { pathClipProvider } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import { blockProviders, createBlock, createBlockBuilders, mapBlockChildren } from '@retikz/standard/block';
 import type { BlockPart } from '@retikz/standard/block';
 import { RetikzStandardError, RetikzStandardErrorCode, surfaceProvider } from '@retikz/standard/presentation';
@@ -14,7 +15,7 @@ import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
  * 当调用上下文缺少 `normalizeChildren` 时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const blockInputEmbedAdapter: InputEmbedAdapter<BlockPart<InputChild>> = {
-  kind: 'standard.block',
+  kind: `${STANDARD_NAMESPACE}.${StandardType.Block}`,
   /**
    * 将单个 Block 部件及其槽位内的 Vanilla 子图元下沉为 Standard Block 节点与依赖集合
    * @param part 待下沉的 Block 结构部件，可包含嵌套的 Vanilla 子图元

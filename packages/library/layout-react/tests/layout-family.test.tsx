@@ -165,7 +165,7 @@ describe('Layout React 布局系列', () => {
     );
 
     expect(result.ir.children[0]).toMatchObject({
-      type: 'flexLayout',
+      type: 'flex',
       children: [{ kind: 'flex', key: 'ir-key', child: { type: 'node', position: [1, 2] } }],
     });
   });
@@ -178,7 +178,7 @@ describe('Layout React 布局系列', () => {
     );
 
     expect(result.ir.children[0]).toMatchObject({
-      type: 'flexLayout',
+      type: 'flex',
       children: [{ kind: 'flex', child: { type: 'node', position: [1, 2] } }],
     });
     expect((result.ir.children[0] as { children: Array<Record<string, unknown>> }).children[0]).not.toHaveProperty(
@@ -243,7 +243,7 @@ describe('Layout React 布局系列', () => {
     );
 
     expect(result.ir.children[0]).toMatchObject({
-      type: 'gridLayout',
+      type: 'grid',
       children: [
         { kind: 'grid', key: 'first', child: { id: 'first' } },
         { kind: 'grid', key: 'second', child: { id: 'second' } },
@@ -278,7 +278,7 @@ describe('Layout React 布局系列', () => {
     );
 
     expect(result.ir.children[0]).toMatchObject({
-      type: 'flexLayout',
+      type: 'flex',
       children: [{ kind: 'flex', key: 'foreign', child: { type: 'node', id: 'foreign', position: [0, 0] } }],
     });
   });

@@ -14,10 +14,10 @@
 
 <ApiTable>
 
-| 成员                  | 类型        | 默认值 | 说明                                                                                              |
-| --------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------------- |
-| `readonly authoring?` | `unknown`   | —      | 可选的自定义来源元数据，由 React 收集器透传并在场景归一化时原样保留，不进入持久化 IR              |
-| `readonly children?`  | `ReactNode` | `[]`   | 轨道流布局的直属条目，每项必须为 `TrackLayoutItem`（支持数组与 `Fragment`，自动忽略空值和布尔值） |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `readonly authoring?` | `unknown` | — | 可选的自定义来源元数据，由 React 收集器透传并在场景归一化时原样保留，不进入持久化 IR |
+| `readonly children?` | `ReactNode` | `[]` | 轨道流布局的直属条目，每项必须为 `TrackLayoutItem`（支持数组与 `Fragment`，自动忽略空值和布尔值） |
 
 </ApiTable>
 
@@ -30,11 +30,10 @@ export declare const TrackLayout: {
   (props: TrackLayoutProps, context?: any): ReactNode;
 };
 
-export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children'> &
-  Readonly<{
+export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children'> & Readonly<{
     authoring?: unknown;
     children?: ReactNode;
-  }>;
+}>;
 ```
 
 </DocTab>
@@ -51,11 +50,11 @@ export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children'> &
 
 <ApiTable>
 
-| 成员                 | 类型        | 默认值 | 说明                                                                                                                                                            |
-| -------------------- | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly children?` | `ReactNode` | —      | 按从左到右顺序映射到槽位 `0..k-1` 的直接 JSX 子元素（透明展开 `Fragment` 与数组，忽略直接 `null`/`undefined`/布尔值；显式空槽或单槽覆写使用 `TrackLayoutSlot`） |
-| `readonly itemKey?`  | `string`    | —      | 当前条目在轨道流容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性                                       |
-| 错误                 | `—`         | —      | 被直接渲染在 `TrackLayout` 之外时抛出                                                                                                                           |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `readonly children?` | `ReactNode` | — | 按从左到右顺序映射到槽位 `0..k-1` 的直接 JSX 子元素（透明展开 `Fragment` 与数组，忽略直接 `null`/`undefined`/布尔值；显式空槽或单槽覆写使用 `TrackLayoutSlot`） |
+| `readonly itemKey?` | `string` | — | 当前条目在轨道流容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性 |
+| 错误 | `—` | — | 被直接渲染在 `TrackLayout` 之外时抛出 |
 
 </ApiTable>
 
@@ -66,11 +65,10 @@ export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children'> &
 ```ts
 export declare const TrackLayoutItem: FC<TrackLayoutItemProps>;
 
-export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slots'> &
-  Readonly<{
+export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slots'> & Readonly<{
     itemKey?: string;
     children?: ReactNode;
-  }>;
+}>;
 ```
 
 </DocTab>
@@ -85,10 +83,10 @@ export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slo
 
 <ApiTable>
 
-| 成员                | 类型              | 默认值 | 说明                                       |
-| ------------------- | ----------------- | ------ | ------------------------------------------ |
-| `readonly justify?` | `LayoutAlignment` | —      | 可选的单槽水平对齐覆写，优先于轨道默认对齐 |
-| 错误                | `—`               | —      | 被直接渲染在 `TrackLayoutItem` 之外时抛出  |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `readonly justify?` | `LayoutAlignment` | — | 可选的单槽水平对齐覆写，优先于轨道默认对齐 |
+| 错误 | `—` | — | 被直接渲染在 `TrackLayoutItem` 之外时抛出 |
 
 </ApiTable>
 
@@ -100,10 +98,10 @@ export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slo
 
 <ApiTable>
 
-| 成员                 | 类型    | 默认值 | 说明                                     |
-| -------------------- | ------- | ------ | ---------------------------------------- |
-| `readonly children?` | `never` | —      | 省略 `children` 与 `ir` 表示显式空槽占位 |
-| `readonly ir?`       | `never` | —      | 省略 `children` 与 `ir` 表示显式空槽占位 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `readonly children?` | `never` | — | 省略 `children` 与 `ir` 表示显式空槽占位 |
+| `readonly ir?` | `never` | — | 省略 `children` 与 `ir` 表示显式空槽占位 |
 
 </ApiTable>
 
@@ -113,10 +111,10 @@ export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slo
 
 <ApiTable>
 
-| 成员                | 类型        | 默认值 | 说明                                              |
-| ------------------- | ----------- | ------ | ------------------------------------------------- |
-| `readonly children` | `ReactNode` | —      | 放入当前槽位的单个可绘制 JSX 子元素，与 `ir` 互斥 |
-| `readonly ir?`      | `never`     | —      | 与 `children` 互斥                                |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `readonly children` | `ReactNode` | — | 放入当前槽位的单个可绘制 JSX 子元素，与 `ir` 互斥 |
+| `readonly ir?` | `never` | — | 与 `children` 互斥 |
 
 </ApiTable>
 
@@ -126,10 +124,10 @@ export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slo
 
 <ApiTable>
 
-| 成员                 | 类型                             | 默认值 | 说明                                                    |
-| -------------------- | -------------------------------- | ------ | ------------------------------------------------------- |
-| `readonly children?` | `never`                          | —      | 与 `ir` 互斥                                            |
-| `readonly ir`        | `InputEmbedContribution['node']` | —      | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `readonly children?` | `never` | — | 与 `ir` 互斥 |
+| `readonly ir` | `InputEmbedContribution['node']` | — | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥 |
 
 </ApiTable>
 
@@ -141,22 +139,17 @@ export type TrackLayoutItemProps = Omit<IRTrackLayoutItem, 'key' | 'kind' | 'slo
 export declare const TrackLayoutSlot: FC<TrackLayoutSlotProps>;
 
 export type TrackLayoutSlotProps = Readonly<{
-  justify?: LayoutAlignment;
-}> &
-  (
-    | Readonly<{
-        children?: never;
-        ir?: never;
-      }>
-    | Readonly<{
-        children: ReactNode;
-        ir?: never;
-      }>
-    | Readonly<{
-        children?: never;
-        ir: InputEmbedContribution['node'];
-      }>
-  );
+    justify?: LayoutAlignment;
+}> & (Readonly<{
+    children?: never;
+    ir?: never;
+}> | Readonly<{
+    children: ReactNode;
+    ir?: never;
+}> | Readonly<{
+    children?: never;
+    ir: InputEmbedContribution['node'];
+}>);
 ```
 
 </DocTab>
@@ -175,13 +168,13 @@ export type TrackLayoutSlotProps = Readonly<{
 
 <ApiTable>
 
-| 成员                | 类型                                  | 默认值 | 说明                                                                                                                    |
-| ------------------- | ------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `children?`         | `ReadonlyArray<InputTrackLayoutItem>` | `[]`   | 按声明顺序排列的轨道流布局直属条目列表                                                                                  |
-| `guides?`           | `LayoutGuideInput`                    | —      | 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） |
-| `options` (参数)    | `TrackLayoutOptions`                  | —      | 容器箱体、排布方向、折列、轨道作用域、槽轨道定义、间距、对齐、辅助参考线及多槽条目配置                                  |
-| `authoring?` (参数) | `unknown`                             | —      | 可选的自定义来源元数据，会在场景归一化时原样保留供上层消费，不进入持久化 IR                                             |
-| 返回值              | `InputEmbed<TrackLayoutOptions>`      | —      | 可直接加入场景或父级布局的 `InputEmbed` 对象                                                                            |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `children?` | `ReadonlyArray<InputTrackLayoutItem>` | `[]` | 按声明顺序排列的轨道流布局直属条目列表 |
+| `guides?` | `LayoutGuideInput` | — | 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） |
+| `options` (参数) | `TrackLayoutOptions` | — | 容器箱体、排布方向、折列、轨道作用域、槽轨道定义、间距、对齐、辅助参考线及多槽条目配置 |
+| `authoring?` (参数) | `unknown` | — | 可选的自定义来源元数据，会在场景归一化时原样保留供上层消费，不进入持久化 IR |
+| 返回值 | `InputEmbed<TrackLayoutOptions>` | — | 可直接加入场景或父级布局的 `InputEmbed` 对象 |
 
 </ApiTable>
 
@@ -193,8 +186,8 @@ export type TrackLayoutSlotProps = Readonly<{
 export declare const trackLayout: (options: TrackLayoutOptions, authoring?: unknown) => InputEmbed<TrackLayoutOptions>;
 
 export type TrackLayoutOptions = Omit<InputTrackLayoutConfig, 'children'> & {
-  guides?: LayoutGuideInput;
-  children?: ReadonlyArray<InputTrackLayoutItem>;
+    guides?: LayoutGuideInput;
+    children?: ReadonlyArray<InputTrackLayoutItem>;
 };
 ```
 
@@ -208,15 +201,17 @@ export type TrackLayoutOptions = Omit<InputTrackLayoutConfig, 'children'> & {
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员         | 类型                                                                                                                                                                                                               | 默认值 | 说明                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | 覆写当前条目内槽位的垂直对齐方式         |
-| `key?`       | `string`                                                                                                                                                                                                           | —      | 可选稳定身份；省略时按 source index 生成 |
-| `kind`       | `"track"`                                                                                                                                                                                                          | —      | 轨道流布局条目判别字段                   |
-| `margin?`    | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`    | 包裹全部槽位外边界的条目外边距           |
-| `slots`      | `ReadonlyArray<InputTrackLayoutSlot>`                                                                                                                                                                              | —      | 按从左到右排列的槽位输入列表             |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | 覆写当前条目内槽位的垂直对齐方式 |
+| `key?` | `string` | — | 可选稳定身份；省略时按 source index 生成 |
+| `kind` | `"track"` | — | 轨道流布局条目判别字段 |
+| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | 包裹全部槽位外边界的条目外边距 |
+| `slots` | `ReadonlyArray<InputTrackLayoutSlot>` | — | 按从左到右排列的槽位输入列表 |
 
 </ApiTable>
 
@@ -226,7 +221,7 @@ export type TrackLayoutOptions = Omit<InputTrackLayoutConfig, 'children'> & {
 
 ```ts
 export type InputTrackLayoutItem = Omit<IRTrackLayoutItem, 'slots'> & {
-  slots: ReadonlyArray<InputTrackLayoutSlot>;
+    slots: ReadonlyArray<InputTrackLayoutSlot>;
 };
 ```
 
@@ -237,13 +232,10 @@ export type InputTrackLayoutItem = Omit<IRTrackLayoutItem, 'slots'> & {
 #### <ApiSourceLink label={"InputTrackLayoutSlot"} path={"packages/library/layout-vanilla/src/normalize/types.ts"} startLine={33}>InputTrackLayoutSlot</ApiSourceLink>
 
 ```ts
-export type InputTrackLayoutSlot =
-  | InputChild
-  | null
-  | Readonly<{
-      child: InputChild | null;
-      justify?: LayoutAlignment;
-    }>;
+export type InputTrackLayoutSlot = InputChild | null | Readonly<{
+    child: InputChild | null;
+    justify?: LayoutAlignment;
+}>;
 ```
 
 #### <ApiSourceLink label={"trackLayoutInputEmbedAdapter"} path={"packages/library/layout-vanilla/src/track-layout.ts"} startLine={16}>trackLayoutInputEmbedAdapter</ApiSourceLink>
@@ -263,10 +255,10 @@ export declare const trackLayoutInputEmbedAdapter: InputEmbedAdapter<TrackLayout
 
 <ApiTable>
 
-| 成员           | 类型                     | 默认值 | 说明                                                             |
-| -------------- | ------------------------ | ------ | ---------------------------------------------------------------- |
-| `input` (参数) | `InputTrackLayoutConfig` | —      | 轨道流容器及多槽条目配置                                         |
-| 返回值         | `IRTrackLayout`          | —      | 包含布局命名空间与 `trackLayout` 类型标识的 `IRTrackLayout` 对象 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `input` (参数) | `InputTrackLayoutConfig` | — | 轨道流容器及多槽条目配置 |
+| 返回值 | `IRTrackLayout` | — | 包含布局命名空间与 `track` 类型标识的 `IRTrackLayout` 对象 |
 
 </ApiTable>
 
@@ -286,21 +278,23 @@ export type InputTrackLayoutConfig = Omit<IRTrackLayout, 'namespace' | 'type'>;
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"TrackLayoutArtifact"} path={"packages/library/layout/src/track/schema.ts"} startLine={217}>TrackLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayoutArtifact"} path={"packages/library/layout/src/track/schema.ts"} startLine={200}>TrackLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员        | 类型                                                                                                                                                       | 默认值 | 说明                                                     |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------- |
-| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —      | 已求解的容器几何。                                       |
-| `items`     | `ZodInfer<typeof TrackLayoutArtifactSchema.shape["items"]>`                                                                                                | —      | 按作者声明顺序排列的多槽条目定位结果。                   |
-| `kind`      | `"track"`                                                                                                                                                  | —      | TrackLayout 产物的判别字段。                             |
-| `lines`     | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; tracks: Array<{ start: number; size: number; }>; }>`   | —      | 按最终物理顺序排列的折列或折行几何与轨道列表。           |
-| `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | — | 已求解的容器几何。 |
+| `items` | `ZodInfer<typeof TrackLayoutArtifactSchema.shape["items"]>` | — | 按作者声明顺序排列的多槽条目定位结果。 |
+| `kind` | `"track"` | — | TrackLayout 产物的判别字段。 |
+| `lines` | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; tracks: Array<{ start: number; size: number; }>; }>` | — | 按最终物理顺序排列的折列或折行几何与轨道列表。 |
+| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | — | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。 |
 
 </ApiTable>
 
@@ -320,30 +314,30 @@ export type TrackLayoutArtifact = ZodInfer<typeof TrackLayoutArtifactSchema>;
 
 ```ts
 export const TrackLayoutDirection = {
-  Vertical: 'vertical',
-  Horizontal: 'horizontal',
+    Vertical: 'vertical',
+    Horizontal: 'horizontal',
 } as const;
 
 export type TrackLayoutDirection = ValueOf<typeof TrackLayoutDirection>;
 ```
 
-#### <ApiSourceLink label={"TrackLayoutWrap"} path={"packages/library/layout/src/track/schema.ts"} startLine={38}>TrackLayoutWrap</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayoutWrap"} path={"packages/library/layout/src/track/schema.ts"} startLine={41}>TrackLayoutWrap</ApiSourceLink>
 
 ```ts
 export const TrackLayoutWrap = {
-  NoWrap: 'nowrap',
-  Wrap: 'wrap',
+    NoWrap: 'nowrap',
+    Wrap: 'wrap',
 } as const;
 
 export type TrackLayoutWrap = ValueOf<typeof TrackLayoutWrap>;
 ```
 
-#### <ApiSourceLink label={"TrackLayoutTrackScope"} path={"packages/library/layout/src/track/schema.ts"} startLine={46}>TrackLayoutTrackScope</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayoutTrackScope"} path={"packages/library/layout/src/track/schema.ts"} startLine={52}>TrackLayoutTrackScope</ApiSourceLink>
 
 ```ts
 export const TrackLayoutTrackScope = {
-  Uniform: 'uniform',
-  PerLine: 'per-line',
+    Uniform: 'uniform',
+    PerLine: 'per-line',
 } as const;
 
 export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
@@ -357,10 +351,10 @@ export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
 
 <ApiTable>
 
-| 成员    | 类型      | 默认值 | 说明                   |
-| ------- | --------- | ------ | ---------------------- |
-| `kind`  | `"fixed"` | —      | 轨道尺寸策略的判别字段 |
-| `value` | `number`  | —      | 固定非负轨道宽度       |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `"fixed"` | — | 轨道尺寸策略的判别字段 |
+| `value` | `number` | — | 固定非负轨道宽度 |
 
 </ApiTable>
 
@@ -370,10 +364,10 @@ export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
 
 <ApiTable>
 
-| 成员   | 类型                     | 默认值 | 说明                                     |
-| ------ | ------------------------ | ------ | ---------------------------------------- |
-| `kind` | `"content"`              | —      | 轨道尺寸策略的判别字段                   |
-| `mode` | `"minimum" \| "natural"` | —      | 使用 minimum 最小贡献或 natural 自然贡献 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `"content"` | — | 轨道尺寸策略的判别字段 |
+| `mode` | `"minimum" \| "natural"` | — | 使用 minimum 最小贡献或 natural 自然贡献 |
 
 </ApiTable>
 
@@ -383,10 +377,10 @@ export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
 
 <ApiTable>
 
-| 成员     | 类型         | 默认值 | 说明                       |
-| -------- | ------------ | ------ | -------------------------- |
-| `factor` | `number`     | —      | 有限剩余空间中的正份额权重 |
-| `kind`   | `"fraction"` | —      | 轨道尺寸策略的判别字段     |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `factor` | `number` | — | 有限剩余空间中的正份额权重 |
+| `kind` | `"fraction"` | — | 轨道尺寸策略的判别字段 |
 
 </ApiTable>
 
@@ -396,11 +390,11 @@ export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
 
 <ApiTable>
 
-| 成员   | 类型                                                                                                                               | 默认值 | 说明                                              |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------- |
-| `kind` | `"minmax"`                                                                                                                         | —      | 轨道尺寸策略的判别字段                            |
-| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | —      | 固定、内容或份额上界；固定上下界时 max 不小于 min |
-| `min`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }`                                          | —      | 固定或内容下界，不接受份额轨道                    |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `"minmax"` | — | 轨道尺寸策略的判别字段 |
+| `max` | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | — | 固定、内容或份额上界；固定上下界时 max 不小于 min |
+| `min` | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }` | — | 固定或内容下界，不接受份额轨道 |
 
 </ApiTable>
 
@@ -410,10 +404,10 @@ export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
 
 <ApiTable>
 
-| 成员       | 类型                                                    | 默认值 | 说明                               |
-| ---------- | ------------------------------------------------------- | ------ | ---------------------------------- |
-| `justify?` | `"start" \| "center" \| "end" \| "stretch"`             | —      | 当前槽位轨道的默认水平对齐方式     |
-| `size?`    | `ZodInput<typeof TrackLayoutTrackSchema.shape["size"]>` | —      | 覆盖当前槽位默认尺寸策略的轨道定义 |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `justify?` | `"start" \| "center" \| "end" \| "stretch"` | — | 当前槽位轨道的默认水平对齐方式 |
+| `size?` | `ZodInput<typeof TrackLayoutTrackSchema.shape["size"]>` | — | 覆盖当前槽位默认尺寸策略的轨道定义 |
 
 </ApiTable>
 
@@ -432,62 +426,42 @@ export type IRTrackLayoutTrack = ZodInput<typeof TrackLayoutTrackSchema>;
 #### <ApiSourceLink label={"IRTrackLayoutSlot"} path={"packages/library/layout/src/track/schema.ts"} startLine={182}>IRTrackLayoutSlot</ApiSourceLink>
 
 ```ts
-export type IRTrackLayoutSlot =
-  | IRChild
-  | null
-  | {
-      child: IRChild | null;
-      justify?: LayoutAlignment;
-    };
+export type IRTrackLayoutSlot = ZodInput<typeof TrackLayoutSlotSchema>;
 ```
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRTrackLayout"} path={"packages/library/layout/src/track/schema.ts"} startLine={199}>IRTrackLayout</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="直接属性">
-
-其余属性继承自 `ZodInput<typeof TrackLayoutSchema>`，并移除 `'children'`。完整组合关系见“类型定义”
-
-<ApiTable>
-
-| 成员        | 类型                       | 默认值 | 说明                                     |
-| ----------- | -------------------------- | ------ | ---------------------------------------- |
-| `children?` | `Array<IRTrackLayoutItem>` | `[]`   | 作者声明的直属轨道流条目，按绘制顺序排列 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export type IRTrackLayout = Omit<ZodInput<typeof TrackLayoutSchema>, 'children'> & {
-  children?: Array<IRTrackLayoutItem>;
-};
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"IRTrackLayoutItem"} path={"packages/library/layout/src/track/schema.ts"} startLine={193}>IRTrackLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRTrackLayout"} path={"packages/library/layout/src/track/schema.ts"} startLine={188}>IRTrackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutSchema"} path={"packages/library/layout/src/track/schema.ts"} startLine={106}>TrackLayoutSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="属性">
 
+
+
 <ApiTable>
 
-| 成员         | 类型                                                                                                                                                                                                               | 默认值 | 说明                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | 覆写当前条目内槽位的垂直对齐方式         |
-| `key?`       | `string`                                                                                                                                                                                                           | —      | 可选稳定身份；省略时按 source index 生成 |
-| `kind`       | `"track"`                                                                                                                                                                                                          | —      | 轨道流布局条目判别字段                   |
-| `margin?`    | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`    | 包裹全部槽位外边界的条目外边距           |
-| `slots`      | `Array<IRTrackLayoutSlot>`                                                                                                                                                                                         | —      | 条目内按从左到右排列的槽位列表           |
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `alignContent?` | `"start" \| "center" \| "end" \| "stretch" \| "space-between" \| "space-around" \| "space-evenly"` | `"start"` | 内容区垂直剩余空间的分布方式 |
+| `alignItems?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | `"start"` | 条目内各槽位默认的垂直对齐方式 |
+| `children?` | `ZodInput<typeof TrackLayoutSchema.shape["children"]>` | `[]` | 按绘制顺序排列、由作者声明的多槽轨道流条目 |
+| `direction?` | `"horizontal" \| "vertical"` | `"vertical"` | 条目主排布方向（vertical 按列排列、horizontal 按行排列） |
+| `gap?` | `number \| { row: number; column: number; }` | `0` | 条目与折列/折行之间的行列间距；数字同时应用于双轴 |
+| `id?` | `string` | — | 场景中的声明地址，不发布组件几何。 |
+| `justifyContent?` | `"start" \| "center" \| "end" \| "stretch" \| "space-between" \| "space-around" \| "space-evenly"` | `"start"` | 内容区水平剩余空间的分布方式 |
+| `key?` | `string` | — | 同级子项的协调身份，省略时使用字符串索引。 |
+| `namespace` | `"layout"` | — | Layout 排版能力的复合组件命名空间 |
+| `overflow?` | `"visible" \| "clip"` | `"visible"` | 视觉溢出保持可见或裁切到容器分配区域的策略 |
+| `padding?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | 从容器分配区域到内容区域的内边距 |
+| `paintOnly?` | `true` | — | 绘制容器但不向外发布名称或布局贡献。 |
+| `pointerEvents?` | `"none"` | — | 禁用容器的指针命中，不改变布局。 |
+| `size?` | `ZodInput<typeof TrackLayoutSchema.shape["size"]>` | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | 包含内边距的容器双轴分配尺寸策略 |
+| `slotGap?` | `number` | `0` | 条目内部相邻槽位之间的水平间距 |
+| `tracks?` | `ZodInput<typeof TrackLayoutSchema.shape["tracks"]>` | `[]` | 可选有序槽轨道定义；省略或不足时槽 0 默认内容宽、槽 1 起默认 1fr |
+| `trackScope?` | `"uniform" \| "per-line"` | `"uniform"` | 内容驱动槽轨道宽度的同步作用域（uniform 全局对齐，per-line 按列或按条独立） |
+| `type` | `"track"` | — | 确定性多槽轨道流布局的复合组件类型 |
+| `wrap?` | `"wrap" \| "nowrap"` | `"nowrap"` | 主轴空间不足时整条折列或折行的策略 |
 
 </ApiTable>
 
@@ -496,16 +470,12 @@ export type IRTrackLayout = Omit<ZodInput<typeof TrackLayoutSchema>, 'children'>
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRTrackLayoutItem = Omit<ZodInput<typeof TrackLayoutItemSchema>, 'slots'> & {
-  slots: Array<IRTrackLayoutSlot>;
-};
+export type IRTrackLayout = ZodInput<typeof TrackLayoutSchema>;
 ```
 
 </DocTab>
 
-</DocTabs>
-
-#### <ApiSourceLink label={"TrackLayoutSchema"} path={"packages/library/layout/src/track/schema.ts"} startLine={106}>TrackLayoutSchema</ApiSourceLink>
+<DocTab value="schema" label="Schema">
 
 <ZodSchema
   name="TrackLayoutSchema"
@@ -531,22 +501,53 @@ export type IRTrackLayoutItem = Omit<ZodInput<typeof TrackLayoutItemSchema>, 'sl
 
 `TrackLayoutItem` 使用有序多槽字段 `slots` 替代单子项 `child`，完整子项联合见 [LayoutItemSchema](/library/layout/mechanics/reference#layoutitemschema)，本容器的多槽写法与行为规则见[使用指南](/library/layout/track-layout/usage)。
 
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"IRTrackLayoutItem"} path={"packages/library/layout/src/track/schema.ts"} startLine={185}>IRTrackLayoutItem</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+
+
+<ApiTable>
+
+| 成员 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"` | — | 覆写当前条目内槽位的垂直对齐方式 |
+| `key?` | `string` | — | 可选稳定身份；省略时按 source index 生成 |
+| `kind` | `"track"` | — | 轨道流布局条目判别字段 |
+| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | 包裹全部槽位外边界的条目外边距 |
+| `slots` | `Array<IRChild \| { child: IRChild \| null; justify?: "start" \| "center" \| "end" \| "stretch" \| undefined; } \| null>` | — | 条目内按从左到右排列的槽位列表，至少包含一个非空子图形 |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
+
+```ts
+export type IRTrackLayoutItem = ZodInput<typeof TrackLayoutItemSchema>;
+```
+
+</DocTab>
+
+</DocTabs>
+
 ## 扩展定义与注册
 
 #### <ApiSourceLink label={"trackLayoutDefinition"} path={"packages/library/layout/src/track/composite.ts"} startLine={13}>trackLayoutDefinition</ApiSourceLink>
 
 ```ts
-export const trackLayoutDefinition: CompositeDefinition<
-  IRTrackLayout,
-  typeof LAYOUT_NAMESPACE,
-  'trackLayout',
-  TrackLayoutArtifact
-> = defineComposite({
-  namespace: LAYOUT_NAMESPACE,
-  type: 'trackLayout',
-  schema: TrackLayoutSchema,
-  compile: compileTrackLayout,
-  artifactSchema: TrackLayoutArtifactSchema,
+export const trackLayoutDefinition: CompositeDefinition<IRTrackLayout, typeof LAYOUT_NAMESPACE, typeof LayoutType.Track, TrackLayoutArtifact> = defineComposite({
+    namespace: LAYOUT_NAMESPACE,
+    type: LayoutType.Track,
+    schema: TrackLayoutSchema,
+    compile: compileTrackLayout,
+    artifactSchema: TrackLayoutArtifactSchema,
 });
 ```
 

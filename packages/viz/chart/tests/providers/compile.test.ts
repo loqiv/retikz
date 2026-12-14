@@ -873,7 +873,7 @@ describe('Chart 提供者通过 Core 编译', () => {
     }
 
     const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
-    const artifact = result.artifacts.find(value => value.type === 'flexLayout');
+    const artifact = result.artifacts.find(value => value.type === 'flex');
     if (artifact === undefined) throw new Error('Expected Chart presentation FlexLayout compile artifact');
 
     const flex = FlexLayoutArtifactSchema.parse(artifact.value);

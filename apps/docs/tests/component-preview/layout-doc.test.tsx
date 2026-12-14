@@ -1,4 +1,4 @@
-import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
+import { FlexLayout, FlexLayoutItem, GridLayout, GridLayoutItem } from '@retikz/layout-react';
 import { Layout, Node } from '@retikz/react';
 import { Legend, LegendItem, LegendTitle } from '@retikz/standard-react/presentation';
 import { createGrid, LegendContentKind } from '@retikz/standard/presentation';
@@ -95,5 +95,26 @@ describe('Layout 文档演示', () => {
   it('从 Flex 示例生成 Vanilla 布局调用', () => {
     const preview = buildPreviewIR(FlexGeometryCanonical);
     expect(buildVanillaPreview(preview).code).toContain('flexLayout(');
+  });
+
+  it('在包含 layout.grid 与 standard.grid 时按命名空间隔离定义且正常渲染', () => {
+    const GridWithNestedStandardGrid: FC = () => (
+      <Layout width={160} height={100}>
+        <GridLayout columns={[{ kind: 'fixed', value: 80 }]}>
+          <GridLayoutItem
+            itemKey="grid"
+            ir={createGrid({ bounds: { start: [0, 0], end: [40, 40] }, line: { spacing: 20 } })}
+          />
+        </GridLayout>
+      </Layout>
+    );
+
+    const preview = buildPreviewIR(GridWithNestedStandardGrid);
+    const vanilla = buildVanillaPreview(preview);
+
+    expect(vanilla.code).toContain('gridLayout(');
+    expect(vanilla.code).toContain('const compile = { composites: [gridDefinition] };');
+    expect(vanilla.code).not.toContain('gridLayoutDefinition');
+    expect(vanilla.svg).toContain('<svg');
   });
 });

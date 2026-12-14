@@ -11,9 +11,10 @@ import type {
 } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
-import { compileGridLayout, createGridLayout, requiredLayoutProbe } from '@retikz/layout';
+import { compileGridLayout, createGridLayout, LAYOUT_NAMESPACE, LayoutType, requiredLayoutProbe } from '@retikz/layout';
 import type { IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout';
 
+import { STANDARD_NAMESPACE, StandardType } from '../_shared';
 import { createSurface } from '../presentation';
 import type { IRSurface } from '../presentation';
 import { compileSurfaceContent } from '../presentation/surface/pipeline';
@@ -56,14 +57,14 @@ const nested = (child: Lowered, path: PropertyPath) =>
 const host = {
   node: (node: IRNode): Lowered => ({ node, slots: [] }),
   surface: ({ child, ...props }: SurfaceOptions & { child: Lowered }): Lowered => ({
-    node: createSurface({ ...props, namespace: 'standard', type: 'surface', child: child.node }),
+    node: createSurface({ ...props, namespace: STANDARD_NAMESPACE, type: StandardType.Surface, child: child.node }),
     slots: nested(child, ['child']),
   }),
   flex: ({ children, ...props }: FlexOptions & { children: Array<FlexItem<Lowered>> }): Lowered => ({
     node: {
       ...props,
-      namespace: 'layout',
-      type: 'flexLayout',
+      namespace: LAYOUT_NAMESPACE,
+      type: LayoutType.Flex,
       children: children.map(({ child, ...item }) => ({ ...item, child: child.node })),
     },
     slots: children.flatMap(({ child }, index) => nested(child, ['children', index, 'child'])),
@@ -323,7 +324,10 @@ const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: 
 const compileField = (options: BlockFieldOptions, context: CompositeCompileContext): CompositeEvaluationResult => {
   const { size, ...row } = options;
   if (size !== undefined) {
-    const child: Lowered = { node: { namespace: 'standard', type: 'blockField', ...row }, slots: [] };
+    const child: Lowered = {
+      node: { namespace: STANDARD_NAMESPACE, type: StandardType.BlockField, ...row },
+      slots: [],
+    };
     const wrapper = host.flex({ direction: 'column', size, children: [{ kind: 'flex', grow: 1, child }] });
     return evaluateBlockChild(context, wrapper.node);
   }
@@ -396,7 +400,12 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
     alignItems,
     children: cells.map(child => ({ kind: 'grid', child })),
   });
-  const surface = createSurface({ namespace: 'standard', type: 'surface', ...appearance, child: grid });
+  const surface = createSurface({
+    namespace: STANDARD_NAMESPACE,
+    type: StandardType.Surface,
+    ...appearance,
+    child: grid,
+  });
   if (context.evaluation.kind === 'contribution') return evaluateBlockChild(context, surface);
 
   return compileSurfaceContent(surface, context, (next, proposal) => {
@@ -431,30 +440,30 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
 
 const layoutPart = (part: BlockPart<Lowered>, color: string, note?: string): Lowered => {
   switch (part.type) {
-    case 'blockTitle': {
+    case StandardType.BlockTitle: {
       const { type: _type, ...props } = part;
       void _type;
       return blockTitle(props, note);
     }
-    case 'blockDescription': {
+    case StandardType.BlockDescription: {
       const { type: _type, ...props } = part;
       void _type;
       return blockDescription(props);
     }
-    case 'blockField': {
-      return { node: { namespace: 'standard', ...part }, slots: [] };
+    case StandardType.BlockField: {
+      return { node: { namespace: STANDARD_NAMESPACE, ...part }, slots: [] };
     }
-    case 'blockSection': {
+    case StandardType.BlockSection: {
       const { type: _type, ...props } = part;
       void _type;
       return blockSection(props);
     }
-    case 'blockHeader': {
+    case StandardType.BlockHeader: {
       const { type: _type, ...props } = part;
       void _type;
       return blockHeader(props, color);
     }
-    case 'block': {
+    case StandardType.Block: {
       const { type, color: _color, note: _note, ...props } = part;
       void _color;
       void _note;
@@ -462,7 +471,7 @@ const layoutPart = (part: BlockPart<Lowered>, color: string, note?: string): Low
     }
     default: {
       const { type, ...props } = part;
-      return type === 'blockContent' ? region('content', props, 'column') : region('footer', props, 'row');
+      return type === StandardType.BlockContent ? region('content', props, 'column') : region('footer', props, 'row');
     }
   }
 };
@@ -470,7 +479,7 @@ const layoutPart = (part: BlockPart<Lowered>, color: string, note?: string): Low
 const authoredSlot = (node: IRChild, from: PropertyPath): Lowered => ({ node, slots: [{ from, to: [] }] });
 
 /**
- * 递归穿透显式 `scope`、`surface` 与 `flexLayout` 容器，将内部嵌套的非根 Block 部件一并展开并继续传递父级主题色
+ * 递归穿透显式 `scope`、`surface` 与 `flex` 容器，将内部嵌套的非根 Block 部件一并展开并继续传递父级主题色
  * @description 遇到嵌套的根 `block`（建立独立主题色作用域）或容器内部无任何非根 Block 部件需要展开时返回 `undefined`
  * @param child 待检查的子节点
  * @param from 当前子节点在原输入树中的属性路径
@@ -480,7 +489,7 @@ const authoredSlot = (node: IRChild, from: PropertyPath): Lowered => ({ node, sl
 const lowerWrapped = (child: IRChild, from: PropertyPath, color: string): Lowered | undefined => {
   if (isBlockPart(child)) {
     // 嵌套外框建立自己的颜色作用域，交给注册的 Block definition 编译
-    return child.type === 'block' ? undefined : lowerBlock(BlockPartSchema.parse(child), from, color);
+    return child.type === StandardType.Block ? undefined : lowerBlock(BlockPartSchema.parse(child), from, color);
   }
 
   const slots: Array<CompositeSlotTransfer> = [];
@@ -498,13 +507,13 @@ const lowerWrapped = (child: IRChild, from: PropertyPath, color: string): Lowere
       : undefined;
   }
 
-  if ('namespace' in child && child.namespace === 'standard' && child.type === 'surface') {
+  if ('namespace' in child && child.namespace === STANDARD_NAMESPACE && child.type === StandardType.Surface) {
     const surface = child as IRSurface;
     const content = visit(surface.child, ['child']);
     return content !== surface.child ? { node: { ...surface, child: content }, slots } : undefined;
   }
 
-  if ('namespace' in child && child.namespace === 'layout' && child.type === 'flexLayout') {
+  if ('namespace' in child && child.namespace === LAYOUT_NAMESPACE && child.type === LayoutType.Flex) {
     const flex = child as IRFlexLayout;
     const children = flex.children?.map((item, index) => ({
       ...item,
@@ -529,11 +538,16 @@ const lowerWrapped = (child: IRChild, from: PropertyPath, color: string): Lowere
 const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note?: string): Lowered => {
   const { namespace: _namespace, ...part } = source;
   void _namespace;
-  const color = part.type === 'block' ? (part.color ?? DEFAULT_BLOCK_COLOR) : inherited;
+  const color = part.type === StandardType.Block ? (part.color ?? DEFAULT_BLOCK_COLOR) : inherited;
 
   const mapped = mapBlockChildren(part, (node, slot) => {
     const from = [...path, ...slot];
-    if (part.type === 'blockSection' && slot[0] === 'children' && isBlockPart(node) && node.type === 'blockField') {
+    if (
+      part.type === StandardType.BlockSection &&
+      slot[0] === 'children' &&
+      isBlockPart(node) &&
+      node.type === StandardType.BlockField
+    ) {
       const { left, right } = resolveBoxSpacing(sectionPadding(part), 0);
       return {
         node: {
@@ -548,9 +562,9 @@ const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note
 
     if (isBlockPart(node)) {
       const childNote =
-        part.type === 'block' && node.type === 'blockHeader'
+        part.type === StandardType.Block && node.type === StandardType.BlockHeader
           ? part.note
-          : part.type === 'blockHeader' && node.type === 'blockTitle' && slot[0] === 'children'
+          : part.type === StandardType.BlockHeader && node.type === StandardType.BlockTitle && slot[0] === 'children'
             ? note
             : undefined;
       return lowerBlock(node, from, color, childNote);
@@ -571,7 +585,7 @@ const lowerBlock = (source: IRBlock, path: PropertyPath, inherited: string, note
  * @returns 对应评估阶段的尺寸贡献或布局回放结果
  */
 export const compileBlock = (source: IRBlock, context: CompositeCompileContext): CompositeEvaluationResult => {
-  if (source.type === 'blockField') {
+  if (source.type === StandardType.BlockField) {
     const { namespace: _namespace, type: _type, ...props } = source;
     void _namespace;
     void _type;

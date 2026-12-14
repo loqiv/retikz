@@ -1222,6 +1222,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'LAYOUT_NAMESPACE',
+        'LayoutType',
         'LAYOUT_MAX_TRACKS_PER_AXIS',
         'IRLayoutContainerBox',
         'CanonicalLayoutContainerBox',

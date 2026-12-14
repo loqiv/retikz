@@ -87,6 +87,7 @@ export {
   LayoutTrackArtifactSchema,
   LayoutTrackBreadthSchema,
   LayoutTrackSizeSchema,
+  LayoutType,
   compensatedLayoutSum,
   contentRectOf,
   exactLayoutProposal,

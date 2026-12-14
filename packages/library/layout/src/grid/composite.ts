@@ -1,7 +1,7 @@
 import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../_layout';
+import { LAYOUT_NAMESPACE, LayoutType, createLayoutCompositeProvider } from '../_layout';
 import { compileGridLayout } from './pipeline';
 import { GridLayoutArtifactSchema, GridLayoutSchema } from './schema';
 import type { GridLayoutArtifact, IRGridLayout } from './schema';
@@ -13,11 +13,11 @@ export type InputGridLayoutConfig = Omit<IRGridLayout, 'namespace' | 'type'>;
 export const gridLayoutDefinition: CompositeDefinition<
   IRGridLayout,
   typeof LAYOUT_NAMESPACE,
-  'gridLayout',
+  typeof LayoutType.Grid,
   GridLayoutArtifact
 > = defineComposite({
   namespace: LAYOUT_NAMESPACE,
-  type: 'gridLayout',
+  type: LayoutType.Grid,
   schema: GridLayoutSchema,
   compile: compileGridLayout,
   artifactSchema: GridLayoutArtifactSchema,
@@ -30,11 +30,11 @@ export type GridLayoutCompileArtifact = CompositeArtifactOf<typeof gridLayoutDef
  * 创建网格布局的可持久化输入节点，保留作者省略的字段与简写形式
  * @description 未填写的可选字段会在后续校验与解析阶段补齐默认值
  * @param input 网格容器及子项配置
- * @returns 附带布局命名空间与 `gridLayout` 类型标识的网格布局输入对象
+ * @returns 附带布局命名空间与 `grid` 类型标识的网格布局输入对象
  */
 export const createGridLayout = (input: InputGridLayoutConfig): IRGridLayout => ({
   namespace: LAYOUT_NAMESPACE,
-  type: 'gridLayout',
+  type: LayoutType.Grid,
   ...input,
 });
 

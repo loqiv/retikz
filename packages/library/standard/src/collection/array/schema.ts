@@ -5,6 +5,7 @@ import type { ValueOf } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 import type { ZodType, input, output } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../_cell/schema';
 import { CollectionIndexOptionsSchema, CollectionIndexStyleSchema } from '../_index';
@@ -58,8 +59,8 @@ export const ArrayLayoutSchema = strictObject({
 }).describe('Array cell allocation and ordering.');
 
 const ArrayBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal('array').describe('Composite type for the array presentation.'),
+  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
+  type: literal(StandardType.Array).describe('Composite type for the array presentation.'),
   ...ScopePropsSchema.shape,
   skeleton: ArraySkeletonSchema.optional().describe(
     'Schematic structure without real data; excludes other content inputs.',

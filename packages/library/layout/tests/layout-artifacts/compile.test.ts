@@ -505,7 +505,7 @@ describe('布局编译产物', () => {
         ],
       }),
     ]);
-    const artifact = compositeArtifacts(output).find(value => value.type === 'gridLayout') as GridLayoutCompileArtifact;
+    const artifact = compositeArtifacts(output).find(value => value.type === 'grid') as GridLayoutCompileArtifact;
 
     expect(artifact.value).toEqual({
       kind: 'grid',
@@ -535,8 +535,8 @@ describe('布局编译产物', () => {
       }),
     ]);
     const artifacts = compositeArtifacts(output);
-    const flex = artifacts.find(artifact => artifact.type === 'flexLayout') as FlexLayoutCompileArtifact;
-    const overlay = artifacts.find(artifact => artifact.type === 'overlayLayout') as OverlayLayoutCompileArtifact;
+    const flex = artifacts.find(artifact => artifact.type === 'flex') as FlexLayoutCompileArtifact;
+    const overlay = artifacts.find(artifact => artifact.type === 'overlay') as OverlayLayoutCompileArtifact;
 
     expect(flex.value.items[0].key).toBe('local');
     expect(overlay.value.items[0].key).toBe('local');
@@ -581,7 +581,7 @@ describe('布局编译产物', () => {
       }),
     ]);
     const overlay = compositeArtifacts(output).find(
-      artifact => artifact.type === 'overlayLayout',
+      artifact => artifact.type === 'overlay',
     ) as OverlayLayoutCompileArtifact;
 
     expect(overlay.value.items.map(item => (item.placement === 'positioned' ? item.slotBounds : null))).toEqual([

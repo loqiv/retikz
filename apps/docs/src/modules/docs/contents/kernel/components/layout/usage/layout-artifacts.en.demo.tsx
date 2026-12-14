@@ -25,7 +25,7 @@ const scene: IRScene = {
 /** 展示 React commit 后收到的 Composite 领域产物 */
 const Demo: FC = () => {
   const [artifacts, setArtifacts] = useState<ReadonlyArray<CompositeArtifact>>([]);
-  const layout = artifacts.find(artifact => artifact.namespace === 'layout' && artifact.type === 'flexLayout');
+  const layout = artifacts.find(artifact => artifact.namespace === 'layout' && artifact.type === 'flex');
   return (
     <div className="grid gap-3">
       <Layout ir={scene} compile={compile} reconciler={reconciler} onArtifacts={setArtifacts} />

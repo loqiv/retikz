@@ -9,31 +9,46 @@
 
 ## Container box and item contracts
 
-#### <ApiSourceLink label={"LAYOUT_NAMESPACE"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={4}>LAYOUT_NAMESPACE</ApiSourceLink>
+#### <ApiSourceLink label={"LAYOUT_NAMESPACE"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={4}>LAYOUT_NAMESPACE</ApiSourceLink>
 
 ```ts
 export const LAYOUT_NAMESPACE = 'layout' as const;
 ```
 
-#### <ApiSourceLink label={"LAYOUT_MAX_TRACKS_PER_AXIS"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={7}>LAYOUT_MAX_TRACKS_PER_AXIS</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutType"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={7}>LayoutType</ApiSourceLink>
+
+```ts
+export const LayoutType = {
+    Flex: 'flex',
+    Grid: 'grid',
+    Overlay: 'overlay',
+    Track: 'track',
+} as const;
+
+export type LayoutType = ValueOf<typeof LayoutType>;
+```
+
+#### <ApiSourceLink label={"LAYOUT_MAX_TRACKS_PER_AXIS"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={19}>LAYOUT_MAX_TRACKS_PER_AXIS</ApiSourceLink>
 
 ```ts
 export const LAYOUT_MAX_TRACKS_PER_AXIS = 10000;
 ```
 
-#### <ApiSourceLink label={"IRLayoutContainerBox"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={262}>IRLayoutContainerBox</ApiSourceLink> / <ApiSourceLink label={"LayoutContainerBoxSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={91}>LayoutContainerBoxSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutContainerBox"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={236}>IRLayoutContainerBox</ApiSourceLink> / <ApiSourceLink label={"LayoutContainerBoxSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={91}>LayoutContainerBoxSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member      | Type                                                                                                                                                                                                               | Default                                           | Description                                  |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------- |
-| `overflow?` | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | Container visual overflow policy.            |
-| `padding?`  | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | Insets from allocation box to content box.   |
-| `size?`     | `ZodInput<typeof LayoutContainerBoxSchema.shape["size"]>`                                                                                                                                                          | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `overflow?` | `"visible" \| "clip"` | `"visible"` | Container visual overflow policy. |
+| `padding?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | Insets from allocation box to content box. |
+| `size?` | `ZodInput<typeof LayoutContainerBoxSchema.shape["size"]>` | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | Container allocation size including padding. |
 
 </ApiTable>
 
@@ -58,19 +73,21 @@ export type IRLayoutContainerBox = ZodInput<typeof LayoutContainerBoxSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CanonicalLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={21}>CanonicalLayoutContainerBox</ApiSourceLink>
+#### <ApiSourceLink label={"CanonicalLayoutContainerBox"} path={"packages/library/layout/src/_layout/resolve.ts"} startLine={21}>CanonicalLayoutContainerBox</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member     | Type                                                                 | Default     | Description                                               |
-| ---------- | -------------------------------------------------------------------- | ----------- | --------------------------------------------------------- |
-| `overflow` | `"visible" \| "clip"`                                                | `"visible"` | Container visual overflow policy.                         |
-| `padding`  | `BoundsInsets`                                                       | —           | Container padding expanded into four-sided numeric insets |
-| `size`     | `{`<br />`x: IRLayoutAxisSize;`<br />`y: IRLayoutAxisSize;`<br />`}` | —           | Container sizing policies resolved for both physical axes |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `overflow` | `"visible" \| "clip"` | `"visible"` | Container visual overflow policy. |
+| `padding` | `BoundsInsets` | — | Container padding expanded into four-sided numeric insets |
+| `size` | `{`<br />`x: IRLayoutAxisSize;`<br />`y: IRLayoutAxisSize;`<br />`}` | — | Container sizing policies resolved for both physical axes |
 
 </ApiTable>
 
@@ -80,11 +97,11 @@ export type IRLayoutContainerBox = ZodInput<typeof LayoutContainerBoxSchema>;
 
 ```ts
 export type CanonicalLayoutContainerBox = Required<Omit<IRLayoutContainerBox, 'size' | 'padding'>> & {
-  size: {
-    x: IRLayoutAxisSize;
-    y: IRLayoutAxisSize;
-  };
-  padding: BoundsInsets;
+    size: {
+        x: IRLayoutAxisSize;
+        y: IRLayoutAxisSize;
+    };
+    padding: BoundsInsets;
 };
 ```
 
@@ -92,7 +109,7 @@ export type CanonicalLayoutContainerBox = Required<Omit<IRLayoutContainerBox, 's
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLayoutSize"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={259}>IRLayoutSize</ApiSourceLink> / <ApiSourceLink label={"LayoutSizeSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={81}>LayoutSizeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutSize"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={233}>IRLayoutSize</ApiSourceLink> / <ApiSourceLink label={"LayoutSizeSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={81}>LayoutSizeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -102,17 +119,9 @@ export type CanonicalLayoutContainerBox = Required<Omit<IRLayoutContainerBox, 's
 export type IRLayoutSize =
   | undefined
   | {
-      x?:
-        | { kind: 'content'; max?: number | undefined; min?: number | undefined }
-        | { kind: 'fixed'; value: number }
-        | { kind: 'fill'; max?: number | undefined; min?: number | undefined }
-        | undefined;
-      y?:
-        | { kind: 'content'; max?: number | undefined; min?: number | undefined }
-        | { kind: 'fixed'; value: number }
-        | { kind: 'fill'; max?: number | undefined; min?: number | undefined }
-        | undefined;
-    };
+    x?: { kind: "content"; max?: number | undefined; min?: number | undefined; } | { kind: "fixed"; value: number; } | { kind: "fill"; max?: number | undefined; min?: number | undefined; } | undefined;
+    y?: { kind: "content"; max?: number | undefined; min?: number | undefined; } | { kind: "fixed"; value: number; } | { kind: "fill"; max?: number | undefined; min?: number | undefined; } | undefined;
+  };
 ```
 
 </DocTab>
@@ -136,7 +145,7 @@ export type IRLayoutSize = ZodInput<typeof LayoutSizeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLayoutAxisSize"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={256}>IRLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"LayoutAxisSizeSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={60}>LayoutAxisSizeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutAxisSize"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={230}>IRLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"LayoutAxisSizeSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={60}>LayoutAxisSizeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="content">
 
@@ -144,11 +153,11 @@ export type IRLayoutSize = ZodInput<typeof LayoutSizeSchema>;
 
 <ApiTable>
 
-| Member | Type        | Default | Description                                 |
-| ------ | ----------- | ------- | ------------------------------------------- |
-| `kind` | `"content"` | —       | Discriminator for intrinsic content sizing. |
-| `max?` | `number`    | —       | Optional authored maximum allocation size.  |
-| `min?` | `number`    | —       | Optional authored minimum allocation size.  |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"content"` | — | Discriminator for intrinsic content sizing. |
+| `max?` | `number` | — | Optional authored maximum allocation size. |
+| `min?` | `number` | — | Optional authored minimum allocation size. |
 
 </ApiTable>
 
@@ -158,10 +167,10 @@ export type IRLayoutSize = ZodInput<typeof LayoutSizeSchema>;
 
 <ApiTable>
 
-| Member  | Type      | Default | Description                                |
-| ------- | --------- | ------- | ------------------------------------------ |
-| `kind`  | `"fixed"` | —       | Discriminator for fixed allocation sizing. |
-| `value` | `number`  | —       | Authored fixed allocation size.            |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"fixed"` | — | Discriminator for fixed allocation sizing. |
+| `value` | `number` | — | Authored fixed allocation size. |
 
 </ApiTable>
 
@@ -171,11 +180,11 @@ export type IRLayoutSize = ZodInput<typeof LayoutSizeSchema>;
 
 <ApiTable>
 
-| Member | Type     | Default | Description                                         |
-| ------ | -------- | ------- | --------------------------------------------------- |
-| `kind` | `"fill"` | —       | Discriminator for filling finite parent allocation. |
-| `max?` | `number` | —       | Optional authored maximum allocation size.          |
-| `min?` | `number` | —       | Optional authored minimum allocation size.          |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"fill"` | — | Discriminator for filling finite parent allocation. |
+| `max?` | `number` | — | Optional authored maximum allocation size. |
+| `min?` | `number` | — | Optional authored minimum allocation size. |
 
 </ApiTable>
 
@@ -200,7 +209,7 @@ export type IRLayoutAxisSize = ZodInput<typeof LayoutAxisSizeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLayoutTrackBreadth"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={284}>IRLayoutTrackBreadth</ApiSourceLink> / <ApiSourceLink label={"LayoutTrackBreadthSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={158}>LayoutTrackBreadthSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutTrackBreadth"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={257}>IRLayoutTrackBreadth</ApiSourceLink> / <ApiSourceLink label={"LayoutTrackBreadthSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={158}>LayoutTrackBreadthSchema</ApiSourceLink>
 
 <DocTabs defaultValue="fixed">
 
@@ -208,10 +217,10 @@ export type IRLayoutAxisSize = ZodInput<typeof LayoutAxisSizeSchema>;
 
 <ApiTable>
 
-| Member  | Type      | Default | Description                                     |
-| ------- | --------- | ------- | ----------------------------------------------- |
-| `kind`  | `"fixed"` | —       | Discriminator for a fixed layout track breadth. |
-| `value` | `number`  | —       | Finite authored fixed track breadth.            |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"fixed"` | — | Discriminator for a fixed layout track breadth. |
+| `value` | `number` | — | Finite authored fixed track breadth. |
 
 </ApiTable>
 
@@ -221,10 +230,10 @@ export type IRLayoutAxisSize = ZodInput<typeof LayoutAxisSizeSchema>;
 
 <ApiTable>
 
-| Member | Type                     | Default | Description                                          |
-| ------ | ------------------------ | ------- | ---------------------------------------------------- |
-| `kind` | `"content"`              | —       | Discriminator for an intrinsic layout track breadth. |
-| `mode` | `"minimum" \| "natural"` | —       | Intrinsic contribution profile used by this breadth. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"content"` | — | Discriminator for an intrinsic layout track breadth. |
+| `mode` | `"minimum" \| "natural"` | — | Intrinsic contribution profile used by this breadth. |
 
 </ApiTable>
 
@@ -234,10 +243,10 @@ export type IRLayoutAxisSize = ZodInput<typeof LayoutAxisSizeSchema>;
 
 <ApiTable>
 
-| Member   | Type         | Default | Description                                           |
-| -------- | ------------ | ------- | ----------------------------------------------------- |
-| `factor` | `number`     | —       | Finite positive share of remaining finite axis space. |
-| `kind`   | `"fraction"` | —       | Discriminator for a fractional layout track breadth.  |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `factor` | `number` | — | Finite positive share of remaining finite axis space. |
+| `kind` | `"fraction"` | — | Discriminator for a fractional layout track breadth. |
 
 </ApiTable>
 
@@ -262,7 +271,7 @@ export type IRLayoutTrackBreadth = ZodInput<typeof LayoutTrackBreadthSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLayoutTrackSize"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={287}>IRLayoutTrackSize</ApiSourceLink> / <ApiSourceLink label={"LayoutTrackSizeSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={181}>LayoutTrackSizeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutTrackSize"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={260}>IRLayoutTrackSize</ApiSourceLink> / <ApiSourceLink label={"LayoutTrackSizeSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={181}>LayoutTrackSizeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="fixed">
 
@@ -270,10 +279,10 @@ export type IRLayoutTrackBreadth = ZodInput<typeof LayoutTrackBreadthSchema>;
 
 <ApiTable>
 
-| Member  | Type      | Default | Description                                     |
-| ------- | --------- | ------- | ----------------------------------------------- |
-| `kind`  | `"fixed"` | —       | Discriminator for a fixed layout track breadth. |
-| `value` | `number`  | —       | Finite authored fixed track breadth.            |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"fixed"` | — | Discriminator for a fixed layout track breadth. |
+| `value` | `number` | — | Finite authored fixed track breadth. |
 
 </ApiTable>
 
@@ -283,10 +292,10 @@ export type IRLayoutTrackBreadth = ZodInput<typeof LayoutTrackBreadthSchema>;
 
 <ApiTable>
 
-| Member | Type                     | Default | Description                                          |
-| ------ | ------------------------ | ------- | ---------------------------------------------------- |
-| `kind` | `"content"`              | —       | Discriminator for an intrinsic layout track breadth. |
-| `mode` | `"minimum" \| "natural"` | —       | Intrinsic contribution profile used by this breadth. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"content"` | — | Discriminator for an intrinsic layout track breadth. |
+| `mode` | `"minimum" \| "natural"` | — | Intrinsic contribution profile used by this breadth. |
 
 </ApiTable>
 
@@ -296,10 +305,10 @@ export type IRLayoutTrackBreadth = ZodInput<typeof LayoutTrackBreadthSchema>;
 
 <ApiTable>
 
-| Member   | Type         | Default | Description                                           |
-| -------- | ------------ | ------- | ----------------------------------------------------- |
-| `factor` | `number`     | —       | Finite positive share of remaining finite axis space. |
-| `kind`   | `"fraction"` | —       | Discriminator for a fractional layout track breadth.  |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `factor` | `number` | — | Finite positive share of remaining finite axis space. |
+| `kind` | `"fraction"` | — | Discriminator for a fractional layout track breadth. |
 
 </ApiTable>
 
@@ -309,11 +318,11 @@ export type IRLayoutTrackBreadth = ZodInput<typeof LayoutTrackBreadthSchema>;
 
 <ApiTable>
 
-| Member | Type                                                                                                                               | Default | Description                                    |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------- |
-| `kind` | `"minmax"`                                                                                                                         | —       | Discriminator for bounded layout track sizing. |
-| `max`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | —       | Upper or fractional growth breadth.            |
-| `min`  | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }`                                          | —       | Non-fraction lower breadth.                    |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"minmax"` | — | Discriminator for bounded layout track sizing. |
+| `max` | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; } \| { factor: number; kind: "fraction"; }` | — | Upper or fractional growth breadth. |
+| `min` | `{ kind: "fixed"; value: number; } \| { kind: "content"; mode: "minimum" \| "natural"; }` | — | Non-fraction lower breadth. |
 
 </ApiTable>
 
@@ -338,7 +347,7 @@ export type IRLayoutTrackSize = ZodInput<typeof LayoutTrackSizeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLayoutSelfPoint"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={265}>IRLayoutSelfPoint</ApiSourceLink> / <ApiSourceLink label={"LayoutSelfPointSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={127}>LayoutSelfPointSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutSelfPoint"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={239}>IRLayoutSelfPoint</ApiSourceLink> / <ApiSourceLink label={"LayoutSelfPointSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={127}>LayoutSelfPointSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -361,20 +370,22 @@ export type IRLayoutSelfPoint = ZodInput<typeof LayoutSelfPointSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRLayoutItemBase"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={268}>IRLayoutItemBase</ApiSourceLink>
+#### <ApiSourceLink label={"IRLayoutItemBase"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={242}>IRLayoutItemBase</ApiSourceLink> / <ApiSourceLink label={"LayoutItemBaseSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={133}>LayoutItemBaseSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member    | Type                                                                                                                                                                                                               | Default | Description                                                       |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------- |
-| `child`   | `IRChild`                                                                                                                                                                                                          | —       | JSON-safe Core child laid out by the container.                   |
-| `key?`    | `string`                                                                                                                                                                                                           | —       | Optional container-local stable authored item identity.           |
-| `kind`    | `"flex" \| "grid" \| "overlay"`                                                                                                                                                                                    | —       | Discriminator selecting the owning single-child Layout container. |
-| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`     | Item margin outside the parent allocation slot.                   |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `child` | `IRChild` | — | JSON-safe Core child laid out by the container. |
+| `key?` | `string` | — | Optional container-local stable authored item identity. |
+| `kind` | `"flex" \| "grid" \| "overlay"` | — | Discriminator selecting the owning single-child Layout container. |
+| `margin?` | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0` | Item margin outside the parent allocation slot. |
 
 </ApiTable>
 
@@ -383,9 +394,17 @@ export type IRLayoutSelfPoint = ZodInput<typeof LayoutSelfPointSchema>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRLayoutItemBase = Omit<ZodInput<typeof LayoutItemBaseSchema>, 'child'> &
-  Pick<ZodInfer<typeof LayoutItemBaseSchema>, 'child'>;
+export type IRLayoutItemBase = ZodInput<typeof LayoutItemBaseSchema>;
 ```
+
+</DocTab>
+
+<DocTab value="schema" label="Schema">
+
+<ZodSchema
+  name="LayoutItemBaseSchema"
+  description="Shared base contract for single-child layout containers (Flex, Grid, Overlay): kind, local key, child graphic, and margin."
+/>
 
 </DocTab>
 
@@ -397,97 +416,90 @@ export type IRLayoutItemBase = Omit<ZodInput<typeof LayoutItemBaseSchema>, 'chil
 export type IRLayoutItem = IRFlexLayoutItem | IRGridLayoutItem | IROverlayLayoutItem | IRTrackLayoutItem;
 ```
 
-#### <ApiSourceLink label={"LayoutAxisSizeKind"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={10}>LayoutAxisSizeKind</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutAxisSizeKind"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={22}>LayoutAxisSizeKind</ApiSourceLink>
 
 ```ts
 export const LayoutAxisSizeKind = {
-  Content: 'content',
-  Fixed: 'fixed',
-  Fill: 'fill',
+    Content: 'content',
+    Fixed: 'fixed',
+    Fill: 'fill',
 } as const;
 
 export type LayoutAxisSizeKind = ValueOf<typeof LayoutAxisSizeKind>;
 ```
 
-#### <ApiSourceLink label={"LayoutItemKind"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={20}>LayoutItemKind</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutItemKind"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={32}>LayoutItemKind</ApiSourceLink>
 
 ```ts
 export const LayoutItemKind = {
-  Flex: 'flex',
-  Grid: 'grid',
-  Overlay: 'overlay',
-  Track: 'track',
+    Flex: 'flex',
+    Grid: 'grid',
+    Overlay: 'overlay',
+    Track: 'track',
 } as const;
 
 export type LayoutItemKind = ValueOf<typeof LayoutItemKind>;
 ```
 
-#### <ApiSourceLink label={"LayoutAlignment"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={32}>LayoutAlignment</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutAlignment"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={44}>LayoutAlignment</ApiSourceLink>
 
 ```ts
 export const LayoutAlignment = {
-  Start: 'start',
-  Center: 'center',
-  End: 'end',
-  Stretch: 'stretch',
+    Start: 'start',
+    Center: 'center',
+    End: 'end',
+    Stretch: 'stretch',
 } as const;
 
 export type LayoutAlignment = ValueOf<typeof LayoutAlignment>;
 ```
 
-#### <ApiSourceLink label={"LayoutAlignmentWithBaseline"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={44}>LayoutAlignmentWithBaseline</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutAlignmentWithBaseline"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={56}>LayoutAlignmentWithBaseline</ApiSourceLink>
 
 ```ts
 export const LayoutAlignmentWithBaseline = {
-  ...LayoutAlignment,
-  FirstBaseline: 'first-baseline',
-  LastBaseline: 'last-baseline',
+    ...LayoutAlignment,
+    FirstBaseline: 'first-baseline',
+    LastBaseline: 'last-baseline',
 } as const;
 
 export type LayoutAlignmentWithBaseline = ValueOf<typeof LayoutAlignmentWithBaseline>;
 ```
 
-#### <ApiSourceLink label={"LayoutDistribution"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={53}>LayoutDistribution</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutDistribution"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={65}>LayoutDistribution</ApiSourceLink>
 
 ```ts
 export const LayoutDistribution = {
-  ...LayoutAlignment,
-  SpaceBetween: 'space-between',
-  SpaceAround: 'space-around',
-  SpaceEvenly: 'space-evenly',
+    ...LayoutAlignment,
+    SpaceBetween: 'space-between',
+    SpaceAround: 'space-around',
+    SpaceEvenly: 'space-evenly',
 } as const;
 
 export type LayoutDistribution = ValueOf<typeof LayoutDistribution>;
 ```
 
-#### <ApiSourceLink label={"LayoutOverflow"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={64}>LayoutOverflow</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutOverflow"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={76}>LayoutOverflow</ApiSourceLink>
 
 ```ts
 export const LayoutOverflow = {
-  Visible: 'visible',
-  Clip: 'clip',
+    Visible: 'visible',
+    Clip: 'clip',
 } as const;
 
 export type LayoutOverflow = ValueOf<typeof LayoutOverflow>;
 ```
 
-#### <ApiSourceLink label={"LayoutSelfPointKind"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={80}>LayoutSelfPointKind</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutSelfPointKind"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={92}>LayoutSelfPointKind</ApiSourceLink>
 
 ```ts
 export const LayoutSelfPointKind = {
-  Position: 'position',
-  Fraction: 'fraction',
+    Position: 'position',
+    Fraction: 'fraction',
 } as const;
 
 export type LayoutSelfPointKind = ValueOf<typeof LayoutSelfPointKind>;
 ```
-
-#### <ApiSourceLink label={"LayoutItemBaseSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={133}>LayoutItemBaseSchema</ApiSourceLink>
-
-<ZodSchema
-  name="LayoutItemBaseSchema"
-  description="Shared base contract for single-child layout containers (Flex, Grid, Overlay): kind, local key, child graphic, and margin."
-/>
 
 #### <ApiSourceLink label={"LayoutItemSchema"} path={"packages/library/layout/src/schema.ts"} startLine={22}>LayoutItemSchema</ApiSourceLink>
 
@@ -498,7 +510,7 @@ export type LayoutSelfPointKind = ValueOf<typeof LayoutSelfPointKind>;
 
 ## Sizing resolution and geometry helpers
 
-#### <ApiSourceLink label={"resolveLayoutContainerBox"} path={"packages/library/layout/src/\_layout/resolve.ts"} startLine={65}>resolveLayoutContainerBox</ApiSourceLink>
+#### <ApiSourceLink label={"resolveLayoutContainerBox"} path={"packages/library/layout/src/_layout/resolve.ts"} startLine={65}>resolveLayoutContainerBox</ApiSourceLink>
 
 Defaults omitted axis sizing policies to content sizing, omitted padding to `0` on all sides, and omitted overflow to visible
 
@@ -508,10 +520,10 @@ Defaults omitted axis sizing policies to content sizing, omitted padding to `0` 
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature              | Description                                                                          |
-| ---------- | -------- | ----------------------------- | ------------------------------------------------------------------------------------ |
-| Parameters | `source` | `IRLayoutContainerBox`        | Authored container box configuration                                                 |
-| Returns    | —        | `CanonicalLayoutContainerBox` | Canonical container box configuration with all defaults applied and padding expanded |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `source` | `IRLayoutContainerBox` | Authored container box configuration |
+| Returns | — | `CanonicalLayoutContainerBox` | Canonical container box configuration with all defaults applied and padding expanded |
 
 </ApiTable>
 
@@ -527,7 +539,7 @@ export declare const resolveLayoutContainerBox: (source: IRLayoutContainerBox) =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveLayoutAxisSize"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={186}>resolveLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"InputLayoutAxisSizeResolution"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={60}>InputLayoutAxisSizeResolution</ApiSourceLink>
+#### <ApiSourceLink label={"resolveLayoutAxisSize"} path={"packages/library/layout/src/_layout/geometry.ts"} startLine={186}>resolveLayoutAxisSize</ApiSourceLink> / <ApiSourceLink label={"InputLayoutAxisSizeResolution"} path={"packages/library/layout/src/_layout/geometry.ts"} startLine={60}>InputLayoutAxisSizeResolution</ApiSourceLink>
 
 Fixed sizing uses the authored value directly; fill requires a finite parent allocation clamped to authored bounds; content chooses the minimum contribution, natural contribution, or exact proposal value, clamps to authored bounds, and intersects with any parent range
 
@@ -535,18 +547,20 @@ Fixed sizing uses the authored value directly; fill requires a finite parent all
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member                         | Type                            | Default | Description                                                                                                                                      |
-| ------------------------------ | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `readonly axis`                | `'x' \| 'y'`                    | —       | Horizontal or vertical axis being resolved                                                                                                       |
-| `readonly minimumContribution` | `number`                        | —       | Minimum content size contribution along this axis                                                                                                |
-| `readonly naturalContribution` | `number`                        | —       | Natural content size contribution along this axis                                                                                                |
-| `readonly policy`              | `IRLayoutAxisSize`              | —       | Authored sizing policy for this axis                                                                                                             |
-| `readonly proposal`            | `LayoutAxisProposal`            | —       | Sizing proposal provided by the parent layout                                                                                                    |
-| `input` (Parameter)            | `InputLayoutAxisSizeResolution` | —       | Axis direction, authored sizing policy, parent proposal, and minimum and natural content contributions                                           |
-| Returns                        | `LayoutAxisSizeResolution`      | —       | Resolved allocation size for this axis and the finite parent space when available                                                                |
-| Throws                         | `—`                             | —       | Thrown with `RetikzLayoutErrorCode.GeometryInvalid` when a contribution is non-finite or negative, or when fill lacks a finite parent allocation |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly axis` | `'x' \| 'y'` | — | Horizontal or vertical axis being resolved |
+| `readonly minimumContribution` | `number` | — | Minimum content size contribution along this axis |
+| `readonly naturalContribution` | `number` | — | Natural content size contribution along this axis |
+| `readonly policy` | `IRLayoutAxisSize` | — | Authored sizing policy for this axis |
+| `readonly proposal` | `LayoutAxisProposal` | — | Sizing proposal provided by the parent layout |
+| `input` (Parameter) | `InputLayoutAxisSizeResolution` | — | Axis direction, authored sizing policy, parent proposal, and minimum and natural content contributions |
+| Returns | `LayoutAxisSizeResolution` | — | Resolved allocation size for this axis and the finite parent space when available |
+| Throws | `—` | — | Thrown with `RetikzLayoutErrorCode.GeometryInvalid` when a contribution is non-finite or negative, or when fill lacks a finite parent allocation |
 
 </ApiTable>
 
@@ -558,11 +572,11 @@ Fixed sizing uses the authored value directly; fill requires a finite parent all
 export declare const resolveLayoutAxisSize: (input: InputLayoutAxisSizeResolution) => LayoutAxisSizeResolution;
 
 export type InputLayoutAxisSizeResolution = Readonly<{
-  axis: 'x' | 'y';
-  policy: IRLayoutAxisSize;
-  proposal: LayoutAxisProposal;
-  minimumContribution: number;
-  naturalContribution: number;
+    axis: 'x' | 'y';
+    policy: IRLayoutAxisSize;
+    proposal: LayoutAxisProposal;
+    minimumContribution: number;
+    naturalContribution: number;
 }>;
 ```
 
@@ -570,18 +584,20 @@ export type InputLayoutAxisSizeResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutAxisSizeResolution"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={74}>LayoutAxisSizeResolution</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutAxisSizeResolution"} path={"packages/library/layout/src/_layout/geometry.ts"} startLine={74}>LayoutAxisSizeResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member                      | Type     | Default | Description                                                                          |
-| --------------------------- | -------- | ------- | ------------------------------------------------------------------------------------ |
-| `readonly allocationSize`   | `number` | —       | Final resolved allocation size along this axis                                       |
-| `readonly finiteAvailable?` | `number` | —       | Finite size or upper bound from the parent proposal; omitted for intrinsic proposals |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly allocationSize` | `number` | — | Final resolved allocation size along this axis |
+| `readonly finiteAvailable?` | `number` | — | Finite size or upper bound from the parent proposal; omitted for intrinsic proposals |
 
 </ApiTable>
 
@@ -591,8 +607,8 @@ export type InputLayoutAxisSizeResolution = Readonly<{
 
 ```ts
 export type LayoutAxisSizeResolution = Readonly<{
-  allocationSize: number;
-  finiteAvailable?: number;
+    allocationSize: number;
+    finiteAvailable?: number;
 }>;
 ```
 
@@ -600,7 +616,7 @@ export type LayoutAxisSizeResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"contentRectOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={242}>contentRectOf</ApiSourceLink>
+#### <ApiSourceLink label={"contentRectOf"} path={"packages/library/layout/src/_layout/geometry.ts"} startLine={242}>contentRectOf</ApiSourceLink>
 
 Clamps width or height to `0` if padding exceeds the allocation size along that axis
 
@@ -610,12 +626,12 @@ Clamps width or height to `0` if padding exceeds the allocation size along that 
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature | Description                                                                                                            |
-| ---------- | ------------ | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Parameters | `allocation` | `BoundsRect`     | Outer container allocation rectangle                                                                                   |
-|            | `padding`    | `BoundsInsets`   | Four-sided container padding insets                                                                                    |
-| Returns    | —            | `BoundsRect`     | Inner content rectangle after subtracting padding                                                                      |
-| Throws     | —            | —                | Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the input produces non-finite coordinates or invalid dimensions |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `allocation` | `BoundsRect` | Outer container allocation rectangle |
+|  | `padding` | `BoundsInsets` | Four-sided container padding insets |
+| Returns | — | `BoundsRect` | Inner content rectangle after subtracting padding |
+| Throws | — | — | Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the input produces non-finite coordinates or invalid dimensions |
 
 </ApiTable>
 
@@ -631,7 +647,7 @@ export declare const contentRectOf: (allocation: BoundsRect, padding: BoundsInse
 
 </DocTabs>
 
-#### <ApiSourceLink label={"positionedLayoutSlotOf"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={147}>positionedLayoutSlotOf</ApiSourceLink> / <ApiSourceLink label={"InputPositionedLayoutSlot"} path={"packages/library/layout/src/\_layout/geometry.ts"} startLine={31}>InputPositionedLayoutSlot</ApiSourceLink>
+#### <ApiSourceLink label={"positionedLayoutSlotOf"} path={"packages/library/layout/src/_layout/geometry.ts"} startLine={147}>positionedLayoutSlotOf</ApiSourceLink> / <ApiSourceLink label={"InputPositionedLayoutSlot"} path={"packages/library/layout/src/_layout/geometry.ts"} startLine={31}>InputPositionedLayoutSlot</ApiSourceLink>
 
 Aligns the slot’s self reference point (named anchor, normalized fraction, or local position) to the target point inside the content box, applies the physical offset, and returns slot bounds in container-local coordinates
 
@@ -639,18 +655,20 @@ Aligns the slot’s self reference point (named anchor, normalized fraction, or 
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member              | Type                                                                | Default | Description                                                                                                              |
-| ------------------- | ------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `readonly at`       | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>`          | —       | Target position relative to the content rectangle origin                                                                 |
-| `readonly content`  | `BoundsRect`                                                        | —       | Container content rectangle providing the local origin                                                                   |
-| `readonly offset`   | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>`          | —       | Additional physical offset applied after placement                                                                       |
-| `readonly self`     | `IRLayoutSelfPoint`                                                 | —       | Self reference point on the slot: a 9-point named anchor, normalized fraction, or local slot position                    |
-| `readonly size`     | `Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>` | —       | Fixed width and height of the positioned slot                                                                            |
-| `input` (Parameter) | `InputPositionedLayoutSlot`                                         | —       | Content box, target point, self reference point, offset, and slot dimensions                                             |
-| Returns             | `BoundsRect`                                                        | —       | Positioned slot rectangle in container-local coordinates                                                                 |
-| Throws              | `—`                                                                 | —       | Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the resulting origin is non-finite or slot dimensions are invalid |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly at` | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>` | — | Target position relative to the content rectangle origin |
+| `readonly content` | `BoundsRect` | — | Container content rectangle providing the local origin |
+| `readonly offset` | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>` | — | Additional physical offset applied after placement |
+| `readonly self` | `IRLayoutSelfPoint` | — | Self reference point on the slot: a 9-point named anchor, normalized fraction, or local slot position |
+| `readonly size` | `Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>` | — | Fixed width and height of the positioned slot |
+| `input` (Parameter) | `InputPositionedLayoutSlot` | — | Content box, target point, self reference point, offset, and slot dimensions |
+| Returns | `BoundsRect` | — | Positioned slot rectangle in container-local coordinates |
+| Throws | `—` | — | Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the resulting origin is non-finite or slot dimensions are invalid |
 
 </ApiTable>
 
@@ -662,20 +680,20 @@ Aligns the slot’s self reference point (named anchor, normalized fraction, or 
 export declare const positionedLayoutSlotOf: (input: InputPositionedLayoutSlot) => BoundsRect;
 
 export type InputPositionedLayoutSlot = Readonly<{
-  content: BoundsRect;
-  at: Readonly<{
-    x: number;
-    y: number;
-  }>;
-  self: IRLayoutSelfPoint;
-  offset: Readonly<{
-    x: number;
-    y: number;
-  }>;
-  size: Readonly<{
-    width: number;
-    height: number;
-  }>;
+    content: BoundsRect;
+    at: Readonly<{
+        x: number;
+        y: number;
+    }>;
+    self: IRLayoutSelfPoint;
+    offset: Readonly<{
+        x: number;
+        y: number;
+    }>;
+    size: Readonly<{
+        width: number;
+        height: number;
+    }>;
 }>;
 ```
 
@@ -683,7 +701,7 @@ export type InputPositionedLayoutSlot = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"compensatedLayoutSum"} path={"packages/library/layout/src/\_layout/distribution.ts"} startLine={39}>compensatedLayoutSum</ApiSourceLink>
+#### <ApiSourceLink label={"compensatedLayoutSum"} path={"packages/library/layout/src/_layout/distribution.ts"} startLine={39}>compensatedLayoutSum</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -691,11 +709,11 @@ export type InputPositionedLayoutSlot = Readonly<{
 
 <ApiTable variant="parameters">
 
-| Category   | Name     | Type / signature        | Description                                                                                                |
-| ---------- | -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Parameters | `values` | `ReadonlyArray<number>` | Finite numbers to sum                                                                                      |
-| Returns    | —        | `number`                | Compensated finite sum                                                                                     |
-| Throws     | —        | —                       | Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the accumulated sum overflows to a non-finite value |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `values` | `ReadonlyArray<number>` | Finite numbers to sum |
+| Returns | — | `number` | Compensated finite sum |
+| Throws | — | — | Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the accumulated sum overflows to a non-finite value |
 
 </ApiTable>
 
@@ -713,24 +731,26 @@ export declare const compensatedLayoutSum: (values: ReadonlyArray<number>) => nu
 
 ## Measurement, placement, and replay session
 
-#### <ApiSourceLink label={"LayoutProbeChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={26}>LayoutProbeChild</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutProbeChild"} path={"packages/library/layout/src/_layout/layout-session.ts"} startLine={26}>LayoutProbeChild</ApiSourceLink>
 
 ```ts
 export type LayoutProbeChild = IRChild | CompositeBoundChild;
 ```
 
-#### <ApiSourceLink label={"MeasuredLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={29}>MeasuredLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"MeasuredLayoutChild"} path={"packages/library/layout/src/_layout/layout-session.ts"} startLine={29}>MeasuredLayoutChild</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member             | Type                | Default | Description                                       |
-| ------------------ | ------------------- | ------- | ------------------------------------------------- |
-| `readonly minimum` | `LayoutChildResult` | —       | Probe result under the minimum intrinsic proposal |
-| `readonly natural` | `LayoutChildResult` | —       | Probe result under the natural intrinsic proposal |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly minimum` | `LayoutChildResult` | — | Probe result under the minimum intrinsic proposal |
+| `readonly natural` | `LayoutChildResult` | — | Probe result under the natural intrinsic proposal |
 
 </ApiTable>
 
@@ -740,8 +760,8 @@ export type LayoutProbeChild = IRChild | CompositeBoundChild;
 
 ```ts
 export type MeasuredLayoutChild = Readonly<{
-  minimum: LayoutChildResult;
-  natural: LayoutChildResult;
+    minimum: LayoutChildResult;
+    natural: LayoutChildResult;
 }>;
 ```
 
@@ -749,20 +769,22 @@ export type MeasuredLayoutChild = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlacedLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={37}>PlacedLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"PlacedLayoutChild"} path={"packages/library/layout/src/_layout/layout-session.ts"} startLine={37}>PlacedLayoutChild</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member                  | Type                                                       | Default | Description                                                                   |
-| ----------------------- | ---------------------------------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `readonly baseArtifact` | `LayoutArtifactItemBase`                                   | —       | Base layout artifact carrying identity, slot, bounds, and translation         |
-| `readonly result`       | `LayoutChildResult`                                        | —       | Final selected layout result for the child                                    |
-| `readonly slotBounds`   | `BoundsRect`                                               | —       | Slot bounds assigned to the child by the parent layout                        |
-| `readonly translation`  | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>` | —       | Translation that positions the child’s allocation bounds into the parent slot |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly baseArtifact` | `LayoutArtifactItemBase` | — | Base layout artifact carrying identity, slot, bounds, and translation |
+| `readonly result` | `LayoutChildResult` | — | Final selected layout result for the child |
+| `readonly slotBounds` | `BoundsRect` | — | Slot bounds assigned to the child by the parent layout |
+| `readonly translation` | `Readonly<{`<br />`x: number;`<br />`y: number;`<br />`}>` | — | Translation that positions the child’s allocation bounds into the parent slot |
 
 </ApiTable>
 
@@ -772,13 +794,13 @@ export type MeasuredLayoutChild = Readonly<{
 
 ```ts
 export type PlacedLayoutChild = Readonly<{
-  result: LayoutChildResult;
-  slotBounds: BoundsRect;
-  translation: Readonly<{
-    x: number;
-    y: number;
-  }>;
-  baseArtifact: LayoutArtifactItemBase;
+    result: LayoutChildResult;
+    slotBounds: BoundsRect;
+    translation: Readonly<{
+        x: number;
+        y: number;
+    }>;
+    baseArtifact: LayoutArtifactItemBase;
 }>;
 ```
 
@@ -786,7 +808,7 @@ export type PlacedLayoutChild = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={68}>intrinsicLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"intrinsicLayoutProposal"} path={"packages/library/layout/src/_layout/layout-session.ts"} startLine={68}>intrinsicLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -794,10 +816,10 @@ export type PlacedLayoutChild = Readonly<{
 
 <ApiTable variant="parameters">
 
-| Category   | Name   | Type / signature      | Description                                                          |
-| ---------- | ------ | --------------------- | -------------------------------------------------------------------- |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
 | Parameters | `mode` | `LayoutIntrinsicMode` | Intrinsic measurement mode requesting either minimum or natural size |
-| Returns    | —      | `LayoutProposal`      | Layout proposal using the requested intrinsic mode on both axes      |
+| Returns | — | `LayoutProposal` | Layout proposal using the requested intrinsic mode on both axes |
 
 </ApiTable>
 
@@ -813,7 +835,7 @@ export declare const intrinsicLayoutProposal: (mode: LayoutIntrinsicMode) => Lay
 
 </DocTabs>
 
-#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={58}>exactLayoutProposal</ApiSourceLink>
+#### <ApiSourceLink label={"exactLayoutProposal"} path={"packages/library/layout/src/_layout/layout-session.ts"} startLine={58}>exactLayoutProposal</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -821,10 +843,10 @@ export declare const intrinsicLayoutProposal: (mode: LayoutIntrinsicMode) => Lay
 
 <ApiTable variant="parameters">
 
-| Category   | Name   | Type / signature | Description                                          |
-| ---------- | ------ | ---------------- | ---------------------------------------------------- |
-| Parameters | `slot` | `BoundsRect`     | Slot rectangle providing the target width and height |
-| Returns    | —      | `LayoutProposal` | Layout proposal using exact sizing on both axes      |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `slot` | `BoundsRect` | Slot rectangle providing the target width and height |
+| Returns | — | `LayoutProposal` | Layout proposal using exact sizing on both axes |
 
 </ApiTable>
 
@@ -840,7 +862,7 @@ export declare const exactLayoutProposal: (slot: BoundsRect) => LayoutProposal;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"requiredLayoutProbe"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={83}>requiredLayoutProbe</ApiSourceLink>
+#### <ApiSourceLink label={"requiredLayoutProbe"} path={"packages/library/layout/src/_layout/layout-session.ts"} startLine={83}>requiredLayoutProbe</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -848,12 +870,12 @@ export declare const exactLayoutProposal: (slot: BoundsRect) => LayoutProposal;
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature          | Description                                                   |
-| ---------- | ---------- | ------------------------- | ------------------------------------------------------------- |
-| Parameters | `context`  | `CompositeCompileContext` | Compile context of the current composite                      |
-|            | `handle`   | `LayoutProbeChild`        | Raw IR child or bound child handle to probe                   |
-|            | `proposal` | `LayoutProposal`          | Two-axis layout proposal passed to the child                  |
-| Returns    | —          | `LayoutChildResult`       | Resolved layout result for the child under the given proposal |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `context` | `CompositeCompileContext` | Compile context of the current composite |
+|  | `handle` | `LayoutProbeChild` | Raw IR child or bound child handle to probe |
+|  | `proposal` | `LayoutProposal` | Two-axis layout proposal passed to the child |
+| Returns | — | `LayoutChildResult` | Resolved layout result for the child under the given proposal |
 
 </ApiTable>
 
@@ -862,18 +884,14 @@ export declare const exactLayoutProposal: (slot: BoundsRect) => LayoutProposal;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const requiredLayoutProbe: (
-  context: CompositeCompileContext,
-  handle: LayoutProbeChild,
-  proposal: LayoutProposal,
-) => LayoutChildResult;
+export declare const requiredLayoutProbe: (context: CompositeCompileContext, handle: LayoutProbeChild, proposal: LayoutProposal) => LayoutChildResult;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"measureLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={98}>measureLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"measureLayoutChild"} path={"packages/library/layout/src/_layout/layout-session.ts"} startLine={98}>measureLayoutChild</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -881,11 +899,11 @@ export declare const requiredLayoutProbe: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name      | Type / signature          | Description                                               |
-| ---------- | --------- | ------------------------- | --------------------------------------------------------- |
-| Parameters | `context` | `CompositeCompileContext` | Compile context of the current composite                  |
-|            | `handle`  | `LayoutProbeChild`        | Raw IR child or bound child handle to measure             |
-| Returns    | —         | `MeasuredLayoutChild`     | Object containing both minimum and natural layout results |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `context` | `CompositeCompileContext` | Compile context of the current composite |
+|  | `handle` | `LayoutProbeChild` | Raw IR child or bound child handle to measure |
+| Returns | — | `MeasuredLayoutChild` | Object containing both minimum and natural layout results |
 
 </ApiTable>
 
@@ -894,17 +912,14 @@ export declare const requiredLayoutProbe: (
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const measureLayoutChild: (
-  context: CompositeCompileContext,
-  handle: LayoutProbeChild,
-) => MeasuredLayoutChild;
+export declare const measureLayoutChild: (context: CompositeCompileContext, handle: LayoutProbeChild) => MeasuredLayoutChild;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"placeLayoutChild"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={112}>placeLayoutChild</ApiSourceLink>
+#### <ApiSourceLink label={"placeLayoutChild"} path={"packages/library/layout/src/_layout/layout-session.ts"} startLine={112}>placeLayoutChild</ApiSourceLink>
 
 If `input.existingResult` is omitted, probes the child with an exact proposal matching `slotBounds`, then computes the translation from the child’s allocation origin to the slot origin and constructs the base artifact
 
@@ -914,10 +929,10 @@ If `input.existingResult` is omitted, probes the child with an exact proposal ma
 
 <ApiTable variant="parameters">
 
-| Category   | Name    | Type / signature                                                                                                                                                                                                           | Description                                                                                                         |
-| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
 | Parameters | `input` | `Readonly<{`<br />`context: CompositeCompileContext;`<br />`handle: LayoutProbeChild;`<br />`slotBounds: BoundsRect;`<br />`key: string;`<br />`sourceIndex: number;`<br />`existingResult?: LayoutChildResult;`<br />`}>` | Compile context, child handle, final slot rectangle, effective key, source index, and optional cached layout result |
-| Returns    | —       | `PlacedLayoutChild`                                                                                                                                                                                                        | Placement record containing the layout result, slot bounds, translation, and base artifact                          |
+| Returns | — | `PlacedLayoutChild` | Placement record containing the layout result, slot bounds, translation, and base artifact |
 
 </ApiTable>
 
@@ -926,23 +941,21 @@ If `input.existingResult` is omitted, probes the child with an exact proposal ma
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const placeLayoutChild: (
-  input: Readonly<{
+export declare const placeLayoutChild: (input: Readonly<{
     context: CompositeCompileContext;
     handle: LayoutProbeChild;
     slotBounds: BoundsRect;
     key: string;
     sourceIndex: number;
     existingResult?: LayoutChildResult;
-  }>,
-) => PlacedLayoutChild;
+}>) => PlacedLayoutChild;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"replayLayoutChildren"} path={"packages/library/layout/src/\_layout/layout-session.ts"} startLine={212}>replayLayoutChildren</ApiSourceLink>
+#### <ApiSourceLink label={"replayLayoutChildren"} path={"packages/library/layout/src/_layout/layout-session.ts"} startLine={212}>replayLayoutChildren</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -950,13 +963,13 @@ export declare const placeLayoutChild: (
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature                                                    | Description                                                                            |
-| ---------- | ------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Parameters | `context`    | `CompositeCompileContext`                                           | Compile context of the current composite                                               |
-|            | `children`   | `ReadonlyArray<Pick<PlacedLayoutChild, 'result' \| 'translation'>>` | Placed children with resolved layout results and translations                          |
-|            | `allocation` | `BoundsRect`                                                        | Container allocation rectangle used to define the clip region when overflow is clipped |
-|            | `overflow`   | `LayoutOverflow`                                                    | Container visual overflow policy                                                       |
-| Returns    | —            | `CompositeCompileChild`                                             | Composite scope child containing all replayed children                                 |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `context` | `CompositeCompileContext` | Compile context of the current composite |
+|  | `children` | `ReadonlyArray<Pick<PlacedLayoutChild, 'result' \| 'translation'>>` | Placed children with resolved layout results and translations |
+|  | `allocation` | `BoundsRect` | Container allocation rectangle used to define the clip region when overflow is clipped |
+|  | `overflow` | `LayoutOverflow` | Container visual overflow policy |
+| Returns | — | `CompositeCompileChild` | Composite scope child containing all replayed children |
 
 </ApiTable>
 
@@ -965,12 +978,7 @@ export declare const placeLayoutChild: (
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const replayLayoutChildren: (
-  context: CompositeCompileContext,
-  children: ReadonlyArray<Pick<PlacedLayoutChild, 'result' | 'translation'>>,
-  allocation: BoundsRect,
-  overflow: LayoutOverflow,
-) => CompositeCompileChild;
+export declare const replayLayoutChildren: (context: CompositeCompileContext, children: ReadonlyArray<Pick<PlacedLayoutChild, 'result' | 'translation'>>, allocation: BoundsRect, overflow: LayoutOverflow) => CompositeCompileChild;
 ```
 
 </DocTab>
@@ -985,10 +993,10 @@ export declare const replayLayoutChildren: (
 
 <ApiTable>
 
-| Member      | Type                                                                                                                                                       | Default | Description                     |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------- |
-| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —       | Resolved container geometry.    |
-| `items`     | `ZodInfer<typeof LayoutArtifactSchema.shape["items"]>`                                                                                                     | —       | Items in authored source order. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | — | Resolved container geometry. |
+| `items` | `ZodInfer<typeof LayoutArtifactSchema.shape["items"]>` | — | Items in authored source order. |
 
 </ApiTable>
 
@@ -1000,12 +1008,12 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                           | Default | Description                                              |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------- |
-| `columns` | `Array<{ start: number; size: number; }>`                                                                                      | —       | Resolved columns in physical start order.                |
-| `kind`    | `"grid"`                                                                                                                       | —       | Discriminator for a GridLayout artifact payload.         |
-| `rows`    | `Array<{ start: number; size: number; }>`                                                                                      | —       | Resolved rows in physical start order.                   |
-| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | —       | Resolved fixed gaps and distributed free-space segments. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `columns` | `Array<{ start: number; size: number; }>` | — | Resolved columns in physical start order. |
+| `kind` | `"grid"` | — | Discriminator for a GridLayout artifact payload. |
+| `rows` | `Array<{ start: number; size: number; }>` | — | Resolved rows in physical start order. |
+| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | — | Resolved fixed gaps and distributed free-space segments. |
 
 </ApiTable>
 
@@ -1015,9 +1023,9 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member | Type        | Default | Description                                          |
-| ------ | ----------- | ------- | ---------------------------------------------------- |
-| `kind` | `"overlay"` | —       | Discriminator for an OverlayLayout artifact payload. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"overlay"` | — | Discriminator for an OverlayLayout artifact payload. |
 
 </ApiTable>
 
@@ -1027,11 +1035,11 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                           | Default | Description                                              |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------- |
-| `kind`    | `"flex"`                                                                                                                       | —       | Discriminator for a FlexLayout artifact payload.         |
-| `lines`   | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; }>`                        | —       | Lines in final physical cross-axis order.                |
-| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | —       | Resolved fixed gaps and distributed free-space segments. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"flex"` | — | Discriminator for a FlexLayout artifact payload. |
+| `lines` | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; }>` | — | Lines in final physical cross-axis order. |
+| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | — | Resolved fixed gaps and distributed free-space segments. |
 
 </ApiTable>
 
@@ -1041,11 +1049,11 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member    | Type                                                                                                                                                     | Default | Description                                              |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------- |
-| `kind`    | `"track"`                                                                                                                                                | —       | Discriminator for a TrackLayout artifact payload.        |
-| `lines`   | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; tracks: Array<{ start: number; size: number; }>; }>` | —       | Resolved physical lines in layout order.                 |
-| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                           | —       | Resolved fixed gaps and distributed free-space segments. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `kind` | `"track"` | — | Discriminator for a TrackLayout artifact payload. |
+| `lines` | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; tracks: Array<{ start: number; size: number; }>; }>` | — | Resolved physical lines in layout order. |
+| `spacing` | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>` | — | Resolved fixed gaps and distributed free-space segments. |
 
 </ApiTable>
 
@@ -1070,18 +1078,20 @@ export type LayoutArtifact = ZodInfer<typeof LayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutArtifactContainer"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={281}>LayoutArtifactContainer</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactContainerSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={224}>LayoutArtifactContainerSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutArtifactContainer"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={254}>LayoutArtifactContainer</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactContainerSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={224}>LayoutArtifactContainerSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member             | Type                                                       | Default | Description                                |
-| ------------------ | ---------------------------------------------------------- | ------- | ------------------------------------------ |
-| `allocationBounds` | `{ x: number; y: number; width: number; height: number; }` | —       | Resolved container allocation rectangle.   |
-| `contentBounds`    | `{ x: number; y: number; width: number; height: number; }` | —       | Container content rectangle after padding. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `allocationBounds` | `{ x: number; y: number; width: number; height: number; }` | — | Resolved container allocation rectangle. |
+| `contentBounds` | `{ x: number; y: number; width: number; height: number; }` | — | Container content rectangle after padding. |
 
 </ApiTable>
 
@@ -1106,23 +1116,25 @@ export type LayoutArtifactContainer = ZodInfer<typeof LayoutArtifactContainerSch
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutArtifactItemBase"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={278}>LayoutArtifactItemBase</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactItemBaseSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={213}>LayoutArtifactItemBaseSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutArtifactItemBase"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={251}>LayoutArtifactItemBase</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactItemBaseSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={213}>LayoutArtifactItemBaseSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member             | Type                                                       | Default | Description                                       |
-| ------------------ | ---------------------------------------------------------- | ------- | ------------------------------------------------- |
-| `allocationBounds` | `{ x: number; y: number; width: number; height: number; }` | —       | Translated real child allocation bounds.          |
-| `key`              | `string`                                                   | —       | Container-local effective item identity.          |
-| `marginBounds`     | `{ x: number; y: number; width: number; height: number; }` | —       | Assigned slot expanded by resolved item margins.  |
-| `slotBounds`       | `{ x: number; y: number; width: number; height: number; }` | —       | Final parent-assigned child slot without margins. |
-| `sourceIndex`      | `number`                                                   | —       | Zero-based authored item order.                   |
-| `translation`      | `{ x: number; y: number; }`                                | —       | Final translation applied before replay.          |
-| `visualBounds`     | `{ x: number; y: number; width: number; height: number; }` | —       | Translated conservative child visual bounds.      |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `allocationBounds` | `{ x: number; y: number; width: number; height: number; }` | — | Translated real child allocation bounds. |
+| `key` | `string` | — | Container-local effective item identity. |
+| `marginBounds` | `{ x: number; y: number; width: number; height: number; }` | — | Assigned slot expanded by resolved item margins. |
+| `slotBounds` | `{ x: number; y: number; width: number; height: number; }` | — | Final parent-assigned child slot without margins. |
+| `sourceIndex` | `number` | — | Zero-based authored item order. |
+| `translation` | `{ x: number; y: number; }` | — | Final translation applied before replay. |
+| `visualBounds` | `{ x: number; y: number; width: number; height: number; }` | — | Translated conservative child visual bounds. |
 
 </ApiTable>
 
@@ -1147,20 +1159,22 @@ export type LayoutArtifactItemBase = ZodInfer<typeof LayoutArtifactItemBaseSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutArtifactRect"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={272}>LayoutArtifactRect</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactRectSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={198}>LayoutArtifactRectSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutArtifactRect"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={245}>LayoutArtifactRect</ApiSourceLink> / <ApiSourceLink label={"LayoutArtifactRectSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={198}>LayoutArtifactRectSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member   | Type     | Default | Description                               |
-| -------- | -------- | ------- | ----------------------------------------- |
-| `height` | `number` | —       | Finite non-negative rectangle height.     |
-| `width`  | `number` | —       | Finite non-negative rectangle width.      |
-| `x`      | `number` | —       | Finite container-local horizontal origin. |
-| `y`      | `number` | —       | Finite container-local vertical origin.   |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `height` | `number` | — | Finite non-negative rectangle height. |
+| `width` | `number` | — | Finite non-negative rectangle width. |
+| `x` | `number` | — | Finite container-local horizontal origin. |
+| `y` | `number` | — | Finite container-local vertical origin. |
 
 </ApiTable>
 
@@ -1185,19 +1199,21 @@ export type LayoutArtifactRect = ZodInfer<typeof LayoutArtifactRectSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutSpacingArtifact"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={275}>LayoutSpacingArtifact</ApiSourceLink> / <ApiSourceLink label={"LayoutSpacingArtifactSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={206}>LayoutSpacingArtifactSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutSpacingArtifact"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={248}>LayoutSpacingArtifact</ApiSourceLink> / <ApiSourceLink label={"LayoutSpacingArtifactSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={206}>LayoutSpacingArtifactSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member   | Type                                                       | Default | Description                                          |
-| -------- | ---------------------------------------------------------- | ------- | ---------------------------------------------------- |
-| `axis`   | `"x" \| "y"`                                               | —       | Physical main axis of the spacing segment.           |
-| `bounds` | `{ height: number; width: number; x: number; y: number; }` | —       | Spacing segment in container allocation coordinates. |
-| `kind`   | `"gap" \| "distributed"`                                   | —       | Spacing semantic discriminator.                      |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `axis` | `"x" \| "y"` | — | Physical main axis of the spacing segment. |
+| `bounds` | `{ height: number; width: number; x: number; y: number; }` | — | Spacing segment in container allocation coordinates. |
+| `kind` | `"gap" \| "distributed"` | — | Spacing semantic discriminator. |
 
 </ApiTable>
 
@@ -1222,18 +1238,20 @@ export type LayoutSpacingArtifact = ZodInfer<typeof LayoutSpacingArtifactSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={290}>LayoutTrackArtifact</ApiSourceLink> / <ApiSourceLink label={"LayoutTrackArtifactSchema"} path={"packages/library/layout/src/\_layout/schema.ts"} startLine={186}>LayoutTrackArtifactSchema</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutTrackArtifact"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={263}>LayoutTrackArtifact</ApiSourceLink> / <ApiSourceLink label={"LayoutTrackArtifactSchema"} path={"packages/library/layout/src/_layout/schema.ts"} startLine={186}>LayoutTrackArtifactSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member  | Type     | Default | Description                                                      |
-| ------- | -------- | ------- | ---------------------------------------------------------------- |
-| `size`  | `number` | —       | Finite non-negative resolved track size.                         |
-| `start` | `number` | —       | Finite physical track start in container allocation coordinates. |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `number` | — | Finite non-negative resolved track size. |
+| `start` | `number` | — | Finite physical track start in container allocation coordinates. |
 
 </ApiTable>
 
@@ -1258,18 +1276,18 @@ export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutSpacingKind"} path={"packages/library/layout/src/\_layout/constants.ts"} startLine={72}>LayoutSpacingKind</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutSpacingKind"} path={"packages/library/layout/src/_layout/constants.ts"} startLine={84}>LayoutSpacingKind</ApiSourceLink>
 
 ```ts
 export const LayoutSpacingKind = {
-  Gap: 'gap',
-  Distributed: 'distributed',
+    Gap: 'gap',
+    Distributed: 'distributed',
 } as const;
 
 export type LayoutSpacingKind = ValueOf<typeof LayoutSpacingKind>;
 ```
 
-#### <ApiSourceLink label={"LayoutGuides"} path={"packages/library/layout/src/\_guides/contract.ts"} startLine={12}>LayoutGuides</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuides"} path={"packages/library/layout/src/_guides/contract.ts"} startLine={12}>LayoutGuides</ApiSourceLink>
 
 Runs only during compilation and draws the returned guides beneath the layout content
 
@@ -1279,11 +1297,11 @@ Runs only during compilation and draws the returned guides beneath the layout co
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature                     | Description                                                                                           |
-| ---------- | ------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Parameters | `artifact`   | `LayoutArtifact`                     | The current container’s compilation artifact, including bounds, item slots, lines, tracks and spacing |
-|            | `appearance` | `Readonly<{ color: CssColorValue }>` | Guide appearance for this container, including the default `color` from the theme palette             |
-| Returns    | —            | `ReadonlyArray<IRChild>`             | Guide elements drawn over the container in local coordinates                                          |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Parameters | `artifact` | `LayoutArtifact` | The current container’s compilation artifact, including bounds, item slots, lines, tracks and spacing |
+|  | `appearance` | `Readonly<{ color: CssColorValue }>` | Guide appearance for this container, including the default `color` from the theme palette |
+| Returns | — | `ReadonlyArray<IRChild>` | Guide elements drawn over the container in local coordinates |
 
 </ApiTable>
 
@@ -1292,19 +1310,16 @@ Runs only during compilation and draws the returned guides beneath the layout co
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type LayoutGuides = (
-  artifact: LayoutArtifact,
-  appearance: Readonly<{
+export type LayoutGuides = (artifact: LayoutArtifact, appearance: Readonly<{
     color: CssColorValue;
-  }>,
-) => ReadonlyArray<IRChild>;
+}>) => ReadonlyArray<IRChild>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutGuideConfig"} path={"packages/library/layout/src/\_guides/contract.ts"} startLine={21}>LayoutGuideConfig</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuideConfig"} path={"packages/library/layout/src/_guides/contract.ts"} startLine={21}>LayoutGuideConfig</ApiSourceLink>
 
 Explicitly specifies the guide drawing function and uses `scope` to control whether it propagates to descendant layouts
 
@@ -1312,11 +1327,13 @@ Explicitly specifies the guide drawing function and uses `scope` to control whet
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member            | Type                  | Default  | Description                                                                                                                                                |
-| ----------------- | --------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly draw`   | `LayoutGuides`        | —        | Drawing function that produces guide primitives for this container (and descendant layouts when `scope` is `subtree`)                                      |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly draw` | `LayoutGuides` | — | Drawing function that produces guide primitives for this container (and descendant layouts when `scope` is `subtree`) |
 | `readonly scope?` | `'self' \| 'subtree'` | `'self'` | Propagation scope for guide rendering: `'self'` applies only to this container, while `'subtree'` shares the same drawing function with descendant layouts |
 
 </ApiTable>
@@ -1327,8 +1344,8 @@ Explicitly specifies the guide drawing function and uses `scope` to control whet
 
 ```ts
 export type LayoutGuideConfig = Readonly<{
-  draw: LayoutGuides;
-  scope?: 'self' | 'subtree';
+    draw: LayoutGuides;
+    scope?: 'self' | 'subtree';
 }>;
 ```
 
@@ -1336,7 +1353,7 @@ export type LayoutGuideConfig = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutGuideInput"} path={"packages/library/layout/src/\_guides/contract.ts"} startLine={35}>LayoutGuideInput</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuideInput"} path={"packages/library/layout/src/_guides/contract.ts"} startLine={35}>LayoutGuideInput</ApiSourceLink>
 
 Pass a drawing function for this container alone, or pass a `LayoutGuideConfig` object to control whether the function propagates to descendant layouts
 
@@ -1344,18 +1361,20 @@ Pass a drawing function for this container alone, or pass a `LayoutGuideConfig` 
 export type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
 ```
 
-#### <ApiSourceLink label={"LayoutGuideOptions"} path={"packages/library/layout/src/\_guides/contract.ts"} startLine={50}>LayoutGuideOptions</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuideOptions"} path={"packages/library/layout/src/_guides/contract.ts"} startLine={50}>LayoutGuideOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member                     | Type                                                                                              | Default | Description                                                                                                                                            |
-| -------------------------- | ------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `readonly defaultVisible?` | `boolean`                                                                                         | `true`  | Whether layers not listed in `layers` are visible by default: `true` enables all unlisted layers and `false` hides them                                |
-| `readonly layers?`         | `Partial<Record<LayoutGuideLayer, boolean \| Readonly<{`<br />`color: CssColorValue;`<br />`}>>>` | —       | Override visibility or color by layer. Use `true` for the container theme color, `false` to hide the layer or `{ color }` to show it in a custom color |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly defaultVisible?` | `boolean` | `true` | Whether layers not listed in `layers` are visible by default: `true` enables all unlisted layers and `false` hides them |
+| `readonly layers?` | `Partial<Record<LayoutGuideLayer, boolean \| Readonly<{`<br />`color: CssColorValue;`<br />`}>>>` | — | Override visibility or color by layer. Use `true` for the container theme color, `false` to hide the layer or `{ color }` to show it in a custom color |
 
 </ApiTable>
 
@@ -1365,16 +1384,10 @@ export type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
 
 ```ts
 export type LayoutGuideOptions = Readonly<{
-  defaultVisible?: boolean;
-  layers?: Partial<
-    Record<
-      LayoutGuideLayer,
-      | boolean
-      | Readonly<{
-          color: CssColorValue;
-        }>
-    >
-  >;
+    defaultVisible?: boolean;
+    layers?: Partial<Record<LayoutGuideLayer, boolean | Readonly<{
+        color: CssColorValue;
+    }>>>;
 }>;
 ```
 
@@ -1382,14 +1395,13 @@ export type LayoutGuideOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutGuideLayer"} path={"packages/library/layout/src/\_guides/contract.ts"} startLine={38}>LayoutGuideLayer</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutGuideLayer"} path={"packages/library/layout/src/_guides/contract.ts"} startLine={38}>LayoutGuideLayer</ApiSourceLink>
 
 ```ts
-export type LayoutGuideLayer =
-  'padding' | 'margin' | 'gap' | 'distributed' | 'tracks' | 'lines' | 'bounds' | 'slots' | 'position';
+export type LayoutGuideLayer = 'padding' | 'margin' | 'gap' | 'distributed' | 'tracks' | 'lines' | 'bounds' | 'slots' | 'position';
 ```
 
-#### <ApiSourceLink label={"createLayoutGuides"} path={"packages/library/layout/src/\_guides/builtin.ts"} startLine={11}>createLayoutGuides</ApiSourceLink>
+#### <ApiSourceLink label={"createLayoutGuides"} path={"packages/library/layout/src/_guides/builtin.ts"} startLine={11}>createLayoutGuides</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1397,10 +1409,10 @@ export type LayoutGuideLayer =
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature     | Description                                                                                                                      |
-| ---------- | ---------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
 | Parameters | `options?` | `LayoutGuideOptions` | Default layer visibility and per-layer overrides. When omitted, all layers are visible using the current container’s theme color |
-| Returns    | —          | `LayoutGuides`       | A `LayoutGuides` function for the container’s `guides` option                                                                    |
+| Returns | — | `LayoutGuides` | A `LayoutGuides` function for the container’s `guides` option |
 
 </ApiTable>
 
@@ -1416,7 +1428,7 @@ export declare const createLayoutGuides: (options?: LayoutGuideOptions) => Layou
 
 </DocTabs>
 
-#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/\_guides/builtin.ts"} startLine={98}>layoutGuides</ApiSourceLink>
+#### <ApiSourceLink label={"layoutGuides"} path={"packages/library/layout/src/_guides/builtin.ts"} startLine={98}>layoutGuides</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1424,9 +1436,9 @@ export declare const createLayoutGuides: (options?: LayoutGuideOptions) => Layou
 
 <ApiTable variant="parameters">
 
-| Category | Name | Type / signature         | Description |
-| -------- | ---- | ------------------------ | ----------- |
-| Returns  | —    | `ReadonlyArray<IRChild>` | —           |
+| Category | Name | Type / signature | Description |
+| --- | --- | --- | --- |
+| Returns | — | `ReadonlyArray<IRChild>` | — |
 
 </ApiTable>
 
@@ -1436,7 +1448,7 @@ export declare const createLayoutGuides: (options?: LayoutGuideOptions) => Layou
 
 ```ts
 export declare const layoutGuides: {
-  (artifact: LayoutArtifact, appearance: Readonly<{ color: CssColorValue }>): ReadonlyArray<IRChild>;
+  (artifact: LayoutArtifact, appearance: Readonly<{ color: CssColorValue; }>): ReadonlyArray<IRChild>;
 };
 ```
 
@@ -1454,8 +1466,8 @@ export declare const layoutGuides: {
 
 <ApiTable variant="methods">
 
-| Member        | Signature                             | Description                                                                                |
-| ------------- | ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Member | Signature | Description |
+| --- | --- | --- |
 | `constructor` | `(options: RetikzLayoutErrorOptions)` | Creates a structured Layout error<br />`options`: Error code, message and optional context |
 
 </ApiTable>
@@ -1466,7 +1478,7 @@ export declare const layoutGuides: {
 
 ```ts
 export class RetikzLayoutError extends RetikzError<RetikzLayoutErrorCode> {
-  constructor(options: RetikzLayoutErrorOptions);
+    constructor(options: RetikzLayoutErrorOptions);
 }
 ```
 
@@ -1478,11 +1490,11 @@ export class RetikzLayoutError extends RetikzError<RetikzLayoutErrorCode> {
 
 ```ts
 export const RetikzLayoutErrorCode = {
-  AuthoringInvalid: 'LAYOUT_AUTHORING_INVALID',
-  GeometryInvalid: 'LAYOUT_GEOMETRY_INVALID',
-  PlacementInvalid: 'LAYOUT_PLACEMENT_INVALID',
-  PipelineInvariant: 'LAYOUT_PIPELINE_INVARIANT',
-  SolverInvariant: 'LAYOUT_SOLVER_INVARIANT',
+    AuthoringInvalid: 'LAYOUT_AUTHORING_INVALID',
+    GeometryInvalid: 'LAYOUT_GEOMETRY_INVALID',
+    PlacementInvalid: 'LAYOUT_PLACEMENT_INVALID',
+    PipelineInvariant: 'LAYOUT_PIPELINE_INVARIANT',
+    SolverInvariant: 'LAYOUT_SOLVER_INVARIANT',
 } as const;
 
 export type RetikzLayoutErrorCode = ValueOf<typeof RetikzLayoutErrorCode>;
@@ -1494,14 +1506,16 @@ export type RetikzLayoutErrorCode = ValueOf<typeof RetikzLayoutErrorCode>;
 
 <DocTab value="members" label="Members">
 
+
+
 <ApiTable>
 
-| Member             | Type                                | Default | Description                                        |
-| ------------------ | ----------------------------------- | ------- | -------------------------------------------------- |
-| `readonly cause?`  | `unknown`                           | —       | Original exception or value that caused this error |
-| `readonly code`    | `RetikzLayoutErrorCode`             | —       | Error classification code                          |
-| `readonly details` | `Readonly<Record<string, unknown>>` | —       | Structured details associated with the error code  |
-| `readonly message` | `string`                            | —       | Caller-facing error message                        |
+| Member | Type | Default | Description |
+| --- | --- | --- | --- |
+| `readonly cause?` | `unknown` | — | Original exception or value that caused this error |
+| `readonly code` | `RetikzLayoutErrorCode` | — | Error classification code |
+| `readonly details` | `Readonly<Record<string, unknown>>` | — | Structured details associated with the error code |
+| `readonly message` | `string` | — | Caller-facing error message |
 
 </ApiTable>
 

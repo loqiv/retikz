@@ -934,7 +934,7 @@ describe('Flow Diagram 编译事务', () => {
       );
       const flowArtifact = Flow.FlowDiagramArtifactSchema.parse(flowArtifactEnvelope?.value);
       const mainFlexArtifact = result.artifacts
-        .filter(artifact => artifact.namespace === 'layout' && artifact.type === 'flexLayout')
+        .filter(artifact => artifact.namespace === 'layout' && artifact.type === 'flex')
         .map(artifact => FlexLayoutArtifactSchema.parse(artifact.value))
         .find(
           artifact =>

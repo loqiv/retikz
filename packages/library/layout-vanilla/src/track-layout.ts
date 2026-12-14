@@ -1,4 +1,4 @@
-import { createTrackLayout, trackLayoutProvider } from '@retikz/layout';
+import { LAYOUT_NAMESPACE, LayoutType, createTrackLayout, trackLayoutProvider } from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -6,7 +6,7 @@ import type { TrackLayoutOptions } from './normalize';
 import { lowerTrackLayout } from './normalize';
 
 /** 多槽轨道流布局嵌入项在场景归一化中使用的稳定类型标识 */
-const trackLayoutEmbedKind = 'layout.trackLayout';
+const trackLayoutEmbedKind = `${LAYOUT_NAMESPACE}.${LayoutType.Track}`;
 
 /**
  * 多槽轨道流布局的 Vanilla 嵌入适配器

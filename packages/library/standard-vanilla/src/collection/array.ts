@@ -1,4 +1,5 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRArray, IRArrayCell } from '@retikz/standard/collection';
 import { createArray, arrayProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
@@ -30,13 +31,13 @@ export const arrayInputEmbedAdapter: InputEmbedAdapter<InputArray> = {
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createArray({ namespace: 'standard', type: 'array', ...props }),
+        node: createArray({ namespace: STANDARD_NAMESPACE, type: StandardType.Array, ...props }),
         providerDependencies: { roots: [arrayProvider.key], providers: [arrayProvider, pathClipProvider] },
       };
 
     if (props.data !== undefined)
       return {
-        node: createArray({ namespace: 'standard', type: 'array', ...props }),
+        node: createArray({ namespace: STANDARD_NAMESPACE, type: StandardType.Array, ...props }),
         providerDependencies: dataCellDependencies,
       };
 
@@ -45,8 +46,8 @@ export const arrayInputEmbedAdapter: InputEmbedAdapter<InputArray> = {
 
     return {
       node: createArray({
-        namespace: 'standard',
-        type: 'array',
+        namespace: STANDARD_NAMESPACE,
+        type: StandardType.Array,
         ...input,
         items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
       }),

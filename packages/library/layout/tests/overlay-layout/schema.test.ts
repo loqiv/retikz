@@ -18,7 +18,7 @@ const child: IRChild = { type: 'node', position: [0, 0], text: 'Overlay' };
 
 /** 外部 payload 的唯一 schema 入口 */
 const parseOverlayLayout = (input: Record<string, unknown>) =>
-  OverlayLayoutSchema.parse({ namespace: 'layout', type: 'overlayLayout', ...input });
+  OverlayLayoutSchema.parse({ namespace: 'layout', type: 'overlay', ...input });
 
 describe('OverlayLayout schema 和工厂', () => {
   it('根据作者输入默认值创建规范的 JSON IR', () => {
@@ -26,7 +26,7 @@ describe('OverlayLayout schema 和工厂', () => {
     const input = { children: [item] } satisfies InputOverlayLayoutConfig;
     const source = createOverlayLayout(input);
 
-    expect(source).toEqual({ namespace: 'layout', type: 'overlayLayout', ...input });
+    expect(source).toEqual({ namespace: 'layout', type: 'overlay', ...input });
     expect(parseOverlayLayout(input)).toMatchObject({ justifyItems: 'center', alignItems: 'center' });
     expect(resolveOverlayLayout(parseOverlayLayout(input))).toEqual(resolveOverlayLayout(source));
 
@@ -34,7 +34,7 @@ describe('OverlayLayout schema 和工厂', () => {
 
     expect(parsed).toEqual({
       namespace: 'layout',
-      type: 'overlayLayout',
+      type: 'overlay',
       size: { x: { kind: 'content' }, y: { kind: 'content' } },
       padding: { top: 0, right: 0, bottom: 0, left: 0 },
       overflow: 'visible',
@@ -107,9 +107,7 @@ describe('OverlayLayout schema 和工厂', () => {
   it('拒绝布局、项目、放置和嵌套点路径中的未知字段', () => {
     const base = { children: [{ kind: 'overlay', key: 'badge', child }] } satisfies InputOverlayLayoutConfig;
 
-    expect(() =>
-      OverlayLayoutSchema.parse({ namespace: 'layout', type: 'overlayLayout', ...base, extra: true }),
-    ).toThrow();
+    expect(() => OverlayLayoutSchema.parse({ namespace: 'layout', type: 'overlay', ...base, extra: true })).toThrow();
     expect(() => parseOverlayLayout({ children: [{ ...base.children[0], extra: true }] })).toThrow();
     expect(() =>
       parseOverlayLayout({

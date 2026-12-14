@@ -3,6 +3,7 @@ import type { CoreDependencyProvider, IRChild } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 
+import { STANDARD_NAMESPACE, StandardType } from '../_shared';
 import { surfaceProvider } from '../presentation';
 import { blockFieldShapeProvider } from './field-shape';
 import { compileBlock } from './pipeline';
@@ -29,21 +30,21 @@ const sparseText = <TText extends BlockTextOptions>(input: TText): TText => {
 export const createBlock = (part: BlockPart<IRChild>): IRBlock => {
   // 嵌套复合组件的公开输入必须可序列化为 JSON，显式传入 undefined 与省略可选字段等价
   const source = mergeDefinedProperties<BlockPart<IRChild>>([part]) as BlockPart<IRChild>;
-  if (source.type === 'blockTitle' || source.type === 'blockDescription')
-    return { ...sparseText(source), namespace: 'standard' };
+  if (source.type === StandardType.BlockTitle || source.type === StandardType.BlockDescription)
+    return { ...sparseText(source), namespace: STANDARD_NAMESPACE };
 
-  if (source.type === 'blockField') {
+  if (source.type === StandardType.BlockField) {
     if (typeof source.label === 'object') source.label = sparseText(source.label);
     if (typeof source.value === 'object') source.value = sparseText(source.value);
   }
 
-  return { ...source, namespace: 'standard' };
+  return { ...source, namespace: STANDARD_NAMESPACE };
 };
 
 /** 全部 Block 结构部件（外壳、头部、内容区、底部、分区、字段行、主标题与辅助说明）对应的 Core 复合组件定义列表 */
 export const blockDefinitions = BlockPartSchema.options.map(schema =>
-  defineComposite<'standard', IRBlock['type'], IRBlock>({
-    namespace: 'standard',
+  defineComposite<typeof STANDARD_NAMESPACE, IRBlock['type'], IRBlock>({
+    namespace: STANDARD_NAMESPACE,
     type: schema.shape.type.value,
     schema,
     compile: compileBlock,
@@ -60,7 +61,7 @@ export const blockProviders: Array<CoreDependencyProvider> = [
     key: { capability: 'composite', namespace: definition.namespace, type: definition.type },
     dependencies: [
       ...blockPresentationProviders.map(provider => provider.key),
-      ...(definition.type === 'blockField' ? [blockFieldShapeProvider.key] : []),
+      ...(definition.type === StandardType.BlockField ? [blockFieldShapeProvider.key] : []),
     ],
     makeDefinition: () => definition,
   })),

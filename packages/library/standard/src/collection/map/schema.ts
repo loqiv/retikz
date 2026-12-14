@@ -5,6 +5,7 @@ import { LayoutRowColumnGapSchema } from '@retikz/layout';
 import { array, literal, never, strictObject, string, union } from 'zod';
 import type { input } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
@@ -34,8 +35,8 @@ export const MapSkeletonSchema = strictObject({
 }).describe('Schematic key/value rows without real data.');
 
 const MapBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal('map').describe('Composite type for the map presentation.'),
+  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
+  type: literal(StandardType.Map).describe('Composite type for the map presentation.'),
   ...ScopePropsSchema.shape,
   skeleton: MapSkeletonSchema.optional().describe(
     'Schematic structure without real data; excludes other content inputs.',

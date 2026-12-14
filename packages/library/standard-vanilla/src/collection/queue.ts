@@ -1,4 +1,5 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRQueue, IRCell } from '@retikz/standard/collection';
 import { createQueue, queueProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
@@ -53,13 +54,13 @@ export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createQueue({ namespace: 'standard', type: 'queue', ...props }),
+        node: createQueue({ namespace: STANDARD_NAMESPACE, type: StandardType.Queue, ...props }),
         providerDependencies: { roots: [queueProvider.key], providers: [queueProvider, pathClipProvider] },
       };
 
     if (props.data !== undefined)
       return {
-        node: createQueue({ namespace: 'standard', type: 'queue', ...props }),
+        node: createQueue({ namespace: STANDARD_NAMESPACE, type: StandardType.Queue, ...props }),
         providerDependencies: {
           roots: [queueProvider.key, ...dataCellDependencies.roots],
           providers: [queueProvider, ...dataCellDependencies.providers],
@@ -71,8 +72,8 @@ export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
 
     return {
       node: createQueue({
-        namespace: 'standard',
-        type: 'queue',
+        namespace: STANDARD_NAMESPACE,
+        type: StandardType.Queue,
         ...input,
         items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
       }),

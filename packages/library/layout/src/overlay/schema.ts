@@ -16,6 +16,7 @@ import {
   LayoutItemBaseSchema,
   LayoutItemKind,
   LayoutSelfPointSchema,
+  LayoutType,
   refineUniqueLayoutItemKeys,
 } from '../_layout';
 
@@ -109,7 +110,7 @@ export const OverlayLayoutItemSchema = union([
 export const OverlayLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
-  type: literal('overlayLayout').describe('Composite type for deterministic overlay layout.'),
+  type: literal(LayoutType.Overlay).describe('Composite type for deterministic overlay layout.'),
   justifyItems: LayoutAlignmentSchema.default(LayoutAlignment.Center).describe(
     'Default horizontal alignment inherited by aligned and positioned items.',
   ),

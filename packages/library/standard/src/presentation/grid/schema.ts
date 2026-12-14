@@ -5,7 +5,7 @@ import type { ValueOf } from '@retikz/foundation';
 import { boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { getLatticeRangeError } from '../_shared/lattice';
 import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '../_shared/path-style';
 import { computeGridBounds } from './bounds';
@@ -104,7 +104,7 @@ const GridBorderSchema = strictObject({
  */
 export const GridSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal('grid').describe('Composite type for a regular Cartesian grid.'),
+  type: literal(StandardType.Grid).describe('Composite type for a regular Cartesian grid.'),
   ...ScopePropsSchema.shape,
   bounds: GridBoundsSchema.describe('Unordered Cartesian corners or a center position with non-negative dimensions.'),
   line: GridLineSchema,

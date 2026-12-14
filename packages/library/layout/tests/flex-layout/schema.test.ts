@@ -19,7 +19,7 @@ const child: IRChild = { type: 'node', position: [0, 0], text: 'Revenue' };
 
 /** 外部 payload 的唯一 schema 入口 */
 const parseFlexLayout = (input: Record<string, unknown>) =>
-  FlexLayoutSchema.parse({ namespace: 'layout', type: 'flexLayout', ...input });
+  FlexLayoutSchema.parse({ namespace: 'layout', type: 'flex', ...input });
 
 describe('FlexLayout schema 和工厂', () => {
   it('描述公共布局和项目对象契约', () => {
@@ -32,7 +32,7 @@ describe('FlexLayout schema 和工厂', () => {
     const input = { children: [item] } satisfies InputFlexLayoutConfig;
     const source = createFlexLayout(input);
 
-    expect(source).toEqual({ namespace: 'layout', type: 'flexLayout', ...input });
+    expect(source).toEqual({ namespace: 'layout', type: 'flex', ...input });
     expect(parseFlexLayout(input)).toMatchObject({ direction: 'row', wrap: 'nowrap', gap: 0 });
     expect(resolveFlexLayout(parseFlexLayout(input))).toEqual(resolveFlexLayout(source));
 
@@ -40,7 +40,7 @@ describe('FlexLayout schema 和工厂', () => {
 
     expect(parsed).toEqual({
       namespace: 'layout',
-      type: 'flexLayout',
+      type: 'flex',
       size: { x: { kind: 'content' }, y: { kind: 'content' } },
       padding: { top: 0, right: 0, bottom: 0, left: 0 },
       overflow: 'visible',
@@ -86,20 +86,18 @@ describe('FlexLayout schema 和工厂', () => {
   it('严格保持每个嵌套对象并拒绝无效的数字约定', () => {
     const base = { children: [{ kind: 'flex', key: 'label', child }] } satisfies InputFlexLayoutConfig;
 
-    expect(FlexLayoutSchema.safeParse({ namespace: 'layout', type: 'flexLayout', ...base, extra: true }).success).toBe(
-      false,
-    );
+    expect(FlexLayoutSchema.safeParse({ namespace: 'layout', type: 'flex', ...base, extra: true }).success).toBe(false);
     expect(
       FlexLayoutSchema.safeParse({
         namespace: 'layout',
-        type: 'flexLayout',
+        type: 'flex',
         children: [{ ...base.children[0], extra: true }],
       }).success,
     ).toBe(false);
     expect(
       FlexLayoutSchema.safeParse({
         namespace: 'layout',
-        type: 'flexLayout',
+        type: 'flex',
         ...base,
         gap: { column: 0, row: 0, extra: true },
       }).success,
@@ -107,7 +105,7 @@ describe('FlexLayout schema 和工厂', () => {
     expect(
       FlexLayoutSchema.safeParse({
         namespace: 'layout',
-        type: 'flexLayout',
+        type: 'flex',
         ...base,
         gap: 0,
         columnGap: 0,
@@ -125,7 +123,7 @@ describe('FlexLayout schema 和工厂', () => {
   it('拒绝精确子路径上的重复键和非弹性项目类型', () => {
     const duplicate = FlexLayoutSchema.safeParse({
       namespace: 'layout',
-      type: 'flexLayout',
+      type: 'flex',
       children: [
         { kind: 'flex', key: 'same', child },
         { kind: 'flex', key: 'same', child },
@@ -133,7 +131,7 @@ describe('FlexLayout schema 和工厂', () => {
     });
     const wrongKind = FlexLayoutSchema.safeParse({
       namespace: 'layout',
-      type: 'flexLayout',
+      type: 'flex',
       children: [{ kind: 'grid', key: 'wrong', child }],
     });
 

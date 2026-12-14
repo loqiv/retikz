@@ -3,7 +3,7 @@ import type { input } from 'zod';
 import type { GridLayoutSchema } from '../../../src';
 import type { LayoutCase } from '../../create-suite';
 
-const base = { namespace: 'layout', type: 'gridLayout' } as const;
+const base = { namespace: 'layout', type: 'grid' } as const;
 const fixed = { kind: 'fixed', value: 20 } as const;
 const node = { kind: 'grid', child: { type: 'node', position: [0, 0], text: 'A' } } as const satisfies NonNullable<
   input<typeof GridLayoutSchema>['children']

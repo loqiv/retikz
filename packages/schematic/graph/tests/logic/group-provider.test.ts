@@ -18,7 +18,7 @@ describe('Group 提供者关闭', () => {
         'standard.blockField',
         'graph.entity',
         'graph.relation',
-        'layout.flexLayout',
+        'layout.flex',
         'standard.surface',
       ]),
     );

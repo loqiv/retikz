@@ -39,6 +39,6 @@ it('给定的内层 Flex 原样保留，即使加入默认字段也不等价', (
   const item = overlay.cases.find(c => c.id === 'O06')!;
   const slot = item.expected.children![0];
   expect(overlay.grade(item, JSON.stringify(item.expected)).success).toBe(true);
-  const child = { namespace: 'layout', type: 'flexLayout', size: { x: { kind: 'fixed', value: 24 } }, children: [] };
+  const child = { namespace: 'layout', type: 'flex', size: { x: { kind: 'fixed', value: 24 } }, children: [] };
   expect(overlay.grade(item, JSON.stringify({ ...item.expected, children: [{ ...slot, child }] })).success).toBe(false);
 });

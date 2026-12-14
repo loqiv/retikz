@@ -20,7 +20,7 @@ export const alignmentCases: Array<LayoutCase<input<typeof OverlayLayoutSchema>>
     task: `叠层默认水平${alignmentIntent[x]}、垂直${alignmentIntent[y]}。依次叠放两个原点文字节点：A 使用默认的容器对齐模式，单独水平${alignmentIntent[selfX]}、垂直${alignmentIntent[selfY]}；B 定位在内容区 (6,9)，槽内水平${alignmentIntent[selfX]}、垂直${alignmentIntent[positionedY]}。显式写出上述对齐策略，不另设锚点。`,
     expected: {
       namespace: 'layout',
-      type: 'overlayLayout',
+      type: 'overlay',
       justifyItems: x,
       alignItems: y,
       children: [

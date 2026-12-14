@@ -1,7 +1,13 @@
 import type { IRChild, IRScope, LayoutChildResult, CompositeCompileContext, LayoutProposal } from '@retikz/core';
 import { LayoutChildProbeKind } from '@retikz/core';
 import type { IRFlexLayout, LayoutArtifactItemBase } from '@retikz/layout';
-import { compileFlexLayout, exactLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
+import {
+  compileFlexLayout,
+  exactLayoutProposal,
+  LAYOUT_NAMESPACE,
+  LayoutType,
+  requiredLayoutProbe,
+} from '@retikz/layout';
 import type { BoundsRect, Position } from '@retikz/math';
 import type { IRSurface } from '@retikz/standard/presentation';
 import { compileSurface, resolveSurface } from '@retikz/standard/presentation';
@@ -50,7 +56,7 @@ type SurfaceContentPlacement = Readonly<{
 }>;
 
 const isFlexLayout = (child: IRChild): child is IRFlexLayout =>
-  'namespace' in child && child.namespace === 'layout' && child.type === 'flexLayout';
+  'namespace' in child && child.namespace === LAYOUT_NAMESPACE && child.type === LayoutType.Flex;
 
 /** 将容器局部坐标系下的布局项几何平移至 Diagram 外框坐标系 */
 const translateFoundationRegion = (

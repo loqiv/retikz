@@ -66,6 +66,8 @@ import {
   FlexLayoutSchema,
   gridLayoutDefinition,
   GridLayoutSchema,
+  LAYOUT_NAMESPACE,
+  LayoutType,
   overlayLayoutDefinition,
   OverlayLayoutSchema,
   trackLayoutDefinition,
@@ -258,14 +260,13 @@ type StandardKind =
   | 'array'
   | 'map';
 
-type LayoutKind = 'flexLayout' | 'gridLayout' | 'overlayLayout' | 'trackLayout';
-
-type LibraryKind = StandardKind | LayoutKind;
+type LayoutKind = LayoutType;
 
 type GraphKind = 'graph' | 'group' | 'entity' | 'relation';
 
 type LibraryConversionState = {
-  kinds: Set<LibraryKind>;
+  standardKinds: Set<StandardKind>;
+  layoutKinds: Set<LayoutKind>;
 };
 
 type GraphConversionState = {
@@ -321,7 +322,7 @@ const convertStandardChild = (
       }
     }
   }
-  state.kinds.add(child.type as StandardKind);
+  state.standardKinds.add(child.type as StandardKind);
 
   switch (child.type) {
     case 'circle': {
@@ -581,10 +582,10 @@ const convertLayoutChild = (
   state: LibraryConversionState,
   graphState: GraphConversionState,
 ): InputChild => {
-  state.kinds.add(child.type as LayoutKind);
+  state.layoutKinds.add(child.type as LayoutKind);
 
   switch (child.type) {
-    case 'flexLayout': {
+    case LayoutType.Flex: {
       const { namespace: _namespace, type: _type, children, ...input } = FlexLayoutSchema.parse(child);
       void _namespace;
       void _type;
@@ -597,7 +598,7 @@ const convertLayoutChild = (
         })),
       });
     }
-    case 'gridLayout': {
+    case LayoutType.Grid: {
       const { namespace: _namespace, type: _type, children, ...input } = GridLayoutSchema.parse(child);
       void _namespace;
       void _type;
@@ -610,7 +611,7 @@ const convertLayoutChild = (
         })),
       });
     }
-    case 'overlayLayout': {
+    case LayoutType.Overlay: {
       const { namespace: _namespace, type: _type, children, ...input } = OverlayLayoutSchema.parse(child);
       void _namespace;
       void _type;
@@ -623,7 +624,7 @@ const convertLayoutChild = (
         })),
       });
     }
-    case 'trackLayout': {
+    case LayoutType.Track: {
       const { namespace: _namespace, type: _type, children, ...input } = TrackLayoutSchema.parse(child);
       void _namespace;
       void _type;
@@ -713,7 +714,7 @@ const convertPreviewChild = (
 ): InputChild => {
   if (isComposite(child)) {
     if (child.namespace === 'standard') return convertStandardChild(child, libraryState, graphState);
-    if (child.namespace === 'layout') return convertLayoutChild(child, libraryState, graphState);
+    if (child.namespace === LAYOUT_NAMESPACE) return convertLayoutChild(child, libraryState, graphState);
     if (child.namespace === 'graph') return convertGraphChild(child, graphState, libraryState);
 
     throw new Error(`Unsupported composite "${child.namespace}.${child.type}".`);
@@ -769,7 +770,8 @@ const graphDefinitionByName = {
 
 const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOptions): VanillaPreviewArtifact => {
   const libraryState: LibraryConversionState = {
-    kinds: new Set(),
+    standardKinds: new Set(),
+    layoutKinds: new Set(),
   };
   const graphState: GraphConversionState = {
     kinds: new Set(),
@@ -783,36 +785,8 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
 
   const definitionNames = collectPreviewDefinitions(
     preview.ir.children,
-    new Set(
-      Array.from(libraryState.kinds).filter((kind): kind is StandardKind =>
-        [
-          'grid',
-          'axes',
-          'frame',
-          'surface',
-          'legend',
-          'queue',
-          'tree',
-          'stack',
-          'chain',
-          'matrix',
-          'array',
-          'map',
-          'circle',
-          'ellipse',
-          'rectangle',
-          'polygon',
-          'star',
-          'arc',
-          'sector',
-        ].includes(kind),
-      ),
-    ),
-    new Set(
-      Array.from(libraryState.kinds).filter((kind): kind is LayoutKind =>
-        ['flexLayout', 'gridLayout', 'overlayLayout', 'trackLayout'].includes(kind),
-      ),
-    ),
+    libraryState.standardKinds,
+    libraryState.layoutKinds,
     new Set(graphState.kinds),
   );
 

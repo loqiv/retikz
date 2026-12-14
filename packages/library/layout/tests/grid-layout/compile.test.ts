@@ -184,7 +184,7 @@ const translationOf = (primitives: ReadonlyArray<ScenePrimitive>, id: string): R
 };
 
 const gridArtifactOf = (output: ReturnType<typeof compileTestResultWithArtifacts>): GridLayoutCompileArtifact => {
-  const artifact = output.artifacts.find(value => value.type === 'gridLayout');
+  const artifact = output.artifacts.find(value => value.type === 'grid');
   if (artifact === undefined) throw new Error('Expected GridLayout compile artifact');
   return artifact as GridLayoutCompileArtifact;
 };

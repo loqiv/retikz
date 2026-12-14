@@ -4,6 +4,7 @@ import { JsonValueSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 import type { ZodUnion, input } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { SurfaceSchema } from '../../presentation/surface';
 import { DataExpandSchema } from '../_cell/data';
 import {
@@ -29,8 +30,8 @@ export const QueueBorderSchema = OpenBorderSchema;
 export const QueueSkeletonSchema = LinearCellSkeletonSchema;
 
 const QueueBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Standard collection namespace.'),
-  type: literal('queue').describe('Static queue discriminator.'),
+  namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
+  type: literal(StandardType.Queue).describe('Static queue discriminator.'),
   ...ScopePropsSchema.shape,
   label: NodeSchema.shape.label,
   arrow: CollectionArrowSchema,

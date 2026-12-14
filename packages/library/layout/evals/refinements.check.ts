@@ -60,7 +60,7 @@ it('方向限制同时适用于容器默认基线与子项覆盖', () => {
 it('内容与填充轴接受相等的上下限，逆序时指向对应轴', () => {
   for (const axis of ['x', 'y'])
     for (const kind of ['content', 'fill']) {
-      const box = { namespace: 'layout', type: 'flexLayout' };
+      const box = { namespace: 'layout', type: 'flex' };
       expect(flex.schema.safeParse({ ...box, size: { [axis]: { kind, min: 0, max: 0 } } }).success).toBe(true);
       expectIssue(flex.schema, { ...box, size: { [axis]: { kind, min: 1, max: 0 } } }, ['size', axis, 'max']);
     }
