@@ -21,11 +21,11 @@ description: Compose structured cards and fields freely, or use abstracted code 
 
 This example places `TypeBlock`, `ClassBlock`, and `FunctionBlock` side by side. Each preset has its own serializable schema and expands into base `Block`, section, and field primitives at compile time, sharing the same layout, color theme, and `in`/`out` field anchoring.
 
-<ComponentPreview files="code-entities" size="xl" />
+<ComponentPreview files="code-entities" mode="simple" />
 
 Any block can participate in edges inside `Layout` or `Graph`: below, the caller on the left connects to the `User` card boundary, while the validator on the right connects directly to the `email` field's `out` anchor:
 
-<ComponentPreview files={['block-connection', 'block-connection.i18n.ts']} size="md" />
+<ComponentPreview files={['block-connection', 'block-connection.i18n.ts']} mode="simple" />
 
 Cards, sections, and named fields are all addressed by plain `id` without separate port declarations.
 

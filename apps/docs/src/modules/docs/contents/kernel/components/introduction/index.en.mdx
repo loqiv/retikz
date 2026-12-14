@@ -9,7 +9,7 @@ Kernel is the general drawing foundation of retikz: use nodes, named coordinates
 
 This diagram does one small thing: it places two named nodes, then uses one arrowed `Draw` to connect them. It shows retikz's basic flow: place reusable points first, then stitch primitives together with path relationships.
 
-<ComponentPreview files="minimal-example" size="xs" />
+<ComponentPreview files="minimal-example" mode="simple" />
 
 retikz's beginner mental model has two layers: first describe **what each primitive is**, then describe **the connections and geometry between primitives**. `Node` expresses a visible object, while `Draw` (`path({ way })` in Vanilla) connects objects through named references.
 

@@ -9,7 +9,7 @@ Flow 用实体表示步骤，用关系表示步骤间的连接，运行时自动
 
 React 可用 `FlowDiagram` 及其子元素声明 Flow；Vanilla 可用 `flowDiagram()` 构造 Source。已有 JSON IR 时，需为宿主装配 Flow provider。宿主的基本接入见 [Diagram 快速开始](/schematic/diagram/get-start)。
 
-<ComponentPreview files="flow-minimal" size="sm" hideCode />
+<ComponentPreview files="flow-minimal" mode="simple" />
 
 横向 linear 容器可用 `containerHeight`，纵向可用 `containerWidth`；纵向不能指定 `itemWidth: "fill"`。完整标签对象按 Core 的默认 side 定位，并使用其换行宽度与行高测量。紧凑文本仍采用自动预留规则。
 

@@ -9,7 +9,7 @@ description: 用 Block、分区、字段和语义预设自由组合结构化卡�
 
 完成[安装与首次渲染](/library/standard/get-start)后，从 `/block` 子入口选择宿主（下方预览展示四个等价示例的共同输出）。React 与 Vanilla 自动注册 Block 与其底层依赖；直接编译 IR 时需安装 `@retikz/standard`、`@retikz/layout` 与 `@retikz/extension`（TypeScript 类型标注 `IRScene` 来自可选的 `@retikz/core`），并传入 `blockDefinitions`（或 `blockProviders`）及底层依赖。
 
-<ComponentPreview files="block-entry" hideCode size="sm" />
+<ComponentPreview files="block-entry" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">

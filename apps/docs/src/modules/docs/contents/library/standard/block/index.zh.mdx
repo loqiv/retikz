@@ -21,11 +21,11 @@ description: 自由组合卡片分区与字段，或直接用代码实体预设�
 
 下面并排展示 `TypeBlock`、`ClassBlock` 与 `FunctionBlock`。这些抽象结构块各自拥有独立的可序列化 Schema，编译时展开为基础 `Block`、分区与字段行，因此共享同一套排版、主题色和 `in`/`out` 字段连线能力。
 
-<ComponentPreview files="code-entities" size="xl" />
+<ComponentPreview files="code-entities" mode="simple" />
 
 所有结构块都可以直接放进普通 `Layout` 或 `Graph` 中连线：下图中左侧调用方连向整张 `User` 卡片的左缘，右侧校验方则直接连向内部 `email` 字段的 `out` 出口：
 
-<ComponentPreview files={['block-connection', 'block-connection.i18n.ts']} size="md" />
+<ComponentPreview files={['block-connection', 'block-connection.i18n.ts']} mode="simple" />
 
 卡片外框、分区边界和具名字段均通过普通 `id` 寻址，无需额外端口声明。
 
