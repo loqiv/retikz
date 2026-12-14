@@ -6,9 +6,8 @@ import type {
   LayoutProposal,
 } from '@retikz/core';
 import { canonicalizeBoundsRect, mergeLayoutBounds, createContractViolationError } from '@retikz/core';
-import { isFiniteNumber } from '@retikz/math';
 import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
-import { boundsToRect } from '@retikz/math';
+import { boundsToRect, isFiniteNumber } from '@retikz/math';
 
 import { formatCompileOccurrence } from '../../shared';
 import type { SubtreeCompilation } from '../subtree';

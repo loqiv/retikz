@@ -3,14 +3,14 @@ import type { PropertyPath } from '@retikz/foundation';
 import type {
   AnyPathDefinition,
   ArrowDefinition,
+  CanonicalDropShadow,
   MarkDefinition,
   PatternDefinition,
-  TextMeasurer,
-  SceneResources,
   ScenePrimitive,
+  SceneResources,
+  TextMeasurer,
   Transform,
 } from '../../contract';
-import type { CanonicalDropShadow } from '../../contract';
 import type { CanonicalNodeBoundary, MergedScopeDefaults, PathResolution } from '../../resolve';
 import type { IRPathBase, IRPosition, IRTarget } from '../../schemas';
 import type { CanonicalTheme } from '../../shared';

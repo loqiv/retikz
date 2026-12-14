@@ -4,8 +4,7 @@ import type { ZodType } from 'zod';
 
 import type { BlendMode, PathFillRule, PathLineCap, PathLineJoin } from '../../schemas';
 import type { Anchor, Side } from '../../shared';
-import type { CanonicalDropShadow } from '../scene';
-import type { PaintValue, ScenePrimitive } from '../scene';
+import type { CanonicalDropShadow, PaintValue, ScenePrimitive } from '../scene';
 
 /** Shape provider 接收到的命名 anchor：标准方位名或 shape 自定义扩展名 */
 export type ShapeAnchorName = OpenString<Anchor>;

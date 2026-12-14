@@ -1,5 +1,4 @@
-import { isPropertyPathEqual } from '@retikz/foundation';
-import { assertNonEmptyString } from '@retikz/foundation';
+import { assertNonEmptyString, isPropertyPathEqual } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
 import type {

@@ -6,7 +6,7 @@ import { createIdAllocator } from '@retikz/foundation';
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileNamespaceKey } from '../../provenance';
 import type { DuplicateRegisterInfo } from '../../shared';
-import { createExecutionInvariantError } from '../../shared/errors';
+import { createExecutionInvariantError } from '../../shared';
 
 /** namespace 栈当前写入/解析阶段 */
 type NamespacePhase = 'registering' | 'resolving';

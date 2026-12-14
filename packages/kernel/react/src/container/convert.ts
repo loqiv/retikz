@@ -13,14 +13,8 @@ import { embed } from '@retikz/vanilla';
 import type { ReactNode, ReactElement } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
-import { convertCoordinateProps } from '../components/Coordinate';
-import type { CoordinateProps } from '../components/Coordinate';
-import { convertNodeProps } from '../components/node';
-import type { NodeProps } from '../components/node';
-import { convertPathProps } from '../components/path';
-import type { PathProps } from '../components/path';
-import { convertScopeProps } from '../components/Scope';
-import type { ScopeProps } from '../components/Scope';
+import type { CoordinateProps, NodeProps, PathProps, ScopeProps } from '../components';
+import { convertCoordinateProps, convertNodeProps, convertPathProps, convertScopeProps } from '../components';
 import { RetikzReactError, RetikzReactErrorCode } from '../error';
 import { KernelDisplayName, createInputEmbedProps, getDisplayName, resolveInputEmbedAdapter } from '../shared';
 
