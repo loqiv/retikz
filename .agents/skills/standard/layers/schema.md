@@ -29,7 +29,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 ## 文件分层
 
 默认按语义单文件组织，将同一概念的常量、Schema 与派生类型就近放置；单一消费领域或职责强相关的概念归入同一领域目录。目录归属看 owner 内的语义职责，上层通过公共入口复用不决定内部归组。只有内容较多且职责或依赖确需独立维护时才拆 `constants.ts` / `schema.ts` / `types.ts`，不套固定模板、不设机械行数阈值、不保留转发文件。目录聚合不自动扩大公共导出。
-同文件内 Schema 与派生 `IR*` 类型采用一致摆放策略（默认依赖序 Schema 块 → 底部集中 `IR*` 块，或全文件统一紧邻配对），不混用；私有 Schema 统一 `PascalCase*Schema` 命名，Zod 导入别名统一用 `enum as zodEnum`、`infer as ZodInfer`、`input as ZodInput`、`RefinementCtx`；不在纯 `schema.ts` 中混入运行时 parse/assert/业务守卫函数。
+同文件内顶层声明统一按五段顺序组织，不穿插混排：① **常量与词汇块**（普通常量在前，`const` 枚举与其 `ValueOf` / `OpenString` 伴生类型**逐个紧邻**，不拆成先全常量后全枚举类型）；② **Schema 前置 helper 块**（按需：仅放被本文件 Schema 顶层求值直接引用的复用 `refine*` 或工厂函数）；③ **Schema 块**（按运行时值依赖序：私有子 Schema → 导出 Schema → 依赖前面 Schema 的聚合常量表，中间不穿插任何 `type`，递归 `lazy()` 与显式类型标注直接引用底部类型）；④ **类型块**（统一收底：所有 Schema 衍生 `IR*` / 产物类型及标注/helper 辅助类型，取消 `Schema + IR*` 紧邻配对）；⑤ **后置导出函数**（按需：消费本文件 Schema 的对外工厂）。私有 Schema 统一 `PascalCase*Schema` 命名，Zod 导入别名统一用 `enum as zodEnum`、`infer as ZodInfer`、`input as ZodInput`、`RefinementCtx`；不在纯 `schema.ts` 中混入运行时 parse/assert/业务守卫函数。
 不要把 IR schema 放到 `contract` / `providers` / `compile`。新增 shared 内容先读 [shared](shared.md)。
 
 ## 命名

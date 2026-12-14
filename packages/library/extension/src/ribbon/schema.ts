@@ -21,15 +21,6 @@ import {
   BuiltinRibbonWidthProfile,
 } from './constants';
 
-/** 仅允许向量或嵌套极坐标作为原点的极坐标方向表示 */
-type RibbonPolarDirection = Omit<IRPolarPosition, 'origin'> & { origin?: Vector2 | RibbonPolarDirection };
-
-/**
- * 流带端面截面轴向的作者输入类型
- * @description 支持三种写法：以度数表示的角度（`0` 指向 x 轴正方向）、非零二维方向向量 `[x, y]`，或不引用命名原点的极坐标对象
- */
-export type IRRibbonDirection = number | Vector2 | RibbonPolarDirection;
-
 /** 流带宽度函数名称校验 schema，允许内置名称（见 `BuiltinRibbonWidthProfile`）及任意自定义注册名称 */
 export const RibbonWidthProfileNameSchema = createOpenStringSchema(BuiltinRibbonWidthProfile).describe(
   'Ribbon width profile name assembled from Extension profile definitions and provider contributions.',
@@ -268,6 +259,15 @@ export const RibbonPathOptionsSchema = discriminatedUnion('mode', [
   CenterlineRibbonPathOptionsSchema,
   BoundaryRibbonPathOptionsSchema,
 ]);
+
+/** 仅允许向量或嵌套极坐标作为原点的极坐标方向表示 */
+type RibbonPolarDirection = Omit<IRPolarPosition, 'origin'> & { origin?: Vector2 | RibbonPolarDirection };
+
+/**
+ * 流带端面截面轴向的作者输入类型
+ * @description 支持三种写法：以度数表示的角度（`0` 指向 x 轴正方向）、非零二维方向向量 `[x, y]`，或不引用命名原点的极坐标对象
+ */
+export type IRRibbonDirection = number | Vector2 | RibbonPolarDirection;
 
 /** 多控制点宽度规则中的单个宽度控制点，包含归一化位置 `offset` 与该处宽度 `value` */
 export type IRRibbonWidthStop = ZodInfer<typeof RibbonWidthStopSchema>;

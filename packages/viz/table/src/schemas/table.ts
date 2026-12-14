@@ -33,23 +33,15 @@ export const TableComposite = {
 /** 表格组合节点类型 */
 export type TableComposite = ValueOf<typeof TableComposite>;
 
-type TableBaseShape = {
-  namespace: ZodLiteral<typeof TABLE_NAMESPACE>;
-  type: ZodLiteral<typeof TableComposite.Table>;
-  id: ZodOptional<typeof NonBlankStringSchema>;
-  defaultCellLayout: ZodOptional<typeof TableCellLayoutDefaultsSchema>;
-  defaultAppearance: ZodOptional<typeof TableAppearanceDefaultsSchema>;
-  layout: ZodOptional<typeof TableLayoutSchema>;
-  meta: ZodOptional<typeof JsonObjectSchema>;
-  rules: ZodOptional<ZodArray<typeof TableCellRuleSchema>>;
-  encodings: ZodOptional<ZodArray<typeof TableCellVisualEncodingSchema>>;
-  defaultVisual: ZodOptional<typeof TableVisualDefaultsSchema>;
-  defaultTable: ZodOptional<typeof TableDefaultsSchema>;
-};
+const refineTableRoot = (spec: InputTableRootSemantic, context: RefinementCtx): void => {
+  const seen = new Set<string>();
+  spec.encodings?.forEach((encoding, index) => {
+    if (seen.has(encoding.id)) {
+      context.addIssue({ code: 'custom', path: ['encodings', index, 'id'], message: 'duplicate Table encoding id' });
+    }
 
-type BoundTableDataShape = {
-  transform: ZodOptional<ZodArray<typeof DataTransformDeclarationSchema>>;
-  dataExecution: ZodOptional<typeof DataExecutionSchema>;
+    seen.add(encoding.id);
+  });
 };
 
 const TableBaseSchema = CompositeBaseSchema.extend({
@@ -79,21 +71,6 @@ const TableBaseSchema = CompositeBaseSchema.extend({
     'Sparse Table defaults fragment restricted to appearance, Cell padding, border layout, and visual ranges.',
   ),
 });
-
-type InputTableRootSemantic = Readonly<{
-  encodings?: ReadonlyArray<Readonly<{ id: string; legend?: false | Readonly<{ title?: string }> }>>;
-}>;
-
-const refineTableRoot = (spec: InputTableRootSemantic, context: RefinementCtx): void => {
-  const seen = new Set<string>();
-  spec.encodings?.forEach((encoding, index) => {
-    if (seen.has(encoding.id)) {
-      context.addIssue({ code: 'custom', path: ['encodings', index, 'id'], message: 'duplicate Table encoding id' });
-    }
-
-    seen.add(encoding.id);
-  });
-};
 
 /** 校验绑定外部数据的可序列化明细表格组合节点 */
 export const DetailTableSchema: ReturnType<
@@ -155,17 +132,40 @@ export const CustomTableSchema: ReturnType<
   .superRefine(refineTableRoot)
   .describe('JSON-safe custom Table composite specification resolved by a structure definition.');
 
-type TableSchemaOutput =
-  | ZodInfer<typeof DetailTableSchema>
-  | ZodInfer<typeof ManualTableSchema>
-  | ZodInfer<typeof CustomTableSchema>;
-
 /** 校验明细、显式内容与自定义结构三种精确表格根变体 */
 export const TableSchema: ZodType<TableSchemaOutput> = union([
   DetailTableSchema,
   ManualTableSchema,
   CustomTableSchema,
 ]).describe('JSON-safe Table composite specification covering the supported precise root variants.');
+
+type TableBaseShape = {
+  namespace: ZodLiteral<typeof TABLE_NAMESPACE>;
+  type: ZodLiteral<typeof TableComposite.Table>;
+  id: ZodOptional<typeof NonBlankStringSchema>;
+  defaultCellLayout: ZodOptional<typeof TableCellLayoutDefaultsSchema>;
+  defaultAppearance: ZodOptional<typeof TableAppearanceDefaultsSchema>;
+  layout: ZodOptional<typeof TableLayoutSchema>;
+  meta: ZodOptional<typeof JsonObjectSchema>;
+  rules: ZodOptional<ZodArray<typeof TableCellRuleSchema>>;
+  encodings: ZodOptional<ZodArray<typeof TableCellVisualEncodingSchema>>;
+  defaultVisual: ZodOptional<typeof TableVisualDefaultsSchema>;
+  defaultTable: ZodOptional<typeof TableDefaultsSchema>;
+};
+
+type BoundTableDataShape = {
+  transform: ZodOptional<ZodArray<typeof DataTransformDeclarationSchema>>;
+  dataExecution: ZodOptional<typeof DataExecutionSchema>;
+};
+
+type InputTableRootSemantic = Readonly<{
+  encodings?: ReadonlyArray<Readonly<{ id: string; legend?: false | Readonly<{ title?: string }> }>>;
+}>;
+
+type TableSchemaOutput =
+  | ZodInfer<typeof DetailTableSchema>
+  | ZodInfer<typeof ManualTableSchema>
+  | ZodInfer<typeof CustomTableSchema>;
 
 /** 表格组合 IR 根节点 */
 export type IRTable = ZodInfer<typeof TableSchema>;

@@ -12,17 +12,17 @@ import { CollectionIndexOptionsSchema, CollectionIndexStyleSchema } from '../_in
 /** 数组单元格的主轴排列方向枚举，支持按行水平排列或按列垂直排列 */
 export const ArrayDirection = { Row: 'row', Column: 'column' } as const;
 
+export type ArrayDirection = ValueOf<typeof ArrayDirection>;
+
 /** 数组外置索引带相对于单元格排列轴的放置位置枚举；行排列时对应上方或下方，列排列时对应左侧或右侧 */
 export const ArrayIndexPosition = { Before: 'before', After: 'after' } as const;
+
+export type ArrayIndexPosition = ValueOf<typeof ArrayIndexPosition>;
 
 /** 数组直属单元格的标识生成模式枚举，分别对应仅用显式标识、将字符串项兼作标识，以及按父数组标识与零基下标自动派生 */
 export const ArrayCellIdMode = { Explicit: 'explicit', String: 'string', Index: 'index' } as const;
 
 export type ArrayCellIdMode = ValueOf<typeof ArrayCellIdMode>;
-
-export type ArrayDirection = ValueOf<typeof ArrayDirection>;
-
-export type ArrayIndexPosition = ValueOf<typeof ArrayIndexPosition>;
 
 /** 数组外置索引文本的样式 schema，复用集合通用索引文本样式约束且不继承单元格样式 */
 export const ArrayIndexStyleSchema = CollectionIndexStyleSchema;
@@ -146,9 +146,6 @@ const arraySources = union([
   }),
 ]);
 
-/** 当 `cellIdMode` 为 `'index'` 时收窄要求父级数组必须提供 `id` 的辅助交叉类型 */
-type ArrayIdentity = { cellIdMode: 'index'; id: string } | { cellIdMode: 'string' | 'explicit' };
-
 /**
  * 数组复合组件完整 IR 的校验 schema
  * @description 支持 `items`、`data` 与 `skeleton` 三种互斥的内容入口，并额外校验：当 `cellIdMode` 为 `'index'` 时必须提供数组 `id`；当启用显式 `index.labels` 时，标签数量必须与直属单元格总数一致
@@ -168,6 +165,9 @@ export const ArraySchema: typeof arraySources &
     { path: ['index', 'labels'], error: 'Index labels must match the direct cell count.' },
   )
   .describe('One-dimensional presentation from items, JSON data, or a schematic skeleton.');
+
+/** 当 `cellIdMode` 为 `'index'` 时收窄要求父级数组必须提供 `id` 的辅助交叉类型 */
+type ArrayIdentity = { cellIdMode: 'index'; id: string } | { cellIdMode: 'string' | 'explicit' };
 
 /** 启用数组外置索引带时的配置类型，包含放置位置、文本样式及自动编号或显式标签设置 */
 export type IRArrayIndexOptions = input<typeof ArrayIndexOptionsSchema>;

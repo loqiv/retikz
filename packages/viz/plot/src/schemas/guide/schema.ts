@@ -64,6 +64,38 @@ import {
   PlotGuide,
 } from './constants';
 
+const textBlockHasContent = (value: IRTextBlock): boolean => {
+  if (typeof value === 'string') return value.length > 0;
+  return value.some(line => {
+    if (typeof line === 'string') return line.length > 0;
+    if ('text' in line) return line.text.length > 0;
+    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).length > 0);
+  });
+};
+
+const nonEmptyTextBlockSchema = (label: string) =>
+  TextBlockSchema.refine(textBlockHasContent, {
+    message: `${label} text must not be empty`,
+  });
+
+const refineAxisGridProjection = (grid: { applyTo?: string; select?: unknown }, ctx: RefinementCtx): void => {
+  if (grid.applyTo === AxisGridApplyTo.Selected && grid.select === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['select'],
+      message: 'selected axis grid requires a select target selector',
+    });
+  }
+
+  if (grid.applyTo !== undefined && grid.applyTo !== AxisGridApplyTo.Selected && grid.select !== undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['select'],
+      message: 'axis grid select is only valid when applyTo is selected',
+    });
+  }
+};
+
 const AxisAutoPlacementSchema = strictObject({
   kind: literal(AxisPlacementKind.Auto).describe(
     'Placement discriminator: infer the axis position from the coordinate system and dimension',
@@ -113,20 +145,6 @@ export const AxisPlacementSchema = discriminatedUnion('kind', [
 ]).describe(
   'Axis placement mode: automatic coordinate default, cardinal plot-area side, coordinate-native edge, or cartesian origin',
 );
-
-const textBlockHasContent = (value: IRTextBlock): boolean => {
-  if (typeof value === 'string') return value.length > 0;
-  return value.some(line => {
-    if (typeof line === 'string') return line.length > 0;
-    if ('text' in line) return line.text.length > 0;
-    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).length > 0);
-  });
-};
-
-const nonEmptyTextBlockSchema = (label: string) =>
-  TextBlockSchema.refine(textBlockHasContent, {
-    message: `${label} text must not be empty`,
-  });
 
 const AxisTitleTextSchema = nonEmptyTextBlockSchema('axis title');
 
@@ -570,24 +588,6 @@ const axisGridProjectionShape = {
     .describe('Where this axis grid is projected; omit to use composition.resolve.grid or arrangement defaults'),
   select: GuideTargetSelectorSchema.optional().describe('Explicit target selector; required when applyTo is selected'),
 } as const;
-
-const refineAxisGridProjection = (grid: { applyTo?: string; select?: unknown }, ctx: RefinementCtx): void => {
-  if (grid.applyTo === AxisGridApplyTo.Selected && grid.select === undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['select'],
-      message: 'selected axis grid requires a select target selector',
-    });
-  }
-
-  if (grid.applyTo !== undefined && grid.applyTo !== AxisGridApplyTo.Selected && grid.select !== undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['select'],
-      message: 'axis grid select is only valid when applyTo is selected',
-    });
-  }
-};
 
 const axisGridSourceShape = {
   ticks: GuideTickSourceSchema.optional().describe('Grid tick source. Omit to reuse the visible axis ticks'),

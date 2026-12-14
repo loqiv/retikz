@@ -29,27 +29,6 @@ export const FlowLeafArtifactSchema = strictObject({
   bounds: LayoutArtifactRectSchema.describe('Final element layout bounds in Flow-local coordinates.'),
 }).describe('Final layout geometry for one Flow leaf element.');
 
-/** 递归校验分组产物时的显式输出类型 */
-type FlowGroupArtifactSchemaOutput = Readonly<{
-  id: string;
-  kind: 'group';
-  bounds: ZodInfer<typeof LayoutArtifactRectSchema>;
-  elements: Array<FlowElementArtifactSchemaOutput>;
-}>;
-
-type FlowLayoutArtifactSchemaOutput = Readonly<{
-  id: string;
-  kind: 'layout';
-  bounds: ZodInfer<typeof LayoutArtifactRectSchema>;
-  elements: Array<FlowElementArtifactSchemaOutput>;
-}>;
-
-/** Flow 产物树中递归元素的联合输出类型 */
-type FlowElementArtifactSchemaOutput =
-  | ZodInfer<typeof FlowLeafArtifactSchema>
-  | FlowGroupArtifactSchemaOutput
-  | FlowLayoutArtifactSchemaOutput;
-
 /** 递归校验实体、可见分组及不可见布局容器的几何结果 */
 export const FlowElementArtifactSchema: ZodType<FlowElementArtifactSchemaOutput> = lazy(() =>
   union([FlowLeafArtifactSchema, FlowGroupArtifactSchema, FlowLayoutArtifactSchema]),
@@ -158,6 +137,27 @@ export const FlowDiagramArtifactSchema = strictObject({
   elements: array(FlowElementArtifactSchema).nonempty().describe('Recursive authored Flow element geometry.'),
   relations: array(FlowRelationArtifactSchema).describe('Authored root relations in Source order.'),
 }).describe('Renderer-neutral Flow Diagram artifact in one Flow-local coordinate system.');
+
+/** 递归校验分组产物时的显式输出类型 */
+type FlowGroupArtifactSchemaOutput = Readonly<{
+  id: string;
+  kind: 'group';
+  bounds: ZodInfer<typeof LayoutArtifactRectSchema>;
+  elements: Array<FlowElementArtifactSchemaOutput>;
+}>;
+
+type FlowLayoutArtifactSchemaOutput = Readonly<{
+  id: string;
+  kind: 'layout';
+  bounds: ZodInfer<typeof LayoutArtifactRectSchema>;
+  elements: Array<FlowElementArtifactSchemaOutput>;
+}>;
+
+/** Flow 产物树中递归元素的联合输出类型 */
+type FlowElementArtifactSchemaOutput =
+  | ZodInfer<typeof FlowLeafArtifactSchema>
+  | FlowGroupArtifactSchemaOutput
+  | FlowLayoutArtifactSchemaOutput;
 
 /** Flow 外框或具名区域的分配边界与可见边界 */
 export type FlowArtifactBounds = ZodInfer<typeof FlowArtifactBoundsSchema>;

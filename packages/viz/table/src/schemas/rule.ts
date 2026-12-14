@@ -10,6 +10,20 @@ import { TableCellLocationSchema, TableCellPayloadKind, TableCellRoleSchema } fr
 import { TableFormatterRefSchema } from './formatter';
 import { TablePresentationRefSchema } from './presentation';
 
+const SELECTOR_CONDITION_FIELDS = [
+  'cellIds',
+  'rowIds',
+  'columnIds',
+  'rowIndices',
+  'columnIndices',
+  'locations',
+  'roles',
+  'sourceKinds',
+  'fields',
+  'payloadKinds',
+  'value',
+] as const;
+
 /** 单元格原始值谓词类型枚举 */
 export const TableValuePredicateKind = {
   /** 严格标量相等 */
@@ -24,6 +38,9 @@ export const TableValuePredicateKind = {
   Null: 'null',
 } as const;
 
+/** 单元格原始值谓词类型 */
+export type TableValuePredicateKind = ValueOf<typeof TableValuePredicateKind>;
+
 /** 单元格原始值关系比较运算符枚举 */
 export const TableValueCompareOperator = {
   /** 小于 */
@@ -35,9 +52,6 @@ export const TableValueCompareOperator = {
   /** 大于或等于 */
   GreaterThanOrEqual: 'gte',
 } as const;
-
-/** 单元格原始值谓词类型 */
-export type TableValuePredicateKind = ValueOf<typeof TableValuePredicateKind>;
 
 /** 单元格原始值关系比较运算符 */
 export type TableValueCompareOperator = ValueOf<typeof TableValueCompareOperator>;
@@ -151,20 +165,6 @@ const selectorShape = {
   value: TableValuePredicateSchema.optional().describe('Predicate over the canonical raw value payload.'),
   negate: boolean().optional().describe('Whether to negate the combined conditions inside their evaluation domain.'),
 };
-
-const SELECTOR_CONDITION_FIELDS = [
-  'cellIds',
-  'rowIds',
-  'columnIds',
-  'rowIndices',
-  'columnIndices',
-  'locations',
-  'roles',
-  'sourceKinds',
-  'fields',
-  'payloadKinds',
-  'value',
-] as const;
 
 /** 校验基于单元格元数据与原始值的扁平选择条件 */
 export const TableCellSelectorSchema = strictObject(selectorShape)

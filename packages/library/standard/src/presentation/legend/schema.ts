@@ -16,6 +16,55 @@ import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 import { STANDARD_NAMESPACE } from '../../_shared';
 import { LegendContentKind, LegendDirection, LegendSampleAlignment, LegendWrap } from './constants';
 
+/** 校验离散条目或连续刻度的 `key` 在当前图例内不存在重复 */
+const refineLegendKeys = (
+  entries: ReadonlyArray<{ key: string }>,
+  pathPrefix: 'items' | 'ticks',
+  context: RefinementCtx,
+): void => {
+  const seenKeys = new Set<string>();
+
+  entries.forEach((entry, index) => {
+    if (seenKeys.has(entry.key)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['content', pathPrefix, index, 'key'],
+        message: `Duplicate Legend key '${entry.key}'.`,
+      });
+    }
+
+    seenKeys.add(entry.key);
+  });
+};
+
+/** 校验图例产物条目列表的 `sourceIndex` 与数组下标严格一致且 `key` 无重复 */
+const refineLegendAuthoredArtifactEntries = (
+  entries: Array<LegendAuthoredArtifactEntry>,
+  path: 'items' | 'ticks',
+  context: RefinementCtx,
+) => {
+  const keys = new Set<string>();
+  entries.forEach((entry, index) => {
+    if (entry.sourceIndex !== index) {
+      context.addIssue({
+        code: 'custom',
+        path: [path, index, 'sourceIndex'],
+        message: 'sourceIndex must match the authored array order.',
+      });
+    }
+
+    if (keys.has(entry.key)) {
+      context.addIssue({
+        code: 'custom',
+        path: [path, index, 'key'],
+        message: `Duplicate ${path === 'items' ? 'item' : 'tick'} key '${entry.key}'.`,
+      });
+    }
+
+    keys.add(entry.key);
+  });
+};
+
 /** 离散图例项校验 schema，包含稳定标识、视觉样本与可选说明标签 */
 export const LegendItemSchema = strictObject({
   /** 图例项在当前图例容器内的非空唯一标识 */
@@ -104,27 +153,6 @@ const LegendContentSchema = discriminatedUnion('kind', [LegendItemsContentSchema
   'Structured discrete or continuous content of a Standard Legend.',
 );
 
-/** 校验离散条目或连续刻度的 `key` 在当前图例内不存在重复 */
-const refineLegendKeys = (
-  entries: ReadonlyArray<{ key: string }>,
-  pathPrefix: 'items' | 'ticks',
-  context: RefinementCtx,
-): void => {
-  const seenKeys = new Set<string>();
-
-  entries.forEach((entry, index) => {
-    if (seenKeys.has(entry.key)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['content', pathPrefix, index, 'key'],
-        message: `Duplicate Legend key '${entry.key}'.`,
-      });
-    }
-
-    seenKeys.add(entry.key);
-  });
-};
-
 /**
  * 标准图例复合节点校验 schema
  * @description 在基础字段校验之外，额外检查离散条目或连续刻度的 `key` 唯一性，并要求连续图例刻度的 `offset` 按声明顺序非递减
@@ -174,40 +202,6 @@ export const LegendSchema = CompositeBaseSchema.extend({
     });
   })
   .describe('Canonical JSON-safe Standard Legend composite.');
-
-/** 参与顺序与标识唯一性校验的图例产物条目最小结构 */
-type LegendAuthoredArtifactEntry = {
-  key: string;
-  sourceIndex: number;
-};
-
-/** 校验图例产物条目列表的 `sourceIndex` 与数组下标严格一致且 `key` 无重复 */
-const refineLegendAuthoredArtifactEntries = (
-  entries: Array<LegendAuthoredArtifactEntry>,
-  path: 'items' | 'ticks',
-  context: RefinementCtx,
-) => {
-  const keys = new Set<string>();
-  entries.forEach((entry, index) => {
-    if (entry.sourceIndex !== index) {
-      context.addIssue({
-        code: 'custom',
-        path: [path, index, 'sourceIndex'],
-        message: 'sourceIndex must match the authored array order.',
-      });
-    }
-
-    if (keys.has(entry.key)) {
-      context.addIssue({
-        code: 'custom',
-        path: [path, index, 'key'],
-        message: `Duplicate ${path === 'items' ? 'item' : 'tick'} key '${entry.key}'.`,
-      });
-    }
-
-    keys.add(entry.key);
-  });
-};
 
 /** 图例呈现区域几何校验 schema，汇总区域内各子元素的分配边界并集与视觉边界并集 */
 export const LegendArtifactGeometrySchema = strictObject({
@@ -296,6 +290,12 @@ export const LegendArtifactSchema = discriminatedUnion('kind', [
   LegendItemsArtifactSchema,
   LegendRampArtifactSchema,
 ]).describe('Typed artifact for a resolved Standard Legend.');
+
+/** 参与顺序与标识唯一性校验的图例产物条目最小结构 */
+type LegendAuthoredArtifactEntry = {
+  key: string;
+  sourceIndex: number;
+};
 
 /** 离散图例项的可序列化 IR 类型 */
 export type IRLegendItem = ZodInput<typeof LegendItemSchema>;

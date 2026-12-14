@@ -19,6 +19,9 @@ export const BuiltinPlotMark = {
   Interval: 'interval',
 } as const;
 
+/** 内置图元类型取值 */
+export type BuiltinPlotMark = ValueOf<typeof BuiltinPlotMark>;
+
 /** 视觉值来自字段、常量或其它显式映射的判别方式 */
 export const MarkValueKind = {
   /** 从数据字段解析视觉值 */
@@ -26,9 +29,6 @@ export const MarkValueKind = {
   /** 直接使用常量视觉值 */
   Constant: 'constant',
 } as const;
-
-/** 内置图元类型取值 */
-export type BuiltinPlotMark = ValueOf<typeof BuiltinPlotMark>;
 
 /** 图元视觉值来源判别取值 */
 export type MarkValueKind = ValueOf<typeof MarkValueKind>;

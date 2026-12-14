@@ -21,6 +21,9 @@ export const TableStructureKind = {
   Custom: 'custom',
 } as const;
 
+/** 表格结构类型 */
+export type TableStructureKind = ValueOf<typeof TableStructureKind>;
+
 /** 内置与保留的表格结构类型列表 */
 export const RESERVED_TABLE_STRUCTURE_KINDS: ReadonlyArray<ValueOf<typeof TableStructureKind>> =
   Object.values(TableStructureKind);
@@ -32,9 +35,6 @@ export const TableRowKind = {
   /** 表体数据行 */
   Body: 'body',
 } as const;
-
-/** 表格结构类型 */
-export type TableStructureKind = ValueOf<typeof TableStructureKind>;
 
 /** 规范表格行语义类型 */
 export type TableRowKind = ValueOf<typeof TableRowKind>;

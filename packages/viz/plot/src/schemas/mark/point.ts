@@ -34,9 +34,6 @@ export const PointAutoPaddingSchema = union([
   }),
 ]).describe('Automatic point padding strategy; false disables implicit contributions from this mark');
 
-/** 点图元的自动留白策略配置，设为 `false` 可关闭隐式留白贡献 */
-export type IRPlotPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
-
 /** 校验节点相对屏幕或坐标角色的方向意图 */
 export const MarkOrientationSchema = union([
   strictObject({ kind: literal('screen') }),
@@ -125,6 +122,9 @@ export const PointMarkSchema = strictObject({
     message: 'anchorId requires exactly one of field, template, or generator',
   })
   .describe('Data point mark');
+
+/** 点图元的自动留白策略配置，设为 `false` 可关闭隐式留白贡献 */
+export type IRPlotPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
 
 /** 点图元的位置、文本与节点外观字段编码 */
 export type IRPlotPointMarkEncoding = ZodInfer<typeof PointMarkEncodingSchema>;

@@ -28,194 +28,10 @@ import {
 } from './constants';
 import { PlotPartitionDimensionsSchema } from './partition';
 
-/** 分别配置 Plot 根管线与各图层局部管线的数据执行默认项 */
-export const PlotScopedDataExecutionSchema = strictObject({
-  root: DataExecutionSchema.describe('Execution defaults for the plot root transform pipeline'),
-  marks: DataExecutionSchema.describe('Independent execution defaults for all mark-local pipelines, including facets'),
-}).describe('Separate root and mark transform execution defaults; neither scope inherits from the other');
-
-/** Plot 级共享或分作用域的数据变换执行默认配置 */
-export const PlotDataExecutionSchema = union([DataExecutionSchema, PlotScopedDataExecutionSchema]).describe(
-  'Shared execution defaults or independent root and marks defaults; individual declarations override their scope',
-);
-
-/** 校验绘图组合边框周围的可选四边内边距 */
-export const BoxPaddingSchema = strictObject({
-  top: NonNegativeNumberSchema.optional().describe('Top padding in user units'),
-  right: NonNegativeNumberSchema.optional().describe('Right padding in user units'),
-  bottom: NonNegativeNumberSchema.optional().describe('Bottom padding in user units'),
-  left: NonNegativeNumberSchema.optional().describe('Left padding in user units'),
-}).describe('Optional per-side padding around a plot composition frame');
-
-/** 校验绘图组合中面板、轨道、坐标轴、标签及外缘间距 */
-export const CompositionSpacingSchema = strictObject({
-  panelGap: NonNegativeNumberSchema.optional().describe('Gap between generated facet panels in user units'),
-  trackGap: NonNegativeNumberSchema.optional().describe('Gap between tracks in a track arrangement in user units'),
-  axisGap: NonNegativeNumberSchema.optional().describe('Outward gap between axes that share the same side or edge'),
-  labelGap: NonNegativeNumberSchema.optional().describe(
-    'Gap between panel, track, or axis title labels and their related plot area',
-  ),
-  padding: BoxPaddingSchema.optional().describe('Optional outer padding applied to composition frame calculation'),
-}).describe('Plot composition spacing configuration');
-
-/** 校验组合层级的比例尺、坐标轴与网格解析策略 */
-export const CompositionResolveSchema = strictObject({
-  scale: record(NonBlankStringSchema, zodEnum(CompositionScaleResolve))
-    .optional()
-    .describe('Per-coordinate-role scale resolution mode'),
-  axis: record(NonBlankStringSchema, zodEnum(CompositionAxisResolve))
-    .optional()
-    .describe('Per-coordinate-role axis rendering mode'),
-  grid: record(NonBlankStringSchema, zodEnum(CompositionGridResolve))
-    .optional()
-    .describe('Per-coordinate-role default grid projection mode'),
-}).describe('Composition-level scale, axis, and grid resolution policy');
-
-const CoordinateViewRootPlacementSchema = strictObject({
-  kind: literal(CoordinateViewPlacementKind.Root).describe('Placement kind: this view occupies the root plot area'),
-}).describe('Root coordinate view placement');
-
-const CoordinateViewSlotPlacementSchema = strictObject({
-  kind: literal(CoordinateViewPlacementKind.Slot).describe(
-    'Placement kind: this view occupies a named arrangement slot',
-  ),
-  arrangement: NonBlankStringSchema.describe('Arrangement id that owns this slot'),
-  slot: NonBlankStringSchema.describe('Slot key this view occupies inside the arrangement'),
-}).describe('Arrangement slot coordinate view placement');
-
-const CoordinateViewOverlayPlacementSchema = strictObject({
-  kind: literal(CoordinateViewPlacementKind.Overlay).describe(
-    'Placement kind: this view overlays another coordinate view',
-  ),
-  target: NonBlankStringSchema.describe('Target coordinate view id this view overlays'),
-  zIndex: number()
-    .optional()
-    .describe('Relative mark-layer z-order hint inside the shared overlay panel; omit to use view declaration order'),
-}).describe('Overlay coordinate view placement');
-
-/** 校验坐标视图的放置种类与对应载荷 */
-export const CoordinateViewPlacementSchema = discriminatedUnion('kind', [
-  CoordinateViewRootPlacementSchema,
-  CoordinateViewSlotPlacementSchema,
-  CoordinateViewOverlayPlacementSchema,
-]).describe('Coordinate view placement kind and payload');
-
-/** 校验组合内注册的坐标视图、放置方式与元数据 */
-export const CoordinateViewSchema = strictObject({
-  id: NonBlankStringSchema.describe('Stable coordinate view id referenced by marks and axis guides'),
-  coordinate: CoordinateOperationSchema.describe('Coordinate operation owned by this view'),
-  placement: CoordinateViewPlacementSchema.optional().describe(
-    'Optional placement of this coordinate view in the plot composition; omit means root placement during normalization',
-  ),
-  meta: JsonObjectSchema.optional().describe('Free-form JSON-serializable metadata for this coordinate view'),
-}).describe('Coordinate view registered inside a plot composition');
-
-const FacetHeaderLabelSchema = strictObject({
-  ...GuideTextStyleSchema.shape,
-  rotate: number().optional().describe('Facet label rotation in degrees around the label center'),
-}).describe('Facet header label text style');
-
-const FacetHeaderLabelValueSchema = union([boolean(), FacetHeaderLabelSchema]).describe(
-  'Facet label visibility or text style',
-);
-
-const FacetHeaderSchema = strictObject({
-  row: FacetHeaderLabelValueSchema.optional().describe('Whether generated row labels are visible or styled'),
-  column: FacetHeaderLabelValueSchema.optional().describe('Whether generated column labels are visible or styled'),
-}).describe('Facet header visibility and text style');
-
-/** 校验分面空值、标题、解析与间距选项，不包含排列身份或分区维度 */
-export const PlotFacetOptionsSchema = strictObject({
-  empty: zodEnum(FacetEmptyPolicy)
-    .optional()
-    .describe('Empty-panel policy; omit to drop row/column combinations that have no rows'),
-  header: FacetHeaderSchema.optional().describe('Facet row and column label visibility'),
-  resolve: CompositionResolveSchema.optional().describe('Facet-local scale, axis, and grid resolution policy'),
-  spacing: CompositionSpacingSchema.optional().describe('Facet-local spacing override'),
-}).describe('Facet options without arrangement identity or partition dimensions');
-
-const PlotFacetConfigurationBaseSchema = strictObject({
-  id: NonBlankStringSchema.describe('Stable facet id used to derive panel view ids and provenance'),
-  row: PlotPartitionDimensionsSchema.optional().describe(
-    'Facet row dimension or ordered row-dimension hierarchy; omit for a one-dimensional column facet',
-  ),
-  column: PlotPartitionDimensionsSchema.optional().describe(
-    'Facet column dimension or ordered column-dimension hierarchy; omit for a one-dimensional row facet',
-  ),
-  ...PlotFacetOptionsSchema.shape,
-});
+const facetDimensionError = { path: ['row'], error: 'facet grid requires at least one of row or column' };
 
 const hasFacetDimension = (facet: ZodInfer<typeof PlotFacetConfigurationBaseSchema>): boolean =>
   facet.row !== undefined || facet.column !== undefined;
-
-const facetDimensionError = { path: ['row'], error: 'facet grid requires at least one of row or column' };
-
-/** 校验 Plot 与上层分面编写入口共用的可序列化事实 */
-export const PlotFacetConfigurationSchema = PlotFacetConfigurationBaseSchema.refine(
-  hasFacetDimension,
-  facetDimensionError,
-).describe('JSON-safe authored facts shared by Plot and higher-level facet authoring');
-
-/** 校验从数据行派生面板坐标视图的分面排列 */
-export const FacetArrangementSchema = strictObject({
-  kind: literal(CoordinateArrangementKind.Facet).describe('Arrangement discriminator: data-driven facet panels'),
-  ...PlotFacetConfigurationBaseSchema.shape,
-  view: NonBlankStringSchema.describe('Template coordinate view used by generated facet panels'),
-  coordinate: CoordinateOperationSchema.optional().describe(
-    'Coordinate operation used by every generated panel; omit to inherit the template view coordinate',
-  ),
-  viewIdTemplate: NonBlankStringSchema.optional().describe(
-    'Panel view id template supporting {arrangement}, {row}, {column}, and {panel} placeholders',
-  ),
-})
-  .refine(hasFacetDimension, facetDimensionError)
-  .describe('Facet arrangement that derives panel coordinate views from data rows');
-
-const ScaffoldTrackBandSchema = strictObject({
-  role: NonBlankStringSchema.describe('Coordinate role localized into this track band'),
-  start: NormalizedFractionSchema.describe('Track band start fraction in arrangement-local coordinates'),
-  end: NormalizedFractionSchema.describe('Track band end fraction in arrangement-local coordinates'),
-}).describe('Fractional role band occupied by one track arrangement lane');
-
-/** 校验共享轨道排列中的单条轨道定义 */
-export const TrackArrangementTrackSchema = strictObject({
-  id: NonBlankStringSchema.describe('Stable track id within its track arrangement'),
-  view: NonBlankStringSchema.optional().describe('Explicit coordinate view id for this track; omit to derive one'),
-  band: ScaffoldTrackBandSchema.describe('Local role band assigned to this track'),
-  order: number().optional().describe('Optional track ordering hint; omit to use declaration order'),
-  coordinate: CoordinateOperationSchema.optional().describe('Coordinate override for this track view'),
-  header: boolean().optional().describe('Whether this track label is visible'),
-}).describe('Track registered under a shared track arrangement');
-
-const TrackHeaderSchema = strictObject({
-  track: boolean().optional().describe('Whether generated track labels are visible'),
-}).describe('Track arrangement header visibility');
-
-/** 校验为共享轨道派生坐标视图的排列配置 */
-export const TrackArrangementSchema = strictObject({
-  kind: literal(CoordinateArrangementKind.Tracks).describe('Arrangement discriminator: shared coordinate tracks'),
-  id: NonBlankStringSchema.describe('Stable track arrangement id used to derive track view ids and provenance'),
-  coordinate: CoordinateOperationSchema.describe('Base coordinate operation owned by this track arrangement'),
-  sharedRoles: array(NonBlankStringSchema).describe(
-    'Coordinate roles whose scale domain and range are shared across tracks',
-  ),
-  frame: zodEnum(ScaffoldFrameMode)
-    .optional()
-    .describe('Frame sharing mode for track views; omit to share the track arrangement frame'),
-  tracks: array(TrackArrangementTrackSchema).min(1).describe('Tracks mounted in this arrangement'),
-  header: TrackHeaderSchema.optional().describe('Track label visibility'),
-  resolve: CompositionResolveSchema.optional().describe('Track-local scale, axis, and grid resolution policy'),
-  spacing: CompositionSpacingSchema.optional().describe('Track-local spacing override'),
-  viewIdTemplate: NonBlankStringSchema.optional().describe(
-    'Track view id template supporting {arrangement} and {track} placeholders',
-  ),
-}).describe('Shared track arrangement that derives coordinate views for tracks');
-
-/** 校验分面或共享轨道两类坐标排列生成配置 */
-export const CoordinateArrangementSchema = discriminatedUnion('kind', [
-  FacetArrangementSchema,
-  TrackArrangementSchema,
-]).describe('Coordinate arrangement generator for facets or shared tracks');
 
 /** 校验显式坐标视图标识唯一性、叠放目标引用及叠放环路 */
 const refineCoordinateViews = (
@@ -402,6 +218,190 @@ const refineCoordinateArrangements = (
     }
   });
 };
+
+/** 分别配置 Plot 根管线与各图层局部管线的数据执行默认项 */
+export const PlotScopedDataExecutionSchema = strictObject({
+  root: DataExecutionSchema.describe('Execution defaults for the plot root transform pipeline'),
+  marks: DataExecutionSchema.describe('Independent execution defaults for all mark-local pipelines, including facets'),
+}).describe('Separate root and mark transform execution defaults; neither scope inherits from the other');
+
+/** Plot 级共享或分作用域的数据变换执行默认配置 */
+export const PlotDataExecutionSchema = union([DataExecutionSchema, PlotScopedDataExecutionSchema]).describe(
+  'Shared execution defaults or independent root and marks defaults; individual declarations override their scope',
+);
+
+/** 校验绘图组合边框周围的可选四边内边距 */
+export const BoxPaddingSchema = strictObject({
+  top: NonNegativeNumberSchema.optional().describe('Top padding in user units'),
+  right: NonNegativeNumberSchema.optional().describe('Right padding in user units'),
+  bottom: NonNegativeNumberSchema.optional().describe('Bottom padding in user units'),
+  left: NonNegativeNumberSchema.optional().describe('Left padding in user units'),
+}).describe('Optional per-side padding around a plot composition frame');
+
+/** 校验绘图组合中面板、轨道、坐标轴、标签及外缘间距 */
+export const CompositionSpacingSchema = strictObject({
+  panelGap: NonNegativeNumberSchema.optional().describe('Gap between generated facet panels in user units'),
+  trackGap: NonNegativeNumberSchema.optional().describe('Gap between tracks in a track arrangement in user units'),
+  axisGap: NonNegativeNumberSchema.optional().describe('Outward gap between axes that share the same side or edge'),
+  labelGap: NonNegativeNumberSchema.optional().describe(
+    'Gap between panel, track, or axis title labels and their related plot area',
+  ),
+  padding: BoxPaddingSchema.optional().describe('Optional outer padding applied to composition frame calculation'),
+}).describe('Plot composition spacing configuration');
+
+/** 校验组合层级的比例尺、坐标轴与网格解析策略 */
+export const CompositionResolveSchema = strictObject({
+  scale: record(NonBlankStringSchema, zodEnum(CompositionScaleResolve))
+    .optional()
+    .describe('Per-coordinate-role scale resolution mode'),
+  axis: record(NonBlankStringSchema, zodEnum(CompositionAxisResolve))
+    .optional()
+    .describe('Per-coordinate-role axis rendering mode'),
+  grid: record(NonBlankStringSchema, zodEnum(CompositionGridResolve))
+    .optional()
+    .describe('Per-coordinate-role default grid projection mode'),
+}).describe('Composition-level scale, axis, and grid resolution policy');
+
+const CoordinateViewRootPlacementSchema = strictObject({
+  kind: literal(CoordinateViewPlacementKind.Root).describe('Placement kind: this view occupies the root plot area'),
+}).describe('Root coordinate view placement');
+
+const CoordinateViewSlotPlacementSchema = strictObject({
+  kind: literal(CoordinateViewPlacementKind.Slot).describe(
+    'Placement kind: this view occupies a named arrangement slot',
+  ),
+  arrangement: NonBlankStringSchema.describe('Arrangement id that owns this slot'),
+  slot: NonBlankStringSchema.describe('Slot key this view occupies inside the arrangement'),
+}).describe('Arrangement slot coordinate view placement');
+
+const CoordinateViewOverlayPlacementSchema = strictObject({
+  kind: literal(CoordinateViewPlacementKind.Overlay).describe(
+    'Placement kind: this view overlays another coordinate view',
+  ),
+  target: NonBlankStringSchema.describe('Target coordinate view id this view overlays'),
+  zIndex: number()
+    .optional()
+    .describe('Relative mark-layer z-order hint inside the shared overlay panel; omit to use view declaration order'),
+}).describe('Overlay coordinate view placement');
+
+/** 校验坐标视图的放置种类与对应载荷 */
+export const CoordinateViewPlacementSchema = discriminatedUnion('kind', [
+  CoordinateViewRootPlacementSchema,
+  CoordinateViewSlotPlacementSchema,
+  CoordinateViewOverlayPlacementSchema,
+]).describe('Coordinate view placement kind and payload');
+
+/** 校验组合内注册的坐标视图、放置方式与元数据 */
+export const CoordinateViewSchema = strictObject({
+  id: NonBlankStringSchema.describe('Stable coordinate view id referenced by marks and axis guides'),
+  coordinate: CoordinateOperationSchema.describe('Coordinate operation owned by this view'),
+  placement: CoordinateViewPlacementSchema.optional().describe(
+    'Optional placement of this coordinate view in the plot composition; omit means root placement during normalization',
+  ),
+  meta: JsonObjectSchema.optional().describe('Free-form JSON-serializable metadata for this coordinate view'),
+}).describe('Coordinate view registered inside a plot composition');
+
+const FacetHeaderLabelSchema = strictObject({
+  ...GuideTextStyleSchema.shape,
+  rotate: number().optional().describe('Facet label rotation in degrees around the label center'),
+}).describe('Facet header label text style');
+
+const FacetHeaderLabelValueSchema = union([boolean(), FacetHeaderLabelSchema]).describe(
+  'Facet label visibility or text style',
+);
+
+const FacetHeaderSchema = strictObject({
+  row: FacetHeaderLabelValueSchema.optional().describe('Whether generated row labels are visible or styled'),
+  column: FacetHeaderLabelValueSchema.optional().describe('Whether generated column labels are visible or styled'),
+}).describe('Facet header visibility and text style');
+
+/** 校验分面空值、标题、解析与间距选项，不包含排列身份或分区维度 */
+export const PlotFacetOptionsSchema = strictObject({
+  empty: zodEnum(FacetEmptyPolicy)
+    .optional()
+    .describe('Empty-panel policy; omit to drop row/column combinations that have no rows'),
+  header: FacetHeaderSchema.optional().describe('Facet row and column label visibility'),
+  resolve: CompositionResolveSchema.optional().describe('Facet-local scale, axis, and grid resolution policy'),
+  spacing: CompositionSpacingSchema.optional().describe('Facet-local spacing override'),
+}).describe('Facet options without arrangement identity or partition dimensions');
+
+const PlotFacetConfigurationBaseSchema = strictObject({
+  id: NonBlankStringSchema.describe('Stable facet id used to derive panel view ids and provenance'),
+  row: PlotPartitionDimensionsSchema.optional().describe(
+    'Facet row dimension or ordered row-dimension hierarchy; omit for a one-dimensional column facet',
+  ),
+  column: PlotPartitionDimensionsSchema.optional().describe(
+    'Facet column dimension or ordered column-dimension hierarchy; omit for a one-dimensional row facet',
+  ),
+  ...PlotFacetOptionsSchema.shape,
+});
+
+/** 校验 Plot 与上层分面编写入口共用的可序列化事实 */
+export const PlotFacetConfigurationSchema = PlotFacetConfigurationBaseSchema.refine(
+  hasFacetDimension,
+  facetDimensionError,
+).describe('JSON-safe authored facts shared by Plot and higher-level facet authoring');
+
+/** 校验从数据行派生面板坐标视图的分面排列 */
+export const FacetArrangementSchema = strictObject({
+  kind: literal(CoordinateArrangementKind.Facet).describe('Arrangement discriminator: data-driven facet panels'),
+  ...PlotFacetConfigurationBaseSchema.shape,
+  view: NonBlankStringSchema.describe('Template coordinate view used by generated facet panels'),
+  coordinate: CoordinateOperationSchema.optional().describe(
+    'Coordinate operation used by every generated panel; omit to inherit the template view coordinate',
+  ),
+  viewIdTemplate: NonBlankStringSchema.optional().describe(
+    'Panel view id template supporting {arrangement}, {row}, {column}, and {panel} placeholders',
+  ),
+})
+  .refine(hasFacetDimension, facetDimensionError)
+  .describe('Facet arrangement that derives panel coordinate views from data rows');
+
+const ScaffoldTrackBandSchema = strictObject({
+  role: NonBlankStringSchema.describe('Coordinate role localized into this track band'),
+  start: NormalizedFractionSchema.describe('Track band start fraction in arrangement-local coordinates'),
+  end: NormalizedFractionSchema.describe('Track band end fraction in arrangement-local coordinates'),
+}).describe('Fractional role band occupied by one track arrangement lane');
+
+/** 校验共享轨道排列中的单条轨道定义 */
+export const TrackArrangementTrackSchema = strictObject({
+  id: NonBlankStringSchema.describe('Stable track id within its track arrangement'),
+  view: NonBlankStringSchema.optional().describe('Explicit coordinate view id for this track; omit to derive one'),
+  band: ScaffoldTrackBandSchema.describe('Local role band assigned to this track'),
+  order: number().optional().describe('Optional track ordering hint; omit to use declaration order'),
+  coordinate: CoordinateOperationSchema.optional().describe('Coordinate override for this track view'),
+  header: boolean().optional().describe('Whether this track label is visible'),
+}).describe('Track registered under a shared track arrangement');
+
+const TrackHeaderSchema = strictObject({
+  track: boolean().optional().describe('Whether generated track labels are visible'),
+}).describe('Track arrangement header visibility');
+
+/** 校验为共享轨道派生坐标视图的排列配置 */
+export const TrackArrangementSchema = strictObject({
+  kind: literal(CoordinateArrangementKind.Tracks).describe('Arrangement discriminator: shared coordinate tracks'),
+  id: NonBlankStringSchema.describe('Stable track arrangement id used to derive track view ids and provenance'),
+  coordinate: CoordinateOperationSchema.describe('Base coordinate operation owned by this track arrangement'),
+  sharedRoles: array(NonBlankStringSchema).describe(
+    'Coordinate roles whose scale domain and range are shared across tracks',
+  ),
+  frame: zodEnum(ScaffoldFrameMode)
+    .optional()
+    .describe('Frame sharing mode for track views; omit to share the track arrangement frame'),
+  tracks: array(TrackArrangementTrackSchema).min(1).describe('Tracks mounted in this arrangement'),
+  header: TrackHeaderSchema.optional().describe('Track label visibility'),
+  resolve: CompositionResolveSchema.optional().describe('Track-local scale, axis, and grid resolution policy'),
+  spacing: CompositionSpacingSchema.optional().describe('Track-local spacing override'),
+  viewIdTemplate: NonBlankStringSchema.optional().describe(
+    'Track view id template supporting {arrangement} and {track} placeholders',
+  ),
+}).describe('Shared track arrangement that derives coordinate views for tracks');
+
+/** 校验分面或共享轨道两类坐标排列生成配置 */
+export const CoordinateArrangementSchema = discriminatedUnion('kind', [
+  FacetArrangementSchema,
+  TrackArrangementSchema,
+]).describe('Coordinate arrangement generator for facets or shared tracks');
 
 /** 校验供标记与坐标轴共同使用的坐标视图注册集合与排列 */
 export const CoordinateCompositionSchema = strictObject({

@@ -13,6 +13,9 @@ export const TableVisualChannel = {
   ContentColor: 'contentColor',
 } as const;
 
+/** 单元格视觉编码颜色通道 */
+export type TableVisualChannel = ValueOf<typeof TableVisualChannel>;
+
 /** 内置单元格视觉比例尺名称枚举 */
 export const BuiltinTableCellVisualScale = {
   /** 离散分类颜色映射 */
@@ -22,9 +25,6 @@ export const BuiltinTableCellVisualScale = {
   /** 按数值阈值分段的颜色映射 */
   ThresholdColor: 'threshold-color',
 } as const;
-
-/** 单元格视觉编码颜色通道 */
-export type TableVisualChannel = ValueOf<typeof TableVisualChannel>;
 
 /** 校验内置与自定义注册的单元格视觉比例尺名称 */
 export const TableCellVisualScaleNameSchema = createOpenStringSchema(BuiltinTableCellVisualScale).describe(

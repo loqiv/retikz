@@ -38,6 +38,58 @@ import {
 } from './constants';
 import { createTransformSchema } from './factory';
 
+/** 按指标声明顺序报告输出字段与分组字段的冲突 */
+const refineMetricGroupFields = (
+  metrics: IRDataReducerMetrics,
+  groupFields: ReadonlySet<string>,
+  ctx: RefinementCtx,
+): void => {
+  metrics.forEach((metric, metricIndex) => {
+    for (const { field, path } of reducerOutputFieldsOf(metric)) {
+      if (!groupFields.has(field)) continue;
+
+      ctx.addIssue({
+        code: 'custom',
+        path: ['metrics', metricIndex, ...path],
+        message: `reducer output field "${field}" must not collide with a groupBy field`,
+      });
+    }
+  });
+};
+
+/** 密度与回归采样共享区间顺序、输出重名与分组字段冲突规则 */
+const refineSampleOutputs = (
+  operation: { extent?: [number, number]; groupBy?: Array<string>; xAs: string } & (
+    | { densityAs: string }
+    | { yAs: string }
+  ),
+  ctx: RefinementCtx,
+): void => {
+  const density = 'densityAs' in operation;
+  const name = density ? 'density' : 'smooth';
+  const key = density ? 'densityAs' : 'yAs';
+  const output = density ? operation.densityAs : operation.yAs;
+  if (operation.extent !== undefined && operation.extent[0] >= operation.extent[1]) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['extent'],
+      message: `${name} extent lower bound must be less than upper bound`,
+    });
+  }
+  if (operation.xAs === output) {
+    ctx.addIssue({ code: 'custom', path: [key], message: `${name} output fields xAs and ${key} must be different` });
+  }
+  operation.groupBy?.forEach((field, index) => {
+    if (field === operation.xAs || field === output) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['groupBy', index],
+        message: `${name} output field must not overwrite groupBy field "${field}"`,
+      });
+    }
+  });
+};
+
 /** 校验分组字段列表，按字段顺序逐层分组，每层保留首次出现顺序；省略或空列表表示所有行属于同一组 */
 const GroupBySchema = array(NonBlankStringSchema)
   .optional()
@@ -58,25 +110,6 @@ export const SortParamsSchema = strictObject({
 export const SortTransformSchema = createTransformSchema(BuiltinDataTransform.Sort, SortParamsSchema).describe(
   'SortTransform operation',
 );
-
-/** 按指标声明顺序报告输出字段与分组字段的冲突 */
-const refineMetricGroupFields = (
-  metrics: IRDataReducerMetrics,
-  groupFields: ReadonlySet<string>,
-  ctx: RefinementCtx,
-): void => {
-  metrics.forEach((metric, metricIndex) => {
-    for (const { field, path } of reducerOutputFieldsOf(metric)) {
-      if (!groupFields.has(field)) continue;
-
-      ctx.addIssue({
-        code: 'custom',
-        path: ['metrics', metricIndex, ...path],
-        message: `reducer output field "${field}" must not collide with a groupBy field`,
-      });
-    }
-  });
-};
 
 /** 校验将分组数据归约为指标行的操作，指标输出字段不得覆盖分组字段 */
 export const SummarizeParamsSchema = strictObject({
@@ -406,39 +439,6 @@ export const DensityBandwidthSchema = discriminatedUnion('kind', [
     value: PositiveNumberSchema.describe('Explicit positive finite KDE bandwidth in source data units'),
   }).describe('Explicit bandwidth strategy'),
 ]).describe('Density transform bandwidth strategy');
-
-/** 密度与回归采样共享区间顺序、输出重名与分组字段冲突规则 */
-const refineSampleOutputs = (
-  operation: { extent?: [number, number]; groupBy?: Array<string>; xAs: string } & (
-    | { densityAs: string }
-    | { yAs: string }
-  ),
-  ctx: RefinementCtx,
-): void => {
-  const density = 'densityAs' in operation;
-  const name = density ? 'density' : 'smooth';
-  const key = density ? 'densityAs' : 'yAs';
-  const output = density ? operation.densityAs : operation.yAs;
-  if (operation.extent !== undefined && operation.extent[0] >= operation.extent[1]) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['extent'],
-      message: `${name} extent lower bound must be less than upper bound`,
-    });
-  }
-  if (operation.xAs === output) {
-    ctx.addIssue({ code: 'custom', path: [key], message: `${name} output fields xAs and ${key} must be different` });
-  }
-  operation.groupBy?.forEach((field, index) => {
-    if (field === operation.xAs || field === output) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['groupBy', index],
-        message: `${name} output field must not overwrite groupBy field "${field}"`,
-      });
-    }
-  });
-};
 
 /** 按组生成一维 Gaussian KDE 采样行的变换配置 */
 export const DensityParamsSchema = strictObject({

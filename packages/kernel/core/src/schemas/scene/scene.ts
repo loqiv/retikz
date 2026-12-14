@@ -19,12 +19,6 @@ import { registerRecursiveChildSchema } from './recursive';
 /** IR 当前主版本号；只在 schema 出现破坏性变更时递增 */
 export const CURRENT_IR_VERSION = 1 as const;
 
-/**
- * 场景与作用域的合法子元素类型：节点、路径、坐标点、作用域或复合组件
- * @description 与 `IRScope` 互递归，因此显式声明而非由 schema 直接推导
- */
-export type IRChild = IRNode | IRPathBase | IRCoordinate | IRScope | IRComposite;
-
 /** 递归校验内核图元或组合节点；领域扩展字段由注册定义继续校验 */
 export const ChildSchema: ZodType<IRChild, IRChild> = lazy(() =>
   union([
@@ -56,6 +50,12 @@ export const SceneSchema = strictObject({
   ),
   animations: array(AnimationTrackSchema).readonly().optional().describe('Root tracks can animate the viewBox.'),
 }).describe('JSON-serializable scene data describing one drawing.');
+
+/**
+ * 场景与作用域的合法子元素类型：节点、路径、坐标点、作用域或复合组件
+ * @description 与 `IRScope` 互递归，因此显式声明而非由 schema 直接推导
+ */
+export type IRChild = IRNode | IRPathBase | IRCoordinate | IRScope | IRComposite;
 
 /** 显式视框 IR 类型 `{ x, y, width, height }` */
 export type IRViewBox = ZodInfer<typeof ViewBoxSchema>;

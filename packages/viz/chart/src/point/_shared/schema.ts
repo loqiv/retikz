@@ -10,14 +10,14 @@ import { boolean, discriminatedUnion, literal, number, strictObject, union, enum
 
 const pointPositionDomainPaddingFields = Object.keys(BoxSpacingSchema.shape);
 
+/** 复用间距字段并将比例限制在 1 以下 */
+const createRatioSpacingSchema = (field: keyof typeof BoxSpacingSchema.shape) =>
+  BoxSpacingSchema.shape[field].unwrap().lt(1).optional();
+
 const PointPositionDomainPaddingRangeSchema = strictObject({
   kind: literal(PlotDomainPaddingKind.Range).optional().describe('Domain padding unit; omitted means range'),
   ...BoxSpacingSchema.shape,
 });
-
-/** 复用间距字段并将比例限制在 1 以下 */
-const createRatioSpacingSchema = (field: keyof typeof BoxSpacingSchema.shape) =>
-  BoxSpacingSchema.shape[field].unwrap().lt(1).optional();
 
 const PointPositionDomainPaddingObjectSchema = discriminatedUnion('kind', [
   PointPositionDomainPaddingRangeSchema,
@@ -102,6 +102,12 @@ export const PointPropertiesWithoutSizeSchema = PointPropertiesSchema.omit({ siz
   'Point Chart constant properties without size',
 );
 
+/** 点图常量视觉属性类型 */
+export type IRPointProperties = ZodInfer<typeof PointPropertiesSchema>;
+
+/** 点图位置轴连续定义域留白配置类型 */
+export type IRPointPositionDomainPadding = ZodInfer<typeof PointPositionDomainPaddingSchema>;
+
 /**
  * 为具体点图 `chartType` 创建精确的作者侧图元校验 schema
  * @template TKind mark `kind` 判别字段的字面量类型
@@ -127,9 +133,3 @@ export const createPointChartMarkSchema = <
     encodings: encodingsSchema.optional(),
     properties: propertiesSchema.optional(),
   });
-
-/** 点图常量视觉属性类型 */
-export type IRPointProperties = ZodInfer<typeof PointPropertiesSchema>;
-
-/** 点图位置轴连续定义域留白配置类型 */
-export type IRPointPositionDomainPadding = ZodInfer<typeof PointPositionDomainPaddingSchema>;

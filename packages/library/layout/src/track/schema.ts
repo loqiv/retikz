@@ -33,6 +33,9 @@ export const TrackLayoutDirection = {
   Horizontal: 'horizontal',
 } as const;
 
+/** 轨道流布局主排布方向取值 */
+export type TrackLayoutDirection = ValueOf<typeof TrackLayoutDirection>;
+
 /** 轨道流布局容器主轴超限时的折列或折行策略 */
 export const TrackLayoutWrap = {
   /** 不折列或不折行，所有条目保持在单条物理列或单条物理行内 */
@@ -40,6 +43,9 @@ export const TrackLayoutWrap = {
   /** 主轴空间不足时按整条不可拆分地折至下一列或下一行 */
   Wrap: 'wrap',
 } as const;
+
+/** 轨道流布局折行/折列策略取值 */
+export type TrackLayoutWrap = ValueOf<typeof TrackLayoutWrap>;
 
 /** 轨道流布局内容驱动槽轨道的宽度对齐作用域 */
 export const TrackLayoutTrackScope = {
@@ -49,14 +55,12 @@ export const TrackLayoutTrackScope = {
   PerLine: 'per-line',
 } as const;
 
-/** 轨道流布局主排布方向取值 */
-export type TrackLayoutDirection = ValueOf<typeof TrackLayoutDirection>;
-
-/** 轨道流布局折行/折列策略取值 */
-export type TrackLayoutWrap = ValueOf<typeof TrackLayoutWrap>;
-
 /** 轨道流布局轨道对齐作用域取值 */
 export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
+
+/** 判断已校验槽位是否包含非空子图形 */
+const hasSlotChild = (slot: ZodInfer<typeof TrackLayoutSlotSchema>): boolean =>
+  slot !== null && ('type' in slot || slot.child !== null);
 
 const TrackLayoutTrackObjectSchema = strictObject({
   size: LayoutTrackSizeSchema.optional().describe('Optional slot track size policy overriding the slot default.'),
@@ -77,10 +81,6 @@ const TrackLayoutWrappedSlotSchema = strictObject({
 export const TrackLayoutSlotSchema = union([ChildSchema, zodNull(), TrackLayoutWrappedSlotSchema]).describe(
   'Single ordered slot within a TrackLayout item.',
 );
-
-/** 判断已校验槽位是否包含非空子图形 */
-const hasSlotChild = (slot: ZodInfer<typeof TrackLayoutSlotSchema>): boolean =>
-  slot !== null && ('type' in slot || slot.child !== null);
 
 /** 校验轨道流布局的多槽条目配置，要求至少包含一个槽位且至少包含一个非空子图形 */
 export const TrackLayoutItemSchema = strictObject({

@@ -23,12 +23,6 @@ export const MarkTargetSchema = strictObject({
 /** 校验坐标输入或 Mark 实例引用 */
 export const PathEndpointSchema = union([PositionEncodingSchema, MarkTargetSchema]);
 
-/** 同一视图内的 Mark 实例引用目标 */
-export type IRPlotMarkTarget = ZodInfer<typeof MarkTargetSchema>;
-
-/** 路径端点目标，可为坐标位置编码或 Mark 实例引用 */
-export type IRPlotPathEndpoint = ZodInfer<typeof PathEndpointSchema>;
-
 /** 校验生成 Core 节点或坐标标识的标记局部稳定锚点规则 */
 export const AnchorIdSchema = strictObject({
   prefix: NonBlankStringSchema.optional().describe(
@@ -47,6 +41,15 @@ export const AnchorIdSchema = strictObject({
   )
   .describe('Mark-scoped stable anchor id rule for generated core Node / Coordinate ids');
 
+/** 同一视图内的 Mark 实例引用目标 */
+export type IRPlotMarkTarget = ZodInfer<typeof MarkTargetSchema>;
+
+/** 路径端点目标，可为坐标位置编码或 Mark 实例引用 */
+export type IRPlotPathEndpoint = ZodInfer<typeof PathEndpointSchema>;
+
+/** 图元锚点标识规则配置 */
+export type IRPlotAnchorId = ZodInfer<typeof AnchorIdSchema>;
+
 /**
  * 校验图元锚点标识来源是否合法
  * @description 字段绑定、模板和运行时生成器三者互斥；全部省略时视为合法，否则必须恰好指定其中一项
@@ -62,6 +65,3 @@ export const hasValidAnchorSource = (mark: {
   if (rule === undefined && field === undefined) return true;
   return [field, rule?.template, rule?.generator].filter(value => value !== undefined).length === 1;
 };
-
-/** 图元锚点标识规则配置 */
-export type IRPlotAnchorId = ZodInfer<typeof AnchorIdSchema>;

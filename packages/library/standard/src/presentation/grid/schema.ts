@@ -10,6 +10,9 @@ import { getLatticeRangeError } from '../_shared/lattice';
 import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '../_shared/path-style';
 import { computeGridBounds } from './bounds';
 
+/** 网格线未显式指定间距时采用的默认相邻线距 */
+export const DEFAULT_GRID_LINE_SPACING = 10;
+
 /** 网格外框相对网格线的同级绘制顺序 */
 export const GridBorderOrder = {
   /** 先绘制外框，使网格线显示在外框上方 */
@@ -18,11 +21,22 @@ export const GridBorderOrder = {
   Front: 'front',
 } as const;
 
-/** 网格线未显式指定间距时采用的默认相邻线距 */
-export const DEFAULT_GRID_LINE_SPACING = 10;
-
 /** 网格外框同级绘制顺序的联合类型 */
 export type GridBorderOrder = ValueOf<typeof GridBorderOrder>;
+
+/** 提取显式对象形式的竖直与水平网格线配置；布尔简写返回 `false` */
+const getExplicitGridLines = (line: GridLineValue): GridLinePair | false => {
+  if (line === false || line === true) return false;
+  if ('vertical' in line) return line;
+  return { vertical: line, horizontal: line };
+};
+
+/** 根据输入形态定位单方向网格间距字段在校验报错中的属性路径 */
+const getGridLineSpacingPath = (line: GridLineValue, direction: 'vertical' | 'horizontal'): Array<string> => {
+  if (line === true) return ['line'];
+  if (typeof line === 'object' && 'vertical' in line) return ['line', direction, 'spacing'];
+  return ['line', 'spacing'];
+};
 
 const GridCartesianBoundsSchema = strictObject({
   start: PositionSchema.describe('First inclusive Cartesian corner of the grid bounds.'),
@@ -84,26 +98,6 @@ const GridBorderSchema = strictObject({
   style: StandardPathBorderStyleSchema.optional().describe('Style for the optional border path.'),
 });
 
-type GridLineConfig = ZodInfer<typeof GridLineInputSchema>;
-
-type GridLineValue = ZodInfer<typeof GridLineSchema>;
-
-type GridLinePair = { vertical: GridLineConfig; horizontal: GridLineConfig };
-
-/** 提取显式对象形式的竖直与水平网格线配置；布尔简写返回 `false` */
-const getExplicitGridLines = (line: GridLineValue): GridLinePair | false => {
-  if (line === false || line === true) return false;
-  if ('vertical' in line) return line;
-  return { vertical: line, horizontal: line };
-};
-
-/** 根据输入形态定位单方向网格间距字段在校验报错中的属性路径 */
-const getGridLineSpacingPath = (line: GridLineValue, direction: 'vertical' | 'horizontal'): Array<string> => {
-  if (line === true) return ['line'];
-  if (typeof line === 'object' && 'vertical' in line) return ['line', direction, 'spacing'];
-  return ['line', 'spacing'];
-};
-
 /**
  * 校验规则笛卡尔网格复合图元的边界、线条与外框配置
  * @description 支持双角点或中心点加宽高两种边界写法；当网格线显式指定对齐基准 `origin` 时，在校验阶段即检查单轴格点数是否超限
@@ -157,6 +151,12 @@ export const GridSchema = CompositeBaseSchema.extend({
     });
   }
 });
+
+type GridLineConfig = ZodInfer<typeof GridLineInputSchema>;
+
+type GridLineValue = ZodInfer<typeof GridLineSchema>;
+
+type GridLinePair = { vertical: GridLineConfig; horizontal: GridLineConfig };
 
 /** 单方向网格线配置的持久化输入类型 */
 export type IRGridLine = ZodInput<typeof GridLineInputSchema>;

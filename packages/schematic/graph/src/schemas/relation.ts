@@ -48,12 +48,6 @@ export const RelationKindSchema = NonBlankStringSchema.describe(
   'Open stable subtype key within the selected Relation role.',
 );
 
-type GraphRelationRouteStep = IRStep extends infer TStep
-  ? TStep extends Readonly<Record<string, unknown>>
-    ? Omit<TStep, 'label'>
-    : never
-  : never;
-
 /** 校验关系显式路由中的单个 Core 路径步骤；步骤内不可携带 `label`，标签需通过关系的 `labels` 字段声明 */
 export const GraphRelationRouteStepSchema: ZodType<GraphRelationRouteStep> = StepSchema.refine(
   step => !('label' in step),
@@ -147,6 +141,12 @@ export const GraphRelationStructureTokenOverridesSchema = strictObject({
 })
   .refine(value => Object.keys(value).length > 0, 'Relation structure overrides require at least one field.')
   .describe('Non-empty sparse Relation structure overrides.');
+
+type GraphRelationRouteStep = IRStep extends infer TStep
+  ? TStep extends Readonly<Record<string, unknown>>
+    ? Omit<TStep, 'label'>
+    : never
+  : never;
 
 export type IRGraphRelation = ZodInfer<typeof RelationSchema>;
 

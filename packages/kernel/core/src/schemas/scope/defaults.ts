@@ -17,6 +17,9 @@ const ScopeStyleChannel = {
   Path: 'path',
 } as const;
 
+/** 样式继承通道标识，defaults.reset 按通道切断外层继承 */
+export type StyleChannel = ValueOf<typeof ScopeStyleChannel>;
+
 /** 节点已有标签的稀疏配置；主色供标签颜色派生 */
 export const NodeLabelDefaultSchema = NodeLabelConfigSchema.safeExtend({
   color: CssColorSchema.optional().describe('Master color for node labels; textColor falls back to it.'),
@@ -79,8 +82,5 @@ export type IRNodeLabelDefault = ZodInfer<typeof NodeLabelDefaultSchema>;
 
 /** 路径与步骤已有标签的默认配置 */
 export type IRPathLabelDefault = ZodInfer<typeof PathLabelDefaultSchema>;
-
-/** 样式继承通道标识，defaults.reset 按通道切断外层继承 */
-export type StyleChannel = ValueOf<typeof ScopeStyleChannel>;
 
 export type IRScopeDefaults = ZodInfer<typeof ScopeDefaultsSchema>;

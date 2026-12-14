@@ -33,6 +33,12 @@ export const BuiltinSelectorOperationKind = {
   OutsideQuantileBand: 'outside-quantile-band',
 } as const;
 
+/** 内置 row selector operation kind 取值 */
+export type BuiltinSelectorOperationKind = ValueOf<typeof BuiltinSelectorOperationKind>;
+
+/** row selector operation 保留 kind 集合；供 external 开放配置排除内置判别串 */
+const RESERVED_SELECTOR_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinSelectorOperationKind));
+
 /** row selector 平局处理策略 */
 export const RowSelectorTie = {
   /** 平局时只保留第一行 */
@@ -42,12 +48,6 @@ export const RowSelectorTie = {
   /** 平局时保留所有命中的行 */
   All: 'all',
 } as const;
-
-/** row selector operation 保留 kind 集合；供 external 开放配置排除内置判别串 */
-const RESERVED_SELECTOR_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinSelectorOperationKind));
-
-/** 内置 row selector operation kind 取值 */
-export type BuiltinSelectorOperationKind = ValueOf<typeof BuiltinSelectorOperationKind>;
 
 /** row selector 平局处理策略值 */
 export type RowSelectorTie = ValueOf<typeof RowSelectorTie>;

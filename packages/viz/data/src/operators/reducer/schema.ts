@@ -31,19 +31,11 @@ export const BuiltinReducerOperationKind = {
   QuantileBand: 'quantile-band',
 } as const;
 
-/** 统计 reducer operation 保留 kind 集合；供 external 开放配置排除内置判别串 */
-const RESERVED_REDUCER_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinReducerOperationKind));
-
 /** 内置统计 reducer operation kind 取值 */
 export type BuiltinReducerOperationKind = ValueOf<typeof BuiltinReducerOperationKind>;
 
-/** reducer 输出字段及其在 operation 内的 schema path */
-type ReducerOutputField = {
-  /** 输出字段名 */
-  field: string;
-  /** 字段名在 reducer operation 内的路径 */
-  path: Array<string | number>;
-};
+/** 统计 reducer operation 保留 kind 集合；供 external 开放配置排除内置判别串 */
+const RESERVED_REDUCER_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinReducerOperationKind));
 
 /** 把 unknown 值收窄为可读取字段的普通对象 */
 const recordOf = (value: unknown): Record<string, unknown> | undefined =>
@@ -104,12 +96,6 @@ export const reducerOutputFieldsOf = (operation: unknown): Array<ReducerOutputFi
   return fields;
 };
 
-/** count reducer operation schema；只输出组内行数，不读取字段 */
-const CountReducerOperationSchema = strictObject({
-  kind: literal(BuiltinReducerOperationKind.Count).describe('Discriminator: count reducer'),
-  as: NonBlankStringSchema.describe('Output field'),
-}).describe('Count reducer operation');
-
 /** 创建一个按字段读取数值的 reducer operation schema */
 const createFieldReducerOperationSchema = <TKind extends string>(kind: TKind) =>
   strictObject({
@@ -117,6 +103,12 @@ const createFieldReducerOperationSchema = <TKind extends string>(kind: TKind) =>
     field: NonBlankStringSchema.describe('Numeric source field'),
     as: NonBlankStringSchema.describe('Output field'),
   }).describe('Field reducer operation');
+
+/** count reducer operation schema；只输出组内行数，不读取字段 */
+const CountReducerOperationSchema = strictObject({
+  kind: literal(BuiltinReducerOperationKind.Count).describe('Discriminator: count reducer'),
+  as: NonBlankStringSchema.describe('Output field'),
+}).describe('Count reducer operation');
 
 /** extent reducer 输出字段映射；最小值和最大值字段名不得相同 */
 const ExtentReducerOutputsSchema = strictObject({
@@ -305,6 +297,14 @@ export const ReducerMetricsSchema = array(ReducerOperationSchema)
     }
   })
   .describe('Reducer metrics with unique output fields');
+
+/** reducer 输出字段及其在 operation 内的 schema path */
+type ReducerOutputField = {
+  /** 输出字段名 */
+  field: string;
+  /** 字段名在 reducer operation 内的路径 */
+  path: Array<string | number>;
+};
 
 /** reducer operation（统计规约子算子） */
 export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;

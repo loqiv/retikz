@@ -17,6 +17,9 @@ export const TableCellLocation = {
   Body: 'body',
 } as const;
 
+/** 单元格语义区域类型 */
+export type TableCellLocation = ValueOf<typeof TableCellLocation>;
+
 /** Cell 可承担的语义角色 */
 export const TableCellRole = {
   /** 列表头标签 */
@@ -25,6 +28,9 @@ export const TableCellRole = {
   Data: 'data',
 } as const;
 
+/** 单元格语义角色类型 */
+export type TableCellRole = ValueOf<typeof TableCellRole>;
+
 /** 单元格载荷类型枚举 */
 export const TableCellPayloadKind = {
   /** 经格式化与呈现能力转换为内容的标量值 */
@@ -32,6 +38,9 @@ export const TableCellPayloadKind = {
   /** 直接放置的 Core 子节点 */
   Content: 'content',
 } as const;
+
+/** 单元格载荷类型 */
+export type TableCellPayloadKind = ValueOf<typeof TableCellPayloadKind>;
 
 /** Cell 内容横向对齐值 */
 export const TableHorizontalAlignment = {
@@ -43,6 +52,9 @@ export const TableHorizontalAlignment = {
   End: 'end',
 } as const;
 
+/** 单元格横向对齐方式 */
+export type TableHorizontalAlignment = ValueOf<typeof TableHorizontalAlignment>;
+
 /** Cell 内容纵向对齐值 */
 export const TableVerticalAlignment = {
   /** 对齐到较小 y 坐标 */
@@ -52,6 +64,9 @@ export const TableVerticalAlignment = {
   /** 对齐到较大 y 坐标 */
   End: 'end',
 } as const;
+
+/** 单元格纵向对齐方式 */
+export type TableVerticalAlignment = ValueOf<typeof TableVerticalAlignment>;
 
 /** 单元格内容尺寸适配策略枚举 */
 export const TableCellFit = {
@@ -65,6 +80,9 @@ export const TableCellFit = {
   Stretch: 'stretch',
 } as const;
 
+/** 单元格内容尺寸适配策略 */
+export type TableCellFit = ValueOf<typeof TableCellFit>;
+
 /** 单元格内容溢出策略枚举 */
 export const TableCellOverflow = {
   /** 超出内容区的部分保持可见 */
@@ -72,24 +90,6 @@ export const TableCellOverflow = {
   /** 超出内容区的部分按内容区边界裁剪 */
   Clip: 'clip',
 } as const;
-
-/** 单元格语义区域类型 */
-export type TableCellLocation = ValueOf<typeof TableCellLocation>;
-
-/** 单元格语义角色类型 */
-export type TableCellRole = ValueOf<typeof TableCellRole>;
-
-/** 单元格载荷类型 */
-export type TableCellPayloadKind = ValueOf<typeof TableCellPayloadKind>;
-
-/** 单元格横向对齐方式 */
-export type TableHorizontalAlignment = ValueOf<typeof TableHorizontalAlignment>;
-
-/** 单元格纵向对齐方式 */
-export type TableVerticalAlignment = ValueOf<typeof TableVerticalAlignment>;
-
-/** 单元格内容尺寸适配策略 */
-export type TableCellFit = ValueOf<typeof TableCellFit>;
 
 /** 单元格内容溢出策略 */
 export type TableCellOverflow = ValueOf<typeof TableCellOverflow>;

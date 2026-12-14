@@ -63,6 +63,95 @@ const requireOverrides = (label: string) => ({
   message: `${label} must contain at least one override.`,
 });
 
+const hasFlowEntityText = (text: IRTextBlock): boolean => {
+  if (typeof text === 'string') return text.trim().length > 0;
+
+  return text.some(line => {
+    if (typeof line === 'string') return line.trim().length > 0;
+    if ('text' in line) return line.text.trim().length > 0;
+    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).trim().length > 0);
+  });
+};
+
+/** 校验 Flow Grid 布局中矩阵或映射形式的子项格位引用完整性与非重叠性 */
+const refineFlowGridPlacements = (
+  children: ReadonlySet<string>,
+  placements: ZodInfer<typeof FlowGridPlacementsSchema>,
+  context: RefinementCtx,
+): void => {
+  if (Array.isArray(placements)) {
+    const placed = new Set<string>();
+
+    for (const [row, cells] of placements.entries()) {
+      for (const [column, child] of cells.entries()) {
+        if (child === null) continue;
+        if (!children.has(child)) {
+          context.addIssue({
+            code: 'custom',
+            path: ['placements', row, column],
+            message: 'Grid cell must reference a direct child.',
+          });
+        }
+
+        if (placed.has(child)) {
+          context.addIssue({
+            code: 'custom',
+            path: ['placements', row, column],
+            message: 'Grid child must appear in exactly one cell.',
+          });
+        }
+
+        placed.add(child);
+      }
+    }
+
+    for (const child of children) {
+      if (!placed.has(child)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['placements'],
+          message: `Direct child '${child}' requires a Grid cell.`,
+        });
+      }
+    }
+
+    return;
+  }
+
+  const occupied = new Set<string>();
+
+  for (const [child, cell] of Object.entries(placements)) {
+    if (!children.has(child)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['placements', child],
+        message: 'Grid cell must reference a direct child.',
+      });
+    }
+
+    const coordinate = `${cell.row}:${cell.column}`;
+    if (occupied.has(coordinate)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['placements', child],
+        message: 'Grid cells must not overlap.',
+      });
+    }
+
+    occupied.add(coordinate);
+  }
+
+  for (const child of children) {
+    if (!Object.hasOwn(placements, child)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['placements', child],
+        message: 'Every direct child requires a placement.',
+      });
+    }
+  }
+};
+
 const FlowStraightRoutingSchema = strictObject({
   kind: literal(FlowRoutingKind.Straight).describe('Straight two-endpoint route intent.'),
 });
@@ -302,16 +391,6 @@ export const FlowDefaultsSchema = strictObject({
   relation: FlowDefaultsRelationSchema.optional().describe('Optional Flow Relation defaults.'),
 }).describe('Sparse Flow defaults using the formal Flow Source paths.');
 
-const hasFlowEntityText = (text: IRTextBlock): boolean => {
-  if (typeof text === 'string') return text.trim().length > 0;
-
-  return text.some(line => {
-    if (typeof line === 'string') return line.trim().length > 0;
-    if ('text' in line) return line.text.trim().length > 0;
-    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).trim().length > 0);
-  });
-};
-
 const FlowEntityTextSchema = TextBlockSchema.refine(hasFlowEntityText, {
   message: 'Flow Entity text must contain at least one non-whitespace text or TeX segment.',
 });
@@ -442,85 +521,6 @@ const FlowGridLayoutSchema = strictObject({
     'Grid positions as a recommended row-major matrix or an id-keyed row and column mapping.',
   ),
 });
-
-/** 校验 Flow Grid 布局中矩阵或映射形式的子项格位引用完整性与非重叠性 */
-const refineFlowGridPlacements = (
-  children: ReadonlySet<string>,
-  placements: ZodInfer<typeof FlowGridPlacementsSchema>,
-  context: RefinementCtx,
-): void => {
-  if (Array.isArray(placements)) {
-    const placed = new Set<string>();
-
-    for (const [row, cells] of placements.entries()) {
-      for (const [column, child] of cells.entries()) {
-        if (child === null) continue;
-        if (!children.has(child)) {
-          context.addIssue({
-            code: 'custom',
-            path: ['placements', row, column],
-            message: 'Grid cell must reference a direct child.',
-          });
-        }
-
-        if (placed.has(child)) {
-          context.addIssue({
-            code: 'custom',
-            path: ['placements', row, column],
-            message: 'Grid child must appear in exactly one cell.',
-          });
-        }
-
-        placed.add(child);
-      }
-    }
-
-    for (const child of children) {
-      if (!placed.has(child)) {
-        context.addIssue({
-          code: 'custom',
-          path: ['placements'],
-          message: `Direct child '${child}' requires a Grid cell.`,
-        });
-      }
-    }
-
-    return;
-  }
-
-  const occupied = new Set<string>();
-
-  for (const [child, cell] of Object.entries(placements)) {
-    if (!children.has(child)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['placements', child],
-        message: 'Grid cell must reference a direct child.',
-      });
-    }
-
-    const coordinate = `${cell.row}:${cell.column}`;
-    if (occupied.has(coordinate)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['placements', child],
-        message: 'Grid cells must not overlap.',
-      });
-    }
-
-    occupied.add(coordinate);
-  }
-
-  for (const child of children) {
-    if (!Object.hasOwn(placements, child)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['placements', child],
-        message: 'Every direct child requires a placement.',
-      });
-    }
-  }
-};
 
 /** 校验采用显式线性或网格排布的不可见 Flow 容器 */
 export const FlowLayoutSchema = discriminatedUnion('kind', [FlowLinearLayoutSchema, FlowGridLayoutSchema])

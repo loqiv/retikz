@@ -17,116 +17,6 @@ import { StandardPathStrokeStyleSchema } from '../_shared/path-style';
 import { AxesArrowMode, AxesLabelEnd, AxesTickExtent, AxesTickSide, AxesTickSourceKind } from './constants';
 import { axesTickRangeOf, enumerateAxesTickValues, resolveAxesExtent } from './ticks';
 
-const AxesDirectionalExtentSchema = strictObject({
-  negative: NonNegativeNumberSchema.describe('Drawing length in the negative axis direction.'),
-  positive: NonNegativeNumberSchema.describe('Drawing length in the positive axis direction.'),
-});
-
-const AxesExtentSchema = union([
-  PositiveNumberSchema.describe('Symmetric drawing length in both axis directions.'),
-  AxesDirectionalExtentSchema,
-]).describe('Symmetric or direction-specific axis drawing lengths.');
-
-const AxesGridSchema = strictObject({
-  spacing: PositiveNumberSchema.describe('Positive grid spacing along the owning axis.'),
-  offset: number().default(0).describe('Axis-local mathematical offset used as the grid lattice alignment origin.'),
-  style: StandardPathStrokeStyleSchema.optional().describe('Stroke style for grid lines projected from this axis.'),
-});
-
-const AxesLineSchema = strictObject({
-  arrows: zodEnum(AxesArrowMode)
-    .default(AxesArrowMode.Positive)
-    .describe('Arrow placement at the negative and positive endpoints of this axis.'),
-  arrowDetail: ArrowDetailSchema.optional().describe(
-    'Core arrow visual details shared by both endpoints, with start and end overrides for negative and positive ends.',
-  ),
-  style: StandardPathStrokeStyleSchema.optional().describe('Stroke style for this axis line.'),
-});
-
-const AxesAxisLabelObjectSchema = strictObject({
-  text: TextBlockSchema.describe('Static axis-label text block.'),
-  end: zodEnum(AxesLabelEnd).default(AxesLabelEnd.Positive).describe('Axis endpoint beyond which the label is placed.'),
-  offset: NonNegativeNumberSchema.default(8).describe('Label-center offset beyond the selected endpoint.'),
-  style: LabelVisualStyleSchema.optional().describe('Core text style fields for this axis label.'),
-});
-
-const AxesAxisLabelSchema = union([literal(false), TextBlockSchema, AxesAxisLabelObjectSchema]);
-
-const AxesTickSpacingSourceSchema = strictObject({
-  kind: literal(AxesTickSourceKind.Spacing).describe('Discriminator for regularly spaced ticks.'),
-  spacing: PositiveNumberSchema.describe('Positive distance between adjacent ticks in axis-local user units.'),
-  extent: zodEnum(AxesTickExtent)
-    .default(AxesTickExtent.Both)
-    .describe('Negative, positive, or both half-axes on which ticks are emitted.'),
-});
-
-const AxesTickValuesSourceSchema = strictObject({
-  kind: literal(AxesTickSourceKind.Values).describe('Discriminator for explicit signed tick values.'),
-  values: array(number())
-    .min(1)
-    .max(10_000)
-    .describe('Strictly increasing nonzero axis-local values inside the axis extent.'),
-});
-
-const AxesTickSourceSchema = discriminatedUnion('kind', [AxesTickSpacingSourceSchema, AxesTickValuesSourceSchema]);
-
-const AxesTickLabelEntrySchema = strictObject({
-  value: number().describe('Existing tick value to annotate.'),
-  text: TextBlockSchema.describe('Static text block shown for this tick.'),
-});
-
-const AxesTickLabelsSchema = strictObject({
-  entries: array(AxesTickLabelEntrySchema)
-    .min(1)
-    .describe('Static labels attached to a subset of emitted tick values.'),
-  offset: NonNegativeNumberSchema.default(4).describe('Gap from the tick endpoint to the label center.'),
-  style: LabelVisualStyleSchema.optional().describe('Core text style fields shared by these tick labels.'),
-});
-
-const AxesTicksSchema = strictObject({
-  source: AxesTickSourceSchema.describe('Regular or explicit tick source.'),
-  side: zodEnum(AxesTickSide)
-    .default(AxesTickSide.Both)
-    .describe('Perpendicular positive, negative, or both sides of the axis on which tick segments extend.'),
-  endpointGap: NonNegativeNumberSchema.default(6).describe(
-    'Minimum distance from either axis endpoint at which a tick may be emitted.',
-  ),
-  length: PositiveNumberSchema.default(6).describe('Total tick-segment length distributed across the selected side.'),
-  style: StandardPathStrokeStyleSchema.optional().describe('Stroke style for ticks on this axis.'),
-  labels: union([literal(false), AxesTickLabelsSchema])
-    .optional()
-    .describe('Optional static labels for selected emitted ticks.'),
-});
-
-const AxesAxisSchema = strictObject({
-  extent: AxesExtentSchema.describe('Drawing lengths in the negative and positive directions of this axis.'),
-  line: union([literal(false), AxesLineSchema])
-    .optional()
-    .describe('Axis baseline and endpoint arrows, or false to hide only the baseline.'),
-  ticks: union([literal(false), AxesTicksSchema])
-    .optional()
-    .describe('Ticks and optional static tick labels for this axis.'),
-  grid: union([literal(false), AxesGridSchema])
-    .optional()
-    .describe('Optional lightweight grid lines projected perpendicular to this axis.'),
-  label: AxesAxisLabelSchema.optional().describe('Axis name, styled label, or false to hide it.'),
-});
-
-const AxesOriginLabelObjectSchema = strictObject({
-  text: TextBlockSchema.describe('Static origin-label text block.'),
-  offset: NonNegativeNumberSchema.default(10).describe('Diagonal label-center offset from the origin.'),
-  style: LabelVisualStyleSchema.optional().describe('Core text style fields for the origin label.'),
-});
-
-const AxesOriginLabelSchema = union([literal(false), TextBlockSchema, AxesOriginLabelObjectSchema]);
-
-const AxesOriginSchema = strictObject({
-  position: PositionSchema.default([0, 0]).describe('Screen-space origin shared by axes, grids, ticks, and labels.'),
-  label: AxesOriginLabelSchema.default(false).describe('Optional single static label at the shared origin.'),
-});
-
-type InputAxesAxis = ZodInfer<typeof AxesAxisSchema>;
-
 /** 按相对浮点容差比较两个刻度值是否相等 */
 const valuesEqual = (left: number, right: number): boolean =>
   Math.abs(left - right) <= Number.EPSILON * Math.max(1, Math.abs(left), Math.abs(right)) * 8;
@@ -238,6 +128,114 @@ const refineAxis = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx)
   refineAxisTicks(axis, axisKey, ctx);
 };
 
+const AxesDirectionalExtentSchema = strictObject({
+  negative: NonNegativeNumberSchema.describe('Drawing length in the negative axis direction.'),
+  positive: NonNegativeNumberSchema.describe('Drawing length in the positive axis direction.'),
+});
+
+const AxesExtentSchema = union([
+  PositiveNumberSchema.describe('Symmetric drawing length in both axis directions.'),
+  AxesDirectionalExtentSchema,
+]).describe('Symmetric or direction-specific axis drawing lengths.');
+
+const AxesGridSchema = strictObject({
+  spacing: PositiveNumberSchema.describe('Positive grid spacing along the owning axis.'),
+  offset: number().default(0).describe('Axis-local mathematical offset used as the grid lattice alignment origin.'),
+  style: StandardPathStrokeStyleSchema.optional().describe('Stroke style for grid lines projected from this axis.'),
+});
+
+const AxesLineSchema = strictObject({
+  arrows: zodEnum(AxesArrowMode)
+    .default(AxesArrowMode.Positive)
+    .describe('Arrow placement at the negative and positive endpoints of this axis.'),
+  arrowDetail: ArrowDetailSchema.optional().describe(
+    'Core arrow visual details shared by both endpoints, with start and end overrides for negative and positive ends.',
+  ),
+  style: StandardPathStrokeStyleSchema.optional().describe('Stroke style for this axis line.'),
+});
+
+const AxesAxisLabelObjectSchema = strictObject({
+  text: TextBlockSchema.describe('Static axis-label text block.'),
+  end: zodEnum(AxesLabelEnd).default(AxesLabelEnd.Positive).describe('Axis endpoint beyond which the label is placed.'),
+  offset: NonNegativeNumberSchema.default(8).describe('Label-center offset beyond the selected endpoint.'),
+  style: LabelVisualStyleSchema.optional().describe('Core text style fields for this axis label.'),
+});
+
+const AxesAxisLabelSchema = union([literal(false), TextBlockSchema, AxesAxisLabelObjectSchema]);
+
+const AxesTickSpacingSourceSchema = strictObject({
+  kind: literal(AxesTickSourceKind.Spacing).describe('Discriminator for regularly spaced ticks.'),
+  spacing: PositiveNumberSchema.describe('Positive distance between adjacent ticks in axis-local user units.'),
+  extent: zodEnum(AxesTickExtent)
+    .default(AxesTickExtent.Both)
+    .describe('Negative, positive, or both half-axes on which ticks are emitted.'),
+});
+
+const AxesTickValuesSourceSchema = strictObject({
+  kind: literal(AxesTickSourceKind.Values).describe('Discriminator for explicit signed tick values.'),
+  values: array(number())
+    .min(1)
+    .max(10_000)
+    .describe('Strictly increasing nonzero axis-local values inside the axis extent.'),
+});
+
+const AxesTickSourceSchema = discriminatedUnion('kind', [AxesTickSpacingSourceSchema, AxesTickValuesSourceSchema]);
+
+const AxesTickLabelEntrySchema = strictObject({
+  value: number().describe('Existing tick value to annotate.'),
+  text: TextBlockSchema.describe('Static text block shown for this tick.'),
+});
+
+const AxesTickLabelsSchema = strictObject({
+  entries: array(AxesTickLabelEntrySchema)
+    .min(1)
+    .describe('Static labels attached to a subset of emitted tick values.'),
+  offset: NonNegativeNumberSchema.default(4).describe('Gap from the tick endpoint to the label center.'),
+  style: LabelVisualStyleSchema.optional().describe('Core text style fields shared by these tick labels.'),
+});
+
+const AxesTicksSchema = strictObject({
+  source: AxesTickSourceSchema.describe('Regular or explicit tick source.'),
+  side: zodEnum(AxesTickSide)
+    .default(AxesTickSide.Both)
+    .describe('Perpendicular positive, negative, or both sides of the axis on which tick segments extend.'),
+  endpointGap: NonNegativeNumberSchema.default(6).describe(
+    'Minimum distance from either axis endpoint at which a tick may be emitted.',
+  ),
+  length: PositiveNumberSchema.default(6).describe('Total tick-segment length distributed across the selected side.'),
+  style: StandardPathStrokeStyleSchema.optional().describe('Stroke style for ticks on this axis.'),
+  labels: union([literal(false), AxesTickLabelsSchema])
+    .optional()
+    .describe('Optional static labels for selected emitted ticks.'),
+});
+
+const AxesAxisSchema = strictObject({
+  extent: AxesExtentSchema.describe('Drawing lengths in the negative and positive directions of this axis.'),
+  line: union([literal(false), AxesLineSchema])
+    .optional()
+    .describe('Axis baseline and endpoint arrows, or false to hide only the baseline.'),
+  ticks: union([literal(false), AxesTicksSchema])
+    .optional()
+    .describe('Ticks and optional static tick labels for this axis.'),
+  grid: union([literal(false), AxesGridSchema])
+    .optional()
+    .describe('Optional lightweight grid lines projected perpendicular to this axis.'),
+  label: AxesAxisLabelSchema.optional().describe('Axis name, styled label, or false to hide it.'),
+});
+
+const AxesOriginLabelObjectSchema = strictObject({
+  text: TextBlockSchema.describe('Static origin-label text block.'),
+  offset: NonNegativeNumberSchema.default(10).describe('Diagonal label-center offset from the origin.'),
+  style: LabelVisualStyleSchema.optional().describe('Core text style fields for the origin label.'),
+});
+
+const AxesOriginLabelSchema = union([literal(false), TextBlockSchema, AxesOriginLabelObjectSchema]);
+
+const AxesOriginSchema = strictObject({
+  position: PositionSchema.default([0, 0]).describe('Screen-space origin shared by axes, grids, ticks, and labels.'),
+  label: AxesOriginLabelSchema.default(false).describe('Optional single static label at the shared origin.'),
+});
+
 /**
  * 校验静态笛卡尔参考坐标轴的完整输入结构与跨字段约束
  * @description 除基础字段校验外，还会确保至少存在一个可见元素、各轴至少有一个方向长度大于零、
@@ -260,6 +258,8 @@ export const AxesSchema = CompositeBaseSchema.extend({
   refineAxis(axes.x, 'x', ctx);
   refineAxis(axes.y, 'y', ctx);
 });
+
+type InputAxesAxis = ZodInfer<typeof AxesAxisSchema>;
 
 /** 静态笛卡尔参考坐标轴的持久化复合图元输入类型 */
 export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProps> & IRScopeProps;

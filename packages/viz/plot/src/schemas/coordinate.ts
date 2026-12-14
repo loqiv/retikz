@@ -18,6 +18,14 @@ export const BuiltinPlotCoordinate = {
   Polar1D: 'polar1D',
 } as const;
 
+/** 内置坐标系类型取值 */
+export type BuiltinPlotCoordinate = ValueOf<typeof BuiltinPlotCoordinate>;
+
+/** 内置坐标系类型集合，用于自定义坐标系排除内置保留标识 */
+export const BUILTIN_COORDINATE_TYPES = new Set<string>(Object.values(BuiltinPlotCoordinate));
+
+const RESERVED_CUSTOM_COORDINATE_TYPES = new Set<string>([...BUILTIN_COORDINATE_TYPES, 'custom']);
+
 /**
  * Polar2D 相邻位置的连接空间
  * @description polar 先在角度/半径输出空间插值再投影；chord 先投影顶点再以屏幕直线连接
@@ -28,6 +36,9 @@ export const PolarInterpolation = {
   /** 屏幕空间顶点直连 */
   Chord: 'chord',
 } as const;
+
+/** Polar2D 相邻位置的连接空间取值 */
+export type PolarInterpolation = ValueOf<typeof PolarInterpolation>;
 
 /**
  * 一维笛卡尔坐标系轴向常量
@@ -40,14 +51,8 @@ export const Cartesian1DOrientation = {
   Vertical: 'vertical',
 } as const;
 
-/** 内置坐标系类型集合，用于自定义坐标系排除内置保留标识 */
-export const BUILTIN_COORDINATE_TYPES = new Set<string>(Object.values(BuiltinPlotCoordinate));
-
-/** 内置坐标系类型取值 */
-export type BuiltinPlotCoordinate = ValueOf<typeof BuiltinPlotCoordinate>;
-
-/** Polar2D 相邻位置的连接空间取值 */
-export type PolarInterpolation = ValueOf<typeof PolarInterpolation>;
+/** 一维笛卡尔坐标系轴向取值 */
+export type Cartesian1DOrientationType = ValueOf<typeof Cartesian1DOrientation>;
 
 /** 几何连线的连接模式常量 */
 export const CoordinateConnection = { Coordinate: 'coordinate', Straight: 'straight' } as const;
@@ -143,8 +148,6 @@ export const Polar1DSchema = strictObject({
   '1D polar coordinate system: a single angular dimension mapped onto a fixed-radius circle (clock face / weekday wheel / periodic rug); reuses the polar angular projection',
 );
 
-const RESERVED_CUSTOM_COORDINATE_TYPES = new Set<string>([...BUILTIN_COORDINATE_TYPES, 'custom']);
-
 const CustomCoordinateObjectSchema = looseObject({
   type: NonBlankStringSchema.refine(type => !RESERVED_CUSTOM_COORDINATE_TYPES.has(type), {
     message: 'custom coordinate type must not collide with a built-in or reserved coordinate type',
@@ -170,9 +173,6 @@ export const CoordinateSchema = discriminatedUnion('type', [
 export const CoordinateOperationSchema = union([CoordinateSchema, CustomCoordinateSchema]).describe(
   'Coordinate operation union: built-in coordinate configs plus custom type open config operations validated by a runtime CoordinateDefinition',
 );
-
-/** 一维笛卡尔坐标系轴向取值 */
-export type Cartesian1DOrientationType = ValueOf<typeof Cartesian1DOrientation>;
 
 /** 内置坐标系配置（cartesian2D、polar2D、cartesian1D 或 polar1D） */
 export type IRPlotCoordinate = ZodInput<typeof CoordinateSchema>;

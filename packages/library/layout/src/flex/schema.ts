@@ -34,6 +34,9 @@ export const FlexLayoutDirection = {
   ColumnReverse: 'column-reverse',
 } as const;
 
+/** Flex 容器主轴方向取值 */
+export type FlexLayoutDirection = ValueOf<typeof FlexLayoutDirection>;
+
 /** Flex 容器子项超出主轴空间时的换行策略 */
 export const FlexLayoutWrap = {
   /** 不换行，所有子项保持在同一行内 */
@@ -43,9 +46,6 @@ export const FlexLayoutWrap = {
   /** 空间不足时沿交叉轴反向折行 */
   WrapReverse: 'wrap-reverse',
 } as const;
-
-/** Flex 容器主轴方向取值 */
-export type FlexLayoutDirection = ValueOf<typeof FlexLayoutDirection>;
 
 /** Flex 容器换行策略取值 */
 export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;

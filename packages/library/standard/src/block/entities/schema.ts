@@ -18,6 +18,37 @@ import type { RefinementCtx, input as ZodInput } from 'zod';
 import { BlockSchema } from '../schema';
 import { BlockSurfaceSchema } from '../surface';
 
+const CLASS_SECTION_KEYS = [
+  'templates',
+  'attributes',
+  'staticAttributes',
+  'constructor',
+  'methods',
+  'staticMethods',
+] as const;
+
+const refineBodySections = (
+  value: {
+    body?: ZodInput<typeof FunctionBodySchema>;
+    sectionIds?: { body?: string };
+    sectionTitles?: { body?: string };
+    sectionFootnotes?: { body?: string };
+  },
+  ctx: RefinementCtx,
+): void => {
+  if (value.body === undefined || typeof value.body === 'string' || Array.isArray(value.body)) return;
+
+  for (const key of ['sectionIds', 'sectionTitles', 'sectionFootnotes'] as const) {
+    if (value[key]?.body !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key, 'body'],
+        message: `${key}.body cannot be used with body.sections; set the property on individual body sections instead.`,
+      });
+    }
+  }
+};
+
 const EntityNameSchema = string().min(1);
 
 const FieldDirectionSchema = zodEnum(['row', 'column']);
@@ -167,15 +198,6 @@ const TypeStructureSchema = strictObject({
   methods: MethodsSchema,
 });
 
-const CLASS_SECTION_KEYS = [
-  'templates',
-  'attributes',
-  'staticAttributes',
-  'constructor',
-  'methods',
-  'staticMethods',
-] as const;
-
 const ClassSectionKeySchema = zodEnum(CLASS_SECTION_KEYS);
 
 const ClassShellSchema = EntityTemplateBaseSchema.extend({
@@ -202,28 +224,6 @@ const ClassShellSchema = EntityTemplateBaseSchema.extend({
     partialRecord(ClassSectionKeySchema, FieldDirectionSchema),
   ]).optional(),
 });
-
-const refineBodySections = (
-  value: {
-    body?: ZodInput<typeof FunctionBodySchema>;
-    sectionIds?: { body?: string };
-    sectionTitles?: { body?: string };
-    sectionFootnotes?: { body?: string };
-  },
-  ctx: RefinementCtx,
-): void => {
-  if (value.body === undefined || typeof value.body === 'string' || Array.isArray(value.body)) return;
-
-  for (const key of ['sectionIds', 'sectionTitles', 'sectionFootnotes'] as const) {
-    if (value[key]?.body !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [key, 'body'],
-        message: `${key}.body cannot be used with body.sections; set the property on individual body sections instead.`,
-      });
-    }
-  }
-};
 
 /** 具体对象结构块 Schema，用于展示实例属性、当前值以及可选方法与泛型参数 */
 export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
