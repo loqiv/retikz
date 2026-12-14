@@ -1,4 +1,5 @@
 import type { RequireExactlyOne } from '@retikz/foundation';
+import type { ReactItemKeyProps } from '@retikz/react';
 import type { InputDetailTableConfig, InputTableDetailColumn } from '@retikz/table';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { FC, ReactNode } from 'react';
@@ -8,7 +9,10 @@ import type { InputEmbeddableTableComponent, TableCommonProps, DetailTableDatase
 import { createReactTableInput, ReactTableRuntimeKind, resolveReactTableRuntime } from './table-runtime';
 import { TableRuntimeView } from './table-view';
 
-type DetailTableRootProps = TableCommonProps & DetailTableDatasetProps & Omit<InputDetailTableConfig, 'columns'>;
+type DetailTableRootProps = TableCommonProps &
+  DetailTableDatasetProps &
+  Omit<InputDetailTableConfig, 'columns' | 'key'> &
+  ReactItemKeyProps;
 
 /** `<DetailTable>` 明细表格组件的属性 */
 export type DetailTableProps = DetailTableRootProps &

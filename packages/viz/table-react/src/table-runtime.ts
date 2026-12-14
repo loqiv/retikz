@@ -3,6 +3,7 @@ import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import type { AssertEqual, ValueOf } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type {
   IRManualTable,
   IRTable,
@@ -145,12 +146,18 @@ const TABLE_ROOT_KEYS = [
   'defaultTable',
 ] as const satisfies ReadonlyArray<keyof (DetailTableProps | ManualTableProps)>;
 
+/** 提取 `<DetailTable>` / `<ManualTable>` 透传到 IR 的稳定身份 `key` */
+const resolvedTableKeyOf = (props: DetailTableProps | ManualTableProps): string | undefined =>
+  mapReactItemKey(props).key;
+
 /** 从 `<DetailTable>` 属性构造无框架明细表格输入 */
 const detailTableOf = (props: DetailTableProps): InputDetailTable => {
   const columns = detailColumnsOf(props);
+  const key = resolvedTableKeyOf(props);
   return {
     kind: InputTableKind.Detail,
     input: {
+      ...(key === undefined ? {} : { key }),
       ...pickDefined(props, TABLE_ROOT_KEYS),
       dataRef: props.dataRef,
       ...pickDefined(props, ['model', 'transform', 'dataExecution', 'header']),
@@ -162,9 +169,11 @@ const detailTableOf = (props: DetailTableProps): InputDetailTable => {
 /** 从 `<ManualTable>` 属性构造无框架手工表格输入 */
 const manualTableOf = (props: ManualTableProps): InputManualTable => {
   const structure = manualStructureOf(props);
+  const key = resolvedTableKeyOf(props);
   return {
     kind: InputTableKind.Manual,
     input: {
+      ...(key === undefined ? {} : { key }),
       ...pickDefined(props, TABLE_ROOT_KEYS),
       ...structure,
     },

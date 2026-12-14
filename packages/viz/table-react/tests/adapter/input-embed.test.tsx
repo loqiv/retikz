@@ -52,4 +52,21 @@ describe('Table React InputEmbed 路由', () => {
       table: { kind: 'manual', input: { id: 'manual', rows: [[98]] } },
     });
   });
+
+  it('DetailTable 与 ManualTable 通过 itemKey 透传到 IR key', () => {
+    const detail = inputOf(DetailTable, {
+      itemKey: 'detail-key',
+      dataRef: 'people',
+      rows: [{ name: 'Grace' }],
+      columns: [{ id: 'name', field: 'name' }],
+    });
+    const manual = inputOf(ManualTable, { itemKey: 'manual-key', rows: [[98]] });
+
+    expect(detail).toMatchObject({
+      table: { kind: 'detail', input: { key: 'detail-key' } },
+    });
+    expect(manual).toMatchObject({
+      table: { kind: 'manual', input: { key: 'manual-key' } },
+    });
+  });
 });

@@ -131,6 +131,7 @@ type TableBaseShape = {
   namespace: ZodLiteral<typeof TABLE_NAMESPACE>;
   type: ZodLiteral<typeof TableType.Table>;
   id: ZodOptional<typeof NonBlankStringSchema>;
+  key: typeof CompositeBaseSchema.shape.key;
   defaultCellLayout: ZodOptional<typeof TableCellLayoutDefaultsSchema>;
   defaultAppearance: ZodOptional<typeof TableAppearanceDefaultsSchema>;
   layout: ZodOptional<typeof TableLayoutSchema>;

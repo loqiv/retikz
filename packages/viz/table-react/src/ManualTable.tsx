@@ -1,3 +1,4 @@
+import type { ReactItemKeyProps } from '@retikz/react';
 import type { InputManualTableConfig } from '@retikz/table';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { FC, ReactNode } from 'react';
@@ -7,7 +8,9 @@ import type { InputEmbeddableTableComponent, TableCommonProps } from './Table';
 import { createReactTableInput, ReactTableRuntimeKind, resolveReactTableRuntime } from './table-runtime';
 import { TableRuntimeView } from './table-view';
 
-type ManualTableRootProps = TableCommonProps & Omit<InputManualTableConfig, 'rowKinds' | 'rows'>;
+type ManualTableRootProps = TableCommonProps &
+  Omit<InputManualTableConfig, 'rowKinds' | 'rows' | 'key'> &
+  ReactItemKeyProps;
 
 type ManualTableRowsPropsMode = {
   /** 与手工表格 IR 一致的矩形行优先单元格矩阵 */
