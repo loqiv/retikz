@@ -3,7 +3,7 @@ import type { AssertEqual } from '@retikz/foundation';
 import type { IRGraphRelationRouteStep } from '@retikz/graph';
 import type { EntityOptions, GroupOptions, RelationOptions } from '@retikz/graph-vanilla';
 import type { LayoutProps } from '@retikz/react';
-import { convertReactToInputScene, isEmbeddableMarked, Node, Path, Step, Text } from '@retikz/react';
+import { convertReactToInputScene, isEmbeddableMarked, mapReactItemKey, Node, Path, Step, Text } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
 import type { InputChild } from '@retikz/vanilla';
 import { normalizePath } from '@retikz/vanilla';
@@ -201,7 +201,7 @@ const entityTextOf = (children: ReactNode, embedIdPrefix: string): IRTextBlock |
  * @throws {RetikzGraphReactError} 子节点非合法文本时抛出 `GRAPH_REACT_ENTITY_CHILD_INVALID`；同时传入 `text` 与 JSX 文本子节点时抛出 `GRAPH_REACT_ENTITY_INPUT_INVALID`
  */
 export const collectEntityInput = (props: EntityProps, embedIdPrefix: string): EntityOptions => {
-  const { children, text, ...input } = props;
+  const { children, text, ...input } = mapReactItemKey(props);
   const authoredText = children === undefined ? undefined : entityTextOf(children, embedIdPrefix);
   if (authoredText !== undefined && text !== undefined) {
     throw new RetikzGraphReactError({
@@ -282,7 +282,7 @@ const relationRouteOf = (children: ReactNode, embedIdPrefix: string): Array<IRGr
  * @throws {RetikzGraphReactError} 子节点非 `<Step>`、步骤内携带标签或与 `route`/`way` 混用时抛出 `GRAPH_REACT_RELATION_INPUT_INVALID`
  */
 export const collectRelationInput = (props: RelationProps, embedIdPrefix: string): RelationOptions => {
-  const { children, route, way, ...input } = props;
+  const { children, route, way, ...input } = mapReactItemKey(props);
   const authoredRoute = children === undefined ? undefined : relationRouteOf(children, embedIdPrefix);
   if (authoredRoute !== undefined && (route !== undefined || way !== undefined)) {
     throw new RetikzGraphReactError({
@@ -320,7 +320,7 @@ export const collectGraphChildren = (children: ReactNode, embedIdPrefix: string)
  * @returns 组装后的 Vanilla `GroupOptions` 对象
  */
 export const collectGroupInput = (props: GroupProps, embedIdPrefix: string): GroupOptions => {
-  const { children, ...input } = props;
+  const { children, ...input } = mapReactItemKey(props);
   const collected = collectGraphChildren(children, embedIdPrefix);
 
   return {

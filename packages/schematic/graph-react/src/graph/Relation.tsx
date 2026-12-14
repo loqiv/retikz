@@ -1,7 +1,7 @@
 import type { IRGraphRelationRouteStep } from '@retikz/graph';
 import type { InputRelation } from '@retikz/graph-vanilla';
 import { relationInputEmbedAdapter } from '@retikz/graph-vanilla';
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import type { WayDSL } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 
@@ -10,7 +10,8 @@ import type { GraphEmbeddableComponent } from '../embeddable-component';
 import { collectRelationInput } from './authoring';
 
 /** `<Relation>` 组件属性；路由可通过 `route`、`way` 或 JSX `<Step>` 子节点三选一声明，全部省略时直连起止端点 */
-export type RelationProps = Omit<InputRelation, 'type' | 'route' | 'way'> &
+export type RelationProps = Omit<InputRelation, 'type' | 'route' | 'way' | 'key'> &
+  ReactItemKeyProps &
   (
     | { route: Array<IRGraphRelationRouteStep>; way?: never; children?: never }
     | { way: WayDSL; route?: never; children?: never }

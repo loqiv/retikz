@@ -1,8 +1,8 @@
 import type { GraphDefinitionOptions } from '@retikz/graph';
 import type { GraphOptions, InputGraph } from '@retikz/graph-vanilla';
 import { graphInputEmbedAdapter } from '@retikz/graph-vanilla';
-import type { ReactInputEmbedContext } from '@retikz/react';
-import { Layout } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { Layout, mapReactItemKey } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 import { useId, useMemo } from 'react';
 
@@ -16,7 +16,8 @@ import { collectGraphChildren, graphLayoutHostPropKeys, graphLayoutHostPropsOf }
 export type { GraphLayoutHostProps } from './authoring';
 
 /** `<Graph>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义 Graph 扩展定义 */
-export type GraphProps = Omit<InputGraph, 'children'> &
+export type GraphProps = Omit<InputGraph, 'children' | 'key'> &
+  ReactItemKeyProps &
   GraphDefinitionOptions &
   GraphLayoutHostProps &
   Readonly<{
@@ -35,7 +36,7 @@ const collectGraphInput = (props: GraphProps, embedId: string, rejectHostProps: 
     });
   }
 
-  const { children, authoring: _authoring, ...input } = props;
+  const { children, authoring: _authoring, ...input } = mapReactItemKey(props);
   void _authoring;
   for (const key of graphLayoutHostPropKeys) Reflect.deleteProperty(input, key);
 
