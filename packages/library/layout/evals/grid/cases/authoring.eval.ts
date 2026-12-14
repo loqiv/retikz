@@ -65,15 +65,14 @@ export const cases: Array<LayoutCase<input<typeof GridLayoutSchema>>> = [
     expected: {
       ...base,
       columns: [fixed],
-      columnGap: 8,
-      rowGap: 3,
+      gap: { column: 8, row: 3 },
       justifyContent: 'center',
       alignContent: 'end',
       justifyItems: 'start',
       alignItems: 'stretch',
       children: [{ ...node, justifySelf: 'end', alignSelf: 'first-baseline' }],
     },
-    wrong: { columnGap: 3, rowGap: 8 },
+    wrong: { gap: { column: 3, row: 8 } },
   },
   {
     id: 'G04',

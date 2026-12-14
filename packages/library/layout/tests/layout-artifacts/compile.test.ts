@@ -257,7 +257,7 @@ describe('布局编译产物', () => {
       createGridLayout({
         columns: [fixed(10), fixed(20), fixed(30)],
         rows: [fixed(8)],
-        columnGap: 2,
+        gap: { column: 2, row: 0 },
         children: [{ kind: 'grid', column: { start: 0, span: 2 }, child: leaf('span', 32, 8) }],
       }),
       createFlexLayout({
@@ -603,6 +603,47 @@ describe('布局编译产物', () => {
       { target: { x: 50, y: 25 }, slotAnchor: { x: 50, y: 25 } },
       { target: { x: 53, y: 26 }, slotAnchor: { x: 53, y: 26 } },
     ]);
+  });
+
+  it('OverlayLayout 对齐子项的 offset 同步反映在 slotBounds 与 marginBounds 中', () => {
+    const output = compile([
+      createOverlayLayout({
+        padding: 10,
+        children: [
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'card',
+            child: leaf('card', 100, 40),
+          },
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'badge',
+            child: leaf('badge', 20, 20),
+            justifySelf: LayoutAlignment.End,
+            alignSelf: LayoutAlignment.Start,
+            margin: 2,
+            offset: { x: 10, y: -10 },
+            sizeParticipation: LayoutSizeParticipation.Exclude,
+          },
+        ],
+      }),
+    ]);
+    const overlay = compositeArtifacts(output).find(
+      artifact => artifact.type === 'overlay',
+    ) as OverlayLayoutCompileArtifact;
+    const badge = overlay.value.items.find(item => item.key === 'badge');
+
+    expect(overlay.value.container).toEqual({
+      allocationBounds: { x: 0, y: 0, width: 120, height: 60 },
+      contentBounds: { x: 10, y: 10, width: 100, height: 40 },
+    });
+    expect(badge).toMatchObject({
+      placement: 'aligned',
+      slotBounds: { x: 98, y: 2, width: 20, height: 20 },
+      marginBounds: { x: 96, y: 0, width: 24, height: 24 },
+      allocationBounds: { x: 98, y: 2, width: 20, height: 20 },
+      translation: { x: 98, y: 2 },
+    });
   });
 
   it('关闭 captureArtifacts 且无 guides 时四个布局省略 artifact 且场景与基线保持一致', () => {

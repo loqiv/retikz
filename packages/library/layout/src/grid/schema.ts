@@ -15,9 +15,9 @@ import {
   LayoutContainerBoxSchema,
   LayoutDistribution,
   LayoutDistributionSchema,
-  LayoutGapSchema,
   LayoutItemBaseSchema,
   LayoutItemKind,
+  LayoutRowColumnGapSchema,
   LayoutSpacingArtifactSchema,
   LayoutTrackArtifactSchema,
   LayoutTrackSizeSchema,
@@ -85,8 +85,9 @@ export const GridLayoutSchema = CompositeBaseSchema.extend({
   ),
   autoFlow: zodEnum(GridAutoFlow).default(GridAutoFlow.Row).describe('Non-dense fully-auto placement flow.'),
   overlap: zodEnum(GridOverlap).default(GridOverlap.Reject).describe('Policy for fully explicit authored overlap.'),
-  columnGap: LayoutGapSchema.default(0).describe('Physical horizontal gap between column tracks.'),
-  rowGap: LayoutGapSchema.default(0).describe('Physical vertical gap between row tracks.'),
+  gap: LayoutRowColumnGapSchema.default(0).describe(
+    'Physical row and column gaps between tracks; a number applies uniformly to both axes.',
+  ),
   justifyItems: LayoutAlignmentSchema.default(LayoutAlignment.Stretch).describe('Default horizontal item alignment.'),
   alignItems: LayoutAlignmentWithBaselineSchema.default(LayoutAlignment.Stretch).describe(
     'Default vertical item alignment.',

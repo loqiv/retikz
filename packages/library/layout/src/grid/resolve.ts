@@ -15,8 +15,7 @@ const DEFAULT_GRID_IMPLICIT_COLUMN = GridLayoutSchema.shape.implicitColumn.parse
 const DEFAULT_GRID_IMPLICIT_ROW = GridLayoutSchema.shape.implicitRow.parse(undefined);
 const DEFAULT_GRID_AUTO_FLOW = GridLayoutSchema.shape.autoFlow.parse(undefined);
 const DEFAULT_GRID_OVERLAP = GridLayoutSchema.shape.overlap.parse(undefined);
-const DEFAULT_GRID_COLUMN_GAP = GridLayoutSchema.shape.columnGap.parse(undefined);
-const DEFAULT_GRID_ROW_GAP = GridLayoutSchema.shape.rowGap.parse(undefined);
+const DEFAULT_GRID_GAP = GridLayoutSchema.shape.gap.parse(undefined);
 const DEFAULT_GRID_JUSTIFY_ITEMS = GridLayoutSchema.shape.justifyItems.parse(undefined);
 const DEFAULT_GRID_ALIGN_ITEMS = GridLayoutSchema.shape.alignItems.parse(undefined);
 const DEFAULT_GRID_JUSTIFY_CONTENT = GridLayoutSchema.shape.justifyContent.parse(undefined);
@@ -37,8 +36,12 @@ export type CanonicalGridLayoutItem = Omit<IRGridLayoutItem, 'margin' | 'column'
 
 /** 供网格布局求解器直接消费的完整容器配置，所有省略字段均已补齐默认值 */
 export type CanonicalGridLayout = Pick<IRGridLayout, 'id' | 'key'> &
-  Required<Omit<IRGridLayout, keyof IRLayoutContainerBox | 'children' | 'id' | 'key' | 'paintOnly' | 'pointerEvents'>> &
+  Required<
+    Omit<IRGridLayout, keyof IRLayoutContainerBox | 'children' | 'gap' | 'id' | 'key' | 'paintOnly' | 'pointerEvents'>
+  > &
   CanonicalLayoutContainerBox & {
+    /** 已展开为独立行列数值的轨道间距配置 */
+    gap: Exclude<NonNullable<IRGridLayout['gap']>, number>;
     /** 按作者顺序排列的已解析网格子项列表 */
     children: Array<CanonicalGridLayoutItem>;
   };
@@ -58,24 +61,26 @@ const resolveGridPlacement = (source: IRGridPlacement | undefined): CanonicalGri
  * @param source 网格布局的原始输入节点
  * @returns 字段完整、可供布局管线直接求解的网格容器配置
  */
-export const resolveGridLayout = (source: IRGridLayout): CanonicalGridLayout => ({
-  ...source,
-  ...resolveLayoutContainerBox(source),
-  rows: source.rows ?? [...DEFAULT_GRID_ROWS],
-  implicitColumn: source.implicitColumn ?? DEFAULT_GRID_IMPLICIT_COLUMN,
-  implicitRow: source.implicitRow ?? DEFAULT_GRID_IMPLICIT_ROW,
-  autoFlow: source.autoFlow ?? DEFAULT_GRID_AUTO_FLOW,
-  overlap: source.overlap ?? DEFAULT_GRID_OVERLAP,
-  columnGap: source.columnGap ?? DEFAULT_GRID_COLUMN_GAP,
-  rowGap: source.rowGap ?? DEFAULT_GRID_ROW_GAP,
-  justifyItems: source.justifyItems ?? DEFAULT_GRID_JUSTIFY_ITEMS,
-  alignItems: source.alignItems ?? DEFAULT_GRID_ALIGN_ITEMS,
-  justifyContent: source.justifyContent ?? DEFAULT_GRID_JUSTIFY_CONTENT,
-  alignContent: source.alignContent ?? DEFAULT_GRID_ALIGN_CONTENT,
-  children: (source.children ?? DEFAULT_GRID_CHILDREN).map(item => ({
-    ...item,
-    margin: resolveLayoutItemMargin(item.margin),
-    column: resolveGridPlacement(item.column),
-    row: resolveGridPlacement(item.row),
-  })),
-});
+export const resolveGridLayout = (source: IRGridLayout): CanonicalGridLayout => {
+  const gap = source.gap ?? DEFAULT_GRID_GAP;
+  return {
+    ...source,
+    ...resolveLayoutContainerBox(source),
+    rows: source.rows ?? [...DEFAULT_GRID_ROWS],
+    implicitColumn: source.implicitColumn ?? DEFAULT_GRID_IMPLICIT_COLUMN,
+    implicitRow: source.implicitRow ?? DEFAULT_GRID_IMPLICIT_ROW,
+    autoFlow: source.autoFlow ?? DEFAULT_GRID_AUTO_FLOW,
+    overlap: source.overlap ?? DEFAULT_GRID_OVERLAP,
+    gap: typeof gap === 'number' ? { column: gap, row: gap } : gap,
+    justifyItems: source.justifyItems ?? DEFAULT_GRID_JUSTIFY_ITEMS,
+    alignItems: source.alignItems ?? DEFAULT_GRID_ALIGN_ITEMS,
+    justifyContent: source.justifyContent ?? DEFAULT_GRID_JUSTIFY_CONTENT,
+    alignContent: source.alignContent ?? DEFAULT_GRID_ALIGN_CONTENT,
+    children: (source.children ?? DEFAULT_GRID_CHILDREN).map(item => ({
+      ...item,
+      margin: resolveLayoutItemMargin(item.margin),
+      column: resolveGridPlacement(item.column),
+      row: resolveGridPlacement(item.row),
+    })),
+  };
+};

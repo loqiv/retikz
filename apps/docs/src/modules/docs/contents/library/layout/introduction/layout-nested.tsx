@@ -40,7 +40,7 @@ const renderNestedLayout = (lang: Lang = 'zh') => {
               { kind: 'fraction', factor: 1 },
               { kind: 'fraction', factor: 1 },
             ]}
-            columnGap={10}
+            gap={10}
           >
             <GridLayoutItem itemKey="left">
               <Node text={t.gridCell} style={{ fill: '#dcfce7', stroke: '#16a34a' }} />

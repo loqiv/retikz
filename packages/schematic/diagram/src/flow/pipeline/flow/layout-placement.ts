@@ -178,8 +178,7 @@ export const createFlowLayoutExecutionContext = (
             kind: 'content' as const,
             mode: 'natural' as const,
           })),
-          rowGap: layout.gap.row,
-          columnGap: layout.gap.column,
+          gap: layout.gap,
           justifyItems: LayoutAlignment.Center,
           alignItems: LayoutAlignment.Center,
           children: input.elements.map(element => {
@@ -242,7 +241,7 @@ export const createFlowLayoutExecutionContext = (
         }
 
         const artifact = compileGridLayout(
-          { ...grid, rowGap, columnGap },
+          { ...grid, gap: { row: rowGap, column: columnGap } },
           { ...compileContext, evaluation: { kind: 'layout' } },
         ).artifact;
         if (artifact === undefined) return placementFailure(input, 'GridLayout returned no placement artifact.');

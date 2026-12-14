@@ -23,8 +23,7 @@ const preview = defineGridPreview(previewControlContract, values => (
       ]}
       size={{ x: { kind: 'fixed', value: 350 }, y: { kind: 'fixed', value: 190 } }}
       padding={12}
-      columnGap={8}
-      rowGap={8}
+      gap={8}
       justifyContent={values.justifyContent}
       alignContent={values.alignContent}
       justifyItems={values.justifyItems}

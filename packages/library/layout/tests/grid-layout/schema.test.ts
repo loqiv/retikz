@@ -34,7 +34,7 @@ describe('GridLayout schema 和工厂', () => {
     const source = createGridLayout(input);
 
     expect(source).toEqual({ namespace: 'layout', type: 'grid', ...input });
-    expect(parseGridLayout(input)).toMatchObject({ rowGap: 0, rows: [], overlap: 'reject' });
+    expect(parseGridLayout(input)).toMatchObject({ gap: 0, rows: [], overlap: 'reject' });
     expect(resolveGridLayout(parseGridLayout(input))).toEqual(resolveGridLayout(source));
 
     const parsed = resolveGridLayout(source);
@@ -51,8 +51,7 @@ describe('GridLayout schema 和工厂', () => {
       implicitRow: { kind: 'content', mode: 'natural' },
       autoFlow: 'row',
       overlap: 'reject',
-      columnGap: 0,
-      rowGap: 0,
+      gap: { column: 0, row: 0 },
       justifyItems: 'stretch',
       alignItems: 'stretch',
       justifyContent: 'start',
@@ -157,7 +156,19 @@ describe('GridLayout schema 和工厂', () => {
       }),
     ).toThrow(/duplicate/i);
     expect(() => parseGridLayout({ ...base, children: [{ kind: 'flex', key: 'a', child }] })).toThrow();
+    expect(() => parseGridLayout({ ...base, columnGap: 0 })).toThrow();
+    expect(() => parseGridLayout({ ...base, rowGap: 0 })).toThrow();
+    expect(() => parseGridLayout({ ...base, gap: -1 })).toThrow();
+    expect(() => parseGridLayout({ ...base, gap: Number.POSITIVE_INFINITY })).toThrow();
+    expect(() => parseGridLayout({ ...base, gap: { row: 4 } })).toThrow();
+    expect(() => parseGridLayout({ ...base, gap: { row: 4, column: -1 } })).toThrow();
+    expect(() => parseGridLayout({ ...base, gap: { row: 4, column: 8, extra: true } })).toThrow();
     expect(() => GridLayoutSchema.parse({ namespace: 'layout', type: 'grid', ...base, unknown: true })).toThrow();
+    expect(resolveGridLayout(createGridLayout({ ...base, gap: 6 })).gap).toEqual({ column: 6, row: 6 });
+    expect(resolveGridLayout(createGridLayout({ ...base, gap: { row: 4, column: 8 } })).gap).toEqual({
+      column: 8,
+      row: 4,
+    });
   });
 
   it('保持对齐子集、流量值和公共轨道防护准确', () => {

@@ -185,12 +185,12 @@ export function compileGridLayout(
   const columnConstraints: Array<LayoutTrackConstraint> = columnItems.map((item, index) => ({
     start: item.columnStart,
     span: item.columnSpan,
-    minimum: trackTargetOf(xMinimum[index], 'x', item.authored.margin, node.columnGap * (item.columnSpan - 1)),
-    natural: trackTargetOf(xNatural[index], 'x', item.authored.margin, node.columnGap * (item.columnSpan - 1)),
+    minimum: trackTargetOf(xMinimum[index], 'x', item.authored.margin, node.gap.column * (item.columnSpan - 1)),
+    natural: trackTargetOf(xNatural[index], 'x', item.authored.margin, node.gap.column * (item.columnSpan - 1)),
   }));
 
   const intrinsicColumns = calculateLayoutTracks(columns, columnConstraints, {
-    gap: node.columnGap,
+    gap: node.gap.column,
     distribution: node.justifyContent,
   });
   const width = resolveLayoutAxisSize({
@@ -199,13 +199,13 @@ export function compileGridLayout(
     proposal: context.proposal.x,
     minimumContribution: totalAxisContribution(
       intrinsicColumns.minimumProfile,
-      node.columnGap,
+      node.gap.column,
       padding.left,
       padding.right,
     ),
     naturalContribution: totalAxisContribution(
       intrinsicColumns.naturalProfile,
-      node.columnGap,
+      node.gap.column,
       padding.left,
       padding.right,
     ),
@@ -216,7 +216,7 @@ export function compileGridLayout(
 
   const preliminary = contentRectOf({ x: 0, y: 0, width, height: 0 }, padding);
   const solvedColumns = calculateLayoutTracks(columns, columnConstraints, {
-    gap: node.columnGap,
+    gap: node.gap.column,
     availableSize: preliminary.width,
     distribution: node.justifyContent,
   });
@@ -268,8 +268,8 @@ export function compileGridLayout(
     return {
       start: item.rowStart,
       span: item.rowSpan,
-      minimum: trackTargetOf(yMin, 'y', item.authored.margin, node.rowGap * (item.rowSpan - 1)),
-      natural: trackTargetOf(yNat, 'y', item.authored.margin, node.rowGap * (item.rowSpan - 1)),
+      minimum: trackTargetOf(yMin, 'y', item.authored.margin, node.gap.row * (item.rowSpan - 1)),
+      natural: trackTargetOf(yNat, 'y', item.authored.margin, node.gap.row * (item.rowSpan - 1)),
     };
   });
   const singleRowItems = rows.map((): Array<MeasuredGridItem> => []);
@@ -302,21 +302,21 @@ export function compileGridLayout(
   }
 
   const intrinsicRows = calculateLayoutTracks(rows, rowConstraints, {
-    gap: node.rowGap,
+    gap: node.gap.row,
     distribution: node.alignContent,
   });
   const height = resolveLayoutAxisSize({
     axis: 'y',
     policy: node.size.y,
     proposal: context.proposal.y,
-    minimumContribution: totalAxisContribution(intrinsicRows.minimumProfile, node.rowGap, padding.top, padding.bottom),
-    naturalContribution: totalAxisContribution(intrinsicRows.naturalProfile, node.rowGap, padding.top, padding.bottom),
+    minimumContribution: totalAxisContribution(intrinsicRows.minimumProfile, node.gap.row, padding.top, padding.bottom),
+    naturalContribution: totalAxisContribution(intrinsicRows.naturalProfile, node.gap.row, padding.top, padding.bottom),
   }).allocationSize;
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
   const allocation: BoundsRect = { x: 0, y: 0, width, height };
   const content = contentRectOf(allocation, padding);
   const solvedRows = calculateLayoutTracks(rows, rowConstraints, {
-    gap: node.rowGap,
+    gap: node.gap.row,
     availableSize: content.height,
     distribution: node.alignContent,
   });

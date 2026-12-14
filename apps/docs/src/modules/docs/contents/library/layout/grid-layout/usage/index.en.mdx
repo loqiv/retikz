@@ -33,7 +33,7 @@ export const Example = () => (
         { kind: 'fixed', value: 80 },
         { kind: 'fixed', value: 80 },
       ]}
-      columnGap={12}
+      gap={12}
     >
       <GridLayoutItem>
         <Node text="A" />
@@ -67,7 +67,7 @@ const ir: IRScene = {
         { kind: 'fixed', value: 80 },
         { kind: 'fixed', value: 80 },
       ],
-      columnGap: 12,
+      gap: 12,
       children: [
         { kind: 'grid', child: { type: 'node', text: 'A' } },
         { kind: 'grid', child: { type: 'node', text: 'B' } },
@@ -93,7 +93,7 @@ const input = scene({
         { kind: 'fixed', value: 80 },
         { kind: 'fixed', value: 80 },
       ],
-      columnGap: 12,
+      gap: 12,
       children: [
         { kind: 'grid', child: { type: 'node', text: 'A' } },
         { kind: 'grid', child: { type: 'node', text: 'B' } },
@@ -125,7 +125,7 @@ const ir: IRScene = {
         { kind: 'fixed', value: 80 },
         { kind: 'fixed', value: 80 },
       ],
-      columnGap: 12,
+      gap: 12,
       children: [
         { kind: 'grid', child: { type: 'node', text: 'A' } },
         { kind: 'grid', child: { type: 'node', text: 'B' } },
@@ -142,7 +142,7 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 
 ## Track definitions and container space
 
-`columns` and `rows` declare how each column and row is sized, working together with container `size`, `padding`, `columnGap`, and `rowGap` to determine the content box and slot boundaries.
+`columns` and `rows` declare how each column and row is sized, working together with container `size`, `padding`, and `gap` to determine the content box and slot boundaries.
 
 | Track `kind` | Shape                                                                          | Sizing behavior                                                                                   |
 | ------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
@@ -155,12 +155,12 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 
 Fixed columns keep their specified width, while fractional columns share the finite space remaining after subtracting padding, gaps, and fixed tracks.
 
-| Property             | Available values                                                                             | Explanation                                                                                          |
-| -------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `columns`            | Track array; this section uses `{ kind: 'fixed', value }` and `{ kind: 'fraction', factor }` | At least one column; fixed values are non-negative and factors are positive                          |
-| `size.x / size.y`    | `IRLayoutAxisSize` (`content` / `fixed` / `fill`)                                            | Physical container width and height: size to content, use a fixed value, or fill finite parent space |
-| `padding`            | Non-negative number, or an object with `x` / `y` / per-side values                           | Inset the container on each side to form the content box                                             |
-| `columnGap / rowGap` | Non-negative number                                                                          | Set column and row gaps respectively; spanned areas include internal gaps                            |
+| Property          | Available values                                                                             | Explanation                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `columns`         | Track array; this section uses `{ kind: 'fixed', value }` and `{ kind: 'fraction', factor }` | At least one column; fixed values are non-negative and factors are positive                          |
+| `size.x / size.y` | `IRLayoutAxisSize` (`content` / `fixed` / `fill`)                                            | Physical container width and height: size to content, use a fixed value, or fill finite parent space |
+| `padding`         | Non-negative number, or an object with `x` / `y` / per-side values                           | Inset the container on each side to form the content box                                             |
+| `gap`             | Non-negative number, or `{ row, column }`                                                    | Set row and column gaps; a number applies to both axes; spanned areas include internal gaps          |
 
 The first column below is fixed at 100 and the other two share the remainder. Adjust the last column's weight to compare the two fractional widths, then narrow the container to see slots tighten and text wrap. Increasing padding or column gaps reduces the distributable width. Without explicit `rows`, content determines row height; slot width and `Node` border width do not have to match.
 
@@ -211,7 +211,7 @@ When an item's explicit start or span extends past the explicit tracks, the cont
 | `implicitRow / implicitColumn` | `fixed`, `content`, `fraction`, or `minmax` track | Sizing policy for added rows and columns; defaults to `{ kind: 'content', mode: 'natural' }` |
 | `autoFlow`                     | `row`, `column`                                   | Auto-placement direction; does not swap physical row and column meanings                     |
 
-The first item below spans two columns. Adjust its starting row to reveal newly materialized tracks in between, then change the implicit row height to compare empty and occupied rows. Switching auto-placement direction affects automatic search only: sizing still runs along physical x→y, and `rowGap` and `columnGap` never swap.
+The first item below spans two columns. Adjust its starting row to reveal newly materialized tracks in between, then change the implicit row height to compare empty and occupied rows. Switching auto-placement direction affects automatic search only: sizing still runs along physical x→y, and `gap.row` and `gap.column` never swap.
 
 <ComponentPreview files="grid-implicit" size="md" />
 
@@ -283,8 +283,7 @@ export const GridGuidesExample = () => (
         { kind: 'fraction', factor: 1 },
       ]}
       size={{ x: { kind: 'fixed', value: 280 } }}
-      columnGap={12}
-      rowGap={12}
+      gap={12}
       guides={layoutGuides}
     >
       <GridLayoutItem>
@@ -314,8 +313,7 @@ const input = scene({
         { kind: 'fraction', factor: 1 },
       ],
       size: { x: { kind: 'fixed', value: 280 } },
-      columnGap: 12,
-      rowGap: 12,
+      gap: 12,
       guides: layoutGuides,
       children: [
         { kind: 'grid', child: node({ text: 'A' }) },
@@ -408,17 +406,11 @@ See [API Reference](/library/layout/grid-layout/reference) for full signatures, 
       defaultValue: '0',
     },
     {
-      name: 'columnGap',
+      name: 'gap',
       kind: 'property',
-      type: 'number',
-      description: 'Gap between physical columns; column spans include internal gaps.',
-      defaultValue: '0',
-    },
-    {
-      name: 'rowGap',
-      kind: 'property',
-      type: 'number',
-      description: 'Gap between physical rows, independent of `autoFlow` direction.',
+      type: 'number | { row: number; column: number }',
+      description:
+        'Gap between physical rows and columns; a number applies to both axes, and an object sets `row` and `column` independently (never swapped by `autoFlow`). Spanned areas include internal gaps.',
       defaultValue: '0',
     },
     {

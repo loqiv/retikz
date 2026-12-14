@@ -66,7 +66,7 @@ export const createGridLayoutArtifact = ({
     containerSize: content.width,
     crossStart: content.y,
     crossSize: content.height,
-    gap: node.columnGap,
+    gap: node.gap.column,
   });
   appendAxisSpacingSegments(spacing, {
     axis: LayoutAlignmentGuideDimension.Y,
@@ -75,7 +75,7 @@ export const createGridLayoutArtifact = ({
     containerSize: content.height,
     crossStart: content.x,
     crossSize: content.width,
-    gap: node.rowGap,
+    gap: node.gap.row,
   });
 
   return {
