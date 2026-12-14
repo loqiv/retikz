@@ -21,7 +21,7 @@ import { materializeFlowGraph } from '../../src/flow/pipeline/flow/materialize';
 import type { FlowMeasurement } from '../../src/flow/pipeline/flow/types';
 import { resolveFlowThemeRegistry } from '../../src/flow/providers';
 import { resolveFlowDiagram } from '../../src/flow/resolve';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 import { parseTestFlowDiagram } from './fixtures';
 
 type ExecuteFlowLayout = (
@@ -440,7 +440,7 @@ describe('Flow Diagram 编译事务', () => {
       ],
       children: ['lane'],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       {
         ...definitions,
@@ -486,7 +486,7 @@ describe('Flow Diagram 编译事务', () => {
         children: ['form'],
       });
 
-      return compileTestResult(
+      return compileTestResultWithArtifacts(
         { type: 'scene', version: 1, children: [source] },
         {
           ...definitions,
@@ -502,7 +502,7 @@ describe('Flow Diagram 编译事务', () => {
       lineHeight: 18,
       maxTextWidth: 160,
     });
-    const artifactOf = (result: ReturnType<typeof compileTestResult>) =>
+    const artifactOf = (result: ReturnType<typeof compileTestResultWithArtifacts>) =>
       Flow.FlowDiagramArtifactSchema.parse(result.artifacts.find(artifact => artifact.namespace === 'diagram')?.value);
 
     const text = textPrimitive(rich.scene.primitives, 'Frontend form');
@@ -537,7 +537,7 @@ describe('Flow Diagram 编译事务', () => {
       children: ['source', 'target'],
       relations: [{ source: 'source', target: 'target', status: 'warning' }],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       {
         ...definitions,
@@ -579,7 +579,7 @@ describe('Flow Diagram 编译事务', () => {
       children: ['source', 'target'],
       relations: [{ source: 'source', target: 'target', style: { stroke: '#c026d3' } }],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       {
         ...definitions,
@@ -644,7 +644,7 @@ describe('Flow Diagram 编译事务', () => {
         }),
       ],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, theme: { name: styleName }, children: [source] },
       {
         ...definitions,
@@ -681,7 +681,7 @@ describe('Flow Diagram 编译事务', () => {
       layouts: [],
       children: ['only'],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       {
         ...definitions,
@@ -721,7 +721,7 @@ describe('Flow Diagram 编译事务', () => {
       layouts: [],
       children: ['group-0'],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       {
         ...definitions,
@@ -757,7 +757,7 @@ describe('Flow Diagram 编译事务', () => {
       children: ['source', 'target'],
       relations: [{ source: 'source', target: 'target' }],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       {
         ...definitions,
@@ -789,7 +789,7 @@ describe('Flow Diagram 编译事务', () => {
       children: ['source', 'target'],
       relations: [{ source: 'source', target: 'target' }],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       {
         ...definitions,
@@ -840,7 +840,7 @@ describe('Flow Diagram 编译事务', () => {
       layouts: [],
       children: ['only'],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       {
         type: 'scene',
         version: 1,
@@ -912,7 +912,7 @@ describe('Flow Diagram 编译事务', () => {
         layouts: [],
         children: ['only'],
       });
-      const result = compileTestResult(
+      const result = compileTestResultWithArtifacts(
         {
           type: 'scene',
           version: 1,
@@ -1057,7 +1057,7 @@ describe('Flow Diagram 编译事务', () => {
         children: ['source', 'target'],
         relations: [{ source: 'source', target: 'target', label: relationLabel }],
       });
-      const result = compileTestResult(
+      const result = compileTestResultWithArtifacts(
         { type: 'scene', version: 1, children: [source] },
         {
           ...definitions,
@@ -1140,7 +1140,7 @@ describe('Flow Diagram 编译事务', () => {
     });
 
     try {
-      compileTestResult(
+      compileTestResultWithArtifacts(
         { type: 'scene', version: 1, children: [source] },
         {
           ...definitions,
@@ -1180,7 +1180,7 @@ describe('Flow Diagram 编译事务', () => {
     });
 
     try {
-      compileTestResult(
+      compileTestResultWithArtifacts(
         {
           type: 'scene',
           version: 1,
@@ -1291,7 +1291,7 @@ describe('Flow Diagram 编译事务', () => {
         },
       ],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       {
         ...definitions,
@@ -1371,7 +1371,7 @@ describe('Flow Diagram 编译事务', () => {
       layouts: [{ kind: 'linear' as const, id: 'layout-only', direction: 'down', children: ['nested'] }],
       children: ['layout-only', 'outside'],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       {
         ...definitions,
@@ -1415,7 +1415,7 @@ describe('Flow Diagram 编译事务', () => {
       layouts: [{ kind: 'linear' as const, id: 'lane', direction, gap: 13, align: 'end', children: ['short', 'long'] }],
       children: ['lane'],
     });
-    const result = compileTestResult(
+    const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       {
         ...definitions,

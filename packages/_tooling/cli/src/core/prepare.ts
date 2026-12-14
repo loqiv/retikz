@@ -5,7 +5,7 @@ import {
   RetikzCoreErrorCode,
   SceneSchema,
 } from '@retikz/core';
-import type { IRScene, Scene, ThemeMode } from '@retikz/core';
+import type { IRScene, Scene, TexLowerer, ThemeMode } from '@retikz/core';
 import { SceneReconciler } from '@retikz/reconciler';
 
 import { RetikzCliError, RetikzCliErrorCode } from './error.js';
@@ -123,8 +123,8 @@ const inputErrorCodes = new Set<RetikzCoreErrorCode>([
 ]);
 
 /** 每份已校验 IR 独占一个编译会话；快照诊断为唯一告警来源 */
-const compileIR = (ir: IRScene): PreparedDiagram => {
-  const session = new SceneReconciler({ measureText, onWarn: () => {} });
+const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
+  const session = new SceneReconciler({ measureText, lowerTex, onWarn: () => {} });
   try {
     const { compilation } = session.mount(ir);
     return {
@@ -154,8 +154,8 @@ const compileIR = (ir: IRScene): PreparedDiagram => {
   }
 };
 
-/** 校验原始 kernel IR 并试编译一次；显式主题优先于 IR 的根主题 */
-export const prepareDiagram = (input: unknown, theme?: ThemeMode): PreparedDiagram => {
+/** 两种命令共用一次校验与编译；显式要求公式时拒绝包含公式降级的结果。 */
+export const prepareWithLowerer = (input: unknown, theme?: ThemeMode, lowerTex?: TexLowerer): PreparedDiagram => {
   assertSceneInputSize(input);
   const parsed = SceneSchema.safeParse(input);
   if (!parsed.success) {
@@ -163,5 +163,13 @@ export const prepareDiagram = (input: unknown, theme?: ThemeMode): PreparedDiagr
     throw createInputError(diagnostics, parsed.error);
   }
   const ir = parsed.data;
-  return compileIR(theme ? { ...ir, theme: { ...ir.theme, mode: theme } } : ir);
+  const prepared = compileIR(theme ? { ...ir, theme: { ...ir.theme, mode: theme } } : ir, lowerTex);
+  if (lowerTex) {
+    const invalid = prepared.warnings.filter(({ code }) => code === 'TEX_INVALID' || code === 'TEXT_TEX_PARSE_ERROR');
+    if (invalid.length) throw createInputError(invalid);
+  }
+  return prepared;
 };
+
+/** 校验原始 kernel IR 并试编译一次；显式主题优先于 IR 的根主题 */
+export const prepareDiagram = (input: unknown, theme?: ThemeMode): PreparedDiagram => prepareWithLowerer(input, theme);

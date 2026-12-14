@@ -7,16 +7,16 @@ description: 理解 SceneCompilationSnapshot 如何汇集 Scene、领域产物�
 
 ## 快照结构：四个消费入口
 
-收尾函数 <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink> 把已完成绘制收尾的子树输出打包成冻结的 <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/execute/types.ts" startLine={128}>`SceneCompilationSnapshot`</ApiSourceLink>：其中 `result` 承载给下游直接消费的编译产物（`scene` 与 `artifacts`），顶层并列附带 `diagnostics` 与可选的 `provenance`。
+收尾函数 <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink> 把已完成绘制收尾的子树输出打包成冻结的 <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/execute/types.ts" startLine={128}>`SceneCompilationSnapshot`</ApiSourceLink>：其中 `result` 承载给下游直接消费的编译产物（`scene` 与按需收集的 `artifacts`），顶层并列附带 `diagnostics` 与可选的 `provenance`。
 
 <ComponentPreview files="snapshot-overview-flow" mode="simple" type="flow" />
 
-| 消费需求                     | 读取路径           | 成功编译时的保证                                                             |
-| ---------------------------- | ------------------ | ---------------------------------------------------------------------------- |
-| 绘制完整画面                 | `result.scene`     | 始终存在；`resources.paints`、`resources.clips` 与 `animations` 允许为空数组 |
-| 读取复合组件附带数据         | `result.artifacts` | 始终为冻结数组，按声明与展开序稳定排列；无产物时为 `[]`                      |
-| 获取全部编译期警告           | `diagnostics`      | 始终为冻结数组，合并根动画解析警告并按确定性顺序排序；无警告时为 `[]`        |
-| 追溯“某条声明画出了哪些图元” | `provenance`       | 仅当执行选项 `captureProvenance: true` 时提供；默认省略该字段且零追踪开销    |
+| 消费需求                     | 读取路径           | 成功编译时的保证                                                                                                    |
+| ---------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 绘制完整画面                 | `result.scene`     | 始终存在；`resources.paints`、`resources.clips` 与 `animations` 允许为空数组                                        |
+| 读取复合组件附带数据         | `result.artifacts` | 仅当执行选项 `captureArtifacts: true` 时提供，为按声明与展开序稳定排列的冻结数组（无产物时为 `[]`）；默认省略该字段 |
+| 获取全部编译期警告           | `diagnostics`      | 始终为冻结数组，合并根动画解析警告并按确定性顺序排序；无警告时为 `[]`                                               |
+| 追溯“某条声明画出了哪些图元” | `provenance`       | 仅当执行选项 `captureProvenance: true` 时提供；默认省略该字段且零追踪开销                                           |
 
 ## 场景收尾：排序、视口、资源与根动画
 
@@ -25,7 +25,7 @@ description: 理解 SceneCompilationSnapshot 如何汇集 Scene、领域产物�
 - **编译期确定绘制顺序**：每个 Scope 组内与根层在完成延迟路径回填后，都会按 `zIndex`（未指定按 `0` 处理）对同层图元执行稳定排序，同值保持原始声明顺序。排序完成后 `zIndex` 不再写入最终图元，下游渲染器直接按数组顺序绘制即可。
 - **自动视口与显式 `viewBox`**：若根声明未提供 `viewBox`，收尾器先校验 `padding`（默认 `10`，必须为非负有限数），再结合子树汇总的 `visualBounds` 与运行环境的数值舍入器（`context.layout.round`）计算自动布局视口；若作者指定了 `viewBox`，则直接转换并按同一规则舍入输出，不再受 `padding` 影响。
 - **资源与根动画封装**：从本次工作区取出 `paintRegistry` 与 `clipRegistry` 登记的渐变、图案和裁剪资源写入 `scene.resources`；同时调用 Core 解析根声明上的镜头动画轨道写入 `scene.animations`，期间产生的根动画警告也会一并合入 `diagnostics`。
-- **领域产物冻结**：`result.artifacts` 收集复合组件显式返回的 <ApiSourceLink label="CompositeArtifact" path="packages/kernel/core/src/contract/composite/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> 列表。每条记录包含 `namespace`、`type`、`occurrence`（产生该数据的声明与展开位置）以及经 `artifactSchema` 校验并深度冻结的 JSON `value`。普通节点和路径不会产出领域产物。
+- **领域产物按需冻结**：仅当执行选项 `captureArtifacts: true` 时，`result.artifacts` 才会收集复合组件显式返回的 <ApiSourceLink label="CompositeArtifact" path="packages/kernel/core/src/contract/composite/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> 列表。每条记录包含 `namespace`、`type`、`occurrence`（产生该数据的声明与展开位置）以及经 `artifactSchema` 声明检查并深度冻结的 JSON `value`（运行时不重复执行 Zod 解析）；未开启 `captureArtifacts` 时会跳过产物克隆、冻结与排序并省略 `result.artifacts`。普通节点和路径不会产出领域产物。
 
 ## 三层 Occurrence：从遍历定位到跨版本比较
 

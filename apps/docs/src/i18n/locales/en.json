@@ -117,6 +117,8 @@
     "tooling": "Tooling",
     "toolingNavigationDescription": "Shipped skills and tooling manifests for AI agents",
     "skill": "Skill",
+    "skillCore": "@retikz/core",
+    "skillTex": "@retikz/tex",
     "pkgFoundation": "foundation",
     "pkgCore": "core",
     "pkgReconciler": "reconciler",

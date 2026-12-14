@@ -3,7 +3,7 @@ title: 产物与辅助框
 description: 理解四种布局容器共用的 LayoutArtifact 产物结构、occurrence 局部隔离、间距产物拆分，以及内置与自定义调试辅助框的实现机制。
 ---
 
-当排版结果与预期有偏差时，直接读最终 Scene 的坐标往往很难分辨“这段空白是 `padding`、固定 `gap` 还是 `space-between` 分配出来的剩余空间”。`@retikz/layout` 为每个容器生成一份只读的领域编译产物 <ApiSourceLink label="LayoutArtifact" path="packages/library/layout/src/schema.ts" startLine={30}>`LayoutArtifact`</ApiSourceLink>，并基于这份产物通过运行时选项 `guides` 在画布上叠加调试辅助框。
+当排版结果与预期有偏差时，直接读最终 Scene 的坐标往往很难分辨“这段空白是 `padding`、固定 `gap` 还是 `space-between` 分配出来的剩余空间”。`@retikz/layout` 为每个容器生成一份只读的领域编译产物 <ApiSourceLink label="LayoutArtifact" path="packages/library/layout/src/schema.ts" startLine={30}>`LayoutArtifact`</ApiSourceLink>，并基于这份产物通过运行时选项 `guides` 在画布上叠加调试辅助框。若希望在编译结果 `result.artifacts` 或 `<Layout onArtifacts>` 中读取这些产物，需在执行选项中显式开启 `reconciler={{ captureArtifacts: true }}`；容器内部基于产物绘制的 `guides` 辅助框不受该开关影响，默认关闭产物收集时同样正常绘制。
 
 ## 统一的 LayoutArtifact 结构
 

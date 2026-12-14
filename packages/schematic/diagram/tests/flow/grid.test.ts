@@ -12,7 +12,7 @@ import {
   createFlowLayoutCatalog,
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
-import { compileTestResult } from '../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const layout = {
   kind: 'grid',
@@ -53,7 +53,7 @@ const compile = (
     children: ['grid'],
     relations,
   });
-  const result = compileTestResult(
+  const result = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [source] },
     {
       ...resolveCoreProviderDependencies({ contributions: [createFlowDiagramProviderContribution(options)] }),

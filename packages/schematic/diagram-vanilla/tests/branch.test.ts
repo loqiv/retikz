@@ -20,17 +20,20 @@ it('Branch 编译选项与显式 undefined 的 Graph 扩展键不进入 Source',
 });
 
 it('通过同步 Vanilla 嵌入编译 Branch', () => {
-  const result = compileToScene({
-    type: 'scene',
-    children: [
-      branchDiagram({
-        nodes: [{ id: 'a', labels: [{ text: 'A' }] }, { id: 'b' }],
-        branches: [{ id: 'main', nodes: ['a', 'b'] }],
-      }),
-    ],
-  });
+  const result = compileToScene(
+    {
+      type: 'scene',
+      children: [
+        branchDiagram({
+          nodes: [{ id: 'a', labels: [{ text: 'A' }] }, { id: 'b' }],
+          branches: [{ id: 'main', nodes: ['a', 'b'] }],
+        }),
+      ],
+    },
+    { reconciler: { captureArtifacts: true } },
+  );
 
-  expect(result.artifacts.some(artifact => artifact.type === 'branch')).toBe(true);
+  expect(result.artifacts?.some(artifact => artifact.type === 'branch')).toBe(true);
   expect(JSON.stringify(result.scene)).toContain('A');
 });
 

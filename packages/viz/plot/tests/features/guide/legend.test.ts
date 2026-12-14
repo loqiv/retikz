@@ -9,7 +9,7 @@ import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot } from '../../../src/schemas';
 import { PlotSchema } from '../../../src/schemas';
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../../helpers/compilation';
 import { swatchNodesOf, labelsOf } from '../../helpers/legend';
 import { measureLabel } from '../../helpers/text-measurement';
 
@@ -62,7 +62,7 @@ const sizeSymbolNodesOf = (scope: IRScope): Array<IRNode> =>
   swatchNodesOf(scope).filter(node => node.shape === 'circle');
 
 const legendArtifactOf = (spec: IRPlot, datasets: Datasets) => {
-  const result = compileTestResult(
+  const result = compileTestResultWithArtifacts(
     { version: 1, type: 'scene', children: [spec] },
     { composites: createPlotCompositeDefinitions(datasets, opts) },
   );

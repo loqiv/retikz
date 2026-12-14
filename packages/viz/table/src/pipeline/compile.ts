@@ -38,10 +38,13 @@ export const compileTable = <const TComposite extends AnyCompositeDefinition = n
   const tableDefinitions = createTableCompositeDefinitions(datasets, options.lower);
   const composites = [...tableDefinitions, ...(compileOptions.composites ?? [])];
   const result = (() => {
-    const reconciler = new SceneReconciler({
-      ...compileOptions,
-      composites,
-    });
+    const reconciler = new SceneReconciler(
+      {
+        ...compileOptions,
+        composites,
+      },
+      { captureArtifacts: true },
+    );
     try {
       return reconciler.mount({
         type: 'scene',
@@ -53,12 +56,13 @@ export const compileTable = <const TComposite extends AnyCompositeDefinition = n
       reconciler.dispose();
     }
   })();
-  const matches = result.artifacts.filter(isRootTableArtifact);
+  const artifacts = result.artifacts ?? [];
+  const matches = artifacts.filter(isRootTableArtifact);
   if (matches.length !== 1) {
     throw new RetikzTableError(
       `table: compileTable expected exactly one root table.table artifact, received ${matches.length}`,
     );
   }
 
-  return Object.freeze({ ...result, manifest: matches[0].value });
+  return Object.freeze({ ...result, artifacts, manifest: matches[0].value });
 };

@@ -25,7 +25,7 @@ import {
   layoutGuides,
   trackLayoutDefinition,
 } from '../../src';
-import { compileTestResult, compileTestSnapshot } from '../helpers/compilation';
+import { compileTestResultWithArtifacts, compileTestSnapshot } from '../helpers/compilation';
 
 const LeafSchema = CompositeBaseSchema.extend({
   namespace: literal('track-test'),
@@ -141,7 +141,7 @@ const compileTrack = (
 
   const children: Array<IRChild> = hostDef === undefined ? [node] : [{ namespace: 'track-test', type: 'host' }];
   const scene = { type: 'scene' as const, version: 1 as const, children };
-  const result = compileTestResult(scene, {
+  const result = compileTestResultWithArtifacts(scene, {
     composites: hostDef === undefined ? [trackLayoutDefinition, leafDef] : [trackLayoutDefinition, leafDef, hostDef],
     ...(options.runtimeInputs === undefined
       ? {}

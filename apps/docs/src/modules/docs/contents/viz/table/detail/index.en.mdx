@@ -126,7 +126,7 @@ A Table compile performs these stages in a fixed order. They share one canonical
 
 ### Read the same-compile manifest
 
-The standalone React entry selects the exact root Table artifact from `<Layout onArtifacts>` and deduplicates `onManifest` notifications by manifest content. When embedded in an outer `<Layout>`, local `onManifest` is unsupported; read the host's `onArtifacts` instead.
+When `onManifest` is passed, the standalone React entry explicitly enables `captureArtifacts: true`, selects the exact root Table artifact from `<Layout onArtifacts>`, and deduplicates `onManifest` notifications by manifest content. When embedded in an outer `<Layout>`, local `onManifest` is unsupported; read the host's `onArtifacts` with `reconciler={{ captureArtifacts: true }}` instead.
 
 ```tsx
 <DetailTable

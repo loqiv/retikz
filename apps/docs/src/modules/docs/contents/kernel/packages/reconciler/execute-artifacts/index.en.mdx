@@ -7,16 +7,16 @@ description: How SceneCompilationSnapshot bundles Scene, domain artifacts, diagn
 
 ## Snapshot Structure: Four Entry Points
 
-The finalizer <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink> seals the finalized subtree output into a frozen <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/execute/types.ts" startLine={128}>`SceneCompilationSnapshot`</ApiSourceLink>—grouping consumer-facing outputs (`scene` and `artifacts`) under `result`, with `diagnostics` and optional `provenance` alongside at the top level:
+The finalizer <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink> seals the finalized subtree output into a frozen <ApiSourceLink label="SceneCompilationSnapshot" path="packages/kernel/reconciler/src/execute/types.ts" startLine={128}>`SceneCompilationSnapshot`</ApiSourceLink>—grouping consumer-facing outputs (`scene` and opt-in `artifacts`) under `result`, with `diagnostics` and optional `provenance` alongside at the top level:
 
 <ComponentPreview files="snapshot-overview-flow" mode="simple" type="flow" />
 
-| Consumer Question                           | Field Path         | Guarantee on Successful Compile                                                                      |
-| ------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
-| How do I render the picture?                | `result.scene`     | Always present; `resources.paints`, `resources.clips`, and `animations` may be empty arrays          |
-| What extra domain data did composites emit? | `result.artifacts` | Always a frozen array in deterministic declaration/expansion order; `[]` when none emitted           |
-| What warnings occurred?                     | `diagnostics`      | Always a frozen, deterministically sorted array (including root animation warnings); `[]` when clean |
-| Which declaration emitted these primitives? | `provenance`       | Included only when `captureProvenance: true`; omitted by default with zero tracking overhead         |
+| Consumer Question                           | Field Path         | Guarantee on Successful Compile                                                                                                                     |
+| ------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How do I render the picture?                | `result.scene`     | Always present; `resources.paints`, `resources.clips`, and `animations` may be empty arrays                                                         |
+| What extra domain data did composites emit? | `result.artifacts` | Included only when `captureArtifacts: true`; frozen array in deterministic declaration/expansion order (`[]` when none emitted); omitted by default |
+| What warnings occurred?                     | `diagnostics`      | Always a frozen, deterministically sorted array (including root animation warnings); `[]` when clean                                                |
+| Which declaration emitted these primitives? | `provenance`       | Included only when `captureProvenance: true`; omitted by default with zero tracking overhead                                                        |
 
 ## Scene Finalization: Sorting, Viewport, Resources & Root Animations
 
@@ -25,7 +25,7 @@ The full `Scene` data model and coordinate conventions are covered in [Compile /
 - **Compile-time paint order**: After deferred path backfilling completes inside each Scope and at the root, sibling primitives are stable-sorted by `zIndex` (defaulting to `0`), preserving original declaration order on ties. Final primitives drop `zIndex`, so renderers simply paint in array order.
 - **Auto-viewport vs explicit `viewBox`**: When no root `viewBox` is specified, finalization validates `padding` (default `10`, non-negative finite) and derives the viewport from subtree `visualBounds` rounded via the runtime's numeric rounder (`context.layout.round`). When `viewBox` is provided, it is converted and rounded directly without applying `padding`.
 - **Resources & root animations**: Extracts `paintRegistry` and `clipRegistry` entries from the active workspace into `scene.resources`, and resolves root-level camera animation tracks via Core into `scene.animations`, folding any root animation warnings into `diagnostics`.
-- **Frozen domain artifacts**: `result.artifacts` collects <ApiSourceLink label="CompositeArtifact" path="packages/kernel/core/src/contract/composite/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> records explicitly returned by composites. Each entry carries `namespace`, `type`, `occurrence` (the emitting declaration and expansion path), and a deeply frozen JSON `value` validated against the definition's `artifactSchema`. Plain nodes and paths never emit domain artifacts.
+- **Opt-in frozen domain artifacts**: Only when `captureArtifacts: true` does `result.artifacts` collect <ApiSourceLink label="CompositeArtifact" path="packages/kernel/core/src/contract/composite/artifact.ts" startLine={12}>`CompositeArtifact`</ApiSourceLink> records explicitly returned by composites. Each entry carries `namespace`, `type`, `occurrence` (the emitting declaration and expansion path), and a deeply frozen JSON `value` whose definition declares `artifactSchema` (without re-running Zod schema parsing at runtime). When `captureArtifacts` is omitted or `false`, artifact cloning, freezing, and sorting are skipped and `result.artifacts` is omitted. Plain nodes and paths never emit domain artifacts.
 
 ## Three Occurrence Layers: From Traversal Locator to Cross-Revision Identity
 

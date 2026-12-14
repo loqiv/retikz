@@ -170,10 +170,17 @@ describe('[下-mathjax-svg] lowerMathJaxSvg', () => {
     const r = lowerSvgForTest(s, 1000);
 
     // defs 内的 path 不直接 emit；仅经 use 解引用一次（+ x/y 偏移）
-    expect(r.paths[0].commands).toEqual([
-      { kind: 'move', to: [5, 20] },
-      { kind: 'line', to: [15, 20] },
-    ]);
+    expect(r.paths).toHaveLength(1);
+    expect(r.paths[0]).toMatchObject({
+      commands: [
+        { kind: 'move', to: [0, 0] },
+        { kind: 'line', to: [10, 0] },
+      ],
+      transforms: [
+        { kind: 'translate', x: 5, y: 20 },
+        { kind: 'scale', x: 1, y: 1 },
+      ],
+    });
   });
 
   it('<use> 同时应用自身 transform 与 x/y 偏移', () => {
@@ -205,6 +212,18 @@ describe('[下-mathjax-svg] lowerMathJaxSvg', () => {
 
   it('无 viewBox → malformed-svg', () => {
     expect(lowerMathJaxSvg('<svg><path d="M0 0"></path></svg>', 14)).toMatchObject({ ok: false });
+  });
+
+  it('带字形标记的斜切路径沿用完整仿射映射，不丢失非对角分量', () => {
+    const result = lowerSvgForTest(
+      '<svg viewBox="0 0 100 100"><path data-c="78" transform="matrix(1 0 2 1 4 5)" d="M3 2 L5 1"/></svg>',
+      1000,
+    );
+    expect(result.paths[0].transforms).toBeUndefined();
+    expect(result.paths[0].commands).toEqual([
+      { kind: 'move', to: [11, 7] },
+      { kind: 'line', to: [11, 6] },
+    ]);
   });
 
   it.each([0, -1, -Infinity, Infinity, NaN])('非正数或非有限 fontSize → malformed-svg：%j', fontSize => {

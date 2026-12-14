@@ -3,7 +3,7 @@ title: Artifacts and guides
 description: Understand the unified LayoutArtifact payload structure, occurrence isolation, spacing segments, and how built-in or custom debug guides are wired internally.
 ---
 
-When a layout looks slightly off, inspecting raw coordinates in the final Scene rarely tells you whether an empty strip came from `padding`, a fixed `gap`, or free space distributed by `space-between`. `@retikz/layout` publishes a read-only <ApiSourceLink label="LayoutArtifact" path="packages/library/layout/src/schema.ts" startLine={30}>`LayoutArtifact`</ApiSourceLink> for every container and uses that payload to render optional on-canvas debug guides through the runtime `guides` option.
+When a layout looks slightly off, inspecting raw coordinates in the final Scene rarely tells you whether an empty strip came from `padding`, a fixed `gap`, or free space distributed by `space-between`. `@retikz/layout` publishes a read-only <ApiSourceLink label="LayoutArtifact" path="packages/library/layout/src/schema.ts" startLine={30}>`LayoutArtifact`</ApiSourceLink> for every container and uses that payload to render optional on-canvas debug guides through the runtime `guides` option. To read these artifacts from `result.artifacts` or `<Layout onArtifacts>`, explicitly opt in with `reconciler={{ captureArtifacts: true }}`; internal on-canvas `guides` rendering is unaffected and continues to work even when artifact capture is left off.
 
 ## Unified LayoutArtifact structure
 

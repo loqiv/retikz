@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest';
 
 import { RetikzStandardError } from '../../../src/_shared/errors';
 import { arrayDefinition, ArraySchema, getArrayCellId, getMatrixCellId, mapDefinition } from '../../../src/collection';
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResultWithArtifacts } from '../../helpers/compilation';
 import { sceneCellBounds, sceneNodes } from '../../helpers/scene-geometry';
 
 const base = { namespace: 'standard', type: 'array', id: 'array', cellIdMode: 'index' };
 
 const compile = (children: Array<IRChild>) =>
-  compileTestResult(
+  compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children },
     { composites: [arrayDefinition, mapDefinition], clips: [pathClipDefinition] },
   );

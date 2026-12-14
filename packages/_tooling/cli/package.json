@@ -56,7 +56,16 @@
     "@retikz/reconciler": "workspace:^",
     "@retikz/render": "workspace:^"
   },
+  "peerDependencies": {
+    "@retikz/tex": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@retikz/tex": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@retikz/tex": "workspace:^",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",

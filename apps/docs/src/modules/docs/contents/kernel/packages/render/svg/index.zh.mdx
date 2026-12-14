@@ -17,6 +17,8 @@ SVG 字符串输出默认使用 Scene.layout 的宽高作为显示尺寸。通�
 
 ## 怎么用
 
+对独立 SVG 文件，`renderToSvgString(scene, { idPrefix, reusePaths: true })` 可用图内引用代替重复的匿名填充路径。CLI 的 SVG 导出已启用它。需要客户端水合或按路径元素绑定样式时，保留默认值 `false`。
+
 **React**——`<Layout>` 默认就是 SVG，`renderer` 可省：
 
 ```tsx

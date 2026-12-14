@@ -3,6 +3,7 @@ import type { Scene } from '@retikz/core';
 import { computeDisplaySize } from '../_shared';
 import { buildSvgDocument } from './builders';
 import type { SvgDocumentOptions } from './builders';
+import { shareSvgPaths } from './share-paths';
 import type { SvgNode, SvgStyle } from './types';
 
 /** 转义 attribute 值里的 XML 特殊字符（`&` 必须先转，避免二次转义） */
@@ -51,6 +52,8 @@ const serializeNode = (node: SvgNode | string): string => {
 
 /** `renderToSvgString` 的配置项，包含文档构建配置与根 `<svg>` 显示尺寸 */
 export type RenderToStringOptions = SvgDocumentOptions & {
+  /** 为独立 SVG 文件共享重复的匿名填充路径；缺省关闭，以保留客户端水合所需的节点结构 */
+  reusePaths?: boolean;
   /**
    * 根 `<svg>` 的显示宽度
    * @description 省略时取 `Scene.layout.width`；仅指定宽或高时，另一轴按原图宽高比自动推导
@@ -82,5 +85,7 @@ const withRootSize = (root: SvgNode, width: number, height: number): SvgNode => 
  */
 export const renderToSvgString = (scene: Scene, options: RenderToStringOptions): string => {
   const size = computeDisplaySize(scene.layout, options.width, options.height);
-  return serializeNode(withRootSize(buildSvgDocument(scene, options), size.width, size.height));
+  const root = withRootSize(buildSvgDocument(scene, options), size.width, size.height);
+  if (options.reusePaths) shareSvgPaths(root, options.idPrefix);
+  return serializeNode(root);
 };

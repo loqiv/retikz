@@ -5,7 +5,7 @@ import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
 import type { CompileProvenanceTracker, CompileSceneProvenance } from '../provenance';
 import type { CompileRuntime } from '../runtime';
 import { orderCompileWarnings } from '../shared';
-import type { SceneCompilationSnapshot } from '../types';
+import type { CompileResult, SceneCompilationSnapshot } from '../types';
 import type { SubtreeCompilation } from './subtree';
 import { assembleCompileSubtree, CompileElementExecutor } from './subtree';
 
@@ -51,12 +51,16 @@ export const finalizeSceneCompilation = <TComposite extends AnyCompositeDefiniti
   const tracker = runtime.state.execution.provenanceTracker;
   const provenance = tracker && (capture ? capture(scene, tracker) : tracker.captureScene(primitives));
 
+  const result: CompileResult<CompositeArtifactOf<TComposite>> = runtime.context.captureArtifacts
+    ? Object.freeze({
+        scene,
+        // 产物归属由注册定义保证，在聚合输出边界恢复调用方的精确产物类型
+        artifacts: Object.freeze(subtree.artifacts) as ReadonlyArray<CompositeArtifactOf<TComposite>>,
+      })
+    : Object.freeze({ scene });
+
   return Object.freeze({
-    result: Object.freeze({
-      scene,
-      // 产物归属由注册定义保证，在聚合输出边界恢复调用方的精确产物类型
-      artifacts: Object.freeze([...subtree.artifacts]) as ReadonlyArray<CompositeArtifactOf<TComposite>>,
-    }),
+    result,
     diagnostics: Object.freeze(orderCompileWarnings(diagnostics)),
     ...(provenance === undefined ? {} : { provenance }),
   });

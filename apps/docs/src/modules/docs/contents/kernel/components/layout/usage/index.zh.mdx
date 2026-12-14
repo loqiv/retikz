@@ -195,7 +195,7 @@ const view = mountSceneView(document.getElementById('diagram')!, ir);
 
 ### 读取编译产物
 
-通过 `onArtifacts` 读取 Composite 返回的领域产物，例如 FlexLayout 的容器与子项布局。产物随编译自动收集，回调在 React commit 后通知同次结果；后续更新不会改变此前收到的快照。
+通过 `onArtifacts` 读取 Composite 返回的领域产物，例如 FlexLayout 的容器与子项布局。产物收集默认关闭，需显式传入 `reconciler={{ captureArtifacts: true }}` 才会收集并在 React commit 后触发 `onArtifacts`；未开启时 `onArtifacts` 不会触发，且 `onCompileResult` 收到的结果省略 `artifacts` 字段。后续更新不会改变此前收到的快照。
 
 更换 `onArtifacts` 或 `onCompileResult` 回调时，新回调会收到当前结果，不会因此重新编译。若不希望父组件重渲染时重复通知，请传入稳定的函数引用。
 
@@ -286,13 +286,14 @@ Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式�
       name: 'onArtifacts',
       kind: 'property',
       type: '(artifacts: ReadonlyArray<CompositeArtifact>) => void',
-      description: '编译附加产物提交完成后接收复合组件返回的领域产物。',
+      description:
+        '在显式传入 `reconciler={{ captureArtifacts: true }}` 时接收复合组件返回的领域产物；未开启时不触发。',
     },
     {
       name: 'onCompileResult',
       kind: 'property',
       type: '(result: CompileResult) => void',
-      description: '接收完整的 Core 编译结果（含 `scene` 与 `artifacts`）。',
+      description: '接收 Core 编译结果（含 `scene`，仅在开启 `captureArtifacts` 时附带 `artifacts`）。',
     },
     {
       name: 'onDiagnostic',
@@ -304,7 +305,7 @@ Layout 默认采用 `full` 全量替换模式，不保留增量缓存。显式�
       name: 'reconciler',
       kind: 'property',
       type: "ProcessOptions['reconciler']",
-      description: '配置增量 / 完整协调模式与更新策略。',
+      description: '配置增量 / 完整协调模式、更新策略与按需产物收集（`captureArtifacts`）。',
     },
   ]}
 />

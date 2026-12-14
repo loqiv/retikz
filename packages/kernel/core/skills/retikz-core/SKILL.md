@@ -65,19 +65,17 @@ Path style example: `style:{stroke:'#486476',strokeWidth:2,dashPattern:[6,4],fil
 
 ## Deliver from one source
 
-Serialize once with `JSON.stringify(scene)` (no indentation). In one shell, run the generator, validate, export only requested formats and check the result. Stop at the first error. PowerShell (SVG):
+Serialize once with `JSON.stringify(scene)` (no indentation). In one shell, run the generator and render only the requested formats. `render` validates the scene; use `validate` only for checks without output. Stop at the first error. PowerShell (SVG):
 
 ```powershell
 $cli = '.\node_modules\.bin\retikz.cmd'
-& $cli validate scene.json --json
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $cli render scene.json -o result.svg --json
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 [xml]$svg = Get-Content result.svg -Raw -Encoding UTF8
 $svg.svg.viewBox
 ```
 
-For Canvas use `-o result.png` instead of the SVG output and omit XML checks. Use receipts for paths and diagnostics. Review layout, connections and text together. Select relevant elements rather than printing entire files.
+For Canvas use `-o result.png` instead of the SVG output and omit XML checks. On failure, fix the reported `errors` and retry `render` before inspecting any output. Review layout, connections and text together. Select relevant elements rather than printing entire files.
 
 ## Only if needed
 

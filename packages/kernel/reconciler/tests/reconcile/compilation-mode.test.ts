@@ -94,9 +94,10 @@ describe('统一编译模式', () => {
       children: [...input.children, { namespace: 'mode-test', type: 'marker' }],
     };
     const options = { composites: [definition] };
-    const session = new SceneReconciler(options, { mode: ReconcilerMode.Incremental });
+    const execution = { captureArtifacts: true };
+    const session = new SceneReconciler(options, { mode: ReconcilerMode.Incremental, ...execution });
     const first = session.mount(source);
-    expect(first.compilation.result).toEqual(compileTestResult(source, options));
+    expect(first.compilation.result).toEqual(compileTestResult(source, options, execution));
     expect(() => session.getScopeId([2])).toThrow('authored Scope');
     const changed: IRScene = {
       ...source,
@@ -111,7 +112,7 @@ describe('统一编译模式', () => {
         },
       ],
     });
-    expect(updated.compilation.result).toEqual(compileTestResult(changed, options));
+    expect(updated.compilation.result).toEqual(compileTestResult(changed, options, execution));
     expect(updated.compilation.result.artifacts).toHaveLength(1);
     session.dispose();
   });

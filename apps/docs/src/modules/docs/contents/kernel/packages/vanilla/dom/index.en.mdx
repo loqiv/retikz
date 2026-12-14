@@ -55,7 +55,7 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 | Member                           | Purpose                                            | Key behavior                                                               |
 | -------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
 | `view.root`                      | Mounted `<svg>` or `<canvas>` element              | Removed from DOM on `dispose()`                                            |
-| `view.compileResult`             | Last successfully committed `CompileResult`        | Exposes `scene` and `artifacts`                                            |
+| `view.compileResult`             | Last successfully committed `CompileResult`        | Exposes `scene`, plus `artifacts` when `captureArtifacts: true` is set     |
 | `view.animation`                 | Animation controls for the current frame           | Reads live controls from the underlying `RenderTarget`                     |
 | `view.replace(source, options?)` | Replace the scene with `InputScene` or `IRScene`   | Atomic commit; restores previous frame and animation options on failure    |
 | `view.hydrate({ handlers })`     | Add event handlers keyed by primitive ID           | Returns an idempotent `{ dispose }` handle removing only this registration |

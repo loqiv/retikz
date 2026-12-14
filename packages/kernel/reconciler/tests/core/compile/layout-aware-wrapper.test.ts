@@ -27,7 +27,7 @@ import {
 import { compileScene } from '../../../src/execute';
 import { CompositeCompileState, createCompileRuntime } from '../../../src/execute/runtime';
 import { createCompositeScopeChild } from '../../../src/execute/traverse/composite/handle';
-import { compileTestResult } from '../../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 import { sceneRectangles } from '../../helpers/scene-rectangles';
 
 const scene = (children: IRScene['children']): IRScene => ({
@@ -579,7 +579,7 @@ describe('布局感知复合运行时包装树', () => {
     };
 
     const failingIr = scene([{ namespace: 'test', type: 'nestedScopeClipPreflight', fail: true }]);
-    const context = createCompileRuntime(failingIr, options, { captureProvenance: true });
+    const context = createCompileRuntime(failingIr, options, { captureProvenance: true, captureArtifacts: true });
     const {
       state: { composite, execution, workspace },
     } = context;
@@ -821,7 +821,7 @@ describe('布局感知复合运行时包装树', () => {
       },
     });
 
-    const result = compileTestResult(scene([{ namespace: 'test', type: 'artifactParent' }]), {
+    const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'artifactParent' }]), {
       composites: [leaf, parent],
     });
     const leafArtifact = result.artifacts.find(artifact => artifact.type === 'artifactLeaf');
@@ -1010,7 +1010,7 @@ describe('布局感知复合运行时包装树', () => {
       },
     });
 
-    const result = compileTestResult(scene([{ namespace: 'test', type: 'replayCoordinateOrder' }]), {
+    const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'replayCoordinateOrder' }]), {
       composites: [definition],
       padding: 0,
     });
@@ -1102,7 +1102,7 @@ describe('布局感知复合运行时包装树', () => {
       },
     });
 
-    const result = compileTestResult(scene([{ namespace: 'test', type: 'tableLike' }]), {
+    const result = compileTestResultWithArtifacts(scene([{ namespace: 'test', type: 'tableLike' }]), {
       composites: [borderLeaf, definition],
     });
     const root = result.scene.primitives[0];

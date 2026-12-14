@@ -27,7 +27,7 @@ import {
   resolveDiagramDefinitionOptions,
   resolveDiagramFoundation,
 } from '../src/_diagram';
-import { compileTestResult } from './helpers/compilation';
+import { compileTestResultWithArtifacts } from './helpers/compilation';
 
 const TestDiagramFoundationSchema = CompositeBaseSchema.extend({
   namespace: literal('diagram-test'),
@@ -124,7 +124,7 @@ export const compileTestDiagramFoundation = (
   });
   const child: IRChild = options.host === undefined ? root : { type: 'scope', ...options.host, children: [root] };
 
-  return compileTestResult(
+  return compileTestResultWithArtifacts(
     { version: 1, type: 'scene', children: [child] },
     {
       ...definitions,

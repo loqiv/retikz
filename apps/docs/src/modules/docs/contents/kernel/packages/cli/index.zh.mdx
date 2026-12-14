@@ -5,6 +5,8 @@ description: 浏览 @retikz/cli 工具包的架构边界、命令入口、机器
 
 `@retikz/cli` 是 Retikz 面向 Node.js 环境的无头命令行与导出宿主。它把 UTF-8 JSON IR（来自文件或标准输入）交给公开的 Schema、Reconciler 与 Renderer，输出结构化诊断、SVG 字符串或 PNG 位图；既可以通过 `retikz` 命令直接执行，也可以作为普通 ESM 包在 Node 进程内按需调用。
 
+公式排版是可选能力。安装匹配的 `@retikz/tex` 和 `mathjax-full@3` 后，在校验与导出时传 `--tex`。
+
 <ComponentPreview files={['cli-package-overview', 'cli-package-overview.i18n.ts']} mode="simple" type="code" />
 
 ## 职责一览
@@ -31,16 +33,19 @@ description: 浏览 @retikz/cli 工具包的架构边界、命令入口、机器
 
 <PackageManagerInstall packages="@retikz/cli" />
 
+下面的 `retikz` 指项目本地命令：使用 pnpm 时写作 `pnpm exec retikz`，使用 npm 时写作 `npm exec -- retikz`。
+
 <DocTabs defaultValue="cli">
 <DocTab value="cli" label="命令行">
 
 ```sh
 retikz doctor --json
 retikz schema core node --path style.font
-retikz validate scene.json --json
-retikz render scene.json -o figure.svg --theme dark
-retikz render scene.json -o figure.png --dpr 2 --bg "#ffffff"
+retikz render scene.json -o figure.svg --theme dark --json
+retikz render scene.json -o figure.png --dpr 2 --bg "#ffffff" --json
 ```
+
+需要图片时直接运行 `render`，它会先校验并编译场景。只检查输入、不导出图片时，改用 `retikz validate scene.json --json`。
 
 </DocTab>
 <DocTab value="node" label="Node API">
@@ -61,7 +66,7 @@ await writeFile('figure.png', png.content);
 </DocTab>
 </DocTabs>
 
-需要查阅 `@retikz/core` 随包分发的 `retikz-core` 技能定义与组件清单时，参见[skill · 技能](/kernel/tooling/skill)。
+需要查阅 `@retikz/core` 随包分发的 `retikz-core` 技能定义与组件清单时，参见[Core Skill](/kernel/tooling/skill/core)。
 
 ## 章节内容
 

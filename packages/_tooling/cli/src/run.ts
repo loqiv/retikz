@@ -11,15 +11,17 @@ import { isRetikzCliError, RetikzCliError, RetikzCliErrorCode } from './core/err
 import type { Diagnostic } from './core/index.js';
 import { describeSchema } from './core/registry.js';
 import { inspectRuntime } from './doctor.js';
+import { loadTex } from './tex.js';
 
 const usage =
-  'Usage: retikz doctor | schema [<package> [<name> [--path <field.path>] [--depth <levels>]]] | validate <file|-> | render <file|-> -o <output.svg|output.png> [--theme light|dark]. Schema depth: 1 by default, 0 for full detail. PNG options: --dpr <scale> --bg <color>. Add --json for a machine receipt.';
+  'Usage: retikz doctor | schema [<package> [<name> [--path <field.path>] [--depth <levels>]]] | validate <file|-> [--tex] | render <file|-> [--tex] -o <output.svg|output.png> [--theme light|dark]. Schema depth: 1 by default, 0 for full detail. PNG options: --dpr <scale> --bg <color>. Add --json for a machine receipt.';
 
 const VALUE_OPTIONS = new Set(['-o', '--output', '--theme', '--dpr', '--bg', '--path', '--depth']);
 
 const PARSE_OPTIONS = {
   path: { type: 'string' },
   depth: { type: 'string' },
+  tex: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   json: { type: 'boolean' },
   output: { type: 'string', short: 'o' },
@@ -121,7 +123,7 @@ const writeArtifact = async (output: string, content: string | Uint8Array): Prom
 const executeParsed = async (
   command: string,
   positionals: ReadonlyArray<string>,
-  values: { output?: string; theme?: string; dpr?: string; bg?: string; path?: string; depth?: string },
+  values: { tex?: boolean; output?: string; theme?: string; dpr?: string; bg?: string; path?: string; depth?: string },
   stdin: Readable,
 ): Promise<CommandResult> => {
   const source = positionals.at(0);
@@ -144,6 +146,9 @@ const executeParsed = async (
 
   if ((values.path !== undefined || values.depth !== undefined) && (command !== 'schema' || count !== 2)) {
     throw createArgumentError('--path and --depth require schema <package> <name>.');
+  }
+  if (values.tex && command !== 'validate' && command !== 'render') {
+    throw createArgumentError('--tex requires validate or render.');
   }
   switch (command) {
     case 'doctor': {
@@ -172,8 +177,9 @@ const executeParsed = async (
       }
 
       const input = await readInput(source === '-' ? stdin : createReadStream(source));
-      const { prepareDiagram, renderPng, renderPrepared } = await import('./core/index.js');
-      const prepared = prepareDiagram(input, theme);
+      const { prepareWithLowerer } = await import('./core/prepare.js');
+      const { renderPng, renderPrepared } = await import('./core/render.js');
+      const prepared = prepareWithLowerer(input, theme, values.tex ? await loadTex() : undefined);
       const warnings = [...prepared.warnings];
       const result: CommandResult = {
         warnings,

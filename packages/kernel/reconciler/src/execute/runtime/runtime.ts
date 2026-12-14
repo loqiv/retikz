@@ -32,6 +32,7 @@ export const createCompileRuntime = (
     compositeInputs: resolveCompositeInputScope(ir, options.compositeInputs),
     theme: resolveTheme(DEFAULT_CANONICAL_THEME, ir.theme, 'scene.theme', shared.registries.themeRegistry),
     padding: options.padding,
+    captureArtifacts: executeOptions.captureArtifacts === true,
   },
   state: {
     composite: new CompositeCompileState(),

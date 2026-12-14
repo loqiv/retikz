@@ -1,27 +1,57 @@
 ---
 title: skill · 技能
-description: 浏览 @retikz/core 随包分发的 retikz-core Skill、组件清单 manifest.json、JSON 示例与 Node.js 生成脚本。
+description: 按绘图任务选择 Kernel 包随附的 Agent Skill。
 ---
 
-`@retikz/core` 随包分发 `skills/retikz-core/`，面向编写 Core JSON IR 的 AI Agent 提供绘图规则、可查询组件清单与最小可运行示例。配合 [`@retikz/cli`](/kernel/packages/cli) 使用时，需按所用 Agent 宿主的方式显式引入包内 `skills/retikz-core/` 目录。
+Skill 是随 Retikz npm 包发布的 Agent 指南与示例，用来指导 AI 编码助手按规范编写、校验和渲染图形。
 
-在 `examples/` 中选择可直接校验和渲染的 JSON 场景，或在 `scripts/` 中查看生成 JSON IR 的 Node.js 脚本。点击任意卡片在弹窗中阅读渲染后的全文或复制源文件：
+## 选择与安装
 
-<PackageSkill skill="retikz-core" />
+| 想让 Agent 做什么          | 加载哪些 Skill                            | 项目依赖                                     |
+| -------------------------- | ----------------------------------------- | -------------------------------------------- |
+| 绘制节点、路径等图形并导出 | `retikz` 调用 CLI，`retikz-core` 编写图形 | `@retikz/cli`、`@retikz/core`                |
+| 在图中排版公式或 LaTeX     | 在上述两个 Skill 的基础上加 `retikz-tex`  | 另加兼容的 `@retikz/tex` 和 `mathjax-full@3` |
 
-## 延伸阅读
+## 注册到 Agent 宿主
+
+安装 npm 包不会自动注册 Skill。对于会自动扫描 `.agents/skills/` 的宿主，需要把 `node_modules` 中的**完整 Skill 目录**（而非单个文件）复制或符号链接到 `.agents/skills/` 下，例如：
+
+```bash
+mkdir -p .agents/skills
+cp -R node_modules/@retikz/core/skills/retikz-core .agents/skills/
+```
+
+同样注册 CLI 的 `retikz`；只有图中需要公式时，才注册 `retikz-tex`。三个包的目录对照见 [Agent Skill 加载指南](/kernel/packages/cli/skills)。
+
+## 运行与结果（圆面积示例）
+
+完成安装与注册后，按以下短路径确认公式环境并运行随 `@retikz/tex` 附带的圆面积示例：
+
+1. 检查环境。只有当 `data.tex` 为 `true` 时，当前 CLI 才能排版公式：
+
+   ```bash
+   pnpm exec retikz doctor --json
+   ```
+
+2. 直接渲染圆面积示例。`render --tex` 会校验场景和公式，失败时查看回执中的 `errors`：
+
+   ```bash
+   pnpm exec retikz render node_modules/@retikz/tex/skills/retikz-tex/examples/showcase.json --tex -o circle.svg --json
+   ```
+
+打开生成的 `circle.svg`，可以看到正文中的行内公式以及下方独立排版的积分式。
 
 <LinkedSections
   items={[
     {
-      title: 'Agent Skill',
-      description: '了解 @retikz/cli 入口 Skill 与领域包 Skill 的分层协作机制',
-      url: '/kernel/packages/cli/skills',
+      title: '@retikz/core',
+      description: '查阅组件清单，从 JSON 示例或 Node.js 脚本开始绘图。',
+      url: '/kernel/tooling/skill/core',
     },
     {
-      title: 'cli · 命令行',
-      description: '了解 @retikz/cli 工具包的安装、命令工作流、机器回执与 Node 编程接口',
-      url: '/kernel/packages/cli',
+      title: '@retikz/tex',
+      description: '在节点文本中编写行内或独立公式，并用 CLI 直接渲染。',
+      url: '/kernel/tooling/skill/tex',
     },
   ]}
 />
