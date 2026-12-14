@@ -3,7 +3,7 @@ import type { IRChild } from '@retikz/core';
 import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
-import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import {
   LAYOUT_NAMESPACE,
@@ -110,7 +110,8 @@ export const OverlayLayoutItemSchema = union([
   OverlayPositionedLayoutItemSchema,
 ]).describe('Sparse JSON-safe item owned by OverlayLayout.');
 
-const OverlayLayoutBaseSchema = CompositeBaseSchema.extend({
+/** 校验叠放布局容器的完整输入配置，包括默认对齐策略、子项配置与基线跨字段约束 */
+export const OverlayLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
   type: literal('overlayLayout').describe('Composite type for deterministic overlay layout.'),
@@ -121,44 +122,33 @@ const OverlayLayoutBaseSchema = CompositeBaseSchema.extend({
     'Default vertical alignment inherited by aligned and positioned items.',
   ),
   children: array(OverlayLayoutItemSchema).default([]).describe('Authored overlay items in stable identity order.'),
-});
+})
+  .superRefine((layout, context) => {
+    refineUniqueLayoutItemKeys(layout.children, context, 'OverlayLayout');
+    layout.children.forEach((item, index) => {
+      const alignment = item.alignSelf ?? layout.alignItems;
+      const isBaseline =
+        alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+        alignment === LayoutAlignmentWithBaseline.LastBaseline;
+      if (item.placement.kind === OverlayPlacementKind.Positioned && isBaseline) {
+        context.addIssue({
+          code: 'custom',
+          path: ['children', index, 'alignSelf'],
+          message:
+            'Positioned OverlayLayout items require an explicit edge alignment when baseline would be effective.',
+        });
+      }
 
-type InputOverlayLayoutRefinement = ZodInfer<typeof OverlayLayoutBaseSchema>;
-
-/**
- * 校验叠放容器子项标识唯一性，以及基线对齐相关的跨字段约束
- * @description 坐标定位子项在生效垂直对齐为基线时必须显式指定非基线对齐；基线对齐的对齐模式子项垂直偏移必须为 0
- * @param layout 已通过基础字段校验的叠放容器输入
- * @param context Zod 附加校验上下文，用于上报跨字段错误
- */
-const refineOverlayLayout = (layout: InputOverlayLayoutRefinement, context: RefinementCtx): void => {
-  refineUniqueLayoutItemKeys(layout.children, context, 'OverlayLayout');
-  layout.children.forEach((item, index) => {
-    const alignment = item.alignSelf ?? layout.alignItems;
-    const isBaseline =
-      alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline;
-    if (item.placement.kind === OverlayPlacementKind.Positioned && isBaseline) {
-      context.addIssue({
-        code: 'custom',
-        path: ['children', index, 'alignSelf'],
-        message: 'Positioned OverlayLayout items require an explicit edge alignment when baseline would be effective.',
-      });
-    }
-
-    if (item.placement.kind !== OverlayPlacementKind.Positioned && isBaseline && item.offset.y !== 0) {
-      context.addIssue({
-        code: 'custom',
-        path: ['children', index, 'offset', 'y'],
-        message: 'Baseline-aligned OverlayLayout items require zero vertical offset.',
-      });
-    }
-  });
-};
-
-/** 校验叠放布局容器的完整输入配置，包括默认对齐策略、子项配置与基线跨字段约束 */
-export const OverlayLayoutSchema = OverlayLayoutBaseSchema.superRefine(refineOverlayLayout).describe(
-  'Sparse JSON-safe Layout OverlayLayout composite.',
-);
+      if (item.placement.kind !== OverlayPlacementKind.Positioned && isBaseline && item.offset.y !== 0) {
+        context.addIssue({
+          code: 'custom',
+          path: ['children', index, 'offset', 'y'],
+          message: 'Baseline-aligned OverlayLayout items require zero vertical offset.',
+        });
+      }
+    });
+  })
+  .describe('Sparse JSON-safe Layout OverlayLayout composite.');
 
 const OverlayResolvedPointSchema = strictObject({
   x: number().describe('Finite container-local horizontal coordinate.'),

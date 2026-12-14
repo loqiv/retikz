@@ -125,20 +125,7 @@ const AxesOriginSchema = strictObject({
   label: AxesOriginLabelSchema.default(false).describe('Optional single static label at the shared origin.'),
 });
 
-const AxesBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal('axes').describe('Composite type for static Cartesian reference axes.'),
-  ...ScopePropsSchema.shape,
-  origin: AxesOriginSchema.default(() => AxesOriginSchema.parse({})).describe(
-    'Shared screen-space origin and optional static origin label for both axes.',
-  ),
-  x: AxesAxisSchema.describe('Horizontal axis configuration and its perpendicular grid projection.'),
-  y: AxesAxisSchema.describe('Vertical axis configuration and its perpendicular grid projection.'),
-});
-
-type InputAxesRefinement = ZodInfer<typeof AxesBaseSchema>;
-
-type InputAxesAxis = InputAxesRefinement['x'];
+type InputAxesAxis = ZodInfer<typeof AxesAxisSchema>;
 
 /** 按相对浮点容差比较两个刻度值是否相等 */
 const valuesEqual = (left: number, right: number): boolean =>
@@ -251,22 +238,28 @@ const refineAxis = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx)
   refineAxisTicks(axis, axisKey, ctx);
 };
 
-/** 校验坐标轴整体至少产生一个可见元素，并分别执行横纵双轴的跨字段检查 */
-const refineAxes = (axes: InputAxesRefinement, ctx: RefinementCtx): void => {
+/**
+ * 校验静态笛卡尔参考坐标轴的完整输入结构与跨字段约束
+ * @description 除基础字段校验外，还会确保至少存在一个可见元素、各轴至少有一个方向长度大于零、
+ * 网格与规则刻度不超过单轴安全格点数上限，且显式刻度值及刻度标签条目均合法无重复
+ */
+export const AxesSchema = CompositeBaseSchema.extend({
+  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
+  type: literal('axes').describe('Composite type for static Cartesian reference axes.'),
+  ...ScopePropsSchema.shape,
+  origin: AxesOriginSchema.default(() => AxesOriginSchema.parse({})).describe(
+    'Shared screen-space origin and optional static origin label for both axes.',
+  ),
+  x: AxesAxisSchema.describe('Horizontal axis configuration and its perpendicular grid projection.'),
+  y: AxesAxisSchema.describe('Vertical axis configuration and its perpendicular grid projection.'),
+}).superRefine((axes, ctx) => {
   if (!axisHasOutput(axes.x) && !axisHasOutput(axes.y) && axes.origin.label === false) {
     ctx.addIssue({ code: 'custom', path: ['x'], message: 'Axes requires at least one visible axis artifact.' });
   }
 
   refineAxis(axes.x, 'x', ctx);
   refineAxis(axes.y, 'y', ctx);
-};
-
-/**
- * 校验静态笛卡尔参考坐标轴的完整输入结构与跨字段约束
- * @description 除基础字段校验外，还会确保至少存在一个可见元素、各轴至少有一个方向长度大于零、
- * 网格与规则刻度不超过单轴安全格点数上限，且显式刻度值及刻度标签条目均合法无重复
- */
-export const AxesSchema = AxesBaseSchema.superRefine(refineAxes);
+});
 
 /** 静态笛卡尔参考坐标轴的持久化复合图元输入类型 */
 export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProps> & IRScopeProps;

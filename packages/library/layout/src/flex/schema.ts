@@ -2,7 +2,7 @@ import { CompositeBaseSchema, LayoutAlignmentGuideDimension } from '@retikz/core
 import { NonBlankStringSchema, NonNegativeIntegerSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, number, strictObject, union } from 'zod';
-import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import {
   LAYOUT_NAMESPACE,
@@ -79,7 +79,8 @@ export const FlexLayoutItemSchema = LayoutItemBaseSchema.extend({
   })
   .describe('Sparse JSON-safe item owned by FlexLayout.');
 
-const FlexLayoutBaseSchema = CompositeBaseSchema.extend({
+/** 校验 Flex 容器源 IR 配置的 Zod Schema，包含默认值补全与跨字段布局约束校验 */
+export const FlexLayoutSchema = CompositeBaseSchema.extend({
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
   type: literal('flexLayout').describe('Composite type for deterministic one-dimensional box layout.'),
   ...LayoutContainerBoxSchema.shape,
@@ -98,45 +99,33 @@ const FlexLayoutBaseSchema = CompositeBaseSchema.extend({
     'Distribution of remaining cross-axis space between wrapped lines.',
   ),
   children: array(FlexLayoutItemSchema).default([]).describe('Authored flex items in stable paint order.'),
-});
+})
+  .superRefine((layout, context) => {
+    const isColumn =
+      layout.direction === FlexLayoutDirection.Column || layout.direction === FlexLayoutDirection.ColumnReverse;
+    const isBaseline = (value: LayoutAlignmentWithBaseline | undefined): boolean =>
+      value === LayoutAlignmentWithBaseline.FirstBaseline || value === LayoutAlignmentWithBaseline.LastBaseline;
 
-type InputFlexLayoutRefinement = ZodInfer<typeof FlexLayoutBaseSchema>;
-
-/**
- * 校验 Flex 容器的跨字段语义约束，包括列方向禁止基线对齐以及同级子项键唯一性
- * @param layout 已通过基础字段校验的 Flex 布局配置
- * @param context Zod 细化校验上下文，用于上报跨字段校验问题
- */
-const refineFlexLayout = (layout: InputFlexLayoutRefinement, context: RefinementCtx): void => {
-  const isColumn =
-    layout.direction === FlexLayoutDirection.Column || layout.direction === FlexLayoutDirection.ColumnReverse;
-  const isBaseline = (value: LayoutAlignmentWithBaseline | undefined): boolean =>
-    value === LayoutAlignmentWithBaseline.FirstBaseline || value === LayoutAlignmentWithBaseline.LastBaseline;
-
-  if (isColumn && isBaseline(layout.alignItems)) {
-    context.addIssue({
-      code: 'custom',
-      path: ['alignItems'],
-      message: 'Baseline alignment is unavailable when the FlexLayout cross axis is x.',
-    });
-  }
-
-  refineUniqueLayoutItemKeys(layout.children, context, 'FlexLayout');
-  layout.children.forEach((item, index) => {
-    if (isColumn && isBaseline(item.alignSelf)) {
+    if (isColumn && isBaseline(layout.alignItems)) {
       context.addIssue({
         code: 'custom',
-        path: ['children', index, 'alignSelf'],
+        path: ['alignItems'],
         message: 'Baseline alignment is unavailable when the FlexLayout cross axis is x.',
       });
     }
-  });
-};
 
-/** 校验 Flex 容器源 IR 配置的 Zod Schema，包含默认值补全与跨字段布局约束校验 */
-export const FlexLayoutSchema = FlexLayoutBaseSchema.superRefine(refineFlexLayout).describe(
-  'Sparse JSON-safe Layout FlexLayout composite.',
-);
+    refineUniqueLayoutItemKeys(layout.children, context, 'FlexLayout');
+    layout.children.forEach((item, index) => {
+      if (isColumn && isBaseline(item.alignSelf)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['children', index, 'alignSelf'],
+          message: 'Baseline alignment is unavailable when the FlexLayout cross axis is x.',
+        });
+      }
+    });
+  })
+  .describe('Sparse JSON-safe Layout FlexLayout composite.');
 
 const FlexLayoutArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
   line: NonNegativeIntegerSchema.describe('Resolved physical flex line index containing the item.'),

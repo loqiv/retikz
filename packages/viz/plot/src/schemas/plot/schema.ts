@@ -217,24 +217,12 @@ export const CoordinateArrangementSchema = discriminatedUnion('kind', [
   TrackArrangementSchema,
 ]).describe('Coordinate arrangement generator for facets or shared tracks');
 
-const CoordinateCompositionBaseSchema = strictObject({
-  defaultView: NonBlankStringSchema.describe('Coordinate view id used when a mark or axis guide omits coordinateView'),
-  views: array(CoordinateViewSchema)
-    .optional()
-    .describe('Explicit coordinate views registered by this IRPlot; ids must be unique'),
-  arrangements: array(CoordinateArrangementSchema)
-    .optional()
-    .describe('Facet and shared-track arrangements that derive additional coordinate views'),
-  spacing: CompositionSpacingSchema.optional().describe('Composition-level spacing configuration'),
-  resolve: CompositionResolveSchema.optional().describe('Composition-level scale, axis, and grid resolution policy'),
-});
-
-const refineCoordinateComposition = (
-  composition: ZodInfer<typeof CoordinateCompositionBaseSchema>,
+/** 校验显式坐标视图标识唯一性、叠放目标引用及叠放环路 */
+const refineCoordinateViews = (
+  views: ReadonlyArray<ZodInfer<typeof CoordinateViewSchema>>,
   ctx: RefinementCtx,
-): void => {
+): Set<string> => {
   const ids = new Set<string>();
-  const views = composition.views ?? [];
 
   for (let index = 0; index < views.length; index += 1) {
     const view = views[index];
@@ -294,9 +282,18 @@ const refineCoordinateComposition = (
     }
   }
 
+  return ids;
+};
+
+/** 校验分面与共享轨道排列标识、衍生视图冲突以及轨道区间不重叠约束 */
+const refineCoordinateArrangements = (
+  arrangements: ReadonlyArray<ZodInfer<typeof CoordinateArrangementSchema>>,
+  explicitViewIds: ReadonlySet<string>,
+  registeredViewIds: Set<string>,
+  ctx: RefinementCtx,
+): void => {
   const arrangementIds = new Set<string>();
-  const registeredViewIds = new Set(ids);
-  const arrangementKinds = new Set((composition.arrangements ?? []).map(arrangement => arrangement.kind));
+  const arrangementKinds = new Set(arrangements.map(arrangement => arrangement.kind));
   if (arrangementKinds.has(CoordinateArrangementKind.Facet) && arrangementKinds.has(CoordinateArrangementKind.Tracks)) {
     ctx.addIssue({
       code: 'custom',
@@ -305,7 +302,7 @@ const refineCoordinateComposition = (
     });
   }
 
-  composition.arrangements?.forEach((arrangement, arrangementIndex) => {
+  arrangements.forEach((arrangement, arrangementIndex) => {
     if (arrangementIds.has(arrangement.id)) {
       ctx.addIssue({
         code: 'custom',
@@ -315,7 +312,7 @@ const refineCoordinateComposition = (
     }
 
     arrangementIds.add(arrangement.id);
-    if (ids.has(arrangement.id)) {
+    if (explicitViewIds.has(arrangement.id)) {
       ctx.addIssue({
         code: 'custom',
         path: ['arrangements', arrangementIndex, 'id'],
@@ -323,7 +320,7 @@ const refineCoordinateComposition = (
       });
     }
 
-    if (arrangement.kind === CoordinateArrangementKind.Facet && !ids.has(arrangement.view)) {
+    if (arrangement.kind === CoordinateArrangementKind.Facet && !explicitViewIds.has(arrangement.view)) {
       ctx.addIssue({
         code: 'custom',
         path: ['arrangements', arrangementIndex, 'view'],
@@ -404,28 +401,45 @@ const refineCoordinateComposition = (
       }
     }
   });
-
-  if (registeredViewIds.size === 0) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['views'],
-      message: 'composition requires at least one explicit or arrangement-derived coordinate view',
-    });
-  }
-
-  if (!registeredViewIds.has(composition.defaultView)) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['defaultView'],
-      message: `defaultView "${composition.defaultView}" does not reference a registered coordinate view`,
-    });
-  }
 };
 
 /** 校验供标记与坐标轴共同使用的坐标视图注册集合与排列 */
-export const CoordinateCompositionSchema = CoordinateCompositionBaseSchema.superRefine(
-  refineCoordinateComposition,
-).describe('Plot-level coordinate view registry used by marks and axis guides');
+export const CoordinateCompositionSchema = strictObject({
+  defaultView: NonBlankStringSchema.describe('Coordinate view id used when a mark or axis guide omits coordinateView'),
+  views: array(CoordinateViewSchema)
+    .optional()
+    .describe('Explicit coordinate views registered by this IRPlot; ids must be unique'),
+  arrangements: array(CoordinateArrangementSchema)
+    .optional()
+    .describe('Facet and shared-track arrangements that derive additional coordinate views'),
+  spacing: CompositionSpacingSchema.optional().describe('Composition-level spacing configuration'),
+  resolve: CompositionResolveSchema.optional().describe('Composition-level scale, axis, and grid resolution policy'),
+})
+  .superRefine((composition, ctx) => {
+    const explicitViewIds = refineCoordinateViews(composition.views ?? [], ctx);
+    const registeredViewIds = new Set(explicitViewIds);
+
+    if (composition.arrangements !== undefined) {
+      refineCoordinateArrangements(composition.arrangements, explicitViewIds, registeredViewIds, ctx);
+    }
+
+    if (registeredViewIds.size === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['views'],
+        message: 'composition requires at least one explicit or arrangement-derived coordinate view',
+      });
+    }
+
+    if (!registeredViewIds.has(composition.defaultView)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['defaultView'],
+        message: `defaultView "${composition.defaultView}" does not reference a registered coordinate view`,
+      });
+    }
+  })
+  .describe('Plot-level coordinate view registry used by marks and axis guides');
 
 /** 校验不携带实际数据的可序列化绘图组合节点，编译时绑定外部数据并降低为 Core 图元 */
 const PlotBaseSchema = CompositeBaseSchema.extend({
@@ -476,87 +490,85 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
   meta: JsonObjectSchema.optional().describe('Free-form JSON-serializable source metadata copied into core IR meta'),
 });
 
-const PlotWithMarksSchema = PlotBaseSchema.extend({
-  marks: array(MarkSchema)
-    .min(1)
-    .describe('Built-in mark layers, drawn in array order (stable z-order): point, path, or interval'),
-});
-
-const refinePlot = (spec: ZodInfer<typeof PlotWithMarksSchema>, ctx: RefinementCtx): void => {
-  const scaleNames = new Set<string>();
-  spec.scales.forEach((scale, index) => {
-    if (scaleNames.has(scale.name)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['scales', index, 'name'],
-        message: `scale name "${scale.name}" must be unique within a plot`,
-      });
-    }
-
-    scaleNames.add(scale.name);
-  });
-
-  if (spec.coordinate === undefined && spec.composition === undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['coordinate'],
-      message: 'IRPlot requires either coordinate shorthand or composition',
-    });
-  }
-
-  if (spec.coordinate !== undefined && spec.composition !== undefined) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['composition'],
-      message: 'IRPlot cannot use coordinate shorthand and composition together',
-    });
-  }
-
-  const viewIds =
-    spec.composition !== undefined
-      ? new Set([
-          ...(spec.composition.views ?? []).map(view => view.id),
-          ...(spec.composition.arrangements ?? []).flatMap(arrangement =>
-            arrangement.kind === CoordinateArrangementKind.Tracks
-              ? arrangement.tracks.map(
-                  track =>
-                    track.view ??
-                    (arrangement.viewIdTemplate ?? '{arrangement}.track.{track}')
-                      .replaceAll('{arrangement}', arrangement.id)
-                      .replaceAll('{track}', track.id),
-                )
-              : [],
-          ),
-        ])
-      : new Set(['default']);
-
-  spec.marks.forEach((mark, index) => {
-    if (mark.coordinateView !== undefined && !viewIds.has(mark.coordinateView)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['marks', index, 'coordinateView'],
-        message: `coordinateView "${mark.coordinateView}" does not reference a registered coordinate view`,
-      });
-    }
-  });
-
-  spec.guides?.forEach((guide, index) => {
-    if (guide.type !== 'axis') return;
-    if (guide.coordinateView !== undefined && !viewIds.has(guide.coordinateView)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['guides', index, 'coordinateView'],
-        message: `coordinateView "${guide.coordinateView}" does not reference a registered coordinate view`,
-      });
-    }
-  });
-};
-
 /** 保持图元 schema 的命名边界，避免根声明重复展开全部步骤与目标联合 */
 export const PlotSchema: ZodObject<typeof PlotBaseSchema.shape & { marks: ZodArray<typeof MarkSchema> }> =
-  PlotWithMarksSchema.superRefine(refinePlot).describe(
-    'Plot IR root: a JSON-serializable, data-free grammar-of-graphics composite node (namespace "plot"); bound to external data and lowered to core Scope/Node/Path/Step/Coordinate at compile time via createPlotCompositeDefinitions',
-  );
+  PlotBaseSchema.extend({
+    marks: array(MarkSchema)
+      .min(1)
+      .describe('Built-in mark layers, drawn in array order (stable z-order): point, path, or interval'),
+  })
+    .superRefine((spec, ctx) => {
+      const scaleNames = new Set<string>();
+      spec.scales.forEach((scale, index) => {
+        if (scaleNames.has(scale.name)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['scales', index, 'name'],
+            message: `scale name "${scale.name}" must be unique within a plot`,
+          });
+        }
+
+        scaleNames.add(scale.name);
+      });
+
+      if (spec.coordinate === undefined && spec.composition === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['coordinate'],
+          message: 'IRPlot requires either coordinate shorthand or composition',
+        });
+      }
+
+      if (spec.coordinate !== undefined && spec.composition !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['composition'],
+          message: 'IRPlot cannot use coordinate shorthand and composition together',
+        });
+      }
+
+      const viewIds =
+        spec.composition !== undefined
+          ? new Set([
+              ...(spec.composition.views ?? []).map(view => view.id),
+              ...(spec.composition.arrangements ?? []).flatMap(arrangement =>
+                arrangement.kind === CoordinateArrangementKind.Tracks
+                  ? arrangement.tracks.map(
+                      track =>
+                        track.view ??
+                        (arrangement.viewIdTemplate ?? '{arrangement}.track.{track}')
+                          .replaceAll('{arrangement}', arrangement.id)
+                          .replaceAll('{track}', track.id),
+                    )
+                  : [],
+              ),
+            ])
+          : new Set(['default']);
+
+      spec.marks.forEach((mark, index) => {
+        if (mark.coordinateView !== undefined && !viewIds.has(mark.coordinateView)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['marks', index, 'coordinateView'],
+            message: `coordinateView "${mark.coordinateView}" does not reference a registered coordinate view`,
+          });
+        }
+      });
+
+      spec.guides?.forEach((guide, index) => {
+        if (guide.type !== 'axis') return;
+        if (guide.coordinateView !== undefined && !viewIds.has(guide.coordinateView)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['guides', index, 'coordinateView'],
+            message: `coordinateView "${guide.coordinateView}" does not reference a registered coordinate view`,
+          });
+        }
+      });
+    })
+    .describe(
+      'Plot IR root: a JSON-serializable, data-free grammar-of-graphics composite node (namespace "plot"); bound to external data and lowered to core Scope/Node/Path/Step/Coordinate at compile time via createPlotCompositeDefinitions',
+    );
 
 /** Plot 级共享或分作用域的数据变换执行配置 */
 export type IRPlotDataExecution = ZodInfer<typeof PlotDataExecutionSchema>;

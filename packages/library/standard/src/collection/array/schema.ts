@@ -3,7 +3,7 @@ import type { IRChild, IRScopeProps } from '@retikz/core';
 import { JsonValueSchema, NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
-import type { ZodType, input, output, RefinementCtx } from 'zod';
+import type { ZodType, input, output } from 'zod';
 
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../_cell/schema';
@@ -90,51 +90,48 @@ const StructuredCellIdModeWithDefaultSchema = ArrayStructuredCellIdModeSchema.de
   ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
 ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? '');
 
-const ArrayItemsSchema = ArrayBaseSchema.required({ items: true }).extend({
-  skeleton: never().optional().describe('Not accepted in this input branch.'),
-  data: never().optional().describe('Not accepted in this input branch.'),
-  dataExpand: never().optional().describe('Not accepted in this input branch.'),
-});
-
-/** 检查显式单元格和按模式派生的标识是否为空或重复 */
-const refineArrayCellIds = (node: output<typeof ArrayItemsSchema>, context: RefinementCtx): void => {
-  const seen = new Set<string>();
-  node.items.forEach((cell, index) => {
-    if (
-      typeof cell === 'string' &&
-      node.cellIdMode === ArrayCellIdMode.String &&
-      !NonBlankStringSchema.safeParse(cell).success
-    ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['items', index],
-        message: 'String used as cell id must contain a non-whitespace character.',
-      });
-      return;
-    }
-
-    const explicitId =
-      typeof cell === 'string' ? (node.cellIdMode === ArrayCellIdMode.String ? cell : undefined) : cell.id;
-    const ids = new Set<string>();
-    if (node.cellIdMode === ArrayCellIdMode.Index) ids.add(`${node.id}-${index}`);
-    if (explicitId !== undefined) ids.add(explicitId);
-
-    for (const id of ids) {
-      if (seen.has(id))
-        context.addIssue({
-          code: 'custom',
-          path: typeof cell === 'string' ? ['items', index] : ['items', index, 'id'],
-          message: `Duplicate cell id '${id}'.`,
-        });
-
-      seen.add(id);
-    }
-  });
-};
-
 /** 数组三种互斥内容入口（`items`、`data`、`skeleton`）的联合校验 schema，并校验单元格标识唯一性与非空字符串规则 */
 const arraySources = union([
-  ArrayItemsSchema.superRefine(refineArrayCellIds),
+  ArrayBaseSchema.required({ items: true })
+    .extend({
+      skeleton: never().optional().describe('Not accepted in this input branch.'),
+      data: never().optional().describe('Not accepted in this input branch.'),
+      dataExpand: never().optional().describe('Not accepted in this input branch.'),
+    })
+    .superRefine((node, context) => {
+      const seen = new Set<string>();
+      node.items.forEach((cell, index) => {
+        if (
+          typeof cell === 'string' &&
+          node.cellIdMode === ArrayCellIdMode.String &&
+          !NonBlankStringSchema.safeParse(cell).success
+        ) {
+          context.addIssue({
+            code: 'custom',
+            path: ['items', index],
+            message: 'String used as cell id must contain a non-whitespace character.',
+          });
+          return;
+        }
+
+        const explicitId =
+          typeof cell === 'string' ? (node.cellIdMode === ArrayCellIdMode.String ? cell : undefined) : cell.id;
+        const ids = new Set<string>();
+        if (node.cellIdMode === ArrayCellIdMode.Index) ids.add(`${node.id}-${index}`);
+        if (explicitId !== undefined) ids.add(explicitId);
+
+        for (const id of ids) {
+          if (seen.has(id))
+            context.addIssue({
+              code: 'custom',
+              path: typeof cell === 'string' ? ['items', index] : ['items', index, 'id'],
+              message: `Duplicate cell id '${id}'.`,
+            });
+
+          seen.add(id);
+        }
+      });
+    }),
   ArrayBaseSchema.required({ data: true }).extend({
     skeleton: never().optional().describe('Not accepted in this input branch.'),
     items: never().optional().describe('Not accepted in this input branch.'),

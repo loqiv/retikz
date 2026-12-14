@@ -24,7 +24,7 @@ import {
   union,
   enum as zodEnum,
 } from 'zod';
-import type { RefinementCtx, infer as ZodInfer } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 
 import { CoordinateConnection, PolarInterpolation } from '../coordinate';
 import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../encoding';
@@ -225,64 +225,62 @@ export const PathMarkEncodingSchema = union([
   }),
 ]);
 
-const PathMarkBaseSchema = strictObject({
+/** 校验按系列与顺序连接数据顶点的路径 */
+export const PathMarkSchema = strictObject({
   ...markBase,
   type: literal(BuiltinPlotMark.Path),
   encodings: PathMarkEncodingSchema,
   properties: PathPropertiesSchema.optional(),
-});
-
-const refinePathMark = (mark: ZodInfer<typeof PathMarkBaseSchema>, context: RefinementCtx): void => {
-  const { properties } = mark;
-  const binding = mark.encodings.ribbon;
-  const issue = (path: Array<string | number>, message: string) => context.addIssue({ code: 'custom', path, message });
-  const labels =
-    properties?.label === undefined ? [] : Array.isArray(properties.label) ? properties.label : [properties.label];
-
-  if (properties?.kind !== 'ribbon') {
-    if (properties?.ribbon !== undefined) issue(['properties', 'ribbon'], 'Ribbon options require kind=ribbon');
-    if (binding !== undefined) issue(['encodings', 'ribbon'], 'Ribbon channels require kind=ribbon');
-    for (const label of labels) {
-      if (typeof label !== 'string' && 'placement' in label)
-        issue(['properties', 'label'], 'Ribbon placement requires kind=ribbon');
-    }
-  } else {
-    const width = properties.ribbon?.width;
-    if (width === undefined && binding?.width === undefined)
-      issue(['properties', 'ribbon', 'width'], 'Ribbon requires a width rule or width binding');
-    if (binding !== undefined && (width?.kind === 'profile' || width?.kind === 'stops'))
-      issue(['encodings', 'ribbon'], 'Width bindings cannot override profile or stops');
-    if (binding?.endWidth !== undefined && width !== undefined && width.kind !== 'taper')
-      issue(['encodings', 'ribbon', 'endWidth'], 'endWidth requires a taper width rule');
-
-    for (const field of ['closed', 'closure', 'connectNulls', 'cornerRadius', 'marks', 'arrow'] as const) {
-      if (properties[field] !== undefined) issue(['properties', field], `Ribbon cannot use ${field}`);
-    }
-    if (mark.encodings.cornerRadius !== undefined)
-      issue(['encodings', 'cornerRadius'], 'Ribbon cannot use cornerRadius');
-
-    for (const label of labels) {
-      if (typeof label !== 'string' && ('interrupt' in label || 'gap' in label))
-        issue(['properties', 'label'], 'Ribbon labels cannot interrupt the path');
-    }
-    mark.encodings.steps?.forEach((step, index) => {
-      if ('label' in step && step.label !== undefined)
-        issue(['encodings', 'steps', index, 'label'], 'Ribbon cannot use step labels');
-    });
-  }
-
-  if (mark.encodings.steps === undefined) return;
-  for (const field of ['curve', 'closure', 'closed', 'connectNulls', 'interpolation', 'connection'] as const) {
-    if (mark.properties?.[field] !== undefined) issue(['properties', field], `Explicit steps cannot use ${field}`);
-  }
-};
-
-/** 校验按系列与顺序连接数据顶点的路径 */
-export const PathMarkSchema = PathMarkBaseSchema.refine(hasValidAnchorSource, {
-  path: ['properties', 'anchorId'],
-  message: 'anchorId requires exactly one of field, template, or generator',
 })
-  .superRefine(refinePathMark)
+  .refine(hasValidAnchorSource, {
+    path: ['properties', 'anchorId'],
+    message: 'anchorId requires exactly one of field, template, or generator',
+  })
+  .superRefine((mark, context) => {
+    const { properties } = mark;
+    const binding = mark.encodings.ribbon;
+    const issue = (path: Array<string | number>, message: string) =>
+      context.addIssue({ code: 'custom', path, message });
+    const labels =
+      properties?.label === undefined ? [] : Array.isArray(properties.label) ? properties.label : [properties.label];
+
+    if (properties?.kind !== 'ribbon') {
+      if (properties?.ribbon !== undefined) issue(['properties', 'ribbon'], 'Ribbon options require kind=ribbon');
+      if (binding !== undefined) issue(['encodings', 'ribbon'], 'Ribbon channels require kind=ribbon');
+      for (const label of labels) {
+        if (typeof label !== 'string' && 'placement' in label)
+          issue(['properties', 'label'], 'Ribbon placement requires kind=ribbon');
+      }
+    } else {
+      const width = properties.ribbon?.width;
+      if (width === undefined && binding?.width === undefined)
+        issue(['properties', 'ribbon', 'width'], 'Ribbon requires a width rule or width binding');
+      if (binding !== undefined && (width?.kind === 'profile' || width?.kind === 'stops'))
+        issue(['encodings', 'ribbon'], 'Width bindings cannot override profile or stops');
+      if (binding?.endWidth !== undefined && width !== undefined && width.kind !== 'taper')
+        issue(['encodings', 'ribbon', 'endWidth'], 'endWidth requires a taper width rule');
+
+      for (const field of ['closed', 'closure', 'connectNulls', 'cornerRadius', 'marks', 'arrow'] as const) {
+        if (properties[field] !== undefined) issue(['properties', field], `Ribbon cannot use ${field}`);
+      }
+      if (mark.encodings.cornerRadius !== undefined)
+        issue(['encodings', 'cornerRadius'], 'Ribbon cannot use cornerRadius');
+
+      for (const label of labels) {
+        if (typeof label !== 'string' && ('interrupt' in label || 'gap' in label))
+          issue(['properties', 'label'], 'Ribbon labels cannot interrupt the path');
+      }
+      mark.encodings.steps?.forEach((step, index) => {
+        if ('label' in step && step.label !== undefined)
+          issue(['encodings', 'steps', index, 'label'], 'Ribbon cannot use step labels');
+      });
+    }
+
+    if (mark.encodings.steps === undefined) return;
+    for (const field of ['curve', 'closure', 'closed', 'connectNulls', 'interpolation', 'connection'] as const) {
+      if (mark.properties?.[field] !== undefined) issue(['properties', field], `Explicit steps cannot use ${field}`);
+    }
+  })
   .transform(mark => {
     if (mark.encodings.steps !== undefined) return mark;
     if (mark.properties === undefined || mark.properties.connection !== undefined) return mark;

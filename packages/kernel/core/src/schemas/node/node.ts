@@ -133,8 +133,8 @@ export const NodeLayoutSchema = strictObject({
   margin: BoxSpacingValueSchema.optional().describe('Outer offset around the connection boundary.'),
 });
 
-/** 组合节点自身字段与共用样式，供最终节点校验复用 */
-const NodeBaseSchema = strictObject({
+/** 校验可定位的节点，并要求别名依附主标识且在节点内不重复 */
+export const NodeSchema = strictObject({
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   type: literal('node'),
   id: NonBlankStringSchema.optional().describe('Unique ID for referencing this node.'),
@@ -167,23 +167,22 @@ const NodeBaseSchema = strictObject({
   style: NodeStyleSchema.optional(),
   layout: NodeLayoutSchema.optional(),
   ...ElementParticipationSchema.shape,
-});
+})
+  .superRefine((node, context) => {
+    if (node.aliasIds === undefined) return;
+    if (node.id === undefined) {
+      context.addIssue({ code: 'custom', path: ['aliasIds'], message: 'Node aliases require a primary id.' });
+      return;
+    }
 
-/** 校验可定位的节点，并要求别名依附主标识且在节点内不重复 */
-export const NodeSchema = NodeBaseSchema.superRefine((node, context) => {
-  if (node.aliasIds === undefined) return;
-  if (node.id === undefined) {
-    context.addIssue({ code: 'custom', path: ['aliasIds'], message: 'Node aliases require a primary id.' });
-    return;
-  }
-
-  const ids = new Set([node.id]);
-  node.aliasIds.forEach((id, index) => {
-    if (ids.has(id))
-      context.addIssue({ code: 'custom', path: ['aliasIds', index], message: `Duplicate Node id '${id}'.` });
-    ids.add(id);
-  });
-}).describe('A positioned shape with optional interior text; paths can connect to its boundary.');
+    const ids = new Set([node.id]);
+    node.aliasIds.forEach((id, index) => {
+      if (ids.has(id))
+        context.addIssue({ code: 'custom', path: ['aliasIds', index], message: `Duplicate Node id '${id}'.` });
+      ids.add(id);
+    });
+  })
+  .describe('A positioned shape with optional interior text; paths can connect to its boundary.');
 
 /** CSS-like 四边 spacing 对象，供 Node padding / margin 复用 */
 export type IRBoxSpacing = ZodInfer<typeof BoxSpacingSchema>;

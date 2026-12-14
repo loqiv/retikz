@@ -443,38 +443,16 @@ const FlowGridLayoutSchema = strictObject({
   ),
 });
 
-const FlowLayoutBaseUnionSchema = discriminatedUnion('kind', [FlowLinearLayoutSchema, FlowGridLayoutSchema]);
-
-const refineFlowLayout = (layout: ZodInfer<typeof FlowLayoutBaseUnionSchema>, context: RefinementCtx): void => {
-  const excluded = new Set<string>();
-
-  for (const [index, id] of (layout.excludeFromBounds ?? []).entries()) {
-    if (excluded.has(id) || !layout.children.includes(id)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['excludeFromBounds', index],
-        message: 'Excluded ids must be unique direct children.',
-      });
-    }
-
-    excluded.add(id);
-  }
-
-  if (layout.children.every(id => excluded.has(id))) {
-    context.addIssue({
-      code: 'custom',
-      path: ['excludeFromBounds'],
-      message: 'At least one direct child must contribute to Layout bounds.',
-    });
-  }
-
-  if (layout.kind !== FlowPlacementKind.Grid) return;
-
-  const children = new Set(layout.children);
-  if (Array.isArray(layout.placements)) {
+/** 校验 Flow Grid 布局中矩阵或映射形式的子项格位引用完整性与非重叠性 */
+const refineFlowGridPlacements = (
+  children: ReadonlySet<string>,
+  placements: ZodInfer<typeof FlowGridPlacementsSchema>,
+  context: RefinementCtx,
+): void => {
+  if (Array.isArray(placements)) {
     const placed = new Set<string>();
 
-    for (const [row, cells] of layout.placements.entries()) {
+    for (const [row, cells] of placements.entries()) {
       for (const [column, child] of cells.entries()) {
         if (child === null) continue;
         if (!children.has(child)) {
@@ -512,7 +490,7 @@ const refineFlowLayout = (layout: ZodInfer<typeof FlowLayoutBaseUnionSchema>, co
 
   const occupied = new Set<string>();
 
-  for (const [child, cell] of Object.entries(layout.placements)) {
+  for (const [child, cell] of Object.entries(placements)) {
     if (!children.has(child)) {
       context.addIssue({
         code: 'custom',
@@ -534,7 +512,7 @@ const refineFlowLayout = (layout: ZodInfer<typeof FlowLayoutBaseUnionSchema>, co
   }
 
   for (const child of children) {
-    if (!Object.hasOwn(layout.placements, child)) {
+    if (!Object.hasOwn(placements, child)) {
       context.addIssue({
         code: 'custom',
         path: ['placements', child],
@@ -545,9 +523,35 @@ const refineFlowLayout = (layout: ZodInfer<typeof FlowLayoutBaseUnionSchema>, co
 };
 
 /** 校验采用显式线性或网格排布的不可见 Flow 容器 */
-export const FlowLayoutSchema = FlowLayoutBaseUnionSchema.superRefine(refineFlowLayout).describe(
-  'Invisible Flow Layout with explicit linear or grid placement.',
-);
+export const FlowLayoutSchema = discriminatedUnion('kind', [FlowLinearLayoutSchema, FlowGridLayoutSchema])
+  .superRefine((layout, context) => {
+    const excluded = new Set<string>();
+
+    for (const [index, id] of (layout.excludeFromBounds ?? []).entries()) {
+      if (excluded.has(id) || !layout.children.includes(id)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['excludeFromBounds', index],
+          message: 'Excluded ids must be unique direct children.',
+        });
+      }
+
+      excluded.add(id);
+    }
+
+    if (layout.children.every(id => excluded.has(id))) {
+      context.addIssue({
+        code: 'custom',
+        path: ['excludeFromBounds'],
+        message: 'At least one direct child must contribute to Layout bounds.',
+      });
+    }
+
+    if (layout.kind === FlowPlacementKind.Grid) {
+      refineFlowGridPlacements(new Set(layout.children), layout.placements, context);
+    }
+  })
+  .describe('Invisible Flow Layout with explicit linear or grid placement.');
 
 /** 校验根级有向端点关系及其标签、样式与路由覆盖 */
 export const FlowRelationSchema = strictObject({

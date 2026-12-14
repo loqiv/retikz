@@ -86,8 +86,8 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 
 - 字段差异很大且判别闭合时，优先 `z.discriminatedUnion(...)`。
 - 能等价表达时优先用 Zod 原生约束。单条 `custom` 错误且路径固定（含根路径）时优先用 `.refine()`；需一次报告多条错误、动态路径、特定错误码或自定义错误输入时用 `.superRefine()`。
-- 复杂或超过 ~25 行的 `.superRefine` 拆为具名私有 `refine*` 函数，避免淹没 Schema 声明结构。
-- `BaseSchema` 只有在确实复用或需要分层 refinement 时才命名。
+- 未被复用的 `.refine()` / `.superRefine()` 默认直接内联在目标 Schema 上，不为单次校验额外引入 `*BaseSchema`、`Input*Refinement` 或 `RefinementCtx` 导入；仅被 ≥ 2 个 Schema 复用，或受 TS 类型标注 / 递归限制、超长（> ~60 行）多段校验时才拆用具名私有 `refine*` / `*BaseSchema`（长校验优先抽分子规则 helper，外层尽量保持内联）。
+- `*BaseSchema` / `*FieldsSchema` 仅在被 ≥ 2 处复用、自引用默认解析（`.default(() => Base.parse({}))`）或显式类型边界需要时命名。
 
 ## Union 拆分
 

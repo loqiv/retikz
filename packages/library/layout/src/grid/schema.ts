@@ -2,7 +2,7 @@ import { CompositeBaseSchema } from '@retikz/core';
 import { NonNegativeIntegerSchema, PositiveIntegerSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, strictObject } from 'zod';
-import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import {
   LAYOUT_MAX_TRACKS_PER_AXIS,
@@ -63,7 +63,8 @@ export const GridLayoutItemSchema = LayoutItemBaseSchema.extend({
   alignSelf: LayoutAlignmentWithBaselineSchema.optional().describe('Optional vertical alignment within the grid area.'),
 }).describe('Sparse JSON-safe item owned by GridLayout.');
 
-const GridLayoutBaseSchema = CompositeBaseSchema.extend({
+/** 校验网格布局容器的完整输入配置，包括显式轨道、隐式轨道默认值、间距对齐与子项跨字段约束 */
+export const GridLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
   type: literal('gridLayout').describe('Composite type for deterministic two-dimensional track layout.'),
@@ -96,38 +97,27 @@ const GridLayoutBaseSchema = CompositeBaseSchema.extend({
     'Vertical distribution of the resolved row group.',
   ),
   children: array(GridLayoutItemSchema).default([]).describe('Authored grid items in stable paint order.'),
-});
-
-type InputGridLayoutRefinement = ZodInfer<typeof GridLayoutBaseSchema>;
-
-/**
- * 校验网格容器子项标识唯一性，以及显式声明的行列起点与跨度之和是否超出单轴轨道上限
- * @param layout 已通过基础字段校验的网格容器输入
- * @param context Zod 附加校验上下文，用于上报跨字段错误
- */
-const refineGridLayout = (layout: InputGridLayoutRefinement, context: RefinementCtx): void => {
-  refineUniqueLayoutItemKeys(layout.children, context, 'GridLayout');
-  layout.children.forEach((item, index) => {
-    for (const axis of ['column', 'row'] as const) {
-      const placement = item[axis];
-      if (
-        placement?.start !== undefined &&
-        (placement.start >= LAYOUT_MAX_TRACKS_PER_AXIS || placement.start > LAYOUT_MAX_TRACKS_PER_AXIS - placement.span)
-      ) {
-        context.addIssue({
-          code: 'custom',
-          path: ['children', index, axis, 'start'],
-          message: `${axis} start and span exceed the GridLayout track guard.`,
-        });
+})
+  .superRefine((layout, context) => {
+    refineUniqueLayoutItemKeys(layout.children, context, 'GridLayout');
+    layout.children.forEach((item, index) => {
+      for (const axis of ['column', 'row'] as const) {
+        const placement = item[axis];
+        if (
+          placement?.start !== undefined &&
+          (placement.start >= LAYOUT_MAX_TRACKS_PER_AXIS ||
+            placement.start > LAYOUT_MAX_TRACKS_PER_AXIS - placement.span)
+        ) {
+          context.addIssue({
+            code: 'custom',
+            path: ['children', index, axis, 'start'],
+            message: `${axis} start and span exceed the GridLayout track guard.`,
+          });
+        }
       }
-    }
-  });
-};
-
-/** 校验网格布局容器的完整输入配置，包括显式轨道、隐式轨道默认值、间距对齐与子项跨字段约束 */
-export const GridLayoutSchema = GridLayoutBaseSchema.superRefine(refineGridLayout).describe(
-  'Sparse JSON-safe Layout GridLayout composite.',
-);
+    });
+  })
+  .describe('Sparse JSON-safe Layout GridLayout composite.');
 
 const GridLayoutArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
   column: NonNegativeIntegerSchema.describe('Resolved zero-based column start.'),

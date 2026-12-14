@@ -104,8 +104,32 @@ const LegendContentSchema = discriminatedUnion('kind', [LegendItemsContentSchema
   'Structured discrete or continuous content of a Standard Legend.',
 );
 
-/** 图例基础字段校验 schema，汇总复合节点标识、作用域属性、标题、容器盒模型与正文内容 */
-const LegendBaseSchema = CompositeBaseSchema.extend({
+/** 校验离散条目或连续刻度的 `key` 在当前图例内不存在重复 */
+const refineLegendKeys = (
+  entries: ReadonlyArray<{ key: string }>,
+  pathPrefix: 'items' | 'ticks',
+  context: RefinementCtx,
+): void => {
+  const seenKeys = new Set<string>();
+
+  entries.forEach((entry, index) => {
+    if (seenKeys.has(entry.key)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['content', pathPrefix, index, 'key'],
+        message: `Duplicate Legend key '${entry.key}'.`,
+      });
+    }
+
+    seenKeys.add(entry.key);
+  });
+};
+
+/**
+ * 标准图例复合节点校验 schema
+ * @description 在基础字段校验之外，额外检查离散条目或连续刻度的 `key` 唯一性，并要求连续图例刻度的 `offset` 按声明顺序非递减
+ */
+export const LegendSchema = CompositeBaseSchema.extend({
   /** 复合节点命名空间，固定为标准库命名空间 */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合节点类型标识，固定为 `'legend'` */
@@ -130,58 +154,26 @@ const LegendBaseSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   /** 离散条目列表或连续色带刻度形式的图例正文内容 */
   content: LegendContentSchema.describe('Already-resolved discrete or continuous legend presentation.'),
-});
-
-type InputLegendRefinement = ZodInfer<typeof LegendBaseSchema>;
-
-/** 校验离散条目或连续刻度的 `key` 在当前图例内不存在重复 */
-const refineLegendKeys = (
-  entries: ReadonlyArray<{ key: string }>,
-  pathPrefix: 'items' | 'ticks',
-  context: RefinementCtx,
-): void => {
-  const seenKeys = new Set<string>();
-
-  entries.forEach((entry, index) => {
-    if (seenKeys.has(entry.key)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['content', pathPrefix, index, 'key'],
-        message: `Duplicate Legend key '${entry.key}'.`,
-      });
+})
+  .superRefine((legend, context) => {
+    if (legend.content.kind === LegendContentKind.Items) {
+      refineLegendKeys(legend.content.items, 'items', context);
+      return;
     }
 
-    seenKeys.add(entry.key);
-  });
-};
-
-/** 执行图例跨字段约束校验，包括标识唯一性以及连续刻度 `offset` 的非递减顺序 */
-const refineLegend = (legend: InputLegendRefinement, context: RefinementCtx): void => {
-  if (legend.content.kind === LegendContentKind.Items) {
-    refineLegendKeys(legend.content.items, 'items', context);
-    return;
-  }
-
-  refineLegendKeys(legend.content.ticks, 'ticks', context);
-  legend.content.ticks.forEach((tick, index) => {
-    const previous = legend.content.kind === LegendContentKind.Ramp ? legend.content.ticks[index - 1] : undefined;
-    if (previous !== undefined && tick.offset < previous.offset) {
-      context.addIssue({
-        code: 'custom',
-        path: ['content', 'ticks', index, 'offset'],
-        message: 'Legend tick offsets must be in non-decreasing authored order.',
-      });
-    }
-  });
-};
-
-/**
- * 标准图例复合节点校验 schema
- * @description 在基础字段校验之外，额外检查离散条目或连续刻度的 `key` 唯一性，并要求连续图例刻度的 `offset` 按声明顺序非递减
- */
-export const LegendSchema = LegendBaseSchema.superRefine(refineLegend).describe(
-  'Canonical JSON-safe Standard Legend composite.',
-);
+    refineLegendKeys(legend.content.ticks, 'ticks', context);
+    legend.content.ticks.forEach((tick, index) => {
+      const previous = legend.content.kind === LegendContentKind.Ramp ? legend.content.ticks[index - 1] : undefined;
+      if (previous !== undefined && tick.offset < previous.offset) {
+        context.addIssue({
+          code: 'custom',
+          path: ['content', 'ticks', index, 'offset'],
+          message: 'Legend tick offsets must be in non-decreasing authored order.',
+        });
+      }
+    });
+  })
+  .describe('Canonical JSON-safe Standard Legend composite.');
 
 /** 参与顺序与标识唯一性校验的图例产物条目最小结构 */
 type LegendAuthoredArtifactEntry = {

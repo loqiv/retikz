@@ -3,7 +3,7 @@ import type { IRChild } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, null as zodNull, number, strictObject, union } from 'zod';
-import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import {
   LAYOUT_MAX_TRACKS_PER_AXIS,
@@ -101,7 +101,8 @@ export const TrackLayoutItemSchema = strictObject({
   })
   .describe('Sparse JSON-safe multi-slot item owned by TrackLayout.');
 
-const TrackLayoutBaseSchema = CompositeBaseSchema.extend({
+/** 校验轨道流布局容器的完整持久化 IR 配置 */
+export const TrackLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
   type: literal('trackLayout').describe('Composite type for deterministic multi-slot track flow layout.'),
@@ -132,19 +133,9 @@ const TrackLayoutBaseSchema = CompositeBaseSchema.extend({
     'Vertical distribution of remaining free space in container content coordinates.',
   ),
   children: array(TrackLayoutItemSchema).default([]).describe('Authored multi-slot track items in paint order.'),
-});
-
-type InputTrackLayoutRefinement = ZodInfer<typeof TrackLayoutBaseSchema>;
-
-/** 校验轨道流容器内显式子项键的唯一性 */
-const refineTrackLayout = (layout: InputTrackLayoutRefinement, context: RefinementCtx): void => {
-  refineUniqueLayoutItemKeys(layout.children, context, 'TrackLayout');
-};
-
-/** 校验轨道流布局容器的完整持久化 IR 配置 */
-export const TrackLayoutSchema = TrackLayoutBaseSchema.superRefine(refineTrackLayout).describe(
-  'Sparse JSON-safe Layout TrackLayout composite.',
-);
+})
+  .superRefine((layout, context) => refineUniqueLayoutItemKeys(layout.children, context, 'TrackLayout'))
+  .describe('Sparse JSON-safe Layout TrackLayout composite.');
 
 const TrackLayoutArtifactTranslationSchema = strictObject({
   x: number().describe('Finite container-local horizontal translation applied to the slot child.'),
