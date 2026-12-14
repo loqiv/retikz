@@ -5,8 +5,6 @@ export const overlayAlignmentI18n = {
   zh: {
     title: '默认对齐与覆盖',
     inherit: '跟随容器',
-    follower: '跟随容器',
-    overridden: '单项覆盖',
     justifyItems: '容器水平对齐',
     justifyItems0: '起点',
     justifyItems1: '居中',
@@ -19,8 +17,6 @@ export const overlayAlignmentI18n = {
   en: {
     title: 'Alignment and overrides',
     inherit: 'Inherit',
-    follower: 'Inherits container',
-    overridden: 'Item override',
     justifyItems: 'Container horizontal alignment',
     justifyItems0: 'Start',
     justifyItems1: 'Center',

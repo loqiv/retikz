@@ -14,7 +14,7 @@ export const previewControls = previewControlContract.controls;
 
 const createPreview = (lang: Lang) =>
   defineOverlayPreview(createPreviewControlContract(lang), values => (
-    <Layout>
+    <Layout viewBox={{ x: -56, y: -48, width: 360, height: 224 }}>
       <OverlayLayout guides={layoutGuides} padding={12} justifyItems="center" alignItems="center">
         <OverlayLayoutItem itemKey="first">
           <Node

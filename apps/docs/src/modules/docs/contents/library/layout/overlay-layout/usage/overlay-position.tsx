@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './overlay-position.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineOverlayPreview(previewControlContract, values => (
-  <Layout>
+  <Layout viewBox={{ x: -40, y: -16, width: 420, height: 196 }}>
     <OverlayLayout
       guides={layoutGuides}
       size={{ x: { kind: 'fixed', value: 300 }, y: { kind: 'fixed', value: 150 } }}

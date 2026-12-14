@@ -31,6 +31,7 @@ import {
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
   structuralGuideOffsetOf,
+  translateLayoutRect,
 } from '../_layout';
 import type { OverlayArtifactPlacedItem } from './artifact';
 import { createOverlayLayoutArtifact } from './artifact';
@@ -377,7 +378,7 @@ const placeFinalOverlayItems = ({
     let resolvedSlot =
       authored.placement.kind === OverlayPlacementKind.Positioned
         ? geometry.slot
-        : alignResolvedLayoutSlot(geometry.slot, result, justify, alignment);
+        : translateLayoutRect(alignResolvedLayoutSlot(geometry.slot, result, justify, alignment), authored.offset);
     let y = geometry.translation.y;
 
     if (
