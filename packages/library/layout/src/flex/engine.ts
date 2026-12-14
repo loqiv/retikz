@@ -1,3 +1,4 @@
+import type { LayoutAxisSpan } from '../_layout';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -7,7 +8,7 @@ import {
   layoutEpsilon,
   resolveSpaceDistribution,
 } from '../_layout';
-import type { FlexLayoutWrap } from './schema';
+import { FlexLayoutWrap } from './schema';
 
 /** 参与 Flex 主轴尺寸计算的子项输入参数 */
 export type FlexMainItem = Readonly<{
@@ -81,6 +82,18 @@ type FlexCrossLine = Omit<FlexLineCrossMetrics, 'size'> & {
   crossStart: number;
   /** 行槽位最终分配到的交叉轴尺寸 */
   finalCrossSize: number;
+};
+
+/** 参与交叉轴行排布的可变行状态子集 */
+type PositionableFlexLine = {
+  /** 按行内子项与基线求得的初始交叉轴尺寸 */
+  initialCrossSize: number;
+  /** 行槽位最终分配到的交叉轴尺寸 */
+  finalCrossSize: number;
+  /** 行槽位在交叉轴上的起始坐标 */
+  crossStart: number;
+  /** 末基线对齐目标线相对于行起始边的偏移量 */
+  lastTarget?: number;
 };
 
 /**
@@ -296,6 +309,54 @@ export const resolveFlexLineDistribution = (
   const nonStretch = distribution === LayoutDistribution.Stretch ? LayoutDistribution.Start : distribution;
 
   return { ...resolveSpaceDistribution(nonStretch, remaining, lineCount), stretch: 0 };
+};
+
+/** 沿交叉轴执行单行填满、多行 `alignContent` 拉伸分布、末基线修正及正向/反向行起点排布 */
+export const positionFlexLines = (
+  lines: ReadonlyArray<PositionableFlexLine>,
+  options: Readonly<{
+    alignContent: LayoutDistribution;
+    wrap: FlexLayoutWrap;
+    crossContent: LayoutAxisSpan;
+    crossGap: number;
+    initialLineCrossTotal: number;
+  }>,
+): void => {
+  const { alignContent, wrap, crossContent, crossGap, initialLineCrossTotal } = options;
+  if (lines.length === 1) {
+    lines[0].finalCrossSize = crossContent.size;
+  }
+
+  const crossRemaining = crossContent.size - initialLineCrossTotal;
+  const lineDistribution =
+    lines.length > 1
+      ? resolveFlexLineDistribution(alignContent, crossRemaining, lines.length)
+      : { leading: 0, between: 0, stretch: 0 };
+  if (lines.length > 1 && lineDistribution.stretch !== 0) {
+    lines.forEach(line => (line.finalCrossSize += lineDistribution.stretch));
+  }
+
+  lines.forEach(line => {
+    if (line.lastTarget !== undefined) {
+      line.lastTarget += line.finalCrossSize - line.initialCrossSize;
+    }
+  });
+
+  const crossReverse = wrap === FlexLayoutWrap.WrapReverse;
+  let crossCursor = crossReverse
+    ? crossContent.start + crossContent.size - lineDistribution.leading
+    : crossContent.start + lineDistribution.leading;
+
+  for (const line of lines) {
+    if (crossReverse) {
+      crossCursor -= line.finalCrossSize;
+      line.crossStart = crossCursor;
+      crossCursor -= crossGap + lineDistribution.between;
+    } else {
+      line.crossStart = crossCursor;
+      crossCursor += line.finalCrossSize + crossGap + lineDistribution.between;
+    }
+  }
 };
 
 /**
