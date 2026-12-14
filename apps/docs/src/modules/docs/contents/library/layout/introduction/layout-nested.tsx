@@ -23,7 +23,7 @@ const renderNestedLayout = (lang: Lang = 'zh') => {
   const t = layoutNestedI18n[lang];
 
   return (
-    <Layout>
+    <Layout viewBox={{ x: -16, y: -16, width: 462, height: 222 }}>
       <FlexLayout
         guides={{ draw: layoutGuides, scope: 'subtree' }}
         size={{ x: { kind: 'fixed', value: 430 }, y: { kind: 'fixed', value: 190 } }}

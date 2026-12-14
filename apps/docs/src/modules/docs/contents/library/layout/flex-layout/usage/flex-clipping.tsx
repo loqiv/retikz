@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './flex-clipping.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineFlexPreview(previewControlContract, values => (
-  <Layout>
+  <Layout viewBox={{ x: -16, y: -16, width: Math.max(values.width, values.childWidth + 24, 220) + 32, height: 120 }}>
     <FlexLayout
       guides={layoutGuides}
       size={{ x: { kind: 'fixed', value: values.width }, y: { kind: 'fixed', value: 88 } }}

@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './grid-alignment.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineGridPreview(previewControlContract, values => (
-  <Layout>
+  <Layout viewBox={{ x: -16, y: -16, width: 382, height: 222 }}>
     <GridLayout
       guides={layoutGuides}
       columns={[

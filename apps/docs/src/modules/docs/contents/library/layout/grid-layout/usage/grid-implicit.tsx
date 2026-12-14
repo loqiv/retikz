@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './grid-implicit.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineGridPreview(previewControlContract, values => (
-  <Layout>
+  <Layout viewBox={{ x: -16, y: -16, width: 382, height: 44 + Math.max(3, values.start + 1) * (values.height + 12) }}>
     <GridLayout
       guides={layoutGuides}
       columns={[
