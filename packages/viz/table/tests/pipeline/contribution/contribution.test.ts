@@ -19,7 +19,7 @@ import {
   defineTableStructure,
   defineTableTheme,
   TABLE_NAMESPACE,
-  TableComposite,
+  TableType,
   TableRowKind,
 } from '../../../src';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
@@ -133,7 +133,7 @@ describe('Table 运行时贡献', () => {
 
     expect(provider?.makeDefinition).toBe(anotherProvider?.makeDefinition);
     expect(contribution.roots).toEqual([
-      { capability: 'composite', namespace: TABLE_NAMESPACE, type: TableComposite.Table },
+      { capability: 'composite', namespace: TABLE_NAMESPACE, type: TableType.Table },
     ]);
     expect(provider?.dependencies ?? []).toEqual([]);
     expect(provider?.params?.datasets.sales).toBe(rows);
@@ -150,7 +150,7 @@ describe('Table 运行时贡献', () => {
     const definitions = definitionsOf(contribution);
 
     expect(definitions.composites?.map(definition => `${definition.namespace}.${definition.type}`)).toEqual([
-      `${TABLE_NAMESPACE}.${TableComposite.Table}`,
+      `${TABLE_NAMESPACE}.${TableType.Table}`,
       'fixture.badge',
     ]);
 
@@ -161,7 +161,7 @@ describe('Table 运行时贡献', () => {
         children: [
           {
             namespace: TABLE_NAMESPACE,
-            type: TableComposite.Table,
+            type: TableType.Table,
             data: { reference: 'people' },
             structure: {
               kind: 'detail',
@@ -190,7 +190,7 @@ describe('Table 运行时贡献', () => {
         children: [
           {
             namespace: TABLE_NAMESPACE,
-            type: TableComposite.Table,
+            type: TableType.Table,
             structure: { kind: 'manual', rows: [['x']] },
           },
         ],

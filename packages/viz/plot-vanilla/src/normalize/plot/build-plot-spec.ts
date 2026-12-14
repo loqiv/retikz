@@ -1,5 +1,5 @@
 import type { IRPlot } from '@retikz/plot';
-import { PLOT_NAMESPACE, PlotComposite } from '@retikz/plot';
+import { PLOT_NAMESPACE, PlotType } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import type {
@@ -90,7 +90,7 @@ export const normalizePlotAuthoring = (
           })();
   const spec = {
     namespace: PLOT_NAMESPACE,
-    type: PlotComposite.Plot,
+    type: PlotType.Plot,
     ...(options.id === undefined ? {} : { id: options.id }),
     data,
     ...(options.dataExecution === undefined ? {} : { dataExecution: options.dataExecution }),

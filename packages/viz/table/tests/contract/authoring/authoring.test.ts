@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { InputDetailTableConfig, InputManualTableConfig } from '../../../src';
-import { createDetailTableIR, createManualTableIR, TABLE_NAMESPACE, TableComposite, TableSchema } from '../../../src';
+import { createDetailTableIR, createManualTableIR, TABLE_NAMESPACE, TableType, TableSchema } from '../../../src';
 
 describe('Table 简单编写', () => {
   it('标准化详细字符串头部并保持头部为 false', () => {
@@ -20,7 +20,7 @@ describe('Table 简单编写', () => {
 
     expect(createDetailTableIR(input)).toEqual({
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       id: 'sales',
       data: {
         reference: 'sales-data',
@@ -110,7 +110,7 @@ describe('Table 简单编写', () => {
 
     expect(spec).toEqual({
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       id: 'scores',
       structure: { kind: 'manual', rows, rowKinds },
     });

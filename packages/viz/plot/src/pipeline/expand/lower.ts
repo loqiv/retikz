@@ -97,6 +97,7 @@ import {
   BuiltinPlotCoordinate,
   PlotLayerZIndex,
   PlotSchema,
+  PlotType,
 } from '../../schemas';
 import { createPlotTextMeasurer, DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
@@ -1454,10 +1455,10 @@ const lowerPlot = (
 export const createPlotCompositeDefinitions = (
   datasets: ExternalDatasets,
   options: PlotsLoweringOptions = {},
-): [CompositeDefinition<IRPlot, typeof PLOT_NAMESPACE, 'plot'>, typeof legendDefinition] => [
+): [CompositeDefinition<IRPlot, typeof PLOT_NAMESPACE, typeof PlotType.Plot>, typeof legendDefinition] => [
   defineComposite({
     namespace: PLOT_NAMESPACE,
-    type: 'plot',
+    type: PlotType.Plot,
     schema: PlotSchema,
     compile: (node: IRPlot, context) => {
       const intrinsicWidth = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;

@@ -16,7 +16,7 @@ import type {
 } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { extractTableStructureKind } from '../../providers';
-import { TABLE_NAMESPACE, TableComposite } from '../../schemas';
+import { TABLE_NAMESPACE, TableType } from '../../schemas';
 import { createTableCompositeDefinitions } from '../resolve';
 import type { TablesLoweringOptions } from '../types';
 import { TABLE_DEFINITION_KEYS } from './option-keys';
@@ -35,7 +35,7 @@ export type TableProviderParams = Readonly<{
 export const tableProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: TABLE_NAMESPACE,
-  type: TableComposite.Table,
+  type: TableType.Table,
 });
 
 /** 按稳定键合并多个定义列表，同键条目必须指向同一对象引用 */

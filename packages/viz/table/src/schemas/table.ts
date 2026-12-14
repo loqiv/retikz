@@ -1,7 +1,6 @@
 import { CompositeBaseSchema } from '@retikz/core';
 import { DataReferenceSchema, DataExecutionSchema, DataTransformDeclarationSchema } from '@retikz/data';
 import { JsonObjectSchema, NonBlankStringSchema } from '@retikz/foundation';
-import type { ValueOf } from '@retikz/foundation';
 import { array, literal, never, union } from 'zod';
 import type {
   infer as ZodInfer,
@@ -15,23 +14,12 @@ import type {
 } from 'zod';
 
 import { TableAppearanceDefaultsSchema } from './appearance';
+import { TABLE_NAMESPACE, TableType } from './constants';
 import { TableCellVisualEncodingSchema } from './encoding';
 import { TableLayoutSchema } from './layout';
 import { TableCellRuleSchema } from './rule';
 import { CustomTableStructureSchema, DetailTableStructureSchema, ManualTableStructureSchema } from './structure';
 import { TableCellLayoutDefaultsSchema, TableDefaultsSchema, TableVisualDefaultsSchema } from './style';
-
-/** 表格组合节点的命名空间 */
-export const TABLE_NAMESPACE = 'table';
-
-/** 表格组合节点类型关键字枚举 */
-export const TableComposite = {
-  /** 顶层表格规格节点 */
-  Table: 'table',
-} as const;
-
-/** 表格组合节点类型 */
-export type TableComposite = ValueOf<typeof TableComposite>;
 
 const refineTableRoot = (spec: InputTableRootSemantic, context: RefinementCtx): void => {
   const seen = new Set<string>();
@@ -48,7 +36,7 @@ const TableBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(TABLE_NAMESPACE).describe(
     'Tier 2 namespace that routes this node to the Table composite definition.',
   ),
-  type: literal(TableComposite.Table).describe('Composite type for the top-level Table specification.'),
+  type: literal(TableType.Table).describe('Composite type for the top-level Table specification.'),
   id: NonBlankStringSchema.optional().describe('Optional stable Table id used by the lowered root Scope.'),
   defaultCellLayout: TableCellLayoutDefaultsSchema.optional().describe(
     'Padding defaults for existing body and column-header Cells; explicit Cell padding wins.',
@@ -141,7 +129,7 @@ export const TableSchema: ZodType<TableSchemaOutput> = union([
 
 type TableBaseShape = {
   namespace: ZodLiteral<typeof TABLE_NAMESPACE>;
-  type: ZodLiteral<typeof TableComposite.Table>;
+  type: ZodLiteral<typeof TableType.Table>;
   id: ZodOptional<typeof NonBlankStringSchema>;
   defaultCellLayout: ZodOptional<typeof TableCellLayoutDefaultsSchema>;
   defaultAppearance: ZodOptional<typeof TableAppearanceDefaultsSchema>;

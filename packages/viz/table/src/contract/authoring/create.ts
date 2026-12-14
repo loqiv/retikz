@@ -1,5 +1,5 @@
 import type { IRDetailTable, IRManualTable, IRTableDetailColumn } from '../../schemas';
-import { TABLE_NAMESPACE, TableCellPayloadKind, TableComposite, TableStructureKind } from '../../schemas';
+import { TABLE_NAMESPACE, TableCellPayloadKind, TableStructureKind, TableType } from '../../schemas';
 import type { InputDetailTableConfig, InputManualTableConfig, InputTableDetailColumn } from './types';
 
 /** 将明细列的字符串列头规范化为标量值载荷 */
@@ -22,7 +22,7 @@ export const createDetailTableIR = (input: InputDetailTableConfig): IRDetailTabl
   const { dataRef, model, columns, header, ...root } = input;
   return {
     namespace: TABLE_NAMESPACE,
-    type: TableComposite.Table,
+    type: TableType.Table,
     ...root,
     data: {
       reference: dataRef,
@@ -45,7 +45,7 @@ export const createManualTableIR = (input: InputManualTableConfig): IRManualTabl
   const { rows, rowKinds, ...root } = input;
   return {
     namespace: TABLE_NAMESPACE,
-    type: TableComposite.Table,
+    type: TableType.Table,
     ...root,
     structure: {
       kind: TableStructureKind.Manual,

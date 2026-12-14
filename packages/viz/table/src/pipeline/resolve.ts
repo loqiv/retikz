@@ -5,7 +5,7 @@ import type { output as ZodOutput } from 'zod';
 
 import { TableLayoutManifestSchema } from '../contract';
 import type { IRTable } from '../schemas';
-import { TABLE_NAMESPACE, TableComposite, TableSchema } from '../schemas';
+import { TABLE_NAMESPACE, TableSchema, TableType } from '../schemas';
 import { resolveTableTransaction } from './layout';
 import type { TablesLoweringOptions } from './types';
 
@@ -22,13 +22,13 @@ export const createTableCompositeDefinitions = (
   CompositeDefinition<
     IRTable,
     typeof TABLE_NAMESPACE,
-    typeof TableComposite.Table,
+    typeof TableType.Table,
     ZodOutput<typeof TableLayoutManifestSchema>
   >
 > => [
   defineComposite({
     namespace: TABLE_NAMESPACE,
-    type: TableComposite.Table,
+    type: TableType.Table,
     schema: TableSchema,
     artifactSchema: TableLayoutManifestSchema,
     compile: (spec: IRTable, context) => {

@@ -8,14 +8,14 @@ import {
   defineTableStructure,
   createTableCompositeDefinitions,
   TABLE_NAMESPACE,
-  TableComposite,
+  TableType,
   TableLayoutManifestSchema,
 } from '../../src';
 import { CLEAN_TABLE_DEFAULTS } from '../fixtures/clean-table-defaults';
 
 const manualSpec = (id?: string): IRTable => ({
   namespace: TABLE_NAMESPACE,
-  type: TableComposite.Table,
+  type: TableType.Table,
   ...(id === undefined ? {} : { id }),
   structure: {
     kind: 'manual',
@@ -29,7 +29,7 @@ describe('Table 布局感知下沉', () => {
 
     expect(definition).toMatchObject({
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       artifactSchema: TableLayoutManifestSchema,
     });
     expect(definition.compile).toBeTypeOf('function');
@@ -43,7 +43,7 @@ describe('Table 布局感知下沉', () => {
     expect(tableArtifacts).toHaveLength(1);
     expect(tableArtifacts[0]).toMatchObject({
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       occurrence: { sourcePath: ['children', 0], expansionPath: [] },
     });
     expect(result.manifest).toBe(tableArtifacts[0]?.value);
@@ -75,7 +75,7 @@ describe('Table 布局感知下沉', () => {
     });
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       defaultTable: CLEAN_TABLE_DEFAULTS,
       structure: {
         kind: 'manual',
@@ -92,7 +92,7 @@ describe('Table 布局感知下沉', () => {
   it('通过分配哨兵保持可观察到的空固定轨道', () => {
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       defaultTable: CLEAN_TABLE_DEFAULTS,
       structure: {
         kind: 'manual',
@@ -123,7 +123,7 @@ describe('Table 布局感知下沉', () => {
     (mode, cellBackground, headerBackground, headerBorder) => {
       const spec: IRTable = {
         namespace: TABLE_NAMESPACE,
-        type: TableComposite.Table,
+        type: TableType.Table,
         data: { reference: 'people' },
         structure: { kind: 'detail', columns: [{ id: 'name', field: 'name' }] },
         defaultTable: {
@@ -168,13 +168,13 @@ describe('Table 布局感知下沉', () => {
   it('由于丢失数据、自定义结构和重复的复合键而失败', () => {
     const detail: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       data: { reference: 'missing' },
       structure: { kind: 'detail', columns: [{ id: 'name', field: 'name' }] },
     };
     const custom: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       structure: { kind: 'unknownStructure' },
     };
     const dataRequired = defineTableStructure({
@@ -186,7 +186,7 @@ describe('Table 布局感知下沉', () => {
     });
     const requiresData: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       structure: { kind: 'requiresData' },
     };
 

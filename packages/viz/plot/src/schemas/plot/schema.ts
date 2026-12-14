@@ -23,7 +23,7 @@ import {
   CoordinateViewPlacementKind,
   FacetEmptyPolicy,
   PLOT_NAMESPACE,
-  PlotComposite,
+  PlotType,
   ScaffoldFrameMode,
 } from './constants';
 import { PlotPartitionDimensionsSchema } from './partition';
@@ -446,7 +446,7 @@ const PlotBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(PLOT_NAMESPACE).describe(
     'Tier 2 domain namespace; routes this node to the plot lowering registered via CompileOptions.composites',
   ),
-  type: literal(PlotComposite.Plot).describe(
+  type: literal(PlotType.Plot).describe(
     'Composite type within the plot namespace: the top-level grammar-of-graphics spec node',
   ),
   id: NonBlankStringSchema.optional().describe('Optional plot handle used as the outer scope id and anchor target'),

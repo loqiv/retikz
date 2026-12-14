@@ -1,6 +1,7 @@
 export * from './appearance';
 export * from './border';
 export * from './cell';
+export * from './constants';
 export * from './encoding';
 export * from './formatter';
 export * from './layout';

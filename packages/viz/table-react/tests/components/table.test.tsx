@@ -10,9 +10,9 @@ import {
   defineTableStructure,
   defineTableTheme,
   TABLE_NAMESPACE,
-  TableSchema,
-  TableComposite,
   TableRowKind,
+  TableSchema,
+  TableType,
 } from '@retikz/table';
 import type { InputTableEmbed } from '@retikz/table-vanilla';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
@@ -96,7 +96,7 @@ describe('Table React 元件', () => {
     });
     const customSpec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       structure: { kind: 'fixture' },
     };
     const detailSpec = createDetailTableIR({
