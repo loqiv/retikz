@@ -16,14 +16,14 @@ export const createPreviewControlContract = (lang: Lang) => {
           { id: 'x', kind: 'range', min: 30, max: 240, step: 1, defaultValue: 180, label: text.x },
           { id: 'y', kind: 'range', min: 20, max: 110, step: 1, defaultValue: 50, label: text.y },
           {
-            id: 'anchor',
+            id: 'self',
             kind: 'select',
-            defaultValue: 'right',
-            label: text.anchor,
+            defaultValue: 'top-right',
+            label: text.self,
             options: [
-              { value: 'left', label: text.anchor0 },
-              { value: 'center', label: text.anchor1 },
-              { value: 'right', label: text.anchor2 },
+              { value: 'top-left', label: text.self0 },
+              { value: 'center', label: text.self1 },
+              { value: 'top-right', label: text.self2 },
             ],
           },
           { id: 'width', kind: 'range', min: 80, max: 180, step: 1, defaultValue: 120, label: text.width },
@@ -34,7 +34,7 @@ export const createPreviewControlContract = (lang: Lang) => {
 
   return {
     controls,
-    canonicalValues: { x: 180, y: 50, anchor: 'right', width: 120 },
+    canonicalValues: { x: 180, y: 50, self: 'top-right', width: 120 },
     relatedApis: ['OverlayLayoutItem.placement'],
   } satisfies PreviewControlContract;
 };

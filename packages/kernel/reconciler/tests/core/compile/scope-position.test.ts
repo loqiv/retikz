@@ -875,7 +875,7 @@ describe('范围内的相对路径', () => {
   it('scope rotate(90) 内 path {relative:[10,0]} → 端点视觉沿 +y 方向（局部右 10 经 scope rotate 90 投影到 (0, 10)）', () => {
     // move 到 (0, 0) 全局；line relative (10, 0) 局部 = (10, 0) 局部 → apply rotate 90 = (0, 10) 全局
     // 旧实现 double apply：localShifted (10, 0) 在 relative.ts 已 applyTransformChain(rotate 90) → (0, 10) 全局
-    // 写回 step.to 后下游 refPointOfTarget 又当局部 (0, 10) 字面量再 apply rotate 90 → (-10, 0) ❌
+    // 写回 step.to 后下游 referencePointOfTarget 又当局部 (0, 10) 字面量再 apply rotate 90 → (-10, 0) ❌
     const ir = scene([
       {
         type: 'scope',

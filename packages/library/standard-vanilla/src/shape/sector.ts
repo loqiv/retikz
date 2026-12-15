@@ -1,3 +1,4 @@
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRSector } from '@retikz/standard/shape';
 import { sectorProvider, createSector } from '@retikz/standard/shape';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
@@ -16,7 +17,7 @@ export type InputSector = InputShape<IRSector>;
  * @description 在场景归一化阶段展开目标坐标与箭头简写，将输入转为标准扇形复合节点并自动附带扇形编译所需的依赖提供器
  */
 export const sectorInputEmbedAdapter: InputEmbedAdapter<InputSector & { id?: string }> = {
-  kind: 'standard.sector',
+  kind: `${STANDARD_NAMESPACE}.${StandardType.Sector}`,
   lower: props => ({
     node: createSector(normalizeShapeInput<IRSector>(props)),
     providerDependencies: { roots: [sectorProvider.key], providers: [sectorProvider] },

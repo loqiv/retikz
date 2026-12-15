@@ -1,6 +1,6 @@
 import type { WithOptionalProperties } from '@retikz/foundation';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared';
 import type { LatticeOptions, LatticeValue } from './types';
 
 /** 单轴允许枚举的最大规则格点数量上限 */

@@ -1,12 +1,12 @@
 import type { IRScope } from '@retikz/core';
 import { selectCompositeInputScope } from '@retikz/core';
-import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
+import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
 import { createExecutionInvariantError, prepareScopeExecution } from '../../execute';
 import { executeWeaveScope, isLocalPolyline, resolveWeaveScope } from '../element';
 import type { WeaveReferenceRead, WeaveScopeEntry } from '../shared';
-import { contextMatches, ownerOf } from './binding';
-import { outputOf } from './output';
+import { doesContextMatch, getOrCreateOwner } from './binding';
+import { assembleWeaveOutput } from './output';
 import type { WeaveElementExecution, WeaveExecutionRuntime } from './types';
 
 // 局部端点和偏移各不超过 2^52 时，整数平移及其反投影不会丢失精度
@@ -36,7 +36,7 @@ export const prepareScheduledScope = (
   const path = paths.get(entry)!;
   const index = path.at(-1) as number;
   const own = transaction.readState(entry).origin.own;
-  const owner = ownerOf(run, entry);
+  const owner = getOrCreateOwner(run, entry);
   const isolatedEdit = entry === isolatedScope;
 
   const scopeFrame = {
@@ -67,17 +67,17 @@ export const prepareScheduledScope = (
     snapshot.entries === transaction.readState(entry).children &&
     !previous.referenceReads.length &&
     canReuse(entry) &&
-    contextMatches(run, entry, false, false) &&
-    compareProperties(previous.resolve?.value.inheritance, canon.inheritance, { depth: 2 })
+    doesContextMatch(run, entry, false, false) &&
+    isObjectPropertiesEqual(previous.resolve?.value.inheritance, canon.inheritance, { depth: 2 })
   ) {
     const { clip: oldClip, ...oldProps } = previous.origin.own;
     const { clip, ...props } = own;
     // ⚡子贡献写入时会使快照失效；只改裁剪无需再逐项比较或复制 children
-    if (clip !== oldClip && jsonStructuralEquals(oldProps, props)) selected = snapshot;
+    if (clip !== oldClip && isJsonStructurallyEqual(oldProps, props)) selected = snapshot;
     else if (snapshot.localPlacement && clip === oldClip && exactPlacement(own)) {
       const { position: _oldPosition, transforms: _oldTransforms, ...oldRest } = oldProps;
       const { position: _position, transforms: _transforms, ...rest } = props;
-      if (jsonStructuralEquals(oldRest, rest)) {
+      if (isJsonStructurallyEqual(oldRest, rest)) {
         moved = true;
         selected = snapshot;
       }
@@ -108,7 +108,7 @@ export const prepareScheduledScope = (
               if (
                 scopeReads.length ||
                 (!moved &&
-                  !compareProperties(
+                  !isObjectPropertiesEqual(
                     previous?.compile?.context.preparation.preliminaryTransforms,
                     preparation.preliminaryTransforms,
                     { depth: 2 },
@@ -128,11 +128,15 @@ export const prepareScheduledScope = (
     previous?.origin.own.paintOnly !== own.paintOnly ||
     (!!execution.scope.childFrame.context.paintOnly &&
       !!previous?.compile?.context.preparation.positionTarget !== !!execution.scope.preparation.positionTarget) ||
-    !contextMatches(run, entry, false, false) ||
-    !compareProperties(entry.current?.resolve?.value.inheritance, execution.scope.childFrame.context.inheritance, {
-      depth: 2,
-    }) ||
-    !compareProperties(
+    !doesContextMatch(run, entry, false, false) ||
+    !isObjectPropertiesEqual(
+      entry.current?.resolve?.value.inheritance,
+      execution.scope.childFrame.context.inheritance,
+      {
+        depth: 2,
+      },
+    ) ||
+    !isObjectPropertiesEqual(
       entry.current?.compile?.context.preparation.preliminaryTransforms,
       execution.scope.preparation.preliminaryTransforms,
       { depth: 2 },
@@ -172,7 +176,7 @@ export const publishScheduledScope = (
   execution: WeaveElementExecution,
 ): void => {
   const {
-    context: { transaction, runtime, recordComputed, captureProvenance },
+    context: { transaction, runtime, recordComputed, shouldCaptureProvenance },
     rootExecutor,
   } = run;
   const steps = execution.scope!;
@@ -184,22 +188,27 @@ export const publishScheduledScope = (
     steps.childFrame.state.allocations.length = 0;
     steps.childFrame.state.alignmentGuides.length = 0;
     for (const child of transaction.readState(entry).children) {
-      const childState = outputOf(run, child);
+      const childState = assembleWeaveOutput(run, child);
       steps.childFrame.state.primitives.push(...childState.primitives);
       steps.childFrame.state.bounds.push(...childState.bounds);
       steps.childFrame.state.allocations.push(...childState.allocations);
       steps.childFrame.state.alignmentGuides.push(...childState.alignmentGuides);
-      for (const primitive of childState.primitives) {
-        if (primitive.type === 'path-placeholder') continue;
-        const zIndex = rootExecutor.output.zIndexMap.get(primitive);
-        if (zIndex !== undefined) execution.executor.output.zIndexMap.set(primitive, zIndex);
+      if (rootExecutor.output.hasZIndex) {
+        for (const primitive of childState.primitives) {
+          if (primitive.type === 'path-placeholder') continue;
+          const zIndex = rootExecutor.output.zIndexMap.get(primitive);
+          if (zIndex !== undefined) {
+            execution.executor.output.hasZIndex = true;
+            execution.executor.output.zIndexMap.set(primitive, zIndex);
+          }
+        }
       }
     }
     let localPlacement = exactPlacement(state.origin.own);
     const closed =
       (state.origin.own.clip !== undefined || localPlacement) &&
       state.parent.type === 'root' &&
-      !captureProvenance &&
+      !shouldCaptureProvenance &&
       state.children.length > 0 &&
       state.children.every(child => {
         if (child.type !== 'node' && child.type !== 'path') return false;

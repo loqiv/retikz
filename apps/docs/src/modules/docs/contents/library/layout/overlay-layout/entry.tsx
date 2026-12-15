@@ -10,19 +10,13 @@ import { entryI18n } from './entry.i18n';
 
 export type EntryProps = { lang?: Lang };
 
-/** 展示居中内容与独立定位的前景徽标 */
+/** 展示自适应内容卡片与右上角对齐叠加的前景徽标 */
 const renderPreview = (lang: Lang = 'zh') => {
   const text = entryI18n[lang];
 
   return (
-    <Layout viewBox={{ x: -20, y: -20, width: 400, height: 184 }}>
-      <OverlayLayout
-        guides={layoutGuides}
-        size={{ x: { kind: 'fixed', value: 360 }, y: { kind: 'fixed', value: 144 } }}
-        padding={16}
-        justifyItems="center"
-        alignItems="center"
-      >
+    <Layout viewBox={{ x: -20, y: -20, width: 320, height: 168 }}>
+      <OverlayLayout guides={layoutGuides} padding={20}>
         <OverlayLayoutItem itemKey="card" zIndex={0}>
           <Node
             text={text.card}
@@ -32,7 +26,9 @@ const renderPreview = (lang: Lang = 'zh') => {
         </OverlayLayoutItem>
         <OverlayLayoutItem
           itemKey="badge"
-          placement={{ kind: 'positioned', at: { x: 280, y: 18 }, anchor: { x: 0.5, y: 0.5 } }}
+          justifySelf="end"
+          alignSelf="start"
+          offset={{ x: 18, y: -18 }}
           sizeParticipation="exclude"
           zIndex={1}
         >

@@ -1,4 +1,4 @@
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -12,7 +12,7 @@ import {
 
 const lightTheme = {
   mode: ThemeMode.Light,
-  colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
+  colors: getDefaultCoreThemeColors(ThemeMode.Light),
 } as const;
 
 describe('Table Source 默认解析结果', () => {
@@ -34,7 +34,7 @@ describe('Table Source 默认解析结果', () => {
   it('在分离输入的同时，通过正式组合并稀疏的 Source 默认值', () => {
     const categorical = ['pink', 'purple'];
     const patch = TableDefaultsSchema.parse({
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           background: { fill: '#f8fafc' },
           content: { defaults: { style: { color: '#123456' } } },
@@ -44,11 +44,11 @@ describe('Table Source 默认解析结果', () => {
     });
     const resolved = mergeTableDefaults(cloneTableBaselineDefaults(ThemeMode.Light), patch);
 
-    expect(resolved.defaultAppearance?.body).toMatchObject({
+    expect(resolved.defaultCellStyle?.body).toMatchObject({
       background: { fill: '#f8fafc' },
       content: { defaults: { style: { color: '#123456' } } },
     });
-    expect(resolved.defaultAppearance?.columnHeader?.content?.defaults?.style?.color).toBe('#71717a');
+    expect(resolved.defaultCellStyle?.columnHeader?.content?.defaults?.style?.color).toBe('#71717a');
     expect(resolved.defaultVisual?.categorical).toEqual(['pink', 'purple']);
 
     categorical[0] = 'mutated';
@@ -58,7 +58,7 @@ describe('Table Source 默认解析结果', () => {
 
   it('自动替换同类边框并删除空清除的默认值', () => {
     const base = TableDefaultsSchema.parse({
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           background: { fill: '#ffffff', fillOpacity: 0.5 },
           content: {
@@ -73,7 +73,7 @@ describe('Table Source 默认解析结果', () => {
       defaultVisual: { categorical: ['red'], sequential: ['white', 'black'] },
     });
     const patch = TableDefaultsSchema.parse({
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           background: { fill: null, fillOpacity: 0 },
           content: {
@@ -86,7 +86,7 @@ describe('Table Source 默认解析结果', () => {
     });
 
     expect(mergeTableDefaults(base, patch)).toEqual({
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           background: { fillOpacity: 0 },
           content: { defaults: { node: { layout: { padding: 4 }, style: { font: { family: 'serif' } } } } },
@@ -101,9 +101,9 @@ describe('Table Source 默认解析结果', () => {
     expect(TableDefaultsSchema.parse({})).toEqual({});
 
     for (const invalid of [
-      { defaultAppearance: {} },
-      { defaultAppearance: { body: {} } },
-      { defaultAppearance: { body: { background: {} } } },
+      { defaultCellStyle: {} },
+      { defaultCellStyle: { body: {} } },
+      { defaultCellStyle: { body: { background: {} } } },
       { layout: {} },
       { layout: { borders: {} } },
       { defaultVisual: {} },
@@ -117,7 +117,7 @@ describe('Table Source 默认解析结果', () => {
       name: 'brand',
       resolve: theme => ({
         defaults: {
-          defaultAppearance: {
+          defaultCellStyle: {
             body: {
               content: { defaults: { style: { color: theme.mode === ThemeMode.Light ? '#123456' : '#abcdef' } } },
             },
@@ -134,8 +134,8 @@ describe('Table Source 默认解析结果', () => {
 
     const resolved = resolveTableThemeDefaults(theme, [brand]);
 
-    expect(resolved.defaults.defaultAppearance?.body?.content?.defaults?.style?.color).toBe('#123456');
-    expect(resolved.defaults.defaultAppearance?.body?.background?.fill).toBe('#ffffff');
+    expect(resolved.defaults.defaultCellStyle?.body?.content?.defaults?.style?.color).toBe('#123456');
+    expect(resolved.defaults.defaultCellStyle?.body?.background?.fill).toBe('#ffffff');
     expect(resolved.defaults.defaultVisual?.categorical).toEqual(['red']);
     expect(resolved.defaults.defaultVisual?.sequential).toEqual(['orange', 'purple']);
     expect(resolved.layers.map(layer => ({ kind: layer.kind, path: layer.path }))).toEqual([

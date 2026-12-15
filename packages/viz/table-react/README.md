@@ -12,10 +12,10 @@ import { DetailTable } from '@retikz/table-react';
 
 <DetailTable
   id="scores"
-  dataRef="scores"
+  dataReference="scores"
   rows={rows}
   theme={{ mode: 'light' }}
-  defaultAppearance={{ body: { content: { style: { color: '#1e3a8a' } } } }}
+  defaultCellStyle={{ body: { content: { style: { color: '#1e3a8a' } } } }}
   columns={[
     { id: 'name', field: 'name', header: 'Name', bodyLayout: { padding: 6, wrap: true } },
     {
@@ -37,7 +37,7 @@ import { DetailTable } from '@retikz/table-react';
 ```tsx
 import { DetailColumn, DetailTable } from '@retikz/table-react';
 
-<DetailTable id="scores" dataRef="scores" rows={rows}>
+<DetailTable id="scores" dataReference="scores" rows={rows}>
   <DetailColumn id="name" field="name" header="Name" />
   <DetailColumn id="score" field="score" header="Score" />
 </DetailTable>;
@@ -73,7 +73,7 @@ formatter/presentation references, semantic fields, or direct Core/Tier 2 conten
 presentation references only apply to scalar value Cells; content Cells reject both because they
 already carry renderable children.
 
-Detail and manual roots forward the JSON-safe `rules`, `encodings`, `defaultAppearance`,
+Detail and manual roots forward the JSON-safe `rules`, `encodings`, `defaultCellStyle`,
 `defaultVisual`, `defaultTable`, and `layout` fields to the same IRTable contract as plain
 authoring. Core `theme.name` / `theme.mode` selects the Table baseline, while the sparse Source
 defaults fields form the Table defaults cascade. Standalone host CSS uses `containerStyle`; embedded

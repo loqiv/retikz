@@ -1,9 +1,7 @@
 import type { IRPlot } from '@retikz/plot';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
-import type { ChartThemeResolution } from '../contract';
-import type { ChartSlotConsumption } from '../contract/recipe';
-import type { ChartRecipeDefinition } from '../contract/recipe';
+import type { ChartRecipeDefinition, ChartSlotConsumption, ChartThemeResolution } from '../contract';
 import type { IRChartSource } from '../schemas';
 import { resolveChartMarks, resolveChartSemanticMarks } from './marks';
 import { resolveChartPlot } from './plot';

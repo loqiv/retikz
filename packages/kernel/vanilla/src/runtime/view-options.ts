@@ -12,12 +12,12 @@ export type SceneViewOptions = ProcessOptions & {
   renderer?: RenderMode;
   /**
    * SVG 或 Canvas 默认显示宽度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴
-   * @default computeDisplaySize
+   * @default calculateDisplaySize
    */
   width?: number;
   /**
    * SVG 或 Canvas 默认显示高度；缺省按内容尺寸计算，单轴数值尺寸按内容比例补齐另一轴
-   * @default computeDisplaySize
+   * @default calculateDisplaySize
    */
   height?: number;
   /**
@@ -26,7 +26,7 @@ export type SceneViewOptions = ProcessOptions & {
   idPrefix?: string;
   /**
    * 是否播放动画；未指定时遵循系统减少动态效果偏好
-   * @default resolveAnimationEnabled
+   * @default shouldEnableAnimation
    */
   animate?: boolean;
   /** 动画采样时刻，单位为毫秒；指定后定格在该时刻，不播放动画，优先于 animate */

@@ -20,7 +20,7 @@ const DEFAULT_BEND_LOOSENESS = BendLoosenessSchema.parse(undefined);
  * @param definition 当前选定的 Flow 布局定义
  * @returns 已补全默认值的线性或网格排列配置
  */
-export const resolveEffectiveFlowPlacement = (
+export const resolveFlowPlacement = (
   source: IRFlowLayout,
   layout: IRFlowLayoutIntent,
   definition: FlowLayoutDefinition,
@@ -118,7 +118,7 @@ const resolveFlowLayoutRouting = (
  * @param routing 当前作用域或关系显式声明的路由覆盖
  * @returns 已补全方向、间距与路由参数的完整作用域配置
  */
-export const resolveEffectiveFlowLayout = (
+export const resolveFlowLayout = (
   definition: FlowLayoutDefinition,
   intent: IRFlowLayoutIntent,
   inheritedLayout?: CanonicalFlowLayoutOptions,

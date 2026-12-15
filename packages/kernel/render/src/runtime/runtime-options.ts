@@ -3,17 +3,17 @@ import { visitSceneContent } from '@retikz/core';
 import type { ValueOf } from '@retikz/foundation';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
-import { readOccurrenceAnimationIndex } from '../_shared';
-import type { RenderSceneFrame, SceneRuntimeSnapshot } from './scene-frame';
-import { usesPaintContent } from './scene-frame';
-import { runtimeStructuralEquals } from './shared';
+import { getOrCreateOccurrenceAnimationIndex } from '../_shared';
+import type { PreparedSceneFrame, SceneRuntimeSnapshot } from './scene-frame';
+import { doesPrimitiveUsePaintContent } from './scene-frame';
+import { isRuntimeStructurallyEqual } from './shared';
 
 /** 读取该图元及其资源使用处的动画，不包含独立子图元 */
 export const occurrenceAnimationTracks = (
   primitive: ScenePrimitive | undefined,
   snapshot: SceneRuntimeSnapshot,
 ): Array<IRAnimationTrack> =>
-  primitive === undefined ? [] : (readOccurrenceAnimationIndex(snapshot.scene).get(primitive) ?? []);
+  primitive === undefined ? [] : (getOrCreateOccurrenceAnimationIndex(snapshot.scene).get(primitive) ?? []);
 
 /** Animated occurrence descriptor 变化类型 */
 export const SceneAnimationOccurrenceChangeKind = {
@@ -43,11 +43,11 @@ export type SceneAnimationDescriptorDiff = Readonly<{
 }>;
 
 /** 局部消息中只有已修改或退役的图元需要核对轨道；整表资源替换可能改变任意使用处 */
-export const resolveCommitAnimationDiff = (
+export const diffCommitAnimations = (
   current: SceneRuntimeSnapshot | undefined,
   next: SceneRuntimeSnapshot,
   patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
-  frame: Pick<ReturnType<RenderSceneFrame['prepare']>, 'visitChanges'>,
+  frame: Pick<PreparedSceneFrame, 'visitChanges'>,
 ): SceneAnimationDescriptorDiff => {
   if (!current || !patch) return { rootChanged: true, occurrences: [] };
   if (!patch.patches.length && !patch.root) return { rootChanged: false, occurrences: [] };
@@ -56,7 +56,7 @@ export const resolveCommitAnimationDiff = (
     (current.scene.resources.paints.some(p => 'tile' in p) || next.scene.resources.paints.some(p => 'tile' in p));
   const occurrences: Array<SceneAnimationOccurrenceChange> = [];
   const tracks = (primitive: ScenePrimitive | undefined, snapshot: SceneRuntimeSnapshot) => {
-    if (!primitive || !usesPaintContent(primitive)) return primitive?.animations;
+    if (!primitive || !doesPrimitiveUsePaintContent(primitive)) return primitive?.animations;
     const result: Array<IRAnimationTrack> = [];
     visitSceneContent({ primitives: [primitive], resources: snapshot.scene.resources }, item => {
       if (item.animations) for (const track of item.animations) result.push(track);
@@ -66,7 +66,7 @@ export const resolveCommitAnimationDiff = (
   frame.visitChanges((identity, before, after) => {
     const old = tracks(before, current);
     const candidate = tracks(after, next);
-    if ((!old?.length && !candidate?.length) || runtimeStructuralEquals(old, candidate)) return;
+    if ((!old?.length && !candidate?.length) || isRuntimeStructurallyEqual(old, candidate)) return;
     occurrences.push({
       identity,
       kind: !old?.length
@@ -76,5 +76,5 @@ export const resolveCommitAnimationDiff = (
           : SceneAnimationOccurrenceChangeKind.Changed,
     });
   }, changedPaints);
-  return { rootChanged: !runtimeStructuralEquals(current.scene.animations, next.scene.animations), occurrences };
+  return { rootChanged: !isRuntimeStructurallyEqual(current.scene.animations, next.scene.animations), occurrences };
 };

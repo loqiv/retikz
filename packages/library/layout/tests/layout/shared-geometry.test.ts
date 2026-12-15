@@ -7,7 +7,7 @@ import {
   contentRectOf,
   outsetLayoutRect,
   positionedLayoutSlotOf,
-  resolveLayoutAxisSize,
+  calculateLayoutAxisSize,
 } from '../../src/_layout/geometry';
 
 describe('共享布局尺寸解析结果', () => {
@@ -20,25 +20,25 @@ describe('共享布局尺寸解析结果', () => {
     };
 
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         proposal: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
       }),
     ).toEqual({ allocationSize: 20 });
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         proposal: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
       }),
     ).toEqual({ allocationSize: 80 });
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         proposal: { kind: LayoutAxisProposalKind.Range, min: 30, max: 60 },
       }),
     ).toEqual({ allocationSize: 60, finiteAvailable: 60 });
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         proposal: { kind: LayoutAxisProposalKind.Exact, value: 40 },
       }),
@@ -47,7 +47,7 @@ describe('共享布局尺寸解析结果', () => {
 
   it('当不存在编写的最大值时，保留编写的最小值', () => {
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         axis: 'x',
         policy: { kind: LayoutAxisSizeKind.Content, min: 20 },
         proposal: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
@@ -56,7 +56,7 @@ describe('共享布局尺寸解析结果', () => {
       }),
     ).toEqual({ allocationSize: 20 });
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         axis: 'y',
         policy: { kind: LayoutAxisSizeKind.Fill, min: 20 },
         proposal: { kind: LayoutAxisProposalKind.Exact, value: 10 },
@@ -68,7 +68,7 @@ describe('共享布局尺寸解析结果', () => {
 
   it('当父槽冲突时保留编写的固定分配', () => {
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         axis: 'y',
         policy: { kind: LayoutAxisSizeKind.Fixed, value: 50 },
         proposal: { kind: LayoutAxisProposalKind.Exact, value: 10 },
@@ -86,21 +86,21 @@ describe('共享布局尺寸解析结果', () => {
     };
 
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         axis: 'x',
         proposal: { kind: LayoutAxisProposalKind.Range, min: 0, max: 100 },
       }),
     ).toEqual({ allocationSize: 80, finiteAvailable: 100 });
     expect(() =>
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         axis: 'y',
         proposal: { kind: LayoutAxisProposalKind.Range, min: 0 },
       }),
     ).toThrow('Layout fill requires a finite parent allocation on y');
     expect(() =>
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         axis: 'x',
         proposal: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
@@ -153,15 +153,54 @@ describe('共享布局盒几何形状', () => {
     expect(alignAllocationInSlot(slot, child, 'y', LayoutAlignment.End)).toBe(37);
   });
 
-  it('根据内容原点、目标、锚点和偏移量解析定位槽', () => {
-    expect(
-      positionedLayoutSlotOf({
-        content: { x: 10, y: 20, width: 100, height: 50 },
-        at: { x: 50, y: 25 },
-        anchor: { x: 0.5, y: 1 },
-        offset: { x: 2, y: -1 },
-        size: { width: 20, height: 10 },
-      }),
-    ).toEqual({ x: 52, y: 34, width: 20, height: 10 });
+  it('根据内容原点、目标、自身支点（全部 9 宫格锚点/比例/局部坐标）与偏移量解析定位槽并校验非法支点', () => {
+    const base = {
+      content: { x: 10, y: 20, width: 100, height: 50 },
+      at: { x: 50, y: 25 },
+      offset: { x: 2, y: -1 },
+      size: { width: 20, height: 10 },
+    };
+
+    const anchorCases = [
+      ['top-left', 62, 44],
+      ['top', 52, 44],
+      ['top-right', 42, 44],
+      ['left', 62, 39],
+      ['center', 52, 39],
+      ['right', 42, 39],
+      ['bottom-left', 62, 34],
+      ['bottom', 52, 34],
+      ['bottom-right', 42, 34],
+    ] as const;
+    for (const [self, x, y] of anchorCases) {
+      expect(positionedLayoutSlotOf({ ...base, self })).toEqual({ x, y, width: 20, height: 10 });
+    }
+
+    expect(positionedLayoutSlotOf({ ...base, self: { kind: 'fraction', x: 0.5, y: 1 } })).toEqual({
+      x: 52,
+      y: 34,
+      width: 20,
+      height: 10,
+    });
+    expect(positionedLayoutSlotOf({ ...base, self: { kind: 'position', x: 4, y: -2 } })).toEqual({
+      x: 58,
+      y: 46,
+      width: 20,
+      height: 10,
+    });
+    for (const invalidSelf of [
+      { kind: 'position', x: Number.NaN, y: 0 },
+      'invalid-anchor',
+      'toString',
+      { kind: 'unknown', x: 0.5, y: 0.5 },
+      null,
+    ]) {
+      expect(() =>
+        positionedLayoutSlotOf({
+          ...base,
+          self: invalidSelf as never,
+        }),
+      ).toThrow();
+    }
   });
 });

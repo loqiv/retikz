@@ -78,7 +78,7 @@ export const coerceTimestamp = (value: unknown): number | null => {
 const coerceTemporal = (value: unknown): number => coerceTimestamp(value) ?? NaN;
 
 /** ⚡按列选择一次转换函数，复用同一套标量转换语义 */
-export const resolveValueCoercer = (type: FieldMeasurementType) => {
+export const getValueCoercer = (type: FieldMeasurementType) => {
   switch (type) {
     case FieldMeasurementType.Temporal:
       return coerceTemporal;
@@ -97,4 +97,4 @@ export const resolveValueCoercer = (type: FieldMeasurementType) => {
  * @returns 转换后的规范值；连续或时间字段非法时返回 `NaN`，分类字段非法时返回 `undefined`
  */
 export const coerceValue = (value: unknown, type: FieldMeasurementType): string | number | undefined =>
-  resolveValueCoercer(type)(value);
+  getValueCoercer(type)(value);

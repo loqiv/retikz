@@ -25,7 +25,7 @@ React 通过 `TrackLayoutItem` 与可选的 `TrackLayoutSlot` 声明多槽条目
 
 下面的三行条目未显式声明 `tracks`：槽 0 自动按最宽标签（“最大连接超时时间”）求值并左对齐，槽 1 自动占据扣除内边距、槽 0 宽度与 `slotGap` 后的全部剩余宽度。
 
-<ComponentPreview files="entry" hideCode size="sm" />
+<ComponentPreview files="entry" mode="simple" />
 
 当任何一行的标签文案变长或变短时，所有行的控件起点都会一起同步移动，不需要手动修改每一行的固定宽度。辅助参考线（`guides={layoutGuides}`）同时标出了容器内边距、槽轨道边界与槽位框。
 

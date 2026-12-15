@@ -45,10 +45,10 @@ export const createEffectiveLayoutItems = <TItem extends { key?: string }>(
   return items.map((item, sourceIndex) => {
     if (item.key !== undefined) return item as KeyedLayoutItem<TItem>;
 
-    const effectiveKey = resolveUniqueId(`item:${sourceIndex}`, usedKeys);
-    usedKeys.add(effectiveKey);
+    const itemKey = resolveUniqueId(`item:${sourceIndex}`, usedKeys);
+    usedKeys.add(itemKey);
 
-    return { ...item, key: effectiveKey };
+    return { ...item, key: itemKey };
   });
 };
 

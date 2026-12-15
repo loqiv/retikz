@@ -3,10 +3,16 @@ export {
   ScopeAnchorPositionSchema,
   ScopeBoundingShape,
   ScopePositionSchema,
-  ScopePropsSchema,
+  ScopePropertiesSchema,
   ScopeSchema,
 } from './scope';
-export type { IRScope, IRScopeAnchorPosition, IRScopePosition, IRScopePositionTarget, IRScopeProps } from './scope';
+export type {
+  IRScope,
+  IRScopeAnchorPosition,
+  IRScopePosition,
+  IRScopePositionTarget,
+  IRScopeProperties,
+} from './scope';
 export * from './defaults';
 export * from './self-point';
 export * from './theme';

@@ -104,6 +104,7 @@
     "react-dom": ">=18"
   },
   "dependencies": {
+    "@retikz/foundation": "workspace:^",
     "@retikz/react": "workspace:^",
     "@retikz/standard": "workspace:*",
     "@retikz/standard-vanilla": "workspace:*",

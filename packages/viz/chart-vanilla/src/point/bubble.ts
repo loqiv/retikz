@@ -1,5 +1,6 @@
+import { CHART_NAMESPACE, ChartType } from '@retikz/chart';
 import type { IRBubbleChart } from '@retikz/chart/point';
-import { createBubbleChartProviderContribution } from '@retikz/chart/point';
+import { createBubbleChartProviderContribution, PointChartType } from '@retikz/chart/point';
 import type { InputEmbed } from '@retikz/vanilla';
 
 import type { InputChartCommon, InputTypedChart } from '../_authoring';
@@ -23,11 +24,11 @@ export type BubbleChartOptions = InputChartCommon<IRBubbleChart> &
  * @returns 归一化后的气泡图 Source IR
  */
 export const normalizeBubbleChart = (input: InputBubbleChart): IRBubbleChart =>
-  chartSourceOf(input, 'point', 'bubble', normalizeChartPartitionEncodings(input.encodings));
+  chartSourceOf(input, ChartType.Point, PointChartType.Bubble, normalizeChartPartitionEncodings(input.encodings));
 
 /** 气泡图的同步 `InputEmbed` 适配器 */
 export const bubbleChartInputEmbedAdapter = createChartInputEmbedAdapter<BubbleChartOptions>(
-  'chart.bubble',
+  `${CHART_NAMESPACE}.${PointChartType.Bubble}`,
   normalizeBubbleChart,
   createBubbleChartProviderContribution,
 );

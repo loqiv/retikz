@@ -1,4 +1,4 @@
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { definePlotTheme, resolvePlotTheme } from '../../src';
@@ -16,7 +16,7 @@ describe('Plot 默认检查', () => {
       {
         name: style.name,
         mode: ThemeMode.Light,
-        colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
+        colors: getDefaultCoreThemeColors(ThemeMode.Light),
       },
       {
         defaultPlot: { palette: { categorical: ['#source-categorical'] } },

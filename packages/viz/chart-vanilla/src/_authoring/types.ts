@@ -5,7 +5,7 @@ import type { RequireExactlyOne } from '@retikz/foundation';
 import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
-import type { InputChartCoordinate, InputChartPresentation } from '../_normalize/chart';
+import type { InputChartCoordinate, InputChartPresentation } from '../_normalize';
 
 /**
  * 各具体图表在 Vanilla 入口共用的配置字段
@@ -25,7 +25,7 @@ export type InputChartCommon<TSource extends IRChartSource> = InputChartPresenta
      * 图表引用的数据集名称
      * @default 'chart.data'
      */
-    dataRef?: string;
+    dataReference?: string;
     /** 可选的字段语义数据模型 */
     dataModel?: TSource['data']['model'];
     /** 图表外层布局配置（宽高、内边距与槽位间距） */

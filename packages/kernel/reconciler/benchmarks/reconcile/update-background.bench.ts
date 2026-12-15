@@ -73,7 +73,7 @@ for (const count of [100, 1000, 10000])
               ...result.compilation.result.scene.resources.clips,
             ]).toEqual([]);
             expect(JSON.stringify(batches)).toBe(batchesBefore);
-            expect(result.compilation.result.artifacts).toEqual([]);
+            expect(result.compilation.result.artifacts).toBeUndefined();
             expect(JSON.stringify(workload.states)).toBe(sourceBefore);
           };
           return {

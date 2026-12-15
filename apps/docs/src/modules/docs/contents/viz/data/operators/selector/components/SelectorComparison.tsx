@@ -34,14 +34,14 @@ export const SelectorComparison: FC<SelectorComparisonProps> = props => {
       context={grouped ? 'groupBy: team' : i18n.allOrders}
       emptyLabel={i18n.empty}
       source={{
-        dataRef: 'orders',
+        dataReference: 'orders',
         rows,
         columns: ['team', 'item', 'value'].map(field => ({ id: field, field, header: field })),
         caption: i18n.sourceOrders,
         highlight: { columnIds: ['item', 'value'], rowIndices: selectedRowIndices },
       }}
       result={{
-        dataRef: 'selected',
+        dataReference: 'selected',
         rows: result,
         columns: ['team', 'item', 'value', 'rank'].map(field => ({ id: field, field, header: field })),
         caption: i18n.selectedRows,

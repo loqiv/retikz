@@ -7,7 +7,7 @@ import {
   isAutoplayTrigger,
   animationSkipReason,
   sampleAnimationTrack,
-  resolveTransformOrigin,
+  calculateTransformOrigin,
 } from '../../animation';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../types';
 import { toSafeSvgToken } from '../utils';
@@ -87,7 +87,7 @@ export type SvgAnimationCollector = {
   styleNode: () => SvgNode | undefined;
 };
 
-/** 创建 per-document 动画收集器（动画启用时由 document builder 注入 buildPrim） */
+/** 创建 per-document 动画收集器（动画启用时由 document builder 注入 buildPrimitive） */
 export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAnimationCollector => {
   const onWarn = options.onWarn ?? ((message: string) => console.warn(`[retikz/svg] ${message}`));
   const rules: Array<string> = [];
@@ -212,7 +212,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
   /** transform 通道单值 + 支点 → CSS transform inline style（与动画路径同口径：transform-box:view-box） */
   const snapshotTransformStyle = (track: IRAnimationTrack, value: number, prim: ScenePrimitive): SvgStyle => {
-    const origin = resolveTransformOrigin(prim, track.origin);
+    const origin = calculateTransformOrigin(prim, track.origin);
     const style: SvgStyle = { transform: transformValue(track.property, value), 'transform-box': 'view-box' };
     if (origin) style['transform-origin'] = `${origin[0]}px ${origin[1]}px`;
 

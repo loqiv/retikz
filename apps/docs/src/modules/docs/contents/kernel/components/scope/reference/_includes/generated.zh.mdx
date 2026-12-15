@@ -172,11 +172,11 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 | 几何   | `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                     | —      | 给 scope id 生成的合成引用边界：rectangle 或 circle                                           |
 |        | `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —      | 以 scope 局部坐标描述的裁剪区域                                                               |
 |        | `position?`       | `IRScopePosition`                                                                                                                             | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点                                                  |
-|        | `transforms?`     | `IRScopeProps['transforms']`                                                                                                                  | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
-| 样式   | `defaults?`       | `IRScopeProps['defaults']`                                                                                                                    | —      | 后代默认值通道及继承屏障                                                                      |
+|        | `transforms?`     | `IRScopeProperties['transforms']`                                                                                                             | —      | 依次作用于所有 children 的局部变换；数组最后一项先作用于局部点，相对位移在编译期解析          |
+| 样式   | `defaults?`       | `IRScopeProperties['defaults']`                                                                                                               | —      | 后代默认值通道及继承屏障                                                                      |
 |        | `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —      | 当前子树的稀疏 Theme 覆盖；name 与 mode 分别继承，只传给后代 Composite；Core 图元不会自动着色 |
 |        | `zIndex?`         | `number`                                                                                                                                      | —      | scope 作为一个整体在同级 children 中的栈序；不改变 scope 内部子项的相对顺序                   |
-| 动画   | `animations?`     | `IRScopeProps['animations']`                                                                                                                  | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
+| 动画   | `animations?`     | `IRScopeProperties['animations']`                                                                                                             | —      | 作用于 scope 组整体的声明式动画 track；不参与布局，也不向 children 继承                       |
 | 运行时 | `meta?`           | `Record<string, JsonValue>`                                                                                                                   | —      | JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释                                |
 
 </ApiTable>
@@ -186,7 +186,7 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRScope = IRScopeProps & {
+export type IRScope = IRScopeProperties & {
   type: 'scope';
   children: Array<IRNode | IRPathBase | IRCoordinate | IRScope | IRComposite>;
 };
@@ -311,13 +311,13 @@ export type IRScopePosition = ZodInput<typeof ScopePositionSchema>;
 export type IRScopePositionTarget = ZodInput<typeof ScopePositionTargetSchema>;
 ```
 
-#### <ApiSourceLink label={"IRScopeProps"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={112}>IRScopeProps</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopeProperties"} path={"packages/kernel/core/src/schemas/scope/scope.ts"} startLine={112}>IRScopeProperties</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `ZodInfer<typeof ScopePropsSchema>`，并移除 `'position'`。完整组合关系见“类型定义”
+其余属性继承自 `ZodInfer<typeof ScopePropertiesSchema>`，并移除 `'position'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
@@ -332,7 +332,7 @@ export type IRScopePositionTarget = ZodInput<typeof ScopePositionTargetSchema>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRScopeProps = Omit<ZodInfer<typeof ScopePropsSchema>, 'position'> & {
+export type IRScopeProperties = Omit<ZodInfer<typeof ScopePropertiesSchema>, 'position'> & {
   position?: IRScopePosition;
 };
 ```

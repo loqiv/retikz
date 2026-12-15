@@ -5,7 +5,7 @@ import type { FC, ReactElement, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
 import { RetikzReactError, RetikzReactErrorCode } from '../../error';
-import type { HydrationEventProps } from '../../shared';
+import type { HydrationEventProps, ReactItemKeyProps } from '../../shared';
 import { KernelDisplayName, getDisplayName, mergeLabels } from '../../shared';
 import type { PathLabelProps } from './PathLabel';
 import { convertStepProps } from './Step';
@@ -13,6 +13,7 @@ import type { StepProps } from './Step';
 
 /** 用子步骤声明路径，并设置样式、箭头与交互 */
 export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key'> &
+  ReactItemKeyProps &
   HydrationEventProps &
   (
     | { children: Exclude<ReactNode, undefined> }
@@ -69,6 +70,7 @@ export const convertPathProps = (props: PathProps): InputPath | IRPathBase => {
   const label = mergeLabels(props.label, labels);
   const path = {
     ...(label === undefined ? {} : { label }),
+    ...(props.itemKey === undefined ? {} : { key: props.itemKey }),
     type: 'path' as const,
     ...pickDefined(props, [
       'paintOnly',

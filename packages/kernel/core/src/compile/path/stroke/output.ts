@@ -10,7 +10,7 @@ type InputPathPrimitiveWrapping = {
   /** 主体 primitive；无整体 transform 时 id/meta/animations 会落在这里 */
   primitive: ScenePrimitive;
   /** 主体、label、mark primitives */
-  bodyPrims: Array<ScenePrimitive>;
+  bodyPrimitives: Array<ScenePrimitive>;
   /** 当前 path 的 bbox 采样点 */
   boundsPoints: Array<IRPosition>;
   /** 坐标取整函数 */
@@ -37,18 +37,18 @@ const assignPathAnimations = (owner: ScenePrimitive, primitive: ScenePrimitive, 
 export const wrapPathPrimitiveOutput = ({
   path,
   primitive,
-  bodyPrims,
+  bodyPrimitives,
   boundsPoints,
   round,
 }: InputPathPrimitiveWrapping) => {
   const sourcePrimitive = primitive;
   primitive = { ...primitive };
-  bodyPrims = bodyPrims.map(child => (child === sourcePrimitive ? primitive : child));
+  bodyPrimitives = bodyPrimitives.map(child => (child === sourcePrimitive ? primitive : child));
   if ((path.rotate !== undefined || path.scale !== undefined) && boundsPoints.length > 0) {
     const center = calculatePathBoundsCenter(boundsPoints);
     const transforms = lowerPathTransforms({ rotate: path.rotate, scale: path.scale, center, round });
     if (transforms.length > 0) {
-      const group: GroupPrimitive = { type: 'group', transforms, children: bodyPrims };
+      const group: GroupPrimitive = { type: 'group', transforms, children: bodyPrimitives };
       if (path.id !== undefined) group.id = path.id;
       if (path.meta !== undefined) group.meta = path.meta;
       assignPathAnimations(group, primitive, path);
@@ -57,10 +57,10 @@ export const wrapPathPrimitiveOutput = ({
     }
   }
 
-  const owner: ScenePrimitive = path.marks?.length ? { type: 'group', children: bodyPrims } : primitive;
+  const owner: ScenePrimitive = path.marks?.length ? { type: 'group', children: bodyPrimitives } : primitive;
   if (path.id !== undefined) owner.id = path.id;
   if (path.meta !== undefined) owner.meta = path.meta;
   assignPathAnimations(owner, primitive, path);
 
-  return { primitives: owner === primitive ? bodyPrims : [owner], boundsPoints };
+  return { primitives: owner === primitive ? bodyPrimitives : [owner], boundsPoints };
 };

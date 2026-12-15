@@ -5,27 +5,31 @@ import type {
   IRTrackLayoutItem,
   IRTrackLayoutSlot,
   LayoutAlignment,
-  LayoutGuideInput,
+  InputLayoutGuides,
 } from '@retikz/layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type { InputChild, InputEmbedAuthoringSite, InputEmbedContext, InputEmbedContribution } from '@retikz/vanilla';
 
 import type { InputTrackLayoutItem, InputTrackLayoutSlot } from './types';
 
+type LayoutRuntimeInputBinding = NonNullable<InputEmbedContribution['runtimeInputs']>[number];
+
+const EMPTY_RUNTIME_INPUTS: ReadonlyArray<LayoutRuntimeInputBinding> = Object.freeze([]);
+
 type CoreProviderContribution = InputEmbedContribution['providerDependencies'];
 
 type SingleChildLayoutItem = IRFlexLayoutItem | IRGridLayoutItem | IROverlayLayoutItem;
 
-type LayoutInput<TItem extends SingleChildLayoutItem> = {
+type InputLayoutLower<TItem extends SingleChildLayoutItem> = {
   children?: ReadonlyArray<Omit<TItem, 'child'> & { child: InputChild }>;
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   provider: CoreProviderContribution['providers'][number];
   createNode: (items: Array<TItem>) => InputEmbedContribution['node'];
 };
 
-type TrackLayoutInput = {
+type InputTrackLayoutLower = {
   children?: ReadonlyArray<InputTrackLayoutItem>;
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   provider: CoreProviderContribution['providers'][number];
   createNode: (items: Array<IRTrackLayoutItem>) => InputEmbedContribution['node'];
 };
@@ -44,7 +48,7 @@ const isWrappedTrackSlot = (
  */
 export const lowerLayout = <TItem extends SingleChildLayoutItem>(
   context: InputEmbedContext,
-  input: LayoutInput<TItem>,
+  input: InputLayoutLower<TItem>,
 ): InputEmbedContribution => {
   const { children, guides, provider, createNode } = input;
   const normalizeChildren = context.normalizeChildren;
@@ -56,17 +60,23 @@ export const lowerLayout = <TItem extends SingleChildLayoutItem>(
     });
 
   const inputs = children ?? [];
+  if (inputs.length === 0) {
+    return {
+      node: createNode([]),
+      runtimeInputs: guides === undefined ? EMPTY_RUNTIME_INPUTS : Object.freeze([{ path: [], input: { guides } }]),
+      providerDependencies: { roots: [provider.key], providers: [provider] },
+    };
+  }
   // 先完成所有子树归一化，保持子树错误先于布局槽位数量错误。
   const normalizedChildren = inputs.map(entry => normalizeChildren([entry.child]));
-  const items: Array<TItem> = [];
+  const items = new Array<TItem>(inputs.length);
   const roots: Array<CoreProviderContribution['roots'][number]> = [provider.key];
   const providers: Array<CoreProviderContribution['providers'][number]> = [provider];
   const authoringSites: Array<InputEmbedAuthoringSite> = [];
-  const runtimeInputs: Array<NonNullable<InputEmbedContribution['runtimeInputs']>[number]> = [];
+  const runtimeInputs: Array<LayoutRuntimeInputBinding> = guides === undefined ? [] : [{ path: [], input: { guides } }];
 
-  if (guides !== undefined) runtimeInputs.push({ path: [], input: { guides } });
-
-  for (const [index, entry] of inputs.entries()) {
+  for (let index = 0; index < inputs.length; index++) {
+    const entry = inputs[index];
     const normalized = normalizedChildren[index];
     if (normalized.children.length !== 1) {
       throw new RetikzLayoutError({
@@ -76,18 +86,21 @@ export const lowerLayout = <TItem extends SingleChildLayoutItem>(
       });
     }
 
-    roots.push(...normalized.providerDependencies.roots);
-    providers.push(...normalized.providerDependencies.providers);
-    authoringSites.push(...normalized.authoringSites);
+    if (normalized.providerDependencies.roots.length > 0) roots.push(...normalized.providerDependencies.roots);
+    if (normalized.providerDependencies.providers.length > 0)
+      providers.push(...normalized.providerDependencies.providers);
+    if (normalized.authoringSites.length > 0) authoringSites.push(...normalized.authoringSites);
 
-    for (const binding of normalized.runtimeInputs ?? [])
-      runtimeInputs.push({ ...binding, path: ['children', items.length, 'child', ...binding.path.slice(1)] });
-    items.push({ ...entry, child: normalized.children[0] } as TItem);
+    if (normalized.runtimeInputs !== undefined && normalized.runtimeInputs.length > 0) {
+      for (const binding of normalized.runtimeInputs)
+        runtimeInputs.push({ ...binding, path: ['children', index, 'child', ...binding.path.slice(1)] });
+    }
+    items[index] = { ...entry, child: normalized.children[0] } as TItem;
   }
 
   return {
     node: createNode(items),
-    runtimeInputs: Object.freeze(runtimeInputs),
+    runtimeInputs: runtimeInputs.length === 0 ? EMPTY_RUNTIME_INPUTS : Object.freeze(runtimeInputs),
     providerDependencies: { roots, providers },
     ...(authoringSites.length === 0 ? {} : { authoringSites: Object.freeze(authoringSites) }),
   };
@@ -99,7 +112,7 @@ export const lowerLayout = <TItem extends SingleChildLayoutItem>(
  * @param input 多槽条目列表、辅助线及对应的节点工厂与提供者
  * @returns 带有精确多槽相对运行时输入路径的布局贡献
  */
-export const lowerTrackLayout = (context: InputEmbedContext, input: TrackLayoutInput): InputEmbedContribution => {
+export const lowerTrackLayout = (context: InputEmbedContext, input: InputTrackLayoutLower): InputEmbedContribution => {
   const { children, guides, provider, createNode } = input;
   const normalizeChildren = context.normalizeChildren;
   if (normalizeChildren === undefined) {
@@ -111,20 +124,27 @@ export const lowerTrackLayout = (context: InputEmbedContext, input: TrackLayoutI
   }
 
   const inputs = children ?? [];
-  const items: Array<IRTrackLayoutItem> = [];
+  if (inputs.length === 0) {
+    return {
+      node: createNode([]),
+      runtimeInputs: guides === undefined ? EMPTY_RUNTIME_INPUTS : Object.freeze([{ path: [], input: { guides } }]),
+      providerDependencies: { roots: [provider.key], providers: [provider] },
+    };
+  }
+  const items = new Array<IRTrackLayoutItem>(inputs.length);
   const roots: Array<CoreProviderContribution['roots'][number]> = [provider.key];
   const providers: Array<CoreProviderContribution['providers'][number]> = [provider];
   const authoringSites: Array<InputEmbedAuthoringSite> = [];
-  const runtimeInputs: Array<NonNullable<InputEmbedContribution['runtimeInputs']>[number]> = [];
+  const runtimeInputs: Array<LayoutRuntimeInputBinding> = guides === undefined ? [] : [{ path: [], input: { guides } }];
 
-  if (guides !== undefined) runtimeInputs.push({ path: [], input: { guides } });
+  for (let itemIndex = 0; itemIndex < inputs.length; itemIndex++) {
+    const entry = inputs[itemIndex];
+    const slots = new Array<IRTrackLayoutSlot>(entry.slots.length);
 
-  for (const [itemIndex, entry] of inputs.entries()) {
-    const slots: Array<IRTrackLayoutSlot> = [];
-
-    for (const [slotIndex, slot] of entry.slots.entries()) {
+    for (let slotIndex = 0; slotIndex < entry.slots.length; slotIndex++) {
+      const slot = entry.slots[slotIndex];
       if (slot === null) {
-        slots.push(null);
+        slots[slotIndex] = null;
         continue;
       }
 
@@ -132,7 +152,7 @@ export const lowerTrackLayout = (context: InputEmbedContext, input: TrackLayoutI
       const rawChild = wrapped ? slot.child : slot;
       const justify = wrapped ? slot.justify : undefined;
       if (rawChild === null) {
-        slots.push(justify === undefined ? null : { child: null, justify });
+        slots[slotIndex] = justify === undefined ? null : { child: null, justify };
         continue;
       }
 
@@ -145,30 +165,31 @@ export const lowerTrackLayout = (context: InputEmbedContext, input: TrackLayoutI
         });
       }
 
-      roots.push(...normalized.providerDependencies.roots);
-      providers.push(...normalized.providerDependencies.providers);
-      authoringSites.push(...normalized.authoringSites);
+      if (normalized.providerDependencies.roots.length > 0) roots.push(...normalized.providerDependencies.roots);
+      if (normalized.providerDependencies.providers.length > 0)
+        providers.push(...normalized.providerDependencies.providers);
+      if (normalized.authoringSites.length > 0) authoringSites.push(...normalized.authoringSites);
 
-      const prefix = wrapped
-        ? (['children', itemIndex, 'slots', slotIndex, 'child'] as const)
-        : (['children', itemIndex, 'slots', slotIndex] as const);
-      for (const binding of normalized.runtimeInputs ?? []) {
-        runtimeInputs.push({ ...binding, path: [...prefix, ...binding.path.slice(1)] });
+      if (normalized.runtimeInputs !== undefined && normalized.runtimeInputs.length > 0) {
+        const prefix = wrapped
+          ? (['children', itemIndex, 'slots', slotIndex, 'child'] as const)
+          : (['children', itemIndex, 'slots', slotIndex] as const);
+        for (const binding of normalized.runtimeInputs) {
+          runtimeInputs.push({ ...binding, path: [...prefix, ...binding.path.slice(1)] });
+        }
       }
 
-      slots.push(
-        wrapped
-          ? { child: normalized.children[0], ...(justify === undefined ? {} : { justify }) }
-          : normalized.children[0],
-      );
+      slots[slotIndex] = wrapped
+        ? { child: normalized.children[0], ...(justify === undefined ? {} : { justify }) }
+        : normalized.children[0];
     }
 
-    items.push({ ...entry, slots });
+    items[itemIndex] = { ...entry, slots };
   }
 
   return {
     node: createNode(items),
-    runtimeInputs: Object.freeze(runtimeInputs),
+    runtimeInputs: runtimeInputs.length === 0 ? EMPTY_RUNTIME_INPUTS : Object.freeze(runtimeInputs),
     providerDependencies: { roots, providers },
     ...(authoringSites.length === 0 ? {} : { authoringSites: Object.freeze(authoringSites) }),
   };

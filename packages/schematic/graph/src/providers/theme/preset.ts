@@ -4,14 +4,19 @@ import { ThemeMode } from '@retikz/core';
 import type { GraphThemeResolution } from '../../contract';
 import { GraphStatus, GraphType } from '../../shared';
 
+const defaultGraphThemePresetCache = new WeakMap<CanonicalTheme, GraphThemeResolution>();
+
 /**
  * 根据当前 Core Theme 生成内置的 Neutral Graph 默认样式与状态规则基线
  * @param theme 当前生效的完整 Core Theme
  * @returns 包含 Entity、Relation、Group、Block 默认配置及语义状态规则的基线结果
  */
 export const getDefaultGraphThemePreset = (theme: CanonicalTheme): GraphThemeResolution => {
+  const cached = defaultGraphThemePresetCache.get(theme);
+  if (cached !== undefined) return cached;
+
   const foreground = theme.mode === ThemeMode.Light ? '#777777' : '#888888';
-  return {
+  const preset: GraphThemeResolution = {
     defaults: {
       entity: {
         style: {
@@ -91,4 +96,6 @@ export const getDefaultGraphThemePreset = (theme: CanonicalTheme): GraphThemeRes
       },
     ],
   };
+  defaultGraphThemePresetCache.set(theme, preset);
+  return preset;
 };

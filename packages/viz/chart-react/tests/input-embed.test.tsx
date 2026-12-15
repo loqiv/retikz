@@ -72,7 +72,7 @@ describe('Chart React InputEmbed 路由', () => {
         { x: 1, y: 3, species: 'versicolor' },
         { x: 2, y: 5, species: 'versicolor' },
       ],
-      dataRef: 'iris.rows',
+      dataReference: 'iris.rows',
       layout: { width: 640, height: 360 },
       encodings: {
         x: 'x',
@@ -93,7 +93,7 @@ describe('Chart React InputEmbed 路由', () => {
     const reactInput = inputOf(RegressionChart, {
       children: (
         <>
-          <ChartData rows={regressionInput.rows} reference={regressionInput.dataRef} />
+          <ChartData rows={regressionInput.rows} reference={regressionInput.dataReference} />
           <ChartLayout layout={regressionInput.layout} />
           <RegressionEncodings {...regressionInput.encodings} />
           <RegressionProperties {...regressionInput.properties} />
@@ -112,7 +112,7 @@ describe('Chart React InputEmbed 路由', () => {
         { income: 1000, lifeExpectancy: 60, population: 1_000_000 },
         { income: 2000, lifeExpectancy: 70, population: 2_000_000 },
       ],
-      dataRef: 'countries',
+      dataReference: 'countries',
       layout: { width: 800, height: 500 },
       encodings: {
         x: { field: 'income', scale: { operation: { type: 'log', name: 'incomeScale' } } },
@@ -129,7 +129,7 @@ describe('Chart React InputEmbed 路由', () => {
     const reactInput = inputOf(BubbleChart, {
       children: (
         <>
-          <ChartData rows={bubbleInput.rows} reference={bubbleInput.dataRef} />
+          <ChartData rows={bubbleInput.rows} reference={bubbleInput.dataReference} />
           <ChartLayout layout={bubbleInput.layout} />
           <BubbleEncodings {...bubbleInput.encodings} />
           <BubbleProperties {...bubbleInput.properties} />
@@ -147,7 +147,7 @@ describe('Chart React InputEmbed 路由', () => {
         { x: 0, y: 1, size: 2, region: 'north' },
         { x: 1, y: 2, size: 3, region: 'south' },
       ],
-      dataRef: 'rows',
+      dataReference: 'rows',
       layout: { width: 640, height: 360 },
       encodings: {
         x: { aggregate: { kind: 'mean', field: 'x', as: 'meanX' } },
@@ -164,7 +164,7 @@ describe('Chart React InputEmbed 路由', () => {
     const reactInput = inputOf(ScatterChart, {
       children: (
         <>
-          <ChartData rows={pointInput.rows} reference={pointInput.dataRef} />
+          <ChartData rows={pointInput.rows} reference={pointInput.dataReference} />
           <ChartLayout layout={pointInput.layout} />
           <ScatterEncodings {...pointInput.encodings} />
           <ScatterProperties {...pointInput.properties} />

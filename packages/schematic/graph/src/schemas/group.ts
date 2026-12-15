@@ -1,4 +1,4 @@
-import { GraphicElementOpacitySchema, NodeLabelSchema, NodeSchema, ScopePropsSchema, Side } from '@retikz/core';
+import { GraphicElementOpacitySchema, NodeLabelSchema, NodeSchema, ScopePropertiesSchema, Side } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { SurfaceSchema } from '@retikz/standard/presentation';
@@ -60,7 +60,7 @@ export const GroupCaptionSchema = strictObject({
 export const GroupSchema = strictObject({
   namespace: literal(GRAPH_NAMESPACE).describe('Graph semantic element namespace.'),
   type: literal(GraphType.Group).describe('Group Source composite discriminator.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   defaultGraph: GraphDefaultsSchema.optional().describe('Optional sparse Graph defaults for visible descendants.'),
   graphRules: array(GraphRuleSchema).optional().describe('Optional ordered Graph rules for visible descendants.'),
   caption: GroupCaptionSchema.optional().describe('Structured caption placed inside the shell.'),

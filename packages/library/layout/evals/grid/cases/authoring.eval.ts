@@ -3,7 +3,7 @@ import type { input } from 'zod';
 import type { GridLayoutSchema } from '../../../src';
 import type { LayoutCase } from '../../create-suite';
 
-const base = { namespace: 'layout', type: 'gridLayout' } as const;
+const base = { namespace: 'layout', type: 'grid' } as const;
 const fixed = { kind: 'fixed', value: 20 } as const;
 const node = { kind: 'grid', child: { type: 'node', position: [0, 0], text: 'A' } } as const satisfies NonNullable<
   input<typeof GridLayoutSchema>['children']
@@ -65,15 +65,14 @@ export const cases: Array<LayoutCase<input<typeof GridLayoutSchema>>> = [
     expected: {
       ...base,
       columns: [fixed],
-      columnGap: 8,
-      rowGap: 3,
+      gap: { column: 8, row: 3 },
       justifyContent: 'center',
       alignContent: 'end',
       justifyItems: 'start',
       alignItems: 'stretch',
       children: [{ ...node, justifySelf: 'end', alignSelf: 'first-baseline' }],
     },
-    wrong: { columnGap: 3, rowGap: 8 },
+    wrong: { gap: { column: 3, row: 8 } },
   },
   {
     id: 'G04',

@@ -2,7 +2,7 @@ import type { PathPrimitive, RectPrimitive, SceneResource } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../../src/svg';
-import { buildPrim } from '../../../src/svg';
+import { buildPrimitive } from '../../../src/svg';
 import { renderPaintDefs } from './resource-fixtures';
 
 const rect = (fill: RectPrimitive['fill']): RectPrimitive => ({
@@ -14,22 +14,22 @@ const rect = (fill: RectPrimitive['fill']): RectPrimitive => ({
   fill,
 });
 
-describe('buildPrim — PaintValue fill 分派', () => {
+describe('buildPrimitive — PaintValue fill 分派', () => {
   it('纯色 string → fill attribute', () => {
-    const el = buildPrim(rect('red'));
+    const el = buildPrimitive(rect('red'));
 
     expect(el.attrs.fill).toBe('red');
   });
 
   it('var() 纯色 → 走 inline style.fill、attribute 为 undefined', () => {
-    const el = buildPrim(rect('var(--bg)'));
+    const el = buildPrimitive(rect('var(--bg)'));
 
     expect(el.attrs.fill).toBeUndefined();
     expect((el.style as { fill?: string }).fill).toBe('var(--bg)');
   });
 
   it('resourceRef → fill="url(#prefix-id)"（经 paintRefUrl）', () => {
-    const el = buildPrim(rect({ kind: 'resourceRef', id: 'paint-1' }), {
+    const el = buildPrimitive(rect({ kind: 'resourceRef', id: 'paint-1' }), {
       paintRefUrl: id => `url(#X-${id})`,
     });
 
@@ -37,19 +37,19 @@ describe('buildPrim — PaintValue fill 分派', () => {
   });
 
   it('contextStroke→填充="context-stroke"', () => {
-    const el = buildPrim(rect({ kind: 'contextStroke' }));
+    const el = buildPrimitive(rect({ kind: 'contextStroke' }));
 
     expect(el.attrs.fill).toBe('context-stroke');
   });
 
   it('resourceRef 缺省 paintRefUrl → url(#id)', () => {
-    const el = buildPrim(rect({ kind: 'resourceRef', id: 'paint-2' }));
+    const el = buildPrimitive(rect({ kind: 'resourceRef', id: 'paint-2' }));
 
     expect(el.attrs.fill).toBe('url(#paint-2)');
   });
 });
 
-describe('buildPrim — PaintValue stroke 分派', () => {
+describe('buildPrimitive — PaintValue stroke 分派', () => {
   const path: PathPrimitive = {
     type: 'path',
     commands: [
@@ -60,7 +60,7 @@ describe('buildPrim — PaintValue stroke 分派', () => {
   };
 
   it('resourceRef → stroke="url(#prefix-id)"（经 paintRefUrl）', () => {
-    const el = buildPrim(path, {
+    const el = buildPrimitive(path, {
       paintRefUrl: id => `url(#X-${id})`,
     });
 
@@ -68,7 +68,7 @@ describe('buildPrim — PaintValue stroke 分派', () => {
   });
 
   it('var() 纯色 stroke → 走 inline style.stroke', () => {
-    const el = buildPrim({ ...path, stroke: 'var(--outline)' });
+    const el = buildPrimitive({ ...path, stroke: 'var(--outline)' });
 
     expect(el.attrs.stroke).toBeUndefined();
     expect((el.style as { stroke?: string }).stroke).toBe('var(--outline)');

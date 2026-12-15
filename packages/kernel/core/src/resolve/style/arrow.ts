@@ -23,7 +23,7 @@ export const mergeArrowDefaults = (parent: IRArrowDetail, own: IRArrowDetail): I
 };
 
 /** 标记外观继承所需的端点位置、默认配置与路径主色 */
-type MarkAppearanceResolveContext = {
+type MarkAppearanceMergeContext = {
   /** 箭头所在端点；沿线标记省略此字段 */
   endpoint?: 'start' | 'end';
   /** 当前作用域的有效默认配置 */
@@ -33,9 +33,9 @@ type MarkAppearanceResolveContext = {
 };
 
 /** 合并共用、端点和标记自身的外观；提供路径主色时以该色覆盖标记主色 */
-const resolveMarkAppearance = (
+const mergeMarkAppearance = (
   mark: IRMarkStyle,
-  { endpoint, scopeDefaults, masterColor }: MarkAppearanceResolveContext,
+  { endpoint, scopeDefaults, masterColor }: MarkAppearanceMergeContext,
 ): IRMarkStyle => {
   const detail = scopeDefaults.path?.arrow;
   if (detail === undefined) return masterColor === undefined ? mark : { ...mark, color: masterColor };
@@ -50,15 +50,15 @@ const resolveMarkAppearance = (
 };
 
 /** 为已有沿线标记补齐箭头共用外观，并应用路径主色 */
-export const resolvePathMarks = (
+export const mergePathMarks = (
   marks: Array<IRPathMark> | undefined,
   scopeDefaults: MergedScopeDefaults,
   masterColor: string | undefined,
 ): Array<IRPathMark> | undefined => {
   if (marks === undefined) return undefined;
   return marks.map(item => ({
-    ...resolveMarkAppearance(item, { scopeDefaults, masterColor }),
-    pos: item.pos,
+    ...mergeMarkAppearance(item, { scopeDefaults, masterColor }),
+    position: item.position,
     ...(item.positionMode === undefined ? {} : { positionMode: item.positionMode }),
     ...(item.positionGeometry === undefined ? {} : { positionGeometry: item.positionGeometry }),
     ...(item.rotate === undefined ? {} : { rotate: item.rotate }),
@@ -66,7 +66,7 @@ export const resolvePathMarks = (
 };
 
 /** 为显式存在的端点箭头应用对应默认，不创建缺省端点 */
-export const resolvePathArrows = (
+export const mergePathArrows = (
   arrow: IRPathArrow | undefined,
   scopeDefaults: MergedScopeDefaults,
   masterColor: string | undefined,
@@ -76,7 +76,7 @@ export const resolvePathArrows = (
   for (const endpoint of ['start', 'end'] as const) {
     const source = arrow[endpoint];
     if (source === undefined) continue;
-    const style = resolveMarkAppearance(source, { endpoint, scopeDefaults, masterColor });
+    const style = mergeMarkAppearance(source, { endpoint, scopeDefaults, masterColor });
     result[endpoint] = {
       ...style,
       endpointOverlap: source.endpointOverlap ?? scopeDefaults.path?.arrow?.[endpoint]?.endpointOverlap,

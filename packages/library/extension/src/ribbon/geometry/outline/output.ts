@@ -12,7 +12,7 @@ export const styledPrimitiveFromOutline = (
   outline: { commands: Array<PathCommand>; points: Array<IRPosition> },
   appearance: CompiledPathAppearance,
 ): PathPrimitive => {
-  const strokeRequested = appearance.strokeEnabled;
+  const strokeRequested = appearance.isStrokeEnabled;
   const primitive: PathPrimitive = {
     type: 'path',
     commands: outline.commands,

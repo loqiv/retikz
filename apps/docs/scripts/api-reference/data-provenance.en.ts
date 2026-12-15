@@ -90,8 +90,8 @@ const translations: Partial<Record<string, string>> = {
   '读一行的组级源序标记；bin / summarize 输出行可能携带':
     'Reads group source indices, which may be present on bin / summarize output rows',
   给每行打源序标记: 'Assigns source index markers to rows',
-  '已有行级或组级来源身份保持不变；未标记行才使用当前数组下标。object spread 会保留可枚举 symbol 属性，resolveFieldPath / JSON 都忽略它':
-    'Preserves existing row or group provenance; only unmarked rows use their current array index. Object spread preserves enumerable symbol properties, while resolveFieldPath and JSON ignore them',
+  '已有行级或组级来源身份保持不变；未标记行才使用当前数组下标。object spread 会保留可枚举 symbol 属性，readFieldPath / JSON 都忽略它':
+    'Preserves existing row or group provenance; only unmarked rows use their current array index. Object spread preserves enumerable symbol properties, while readFieldPath and JSON ignore them',
 };
 const missing = new Set<string>();
 

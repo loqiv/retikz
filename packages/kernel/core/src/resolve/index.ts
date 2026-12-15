@@ -33,7 +33,7 @@ export {
   mergeGraphicStyle,
   mergeNodeLabelDefaults,
   resolveGraphicOpacity,
-  resolvePathLabel,
+  mergePathLabel,
 } from './style';
 export type { GraphicOpacityResolution, MergedScopeDefaults } from './style';
 export { DEFAULT_BOUNDARY_LABEL, DEFAULT_TEXT_LINE_HEIGHT_FACTOR, resolveTextMetrics } from './text';

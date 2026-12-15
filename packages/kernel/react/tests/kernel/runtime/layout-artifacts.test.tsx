@@ -29,7 +29,7 @@ describe('<Layout onArtifacts>', () => {
     expect(onArtifacts).not.toHaveBeenCalled();
   });
 
-  it('未显式开启 captureArtifacts 时始终不触发 onArtifacts', async () => {
+  it('未显式开启 shouldCaptureArtifacts 时始终不触发 onArtifacts', async () => {
     const onArtifacts = vi.fn();
     const onCompileResult = vi.fn();
     const container = document.createElement('div');
@@ -53,7 +53,7 @@ describe('<Layout onArtifacts>', () => {
     container.remove();
   });
 
-  it('显式开启 captureArtifacts 后，普通 Node 编译通知空的不可变产物数组', async () => {
+  it('显式开启 shouldCaptureArtifacts 后，普通 Node 编译通知空的不可变产物数组', async () => {
     const onArtifacts = vi.fn();
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -61,7 +61,7 @@ describe('<Layout onArtifacts>', () => {
 
     await act(() => {
       root.render(
-        <Layout reconciler={{ captureArtifacts: true }} onArtifacts={onArtifacts}>
+        <Layout reconciler={{ shouldCaptureArtifacts: true }} onArtifacts={onArtifacts}>
           <Node id="a" position={[0, 0]} text="A" />
         </Layout>,
       );
@@ -75,7 +75,7 @@ describe('<Layout onArtifacts>', () => {
     container.remove();
   });
 
-  it('动态将 reconciler 切换为 captureArtifacts: true 后重建会话并触发 onArtifacts', async () => {
+  it('动态将 reconciler 切换为 shouldCaptureArtifacts: true 后重建会话并触发 onArtifacts', async () => {
     const onArtifacts = vi.fn();
     const ir: IRScene = {
       version: 1,
@@ -93,7 +93,7 @@ describe('<Layout onArtifacts>', () => {
     expect(onArtifacts).not.toHaveBeenCalled();
 
     await act(() => {
-      root.render(<Layout ir={ir} reconciler={{ captureArtifacts: true }} onArtifacts={onArtifacts} />);
+      root.render(<Layout ir={ir} reconciler={{ shouldCaptureArtifacts: true }} onArtifacts={onArtifacts} />);
     });
 
     expect(onArtifacts).toHaveBeenCalledTimes(1);
@@ -106,7 +106,7 @@ describe('<Layout onArtifacts>', () => {
 
   it('父组件更新不重复通知相同输入的产物', async () => {
     const onArtifacts = vi.fn();
-    const reconciler = { captureArtifacts: true } as const;
+    const reconciler = { shouldCaptureArtifacts: true } as const;
     const ir: IRScene = {
       version: 1,
       type: 'scene',
@@ -147,7 +147,7 @@ describe('<Layout onArtifacts>', () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
-    const reconciler = { captureArtifacts: true } as const;
+    const reconciler = { shouldCaptureArtifacts: true } as const;
     const renderLayout = (tick: number) => (
       <div data-tick={tick}>
         <Layout
@@ -176,7 +176,7 @@ describe('<Layout onArtifacts>', () => {
     container.remove();
   });
 
-  it('从 captureArtifacts: true 切换为 false 且更换回调时，不向新回调泄露上一帧产物', async () => {
+  it('从 shouldCaptureArtifacts: true 切换为 false 且更换回调时，不向新回调泄露上一帧产物', async () => {
     const firstCallback = vi.fn();
     const secondCallback = vi.fn();
     const ir: IRScene = {
@@ -189,13 +189,13 @@ describe('<Layout onArtifacts>', () => {
     const root = createRoot(container);
 
     await act(() => {
-      root.render(<Layout ir={ir} reconciler={{ captureArtifacts: true }} onArtifacts={firstCallback} />);
+      root.render(<Layout ir={ir} reconciler={{ shouldCaptureArtifacts: true }} onArtifacts={firstCallback} />);
     });
 
     expect(firstCallback).toHaveBeenCalledTimes(1);
 
     await act(() => {
-      root.render(<Layout ir={ir} reconciler={{ captureArtifacts: false }} onArtifacts={secondCallback} />);
+      root.render(<Layout ir={ir} reconciler={{ shouldCaptureArtifacts: false }} onArtifacts={secondCallback} />);
     });
 
     expect(secondCallback).not.toHaveBeenCalled();
@@ -204,7 +204,7 @@ describe('<Layout onArtifacts>', () => {
     container.remove();
   });
 
-  it('reconciler 在省略与 captureArtifacts: false 之间切换时不重复发布或触发 onArtifacts', async () => {
+  it('reconciler 在省略与 shouldCaptureArtifacts: false 之间切换时不重复发布或触发 onArtifacts', async () => {
     const onArtifacts = vi.fn();
     const onCompileResult = vi.fn();
     const ir: IRScene = {
@@ -227,7 +227,7 @@ describe('<Layout onArtifacts>', () => {
       root.render(
         <Layout
           ir={ir}
-          reconciler={{ captureArtifacts: false }}
+          reconciler={{ shouldCaptureArtifacts: false }}
           onArtifacts={onArtifacts}
           onCompileResult={onCompileResult}
         />,

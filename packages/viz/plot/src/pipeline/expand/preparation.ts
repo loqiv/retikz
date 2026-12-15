@@ -27,7 +27,7 @@ import { RetikzPlotError } from '../../error';
 import { isSingleMark } from '../../resolve';
 import { resolveComposition, resolveFacetPanels } from '../../resolve/composition';
 import type { IRPlot, IRPlotMark } from '../../schemas';
-import { preparePlotRegistries, prepareRows, resolvePlotDataExecution } from './data';
+import { preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
 import type { PlotsLoweringOptions } from './types';
 
 /** 读取内置图元的局部 Data 变换声明 */
@@ -166,7 +166,7 @@ export const preparePlotData = async <TSource = never>(
     'root',
     descriptor,
     rootResolution,
-    resolvePlotDataExecution(spec.dataExecution, 'root'),
+    getPlotDataExecution(spec.dataExecution, 'root'),
     request.lineage,
   );
   const marks: Array<Extract<DataTransformPreparation<TSource>, { kind: 'ready' }> | undefined> = [];
@@ -179,7 +179,7 @@ export const preparePlotData = async <TSource = never>(
             `mark[${index}]`,
             { kind: 'result', model },
             resolution,
-            resolvePlotDataExecution(spec.dataExecution, 'marks'),
+            getPlotDataExecution(spec.dataExecution, 'marks'),
             resolution.stages.length === 0 ? undefined : request.lineage,
           ),
     );

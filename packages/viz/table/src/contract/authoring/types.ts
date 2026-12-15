@@ -17,7 +17,7 @@ export type InputTableDetailColumn = Omit<IRTableDetailColumn, 'header'> & {
 /** 与宿主框架无关的明细表格输入配置 */
 export type InputDetailTableConfig = Omit<IRDetailTable, 'namespace' | 'type' | 'data' | 'structure'> & {
   /** 运行时绑定的外部数据集引用名 */
-  dataRef: string;
+  dataReference: string;
   /** 可选数据字段模型 */
   model?: IRDataModel;
   /** 按展示顺序声明的明细列列表 */

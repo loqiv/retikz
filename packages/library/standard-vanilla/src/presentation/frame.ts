@@ -6,9 +6,16 @@ import {
   RetikzStandardErrorCode,
 } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
-import type { InputChild, InputEmbed, InputEmbedAdapter, InputEmbedContribution, InputNode } from '@retikz/vanilla';
+import type {
+  InputChild,
+  InputEmbed,
+  InputEmbedAdapter,
+  InputEmbedAuthoringSite,
+  InputEmbedContribution,
+  InputNode,
+} from '@retikz/vanilla';
 
-import { standardFrameEmbedKind } from '../constants';
+import { STANDARD_FRAME_EMBED_KIND } from '../constants';
 
 /**
  * 以 Vanilla 节点形式提供的画框主标题或辅助说明输入
@@ -61,7 +68,7 @@ export const frameDescription = (input: IRFrameDescription): IRFrameDescription 
  * @description 在 `normalizeScene` 阶段归一化正文子项以及节点形式的主标题与辅助说明，生成画框复合节点并汇总画框与子内容所需的编译依赖提供器和作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`、正文包含非核心节点子项，或节点形式的标题与说明未能归一化为单个含文本的核心节点，下沉时会抛出 `RetikzStandardError`
  */
 export const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame> = {
-  kind: standardFrameEmbedKind,
+  kind: STANDARD_FRAME_EMBED_KIND,
   lower: (props, context) => {
     const { children, title: sourceTitle, description: sourceDescription, id, ...input } = props;
     const normalizeChildren = context.normalizeChildren;
@@ -74,16 +81,18 @@ export const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame> = {
     }
 
     const normalizedChildren = normalizeChildren(children);
-    if (!normalizedChildren.children.every(isFrameNode)) {
-      throw new RetikzStandardError({
-        code: RetikzStandardErrorCode.AuthoringInvalid,
-        message: 'Standard Frame only accepts direct Node children.',
-        details: { childCount: normalizedChildren.children.length },
-      });
+    for (const child of normalizedChildren.children) {
+      if (!isFrameNode(child)) {
+        throw new RetikzStandardError({
+          code: RetikzStandardErrorCode.AuthoringInvalid,
+          message: 'Standard Frame only accepts direct Node children.',
+          details: { childCount: normalizedChildren.children.length },
+        });
+      }
     }
 
-    const frameChildren = normalizedChildren.children.filter(isFrameNode);
-    const sites = [...normalizedChildren.authoringSites];
+    const frameChildren = normalizedChildren.children as Array<FrameNode>;
+    let mutableSites: Array<InputEmbedAuthoringSite> | undefined;
     const normalizeHeader = (header: InputFrame['title'], field: 'title' | 'description') => {
       if (header === undefined || !('type' in header)) return header;
       const normalized = normalizeChildren([header]);
@@ -94,7 +103,10 @@ export const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame> = {
           message: `Frame ${field} requires exactly one text-bearing Node.`,
           details: { header: field },
         });
-      sites.push(...normalized.authoringSites);
+      if (normalized.authoringSites.length > 0) {
+        mutableSites ??= [...normalizedChildren.authoringSites];
+        mutableSites.push(...normalized.authoringSites);
+      }
       const { type, position, aliasIds, text, ...properties } = node;
       void type;
       void position;
@@ -103,6 +115,7 @@ export const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame> = {
     };
     const title = normalizeHeader(sourceTitle, 'title');
     const description = normalizeHeader(sourceDescription, 'description');
+    const sites = mutableSites ?? normalizedChildren.authoringSites;
 
     return {
       node: createFrame({

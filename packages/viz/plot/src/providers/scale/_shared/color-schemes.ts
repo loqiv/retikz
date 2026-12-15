@@ -55,7 +55,7 @@ export const safeExtent = (values: Array<number>): [number, number] => {
 export type ColorSchemeResolver = (name: string) => (t: number) => string;
 
 /** 内置配色方案名到 `d3-scale-chromatic` 插值函数的映射表 */
-export const SCHEME_INTERPOLATORS: Record<BuiltinPlotColorScheme, (t: number) => string> = {
+export const INTERPOLATOR_BY_COLOR_SCHEME: Record<BuiltinPlotColorScheme, (t: number) => string> = {
   [BuiltinPlotColorScheme.Blues]: d3InterpolateBlues,
   [BuiltinPlotColorScheme.Greens]: d3InterpolateGreens,
   [BuiltinPlotColorScheme.Greys]: d3InterpolateGreys,
@@ -90,7 +90,7 @@ export const builtinColorSchemeInterpolator: ColorSchemeResolver = name => {
     throw new RetikzPlotError(`plot: unknown color scheme "${name}"; register it via options.colorSchemes`);
   }
 
-  return SCHEME_INTERPOLATORS[name as BuiltinPlotColorScheme];
+  return INTERPOLATOR_BY_COLOR_SCHEME[name as BuiltinPlotColorScheme];
 };
 
 /**
@@ -101,7 +101,7 @@ export const builtinColorSchemeInterpolator: ColorSchemeResolver = name => {
 export const createColorSchemeResolver =
   (custom?: Record<string, (t: number) => string>): ColorSchemeResolver =>
   name => {
-    if (BUILTIN_COLOR_SCHEMES.has(name)) return SCHEME_INTERPOLATORS[name as BuiltinPlotColorScheme];
+    if (BUILTIN_COLOR_SCHEMES.has(name)) return INTERPOLATOR_BY_COLOR_SCHEME[name as BuiltinPlotColorScheme];
 
     const customInterpolator = custom?.[name];
     if (customInterpolator !== undefined) return customInterpolator;

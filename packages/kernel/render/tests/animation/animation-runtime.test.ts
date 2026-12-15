@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createClock,
   prefersReducedMotion,
-  resolveAnimationEnabled,
+  shouldEnableAnimation,
   sceneAnimationDurationMs,
-  sceneHasAnimations,
-  sceneHasAutoplayTrigger,
+  hasSceneAnimations,
+  hasSceneAutoplayTrigger,
 } from '../../src/animation/runtime';
 
 /**
@@ -69,35 +69,35 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('sceneHasAnimations', () => {
+describe('hasSceneAnimations', () => {
   it('无任何动画 → false', () => {
-    expect(sceneHasAnimations(scene([rect()]))).toBe(false);
+    expect(hasSceneAnimations(scene([rect()]))).toBe(false);
   });
 
   it('元素级 track → true', () => {
-    expect(sceneHasAnimations(scene([rect({ animations: [track()] })]))).toBe(true);
+    expect(hasSceneAnimations(scene([rect({ animations: [track()] })]))).toBe(true);
   });
 
   it('嵌套 group 子元素动画 → 递归命中 true', () => {
-    expect(sceneHasAnimations(scene([group([group([rect({ animations: [track()] })])])]))).toBe(true);
+    expect(hasSceneAnimations(scene([group([group([rect({ animations: [track()] })])])]))).toBe(true);
   });
 
   it('scene 根镜头 track（无元素动画）→ true', () => {
-    expect(sceneHasAnimations(scene([rect()], [cameraTrack()]))).toBe(true);
+    expect(hasSceneAnimations(scene([rect()], [cameraTrack()]))).toBe(true);
   });
 
   it('空 animations 数组不算动画 → false', () => {
-    expect(sceneHasAnimations(scene([rect({ animations: [] })], []))).toBe(false);
+    expect(hasSceneAnimations(scene([rect({ animations: [] })], []))).toBe(false);
   });
 });
 
-describe('sceneHasAutoplayTrigger', () => {
+describe('hasSceneAutoplayTrigger', () => {
   it('trigger 缺省 → 自动播放 true', () => {
-    expect(sceneHasAutoplayTrigger(scene([rect({ animations: [track()] })]))).toBe(true);
+    expect(hasSceneAutoplayTrigger(scene([rect({ animations: [track()] })]))).toBe(true);
   });
 
   it('trigger=load → 自动播放 true', () => {
-    expect(sceneHasAutoplayTrigger(scene([rect({ animations: [track({ trigger: 'load' })] })]))).toBe(true);
+    expect(hasSceneAutoplayTrigger(scene([rect({ animations: [track({ trigger: 'load' })] })]))).toBe(true);
   });
 
   it('全为 visible / manual / onEvent → 不自动播 false', () => {
@@ -107,7 +107,7 @@ describe('sceneHasAutoplayTrigger', () => {
       rect({ animations: [track({ trigger: { onEvent: 'click' } })] }),
     ]);
 
-    expect(sceneHasAutoplayTrigger(s)).toBe(false);
+    expect(hasSceneAutoplayTrigger(s)).toBe(false);
   });
 
   it('混入一个 load → true', () => {
@@ -116,15 +116,15 @@ describe('sceneHasAutoplayTrigger', () => {
       rect({ animations: [track({ trigger: 'load' })] }),
     ]);
 
-    expect(sceneHasAutoplayTrigger(s)).toBe(true);
+    expect(hasSceneAutoplayTrigger(s)).toBe(true);
   });
 
   it('group 内自动播放 track → 递归命中 true', () => {
-    expect(sceneHasAutoplayTrigger(scene([group([rect({ animations: [track()] })])]))).toBe(true);
+    expect(hasSceneAutoplayTrigger(scene([group([rect({ animations: [track()] })])]))).toBe(true);
   });
 
   it('根镜头自动播放 track → true', () => {
-    expect(sceneHasAutoplayTrigger(scene([rect()], [cameraTrack()]))).toBe(true);
+    expect(hasSceneAutoplayTrigger(scene([rect()], [cameraTrack()]))).toBe(true);
   });
 });
 
@@ -174,18 +174,18 @@ describe('prefersReducedMotion', () => {
   });
 });
 
-describe('resolveAnimationEnabled', () => {
+describe('shouldEnableAnimation', () => {
   it('未显式配置时跟随系统偏好', () => {
-    expect(resolveAnimationEnabled(undefined, false)).toBe(true);
-    expect(resolveAnimationEnabled(undefined, true)).toBe(false);
+    expect(shouldEnableAnimation(undefined, false)).toBe(true);
+    expect(shouldEnableAnimation(undefined, true)).toBe(false);
   });
 
   it('显式 true 覆盖减少动态效果偏好', () => {
-    expect(resolveAnimationEnabled(true, true)).toBe(true);
+    expect(shouldEnableAnimation(true, true)).toBe(true);
   });
 
   it('显式 false 覆盖系统默认开启', () => {
-    expect(resolveAnimationEnabled(false, false)).toBe(false);
+    expect(shouldEnableAnimation(false, false)).toBe(false);
   });
 });
 

@@ -1,9 +1,9 @@
 import type { PlotsLoweringOptions } from '@retikz/plot';
 
+import { ChartType } from '../../_chart';
 import type { ChartThemeDefinition } from '../../_chart/contract';
 import type { ChartProviderContribution } from '../../_chart/providers';
 import { createChartProviderContribution } from '../../_chart/providers';
-import { ChartFamily } from '../constants';
 import { scatterChartDefinition } from './recipe';
 
 /**
@@ -17,7 +17,7 @@ export const createScatterChartProviderContribution = (
   lowerOptions: PlotsLoweringOptions = {},
 ): ChartProviderContribution =>
   createChartProviderContribution({
-    family: ChartFamily.Point,
+    family: ChartType.Point,
     recipe: scatterChartDefinition,
     chartThemeDefinitions,
     lowerOptions,

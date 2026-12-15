@@ -24,7 +24,7 @@ import type { TexLoweringOptions, TexLoweringResult } from './types';
 export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOptions): TexLowerer => {
   const cache = new Map<string, TexLoweringResult<LoweredTex>>();
   return (content, style) => {
-    const key = JSON.stringify([style.fontSize, content.displayMode ?? false, content.tex]);
+    const key = `${style.fontSize}:${content.displayMode ? 1 : 0}:${content.tex}`;
     const cached = cache.get(key);
     if (cached !== undefined) {
       if (!cached.ok) options?.onDiagnostic?.(cached.diagnostic);
@@ -40,7 +40,7 @@ export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOp
         result = {
           ok: false,
           diagnostic: { kind: 'mathjax-error', source: content.tex, message },
-          cacheable: true,
+          isCacheable: true,
         };
       } else {
         result = lowerMathJaxSvg(svg, style.fontSize, content.tex);
@@ -53,13 +53,13 @@ export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOp
           source: content.tex,
           message: safeThrownDetail(error),
         },
-        cacheable: false,
+        isCacheable: false,
       };
     }
 
     if (!result.ok) {
       options?.onDiagnostic?.(result.diagnostic);
-      if (result.cacheable) cache.set(key, result);
+      if (result.isCacheable) cache.set(key, result);
       return null;
     }
 

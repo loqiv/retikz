@@ -1,6 +1,6 @@
 // TODO-动画系统重设计: 下个版本重新设计动画模型、轨道预设契约与跨后端播放机制
 
-import type { IRAnimationOrigin, IRAnimationTrack } from './schemas';
+import type { AnimationDirection, IRAnimationOrigin, IRAnimationTrack } from './schemas';
 import { AnimationProperty } from './schemas';
 
 /** 动画预设的公共配置项，各预设会在此基础上提供各自的默认时长与缓动 */
@@ -21,41 +21,41 @@ export type AnimationPresetOptions = {
 /** 合并动画预设的公共字段与预设默认值 */
 const applyBase = (
   base: { duration: number; easing: NonNullable<IRAnimationTrack['easing']> },
-  opts: AnimationPresetOptions,
+  options: AnimationPresetOptions,
 ): Pick<IRAnimationTrack, 'duration' | 'easing' | 'delay' | 'trigger'> => ({
-  duration: opts.duration ?? base.duration,
-  easing: opts.easing ?? base.easing,
-  ...(opts.delay !== undefined ? { delay: opts.delay } : {}),
-  ...(opts.trigger !== undefined ? { trigger: opts.trigger } : {}),
+  duration: options.duration ?? base.duration,
+  easing: options.easing ?? base.easing,
+  ...(options.delay !== undefined ? { delay: options.delay } : {}),
+  ...(options.trigger !== undefined ? { trigger: options.trigger } : {}),
 });
 
 /**
  * 创建淡入动画轨道，将不透明度从 `0` 过渡到 `1`
- * @param opts 可选动画配置；默认时长 `400ms`、缓动 `'ease-out'`
+ * @param options 可选动画配置；默认时长 `400ms`、缓动 `'ease-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const fadeIn = (opts: AnimationPresetOptions = {}): IRAnimationTrack => ({
+export const fadeIn = (options: AnimationPresetOptions = {}): IRAnimationTrack => ({
   property: AnimationProperty.Opacity,
   keyframes: [
     { at: 0, value: 0 },
     { at: 1, value: 1 },
   ],
-  ...applyBase({ duration: 400, easing: 'ease-out' }, opts),
+  ...applyBase({ duration: 400, easing: 'ease-out' }, options),
 });
 
 /**
  * 创建描边绘制动画轨道，将路径绘制进度从 `0` 过渡到 `1`
  * @description 仅对带有描边的图形元素有效
- * @param opts 可选动画配置；默认时长 `600ms`、缓动 `'ease-in-out'`
+ * @param options 可选动画配置；默认时长 `600ms`、缓动 `'ease-in-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const drawOn = (opts: AnimationPresetOptions = {}): IRAnimationTrack => ({
+export const drawOn = (options: AnimationPresetOptions = {}): IRAnimationTrack => ({
   property: AnimationProperty.PathDraw,
   keyframes: [
     { at: 0, value: 0 },
     { at: 1, value: 1 },
   ],
-  ...applyBase({ duration: 600, easing: 'ease-in-out' }, opts),
+  ...applyBase({ duration: 600, easing: 'ease-in-out' }, options),
 });
 
 /** `scaleIn` 缩放入场预设的配置项 */
@@ -71,17 +71,17 @@ export type ScaleInOptions = AnimationPresetOptions & {
 
 /**
  * 创建缩放入场动画轨道，将缩放倍率从 `from` 均匀过渡到 `1`
- * @param opts 可选配置；默认 `from: 0.8`、时长 `400ms`、缓动 `'ease-out'`
+ * @param options 可选配置；默认 `from: 0.8`、时长 `400ms`、缓动 `'ease-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const scaleIn = (opts: ScaleInOptions = {}): IRAnimationTrack => ({
+export const scaleIn = (options: ScaleInOptions = {}): IRAnimationTrack => ({
   property: AnimationProperty.Scale,
   keyframes: [
-    { at: 0, value: opts.from ?? 0.8 },
+    { at: 0, value: options.from ?? 0.8 },
     { at: 1, value: 1 },
   ],
-  ...(opts.origin !== undefined ? { origin: opts.origin } : {}),
-  ...applyBase({ duration: 400, easing: 'ease-out' }, opts),
+  ...(options.origin !== undefined ? { origin: options.origin } : {}),
+  ...applyBase({ duration: 400, easing: 'ease-out' }, options),
 });
 
 /** `slideIn` 滑入预设的配置项 */
@@ -100,16 +100,16 @@ export type SlideInOptions = AnimationPresetOptions & {
 
 /**
  * 创建滑入动画轨道，沿水平或垂直方向从 `offset` 平移至 `0`
- * @param opts 可选配置；默认沿 `'x'` 轴、起始位移 `-20`、时长 `400ms`、缓动 `'ease-out'`
+ * @param options 可选配置；默认沿 `'x'` 轴、起始位移 `-20`、时长 `400ms`、缓动 `'ease-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const slideIn = (opts: SlideInOptions = {}): IRAnimationTrack => ({
-  property: (opts.axis ?? 'x') === 'y' ? AnimationProperty.TranslateY : AnimationProperty.TranslateX,
+export const slideIn = (options: SlideInOptions = {}): IRAnimationTrack => ({
+  property: (options.axis ?? 'x') === 'y' ? AnimationProperty.TranslateY : AnimationProperty.TranslateX,
   keyframes: [
-    { at: 0, value: opts.offset ?? -20 },
+    { at: 0, value: options.offset ?? -20 },
     { at: 1, value: 0 },
   ],
-  ...applyBase({ duration: 400, easing: 'ease-out' }, opts),
+  ...applyBase({ duration: 400, easing: 'ease-out' }, options),
 });
 
 /** `colorShift` 变色预设的配置项 */
@@ -128,16 +128,16 @@ export type ColorShiftOptions = AnimationPresetOptions & {
 /**
  * 创建颜色过渡动画轨道，将填充或描边色从 `from` 过渡到 `to`
  * @description 渲染层按 OKLCH 空间执行颜色插值
- * @param opts 颜色起止值与可选动画配置；默认作用于 `'fill'` 通道、时长 `400ms`、缓动 `'ease-in-out'`
+ * @param options 颜色起止值与可选动画配置；默认作用于 `'fill'` 通道、时长 `400ms`、缓动 `'ease-in-out'`
  * @returns 可直接挂入 `animations` 的 `IRAnimationTrack`
  */
-export const colorShift = (opts: ColorShiftOptions): IRAnimationTrack => ({
-  property: (opts.channel ?? 'fill') === 'stroke' ? AnimationProperty.Stroke : AnimationProperty.Fill,
+export const colorShift = (options: ColorShiftOptions): IRAnimationTrack => ({
+  property: (options.channel ?? 'fill') === 'stroke' ? AnimationProperty.Stroke : AnimationProperty.Fill,
   keyframes: [
-    { at: 0, value: opts.from },
-    { at: 1, value: opts.to },
+    { at: 0, value: options.from },
+    { at: 1, value: options.to },
   ],
-  ...applyBase({ duration: 400, easing: 'ease-in-out' }, opts),
+  ...applyBase({ duration: 400, easing: 'ease-in-out' }, options),
 });
 
 /** `cameraTo` 镜头过渡预设的配置项 */
@@ -151,16 +151,16 @@ export type CameraToOptions = AnimationPresetOptions & {
 /**
  * 创建场景镜头过渡动画轨道，将根 `viewBox` 从 `from` 平滑移动到 `to`
  * @description 应挂在场景根级 `animations` 上使用
- * @param opts 起止视口区域与可选动画配置；默认时长 `800ms`、缓动 `'ease-in-out'`
+ * @param options 起止视口区域与可选动画配置；默认时长 `800ms`、缓动 `'ease-in-out'`
  * @returns 可直接挂入场景根 `animations` 的 `IRAnimationTrack`
  */
-export const cameraTo = (opts: CameraToOptions): IRAnimationTrack => ({
+export const cameraTo = (options: CameraToOptions): IRAnimationTrack => ({
   property: AnimationProperty.ViewBox,
   keyframes: [
-    { at: 0, value: opts.from },
-    { at: 1, value: opts.to },
+    { at: 0, value: options.from },
+    { at: 1, value: options.to },
   ],
-  ...applyBase({ duration: 800, easing: 'ease-in-out' }, opts),
+  ...applyBase({ duration: 800, easing: 'ease-in-out' }, options),
 });
 
 /** `loop` 循环包装函数的配置项 */
@@ -171,19 +171,19 @@ export type LoopOptions = {
    */
   iterations?: IRAnimationTrack['iterations'];
   /** 每次循环的播放方向（如 `'alternate'` 往返播放） */
-  direction?: IRAnimationTrack['direction'];
+  direction?: AnimationDirection;
 };
 
 /**
  * 为动画轨道叠加循环次数与播放方向，返回新轨道对象
  * @param track 原始动画轨道，不会被修改
- * @param opts 循环配置；默认无限循环（`'infinite'`）
+ * @param options 循环配置；默认无限循环（`'infinite'`）
  * @returns 叠加循环属性后的新 `IRAnimationTrack`
  */
-export const loop = (track: IRAnimationTrack, opts: LoopOptions = {}): IRAnimationTrack => ({
+export const loop = (track: IRAnimationTrack, options: LoopOptions = {}): IRAnimationTrack => ({
   ...track,
-  iterations: opts.iterations ?? 'infinite',
-  ...(opts.direction !== undefined ? { direction: opts.direction } : {}),
+  iterations: options.iterations ?? 'infinite',
+  ...(options.direction !== undefined ? { direction: options.direction } : {}),
 });
 
 /**

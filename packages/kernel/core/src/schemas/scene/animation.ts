@@ -34,6 +34,9 @@ export const AnimationProperty = {
   ViewBox: 'viewBox',
 } as const;
 
+/** 内置可动画属性通道名联合 */
+export type AnimationProperty = ValueOf<typeof AnimationProperty>;
+
 /** 具名缓动预设（与 CSS 缓动关键字一致）；轨道或关键帧也可使用三次贝塞尔四元组 */
 export const AnimationEasing = {
   Linear: 'linear',
@@ -43,6 +46,9 @@ export const AnimationEasing = {
   EaseInOut: 'ease-in-out',
 } as const;
 
+/** 缓动预设名联合 */
+export type AnimationEasing = ValueOf<typeof AnimationEasing>;
+
 /** 每次迭代的播放方向（与 Web Animations / CSS `animation-direction` 语义一致） */
 export const AnimationDirection = {
   Normal: 'normal',
@@ -50,6 +56,9 @@ export const AnimationDirection = {
   Alternate: 'alternate',
   AlternateReverse: 'alternate-reverse',
 } as const;
+
+/** 播放方向名联合 */
+export type AnimationDirection = ValueOf<typeof AnimationDirection>;
 
 /** 动画活动区间外的取值保持方式（与 Web Animations / CSS `animation-fill-mode` 语义一致） */
 export const AnimationFill = {
@@ -59,20 +68,11 @@ export const AnimationFill = {
   Both: 'both',
 } as const;
 
-/** 内置动画播放触发方式关键字 */
-export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'manual' } as const;
-
-/** 内置可动画属性通道名联合 */
-export type AnimationProperty = ValueOf<typeof AnimationProperty>;
-
-/** 缓动预设名联合 */
-export type AnimationEasing = ValueOf<typeof AnimationEasing>;
-
-/** 播放方向名联合 */
-export type AnimationDirection = ValueOf<typeof AnimationDirection>;
-
 /** 填充模式名联合 */
 export type AnimationFill = ValueOf<typeof AnimationFill>;
+
+/** 内置动画播放触发方式关键字 */
+export const AnimationTrigger = { Load: 'load', Visible: 'visible', Manual: 'manual' } as const;
 
 /** 触发器关键字联合（不含 { onEvent } 对象形态） */
 export type AnimationTrigger = ValueOf<typeof AnimationTrigger>;

@@ -149,8 +149,8 @@ it('端点和内联箭头保留显式绘画和描边覆盖', () => {
             lineJoin: 'bevel',
           },
         },
-        marks: [0.5].map(pos => ({
-          pos,
+        marks: [0.5].map(position => ({
+          position,
           shape: 'stealth',
           stroke: gradient,
           fill: gradient,

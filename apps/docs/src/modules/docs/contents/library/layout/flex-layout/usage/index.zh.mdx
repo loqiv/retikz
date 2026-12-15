@@ -9,7 +9,7 @@ description: 声明 FlexLayout 容器与子项，控制方向、尺寸间距、�
 
 容器的 `children` 是一组子项，每项通过 `child` 承载图形。React 用 `FlexLayoutItem` 表达子项，Vanilla 与 IR 使用 `{ kind: 'flex', child: ... }`。下面先展示分配空间后的效果，四种接入代码则从两个内容尺寸的子项开始，说明最小组合关系。
 
-<ComponentPreview files="/library/layout/flex-layout/entry" hideCode size="sm" />
+<ComponentPreview files="/library/layout/flex-layout/entry" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
@@ -56,7 +56,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'flexLayout',
+      type: 'flex',
       gap: 12,
       children: [
         { kind: 'flex', child: { type: 'node', text: 'A' } },
@@ -106,7 +106,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'flexLayout',
+      type: 'flex',
       gap: 12,
       children: [
         { kind: 'flex', child: { type: 'node', text: 'A' } },
@@ -436,7 +436,7 @@ console.log(renderToSvg(compileToScene(input).scene));
     {
       name: 'guides',
       kind: 'property',
-      type: 'LayoutGuideInput',
+      type: 'InputLayoutGuides',
       description:
         '仅宿主侧（React / Vanilla）可用的调试辅助框投影，可传 `layoutGuides`、`createLayoutGuides(...)`、自定义函数或 `{ draw, scope }`；不写入 Source IR。',
     },

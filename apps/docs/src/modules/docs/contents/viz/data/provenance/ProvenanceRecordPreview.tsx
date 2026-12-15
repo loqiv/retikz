@@ -39,7 +39,7 @@ export const ProvenanceRecordPreview: FC<ProvenanceRecordPreviewProps> = props =
             <Layout theme={{ name: 'docs.logic' }} viewBox={{ x: 0, y: 0, width: 210, height: (rows.length + 1) * 26 }}>
               <PreviewDetailTable
                 id="lineage-result"
-                dataRef="result"
+                dataReference="result"
                 rows={displayRows}
                 layout={{
                   columnSize: { kind: 'fixed', value: 70 },

@@ -2,10 +2,10 @@ import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
 import type { DataRecord } from '../shared';
-import { coerceValue, resolveValueCoercer } from './coerce';
+import { coerceValue, getValueCoercer } from './coerce';
 import { FieldMeasurementType } from './constants';
 import type { FieldSourcePathMap, FieldMeasurementTypeMap, CanonicalFieldValue } from './contract';
-import { physicalFieldPathOf, prepareFieldReader, resolveFieldPath } from './field';
+import { physicalFieldPathOf, prepareFieldReader, readFieldPath } from './field';
 
 /** 按最终字段类型把自定义 parser 输出收窄到 canonical 值域 */
 const asParsedValue = (value: CanonicalFieldValue, type: FieldMeasurementType): CanonicalFieldValue => {
@@ -42,7 +42,7 @@ export const resolveDataRows = (
     const parser = parsers?.get(logical);
     const convert =
       parser === undefined
-        ? resolveValueCoercer(type)
+        ? getValueCoercer(type)
         : (value: unknown) => {
             try {
               return asParsedValue(parser(value), type);
@@ -85,7 +85,7 @@ export const assertBoundData = (
     let missingCount = 0;
 
     for (let index = 0; index < limit; index++) {
-      const raw = resolveFieldPath(rows[index], logical);
+      const raw = readFieldPath(rows[index], logical);
       if (isCoercedValid(coerceValue(raw, type), type)) {
         valid = true;
         break;

@@ -1,4 +1,5 @@
 import { createOpenStringSchema, JsonObjectSchema } from '@retikz/foundation';
+import type { ValueOf } from '@retikz/foundation';
 import { strictObject } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
@@ -12,16 +13,19 @@ export const BuiltinTableCellFormatter = {
   Boolean: 'boolean',
 } as const;
 
+/** 内置单元格格式化器名称取值 */
+export type BuiltinTableCellFormatter = ValueOf<typeof BuiltinTableCellFormatter>;
+
 /** 校验内置与自定义注册的单元格格式化器名称 */
 export const TableCellFormatterNameSchema = createOpenStringSchema(BuiltinTableCellFormatter).describe(
   'Exact registered Cell formatter provider name. Whitespace is preserved.',
 );
 
 /** 校验单元格格式化能力的注册名称与 JSON 选项 */
-export const TableFormatterRefSchema = strictObject({
+export const TableFormatterReferenceSchema = strictObject({
   name: TableCellFormatterNameSchema,
   options: JsonObjectSchema.optional().describe('JSON options validated by the selected formatter provider.'),
 }).describe('Reference to a registered Cell formatter provider and its JSON options.');
 
 /** 单元格格式化器引用 IR */
-export type IRTableFormatterRef = ZodInfer<typeof TableFormatterRefSchema>;
+export type IRTableFormatterReference = ZodInfer<typeof TableFormatterReferenceSchema>;

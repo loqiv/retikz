@@ -1,7 +1,7 @@
 import { resolveBoxSpacing, safeThrownDetail } from '@retikz/core';
 
 import type { SemanticTableModel, TableStructureOutput } from '../../contract';
-import { TableStructureOutputSchema } from '../../contract/structure/output';
+import { TableStructureOutputSchema } from '../../contract/structure';
 import { RetikzTableError } from '../../error';
 import { resolveTableStructureRegistry, requireTableStructureDefinition } from '../../providers/structure';
 import type { IRManualTableStructure, IRTableStructureOperation } from '../../schemas';
@@ -80,10 +80,13 @@ export const resolveTableStructure = (
   try {
     const registry = resolveTableStructureRegistry(options.structureDefinitions);
     const definition = requireTableStructureDefinition(operation.kind, registry);
-    const preciseOperation = definition.schema.parse(operation) as IRTableStructureOperation;
+    const isBuiltin = operation.kind === TableStructureKind.Manual || operation.kind === TableStructureKind.Detail;
+    const preciseOperation =
+      isBuiltin && options.skipBuiltinSchemaValidation === true
+        ? operation
+        : (definition.schema.parse(operation) as IRTableStructureOperation);
     const context = createTableStructureContext(options.data, options.datasets ?? {}, options.preparedData);
     const rawOutput = definition.build(preciseOperation as never, context);
-    const isBuiltin = operation.kind === TableStructureKind.Manual || operation.kind === TableStructureKind.Detail;
     const output = isBuiltin ? rawOutput : (TableStructureOutputSchema.parse(rawOutput) as TableStructureOutput);
     const manualRows =
       operation.kind === TableStructureKind.Manual ? (operation as IRManualTableStructure).rows : undefined;

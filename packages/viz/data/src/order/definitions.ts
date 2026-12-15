@@ -6,27 +6,39 @@ import { freezeDefinitions } from '../shared';
 import type { FieldOrderContext, FieldOrderDefinition } from './contract';
 import { defineFieldOrder } from './contract';
 
-/** 按固定文本序与任意长度 ASCII 整数片段比较类别，不改写原始值 */
-const compareNatural = (a: string | number, b: string | number): number => {
-  const left = String(a).match(/[0-9]+|[^0-9]+/g) ?? [];
-  const right = String(b).match(/[0-9]+|[^0-9]+/g) ?? [];
-  for (let index = 0; index < Math.min(left.length, right.length); index++) {
+const tokenizeNatural = (value: string | number): Array<{ numeric: boolean; key: string }> => {
+  const parts = String(value).match(/[0-9]+|[^0-9]+/g) ?? [];
+  return parts.map(part => {
+    const code = part.charCodeAt(0);
+    const numeric = code >= 48 && code <= 57;
+    return { numeric, key: numeric ? part.replace(/^0+/, '') : part };
+  });
+};
+
+const compareNaturalTokens = (
+  left: ReadonlyArray<{ numeric: boolean; key: string }>,
+  right: ReadonlyArray<{ numeric: boolean; key: string }>,
+): number => {
+  const limit = Math.min(left.length, right.length);
+  for (let index = 0; index < limit; index++) {
     const aPart = left[index];
     const bPart = right[index];
-    const aNumeric = /^[0-9]/.test(aPart);
-    const bNumeric = /^[0-9]/.test(bPart);
-    if (aNumeric !== bNumeric) return aNumeric ? -1 : 1;
-    const aKey = aNumeric ? aPart.replace(/^0+/, '') : aPart;
-    const bKey = bNumeric ? bPart.replace(/^0+/, '') : bPart;
-    if (aNumeric && aKey.length !== bKey.length) return aKey.length - bKey.length;
-    if (aKey !== bKey) return aKey < bKey ? -1 : 1;
+    if (aPart.numeric !== bPart.numeric) return aPart.numeric ? -1 : 1;
+    if (aPart.numeric && aPart.key.length !== bPart.key.length) return aPart.key.length - bPart.key.length;
+    if (aPart.key !== bPart.key) return aPart.key < bPart.key ? -1 : 1;
   }
   return left.length - right.length;
 };
 
+/** 按固定文本序与任意长度 ASCII 整数片段比较类别，不改写原始值 */
+const compareNatural = (a: string | number, b: string | number): number =>
+  compareNaturalTokens(tokenizeNatural(a), tokenizeNatural(b));
+
 /** 同一类别域的比较模式只需判断一次 */
 const compareCategories = (a: string | number, b: string | number, numeric: boolean): number =>
   numeric ? (a === b ? 0 : a < b ? -1 : 1) : String(a).localeCompare(String(b));
+
+const compareAppearance: FieldOrderDefinition['compare'] = () => 0;
 
 const compareAscending: FieldOrderDefinition['compare'] = (a, b, context) =>
   compareCategories(
@@ -35,27 +47,51 @@ const compareAscending: FieldOrderDefinition['compare'] = (a, b, context) =>
     context.values.every(value => typeof value === 'number'),
   );
 
-/** ⚡域排序时准备内置升序比较；自定义定义保留原比较器与调用接收者 */
+const compareDescending: FieldOrderDefinition['compare'] = (a, b, context) =>
+  -compareAscending(a, b, context) || context.values.indexOf(b) - context.values.indexOf(a);
+
+const compareNaturalDescending: FieldOrderDefinition['compare'] = (a, b) => -compareNatural(a, b);
+
+/** 判断是否为内置出现序定义（无需拷贝排序） */
+export const isBuiltinAppearanceOrder = (definition: FieldOrderDefinition): boolean =>
+  definition.compare === compareAppearance;
+
+/** ⚡域排序时准备内置比较器；自定义定义保留原比较器与调用接收者 */
 export const prepareCategoryComparator = (definition: FieldOrderDefinition, context: FieldOrderContext) => {
   if (definition.compare === compareAscending) {
     const numeric = context.values.every(value => typeof value === 'number');
     return (a: string | number, b: string | number) => compareCategories(a, b, numeric);
+  }
+  if (definition.compare === compareDescending) {
+    const numeric = context.values.every(value => typeof value === 'number');
+    const positions = new Map<string | number, number>();
+    for (let index = 0; index < context.values.length; index++) positions.set(context.values[index], index);
+    return (a: string | number, b: string | number) =>
+      -compareCategories(a, b, numeric) || (positions.get(b) ?? -1) - (positions.get(a) ?? -1);
+  }
+  if (definition.compare === compareNatural || definition.compare === compareNaturalDescending) {
+    const direction = definition.compare === compareNaturalDescending ? -1 : 1;
+    const tokens = new Map<string | number, Array<{ numeric: boolean; key: string }>>();
+    for (const value of context.values) tokens.set(value, tokenizeNatural(value));
+    return (a: string | number, b: string | number) =>
+      direction * compareNaturalTokens(tokens.get(a) ?? tokenizeNatural(a), tokens.get(b) ?? tokenizeNatural(b));
   }
   return (a: string | number, b: string | number) => definition.compare(a, b, context);
 };
 
 /** 内置分类排序规则列表，包含出现序、升降序与自然升降序共 5 种 */
 export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeDefinitions([
-  defineFieldOrder({ name: BuiltinCategoryOrderMode.Appearance, compare: () => 0 }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.Appearance, compare: compareAppearance }),
   defineFieldOrder({ name: BuiltinCategoryOrderMode.Ascending, compare: compareAscending }),
-  defineFieldOrder({
-    name: BuiltinCategoryOrderMode.Descending,
-    compare: (a, b, context) =>
-      -compareAscending(a, b, context) || context.values.indexOf(b) - context.values.indexOf(a),
-  }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.Descending, compare: compareDescending }),
   defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalAscending, compare: compareNatural }),
-  defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalDescending, compare: (a, b) => -compareNatural(a, b) }),
+  defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalDescending, compare: compareNaturalDescending }),
 ]);
+
+/** 共享只读内置分类排序注册表 */
+export const DEFAULT_FIELD_ORDER_REGISTRY: ReadonlyMap<string, FieldOrderDefinition> = createReadonlyMap(
+  new Map(BUILTIN_FIELD_ORDERS.map(definition => [definition.name, definition])),
+);
 
 /**
  * 合并请求内的分类顺序定义，禁止重复和覆盖内置名称
@@ -66,6 +102,7 @@ export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeD
 export const resolveFieldOrderRegistry = (
   definitions: ReadonlyArray<FieldOrderDefinition> = [],
 ): ReadonlyMap<string, FieldOrderDefinition> => {
+  if (definitions.length === 0) return DEFAULT_FIELD_ORDER_REGISTRY;
   const registry = new Map(BUILTIN_FIELD_ORDERS.map(definition => [definition.name, definition]));
   for (const definition of definitions) {
     if (!definition.name.trim()) throw new RetikzDataError('data: field order name must be non-blank');

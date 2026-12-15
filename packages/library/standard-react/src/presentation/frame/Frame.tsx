@@ -1,5 +1,5 @@
-import type { HydrationEventProps, NodeProps, ReactInputEmbedContext } from '@retikz/react';
-import { convertReactToInputScene, Node } from '@retikz/react';
+import type { HydrationEventProps, NodeProps, ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { convertReactToInputScene, mapReactItemKey, Node } from '@retikz/react';
 import type { InputFrame, InputFrameHeaderNode } from '@retikz/standard-vanilla/presentation';
 import { frameInputEmbedAdapter } from '@retikz/standard-vanilla/presentation';
 import type { InputFrameConfig } from '@retikz/standard/presentation';
@@ -14,10 +14,11 @@ import type { StandardEmbeddableComponent } from '../../embeddable-component';
  * 内容画框组件 `Frame` 的属性配置
  * @description 继承 `@retikz/standard/presentation` 的 `InputFrameConfig`（外框样式、内边距、标题间距、标题排列方向与作用域属性），并通过 `children` 声明正文核心节点及可选的 `FrameTitle`、`FrameDescription` 标记组件；主标题与辅助说明既可通过 `title`/`description` 属性提供，也可通过对应子标记组件提供，但同一项不可同时使用两种方式
  */
-export type FrameProps = Omit<InputFrameConfig, 'children'> & {
-  /** 画框正文的核心 `Node` 子元素（至少需要一个），以及可选的单个 `FrameTitle` 与单个 `FrameDescription` 标记组件（允许用 `Fragment` 分组） */
-  children: ReactNode;
-};
+export type FrameProps = Omit<InputFrameConfig, 'children' | 'key'> &
+  ReactItemKeyProps & {
+    /** 画框正文的核心 `Node` 子元素（至少需要一个），以及可选的单个 `FrameTitle` 与单个 `FrameDescription` 标记组件（允许用 `Fragment` 分组） */
+    children: ReactNode;
+  };
 
 /** 从 `NodeProps` 中移除由画框自动计算的定位、别名与宿主事件字段，并在未提供 `text` 时要求传入非空 `children` */
 type FrameHeaderProps<TNode extends NodeProps> = TNode extends NodeProps
@@ -155,7 +156,7 @@ const readFrameParts = (children: ReactNode): FrameParts => {
  * @throws `RetikzStandardError` 当 `title` 或 `description` 同时通过属性和子标记组件提供时抛出
  */
 const createFrameInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const { children, ...input } = props as FrameProps;
+  const { children, ...input } = mapReactItemKey(props as FrameProps);
   const parts = readFrameParts(children);
   for (const header of ['title', 'description'] as const) {
     if (input[header] !== undefined && parts[header] !== undefined)

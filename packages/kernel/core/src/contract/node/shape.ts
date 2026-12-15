@@ -4,8 +4,7 @@ import type { ZodType } from 'zod';
 
 import type { BlendMode, PathFillRule, PathLineCap, PathLineJoin } from '../../schemas';
 import type { Anchor, Side } from '../../shared';
-import type { CanonicalDropShadow } from '../scene';
-import type { PaintValue, ScenePrimitive } from '../scene';
+import type { CanonicalDropShadow, PaintValue, ScenePrimitive } from '../scene';
 
 /** Shape provider 接收到的命名 anchor：标准方位名或 shape 自定义扩展名 */
 export type ShapeAnchorName = OpenString<Anchor>;
@@ -169,8 +168,8 @@ export type ShapeDefinition = InputShapeDefinition<JsonObject>;
  * 创建可注入编译配置的形状定义，保留定义时的参数类型检查
  * @description 将返回值加入 CompileOptions.shapes 后，节点可通过 shape 引用其 name。此函数不注册形状，也不解析实例参数
  * @template TParams 由 paramsSchema 解析得到的 JSON 对象类型，各形状回调接收同一参数类型
- * @param def 形状名称、参数 schema 与几何及绘制回调
+ * @param definition 形状名称、参数 schema 与几何及绘制回调
  * @returns 原定义对象，类型转换为可存入形状注册表的 ShapeDefinition；不复制或修改输入
  */
-export const defineShape = <TParams extends JsonObject>(def: InputShapeDefinition<TParams>): ShapeDefinition =>
-  def as unknown as ShapeDefinition;
+export const defineShape = <TParams extends JsonObject>(definition: InputShapeDefinition<TParams>): ShapeDefinition =>
+  definition as unknown as ShapeDefinition;

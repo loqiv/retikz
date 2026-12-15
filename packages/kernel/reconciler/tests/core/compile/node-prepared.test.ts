@@ -36,7 +36,7 @@ const createFixture = (lowerTex?: TexLowerer) => {
       ...shared.layout,
       scopeDefaults: {},
       mode: 'light',
-      gatingOn: lowerTex !== undefined,
+      isInlineMathEnabled: lowerTex !== undefined,
       irPath: [],
       warn: () => {},
     });

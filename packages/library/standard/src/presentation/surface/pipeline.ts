@@ -8,10 +8,9 @@ import type {
   LayoutAxisProposal,
   LayoutProposal,
 } from '@retikz/core';
-import { LayoutOverflow, requiredLayoutProbe } from '@retikz/layout';
+import { LayoutOverflow, requireLayoutProbe } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
-import { roundedRectClip, roundedRectPath } from '../../_shared/geometry';
+import { RetikzStandardError, RetikzStandardErrorCode, roundedRectClip, roundedRectPath } from '../../_shared';
 import { resolveSurface } from './resolve';
 import type { CanonicalSurface } from './resolve';
 import type { IRSurface } from './schema';
@@ -204,7 +203,7 @@ export const compileSurfaceContent = (
  */
 export const compileSurface = (sourceSurface: IRSurface, context: CompositeCompileContext): CompositeCompileResult =>
   compileSurfaceContent(sourceSurface, context, (next, proposal) => {
-    const result = requiredLayoutProbe(next, next.selectSourceChild(['child']), proposal);
+    const result = requireLayoutProbe(next, next.selectSourceChild(['child']), proposal);
     return { bounds: result.allocationBounds, size: result.slotSize, children: [next.replay(result)] };
   });
 
@@ -223,29 +222,56 @@ export const evaluateSurface = (source: IRSurface, context: CompositeCompileCont
   const surface = resolveSurface(source);
   const next = context.withScope(surface);
   const proposal = childProposal(surface, next.proposal);
-  const probe = next.measureChild(next.selectSourceChild(['child']), proposal, axis);
+  const exactX = next.proposal.x.kind === LayoutAxisProposalKind.Exact;
+  const exactY = next.proposal.y.kind === LayoutAxisProposalKind.Exact;
+  // ⚡父级精确提案已完全决定所查轴尺寸，校验内边距契约后直接返回，跳过子项测量
+  if (axis === 'x' && exactX) {
+    return { kind: 'contribution', contribution: { axis: 'x', width: next.proposal.x.value } };
+  }
+  if (axis === 'y' && exactY) {
+    return { kind: 'contribution', contribution: { axis: 'y', height: next.proposal.y.value } };
+  }
+  if (axis === 'both' && exactX && exactY) {
+    return {
+      kind: 'contribution',
+      contribution: { axis: 'both', width: next.proposal.x.value, height: next.proposal.y.value },
+    };
+  }
+  const measureAxis = axis === 'both' ? (exactX ? 'y' : exactY ? 'x' : 'both') : axis;
+  const probe = next.measureChild(next.selectSourceChild(['child']), proposal, measureAxis);
   if (probe.kind === 'failed') return next.raise(probe.failure);
 
   const { result } = probe;
-  switch (result.axis) {
-    case 'x':
-      return {
-        kind: 'contribution',
-        contribution: { axis: 'x', width: surfaceAxisSize(next.proposal.x, result.width, axisPadding(surface, 'x')) },
-      };
-    case 'y':
-      return {
-        kind: 'contribution',
-        contribution: { axis: 'y', height: surfaceAxisSize(next.proposal.y, result.height, axisPadding(surface, 'y')) },
-      };
-    default:
-      return {
-        kind: 'contribution',
-        contribution: {
-          axis: 'both',
-          width: surfaceAxisSize(next.proposal.x, result.width, axisPadding(surface, 'x')),
-          height: surfaceAxisSize(next.proposal.y, result.height, axisPadding(surface, 'y')),
-        },
-      };
+  if (axis === 'x') {
+    return {
+      kind: 'contribution',
+      contribution: {
+        axis: 'x',
+        width: surfaceAxisSize(next.proposal.x, result.axis === 'x' ? result.width : 0, axisPadding(surface, 'x')),
+      },
+    };
   }
+  if (axis === 'y') {
+    return {
+      kind: 'contribution',
+      contribution: {
+        axis: 'y',
+        height: surfaceAxisSize(next.proposal.y, result.axis === 'y' ? result.height : 0, axisPadding(surface, 'y')),
+      },
+    };
+  }
+  return {
+    kind: 'contribution',
+    contribution: {
+      axis: 'both',
+      width:
+        next.proposal.x.kind === LayoutAxisProposalKind.Exact
+          ? next.proposal.x.value
+          : (result.axis === 'y' ? 0 : result.width) + axisPadding(surface, 'x'),
+      height:
+        next.proposal.y.kind === LayoutAxisProposalKind.Exact
+          ? next.proposal.y.value
+          : (result.axis === 'x' ? 0 : result.height) + axisPadding(surface, 'y'),
+    },
+  };
 };

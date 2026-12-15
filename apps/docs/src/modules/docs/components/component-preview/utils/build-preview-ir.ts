@@ -1,4 +1,4 @@
-import type { CoreProviderContribution, IRScene, IRTheme, IRViewBox } from '@retikz/core';
+import type { CompositeInputBinding, CoreProviderContribution, IRScene, IRTheme, IRViewBox } from '@retikz/core';
 import { convertReactToInputScene, isEmbeddableMarked, Layout, Scope } from '@retikz/react';
 import type { ScopeStyleProps } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
@@ -50,6 +50,8 @@ export type PreviewIR = {
   /** 供 IR / Vanilla 源码展示使用的高层 Source IR */
   sourceIr: IRScene;
   contributions: Array<CoreProviderContribution>;
+  /** 布局 guides 等非 JSON 运行时输入绑定（仅 Vanilla 视图透传，不进入 IR） */
+  runtimeInputs?: ReadonlyArray<CompositeInputBinding>;
   width?: number | string;
   height?: number | string;
   /** Layout 传入的编译选项 */
@@ -85,6 +87,7 @@ export const buildPreviewIR = (Component: ComponentPreviewDemoComponent, lang: L
           ir: props.ir,
           sourceIr: props.ir,
           contributions: [] as Array<CoreProviderContribution>,
+          runtimeInputs: undefined,
         };
   const isLayout = rootElement?.type === Layout;
   const viewBox = isLayout ? rootElement.props.viewBox : undefined;
@@ -113,6 +116,7 @@ export const buildPreviewIR = (Component: ComponentPreviewDemoComponent, lang: L
     ir,
     sourceIr,
     contributions: [...normalized.contributions],
+    ...(normalized.runtimeInputs?.length ? { runtimeInputs: [...normalized.runtimeInputs] } : {}),
     ...hostDimensions,
     compile: isLayout ? props.compile : undefined,
   };

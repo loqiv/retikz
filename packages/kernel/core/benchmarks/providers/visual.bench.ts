@@ -1,4 +1,4 @@
-﻿import type { MarkEmitContext, PatternEmitContext, ScenePrimitive } from '@retikz/core';
+import type { MarkEmitContext, PatternEmitContext, ScenePrimitive } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
@@ -40,7 +40,7 @@ for (const [family, definitions] of [
               stroke: context.stroke,
               fill: ['times', 'plus', 'check'].includes(definition.name) ? 'none' : context.fill,
             });
-            if (definition.hollow) expect(result[0]).toMatchObject({ strokeWidth: context.strokeWidth });
+            if (definition.isHollow) expect(result[0]).toMatchObject({ strokeWidth: context.strokeWidth });
             if (context.dashPattern)
               expect(result[0]).toMatchObject({
                 dashPattern: [3, 2],

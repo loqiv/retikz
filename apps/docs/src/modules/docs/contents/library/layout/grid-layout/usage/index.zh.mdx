@@ -9,7 +9,7 @@ description: 声明网格轨道、子项放置与跨度，配置对齐分布、�
 
 安装与依赖配置见[快速开始](/library/layout/get-start)。下方先预览固定列、份额列与跨列标题的典型效果；紧随其后的四种接入代码则从两个简单节点 `A`、`B` 开始，展示最小接入骨架：
 
-<ComponentPreview files="/library/layout/grid-layout/entry" hideCode size="sm" />
+<ComponentPreview files="/library/layout/grid-layout/entry" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
@@ -33,7 +33,7 @@ export const Example = () => (
         { kind: 'fixed', value: 80 },
         { kind: 'fixed', value: 80 },
       ]}
-      columnGap={12}
+      gap={12}
     >
       <GridLayoutItem>
         <Node text="A" />
@@ -62,12 +62,12 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'gridLayout',
+      type: 'grid',
       columns: [
         { kind: 'fixed', value: 80 },
         { kind: 'fixed', value: 80 },
       ],
-      columnGap: 12,
+      gap: 12,
       children: [
         { kind: 'grid', child: { type: 'node', text: 'A' } },
         { kind: 'grid', child: { type: 'node', text: 'B' } },
@@ -93,7 +93,7 @@ const input = scene({
         { kind: 'fixed', value: 80 },
         { kind: 'fixed', value: 80 },
       ],
-      columnGap: 12,
+      gap: 12,
       children: [
         { kind: 'grid', child: { type: 'node', text: 'A' } },
         { kind: 'grid', child: { type: 'node', text: 'B' } },
@@ -120,12 +120,12 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'gridLayout',
+      type: 'grid',
       columns: [
         { kind: 'fixed', value: 80 },
         { kind: 'fixed', value: 80 },
       ],
-      columnGap: 12,
+      gap: 12,
       children: [
         { kind: 'grid', child: { type: 'node', text: 'A' } },
         { kind: 'grid', child: { type: 'node', text: 'B' } },
@@ -142,7 +142,7 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 
 ## 轨道定义与容器空间
 
-`columns` 和 `rows` 用结构化轨道定义决定每一列和每一行如何求尺寸，与容器的 `size`、`padding`、`columnGap` 和 `rowGap` 共同确定内容区与各槽位边界。
+`columns` 和 `rows` 用结构化轨道定义决定每一列和每一行如何求尺寸，与容器的 `size`、`padding` 和 `gap` 共同确定内容区与各槽位边界。
 
 | 轨道 `kind` | 写法                                                                           | 尺寸策略                                                                                     |
 | ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
@@ -155,12 +155,12 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 
 固定列保留指定宽度，份额列按比例分享容器中扣除内边距、间距和固定列后剩余的有限空间。
 
-| 属性                 | 可用值                                                                      | 解释                                                       |
-| -------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `columns`            | 轨道数组；本节用 `{ kind: 'fixed', value }`、`{ kind: 'fraction', factor }` | 至少一列；固定值非负，份额系数大于 0                       |
-| `size.x / size.y`    | `IRLayoutAxisSize`（`content` / `fixed` / `fill`）                          | 容器的物理宽、高：按内容求尺寸、固定尺寸或接收父级有限空间 |
-| `padding`            | 非负数，或按 `x` / `y` / 四边配置的对象                                     | 从容器四边留出内边距，剩余部分为内容区                     |
-| `columnGap / rowGap` | 非负数                                                                      | 分别控制列间距和行间距；跨度区域包含内部间距               |
+| 属性              | 可用值                                                                      | 解释                                                         |
+| ----------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `columns`         | 轨道数组；本节用 `{ kind: 'fixed', value }`、`{ kind: 'fraction', factor }` | 至少一列；固定值非负，份额系数大于 0                         |
+| `size.x / size.y` | `IRLayoutAxisSize`（`content` / `fixed` / `fill`）                          | 容器的物理宽、高：按内容求尺寸、固定尺寸或接收父级有限空间   |
+| `padding`         | 非负数，或按 `x` / `y` / 四边配置的对象                                     | 从容器四边留出内边距，剩余部分为内容区                       |
+| `gap`             | 非负数，或 `{ row, column }`                                                | 控制行间距和列间距；数字同时应用于双轴；跨度区域包含内部间距 |
 
 下面的示例第一列固定为 100，后两列按份额分配余量。调整末列份额，比较后两列宽度；再缩小容器宽度，观察槽位收紧与文字换行。增大内边距和列间距都会减少可分配宽度。未指定 `rows` 时，行高由内容决定；槽位宽度不等于 `Node` 边框宽度。
 
@@ -211,7 +211,7 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [gridLayoutD
 | `implicitRow / implicitColumn` | `fixed`、`content`、`fraction` 或 `minmax` 轨道 | 补充行、列的尺寸策略，默认 `{ kind: 'content', mode: 'natural' }` |
 | `autoFlow`                     | `row`, `column`                                 | 控制自动子项的搜索方向，不交换物理行列与间距的含义                |
 
-示例的首项横跨两列。调整它的起始行，查看中间补出的空行轨道；再改变隐式行高，比较空行与占用行的高度变化。切换自动排列方向只影响自动放置顺序，尺寸仍按物理 x→y 求解，`rowGap` 与 `columnGap` 也不会互换。
+示例的首项横跨两列。调整它的起始行，查看中间补出的空行轨道；再改变隐式行高，比较空行与占用行的高度变化。切换自动排列方向只影响自动放置顺序，尺寸仍按物理 x→y 求解，`gap` 的 `row` 与 `column` 也不会互换。
 
 <ComponentPreview files="grid-implicit" size="md" />
 
@@ -283,8 +283,7 @@ export const GridGuidesExample = () => (
         { kind: 'fraction', factor: 1 },
       ]}
       size={{ x: { kind: 'fixed', value: 280 } }}
-      columnGap={12}
-      rowGap={12}
+      gap={12}
       guides={layoutGuides}
     >
       <GridLayoutItem>
@@ -314,8 +313,7 @@ const input = scene({
         { kind: 'fraction', factor: 1 },
       ],
       size: { x: { kind: 'fixed', value: 280 } },
-      columnGap: 12,
-      rowGap: 12,
+      gap: 12,
       guides: layoutGuides,
       children: [
         { kind: 'grid', child: node({ text: 'A' }) },
@@ -408,17 +406,11 @@ const svg = renderToSvg(compileToScene(input).scene);
       defaultValue: '0',
     },
     {
-      name: 'columnGap',
+      name: 'gap',
       kind: 'property',
-      type: 'number',
-      description: '相邻物理列之间的间距；跨列区域包含内部列间距。',
-      defaultValue: '0',
-    },
-    {
-      name: 'rowGap',
-      kind: 'property',
-      type: 'number',
-      description: '相邻物理行之间的间距，不随 `autoFlow` 方向交换。',
+      type: 'number | { row: number; column: number }',
+      description:
+        '相邻物理行与列之间的间距；数字同时应用于双轴，对象分别设置 `row` 与 `column`（不随 `autoFlow` 方向交换）；跨轨道区域包含内部间距。',
       defaultValue: '0',
     },
     {
@@ -473,7 +465,7 @@ const svg = renderToSvg(compileToScene(input).scene);
     {
       name: 'guides',
       kind: 'property',
-      type: 'LayoutGuideInput',
+      type: 'InputLayoutGuides',
       description: '宿主运行期调试辅助框投影（如 `layoutGuides` 或 `{ draw, scope }`），不进入持久化 IR。',
     },
   ]}

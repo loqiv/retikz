@@ -34,7 +34,7 @@ type SurfaceInput = Readonly<{
   border?: z.input<typeof SurfaceBorderSchema>;
   cornerRadius?: number;
 }> &
-  IRScopeProps;
+  IRScopeProperties;
 
 type IRSurface = SurfaceInput;
 ```
@@ -81,7 +81,7 @@ Surface 的 `allocationBounds` 是最终 resolved slot border box。child 的 `a
 
 ## Scope、identity 与 spatial handle
 
-Surface 完整复用 Core `IRScopeProps`：`id`、local namespace、theme、transforms、placement、四通道 style default、resetStyle、zIndex、clip、boundingShape、meta 与 animations 都沿普通 Scope orchestration 消费。Surface 不复制、裁剪或在 compile-local replay wrapper 中重新实现这些字段。
+Surface 完整复用 Core `IRScopeProperties`：`id`、local namespace、theme、transforms、placement、四通道 style default、resetStyle、zIndex、clip、boundingShape、meta 与 animations 都沿普通 Scope orchestration 消费。Surface 不复制、裁剪或在 compile-local replay wrapper 中重新实现这些字段。
 
 Surface 以 authored Scope 作为最终 output root；内部 background、content replay 与 border 只承担绘制与布局职责。显式 `id` 仍注册为 Surface 外层 identity，placement / transform / theme / clip 作用于完整结果。生成的内部路径使用 owner-local identity，不抢占 authored child id，也不把 child 的 namespace、locator 或 provenance 改写成 Standard。
 

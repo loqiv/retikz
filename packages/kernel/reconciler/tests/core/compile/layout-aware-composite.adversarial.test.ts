@@ -958,7 +958,7 @@ describe('布局感知的复契约束和边界', () => {
       .mockImplementation(() => {
         throw invariant;
       });
-    const context = createCompileRuntime(ir, { composites: [parent] }, { captureProvenance: true });
+    const context = createCompileRuntime(ir, { composites: [parent] }, { shouldCaptureProvenance: true });
 
     expect(() => compileScene(ir, context)).toThrow(invariant);
 

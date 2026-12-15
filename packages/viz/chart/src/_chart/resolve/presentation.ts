@@ -28,9 +28,11 @@ const defaultCoordinateTypeOf = (plot: IRPlot): string | undefined => {
   return composition?.views?.find(view => view.id === composition.defaultView)?.coordinate.type;
 };
 
-/** 按最终坐标系补齐 Chart 外部尺寸，同时保留 authored dimension 优先级 */
-const resolveChartLayout = (source: IRChartSource, plot: IRPlot): CanonicalChartLayout => {
-  const coordinateType = defaultCoordinateTypeOf(plot);
+/** 按给定坐标系类型补齐 Chart 外部尺寸，同时保留 authored dimension 优先级 */
+const resolveLayoutForCoordinateType = (
+  source: IRChartSource,
+  coordinateType: string | undefined,
+): CanonicalChartLayout => {
   const defaults =
     coordinateType === 'polar-1d' || coordinateType === 'polar-2d'
       ? DEFAULT_POLAR_CHART_LAYOUT
@@ -38,6 +40,10 @@ const resolveChartLayout = (source: IRChartSource, plot: IRPlot): CanonicalChart
 
   return { ...defaults, ...source.layout };
 };
+
+/** 按最终坐标系补齐 Chart 外部尺寸，同时保留 authored dimension 优先级 */
+const resolveChartLayout = (source: IRChartSource, plot: IRPlot): CanonicalChartLayout =>
+  resolveLayoutForCoordinateType(source, defaultCoordinateTypeOf(plot));
 
 /** 对已存在的 presentation 区域应用生成 defaults 与显式 Source */
 const textNodeOf = (
@@ -141,3 +147,6 @@ export const resolveChartPresentation = (
     slots: resolved.slots,
   };
 };
+
+/** 按给定坐标系类型补齐 Chart 外部尺寸，同时保留 authored dimension 优先级 */
+export const resolveChartLayoutForCoordinateType = resolveLayoutForCoordinateType;

@@ -1,8 +1,16 @@
-import { BoxSpacingValueSchema, ChildSchema, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
+import {
+  Anchor,
+  BoxSpacingValueSchema,
+  CenterAnchor,
+  ChildSchema,
+  LayoutAlignmentGuideDimension,
+  LayoutIntrinsicMode,
+} from '@retikz/core';
 import {
   NonBlankStringSchema,
   NonNegativeIntegerSchema,
   NonNegativeNumberSchema,
+  NormalizedFractionSchema,
   PositiveNumberSchema,
 } from '@retikz/foundation';
 import { discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
@@ -15,6 +23,7 @@ import {
   LayoutDistribution,
   LayoutItemKind,
   LayoutOverflow,
+  LayoutSelfPointKind,
   LayoutSpacingKind,
 } from './constants';
 
@@ -98,6 +107,28 @@ export const LayoutDistributionSchema = zodEnum(LayoutDistribution).describe(
   'Distribution of positive or negative free space along one physical axis.',
 );
 
+const LayoutSelfAnchorSchema = zodEnum({ ...CenterAnchor, ...Anchor }).describe(
+  'Named 9-point anchor on the child slot.',
+);
+
+const LayoutSelfFractionSchema = strictObject({
+  kind: literal(LayoutSelfPointKind.Fraction).describe('Discriminator for normalized slot fraction coordinates.'),
+  x: NormalizedFractionSchema.describe('Normalized horizontal position on the child slot in [0, 1].'),
+  y: NormalizedFractionSchema.describe('Normalized vertical position on the child slot in [0, 1].'),
+}).describe('Normalized fraction point on the child slot.');
+
+const LayoutSelfPositionSchema = strictObject({
+  kind: literal(LayoutSelfPointKind.Position).describe('Discriminator for local slot coordinates.'),
+  x: number().describe('Finite horizontal coordinate relative to the child slot top-left corner.'),
+  y: number().describe('Finite vertical coordinate relative to the child slot top-left corner.'),
+}).describe('Local position point relative to the child slot top-left corner.');
+
+/** 校验定位槽位自身的参考支点，支持 9 宫格命名锚点、归一化比例或局部绝对坐标 */
+export const LayoutSelfPointSchema = union([
+  LayoutSelfAnchorSchema,
+  discriminatedUnion('kind', [LayoutSelfFractionSchema, LayoutSelfPositionSchema]),
+]).describe('Child slot reference point: named 9-point anchor, normalized fraction, or local slot position.');
+
 /** 校验单子项布局容器（Flex、Grid、Overlay）共用的类型标识、可选局部键、子节点与外边距配置 */
 export const LayoutItemBaseSchema = strictObject({
   kind: zodEnum([LayoutItemKind.Flex, LayoutItemKind.Grid, LayoutItemKind.Overlay]).describe(
@@ -158,7 +189,7 @@ export const LayoutTrackArtifactSchema = strictObject({
 }).describe('Resolved layout track geometry in container allocation coordinates.');
 
 /** 校验将子项的分配边界起点移至父容器槽位起点所需的水平和垂直平移量 */
-const LayoutArtifactTranslationSchema = strictObject({
+export const LayoutArtifactTranslationSchema = strictObject({
   x: number().describe('Finite container-local horizontal translation applied to the child.'),
   y: number().describe('Finite container-local vertical translation applied to the child.'),
 });
@@ -195,6 +226,42 @@ export const LayoutArtifactContainerSchema = strictObject({
   contentBounds: LayoutArtifactRectSchema.describe('Container content rectangle after padding.'),
 }).describe('Shared observable geometry for one resolved layout container.');
 
+/** 布局容器单轴尺寸策略的持久化 IR 类型 */
+export type IRLayoutAxisSize = ZodInput<typeof LayoutAxisSizeSchema>;
+
+/** 布局容器双轴尺寸策略的持久化 IR 类型 */
+export type IRLayoutSize = ZodInput<typeof LayoutSizeSchema>;
+
+/** 布局容器通用盒模型配置的持久化 IR 类型 */
+export type IRLayoutContainerBox = ZodInput<typeof LayoutContainerBoxSchema>;
+
+/** 定位槽位自身参考支点的持久化 IR 类型 */
+export type IRLayoutSelfPoint = ZodInput<typeof LayoutSelfPointSchema>;
+
+/** 布局子项通用字段的持久化 IR 类型 */
+export type IRLayoutItemBase = ZodInput<typeof LayoutItemBaseSchema>;
+
+/** 容器局部坐标系下的布局产物矩形 */
+export type LayoutArtifactRect = ZodInfer<typeof LayoutArtifactRectSchema>;
+
+/** 布局产物中记录的固定间距或分布间距区域 */
+export type LayoutSpacingArtifact = ZodInfer<typeof LayoutSpacingArtifactSchema>;
+
+/** 各类布局容器子项共用的定位与边界观测产物 */
+export type LayoutArtifactItemBase = ZodInfer<typeof LayoutArtifactItemBaseSchema>;
+
+/** 各类布局容器共用的分配区域与内容区域观测产物 */
+export type LayoutArtifactContainer = ZodInfer<typeof LayoutArtifactContainerSchema>;
+
+/** 布局轨道单端宽度定义的持久化 IR 类型 */
+export type IRLayoutTrackBreadth = ZodInput<typeof LayoutTrackBreadthSchema>;
+
+/** 布局轨道尺寸定义的持久化 IR 类型 */
+export type IRLayoutTrackSize = ZodInput<typeof LayoutTrackSizeSchema>;
+
+/** 布局编译产物中单条已求解轨道的几何信息 */
+export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;
+
 /**
  * 在 Zod 校验阶段检查容器直属子项中显式声明的 `key` 是否重复
  * @description 发现重复键时向校验上下文追加指向对应子项 `key` 字段的自定义错误
@@ -220,37 +287,3 @@ export const refineUniqueLayoutItemKeys = (
     if (item.key !== undefined) seen.add(item.key);
   });
 };
-
-/** 布局容器单轴尺寸策略的持久化 IR 类型 */
-export type IRLayoutAxisSize = ZodInput<typeof LayoutAxisSizeSchema>;
-
-/** 布局容器双轴尺寸策略的持久化 IR 类型 */
-export type IRLayoutSize = ZodInput<typeof LayoutSizeSchema>;
-
-/** 布局容器通用盒模型配置的持久化 IR 类型 */
-export type IRLayoutContainerBox = ZodInput<typeof LayoutContainerBoxSchema>;
-
-/** 布局子项通用字段的持久化 IR 类型 */
-export type IRLayoutItemBase = Omit<ZodInput<typeof LayoutItemBaseSchema>, 'child'> &
-  Pick<ZodInfer<typeof LayoutItemBaseSchema>, 'child'>;
-
-/** 容器局部坐标系下的布局产物矩形 */
-export type LayoutArtifactRect = ZodInfer<typeof LayoutArtifactRectSchema>;
-
-/** 布局产物中记录的固定间距或分布间距区域 */
-export type LayoutSpacingArtifact = ZodInfer<typeof LayoutSpacingArtifactSchema>;
-
-/** 各类布局容器子项共用的定位与边界观测产物 */
-export type LayoutArtifactItemBase = ZodInfer<typeof LayoutArtifactItemBaseSchema>;
-
-/** 各类布局容器共用的分配区域与内容区域观测产物 */
-export type LayoutArtifactContainer = ZodInfer<typeof LayoutArtifactContainerSchema>;
-
-/** 布局轨道单端宽度定义的持久化 IR 类型 */
-export type IRLayoutTrackBreadth = ZodInput<typeof LayoutTrackBreadthSchema>;
-
-/** 布局轨道尺寸定义的持久化 IR 类型 */
-export type IRLayoutTrackSize = ZodInput<typeof LayoutTrackSizeSchema>;
-
-/** 布局编译产物中单条已求解轨道的几何信息 */
-export type LayoutTrackArtifact = ZodInfer<typeof LayoutTrackArtifactSchema>;

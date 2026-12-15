@@ -6,7 +6,7 @@ import type {
   PathDefinitionCompileContext,
   ScenePrimitive,
 } from '../../../contract';
-import { resolvePathLabel, resolvePathLabelColors, resolvePathLabelContent } from '../../../resolve';
+import { mergePathLabel, resolvePathLabelColors, resolvePathLabelContent } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
 import type { BoundPathResolution, PathCompileContext } from '../types';
 import { emitBoundaryLabelPrimitive } from './boundary';
@@ -19,18 +19,18 @@ export const createPathLabelCallbacks = (
   targetWarn: (code: string, message: string, node?: { irPath?: PropertyPath }) => void,
 ) => {
   const { scopeDefaults, theme, measureText, round, rootFontSize, lowerTex } = context;
-  const { irPath, canon: canonicalPath } = resolution;
+  const { irPath, canonicalPath } = resolution;
   const hostLabelBoundsPoints: Array<IRPosition> = [];
   const resolveHostLabel: PathDefinitionCompileContext['resolveHostLabel'] = label =>
     resolvePathLabelContent(
       resolvePathLabelColors(
-        resolvePathLabel(label, scopeDefaults.path?.label ?? {}, canonicalPath.color),
+        mergePathLabel(label, scopeDefaults.path?.label ?? {}, canonicalPath.color),
         scopeDefaults.path?.label?.color ?? canonicalPath.color,
         theme.mode,
         [...irPath, 'label'],
       ),
       false,
-      { rootFontSize, gatingOn: lowerTex !== undefined, warn: targetWarn },
+      { rootFontSize, isInlineMathEnabled: lowerTex !== undefined, warn: targetWarn },
     );
   const emitHostLabels = (input: InputPathLabel): ReadonlyArray<ScenePrimitive> =>
     input.labels.flatMap((label, index) => {
@@ -55,7 +55,7 @@ export const createPathLabelCallbacks = (
     input.map(request => {
       const labelDefault = scopeDefaults.path?.label ?? {};
       const styled = resolvePathLabelColors(
-        resolvePathLabel(request.label, labelDefault, canonicalPath.color),
+        mergePathLabel(request.label, labelDefault, canonicalPath.color),
         labelDefault.color ?? canonicalPath.color,
         theme.mode,
         [...irPath, ...request.sourcePath],
@@ -67,7 +67,7 @@ export const createPathLabelCallbacks = (
           false,
           {
             rootFontSize,
-            gatingOn: lowerTex !== undefined,
+            isInlineMathEnabled: lowerTex !== undefined,
             warn: (code, message) => targetWarn(code, message, { irPath: [...irPath, ...request.sourcePath] }),
           },
         ),

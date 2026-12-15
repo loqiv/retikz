@@ -1,4 +1,4 @@
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
@@ -9,7 +9,7 @@ for (const count of [16, 1_000, 10_000, 100_000]) {
   for (const scenario of ['same-reference', 'equal-copy', 'first-difference', 'last-difference'] as const) {
     defineBenchmark(
       {
-        id: `jsonStructuralEquals/${scenario}/count=${count}`,
+        id: `isJsonStructurallyEqual/${scenario}/count=${count}`,
         dimensions: ['JSON 结构比较', scenario, `${formatCount(count)}条嵌套记录`],
       },
       () => {
@@ -27,7 +27,7 @@ for (const count of [16, 1_000, 10_000, 100_000]) {
         if (scenario === 'first-difference') right[0].options.values[0] = -1;
         if (scenario === 'last-difference') right[count - 1].options.values[1] = -1;
         return {
-          run: () => jsonStructuralEquals(left, right),
+          run: () => isJsonStructurallyEqual(left, right),
           verify: result => expect(result).toBe(scenario === 'same-reference' || scenario === 'equal-copy'),
         };
       },

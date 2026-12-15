@@ -1,4 +1,4 @@
-import type { CompositeCompileChild, IRPath, CompositeCompileContext, CompositeCompileResult } from '@retikz/core';
+import type { CompositeCompileChild, IRPath, CompositeCompileContext, CompositeEvaluationResult } from '@retikz/core';
 
 import { compileCells, layoutLinearCells, createOperationArrow, linearDirectionVector } from '../_cell';
 import { resolveQueue } from './resolve';
@@ -10,12 +10,13 @@ import type { IRQueue } from './schema';
  * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
  * @returns 包含队列整体边界尺寸与编译后子图元的复合编译结果
  */
-export const compileQueue = (source: IRQueue, context: CompositeCompileContext): CompositeCompileResult => {
+export const compileQueue = (source: IRQueue, context: CompositeCompileContext): CompositeEvaluationResult => {
   const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = resolveQueue(source);
   const { input, output } = arrow;
   void namespace;
   void type;
   const { cells, width, height } = layoutLinearCells(items, { ...layout, padding, role: 'queue-cell' }, scope, context);
+  if (context.evaluation.kind === 'contribution') return compileCells([], { width, height, scope }, context);
   const extra: Array<CompositeCompileChild> = [];
   if (border !== undefined) {
     const horizontal = layout.direction === 'left' || layout.direction === 'right';

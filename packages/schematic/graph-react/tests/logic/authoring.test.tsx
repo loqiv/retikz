@@ -787,3 +787,27 @@ it('Relation 的 JSX 步骤标签在收集阶段报错', () => {
     ),
   ).toThrow(/route\[0\].label/);
 });
+
+it('Graph、Group、Entity、Relation 通过 itemKey 透传到 IR key，不读取 React key', () => {
+  const result = normalizeReact(
+    <Graph key="rk-graph" itemKey="g-1">
+      <Group key="rk-group" itemKey="grp-1">
+        <Entity key="rk-e1" itemKey="e-1" id="a" role="concept">
+          A
+        </Entity>
+      </Group>
+      <Entity key="rk-e2" id="b" role="concept">
+        B
+      </Entity>
+      <Relation key="rk-rel" itemKey="r-1" role="flow" source="a" target="b" />
+    </Graph>,
+  );
+  const graphNode = result.ir.children[0] as { key?: string; children: Array<Record<string, unknown>> };
+  const groupNode = graphNode.children[0] as { key?: string; children: Array<Record<string, unknown>> };
+
+  expect(graphNode.key).toBe('g-1');
+  expect(groupNode.key).toBe('grp-1');
+  expect(groupNode.children[0]?.key).toBe('e-1');
+  expect(Object.hasOwn(graphNode.children[1] ?? {}, 'key')).toBe(false);
+  expect(graphNode.children[2]?.key).toBe('r-1');
+});

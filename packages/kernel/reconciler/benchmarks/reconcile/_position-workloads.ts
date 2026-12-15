@@ -21,7 +21,7 @@ const createPositionPath = (index: number, geometry: 'original' | 'rounded'): IR
       { type: 'step', kind: 'line', to: [80, y + 40] },
       { type: 'step', kind: 'cubic', control1: [80, y + 100], control2: [160, y - 40], to: [160, y + 40] },
     ],
-    marks: [{ shape: 'plus', pos: 0.2, positionMode: 'length', positionGeometry: geometry, length: 6, width: 6 }],
+    marks: [{ shape: 'plus', position: 0.2, positionMode: 'length', positionGeometry: geometry, length: 6, width: 6 }],
   };
 };
 
@@ -49,7 +49,7 @@ export const createPositionUpdate = (
     change === 'equal'
       ? structuredClone(original)
       : change === 'position'
-        ? { ...original, marks: original.marks?.map(mark => ({ ...mark, pos: 0.8 })) }
+        ? { ...original, marks: original.marks?.map(mark => ({ ...mark, position: 0.8 })) }
         : {
             ...original,
             children: [

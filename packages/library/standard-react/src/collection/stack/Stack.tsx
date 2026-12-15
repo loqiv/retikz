@@ -1,4 +1,5 @@
 import type { ReactInputEmbedContext } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type { InputStack } from '@retikz/standard-vanilla/collection';
 import { stackInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { FC } from 'react';
@@ -23,7 +24,7 @@ export type StackProps = LinearCollectionProps<InputStack>;
  * @throws {RetikzStandardError} JSX 中存在非 `StackItem` 子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
  */
 const createStackInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const { data, items, children, skeleton, dataExpand, ...input } = props as StackProps;
+  const { data, items, children, skeleton, dataExpand, ...input } = mapReactItemKey(props as StackProps);
   if (skeleton !== undefined) return { ...input, skeleton } satisfies InputStack;
   if (data !== undefined)
     return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputStack;

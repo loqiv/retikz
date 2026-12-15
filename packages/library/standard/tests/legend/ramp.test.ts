@@ -13,7 +13,7 @@ import { literal, number, string } from 'zod';
 import { createLegend, legendDefinition } from '../../src/presentation/legend/composite';
 import { LegendContentKind, LegendDirection } from '../../src/presentation/legend/constants';
 import { fullScopeProps } from '../composites/presentation/scope-props';
-import { compileTestResultWithArtifacts } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const LeafSchema = CompositeBaseSchema.extend({
   namespace: literal('legend-ramp-test'),
@@ -372,5 +372,64 @@ describe('Legend 斜坡编译契约', () => {
     expect(artifact.sample.slotBounds.width).toBe(100);
     expect(artifact.sample.allocationBounds.width).toBe(200);
     expect(artifact.bodyBounds.width).toBe(200);
+  });
+
+  it('关闭 shouldCaptureArtifacts 时 items 与 ramp 图例均省略 artifact 且渲染场景一致', () => {
+    const leafDefinition = defineComposite({
+      namespace: 'legend-ramp-test',
+      type: 'leaf',
+      schema: LeafSchema,
+      compile: node => ({
+        allocationBounds: { x: 0, y: 0, width: node.width, height: node.height },
+        children: [{ type: 'node', id: node.id, position: [0, 0], shape: 'rectangle' }],
+      }),
+    });
+    const observedArtifacts: Array<unknown> = [];
+    const wrappedLegend = {
+      ...legendDefinition,
+      compile: (node: never, context: Parameters<typeof legendDefinition.compile>[1]) => {
+        const result = legendDefinition.compile(node, context);
+        if (!('kind' in result)) observedArtifacts.push(result.artifact);
+        return result;
+      },
+    };
+    const cases = [
+      createLegend({
+        title: leaf('title', 40, 10),
+        content: {
+          kind: LegendContentKind.Items,
+          items: [
+            { key: 'a', sample: leaf('s-a', 12, 8), label: leaf('l-a', 24, 10) },
+            { key: 'b', sample: leaf('s-b', 12, 8) },
+          ],
+        },
+      }),
+      createLegend({
+        title: leaf('title', 40, 10),
+        content: {
+          kind: LegendContentKind.Ramp,
+          direction: LegendDirection.Horizontal,
+          sample: leaf('sample', 80, 10),
+          ticks: [
+            { key: 'min', offset: 0, label: leaf('t0', 12, 8) },
+            { key: 'max', offset: 1, label: leaf('t1', 12, 8) },
+          ],
+        },
+      }),
+    ];
+
+    for (const legend of cases) {
+      observedArtifacts.length = 0;
+      const scene = { type: 'scene' as const, version: 1 as const, children: [legend] };
+      const options = { composites: [wrappedLegend, leafDefinition], padding: 0 };
+
+      const disabled = compileTestResult(scene, options);
+      const enabled = compileTestResultWithArtifacts(scene, options);
+
+      expect(disabled.artifacts).toBeUndefined();
+      expect(observedArtifacts[0]).toBeUndefined();
+      expect(observedArtifacts[1]).toBeDefined();
+      expect(disabled.scene).toEqual(enabled.scene);
+    }
   });
 });

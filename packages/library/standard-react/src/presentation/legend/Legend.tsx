@@ -1,4 +1,5 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type { InputLegend } from '@retikz/standard-vanilla/presentation';
 import { legendInputEmbedAdapter } from '@retikz/standard-vanilla/presentation';
 import type { InputLegendConfig } from '@retikz/standard/presentation';
@@ -13,7 +14,7 @@ type InputLegendItemsContentConfig = Extract<InputLegendConfig['content'], { kin
 
 type InputLegendRampContentConfig = Extract<InputLegendConfig['content'], { kind: 'ramp' }>;
 
-type LegendSharedProps = Omit<InputLegendConfig, 'title' | 'content'>;
+type LegendSharedProps = Omit<InputLegendConfig, 'title' | 'content' | 'key'> & ReactItemKeyProps;
 
 /**
  * 离散条目形态 `Legend` 的属性配置
@@ -51,7 +52,7 @@ export type LegendProps = LegendItemsFormProps | LegendRampFormProps;
  * @returns 标准 `InputLegend` 输入对象
  */
 const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbedContext) => {
-  const { kind, children, direction, wrap, gap, sampleGap, sampleAlign, ...legend } = props;
+  const { kind, children, direction, wrap, gap, sampleGap, sampleAlign, ...legend } = mapReactItemKey(props);
   const converted = convertLegendItemsChildren(children, context);
 
   return {
@@ -76,7 +77,7 @@ const createItemsLegend = (props: LegendItemsFormProps, context: ReactInputEmbed
  * @returns 标准 `InputLegend` 输入对象
  */
 const createRampLegend = (props: LegendRampFormProps, context: ReactInputEmbedContext) => {
-  const { kind, children, direction, sampleGap, ...legend } = props;
+  const { kind, children, direction, sampleGap, ...legend } = mapReactItemKey(props);
   const converted = convertLegendRampChildren(children, context);
 
   return {

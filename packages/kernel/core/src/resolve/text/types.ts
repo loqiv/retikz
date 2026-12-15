@@ -14,7 +14,7 @@ export type CanonicalTextLine = TextContentLine & {
   /** 拼接后的纯文本，不含公式 */
   plainText: string;
   /** 是否需要按片段输出 */
-  mixed: boolean;
+  isMixed: boolean;
 };
 
 /** 文本解析结果，补充供节点编译选择输出形式的作者行信息 */
@@ -81,7 +81,7 @@ export type FontResolveContext = {
 /** 文本行解析所需的字体与诊断配置 */
 export type TextLineResolveContext = FontResolveContext & {
   /** 是否识别字符串中的 $...$ 和 $$...$$ 公式简写 */
-  gatingOn: boolean;
+  isInlineMathEnabled: boolean;
   /** 接收未闭合公式分隔符的警告 */
   warn?: (code: string, message: string) => void;
   /** 未闭合公式分隔符的自定义警告文案 */
@@ -109,7 +109,7 @@ export type ParsedInlineSegments = {
   /** 是否包含公式片段 */
   hasMath: boolean;
   /** 是否遇到未闭合公式分隔符 */
-  warn: boolean;
+  hasUnbalancedDelimiter: boolean;
 };
 
 /** 已规范化的文字度量结果 */

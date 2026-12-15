@@ -13,8 +13,7 @@ import type {
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { mapMarkRoles } from '../../providers';
-import { resolveMarkInstances } from '../../resolve';
-import { resolvePositionAdjustmentOperation } from '../../resolve/position-adjustment';
+import { resolveMarkInstances, resolvePositionAdjustmentOperation } from '../../resolve';
 import type { IRPlotMark, IRPlotMarkPlacement } from '../../schemas';
 
 /** 构造只读 target 快照，避免外部 initializer 原地修改输入绕过输出守门 */

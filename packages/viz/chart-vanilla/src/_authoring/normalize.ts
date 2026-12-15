@@ -1,8 +1,8 @@
 import { CHART_NAMESPACE } from '@retikz/chart';
 import { pickDefined } from '@retikz/foundation';
 
-import type { InputChartCoordinate, InputChartPresentation } from '../_normalize/chart';
-import { normalizeChartCoordinate, normalizeChartPresentation } from '../_normalize/chart';
+import type { InputChartCoordinate, InputChartPresentation } from '../_normalize';
+import { normalizeChartCoordinate, normalizeChartPresentation } from '../_normalize';
 import type { ChartRecipeFields } from './types';
 
 type ChartPartitionEncodings = Readonly<{

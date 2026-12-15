@@ -403,7 +403,7 @@ export const cases: Array<CoreEvalCase<input<typeof PathSchema>>> = [
       marks: [
         {
           shape: 'tick',
-          pos: 0.25,
+          position: 0.25,
           positionMode: 'step',
           positionGeometry: 'original',
           rotate: 15,
@@ -852,7 +852,7 @@ export const cases: Array<CoreEvalCase<input<typeof PathSchema>>> = [
       marks: [
         {
           shape: 'plus',
-          pos: 0.5,
+          position: 0.5,
           rotate: 'auto',
         },
       ],

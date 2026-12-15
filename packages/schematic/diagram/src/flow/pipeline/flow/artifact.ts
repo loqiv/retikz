@@ -11,6 +11,26 @@ import type {
   FlowElementArtifact,
 } from '../../schemas';
 
+/** 组装渲染器无关 `FlowDiagramArtifact` 所需的几何、元素、关系与布局输出 */
+type FlowDiagramArtifactOptions = Readonly<{
+  /** 生成本次几何结果的 Flow 布局定义名称 */
+  definitionName: string;
+  /** 完整图示外框的分配矩形 */
+  frameAllocationBounds: Readonly<BoundsRect>;
+  /** 完整图示外框的可见矩形 */
+  frameVisualBounds: Readonly<BoundsRect>;
+  /** 外框内各具名区域的几何映射 */
+  regions: FlowDiagramArtifact['regions'];
+  /** 主绘图区原点相对外框局部坐标系的平移量 */
+  drawingOffset: Readonly<Position>;
+  /** 规范元素树 */
+  elements: ReadonlyArray<CanonicalFlowElement>;
+  /** 规范关系列表 */
+  relations: ReadonlyArray<CanonicalFlowRelation>;
+  /** 已校验的布局求解输出 */
+  output: FlowLayoutOutput;
+}>;
+
 const translateBounds = (bounds: Readonly<BoundsRect>, offset: Readonly<Position>): Readonly<BoundsRect> => ({
   x: bounds.x + offset[0],
   y: bounds.y + offset[1],
@@ -108,24 +128,7 @@ const artifactRelations = (
  * @returns 位于统一外框局部坐标系中的 `FlowDiagramArtifact`
  * @throws {RetikzDiagramError} 缺少某元素的布局矩形时抛出 `DIAGRAM_FLOW_MATERIALIZATION_FAILED`
  */
-export const createFlowDiagramArtifact = (options: {
-  /** 生成本次几何结果的 Flow 布局定义名称 */
-  definitionName: string;
-  /** 完整图示外框的分配矩形 */
-  frameAllocationBounds: Readonly<BoundsRect>;
-  /** 完整图示外框的可见矩形 */
-  frameVisualBounds: Readonly<BoundsRect>;
-  /** 外框内各具名区域的几何映射 */
-  regions: FlowDiagramArtifact['regions'];
-  /** 主绘图区原点相对外框局部坐标系的平移量 */
-  drawingOffset: Readonly<Position>;
-  /** 规范元素树 */
-  elements: ReadonlyArray<CanonicalFlowElement>;
-  /** 规范关系列表 */
-  relations: ReadonlyArray<CanonicalFlowRelation>;
-  /** 已校验的布局求解输出 */
-  output: FlowLayoutOutput;
-}): FlowDiagramArtifact => {
+export const createFlowDiagramArtifact = (options: FlowDiagramArtifactOptions): FlowDiagramArtifact => {
   const boundsById = new Map(options.output.elements.map(element => [element.id, element.bounds]));
   return {
     layout: { definition: options.definitionName },

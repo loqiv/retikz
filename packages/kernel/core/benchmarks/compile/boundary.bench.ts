@@ -116,7 +116,7 @@ for (const kind of ['shape', 'circle', 'ellipse'] as const) {
       const canonical = kind === 'shape' ? undefined : createExplicitBoundary(kind);
       const state = createBoundaryStore().getOrCreateState(geometry.shape);
       const expected: IRPosition = [kind === 'shape' ? 54 : kind === 'circle' ? 68 : 18 + 40 * Math.SQRT2, 22];
-      const options = { boundary: kind, canon: canonical, state };
+      const options = { boundary: kind, canonicalBoundary: canonical, state };
       // 显式缓存预置属于输入准备，正式测量仍包含每次绑定、margin及provider点求值
       if (kind === 'circle') evaluateBoundaryPoint(geometry, [200, 22], options);
       return {

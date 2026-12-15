@@ -7,7 +7,8 @@ import * as Graph from '../../src';
 import { compileTestResult } from '../helpers/compilation';
 import { primitivesOf } from './test-utils';
 
-const schema = () => Standard.CodeBlockPropsSchema.safeExtend({ namespace: literal('test'), type: literal('service') });
+const schema = () =>
+  Standard.CodeBlockFieldsSchema.safeExtend({ namespace: literal('test'), type: literal('service') });
 
 const serviceDefinition = (resolveTokens?: Standard.CodeBlockDefinition<Standard.IRCodeBlock>['resolveTokens']) =>
   Standard.defineCodeBlock({
@@ -194,7 +195,7 @@ describe('代码块根和组合语义', () => {
 
   it('编译多个定义并连接显式成员而不生成 id', () => {
     const a = serviceDefinition();
-    const otherSchema = Standard.CodeBlockPropsSchema.safeExtend({
+    const otherSchema = Standard.CodeBlockFieldsSchema.safeExtend({
       namespace: literal('other'),
       type: literal('service'),
     });

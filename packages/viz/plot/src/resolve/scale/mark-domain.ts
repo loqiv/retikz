@@ -4,6 +4,7 @@ import type {
   CoordinateFrame,
   DomainPaddingScale,
   DomainPaddingTarget,
+  MarkChannels,
   MarkPositionResolution,
   PositionScale,
 } from '../../contract';
@@ -141,7 +142,16 @@ const calculateGroupPadding = (
 export const createMarkPaddingContext = (
   channels: ChannelResolveContext,
   place?: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined,
+  resolveChannels?: (view: MarkDataView) => MarkChannels,
 ) => {
+  const resolveViewChannels =
+    resolveChannels ??
+    ((view: MarkDataView): MarkChannels =>
+      resolveMarkChannels(view.mark, {
+        ...channels,
+        rows: view.dataView.rows,
+        model: view.dataView.model,
+      }));
   const identities = new WeakMap<Array<DataRecord>, number>();
   let nextIdentity = 0;
   let revision = 0;
@@ -166,11 +176,7 @@ export const createMarkPaddingContext = (
   return {
     // 使用尺寸通道的实际输出确定留白上界，包含自定义映射的观测结果
     maximumRadiusOf: (view: MarkDataView): number => {
-      const resolved = resolveMarkChannels(view.mark, {
-        ...channels,
-        rows: view.dataView.rows,
-        model: view.dataView.model,
-      });
+      const resolved = resolveViewChannels(view);
       const descriptor = resolved.descriptors?.find(item => item.channel === 'size');
       const delivery = resolved.nodeDeliveries?.find(item => item.channel === 'size');
       let maximum = 0;
@@ -262,7 +268,7 @@ export const createMarkPaddingContext = (
       if (resolved.definition.domainPadding === undefined)
         throw new RetikzPlotError(`mark "${view.mark.id}" has no domainPadding capability`);
 
-      const markChannels = resolveMarkChannels(view.mark, { ...channels, ...view.dataView });
+      const markChannels = resolveViewChannels(view);
       const result = resolved.definition.domainPadding(
         resolved.operation as never,
         resolveMarkInstances(resolved, view.dataView.rows),
@@ -302,7 +308,7 @@ export const createMarkPaddingContext = (
 
       const activeGroup = group;
 
-      const resolveRange = (range: readonly [number, number]): PositionScale => {
+      const observeRangeScale = (range: readonly [number, number]): PositionScale => {
         const length = Math.abs(range[1] - range[0]);
         if (!Number.isFinite(length) || length <= 0)
           throw new RetikzPlotError(`scale ${groupKey} domainPadding requires positive range`);
@@ -327,7 +333,7 @@ export const createMarkPaddingContext = (
 
       let activeRange = initialRange;
       let activePadding = activeGroup.padding;
-      let current = resolveRange(initialRange);
+      let current = observeRangeScale(initialRange);
 
       const scale = (): PositionScale => {
         if (activePadding !== activeGroup.padding) {
@@ -353,7 +359,7 @@ export const createMarkPaddingContext = (
         setRange: range => {
           activeRange = range;
           activePadding = activeGroup.padding;
-          current = resolveRange(range);
+          current = observeRangeScale(range);
         },
       };
       protectedMarks.set(result, participants ?? source.marks);
@@ -364,7 +370,33 @@ export const createMarkPaddingContext = (
 };
 
 /** 一次 lowering 内共享的数据与求解状态，不写入 Source */
-export type MarkPaddingContext = ReturnType<typeof createMarkPaddingContext>;
+export type MarkPaddingContext = Readonly<{
+  maximumRadiusOf: (view: MarkDataView) => number;
+  readonly revision: number;
+  beginLayout: () => void;
+  finishLayout: () => boolean;
+  mappingOf: (key: string, create: () => DomainPaddingScale) => DomainPaddingScale;
+  groupOf: (name: string, role: string, views: Array<MarkDataView>) => string;
+  positionOf: (
+    key: string,
+    coordinate: number,
+    mapping: DomainPaddingScale,
+    range: readonly [number, number],
+  ) => number;
+  placedTargetsOf: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined;
+  protects: (scale: PositionScale | undefined, mark: IRPlotMark) => boolean;
+  targetsOf: (view: MarkDataView, roles: ReadonlyArray<string>) => Array<DomainPaddingTarget>;
+  scaleOf: (
+    groupKey: string,
+    scopeKey: string,
+    source: IRPlotMarkDomainPadding,
+    samples: () => Array<MarkDomainSample>,
+    mapping: DomainPaddingScale,
+    initialRange: readonly [number, number],
+    minimum?: MarkPaddingResolution,
+    participants?: ReadonlyArray<IRPlotMark>,
+  ) => PositionScale;
+}>;
 
 /** 读取公开 mark 分支，普通 padding 不进入逐点路径 */
 export const markDomainPaddingOf = (scale: IRPlotScaleOperation): IRPlotMarkDomainPadding | undefined => {

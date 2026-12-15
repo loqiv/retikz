@@ -3,18 +3,19 @@ import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import type { output as ZodOutput } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { compileArray } from './pipeline';
 import { ArraySchema } from './schema';
 import type { IRArray } from './schema';
 
 /** 数组复合组件的定义对象，用于向核心编译器注册 `standard:array` 的 schema 校验与编译逻辑 */
-export const arrayDefinition: CompositeDefinition<ZodOutput<typeof ArraySchema>, 'standard', 'array'> = defineComposite<
-  'standard',
-  'array',
-  ZodOutput<typeof ArraySchema>
->({
-  namespace: 'standard',
-  type: 'array',
+export const arrayDefinition: CompositeDefinition<
+  ZodOutput<typeof ArraySchema>,
+  typeof STANDARD_NAMESPACE,
+  typeof StandardType.Array
+> = defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Array, ZodOutput<typeof ArraySchema>>({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Array,
   schema: ArraySchema,
   compile: compileArray,
 });
@@ -28,7 +29,7 @@ export const createArray = (input: IRArray): IRArray => ({ ...input });
 
 /** 数组复合组件的按需依赖提供者，供能力解析器自动注册 `standard:array` 及其单元格裁剪所需的路径裁剪扩展 */
 export const arrayProvider: CoreDependencyProvider = {
-  key: { capability: 'composite', namespace: 'standard', type: 'array' },
+  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Array },
   dependencies: [pathClipProvider.key],
   makeDefinition: () => arrayDefinition,
 };

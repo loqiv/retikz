@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { LayoutAlignment, LayoutAlignmentWithBaseline, LayoutSizeParticipation, OverlayPlacementKind } from '../../src';
 import {
   placeOverlayItem,
-  resolveOverlayWidth,
-  resolveOverlayHeight,
+  calculateOverlayWidth,
+  calculateOverlayHeight,
   sortOverlayPaintOrder,
-} from '../../src/overlay/solve';
+} from '../../src/overlay/layout';
 
 const result = (
   width: number,
@@ -59,11 +59,11 @@ const margin = (value = 0) => ({ top: value, right: value, bottom: value, left: 
 
 const resolveOverlayProfile = (
   items: ReadonlyArray<
-    Parameters<typeof resolveOverlayHeight>[0][number] & Parameters<typeof resolveOverlayWidth>[0][number]
+    Parameters<typeof calculateOverlayHeight>[0][number] & Parameters<typeof calculateOverlayWidth>[0][number]
   >,
 ) => {
-  const { height, ...baselines } = resolveOverlayHeight(items);
-  return { contentSize: { width: resolveOverlayWidth(items), height }, ...baselines };
+  const { height, ...baselines } = calculateOverlayHeight(items);
+  return { contentSize: { width: calculateOverlayWidth(items), height }, ...baselines };
 };
 
 describe('OverlayLayout 纯求解器', () => {
@@ -75,8 +75,8 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignment.Center,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(20, 1),
-        yResult: result(1, 10),
+        slotWidth: 20,
+        slotHeight: 10,
       },
       {
         placement: { kind: OverlayPlacementKind.Aligned },
@@ -84,28 +84,58 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignment.Start,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(30, 1),
-        yResult: result(1, 20),
+        slotWidth: 30,
+        slotHeight: 20,
       },
     ]);
 
     expect(profile.contentSize).toEqual({ width: 30, height: 20 });
   });
 
-  it('仅使用定位槽、锚、偏移和边距进行正侧贡献', () => {
+  it('仅使用定位槽、自身支点、偏移和边距进行正侧贡献', () => {
     const positive = resolveOverlayProfile([
       {
         placement: {
           kind: OverlayPlacementKind.Positioned,
           at: { x: 20, y: 10 },
-          anchor: { x: 0.5, y: 0.5 },
+          self: 'center',
         },
         margin: margin(1),
         offset: { x: 2, y: -1 },
         alignment: LayoutAlignment.Start,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(10, 1),
-        yResult: result(1, 4),
+        slotWidth: 10,
+        slotHeight: 4,
+      },
+    ]);
+    const positionedOffset = resolveOverlayProfile([
+      {
+        placement: {
+          kind: OverlayPlacementKind.Positioned,
+          at: { x: 20, y: 10 },
+          self: { kind: 'position', x: 3, y: 1 },
+        },
+        margin: margin(1),
+        offset: { x: 0, y: 0 },
+        alignment: LayoutAlignment.Start,
+        sizeParticipation: LayoutSizeParticipation.Include,
+        slotWidth: 10,
+        slotHeight: 4,
+      },
+    ]);
+    const fractionPositive = resolveOverlayProfile([
+      {
+        placement: {
+          kind: OverlayPlacementKind.Positioned,
+          at: { x: 20, y: 10 },
+          self: { kind: 'fraction', x: 0.2, y: 0.25 },
+        },
+        margin: margin(1),
+        offset: { x: 0, y: 0 },
+        alignment: LayoutAlignment.Start,
+        sizeParticipation: LayoutSizeParticipation.Include,
+        slotWidth: 10,
+        slotHeight: 4,
       },
     ]);
     const negative = resolveOverlayProfile([
@@ -113,18 +143,20 @@ describe('OverlayLayout 纯求解器', () => {
         placement: {
           kind: OverlayPlacementKind.Positioned,
           at: { x: -100, y: -100 },
-          anchor: { x: 1, y: 1 },
+          self: { kind: 'fraction', x: 1, y: 1 },
         },
         margin: margin(0),
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignment.Start,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(10, 1),
-        yResult: result(1, 4),
+        slotWidth: 10,
+        slotHeight: 4,
       },
     ]);
 
     expect(positive.contentSize).toEqual({ width: 28, height: 12 });
+    expect(positionedOffset.contentSize).toEqual({ width: 28, height: 14 });
+    expect(fractionPositive.contentSize).toEqual({ width: 29, height: 14 });
     expect(negative.contentSize).toEqual({ width: 0, height: 0 });
   });
 
@@ -136,7 +168,7 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignmentWithBaseline.FirstBaseline,
         sizeParticipation: LayoutSizeParticipation.Exclude,
-        xResult: result(100, 100),
+        slotWidth: 100,
         yResult: result(100, 100, { firstBaseline: 90 }),
       },
     ]);
@@ -152,7 +184,7 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignmentWithBaseline.FirstBaseline,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(10, 1),
+        slotWidth: 10,
         yResult: result(1, 10, { firstBaseline: 7 }),
       },
       {
@@ -161,7 +193,7 @@ describe('OverlayLayout 纯求解器', () => {
         offset: { x: 0, y: 0 },
         alignment: LayoutAlignmentWithBaseline.FirstBaseline,
         sizeParticipation: LayoutSizeParticipation.Include,
-        xResult: result(10, 1),
+        slotWidth: 10,
         yResult: result(1, 15),
       },
     ]);
@@ -184,7 +216,7 @@ describe('OverlayLayout 纯求解器', () => {
       placement: {
         kind: OverlayPlacementKind.Positioned,
         at: { x: 50, y: 20 },
-        anchor: { x: 0.5, y: 0.5 },
+        self: 'center',
       },
       content: { x: 0, y: 0, width: 100, height: 50 },
       margin: margin(20),
@@ -193,10 +225,40 @@ describe('OverlayLayout 纯求解器', () => {
       align: LayoutAlignment.Start,
       result: result(20, 10, { allocationX: -5, allocationY: 2, allocationWidth: 30, allocationHeight: 10 }),
     });
+    const positionedByFraction = placeOverlayItem({
+      placement: {
+        kind: OverlayPlacementKind.Positioned,
+        at: { x: 50, y: 20 },
+        self: { kind: 'fraction', x: 0.25, y: 0.8 },
+      },
+      content: { x: 0, y: 0, width: 100, height: 50 },
+      margin: margin(0),
+      offset: { x: 0, y: 0 },
+      justify: LayoutAlignment.Start,
+      align: LayoutAlignment.Start,
+      result: result(20, 10),
+    });
+    const positionedByLocal = placeOverlayItem({
+      placement: {
+        kind: OverlayPlacementKind.Positioned,
+        at: { x: 50, y: 20 },
+        self: { kind: 'position', x: 4, y: 2 },
+      },
+      content: { x: 0, y: 0, width: 100, height: 50 },
+      margin: margin(0),
+      offset: { x: 0, y: 0 },
+      justify: LayoutAlignment.Start,
+      align: LayoutAlignment.Start,
+      result: result(20, 10),
+    });
 
     expect(aligned.translation).toEqual({ x: 45, y: 28 });
     expect(positioned.slot).toEqual({ x: 42, y: 14, width: 20, height: 10 });
     expect(positioned.translation).toEqual({ x: 37, y: 12 });
+    expect(positionedByFraction.slot).toEqual({ x: 45, y: 12, width: 20, height: 10 });
+    expect(positionedByFraction.translation).toEqual({ x: 45, y: 12 });
+    expect(positionedByLocal.slot).toEqual({ x: 46, y: 18, width: 20, height: 10 });
+    expect(positionedByLocal.translation).toEqual({ x: 46, y: 18 });
   });
 
   it('按 zIndex 排序绘制顺序，然后编写源索引', () => {

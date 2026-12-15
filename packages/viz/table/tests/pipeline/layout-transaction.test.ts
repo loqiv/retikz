@@ -19,17 +19,17 @@ import {
   RetikzTableError,
   RetikzTableErrorCode,
   TABLE_NAMESPACE,
-  TableComposite,
+  TableType,
   TableSchema,
 } from '../../src';
-import { resolveTableTransaction } from '../../src/pipeline/layout';
+import { compileTableTransaction } from '../../src/pipeline/layout';
 import { CLEAN_TABLE_DEFAULTS } from '../fixtures/clean-table-defaults';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const tableArtifactsOf = (artifacts: ReturnType<typeof compileTable>['artifacts']): Array<TableCompileArtifact> =>
   artifacts.filter(
     (artifact): artifact is TableCompileArtifact =>
-      artifact.namespace === TABLE_NAMESPACE && artifact.type === TableComposite.Table,
+      artifact.namespace === TABLE_NAMESPACE && artifact.type === TableType.Table,
   );
 
 /** 收集错误及其 cause 链，验证 transaction 包装没有丢失根错误 */
@@ -79,7 +79,7 @@ describe('Table 布局事务', () => {
   it('解决跨度感知轨道并按规范顺序发布完整的 Cell 框', () => {
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       defaultTable: CLEAN_TABLE_DEFAULTS,
       structure: {
         kind: 'manual',
@@ -119,7 +119,7 @@ describe('Table 布局事务', () => {
   it('在 Table 本地平移之前应用回放本地缩放，并将裁剪保留在变换之外', () => {
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       defaultTable: CLEAN_TABLE_DEFAULTS,
       structure: {
         kind: 'manual',
@@ -227,7 +227,7 @@ describe('Table 布局事务', () => {
     });
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       defaultTable: CLEAN_TABLE_DEFAULTS,
       structure: {
         kind: 'manual',
@@ -291,7 +291,7 @@ describe('Table 布局事务', () => {
     });
     const nested: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       structure: { kind: 'manual', rows: [[null, null]] },
       layout: {
         columnSize: { kind: 'fraction' },
@@ -340,7 +340,7 @@ describe('Table 布局事务', () => {
     });
     const nested: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       structure: {
         kind: 'manual',
         rows: [
@@ -376,7 +376,7 @@ describe('Table 布局事务', () => {
   it('保留零大小剪裁的 Cell 标识，同时忽略其选定的回放', () => {
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       defaultTable: CLEAN_TABLE_DEFAULTS,
       structure: {
         kind: 'manual',
@@ -415,7 +415,7 @@ describe('Table 布局事务', () => {
   it('当嵌套 Table 重用相同的公共 id 时，选择规范根清单', () => {
     const nested: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       id: 'same',
       structure: { kind: 'manual', rows: [[null]] },
       layout: {
@@ -425,7 +425,7 @@ describe('Table 布局事务', () => {
     };
     const root: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       id: 'same',
       structure: {
         kind: 'manual',
@@ -481,7 +481,7 @@ describe('Table 布局事务', () => {
     });
     const table: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       structure: {
         kind: 'manual',
         rows: [[{ content: { namespace: 'fixture', type: 'malformed-cell-output' } }]],
@@ -516,7 +516,7 @@ describe('Table 布局事务', () => {
     });
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       id: 'orders',
       defaultTable: CLEAN_TABLE_DEFAULTS,
       structure: {
@@ -565,7 +565,7 @@ describe('Table 布局事务', () => {
     });
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       structure: {
         kind: 'manual',
         rows: [[null, { content: { namespace: 'fixture', type: 'anonymous-intrinsic-failure' } }]],
@@ -592,7 +592,7 @@ describe('Table 布局事务', () => {
     });
     const table: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       id: 'orders',
       defaultTable: CLEAN_TABLE_DEFAULTS,
       structure: {
@@ -665,7 +665,7 @@ describe('Table 布局事务', () => {
     });
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       id: 'orders',
       defaultTable: CLEAN_TABLE_DEFAULTS,
       structure: {
@@ -726,7 +726,7 @@ describe('Table 布局事务', () => {
     });
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       defaultTable: CLEAN_TABLE_DEFAULTS,
       structure: {
         kind: 'manual',
@@ -744,7 +744,7 @@ describe('Table 布局事务', () => {
     const rootCause = new Error('fixture border failure');
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       id: 'orders',
       structure: { kind: 'manual', rows: [['border fixture']] },
       layout: {
@@ -806,7 +806,7 @@ describe('Table 布局事务', () => {
             return context.raise(failure);
           },
         };
-        resolveTableTransaction(spec, {}, {}, tableContext);
+        compileTableTransaction(spec, {}, {}, tableContext);
 
         return { children: [] };
       },

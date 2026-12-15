@@ -15,7 +15,7 @@ const DEFAULT_BRANCH_LAYOUT = BranchLayoutIntentSchema.parse({});
  * @throws {RetikzDiagramError} 节点或分支 `id` 重复、引用缺失或存在未引用节点时抛出 `DIAGRAM_BRANCH_REFERENCE_INVALID`；分支内节点重复或存在拓扑环时抛出 `DIAGRAM_BRANCH_TOPOLOGY_INVALID`
  */
 export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDiagram => {
-  const fail = (message: string, path: Array<string | number>, topology = false): never => {
+  const throwBranchResolveError = (message: string, path: Array<string | number>, topology = false): never => {
     throw new RetikzDiagramError({
       code: topology ? RetikzDiagramErrorCode.BranchTopologyInvalid : RetikzDiagramErrorCode.BranchReferenceInvalid,
       message,
@@ -24,20 +24,20 @@ export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDi
   };
 
   const byId = new Map(source.nodes.map(node => [node.id, node]));
-  if (byId.size !== source.nodes.length) fail('Branch node ids must be unique.', ['nodes']);
+  if (byId.size !== source.nodes.length) throwBranchResolveError('Branch node ids must be unique.', ['nodes']);
 
   const branches = new Set<string>();
   const used = new Set<string>();
   const edges = new Map(source.nodes.map(node => [node.id, new Set<string>()]));
   const indegree = new Map(source.nodes.map(node => [node.id, 0]));
   source.branches.forEach((branch, index) => {
-    if (branches.has(branch.id)) fail('Branch ids must be unique.', ['branches', index, 'id']);
+    if (branches.has(branch.id)) throwBranchResolveError('Branch ids must be unique.', ['branches', index, 'id']);
     branches.add(branch.id);
     const members = new Set<string>();
     branch.nodes.forEach((id, memberIndex) => {
       const path = ['branches', index, 'nodes', memberIndex];
-      if (!byId.has(id)) fail(`Unknown Branch node '${id}'.`, path);
-      if (members.has(id)) fail(`Repeated node '${id}' in a branch.`, path, true);
+      if (!byId.has(id)) throwBranchResolveError(`Unknown Branch node '${id}'.`, path);
+      if (members.has(id)) throwBranchResolveError(`Repeated node '${id}' in a branch.`, path, true);
       members.add(id);
       used.add(id);
       if (memberIndex > 0) {
@@ -51,9 +51,10 @@ export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDi
     });
   });
 
-  if (source.mainBranch !== undefined && !branches.has(source.mainBranch)) fail('Unknown mainBranch.', ['mainBranch']);
+  if (source.mainBranch !== undefined && !branches.has(source.mainBranch))
+    throwBranchResolveError('Unknown mainBranch.', ['mainBranch']);
   source.nodes.forEach((node, index) => {
-    if (!used.has(node.id)) fail(`Unused Branch node '${node.id}'.`, ['nodes', index]);
+    if (!used.has(node.id)) throwBranchResolveError(`Unused Branch node '${node.id}'.`, ['nodes', index]);
   });
 
   const order: Array<string> = [];
@@ -61,7 +62,7 @@ export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDi
 
   while (remaining.size > 0) {
     const id = source.nodes.find(node => remaining.has(node.id) && indegree.get(node.id) === 0)?.id;
-    if (id === undefined) return fail('Branch progression must be acyclic.', ['branches'], true);
+    if (id === undefined) return throwBranchResolveError('Branch progression must be acyclic.', ['branches'], true);
 
     remaining.delete(id);
     order.push(id);

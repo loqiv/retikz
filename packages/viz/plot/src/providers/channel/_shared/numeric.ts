@@ -1,4 +1,4 @@
-import { FieldMeasurementType, resolveFieldPath } from '@retikz/data';
+import { FieldMeasurementType, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelDefinitionResolveContext, ChannelResolution } from '../../../contract';
@@ -39,7 +39,7 @@ export const resolveNumericChannel = (
   const field = channelField(channel);
   const fieldType = context.model.find(item => item.name === field)?.type;
   const scaleName = channelScale(channel);
-  const values = context.rows.map(row => resolveFieldPath(row, field));
+  const values = context.rows.map(row => readFieldPath(row, field));
   if (scaleName === undefined && fieldType !== undefined && fieldType !== FieldMeasurementType.Continuous)
     throw new RetikzPlotError(`${channelName} requires a continuous field`);
   let operation: IRPlotScaleOperation | undefined;
@@ -79,7 +79,7 @@ export const resolveNumericChannel = (
           fieldType,
           defaultRange: options.range === undefined ? [0, 1] : [...options.range],
         });
-  const resolveNumericScaleValue = (value: unknown): number | undefined => {
+  const parseNumericScaleValue = (value: unknown): number | undefined => {
     if (value === undefined) return undefined;
     if (!isFiniteNumber(value)) throw new RetikzPlotError(`${channelName} scale must produce finite numbers`);
     if (
@@ -89,13 +89,13 @@ export const resolveNumericChannel = (
       throw new RetikzPlotError(`${channelName} scale produced an out-of-range value ${value}`);
     return options.integer ? Math.trunc(value) : value;
   };
-  if (mapping !== undefined) for (const value of mapping.range) resolveNumericScaleValue(value);
+  if (mapping !== undefined) for (const value of mapping.range) parseNumericScaleValue(value);
   return {
     resolver: row => {
-      const raw = resolveFieldPath(row, field);
+      const raw = readFieldPath(row, field);
       if (mapping === undefined) return isFiniteNumber(raw) ? (options.integer ? Math.trunc(raw) : raw) : undefined;
       const scalar = typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean' ? raw : null;
-      return resolveNumericScaleValue(mapping.map(scalar));
+      return parseNumericScaleValue(mapping.map(scalar));
     },
     descriptor:
       mapping === undefined || operation === undefined

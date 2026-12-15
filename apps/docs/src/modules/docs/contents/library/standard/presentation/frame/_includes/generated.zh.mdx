@@ -447,8 +447,11 @@ export declare const createFrame: (input: InputFrameConfig) => IRFrame;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRFrame = Omit<ZodInput<typeof FrameSchema>, keyof IRScopeProps | 'children' | 'title' | 'description'> &
-  IRScopeProps &
+export type IRFrame = Omit<
+  ZodInput<typeof FrameSchema>,
+  keyof IRScopeProperties | 'children' | 'title' | 'description'
+> &
+  IRScopeProperties &
   Pick<ZodInfer<typeof FrameSchema>, 'title' | 'description'> & {
     children: Array<IRNode>;
   };

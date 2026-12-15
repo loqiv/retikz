@@ -1,5 +1,5 @@
-import { ChildSchema, CompositeBaseSchema, ScopePropsSchema } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import { ChildSchema, CompositeBaseSchema, ScopePropertiesSchema } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeIntegerSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import {
   LayoutAlignment,
@@ -13,8 +13,57 @@ import {
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { LegendContentKind, LegendDirection, LegendSampleAlignment, LegendWrap } from './constants';
+
+/** 校验离散条目或连续刻度的 `key` 在当前图例内不存在重复 */
+const refineLegendKeys = (
+  entries: ReadonlyArray<{ key: string }>,
+  pathPrefix: 'items' | 'ticks',
+  context: RefinementCtx,
+): void => {
+  const seenKeys = new Set<string>();
+
+  entries.forEach((entry, index) => {
+    if (seenKeys.has(entry.key)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['content', pathPrefix, index, 'key'],
+        message: `Duplicate Legend key '${entry.key}'.`,
+      });
+    }
+
+    seenKeys.add(entry.key);
+  });
+};
+
+/** 校验图例产物条目列表的 `sourceIndex` 与数组下标严格一致且 `key` 无重复 */
+const refineLegendAuthoredArtifactEntries = (
+  entries: Array<LegendAuthoredArtifactEntry>,
+  path: 'items' | 'ticks',
+  context: RefinementCtx,
+) => {
+  const keys = new Set<string>();
+  entries.forEach((entry, index) => {
+    if (entry.sourceIndex !== index) {
+      context.addIssue({
+        code: 'custom',
+        path: [path, index, 'sourceIndex'],
+        message: 'sourceIndex must match the authored array order.',
+      });
+    }
+
+    if (keys.has(entry.key)) {
+      context.addIssue({
+        code: 'custom',
+        path: [path, index, 'key'],
+        message: `Duplicate ${path === 'items' ? 'item' : 'tick'} key '${entry.key}'.`,
+      });
+    }
+
+    keys.add(entry.key);
+  });
+};
 
 /** 离散图例项校验 schema，包含稳定标识、视觉样本与可选说明标签 */
 export const LegendItemSchema = strictObject({
@@ -104,13 +153,16 @@ const LegendContentSchema = discriminatedUnion('kind', [LegendItemsContentSchema
   'Structured discrete or continuous content of a Standard Legend.',
 );
 
-/** 图例基础字段校验 schema，汇总复合节点标识、作用域属性、标题、容器盒模型与正文内容 */
-const LegendBaseSchema = CompositeBaseSchema.extend({
+/**
+ * 标准图例复合节点校验 schema
+ * @description 在基础字段校验之外，额外检查离散条目或连续刻度的 `key` 唯一性，并要求连续图例刻度的 `offset` 按声明顺序非递减
+ */
+export const LegendSchema = CompositeBaseSchema.extend({
   /** 复合节点命名空间，固定为标准库命名空间 */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合节点类型标识，固定为 `'legend'` */
-  type: literal('legend').describe('Composite type for an already-resolved visual legend.'),
-  ...ScopePropsSchema.shape,
+  type: literal(StandardType.Legend).describe('Composite type for an already-resolved visual legend.'),
+  ...ScopePropertiesSchema.shape,
   /** 显示在图例正文上方的可选标题子元素 */
   title: ChildSchema.optional().describe('Optional JSON-safe Core child displayed above the legend body.'),
   /**
@@ -130,92 +182,26 @@ const LegendBaseSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   /** 离散条目列表或连续色带刻度形式的图例正文内容 */
   content: LegendContentSchema.describe('Already-resolved discrete or continuous legend presentation.'),
-});
-
-type InputLegendRefinement = ZodInfer<typeof LegendBaseSchema>;
-
-/** 校验离散条目或连续刻度的 `key` 在当前图例内不存在重复 */
-const refineLegendKeys = (
-  entries: ReadonlyArray<{ key: string }>,
-  pathPrefix: 'items' | 'ticks',
-  context: RefinementCtx,
-): void => {
-  const seenKeys = new Set<string>();
-
-  entries.forEach((entry, index) => {
-    if (seenKeys.has(entry.key)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['content', pathPrefix, index, 'key'],
-        message: `Duplicate Legend key '${entry.key}'.`,
-      });
+})
+  .superRefine((legend, context) => {
+    if (legend.content.kind === LegendContentKind.Items) {
+      refineLegendKeys(legend.content.items, 'items', context);
+      return;
     }
 
-    seenKeys.add(entry.key);
-  });
-};
-
-/** 执行图例跨字段约束校验，包括标识唯一性以及连续刻度 `offset` 的非递减顺序 */
-const refineLegend = (legend: InputLegendRefinement, context: RefinementCtx): void => {
-  if (legend.content.kind === LegendContentKind.Items) {
-    refineLegendKeys(legend.content.items, 'items', context);
-    return;
-  }
-
-  refineLegendKeys(legend.content.ticks, 'ticks', context);
-  legend.content.ticks.forEach((tick, index) => {
-    const previous = legend.content.kind === LegendContentKind.Ramp ? legend.content.ticks[index - 1] : undefined;
-    if (previous !== undefined && tick.offset < previous.offset) {
-      context.addIssue({
-        code: 'custom',
-        path: ['content', 'ticks', index, 'offset'],
-        message: 'Legend tick offsets must be in non-decreasing authored order.',
-      });
-    }
-  });
-};
-
-/**
- * 标准图例复合节点校验 schema
- * @description 在基础字段校验之外，额外检查离散条目或连续刻度的 `key` 唯一性，并要求连续图例刻度的 `offset` 按声明顺序非递减
- */
-export const LegendSchema = LegendBaseSchema.superRefine(refineLegend).describe(
-  'Canonical JSON-safe Standard Legend composite.',
-);
-
-/** 参与顺序与标识唯一性校验的图例产物条目最小结构 */
-type LegendAuthoredArtifactEntry = {
-  key: string;
-  sourceIndex: number;
-};
-
-/** 校验图例产物条目列表的 `sourceIndex` 与数组下标严格一致且 `key` 无重复 */
-const refineLegendAuthoredArtifactEntries = (
-  entries: Array<LegendAuthoredArtifactEntry>,
-  path: 'items' | 'ticks',
-  context: RefinementCtx,
-) => {
-  const keys = new Set<string>();
-  entries.forEach((entry, index) => {
-    if (entry.sourceIndex !== index) {
-      context.addIssue({
-        code: 'custom',
-        path: [path, index, 'sourceIndex'],
-        message: 'sourceIndex must match the authored array order.',
-      });
-    }
-
-    if (keys.has(entry.key)) {
-      context.addIssue({
-        code: 'custom',
-        path: [path, index, 'key'],
-        message: `Duplicate ${path === 'items' ? 'item' : 'tick'} key '${entry.key}'.`,
-      });
-    }
-
-    keys.add(entry.key);
-  });
-};
+    refineLegendKeys(legend.content.ticks, 'ticks', context);
+    legend.content.ticks.forEach((tick, index) => {
+      const previous = legend.content.kind === LegendContentKind.Ramp ? legend.content.ticks[index - 1] : undefined;
+      if (previous !== undefined && tick.offset < previous.offset) {
+        context.addIssue({
+          code: 'custom',
+          path: ['content', 'ticks', index, 'offset'],
+          message: 'Legend tick offsets must be in non-decreasing authored order.',
+        });
+      }
+    });
+  })
+  .describe('Canonical JSON-safe Standard Legend composite.');
 
 /** 图例呈现区域几何校验 schema，汇总区域内各子元素的分配边界并集与视觉边界并集 */
 export const LegendArtifactGeometrySchema = strictObject({
@@ -305,29 +291,26 @@ export const LegendArtifactSchema = discriminatedUnion('kind', [
   LegendRampArtifactSchema,
 ]).describe('Typed artifact for a resolved Standard Legend.');
 
-/** 离散图例项的可序列化 IR 类型 */
-export type IRLegendItem = ZodInfer<typeof LegendItemSchema>;
-
-/** 离散图例内容的可序列化 IR 输入类型，允许省略带有默认值的布局选项 */
-export type IRLegendItemsContent = Omit<ZodInput<typeof LegendItemsContentSchema>, 'items'> & {
-  /** 按声明顺序排列的样本与标签项列表 */
-  items: Array<IRLegendItem>;
+/** 参与顺序与标识唯一性校验的图例产物条目最小结构 */
+type LegendAuthoredArtifactEntry = {
+  key: string;
+  sourceIndex: number;
 };
 
+/** 离散图例项的可序列化 IR 类型 */
+export type IRLegendItem = ZodInput<typeof LegendItemSchema>;
+
+/** 离散图例内容的可序列化 IR 输入类型，允许省略带有默认值的布局选项 */
+export type IRLegendItemsContent = ZodInput<typeof LegendItemsContentSchema>;
+
 /** 连续图例刻度的可序列化 IR 类型 */
-export type IRLegendTick = ZodInfer<typeof LegendTickSchema>;
+export type IRLegendTick = ZodInput<typeof LegendTickSchema>;
 
 /** 连续图例内容的可序列化 IR 输入类型，允许省略带有默认值的方向与间距选项 */
-export type IRLegendRampContent = Omit<ZodInput<typeof LegendRampContentSchema>, 'sample' | 'ticks'> &
-  Pick<ZodInfer<typeof LegendRampContentSchema>, 'sample' | 'ticks'>;
+export type IRLegendRampContent = ZodInput<typeof LegendRampContentSchema>;
 
 /** 标准图例复合节点的可序列化 IR 类型 */
-export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProps | 'title' | 'content'> &
-  IRScopeProps &
-  Pick<ZodInfer<typeof LegendSchema>, 'title'> & {
-    /** 离散条目列表或连续色带刻度二选一的正文内容 */
-    content: IRLegendItemsContent | IRLegendRampContent;
-  };
+export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProperties> & IRScopeProperties;
 
 /** 图例单个呈现区域的分配边界与视觉边界汇总类型 */
 export type LegendArtifactGeometry = ZodInfer<typeof LegendArtifactGeometrySchema>;

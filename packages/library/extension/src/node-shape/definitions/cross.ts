@@ -79,12 +79,38 @@ type CrossGeometry = {
  * @param fallback 未命中任何显式配置时使用的兜底臂长
  * @returns 解析后的单侧臂长
  */
-const resolveCrossSideValue = (
+const getCrossSideValue = (
   value: number | CrossHeight | undefined,
   side: 'top' | 'right' | 'bottom' | 'left',
   axis: 'horizontal' | 'vertical',
   fallback: number,
 ): number => (typeof value === 'number' ? value : (value?.[side] ?? value?.[axis] ?? value?.default ?? fallback));
+
+/** 按轴向覆写、配置默认值与兜底值的顺序解析臂宽 */
+const getCrossAxisValue = (
+  value: number | CrossDimension | CrossHeight | undefined,
+  axis: 'horizontal' | 'vertical',
+  fallback: number,
+): number => (typeof value === 'number' ? value : (value?.[axis] ?? value?.default ?? fallback));
+
+/** 只计算十字外接半轴与中心偏移，不构造 12 顶点数组 */
+const crossMetrics = (
+  params: CrossShapeParams,
+  fallbackHalfWidth: number,
+  fallbackHalfHeight: number,
+): { halfWidth: number; halfHeight: number; offset: Position } => {
+  const horizontalWidth = getCrossAxisValue(params.width, 'horizontal', (fallbackHalfHeight * 2) / 3);
+  const verticalWidth = getCrossAxisValue(params.width, 'vertical', (fallbackHalfWidth * 2) / 3);
+  const topHeight = getCrossSideValue(params.height, 'top', 'vertical', fallbackHalfHeight);
+  const rightHeight = getCrossSideValue(params.height, 'right', 'horizontal', fallbackHalfWidth);
+  const bottomHeight = getCrossSideValue(params.height, 'bottom', 'vertical', fallbackHalfHeight);
+  const leftHeight = getCrossSideValue(params.height, 'left', 'horizontal', fallbackHalfWidth);
+  return {
+    halfWidth: Math.max((leftHeight + rightHeight) / 2, verticalWidth / 2),
+    halfHeight: Math.max((topHeight + bottomHeight) / 2, horizontalWidth / 2),
+    offset: [(rightHeight - leftHeight) / 2, (bottomHeight - topHeight) / 2],
+  };
+};
 
 /**
  * 计算十字的局部 12 顶点轮廓、外接半轴以及非对称臂长产生的中心偏移
@@ -98,19 +124,12 @@ const crossGeometry = (
   fallbackHalfWidth: number,
   fallbackHalfHeight: number,
 ): CrossGeometry => {
-  // 按轴向覆写、配置默认值与兜底值的顺序解析臂宽
-  const resolveCrossAxisValue = (
-    value: number | CrossDimension | CrossHeight | undefined,
-    axis: 'horizontal' | 'vertical',
-    fallback: number,
-  ): number => (typeof value === 'number' ? value : (value?.[axis] ?? value?.default ?? fallback));
-
-  const horizontalWidth = resolveCrossAxisValue(params.width, 'horizontal', (fallbackHalfHeight * 2) / 3);
-  const verticalWidth = resolveCrossAxisValue(params.width, 'vertical', (fallbackHalfWidth * 2) / 3);
-  const topHeight = resolveCrossSideValue(params.height, 'top', 'vertical', fallbackHalfHeight);
-  const rightHeight = resolveCrossSideValue(params.height, 'right', 'horizontal', fallbackHalfWidth);
-  const bottomHeight = resolveCrossSideValue(params.height, 'bottom', 'vertical', fallbackHalfHeight);
-  const leftHeight = resolveCrossSideValue(params.height, 'left', 'horizontal', fallbackHalfWidth);
+  const horizontalWidth = getCrossAxisValue(params.width, 'horizontal', (fallbackHalfHeight * 2) / 3);
+  const verticalWidth = getCrossAxisValue(params.width, 'vertical', (fallbackHalfWidth * 2) / 3);
+  const topHeight = getCrossSideValue(params.height, 'top', 'vertical', fallbackHalfHeight);
+  const rightHeight = getCrossSideValue(params.height, 'right', 'horizontal', fallbackHalfWidth);
+  const bottomHeight = getCrossSideValue(params.height, 'bottom', 'vertical', fallbackHalfHeight);
+  const leftHeight = getCrossSideValue(params.height, 'left', 'horizontal', fallbackHalfWidth);
   const halfHorizontalWidth = horizontalWidth / 2;
   const halfVerticalWidth = verticalWidth / 2;
   const halfWidth = Math.max((leftHeight + rightHeight) / 2, halfVerticalWidth);
@@ -155,16 +174,6 @@ const crossVertices = (bounds: CenteredBox, params: CrossShapeParams): Array<Pos
   crossLocalVertices(bounds, params).map(point => localToWorld(bounds, point));
 
 /**
- * 根据内容半轴推导可容纳内容区域的十字外接几何
- * @param halfWidth 内容区域的半宽
- * @param halfHeight 内容区域的半高
- * @param params 十字形状参数
- * @returns 派生后的十字外接几何
- */
-const circumscribeCross = (halfWidth: number, halfHeight: number, params: CrossShapeParams): CrossGeometry =>
-  crossGeometry(params, halfWidth * 3, halfHeight * 3);
-
-/**
  * 十字形状定义（`cross`）
  * @description 绘制由横向与纵向两条交叉臂组成的 12 顶点闭合轮廓，支持对称或四向非对称的臂宽与臂长配置。
  * 未显式指定尺寸时，默认将臂宽设为外接尺寸的三分之一以使中心交汇区容纳节点内容；
@@ -174,11 +183,13 @@ export const crossShapeDefinition = defineShape<CrossShapeParams>({
   name: BuiltinExtensionShapeName.Cross,
   paramsSchema: CrossShapeParamsSchema,
   computeCircumscribedGeometry: (halfWidth, halfHeight, params) => {
-    const geometry = circumscribeCross(halfWidth, halfHeight, params);
+    const metrics = crossMetrics(params, halfWidth * 3, halfHeight * 3);
+    const offset: Position =
+      params.height === undefined || typeof params.height === 'number' ? [0, 0] : crossMetrics(params, 0, 0).offset;
     return {
-      halfWidth: geometry.halfWidth,
-      halfHeight: geometry.halfHeight,
-      offset: circumscribeCross(0, 0, params).offset,
+      halfWidth: metrics.halfWidth,
+      halfHeight: metrics.halfHeight,
+      offset,
     };
   },
   computeBoundaryPoint: (bounds, toward, params) => {

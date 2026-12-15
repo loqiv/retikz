@@ -29,28 +29,28 @@ export const emitStrokePath = (
   if (layout === null) return { ...prepared, overall: null };
   const registerPaint: RegisterPaint =
     context.options?.registerPaint ?? (paint => (typeof paint === 'string' || paint === undefined ? paint : undefined));
-  const { canon } = resolution;
+  const { canonicalPath: canon } = resolution;
   /** 将已解析路径样式转换为 Scene 路径外观，并注册绘制资源 */
   let appearance: CompiledStrokeAppearance | undefined;
-  const appearanceOf = (): CompiledStrokeAppearance =>
+  const getOrCreateAppearance = (): CompiledStrokeAppearance =>
     (appearance ??= {
       stroke: registerPaint(canon.stroke) ?? 'currentColor',
       strokeWidth: canon.strokeWidth,
       fill: registerPaint(canon.fill) ?? 'none',
-      fillRule: canon.fillRule === 'nonzero' ? undefined : canon.fillRule,
-      dashPattern: canon.dashPattern.length === 0 ? undefined : canon.dashPattern,
-      dashOffset: canon.dashOffset === 0 ? undefined : canon.dashOffset,
-      lineCap: canon.lineCap === 'butt' ? undefined : canon.lineCap,
-      lineJoin: canon.lineJoin === 'miter' ? undefined : canon.lineJoin,
-      opacity: canon.opacity === 1 ? undefined : canon.opacity,
-      fillOpacity: canon.fillOpacity === 1 ? undefined : canon.fillOpacity,
-      strokeOpacity: canon.strokeOpacity === 1 ? undefined : canon.strokeOpacity,
-      shadow: canon.shadow,
-      blendMode: canon.blendMode === 'normal' ? undefined : canon.blendMode,
+      ...(canon.fillRule === 'nonzero' ? {} : { fillRule: canon.fillRule }),
+      ...(canon.dashPattern.length === 0 ? {} : { dashPattern: canon.dashPattern }),
+      ...(canon.dashOffset === 0 ? {} : { dashOffset: canon.dashOffset }),
+      ...(canon.lineCap === 'butt' ? {} : { lineCap: canon.lineCap }),
+      ...(canon.lineJoin === 'miter' ? {} : { lineJoin: canon.lineJoin }),
+      ...(canon.opacity === 1 ? {} : { opacity: canon.opacity }),
+      ...(canon.fillOpacity === 1 ? {} : { fillOpacity: canon.fillOpacity }),
+      ...(canon.strokeOpacity === 1 ? {} : { strokeOpacity: canon.strokeOpacity }),
+      ...(canon.shadow === undefined ? {} : { shadow: canon.shadow }),
+      ...(canon.blendMode === 'normal' ? {} : { blendMode: canon.blendMode }),
     });
 
   const labels = emitStrokeLabels(resolution, layout.labels, context, prepared?.labels);
-  const marks = emitStrokeMarks(resolution, layout, appearanceOf, context, registerPaint, prepared?.marks);
+  const marks = emitStrokeMarks(resolution, layout, getOrCreateAppearance, context, registerPaint, prepared?.marks);
   const arrows =
     prepared?.body === undefined
       ? emitStrokeArrows(resolution, layout, context, registerPaint, prepared?.arrows)
@@ -58,8 +58,8 @@ export const emitStrokePath = (
   const body =
     prepared?.body ??
     (layout.body.kind === 'continuous'
-      ? splitSubPathsForEndpointArrows(layout.body.commands, appearanceOf(), arrows!.specs)
-      : emitInterruptedPathFragments(layout.body.fragments, appearanceOf(), arrows!.specs));
+      ? splitSubPathsForEndpointArrows(layout.body.commands, getOrCreateAppearance(), arrows!.specs)
+      : emitInterruptedPathFragments(layout.body.fragments, getOrCreateAppearance(), arrows!.specs));
   const boundsPoints = [
     ...layout.geometry.boundsPoints,
     ...labels.boundsPoints,
@@ -77,7 +77,7 @@ export const emitStrokePath = (
   const overall = wrapPathPrimitiveOutput({
     path: canon,
     primitive: body,
-    bodyPrims: [body, ...marks.primitives, ...labels.primitives],
+    bodyPrimitives: [body, ...marks.primitives, ...labels.primitives],
     boundsPoints,
     round: context.round,
   });

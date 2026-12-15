@@ -1,3 +1,4 @@
+import type { WithReactItemKey } from '@retikz/react';
 import { gridInputEmbedAdapter } from '@retikz/standard-vanilla/presentation';
 import type { InputGrid } from '@retikz/standard/presentation';
 import type { FC } from 'react';
@@ -9,7 +10,7 @@ import type { StandardEmbeddableComponent } from '../../embeddable-component';
  * 规则笛卡尔网格组件 `Grid` 的属性配置
  * @description 直接对应 `@retikz/standard/presentation` 的 `InputGrid`，用于配置网格边界、横纵线间距、主网格线覆盖与可选外框
  */
-export type GridProps = InputGrid;
+export type GridProps = WithReactItemKey<InputGrid>;
 
 const GridComponent: FC<GridProps> = () => null;
 

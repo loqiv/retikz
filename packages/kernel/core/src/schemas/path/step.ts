@@ -26,6 +26,8 @@ export const FoldStepVia = {
   VerticalHorizontalVertical: '|-|',
 } as const;
 
+export type FoldStepVia = ValueOf<typeof FoldStepVia>;
+
 /** bend step 相对起终点方向的弯曲侧 */
 export const BendDirection = {
   /** 向视觉左侧弯曲 */
@@ -33,6 +35,9 @@ export const BendDirection = {
   /** 向视觉右侧弯曲 */
   Right: 'right',
 } as const;
+
+/** bend step 弯曲侧取值 */
+export type BendDirection = ValueOf<typeof BendDirection>;
 
 /** 圆或椭圆路径的闭合方式 */
 export const CirclePathCloseMode = {
@@ -46,13 +51,32 @@ export const CirclePathCloseMode = {
   Sector: 'sector',
 } as const;
 
-export type FoldStepVia = ValueOf<typeof FoldStepVia>;
-
-/** bend step 弯曲侧取值 */
-export type BendDirection = ValueOf<typeof BendDirection>;
-
 /** 圆或椭圆路径的闭合方式取值 */
 export type CirclePathCloseMode = ValueOf<typeof CirclePathCloseMode>;
+
+/** 检查局部圆弧的起止角是否成对，以及是否与整圈闭合冲突 */
+const refinePartialAngles = (
+  step: { kind: 'circlePath' | 'ellipsePath'; startAngle?: number; endAngle?: number; closed?: string },
+  ctx: RefinementCtx,
+): void => {
+  const hasStart = step.startAngle !== undefined;
+  const hasEnd = step.endAngle !== undefined;
+  if (hasStart !== hasEnd) {
+    ctx.addIssue({
+      code: 'custom',
+      path: hasStart ? ['endAngle'] : ['startAngle'],
+      message: `${step.kind} requires startAngle and endAngle together`,
+    });
+  }
+
+  if (step.closed === 'closed' && (hasStart || hasEnd)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['closed'],
+      message: `${step.kind} closed:'closed' is only valid without angles`,
+    });
+  }
+};
 
 /** 校验只移动路径游标、不绘制线段的动作 */
 export const MoveStepSchema = strictObject({
@@ -184,31 +208,8 @@ const StepAnisotropicRadiusSchema = strictObject({
   x: PositiveNumberSchema.describe('Horizontal radius in user units.'),
   y: PositiveNumberSchema.describe('Vertical radius in user units.'),
 });
+
 const StepRadiusSchema = union([PositiveNumberSchema, StepAnisotropicRadiusSchema]);
-
-/** 检查局部圆弧的起止角是否成对，以及是否与整圈闭合冲突 */
-const refinePartialAngles = (
-  step: { kind: 'circlePath' | 'ellipsePath'; startAngle?: number; endAngle?: number; closed?: string },
-  ctx: RefinementCtx,
-): void => {
-  const hasStart = step.startAngle !== undefined;
-  const hasEnd = step.endAngle !== undefined;
-  if (hasStart !== hasEnd) {
-    ctx.addIssue({
-      code: 'custom',
-      path: hasStart ? ['endAngle'] : ['startAngle'],
-      message: `${step.kind} requires startAngle and endAngle together`,
-    });
-  }
-
-  if (step.closed === 'closed' && (hasStart || hasEnd)) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['closed'],
-      message: `${step.kind} closed:'closed' is only valid without angles`,
-    });
-  }
-};
 
 /** 校验从路径游标出发的圆弧或椭圆弧动作 */
 export const ArcStepSchema = strictObject({
@@ -325,41 +326,6 @@ export const StepSchema = discriminatedUnion('kind', [
   if (step.kind === 'circlePath' || step.kind === 'ellipsePath') refinePartialAngles(step, ctx);
 });
 
-/**
- * 复用内置路径步骤结构与校验约束，仅替换位置、控制点与单轴目标槽位
- * @description 常用于数据绑定等上层路径模板；返回不含节点 `type` 字段的步骤联合 schema
- * @template TTarget 普通路径目标槽位的 schema 类型
- * @template TControl 贝塞尔控制点槽位的 schema 类型
- * @template TAxisTarget 单轴直线目标槽位的 schema 类型
- * @param target 替换 `to`、`from`、`center` 等普通目标位置的 schema
- * @param control 替换贝塞尔曲线 `control`、`control1`、`control2` 的 schema
- * @param axisTarget 替换 `axisLine` 步骤 `to` 字段的 schema
- * @returns 替换位置槽位后的路径步骤联合 schema
- */
-export const createPathStepSchema = <TTarget extends ZodType, TControl extends ZodType, TAxisTarget extends ZodType>(
-  target: TTarget,
-  control: TControl,
-  axisTarget: TAxisTarget,
-) =>
-  discriminatedUnion('kind', [
-    MoveStepSchema.omit({ type: true }).extend({ to: target }),
-    LineStepSchema.omit({ type: true }).extend({ to: target }),
-    AxisLineStepSchema.omit({ type: true }).extend({ to: axisTarget }),
-    discriminatedUnion('via', [
-      TwoLegFoldStepSchema.omit({ type: true }).extend({ to: target }),
-      ThreeLegFoldStepSchema.omit({ type: true }).extend({ to: target }),
-    ]),
-    CycleStepSchema.omit({ type: true }),
-    CurveStepSchema.omit({ type: true }).extend({ to: target, control }),
-    CubicStepSchema.omit({ type: true }).extend({ to: target, control1: control, control2: control }),
-    BendStepSchema.omit({ type: true }).extend({ to: target }),
-    ArcStepSchema.omit({ type: true }).extend({ center: target.optional() }),
-    CirclePathStepBaseSchema.omit({ type: true }).superRefine(refinePartialAngles),
-    EllipsePathStepBaseSchema.omit({ type: true }).superRefine(refinePartialAngles),
-    RectangleStepSchema.omit({ type: true }).extend({ from: target, to: target }),
-    SmoothStepSchema.omit({ type: true }).extend({ points: array(target).min(1) }),
-  ]);
-
 /** 椭圆半轴半径对象，供 `arc` 与 `ellipsePath` 步骤复用 */
 export type IRStepAnisotropicRadius = ZodInfer<typeof StepAnisotropicRadiusSchema>;
 
@@ -401,3 +367,38 @@ export type IREllipsePathStep = ZodInfer<typeof EllipsePathStepSchema>;
 
 /** 路径中的单个绘制或游标移动步骤 */
 export type IRStep = ZodInfer<typeof StepSchema>;
+
+/**
+ * 复用内置路径步骤结构与校验约束，仅替换位置、控制点与单轴目标槽位
+ * @description 常用于数据绑定等上层路径模板；返回不含节点 `type` 字段的步骤联合 schema
+ * @template TTarget 普通路径目标槽位的 schema 类型
+ * @template TControl 贝塞尔控制点槽位的 schema 类型
+ * @template TAxisTarget 单轴直线目标槽位的 schema 类型
+ * @param target 替换 `to`、`from`、`center` 等普通目标位置的 schema
+ * @param control 替换贝塞尔曲线 `control`、`control1`、`control2` 的 schema
+ * @param axisTarget 替换 `axisLine` 步骤 `to` 字段的 schema
+ * @returns 替换位置槽位后的路径步骤联合 schema
+ */
+export const createPathStepSchema = <TTarget extends ZodType, TControl extends ZodType, TAxisTarget extends ZodType>(
+  target: TTarget,
+  control: TControl,
+  axisTarget: TAxisTarget,
+) =>
+  discriminatedUnion('kind', [
+    MoveStepSchema.omit({ type: true }).extend({ to: target }),
+    LineStepSchema.omit({ type: true }).extend({ to: target }),
+    AxisLineStepSchema.omit({ type: true }).extend({ to: axisTarget }),
+    discriminatedUnion('via', [
+      TwoLegFoldStepSchema.omit({ type: true }).extend({ to: target }),
+      ThreeLegFoldStepSchema.omit({ type: true }).extend({ to: target }),
+    ]),
+    CycleStepSchema.omit({ type: true }),
+    CurveStepSchema.omit({ type: true }).extend({ to: target, control }),
+    CubicStepSchema.omit({ type: true }).extend({ to: target, control1: control, control2: control }),
+    BendStepSchema.omit({ type: true }).extend({ to: target }),
+    ArcStepSchema.omit({ type: true }).extend({ center: target.optional() }),
+    CirclePathStepBaseSchema.omit({ type: true }).superRefine(refinePartialAngles),
+    EllipsePathStepBaseSchema.omit({ type: true }).superRefine(refinePartialAngles),
+    RectangleStepSchema.omit({ type: true }).extend({ from: target, to: target }),
+    SmoothStepSchema.omit({ type: true }).extend({ points: array(target).min(1) }),
+  ]);

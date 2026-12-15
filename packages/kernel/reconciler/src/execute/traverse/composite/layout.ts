@@ -6,13 +6,12 @@ import type {
   LayoutProposal,
 } from '@retikz/core';
 import { canonicalizeBoundsRect, mergeLayoutBounds, createContractViolationError } from '@retikz/core';
-import { isFiniteNumber } from '@retikz/math';
 import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
-import { boundsToRect } from '@retikz/math';
+import { boundsToRect, isFiniteNumber } from '@retikz/math';
 
 import { formatCompileOccurrence } from '../../shared';
 import type { SubtreeCompilation } from '../subtree';
-import { resolveLayoutAxisSlotSize } from './proposal';
+import { calculateLayoutAxisSlotSize } from './proposal';
 
 /** 校验并复制组件返回的对齐参考线 */
 export const snapshotAlignmentGuides = (
@@ -55,14 +54,14 @@ export const contributionOfBounds = (axis: LayoutMeasurementAxis, bounds: Bounds
 export const projectContribution = (contribution: LayoutContribution, proposal: LayoutProposal): LayoutContribution => {
   switch (contribution.axis) {
     case 'x':
-      return Object.freeze({ axis: 'x', width: resolveLayoutAxisSlotSize(contribution.width, proposal.x) });
+      return Object.freeze({ axis: 'x', width: calculateLayoutAxisSlotSize(contribution.width, proposal.x) });
     case 'y':
-      return Object.freeze({ axis: 'y', height: resolveLayoutAxisSlotSize(contribution.height, proposal.y) });
+      return Object.freeze({ axis: 'y', height: calculateLayoutAxisSlotSize(contribution.height, proposal.y) });
     default:
       return Object.freeze({
         axis: 'both',
-        width: resolveLayoutAxisSlotSize(contribution.width, proposal.x),
-        height: resolveLayoutAxisSlotSize(contribution.height, proposal.y),
+        width: calculateLayoutAxisSlotSize(contribution.width, proposal.x),
+        height: calculateLayoutAxisSlotSize(contribution.height, proposal.y),
       });
   }
 };
@@ -71,7 +70,8 @@ export const projectContribution = (contribution: LayoutContribution, proposal: 
 export const boundsRectOf = (result: SubtreeCompilation): BoundsRect => {
   let allocation: AxisAlignedBounds | undefined;
   for (const contribution of result.layout.allocations) {
-    if (contribution.skipAllocation !== true) allocation = mergeLayoutBounds(allocation, contribution.boundsPoints);
+    if (contribution.shouldSkipAllocation !== true)
+      allocation = mergeLayoutBounds(allocation, contribution.boundsPoints);
   }
   return canonicalizeBoundsRect(
     allocation === undefined ? { x: 0, y: 0, width: 0, height: 0 } : boundsToRect(allocation),

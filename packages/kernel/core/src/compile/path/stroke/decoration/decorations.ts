@@ -21,9 +21,9 @@ import { calculateEndpointArrowContact, emitEndpointArrowMark } from './shrink';
 
 /** 读取当前箭头声明对应的已解析尺寸与 provider */
 const endpointResolutionOf = (resolution: StrokePathResolution, endpoint: 'start' | 'end') => {
-  const arrow = resolution.canon.arrow?.[endpoint];
+  const arrow = resolution.canonicalPath.arrow?.[endpoint];
   if (arrow === undefined) return undefined;
-  const binding = resolution.stroke.arrows.get(arrow);
+  const binding = resolution.stroke.arrowMap.get(arrow);
   if (binding === undefined)
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Compile,
@@ -56,19 +56,19 @@ export const layoutStrokeMarks = (
   context: StrokePathCompileContext,
   prepared?: Array<PreparedStrokeMarkLayout>,
 ): StrokePathLayout['marks'] =>
-  (resolution.canon.marks ?? []).map((mark, index) => {
+  (resolution.canonicalPath.marks ?? []).map((mark, index) => {
     const cached = prepared?.[index]?.placement;
     if (cached !== undefined) return { placement: cached };
     const sample =
       positions === undefined
         ? undefined
-        : sampleStrokePosition(positions, mark.pos, mark.positionMode, mark.positionGeometry)?.visual;
+        : sampleStrokePosition(positions, mark.position, mark.positionMode, mark.positionGeometry)?.visual;
     if (sample === undefined)
       throw new RetikzCoreError(
         RetikzCoreErrorCode.Compile,
         `Cannot locate mark on a zero-length path at ${formatPropertyPath(resolution.irPath)}.marks[${index}]`,
       );
-    const binding = resolution.stroke.marks.get(mark);
+    const binding = resolution.stroke.markMap.get(mark);
     if (binding === undefined)
       throw new RetikzCoreError(
         RetikzCoreErrorCode.Compile,
@@ -80,7 +80,7 @@ export const layoutStrokeMarks = (
         transforms: placeStrokeMark(binding, sample, {
           round: context.round,
           rotate: mark.rotate,
-          strokeWidth: resolution.canon.strokeWidth,
+          strokeWidth: resolution.canonicalPath.strokeWidth,
         }),
       },
     };
@@ -129,14 +129,14 @@ export const emitStrokeMarks = (
 ) => {
   const slots: NonNullable<PreparedStrokePathEmit['marks']> = [];
   const primitives: Array<ScenePrimitive> = [];
-  for (const [index, mark] of (resolution.canon.marks ?? []).entries()) {
+  for (const [index, mark] of (resolution.canonicalPath.marks ?? []).entries()) {
     const cached = prepared?.[index];
     if (cached?.overall !== undefined) {
       slots.push(cached);
       primitives.push(cached.overall);
       continue;
     }
-    const binding = resolution.stroke.marks.get(mark);
+    const binding = resolution.stroke.markMap.get(mark);
     const location = formatPropertyPath([...resolution.irPath, 'marks', index]);
     if (binding === undefined)
       throw new RetikzCoreError(RetikzCoreErrorCode.Compile, `Missing mark binding at ${location}`);

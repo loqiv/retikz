@@ -1,4 +1,5 @@
 import type {
+  PathResolveContext,
   PositionTargetEvaluateContext,
   Transform,
   PathTargetQuery,
@@ -29,7 +30,7 @@ export const createTreePositionContext = (
   const { boundaryStore } = runtime.state.workspace;
   const { shapeRegistry, boundaryRegistry } = runtime.context.registries;
   const { nodeDistance } = runtime.context.layout;
-  const composedTransform = runtime.state.execution.scopeTransformComposer.resolve(scopeChain);
+  const composedTransform = runtime.state.execution.scopeTransformComposer.compose(scopeChain);
   return createPositionEvaluateContext({
     boundaryStore,
     lookupReference: (id, kind) => namespace.lookupReference(id, kind),
@@ -37,7 +38,7 @@ export const createTreePositionContext = (
     transformChain: scopeChain,
     resolveExplicitBoundary: (boundary, referenceContext) =>
       resolveNodeBoundary(boundary, {
-        visualDef: referenceContext.visualDef,
+        visualDefinition: referenceContext.visualDefinition,
         visualParams: referenceContext.visualParams,
         shapeRegistry,
         boundaryRegistry,
@@ -51,7 +52,7 @@ export const createTreePositionContext = (
 export const createLayoutTargetResolver =
   (
     positionContext: PositionTargetEvaluateContext,
-    pathContext: Parameters<typeof resolvePath>[1],
+    pathContext: PathResolveContext,
     scopeChain: ReadonlyArray<Transform>,
   ): ((query: PathTargetQuery) => PathTargetQueryResult) =>
   query => {
@@ -89,7 +90,7 @@ export const createLayoutTargetResolver =
     );
 
     const pointAt = (locator: PropertyPath, field: string): IRPosition => {
-      const point = resolved.targets.get(encodePropertyPath(locator))?.point;
+      const point = resolved.targetMap.get(encodePropertyPath(locator))?.point;
       if (point === undefined || point === null || !point.every(Number.isFinite))
         throw new RetikzReconcilerError({
           code: RetikzReconcilerErrorCode.Compile,

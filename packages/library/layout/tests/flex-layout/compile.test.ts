@@ -196,7 +196,7 @@ const translationOf = (primitives: ReadonlyArray<ScenePrimitive>, id: string): R
 };
 
 const flexArtifactOf = (output: ReturnType<typeof compileTestResultWithArtifacts>): FlexLayoutCompileArtifact => {
-  const artifact = output.artifacts.find(value => value.type === 'flexLayout');
+  const artifact = output.artifacts.find(value => value.type === 'flex');
   if (artifact === undefined) throw new Error('Expected FlexLayout compile artifact');
   return artifact as FlexLayoutCompileArtifact;
 };

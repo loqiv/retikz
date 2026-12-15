@@ -21,6 +21,14 @@ export type RenderHandlerContribution = Readonly<{
   handlers: HydrationHandlers;
 }>;
 
+/** Canvas CSS user-space 尺寸配置；省略字段时按 committed Scene layout 推导 */
+export type RenderRuntimeCanvasConfig = Readonly<{
+  /** Canvas CSS user-space 宽度 */
+  width?: number;
+  /** Canvas CSS user-space 高度 */
+  height?: number;
+}>;
+
 /** 可随 Runtime transaction 原子更新的 renderer 配置输入 */
 export type InputRenderRuntimeConfig = Readonly<{
   /** 按 registration 升序执行的 handlers contributions */
@@ -33,12 +41,7 @@ export type InputRenderRuntimeConfig = Readonly<{
     snapshotAt?: number;
   }>;
   /** Canvas CSS user-space 尺寸；省略字段时按 committed Scene layout 推导 */
-  canvas?: Readonly<{
-    /** Canvas CSS user-space 宽度 */
-    width?: number;
-    /** Canvas CSS user-space 高度 */
-    height?: number;
-  }>;
+  canvas?: RenderRuntimeCanvasConfig;
   /** layer cache 策略 */
   cachePolicy?: RenderCachePolicy;
 }>;

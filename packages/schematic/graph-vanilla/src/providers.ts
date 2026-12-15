@@ -5,7 +5,7 @@ import { createGraphProviders } from '@retikz/graph';
 
 import { RetikzGraphVanillaError, RetikzGraphVanillaErrorCode } from './errors';
 
-const sameProviderKey = (left: CoreProviderKey, right: CoreProviderKey): boolean =>
+const isProviderKeyEqual = (left: CoreProviderKey, right: CoreProviderKey): boolean =>
   left.capability === right.capability &&
   ('namespace' in left ? left.namespace : undefined) === ('namespace' in right ? right.namespace : undefined) &&
   ('type' in left ? left.type : undefined) === ('type' in right ? right.type : undefined) &&
@@ -28,6 +28,27 @@ export const graphDefinitionKeys = [
 const graphDefinitionKeysCheck: AssertEqual<(typeof graphDefinitionKeys)[number], keyof GraphDefinitionOptions> = true;
 void graphDefinitionKeysCheck;
 
+const MAX_DEFAULT_DEPENDENCIES_CACHE_SIZE = 64;
+
+let defaultGraphProviders: ReadonlyArray<AnyCoreDependencyProvider> | undefined;
+let defaultProviderByKey: Map<string, AnyCoreDependencyProvider> | undefined;
+const defaultDependenciesCache = new Map<
+  string,
+  Readonly<{ roots: ReadonlyArray<CoreProviderKey>; providers: ReadonlyArray<AnyCoreDependencyProvider> }>
+>();
+
+const providerCacheKeyOf = (key: CoreProviderKey): string => `${key.capability}:${providerLabelOf(key)}`;
+
+const buildProviderIndex = (
+  providers: ReadonlyArray<AnyCoreDependencyProvider>,
+): Map<string, AnyCoreDependencyProvider> => {
+  const index = new Map<string, AnyCoreDependencyProvider>();
+  for (const provider of providers) {
+    index.set(providerCacheKeyOf(provider.key), provider);
+  }
+  return index;
+};
+
 /**
  * 以指定 Graph 复合组件提供者为根，按依赖图收集完整的 Core 依赖提供者集合
  * @param rootKey 根提供者标识键
@@ -40,10 +61,27 @@ export const createGraphProviderDependencies = (
   rootKey: CoreProviderKey,
   options: GraphDefinitionOptions = {},
   childRoots: ReadonlyArray<CoreProviderKey> = [],
-) => {
-  const providers = graphDefinitionKeys.some(key => options[key] !== undefined)
-    ? createGraphProviders(options)
-    : createGraphProviders();
+): Readonly<{ roots: ReadonlyArray<CoreProviderKey>; providers: ReadonlyArray<AnyCoreDependencyProvider> }> => {
+  const hasCustomOptions = graphDefinitionKeys.some(key => options[key] !== undefined);
+  let cacheKey: string | undefined;
+  if (!hasCustomOptions) {
+    cacheKey =
+      childRoots.length === 0
+        ? providerCacheKeyOf(rootKey)
+        : `${providerCacheKeyOf(rootKey)}|${childRoots.map(providerCacheKeyOf).join('|')}`;
+    const cached = defaultDependenciesCache.get(cacheKey);
+    if (cached !== undefined) return cached;
+  }
+
+  let providerIndex: Map<string, AnyCoreDependencyProvider>;
+  if (hasCustomOptions) {
+    providerIndex = buildProviderIndex(createGraphProviders(options));
+  } else {
+    defaultGraphProviders ??= createGraphProviders();
+    defaultProviderByKey ??= buildProviderIndex(defaultGraphProviders);
+    providerIndex = defaultProviderByKey;
+  }
+
   const output: Array<AnyCoreDependencyProvider> = [];
   const visited = new Set<AnyCoreDependencyProvider>();
 
@@ -54,8 +92,8 @@ export const createGraphProviderDependencies = (
     output.push(provider);
 
     for (const dependency of provider.dependencies ?? []) {
-      const candidate = providers.find(entry => sameProviderKey(entry.key, dependency));
-      if (candidate === undefined) {
+      const candidate = providerIndex.get(providerCacheKeyOf(dependency));
+      if (candidate === undefined || !isProviderKeyEqual(candidate.key, dependency)) {
         const label = providerLabelOf(dependency);
         throw new RetikzGraphVanillaError({
           code: RetikzGraphVanillaErrorCode.ProviderDependencyMissing,
@@ -68,23 +106,31 @@ export const createGraphProviderDependencies = (
     }
   };
 
-  const roots = [rootKey, ...childRoots];
+  const roots = childRoots.length === 0 ? [rootKey] : [rootKey, ...childRoots];
   for (const key of roots) {
-    const root = providers.find(provider => sameProviderKey(provider.key, key));
-    if (root === undefined) {
-      const provider = providerLabelOf(key);
+    const root = providerIndex.get(providerCacheKeyOf(key));
+    if (root === undefined || !isProviderKeyEqual(root.key, key)) {
+      const label = providerLabelOf(key);
       throw new RetikzGraphVanillaError({
         code: RetikzGraphVanillaErrorCode.ProviderMissing,
-        message: `Graph provider catalog is missing provider '${provider}'.`,
-        details: { provider },
+        message: `Graph provider catalog is missing provider '${label}'.`,
+        details: { provider: label },
       });
     }
 
     visit(root);
   }
 
-  return {
-    roots,
-    providers: output,
-  };
+  const result = Object.freeze({
+    roots: Object.freeze(roots),
+    providers: Object.freeze(output),
+  });
+  if (cacheKey !== undefined) {
+    if (defaultDependenciesCache.size >= MAX_DEFAULT_DEPENDENCIES_CACHE_SIZE) {
+      const oldestKey = defaultDependenciesCache.keys().next().value;
+      if (oldestKey !== undefined) defaultDependenciesCache.delete(oldestKey);
+    }
+    defaultDependenciesCache.set(cacheKey, result);
+  }
+  return result;
 };

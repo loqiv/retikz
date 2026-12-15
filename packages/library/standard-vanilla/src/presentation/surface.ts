@@ -1,4 +1,5 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRSurface } from '@retikz/standard/presentation';
 import {
   createSurface,
@@ -9,7 +10,7 @@ import {
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbed, InputEmbedAdapter, EmbedChildrenNormalizationResult } from '@retikz/vanilla';
 
-import { standardSurfaceEmbedKind } from '../constants';
+import { STANDARD_SURFACE_EMBED_KIND } from '../constants';
 
 /** 承托面板唯一子内容的输入类型，接受任意可参与 Vanilla 场景归一化的子节点 */
 export type InputSurfaceChild = InputChild;
@@ -52,8 +53,8 @@ const createSurfaceContribution = (props: InputSurface, normalized: EmbedChildre
 
   return {
     node: createSurface({
-      namespace: 'standard',
-      type: 'surface',
+      namespace: STANDARD_NAMESPACE,
+      type: StandardType.Surface,
       ...input,
       ...(id === undefined ? {} : { id }),
       child: normalized.children[0],
@@ -75,7 +76,7 @@ const createSurfaceContribution = (props: InputSurface, normalized: EmbedChildre
  * @description 在 `normalizeScene` 阶段归一化唯一子内容，生成承托面板复合节点，并自动附带承托面板、路径裁剪及子内容所需的编译依赖提供器、重映射路径后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或子内容未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
  */
 export const surfaceInputEmbedAdapter: InputEmbedAdapter<InputSurface> = {
-  kind: standardSurfaceEmbedKind,
+  kind: STANDARD_SURFACE_EMBED_KIND,
   lower: (props, context) => {
     const { child } = props;
     const normalizeChildren = context.normalizeChildren;

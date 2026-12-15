@@ -3,44 +3,71 @@ import type {
   CompositeCompileResult,
   CompositeEvaluationResult,
   LayoutAlignmentGuide,
-  LayoutAxisProposal,
   LayoutChildResult,
   LayoutProposal,
 } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
-import type { LayoutTrackConstraint } from '../_layout';
+import { resolveLayoutGuides } from '../_guides';
+import type { IRLayoutTrackSize, LayoutAxisSpan, LayoutTrackConstraint } from '../_layout';
 import {
-  LayoutAlignment,
   LayoutAlignmentWithBaseline,
-  alignAllocationInSlot,
-  alignResolvedLayoutSlot,
   boundedAxisProposal,
+  calculateLayoutTracks,
   compensatedLayoutSum,
   contentRectOf,
   createEffectiveLayoutItems,
   createLayoutContributionResult,
-  createLayoutScope,
-  exactAxisProposal,
-  findAlignmentGuidePosition,
+  finalizeLayoutResult,
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
   measureLayoutAxis,
   replayPlacedChildren,
-  requiredSourceChildProbe,
-  resolveKnownLayoutContribution,
-  resolveLayoutAxisSize,
-  resolveOutgoingPlacedGuide,
-  calculateLayoutTracks,
-  structuralGuideOffsetOf,
+  requireSourceChildProbe,
+  tryCalculateKnownLayoutAxisSize,
+  tryCalculateKnownLayoutContribution,
+  calculateLayoutAxisSize,
+  calculateOutgoingPlacedGuide,
 } from '../_layout';
 import { createGridLayoutArtifact } from './artifact';
 import { solveGridPlacements } from './cell-placement';
-import type { MeasuredGridItem, PlacedGridItem } from './layout-state';
+import type { MeasuredGridItem, PlacedGridItem } from './layout';
+import { gridSpanRange, materializeGridTracks, positionGridTracks, calculateGridRowMetrics } from './layout';
+import { itemAxisProposal, placeGridItems } from './placement';
+import type { CanonicalGridLayout } from './resolve';
 import { resolveGridLayout } from './resolve';
 import type { GridLayoutArtifact, IRGridLayout } from './schema';
-import { gridSpanRange, materializeGridTracks, positionGridTracks, resolveGridRowMetrics } from './solve';
+
+/** 测量网格列轨道内禀约束所需的上下文输入 */
+type InputGridColumnMeasurement = Readonly<{
+  /** 核心编译器传入的求值上下文 */
+  context: CompositeCompileContext;
+  /** 已补齐默认值的规范化网格容器配置 */
+  node: CanonicalGridLayout;
+  /** 已补齐隐式轨道的列轨道定义列表 */
+  columns: ReadonlyArray<IRLayoutTrackSize>;
+  /** 按作者顺序排列的已分配轨道子项列表 */
+  measured: ReadonlyArray<MeasuredGridItem>;
+  /** 容器内容区域的有限垂直高度上限 */
+  finiteYLimit: number | undefined;
+}>;
+
+/** 测量网格行轨道内禀与基线约束所需的上下文输入 */
+type InputGridRowMeasurement = Readonly<{
+  /** 核心编译器传入的求值上下文 */
+  context: CompositeCompileContext;
+  /** 已补齐默认值的规范化网格容器配置 */
+  node: CanonicalGridLayout;
+  /** 已补齐隐式轨道的行轨道定义列表 */
+  rows: ReadonlyArray<IRLayoutTrackSize>;
+  /** 按作者顺序排列的已分配轨道子项列表 */
+  measured: ReadonlyArray<MeasuredGridItem>;
+  /** 按物理行索引分组的单行跨度子项列表 */
+  singleRowItems: ReadonlyArray<ReadonlyArray<MeasuredGridItem>>;
+  /** 已定位的列轨道物理区间列表 */
+  positionedColumns: ReadonlyArray<LayoutAxisSpan>;
+}>;
 
 /**
  * 计算单轴上所有轨道尺寸、相邻固定间距与容器两侧内边距的稳定总和
@@ -72,28 +99,181 @@ const trackTargetOf = (slot: number, axis: 'x' | 'y', margin: BoundsInsets, inte
   return Math.max(0, compensatedLayoutSum([slot, marginSize, -internalGap]));
 };
 
-/**
- * 根据子项生效的对齐方式构造单轴尺寸建议
- * @description 拉伸对齐时要求子项采用精确尺寸，其余对齐方式仅限制最大可用尺寸
- * @param alignment 子项在当前轴上生效的对齐方式
- * @param size 槽位在当前轴上的可用尺寸
- * @returns 传递给子项试算的单轴尺寸建议
- */
-const itemAxisProposal = (alignment: LayoutAlignmentWithBaseline, size: number): LayoutAxisProposal =>
-  alignment === LayoutAlignment.Stretch ? exactAxisProposal(size) : boundedAxisProposal(size);
+/** 判断垂直对齐策略是否属于首基线或末基线对齐 */
+const isBaselineAlignment = (alignment: LayoutAlignmentWithBaseline): boolean =>
+  alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline;
 
 /**
- * 从指定物理行的单行子项中选取容器对外暴露的首基线或末基线位置
- * @description 首基线按作者声明正序查找，末基线按作者声明逆序查找，优先采用子项声明的真实基线，否则回退到稳定边界
- * @param name 需要提取的内置基线名称
- * @param items 该物理行中所有单行跨度的已定位子项
- * @returns 相对网格容器坐标系的基线垂直坐标
+ * 测量跨非固定列轨道的子项在最小与自然模式下的水平贡献，构造列轨道约束列表
+ * @param input 列轨道测量所需的上下文、容器配置、列定义与子项列表
+ * @returns 传递给通用轨道求解器的列轨道约束数组
  */
-const outgoingRowGuide = (name: BuiltinLayoutAlignmentGuideName, items: ReadonlyArray<PlacedGridItem>): number => {
-  const ordered = [...items].sort((first, second) => first.sourceIndex - second.sourceIndex);
-  const traversal = name === BuiltinLayoutAlignmentGuideName.FirstBaseline ? ordered : [...ordered].reverse();
+const measureGridColumnConstraints = ({
+  context,
+  node,
+  columns,
+  measured,
+  finiteYLimit,
+}: InputGridColumnMeasurement): Array<LayoutTrackConstraint> => {
+  const xCrossProposal =
+    finiteYLimit === undefined ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural) : boundedAxisProposal(finiteYLimit);
+  const columnItems = measured.filter(item =>
+    columns.slice(item.columnStart, item.columnStart + item.columnSpan).some(track => track.kind !== 'fixed'),
+  );
+  const xMinimum = columnItems.map(item =>
+    measureLayoutAxis(
+      context,
+      item.sourceIndex,
+      { x: intrinsicAxisProposal(LayoutIntrinsicMode.Minimum), y: xCrossProposal },
+      'x',
+    ),
+  );
+  const xNatural = columnItems.map(item =>
+    measureLayoutAxis(
+      context,
+      item.sourceIndex,
+      { x: intrinsicAxisProposal(LayoutIntrinsicMode.Natural), y: xCrossProposal },
+      'x',
+    ),
+  );
 
-  return resolveOutgoingPlacedGuide(traversal, name, 'grid');
+  return columnItems.map((item, index) => ({
+    start: item.columnStart,
+    span: item.columnSpan,
+    minimum: trackTargetOf(xMinimum[index], 'x', item.authored.margin, node.gap.column * (item.columnSpan - 1)),
+    natural: trackTargetOf(xNatural[index], 'x', item.authored.margin, node.gap.column * (item.columnSpan - 1)),
+  }));
+};
+
+/**
+ * 基于已定位列轨道测量子项垂直尺寸与单行基线伸展，构造行轨道约束列表
+ * @param input 行轨道测量所需的上下文、容器配置、行定义、单行分组与列区间
+ * @returns 传递给通用轨道求解器的行轨道约束数组
+ */
+const measureGridRowConstraints = ({
+  context,
+  node,
+  rows,
+  measured,
+  singleRowItems,
+  positionedColumns,
+}: InputGridRowMeasurement): Array<LayoutTrackConstraint> => {
+  const rowItems = measured.filter(item =>
+    rows.slice(item.rowStart, item.rowStart + item.rowSpan).some(track => track.kind !== 'fixed'),
+  );
+  const rowProposal = (item: MeasuredGridItem, mode: LayoutIntrinsicMode): LayoutProposal => {
+    const column = gridSpanRange(positionedColumns, item.columnStart, item.columnSpan);
+    const innerWidth = Math.max(0, column.size - item.authored.margin.left - item.authored.margin.right);
+    return {
+      x: itemAxisProposal(item.authored.justifySelf ?? node.justifyItems, innerWidth),
+      y: intrinsicAxisProposal(mode),
+    };
+  };
+
+  const baselineProbes = new Map<number, { minimum: LayoutChildResult; natural: LayoutChildResult }>();
+  const rowConstraints: Array<LayoutTrackConstraint> = rowItems.map(item => {
+    const align = item.authored.alignSelf ?? node.alignItems;
+    let yMin: number;
+    let yNat: number;
+    if (item.rowSpan === 1 && isBaselineAlignment(align)) {
+      const minimum = requireSourceChildProbe(
+        context,
+        item.sourceIndex,
+        rowProposal(item, LayoutIntrinsicMode.Minimum),
+      );
+      const natural = requireSourceChildProbe(
+        context,
+        item.sourceIndex,
+        rowProposal(item, LayoutIntrinsicMode.Natural),
+      );
+      baselineProbes.set(item.sourceIndex, { minimum, natural });
+      yMin = minimum.slotSize.height;
+      yNat = natural.slotSize.height;
+    } else {
+      yMin = measureLayoutAxis(context, item.sourceIndex, rowProposal(item, LayoutIntrinsicMode.Minimum), 'y');
+      yNat = measureLayoutAxis(context, item.sourceIndex, rowProposal(item, LayoutIntrinsicMode.Natural), 'y');
+    }
+
+    return {
+      start: item.rowStart,
+      span: item.rowSpan,
+      minimum: trackTargetOf(yMin, 'y', item.authored.margin, node.gap.row * (item.rowSpan - 1)),
+      natural: trackTargetOf(yNat, 'y', item.authored.margin, node.gap.row * (item.rowSpan - 1)),
+    };
+  });
+
+  for (const [rowIndex, row] of rows.entries()) {
+    if (row.kind === 'fixed') continue;
+    const participants = singleRowItems[rowIndex].filter(item =>
+      isBaselineAlignment(item.authored.alignSelf ?? node.alignItems),
+    );
+    if (participants.length === 0) continue;
+
+    const metrics = (mode: LayoutIntrinsicMode) =>
+      calculateGridRowMetrics(
+        participants.map(item => ({
+          alignment: item.authored.alignSelf ?? node.alignItems,
+          margin: item.authored.margin,
+          result:
+            baselineProbes.get(item.sourceIndex)?.[mode] ??
+            requireSourceChildProbe(context, item.sourceIndex, rowProposal(item, mode)),
+        })),
+      );
+    rowConstraints.push({
+      start: rowIndex,
+      span: 1,
+      minimum: metrics(LayoutIntrinsicMode.Minimum).size,
+      natural: metrics(LayoutIntrinsicMode.Natural).size,
+    });
+  }
+
+  return rowConstraints;
+};
+
+/**
+ * 从包含单行子项的首末物理行中计算网格容器对外暴露的首末基线引导
+ * @description 首基线按作者声明正序查找，末基线按作者声明逆序查找，优先采用子项真实基线，否则回退到稳定边界
+ * @param positionedRows 已定位的行轨道物理区间列表
+ * @param singleRowItems 按物理行索引分组的单行跨度子项列表
+ * @param placedBySource 按作者顺序排列的已定位子项列表
+ * @returns 对外发布的首末基线数组；无单行跨度子项时返回 `undefined`
+ */
+const buildOutgoingAlignmentGuides = (
+  positionedRows: ReadonlyArray<LayoutAxisSpan>,
+  singleRowItems: ReadonlyArray<ReadonlyArray<MeasuredGridItem>>,
+  placedBySource: ReadonlyArray<PlacedGridItem>,
+): Array<LayoutAlignmentGuide> | undefined => {
+  let firstRowIndex = -1;
+  let lastRowIndex = -1;
+  for (let rowIndex = 0; rowIndex < positionedRows.length; rowIndex += 1) {
+    if (singleRowItems[rowIndex].length === 0) continue;
+    const start = positionedRows[rowIndex].start;
+    if (firstRowIndex === -1 || start < positionedRows[firstRowIndex].start) firstRowIndex = rowIndex;
+    if (lastRowIndex === -1 || start >= positionedRows[lastRowIndex].start) lastRowIndex = rowIndex;
+  }
+  if (firstRowIndex === -1) return undefined;
+
+  const outgoingRowGuide = (name: BuiltinLayoutAlignmentGuideName, rowIndex: number): number => {
+    const rowItems = singleRowItems[rowIndex];
+    const traversal =
+      name === BuiltinLayoutAlignmentGuideName.FirstBaseline
+        ? rowItems.map(item => placedBySource[item.sourceIndex])
+        : rowItems.map((_, index) => placedBySource[rowItems[rowItems.length - 1 - index].sourceIndex]);
+    return calculateOutgoingPlacedGuide(traversal, name, 'grid');
+  };
+
+  return [
+    {
+      name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
+      dimension: LayoutAlignmentGuideDimension.Y,
+      position: outgoingRowGuide(BuiltinLayoutAlignmentGuideName.FirstBaseline, firstRowIndex),
+    },
+    {
+      name: BuiltinLayoutAlignmentGuideName.LastBaseline,
+      dimension: LayoutAlignmentGuideDimension.Y,
+      position: outgoingRowGuide(BuiltinLayoutAlignmentGuideName.LastBaseline, lastRowIndex),
+    },
+  ];
 };
 
 /**
@@ -124,9 +304,11 @@ export function compileGridLayout(
   sourceLayout: IRGridLayout,
   context: CompositeCompileContext,
 ): CompositeEvaluationResult<GridLayoutArtifact> {
+  // 1. 规范化配置，并在尺寸不依赖子内容时早退；否则完成单元格占位与轨道物化
   const node = resolveGridLayout(sourceLayout);
-  const knownContribution = resolveKnownLayoutContribution(context, node.size);
+  const knownContribution = tryCalculateKnownLayoutContribution(context, node.size);
   if (knownContribution !== undefined) return knownContribution;
+
   const padding = node.padding;
   const authoredItems = createEffectiveLayoutItems(node.children);
   const placements = solveGridPlacements(
@@ -143,7 +325,6 @@ export function compileGridLayout(
       overlap: node.overlap,
     },
   );
-
   const columns = materializeGridTracks(node.columns, node.implicitColumn, placements.columnCount);
   const rows = materializeGridTracks(node.rows, node.implicitRow, placements.rowCount);
   const measured: Array<MeasuredGridItem> = authoredItems.map((authored, sourceIndex) => {
@@ -158,64 +339,49 @@ export function compileGridLayout(
     };
   });
 
+  // 2. 测量列轨道约束，求解容器宽度与最终列区间
   const finiteYLimit = finiteAxisContentLimitOf(node.size, 'y', context.proposal.y, padding);
-  const xCrossProposal =
-    finiteYLimit === undefined ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural) : boundedAxisProposal(finiteYLimit);
-  const columnItems = measured.filter(item =>
-    columns.slice(item.columnStart, item.columnStart + item.columnSpan).some(track => track.kind !== 'fixed'),
-  );
-  const xMinimum = columnItems.map(item =>
-    measureLayoutAxis(
-      context,
-      item.sourceIndex,
-      { x: intrinsicAxisProposal(LayoutIntrinsicMode.Minimum), y: xCrossProposal },
-      'x',
-    ),
-  );
-  const xNatural = columnItems.map(item =>
-    measureLayoutAxis(
-      context,
-      item.sourceIndex,
-      { x: intrinsicAxisProposal(LayoutIntrinsicMode.Natural), y: xCrossProposal },
-      'x',
-    ),
-  );
+  const columnConstraints = measureGridColumnConstraints({ context, node, columns, measured, finiteYLimit });
+  const knownWidth = tryCalculateKnownLayoutAxisSize({ axis: 'x', policy: node.size.x, proposal: context.proposal.x });
+  const width =
+    knownWidth ??
+    (() => {
+      const intrinsicColumns = calculateLayoutTracks(columns, columnConstraints, {
+        gap: node.gap.column,
+        distribution: node.justifyContent,
+      });
+      return calculateLayoutAxisSize({
+        axis: 'x',
+        policy: node.size.x,
+        proposal: context.proposal.x,
+        minimumContribution: totalAxisContribution(
+          intrinsicColumns.minimumProfile,
+          node.gap.column,
+          padding.left,
+          padding.right,
+        ),
+        naturalContribution: totalAxisContribution(
+          intrinsicColumns.naturalProfile,
+          node.gap.column,
+          padding.left,
+          padding.right,
+        ),
+      }).allocationSize;
+    })();
 
-  const columnConstraints: Array<LayoutTrackConstraint> = columnItems.map((item, index) => ({
-    start: item.columnStart,
-    span: item.columnSpan,
-    minimum: trackTargetOf(xMinimum[index], 'x', item.authored.margin, node.columnGap * (item.columnSpan - 1)),
-    natural: trackTargetOf(xNatural[index], 'x', item.authored.margin, node.columnGap * (item.columnSpan - 1)),
-  }));
-
-  const intrinsicColumns = calculateLayoutTracks(columns, columnConstraints, {
-    gap: node.columnGap,
-    distribution: node.justifyContent,
-  });
-  const width = resolveLayoutAxisSize({
-    axis: 'x',
-    policy: node.size.x,
-    proposal: context.proposal.x,
-    minimumContribution: totalAxisContribution(
-      intrinsicColumns.minimumProfile,
-      node.columnGap,
-      padding.left,
-      padding.right,
-    ),
-    naturalContribution: totalAxisContribution(
-      intrinsicColumns.naturalProfile,
-      node.columnGap,
-      padding.left,
-      padding.right,
-    ),
-  }).allocationSize;
-
-  if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x')
-    return { kind: 'contribution', contribution: { axis: 'x', width } };
+  if (context.evaluation.kind === 'contribution') {
+    if (context.evaluation.axis === 'x') return { kind: 'contribution', contribution: { axis: 'x', width } };
+    const knownHeight = tryCalculateKnownLayoutAxisSize({
+      axis: 'y',
+      policy: node.size.y,
+      proposal: context.proposal.y,
+    });
+    if (knownHeight !== undefined) return createLayoutContributionResult(context, width, knownHeight);
+  }
 
   const preliminary = contentRectOf({ x: 0, y: 0, width, height: 0 }, padding);
   const solvedColumns = calculateLayoutTracks(columns, columnConstraints, {
-    gap: node.columnGap,
+    gap: node.gap.column,
     availableSize: preliminary.width,
     distribution: node.justifyContent,
   });
@@ -226,236 +392,89 @@ export function compileGridLayout(
     solvedColumns.between,
   );
 
-  const rowItems = measured.filter(item =>
-    rows.slice(item.rowStart, item.rowStart + item.rowSpan).some(track => track.kind !== 'fixed'),
-  );
-  const rowProposal = (item: MeasuredGridItem, mode: LayoutIntrinsicMode): LayoutProposal => {
-    const column = gridSpanRange(positionedColumns, item.columnStart, item.columnSpan);
-    const innerWidth = Math.max(0, column.size - item.authored.margin.left - item.authored.margin.right);
-    return {
-      x: itemAxisProposal(item.authored.justifySelf ?? node.justifyItems, innerWidth),
-      y: intrinsicAxisProposal(mode),
-    };
-  };
-  const baselineProbes = new Map<number, { minimum: LayoutChildResult; natural: LayoutChildResult }>();
-  const rowConstraints: Array<LayoutTrackConstraint> = rowItems.map(item => {
-    const align = item.authored.alignSelf ?? node.alignItems;
-    const isSingleRowBaseline =
-      item.rowSpan === 1 &&
-      (align === LayoutAlignmentWithBaseline.FirstBaseline || align === LayoutAlignmentWithBaseline.LastBaseline);
-    let yMin: number;
-    let yNat: number;
-    if (isSingleRowBaseline) {
-      const minimum = requiredSourceChildProbe(
-        context,
-        item.sourceIndex,
-        rowProposal(item, LayoutIntrinsicMode.Minimum),
-      );
-      const natural = requiredSourceChildProbe(
-        context,
-        item.sourceIndex,
-        rowProposal(item, LayoutIntrinsicMode.Natural),
-      );
-      baselineProbes.set(item.sourceIndex, { minimum, natural });
-      yMin = minimum.slotSize.height;
-      yNat = natural.slotSize.height;
-    } else {
-      yMin = measureLayoutAxis(context, item.sourceIndex, rowProposal(item, LayoutIntrinsicMode.Minimum), 'y');
-      yNat = measureLayoutAxis(context, item.sourceIndex, rowProposal(item, LayoutIntrinsicMode.Natural), 'y');
-    }
-
-    return {
-      start: item.rowStart,
-      span: item.rowSpan,
-      minimum: trackTargetOf(yMin, 'y', item.authored.margin, node.rowGap * (item.rowSpan - 1)),
-      natural: trackTargetOf(yNat, 'y', item.authored.margin, node.rowGap * (item.rowSpan - 1)),
-    };
-  });
+  // 3. 测量行轨道与单行基线约束，求解容器高度与最终行区间
   const singleRowItems = rows.map((): Array<MeasuredGridItem> => []);
   for (const item of measured) {
     if (item.rowSpan === 1) singleRowItems[item.rowStart].push(item);
   }
-  for (const [rowIndex, row] of rows.entries()) {
-    if (row.kind === 'fixed') continue;
-    const participants = singleRowItems[rowIndex].filter(item => {
-      const align = item.authored.alignSelf ?? node.alignItems;
-      return align === LayoutAlignmentWithBaseline.FirstBaseline || align === LayoutAlignmentWithBaseline.LastBaseline;
-    });
-    if (participants.length === 0) continue;
-    const metrics = (mode: LayoutIntrinsicMode) =>
-      resolveGridRowMetrics(
-        participants.map(item => ({
-          alignment: item.authored.alignSelf ?? node.alignItems,
-          margin: item.authored.margin,
-          result:
-            baselineProbes.get(item.sourceIndex)?.[mode] ??
-            requiredSourceChildProbe(context, item.sourceIndex, rowProposal(item, mode)),
-        })),
-      );
-    rowConstraints.push({
-      start: rowIndex,
-      span: 1,
-      minimum: metrics(LayoutIntrinsicMode.Minimum).size,
-      natural: metrics(LayoutIntrinsicMode.Natural).size,
-    });
-  }
-
-  const intrinsicRows = calculateLayoutTracks(rows, rowConstraints, {
-    gap: node.rowGap,
-    distribution: node.alignContent,
+  const rowConstraints = measureGridRowConstraints({
+    context,
+    node,
+    rows,
+    measured,
+    singleRowItems,
+    positionedColumns,
   });
-  const height = resolveLayoutAxisSize({
-    axis: 'y',
-    policy: node.size.y,
-    proposal: context.proposal.y,
-    minimumContribution: totalAxisContribution(intrinsicRows.minimumProfile, node.rowGap, padding.top, padding.bottom),
-    naturalContribution: totalAxisContribution(intrinsicRows.naturalProfile, node.rowGap, padding.top, padding.bottom),
-  }).allocationSize;
+  const knownHeight = tryCalculateKnownLayoutAxisSize({ axis: 'y', policy: node.size.y, proposal: context.proposal.y });
+  const height =
+    knownHeight ??
+    (() => {
+      const intrinsicRows = calculateLayoutTracks(rows, rowConstraints, {
+        gap: node.gap.row,
+        distribution: node.alignContent,
+      });
+      return calculateLayoutAxisSize({
+        axis: 'y',
+        policy: node.size.y,
+        proposal: context.proposal.y,
+        minimumContribution: totalAxisContribution(
+          intrinsicRows.minimumProfile,
+          node.gap.row,
+          padding.top,
+          padding.bottom,
+        ),
+        naturalContribution: totalAxisContribution(
+          intrinsicRows.naturalProfile,
+          node.gap.row,
+          padding.top,
+          padding.bottom,
+        ),
+      }).allocationSize;
+    })();
+
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
+
   const allocation: BoundsRect = { x: 0, y: 0, width, height };
   const content = contentRectOf(allocation, padding);
   const solvedRows = calculateLayoutTracks(rows, rowConstraints, {
-    gap: node.rowGap,
+    gap: node.gap.row,
     availableSize: content.height,
     distribution: node.alignContent,
   });
   const positionedRows = positionGridTracks(content.y, solvedRows.sizes, solvedRows.leading, solvedRows.between);
 
-  const finalResults = measured.map(item => {
-    const column = gridSpanRange(positionedColumns, item.columnStart, item.columnSpan);
-    const row = gridSpanRange(positionedRows, item.rowStart, item.rowSpan);
-    const slot = contentRectOf(
-      { x: column.start, y: row.start, width: column.size, height: row.size },
-      item.authored.margin,
-    );
-
-    return requiredSourceChildProbe(context, item.sourceIndex, {
-      x: itemAxisProposal(item.authored.justifySelf ?? node.justifyItems, slot.width),
-      y: itemAxisProposal(item.authored.alignSelf ?? node.alignItems, slot.height),
-    });
-  });
-  const finalRowMetrics = rows.map((_, rowIndex) => {
-    const singleRow = singleRowItems[rowIndex];
-    return resolveGridRowMetrics(
-      singleRow.map(item => ({
-        alignment: item.authored.alignSelf ?? node.alignItems,
-        margin: item.authored.margin,
-        result: finalResults[item.sourceIndex],
-      })),
-    );
-  });
-
-  const placedBySource: Array<PlacedGridItem> = measured.map(item => {
-    const result = finalResults[item.sourceIndex];
-    const column = gridSpanRange(positionedColumns, item.columnStart, item.columnSpan);
-    const row = gridSpanRange(positionedRows, item.rowStart, item.rowSpan);
-    const slot = contentRectOf(
-      { x: column.start, y: row.start, width: column.size, height: row.size },
-      item.authored.margin,
-    );
-    const justify = item.authored.justifySelf ?? node.justifyItems;
-    const alignment = item.authored.alignSelf ?? node.alignItems;
-    let resolvedSlot = alignResolvedLayoutSlot(slot, result, justify, alignment);
-    const x = alignAllocationInSlot(slot, result.allocationBounds, 'x', justify);
-    let y: number;
-    if (item.rowSpan === 1 && alignment === LayoutAlignmentWithBaseline.FirstBaseline) {
-      const metrics = finalRowMetrics[item.rowStart];
-      const target = row.start + (metrics.firstTarget ?? 0);
-      y =
-        target -
-        findAlignmentGuidePosition(
-          result,
-          LayoutAlignmentGuideDimension.Y,
-          BuiltinLayoutAlignmentGuideName.FirstBaseline,
-        ).position;
-      resolvedSlot = {
-        ...resolvedSlot,
-        y:
-          target -
-          structuralGuideOffsetOf(
-            result,
-            LayoutAlignmentGuideDimension.Y,
-            BuiltinLayoutAlignmentGuideName.FirstBaseline,
-          ).offset,
-      };
-    } else if (item.rowSpan === 1 && alignment === LayoutAlignmentWithBaseline.LastBaseline) {
-      const metrics = finalRowMetrics[item.rowStart];
-      const target = row.start + row.size - (metrics.size - (metrics.lastTarget ?? metrics.size));
-      y =
-        target -
-        findAlignmentGuidePosition(
-          result,
-          LayoutAlignmentGuideDimension.Y,
-          BuiltinLayoutAlignmentGuideName.LastBaseline,
-        ).position;
-      resolvedSlot = {
-        ...resolvedSlot,
-        y:
-          target -
-          structuralGuideOffsetOf(result, LayoutAlignmentGuideDimension.Y, BuiltinLayoutAlignmentGuideName.LastBaseline)
-            .offset,
-      };
-    } else {
-      y = alignAllocationInSlot(slot, result.allocationBounds, 'y', alignment);
-    }
-
-    return {
-      sourceIndex: item.sourceIndex,
-      columnStart: item.columnStart,
-      columnSpan: item.columnSpan,
-      rowStart: item.rowStart,
-      rowSpan: item.rowSpan,
-      margin: item.authored.margin,
-      slotBounds: resolvedSlot,
-      alignment,
-      result,
-      translation: { x, y },
-    };
-  });
-
-  const outputChildren = replayPlacedChildren(context, placedBySource);
-
-  const rowsWithItems = positionedRows
-    .map((row, rowIndex) => ({
-      row,
-      rowIndex,
-      items: singleRowItems[rowIndex].map(item => placedBySource[item.sourceIndex]),
-    }))
-    .filter(value => value.items.length > 0)
-    .sort((first, second) => first.row.start - second.row.start || first.rowIndex - second.rowIndex);
-  let alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
-  if (rowsWithItems.length > 0) {
-    alignmentGuides = [
-      {
-        name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
-        dimension: LayoutAlignmentGuideDimension.Y,
-        position: outgoingRowGuide(BuiltinLayoutAlignmentGuideName.FirstBaseline, rowsWithItems[0].items),
-      },
-      {
-        name: BuiltinLayoutAlignmentGuideName.LastBaseline,
-        dimension: LayoutAlignmentGuideDimension.Y,
-        position: outgoingRowGuide(
-          BuiltinLayoutAlignmentGuideName.LastBaseline,
-          rowsWithItems[rowsWithItems.length - 1].items,
-        ),
-      },
-    ];
-  }
-
-  const artifact = createGridLayoutArtifact({
-    placedBySource,
-    allocation,
-    content,
+  // 4. 完成子项最终定位、重放、对外基线导出与产物装配
+  const placedBySource = placeGridItems({
+    context,
     node,
     measured,
-    positionedRows,
+    singleRowItems,
     positionedColumns,
+    positionedRows,
   });
-  const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
-  return {
-    children: [scope],
-    allocationBounds: allocation,
+  const outputChildren = replayPlacedChildren(context, placedBySource);
+  const alignmentGuides = buildOutgoingAlignmentGuides(positionedRows, singleRowItems, placedBySource);
+  const guides = resolveLayoutGuides(context);
+  const artifact =
+    context.shouldCaptureArtifacts || guides !== undefined
+      ? createGridLayoutArtifact({
+          placedBySource,
+          allocation,
+          content,
+          node,
+          measured,
+          positionedRows,
+          positionedColumns,
+        })
+      : undefined;
+
+  return finalizeLayoutResult({
+    context,
+    children: outputChildren,
+    allocation,
+    overflow: node.overflow,
     ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    artifact,
-  };
+    ...(guides === undefined ? {} : { guides }),
+    ...(artifact === undefined ? {} : { artifact }),
+  });
 }

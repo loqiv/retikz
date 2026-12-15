@@ -14,24 +14,29 @@ import { requireCellFormatterDefinition, resolveCellFormatterRegistry } from '..
 import { TableCellPayloadKind } from '../schemas';
 import type { TableCellPlanResolution } from './rule';
 
+const EMPTY_OPTIONS = Object.freeze({});
+
+/** 缓存单次表格格式化中同一定义与相同选项对象的 Zod 解析结果 */
+type FormatterOptionsCache = Map<string, WeakMap<object, unknown>>;
+
 /** 将单个规范单元格转换为格式化阶段结果 */
 const formatCell = (
   cell: SemanticTableCell,
   plan: TableCellPlanResolution,
   registry: ReadonlyMap<string, AnyCellFormatterDefinition>,
+  optionsCache: FormatterOptionsCache,
 ): FormattedTableCell => {
   // 从规范单元格构造独立且递归冻结的格式化上下文
-  const formatterContextOf = (sourceCell: SemanticTableCell): TableCellContext =>
-    ({
-      ...(sourceCell.id === undefined ? {} : { cellId: sourceCell.id }),
-      ...(sourceCell.rowId === undefined ? {} : { rowId: sourceCell.rowId }),
-      ...(sourceCell.columnId === undefined ? {} : { columnId: sourceCell.columnId }),
-      rowIndex: sourceCell.rowIndex,
-      columnIndex: sourceCell.columnIndex,
-      location: sourceCell.location,
-      roles: [...sourceCell.roles],
-      ...(sourceCell.source === undefined ? {} : { source: { ...sourceCell.source } }),
-    });
+  const formatterContextOf = (sourceCell: SemanticTableCell): TableCellContext => ({
+    ...(sourceCell.id === undefined ? {} : { cellId: sourceCell.id }),
+    ...(sourceCell.rowId === undefined ? {} : { rowId: sourceCell.rowId }),
+    ...(sourceCell.columnId === undefined ? {} : { columnId: sourceCell.columnId }),
+    rowIndex: sourceCell.rowIndex,
+    columnIndex: sourceCell.columnIndex,
+    location: sourceCell.location,
+    roles: [...sourceCell.roles],
+    ...(sourceCell.source === undefined ? {} : { source: { ...sourceCell.source } }),
+  });
 
   const parsedPayload = cell.payload;
   if (parsedPayload.kind === TableCellPayloadKind.Content) {
@@ -52,7 +57,17 @@ const formatCell = (
 
   try {
     const definition = requireCellFormatterDefinition(name, registry);
-    const parsedOptions = definition.optionsSchema.parse(plan.formatter.options ?? {});
+    const rawOptions = plan.formatter.options ?? EMPTY_OPTIONS;
+    let byOptions = optionsCache.get(name);
+    if (byOptions === undefined) {
+      byOptions = new WeakMap();
+      optionsCache.set(name, byOptions);
+    }
+    let parsedOptions = byOptions.get(rawOptions);
+    if (parsedOptions === undefined && !byOptions.has(rawOptions)) {
+      parsedOptions = definition.optionsSchema.parse(rawOptions);
+      byOptions.set(rawOptions, parsedOptions);
+    }
     const context = formatterContextOf(cell);
     const value = definition.format({ value: parsedPayload.value, context }, parsedOptions as never);
 
@@ -102,7 +117,8 @@ export const formatTable = (model: SemanticTableModel, options: FormatTableOptio
 
   assertPlanAlignment(model, options.cells);
   const registry = resolveCellFormatterRegistry(options.formatterDefinitions);
-  const cells = model.cells.map((cell, index) => formatCell(cell, options.cells[index], registry));
+  const optionsCache: FormatterOptionsCache = new Map();
+  const cells = model.cells.map((cell, index) => formatCell(cell, options.cells[index], registry, optionsCache));
 
   return { semantic: model, cells };
 };

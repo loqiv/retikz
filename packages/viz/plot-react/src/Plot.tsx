@@ -28,6 +28,7 @@ import { Layout } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 import { useMemo } from 'react';
 
+import { PlotDisplayName } from './display-name';
 import { RetikzPlotReactError } from './error';
 import { resolvePlotAuthoring } from './plot-runtime';
 import { mergePlotThemeDefinitions, usePlotThemeDefinitions } from './theme-context';
@@ -103,7 +104,7 @@ export type PlotDslProps = PlotCommonProps &
     /** 面板身份标识，兼作嵌入式 DSL 的默认数据集引用名 */
     id?: string;
     /** 嵌入式 DSL 使用的显式数据集引用名 */
-    dataRef?: string;
+    dataReference?: string;
     /** 运行时数据行 */
     rows: Array<DataRecord>;
     /** 互斥占位字段，行数据 DSL 入口不接受 `preparedData` */
@@ -168,23 +169,146 @@ const EmbeddablePlotContent = Object.assign(PlotContent, {
 });
 
 const DEFAULT_LINEAGE: PlotLineageOptions = {};
+const EMPTY_EXTRA: Readonly<Record<string, unknown>> = Object.freeze({});
 
 const PlotComponent: FC<PlotProps> = props => {
-  const { className, style, renderer, themeDefinitions, onLineage, definitions, lineage, hostLineageMetadata } = props;
+  const {
+    // 宿主与血缘属性（不参与 authored 计算）
+    className,
+    style,
+    renderer,
+    themeDefinitions,
+    lineage,
+    hostLineageMetadata,
+    onLineage,
+    // 面板 Scope 属性
+    position,
+    transforms,
+    zIndex,
+    clip,
+    theme,
+    // Plot 共享与下沉属性
+    width,
+    height,
+    dataExecution,
+    defaultPlot,
+    plotRules,
+    layout,
+    definitions,
+    implementations,
+    provenance,
+    datumProvenance,
+    datumIdField,
+    datasetFieldMaps,
+    validateData,
+    resolveField,
+    resolveLabel,
+    invalid,
+    colorSchemes,
+    anchorIdGenerators,
+    // IR / DSL 入口属性
+    spec,
+    datasets,
+    preparedData,
+    id,
+    dataReference,
+    rows,
+    children,
+    model,
+    fieldMap,
+    coordinate,
+    composition,
+    dataTransforms,
+    markTransformShortcuts,
+    ...rest
+  } = props as PlotProps & Record<string, unknown>;
+
+  const extraProps = Object.keys(rest).length === 0 ? EMPTY_EXTRA : rest;
   const ambientPlotThemeDefinitions = usePlotThemeDefinitions();
-  const effectiveProps = useMemo(() => {
-    if (ambientPlotThemeDefinitions === undefined) return props;
-    const explicit = definitions?.plotThemeDefinitions;
+
+  const effectiveDefinitions = useMemo(() => {
+    if (ambientPlotThemeDefinitions === undefined) return definitions;
     return {
-      ...props,
-      definitions: {
-        ...definitions,
-        plotThemeDefinitions: mergePlotThemeDefinitions(ambientPlotThemeDefinitions, explicit),
-      },
+      ...definitions,
+      plotThemeDefinitions: mergePlotThemeDefinitions(ambientPlotThemeDefinitions, definitions?.plotThemeDefinitions),
     };
-  }, [ambientPlotThemeDefinitions, definitions, props]);
-  const authored = useMemo(() => resolvePlotAuthoring(effectiveProps), [effectiveProps]);
-  const panel = createPlotPanelInput(effectiveProps);
+  }, [ambientPlotThemeDefinitions, definitions]);
+
+  const authored = useMemo(() => {
+    const contentProps = {
+      ...(extraProps === EMPTY_EXTRA ? {} : extraProps),
+      ...(width === undefined ? {} : { width }),
+      ...(height === undefined ? {} : { height }),
+      ...(dataExecution === undefined ? {} : { dataExecution }),
+      ...(defaultPlot === undefined ? {} : { defaultPlot }),
+      ...(plotRules === undefined ? {} : { plotRules }),
+      ...(layout === undefined ? {} : { layout }),
+      ...(effectiveDefinitions === undefined ? {} : { definitions: effectiveDefinitions }),
+      ...(implementations === undefined ? {} : { implementations }),
+      ...(provenance === undefined ? {} : { provenance }),
+      ...(datumProvenance === undefined ? {} : { datumProvenance }),
+      ...(datumIdField === undefined ? {} : { datumIdField }),
+      ...(datasetFieldMaps === undefined ? {} : { datasetFieldMaps }),
+      ...(validateData === undefined ? {} : { validateData }),
+      ...(resolveField === undefined ? {} : { resolveField }),
+      ...(resolveLabel === undefined ? {} : { resolveLabel }),
+      ...(invalid === undefined ? {} : { invalid }),
+      ...(colorSchemes === undefined ? {} : { colorSchemes }),
+      ...(anchorIdGenerators === undefined ? {} : { anchorIdGenerators }),
+      ...(spec === undefined ? {} : { spec }),
+      ...(datasets === undefined ? {} : { datasets }),
+      ...(preparedData === undefined ? {} : { preparedData }),
+      ...(id === undefined ? {} : { id }),
+      ...(dataReference === undefined ? {} : { dataReference }),
+      ...(rows === undefined ? {} : { rows }),
+      ...(children === undefined ? {} : { children }),
+      ...(model === undefined ? {} : { model }),
+      ...(fieldMap === undefined ? {} : { fieldMap }),
+      ...(coordinate === undefined ? {} : { coordinate }),
+      ...(composition === undefined ? {} : { composition }),
+      ...(dataTransforms === undefined ? {} : { dataTransforms }),
+      ...(markTransformShortcuts === undefined ? {} : { markTransformShortcuts }),
+    } as PlotProps;
+    return resolvePlotAuthoring(contentProps);
+  }, [
+    anchorIdGenerators,
+    children,
+    colorSchemes,
+    composition,
+    coordinate,
+    dataExecution,
+    dataReference,
+    dataTransforms,
+    datasetFieldMaps,
+    datasets,
+    datumIdField,
+    datumProvenance,
+    defaultPlot,
+    effectiveDefinitions,
+    extraProps,
+    fieldMap,
+    height,
+    id,
+    implementations,
+    invalid,
+    layout,
+    markTransformShortcuts,
+    model,
+    plotRules,
+    preparedData,
+    provenance,
+    resolveField,
+    resolveLabel,
+    rows,
+    spec,
+    validateData,
+    width,
+  ]);
+
+  const panel = useMemo(
+    () => createPlotPanelInput({ position, transforms, zIndex, clip, theme }),
+    [clip, position, theme, transforms, zIndex],
+  );
   const request = onLineage && lineage !== false ? (lineage ?? DEFAULT_LINEAGE) : undefined;
   const prepared = useMemo(() => {
     if (authored.preparedData !== undefined) return authored.preparedData;
@@ -204,20 +328,25 @@ const PlotComponent: FC<PlotProps> = props => {
       onLineage(readPreparedPlotLineage(authored.spec, data, { lineage: request, hostLineageMetadata }));
     };
   }, [request, onLineage, prepared, authored, hostLineageMetadata]);
-  const content: InputPlotEmbed =
-    prepared === undefined
-      ? authored
-      : { spec: authored.spec, lowerOptions: authored.lowerOptions, preparedData: prepared };
+  const content = useMemo<InputPlotEmbed>(
+    () =>
+      prepared === undefined || prepared === authored.preparedData
+        ? authored
+        : { spec: authored.spec, lowerOptions: authored.lowerOptions, preparedData: prepared },
+    [authored, prepared],
+  );
+  const compile = useMemo(
+    () => (themeDefinitions === undefined ? undefined : { themeDefinitions }),
+    [themeDefinitions],
+  );
+  const embedElement = useMemo(
+    () => <EmbeddablePlotContent {...content} {...(panel === undefined ? {} : { panel })} />,
+    [content, panel],
+  );
 
   return (
-    <Layout
-      className={className}
-      style={style}
-      renderer={renderer}
-      compile={{ themeDefinitions }}
-      onCompileResult={notifyLineage}
-    >
-      <EmbeddablePlotContent {...content} {...(panel === undefined ? {} : { panel })} />
+    <Layout className={className} style={style} renderer={renderer} compile={compile} onCompileResult={notifyLineage}>
+      {embedElement}
     </Layout>
   );
 };
@@ -225,7 +354,7 @@ const PlotComponent: FC<PlotProps> = props => {
 /** Plot React 绘图组件，支持独立渲染或嵌入 `<Layout>` 场景 */
 export const Plot = PlotComponent as InputEmbeddablePlotComponent;
 
-Plot.displayName = 'RetikzPlotPlot';
+Plot.displayName = PlotDisplayName.Plot;
 Plot.isTier2Embeddable = true;
 Plot.inputEmbedAdapter = plotInputEmbedAdapter;
 Plot.createInputEmbedProps = createPlotInput;

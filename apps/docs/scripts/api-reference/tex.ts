@@ -87,6 +87,8 @@ type ApiReferenceMember = {
   schemaName?: string;
   /** Schema 声明的真实符号，用于从所属包的公开入口定位运行时契约 */
   schemaSymbol?: ts.Symbol;
+  /** 未折叠的完整展开类型文本，仅供运行时 Schema 分支匹配，不用于表格展示 */
+  matchType?: string;
   /** 字段的较长约束，放在表格后避免撑宽单元格 */
   details?: string;
   defaultValue: string;
@@ -927,19 +929,22 @@ const resolveObjectMembers = (
       ? inheritedSchemaName(declaration.type, member.name)
       : undefined;
 
+    const displayType =
+      isExpandedMemberTypeTooLarge(fullType) || /\$Zod|import\(/.test(fullType)
+        ? memberTypeReference(member.name) ||
+          (schemaName
+            ? `${ts.isTypeAliasDeclaration(declaration) && /(?:ZodInput|z\.input|input)</.test(declaration.type.getText()) ? 'ZodInput' : 'ZodInfer'}<typeof ${schemaName}.shape[${JSON.stringify(member.name)}]>`
+            : `${name}[${JSON.stringify(member.name)}]`)
+        : fullType;
+
     return {
       name: member.name,
       schemaName: memberSchemaName,
       schemaSymbol: memberSchemaName ? schemaSymbols.get(memberSchemaName.split('.')[0]) : undefined,
+      ...(displayType === fullType ? {} : { matchType: fullType }),
       optional,
       readonly: isReadonly(owner, member),
-      type:
-        isExpandedMemberTypeTooLarge(fullType) || /\$Zod|import\(/.test(fullType)
-          ? memberTypeReference(member.name) ||
-            (schemaName
-              ? `${ts.isTypeAliasDeclaration(declaration) && /(?:ZodInput|z\.input|input)</.test(declaration.type.getText()) ? 'ZodInput' : 'ZodInfer'}<typeof ${schemaName}.shape[${JSON.stringify(member.name)}]>`
-              : `${name}[${JSON.stringify(member.name)}]`)
-          : fullType,
+      type: displayType,
       description,
       details: tagText('description'),
       defaultValue: tagText('default') || tagText('defaultValue') || '—',
@@ -1450,8 +1455,12 @@ const nestedObjectSchema = (
 
       if (member.type === 'never' || member.type === 'undefined') return inner instanceof z.ZodNever;
       if (inner instanceof z.ZodNever) return false;
-      const declaration = ts.createSourceFile('member.ts', `type Member = ${member.type}`, ts.ScriptTarget.Latest, true)
-        .statements[0];
+      const declaration = ts.createSourceFile(
+        'member.ts',
+        `type Member = ${member.matchType ?? member.type}`,
+        ts.ScriptTarget.Latest,
+        true,
+      ).statements[0];
       return ts.isTypeAliasDeclaration(declaration) && matchesSchemaMemberType(inner, declaration.type);
     }),
   );
@@ -1835,8 +1844,13 @@ const renderSymbol = (
       .join('\n\n'),
   };
   // 仅提取所有分支展示契约完全相同的字段，必填性、只读性与说明差异均保留在分支中
-  const memberContract = ({ schemaSymbol: _schemaSymbol, ...member }: ApiReferenceMember): string => {
+  const memberContract = ({
+    schemaSymbol: _schemaSymbol,
+    matchType: _matchType,
+    ...member
+  }: ApiReferenceMember): string => {
     void _schemaSymbol;
+    void _matchType;
     return JSON.stringify(member);
   };
   const commonMembers =

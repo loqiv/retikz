@@ -1,10 +1,11 @@
-import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { JsonValueSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
 import { LayoutRowColumnGapSchema } from '@retikz/layout';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
-import type { input, output, RefinementCtx } from 'zod';
+import type { input } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
@@ -55,9 +56,9 @@ export const MatrixSkeletonSchema = union([
 ]);
 
 const MatrixBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Standard composite namespace.'),
-  type: literal('matrix').describe('Rectangular cell presentation.'),
-  ...ScopePropsSchema.shape,
+  namespace: literal(STANDARD_NAMESPACE).describe('Standard composite namespace.'),
+  type: literal(StandardType.Matrix).describe('Rectangular cell presentation.'),
+  ...ScopePropertiesSchema.shape,
   label: NodeSchema.shape.label,
   index: MatrixIndexSchema,
   cellIdMode: zodEnum(['explicit', 'index'])
@@ -67,7 +68,11 @@ const MatrixBaseSchema = CompositeBaseSchema.extend({
   defaultCell: CellDefaultSchema.optional(),
 });
 
-const MatrixSourceSchema = union([
+/**
+ * 校验矩阵（Matrix）组件的完整声明输入，支持显式二维单元格（`items`）、二维 JSON 数据（`data`）和骨架占位（`skeleton`）三种互斥来源
+ * @description 校验规则确保每行列数一致、自定义索引标签长度与对应轴长度一致、启用按索引命名（`cellIdMode: 'index'`）时已声明矩阵 `id`，且所有显式与派生单元格 `id` 互不重复
+ */
+export const MatrixSchema = union([
   MatrixBaseSchema.extend({
     items: array(array(union([string(), CellSchema]))).describe('Rectangular rows of explicit cells.'),
     data: never().optional().describe('Not accepted with items.'),
@@ -88,68 +93,61 @@ const MatrixSourceSchema = union([
     data: never().optional().describe('Not accepted with skeleton.'),
     dataExpand: never().optional().describe('Only accepted with data.'),
   }),
-]);
-
-/** 校验矩阵行列、索引标签与单元格标识 */
-const refineMatrixCells = (node: output<typeof MatrixSourceSchema>, context: RefinementCtx): void => {
-  const rows = node.items ?? node.data ?? node.skeleton.labels;
-  const rowCount = rows?.length ?? node.skeleton?.rows ?? 0;
-  const columnCount = rows === undefined ? (node.skeleton?.columns ?? 0) : (rows[0]?.length ?? 0);
-  const field = node.items !== undefined ? ['items'] : node.data !== undefined ? ['data'] : ['skeleton', 'labels'];
-  rows?.forEach((row, index) => {
-    if (row.length !== columnCount)
-      context.addIssue({
-        code: 'custom',
-        path: [...field, index],
-        message: 'Every row must have the same number of columns.',
-      });
-  });
-  if (typeof node.index === 'object')
-    for (const axis of ['row', 'column'] as const) {
-      const index = node.index[axis];
-      if (
-        typeof index === 'object' &&
-        index.labels !== undefined &&
-        index.labels.length !== (axis === 'row' ? rowCount : columnCount)
-      )
+])
+  .superRefine((node, context) => {
+    const rows = node.items ?? node.data ?? node.skeleton.labels;
+    const rowCount = rows?.length ?? node.skeleton?.rows ?? 0;
+    const columnCount = rows === undefined ? (node.skeleton?.columns ?? 0) : (rows[0]?.length ?? 0);
+    const field = node.items !== undefined ? ['items'] : node.data !== undefined ? ['data'] : ['skeleton', 'labels'];
+    rows?.forEach((row, index) => {
+      if (row.length !== columnCount)
         context.addIssue({
           code: 'custom',
-          path: ['index', axis, 'labels'],
-          message: 'Index labels must match the axis length.',
+          path: [...field, index],
+          message: 'Every row must have the same number of columns.',
         });
-    }
+    });
 
-  if (node.cellIdMode === 'index' && node.id === undefined)
-    context.addIssue({ code: 'custom', path: ['id'], message: 'Index cell identity requires a Matrix id.' });
-  const seen = new Set<string>();
-  node.items?.forEach((row, rowIndex) =>
-    row.forEach((cell, columnIndex) => {
-      const explicit = typeof cell === 'string' ? undefined : cell.id;
-      const ids = new Set<string>();
-      if (explicit !== undefined) ids.add(explicit);
-      if (node.cellIdMode === 'index' && node.id !== undefined) ids.add(`${node.id}-${rowIndex}-${columnIndex}`);
-
-      for (const id of ids) {
-        if (seen.has(id))
+    if (typeof node.index === 'object')
+      for (const axis of ['row', 'column'] as const) {
+        const index = node.index[axis];
+        if (
+          typeof index === 'object' &&
+          index.labels !== undefined &&
+          index.labels.length !== (axis === 'row' ? rowCount : columnCount)
+        )
           context.addIssue({
             code: 'custom',
-            path: ['items', rowIndex, columnIndex, 'id'],
-            message: `Duplicate cell id '${id}'.`,
+            path: ['index', axis, 'labels'],
+            message: 'Index labels must match the axis length.',
           });
-
-        seen.add(id);
       }
-    }),
-  );
-};
 
-/**
- * 校验矩阵（Matrix）组件的完整声明输入，支持显式二维单元格（`items`）、二维 JSON 数据（`data`）和骨架占位（`skeleton`）三种互斥来源
- * @description 校验规则确保每行列数一致、自定义索引标签长度与对应轴长度一致、启用按索引命名（`cellIdMode: 'index'`）时已声明矩阵 `id`，且所有显式与派生单元格 `id` 互不重复
- */
-export const MatrixSchema = MatrixSourceSchema.superRefine(refineMatrixCells).describe(
-  'Rectangular cells from explicit items, JSON data, or a schematic skeleton.',
-);
+    if (node.cellIdMode === 'index' && node.id === undefined)
+      context.addIssue({ code: 'custom', path: ['id'], message: 'Index cell identity requires a Matrix id.' });
+
+    const seen = new Set<string>();
+    node.items?.forEach((row, rowIndex) =>
+      row.forEach((cell, columnIndex) => {
+        const explicit = typeof cell === 'string' ? undefined : cell.id;
+        const ids = new Set<string>();
+        if (explicit !== undefined) ids.add(explicit);
+        if (node.cellIdMode === 'index' && node.id !== undefined) ids.add(`${node.id}-${rowIndex}-${columnIndex}`);
+
+        for (const id of ids) {
+          if (seen.has(id))
+            context.addIssue({
+              code: 'custom',
+              path: ['items', rowIndex, columnIndex, 'id'],
+              message: `Duplicate cell id '${id}'.`,
+            });
+
+          seen.add(id);
+        }
+      }),
+    );
+  })
+  .describe('Rectangular cells from explicit items, JSON data, or a schematic skeleton.');
 
 /** 矩阵单条轴（行轴或列轴）的外侧索引配置，支持自动编号或显式标签数组 */
 export type IRMatrixAxisIndex = input<typeof MatrixAxisIndexSchema>;
@@ -157,9 +155,9 @@ export type IRMatrixAxisIndex = input<typeof MatrixAxisIndexSchema>;
 /** 矩阵（Matrix）组件的声明式输入类型，支持 `items`、`data`、`skeleton` 三种互斥数据源并继承容器作用域属性 */
 export type IRMatrix = Omit<
   input<typeof MatrixSchema>,
-  keyof IRScopeProps | 'items' | 'data' | 'skeleton' | 'dataExpand'
+  keyof IRScopeProperties | 'items' | 'data' | 'skeleton' | 'dataExpand'
 > &
-  IRScopeProps &
+  IRScopeProperties &
   (
     | {
         /** 显式声明的二维单元格数组，按行优先排列，每项可为纯文本或单元格配置对象 */

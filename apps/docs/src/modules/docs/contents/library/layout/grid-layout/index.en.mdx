@@ -25,7 +25,7 @@ React expresses these declarations through JSX composition; Vanilla uses functio
 
 The grid below has two rows and three columns. The first column has a fixed width of 100; the other columns share available space with weights of 1:2. The heading spans all three columns in the first row, and the remaining items automatically fill the second row.
 
-<ComponentPreview files="entry" hideCode size="sm" />
+<ComponentPreview files="entry" mode="simple" />
 
 A spanning heading occupies one continuous region, including the gaps it crosses. It does not merge the columns into a new track: the second row retains the original column boundaries.
 
@@ -37,17 +37,17 @@ A slot is the region assigned to an item, not its visible border. The Nodes rema
 
 CSS Grid and GridLayout both organize content through row and column tracks. This table maps layout IR: the container declares tracks, while entries in `children` declare occupied regions. React and Vanilla share these semantics.
 
-| CSS Grid                                       | GridLayout IR                          | Corresponding meaning                                                      |
-| ---------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------- |
-| `display: grid`                                | `type: 'gridLayout'`                   | Selects grid layout; the IR also requires the layout package's `namespace` |
-| `grid-template-columns` / `grid-template-rows` | `columns` / `rows`                     | Explicit column and row tracks                                             |
-| Fixed lengths / `fr` / `minmax()`              | `fixed` / `fraction` / `minmax` tracks | Fixed sizing, fractional shares, and bounds                                |
-| `grid-auto-columns` / `grid-auto-rows`         | `implicitColumn` / `implicitRow`       | Sizing policies for generated tracks                                       |
-| `grid-auto-flow`                               | `autoFlow`                             | Automatic row or column placement; `dense` is not supported                |
-| `grid-column` / `grid-row`                     | Item `column` / `row`                  | Starting tracks and spans through `start` and `span`                       |
-| `column-gap` / `row-gap`                       | `columnGap` / `rowGap`                 | Physical horizontal and vertical track gaps                                |
-| `justify-items` / `align-items`                | `justifyItems` / `alignItems`          | Default item alignment, overridden by `justifySelf` / `alignSelf`          |
-| `justify-content` / `align-content`            | `justifyContent` / `alignContent`      | Distribution of the resolved column or row group within the container      |
+| CSS Grid                                       | GridLayout IR                          | Corresponding meaning                                                       |
+| ---------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------- |
+| `display: grid`                                | `type: 'grid'`                         | Selects grid layout; the IR also requires the layout package's `namespace`  |
+| `grid-template-columns` / `grid-template-rows` | `columns` / `rows`                     | Explicit column and row tracks                                              |
+| Fixed lengths / `fr` / `minmax()`              | `fixed` / `fraction` / `minmax` tracks | Fixed sizing, fractional shares, and bounds                                 |
+| `grid-auto-columns` / `grid-auto-rows`         | `implicitColumn` / `implicitRow`       | Sizing policies for generated tracks                                        |
+| `grid-auto-flow`                               | `autoFlow`                             | Automatic row or column placement; `dense` is not supported                 |
+| `grid-column` / `grid-row`                     | Item `column` / `row`                  | Starting tracks and spans through `start` and `span`                        |
+| `gap` / `column-gap` / `row-gap`               | `gap`                                  | Physical horizontal and vertical track gaps (`number` or `{ row, column }`) |
+| `justify-items` / `align-items`                | `justifyItems` / `alignItems`          | Default item alignment, overridden by `justifySelf` / `alignSelf`           |
+| `justify-content` / `align-content`            | `justifyContent` / `alignContent`      | Distribution of the resolved column or row group within the container       |
 
 This page's columns are comparable to `grid-template-columns: 100px 1fr 2fr`, and the heading's `column: { span: 3 }` resembles `grid-column: span 3`. These CSS fragments explain allocation rules; they are not input syntax accepted by GridLayout.
 

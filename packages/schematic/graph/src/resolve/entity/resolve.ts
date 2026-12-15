@@ -1,9 +1,8 @@
 import type { EntityPredicateDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
 import type { EntityKindRegistry } from '../../providers';
-import { entityKindDefinitionOf, entityKindKeys } from '../../providers';
-import { requiredDefinition } from '../../providers/definition';
-import type { IRGraphEntity, IRGraphEntityDefaults, IRGraphEntityRule } from '../../schemas';
+import { entityKindDefinitionOf, entityKindKeys, requireDefinition } from '../../providers';
+import type { IRGraphEntity, IRGraphEntityDefaults } from '../../schemas';
 import type { CanonicalSelectorSubject } from '../theme';
 import {
   mergeGraphDefaults,
@@ -20,7 +19,7 @@ import type {
   EntityResolveContext,
 } from './types';
 
-const requiredEntityKindDefinition = (registry: EntityKindRegistry, role: string, kind: string, capability: string) => {
+const requireEntityKindDefinition = (registry: EntityKindRegistry, role: string, kind: string, capability: string) => {
   const definition = entityKindDefinitionOf(registry, role, kind);
   if (definition !== undefined) return definition;
 
@@ -60,15 +59,15 @@ const resolvePredicate = (source: IRGraphEntity, definition: EntityPredicateDefi
  * @throws {RetikzGraphError} 角色、子类型或谓词未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；谓词适用范围不匹配或参数校验失败时抛出 `GRAPH_RESOLVE_INVALID`
  */
 export const resolveEntity = (source: IRGraphEntity, context: EntityResolveContext): CanonicalEntity => {
-  const roleDefinition = requiredDefinition(context.entityRoles, source.role, `Entity '${source.id}' role`);
+  const roleDefinition = requireDefinition(context.entityRoles, source.role, `Entity '${source.id}' role`);
   const kindDefinition =
     source.kind === undefined
       ? undefined
-      : requiredEntityKindDefinition(context.entityKinds, source.role, source.kind, `Entity '${source.id}' kind`);
+      : requireEntityKindDefinition(context.entityKinds, source.role, source.kind, `Entity '${source.id}' kind`);
   const predicateDefinition =
     source.predicate === undefined
       ? undefined
-      : requiredDefinition(context.entityPredicates, source.predicate.name, `Entity '${source.id}' predicate`);
+      : requireDefinition(context.entityPredicates, source.predicate.name, `Entity '${source.id}' predicate`);
   if (predicateDefinition !== undefined) {
     const kindAllowed =
       predicateDefinition.kinds === undefined ||
@@ -91,24 +90,38 @@ export const resolveEntity = (source: IRGraphEntity, context: EntityResolveConte
   };
 };
 
+const entityKindKeysCache = new WeakMap<EntityKindRegistry, ReadonlySet<string>>();
+
+const cachedEntityKindKeys = (registry: EntityKindRegistry): ReadonlySet<string> => {
+  const cached = entityKindKeysCache.get(registry);
+  if (cached !== undefined) return cached;
+  const keys = entityKindKeys(registry);
+  entityKindKeysCache.set(registry, keys);
+  return keys;
+};
+
 const mergeEntityAppearance = (
   current: MergedEntityAppearance | undefined,
   override: IRGraphEntityDefaults | undefined,
-): MergedEntityAppearance =>
-  mergeGraphDefaults(
-    current === undefined ? undefined : { entity: current },
-    override === undefined ? undefined : { entity: override },
-  )?.entity ?? {};
+): MergedEntityAppearance => {
+  if (override === undefined) return current ?? {};
+  return (
+    mergeGraphDefaults(current === undefined ? undefined : { entity: current }, { entity: override })?.entity ?? {}
+  );
+};
 
-const sourceAppearanceOf = (source: IRGraphEntity): IRGraphEntityDefaults => ({
-  ...(source.style === undefined ? {} : { style: source.style }),
-  ...(source.layout === undefined ? {} : { layout: source.layout }),
-});
+const sourceAppearanceOf = (source: IRGraphEntity): IRGraphEntityDefaults | undefined =>
+  source.style === undefined && source.layout === undefined
+    ? undefined
+    : {
+        ...(source.style === undefined ? {} : { style: source.style }),
+        ...(source.layout === undefined ? {} : { layout: source.layout }),
+      };
 
 const selectorContextOf = (context: EntityResolveContext) => ({
   member: 'Entity' as const,
   roles: context.entityRoles,
-  kinds: entityKindKeys(context.entityKinds),
+  kinds: cachedEntityKindKeys(context.entityKinds),
   predicates: context.entityPredicates,
 });
 
@@ -121,28 +134,37 @@ const entitySubjectOf = (entity: CanonicalEntity) => ({
     : { predicate: { name: entity.predicate.definition.name, params: entity.predicate.params } }),
 });
 
-const matchingEntityRule = (rule: IRGraphEntityRule, subject: CanonicalSelectorSubject): MergedEntityAppearance =>
-  rule.style === undefined || !doesGraphSubjectMatchThemeSelector(rule.selector, subject) ? {} : { style: rule.style };
-
 const resolveEntityAuthorAppearance = (
   entity: CanonicalEntity,
   context: EntityGraphLayerResolveContext,
 ): MergedEntityAppearance => {
-  const selectorContext = selectorContextOf(context);
-  const subject = entitySubjectOf(entity);
-  let appearance: MergedEntityAppearance = {};
+  if (context.layers.length === 0) return {};
+
+  let selectorContext: ReturnType<typeof selectorContextOf> | undefined;
+  let subject: CanonicalSelectorSubject | undefined;
+  let appearance: MergedEntityAppearance | undefined;
 
   for (const layer of context.layers) {
-    appearance = mergeEntityAppearance(appearance, layer.defaults?.entity);
+    if (layer.defaults?.entity !== undefined) {
+      appearance = mergeEntityAppearance(appearance, layer.defaults.entity);
+    }
 
-    for (const rule of layer.rules ?? []) {
+    const rules = layer.rules;
+    if (rules === undefined || rules.length === 0) continue;
+
+    for (const rule of rules) {
       if (rule.type !== 'entity') continue;
+      selectorContext ??= selectorContextOf(context);
       assertGraphThemeSelector(rule.selector, selectorContext);
-      appearance = mergeEntityAppearance(appearance, matchingEntityRule(rule, subject));
+      if (rule.style === undefined) continue;
+      subject ??= entitySubjectOf(entity);
+      if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
+        appearance = mergeEntityAppearance(appearance, { style: rule.style });
+      }
     }
   }
 
-  return appearance;
+  return appearance ?? {};
 };
 
 /**
@@ -156,6 +178,7 @@ export const projectEntityGraphLayers = (
   entity: CanonicalEntity,
   context: EntityGraphLayerResolveContext,
 ): IRGraphEntity => {
+  if (context.layers.length === 0) return entity.source;
   const authorAppearance = resolveEntityAuthorAppearance(entity, context);
   if (Object.keys(authorAppearance).length === 0) return entity.source;
 
@@ -180,14 +203,19 @@ export const resolveEntityAppearance = (
   context: EntityAppearanceResolveContext,
 ): MergedEntityAppearance => {
   const graphTheme = resolveGraphTheme(context.theme, context.graphThemeDefinitions);
-  const selectorContext = selectorContextOf(context);
-  const subject = entitySubjectOf(entity);
+  let selectorContext: ReturnType<typeof selectorContextOf> | undefined;
+  let subject: CanonicalSelectorSubject | undefined;
   let appearance: MergedEntityAppearance = graphTheme.defaults.entity ?? {};
 
   for (const rule of graphTheme.rules) {
     if (rule.type !== 'entity') continue;
+    selectorContext ??= selectorContextOf(context);
     assertGraphThemeSelector(rule.selector, selectorContext);
-    appearance = mergeEntityAppearance(appearance, matchingEntityRule(rule, subject));
+    if (rule.style === undefined) continue;
+    subject ??= entitySubjectOf(entity);
+    if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
+      appearance = mergeEntityAppearance(appearance, { style: rule.style });
+    }
   }
 
   return mergeEntityAppearance(appearance, sourceAppearanceOf(entity.source));

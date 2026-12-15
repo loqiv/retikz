@@ -34,14 +34,14 @@ export const DistributionBinPreview: FC<DistributionBinPreviewProps> = props => 
       context={values.grouped ? 'groupBy: team' : i18n.global}
       emptyLabel={i18n.empty}
       source={{
-        dataRef: 'distribution-bin-source',
+        dataReference: 'distribution-bin-source',
         rows,
         columns: columnsOf(sourceFields),
         caption: i18n.source,
         highlight: { columnIds: ['value'], rowIndices: rows.map((_, index) => index + 1) },
       }}
       result={{
-        dataRef: 'distribution-bin-result',
+        dataReference: 'distribution-bin-result',
         rows: result,
         columns: columnsOf(resultFields),
         caption: i18n.result,

@@ -1,3 +1,5 @@
+import type { ValueOf } from '@retikz/foundation';
+
 /** 本包 React 组件的 `displayName` 常量表 */
 export const ChartDisplayName = {
   BubbleChart: 'RetikzChartBubbleChart',
@@ -41,3 +43,6 @@ export const ChartDisplayName = {
   StripMark: 'RetikzChartStripMark',
   StripProperties: 'RetikzChartStripProperties',
 } as const;
+
+/** Chart React 组件显示名称取值 */
+export type ChartDisplayName = ValueOf<typeof ChartDisplayName>;

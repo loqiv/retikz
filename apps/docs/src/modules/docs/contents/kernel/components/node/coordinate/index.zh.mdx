@@ -11,7 +11,7 @@ description: 用不可见坐标点组织辅助定位与路径汇聚
 
 四种写法都声明两个不可见的坐标点，再让路径连接它们。`Coordinate` 的真实 IR 是 `{ type: 'coordinate', id, position }`；它本身不绘制，画面中只有引用两个 id 的连线。完整坐标模型见[坐标系](/kernel/components/basic/coordinate-system)；Vanilla 示例需要页面已有 `<div id="diagram"></div>`。
 
-<ComponentPreview files="coordinate-integration" size="xs" hideCode />
+<ComponentPreview files="coordinate-integration" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">

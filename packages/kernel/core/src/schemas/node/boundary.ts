@@ -13,6 +13,9 @@ export const BuiltinBoundary = {
   Circle: 'circle',
 } as const;
 
+/** 连接面内置关键字联合（'shape' | 'circle'） */
+export type BuiltinBoundary = ValueOf<typeof BuiltinBoundary>;
+
 /** 内置规则连接面的拟合策略 */
 export const BoundaryFit = {
   /** 使用视觉 shape 提供的安全连接包络 */
@@ -20,9 +23,6 @@ export const BoundaryFit = {
   /** 使用视觉 shape 的外接 AABB 安全包围 */
   Bounds: 'bounds',
 } as const;
-
-/** 连接面内置关键字联合（'shape' | 'circle'） */
-export type BuiltinBoundary = ValueOf<typeof BuiltinBoundary>;
 
 /** 内置规则连接面的拟合策略联合 */
 export type BoundaryFit = ValueOf<typeof BoundaryFit>;

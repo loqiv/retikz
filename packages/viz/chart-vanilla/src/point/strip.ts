@@ -1,5 +1,6 @@
+import { CHART_NAMESPACE, ChartType } from '@retikz/chart';
 import type { IRStripChart } from '@retikz/chart/point';
-import { createStripChartProviderContribution } from '@retikz/chart/point';
+import { createStripChartProviderContribution, PointChartType } from '@retikz/chart/point';
 import type { InputEmbed } from '@retikz/vanilla';
 
 import type { InputChartCommon, InputTypedChart } from '../_authoring';
@@ -18,11 +19,11 @@ export type StripChartOptions = InputChartCommon<IRStripChart> &
  * @returns 归一化后的条带图 Source IR
  */
 export const normalizeStripChart = (input: InputStripChart): IRStripChart =>
-  chartSourceOf(input, 'point', 'strip', input.encodings);
+  chartSourceOf(input, ChartType.Point, PointChartType.Strip, input.encodings);
 
 /** 条带图的同步 `InputEmbed` 适配器 */
 export const stripChartInputEmbedAdapter = createChartInputEmbedAdapter<StripChartOptions>(
-  'chart.strip',
+  `${CHART_NAMESPACE}.${PointChartType.Strip}`,
   normalizeStripChart,
   createStripChartProviderContribution,
 );

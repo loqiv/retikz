@@ -116,7 +116,11 @@ for (const kind of ['color', 'label', 'endpoint'] as const) {
           verify: result => {
             verifyPathBenchmarkResult(update.fixture, result, update.expected);
             expect(
-              JSON.stringify({ source: update.source, canon: update.resolution.canon, prepared: update.prepared }),
+              JSON.stringify({
+                source: update.source,
+                canon: update.resolution.canonicalPath,
+                prepared: update.prepared,
+              }),
             ).toBe(update.before);
           },
         };

@@ -3,13 +3,13 @@ title: Usage
 description: Declare OverlayLayout containers and items to control the shared content box, alignment, offsets, local positioning, size participation, paint order, clipping, and guides
 ---
 
-`OverlayLayout` lets several graphical children share one content region. Aligned items follow container alignment and can apply post-placement offsets; positioned items place badges, callouts, and overlays with local `at` coordinates and `anchor` points. `sizeParticipation` controls intrinsic container sizing, `zIndex` controls stable paint order, and `overflow` controls whether visual overflow is clipped.
+`OverlayLayout` lets several graphical children share one content region. Aligned items follow container alignment and can apply post-placement offsets; positioned items place badges, callouts, and overlays with local `at` coordinates and `self` reference points. `sizeParticipation` controls intrinsic container sizing, `zIndex` controls stable paint order, and `overflow` controls whether visual overflow is clipped.
 
 ## Using this topic
 
-The preview below shows a typical overlay combining a centered card with a `"3"` badge positioned at its upper-right corner; the four integration tabs start from two plain `A` and `B` nodes to show the minimal wiring:
+The preview below shows a typical overlay combining a content card with a `"3"` badge aligned to its upper-right corner; the four integration tabs start from two plain `A` and `B` nodes to show the minimal wiring:
 
-<ComponentPreview files="/library/layout/overlay-layout/entry" hideCode size="sm" />
+<ComponentPreview files="/library/layout/overlay-layout/entry" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
@@ -56,7 +56,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'overlayLayout',
+      type: 'overlay',
       size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 60 } },
       children: [
         { kind: 'overlay', child: { type: 'node', text: 'A' } },
@@ -106,7 +106,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'overlayLayout',
+      type: 'overlay',
       size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 60 } },
       children: [
         { kind: 'overlay', child: { type: 'node', text: 'A' } },
@@ -141,7 +141,7 @@ In the demo below, the blue node stays at the top-left of the content box and th
 
 ## Alignment, local positioning, and offsets
 
-`OverlayLayoutItem`'s `placement` chooses how an item is placed inside the shared content box: the default `{ kind: 'aligned' }` follows container or per-item alignment for centered content and edge-pinned layers, while `{ kind: 'positioned', at, anchor, width?, height? }` pins a normalized slot anchor to local coordinates for badges and floating callouts. `offset` adds a translation on top of the resolved placement.
+`OverlayLayoutItem`'s `placement` chooses how an item is placed inside the shared content box: the default `{ kind: 'aligned' }` follows container or per-item alignment for centered content and edge-pinned layers, while `{ kind: 'positioned', at, self?, width?, height? }` pins a child slot self reference point to local coordinates for badges and floating callouts. `offset` adds a translation on top of the resolved placement.
 
 ### Default alignment and per-item overrides
 
@@ -179,19 +179,19 @@ The first item stays centered. Switch the second item's vertical override (start
   caption="Switch the second item's vertical alignment and adjust x and y offsets to see how offsets stack onto the aligned position."
 />
 
-### Positioning with local points and slot anchors
+### Positioning with local points and self reference points
 
-Setting `placement.kind` to `'positioned'` places a chosen normalized anchor on the child's slot directly at local coordinates `at`, measured from the content-box origin.
+Setting `placement.kind` to `'positioned'` places the chosen self reference point `self` on the child's slot directly at local coordinates `at`, measured from the content-box origin.
 
-| Property           | Available values                    | Explanation                                                                                                                 |
-| ------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `placement.kind`   | `'positioned'`                      | Enable local coordinate positioning (default branch is `'aligned'`)                                                         |
-| `placement.at`     | `x: number`<br />`y: number`        | Finite target coordinates relative to the content-box start                                                                 |
-| `placement.anchor` | `x?: number`<br />`y?: number`      | Normalized slot anchor in `[0, 1]` per axis; defaults to `{ x: 0.5, y: 0.5 }` (e.g., `(0, 0)` top-left, `(1, 0)` top-right) |
-| `placement.width`  | Optional finite non-negative number | Exact slot width; falls back to the item's natural width when omitted                                                       |
-| `placement.height` | Optional finite non-negative number | Exact slot height; falls back to the item's natural height when omitted                                                     |
+| Property           | Available values                                                                         | Explanation                                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `placement.kind`   | `'positioned'`                                                                           | Enable local coordinate positioning (default branch is `'aligned'`)                                                                       |
+| `placement.at`     | `x: number`<br />`y: number`                                                             | Finite target coordinates relative to the content-box start                                                                               |
+| `placement.self`   | 9-point named anchor<br />`{ kind: 'fraction', x, y }`<br />`{ kind: 'position', x, y }` | Child slot reference point, defaulting to `'center'`; supports Core 9-point anchors, `[0, 1]` fractions, or finite local slot coordinates |
+| `placement.width`  | Optional finite non-negative number                                                      | Exact slot width; falls back to the item's natural width when omitted                                                                     |
+| `placement.height` | Optional finite non-negative number                                                      | Exact slot height; falls back to the item's natural height when omitted                                                                   |
 
-Anchors refer to the item's layout slot rather than strokes or shadows. In the demo below, keep the target fixed and switch between top-left, center, and top-right anchors, then adjust slot width to see how the slot expands around the chosen anchor; finally move target x and y to relocate the whole slot. Positioned items cannot use baseline alignment; if the container sets `first-baseline` or `last-baseline`, explicitly override `alignSelf` to an edge alignment on the positioned item.
+Self reference points refer to the item's layout slot rather than strokes or shadows. In the demo below, keep the target fixed and switch between `'top-left'`, `'center'`, and `'top-right'`, then adjust slot width to see how the slot expands around the chosen self point; finally move target x and y to relocate the whole slot. Positioned items cannot use baseline alignment; if the container sets `first-baseline` or `last-baseline`, explicitly override `alignSelf` to an edge alignment on the positioned item.
 
 <ComponentPreview
   files="overlay-position"
@@ -262,7 +262,7 @@ export const OverlayGuidesExample = () => (
         <Node text="Card" layout={{ minimumSize: { width: 160, height: 64 } }} />
       </OverlayLayoutItem>
       <OverlayLayoutItem
-        placement={{ kind: 'positioned', at: { x: 210, y: 18 }, anchor: { x: 0.5, y: 0.5 } }}
+        placement={{ kind: 'positioned', at: { x: 210, y: 18 }, self: 'center' }}
         sizeParticipation="exclude"
       >
         <Node text="3" shape="circle" layout={{ minimumSize: 28 }} />
@@ -290,7 +290,7 @@ const input = scene({
         { kind: 'overlay', child: node({ text: 'Card', layout: { minimumSize: { width: 160, height: 64 } } }) },
         {
           kind: 'overlay',
-          placement: { kind: 'positioned', at: { x: 210, y: 18 }, anchor: { x: 0.5, y: 0.5 } },
+          placement: { kind: 'positioned', at: { x: 210, y: 18 }, self: 'center' },
           sizeParticipation: 'exclude',
           child: node({ text: '3', shape: 'circle', layout: { minimumSize: 28 } }),
         },
@@ -311,13 +311,13 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 `OverlayLayout` validates structural and cross-field rules through `OverlayLayoutSchema` at IR entry and throws `RetikzLayoutError` (using codes from `RetikzLayoutErrorCode`) for authoring and geometry failures:
 
-| Condition                                             | Stage / Error code                               | Constraint                                                                                                                                                                                                                                              |
-| ----------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Effective baseline alignment on a `positioned` item   | Schema validation failure                        | Positioned items reject `first-baseline` and `last-baseline`; override `alignSelf` to an edge alignment when the container uses baseline alignment                                                                                                      |
-| Non-zero `offset.y` on a baseline-aligned item        | Schema validation failure                        | Aligned items with effective `first-baseline` or `last-baseline` alignment require `offset.y === 0`                                                                                                                                                     |
-| Out-of-range `anchor`, `zIndex`, sizes, or `key`      | Schema validation failure                        | `anchor` axes must be within `[0, 1]`; `zIndex` must be a safe integer; `width` / `height` / `padding` / `margin` / `size` values must be finite non-negative with `min <= max`; explicit sibling `key` (`itemKey`) values must be non-blank and unique |
-| `fill` size policy without finite parent space        | `RetikzLayoutError` (`LAYOUT_GEOMETRY_INVALID`)  | `fill` requires a finite parent allocation on that axis; non-finite or negative solver geometry also throws this code                                                                                                                                   |
-| Invalid React / Vanilla item nesting or normalization | `RetikzLayoutError` (`LAYOUT_AUTHORING_INVALID`) | In React, `OverlayLayoutItem` must be a direct child of `OverlayLayout` with exactly one drawable child (or `ir`); in Vanilla, each item's `child` must normalize to exactly one Core child                                                             |
+| Condition                                             | Stage / Error code                               | Constraint                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Effective baseline alignment on a `positioned` item   | Schema validation failure                        | Positioned items reject `first-baseline` and `last-baseline`; override `alignSelf` to an edge alignment when the container uses baseline alignment                                                                                                                                                                 |
+| Non-zero `offset.y` on a baseline-aligned item        | Schema validation failure                        | Aligned items with effective `first-baseline` or `last-baseline` alignment require `offset.y === 0`                                                                                                                                                                                                                |
+| Invalid `self`, `zIndex`, sizes, or `key`             | Schema validation failure                        | `self` must be a valid 9-point anchor, `[0, 1]` fraction object, or finite local position object; `zIndex` must be a safe integer; `width` / `height` / `padding` / `margin` / `size` values must be finite non-negative with `min <= max`; explicit sibling `key` (`itemKey`) values must be non-blank and unique |
+| `fill` size policy without finite parent space        | `RetikzLayoutError` (`LAYOUT_GEOMETRY_INVALID`)  | `fill` requires a finite parent allocation on that axis; non-finite or negative solver geometry also throws this code                                                                                                                                                                                              |
+| Invalid React / Vanilla item nesting or normalization | `RetikzLayoutError` (`LAYOUT_AUTHORING_INVALID`) | In React, `OverlayLayoutItem` must be a direct child of `OverlayLayout` with exactly one drawable child (or `ir`); in Vanilla, each item's `child` must normalize to exactly one Core child                                                                                                                        |
 
 In addition to those errors, keep three behavioral boundaries in mind:
 
@@ -373,7 +373,7 @@ See [API Reference](/library/layout/overlay-layout/reference) for complete signa
     {
       name: 'guides',
       kind: 'property',
-      type: 'LayoutGuideInput',
+      type: 'InputLayoutGuides',
       description:
         'Runtime guide projection function or scoped configuration; excluded from persisted IR. For OverlayLayout, the `position` layer marks only `positioned` items.',
     },
@@ -396,7 +396,7 @@ See [API Reference](/library/layout/overlay-layout/reference) for complete signa
       kind: 'property',
       type: 'IROverlayPlacement',
       description:
-        'Item placement relative to the shared content box: `{ kind: "aligned" }` follows alignment rules; `{ kind: "positioned", at: { x, y }, anchor?: { x?, y? }, width?, height? }` pins a normalized slot anchor to local target coordinates.',
+        'Item placement relative to the shared content box: `{ kind: "aligned" }` follows alignment rules; `{ kind: "positioned", at: { x, y }, self?, width?, height? }` pins a child slot self point (9-point anchor, normalized fraction, or local slot position, defaulting to `"center"`) to local target coordinates.',
       defaultValue: '{ kind: "aligned" }',
     },
     {

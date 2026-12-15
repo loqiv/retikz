@@ -4,8 +4,9 @@ import { PathPropertiesSchema, PointPropertiesSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, literal, strictObject, union } from 'zod';
 
+import { ChartType } from '../../_chart';
 import { createChartSourceSchema, ChartRecipeGuidesSchema } from '../../_chart/schemas';
-import { LineChartFamily, LineChartType } from '../constants';
+import { LineChartType } from '../constants';
 import { LineChartEncodingsSchema } from './encoding-schema';
 
 /** 折线图中观测点成员的常量视觉属性 schema */
@@ -69,7 +70,7 @@ export const LineMarkEncodingsSchema = strictObject({
 
 /** 折线标记的作者侧载荷 */
 export const LineChartMarkSchema = strictObject({
-  kind: literal(LineChartType),
+  kind: literal(LineChartType.Line),
   override: boolean().optional(),
   encodings: LineMarkEncodingsSchema.optional(),
   properties: LineMarkPropertiesSchema.extend({
@@ -86,7 +87,7 @@ export const LineChartMarkSchema = strictObject({
 
 /** 折线配方的封装结构 */
 export const LineChartRecipeSchema = strictObject({
-  chartType: literal(LineChartType),
+  chartType: literal(LineChartType.Line),
   encodings: LineChartEncodingsSchema,
   properties: LineChartPropertiesSchema.optional(),
   guides: ChartRecipeGuidesSchema.optional(),
@@ -94,7 +95,7 @@ export const LineChartRecipeSchema = strictObject({
 }).describe('Line Chart recipe payload');
 
 /** 校验折线图精确输入结构的 schema */
-export const LineChartSchema = createChartSourceSchema(LineChartFamily, LineChartRecipeSchema).describe(
+export const LineChartSchema = createChartSourceSchema(ChartType.Line, LineChartRecipeSchema).describe(
   'Line Chart Source IR',
 );
 

@@ -6,11 +6,10 @@ import { surfaceDefinition } from '@retikz/standard/presentation';
 import type { GraphDefinitionOptions } from '../contract';
 import { resolveGraphDefinitionOptions } from '../providers';
 import { createBaseGraphProviders } from './base-providers';
-import { createEntityDefinitionFromOptions } from './entity/composite';
-import { createGraphDefinitionFromOptions } from './graph/composite';
-import { groupBodyAllocationDefinition } from './group';
-import { createGroupDefinitionFromOptions } from './group/composite';
-import { createRelationDefinitionFromOptions } from './relation/composite';
+import { createEntityDefinitionFromOptions } from './entity';
+import { createGraphDefinitionFromOptions } from './graph';
+import { createGroupDefinitionFromOptions, groupBodyAllocationDefinition } from './group';
+import { createRelationDefinitionFromOptions } from './relation';
 
 /**
  * 创建 Graph 家族所需的完整复合组件定义列表，供 Core 编译选项直接注册

@@ -32,7 +32,7 @@ export type LayoutGuideConfig = Readonly<{
  * 布局容器运行时 `guides` 选项的输入形式
  * @description 可直接传入绘制函数（仅作用于当前容器），或传入 `LayoutGuideConfig` 配置对象以控制是否将同一绘制函数透传至后代布局容器
  */
-export type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
+export type InputLayoutGuides = LayoutGuides | LayoutGuideConfig;
 
 /** 内置布局辅助框支持独立开关与着色的可视化图层名称 */
 export type LayoutGuideLayer =

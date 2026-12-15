@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TableCellAppearanceSchema, TableCellBackgroundSchema, TableCellContentStyleSchema } from '../../src';
+import { TableCellStyleSchema, TableCellBackgroundSchema, TableCellContentStyleSchema } from '../../src';
 
 describe('Table Cell 外观 schema', () => {
   it('解析 JSON 安全背景​​、内容默认值和候选边框', () => {
@@ -23,7 +23,7 @@ describe('Table Cell 外观 schema', () => {
       borders: { top: { kind: 'none', priority: 4 }, bottom: { kind: 'line', width: 2 } },
     };
 
-    const parsed = TableCellAppearanceSchema.parse(JSON.parse(JSON.stringify(input)));
+    const parsed = TableCellStyleSchema.parse(JSON.parse(JSON.stringify(input)));
 
     expect(parsed).toEqual(input);
     expect(TableCellBackgroundSchema.parse({ fill: 'none' })).toEqual({ fill: 'none' });
@@ -44,7 +44,7 @@ describe('Table Cell 外观 schema', () => {
     { content: { id: 'private-scope' } },
     { background: { fill: '#fff', stroke: '#000' } },
   ])('拒绝布局、拓扑、渲染器和未知字段 %#', input => {
-    expect(() => TableCellAppearanceSchema.parse(input)).toThrow();
+    expect(() => TableCellStyleSchema.parse(input)).toThrow();
   });
 
   it('使用与公共 Core Scope 风格频道相同的封闭内容词汇', () => {
@@ -71,7 +71,7 @@ describe('Table Cell 外观 schema', () => {
 
   it('仅保留内容颜色字符串，同时接受上下文背景和边框颜色', () => {
     expect(
-      TableCellAppearanceSchema.parse({
+      TableCellStyleSchema.parse({
         background: { fill: 0.2 },
         borders: { bottom: { kind: 'line', stroke: 0.8 } },
       }),

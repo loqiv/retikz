@@ -1,6 +1,7 @@
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { Transform } from '../../../contract';
+import type { CanonicalNodeShape } from '../../../resolve';
 import type {
   IRNodeTarget,
   IRPosition,
@@ -60,25 +61,40 @@ export const targetKeyOf = (target: IRTarget): string => {
 };
 
 /** 从目标绑定结果构造只读查询视图，不再访问命名空间或定义注册表 */
-export const pathTargetViewOf = (
+export const createPathTargetView = (
   targets: ReadonlyMap<string, TargetResolution>,
   warn?: (code: string, message: string, reference?: { irPath?: PropertyPath }) => void,
   boundaryStore: BoundaryStore = createBoundaryStore(),
   resolveTransform: (chain: ReadonlyArray<Transform>) => ComposedScopeTransform = composeScopeTransform,
 ): PathTargetView => {
   const byTarget = new Map<string, TargetResolution>();
+  let hasArrayTargets = false;
 
-  for (const binding of targets.values()) byTarget.set(targetKeyOf(binding.target), binding);
+  for (const binding of targets.values()) {
+    // ⚡恒等纯坐标元组无需序列化和入表，查询时可直接原样返回
+    if (Array.isArray(binding.target)) {
+      if (
+        binding.geometry === undefined &&
+        binding.point === binding.target &&
+        binding.referencePoint === binding.target
+      ) {
+        continue;
+      }
+      hasArrayTargets = true;
+    }
+    byTarget.set(targetKeyOf(binding.target), binding);
+  }
 
   const bindingOf = (target: IRTarget): TargetResolution | undefined =>
-    byTarget.size === 0 ? undefined : byTarget.get(targetKeyOf(target));
+    byTarget.size === 0 || (Array.isArray(target) && !hasArrayTargets) ? undefined : byTarget.get(targetKeyOf(target));
 
-  const boundaryStateOf = (binding: TargetResolution, shape: NonNullable<TargetResolution['geometry']>['shape']) => {
+  const getOrCreateBoundaryState = (binding: TargetResolution, shape: CanonicalNodeShape) => {
     const state = boundaryStore.getOrCreateState(shape);
     return binding.irPath === undefined ? state : { ...state, irPath: binding.irPath };
   };
 
   const pointOf = (target: IRTarget): IRPosition | null => {
+    if (Array.isArray(target) && !hasArrayTargets) return target;
     if (isRelative(target)) return null;
 
     const binding = bindingOf(target);
@@ -89,10 +105,12 @@ export const pathTargetViewOf = (
 
   return {
     pointOfTarget: target => pointOf(target),
-    referenceOfTarget: target => bindingOf(target)?.referencePoint ?? pointOf(target),
+    referenceOfTarget: target =>
+      Array.isArray(target) && !hasArrayTargets ? target : (bindingOf(target)?.referencePoint ?? pointOf(target)),
     clipPolylineTarget: (target, points, scopeChain) => {
+      if (!isNodeTarget(target) || !isAutoBoundaryTarget(target)) return [...points];
       const binding = bindingOf(target);
-      if (binding?.geometry === undefined || !isNodeTarget(target) || !isAutoBoundaryTarget(target)) return [...points];
+      if (binding?.geometry === undefined) return [...points];
 
       const node = binding.geometry;
       const transform = scopeChain.length === 0 ? undefined : resolveTransform(scopeChain);
@@ -101,14 +119,15 @@ export const pathTargetViewOf = (
         transform === undefined ? points : points.map(position => applyScopeTransform(position, transform)),
         {
           boundary: target.boundary,
-          canon: binding.canonicalBoundary,
+          canonicalBoundary: binding.canonicalBoundary,
           warn: warn === undefined ? undefined : (code, message) => warn(code, message, binding),
-          state: boundaryStateOf(binding, node.shape),
+          state: getOrCreateBoundaryState(binding, node.shape),
         },
       );
       return transform === undefined ? clipped : clipped.map(position => inverseScopeTransform(position, transform));
     },
     clipTarget: (target, toward, scopeChain) => {
+      if (Array.isArray(target) && !hasArrayTargets) return target;
       const binding = bindingOf(target);
       // ⚡复用本次查到的绑定，普通坐标不再重复生成查询键
       if (binding?.geometry === undefined || !isNodeTarget(target))
@@ -124,12 +143,12 @@ export const pathTargetViewOf = (
       const boundary = target.boundary;
       const transform = scopeChain.length === 0 ? undefined : resolveTransform(scopeChain);
       const towardGlobal = transform === undefined ? toward : applyScopeTransform(toward, transform);
-      const state = boundaryStateOf(binding, node.shape);
+      const state = getOrCreateBoundaryState(binding, node.shape);
       const base =
         target.anchor === undefined
           ? evaluateBoundaryPoint(node, towardGlobal, {
               boundary,
-              canon: binding.canonicalBoundary,
+              canonicalBoundary: binding.canonicalBoundary,
               warn: warn === undefined ? undefined : (code, message) => warn(code, message, binding),
               state,
             })

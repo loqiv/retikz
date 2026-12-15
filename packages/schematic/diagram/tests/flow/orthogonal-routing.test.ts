@@ -8,7 +8,7 @@ import type { InputFlowLayoutComputation, FlowLayoutOutput } from '../../src/flo
 import { routeFlowRelations } from '../../src/flow';
 import { executeFlowLayout } from '../../src/flow/pipeline';
 import { evaluateFlowOrthogonalConflicts } from '../../src/flow/providers';
-import { resolveEffectiveFlowLayout } from '../../src/flow/resolve';
+import { resolveFlowLayout } from '../../src/flow/resolve';
 import { compileTestResult } from '../helpers/compilation';
 
 const input = (): InputFlowLayoutComputation => ({
@@ -96,21 +96,20 @@ describe('Flow 正交布线', () => {
   });
 
   it('仅在正交路由内继承分数并允许覆盖', () => {
-    const ancestor = resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, {
+    const ancestor = resolveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, {
       kind: 'orthogonal',
       turnPosition: 0.75,
     });
 
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, ancestor, { kind: 'orthogonal' }).routing).toMatchObject({
+      turnPosition: 0.75,
+    });
     expect(
-      resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, ancestor, { kind: 'orthogonal' }).routing,
-    ).toMatchObject({ turnPosition: 0.75 });
-    expect(
-      resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, ancestor, { kind: 'orthogonal', turnPosition: 0.25 })
-        .routing,
+      resolveFlowLayout(layeredFlowLayoutDefinition, {}, ancestor, { kind: 'orthogonal', turnPosition: 0.25 }).routing,
     ).toMatchObject({ turnPosition: 0.25 });
-    expect(
-      resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, ancestor, { kind: '-|' }).routing,
-    ).not.toHaveProperty('turnPosition');
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, ancestor, { kind: '-|' }).routing).not.toHaveProperty(
+      'turnPosition',
+    );
   });
 });
 

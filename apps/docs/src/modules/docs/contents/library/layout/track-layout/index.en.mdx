@@ -25,7 +25,7 @@ React composes items with `TrackLayoutItem` and optional `TrackLayoutSlot`, Vani
 
 The three rows below omit `tracks`: slot 0 automatically sizes to the widest label (`Connection timeout`) and aligns left, while slot 1 absorbs the remaining width after padding, slot 0, and `slotGap`.
 
-<ComponentPreview files="entry" hideCode size="sm" />
+<ComponentPreview files="entry" mode="simple" />
 
 When any label grows or shrinks, every control column shifts together without manual fixed widths. Passing `guides={layoutGuides}` highlights container padding, resolved slot tracks, and slot bounds.
 

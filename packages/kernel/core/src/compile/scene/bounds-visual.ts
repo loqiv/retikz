@@ -2,7 +2,7 @@ import type { BoundsRect } from '@retikz/math';
 import { boundsToRect, mergeBoundsRects, rectToBounds } from '@retikz/math';
 
 import type { ClipResource, GroupPrimitive, PathPrimitive, ScenePrimitive, SceneResources } from '../../contract';
-import { getPathArrowPlacement, computeSceneTextBounds } from '../../contract';
+import { getPathArrowPlacement, calculateSceneTextBounds } from '../../contract';
 import { createCompileInvariantError } from '../_shared';
 import { canonicalizeBoundsRect, expandBoundsForShadow, intersectBoundsRects, projectBoundsRect } from './bounds';
 import { calculateEllipseBounds, calculatePathBounds } from './bounds-path';
@@ -101,7 +101,7 @@ const calculatePrimitiveBounds = (
 ): BoundsRect | undefined => {
   if (measurement && primitive.paintOnly) return undefined;
   if (primitive.type === 'text') {
-    return primitive.opacity === 0 ? undefined : computeSceneTextBounds(primitive);
+    return primitive.opacity === 0 ? undefined : calculateSceneTextBounds(primitive);
   }
 
   if (primitive.type === 'group') {
@@ -163,7 +163,7 @@ const indexClipResources = (resources: SceneResources): ReadonlyMap<string, Clip
 };
 
 /** 查询分组裁剪资源的几何边界；空裁剪路径不保留任何内容 */
-const resolveGroupClipBounds = (clipRef: string, resources: ReadonlyMap<string, ClipResource>): BoundsRect => {
+const calculateGroupClipBounds = (clipRef: string, resources: ReadonlyMap<string, ClipResource>): BoundsRect => {
   const resource = resources.get(clipRef);
   if (resource === undefined) {
     throw createCompileInvariantError(`Cannot resolve clip resource '${clipRef}' for canonical visual bounds`);
@@ -172,7 +172,7 @@ const resolveGroupClipBounds = (clipRef: string, resources: ReadonlyMap<string, 
 };
 
 /** 单次边界求值按需查询并复用裁剪包络 */
-const createClipBoundsResolver = (resources: SceneResources): ((clipRef: string) => BoundsRect) => {
+const createClipBoundsCalculator = (resources: SceneResources): ((clipRef: string) => BoundsRect) => {
   let clipResources: ReadonlyMap<string, ClipResource> | undefined;
   let clipBounds: Map<string, BoundsRect> | undefined;
   return clipRef => {
@@ -180,7 +180,7 @@ const createClipBoundsResolver = (resources: SceneResources): ((clipRef: string)
     if (cached !== undefined) return cached;
     // ⚡没有可见裁剪时不创建索引；共享裁剪路径只在本次求值中扫描一次
     clipResources ??= indexClipResources(resources);
-    const bounds = resolveGroupClipBounds(clipRef, clipResources);
+    const bounds = calculateGroupClipBounds(clipRef, clipResources);
     (clipBounds ??= new Map()).set(clipRef, bounds);
     return bounds;
   };
@@ -209,7 +209,7 @@ export const calculateBoundsOfPrimitives = (
 ): BoundsRect | undefined => {
   const bounds = calculatePrimitiveListBounds(
     primitives,
-    createClipBoundsResolver(resources),
+    createClipBoundsCalculator(resources),
     purpose === 'measurement',
   );
   return bounds === undefined ? undefined : finalizeVisualBounds(bounds);
@@ -226,7 +226,7 @@ export const createGroupBoundsProjector = (
     // ⚡整组贡献只索引资源并扫描裁剪一次；延迟到首个非空装饰以保留报错时点
     if (!prepared) {
       if (group.clipRef !== undefined) {
-        clip = resolveGroupClipBounds(group.clipRef, indexClipResources(resources));
+        clip = calculateGroupClipBounds(group.clipRef, indexClipResources(resources));
       }
       prepared = true;
     }

@@ -1,10 +1,10 @@
 import type { ValueOf } from '@retikz/foundation';
 
 /** plot 基础 namespace */
-export const PLOT_NAMESPACE = 'plot';
+export const PLOT_NAMESPACE = 'plot' as const;
 
 /** plot namespace 内的 composite 类型关键字 */
-export const PlotComposite = {
+export const PlotType = {
   /** 顶层 grammar-of-graphics spec 节点 */
   Plot: 'plot',
 } as const;
@@ -82,7 +82,7 @@ export const ScaffoldFrameMode = {
 } as const;
 
 /** plot composite 类型 */
-export type PlotComposite = ValueOf<typeof PlotComposite>;
+export type PlotType = ValueOf<typeof PlotType>;
 
 /** 分面空面板生成策略取值 */
 export type FacetEmptyPolicy = ValueOf<typeof FacetEmptyPolicy>;

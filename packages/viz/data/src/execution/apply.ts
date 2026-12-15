@@ -12,7 +12,7 @@ import {
   createDataLineageRecorder,
   readSourceIndex,
   readSourceIndices,
-  resolveDataLineageOptions,
+  toDataLineageOptions,
   tagSourceIndex,
   withGroupProvenance,
 } from '../provenance';
@@ -154,7 +154,7 @@ const applyToView = (
     return implementation;
   });
 
-  const lineageOptions = resolveDataLineageOptions(options.lineage);
+  const lineageOptions = toDataLineageOptions(options.lineage);
   const lineage = lineageOptions === undefined ? undefined : createDataLineageRecorder(lineageOptions);
   context.lineage = lineage;
   let rows = options.provenance === true ? tagSourceIndex(view.rows) : view.rows;

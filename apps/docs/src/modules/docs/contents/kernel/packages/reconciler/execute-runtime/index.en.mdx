@@ -268,7 +268,7 @@ type ExecutionCompileState = {
 };
 ```
 
-The latter two members are straightforward: <ApiSourceLink label="withWarningOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={52}>`withWarningOccurrence`</ApiSourceLink> maintains a stack of `CompileOccurrenceLocator` frames—pushing the active node, Scope, or deferred path locator so collected warnings carry that origin, then restoring the parent locator in `finally`; `provenanceTracker` is instantiated only when `executeOptions.captureProvenance === true` to map declarations to emitted primitives (covered in [Execute / Output Provenance](/kernel/packages/reconciler/execute-artifacts)). Below we focus on `namespaceStack` and `scopeTransformComposer`.
+The latter two members are straightforward: <ApiSourceLink label="withWarningOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={52}>`withWarningOccurrence`</ApiSourceLink> maintains a stack of `CompileOccurrenceLocator` frames—pushing the active node, Scope, or deferred path locator so collected warnings carry that origin, then restoring the parent locator in `finally`; `provenanceTracker` is instantiated only when `executeOptions.shouldCaptureProvenance === true` to map declarations to emitted primitives (covered in [Execute / Output Provenance](/kernel/packages/reconciler/execute-artifacts)). Below we focus on `namespaceStack` and `scopeTransformComposer`.
 
 ### namespaceStack: Lexical Shadowing and Phase Guards
 

@@ -98,7 +98,7 @@ describe('Chart 解析', () => {
 
     expect(result.theme.defaults.layout?.gap).toBe(8);
     expect(result.presentation.surface.background).toEqual({ fill: '#FFFFFF' });
-    expect(result.presentation.surface.child).toMatchObject({ type: 'flexLayout' });
+    expect(result.presentation.surface.child).toMatchObject({ type: 'flex' });
     expect(result.plot.defaultPlot).toEqual({ palette: { series: ['#0f766e'] } });
   });
 

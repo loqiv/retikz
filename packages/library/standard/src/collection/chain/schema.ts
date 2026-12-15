@@ -1,9 +1,10 @@
-import { CompositeBaseSchema, NodeSchema, ScopePropsSchema, PathSchema, FoldStepSchema } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema, PathSchema, FoldStepSchema } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { JsonValueSchema, NonNegativeIntegerSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { strictObject, enum as zodEnum, union, literal, string, array, never } from 'zod';
-import type { ZodArray, ZodObject, ZodUnion, ZodString, input, output, RefinementCtx } from 'zod';
+import type { ZodArray, ZodObject, ZodUnion, ZodString, input } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
@@ -102,9 +103,9 @@ export const ChainSkeletonSchema = union([
 ]);
 
 const ChainBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Standard collection namespace.'),
-  type: literal('chain').describe('Series-parallel chain discriminator.'),
-  ...ScopePropsSchema.shape,
+  namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
+  type: literal(StandardType.Chain).describe('Series-parallel chain discriminator.'),
+  ...ScopePropertiesSchema.shape,
   defaultConnection: ChainConnectionSchema.optional().describe('Connection routing and path presentation.'),
   label: NodeSchema.shape.label,
   layout: ChainLayoutSchema.optional().describe('Chain direction, branch placement and spacing.'),
@@ -135,8 +136,13 @@ const ChainSkeletonInputSchema = ChainBaseSchema.extend({
   dataExpand: never().optional().describe('Unavailable with this input form.'),
 });
 
-/** 按原始输入路径递归校验并行块两侧的单元格和主分支下标 */
-const refineChainBranches = (value: output<typeof ChainSchema>, ctx: RefinementCtx): void => {
+/**
+ * 链式复合组件完整 IR 的校验 schema
+ * @description 支持 `items`、`data` 与 `skeleton` 三种互斥内容入口，并递归校验结构不变量：每个并行块前后都必须紧邻单元格（不能位于序列首尾或两个并行块直接相连），且通过 `{ branch }` 指定的主分支下标不能超出当前并行块的分支数
+ */
+export const ChainSchema: ZodUnion<
+  readonly [typeof ChainItemsSchema, typeof ChainDataSchema, typeof ChainSkeletonInputSchema]
+> = union([ChainItemsSchema, ChainDataSchema, ChainSkeletonInputSchema]).superRefine((value, ctx) => {
   const fail = (path: Array<string | number>, message: string) => ctx.addIssue({ code: 'custom', path, message });
 
   const visit = (
@@ -177,15 +183,7 @@ const refineChainBranches = (value: output<typeof ChainSchema>, ctx: RefinementC
       );
     visit(convert(skeleton.items), ['skeleton', 'items'], value.layout?.branchAlign, true);
   }
-};
-
-/**
- * 链式复合组件完整 IR 的校验 schema
- * @description 支持 `items`、`data` 与 `skeleton` 三种互斥内容入口，并递归校验结构不变量：每个并行块前后都必须紧邻单元格（不能位于序列首尾或两个并行块直接相连），且通过 `{ branch }` 指定的主分支下标不能超出当前并行块的分支数
- */
-export const ChainSchema: ZodUnion<
-  readonly [typeof ChainItemsSchema, typeof ChainDataSchema, typeof ChainSkeletonInputSchema]
-> = union([ChainItemsSchema, ChainDataSchema, ChainSkeletonInputSchema]).superRefine(refineChainBranches);
+});
 
 /** 链式序列中的单个步骤输入类型，支持纯文本简写、显式单元格声明或嵌套并行分支块 */
 export type IRChainItem =
@@ -215,8 +213,8 @@ export type IRChainLayout = input<typeof ChainLayoutSchema>;
 export type IRChainSkeleton = input<typeof ChainSkeletonSchema>;
 
 /** 链式复合组件的输入 IR 类型，支持通过 `items`、`data` 或 `skeleton` 三种互斥方式声明串并联流程 */
-export type IRChain = Omit<input<typeof ChainSchema>, keyof IRScopeProps | 'items'> &
-  IRScopeProps &
+export type IRChain = Omit<input<typeof ChainSchema>, keyof IRScopeProperties | 'items'> &
+  IRScopeProperties &
   (
     | {
         /** 显式声明的串并联步骤序列，与 `data`、`skeleton` 互斥 */

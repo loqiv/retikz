@@ -34,6 +34,16 @@ describe('Node 锚点到锚点位置方案', () => {
         },
       }).success,
     ).toBe(false);
+
+    expect(
+      NodeSchema.safeParse({
+        type: 'node',
+        position: {
+          kind: 'unknown',
+          target: { id: 'target' },
+        },
+      }).success,
+    ).toBe(false);
   });
 });
 

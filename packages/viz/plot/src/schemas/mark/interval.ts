@@ -17,7 +17,7 @@ import type { infer as ZodInfer } from 'zod';
 import { CoordinateConnection, PolarInterpolation } from '../coordinate';
 import { ChannelSchema, NodeEncodingSchema, Position2DEncodingSchema, PositionInputSchema } from '../encoding';
 import { AnchorIdSchema, hasValidAnchorSource } from './anchor';
-import { BuiltinPlotMark, markBase } from './base';
+import { PlotMark, markBase } from './base';
 import { MarkNodeLabelListSchema } from './label';
 
 /**
@@ -144,7 +144,7 @@ export const IntervalMarkEncodingSchema = NodeEncodingSchema.extend({
 /** 校验按坐标角色区间生成的数据图元 */
 export const IntervalMarkSchema = strictObject({
   ...markBase,
-  type: literal(BuiltinPlotMark.Interval),
+  type: literal(PlotMark.Interval),
   encodings: IntervalMarkEncodingSchema.optional(),
   properties: IntervalPropertiesSchema.optional(),
 })

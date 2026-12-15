@@ -1,4 +1,4 @@
-import { sceneIdentityEquals } from '@retikz/reconciler';
+import { isSceneIdentityEqual } from '@retikz/reconciler';
 
 import type { RenderMode } from '../runtime';
 import type { HydrationContextBuilder, HydrationContext } from './context';
@@ -64,7 +64,7 @@ const hydrationTargetEquals = (
 ): boolean => {
   if (typeof left === 'string' || typeof right === 'string') return left === right;
   if (left === null || right === null) return left === right;
-  return sceneIdentityEquals(left.semanticOwner, right.semanticOwner);
+  return isSceneIdentityEqual(left.semanticOwner, right.semanticOwner);
 };
 
 /** 执行 listener teardown；成功项立即移除，失败项保留以允许后续重试 */
@@ -123,29 +123,34 @@ export const createHydrationController = (
   };
 
   try {
-    // 直接委托的事件（enter/leave 除外，由下方 pointermove 状态机合成）
+    const hasEnter = used.has(RetikzEvent.PointerEnter);
+    const hasLeave = used.has(RetikzEvent.PointerLeave);
+    const hasMove = used.has(RetikzEvent.PointerMove);
+    const needsEnterLeave = hasEnter || hasLeave;
+
+    // 直接委托的事件（enter/leave 与共享 pointermove 状态机在下方统一注册）
     for (const name of used) {
       if (name === RetikzEvent.PointerEnter || name === RetikzEvent.PointerLeave) continue;
+      if (name === RetikzEvent.PointerMove && needsEnterLeave) continue;
 
       listen(EVENT_DOM_TYPE[name], event =>
         invoke(handlers, publicIdOf(locate(event)), name, event, root, buildContext, renderer),
       );
     }
 
-    // enter/leave 合成：仅当注册表里有 enter 或 leave handler 时，才挂 pointermove + 离开整图监听
-    const hasEnter = used.has(RetikzEvent.PointerEnter);
-    const hasLeave = used.has(RetikzEvent.PointerLeave);
-    if (hasEnter || hasLeave) {
+    // enter/leave 合成：与 pointerMove 共用单次 pointermove 监听与 locate(event)，避免重复命中测试
+    if (needsEnterLeave) {
       let lastTarget: string | HydrationTarget | null = null;
 
       // pointermove：按 semantic owner 比较当前 target；变化时旧 public id fire leave、新 public id fire enter，各一次
       // 先推进 lastTarget 再 invoke，避免 callback 抛出污染命中配对
       listen('pointermove', event => {
         const currentTarget = locate(event);
+        const currentId = publicIdOf(currentTarget);
+        if (hasMove) invoke(handlers, currentId, RetikzEvent.PointerMove, event, root, buildContext, renderer);
         if (hydrationTargetEquals(currentTarget, lastTarget)) return;
 
         const previousId = publicIdOf(lastTarget);
-        const currentId = publicIdOf(currentTarget);
         lastTarget = currentTarget;
         if (previousId !== null)
           invoke(handlers, previousId, RetikzEvent.PointerLeave, event, root, buildContext, renderer);

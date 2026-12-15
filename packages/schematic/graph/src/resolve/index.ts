@@ -9,6 +9,6 @@ export {
   doesGraphSubjectMatchThemeSelector,
   mergeGraphDefaults,
   mergeGraphSurfaceDefaults,
-  resolveGraphAuthorSurfaceDefaults,
+  mergeGraphAuthorSurfaceDefaults,
   resolveGraphTheme,
 } from './theme';

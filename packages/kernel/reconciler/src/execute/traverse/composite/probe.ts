@@ -15,11 +15,11 @@ import type {
   Transform,
 } from '@retikz/core';
 import { BuiltinCompileWarningCode, calculateBoundsOfPrimitives, createContractViolationError } from '@retikz/core';
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import { isFiniteBoundsRect } from '@retikz/math';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
-import { CompileProvenanceTracker } from '../../provenance';
+import { CompileProvenanceTracker, sceneOutputCapture } from '../../provenance';
 import type {
   CompileRuntime,
   CompositeCompileOwner,
@@ -40,7 +40,7 @@ import { createPathResolveContext } from '../leaf';
 import type { SubtreeCompileHost } from '../subtree';
 import { boundsRectOf } from './layout';
 import { opaqueDescendantIds } from './output-list';
-import { resolveLayoutSlotSize } from './proposal';
+import { calculateLayoutSlotSize } from './proposal';
 
 /** 每次调用绑定当时的可见名称，不保存上一轮的名称环境 */
 const createProbeTargetResolver = (
@@ -158,27 +158,37 @@ export const evaluateCompositeLayout = (
   };
 
   let probeWarningOccurrence = probeOccurrence;
-  const registrationOccurrences = new Map<string, CompileOccurrenceLocator>();
+  const isMeasurement = measurementAxis !== undefined;
+  const registrationOccurrences = isMeasurement ? undefined : new Map<string, CompileOccurrenceLocator>();
   const registrationKey = (frameDepth: number, id: string): string => `${frameDepth}\u0000${id}`;
-  const namespaceBaseline = runtime.state.execution.namespaceStack.fork();
-  const namespaceStack = namespaceBaseline.fork({
+  const parentNamespace = runtime.state.execution.namespaceStack;
+  const baselineIdentity = parentNamespace.identity;
+  const namespaceStack = parentNamespace.fork({
     onDuplicate: info => {
-      if (info.namespace === namespaceBaseline.identity) return;
+      if (info.namespace === baselineIdentity) return;
       const warning = withCompileWarningOccurrence(createDuplicateWarning(info), probeWarningOccurrence);
       captureWarning(warning);
     },
-    onRegister: info =>
-      registrationOccurrences.set(registrationKey(info.frameDepth, info.id), freezeOccurrence(probeWarningOccurrence)),
+    ...(registrationOccurrences === undefined
+      ? {}
+      : {
+          onRegister: info =>
+            registrationOccurrences.set(
+              registrationKey(info.frameDepth, info.id),
+              freezeOccurrence(probeWarningOccurrence),
+            ),
+        }),
   });
 
   const probeProvenanceTracker =
-    runtime.state.execution.provenanceTracker === undefined
+    isMeasurement || runtime.state.execution.provenanceTracker === undefined
       ? undefined
       : new CompileProvenanceTracker(namespaceStack.identity);
 
   const sandboxRuntime: CompileRuntime = {
     context: {
       ...runtime.context,
+      ...(isMeasurement ? { shouldCaptureArtifacts: false } : {}),
       compositeInputs: probeInputs ?? { source: child, bindings: [] },
       theme: probeTheme,
       padding: undefined,
@@ -214,11 +224,13 @@ export const evaluateCompositeLayout = (
       compositeDispatcher,
       generated: true,
       probe: true,
-      skipAllocation: false,
+      shouldSkipAllocation: false,
+      skipBounds: isMeasurement,
       proposal: clonedProposal,
-      ...(measurementAxis === undefined ? {} : { measurementAxis }),
-      ...(measurementAxis === undefined
-        ? {
+      ...(isMeasurement ? { measurementAxis } : {}),
+      ...(isMeasurement
+        ? {}
+        : {
             captureScopeTargets: (scope, namespace, chain) => {
               if (scope !== child) return;
               targetNamespace = namespace.fork();
@@ -226,8 +238,7 @@ export const evaluateCompositeLayout = (
               targetNamespace.leaveScope();
               targetChain = chain;
             },
-          }
-        : {}),
+          }),
     });
 
   const laid = observeDependencies
@@ -235,18 +246,27 @@ export const evaluateCompositeLayout = (
         readReference = true;
       }, compile)
     : compile();
-  /** 仅完整布局保存查询能力；尺寸贡献不构造或保留额外的引用环境 */
-  let resolvePathTargets;
-  if (measurementAxis === undefined) {
-    const queryNamespace = targetNamespace ?? namespaceStack.fork();
-    resolvePathTargets = createProbeTargetResolver(sandboxRuntime, queryNamespace, targetChain, probeTheme);
+  const namespaceChanges = isMeasurement ? [] : namespaceStack.diffTopFrame(parentNamespace);
+  /** 仅完整布局按需构造查询能力；尺寸贡献不构造或保留额外的引用环境 */
+  let resolvePathTargets: ((query: PathTargetQuery) => PathTargetQueryResult) | undefined;
+  if (!isMeasurement) {
+    let cachedResolver: ((query: PathTargetQuery) => PathTargetQueryResult) | undefined;
+    resolvePathTargets = query => {
+      cachedResolver ??= createProbeTargetResolver(
+        sandboxRuntime,
+        targetNamespace ?? namespaceStack,
+        targetChain,
+        probeTheme,
+      );
+      return cachedResolver(query);
+    };
   }
   return {
     resolvePathTargets,
     laid,
     workspace,
     namespaceStack,
-    namespaceBaseline,
+    namespaceChanges,
     registrationOccurrences,
     registrationKey,
     probeOccurrence,
@@ -278,20 +298,24 @@ export const probeCompositeLayout = (
   } = environment;
   // 同一出现位置分开记录原始试算与变换后的重放；命中只借用局部产物，replay 凭据仍属于本轮
   const probeStage = host.compositeDispatcher?.probe(probeOccurrence, scopeChainApplied);
+  const tracker = runtime.state.execution.provenanceTracker;
   const eligible =
-    probeStage !== undefined && probeInputs === undefined && runtime.state.execution.provenanceTracker === undefined;
+    probeStage !== undefined &&
+    probeInputs === undefined &&
+    (tracker === undefined || tracker[sceneOutputCapture]?.capture !== undefined);
   const previous = probeStage?.current;
   const token = Object.freeze({}) as CompositeReplay;
   if (
     eligible &&
     previous &&
-    jsonStructuralEquals(previous.child, child) &&
-    jsonStructuralEquals(previous.proposal, clonedProposal) &&
-    (jsonStructuralEquals(previous.chain, probeScopeChain) || (scopeChainApplied && previous.localPlacement)) &&
-    jsonStructuralEquals(previous.contribution.defaults, probeScopeDefaults) &&
-    jsonStructuralEquals(previous.contribution.theme, probeTheme)
+    (tracker === undefined || previous.contribution.provenance !== undefined) &&
+    isJsonStructurallyEqual(previous.child, child) &&
+    isJsonStructurallyEqual(previous.proposal, clonedProposal) &&
+    (isJsonStructurallyEqual(previous.chain, probeScopeChain) || (scopeChainApplied && previous.localPlacement)) &&
+    isJsonStructurallyEqual(previous.contribution.defaults, probeScopeDefaults) &&
+    isJsonStructurallyEqual(previous.contribution.theme, probeTheme)
   ) {
-    const namespace = runtime.state.execution.namespaceStack.fork();
+    let cachedResolver: ((query: PathTargetQuery) => PathTargetQueryResult) | undefined;
     return {
       layoutResult: Object.freeze({ ...previous.layout, replay: token }),
       transaction: {
@@ -301,12 +325,15 @@ export const probeCompositeLayout = (
         originOccurrence: probeOccurrence,
         used: false,
       },
-      resolvePathTargets: createProbeTargetResolver(
-        runtime,
-        namespace,
-        previous.localPlacement ? probeScopeChain : previous.targetChain,
-        probeTheme,
-      ),
+      resolvePathTargets: query => {
+        cachedResolver ??= createProbeTargetResolver(
+          runtime,
+          runtime.state.execution.namespaceStack.fork(),
+          previous.localPlacement ? probeScopeChain : previous.targetChain,
+          probeTheme,
+        );
+        return cachedResolver(query);
+      },
     };
   }
 
@@ -322,7 +349,7 @@ export const probeCompositeLayout = (
     laid,
     workspace,
     namespaceStack,
-    namespaceBaseline,
+    namespaceChanges,
     registrationOccurrences,
     registrationKey,
     resolvePathTargets,
@@ -338,7 +365,6 @@ export const probeCompositeLayout = (
     paints: workspace.paintRegistry.getResources(),
     clips: workspace.clipRegistry.getResources(),
   };
-  const namespaceChanges = namespaceStack.diffTopFrame(namespaceBaseline);
   const probeFrameDepth = namespaceStack.depth - 1;
   const allocationBounds = boundsRectOf(laid);
   if (
@@ -352,7 +378,7 @@ export const probeCompositeLayout = (
   }
   const layout = {
     allocationBounds,
-    slotSize: resolveLayoutSlotSize(allocationBounds, clonedProposal),
+    slotSize: calculateLayoutSlotSize(allocationBounds, clonedProposal),
     visualBounds:
       calculateBoundsOfPrimitives(laid.primitives, resources, 'measurement') ??
       Object.freeze({ x: 0, y: 0, width: 0, height: 0 }),
@@ -371,7 +397,7 @@ export const probeCompositeLayout = (
     allocations: laid.layout.allocations,
     namespaceChanges,
     namespaceChangeOccurrences: namespaceChanges.map(
-      change => registrationOccurrences.get(registrationKey(probeFrameDepth, change.id)) ?? probeOccurrence,
+      change => registrationOccurrences?.get(registrationKey(probeFrameDepth, change.id)) ?? probeOccurrence,
     ),
     ...(probeProvenanceTracker === undefined ? {} : { provenance: probeProvenanceTracker.capture(laid.primitives) }),
     resources,
@@ -407,7 +433,7 @@ export const probeCompositeLayout = (
   if (
     eligible &&
     !readReference &&
-    registrationOccurrences.size === 0 &&
+    (registrationOccurrences?.size ?? 0) === 0 &&
     warnings.length === 0 &&
     isPrimitiveTree(child)
   ) {

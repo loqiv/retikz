@@ -49,8 +49,8 @@ const translations: Readonly<Record<string, string>> = {
     'Input to `createFlexLayout` without the fixed `namespace` and `type` fields. Schema parsing supplies defaults for omitted optional fields',
   'Flex 容器与子项配置，省略的可选字段在 Schema 校验解析时补全默认值':
     'Flex container and item configuration. Schema parsing supplies defaults for omitted optional fields',
-  '包含布局命名空间与 `flexLayout` 类型的 `IRFlexLayout` 对象':
-    'An `IRFlexLayout` object with the layout namespace and `flexLayout` type',
+  '包含布局命名空间与 `flex` 类型的 `IRFlexLayout` 对象':
+    'An `IRFlexLayout` object with the layout namespace and `flex` type',
   '布局包在声明校验、几何求解与编译阶段抛出的结构化错误':
     'Structured error thrown by Layout during input validation, geometry solving or compilation',
   创建布局包结构化错误实例: 'Creates a structured Layout error',
@@ -146,8 +146,7 @@ const translations: Readonly<Record<string, string>> = {
   未填写的可选字段会在后续校验与解析阶段补齐默认值:
     'Validation and resolution supply defaults for omitted optional fields',
   网格容器及子项配置: 'Grid container and item configuration',
-  '附带布局命名空间与 `gridLayout` 类型标识的网格布局输入对象':
-    'Grid input with the layout namespace and `gridLayout` type',
+  '附带布局命名空间与 `grid` 类型标识的网格布局输入对象': 'Grid input with the layout namespace and `grid` type',
   '网格布局编译产物的数据结构，记录容器边界、子项网格位置、轨道几何与间距片段':
     'Grid compilation artifact containing container bounds, grid positions, track geometry and spacing segments',
   网格布局容器的完整输入类型: 'Complete input for a grid container',
@@ -197,8 +196,8 @@ const translations: Readonly<Record<string, string>> = {
     'Options for `createOverlayLayout` without the namespace and type fields supplied by the factory',
   '作者声明的直属叠放子项，按稳定标识顺序排列': 'Direct overlay items in stable identity order',
   叠放容器及子项配置: 'Overlay container and item configuration',
-  '附带布局命名空间与 `overlayLayout` 类型标识的叠放布局输入对象':
-    'Overlay input with the layout namespace and `overlayLayout` type',
+  '附带布局命名空间与 `overlay` 类型标识的叠放布局输入对象':
+    'Overlay input with the layout namespace and `overlay` type',
   叠放布局容器的完整输入类型: 'Complete input for an overlay container',
   叠放布局子项的输入类型: 'Input for an overlay item',
   叠放子项放置配置的输入类型: 'Placement settings for an overlay item',
@@ -263,27 +262,33 @@ const translations: Readonly<Record<string, string>> = {
   扣除内边距后的容器内容矩形: 'Inner content rectangle after subtracting padding',
   '当输入产生非有限坐标或无效尺寸时抛出 `RetikzLayoutErrorCode.GeometryInvalid`':
     'Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the input produces non-finite coordinates or invalid dimensions',
-  '根据容器内容区域、目标点、归一化锚点与额外偏移计算定位槽位矩形':
-    'Computes a positioned slot rectangle from a content box, local target point, normalized anchor, and extra offset',
-  '将槽位自身的归一化锚点对齐到内容区内的目标坐标并叠加物理偏移量，输出容器局部坐标系下的槽位边界':
-    'Aligns the slot’s normalized anchor to the target point inside the content box, applies the physical offset, and returns slot bounds in container-local coordinates',
-  '根据容器内容区域、目标点、归一化锚点与偏移量计算定位槽位所需的输入参数':
-    'Inputs for computing a positioned slot rectangle from content bounds, target point, normalized anchor, and offset',
+  '根据容器内容区域、目标点、自身参考支点与额外偏移计算定位槽位矩形':
+    'Computes a positioned slot rectangle from a content box, local target point, self reference point, and extra offset',
+  '将槽位自身的参考支点（命名锚点、归一化比例或局部坐标）对齐到内容区内的目标坐标并叠加物理偏移量，输出容器局部坐标系下的槽位边界':
+    'Aligns the slot’s self reference point (named anchor, normalized fraction, or local position) to the target point inside the content box, applies the physical offset, and returns slot bounds in container-local coordinates',
+  '根据容器内容区域、目标点、自身参考支点与偏移量计算定位槽位所需的输入参数':
+    'Inputs for computing a positioned slot rectangle from content bounds, target point, self reference point, and offset',
   提供局部原点的容器内容矩形: 'Container content rectangle providing the local origin',
   相对内容矩形原点的目标位置: 'Target position relative to the content rectangle origin',
   目标相对内容原点的水平坐标: 'Horizontal target coordinate relative to the content origin',
   目标相对内容原点的垂直坐标: 'Vertical target coordinate relative to the content origin',
-  按槽位宽高归一化的锚点比例: 'Normalized anchor ratios across the slot width and height',
-  锚点在槽位宽度上的归一化位置: 'Normalized horizontal anchor ratio within the slot width',
-  锚点在槽位高度上的归一化位置: 'Normalized vertical anchor ratio within the slot height',
-  锚点定位后额外应用的物理偏移: 'Additional physical offset applied after anchor placement',
+  '槽位自身的参考支点，支持 9 宫格命名锚点、归一化比例或局部绝对坐标':
+    'Self reference point on the slot: a 9-point named anchor, normalized fraction, or local slot position',
+  定位后额外应用的物理偏移: 'Additional physical offset applied after placement',
   额外水平偏移量: 'Additional horizontal offset',
   额外垂直偏移量: 'Additional vertical offset',
   被定位槽位的固定宽高: 'Fixed width and height of the positioned slot',
   槽位宽度: 'Slot width',
   槽位高度: 'Slot height',
-  '容器内容区域、目标点、锚点比例、偏移量与槽位尺寸':
-    'Content box, target point, normalized anchor, offset, and slot dimensions',
+  '容器内容区域、目标点、自身参考支点、偏移量与槽位尺寸':
+    'Content box, target point, self reference point, offset, and slot dimensions',
+  定位槽位自身参考点对象形式的取值模式: 'Object-form discriminator for a positioned slot self reference point',
+  定位槽位自身参考点对象形式的取值: 'Object-form kind values for a positioned slot self reference point',
+  相对槽位左上角的局部绝对坐标: 'Local absolute coordinates relative to the slot top-left corner',
+  按槽位宽高归一化的比例坐标: 'Normalized fraction coordinates relative to the slot width and height',
+  '定位槽位自身参考支点的持久化 IR 类型': 'Persistent IR type for a positioned slot self reference point',
+  按相对内容区域起点的局部坐标与子项自身参考支点定位:
+    'Position by local coordinates relative to the content-box start and a child slot self reference point',
   容器局部坐标系下的定位槽位矩形: 'Positioned slot rectangle in container-local coordinates',
   '当计算得到的原点坐标非有限或槽位宽高非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`':
     'Thrown with `RetikzLayoutErrorCode.GeometryInvalid` if the resulting origin is non-finite or slot dimensions are invalid',
@@ -306,7 +311,8 @@ const translations: Readonly<Record<string, string>> = {
   将真实分配边界定位到父槽位的平移量: 'Translation that positions the child’s allocation bounds into the parent slot',
   水平平移量: 'Horizontal translation',
   垂直平移量: 'Vertical translation',
-  '包含身份、槽位、边界与平移的基础布局产物': 'Base layout artifact carrying identity, slot, bounds, and translation',
+  '包含身份、槽位、边界与平移的基础布局产物；仅在 `context.shouldCaptureArtifacts` 开启时生成':
+    'Base layout artifact carrying identity, slot, bounds, and translation; generated only when `context.shouldCaptureArtifacts` is enabled',
   构造水平与垂直双轴一致的固有尺寸提案: 'Builds a two-axis intrinsic layout proposal with the same mode on both axes',
   '固有尺寸测量模式，指定请求最小尺寸或自然尺寸':
     'Intrinsic measurement mode requesting either minimum or natural size',
@@ -325,14 +331,14 @@ const translations: Readonly<Record<string, string>> = {
     'Probes a child with both minimum and natural intrinsic proposals to capture its intrinsic sizing profile',
   待测量的子节点或已绑定子节点句柄: 'Raw IR child or bound child handle to measure',
   包含最小尺寸与自然尺寸两组布局结果的对象: 'Object containing both minimum and natural layout results',
-  '按最终槽位完成子项布局探测、平移量计算与通用子项产物构造':
-    'Finalizes a child’s placement by probing its slot when needed, computing its translation, and creating the base item artifact',
-  '若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量并生成基础产物':
-    'If `input.existingResult` is omitted, probes the child with an exact proposal matching `slotBounds`, then computes the translation from the child’s allocation origin to the slot origin and constructs the base artifact',
+  '按最终槽位完成子项布局探测、平移量计算与按需通用子项产物构造':
+    'Finalizes a child’s placement by probing its slot when needed, computing its translation, and building the base item artifact on demand',
+  '若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量，仅在 `input.context.shouldCaptureArtifacts` 开启时生成 `baseArtifact`':
+    'If `input.existingResult` is omitted, probes the child with an exact proposal matching `slotBounds`, then computes the translation from the child’s allocation origin to the slot origin and builds `baseArtifact` only when `input.context.shouldCaptureArtifacts` is enabled',
   '编译上下文、子项句柄、最终槽位矩形、有效键、来源索引及可选的已缓存布局结果':
     'Compile context, child handle, final slot rectangle, effective key, source index, and optional cached layout result',
-  '包含布局结果、槽位边界、平移量与基础布局产物的放置结果':
-    'Placement record containing the layout result, slot bounds, translation, and base artifact',
+  '包含布局结果、槽位边界、平移量与按需生成的基础布局产物的放置结果':
+    'Placement record containing the layout result, slot bounds, translation, and optional base artifact',
   '重放已定位的子项列表，并按容器溢出策略建立包含必要裁剪的布局作用域':
     'Replays placed children with their translations and wraps them in a layout scope applying the container overflow clip when needed',
   已确定布局结果与平移量的子项列表: 'Placed children with resolved layout results and translations',
@@ -407,8 +413,8 @@ const translations: Readonly<Record<string, string>> = {
   '供 `createTrackLayout` 使用的输入配置，省略固定的 `namespace` 与 `type` 字段':
     'Input to `createTrackLayout` without the fixed `namespace` and `type` fields',
   轨道流容器及多槽条目配置: 'TrackLayout container and multi-slot item configuration',
-  '包含布局命名空间与 `trackLayout` 类型标识的 `IRTrackLayout` 对象':
-    'An `IRTrackLayout` object with the layout namespace and `trackLayout` type',
+  '包含布局命名空间与 `track` 类型标识的 `IRTrackLayout` 对象':
+    'An `IRTrackLayout` object with the layout namespace and `track` type',
   '轨道流布局容器的完整持久化 IR 输入类型': 'Complete persistent IR input for a track layout container',
   '作者声明的直属轨道流条目，按绘制顺序排列': 'Direct track layout items in paint order',
   '轨道流多槽条目的持久化 IR 输入类型': 'Persistent IR input for a multi-slot track layout item',
@@ -440,6 +446,11 @@ const translations: Readonly<Record<string, string>> = {
     'Synchronize matching content-driven slot tracks to the widest slot across the entire container',
   '垂直模式下各列独立按本列最宽对齐；水平模式下各条目按自身内容宽排布':
     'In vertical mode each column sizes tracks independently; in horizontal mode each item sizes to its own slot widths',
+  'Layout 复合组件在 Core 中注册使用的类型标识': 'Composite type identifiers registered by Layout with Core',
+  'Layout 复合组件类型标识取值': 'Composite type identifier values for Layout',
+  一维弹性布局容器: 'One-dimensional flex layout container',
+  二维网格轨道布局容器: 'Two-dimensional grid track layout container',
+  共享区域叠放布局容器: 'Shared-region overlay layout container',
 };
 
 /** 复用布局宿主词典，未收录说明仍阻止生成 */

@@ -1,6 +1,7 @@
 import type { JsonValue } from '@retikz/foundation';
 import type { output } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../../_shared';
 import type { IRCell } from '../schema';
 import { DataExpandComponent } from './schema';
 import type { DataExpandSchema } from './schema';
@@ -30,8 +31,8 @@ export const createDataCell = (
         value.length === 0 || !expandArray
           ? JSON.stringify(value)
           : {
-              namespace: 'standard',
-              type: 'array',
+              namespace: STANDARD_NAMESPACE,
+              type: StandardType.Array,
               data: value,
               dataExpand,
               ...(inheritContentWidth ? { defaultCell: { layout: { width: 'content' as const } } } : {}),
@@ -45,14 +46,14 @@ export const createDataCell = (
           ? JSON.stringify(value)
           : inheritContentWidth
             ? {
-                namespace: 'standard',
-                type: 'map',
+                namespace: STANDARD_NAMESPACE,
+                type: StandardType.Map,
                 entries: Object.entries(value).map(([key, childValue]) => ({
                   key,
                   value: createDataCell(childValue, dataExpand, true),
                 })),
               }
-            : { namespace: 'standard', type: 'map', data: value, dataExpand },
+            : { namespace: STANDARD_NAMESPACE, type: StandardType.Map, data: value, dataExpand },
     };
 
   return { content: JSON.stringify(value) };

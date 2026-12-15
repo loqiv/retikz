@@ -8,23 +8,74 @@ import type { LayoutAxisSpan } from './geometry';
 import { alignedSlotStart, outsetLayoutRect } from './geometry';
 import type { LayoutArtifactItemBase, LayoutArtifactRect, LayoutSpacingArtifact } from './schema';
 
+/** 间距计算共享的轴向与交叉轴范围 */
+type LayoutSpacingCrossAxis = Readonly<{
+  /** 间距所在的主轴方向 */
+  axis: LayoutAlignmentGuideDimension;
+  /** 间距区域在交叉轴上的起始坐标 */
+  crossStart: number;
+  /** 间距区域在交叉轴上的尺寸 */
+  crossSize: number;
+}>;
+
+/** 单段间距区域的写入参数 */
+type LayoutSpacingInput = LayoutSpacingCrossAxis &
+  Readonly<{
+    /** 间距类型（固定间距或分布间距） */
+    kind: LayoutSpacingKind;
+    /** 间距区域在主轴上的起始坐标 */
+    mainStart: number;
+    /** 间距区域在主轴上的长度 */
+    mainSize: number;
+  }>;
+
+/** 相邻两项之间空隙拆分的输入参数 */
+type LayoutSpacingIntervalInput = LayoutSpacingCrossAxis &
+  Readonly<{
+    /** 空隙在主轴上的起始坐标 */
+    start: number;
+    /** 空隙在主轴上的结束坐标 */
+    end: number;
+    /** 居中保留的固定间距长度 */
+    gap: number;
+  }>;
+
+/** 收集单轴首尾与项间间距片段的输入参数 */
+type AxisSpacingSegmentsInput = LayoutSpacingCrossAxis &
+  Readonly<{
+    /** 沿主轴有序排列的子项或轨道区间列表 */
+    segments: ReadonlyArray<LayoutAxisSpan>;
+    /** 容器内容区在主轴上的起始坐标 */
+    containerStart: number;
+    /** 容器内容区在主轴上的长度 */
+    containerSize: number;
+    /** 相邻区间之间的固定间距长度 */
+    gap: number;
+  }>;
+
+/** 构造通用子项布局产物所需的定位数据 */
+type LayoutArtifactItemInput = Readonly<{
+  /** 子项的稳定标识 */
+  key: string;
+  /** 子项在作者声明列表中的零基索引 */
+  sourceIndex: number;
+  /** 子项的四边外边距 */
+  margin: BoundsInsets;
+  /** 父容器为子项分配的最终槽位矩形 */
+  slotBounds: BoundsRect;
+  /** 子项在最终定位阶段的布局结果 */
+  result: LayoutChildResult;
+  /** 将子项内容放置到最终位置的二维平移量 */
+  translation: Readonly<{ x: number; y: number }>;
+}>;
+
 /**
  * 将一段正长度的间距区域追加到间距产物列表中
  * @description 当 `input.mainSize` 小于或等于 `0` 时直接忽略，不写入空区域
  * @param target 接收间距区域产物的目标数组
  * @param input 间距类型、主轴方向及主轴与交叉轴上的起止尺寸
  */
-const appendLayoutSpacing = (
-  target: Array<LayoutSpacingArtifact>,
-  input: {
-    kind: LayoutSpacingKind;
-    axis: LayoutAlignmentGuideDimension;
-    mainStart: number;
-    mainSize: number;
-    crossStart: number;
-    crossSize: number;
-  },
-): void => {
+const appendLayoutSpacing = (target: Array<LayoutSpacingArtifact>, input: LayoutSpacingInput): void => {
   if (input.mainSize <= 0) return;
 
   target.push({
@@ -43,17 +94,7 @@ const appendLayoutSpacing = (
  * @param target 接收间距区域产物的目标数组
  * @param input 相邻项之间的区间范围、固定间距值及交叉轴范围
  */
-const appendLayoutSpacingInterval = (
-  target: Array<LayoutSpacingArtifact>,
-  input: {
-    axis: LayoutAlignmentGuideDimension;
-    start: number;
-    end: number;
-    gap: number;
-    crossStart: number;
-    crossSize: number;
-  },
-): void => {
+const appendLayoutSpacingInterval = (target: Array<LayoutSpacingArtifact>, input: LayoutSpacingIntervalInput): void => {
   const size = input.end - input.start;
   if (size <= 0) return;
 
@@ -93,15 +134,7 @@ const appendLayoutSpacingInterval = (
  */
 export const appendAxisSpacingSegments = (
   target: Array<LayoutSpacingArtifact>,
-  input: {
-    axis: LayoutAlignmentGuideDimension;
-    segments: ReadonlyArray<LayoutAxisSpan>;
-    containerStart: number;
-    containerSize: number;
-    crossStart: number;
-    crossSize: number;
-    gap: number;
-  },
+  input: AxisSpacingSegmentsInput,
 ): void => {
   if (input.segments.length === 0) return;
 
@@ -197,16 +230,7 @@ export const alignResolvedLayoutSlot = (
  * @param input 子项标识、作者顺序索引、外边距、最终槽位矩形、子项布局结果及最终平移量
  * @returns 包含外边距边界、槽位边界以及容器坐标系下分配边界与视觉边界的子项布局产物
  */
-export const createLayoutArtifactItem = (
-  input: Readonly<{
-    key: string;
-    sourceIndex: number;
-    margin: BoundsInsets;
-    slotBounds: BoundsRect;
-    result: LayoutChildResult;
-    translation: Readonly<{ x: number; y: number }>;
-  }>,
-): LayoutArtifactItemBase => ({
+export const createLayoutArtifactItem = (input: LayoutArtifactItemInput): LayoutArtifactItemBase => ({
   key: input.key,
   sourceIndex: input.sourceIndex,
   marginBounds: outsetLayoutRect(input.slotBounds, input.margin),

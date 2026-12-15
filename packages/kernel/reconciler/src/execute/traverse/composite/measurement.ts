@@ -1,4 +1,4 @@
-import type { CanonicalScopeInheritance, CompositeCompileContext, IRScopeProps } from '@retikz/core';
+import type { CanonicalScopeInheritance, CompositeCompileContext, IRScopeProperties } from '@retikz/core';
 import {
   CompileExpansionKind,
   LayoutChildProbeKind,
@@ -8,7 +8,7 @@ import {
 } from '@retikz/core';
 
 import type { CompositeReplayMaterializeContext } from '../../runtime';
-import { contextReadsMatch, enterContext, findBinding, readBinding } from '../../runtime';
+import { doContextReadsMatch, enterContext, findBinding, readBinding } from '../../runtime';
 import { freezeOccurrence, wrapLayoutProbeError } from '../../shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 import { createLayoutChildFailure } from './failure';
@@ -54,19 +54,19 @@ const createMeasureChild = (
       JSON.stringify([inheritance.defaults, inheritance.theme, frame.context.transformChains, compositeDepth]),
     );
     const cacheKey = JSON.stringify([
-      runtime.state.composite.identityOf(inputs?.source ?? nextChild),
-      inputs === undefined ? runtime.state.composite.identityOf(owner) : null,
+      runtime.state.composite.getOrCreateIdentity(inputs?.source ?? nextChild),
+      inputs === undefined ? runtime.state.composite.getOrCreateIdentity(owner) : null,
       inputs?.sourcePath,
       runtime.state.composite.internMeasurementChild(child),
       axis,
       clonedProposal,
       measurementEnvironmentIdentity,
-      inputs?.bindings.map(input => [input.path, runtime.state.composite.identityOf(input.input)]),
-      runtime.state.composite.identityOf(runtime.state.execution.namespaceStack.measurementIdentity),
+      inputs?.bindings.map(input => [input.path, runtime.state.composite.getOrCreateIdentity(input.input)]),
+      runtime.state.composite.getOrCreateIdentity(runtime.state.execution.namespaceStack.measurementIdentity),
     ]);
     const environment = enterContext(frame.context.subtreeContext, inputs?.provided);
     const cached = runtime.state.composite.getMeasurement(cacheKey);
-    if (cached && contextReadsMatch(environment, cached.reads)) {
+    if (cached && doContextReadsMatch(environment, cached.reads)) {
       if (environment?.observe && cached.reads) {
         for (const key of cached.reads.keys()) readBinding(environment, key);
       }
@@ -131,7 +131,7 @@ const createLayoutChild = (
   frame: SubtreeCompileRuntime,
   probeSequence: CompositeProbeSequence,
   inheritance: CanonicalScopeInheritance,
-  scopes: ReadonlyArray<Pick<IRScopeProps, 'theme' | 'defaults'>>,
+  scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>>,
 ): CompositeCompileContext['layoutChild'] => {
   const { runtime, owner, key, occurrence } = probeContext;
   return (nextChild, proposal) => {
@@ -221,7 +221,7 @@ export const createCompositeMeasurementMethods = (
   frame: SubtreeCompileRuntime,
   probeSequence: CompositeProbeSequence,
   inheritance: CanonicalScopeInheritance,
-  scopes: ReadonlyArray<Pick<IRScopeProps, 'theme' | 'defaults'>> = [],
+  scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>> = [],
 ): Pick<CompositeCompileContext, 'measureChild' | 'layoutChild'> => ({
   measureChild: createMeasureChild(probeContext, frame, probeSequence, inheritance),
   layoutChild: createLayoutChild(probeContext, frame, probeSequence, inheritance, scopes),

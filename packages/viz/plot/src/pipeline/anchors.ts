@@ -1,5 +1,5 @@
 import type { IRCoordinate } from '@retikz/core';
-import { resolveFieldPath } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 
 import type { MarkInstance, AnchorIdGenerator, AnchorOwner, AnchorRegistry, MarkAnchorIdentity } from '../contract';
 import { slug } from '../contract';
@@ -34,7 +34,7 @@ const renderTemplate = (
     if (instance.kind === 'single') throw new RetikzPlotError('Anchor field template requires a row instance');
 
     const field = token.slice('field:'.length);
-    const value = resolveFieldPath(instance.row, field);
+    const value = readFieldPath(instance.row, field);
     if (value === undefined) {
       throw new RetikzPlotError(`plot: anchorId template references missing field "${field}" for ${ownerText(owner)}`);
     }
@@ -65,7 +65,7 @@ export const createAnchorRegistry = (options: {
     const prefix = spec.prefix ?? defaultPrefix(owner);
     if (field !== undefined) {
       if (instance.kind === 'single') throw new RetikzPlotError('Anchor field requires a row instance');
-      const raw = resolveFieldPath(instance.row, field);
+      const raw = readFieldPath(instance.row, field);
       if (raw === undefined) {
         throw new RetikzPlotError(`plot: anchorId field "${field}" missing for ${ownerText(owner)}`);
       }

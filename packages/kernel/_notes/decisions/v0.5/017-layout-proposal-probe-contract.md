@@ -259,7 +259,7 @@ export type LayoutCompositeCompileContext = Readonly<{
   replay: (result: LayoutChildResult, wrapper?: CompositeReplayWrapper) => CompositeCompileChild;
   raise: (failure: LayoutChildFailure) => never;
   scope: (
-    props: CompositeCompileScopeProps,
+    props: CompositeCompileScopeProperties,
     children: ReadonlyArray<IRChild | CompositeCompileChild>,
   ) => CompositeCompileChild;
 }>;

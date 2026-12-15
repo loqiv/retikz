@@ -125,31 +125,65 @@ export const outlineCommands = (
   }
 
   const boundaries = [...breaks].sort((a, b) => a - b);
+  for (const boundary of boundaries) offsets.add(boundary);
+  const allOffsets = [...offsets].sort((a, b) => a - b);
   const chunks: Array<Array<RibbonCrossSection>> = [];
+
+  // ⚡按单调游标切分全局已排序采样点，并用单调段索引避免 O(B*(M+B)) 过滤重排与 O(N*M) 段扫描
+  let offsetCursor = 0;
+  let segmentIndex = 0;
+  let segmentStartDistance = 0;
+  const sampleMonotonic = (distance: number) => {
+    while (segmentIndex < segments.length - 1 && distance > segmentStartDistance + segments[segmentIndex].length) {
+      segmentStartDistance += segments[segmentIndex].length;
+      segmentIndex += 1;
+    }
+    return segments[segmentIndex].sampleAtDistance(distance - segmentStartDistance);
+  };
 
   for (let index = 1; index < boundaries.length; index++) {
     const from = boundaries[index - 1];
     const to = boundaries[index];
-    const local = [...offsets, from, to].filter(offset => offset >= from && offset <= to);
-    const sorted = [...new Set(local)].sort((a, b) => a - b);
-    chunks.push(
-      sorted.map(offset => {
-        // 在内部分段边界处向当前区间内侧微偏移采样，以取得单侧切向与带宽，同时保留精确的边界坐标
-        const side = offset === from && from > 0 ? 1 : offset === to && to < 1 ? -1 : 0;
-        const near = Math.max(0, Math.min(1, offset + side * 1e-9));
-        const sample = sampleAtDistance(segments, totalLength, near * totalLength);
-        if (near !== offset) sample.point = sampleAtDistance(segments, totalLength, offset * totalLength).point;
+    while (offsetCursor < allOffsets.length && allOffsets[offsetCursor] < from) offsetCursor += 1;
+    let endCursor = offsetCursor;
+    while (endCursor < allOffsets.length && allOffsets[endCursor] <= to) endCursor += 1;
 
-        return ribbonCrossSection({
+    const chunk: Array<RibbonCrossSection> = [];
+    for (let cursor = offsetCursor; cursor < endCursor; cursor += 1) {
+      const offset = allOffsets[cursor];
+      // 在内部分段边界处向当前区间内侧微偏移采样，以取得单侧切向与带宽，同时保留精确的边界坐标
+      const side = offset === from && from > 0 ? 1 : offset === to && to < 1 ? -1 : 0;
+      const near = Math.max(0, Math.min(1, offset + side * 1e-9));
+      const nearDistance = near * totalLength;
+      const sample =
+        nearDistance < segmentStartDistance
+          ? sampleAtDistance(segments, totalLength, nearDistance)
+          : sampleMonotonic(nearDistance);
+      if (near !== offset) {
+        const exactDistance = offset * totalLength;
+        sample.point = (
+          exactDistance < segmentStartDistance
+            ? sampleAtDistance(segments, totalLength, exactDistance)
+            : sampleMonotonic(exactDistance)
+        ).point;
+      }
+
+      const resolvedWidth = offset === 1 && input.widthBeforeEnd !== undefined ? input.widthBeforeEnd : widthAt(near);
+      chunk.push(
+        ribbonCrossSection({
           sample,
           offset,
-          widthAt: () => (offset === 1 && input.widthBeforeEnd !== undefined ? input.widthBeforeEnd : widthAt(near)),
+          widthAt: () => resolvedWidth,
           endpointAxes,
           align,
           round,
-        });
-      }),
-    );
+        }),
+      );
+    }
+    chunks.push(chunk);
+    // 下一区间起点可能复用当前区间终点 to，保留游标位置
+    if (endCursor > offsetCursor && allOffsets[endCursor - 1] === to) offsetCursor = endCursor - 1;
+    else offsetCursor = endCursor;
   }
 
   if (input.widthBeforeEnd !== undefined && input.widthBeforeEnd !== widthAt(1)) {
@@ -190,18 +224,18 @@ export const outlineCommands = (
     { kind: 'close' },
   ];
 
+  const roundPosition = (value: IRPosition): IRPosition => [round(value[0]), round(value[1])];
   const rounded = commands.map(command => {
-    const position = (value: IRPosition): IRPosition => [round(value[0]), round(value[1])];
-    if (command.kind === 'move' || command.kind === 'line') return { ...command, to: position(command.to) };
+    if (command.kind === 'move' || command.kind === 'line') return { ...command, to: roundPosition(command.to) };
     switch (command.kind) {
       case 'quad':
-        return { ...command, to: position(command.to), control: position(command.control) };
+        return { ...command, to: roundPosition(command.to), control: roundPosition(command.control) };
       case 'cubic':
         return {
           ...command,
-          to: position(command.to),
-          control1: position(command.control1),
-          control2: position(command.control2),
+          to: roundPosition(command.to),
+          control1: roundPosition(command.control1),
+          control2: roundPosition(command.control2),
         };
       default:
         return command;

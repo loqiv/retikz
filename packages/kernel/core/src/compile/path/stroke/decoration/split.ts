@@ -17,8 +17,8 @@ export const splitSubPathsForEndpointArrows = (
 
   // 记录每个子路径的起始命令索引（每个 move 开启新子路径）
   const subPathStarts: Array<number> = [];
-  commands.forEach((cmd, idx) => {
-    if (cmd.kind === 'move') subPathStarts.push(idx);
+  commands.forEach((command, index) => {
+    if (command.kind === 'move') subPathStarts.push(index);
   });
 
   // 仅包含单个子路径时直接输出单个 PathPrimitive
@@ -41,7 +41,7 @@ export const splitSubPathsForEndpointArrows = (
     subPathSlices.push(commands.slice(start, end));
   }
 
-  const subPathPrims: Array<PathPrimitive> = subPathSlices.map((sub, i) => {
+  const subPathPrimitives: Array<PathPrimitive> = subPathSlices.map((sub, i) => {
     const isFirst = i === 0;
     const isLast = i === subPathSlices.length - 1;
 
@@ -54,12 +54,12 @@ export const splitSubPathsForEndpointArrows = (
     };
   });
 
-  const groupPrim: ScenePrimitive = {
+  const groupPrimitive: ScenePrimitive = {
     type: 'group',
-    children: subPathPrims,
+    children: subPathPrimitives,
   };
 
-  return groupPrim;
+  return groupPrimitive;
 };
 
 /**

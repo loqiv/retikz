@@ -11,6 +11,8 @@ export type {
 } from './registry.js';
 export { prepareDiagram } from './prepare.js';
 export type { PreparedDiagram } from './prepare.js';
-export { renderPng, renderPrepared, renderSvg } from './render.js';
-export type { PngOptions, RenderedPng, RenderedSvg } from './render.js';
+export { renderPng } from './render-png.js';
+export type { PngOptions, RenderedPng } from './render-png.js';
+export { renderPrepared, renderSvg } from './render.js';
+export type { RenderedSvg } from './render.js';
 export type { TextMeasurerKind } from './text-measure.js';

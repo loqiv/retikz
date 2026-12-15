@@ -3,7 +3,7 @@ import { ThemeMode } from '@retikz/core';
 import type { IRPlotDefaults } from '@retikz/plot';
 import { mergePlotDefaults } from '@retikz/plot';
 
-import type { ChartThemeDefinition, ChartThemeResolution } from '../contract/theme';
+import type { ChartThemeDefinition, ChartThemeResolution } from '../contract';
 import type { IRChartDefaults, IRChartSource } from '../schemas';
 
 /** 构造 Core mode 对应的 Chart Neutral defaults */

@@ -5,7 +5,7 @@ import { RetikzPlotError } from '../../error';
 import type { CanonicalPlotLineageOptions } from './types';
 
 /** 校验 rowValues，避免默认记录整行 */
-const resolvePlotRowValueOptions = (
+const parsePlotRowValueOptions = (
   value: false | DataValueSampleOptions | undefined,
 ): false | DataValueSampleOptions => {
   if (value === undefined || value === false) return false;
@@ -54,7 +54,7 @@ export const resolvePlotLineageOptions = (
     scaleMappings: value.scaleMappings ?? false,
     layoutContext: value.layoutContext ?? false,
     locatorAnchors: value.locatorAnchors ?? false,
-    rowValues: resolvePlotRowValueOptions(value.rowValues),
+    rowValues: parsePlotRowValueOptions(value.rowValues),
     hostMetadata: value.hostMetadata ?? false,
   };
 };

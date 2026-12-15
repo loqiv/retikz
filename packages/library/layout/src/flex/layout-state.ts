@@ -21,7 +21,7 @@ export type MeasuredFlexItem = {
   /** 弹性伸缩前的主轴基准槽位尺寸 */
   flexBaseSlot: number;
   /** 结合声明限制与内容最小测量值确定的主轴最小尺寸 */
-  effectiveMin: number;
+  minimumMainSlot: number;
 };
 
 /** 从分行求解延续到最终定位的 Flex 单行状态 */

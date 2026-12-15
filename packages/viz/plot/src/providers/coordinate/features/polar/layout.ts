@@ -60,7 +60,7 @@ export const layoutPolarAngularLabel = (
  * @returns 计算得到的圆心屏幕坐标与最大外半径
  * @throws {RetikzPlotError} 当任一边留白非有限或为负，或留白与角向标签占位导致外半径小于等于 `0` 时抛出
  */
-export const computePolarCoordinate = (context: PolarLayoutContext): PolarLayout => {
+export const layoutPolarCoordinate = (context: PolarLayoutContext): PolarLayout => {
   const { width, height } = context.size;
   const fontSize = context.text.fontSize;
   const measure = context.text.measure;

@@ -1,11 +1,11 @@
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { defineTableTheme, resolveTableThemeDefaults } from '../../src';
 import { resolveTableCellPlans } from '../../src/pipeline/rule';
 import { resolveTableStructure } from '../../src/pipeline/structure';
 
-const lightColors = resolveDefaultCoreThemeColors(ThemeMode.Light);
+const lightColors = getDefaultCoreThemeColors(ThemeMode.Light);
 
 const resolvedBaseline = resolveTableThemeDefaults();
 
@@ -28,7 +28,7 @@ describe('Source 默认 Cell 映射', () => {
         name: 'mapping',
         resolve: () => ({
           defaults: {
-            defaultAppearance: {
+            defaultCellStyle: {
               body: {
                 content: { defaults: { node: { style: { font: { family: 'monospace', weight: 400 } } } } },
               },
@@ -95,7 +95,7 @@ describe('Source 默认 Cell 映射', () => {
           name: 'transparent',
           resolve: () => ({
             defaults: {
-              defaultAppearance: {
+              defaultCellStyle: {
                 body: { background: { fill: 'none', fillOpacity: 0.5 } },
                 columnHeader: { background: { fill: 'none', fillOpacity: 0.25 } },
               },

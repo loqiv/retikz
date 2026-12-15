@@ -13,7 +13,7 @@ import { BUILTIN_SHAPES } from '../../../core/src/providers/shape/shape';
 import { RetikzReconcilerError } from '../../src/error';
 import { createSharedCompileContext } from '../../src/execute';
 import { WeaveManager } from '../../src/weave';
-import { compareReferenceGeometry } from '../../src/weave/shared/reference';
+import { isReferenceGeometryEqual } from '../../src/weave/shared/reference';
 import type { WeaveBinding } from '../helpers/atomic-runtime';
 import { compileTestResult } from '../helpers/compilation';
 import { testCompileNode, testCompileCoordinate, testCompilePath } from '../helpers/element';
@@ -92,7 +92,7 @@ describe('独立元素编译', () => {
       rectangle.y - 4,
     ]);
     expect(
-      compareReferenceGeometry(
+      isReferenceGeometryEqual(
         projectNodeGeometry(result.compiled.compiled),
         {
           ...projectNodeGeometry(result.compiled.compiled),

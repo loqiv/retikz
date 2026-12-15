@@ -36,26 +36,26 @@ const ellipseArcTokens = (command: ArcCommand, round: (n: number) => number): Ar
   if (span >= 360 - DEFAULT_EPSILON) {
     // 拆两段半弧避 360° 退化
     const mid = startAngle + (endAngle - startAngle) / 2;
-    const midPt = commandArcPointAt(command, mid);
-    const endPt = commandArcPointAt(command, endAngle);
+    const midPoint = commandArcPointAt(command, mid);
+    const endPoint = commandArcPointAt(command, endAngle);
     const flags1 = arcSvgFlags(startAngle, mid, direction);
     const flags2 = arcSvgFlags(mid, endAngle, direction);
 
     return [
-      `A ${round(rx)} ${round(ry)} ${round(rotation)} ${flags1.largeArc} ${flags1.sweep} ${round(midPt[0])} ${round(midPt[1])}`,
-      `A ${round(rx)} ${round(ry)} ${round(rotation)} ${flags2.largeArc} ${flags2.sweep} ${round(endPt[0])} ${round(endPt[1])}`,
+      `A ${round(rx)} ${round(ry)} ${round(rotation)} ${flags1.largeArc} ${flags1.sweep} ${round(midPoint[0])} ${round(midPoint[1])}`,
+      `A ${round(rx)} ${round(ry)} ${round(rotation)} ${flags2.largeArc} ${flags2.sweep} ${round(endPoint[0])} ${round(endPoint[1])}`,
     ];
   }
 
-  const endPt = commandArcPointAt(command, endAngle);
+  const endPoint = commandArcPointAt(command, endAngle);
   const flags = arcSvgFlags(startAngle, endAngle, direction);
 
   return [
-    `A ${round(rx)} ${round(ry)} ${round(rotation)} ${flags.largeArc} ${flags.sweep} ${round(endPt[0])} ${round(endPt[1])}`,
+    `A ${round(rx)} ${round(ry)} ${round(rotation)} ${flags.largeArc} ${flags.sweep} ${round(endPoint[0])} ${round(endPoint[1])}`,
   ];
 };
 
-const pointsEqual = (a: Position, b: Position): boolean =>
+const isPointEqual = (a: Position, b: Position): boolean =>
   Math.abs(a[0] - b[0]) <= DEFAULT_EPSILON && Math.abs(a[1] - b[1]) <= DEFAULT_EPSILON;
 
 /**
@@ -76,29 +76,31 @@ export const buildPathD = (
   let subpathStart: Position | null = null;
   let activeSubpath = false;
 
-  for (const cmd of commands) {
-    switch (cmd.kind) {
+  for (const command of commands) {
+    switch (command.kind) {
       case 'move':
-        tokens.push(`M ${round(cmd.to[0])} ${round(cmd.to[1])}`);
-        cursor = cmd.to;
-        subpathStart = cmd.to;
+        tokens.push(`M ${round(command.to[0])} ${round(command.to[1])}`);
+        cursor = command.to;
+        subpathStart = command.to;
         activeSubpath = true;
         break;
       case 'line':
-        tokens.push(`L ${round(cmd.to[0])} ${round(cmd.to[1])}`);
-        cursor = cmd.to;
+        tokens.push(`L ${round(command.to[0])} ${round(command.to[1])}`);
+        cursor = command.to;
         activeSubpath = true;
         break;
       case 'quad':
-        tokens.push(`Q ${round(cmd.control[0])} ${round(cmd.control[1])} ${round(cmd.to[0])} ${round(cmd.to[1])}`);
-        cursor = cmd.to;
+        tokens.push(
+          `Q ${round(command.control[0])} ${round(command.control[1])} ${round(command.to[0])} ${round(command.to[1])}`,
+        );
+        cursor = command.to;
         activeSubpath = true;
         break;
       case 'cubic':
         tokens.push(
-          `C ${round(cmd.control1[0])} ${round(cmd.control1[1])} ${round(cmd.control2[0])} ${round(cmd.control2[1])} ${round(cmd.to[0])} ${round(cmd.to[1])}`,
+          `C ${round(command.control1[0])} ${round(command.control1[1])} ${round(command.control2[0])} ${round(command.control2[1])} ${round(command.to[0])} ${round(command.to[1])}`,
         );
-        cursor = cmd.to;
+        cursor = command.to;
         activeSubpath = true;
         break;
       case 'close':
@@ -108,24 +110,24 @@ export const buildPathD = (
         break;
       case 'arc':
       case 'ellipseArc': {
-        const startPt = commandArcStart(cmd);
+        const startPoint = commandArcStart(command);
         if (!activeSubpath || cursor === null) {
-          tokens.push(`M ${round(startPt[0])} ${round(startPt[1])}`);
-          subpathStart = startPt;
-        } else if (!pointsEqual(cursor, startPt)) {
-          tokens.push(`L ${round(startPt[0])} ${round(startPt[1])}`);
+          tokens.push(`M ${round(startPoint[0])} ${round(startPoint[1])}`);
+          subpathStart = startPoint;
+        } else if (!isPointEqual(cursor, startPoint)) {
+          tokens.push(`L ${round(startPoint[0])} ${round(startPoint[1])}`);
         }
 
-        const arcTokens = ellipseArcTokens(cmd, round);
+        const arcTokens = ellipseArcTokens(command, round);
 
         for (const t of arcTokens) tokens.push(t);
-        cursor = commandEndpoint(cmd);
+        cursor = commandEndpoint(command);
         activeSubpath = true;
         break;
       }
       default: {
         // exhaustive 防御：新增 kind 必须在此扩展
-        const exhaustive: never = cmd;
+        const exhaustive: never = command;
         return exhaustive;
       }
     }

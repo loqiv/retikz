@@ -29,7 +29,7 @@ The table below summarizes method availability per status ("Updates & Lookup" co
 
 ## Compilation Modes & Update Strategies
 
-Instantiate a session via `new SceneReconciler(compileOptions, executionOptions)`: the first argument supplies `CompileOptions` (reusable layout, host, and registry config), and the second supplies <ApiSourceLink label="SceneReconcilerOptions" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={73}>`SceneReconcilerOptions`</ApiSourceLink> to choose mode, single commit target, opt-in composite artifact capture (`captureArtifacts`, default `false`), public provenance capture (`captureProvenance`, default `false`), and optional performance tracing (`trace: PerformanceTraceSink`, reporting compile workload and unmount lifecycle events):
+Instantiate a session via `new SceneReconciler(compileOptions, executionOptions)`: the first argument supplies `CompileOptions` (reusable layout, host, and registry config), and the second supplies <ApiSourceLink label="SceneReconcilerOptions" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={73}>`SceneReconcilerOptions`</ApiSourceLink> to choose mode, single commit target, opt-in composite artifact capture (`shouldCaptureArtifacts`, default `false`), public provenance capture (`shouldCaptureProvenance`, default `false`), and optional performance tracing (`trace: PerformanceTraceSink`, reporting compile workload and unmount lifecycle events):
 
 <ComponentPreview files="reconciler-api" mode="simple" type="code" />
 
@@ -79,7 +79,7 @@ In incremental mode, each `mount` or `replace` creates a fresh `DeferredPreparat
 
 - **Target-free mode (`target === undefined`)**: The session manages snapshots and Weave state without emitting `SceneCommit` messages or forcing provenance capture—ideal for pure data pipelines or on-demand exports; calling `updateTarget()` still safely reuses the current compilation and increments `revision`.
 - **Single-target mode (`target` provided)**: Every publish builds a standard `SceneCommit` for `target.prepare(message)`:
-  - **`Full` mode**: Even without `WeaveManager`, `replace()` temporarily enables provenance capture internally, assigns monotonic baseline bindings via the provenance binding resolver (`createSceneBindingResolver`), and delivers `{ kind: 'snapshot', revision, scene, identities }` to the target; if the caller did not set `captureProvenance: true`, `provenance` is stripped from the returned `compilation`.
+  - **`Full` mode**: Even without `WeaveManager`, `replace()` temporarily enables provenance capture internally, assigns monotonic baseline bindings via the provenance binding resolver (`createSceneBindingResolver`), and delivers `{ kind: 'snapshot', revision, scene, identities }` to the target; if the caller did not set `shouldCaptureProvenance: true`, `provenance` is stripped from the returned `compilation`.
   - **`Incremental` mode**: `mount` and `replace` emit `snapshot`; `update` emits `patch` relative to `baseRevision`.
   - **`updateTarget()` (both modes)**: Skips compilation, reuses the current `compilation` with an incremented `revision`, and sends an empty `{ kind: 'patch', baseRevision, revision, patches: [] }` to re-sync host state.
 

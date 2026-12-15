@@ -10,7 +10,7 @@ import { BuiltinExtensionArrowName } from '../constants';
  */
 export const straightBarbArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.StraightBarb,
-  hollow: true,
+  isHollow: true,
   backX: 1,
   lineContactX: 9,
   tipX: 9,

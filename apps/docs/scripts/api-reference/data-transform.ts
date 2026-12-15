@@ -132,7 +132,7 @@ export const dataTransformApiReferenceConfig: ApiReferencePackageConfig = {
         'DataTransformResolveOptions',
         'resolveDataTransforms',
         'resolveDataTransformOutputModel',
-        'resolveDataExecution',
+        'mergeDataExecution',
         'ingestDataTransformResult',
         'describeDataTransformInput',
         'createDataTransformExecutor',

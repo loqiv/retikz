@@ -77,8 +77,7 @@ export const layoutComponentSchemaLocalizations = {
       implicitRow: '隐式行使用的轨道定义。',
       autoFlow: '完全自动放置子项的非密集流向。',
       overlap: '完全显式放置的子项发生重叠时采用的策略。',
-      columnGap: '列轨道之间的水平间距。',
-      rowGap: '行轨道之间的垂直间距。',
+      gap: '轨道之间的物理行列间距；数字同时应用于双轴，对象分别设置 row 与 column。',
       justifyItems: '网格区域内子项默认的水平对齐方式。',
       alignItems: '网格区域内子项默认的垂直对齐方式。',
       justifyContent: '已求解列组的水平分布方式。',
@@ -346,11 +345,18 @@ export const layoutComponentSchemaLocalizations = {
       children: '按绘制顺序排列、由作者声明的多槽轨道流条目',
     },
   },
+  LayoutSelfPointSchema: {
+    descriptions: {
+      kind: '支点对象形式的判别字段（fraction 为归一化比例，position 为相对槽位左上角的局部坐标）',
+      x: '水平分量（fraction 时须在 [0, 1]，position 时为任意有限坐标）',
+      y: '垂直分量（fraction 时须在 [0, 1]，position 时为任意有限坐标）',
+    },
+  },
   OverlayPlacementSchema: {
     descriptions: {
       kind: '尺寸或放置形式的判别字段',
       at: '相对内容区域起点的局部目标点',
-      anchor: '分配区域上的归一化锚点，两个轴范围均为 0 到 1',
+      self: '子项槽位上的自身参考支点：支持 9 宫格命名锚点、{ kind: "fraction", x, y } 或 { kind: "position", x, y }，默认 "center"',
       width: '可选精确分配宽度',
       height: '可选精确分配高度',
     },

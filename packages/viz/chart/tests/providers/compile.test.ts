@@ -1,5 +1,5 @@
 import type { CoreProviderContribution, IRChild, IRScene } from '@retikz/core';
-import { ThemeMode, resolveCoreProviderDependencies, resolveDefaultCoreThemeColors } from '@retikz/core';
+import { ThemeMode, resolveCoreProviderDependencies, getDefaultCoreThemeColors } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import {
   DataTransformBindingClass,
@@ -227,7 +227,7 @@ describe('Chart 提供者通过 Core 编译', () => {
   });
 
   it('对未分组的点复合标记中的每个图元使用第一个系列调色板颜色', () => {
-    const defaultColor = resolveDefaultCoreThemeColors(ThemeMode.Light).categorical[0];
+    const defaultColor = getDefaultCoreThemeColors(ThemeMode.Light).categorical[0];
     const fixtures: ReadonlyArray<{
       source: IRChild;
       contribution: CoreProviderContribution;
@@ -296,7 +296,7 @@ describe('Chart 提供者通过 Core 编译', () => {
   });
 
   it('使用连续系列调色板颜色进行未分组的回归观察和趋势', () => {
-    const palette = resolveDefaultCoreThemeColors(ThemeMode.Light).categorical;
+    const palette = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
     const source = RegressionChartSchema.parse({
       namespace: 'chart',
       type: 'point',
@@ -873,7 +873,7 @@ describe('Chart 提供者通过 Core 编译', () => {
     }
 
     const result = compileTestResultWithArtifacts(sceneOf(source), definitions);
-    const artifact = result.artifacts.find(value => value.type === 'flexLayout');
+    const artifact = result.artifacts.find(value => value.type === 'flex');
     if (artifact === undefined) throw new Error('Expected Chart presentation FlexLayout compile artifact');
 
     const flex = FlexLayoutArtifactSchema.parse(artifact.value);

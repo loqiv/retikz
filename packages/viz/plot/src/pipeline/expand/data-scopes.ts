@@ -5,7 +5,7 @@ import {
   assertAllValuesValid,
   assertBoundData,
   assertFieldOrders,
-  resolveDataExecution,
+  mergeDataExecution,
   tagSourceIndex,
 } from '@retikz/data';
 
@@ -17,7 +17,7 @@ import { resolveComposition, resolveFacetPanels } from '../../resolve/compositio
 import type { MarkDataView } from '../../resolve/coordinate';
 import { collectMarkFields } from '../../resolve/mark';
 import type { IRPlot, IRPlotMark } from '../../schemas';
-import { applyMarkTransforms, preparePlotRegistries, prepareRows, resolvePlotDataExecution } from './data';
+import { applyMarkTransforms, preparePlotRegistries, prepareRows, getPlotDataExecution } from './data';
 import { plotMarkTransformsOf } from './preparation';
 import type { PlotsLoweringOptions } from './types';
 
@@ -25,12 +25,13 @@ import type { PlotsLoweringOptions } from './types';
 type PlotMarkDataResult = { markDataView: MarkDataView; lineage?: DataLineageRun };
 
 /** 在同步调用中解析数据及局部变换，不构造几何或启动协调器 */
-export const resolvePlotDataScopes = (
+export const preparePlotDataScopes = (
   node: IRPlot,
   datasets: ExternalDatasets,
   options: PlotsLoweringOptions,
   lineageOptions?: DataLineageOptions,
   preparedData?: PreparedPlotData,
+  skipRootMarks = false,
 ) => {
   if (preparedData === undefined && !Object.hasOwn(datasets, node.data.reference)) {
     throw new RetikzPlotError(`plot: dataset "${node.data.reference}" not found in provided datasets`);
@@ -39,9 +40,9 @@ export const resolvePlotDataScopes = (
   if (preparedData === undefined) {
     for (const scope of ['root', 'marks'] as const) {
       const declarations = scope === 'root' ? (node.transform ?? []) : node.marks.flatMap(plotMarkTransformsOf);
-      const execution = resolvePlotDataExecution(node.dataExecution, scope);
+      const execution = getPlotDataExecution(node.dataExecution, scope);
       for (const declaration of declarations) {
-        if (resolveDataExecution(undefined, execution, declaration.dataExecution).mode !== 'builtin')
+        if (mergeDataExecution(undefined, execution, declaration.dataExecution).mode !== 'builtin')
           throw new RetikzPlotError('Plot external/hybrid transforms require the async preparation entry');
       }
     }
@@ -168,7 +169,7 @@ export const resolvePlotDataScopes = (
   };
 
   // 校验最终逻辑模型中的字段依赖，允许字段内的缺失值但拒绝已移除字段
-  const resolveMarkTransform = (
+  const executeMarkTransform = (
     mark: IRPlotMark,
     markIndex: number,
     inputDataView: DataView,
@@ -186,15 +187,17 @@ export const resolvePlotDataScopes = (
     return result;
   };
 
-  const rootMarkResults = node.marks.map((mark, markIndex) =>
-    resolveMarkTransform(mark, markIndex, rootDataView, preparedData?.marks[markIndex]),
-  );
+  const rootMarkResults = skipRootMarks
+    ? []
+    : node.marks.map((mark, markIndex) =>
+        executeMarkTransform(mark, markIndex, rootDataView, preparedData?.marks[markIndex]),
+      );
 
   return {
     rootDataView,
     rootTransformResult,
     rootMarkResults,
-    resolveMarkTransform,
+    executeMarkTransform,
     provenance,
     scaleRegistry,
     fieldOrderRegistry,
@@ -219,8 +222,8 @@ export const preparePlotLineageData = (
   options: PlotsLoweringOptions,
   lineage: DataLineageOptions,
 ): PreparedPlotData => {
-  const { rootDataView, rootTransformResult, rootMarkResults, resolveMarkTransform, markRegistry } =
-    resolvePlotDataScopes(node, datasets, options, lineage);
+  const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, markRegistry } =
+    preparePlotDataScopes(node, datasets, options, lineage);
   const composition = resolveComposition(node);
   const reserved = new Set(composition.coordinateScopes.scopes.map(scope => scope.id));
   const panels = composition.facets.flatMap(facet => resolveFacetPanels(facet, rootDataView.rows, reserved));
@@ -234,7 +237,7 @@ export const preparePlotLineageData = (
     marks: rootMarkResults.map(asResult),
     panels: panels.map(panel => {
       const view = createDataView(panel.rows, rootDataView.model);
-      return node.marks.map((mark, index) => asResult(resolveMarkTransform(mark, index, view)));
+      return node.marks.map((mark, index) => asResult(executeMarkTransform(mark, index, view)));
     }),
   };
 };

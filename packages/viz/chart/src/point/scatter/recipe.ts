@@ -12,9 +12,9 @@ import {
   pointPropertySlots,
   resolvePointMark,
   resolvePointScaleDefaults,
-  sizeGuideOf,
+  buildSizeGuide,
 } from '../_shared';
-import { ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import { scatterMarkDefinition } from './mark';
 import type { IRScatterChart } from './schema';
 import { ScatterChartSchema } from './schema';
@@ -26,7 +26,7 @@ const scatterPropertySlots = [...pointPropertySlots, 'domainPadding'] as const;
 
 /** Scatter Chart 的内建 semantic recipe Definition */
 export const scatterChartDefinition: ChartRecipeDefinition<IRScatterChart> = defineChartRecipe({
-  chartType: ChartType.Scatter,
+  chartType: PointChartType.Scatter,
   encodingSlots: scatterChartEncodingSlots,
   schema: ScatterChartSchema,
   consumes: {
@@ -46,18 +46,18 @@ export const scatterChartDefinition: ChartRecipeDefinition<IRScatterChart> = def
     const resolution = resolveChartEncodingMappings(
       context,
       scatterChartEncodingSlots,
-      pointFieldConsumersOf(ChartType.Scatter),
+      pointFieldConsumersOf(PointChartType.Scatter),
     );
-    const spatial = chartSpatialResolutionOf(ChartType.Scatter, context.encodings);
+    const spatial = chartSpatialResolutionOf(PointChartType.Scatter, context.encodings);
 
     return spatial === undefined ? resolution : { ...resolution, spatial };
   },
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);
     const mark = resolvePointMark(slots.encodings, slots.properties);
-    const sizeGuide = sizeGuideOf(slots.encodings);
+    const sizeGuide = buildSizeGuide(slots.encodings);
 
-    return chartResolutionOf(ChartType.Scatter, [{ kind: ChartType.Scatter, plotMarks: [mark] }], {
+    return chartResolutionOf(PointChartType.Scatter, [{ kind: PointChartType.Scatter, plotMarks: [mark] }], {
       guides: sizeGuide === undefined ? [] : [sizeGuide],
     });
   },

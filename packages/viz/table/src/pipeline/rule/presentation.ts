@@ -11,16 +11,16 @@ export const presentationInputsOfTableCellPlans = (
   plans: ReadonlyArray<TableCellPlanResolution>,
 ): ReadonlyArray<InputTableCellPresentation> =>
   plans.map(plan =>
-      plan.kind === TableCellPayloadKind.Value
-        ? {
-            kind: plan.kind,
-            ...(plan.cellId === undefined ? {} : { cellId: plan.cellId }),
-            presentation: plan.presentation,
-            appearance: plan.appearance,
-          }
-        : {
-            kind: plan.kind,
-            ...(plan.cellId === undefined ? {} : { cellId: plan.cellId }),
-            appearance: plan.appearance,
-          },
-    );
+    plan.kind === TableCellPayloadKind.Value
+      ? {
+          kind: plan.kind,
+          ...(plan.cellId === undefined ? {} : { cellId: plan.cellId }),
+          presentation: plan.presentation,
+          appearance: plan.appearance,
+        }
+      : {
+          kind: plan.kind,
+          ...(plan.cellId === undefined ? {} : { cellId: plan.cellId }),
+          appearance: plan.appearance,
+        },
+  );

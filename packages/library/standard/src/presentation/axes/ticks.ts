@@ -12,7 +12,7 @@ type InputAxesTickSource =
   | {
       kind: typeof AxesTickSourceKind.Spacing;
       spacing: number;
-      extent: (typeof AxesTickExtent)[keyof typeof AxesTickExtent];
+      extent: AxesTickExtent;
     }
   | {
       kind: typeof AxesTickSourceKind.Values;
@@ -35,7 +35,7 @@ export const resolveAxesExtent = (extent: InputAxesExtent): CanonicalAxesExtent 
  */
 export const axesTickRangeOf = (
   extent: CanonicalAxesExtent,
-  tickExtent: (typeof AxesTickExtent)[keyof typeof AxesTickExtent],
+  tickExtent: AxesTickExtent,
 ): { min: number; max: number } => ({
   min: tickExtent === AxesTickExtent.Positive ? 0 : -extent.negative,
   max: tickExtent === AxesTickExtent.Negative ? 0 : extent.positive,

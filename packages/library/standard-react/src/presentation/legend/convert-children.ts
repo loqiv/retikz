@@ -215,7 +215,7 @@ export const convertLegendRampChildren = (children: ReactNode, context: ReactInp
       const label = collectOptionalSlot(child.props.children, 'LegendTick label', `${context.id}:ticks:${index}:label`);
 
       ticks.push({
-        key: child.props.tickKey,
+        key: child.props.itemKey,
         offset: child.props.offset,
         ...(label === undefined ? {} : { label }),
       });

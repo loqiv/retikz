@@ -413,7 +413,7 @@ describe('Composite 增量贡献', () => {
       ],
     };
     const options = { composites: [definition] };
-    const manager = new WeaveManager(source, options, { captureProvenance: true });
+    const manager = new WeaveManager(source, options, { shouldCaptureProvenance: true });
     manager.mount();
     const moved: IRCoordinate = { type: 'coordinate', id: 'origin', position: [40, 20] };
     const candidate = manager.prepareUpdate({
@@ -421,7 +421,7 @@ describe('Composite 增量贡献', () => {
     });
     expect(candidate.compilation).toEqual(
       compileTestSnapshot({ ...source, children: [source.children[0], moved, source.children[2]] }, options, {
-        captureProvenance: true,
+        shouldCaptureProvenance: true,
       }),
     );
     candidate.rollback();
@@ -456,7 +456,7 @@ describe('Composite 增量贡献', () => {
       children: [{ namespace: 'test', type: 'stages' }, consumer],
     };
     const options = { composites: [definition] };
-    const execution = { captureProvenance: true };
+    const execution = { shouldCaptureProvenance: true };
     const session = new WeaveManager(source, options, execution);
     session.mount();
     const changed: IRNode = {
@@ -518,7 +518,7 @@ describe('Composite 增量贡献', () => {
       ],
     };
     const options = { composites: [definition] };
-    const execution = { captureProvenance: true };
+    const execution = { shouldCaptureProvenance: true };
     const session = new WeaveManager(source, options, execution);
     const initial = session.mount();
     const snapshot = structuredClone(initial.compilation.result);

@@ -19,7 +19,7 @@ A channel describes two things: where a value comes from and which visual result
 
 React mark props are assembled into `IRPlot`, a serializable drawing configuration. Position channels are interpreted by the coordinate system. Other channels use a shared channel registry to find their handling rules, then resolve into visible properties or legend information.
 
-<ComponentPreview files="channel-flow" size="lg" hideCode type="flow" />
+<ComponentPreview files="channel-flow" type="flow" mode="simple" />
 
 `IRPlot` stores field or constant bindings, not functions. Built-ins and custom channels injected through `definitions.channels` share the same registration, resolution, and delivery path, so extending channels does not require another configuration format.
 

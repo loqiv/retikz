@@ -70,7 +70,7 @@ const layoutBoundaryNode = (node: IRNode, namespaceStack: NamespaceStack) =>
     const resolution = resolveNode(node, {
       nodeDistance: 24,
       rootFontSize: 16,
-      gatingOn: false,
+      isInlineMathEnabled: false,
       scopeDefaults: {},
       mode: 'light',
       shapeRegistry: BUILTIN_SHAPES,
@@ -233,7 +233,7 @@ describe('公共导出+剩余象限', () => {
   });
 
   it('boundary_noop_in_between: between 端点带 boundary 编译不报错，正常产出路径', () => {
-    // between 端点被 clipForTarget 处理为固定中点（refPointOfTarget），boundary 字段被忽略不引发 throw
+    // between 端点被 clipForTarget 处理为固定中点（referencePointOfTarget），boundary 字段被忽略不引发 throw
     const ir: core.IRScene = {
       version: 1,
       type: 'scene',

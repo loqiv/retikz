@@ -9,7 +9,7 @@ import type { FC } from 'react';
  */
 const bracket = defineArrow({
   name: 'bracket',
-  hollow: true,
+  isHollow: true,
   backX: 2,
   lineContactX: 2,
   tipX: 8,

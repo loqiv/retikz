@@ -80,7 +80,7 @@ Block 可以独立出现在 Scene、Layout、Graph、Group、另一个 Block 或
 以下结构表达 Block 的长期公开组合关系；实际 `IRBlock` 由 strict Zod schema 推导，并直接组合对应 owner 的公开 schema：
 
 ```ts
-type IRBlock = IRScopeProps &
+type IRBlock = IRScopeProperties &
   BlockSurfaceFields &
   Readonly<{
     namespace: 'graph';
@@ -94,7 +94,7 @@ type IRBlock = IRScopeProps &
   }>;
 ```
 
-`IRScopeProps` 是完整 Core Scope contract，不再排除 `localNamespace`。`BlockSurfaceFields` 直接组合 Standard Surface 的 padding、background、border、cornerRadius 与 overflow；字段默认、refinement 与失败语义以对应 owner 为真源。`gap` 使用 Layout 的有限非负间距契约。children 省略或为空都表示没有 authored content，但 Block 仍保持同一个 Surface 与纵向布局根形状
+`IRScopeProperties` 是完整 Core Scope contract，不再排除 `localNamespace`。`BlockSurfaceFields` 直接组合 Standard Surface 的 padding、background、border、cornerRadius 与 overflow；字段默认、refinement 与失败语义以对应 owner 为真源。`gap` 使用 Layout 的有限非负间距契约。children 省略或为空都表示没有 authored content，但 Block 仍保持同一个 Surface 与纵向布局根形状
 
 Header、Section 与 Row 的最小关系为：
 
@@ -111,7 +111,7 @@ type IRBlockHeader = Readonly<{
   trail?: IRChild;
 }>;
 
-type IRBlockSection = IRScopeProps &
+type IRBlockSection = IRScopeProperties &
   BlockSurfaceFields &
   Readonly<{
     namespace: 'graph';
@@ -121,7 +121,7 @@ type IRBlockSection = IRScopeProps &
     gap?: number;
   }>;
 
-type IRBlockRow = IRScopeProps &
+type IRBlockRow = IRScopeProperties &
   BlockSurfaceFields &
   Readonly<{
     namespace: 'graph';

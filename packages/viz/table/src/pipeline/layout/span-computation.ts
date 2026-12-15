@@ -1,6 +1,6 @@
 import { RetikzTableError } from '../../error';
 import { TableTrackSizeKind } from '../../schemas';
-import { collectTableTrackContributions, computeTableTracks } from './track-computation';
+import { collectTableTrackContributions, calculateTableTracks } from './track-computation';
 import { assertFiniteNonnegative } from './track-validation';
 import type { CanonicalTableTrackSize, TableTrackContribution } from './types';
 
@@ -207,7 +207,7 @@ const growFlexibleNaturalSizes = (
  * @returns 已冻结的逐轨道贡献与各跨轨道单元格未满足尺寸
  * @throws {RetikzTableError} 当跨度下标、长度、范围或外部尺寸非法时抛出
  */
-export const computeTableSpanContributions = (input: InputTableSpanContributions): TableSpanContributionResult => {
+export const calculateTableSpanContributions = (input: InputTableSpanContributions): TableSpanContributionResult => {
   const contributionSizes = [...collectTableTrackContributions(input.tracks.length, input.contributions)];
 
   input.constraints.forEach(constraint => assertConstraint(constraint, input.tracks.length));
@@ -216,7 +216,7 @@ export const computeTableSpanContributions = (input: InputTableSpanContributions
 
   constraints.forEach(constraint => {
     const naturalSizes = [
-      ...computeTableTracks({
+      ...calculateTableTracks({
         tracks: input.tracks,
         contributions: contributionSizes.map((size, trackIndex) => ({ trackIndex, size })),
         gap: input.gap,

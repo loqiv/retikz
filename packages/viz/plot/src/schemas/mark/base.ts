@@ -10,7 +10,7 @@ import { PlotLayerSchema } from '../plot/layer';
  * 内置图元类型常量
  * @description 成员值即 IR 中 `mark.type` 的判别字符串，也可直接书写对应字面量（如 `'point'`），包含 `point`、`path`、`interval` 三类抽象几何图元
  */
-export const BuiltinPlotMark = {
+export const PlotMark = {
   /** 零维点图元：在坐标位置绘制散点、符号或文本节点 */
   Point: 'point',
   /** 一维路径图元：按顺序连接点列或端点，用于折线、曲线、面积、丝带或闭合轮廓 */
@@ -19,6 +19,9 @@ export const BuiltinPlotMark = {
   Interval: 'interval',
 } as const;
 
+/** 内置图元类型取值 */
+export type PlotMark = ValueOf<typeof PlotMark>;
+
 /** 视觉值来自字段、常量或其它显式映射的判别方式 */
 export const MarkValueKind = {
   /** 从数据字段解析视觉值 */
@@ -26,9 +29,6 @@ export const MarkValueKind = {
   /** 直接使用常量视觉值 */
   Constant: 'constant',
 } as const;
-
-/** 内置图元类型取值 */
-export type BuiltinPlotMark = ValueOf<typeof BuiltinPlotMark>;
 
 /** 图元视觉值来源判别取值 */
 export type MarkValueKind = ValueOf<typeof MarkValueKind>;

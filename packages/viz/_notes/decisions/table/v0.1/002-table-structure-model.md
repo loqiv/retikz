@@ -56,12 +56,12 @@ type IRTableDetailColumn = {
   id: string;
   field: string;
   header?: IRTableCellPayload;
-  presentation?: IRTablePresentationRef;
+  presentation?: IRTablePresentationReference;
 };
 ```
 
 - `columns` 至少一项，`id` 唯一
-- `field` 使用 Data dotted path，由 `resolveFieldPath` 读取
+- `field` 使用 Data dotted path，由 `readFieldPath` 读取
 - `header` 省略时使用 column id 的 text presentation
 - structure 级 `header` 省略时按 `true` 处理；`false` 时不生成 columnHeader row
 - field 结果在 alpha.1 必须为 Data scalar；对象、数组与函数 fail-loud
@@ -173,7 +173,7 @@ type TableCellSource =
   | Readonly<{ kind: 'generated'; structureKind: string }>;
 ```
 
-context 只暴露根 `data` 引用解析出的单一 dataset 索引、递归复制并冻结的 model，以及由 pipeline 包装的 field helpers；不允许读取任意 datasets、取得或修改 row 对象、修改 model 或访问 renderer。`sourceIndices` 固定为当前 dataset 的 `0..rows.length - 1`；`resolveFieldTypes` 在闭包内复用原始 rows 完成 strict model 校验与类型推断，`resolveField` 按 source index 调用 Data `resolveFieldPath`，只返回 scalar 或缺字段的 `undefined`，非 scalar 值 fail-loud。`build` 必须纯且确定。所有 Definition（含 custom）必须为 row / column / cell 显式提供稳定非空 id，pipeline 不为 custom 猜测 identity。
+context 只暴露根 `data` 引用解析出的单一 dataset 索引、递归复制并冻结的 model，以及由 pipeline 包装的 field helpers；不允许读取任意 datasets、取得或修改 row 对象、修改 model 或访问 renderer。`sourceIndices` 固定为当前 dataset 的 `0..rows.length - 1`；`resolveFieldTypes` 在闭包内复用原始 rows 完成 strict model 校验与类型推断，`resolveField` 按 source index 调用 Data `readFieldPath`，只返回 scalar 或缺字段的 `undefined`，非 scalar 值 fail-loud。`build` 必须纯且确定。所有 Definition（含 custom）必须为 row / column / cell 显式提供稳定非空 id，pipeline 不为 custom 猜测 identity。
 
 pipeline 对 operation 与 output 固定执行以下顺序：
 
@@ -288,7 +288,7 @@ manual、detail 与 custom structure 已通过同一 Definition / registry / nor
 
 - 新增 structure schema、Definition、providers registry 与 normalize pipeline
 - 消费 ADR-003 的 Cell payload / presentation ref，不在 structure 层复制内容类型
-- 复用 Data `resolveFieldPath`，不复制 dotted-path 算法
+- 复用 Data `readFieldPath`，不复制 dotted-path 算法
 - 为 alpha.4/5 的 operation、group、pivot 提供 canonical model 地基
 - 不修改 Core、Data 或 Plot
 

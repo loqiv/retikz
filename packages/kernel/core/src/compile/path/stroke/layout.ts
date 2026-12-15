@@ -22,7 +22,7 @@ export const layoutStrokePath = (
   if (hasPreparedOverall(prepared)) return prepared;
   const geometry = prepared?.geometry !== undefined ? prepared.geometry : lowerStrokePathGeometry(resolution, context);
   if (geometry === null) return { ...prepared, geometry, overall: null };
-  const { canon: path } = resolution;
+  const { canonicalPath: path } = resolution;
   const needsMetrics =
     path.label?.some((_, index) => prepared?.labels?.host?.[index]?.placement === undefined) ||
     path.marks?.some((_, index) => prepared?.marks?.[index]?.placement === undefined) ||

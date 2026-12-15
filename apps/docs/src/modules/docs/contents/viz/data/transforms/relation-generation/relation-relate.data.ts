@@ -20,7 +20,7 @@ export const relationRelateOperationOf = (values: RelationRelateValues): IRDataR
       selector: values.pair === 'ends' ? { kind: 'last' } : { kind: 'max', by: 'value', tie: 'first' },
       fields: { id: 'record' },
     },
-    measures: values.measure ? [{ op: 'difference', field: 'value', as: 'delta' }] : undefined,
+    measures: values.measure ? [{ kind: 'difference', field: 'value', as: 'delta' }] : undefined,
   },
 });
 /** 执行当前控件对应的真实变换 */

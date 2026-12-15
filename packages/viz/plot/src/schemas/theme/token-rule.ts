@@ -3,6 +3,14 @@ import { array, strictObject, union } from 'zod';
 
 import { PlotAxisDefaultsSchema } from './schema';
 
+const hasDefinedVisualField = (value: unknown): boolean => {
+  if (value === undefined) return false;
+  if (value === null || typeof value !== 'object') return true;
+  if (Array.isArray(value)) return value.length > 0;
+
+  return Object.values(value).some(field => hasDefinedVisualField(field));
+};
+
 const PlotAxisRuleDimensionListSchema = array(NonBlankStringSchema)
   .min(1)
   .superRefine((dimensions, context) => {
@@ -30,14 +38,6 @@ export const PlotAxisRuleSelectorSchema = strictObject({
     'One or more open Plot Axis dimensions selected by this rule',
   ),
 }).describe('Dimension selector for one Plot Source Axis rule');
-
-const hasDefinedVisualField = (value: unknown): boolean => {
-  if (value === undefined) return false;
-  if (value === null || typeof value !== 'object') return true;
-  if (Array.isArray(value)) return value.length > 0;
-
-  return Object.values(value).some(field => hasDefinedVisualField(field));
-};
 
 /** 校验按坐标轴维度应用的有序 Plot 视觉规则 */
 export const PlotAxisRuleSchema = strictObject({

@@ -2,7 +2,7 @@ import type { GroupPrimitive, PathPrimitive, RectPrimitive, Scene } from '@retik
 import { describe, expect, it } from 'vitest';
 
 import { renderToSvgString } from '../../../src/svg';
-import { buildPrim } from '../../../src/svg/builders/prim';
+import { buildPrimitive } from '../../../src/svg/builders/prim';
 
 /**
  * meta provenance 对 SVG renderer 不可见：图元带 meta 与不带 meta 产出逐字节一致
@@ -14,8 +14,8 @@ describe('SVG renderer 忽略 meta', () => {
     const base: RectPrimitive = { type: 'rect', id: 'a', x: 0, y: 0, width: 10, height: 10, fill: '#f00' };
     const withMeta: RectPrimitive = { ...base, meta: { source: 'plot', datum: 3 } };
 
-    expect(buildPrim(withMeta)).toEqual(buildPrim(base));
-    expect('meta' in buildPrim(withMeta).attrs).toBe(false);
+    expect(buildPrimitive(withMeta)).toEqual(buildPrimitive(base));
+    expect('meta' in buildPrimitive(withMeta).attrs).toBe(false);
   });
 
   it('path-meta-ignored：带 meta 的 path 产出与不带一致', () => {
@@ -29,7 +29,7 @@ describe('SVG renderer 忽略 meta', () => {
       stroke: '#000',
     };
 
-    expect(buildPrim({ ...base, meta: { series: 'trend' } })).toEqual(buildPrim(base));
+    expect(buildPrimitive({ ...base, meta: { series: 'trend' } })).toEqual(buildPrimitive(base));
   });
 
   it('group-meta-ignored：带 meta 的 group 产出与不带一致', () => {
@@ -39,7 +39,7 @@ describe('SVG renderer 忽略 meta', () => {
       children: [{ type: 'rect', x: 0, y: 0, width: 5, height: 5, stroke: '#444' }],
     };
 
-    expect(buildPrim({ ...base, meta: { layer: 'marks' } })).toEqual(buildPrim(base));
+    expect(buildPrimitive({ ...base, meta: { layer: 'marks' } })).toEqual(buildPrimitive(base));
   });
 
   it('fragment-parity：含 meta 的整场景 → SVG 字符串与剥掉 meta 版逐字节一致', () => {

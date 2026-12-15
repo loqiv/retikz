@@ -11,25 +11,28 @@ import { visitSceneContent } from '@retikz/core';
 
 import type { CompileProvenanceSnapshot, NamespaceFrameChange } from '../../execute';
 
+/** 作者元素的只读输出内容 */
+export type WeaveContributionOutput = Readonly<{
+  /** 已完成的局部图元 */
+  primitives: ReadonlyArray<ScenePrimitive>;
+  /** 子布局 */
+  geometries: ReadonlyArray<CompiledReferenceGeometry>;
+  /** 已发布几何 */
+  publications: ReadonlyArray<CompiledReferenceGeometry>;
+  /** 可见边界 */
+  bounds: ReadonlyArray<LayoutBoundsContribution>;
+  /** 父布局占位 */
+  allocations: ReadonlyArray<LayoutBoundsContribution>;
+  /** 对齐事实 */
+  alignmentGuides: ReadonlyArray<LayoutAlignmentGuide>;
+  /** 领域产物 */
+  artifacts: ReadonlyArray<CompositeArtifact>;
+}>;
+
 /** 作者实例已经完成的输出贡献，不包含 probe token、回调或可写工作区 */
 export type WeaveContribution = Readonly<{
   /** 局部输出与父布局贡献 */
-  output: Readonly<{
-    /** 已完成的局部图元 */
-    primitives: ReadonlyArray<ScenePrimitive>;
-    /** 子布局 */
-    geometries: ReadonlyArray<CompiledReferenceGeometry>;
-    /** 已发布几何 */
-    publications: ReadonlyArray<CompiledReferenceGeometry>;
-    /** 可见边界 */
-    bounds: ReadonlyArray<LayoutBoundsContribution>;
-    /** 父布局占位 */
-    allocations: ReadonlyArray<LayoutBoundsContribution>;
-    /** 对齐事实 */
-    alignmentGuides: ReadonlyArray<LayoutAlignmentGuide>;
-    /** 领域产物 */
-    artifacts: ReadonlyArray<CompositeArtifact>;
-  }>;
+  output: WeaveContributionOutput;
   /** 与局部图元对应的绘制顺序 */
   zIndices: ReadonlyArray<number | undefined>;
   /** 实例向当前名称空间提交的声明 */

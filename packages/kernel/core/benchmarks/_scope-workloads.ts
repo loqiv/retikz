@@ -270,7 +270,7 @@ export const createScopeBenchmarkBounds = (count: number, decoration: boolean) =
           [index, -2],
           [index + 4, 6],
         ],
-    ...(decoration ? { decoration: true } : { shadow: { offsetX: 3, offsetY: -4, blur: 2, color: '#000' } }),
+    ...(decoration ? { isDecoration: true } : { shadow: { offsetX: 3, offsetY: -4, blur: 2, color: '#000' } }),
   }));
   const group: Omit<GroupPrimitive, 'children'> = {
     type: 'group',

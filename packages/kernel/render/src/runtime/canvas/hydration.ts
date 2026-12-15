@@ -2,7 +2,7 @@ import type { ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
-import { prepareRuntimeSceneContent, readOccurrenceAnimationIndex } from '../../_shared';
+import { prepareRuntimeSceneContent, getOrCreateOccurrenceAnimationIndex } from '../../_shared';
 import { hitTest } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { HydrationController, HydrationTarget } from '../../hydration';
@@ -15,7 +15,7 @@ import { primitiveAtPath } from '../scene-frame';
 import { createPublicIdPrimitivePathMap, createSemanticOwnerPublicIdMap } from '../shared';
 import type { CanvasAnimationState } from './animation';
 
-const resolveCanvasPoint = (
+const projectCanvasPoint = (
   host: HTMLCanvasElement,
   snapshot: SceneRuntimeSnapshot,
   event: Event,
@@ -42,30 +42,35 @@ export const createCanvasHydration = (
   animation: CanvasAnimationState | undefined,
 ): HydrationController | undefined => {
   const scene = snapshot.scene;
-  const tracksByPrimitive = readOccurrenceAnimationIndex(scene);
   const userHandlers = mergeRenderHandlers(config);
-  if (tracksByPrimitive.size === 0 && Object.keys(userHandlers).length === 0) return undefined;
+  const tracksByPrimitive = animation === undefined ? undefined : getOrCreateOccurrenceAnimationIndex(scene);
+  if ((tracksByPrimitive === undefined || tracksByPrimitive.size === 0) && Object.keys(userHandlers).length === 0) {
+    return undefined;
+  }
 
   const topologyByPath = new Map(snapshot.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
   // ⚡复用 Scene 的轨道索引，不为事件收集复制图元或改写 id
-  const handlers = mergeCanvasAnimationEventHandlers(userHandlers, visit => {
-    if (tracksByPrimitive.size === 0) return;
-    for (const node of snapshot.topology) {
-      const primitive = primitiveAtPath(snapshot, node.primitivePath);
-      if (primitive === undefined) continue;
-      const tracks = tracksByPrimitive.get(primitive);
-      if (tracks === undefined) continue;
-      let hostId = node.publicId ?? publicIdByOwner.get(node.semanticOwner) ?? primitive.id;
-      // 无有效 id 的子图元沿用最近的组宿主；资源中的局部 id 不覆盖使用处
-      for (let length = node.primitivePath.length - 2; hostId === undefined && length > 0; length -= 2) {
-        const path = node.primitivePath.slice(0, length);
-        const parent = topologyByPath.get(encodePropertyPath(path))!;
-        hostId = parent.publicId ?? publicIdByOwner.get(parent.semanticOwner) ?? primitiveAtPath(snapshot, path)?.id;
-      }
-      visit(hostId, tracks);
-    }
-  });
+  const handlers =
+    tracksByPrimitive === undefined || tracksByPrimitive.size === 0
+      ? userHandlers
+      : mergeCanvasAnimationEventHandlers(userHandlers, visit => {
+          for (const node of snapshot.topology) {
+            const primitive = primitiveAtPath(snapshot, node.primitivePath);
+            if (primitive === undefined) continue;
+            const tracks = tracksByPrimitive.get(primitive);
+            if (tracks === undefined) continue;
+            let hostId = node.publicId ?? publicIdByOwner.get(node.semanticOwner) ?? primitive.id;
+            // 无有效 id 的子图元沿用最近的组宿主；资源中的局部 id 不覆盖使用处
+            for (let length = node.primitivePath.length - 2; hostId === undefined && length > 0; length -= 2) {
+              const path = node.primitivePath.slice(0, length);
+              const parent = topologyByPath.get(encodePropertyPath(path))!;
+              hostId =
+                parent.publicId ?? publicIdByOwner.get(parent.semanticOwner) ?? primitiveAtPath(snapshot, path)?.id;
+            }
+            visit(hostId, tracks);
+          }
+        });
   if (Object.keys(handlers).length === 0) return undefined;
 
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
@@ -103,7 +108,7 @@ export const createCanvasHydration = (
   });
 
   const locateTarget = (event: Event): HydrationTarget | null => {
-    const point = resolveCanvasPoint(host, snapshot, event);
+    const point = projectCanvasPoint(host, snapshot, event);
     const context = host.getContext('2d') ?? undefined;
     context?.setTransform(1, 0, 0, 1, 0, 0);
     if (point === undefined) return null;
@@ -123,8 +128,8 @@ export const createCanvasHydration = (
       scene,
       resolvePrimitivePaths: id => primitivePathsByPublicId.get(id),
       resolveElement: () => null,
-      resolvePoint: event => resolveCanvasPoint(host, snapshot, event) ?? null,
-      makeAnimation: id => animation?.makeHydrationControlsForPublicId(id) ?? createClockAnimationControls(undefined),
+      resolvePoint: event => projectCanvasPoint(host, snapshot, event) ?? null,
+      makeAnimation: id => animation?.createHydrationControlsForPublicId(id) ?? createClockAnimationControls(undefined),
     }),
     'canvas',
   );

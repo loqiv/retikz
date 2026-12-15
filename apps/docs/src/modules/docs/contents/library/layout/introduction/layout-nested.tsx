@@ -23,7 +23,7 @@ const renderNestedLayout = (lang: Lang = 'zh') => {
   const t = layoutNestedI18n[lang];
 
   return (
-    <Layout>
+    <Layout viewBox={{ x: -16, y: -16, width: 462, height: 222 }}>
       <FlexLayout
         guides={{ draw: layoutGuides, scope: 'subtree' }}
         size={{ x: { kind: 'fixed', value: 430 }, y: { kind: 'fixed', value: 190 } }}
@@ -40,7 +40,7 @@ const renderNestedLayout = (lang: Lang = 'zh') => {
               { kind: 'fraction', factor: 1 },
               { kind: 'fraction', factor: 1 },
             ]}
-            columnGap={10}
+            gap={10}
           >
             <GridLayoutItem itemKey="left">
               <Node text={t.gridCell} style={{ fill: '#dcfce7', stroke: '#16a34a' }} />
@@ -56,7 +56,7 @@ const renderNestedLayout = (lang: Lang = 'zh') => {
                 </OverlayLayoutItem>
                 <OverlayLayoutItem
                   itemKey="badge"
-                  placement={{ kind: 'positioned', at: { x: 142, y: 4 }, anchor: { x: 1, y: 0 } }}
+                  placement={{ kind: 'positioned', at: { x: 142, y: 4 }, self: 'top-right' }}
                   sizeParticipation="exclude"
                   zIndex={1}
                 >

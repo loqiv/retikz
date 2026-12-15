@@ -1,5 +1,5 @@
-import { convertReactToInputScene } from '@retikz/react';
-import type { ReactInputEmbedContext } from '@retikz/react';
+import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
+import type { ReactInputEmbedContext, WithReactItemKey } from '@retikz/react';
 import {
   classBlockAdapter,
   functionBlockAdapter,
@@ -10,7 +10,7 @@ import {
   packageBlockAdapter,
   typeBlockAdapter,
 } from '@retikz/standard-vanilla/block';
-import type { CodeEntityOptions, FunctionBody, FunctionBodyItem } from '@retikz/standard/block';
+import type { CodeEntityKind, CodeEntityOptions, FunctionBody, FunctionBodyItem } from '@retikz/standard/block';
 import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
 import { isValidElement } from 'react';
 import type { FC, ReactElement } from 'react';
@@ -18,11 +18,14 @@ import type { FC, ReactElement } from 'react';
 import { StandardDisplayName } from '../display-name';
 import type { StandardEmbeddableComponent } from '../embeddable-component';
 
+/** 代码实体 React 组件的通用属性，移除底层 IR 的 `key` 并补充 React 侧 `itemKey` */
+type CodeEntityReactProps<TKind extends CodeEntityKind> = WithReactItemKey<CodeEntityOptions<TKind>>;
+
 /**
  * 函数结构块组件 `FunctionBlock` 的属性配置
  * @description 基于 `@retikz/standard/block` 的 `CodeEntityOptions<'functionBlock'>`，并扩展 `body` 字段以支持在逻辑区中直接嵌入 React 绘图元素
  */
-export type FunctionBlockProps = Omit<CodeEntityOptions<'functionBlock'>, 'body'> & {
+export type FunctionBlockProps = WithReactItemKey<Omit<CodeEntityOptions<'functionBlock'>, 'body'>> & {
   /** 可选的函数逻辑区内容，支持纯文本、混合行项数组或分组子区，行项内可直接嵌入 React 绘图元素 */
   body?: FunctionBody<ReactElement>;
 };
@@ -31,7 +34,7 @@ export type FunctionBlockProps = Omit<CodeEntityOptions<'functionBlock'>, 'body'
  * 逻辑结构块组件 `LogicBlock` 的属性配置
  * @description 基于 `@retikz/standard/block` 的 `CodeEntityOptions<'logicBlock'>`，并扩展 `body` 字段以支持在逻辑区中直接嵌入 React 绘图元素
  */
-export type LogicBlockProps = Omit<CodeEntityOptions<'logicBlock'>, 'body'> & {
+export type LogicBlockProps = WithReactItemKey<Omit<CodeEntityOptions<'logicBlock'>, 'body'>> & {
   /** 可选的逻辑区内容，支持纯文本、混合行项数组或分组子区，行项内可直接嵌入 React 绘图元素 */
   body?: FunctionBody<ReactElement>;
 };
@@ -48,32 +51,59 @@ const isBodyDrawing = (row: FunctionBodyItem<ReactElement>): row is ReactElement
 const convertBodyItems = (
   items: ReadonlyArray<FunctionBodyItem<ReactElement>>,
   prefix: string,
-): Array<FunctionBodyItem<InputChild>> =>
-  items.flatMap<FunctionBodyItem<InputChild>>((row, index) =>
-    isBodyDrawing(row) ? convertReactToInputScene(row, { embedIdPrefix: `${prefix}:${index}` }).children : [row],
-  );
+): ReadonlyArray<FunctionBodyItem<InputChild>> => {
+  let hasDrawing = false;
+  for (const row of items) {
+    if (isBodyDrawing(row)) {
+      hasDrawing = true;
+      break;
+    }
+  }
+  if (!hasDrawing) return items as ReadonlyArray<FunctionBodyItem<InputChild>>;
+
+  const result: Array<FunctionBodyItem<InputChild>> = [];
+  for (let index = 0; index < items.length; index++) {
+    const row = items[index];
+    if (isBodyDrawing(row)) {
+      result.push(...convertReactToInputScene(row, { embedIdPrefix: `${prefix}:${index}` }).children);
+    } else {
+      result.push(row);
+    }
+  }
+  return result;
+};
 
 /**
  * 预处理 `FunctionBlock` 与 `LogicBlock` 的 `body` 属性，递归转换数组或分组子区中嵌入的 React 绘图元素
- * @description 当 `body` 省略或为纯字符串时直接原样透传
+ * @description 当 `body` 省略、为纯字符串或不含任何 React 绘图元素时直接原样透传
  * @param props 组件元素上声明的原始属性对象
  * @param context 当前嵌入节点的场景收集上下文
  * @returns 替换嵌入式 React 元素为标准场景子节点后的属性对象
  */
-const createBodyEmbedProps = (props: unknown, context: ReactInputEmbedContext) => {
-  const { body, ...rest } = props as { body?: FunctionBody<ReactElement> };
-  if (body === undefined || typeof body === 'string') return props;
-  if (Array.isArray(body)) return { ...rest, body: convertBodyItems(body, `${context.id}:body`) };
+const createBodyEmbedProps = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
+  const mapped = mapReactItemKey(props);
+  const body = (mapped as { body?: FunctionBody<ReactElement> }).body;
+  if (body === undefined || typeof body === 'string') return mapped;
+  if (Array.isArray(body)) {
+    const converted = convertBodyItems(body, `${context.id}:body`);
+    return converted === (body as ReadonlyArray<FunctionBodyItem<InputChild>>)
+      ? mapped
+      : { ...mapped, body: converted };
+  }
 
-  return {
-    ...rest,
-    body: {
-      sections: body.sections.map((section, sectionIndex) => ({
-        ...section,
-        items: convertBodyItems(section.items, `${context.id}:body:${sectionIndex}`),
-      })),
-    },
-  };
+  let changed = false;
+  const sections = [];
+  for (let sectionIndex = 0; sectionIndex < body.sections.length; sectionIndex++) {
+    const section = body.sections[sectionIndex];
+    const converted = convertBodyItems(section.items, `${context.id}:body:${sectionIndex}`);
+    if (converted === (section.items as ReadonlyArray<FunctionBodyItem<InputChild>>)) {
+      sections.push(section);
+    } else {
+      changed = true;
+      sections.push({ ...section, items: converted });
+    }
+  }
+  return changed ? { ...mapped, body: { sections } } : mapped;
 };
 
 /**
@@ -103,54 +133,54 @@ const createEntityComponent = <TProps>(
  * 展示具体对象实例属性、当前值及可选方法与泛型参数的结构块组件
  * @description 对应 `@retikz/standard/block` 的 `objectBlock` 复合图元
  */
-export const ObjectBlock: StandardEmbeddableComponent<CodeEntityOptions<'objectBlock'>> = createEntityComponent(
+export const ObjectBlock: StandardEmbeddableComponent<CodeEntityReactProps<'objectBlock'>> = createEntityComponent(
   StandardDisplayName.ObjectBlock,
-  objectBlockAdapter,
+  objectBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'objectBlock'>>,
 );
 
 /**
  * 展示类型声明的结构块组件，对应 `@retikz/standard/block` 的 `typeBlock` 复合图元
  * @description 支持通过 `definition` 展示类型表达式，或通过 `attributes` 与 `methods` 展示结构成员，两种形态互斥
  */
-export const TypeBlock: StandardEmbeddableComponent<CodeEntityOptions<'typeBlock'>> = createEntityComponent(
+export const TypeBlock: StandardEmbeddableComponent<CodeEntityReactProps<'typeBlock'>> = createEntityComponent(
   StandardDisplayName.TypeBlock,
-  typeBlockAdapter,
+  typeBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'typeBlock'>>,
 );
 
 /**
  * 展示类定义的结构块组件，对应 `@retikz/standard/block` 的 `classBlock` 复合图元
  * @description 支持泛型参数、实例与静态成员、访问修饰符以及构造函数重载
  */
-export const ClassBlock: StandardEmbeddableComponent<CodeEntityOptions<'classBlock'>> = createEntityComponent(
+export const ClassBlock: StandardEmbeddableComponent<CodeEntityReactProps<'classBlock'>> = createEntityComponent(
   StandardDisplayName.ClassBlock,
-  classBlockAdapter,
+  classBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'classBlock'>>,
 );
 
 /**
  * 展示类实例运行时状态的结构块组件，对应 `@retikz/standard/block` 的 `instanceBlock` 复合图元
  * @description 支持呈现所属类名、实际属性值、构造调用记录及成员方法
  */
-export const InstanceBlock: StandardEmbeddableComponent<CodeEntityOptions<'instanceBlock'>> = createEntityComponent(
+export const InstanceBlock: StandardEmbeddableComponent<CodeEntityReactProps<'instanceBlock'>> = createEntityComponent(
   StandardDisplayName.InstanceBlock,
-  instanceBlockAdapter,
+  instanceBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'instanceBlock'>>,
 );
 
 /**
  * 展示分发包结构的结构块组件，对应 `@retikz/standard/block` 的 `packageBlock` 复合图元
  * @description 支持呈现上游依赖、子路径入口、内部子模块以及包级公开导出
  */
-export const PackageBlock: StandardEmbeddableComponent<CodeEntityOptions<'packageBlock'>> = createEntityComponent(
+export const PackageBlock: StandardEmbeddableComponent<CodeEntityReactProps<'packageBlock'>> = createEntityComponent(
   StandardDisplayName.PackageBlock,
-  packageBlockAdapter,
+  packageBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'packageBlock'>>,
 );
 
 /**
  * 展示模块或目录结构的结构块组件，对应 `@retikz/standard/block` 的 `moduleBlock` 复合图元
  * @description 支持呈现外部导入、嵌套子模块、公开导出以及内部实现成员
  */
-export const ModuleBlock: StandardEmbeddableComponent<CodeEntityOptions<'moduleBlock'>> = createEntityComponent(
+export const ModuleBlock: StandardEmbeddableComponent<CodeEntityReactProps<'moduleBlock'>> = createEntityComponent(
   StandardDisplayName.ModuleBlock,
-  moduleBlockAdapter,
+  moduleBlockAdapter as unknown as InputEmbedAdapter<CodeEntityReactProps<'moduleBlock'>>,
 );
 
 /**

@@ -20,6 +20,8 @@ type ChartPresentationMarkerComponent = FC<ChartPresentationMarkerProps> & {
   presentationSlot: ChartPresentationMarkerSlot;
 };
 
+const EMPTY_PRESENTATION: Partial<Record<ChartPresentationMarkerSlot, IRTextBlock>> = Object.freeze({});
+
 const createPresentationMarker = (
   slot: ChartPresentationMarkerSlot,
   displayName: string,
@@ -47,7 +49,7 @@ export const ChartSource = createPresentationMarker('source', ChartDisplayName.C
 const isPresentationMarker = (value: unknown): value is ChartPresentationMarkerComponent =>
   value === ChartTitle || value === ChartSubtitle || value === ChartNote || value === ChartSource;
 
-const textLinesOf = (children: ReactNode): Array<IRLine> => {
+const collectTextLines = (children: ReactNode): Array<IRLine> => {
   const lines: Array<IRLine> = [];
 
   const append = (value: ReactNode): void => {
@@ -86,8 +88,9 @@ const textLinesOf = (children: ReactNode): Array<IRLine> => {
   return lines;
 };
 
-const textBlockOf = (children: ReactNode): IRTextBlock => {
-  const lines = textLinesOf(children);
+const buildTextBlock = (children: ReactNode): IRTextBlock => {
+  if (typeof children === 'string') return children;
+  const lines = collectTextLines(children);
   const first = lines.at(0);
   if (first === undefined)
     throw new RetikzChartReactError('chart react: presentation marker requires at least one text line');
@@ -111,23 +114,47 @@ type ChartPresentationMarkerSplit = Readonly<{
  * @throws {RetikzChartReactError} 当同一槽位重复出现，或标记正文为空、包含非文本节点时抛出
  */
 export const splitPresentationMarkers = (children: ReactNode): ChartPresentationMarkerSplit => {
-  const presentation: Partial<Record<ChartPresentationMarkerSlot, IRTextBlock>> = {};
+  if (children === null || children === undefined || typeof children === 'boolean') {
+    return { presentation: EMPTY_PRESENTATION, chartChildren: children };
+  }
+
+  let presentation: Partial<Record<ChartPresentationMarkerSlot, IRTextBlock>> | undefined;
 
   const visit = (value: ReactNode): ReactNode => {
-    if (Array.isArray(value)) return value.map(visit);
+    if (value === null || value === undefined || typeof value === 'boolean') return value;
+    if (Array.isArray(value)) {
+      let cloned: Array<ReactNode> | undefined;
+      for (let index = 0; index < value.length; index++) {
+        const item = value[index];
+        const next = visit(item);
+        if (cloned !== undefined) {
+          cloned.push(next);
+        } else if (next !== item) {
+          cloned = value.slice(0, index);
+          cloned.push(next);
+        }
+      }
+      return cloned ?? value;
+    }
     if (!isValidElement(value)) return value;
-    if (value.type === Fragment) return createElement(Fragment, null, visit(value.props.children as ReactNode));
+    if (value.type === Fragment) {
+      const inner = value.props.children as ReactNode;
+      const nextInner = visit(inner);
+      return nextInner === inner ? value : createElement(Fragment, null, nextInner);
+    }
     if (!isPresentationMarker(value.type)) return value;
 
     const slot = value.type.presentationSlot;
+    presentation ??= {};
     if (presentation[slot] !== undefined) {
       throw new RetikzChartReactError(`chart react: presentation marker '${slot}' may appear at most once`);
     }
 
-    presentation[slot] = textBlockOf((value.props as ChartPresentationMarkerProps).children);
+    presentation[slot] = buildTextBlock((value.props as ChartPresentationMarkerProps).children);
 
     return null;
   };
 
-  return { presentation, chartChildren: visit(children) };
+  const chartChildren = visit(children);
+  return { presentation: presentation ?? EMPTY_PRESENTATION, chartChildren };
 };

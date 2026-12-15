@@ -1,4 +1,5 @@
 import { resolveBoxSpacing } from '@retikz/core';
+import type { BoundsInsets } from '@retikz/math';
 
 import { SurfaceSchema } from './schema';
 import type { IRSurface } from './schema';
@@ -11,7 +12,7 @@ const DEFAULT_CORNER_RADIUS = SurfaceSchema.shape.cornerRadius.parse(undefined);
 export type CanonicalSurface = Omit<IRSurface, 'padding' | 'overflow' | 'cornerRadius'> &
   Required<Pick<IRSurface, 'overflow' | 'cornerRadius'>> & {
     /** 已展开为上、右、下、左四边独立数值的内容内边距 */
-    padding: ReturnType<typeof resolveBoxSpacing>;
+    padding: BoundsInsets;
   };
 
 /**

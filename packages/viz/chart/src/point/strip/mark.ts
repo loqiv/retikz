@@ -5,6 +5,7 @@ import { BuiltinPlotPositionAdjustment } from '@retikz/plot';
 import type { ChartMarkDefinition } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { markSlotsOf, resolvePointMark } from '../_shared';
+import { PointChartType } from '../constants';
 import type { IRStripChartJitter } from './schema';
 import { StripChartMarkSchema } from './schema';
 
@@ -39,7 +40,7 @@ export const resolveStripPointMark = (
 
 /** Strip Chart 的 authored mark Definition */
 export const stripMarkDefinition: ChartMarkDefinition = defineChartMark({
-  kind: 'strip',
+  kind: PointChartType.Strip,
   schema: StripChartMarkSchema,
   resolve: context => {
     const slots = markSlotsOf(context);

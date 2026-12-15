@@ -99,7 +99,7 @@ it.each([
       composites: [surfaceDefinition, legendDefinition],
       clips: [pathClipDefinition],
     },
-    { captureArtifacts: true },
+    { shouldCaptureArtifacts: true },
   );
   const { defaults: localDefaults, ...unstyled } = source;
   const inherited = compileTestResultWithArtifacts(

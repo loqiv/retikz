@@ -1,12 +1,13 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRStack, IRCell } from '@retikz/standard/collection';
 import { createStack, stackProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardStackEmbedKind } from '../constants';
+import { STANDARD_STACK_EMBED_KIND } from '../constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, createCellCollector } from './cell';
+import { createCellCollector, resolveDataCellDependencies } from './cell';
 
 /**
  * 栈（Stack）组件的 Vanilla 输入类型，沿用 `IRStack` 的全部配置并省略由适配器补齐的 `namespace` 与 `type`
@@ -49,32 +50,31 @@ export type InputStack = Omit<IRStack, 'namespace' | 'type' | 'items' | 'data' |
  * 当 `items` 分支缺少 `context.normalizeChildren` 或单元格绘制内容未恰好生成一个子节点时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const stackInputEmbedAdapter: InputEmbedAdapter<InputStack> = {
-  kind: standardStackEmbedKind,
+  kind: STANDARD_STACK_EMBED_KIND,
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createStack({ namespace: 'standard', type: 'stack', ...props }),
+        node: createStack({ namespace: STANDARD_NAMESPACE, type: StandardType.Stack, ...props }),
         providerDependencies: { roots: [stackProvider.key], providers: [stackProvider, pathClipProvider] },
       };
 
     if (props.data !== undefined)
       return {
-        node: createStack({ namespace: 'standard', type: 'stack', ...props }),
-        providerDependencies: {
-          roots: [stackProvider.key, ...dataCellDependencies.roots],
-          providers: [stackProvider, ...dataCellDependencies.providers],
-        },
+        node: createStack({ namespace: STANDARD_NAMESPACE, type: StandardType.Stack, ...props }),
+        providerDependencies: resolveDataCellDependencies(stackProvider, props.dataExpand),
       };
 
     const { items, ...input } = props;
     const normalized = createCellCollector(context, stackProvider);
+    const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
+    normalized.flush();
 
     return {
       node: createStack({
-        namespace: 'standard',
-        type: 'stack',
+        namespace: STANDARD_NAMESPACE,
+        type: StandardType.Stack,
         ...input,
-        items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
+        items: normalizedItems,
       }),
       providerDependencies: normalized.providerDependencies,
       ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),

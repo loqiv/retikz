@@ -10,7 +10,7 @@ import {
   resolveChartEncodingMappings,
   resolveChartGuideDefaults,
 } from '../../_chart/resolve';
-import { SlopeChartType } from '../constants';
+import { LineChartType } from '../constants';
 import { resolveSlopeMarkGroup, slopeMarkDefinition, slopeStagesOf } from './mark';
 import { SlopeChartSchema } from './schema';
 import type { IRSlopeChart, IRSlopeChartProperties } from './schema';
@@ -20,7 +20,7 @@ const propertySlots = ['stages', 'path', 'point', 'label'] as const;
 
 /** 两阶段共用数值尺度的坡度图 recipe */
 export const slopeChartDefinition: ChartRecipeDefinition<IRSlopeChart> = defineChartRecipe({
-  chartType: SlopeChartType,
+  chartType: LineChartType.Slope,
   schema: SlopeChartSchema,
   encodingSlots,
   consumes: { encodings: encodingSlots, properties: propertySlots },
@@ -38,7 +38,7 @@ export const slopeChartDefinition: ChartRecipeDefinition<IRSlopeChart> = defineC
         scale: {
           family: 'position' as const,
           positionRole: 'y',
-          recipeFallback: { name: chartRecipeId(SlopeChartType, 'scale.y'), type: BuiltinPlotScale.Linear },
+          recipeFallback: { name: chartRecipeId(LineChartType.Slope, 'scale.y'), type: BuiltinPlotScale.Linear },
         },
       })),
       {
@@ -46,23 +46,23 @@ export const slopeChartDefinition: ChartRecipeDefinition<IRSlopeChart> = defineC
         scale: {
           family: 'channel',
           type: BuiltinPlotScale.Ordinal,
-          recipeFallback: { name: chartRecipeId(SlopeChartType, 'scale.color'), type: BuiltinPlotScale.Ordinal },
+          recipeFallback: { name: chartRecipeId(LineChartType.Slope, 'scale.color'), type: BuiltinPlotScale.Ordinal },
         },
       },
     ]);
-    const spatial = chartSpatialResolutionOf(SlopeChartType, context.encodings);
+    const spatial = chartSpatialResolutionOf(LineChartType.Slope, context.encodings);
     return { ...resolution, ...(spatial === undefined ? {} : { spatial }) };
   },
   resolve: context => {
     const properties = context.properties as IRSlopeChartProperties;
-    const cartesian = chartCartesian2DOf(SlopeChartType);
+    const cartesian = chartCartesian2DOf(LineChartType.Slope);
     return {
       scaffold: {
         scales: [
           {
             value: {
               type: BuiltinPlotScale.Point,
-              name: chartRecipeId(SlopeChartType, 'scale.x'),
+              name: chartRecipeId(LineChartType.Slope, 'scale.x'),
               domain: slopeStagesOf(context.encodings, properties),
               padding: 0.5,
             },
@@ -70,14 +70,14 @@ export const slopeChartDefinition: ChartRecipeDefinition<IRSlopeChart> = defineC
           },
           { value: { ...cartesian.scales[1], domainPadding: 32 }, replaceable: true },
           {
-            value: { type: BuiltinPlotScale.Ordinal, name: chartRecipeId(SlopeChartType, 'scale.color') },
+            value: { type: BuiltinPlotScale.Ordinal, name: chartRecipeId(LineChartType.Slope, 'scale.color') },
             replaceable: true,
           },
         ],
         spatial: { coordinate: cartesian.coordinate, replaceable: true },
         guides: { value: chartAxisGuidesOf(), replaceable: true },
       },
-      semanticMarks: [{ kind: SlopeChartType, plotMarks: resolveSlopeMarkGroup(context.encodings, properties) }],
+      semanticMarks: [{ kind: LineChartType.Slope, plotMarks: resolveSlopeMarkGroup(context.encodings, properties) }],
     };
   },
   resolveGuideDefaults: resolveChartGuideDefaults,

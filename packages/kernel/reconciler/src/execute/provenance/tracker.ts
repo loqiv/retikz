@@ -69,7 +69,7 @@ export class CompileProvenanceTracker {
     /** 本次来源根所在的作用域身份 */
     readonly rootNamespace: CompileNamespaceKey = {} as CompileNamespaceKey,
   ) {
-    this.ownerMap.set(this.root, { kind: 'root', index: 0, generated: false, namespace: rootNamespace });
+    this.ownerMap.set(this.root, { kind: 'root', index: 0, isGenerated: false, namespace: rootNamespace });
   }
 
   [bindGeneratedSceneChildren](owner: CompileOwnerKey, select: NonNullable<GeneratedSceneSlot['children']>) {
@@ -174,7 +174,7 @@ export class CompileProvenanceTracker {
         parent: ownerKeyMap.get(sourceOwnerParent!)!,
         namespace,
         index: sourceOwnerParent === provenance.root && !includeRootEmissions ? index : sourceOwnerIndex,
-        generated: true,
+        isGenerated: true,
       });
 
       for (const emission of emissions) {
@@ -237,11 +237,11 @@ export class CompileProvenanceTracker {
     child: IRChild,
     index: number,
     parent: CompileOwnerKey,
-    generated: boolean,
+    isGenerated: boolean,
     namespace: CompileNamespaceKey,
   ): CompileOwnerKey {
     const key = {} as CompileOwnerKey;
-    if (generated) {
+    if (isGenerated) {
       const slot = this.childSlots.get(parent)?.(index);
       if (slot) {
         let identity: string | object | undefined = slot.key ?? declarationKeys.get(slot.declaration);
@@ -258,7 +258,7 @@ export class CompileProvenanceTracker {
         parent,
         kind: 'namespace' in child ? `composite:${child.namespace}:${child.type}` : child.type,
         index,
-        generated,
+        isGenerated,
         namespace,
         ...(id === undefined ? {} : { id }),
       }),

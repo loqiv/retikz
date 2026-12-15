@@ -1,4 +1,5 @@
 import { resolveBoxSpacing } from '@retikz/core';
+import type { BoundsInsets } from '@retikz/math';
 
 import { FrameSchema } from './schema';
 import type { IRFrame } from './schema';
@@ -17,7 +18,7 @@ const DEFAULT_BORDER = FrameSchema.shape.border.parse(undefined);
 export type CanonicalFrame = Omit<IRFrame, 'padding' | 'border'> &
   Required<Pick<IRFrame, 'localNamespace' | 'boundingShape' | 'gap' | 'headerDirection'>> & {
     /** 已展开为上、右、下、左四边数值的外框内边距 */
-    padding: ReturnType<typeof resolveBoxSpacing>;
+    padding: BoundsInsets;
     /** 已补齐默认描边样式的外框配置 */
     border: NonNullable<IRFrame['border']> & Required<Pick<NonNullable<IRFrame['border']>, 'style'>>;
   };

@@ -291,7 +291,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
     const runtime = createCompileRuntime(
       batch.source,
       batch.updating ? this.context.output : this.options,
-      this.publication ? { ...this.context.execution, captureProvenance: true } : this.context.execution,
+      this.publication ? { ...this.context.execution, shouldCaptureProvenance: true } : this.context.execution,
       this.context.shared,
       deferPathTargets,
     );
@@ -306,7 +306,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
           );
     const outputTracker = runtime.state.execution.provenanceTracker;
     if (output && outputTracker) {
-      outputTracker[sceneOutputCapture] = this.context.execution.captureProvenance
+      outputTracker[sceneOutputCapture] = this.context.execution.shouldCaptureProvenance
         ? {}
         : { capture: items => output.bindContribution(items, outputTracker) };
     }
@@ -463,7 +463,7 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
 
     /** 调度器通过这些能力读取候选状态并回写结果，不在此切换已提交状态槽 */
     const context: WeaveExecutionContext = {
-      captureProvenance: this.context.execution.captureProvenance === true,
+      shouldCaptureProvenance: this.context.execution.shouldCaptureProvenance === true,
       capture:
         output && revision !== undefined
           ? (scene, provenance) => {
@@ -474,11 +474,13 @@ export class WeaveManager<TComposite extends AnyCompositeDefinition = AnyComposi
                 this.publication?.prepareRetained(changedOutputs, previous, scene, revision);
               if (direct) {
                 publication = direct;
-                return this.context.execution.captureProvenance ? provenance.captureScene(scene.primitives) : undefined;
+                return this.context.execution.shouldCaptureProvenance
+                  ? provenance.captureScene(scene.primitives)
+                  : undefined;
               }
               if (batch.indexesChanged || !previous || !output.collectRegion(provenance))
                 output.collect(scene.primitives, provenance);
-              const result = this.context.execution.captureProvenance
+              const result = this.context.execution.shouldCaptureProvenance
                 ? provenance.captureScene(scene.primitives)
                 : undefined;
               publication = output.finish(scene);
