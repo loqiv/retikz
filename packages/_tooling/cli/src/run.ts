@@ -73,7 +73,7 @@ const createArgumentError = (message: string, cause?: unknown): RetikzCliError =
   });
 
 /** 在参数解析失败时按选项语法预扫 `--json` 与首个子命令，避免选项值误触发回执模式 */
-const inspectRawArgs = (argv: ReadonlyArray<string>): { json: boolean; command: string } => {
+const inspectRawArguments = (argv: ReadonlyArray<string>): { json: boolean; command: string } => {
   let json = false;
   let command = '';
 
@@ -243,7 +243,7 @@ const executeParsed = async (
 
 /** 执行一次命令并写入调用方提供的流；只有 bin 设置进程退出码 */
 export const run = async (argv: Array<string>, io: CommandIO): Promise<number> => {
-  const raw = inspectRawArgs(argv);
+  const raw = inspectRawArguments(argv);
   let json = raw.json;
   let command = raw.command;
   let exitCode = 0;

@@ -80,7 +80,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isNonBlankString = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 
-const findPackageMetadata = (name: string, startDirectory: string): { directory: string; version: string } => {
+const requirePackageMetadata = (name: string, startDirectory: string): { directory: string; version: string } => {
   let directory = startDirectory;
 
   for (;;) {
@@ -105,14 +105,14 @@ const findPackageMetadata = (name: string, startDirectory: string): { directory:
 /** 由实际解析到的公开入口定位包元数据，不假设 node_modules 或 pnpm 布局 */
 export const installedPackage = (name: string): { directory: string; version: string } => {
   if (name === '@retikz/cli') {
-    return findPackageMetadata(name, dirname(fileURLToPath(import.meta.url)));
+    return requirePackageMetadata(name, dirname(fileURLToPath(import.meta.url)));
   }
 
   const entry = name === '@retikz/render' ? '@retikz/render/svg' : name;
-  return findPackageMetadata(name, dirname(fileURLToPath(import.meta.resolve(entry))));
+  return requirePackageMetadata(name, dirname(fileURLToPath(import.meta.resolve(entry))));
 };
 
-const fail = (receiptCode: string, message: string, exitCode: number, cause?: unknown): never => {
+const throwCliRegistryError = (receiptCode: string, message: string, exitCode: number, cause?: unknown): never => {
   throw new RetikzCliError({
     code: exitCode === 2 ? RetikzCliErrorCode.Argument : RetikzCliErrorCode.Metadata,
     message,
@@ -128,7 +128,12 @@ const createCatalogInternalError = (
   reason: string,
   cause?: unknown,
 ): never =>
-  fail('INTERNAL', `Invalid schema catalog or definition in ${packageName}@${version}: ${target}. ${reason}`, 1, cause);
+  throwCliRegistryError(
+    'INTERNAL',
+    `Invalid schema catalog or definition in ${packageName}@${version}: ${target}. ${reason}`,
+    1,
+    cause,
+  );
 
 const readCatalogComponents = (
   catalogPath: string,
@@ -165,9 +170,10 @@ export const describeSchema = async (
   options: Readonly<{ path?: string; depth?: number }> = {},
 ): Promise<SchemaDescriptionResult> => {
   const depth = options.depth ?? 1;
-  if (!Number.isSafeInteger(depth) || depth < 0) return fail('ARGUMENT', 'depth must be a non-negative integer.', 2);
+  if (!Number.isSafeInteger(depth) || depth < 0)
+    return throwCliRegistryError('ARGUMENT', 'depth must be a non-negative integer.', 2);
   if ((!packageId || !name) && (options.path !== undefined || options.depth !== undefined)) {
-    return fail('ARGUMENT', 'Schema query options require a package and component name.', 2);
+    return throwCliRegistryError('ARGUMENT', 'Schema query options require a package and component name.', 2);
   }
   if (packageId === undefined) {
     return {
@@ -177,7 +183,11 @@ export const describeSchema = async (
 
   const pkg = PACKAGES.find(item => item.name === packageId);
   if (!pkg) {
-    return fail('UNKNOWN_PACKAGE', `Unknown package '${packageId}'. Run 'retikz schema' to list packages.`, 2);
+    return throwCliRegistryError(
+      'UNKNOWN_PACKAGE',
+      `Unknown package '${packageId}'. Run 'retikz schema' to list packages.`,
+      2,
+    );
   }
 
   const { packageName } = pkg;
@@ -189,7 +199,12 @@ export const describeSchema = async (
     version = installed.version;
     catalogPath = join(installed.directory, 'skills', `retikz-${pkg.name}`, 'manifest.json');
   } catch (error) {
-    return fail('PACKAGE_UNAVAILABLE', `Cannot resolve a compatible installation of ${packageName}.`, 4, error);
+    return throwCliRegistryError(
+      'PACKAGE_UNAVAILABLE',
+      `Cannot resolve a compatible installation of ${packageName}.`,
+      4,
+      error,
+    );
   }
 
   try {
@@ -207,7 +222,7 @@ export const describeSchema = async (
     }
 
     if (!Object.hasOwn(components, name)) {
-      return fail(
+      return throwCliRegistryError(
         'UNKNOWN_SCHEMA',
         `Unknown schema '${name}' in ${packageName}. Run 'retikz schema ${packageId}' to list schemas.`,
         2,
@@ -224,7 +239,11 @@ export const describeSchema = async (
     const full = schema.toJSONSchema({ io: 'input', reused: 'ref', unrepresentable: 'any' });
     const selected = selectSchema(full, options.path, depth);
     if (!selected)
-      return fail('UNKNOWN_SCHEMA_PATH', `Unknown property path '${options.path}' in ${packageId}.${name}.`, 2);
+      return throwCliRegistryError(
+        'UNKNOWN_SCHEMA_PATH',
+        `Unknown property path '${options.path}' in ${packageId}.${name}.`,
+        2,
+      );
     return {
       packageName,
       version,

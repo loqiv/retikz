@@ -1,3 +1,4 @@
+import type { ThemeMode } from '@retikz/core';
 import { renderToSvgString } from '@retikz/render/svg';
 
 import type { Diagnostic } from './error.js';
@@ -31,5 +32,5 @@ export const renderPrepared = ({ scene }: PreparedDiagram): RenderedSvg => {
 };
 
 /** 校验并编译 Retikz JSON IR，返回完整 SVG 字符串 */
-export const renderSvg = (input: unknown, theme?: PreparedDiagram['theme']): string =>
+export const renderSvg = (input: unknown, theme?: ThemeMode): string =>
   renderPrepared(prepareDiagram(input, theme)).content;

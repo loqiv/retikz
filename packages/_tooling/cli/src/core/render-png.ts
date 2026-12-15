@@ -47,14 +47,20 @@ export const renderPng = async (
   }
 
   const { width, height } = scene.layout;
-  const fitsBitmap = (scale: number) => {
-    const w = Math.ceil(width * scale);
-    const h = Math.ceil(height * scale);
-    return w > 0 && h > 0 && w <= 16384 && h <= 16384 && w * h <= 16777216;
+  const canFitBitmap = (scale: number) => {
+    const pixelWidth = Math.ceil(width * scale);
+    const pixelHeight = Math.ceil(height * scale);
+    return (
+      pixelWidth > 0 &&
+      pixelHeight > 0 &&
+      pixelWidth <= 16384 &&
+      pixelHeight <= 16384 &&
+      pixelWidth * pixelHeight <= 16777216
+    );
   };
-  if (!fitsBitmap(dpr)) {
+  if (!canFitBitmap(dpr)) {
     const message = 'PNG dimensions must be positive, at most 16384 px per side and 16777216 pixels total.';
-    if (fitsBitmap(1)) {
+    if (canFitBitmap(1)) {
       throw new RetikzCliError({
         code: RetikzCliErrorCode.PngOption,
         message: message + ' Reduce DPR.',
