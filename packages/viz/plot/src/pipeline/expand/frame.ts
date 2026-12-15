@@ -3,7 +3,7 @@ import type { DataView } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
-import type { CoordinateFrame, DimensionRole } from '../../contract';
+import type { CoordinateFrame, DimensionRole, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import {
   axisGridApplyToOf,
@@ -34,6 +34,7 @@ import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView 
 import { AxisGridApplyTo, CoordinateViewPlacementKind, ScaffoldFrameMode } from '../../schemas';
 import type { IRPlot, IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotGuide } from '../../schemas';
 import { intersectContainmentRanges, withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
+import { lowerGridLayersForResolvedFrame } from './grid';
 import type { PlotLayoutOptions } from './types';
 
 /** scoped/scaffold frame 解析所需的显式上下文 */
@@ -80,6 +81,8 @@ type ScopedFramesResolveContext = {
   allGuides: Array<IRPlotGuide>;
   /** 已应用组合间距偏移的辅助图元声明 */
   allGuidesWithCompositionGap: Array<IRPlotGuide>;
+  /** 当前 Plot 启用溯源时的上下文，供网格层直出复用 */
+  provenance?: ProvenanceContext;
   /** placement containment 对各 coordinate scope 提出的 role range 收窄 */
   placementRoleRangeOverridesByScope?: ReadonlyMap<string, Partial<Record<DimensionRole, readonly [number, number]>>>;
 };
@@ -125,6 +128,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     coordinateScopes,
     allGuides,
     allGuidesWithCompositionGap,
+    provenance,
     placementRoleRangeOverridesByScope,
   } = context;
 
@@ -411,10 +415,31 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
         return axisPolicyFor(scopeResolveOf(scope), compositionPolicyContext, guide.dimension) !== 'none';
       },
     );
-    const scopedGuides = withoutAxisGrid(
-      scopedArrangement === undefined ? rawScopedGuides : withAxisGapOffsets(rawScopedGuides, scopedLayout?.axisGap),
-    );
+    const scopedAxisSourceGuides =
+      scopedArrangement === undefined ? rawScopedGuides : withAxisGapOffsets(rawScopedGuides, scopedLayout?.axisGap);
     const scopedGridGuides = gridGuidesForScope(scope);
+    const scopedGridSourceGuides = allGuides.filter(
+      (guide): guide is IRPlotAxisGuide => isAxisGuide(guide) && axisGridTargetsScope(guide, scope),
+    );
+    const provenanceNeedsGridViewId = provenance !== undefined && node.id !== undefined;
+    const rawScopedGuideSet = new Set(rawScopedGuides);
+    const canInlineGridInPrimaryPass =
+      scopedGridGuides.length > 0 &&
+      scopedGridSourceGuides.length === scopedGridGuides.length &&
+      scopedGridSourceGuides.every(
+        guide =>
+          rawScopedGuideSet.has(guide) &&
+          (!provenanceNeedsGridViewId || guide.id !== undefined || guide.coordinateView === scope.id),
+      );
+    const scopedGridSourceSet = canInlineGridInPrimaryPass ? new Set<IRPlotGuide>(scopedGridSourceGuides) : undefined;
+    const scopedGuides: Array<IRPlotGuide> = canInlineGridInPrimaryPass
+      ? scopedAxisSourceGuides.map((guide, index) => {
+          const sourceGuide = rawScopedGuides[index];
+          if (!isAxisGuide(guide)) return guide;
+          if (scopedGridSourceSet?.has(sourceGuide)) return withEnabledAxisGrid(guide, undefined);
+          return guide.grid !== undefined ? { ...guide, grid: false } : guide;
+        })
+      : withoutAxisGrid(scopedAxisSourceGuides);
     const scopedNode: IRPlot = {
       ...node,
       coordinate: scope.coordinate,
@@ -440,28 +465,42 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
       }),
     );
 
-    const gridResolution =
-      scopedGridGuides.length > 0
-        ? resolveCoordinateFrame(
-            { ...scopedNode, guides: scopedGridGuides },
-            buildCoordinateContext({ ...scopedNode, guides: scopedGridGuides }, dataView, scopedGridGuides, {
-              margin: mergeCompositionMargin(scopedLayout?.padding, options.layout?.margin),
-              labelGap: scopedLayout?.labelGap,
-              plotAreaOverride: rawResolution.plotArea,
-              ...(Object.keys(roleRangeOverrides).length > 0 ? { roleRangeOverrides, guideRoleRangeOverrides } : {}),
-              domainPaddingScope: scope.id,
-              paddingMarkDataViews: scopedMarkDataViews,
-              markDataViews: scopedMarkDataViews,
-              ...(Object.keys(roleMarkDataViews).length > 0 ? { roleMarkDataViews } : {}),
-            }),
-          )
-        : undefined;
+    let resolvedGridLayers: Array<IRScope>;
+    if (canInlineGridInPrimaryPass) {
+      resolvedGridLayers = rawResolution.gridLayers;
+    } else if (scopedGridGuides.length === 0) {
+      resolvedGridLayers = [];
+    } else {
+      const directGridLayers = lowerGridLayersForResolvedFrame({
+        frame: rawResolution.frame,
+        gridGuides: scopedGridGuides,
+        provenance,
+        guideRoleRangeOverrides: Object.keys(roleRangeOverrides).length > 0 ? guideRoleRangeOverrides : undefined,
+        hasPlacementOverride: placementRoleRangeOverridesByScope?.has(scope.id) ?? false,
+        marks: scopedNode.marks,
+      });
+      resolvedGridLayers =
+        directGridLayers ??
+        resolveCoordinateFrame(
+          { ...scopedNode, guides: scopedGridGuides },
+          buildCoordinateContext({ ...scopedNode, guides: scopedGridGuides }, dataView, scopedGridGuides, {
+            margin: mergeCompositionMargin(scopedLayout?.padding, options.layout?.margin),
+            labelGap: scopedLayout?.labelGap,
+            plotAreaOverride: rawResolution.plotArea,
+            ...(Object.keys(roleRangeOverrides).length > 0 ? { roleRangeOverrides, guideRoleRangeOverrides } : {}),
+            domainPaddingScope: scope.id,
+            paddingMarkDataViews: scopedMarkDataViews,
+            markDataViews: scopedMarkDataViews,
+            ...(Object.keys(roleMarkDataViews).length > 0 ? { roleMarkDataViews } : {}),
+          }),
+        ).gridLayers;
+    }
 
     const scopeContext = scopeContextOf(scope);
     const resolved = {
       scopeId: scope.id,
       ...rawResolution,
-      gridLayers: (gridResolution?.gridLayers ?? []).map(layer => withScopeContext(layer, scopeContext)),
+      gridLayers: resolvedGridLayers.map(layer => withScopeContext(layer, scopeContext)),
       axisLayers: rawResolution.axisLayers.map(layer => withScopeContext(layer, scopeContext)),
     };
 

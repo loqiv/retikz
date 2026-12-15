@@ -3,7 +3,6 @@ import { scaleLinear as d3ScaleLinear } from 'd3-scale';
 
 import { RetikzDataError } from '../error';
 import { resolveFieldPath } from '../model';
-import { finiteFieldValuesOf } from '../operators';
 import type { IRDataReducerOperation } from '../operators/reducer';
 import { BuiltinReducerOperationKind, resolveReducerComputation } from '../operators/reducer';
 import type { IRDataSelectorOperation, RowSelection } from '../operators/selector';
@@ -265,20 +264,34 @@ export const binMetricOperations = (
 ): NonNullable<IRDataBinTransform['params']['metrics']> => operation.params.metrics ?? [DEFAULT_BIN_COUNT_METRIC];
 
 /** 由策略计算分箱边界；count / step / thresholds 三策略互斥 */
-const binEdges = (operation: IRDataBinTransform, values: Array<number>): Array<number> => {
-  const strategies = [
-    operation.params.count !== undefined,
-    operation.params.step !== undefined,
-    operation.params.thresholds !== undefined,
-  ].filter(Boolean).length;
+const binEdges = (operation: IRDataBinTransform, rows: ReadonlyArray<DataRecord>): Array<number> => {
+  const strategies =
+    (operation.params.count !== undefined ? 1 : 0) +
+    (operation.params.step !== undefined ? 1 : 0) +
+    (operation.params.thresholds !== undefined ? 1 : 0);
   if (strategies > 1) {
     throw new RetikzDataError(
       'data: bin transform strategies count / step / thresholds are mutually exclusive; set at most one',
     );
   }
 
-  const [observedMin, observedMax] = values.length > 0 ? [Math.min(...values), Math.max(...values)] : [0, 0];
-  const [domainMin, domainMax] = operation.params.extent ?? [observedMin, observedMax];
+  let domainMin: number;
+  let domainMax: number;
+  if (operation.params.extent !== undefined) {
+    [domainMin, domainMax] = operation.params.extent;
+  } else {
+    let observedMin = Infinity;
+    let observedMax = -Infinity;
+    for (const row of rows) {
+      const value = resolveFieldPath(row, operation.params.field);
+      if (isFiniteNumber(value)) {
+        if (value < observedMin) observedMin = value;
+        if (value > observedMax) observedMax = value;
+      }
+    }
+    domainMin = observedMin === Infinity ? 0 : observedMin;
+    domainMax = observedMax === -Infinity ? 0 : observedMax;
+  }
 
   if (operation.params.thresholds !== undefined) {
     const interior = [...operation.params.thresholds]
@@ -342,27 +355,26 @@ export function* computeBin(
   const output: Array<DataRecord> = [];
 
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
-    const observed = finiteFieldValuesOf(group.rows, operation.params.field);
-    const edges = binEdges(operation, observed);
+    const edges = binEdges(operation, group.rows);
     const binCount = edges.length - 1;
     const buckets: Array<Array<DataRecord>> = Array.from({ length: binCount }, () => []);
+    const firstEdge = edges[0];
+    const lastEdge = edges[binCount];
 
     for (const row of group.rows) {
       const value = resolveFieldPath(row, operation.params.field);
-      if (!isFiniteNumber(value)) continue;
+      if (!isFiniteNumber(value) || value < firstEdge || value > lastEdge) continue;
 
-      let index = -1;
-
-      for (let i = 0; i < binCount; i++) {
-        const lo = edges[i];
-        const hi = edges[i + 1];
-        if (value >= lo && (value < hi || (i === binCount - 1 && value <= hi))) {
-          index = i;
-          break;
-        }
+      let low = 0;
+      let high = binCount - 1;
+      while (low < high) {
+        const mid = (low + high + 1) >> 1;
+        if (value >= edges[mid]) low = mid;
+        else high = mid - 1;
       }
-
-      if (index >= 0) buckets[index].push(row);
+      if (value >= edges[low] && (value < edges[low + 1] || (low === binCount - 1 && value <= edges[low + 1]))) {
+        buckets[low].push(row);
+      }
     }
 
     for (const [i, members] of buckets.entries()) {

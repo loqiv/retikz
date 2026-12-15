@@ -2,7 +2,7 @@ import { RetikzDataError } from '../error';
 import type { IRDataFieldDefinition } from '../model';
 import { BuiltinCategoryOrderMode, inferCategoryDomain } from '../model';
 import type { FieldOrderDefinition } from './contract';
-import { prepareCategoryComparator, resolveFieldOrderRegistry } from './definitions';
+import { DEFAULT_FIELD_ORDER_REGISTRY, isBuiltinAppearanceOrder, prepareCategoryComparator } from './definitions';
 
 /**
  * 校验字段模型中引用的具名分类排序规则是否均已注册
@@ -13,9 +13,10 @@ import { prepareCategoryComparator, resolveFieldOrderRegistry } from './definiti
  */
 export const assertFieldOrders = (
   model: ReadonlyArray<Pick<IRDataFieldDefinition, 'name' | 'order'>> | undefined,
-  registry: ReadonlyMap<string, FieldOrderDefinition> = resolveFieldOrderRegistry(),
+  registry: ReadonlyMap<string, FieldOrderDefinition> = DEFAULT_FIELD_ORDER_REGISTRY,
 ): void => {
-  for (const field of model ?? []) {
+  if (model === undefined || model.length === 0) return;
+  for (const field of model) {
     if (typeof field.order === 'string' && !registry.has(field.order)) {
       throw new RetikzDataError(`data: field "${field.name}" references unknown order "${field.order}"`, {
         path: field.name,
@@ -35,7 +36,7 @@ export const assertFieldOrders = (
 export const resolveCategoryDomain = (
   values: Array<unknown>,
   order: IRDataFieldDefinition['order'],
-  registry: ReadonlyMap<string, FieldOrderDefinition> = resolveFieldOrderRegistry(),
+  registry: ReadonlyMap<string, FieldOrderDefinition> = DEFAULT_FIELD_ORDER_REGISTRY,
 ): Array<string | number> => {
   const categories = inferCategoryDomain(values);
   if (Array.isArray(order)) {
@@ -45,6 +46,7 @@ export const resolveCategoryDomain = (
   const name = order ?? BuiltinCategoryOrderMode.Appearance;
   const definition = registry.get(name);
   if (definition === undefined) throw new RetikzDataError(`data: unknown field order "${name}"`);
+  if (isBuiltinAppearanceOrder(definition) || categories.length <= 1) return categories;
   const context = { values: categories };
   const compare = prepareCategoryComparator(definition, context);
   return [...categories].sort((a, b) => {

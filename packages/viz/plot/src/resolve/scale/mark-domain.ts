@@ -4,6 +4,7 @@ import type {
   CoordinateFrame,
   DomainPaddingScale,
   DomainPaddingTarget,
+  MarkChannels,
   MarkPositionResolution,
   PositionScale,
 } from '../../contract';
@@ -141,7 +142,16 @@ const calculateGroupPadding = (
 export const createMarkPaddingContext = (
   channels: ChannelResolveContext,
   place?: (view: MarkDataView, frame: CoordinateFrame) => MarkPositionResolution | undefined,
+  resolveChannels?: (view: MarkDataView) => MarkChannels,
 ) => {
+  const resolveViewChannels =
+    resolveChannels ??
+    ((view: MarkDataView): MarkChannels =>
+      resolveMarkChannels(view.mark, {
+        ...channels,
+        rows: view.dataView.rows,
+        model: view.dataView.model,
+      }));
   const identities = new WeakMap<Array<DataRecord>, number>();
   let nextIdentity = 0;
   let revision = 0;
@@ -166,11 +176,7 @@ export const createMarkPaddingContext = (
   return {
     // 使用尺寸通道的实际输出确定留白上界，包含自定义映射的观测结果
     maximumRadiusOf: (view: MarkDataView): number => {
-      const resolved = resolveMarkChannels(view.mark, {
-        ...channels,
-        rows: view.dataView.rows,
-        model: view.dataView.model,
-      });
+      const resolved = resolveViewChannels(view);
       const descriptor = resolved.descriptors?.find(item => item.channel === 'size');
       const delivery = resolved.nodeDeliveries?.find(item => item.channel === 'size');
       let maximum = 0;
@@ -262,7 +268,7 @@ export const createMarkPaddingContext = (
       if (resolved.definition.domainPadding === undefined)
         throw new RetikzPlotError(`mark "${view.mark.id}" has no domainPadding capability`);
 
-      const markChannels = resolveMarkChannels(view.mark, { ...channels, ...view.dataView });
+      const markChannels = resolveViewChannels(view);
       const result = resolved.definition.domainPadding(
         resolved.operation as never,
         resolveMarkInstances(resolved, view.dataView.rows),

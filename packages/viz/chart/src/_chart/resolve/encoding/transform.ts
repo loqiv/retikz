@@ -121,6 +121,8 @@ const assertExtensionTransformConflicts = (
   context: ChartEncodingResolveContext,
   records: ReadonlyArray<ChartAggregateOperation>,
 ): void => {
+  if (records.length === 0) return;
+
   const extensionTransforms = context.source.plotExtension?.transform ?? [];
   if (extensionTransforms.length === 0) return;
 
@@ -207,6 +209,10 @@ export const resolveChartEncodingTransforms = <
     const resolved = parseAggregateMapping(context, consumer, mapping);
     aggregateMappings.push({ slot, ...resolved });
     directEncodings[slot] = { field: resolved.descriptor.field } satisfies ChartResolvedFieldMapping;
+  }
+
+  if (aggregateMappings.length === 0) {
+    return { encodings: directEncodings, records: [] };
   }
 
   const groupBy: Array<string> = [];

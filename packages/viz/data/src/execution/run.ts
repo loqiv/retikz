@@ -119,7 +119,6 @@ export class TransformExecution<TSource> implements DataTransformExecution {
 
     const result = current.result;
     assertDataExecutionActive(signal);
-    assertDataTransformResult(resolution.stages.at(-1)?.outputModel ?? resolution.inputModel, result);
 
     return {
       ...result,

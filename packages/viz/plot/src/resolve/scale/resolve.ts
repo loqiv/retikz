@@ -76,8 +76,6 @@ export const resolveBuiltinPositionOperation = (
 ): IRPlotScaleOperation => {
   if (!isBuiltinScaleOperation(operation)) return operation;
 
-  const numericValues = values.filter(isFiniteNumber);
-
   switch (operation.type) {
     case BuiltinPlotScale.Linear:
       return {
@@ -85,22 +83,26 @@ export const resolveBuiltinPositionOperation = (
         domain: resolvePaddedDomain({
           scaleName: operation.name,
           family: 'linear',
-          domain: operation.domain ?? safeExtent(numericValues),
+          domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
           range: operation.range ?? fallbackRange,
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
         }),
       };
     case BuiltinPlotScale.Log: {
-      const positiveValues = numericValues.filter(value => value > 0);
-      const [lo, hi] = positiveValues.length === 0 ? [1, 10] : safeExtent(positiveValues);
+      const domain =
+        operation.domain ??
+        (() => {
+          const positiveValues = values.filter((value): value is number => isFiniteNumber(value) && value > 0);
+          return positiveValues.length === 0 ? ([1, 10] as const) : safeExtent(positiveValues);
+        })();
 
       return {
         ...operation,
         domain: resolvePaddedDomain({
           scaleName: operation.name,
           family: 'log',
-          domain: operation.domain ?? [lo, hi],
+          domain,
           range: operation.range ?? fallbackRange,
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
@@ -109,7 +111,7 @@ export const resolveBuiltinPositionOperation = (
       };
     }
     case BuiltinPlotScale.Pow: {
-      const sourceDomain = operation.domain ?? safeExtent(numericValues);
+      const sourceDomain = operation.domain ?? safeExtent(values.filter(isFiniteNumber));
       const exponent = operation.exponent ?? DEFAULT_POW_EXPONENT;
       if (!Number.isInteger(exponent) && (sourceDomain[0] < 0 || sourceDomain[1] < 0)) {
         throw new RetikzPlotError(
@@ -136,7 +138,9 @@ export const resolveBuiltinPositionOperation = (
         domain: resolvePaddedDomain({
           scaleName: operation.name,
           family: 'sqrt',
-          domain: operation.domain ?? safeExtent(numericValues.filter(value => value >= 0)),
+          domain:
+            operation.domain ??
+            safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
           range: operation.range ?? fallbackRange,
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
@@ -148,7 +152,7 @@ export const resolveBuiltinPositionOperation = (
         domain: resolvePaddedDomain({
           scaleName: operation.name,
           family: 'symlog',
-          domain: operation.domain ?? safeExtent(numericValues),
+          domain: operation.domain ?? safeExtent(values.filter(isFiniteNumber)),
           range: operation.range ?? fallbackRange,
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
@@ -161,20 +165,23 @@ export const resolveBuiltinPositionOperation = (
         domain: resolvePaddedDomain({
           scaleName: operation.name,
           family: 'radial',
-          domain: operation.domain ?? safeExtent(numericValues.filter(value => value >= 0)),
+          domain:
+            operation.domain ??
+            safeExtent(values.filter((value): value is number => isFiniteNumber(value) && value >= 0)),
           range: operation.range ?? fallbackRange,
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,
         }),
       };
     case BuiltinPlotScale.Time: {
-      const stamps = values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== null);
+      const domain =
+        operation.domain ?? safeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== null));
       return {
         ...operation,
         domain: resolvePaddedDomain({
           scaleName: operation.name,
           family: 'time',
-          domain: operation.domain ?? safeExtent(stamps),
+          domain,
           range: fallbackRange,
           domainPadding: operation.domainPadding,
           singleValueSpan: operation.singleValueSpan,

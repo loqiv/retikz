@@ -1,3 +1,5 @@
+import { isFiniteNumber } from '@retikz/math';
+
 import { resolveFieldPath } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
 import type { DataRecord } from '../../shared';
@@ -17,20 +19,54 @@ const selectTopBottomRows = (
 
   const threshold = resolveFieldPath(selected[selected.length - 1], operation.by);
   if (operation.tie === RowSelectorTie.All) {
-    for (const row of ranked.slice(operation.n)) {
+    for (let index = operation.n; index < ranked.length; index++) {
+      const row = ranked[index];
       if (resolveFieldPath(row, operation.by) !== threshold) break;
       selected.push(row);
     }
   }
 
   if (operation.tie === RowSelectorTie.Last) {
-    for (const row of ranked.slice(operation.n)) {
+    for (let index = operation.n; index < ranked.length; index++) {
+      const row = ranked[index];
       if (resolveFieldPath(row, operation.by) !== threshold) break;
       selected[selected.length - 1] = row;
     }
   }
 
   return selected;
+};
+
+/** 单遍 O(N) 按数值字段极值选择行，支持 first / last / all 并列策略 */
+const selectNumericExtremum = (
+  rows: Array<DataRecord>,
+  by: string,
+  tie: RowSelectorTie | undefined,
+  findMax: boolean,
+): Array<{ row: DataRecord; rank: number }> => {
+  let bestValue = findMax ? -Infinity : Infinity;
+  let bestRow: DataRecord | undefined;
+  let allBest: Array<DataRecord> | undefined;
+
+  for (const row of rows) {
+    const value = resolveFieldPath(row, by);
+    if (!isFiniteNumber(value)) continue;
+
+    if (bestRow === undefined || (findMax ? value > bestValue : value < bestValue)) {
+      bestValue = value;
+      bestRow = row;
+      if (tie === RowSelectorTie.All) allBest = [row];
+    } else if (value === bestValue) {
+      if (tie === RowSelectorTie.All) allBest!.push(row);
+      else if (tie === RowSelectorTie.Last) bestRow = row;
+    }
+  }
+
+  if (bestRow === undefined) return [];
+  if (tie === RowSelectorTie.All && allBest !== undefined) {
+    return allBest.map((row, index) => ({ row, rank: index + 1 }));
+  }
+  return [{ row: bestRow, rank: 1 }];
 };
 
 /** min selector definition：选择数值最小的原始行 */
@@ -42,27 +78,7 @@ const minSelectorDefinition = defineRowSelector({
 /** 与 minSelectorDefinition 共享语义的内置计算 */
 const minSelectorImplementation = defineRowSelectorImplementation({
   definition: minSelectorDefinition,
-  select: (rows, operation) => {
-    const ranked = rankedByNumericField(rows, operation.by, DataSortOrder.Ascending);
-    if (ranked.length === 0) return [];
-    if (operation.tie === RowSelectorTie.All) {
-      const value = resolveFieldPath(ranked[0], operation.by);
-      return ranked
-        .filter(row => resolveFieldPath(row, operation.by) === value)
-        .map((row, index) => ({ row, rank: index + 1 }));
-    }
-
-    const row =
-      operation.tie === RowSelectorTie.Last
-        ? ([...ranked]
-            .reverse()
-            .find(
-              candidate => resolveFieldPath(candidate, operation.by) === resolveFieldPath(ranked[0], operation.by),
-            ) ?? ranked[0])
-        : ranked[0];
-
-    return [{ row, rank: 1 }];
-  },
+  select: (rows, operation) => selectNumericExtremum(rows, operation.by, operation.tie, false),
 });
 
 /** max selector definition：选择数值最大的原始行 */
@@ -74,27 +90,7 @@ const maxSelectorDefinition = defineRowSelector({
 /** 与 maxSelectorDefinition 共享语义的内置计算 */
 const maxSelectorImplementation = defineRowSelectorImplementation({
   definition: maxSelectorDefinition,
-  select: (rows, operation) => {
-    const ranked = rankedByNumericField(rows, operation.by, DataSortOrder.Descending);
-    if (ranked.length === 0) return [];
-    if (operation.tie === RowSelectorTie.All) {
-      const value = resolveFieldPath(ranked[0], operation.by);
-      return ranked
-        .filter(row => resolveFieldPath(row, operation.by) === value)
-        .map((row, index) => ({ row, rank: index + 1 }));
-    }
-
-    const row =
-      operation.tie === RowSelectorTie.Last
-        ? ([...ranked]
-            .reverse()
-            .find(
-              candidate => resolveFieldPath(candidate, operation.by) === resolveFieldPath(ranked[0], operation.by),
-            ) ?? ranked[0])
-        : ranked[0];
-
-    return [{ row, rank: 1 }];
-  },
+  select: (rows, operation) => selectNumericExtremum(rows, operation.by, operation.tie, true),
 });
 
 /** first selector definition：选择输入顺序或稳定排序后的首行 */
@@ -107,8 +103,10 @@ const firstSelectorDefinition = defineRowSelector({
 const firstSelectorImplementation = defineRowSelectorImplementation({
   definition: firstSelectorDefinition,
   select: (rows, operation) => {
+    if (rows.length === 0) return [];
+    if (operation.orderBy === undefined || operation.orderBy.length === 0) return [{ row: rows[0], rank: 1 }];
     const ordered = orderRows(rows, operation.orderBy);
-    return ordered.length === 0 ? [] : [{ row: ordered[0], rank: 1 }];
+    return [{ row: ordered[0], rank: 1 }];
   },
 });
 
@@ -122,8 +120,11 @@ const lastSelectorDefinition = defineRowSelector({
 const lastSelectorImplementation = defineRowSelectorImplementation({
   definition: lastSelectorDefinition,
   select: (rows, operation) => {
+    if (rows.length === 0) return [];
+    if (operation.orderBy === undefined || operation.orderBy.length === 0)
+      return [{ row: rows[rows.length - 1], rank: 1 }];
     const ordered = orderRows(rows, operation.orderBy);
-    return ordered.length === 0 ? [] : [{ row: ordered[ordered.length - 1], rank: 1 }];
+    return [{ row: ordered[ordered.length - 1], rank: 1 }];
   },
 });
 
@@ -169,8 +170,9 @@ const nthSelectorDefinition = defineRowSelector({
 const nthSelectorImplementation = defineRowSelectorImplementation({
   definition: nthSelectorDefinition,
   select: (rows, operation) => {
+    if (operation.index >= rows.length) return [];
     const ordered = orderRows(rows, operation.orderBy);
-    return operation.index >= ordered.length ? [] : [{ row: ordered[operation.index], rank: operation.index + 1 }];
+    return [{ row: ordered[operation.index], rank: operation.index + 1 }];
   },
 });
 

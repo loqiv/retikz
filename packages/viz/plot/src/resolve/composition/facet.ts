@@ -146,7 +146,12 @@ export const resolveFacetPanels = (
     const rowValue = facetTupleOf(row, facet.row);
     const columnValue = facetTupleOf(row, facet.column);
     const key = `${facetValueKey(rowValue)}\u0000${facetValueKey(columnValue)}`;
-    groups.set(key, [...(groups.get(key) ?? []), row]);
+    let group = groups.get(key);
+    if (group === undefined) {
+      group = [];
+      groups.set(key, group);
+    }
+    group.push(row);
   }
 
   const panels: Array<FacetPanel> = [];

@@ -258,29 +258,32 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
     const yTicks: TickSet | undefined = yAxis
       ? (ctx.collectAxisTicks('y') ?? ctx.resolveGuideTicks(yScale, yAxis.ticks, yAxis.tickLabels || undefined))
       : undefined;
-    const layoutXTicks = xAxis
-      ? ctx.resolveVisibleGuideTicks(xTicks ?? EMPTY_TICKS, xAxis.ticks, value => xScale.coordinate(value))
-      : undefined;
-    const layoutYTicks = yAxis
-      ? ctx.resolveVisibleGuideTicks(yTicks ?? EMPTY_TICKS, yAxis.ticks, value => yScale.coordinate(value))
-      : undefined;
+    const layoutXTicks =
+      ctx.plotAreaOverride === undefined && xAxis
+        ? ctx.resolveVisibleGuideTicks(xTicks ?? EMPTY_TICKS, xAxis.ticks, value => xScale.coordinate(value))
+        : undefined;
+    const layoutYTicks =
+      ctx.plotAreaOverride === undefined && yAxis
+        ? ctx.resolveVisibleGuideTicks(yTicks ?? EMPTY_TICKS, yAxis.ticks, value => yScale.coordinate(value))
+        : undefined;
 
     let plotArea: BoundsRect = { x: 0, y: 0, width: ctx.width, height: ctx.height };
     let lowered: Array<LoweredGuide> = [];
     let guideReserve: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
     for (let pass = 0; pass < MAX_GUIDE_LAYOUT_PASSES; pass += 1) {
-      const computed = layoutPlotArea({
-        size: { width: ctx.width, height: ctx.height },
-        axes: ctx.axisGuides.map(guide => ({
-          guide,
-          ticks: (guide.dimension === 'x' ? layoutXTicks : layoutYTicks) ?? EMPTY_TICKS,
-        })),
-        text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
-        reserve: addMarginReserve(ctx.legendReserve, addMarginReserve(ctx.layoutReserve, guideReserve)),
-        margin: ctx.margin,
-      });
-      plotArea = ctx.plotAreaOverride ?? computed.plotArea;
+      plotArea =
+        ctx.plotAreaOverride ??
+        layoutPlotArea({
+          size: { width: ctx.width, height: ctx.height },
+          axes: ctx.axisGuides.map(guide => ({
+            guide,
+            ticks: (guide.dimension === 'x' ? layoutXTicks : layoutYTicks) ?? EMPTY_TICKS,
+          })),
+          text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
+          reserve: addMarginReserve(ctx.legendReserve, addMarginReserve(ctx.layoutReserve, guideReserve)),
+          margin: ctx.margin,
+        }).plotArea;
 
       if (!hasExplicitContinuousRange(xScaleDef)) xScale.setRange([plotArea.x, plotArea.x + plotArea.width]);
       if (!hasExplicitContinuousRange(yScaleDef)) yScale.setRange([plotArea.y + plotArea.height, plotArea.y]);
@@ -360,25 +363,23 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
     const ticks: TickSet | undefined = axis
       ? (ctx.collectAxisTicks('x') ?? ctx.resolveGuideTicks(scale, axis.ticks, axis.tickLabels || undefined))
       : undefined;
-    const layoutTicks = axis
-      ? ctx.resolveVisibleGuideTicks(ticks ?? EMPTY_TICKS, axis.ticks, value => scale.coordinate(value))
-      : undefined;
-    const computed = layoutPlotArea({
-      size: { width: ctx.width, height: ctx.height },
-      // 一维轴按屏幕方向参与基础占位，保留其使用缺省标签样式的测量语义
-      axes: axis
-        ? [
-            {
-              guide: { ...axis, dimension: horizontal ? 'x' : 'y', tickLabels: undefined },
-              ticks: layoutTicks ?? EMPTY_TICKS,
-            },
-          ]
-        : [],
-      text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
-      reserve: addMarginReserve(ctx.legendReserve, ctx.layoutReserve),
-      margin: ctx.margin,
-    });
-    const plotArea = ctx.plotAreaOverride ?? computed.plotArea;
+    const plotArea =
+      ctx.plotAreaOverride ??
+      layoutPlotArea({
+        size: { width: ctx.width, height: ctx.height },
+        // 一维轴按屏幕方向参与基础占位，保留其使用缺省标签样式的测量语义
+        axes: axis
+          ? [
+              {
+                guide: { ...axis, dimension: horizontal ? 'x' : 'y', tickLabels: undefined },
+                ticks: ctx.resolveVisibleGuideTicks(ticks ?? EMPTY_TICKS, axis.ticks, value => scale.coordinate(value)),
+              },
+            ]
+          : [],
+        text: { fontSize: ctx.fontSize, measure: ctx.textMeasurer },
+        reserve: addMarginReserve(ctx.legendReserve, ctx.layoutReserve),
+        margin: ctx.margin,
+      }).plotArea;
     if (horizontal) scale.setRange([plotArea.x, plotArea.x + plotArea.width]);
     else scale.setRange([plotArea.y + plotArea.height, plotArea.y]);
     const rangeOverride = ctx.roleRangeOverrides?.x;

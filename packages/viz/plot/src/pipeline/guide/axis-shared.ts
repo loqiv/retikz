@@ -83,6 +83,9 @@ const axisShapeTickMarkOf = (guide: IRPlotAxisGuide): AxisShapeTickMarkToken | n
   return mark !== undefined && mark !== false && mark.kind !== AxisTickMarkKind.Line ? mark : null;
 };
 
+/** 判断坐标轴是否启用了非线段形状刻度标记 */
+export const hasAxisTickShape = (guide: IRPlotAxisGuide): boolean => axisShapeTickMarkOf(guide) !== null;
+
 const shapeMarkSizeOf = (mark: AxisShapeTickMarkToken): { width: number; height: number; offset: number } => {
   const size = mark.size ?? 4;
   const width = mark.width ?? size;

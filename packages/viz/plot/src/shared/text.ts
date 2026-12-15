@@ -41,12 +41,26 @@ const textProbeOf = (node: IRNode, fontSize: number): IRNode => ({
  * @param context 当前复合节点的 Core 编译上下文
  * @returns 基于该上下文测量未旋转标签尺寸的函数
  */
-export const createPlotTextMeasurer =
-  (context: CompositeCompileContext): PlotLabelMeasure =>
-  (node, fontSize) => {
+export const createPlotTextMeasurer = (context: CompositeCompileContext): PlotLabelMeasure => {
+  const cache = new Map<string, Pick<BoundsRect, 'width' | 'height'>>();
+
+  return (node, fontSize) => {
+    const font = node.style?.font;
+    const layout = node.layout;
+    const key =
+      typeof node.text === 'string' && font === undefined && layout === undefined
+        ? `s:${fontSize}:${node.text}`
+        : JSON.stringify([node.text, font === undefined ? fontSize : { ...font, size: font.size ?? fontSize }, layout]);
+    const cached = cache.get(key);
+    if (cached !== undefined) return cached;
+
     const probe = context.layoutChild(textProbeOf(node, fontSize), naturalLayoutProposal);
-    return probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result.visualBounds;
+    const bounds =
+      probe.kind === LayoutChildProbeKind.Failed ? context.raise(probe.failure) : probe.result.visualBounds;
+    cache.set(key, bounds);
+    return bounds;
   };
+};
 
 /** 轴与图例共用的文字外观配置 */
 export type GuideTextStyle = Partial<

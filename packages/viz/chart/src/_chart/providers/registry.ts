@@ -7,7 +7,7 @@ import {
 import { createReadonlyMap } from '@retikz/foundation';
 import { resolveCoordinateRegistry, resolveScaleRegistry } from '@retikz/plot';
 import type { ZodType } from 'zod';
-import { union, ZodLiteral, ZodObject } from 'zod';
+import { NEVER, union, unknown, ZodLiteral, ZodObject } from 'zod';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { CHART_NAMESPACE } from '../constants';
@@ -206,10 +206,22 @@ const sharedRuntimeDefinitionsOf = (
   return shared;
 };
 
+let defaultEncodingRuntime: ChartEncodingRuntime | undefined;
+
 /** 复用 Data 与 Plot 注册表解析器建立 Chart 编码运行期定义映射 */
 const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): ChartEncodingRuntime => {
+  const isDefault =
+    definitions.transforms === undefined &&
+    definitions.regressions === undefined &&
+    definitions.statisticsReducers === undefined &&
+    definitions.rowSelectors === undefined &&
+    definitions.scales === undefined &&
+    definitions.channels === undefined &&
+    definitions.coordinates === undefined;
+  if (isDefault && defaultEncodingRuntime !== undefined) return defaultEncodingRuntime;
+
   try {
-    return Object.freeze({
+    const runtime = Object.freeze({
       transforms: createReadonlyMap(resolveTransformRegistry(definitions.transforms)),
       regressions: createReadonlyMap(resolveRegressionRegistry(definitions.regressions)),
       reducers: createReadonlyMap(resolveStatisticsReducerRegistry(definitions.statisticsReducers)),
@@ -218,6 +230,8 @@ const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): Cha
       channels: definitions.channels,
       coordinates: createReadonlyMap(resolveCoordinateRegistry(definitions.coordinates)),
     });
+    if (isDefault) defaultEncodingRuntime = runtime;
+    return runtime;
   } catch (error) {
     throw invalidRegistry('Chart provider contains invalid runtime Definitions', ['runtimeDefinitions'], error);
   }
@@ -280,10 +294,30 @@ export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
   const runtime = resolveEncodingRuntime(sharedRuntimeDefinitionsOf([...seenContributions]));
 
   const schemas = [...recipes.values()].map(recipe => recipe.schema);
+  const fallbackUnion =
+    schemas.length === 1
+      ? undefined
+      : union(schemas as [ZodType<IRChartSource>, ZodType<IRChartSource>, ...Array<ZodType<IRChartSource>>]);
   const schema: ZodType<IRChartSource> =
     schemas.length === 1
       ? schemas[0]
-      : union(schemas as [ZodType<IRChartSource>, ZodType<IRChartSource>, ...Array<ZodType<IRChartSource>>]);
+      : unknown().transform((input, ctx) => {
+          const chartType =
+            typeof input === 'object' &&
+            input !== null &&
+            'recipe' in input &&
+            typeof input.recipe === 'object' &&
+            input.recipe !== null &&
+            'chartType' in input.recipe &&
+            typeof input.recipe.chartType === 'string'
+              ? input.recipe.chartType
+              : undefined;
+          const target = chartType !== undefined ? recipeMap.get(chartType)?.schema : undefined;
+          const result = (target ?? fallbackUnion!).safeParse(input);
+          if (result.success) return result.data;
+          for (const issue of result.error.issues) ctx.addIssue(issue as never);
+          return NEVER;
+        });
 
   return Object.freeze({
     family,

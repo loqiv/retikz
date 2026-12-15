@@ -31,6 +31,7 @@ export const resolvePlotDataScopes = (
   options: PlotsLoweringOptions,
   lineageOptions?: DataLineageOptions,
   preparedData?: PreparedPlotData,
+  skipRootMarks = false,
 ) => {
   if (preparedData === undefined && !Object.hasOwn(datasets, node.data.reference)) {
     throw new RetikzPlotError(`plot: dataset "${node.data.reference}" not found in provided datasets`);
@@ -186,9 +187,11 @@ export const resolvePlotDataScopes = (
     return result;
   };
 
-  const rootMarkResults = node.marks.map((mark, markIndex) =>
-    resolveMarkTransform(mark, markIndex, rootDataView, preparedData?.marks[markIndex]),
-  );
+  const rootMarkResults = skipRootMarks
+    ? []
+    : node.marks.map((mark, markIndex) =>
+        resolveMarkTransform(mark, markIndex, rootDataView, preparedData?.marks[markIndex]),
+      );
 
   return {
     rootDataView,

@@ -265,13 +265,24 @@ export const resolveCoordinateFrame = (
   };
 
   const automaticPadding = new Map<string, PointPaddingResolution>();
+  const resolvedScaleCache = new Map<string, IRPlotScaleOperation>();
   const roleByScale = new WeakMap<IRPlotScaleOperation, DimensionRole>();
   const resolveScaleWithPadding = (
     role: DimensionRole,
     scaleName: string | undefined,
     values: Array<unknown>,
+    valuesIdentity?: string,
   ): IRPlotScaleOperation => {
+    const cacheKey = valuesIdentity === undefined ? undefined : `${role}|${scaleName ?? ''}|${valuesIdentity}`;
+    if (cacheKey !== undefined) {
+      const cached = resolvedScaleCache.get(cacheKey);
+      if (cached !== undefined) return cached;
+    }
     const operation = resolveScaleForRole(role, scaleName, roleChannelOf(role), values);
+    const cacheAndReturn = (result: IRPlotScaleOperation): IRPlotScaleOperation => {
+      if (cacheKey !== undefined) resolvedScaleCache.set(cacheKey, result);
+      return result;
+    };
     const explicit = 'domainPadding' in operation ? operation.domainPadding : undefined;
     if (
       typeof explicit === 'number' ||
@@ -280,7 +291,7 @@ export const resolveCoordinateFrame = (
           explicit.kind === 'mark' ||
           (explicit.lower !== undefined && explicit.upper !== undefined)))
     ) {
-      return operation;
+      return cacheAndReturn(operation);
     }
 
     const rawRange = 'range' in operation ? operation.range : undefined;
@@ -316,7 +327,7 @@ export const resolveCoordinateFrame = (
         coordinateDefinition.domainPadding?.roles.includes(role) &&
         scaleDefinition !== undefined)
     ) {
-      return {
+      return cacheAndReturn({
         ...operation,
         domainPadding: {
           kind: 'mark',
@@ -324,19 +335,19 @@ export const resolveCoordinateFrame = (
           ...(explicit?.lower === undefined ? {} : { lower: explicit.lower }),
           ...(explicit?.upper === undefined ? {} : { upper: explicit.upper }),
         },
-      };
+      });
     }
 
-    if (automatic.minimum.lower === 0 && automatic.minimum.upper === 0) return operation;
+    if (automatic.minimum.lower === 0 && automatic.minimum.upper === 0) return cacheAndReturn(operation);
 
-    return {
+    return cacheAndReturn({
       ...operation,
       domainPadding: {
         kind: 'range',
         lower: explicit?.lower ?? automatic.minimum.lower,
         upper: explicit?.upper ?? automatic.minimum.upper,
       },
-    };
+    });
   };
 
   // 由 coordinateDefinition.resolve 产出后回填，供惰性 domainPadding samples() 在求值期读取
@@ -351,13 +362,24 @@ export const resolveCoordinateFrame = (
     return paddingFrameRef.current;
   };
 
+  const valuesIdentityByArray = new WeakMap<Array<unknown>, string>();
+  const collectTrackedValues = (
+    role: DimensionRole,
+    axis: 'primary' | 'secondary' | undefined,
+    includeBaseline: boolean,
+  ): Array<unknown> => {
+    const values = collectValues(role, axis, includeBaseline);
+    valuesIdentityByArray.set(values, `${role}|${axis ?? ''}|${includeBaseline ? 1 : 0}`);
+    return values;
+  };
+
   const resolveScaleForDefinitionRole = (
     role: DimensionRole,
     scaleName: string | undefined,
     values: Array<unknown>,
   ): IRPlotScaleOperation => {
     // 同一 Source 尺度可用于多个角色，各角色拥有独立的输出方向和范围
-    const operation = { ...resolveScaleWithPadding(role, scaleName, values) };
+    const operation = { ...resolveScaleWithPadding(role, scaleName, values, valuesIdentityByArray.get(values)) };
     roleByScale.set(operation, role);
     return operation;
   };
@@ -365,8 +387,10 @@ export const resolveCoordinateFrame = (
   const paddedScales = new Map<string, PositionScale>();
   const parsedCoordinateOperation = coordinateDefinition.schema.parse(coordinateOperation) as IRPlotCoordinateOperation;
   const coordinateScaleNames = readCoordinateScaleNames(coordinateDefinition, parsedCoordinateOperation);
+  const roleAxisFor = (role: DimensionRole): 'primary' | 'secondary' | undefined =>
+    role === 'x' ? 'primary' : role === 'y' ? 'secondary' : undefined;
   const hasMarkPadding = roles.some(role => {
-    const values = collectValues(role, undefined, role === 'y');
+    const values = collectTrackedValues(role, roleAxisFor(role), role === 'y');
     const scale = resolveScaleForDefinitionRole(role, coordinateScaleNames[role], values);
     return markDomainPaddingOf(scale) !== undefined;
   });
@@ -380,7 +404,7 @@ export const resolveCoordinateFrame = (
       if (!coordinateDefinition.domainPadding.roles.includes(role))
         throw new RetikzPlotError(`coordinate role "${role}" does not support mark domainPadding`);
 
-      const values = collectValues(role, role === 'x' ? 'primary' : 'secondary', role === 'y');
+      const values = collectTrackedValues(role, roleAxisFor(role), role === 'y');
       const scaleName = coordinateScaleNames[role];
       const operation = resolveScaleForDefinitionRole(
         role,
@@ -578,8 +602,8 @@ export const resolveCoordinateFrame = (
     ...(roleRangeOverrides !== undefined ? { roleRangeOverrides } : {}),
     ...(guideRoleRangeOverrides !== undefined ? { guideRoleRangeOverrides } : {}),
     ...(provenance !== undefined ? { provenance } : {}),
-    collectRoleValues: (role, opts) => collectValues(role, undefined, opts?.includeBaseline ?? false),
-    collectPositionValues: (role, opts) => collectValues(role, opts?.axis, opts?.includeBaseline ?? false),
+    collectRoleValues: (role, opts) => collectTrackedValues(role, undefined, opts?.includeBaseline ?? false),
+    collectPositionValues: (role, opts) => collectTrackedValues(role, opts?.axis, opts?.includeBaseline ?? false),
     collectAxisTicks,
     resolveGuideTicks,
     resolveVisibleGuideTicks,

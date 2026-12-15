@@ -46,24 +46,32 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
   const startField = operation.params.startField ?? DEFAULT_START_FIELD;
   const endField = operation.params.endField ?? DEFAULT_END_FIELD;
   const offset: StackOffset = operation.params.offset ?? StackOffset.Zero;
+
+  if (offset === StackOffset.Overlap) {
+    return rows.map(row => {
+      const value = resolveFieldPath(row, operation.params.y);
+      return { ...row, [startField]: 0, [endField]: isFiniteNumber(value) ? value : 0 };
+    });
+  }
+
   const groupByField = operation.params.groupBy;
-  const seriesOrder =
-    groupByField === undefined ? [] : inferCategoryDomain(rows.map(row => resolveFieldPath(row, groupByField)));
-  const seriesRank = new Map(seriesOrder.map((series, index) => [series, index] as const));
-
-  const rankOf = (row: DataRecord): number => {
-    if (groupByField === undefined) return 0;
-
-    const series = resolveFieldPath(row, groupByField);
-    if (typeof series !== 'string' && typeof series !== 'number') return seriesOrder.length;
-
-    return seriesRank.get(series) ?? seriesOrder.length;
-  };
+  let ranks: Array<number> | undefined;
+  if (groupByField !== undefined) {
+    const seriesValues = rows.map(row => resolveFieldPath(row, groupByField));
+    const seriesOrder = inferCategoryDomain(seriesValues);
+    const seriesRank = new Map(seriesOrder.map((series, index) => [series, index] as const));
+    ranks = seriesValues.map(series =>
+      typeof series === 'string' || typeof series === 'number'
+        ? (seriesRank.get(series) ?? seriesOrder.length)
+        : seriesOrder.length,
+    );
+  }
 
   const groups = new Map<unknown, Array<number>>();
   const SINGLE_CHAIN_KEY = Symbol('single-chain');
 
-  for (const [rowIndex, row] of rows.entries()) {
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+    const row = rows[rowIndex];
     const key = operation.params.x === undefined ? SINGLE_CHAIN_KEY : resolveFieldPath(row, operation.params.x);
     const bucket = groups.get(key);
     if (bucket) bucket.push(rowIndex);
@@ -72,7 +80,10 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
 
   const output = new Array<DataRecord>(rows.length);
   for (const positions of groups.values()) {
-    positions.sort((a, b) => rankOf(rows[a]) - rankOf(rows[b]));
+    if (ranks !== undefined && positions.length > 1) {
+      const rankTable = ranks;
+      positions.sort((a, b) => rankTable[a] - rankTable[b]);
+    }
     const values = positions.map(index => {
       const value = resolveFieldPath(rows[index], operation.params.y);
       return isFiniteNumber(value) ? value : 0;
@@ -85,11 +96,6 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
       throw new RetikzDataError(
         `data: stack transform offset "normalize" does not support negative values in field "${operation.params.y}"; use offset "diverging" for signed data`,
       );
-    }
-
-    if (offset === StackOffset.Overlap) {
-      positions.forEach((position, index) => writeBounds(position, 0, values[index]));
-      continue;
     }
 
     if (offset === StackOffset.Diverging) {
@@ -109,7 +115,10 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
       continue;
     }
 
-    const total = values.reduce((sum, value) => sum + value, 0);
+    const total =
+      offset === StackOffset.Normalize || offset === StackOffset.Center
+        ? values.reduce((sum, value) => sum + value, 0)
+        : 0;
     const scale = offset === StackOffset.Normalize ? (total === 0 ? 0 : 1 / total) : 1;
     let cumulative = offset === StackOffset.Center ? (-total * scale) / 2 : 0;
     positions.forEach((position, index) => {
@@ -131,13 +140,33 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
 export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormalizeTransform): Array<DataRecord> => {
   const outField = operation.params.as ?? operation.params.field;
   const scale = operation.params.basis === NormalizeBasis.Percent ? 100 : 1;
-  const sums = new Map<string, number>();
-  const keyOf = (row: DataRecord): string =>
-    operation.params.groupBy === undefined
-      ? ''
-      : JSON.stringify(operation.params.groupBy.map(field => resolveFieldPath(row, field) ?? null));
+  const groupBy = operation.params.groupBy;
+  const segments = new Array<number>(rows.length);
 
-  for (const row of rows) {
+  if (groupBy === undefined) {
+    let sum = 0;
+    for (let index = 0; index < rows.length; index++) {
+      const value = resolveFieldPath(rows[index], operation.params.field);
+      if (isFiniteNumber(value) && value < 0) {
+        throw new RetikzDataError(
+          `data: normalize transform does not support negative values in field "${operation.params.field}"; handle signed data before normalization`,
+        );
+      }
+      const segment = isFiniteNumber(value) ? value : 0;
+      segments[index] = segment;
+      sum += segment;
+    }
+    return rows.map((row, index) => ({
+      ...row,
+      [outField]: sum === 0 ? 0 : (segments[index] / sum) * scale,
+    }));
+  }
+
+  const sums = new Map<string, number>();
+  const keys = new Array<string>(rows.length);
+
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
     const value = resolveFieldPath(row, operation.params.field);
     if (isFiniteNumber(value) && value < 0) {
       throw new RetikzDataError(
@@ -146,15 +175,15 @@ export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormali
     }
 
     const segment = isFiniteNumber(value) ? value : 0;
-    const key = keyOf(row);
+    const key = JSON.stringify(groupBy.map(field => resolveFieldPath(row, field) ?? null));
+    segments[index] = segment;
+    keys[index] = key;
     sums.set(key, (sums.get(key) ?? 0) + segment);
   }
 
-  return rows.map(row => {
-    const value = resolveFieldPath(row, operation.params.field);
-    const segment = isFiniteNumber(value) ? value : 0;
-    const sum = sums.get(keyOf(row)) ?? 0;
-    const share = sum === 0 ? 0 : (segment / sum) * scale;
+  return rows.map((row, index) => {
+    const sum = sums.get(keys[index]) ?? 0;
+    const share = sum === 0 ? 0 : (segments[index] / sum) * scale;
 
     return { ...row, [outField]: share };
   });

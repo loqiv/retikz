@@ -114,9 +114,10 @@ export const positionScaleOf = (initial: ScaleResolution, type: string, policy: 
       if (current.ticks === undefined) throw new RetikzPlotError(`scale "${type}" does not provide ticks`);
       const values = [...current.ticks(count)];
       const [low, high] = current.domain.map(Number);
+      const timeFormatter = policy.tickKind === 'time' ? d3ScaleUtc().domain([low, high]).tickFormat(count) : undefined;
       const format =
-        policy.tickKind === 'time'
-          ? (value: number) => d3ScaleUtc().domain([low, high]).tickFormat(count)(new Date(value))
+        timeFormatter !== undefined
+          ? (value: number) => timeFormatter(new Date(value))
           : d3TickFormat(low, high, count ?? 5);
       return { values, labels: values.map(value => format(value)) };
     },
@@ -136,13 +137,18 @@ export const resolvePositionMapping = (
   context: ScaleResolveContext,
 ): ScaleResolution => {
   const mathematical = dataScaleOperationOf(operation);
+  const builtin = isBuiltinScaleOperation(operation);
   if ((operation.type === 'band' || operation.type === 'point') && mathematical.domain === undefined)
     mathematical.domain = inferCategoryDomain([...values]);
+  const mappedValues =
+    builtin && mathematical.domain !== undefined
+      ? []
+      : values.map(value => (operation.type === 'time' ? coerceTimestamp(value) : scaleScalarOf(value)));
   try {
     return resolveScale(
       mathematical,
       {
-        values: values.map(value => (operation.type === 'time' ? coerceTimestamp(value) : scaleScalarOf(value))),
+        values: mappedValues,
         defaultRange: [...range],
       },
       context.registry,
@@ -208,13 +214,20 @@ export const resolveColorMapping = (
   scaleContext: ScaleResolveContext,
 ): ChannelScaleResolution => {
   const mathematical = dataScaleOperationOf(operation);
+  const builtin = isBuiltinScaleOperation(operation);
   const ordinal = operation.type === 'ordinal';
   const toNumber = context.fieldType === FieldMeasurementType.Temporal ? context.coerceTimestamp : context.toNumber;
-  const samples = ordinal ? inferCategoryDomain(values) : values.map(toNumber).filter(value => value !== null);
+  const inferredCategories = ordinal && mathematical.domain === undefined ? inferCategoryDomain(values) : undefined;
+  const needsSamples = !builtin || (mathematical.domain === undefined && operation.type !== 'threshold');
+  const samples = !needsSamples
+    ? []
+    : ordinal
+      ? (inferredCategories ?? [])
+      : values.map(toNumber).filter(value => value !== null);
   const interpolators = new Map<string, (fraction: number) => string>();
-  if (isBuiltinScaleOperation(operation)) {
+  if (builtin) {
     if (ordinal) {
-      mathematical.domain ??= inferCategoryDomain(values);
+      mathematical.domain ??= inferredCategories;
       mathematical.range ??= [...(context.defaultColors ?? DEFAULT_PLOT_COLORS)];
     } else if (
       'scheme' in operation ||

@@ -4,6 +4,7 @@ import type { PreparedPlotData } from '@retikz/plot';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { CHART_NAMESPACE } from '../constants';
+import { resolveChartLayoutForCoordinateType } from '../resolve';
 import type { IRChartSource } from '../schemas';
 import { contextualizeChartFailure } from './diagnostics';
 import { resolveChartFromProvider } from './resolve';
@@ -66,6 +67,27 @@ export const createChartDefinition = (
     type: registry.family,
     schema: registry.schema,
     compile: (source, context) => {
+      if (context.evaluation.kind === 'contribution') {
+        const canResolveLayoutDirectly =
+          source.layout?.width !== undefined ||
+          source.coordinate !== undefined ||
+          context.proposal.x.kind === LayoutAxisProposalKind.Exact ||
+          context.evaluation.axis === 'y';
+        const layout = canResolveLayoutDirectly
+          ? resolveChartLayoutForCoordinateType(source, source.coordinate?.type)
+          : resolveChartFromProvider(source, { theme: context.theme, registry }).presentation.layout;
+        const proposal = chartProposalOf(source, layout, context.proposal);
+        return {
+          children: [],
+          allocationBounds: {
+            x: 0,
+            y: 0,
+            width: proposal.x.kind === LayoutAxisProposalKind.Exact ? proposal.x.value : layout.width,
+            height: proposal.y.kind === LayoutAxisProposalKind.Exact ? proposal.y.value : layout.height,
+          },
+        };
+      }
+
       const resolution = resolveChartFromProvider(source, { theme: context.theme, registry });
 
       for (const warning of resolution.warnings) {

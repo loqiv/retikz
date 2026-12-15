@@ -6,7 +6,7 @@ import type { JsonValue } from '@retikz/foundation';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 import { tickFormat as d3TickFormat } from 'd3-scale';
 
-import type { AnyChannelDefinition, PositionScale, ScaleDescriptor } from '../../contract';
+import type { AnyChannelDefinition, MarkChannels, PositionScale, ScaleDescriptor } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { resolveGuideTicks } from '../../resolve';
 import type { ChannelResolveContext } from '../../resolve/channel';
@@ -28,6 +28,7 @@ export const collectChannelDescriptors = (
   node: IRPlot,
   channelCtx: ChannelResolveContext,
   markDataViews?: ReadonlyArray<MarkDataView>,
+  resolveChannels?: (view: MarkDataView) => MarkChannels,
 ): Array<ScaleDescriptor> => {
   const out: Array<ScaleDescriptor> = [];
 
@@ -39,11 +40,13 @@ export const collectChannelDescriptors = (
 
   for (const view of markDataViews ??
     node.marks.map((mark, markIndex) => ({ markIndex, mark, dataView: rootDataView }))) {
-    const markChannels = resolveMarkChannels(view.mark, {
-      ...channelCtx,
-      rows: view.dataView.rows,
-      model: view.dataView.model,
-    });
+    const markChannels =
+      resolveChannels?.(view) ??
+      resolveMarkChannels(view.mark, {
+        ...channelCtx,
+        rows: view.dataView.rows,
+        model: view.dataView.model,
+      });
 
     for (const descriptor of markChannels.descriptors ?? []) register(descriptor);
   }

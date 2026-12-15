@@ -90,6 +90,7 @@ const DEFAULT_POINT = pointParamsSchema.parse({});
 const numericDomain = (
   context: ScaleResolveContext,
   valid: (value: number) => boolean = () => true,
+  emptyFallback: [number, number] = [0, 1],
 ): [number, number] => {
   if (context.domain !== undefined) {
     const [start, end] = context.domain;
@@ -107,7 +108,7 @@ const numericDomain = (
       maximum = Math.max(maximum, value);
     }
   }
-  return minimum === Infinity ? [0, 1] : [minimum, maximum];
+  return minimum === Infinity ? emptyFallback : [minimum, maximum];
 };
 
 /** 读取显式或宿主缺省范围，不引入视觉默认值 */
@@ -203,9 +204,7 @@ const logDefinition = defineScale({
   paramsSchema: logParamsSchema,
   isFieldCompatible: continuousField,
   resolve: (context, params) => {
-    let domain = numericDomain(context, value => value > 0);
-    if (context.domain === undefined && !context.values.some(value => isFiniteNumber(value) && value > 0))
-      domain = [1, 10];
+    const domain = numericDomain(context, value => value > 0, [1, 10]);
     if (domain.some(value => value <= 0)) throw new RetikzDataError('log domain must be strictly positive');
     const scale = d3ScaleLog()
       .base(params.base ?? DEFAULT_LOG_BASE)
@@ -289,12 +288,17 @@ const timeDefinition = defineScale({
   paramsSchema: continuousParamsSchema,
   isFieldCompatible: continuousField,
   resolve: (context, params) => {
-    const values: Array<number> = [];
-    for (const value of context.values) {
-      const stamp = coerceTimestamp(value);
-      if (stamp !== null) values.push(stamp);
+    let domain: [number, number];
+    if (context.domain !== undefined) {
+      domain = numericDomain(context);
+    } else {
+      const values: Array<number> = [];
+      for (const value of context.values) {
+        const stamp = coerceTimestamp(value);
+        if (stamp !== null) values.push(stamp);
+      }
+      domain = numericDomain({ ...context, values });
     }
-    const domain = numericDomain({ ...context, values });
     const nice = params.nice ?? DEFAULT_CONTINUOUS.nice;
     const scale = d3ScaleUtc()
       .domain(domain)
@@ -341,7 +345,8 @@ const ordinalDefinition = defineScale({
     const range = outputRange(context);
     const step = params.step ?? DEFAULT_ORDINAL.step;
     const offset = params.offset ?? DEFAULT_ORDINAL.offset;
-    const indexedRange = range.map((_value, index) => range[(index * step + offset) % range.length]);
+    const indexedRange =
+      step === 1 && offset === 0 ? range : range.map((_value, index) => range[(index * step + offset) % range.length]);
     const scale = d3ScaleOrdinal<string | number | boolean, ScaleValue, undefined>().domain(domain).range(indexedRange);
     const extend = (params.unknown ?? DEFAULT_ORDINAL.unknown) === 'extend';
     if (!extend) scale.unknown(undefined);
@@ -363,10 +368,11 @@ const categoryResolution = (
   band: boolean,
 ): ScaleResolution => {
   const domain = scale.domain();
+  const halfBandwidth = band ? scale.bandwidth() / 2 : 0;
   const map = (value: IRDataScalarValue): number | undefined => {
     if (value === null) return undefined;
     const start = scale(value);
-    return start === undefined ? undefined : start + (band ? scale.bandwidth() / 2 : 0);
+    return start === undefined ? undefined : start + halfBandwidth;
   };
   return {
     map,

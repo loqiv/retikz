@@ -77,9 +77,11 @@ const lowerPlotOptionsOf = (
 
   // 显式 resolver 覆盖从 mark children 收集的同名 resolver
   const mergedResolveLabel =
-    collectedResolveLabel !== undefined || resolveLabel !== undefined
-      ? { ...collectedResolveLabel, ...resolveLabel }
-      : undefined;
+    collectedResolveLabel === undefined
+      ? resolveLabel
+      : resolveLabel === undefined
+        ? collectedResolveLabel
+        : { ...collectedResolveLabel, ...resolveLabel };
 
   return {
     layout,

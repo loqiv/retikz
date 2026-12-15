@@ -366,21 +366,31 @@ export const createTypedChartComponent = <
     const { children, layout, lowerOptions, chartThemeDefinitions } = props;
     const ambientThemeDefinitions = useChartThemeDefinitions();
     const ambientPlotThemeDefinitions = usePlotThemeDefinitions();
-    const effectiveProps = useMemo<TProps>(() => {
-      const effectiveThemeDefinitions = mergeThemeDefinitions(
-        ambientThemeDefinitions?.length ? ambientThemeDefinitions : undefined,
-        chartThemeDefinitions,
-      );
-      const effectiveLowerOptions = mergeAmbientPlotThemeDefinitions(lowerOptions, ambientPlotThemeDefinitions);
-
-      return {
-        ...props,
-        ...(effectiveThemeDefinitions === undefined ? {} : { chartThemeDefinitions: effectiveThemeDefinitions }),
-        ...(effectiveLowerOptions === undefined ? {} : { lowerOptions: effectiveLowerOptions }),
-      };
-    }, [ambientPlotThemeDefinitions, ambientThemeDefinitions, chartThemeDefinitions, lowerOptions, props]);
-    const standalone = prepareStandaloneChartDeclarations(children, layout);
-    const embeddedProps = { ...effectiveProps, children: standalone.children } as TProps;
+    const effectiveThemeDefinitions = useMemo(
+      () =>
+        mergeThemeDefinitions(
+          ambientThemeDefinitions?.length ? ambientThemeDefinitions : undefined,
+          chartThemeDefinitions,
+        ),
+      [ambientThemeDefinitions, chartThemeDefinitions],
+    );
+    const effectiveLowerOptions = useMemo(
+      () => mergeAmbientPlotThemeDefinitions(lowerOptions, ambientPlotThemeDefinitions),
+      [ambientPlotThemeDefinitions, lowerOptions],
+    );
+    const standalone = useMemo(() => prepareStandaloneChartDeclarations(children, layout), [children, layout]);
+    const needsClone =
+      effectiveThemeDefinitions !== chartThemeDefinitions ||
+      effectiveLowerOptions !== lowerOptions ||
+      standalone.children !== children;
+    const embeddedProps = needsClone
+      ? ({
+          ...props,
+          ...(effectiveThemeDefinitions === undefined ? {} : { chartThemeDefinitions: effectiveThemeDefinitions }),
+          ...(effectiveLowerOptions === undefined ? {} : { lowerOptions: effectiveLowerOptions }),
+          children: standalone.children,
+        } as TProps)
+      : props;
 
     return createElement(Layout, {
       theme: props.theme,

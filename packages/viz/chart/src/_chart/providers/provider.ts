@@ -91,6 +91,8 @@ export const createChartProviderContribution = <TSource extends IRChartSource>(
   });
 };
 
+const recipeRegistryCache = new WeakMap<CoreProviderContribution, ReturnType<typeof resolveChartRecipeRegistry>>();
+
 /**
  * 解析 Chart Source 对应的 Plot 数据作用域并异步准备全部数据集
  * @template TSource 数据执行器消费的原生源句柄类型，默认为 `never`
@@ -107,16 +109,20 @@ export const prepareChartData = async <TSource = never>(
   contribution: CoreProviderContribution,
   lowerOptions: PlotsLoweringOptions = {},
 ) => {
-  const contributions: Array<ChartRecipeProviderContribution> = [];
+  let registry = recipeRegistryCache.get(contribution);
+  if (registry === undefined) {
+    const contributions: Array<ChartRecipeProviderContribution> = [];
 
-  for (const provider of contribution.providers) {
-    if (provider.makeDefinition === makeChartDefinition && provider.params !== undefined) {
-      // 工厂身份关联其精确参数类型，避免通过参数结构识别其它 owner 的提供者
-      contributions.push(provider.params as ChartRecipeProviderContribution);
+    for (const provider of contribution.providers) {
+      if (provider.makeDefinition === makeChartDefinition && provider.params !== undefined) {
+        // 工厂身份关联其精确参数类型，避免通过参数结构识别其它 owner 的提供者
+        contributions.push(provider.params as ChartRecipeProviderContribution);
+      }
     }
-  }
 
-  const registry = resolveChartRecipeRegistry(contributions);
+    registry = resolveChartRecipeRegistry(contributions);
+    recipeRegistryCache.set(contribution, registry);
+  }
   let parsed: IRChartSource;
   try {
     parsed = registry.schema.parse(source);
