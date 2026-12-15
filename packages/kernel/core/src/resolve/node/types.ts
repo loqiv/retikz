@@ -4,6 +4,9 @@ import type { BoundsInsets } from '@retikz/math';
 import type { BoundaryDefinition, CanonicalDropShadow, PatternDefinition, ShapeDefinition } from '../../contract';
 import type { ProviderRegistry } from '../../providers';
 import type {
+  BlendMode,
+  IRAnchorPosition,
+  IRAnimationTrack,
   IRBoundary,
   IRNode,
   IRNodeLabel,
@@ -13,6 +16,9 @@ import type {
   NodeLabelPlacement,
   NodeLabelPosition,
   NodeTextAlign,
+  PathFillRule,
+  PathLineCap,
+  PathLineJoin,
   StrokeDashPattern,
 } from '../../schemas';
 import type { ThemeMode } from '../../shared';
@@ -128,7 +134,7 @@ export type CanonicalNodeBoundary = {
 /** 解析连接面所需的节点形状与定义注册表 */
 export type NodeBoundaryResolveContext = {
   /** 节点视觉形状定义 */
-  visualDef: ShapeDefinition;
+  visualDefinition: ShapeDefinition;
   /** 节点视觉形状参数 */
   visualParams: JsonObject;
   /** 形状定义注册表 */
@@ -142,13 +148,13 @@ export type NodeBoundaryResolveContext = {
 /** 结合节点视觉形状解析连接面定义与参数的回调 */
 export type NodeBoundaryResolver = (
   boundary: IRBoundary | undefined,
-  context: Pick<NodeBoundaryResolveContext, 'visualDef' | 'visualParams' | 'irPath'>,
+  context: Pick<NodeBoundaryResolveContext, 'visualDefinition' | 'visualParams' | 'irPath'>,
 ) => CanonicalNodeBoundary;
 
 /** 已补齐位置默认值并完成尺寸、间距缩放的节点布局配置 */
 export type CanonicalNodeLayout = {
   /** 位置表达式的静态默认值已完成，引用在 compile 阶段读取 */
-  position: CanonicalPosition | Required<Extract<NonNullable<IRNode['position']>, { kind: 'anchor' }>>;
+  position: CanonicalPosition | Required<IRAnchorPosition>;
   /** 已按节点两轴缩放的完整内边距 */
   padding: BoundsInsets;
   /** 已按节点两轴缩放的完整外边距 */
@@ -175,7 +181,7 @@ export type CanonicalNodeStyle = {
   /** 填充不透明度 */
   fillOpacity: number;
   /** 路径型形状的填充规则 */
-  fillRule?: IRNodeStyle['fillRule'];
+  fillRule?: PathFillRule;
   /** 描边不透明度 */
   strokeOpacity: number;
   /** 整体不透明度 */
@@ -187,13 +193,13 @@ export type CanonicalNodeStyle = {
   /** 虚线起始偏移 */
   dashOffset: number;
   /** 描边端点样式 */
-  lineCap: NonNullable<IRNodeStyle['lineCap']>;
+  lineCap: PathLineCap;
   /** 描边连接样式 */
-  lineJoin: NonNullable<IRNodeStyle['lineJoin']>;
+  lineJoin: PathLineJoin;
   /** 节点圆角半径 */
   cornerRadius: number;
   /** 绘制混合模式 */
-  blendMode: NonNullable<IRNodeStyle['blendMode']>;
+  blendMode: BlendMode;
   /** 已展开预设并补齐颜色的阴影 */
   shadow?: CanonicalDropShadow;
 };
@@ -221,7 +227,7 @@ export type CanonicalNode = {
   /** 已解析的附属标签 */
   labels: Array<CanonicalNodeLabel>;
   /** 已校验的元素动画 */
-  animations: NonNullable<IRNode['animations']>;
+  animations: Array<IRAnimationTrack>;
 };
 
 /** 节点解析所需的默认配置、扩展定义与诊断能力 */
@@ -231,7 +237,7 @@ export type NodeResolveContext = {
   /** preset 与 rem 字号解析的根字号 */
   rootFontSize: number;
   /** 是否启用公式简写解析 */
-  gatingOn: boolean;
+  isInlineMathEnabled: boolean;
   /** 当前节点所在作用域的有效默认配置 */
   scopeDefaults: MergedScopeDefaults;
   /** 当前节点使用的主题明暗模式 */

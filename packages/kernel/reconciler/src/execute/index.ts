@@ -18,7 +18,7 @@ export {
   prepareScopeExecution,
   queuePathChild,
   recordPrimitiveZIndex,
-  resolveStructuralAlignmentGuides,
+  filterUnambiguousAlignmentGuides,
   shouldEmitScopeGroup,
   transformAlignmentGuides,
 } from './traverse';
@@ -28,6 +28,7 @@ export type {
   CompositeOutputList,
   PendingPathEmission,
   RetainedProbeOutput,
+  SceneProvenanceCapture,
   ScopeExecutionSteps,
   SubtreeCompileContext,
   SubtreeCompileRuntime,

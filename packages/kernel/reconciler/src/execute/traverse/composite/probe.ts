@@ -15,7 +15,7 @@ import type {
   Transform,
 } from '@retikz/core';
 import { BuiltinCompileWarningCode, calculateBoundsOfPrimitives, createContractViolationError } from '@retikz/core';
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import { isFiniteBoundsRect } from '@retikz/math';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
@@ -40,7 +40,7 @@ import { createPathResolveContext } from '../leaf';
 import type { SubtreeCompileHost } from '../subtree';
 import { boundsRectOf } from './layout';
 import { opaqueDescendantIds } from './output-list';
-import { resolveLayoutSlotSize } from './proposal';
+import { calculateLayoutSlotSize } from './proposal';
 
 /** 每次调用绑定当时的可见名称，不保存上一轮的名称环境 */
 const createProbeTargetResolver = (
@@ -188,7 +188,7 @@ export const evaluateCompositeLayout = (
   const sandboxRuntime: CompileRuntime = {
     context: {
       ...runtime.context,
-      ...(isMeasurement ? { captureArtifacts: false } : {}),
+      ...(isMeasurement ? { shouldCaptureArtifacts: false } : {}),
       compositeInputs: probeInputs ?? { source: child, bindings: [] },
       theme: probeTheme,
       padding: undefined,
@@ -224,7 +224,7 @@ export const evaluateCompositeLayout = (
       compositeDispatcher,
       generated: true,
       probe: true,
-      skipAllocation: false,
+      shouldSkipAllocation: false,
       skipBounds: isMeasurement,
       proposal: clonedProposal,
       ...(isMeasurement ? { measurementAxis } : {}),
@@ -309,11 +309,11 @@ export const probeCompositeLayout = (
     eligible &&
     previous &&
     (tracker === undefined || previous.contribution.provenance !== undefined) &&
-    jsonStructuralEquals(previous.child, child) &&
-    jsonStructuralEquals(previous.proposal, clonedProposal) &&
-    (jsonStructuralEquals(previous.chain, probeScopeChain) || (scopeChainApplied && previous.localPlacement)) &&
-    jsonStructuralEquals(previous.contribution.defaults, probeScopeDefaults) &&
-    jsonStructuralEquals(previous.contribution.theme, probeTheme)
+    isJsonStructurallyEqual(previous.child, child) &&
+    isJsonStructurallyEqual(previous.proposal, clonedProposal) &&
+    (isJsonStructurallyEqual(previous.chain, probeScopeChain) || (scopeChainApplied && previous.localPlacement)) &&
+    isJsonStructurallyEqual(previous.contribution.defaults, probeScopeDefaults) &&
+    isJsonStructurallyEqual(previous.contribution.theme, probeTheme)
   ) {
     let cachedResolver: ((query: PathTargetQuery) => PathTargetQueryResult) | undefined;
     return {
@@ -378,7 +378,7 @@ export const probeCompositeLayout = (
   }
   const layout = {
     allocationBounds,
-    slotSize: resolveLayoutSlotSize(allocationBounds, clonedProposal),
+    slotSize: calculateLayoutSlotSize(allocationBounds, clonedProposal),
     visualBounds:
       calculateBoundsOfPrimitives(laid.primitives, resources, 'measurement') ??
       Object.freeze({ x: 0, y: 0, width: 0, height: 0 }),

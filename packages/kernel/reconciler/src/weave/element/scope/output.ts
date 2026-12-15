@@ -1,7 +1,7 @@
 import type { IRScope, CompiledScope } from '@retikz/core';
 import { projectScopeCompileLayouts, projectScopeOutputBounds } from '@retikz/core';
 
-import { emitScopeGroup, resolveStructuralAlignmentGuides, transformAlignmentGuides } from '../../../execute';
+import { emitScopeGroup, filterUnambiguousAlignmentGuides, transformAlignmentGuides } from '../../../execute';
 import type {
   CompileOwnerKey,
   CompileRuntime,
@@ -35,28 +35,28 @@ export const assembleWeaveScopeOutput = (
     frame.state.geometries.push(...projectScopeCompileLayouts(own, intrinsic, children.geometries, transforms));
   if (paintOnly) return;
   frame.state.artifacts.push(...children.artifacts);
-  if (frame.context.layout?.skipAllocation !== true && children.allocations.length > 0) {
+  if (frame.context.layout?.shouldSkipAllocation !== true && children.allocations.length > 0) {
     const hasTransforms = transforms.length > 0;
     for (const allocation of children.allocations) {
-      if (allocation.skipAllocation) continue;
+      if (allocation.shouldSkipAllocation) continue;
       frame.state.allocations.push({
         boundsPoints: hasTransforms
           ? allocation.boundsPoints.map(point => composer.apply(point, transforms))
           : allocation.boundsPoints,
-        skipAllocation: frame.context.layout?.skipAllocation,
+        shouldSkipAllocation: frame.context.layout?.shouldSkipAllocation,
       });
     }
   }
   if (children.alignmentGuides.length > 0) {
     const guides = transformAlignmentGuides(
-      resolveStructuralAlignmentGuides(children.alignmentGuides),
+      filterUnambiguousAlignmentGuides(children.alignmentGuides),
       transforms,
-      chain => composer.resolve(chain),
+      chain => composer.compose(chain),
     );
     if (guides !== undefined) frame.state.alignmentGuides.push(...guides);
   }
   if (frame.context.skipBounds || children.bounds.length === 0) return;
-  if (clipRef === undefined && transforms.length === 0 && !children.bounds.some(item => item.decoration)) {
+  if (clipRef === undefined && transforms.length === 0 && !children.bounds.some(item => item.isDecoration)) {
     frame.state.bounds.push(...children.bounds);
     return;
   }

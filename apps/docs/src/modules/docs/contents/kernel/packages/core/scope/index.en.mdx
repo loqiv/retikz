@@ -74,7 +74,7 @@ Two boundaries drive these layers: <ApiSourceLink label="resolveScope" path="pac
 
 ## Resolution: inheritance reuse, envelope binding, and transform defaults
 
-Schema <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={92}>`ScopeSchema`</ApiSourceLink> combines <ApiSourceLink label="ScopePropsSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={56}>`ScopePropsSchema`</ApiSourceLink> with recursive `children`. Before entering the subtree, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> freezes scope configuration across four steps—zero-allocation inheritance reuse, envelope shape binding, transform default expansion, and clip/namespace boundaries:
+Schema <ApiSourceLink label="ScopeSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={92}>`ScopeSchema`</ApiSourceLink> combines <ApiSourceLink label="ScopePropertiesSchema" path="packages/kernel/core/src/schemas/scope/scope.ts" startLine={56}>`ScopePropertiesSchema`</ApiSourceLink> with recursive `children`. Before entering the subtree, <ApiSourceLink label="resolveScope" path="packages/kernel/core/src/resolve/scope/resolve.ts" startLine={32}>`resolveScope`</ApiSourceLink> freezes scope configuration across four steps—zero-allocation inheritance reuse, envelope shape binding, transform default expansion, and clip/namespace boundaries:
 
 <ComponentPreview files="scope-resolve-flow" mode="simple" type="flow" />
 

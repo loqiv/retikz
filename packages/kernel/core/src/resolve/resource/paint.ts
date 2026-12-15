@@ -3,8 +3,8 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { PatternDefinition } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ProviderRegistry } from '../../providers';
-import { getProviderDefinition } from '../../providers';
-import type { IRPaint, IRPatternPaint } from '../../schemas';
+import { requireProviderDefinition } from '../../providers';
+import type { IRPaint, IRPaintValue, IRPatternPaint } from '../../schemas';
 import { ThemeMode } from '../../shared';
 import { resolveContextualColor } from '../style';
 import { resolvePatternStyle } from './pattern';
@@ -29,12 +29,12 @@ type PaintResolveContext = Readonly<{
 const resolvePattern = (
   spec: Extract<IRPaint, { kind: 'pattern' }>,
   context: PaintResolveContext,
-  active: Set<IRPatternPaint>,
+  activePatternSet: Set<IRPatternPaint>,
 ): PatternResolution => {
-  const definition = getProviderDefinition(context.patternRegistry, spec.shape);
+  const definition = requireProviderDefinition(context.patternRegistry, spec.shape);
   const rawSize = spec.size ?? definition.defaultSize ?? DEFAULT_PATTERN_SIZE;
 
-  const bindPaint = (paint: IRPatternPaint['fill'], color: string) =>
+  const bindPaint = (paint: IRPaintValue | undefined, color: string) =>
     resolvePaint(
       typeof paint === 'number'
         ? resolveContextualColor(paint, {
@@ -44,7 +44,7 @@ const resolvePattern = (
           })
         : paint,
       context,
-      active,
+      activePatternSet,
     );
   return {
     definition,
@@ -64,12 +64,13 @@ export const resolvePaint = (
   if (paint === undefined || typeof paint === 'string') return paint;
 
   if (paint.kind !== 'pattern') return { kind: 'paint', spec: paint };
-  const active = ancestors ?? new Set<IRPatternPaint>();
-  if (active.has(paint)) throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, 'Cyclic pattern paint dependency');
-  active.add(paint);
+  const activePatternSet = ancestors ?? new Set<IRPatternPaint>();
+  if (activePatternSet.has(paint))
+    throw new RetikzCoreError(RetikzCoreErrorCode.Resolve, 'Cyclic pattern paint dependency');
+  activePatternSet.add(paint);
   try {
-    return { kind: 'paint', spec: paint, pattern: resolvePattern(paint, context, active) };
+    return { kind: 'paint', spec: paint, pattern: resolvePattern(paint, context, activePatternSet) };
   } finally {
-    active.delete(paint);
+    activePatternSet.delete(paint);
   }
 };

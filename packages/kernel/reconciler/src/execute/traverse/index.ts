@@ -23,7 +23,7 @@ export type { ScopeExecutionSteps } from './scope';
 export {
   createTreePositionContext,
   recordPrimitiveZIndex,
-  resolveStructuralAlignmentGuides,
+  filterUnambiguousAlignmentGuides,
   transformAlignmentGuides,
 } from './_shared';
 export type { CompositeElementDispatcher, RetainedProbeOutput, TreeOutputState } from './_shared';

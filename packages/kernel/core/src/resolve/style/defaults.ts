@@ -11,7 +11,7 @@ import type { MergedScopeDefaults } from './types';
  * @description 先按 reset 清除指定通道的继承值，再依次合入共同样式与节点、路径各自的配置；颜色保留到元素解析时确定
  * @returns 未提供 defaults 时返回 parent 原对象，否则返回合并后的配置
  */
-export const resolveScopeDefaults = (
+export const mergeScopeDefaults = (
   defaults: IRScope['defaults'],
   parent: MergedScopeDefaults = {},
 ): MergedScopeDefaults => {

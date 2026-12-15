@@ -42,7 +42,7 @@ type BoundaryTestContext = BoundaryState &
   };
 
 const resolveContext = (overrides: Partial<BoundaryTestContext> = {}): BoundaryTestContext => ({
-  def: rectangle,
+  definition: rectangle,
   rect: visualRect,
   params: {},
   shapeRegistry: registry,
@@ -53,9 +53,9 @@ const resolveContext = (overrides: Partial<BoundaryTestContext> = {}): BoundaryT
 /** 解析连接面并通过生产查询入口消费，缓存与诊断由同一次查询上下文持有 */
 const resolveBoundary = (boundary: Parameters<typeof resolveNodeBoundary>[0], context: BoundaryTestContext) => {
   const layout: CompiledBoundaryGeometry = {
-    shape: { name: context.def.name, definition: context.def, params: context.params },
+    shape: { name: context.definition.name, definition: context.definition, params: context.params },
     boundary: resolveNodeBoundary(boundary, {
-      visualDef: context.def,
+      visualDefinition: context.definition,
       visualParams: context.params,
       shapeRegistry: context.shapeRegistry,
       boundaryRegistry: context.boundaryRegistry,
@@ -84,9 +84,9 @@ describe('resolveBoundary', () => {
   });
 
   it("'rectangle' / 'ellipse' → 视觉 AABB 上的内置边界提供者", () => {
-    expect(resolveBoundary('rectangle', resolveContext({ def: ellipseShape })).layout.boundary.definition.name).toBe(
-      'rectangle',
-    );
+    expect(
+      resolveBoundary('rectangle', resolveContext({ definition: ellipseShape })).layout.boundary.definition.name,
+    ).toBe('rectangle');
     expect(resolveBoundary('ellipse', resolveContext()).layout.boundary.definition.name).toBe('ellipse');
   });
 
@@ -153,8 +153,8 @@ describe('resolveBoundary', () => {
   });
 
   it("fit:'tight' → 使用视觉 shape 的 connection envelope", () => {
-    const circle = resolveBoundary('circle', resolveContext({ def: shapeAwareVisual }));
-    const ellipse = resolveBoundary('ellipse', resolveContext({ def: shapeAwareVisual }));
+    const circle = resolveBoundary('circle', resolveContext({ definition: shapeAwareVisual }));
+    const ellipse = resolveBoundary('ellipse', resolveContext({ definition: shapeAwareVisual }));
 
     expect(pointAt(circle, [100, 0])[0]).toBeCloseTo(12);
     expect(pointAt(circle, [0, 100])[1]).toBeCloseTo(12);
@@ -165,11 +165,11 @@ describe('resolveBoundary', () => {
   it("fit:'bounds' → 忽略 shape envelope，使用 AABB 安全公式", () => {
     const circle = resolveBoundary(
       { type: 'circle', params: { fit: 'bounds' } },
-      resolveContext({ def: shapeAwareVisual }),
+      resolveContext({ definition: shapeAwareVisual }),
     );
     const ellipse = resolveBoundary(
       { type: 'ellipse', params: { fit: 'bounds' } },
-      resolveContext({ def: shapeAwareVisual }),
+      resolveContext({ definition: shapeAwareVisual }),
     );
 
     expect(pointAt(circle, [100, 0])[0]).toBeCloseTo(Math.hypot(20, 10));
@@ -181,11 +181,11 @@ describe('resolveBoundary', () => {
   it('gap → 在 fit 后统一增减半径或半轴', () => {
     const circle = resolveBoundary(
       { type: 'circle', params: { fit: 'tight', gap: 3 } },
-      resolveContext({ def: shapeAwareVisual }),
+      resolveContext({ definition: shapeAwareVisual }),
     );
     const ellipse = resolveBoundary(
       { type: 'ellipse', params: { fit: 'tight', gap: -2 } },
-      resolveContext({ def: shapeAwareVisual }),
+      resolveContext({ definition: shapeAwareVisual }),
     );
 
     expect(pointAt(circle, [100, 0])[0]).toBeCloseTo(15);
@@ -197,11 +197,11 @@ describe('resolveBoundary', () => {
   it('rectangle 的 tight / bounds 表现一致，仍应用 gap', () => {
     const tight = resolveBoundary(
       { type: 'rectangle', params: { fit: 'tight', gap: 3 } },
-      resolveContext({ def: shapeAwareVisual }),
+      resolveContext({ definition: shapeAwareVisual }),
     );
     const bounds = resolveBoundary(
       { type: 'rectangle', params: { fit: 'bounds', gap: 3 } },
-      resolveContext({ def: shapeAwareVisual }),
+      resolveContext({ definition: shapeAwareVisual }),
     );
 
     expect(pointAt(tight, [100, 0])).toEqual(pointAt(bounds, [100, 0]));
@@ -213,7 +213,7 @@ describe('resolveBoundary', () => {
   it('custom shape 缺少 envelope → warning 一次并回退 bounds', () => {
     const warnings: Array<{ code: string; message: string }> = [];
     const context = resolveContext({
-      def: customWithoutEnvelope,
+      definition: customWithoutEnvelope,
       connectionEnvelopeCache: new Map(),
       warn: (code, message) => warnings.push({ code, message }),
     });
@@ -233,11 +233,11 @@ describe('resolveBoundary', () => {
       computeConnectionEnvelope: () => ({ halfWidth: 0, halfHeight: 0 }),
     };
 
-    expect(() => resolveBoundary('circle', resolveContext({ def: invalidVisual }))).toThrow(/envelope/i);
+    expect(() => resolveBoundary('circle', resolveContext({ definition: invalidVisual }))).toThrow(/envelope/i);
     expect(() =>
       resolveBoundary(
         { type: 'ellipse', params: { fit: 'tight', gap: -8 } },
-        resolveContext({ def: shapeAwareVisual }),
+        resolveContext({ definition: shapeAwareVisual }),
       ),
     ).toThrow(/half-axis|half axes|positive/i);
   });

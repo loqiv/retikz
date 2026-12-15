@@ -7,11 +7,11 @@ import type {
   CompositeCompileChild,
   CompositeOutputChild,
   IRComposite,
-  CompositeCompileScopeProps,
+  CompositeCompileScopeProperties,
   CompositeReplay,
   CompositeReplayWrapper,
   IRChild,
-  IRScopeProps,
+  IRScopeProperties,
   LayoutBoundsContribution,
   LayoutContribution,
   LayoutProposal,
@@ -42,7 +42,7 @@ export type CompositeReplayMaterializeContext = {
 export type CompositeReplayDeclaration = {
   child: IRChild;
   proposal: LayoutProposal;
-  scopes: ReadonlyArray<Pick<IRScopeProps, 'theme' | 'defaults'>>;
+  scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>>;
   inputs?: ProvidedInputs;
   index: number;
 };
@@ -124,7 +124,7 @@ export type CompositeRuntimeOutputChild =
       /** 区分绑定输入的子项、布局重放与作用域输出 */
       kind: 'scope';
       /** 生成作用域的继承、变换与布局属性 */
-      props: CompositeCompileScopeProps;
+      props: CompositeCompileScopeProperties;
       /** 按输出顺序排列的作用域子项 */
       children: ReadonlyArray<CompositeOutputChild>;
     };
@@ -202,7 +202,7 @@ export class CompositeCompileState {
   readonly failures: WeakMap<object, LayoutProbeFailureEntry> = new WeakMap();
 
   /** 为运行时依赖分配编译内身份，不将其写入作者输入 */
-  identityOf(dependency: unknown): number {
+  getOrCreateIdentity(dependency: unknown): number {
     if ((typeof dependency !== 'object' || dependency === null) && typeof dependency !== 'function') {
       const existing = this.measurementPrimitiveIdentities.get(dependency);
       if (existing !== undefined) return existing;

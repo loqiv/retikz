@@ -10,7 +10,7 @@ export const createPathTargetResolver = (
 ): PathTargetResolver => {
   const contextByScope = new WeakMap<ReadonlyArray<Transform>, PositionTargetEvaluateContext>();
   const bindingsByScope = new WeakMap<ReadonlyArray<Transform>, Map<string, TargetResolution | null>>();
-  const contextOf = (chain: ReadonlyArray<Transform>): PositionTargetEvaluateContext => {
+  const getOrCreateContext = (chain: ReadonlyArray<Transform>): PositionTargetEvaluateContext => {
     let context = contextByScope.get(chain);
     if (context === undefined) {
       context = positionContextOf(chain);
@@ -18,10 +18,10 @@ export const createPathTargetResolver = (
     }
     return context;
   };
-  const bindingOf = (target: IRTarget, chain: ReadonlyArray<Transform>): TargetResolution | null => {
+  const getOrCreateTargetBinding = (target: IRTarget, chain: ReadonlyArray<Transform>): TargetResolution | null => {
     // ⚡纯坐标元组无需序列化为字符串键并写入 Map，直接经当前作用域上下文求值
     if (Array.isArray(target)) {
-      const context = contextOf(chain);
+      const context = getOrCreateContext(chain);
       const referencePoint = context.toWorld(target);
       return {
         target,
@@ -38,13 +38,13 @@ export const createPathTargetResolver = (
     // ⚡undefined 表示未登记，null 仍是合法命中，避免 has/get 双重查找
     const cached = bindings.get(key);
     if (cached !== undefined) return cached;
-    const binding = bindPathTarget(target, contextOf(chain));
+    const binding = bindPathTarget(target, getOrCreateContext(chain));
     bindings.set(key, binding);
     return binding;
   };
   return {
-    pointOfTarget: (target, chain) => bindingOf(target, chain)?.point ?? null,
-    refPointOfTarget: (target, chain) => bindingOf(target, chain)?.referencePoint ?? null,
-    bindTarget: bindingOf,
+    pointOfTarget: (target, chain) => getOrCreateTargetBinding(target, chain)?.point ?? null,
+    referencePointOfTarget: (target, chain) => getOrCreateTargetBinding(target, chain)?.referencePoint ?? null,
+    bindTarget: getOrCreateTargetBinding,
   };
 };

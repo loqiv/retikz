@@ -1,8 +1,8 @@
 import { BuiltinCompileWarningCode, projectScopeCompileLayouts } from '@retikz/core';
-import { compareProperties } from '@retikz/foundation';
+import { isObjectPropertiesEqual } from '@retikz/foundation';
 
 import { recordPrimitiveZIndex } from '../../execute';
-import type { CompileElementExecutor, SubtreeCompileState } from '../../execute';
+import type { SubtreeCompileState, TreeOutputState } from '../../execute';
 import {
   bindScopeOutputAnimations,
   createDuplicateWarning,
@@ -14,8 +14,8 @@ import {
 import { materializeWeaveOutput } from '../contribution';
 import { assembleWeaveScopeOutput } from '../element';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
-import { contextOf, namespaceOf, ownerOf } from './binding';
-import { ensureWeaveEntry, requireWeaveProjection } from './dependency';
+import { buildParentContext, getOrCreateNamespace, getOrCreateOwner } from './binding';
+import { prepareWeaveEntry, prepareWeaveProjection } from './dependency';
 import { outputTaskAddress, prepareTaskAddress } from './task';
 import type { WeaveAssembledOutput, WeaveElementExecution, WeaveExecutionRuntime } from './types';
 
@@ -50,7 +50,7 @@ export const appendWeaveOutput = (
 export const appendExecutionOutput = (
   destination: SubtreeCompileState,
   execution: WeaveElementExecution,
-  output: CompileElementExecutor['output'],
+  output: TreeOutputState,
   includeLayouts: boolean,
 ): void => {
   const state = execution.frame.state;
@@ -65,7 +65,7 @@ export const appendExecutionOutput = (
 };
 
 /** ⚡清洁贡献直接物化输出，不进入元素执行器或候选写入 */
-export const outputOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): WeaveAssembledOutput => {
+export const assembleWeaveOutput = (run: WeaveExecutionRuntime, entry: WeaveEntry): WeaveAssembledOutput => {
   const {
     context: { runtime, transaction, paths, recordComputed },
     selection: { pending },
@@ -77,10 +77,10 @@ export const outputOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): WeaveAs
   } = run;
   const tracker = runtime.state.execution.provenanceTracker;
 
-  if (pending.size !== 0 && pending.has(entry)) queue.require(prepareTaskAddress(entry));
+  if (pending.size !== 0 && pending.has(entry)) queue.executeTask(prepareTaskAddress(entry));
   const execution = executions.get(entry);
   if (execution !== undefined) {
-    queue.require(outputTaskAddress(entry));
+    queue.executeTask(outputTaskAddress(entry));
     // 闭合根贡献已在本批重放名称与资源，其只读输出直接供父级收集
     if (execution.sharedOutput) return execution.sharedOutput.output;
     if (execution.executor.output.hasZIndex) {
@@ -110,7 +110,7 @@ export const outputOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): WeaveAs
       contribution.resources.clips.length === 0
     )
       return contribution.output;
-    const parent = state.parent.type === 'root' ? tracker?.root : ownerOf(run, state.parent);
+    const parent = state.parent.type === 'root' ? tracker?.root : getOrCreateOwner(run, state.parent);
     const owner =
       parent === undefined
         ? undefined
@@ -119,9 +119,15 @@ export const outputOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): WeaveAs
             paths.get(entry)!.at(-1) as number,
             parent,
             false,
-            namespaceOf(run, entry),
+            getOrCreateNamespace(run, entry),
           );
-    const result = materializeWeaveOutput(runtime, rootExecutor.output, contribution, owner, namespaceOf(run, entry));
+    const result = materializeWeaveOutput(
+      runtime,
+      rootExecutor.output,
+      contribution,
+      owner,
+      getOrCreateNamespace(run, entry),
+    );
     assembled.set(entry, result);
     return result;
   }
@@ -129,8 +135,8 @@ export const outputOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): WeaveAs
   const scope = transaction.readState(entry);
   const childState = createWeaveOutputState();
   // ⚡具名 Scope 只投影自己的包络，输出收集无需再复制子布局
-  const includeLayouts = scope.origin.own.id === undefined && !contextOf(run, scope.parent).skipGeometries;
-  for (const child of scope.children) appendWeaveOutput(childState, outputOf(run, child), includeLayouts);
+  const includeLayouts = scope.origin.own.id === undefined && !buildParentContext(run, scope.parent).skipGeometries;
+  for (const child of scope.children) appendWeaveOutput(childState, assembleWeaveOutput(run, child), includeLayouts);
   const result = createWeaveOutputState();
   importSceneResources(
     scope.compile?.resources ?? { paints: [], clips: [] },
@@ -143,7 +149,7 @@ export const outputOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): WeaveAs
   let compiled = scope.compile!.value;
   let outputDiagnostics = scope.compile?.outputDiagnostics ?? [];
   if (changedOutputs.has(entry)) {
-    const context = contextOf(run, scope.parent);
+    const context = buildParentContext(run, scope.parent);
     const bound = bindScopeOutputAnimations(scope.resolve!.value, compiled, childState.primitives.length, {
       layouts: childState.geometries,
       positionContext: createTreePositionContext(runtime, context.transformChains),
@@ -152,7 +158,7 @@ export const outputOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): WeaveAs
       registerClip: runtime.state.workspace.clipRegistry.register,
       registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
     });
-    if (bound.compiled !== compiled || !compareProperties(outputDiagnostics, bound.diagnostics)) {
+    if (bound.compiled !== compiled || !isObjectPropertiesEqual(outputDiagnostics, bound.diagnostics)) {
       transaction.editState(entry).compile = { ...scope.compile!, value: bound.compiled };
       recordComputed(
         entry,
@@ -171,15 +177,15 @@ export const outputOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): WeaveAs
     scope.origin.own,
     compiled,
     childState,
-    { context: contextOf(run, scope.parent), state: result },
-    ownerOf(run, entry),
+    { context: buildParentContext(run, scope.parent), state: result },
+    getOrCreateOwner(run, entry),
   );
   assembled.set(entry, result);
   return result;
 };
 
 /** 包络读取清洁布局，不提前物化绘制或来源所有者 */
-export const layoutOf = (
+export const collectWeaveEntryLayout = (
   run: WeaveExecutionRuntime,
   entry: WeaveEntry,
   includeLayouts = true,
@@ -193,17 +199,17 @@ export const layoutOf = (
   const children = createWeaveOutputState();
   for (const child of state.children) {
     if (child.type === 'path') continue;
-    ensureWeaveEntry(run, child);
-    if (child.type === 'scope') requireWeaveProjection(run, child);
+    prepareWeaveEntry(run, child);
+    if (child.type === 'scope') prepareWeaveProjection(run, child);
     appendWeaveOutput(
       children,
-      executions.get(child)?.frame.state ?? layoutOf(run, child, includeLayouts),
+      executions.get(child)?.frame.state ?? collectWeaveEntryLayout(run, child, includeLayouts),
       includeLayouts,
     );
   }
   const result = createWeaveOutputState();
   const compiled = state.compile!.value;
-  const parent = contextOf(run, state.parent);
+  const parent = buildParentContext(run, state.parent);
   if (includeLayouts && (!(state.origin.own.paintOnly || parent.paintOnly) || parent.collectPaintGeometry))
     result.geometries.push(
       ...projectScopeCompileLayouts(

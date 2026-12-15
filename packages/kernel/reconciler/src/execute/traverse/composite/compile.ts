@@ -1,6 +1,7 @@
 import type {
   CompileOccurrenceLocator,
   CompositeEvaluationResult,
+  CompositeResolution,
   IRComposite,
   IRScope,
   LayoutContribution,
@@ -31,9 +32,10 @@ import { bindGeneratedSceneChildren, sceneOutputCapture } from '../../provenance
 import type { CompileRuntime, CompositeCompileOwner } from '../../runtime';
 import { enterContext } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence, freezeCompileArtifact } from '../../shared';
-import type { PreparedChildSite } from '../_shared';
+import type { PreparedChildContext } from '../_shared';
 import type { SubtreeCompileOptions, SubtreeCompileRuntime } from '../subtree';
 import { createCompositeCallbackContext } from './context';
+import type { CompositeMaterializeOperations } from './declarations';
 import { createCompositeDeclarations, materializeCompositeDeclaration, cacheablePage } from './declarations';
 import { createCompositeBoundChild, createCompositeScopeChild, createCompositeReplayChild } from './handle';
 import { snapshotAlignmentGuides, snapshotAllocationBounds } from './layout';
@@ -63,7 +65,7 @@ type CompositeCompileOptions = Pick<SubtreeCompileOptions, 'probe' | 'measuremen
  */
 const snapshotCompositeCompileResult = (
   callbackResult: CompositeEvaluationResult<JsonValue, object>,
-  definition: Pick<ReturnType<typeof resolveComposite>, 'artifactSchema' | 'namespace' | 'type'>,
+  definition: Pick<CompositeResolution, 'artifactSchema' | 'namespace' | 'type'>,
   { runtime, owner, key, occurrence }: Pick<CompositeProbeContext, 'runtime' | 'owner' | 'key' | 'occurrence'>,
   publishLayout: boolean,
   measurementAxis?: LayoutMeasurementAxis,
@@ -125,7 +127,7 @@ const snapshotCompositeCompileResult = (
 
     /** 领域产物快照：检查产物声明，复制并冻结 JSON 值，记录组件类型和来源位置 */
     let compositeArtifact: CompositeArtifact | undefined;
-    if (runtime.context.captureArtifacts && artifact !== undefined) {
+    if (runtime.context.shouldCaptureArtifacts && artifact !== undefined) {
       if (definition.artifactSchema === undefined) {
         throw createContractViolationError(`Composite '${key}' returned artifact without artifactSchema.`);
       }
@@ -202,7 +204,7 @@ const resolveCompositeCallable = (
 
 /** 执行组件回调并生成返回值快照，统一包装回调异常 */
 const evaluateCompositeCallback = (
-  callable: ReturnType<typeof resolveComposite>,
+  callable: CompositeResolution,
   frame: SubtreeCompileRuntime,
   irPath: PropertyPath,
   context: CompositeProbeContext,
@@ -262,7 +264,7 @@ const compileCompositeLayout = (
     context: {
       ...frame.context,
       compositeInput: undefined,
-      ...(explicitAllocation === undefined ? {} : { layout: { ...frame.context.layout, skipAllocation: true } }),
+      ...(explicitAllocation === undefined ? {} : { layout: { ...frame.context.layout, shouldSkipAllocation: true } }),
     },
     state: { ...frame.state, alignmentGuides: [] },
   };
@@ -303,7 +305,7 @@ const compileCompositeLayout = (
     }
     context.scopes = new WeakMap();
     const session = runtime.state.composite;
-    const operations: Parameters<typeof materializeCompositeDeclaration>[2] = {
+    const operations: CompositeMaterializeOperations = {
       identify: host.compositeDispatcher?.identify,
       freshReplays: result.freshReplays,
       bind: inputs => createCompositeBoundChild(session, owner, inputs),
@@ -410,10 +412,10 @@ const compileCompositeLayout = (
   }
 
   /** 子项输出完成后，将组件显式声明的占位边界和对齐线汇入父级布局 */
-  if (explicitAllocation !== undefined && frame.context.layout?.skipAllocation !== true) {
+  if (explicitAllocation !== undefined && frame.context.layout?.shouldSkipAllocation !== true) {
     frame.state.allocations.push({
       boundsPoints: allocationPointsOf(explicitAllocation),
-      skipAllocation: frame.context.layout?.skipAllocation,
+      shouldSkipAllocation: frame.context.layout?.shouldSkipAllocation,
     });
   }
 
@@ -425,7 +427,7 @@ export const compileComposite = (
   execution: CompositeExecutionContext,
   ir: IRComposite,
   frame: SubtreeCompileRuntime,
-  site: PreparedChildSite,
+  site: PreparedChildContext,
   options: CompositeCompileOptions = {},
 ): LayoutContribution | undefined => {
   const { runtime, host } = execution;

@@ -1,6 +1,6 @@
 import type { GroupPrimitive, PathCommand, PathPrimitive, Transform } from '../../contract';
 import { combineOpacity, guardProviderOutput, createContractViolationError } from '../../resolve';
-import type { IRTexContent } from '../../schemas';
+import type { IRTexContent, PathLineCap, PathLineJoin } from '../../schemas';
 import { assertProviderOutputNonNegative, BuiltinCompileWarningCode, snapshotProviderOutputJson } from '../_shared';
 import type { TextLinePaint, TextLayoutContext } from './types';
 
@@ -24,9 +24,9 @@ export type LoweredTexPaint =
 /** 渲染无关的单条 TeX 字形绘制路径 */
 export type LoweredTexPath = Pick<PathPrimitive, 'dashPattern' | 'dashOffset' | 'shadow' | 'blendMode'> & {
   /** 字形描边端帽 */
-  strokeLinecap?: PathPrimitive['lineCap'];
+  strokeLinecap?: PathLineCap;
   /** 字形描边连接方式 */
-  strokeLinejoin?: PathPrimitive['lineJoin'];
+  strokeLinejoin?: PathLineJoin;
   /** 路径局部坐标中的命令；没有变换时即为公式坐标 */
   commands: Array<PathCommand>;
   /** 从路径局部坐标到公式坐标的有序变换；缺省为单位变换 */

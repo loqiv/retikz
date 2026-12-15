@@ -5,7 +5,7 @@ export const ringMark = defineMark({
   name: 'ring',
   baseSize: 10,
   anchor: [5, 5],
-  hollow: true,
+  isHollow: true,
   emit: context => {
     const radius = context.params.radius ?? 3;
     if (typeof radius !== 'number' || !Number.isFinite(radius) || radius <= 0 || radius > 5) {

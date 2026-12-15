@@ -195,7 +195,7 @@ const clampUnit = (value: number): number => clamp(value, 0, 1);
 
 const copyPoint = (pointValue: Position): Position => [pointValue[0], pointValue[1]];
 
-const resolveSampleCount = (sampleCount: number | undefined): number =>
+const clampSampleCount = (sampleCount: number | undefined): number =>
   Math.max(1, Math.floor(sampleCount ?? DEFAULT_CURVE_SAMPLE_COUNT));
 
 /** 根据已归一化的角度计算弧上位置，复用圆弧与椭圆弧的旋转公式 */
@@ -213,7 +213,7 @@ const evaluateArcPoint = (
 };
 
 const sampleArcAt = (segment: CurveArcSegment, parameter: number): CurveSegmentSample => {
-  const sweep = resolveArcSweep(segment);
+  const sweep = calculateArcSweep(segment);
   const angleDeg = sweep.start + (sweep.end - sweep.start) * parameter;
   const angleRad = angleDeg * DEG_TO_RAD;
   const direction = sweep.end >= sweep.start ? 1 : -1;
@@ -266,7 +266,7 @@ const evaluateCurvePoint = (segment: CurveSegment, parameter: number): Position 
     case 'cubicBezier':
       return evaluateCubicPoint(segment, t, 1 - t);
   }
-  const sweep = resolveArcSweep(segment);
+  const sweep = calculateArcSweep(segment);
   const angleRad = (sweep.start + (sweep.end - sweep.start) * t) * DEG_TO_RAD;
   const radiusX = segment.kind === 'arc' ? segment.radius : segment.radiusX;
   const radiusY = segment.kind === 'arc' ? segment.radius : segment.radiusY;
@@ -322,7 +322,7 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
     };
   }
   if (segment.kind === 'arc') {
-    const sweep = resolveArcSweep(segment);
+    const sweep = calculateArcSweep(segment);
     const length = Math.abs(sweep.end - sweep.start) * DEG_TO_RAD * Math.abs(segment.radius);
     return parameter => {
       const t = clampUnit(parameter);
@@ -339,7 +339,7 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
       evaluatePoint = t => evaluateCubicPoint(segment, t, 1 - t);
       break;
     default: {
-      const sweep = resolveArcSweep(segment);
+      const sweep = calculateArcSweep(segment);
       const startRad = sweep.start * DEG_TO_RAD;
       const sweepRad = (sweep.end - sweep.start) * DEG_TO_RAD;
       const rotationDeg = segment.rotationDeg ?? 0;
@@ -472,7 +472,7 @@ const sliceCurveSegment = (segment: CurveSegment, fromParameter: number, toParam
       : slice;
   }
 
-  const sweep = resolveArcSweep(segment);
+  const sweep = calculateArcSweep(segment);
   const startAngleDeg = sweep.start + (sweep.end - sweep.start) * start;
   const endAngleDeg = sweep.start + (sweep.end - sweep.start) * end;
   if (segment.kind === 'arc') {
@@ -506,9 +506,9 @@ const sliceCurveSegment = (segment: CurveSegment, fromParameter: number, toParam
 const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: number; max: number } => {
   const dot = (p: Position): number => p[0] * axis[0] + p[1] * axis[1];
   let evaluatePoint = (t: number): Position => evaluateCurvePoint(segment, t);
-  let arcParams:
+  let arcParameters:
     | {
-        sweep: ReturnType<typeof resolveArcSweep>;
+        sweep: ArcSweep;
         radiusX: number;
         radiusY: number;
         cosRotation: number;
@@ -517,13 +517,13 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
     | undefined;
   if (segment.kind === 'arc' || segment.kind === 'ellipseArc') {
     // 一次投影中的候选点共享扫角和半轴，避免每个极值点重复准备
-    const sweep = resolveArcSweep(segment);
+    const sweep = calculateArcSweep(segment);
     const radiusX = segment.kind === 'arc' ? segment.radius : segment.radiusX;
     const radiusY = segment.kind === 'arc' ? segment.radius : segment.radiusY;
     const rotationRad = segment.kind === 'ellipseArc' ? (segment.rotationDeg ?? 0) * DEG_TO_RAD : 0;
     const cosRotation = Math.cos(rotationRad);
     const sinRotation = Math.sin(rotationRad);
-    arcParams = { sweep, radiusX, radiusY, cosRotation, sinRotation };
+    arcParameters = { sweep, radiusX, radiusY, cosRotation, sinRotation };
     evaluatePoint = t =>
       evaluateArcPoint(
         segment.center,
@@ -581,8 +581,8 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
         }
       }
     }
-  } else if (arcParams !== undefined) {
-    const { sweep, radiusX, radiusY, cosRotation, sinRotation } = arcParams;
+  } else if (arcParameters !== undefined) {
+    const { sweep, radiusX, radiusY, cosRotation, sinRotation } = arcParameters;
     const length = sweep.end - sweep.start;
     if (length !== 0) {
       const x = radiusX * (axis[0] * cosRotation + axis[1] * sinRotation);
@@ -602,12 +602,20 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
   return { min, max };
 };
 
+/** 圆弧扫描的对齐起止角度 */
+export type ArcSweep = Readonly<{
+  /** 对齐后的起始角（度） */
+  start: number;
+  /** 对齐后的终止角（度） */
+  end: number;
+}>;
+
 /** 采样和弧长积分共用的扫角方向，未指定时按端点顺序确定 */
-export const resolveArcSweep = ({
+export const calculateArcSweep = ({
   startAngleDeg,
   endAngleDeg,
   counterClockwise,
-}: Extract<CurveSegment, { kind: 'arc' | 'ellipseArc' }>) =>
+}: Extract<CurveSegment, { kind: 'arc' | 'ellipseArc' }>): ArcSweep =>
   alignAngleSweep(startAngleDeg, endAngleDeg, counterClockwise ?? endAngleDeg < startAngleDeg);
 
 /** 可参数化曲线的几何运算集 */
@@ -647,7 +655,7 @@ export const curve = {
    * @remarks 复杂度：时间 O(n)，空间 O(1)，n 为有效采样数量
    */
   approximateLength: (segment: CurveSegment, options: CurveApproximationOptions = {}): number =>
-    createLengthMeasure(segment, resolveSampleCount(options.sampleCount))(1),
+    createLengthMeasure(segment, clampSampleCount(options.sampleCount))(1),
   /**
    * 将沿曲线的距离反解为归一化参数 `t`
    * @description 与 `approximateLength` 使用一致的离散长度模型；传入 `totalLength` 时须与相同 `sampleCount` 匹配。当二分中点长度与目标距离之差不超过 `DEFAULT_EPSILON` 时提前返回
@@ -664,7 +672,7 @@ export const curve = {
   ): number => {
     if (distance <= DEFAULT_EPSILON) return 0;
 
-    const sampleCount = resolveSampleCount(options.sampleCount);
+    const sampleCount = clampSampleCount(options.sampleCount);
     let measureLength: ((parameter: number) => number) | undefined;
     let totalLength = options.totalLength;
     if (totalLength === undefined) {

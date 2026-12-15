@@ -59,7 +59,7 @@ describe("编译路径：'arc'", () => {
       if (command.kind === 'move') return { type: 'step', kind: 'move', to: command.to };
       if (command.kind === 'line') return { type: 'step', kind: 'line', to: command.to };
       if (command.kind === 'close') return { type: 'step', kind: 'cycle' };
-      const aligned = alignAngleSweep(command.startAngle, command.endAngle, command.counterClockwise ?? false);
+      const aligned = alignAngleSweep(command.startAngleDeg, command.endAngleDeg, command.counterClockwise ?? false);
       return {
         type: 'step',
         kind: 'arc',

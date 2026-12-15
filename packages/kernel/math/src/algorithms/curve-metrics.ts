@@ -1,5 +1,5 @@
 import { DEG_TO_RAD } from '../primitives';
-import { resolveArcSweep } from './curve';
+import { calculateArcSweep } from './curve';
 import type { CurveSegment } from './curve';
 
 /** 一段曲线的只读累计长度模型，独立于查询位置 */
@@ -47,7 +47,7 @@ const createSpeedEvaluator = (segment: CurveSegment): ((parameter: number) => nu
       return Math.hypot(3 * (a * dx0 + b * dx1 + c * dx2), 3 * (a * dy0 + b * dy1 + c * dy2));
     };
   }
-  const { start, end } = resolveArcSweep(segment);
+  const { start, end } = calculateArcSweep(segment);
   const startRad = start * DEG_TO_RAD;
   const sweep = (end - start) * DEG_TO_RAD;
   const absSweep = Math.abs(sweep);

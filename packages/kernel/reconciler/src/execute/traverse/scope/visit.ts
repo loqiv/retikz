@@ -20,7 +20,7 @@ import { formatPropertyPath } from '@retikz/foundation';
 import { sceneOutputCapture } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence } from '../../shared';
-import { createTreePositionContext, resolveStructuralAlignmentGuides, transformAlignmentGuides } from '../_shared';
+import { createTreePositionContext, filterUnambiguousAlignmentGuides, transformAlignmentGuides } from '../_shared';
 import type { TreeOutputState } from '../_shared';
 import { flushPendingPathEmissions } from '../leaf';
 import type { SubtreeCompileRuntime, SubtreeCompileState, SubtreeCompileContext } from '../subtree';
@@ -256,11 +256,11 @@ export const prepareScopeExecution = (
           ? intrinsicLayout
           : projectLayoutWithTransform(
               intrinsicLayout,
-              runtime.state.execution.scopeTransformComposer.resolve(scopeTransforms),
+              runtime.state.execution.scopeTransformComposer.compose(scopeTransforms),
             );
       const globalEnvelope = projectLayoutWithTransform(
         finalEnvelope,
-        runtime.state.execution.scopeTransformComposer.resolve(transformChains),
+        runtime.state.execution.scopeTransformComposer.compose(transformChains),
       );
       runtime.state.execution.namespaceStack.replaceGeometry(ir.id, globalEnvelope, parentFrameDepth, scopeId);
       frameState.publications.push(globalEnvelope);
@@ -276,25 +276,25 @@ export const prepareScopeExecution = (
       runtime.state.execution.scopeTransformComposer.append(transformChains, scopeTransforms),
     );
 
-    if (layoutContext?.skipAllocation !== true && state.allocations.length > 0) {
+    if (layoutContext?.shouldSkipAllocation !== true && state.allocations.length > 0) {
       const hasScopeTransforms = scopeTransforms.length > 0;
       for (const contribution of state.allocations) {
-        if (contribution.skipAllocation === true) continue;
+        if (contribution.shouldSkipAllocation === true) continue;
         frameState.allocations.push({
           boundsPoints: hasScopeTransforms
             ? contribution.boundsPoints.map(point =>
                 runtime.state.execution.scopeTransformComposer.apply(point, scopeTransforms),
               )
             : contribution.boundsPoints,
-          skipAllocation: layoutContext?.skipAllocation,
+          shouldSkipAllocation: layoutContext?.shouldSkipAllocation,
         });
       }
     }
 
     if (state.alignmentGuides.length > 0) {
-      const structuralGuides = resolveStructuralAlignmentGuides(state.alignmentGuides);
+      const structuralGuides = filterUnambiguousAlignmentGuides(state.alignmentGuides);
       const transformedGuides = transformAlignmentGuides(structuralGuides, scopeTransforms, chain =>
-        runtime.state.execution.scopeTransformComposer.resolve(chain),
+        runtime.state.execution.scopeTransformComposer.compose(chain),
       );
       if (transformedGuides !== undefined) frameState.alignmentGuides.push(...transformedGuides);
     }
@@ -329,7 +329,7 @@ export const prepareScopeExecution = (
     });
 
     if (paintOnly || frame.context.skipBounds || state.bounds.length === 0) return;
-    if (clipRef === undefined && scopeTransforms.length === 0 && !state.bounds.some(item => item.decoration)) {
+    if (clipRef === undefined && scopeTransforms.length === 0 && !state.bounds.some(item => item.isDecoration)) {
       frameState.bounds.push(...state.bounds);
       return;
     }
@@ -363,12 +363,19 @@ export const prepareScopeExecution = (
 };
 
 /** 完整构建按语义顺序执行 Scope，增量更新将实际阶段操作交给驱动 */
-const compileScopeTree = (...args: Parameters<typeof prepareScopeExecution>): void => {
-  const [runtime, output, , ir, , frame, options] = args;
-  const occurrence = options?.generatedOccurrence;
+const compileScopeTree = (
+  runtime: CompileRuntime,
+  output: TreeOutputState,
+  host: ScopeVisitHost,
+  ir: IRScope,
+  index: number,
+  frame: SubtreeCompileRuntime,
+  options: ScopeExecutionOptions = {},
+): void => {
+  const occurrence = options.generatedOccurrence;
   const warnings = runtime.state.workspace.diagnosticCollector.warnings;
   const start = warnings.length;
-  const steps = prepareScopeExecution(...args);
+  const steps = prepareScopeExecution(runtime, output, host, ir, index, frame, options);
   try {
     steps.children();
     // 子项已处理，此处复用的是 Scope 自身的编译阶段，而非整块输出
@@ -394,9 +401,16 @@ const compileScopeTree = (...args: Parameters<typeof prepareScopeExecution>): vo
 };
 
 /** 仅对输出阶段独立、已闭合的基础子树尝试整块复用 */
-export const visitScope = (...args: Parameters<typeof prepareScopeExecution>): void => {
-  const [runtime, output, host, ir, index, frame, options] = args;
-  const occurrence = options?.generatedOccurrence;
+export const visitScope = (
+  runtime: CompileRuntime,
+  output: TreeOutputState,
+  host: ScopeVisitHost,
+  ir: IRScope,
+  index: number,
+  frame: SubtreeCompileRuntime,
+  options: ScopeExecutionOptions = {},
+): void => {
+  const occurrence = options.generatedOccurrence;
   const dispatcher = output.compositeDispatcher;
   const tracker = runtime.state.execution.provenanceTracker;
   if (
@@ -405,7 +419,7 @@ export const visitScope = (...args: Parameters<typeof prepareScopeExecution>): v
     options.captureScopeTargets ||
     (tracker !== undefined && !tracker[sceneOutputCapture]?.capture)
   ) {
-    compileScopeTree(...args);
+    compileScopeTree(runtime, output, host, ir, index, frame, options);
     return;
   }
   const blockStage =
@@ -414,7 +428,7 @@ export const visitScope = (...args: Parameters<typeof prepareScopeExecution>): v
       ? { input: [ir], layouts: [] }
       : undefined);
   if (!blockStage) {
-    compileScopeTree(...args);
+    compileScopeTree(runtime, output, host, ir, index, frame, options);
     return;
   }
   dispatcher.block(runtime, output, frame, occurrence, blockStage.input, blockStage.layouts, local =>

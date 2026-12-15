@@ -1,4 +1,4 @@
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
 
 import type { PathPrimitiveAppearance, ScenePrimitive } from '../../contract';
@@ -236,7 +236,7 @@ export const snapshotProviderOutputJson = <T>(
         output[key] = snapshotValue(entry, depth + 1, shouldCheckResources && key !== 'meta');
       }
     }
-    if (expectedClip !== undefined && !jsonStructuralEquals(expectedClip, output)) {
+    if (expectedClip !== undefined && !isJsonStructurallyEqual(expectedClip, output)) {
       throw createContractViolationError(`${owner} cannot modify a host text clip group.`);
     }
     return output;

@@ -43,12 +43,12 @@ for (const empty of [false, true]) {
         resolveHostLabel: label =>
           resolvePathLabelContent(resolvePathLabelColors(label, undefined, 'light', []), false, {
             rootFontSize: 16,
-            gatingOn: false,
+            isInlineMathEnabled: false,
           }),
         emitHostLabels: () => [],
         emitBoundaryLabels: () => [],
         wrapOutput: value => value,
-        appearance: { strokeEnabled: false },
+        appearance: { isStrokeEnabled: false },
         round: Math.round,
       };
       return {

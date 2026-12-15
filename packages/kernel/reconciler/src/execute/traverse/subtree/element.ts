@@ -30,8 +30,8 @@ import {
   enrichLayoutProbeError,
   orderCompileArtifacts,
 } from '../../shared';
-import { resolveStructuralAlignmentGuides, PATH_PLACEHOLDER, recordPrimitiveZIndex } from '../_shared';
-import type { InternalScenePrimitive, PreparedChildSite, TreeExecutionHost, TreeOutputState } from '../_shared';
+import { filterUnambiguousAlignmentGuides, PATH_PLACEHOLDER, recordPrimitiveZIndex } from '../_shared';
+import type { InternalScenePrimitive, PreparedChildContext, TreeExecutionHost, TreeOutputState } from '../_shared';
 import type { CompositeMemoSlot } from '../composite';
 import { compileComposite } from '../composite';
 import { visitCoordinate, visitNode, queuePathChild, flushPendingPathEmissions } from '../leaf';
@@ -108,7 +108,7 @@ export class CompileElementExecutor {
         layout: {
           childProposal: this.options.proposal ?? naturalLayoutProposal,
           // ⚡默认跳过无人消费的父布局占位传播，测量和增量驱动按需显式开启
-          skipAllocation: this.options.skipAllocation ?? true,
+          shouldSkipAllocation: this.options.shouldSkipAllocation ?? true,
         },
         compositeInput: this.runtime.context.compositeInputs,
         subtreeContext: this.options.subtreeContext,
@@ -161,7 +161,7 @@ export class CompileElementExecutor {
     return {
       primitives,
       visualBounds,
-      artifacts: this.runtime.context.captureArtifacts ? orderCompileArtifacts(state.artifacts) : [],
+      artifacts: this.runtime.context.shouldCaptureArtifacts ? orderCompileArtifacts(state.artifacts) : [],
     };
   }
 
@@ -179,7 +179,7 @@ export class CompileElementExecutor {
         artifacts: [],
         layout: {
           ...(this.rootContribution === undefined ? {} : { contribution: this.rootContribution }),
-          allocations: state.allocations.filter(allocation => allocation.skipAllocation !== true),
+          allocations: state.allocations.filter(allocation => allocation.shouldSkipAllocation !== true),
         },
         geometries: [],
         bounds: [],
@@ -188,7 +188,7 @@ export class CompileElementExecutor {
 
     const drawing = this.finishDrawing(state);
     const alignmentGuides =
-      state.alignmentGuides.length === 0 ? undefined : resolveStructuralAlignmentGuides(state.alignmentGuides);
+      state.alignmentGuides.length === 0 ? undefined : filterUnambiguousAlignmentGuides(state.alignmentGuides);
 
     return {
       ...drawing,
@@ -197,7 +197,7 @@ export class CompileElementExecutor {
         : [],
       layout: {
         ...(this.rootContribution === undefined ? {} : { contribution: this.rootContribution }),
-        allocations: state.allocations.filter(allocation => allocation.skipAllocation !== true),
+        allocations: state.allocations.filter(allocation => allocation.shouldSkipAllocation !== true),
         ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
       },
       geometries: state.geometries,
@@ -286,7 +286,7 @@ export class CompileElementExecutor {
   private compilePreparedChild(
     child: IRChild,
     frame: SubtreeCompileRuntime,
-    site: PreparedChildSite,
+    site: PreparedChildContext,
     memoSlot?: CompositeMemoSlot,
   ): void {
     try {
@@ -312,7 +312,7 @@ export class CompileElementExecutor {
   private compileElement(
     child: IRChild,
     frame: SubtreeCompileRuntime,
-    site: PreparedChildSite,
+    site: PreparedChildContext,
     memoSlot?: CompositeMemoSlot,
   ): void {
     if ('namespace' in child) {
@@ -388,15 +388,15 @@ export class CompileElementExecutor {
 
   /** 开发诊断：递归找出残留占位的 index 路径 */
   private collectPlaceholderLocators(
-    prims: ReadonlyArray<InternalScenePrimitive>,
+    primitives: ReadonlyArray<InternalScenePrimitive>,
     prefix = 'primitives',
   ): Array<string> {
     const locators: Array<string> = [];
-    prims.forEach((prim, idx) => {
-      if (prim.type === PATH_PLACEHOLDER) {
-        locators.push(`${prefix}[${idx}]`);
-      } else if (prim.type === 'group') {
-        locators.push(...this.collectPlaceholderLocators(prim.children, `${prefix}[${idx}].children`));
+    primitives.forEach((primitive, index) => {
+      if (primitive.type === PATH_PLACEHOLDER) {
+        locators.push(`${prefix}[${index}]`);
+      } else if (primitive.type === 'group') {
+        locators.push(...this.collectPlaceholderLocators(primitive.children, `${prefix}[${index}].children`));
       }
     });
 
@@ -416,11 +416,11 @@ export class CompileElementExecutor {
     if (!runtime.context.skipGeometries) runtime.state.geometries.push(...contribution.geometries);
     runtime.state.publications.push(...contribution.publications);
     if (!runtime.context.skipBounds) runtime.state.bounds.push(...contribution.bounds);
-    if (runtime.context.layout?.skipAllocation !== true) {
+    if (runtime.context.layout?.shouldSkipAllocation !== true) {
       for (const allocation of contribution.allocations) {
         runtime.state.allocations.push({
           boundsPoints: allocation.boundsPoints,
-          skipAllocation: runtime.context.layout?.skipAllocation,
+          shouldSkipAllocation: runtime.context.layout?.shouldSkipAllocation,
         });
       }
     }

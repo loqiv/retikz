@@ -24,7 +24,7 @@ const bindTargetBoundary = (
   if (resolveExplicitBoundary === undefined) return undefined;
 
   return resolveExplicitBoundary(boundary, {
-    visualDef: geometry.shape.definition,
+    visualDefinition: geometry.shape.definition,
     visualParams: geometry.shape.params,
     irPath,
   });

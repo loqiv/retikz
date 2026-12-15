@@ -11,15 +11,15 @@ export const compilePath = (
 ): CompiledPath => {
   if (prepared?.emit !== undefined)
     return {
-      targets: prepared.targets,
+      targetMap: prepared.targetMap,
       emit: prepared.emit,
       stroke: prepared.stroke,
-      style: { shadow: resolution.canon.shadow },
+      style: { shadow: resolution.canonicalPath.shadow },
     };
-  const boundResolution = bindPathTargets(resolution, context, prepared?.targets);
+  const boundResolution = bindPathTargets(resolution, context, prepared?.targetMap);
   return {
-    targets: boundResolution.targets,
+    targetMap: boundResolution.targetMap,
     ...emitDefinedPath(boundResolution, context, prepared?.stroke),
-    style: { shadow: resolution.canon.shadow },
+    style: { shadow: resolution.canonicalPath.shadow },
   };
 };

@@ -18,7 +18,7 @@ for (const count of [16, 1_000, 10_000]) {
         const context: PathResolveContext = {
           mode: 'light',
           rootFontSize: 16,
-          gatingOn: false,
+          isInlineMathEnabled: false,
           pathRegistry: resolvePathRegistry(),
           arrowRegistry: resolveArrowRegistry(),
           patternRegistry: resolvePatternRegistry(),
@@ -45,12 +45,12 @@ for (const count of [16, 1_000, 10_000]) {
         return {
           run: () => resolvePath(source, context),
           verify: result => {
-            expect(result.canon.stroke).toBe('blue');
-            expect(result.canon.children).toHaveLength(kind === 'smooth' ? 1 : count);
+            expect(result.canonicalPath.stroke).toBe('blue');
+            expect(result.canonicalPath.children).toHaveLength(kind === 'smooth' ? 1 : count);
             expect(result.definition.name).toBe('stroke');
-            expect(result.canon.strokeWidth).toBe(1);
+            expect(result.canonicalPath.strokeWidth).toBe(1);
             if (kind !== 'smooth')
-              expect(result.canon.children?.at(-1)).toMatchObject({
+              expect(result.canonicalPath.children?.at(-1)).toMatchObject({
                 kind: 'line',
                 to:
                   kind === 'reference'
@@ -60,13 +60,13 @@ for (const count of [16, 1_000, 10_000]) {
                       : [count - 1, 0],
               });
             if (kind === 'smooth')
-              expect(result.canon.children?.[0]).toMatchObject({
+              expect(result.canonicalPath.children?.[0]).toMatchObject({
                 kind: 'smooth',
                 tension: 1,
                 points: Array.from({ length: count }, (_, index) => [index, 0]),
               });
             if (kind === 'labels')
-              expect(result.canon.children?.at(-1)).toMatchObject({
+              expect(result.canonicalPath.children?.at(-1)).toMatchObject({
                 label: { text: { lines: [{ plainText: `L${count - 1}` }] }, position: 0.5, distance: 4 },
               });
             expect(JSON.stringify(source)).toBe(original);

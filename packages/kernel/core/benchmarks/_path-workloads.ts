@@ -7,7 +7,7 @@ import { bindPathTargets, compilePath, createPathTargetResolver, samplePathRoute
 import type { CompiledPath, PathCompileContext, PreparedPathCompilation } from '../src/compile/path';
 import type { PreparedStrokeLabelEmit, PreparedStrokeLabelLayout } from '../src/compile/path/stroke';
 import type { StrokeLabelSlots, StrokePathCompileContext } from '../src/compile/path/stroke/types';
-import { pathTargetViewOf } from '../src/compile/path/target/view';
+import { createPathTargetView } from '../src/compile/path/target/view';
 import { createPositionEvaluateContext } from '../src/compile/reference';
 import type { PositionReferenceView } from '../src/compile/reference';
 import { createPaintRegistry } from '../src/compile/resource';
@@ -192,7 +192,7 @@ const createPathBenchmarkSource = (kind: PathBenchmarkKind, scale: number): IRPa
   if (kind === 'interrupt-labels' || kind === 'combined') source.label = createPathBenchmarkLabels(count, true);
   if (kind === 'marks' || kind === 'combined')
     source.marks = Array.from({ length: count }, (_, index) => ({
-      pos: (index + 1) / (count + 1),
+      position: (index + 1) / (count + 1),
       shape: 'plus',
       rotate: index % 2 === 0 ? 'auto' : 30,
       length: 6,
@@ -342,15 +342,15 @@ export const createPathBenchmarkFixture = (kind: PathBenchmarkKind, scale: numbe
       ...registries,
       mode: 'light',
       rootFontSize: 10,
-      gatingOn: false,
+      isInlineMathEnabled: false,
       scopeDefaults: {},
       round: roundPathBenchmark,
       irPath: ['children', 0],
       warn: failPathBenchmarkWarning,
     });
   const resolution = resolve(source);
-  paintRegistry.register(resolution.canon.stroke);
-  paintRegistry.register(resolution.canon.fill);
+  paintRegistry.register(resolution.canonicalPath.stroke);
+  paintRegistry.register(resolution.canonicalPath.fill);
   const context: PathCompileContext = {
     scopeChain,
     scopeDefaults: {},
@@ -383,9 +383,9 @@ export const createPathBenchmarkFixture = (kind: PathBenchmarkKind, scale: numbe
   const snapshot = (): string =>
     JSON.stringify({
       source,
-      canon: resolution.canon,
+      canon: resolution.canonicalPath,
       expected,
-      targets: [...(expected.targets ?? [])],
+      targetMap: [...(expected.targetMap ?? [])],
       references: [...references],
     });
   const before = snapshot();
@@ -534,7 +534,7 @@ export const verifyPathBenchmarkResult = (
   expected: CompiledPath = fixture.expected,
 ): void => {
   expect(actual.emit).toEqual(expected.emit);
-  expect(actual.targets).toEqual(expected.targets);
+  expect(actual.targetMap).toEqual(expected.targetMap);
   expect(actual.style).toEqual(expected.style);
   expect(fixture.snapshot()).toBe(fixture.before);
 };
@@ -561,14 +561,14 @@ export const preparePathBenchmarkReuse = (
   reuse: PathBenchmarkReuse,
 ): PreparedPathCompilation | undefined => {
   if (reuse === 'none') return undefined;
-  const { targets, stroke } = compiled;
-  if (reuse === 'targets') return { targets };
+  const { targetMap, stroke } = compiled;
+  if (reuse === 'targets') return { targetMap };
   if (reuse === 'all') return compiled;
-  if (reuse === 'stroke') return { targets, stroke };
-  if (reuse === 'layout') return { targets, stroke: { layout: stroke?.layout } };
+  if (reuse === 'stroke') return { targetMap, stroke };
+  if (reuse === 'layout') return { targetMap, stroke: { layout: stroke?.layout } };
   if (reuse === 'drawing')
     return {
-      targets,
+      targetMap,
       stroke: {
         layout: stroke?.layout,
         emit: {
@@ -588,10 +588,10 @@ export const preparePathBenchmarkReuse = (
       },
     };
   const geometry = { geometry: stroke?.layout?.geometry, metrics: stroke?.layout?.metrics };
-  if (reuse === 'geometry') return { targets, stroke: { layout: geometry } };
+  if (reuse === 'geometry') return { targetMap, stroke: { layout: geometry } };
   if (reuse === 'marks-placement' || reuse === 'marks-content')
     return {
-      targets,
+      targetMap,
       stroke: {
         layout: { ...geometry, marks: stroke?.layout?.marks },
         ...(reuse === 'marks-content'
@@ -609,7 +609,7 @@ export const preparePathBenchmarkReuse = (
     }
   }
   return {
-    targets,
+    targetMap,
     stroke: {
       layout: { ...geometry, labels: measurements },
       ...(reuse === 'label-content' ? { emit: { labels: pathLabelContents(stroke?.emit?.labels) } } : {}),
@@ -628,8 +628,8 @@ export const verifyPathBenchmarkReuse = (
     expect(prepared).toBeUndefined();
     return;
   }
-  expect(prepared?.targets?.size).toBe(1024);
-  expect(actual.targets).toBe(prepared?.targets);
+  expect(prepared?.targetMap?.size).toBe(1024);
+  expect(actual.targetMap).toBe(prepared?.targetMap);
   if (reuse === 'targets') {
     expect(prepared?.stroke).toBeUndefined();
     expect(actual.stroke?.layout?.geometry).not.toBe(fixture.expected.stroke?.layout?.geometry);
@@ -710,7 +710,7 @@ export const createPathBenchmarkUpdate = (kind: 'color' | 'label' | 'endpoint') 
   let prepared: PreparedPathCompilation;
   if (kind === 'color') {
     source.style = { ...source.style, stroke: '#abcdef' };
-    prepared = { targets: fixture.expected.targets, stroke: { layout: stroke?.layout } };
+    prepared = { targetMap: fixture.expected.targetMap, stroke: { layout: stroke?.layout } };
   } else if (kind === 'label') {
     source.label = createPathBenchmarkLabels(16, true).map((label, index) =>
       index === 0 ? { ...label, text: 'changed-label' } : label,
@@ -718,7 +718,7 @@ export const createPathBenchmarkUpdate = (kind: 'color' | 'label' | 'endpoint') 
     const host = stroke?.layout?.labels?.host;
     const drawing = stroke?.emit?.labels?.host;
     prepared = {
-      targets: fixture.expected.targets,
+      targetMap: fixture.expected.targetMap,
       stroke: {
         layout: {
           geometry: stroke?.layout?.geometry,
@@ -741,7 +741,7 @@ export const createPathBenchmarkUpdate = (kind: 'color' | 'label' | 'endpoint') 
   }
   const resolution = fixture.resolve(source);
   const expected = fixture.compileForPreparation(resolution);
-  const before = JSON.stringify({ source, canon: resolution.canon, prepared });
+  const before = JSON.stringify({ source, canon: resolution.canonicalPath, prepared });
   return { fixture, source, resolution, expected, prepared, before };
 };
 
@@ -753,15 +753,15 @@ export const createPathBenchmarkStroke = () => {
     ...fixture.context.registries,
     mode: 'light',
     rootFontSize: 10,
-    gatingOn: false,
+    isInlineMathEnabled: false,
     round: fixture.context.round,
     warn: failPathBenchmarkWarning,
   });
   const context: StrokePathCompileContext = {
     round: fixture.context.round,
     measureText: fixture.context.measureText,
-    targetView: pathTargetViewOf(
-      bound.targets,
+    targetView: createPathTargetView(
+      bound.targetMap,
       failPathBenchmarkWarning,
       fixture.context.boundaryStore,
       fixture.context.resolveTransform,

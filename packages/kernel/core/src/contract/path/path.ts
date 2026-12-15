@@ -97,7 +97,7 @@ export type CompiledPathAppearance = Readonly<
     /** 宿主生效的主色，保留至选定的路径定义消费 */
     color?: string;
     /** 宿主声明了有效描边或描边宽度，供填充型扩展决定是否绘制轮廓 */
-    strokeEnabled: boolean;
+    isStrokeEnabled: boolean;
   } & PathPrimitiveAppearance
 >;
 

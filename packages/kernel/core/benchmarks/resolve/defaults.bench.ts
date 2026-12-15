@@ -1,14 +1,14 @@
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { resolveScopeDefaults } from '../../src/resolve/style';
+import { mergeScopeDefaults } from '../../src/resolve/style';
 import type { IRScope } from '../../src/schemas';
 
 for (const kind of ['inherit', 'merge', 'reset'] as const) {
   defineBenchmark(
     { id: `resolve/defaults/${kind}`, dimensions: ['Scope 默认值', kind, '单层，node/path 通道'] },
     () => {
-      const parent = resolveScopeDefaults({
+      const parent = mergeScopeDefaults({
         style: { stroke: 'blue' },
         node: { layout: { padding: 3 } },
         path: { style: { strokeWidth: 2 } },
@@ -24,7 +24,7 @@ for (const kind of ['inherit', 'merge', 'reset'] as const) {
             };
       const original = JSON.stringify(parent);
       return {
-        run: () => resolveScopeDefaults(source.defaults, parent),
+        run: () => mergeScopeDefaults(source.defaults, parent),
         verify: result => {
           if (kind === 'inherit') expect(result).toBe(parent);
           else {

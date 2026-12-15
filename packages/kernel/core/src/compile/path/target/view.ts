@@ -1,6 +1,7 @@
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { Transform } from '../../../contract';
+import type { CanonicalNodeShape } from '../../../resolve';
 import type {
   IRNodeTarget,
   IRPosition,
@@ -60,7 +61,7 @@ export const targetKeyOf = (target: IRTarget): string => {
 };
 
 /** 从目标绑定结果构造只读查询视图，不再访问命名空间或定义注册表 */
-export const pathTargetViewOf = (
+export const createPathTargetView = (
   targets: ReadonlyMap<string, TargetResolution>,
   warn?: (code: string, message: string, reference?: { irPath?: PropertyPath }) => void,
   boundaryStore: BoundaryStore = createBoundaryStore(),
@@ -87,7 +88,7 @@ export const pathTargetViewOf = (
   const bindingOf = (target: IRTarget): TargetResolution | undefined =>
     byTarget.size === 0 || (Array.isArray(target) && !hasArrayTargets) ? undefined : byTarget.get(targetKeyOf(target));
 
-  const boundaryStateOf = (binding: TargetResolution, shape: NonNullable<TargetResolution['geometry']>['shape']) => {
+  const getOrCreateBoundaryState = (binding: TargetResolution, shape: CanonicalNodeShape) => {
     const state = boundaryStore.getOrCreateState(shape);
     return binding.irPath === undefined ? state : { ...state, irPath: binding.irPath };
   };
@@ -118,9 +119,9 @@ export const pathTargetViewOf = (
         transform === undefined ? points : points.map(position => applyScopeTransform(position, transform)),
         {
           boundary: target.boundary,
-          canon: binding.canonicalBoundary,
+          canonicalBoundary: binding.canonicalBoundary,
           warn: warn === undefined ? undefined : (code, message) => warn(code, message, binding),
-          state: boundaryStateOf(binding, node.shape),
+          state: getOrCreateBoundaryState(binding, node.shape),
         },
       );
       return transform === undefined ? clipped : clipped.map(position => inverseScopeTransform(position, transform));
@@ -142,12 +143,12 @@ export const pathTargetViewOf = (
       const boundary = target.boundary;
       const transform = scopeChain.length === 0 ? undefined : resolveTransform(scopeChain);
       const towardGlobal = transform === undefined ? toward : applyScopeTransform(toward, transform);
-      const state = boundaryStateOf(binding, node.shape);
+      const state = getOrCreateBoundaryState(binding, node.shape);
       const base =
         target.anchor === undefined
           ? evaluateBoundaryPoint(node, towardGlobal, {
               boundary,
-              canon: binding.canonicalBoundary,
+              canonicalBoundary: binding.canonicalBoundary,
               warn: warn === undefined ? undefined : (code, message) => warn(code, message, binding),
               state,
             })

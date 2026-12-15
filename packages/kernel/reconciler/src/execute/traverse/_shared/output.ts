@@ -131,7 +131,7 @@ export type TreeExecutionHost = {
 };
 
 /** 单个子元素在当前层的索引、出现位置与来源归属 */
-export type ChildCompileSite = {
+export type ChildCompileContext = {
   /** 当前层中的声明或输出下标 */
   index: number;
   /** 编译期出现位置 */
@@ -141,7 +141,7 @@ export type ChildCompileSite = {
 };
 
 /** 已准备出现位置、展开深度与生成标记的子元素编译位点 */
-export type PreparedChildSite = ChildCompileSite & {
+export type PreparedChildContext = ChildCompileContext & {
   /** 当前组件展开深度 */
   compositeDepth: number;
   /** 是否来自组件输出生成 */

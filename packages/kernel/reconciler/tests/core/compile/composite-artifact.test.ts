@@ -28,7 +28,11 @@ describe('Composite 产物交付', () => {
     expect(fullDefault.artifacts).toBeUndefined();
     expect(Object.keys(fullDefault)).toEqual(['scene']);
 
-    const fullExplicitFalse = compileTestResult(scene, { composites: [withoutSchema] }, { captureArtifacts: false });
+    const fullExplicitFalse = compileTestResult(
+      scene,
+      { composites: [withoutSchema] },
+      { shouldCaptureArtifacts: false },
+    );
     expect('artifacts' in fullExplicitFalse).toBe(false);
     expect(fullExplicitFalse.artifacts).toBeUndefined();
 
@@ -41,12 +45,12 @@ describe('Composite 产物交付', () => {
       incremental.dispose();
     }
 
-    expect(() => compileTestResult(scene, { composites: [withoutSchema] }, { captureArtifacts: true })).toThrow(
+    expect(() => compileTestResult(scene, { composites: [withoutSchema] }, { shouldCaptureArtifacts: true })).toThrow(
       /artifactSchema/,
     );
   });
 
-  it('开启 captureArtifacts 时对非 JSON 产物仍 fail-loud 抛错', () => {
+  it('开启 shouldCaptureArtifacts 时对非 JSON 产物仍 fail-loud 抛错', () => {
     const withSchema = defineComposite({
       namespace: 'test',
       type: 'non-json',
@@ -61,7 +65,7 @@ describe('Composite 产物交付', () => {
     };
 
     expect(compileTestResult(scene, { composites: [withSchema] }).artifacts).toBeUndefined();
-    expect(() => compileTestResult(scene, { composites: [withSchema] }, { captureArtifacts: true })).toThrow(
+    expect(() => compileTestResult(scene, { composites: [withSchema] }, { shouldCaptureArtifacts: true })).toThrow(
       /non-JSON artifact/,
     );
   });
@@ -103,7 +107,7 @@ describe('Composite 产物交付', () => {
     expect(Object.isFrozen(result.artifacts[0].value.nested)).toBe(true);
   });
 
-  it('区分缺省产物与 null 领域值，空场景在开启 captureArtifacts 时交付冻结空数组', () => {
+  it('区分缺省产物与 null 领域值，空场景在开启 shouldCaptureArtifacts 时交付冻结空数组', () => {
     const definition = defineComposite({
       namespace: 'test',
       type: 'nullable',
@@ -141,7 +145,10 @@ describe('Composite 产物交付', () => {
     expect(empty.artifacts).toEqual([]);
     expect(Object.isFrozen(empty.artifacts)).toBe(true);
 
-    const incrementalEmpty = new SceneReconciler({}, { mode: ReconcilerMode.Incremental, captureArtifacts: true });
+    const incrementalEmpty = new SceneReconciler(
+      {},
+      { mode: ReconcilerMode.Incremental, shouldCaptureArtifacts: true },
+    );
     try {
       const mounted = incrementalEmpty.mount({ version: 1, type: 'scene', children: [] });
       expect('artifacts' in mounted.compilation.result).toBe(true);
@@ -182,7 +189,7 @@ describe('Composite 产物交付', () => {
     expect(multiOrdered).not.toBe(multiInput);
   });
 
-  it('通过 context.captureArtifacts 向回调透传收集状态，并在 paintOnly 作用域内置为 false', () => {
+  it('通过 context.shouldCaptureArtifacts 向回调透传收集状态，并在 paintOnly 作用域内置为 false', () => {
     const observed: Array<Readonly<{ role: string; direct: boolean; scoped: boolean; themed: boolean }>> = [];
     const probe = defineComposite({
       namespace: 'test',
@@ -198,13 +205,13 @@ describe('Composite 产物交付', () => {
         const themed = context.withTheme({ mode: 'dark' });
         observed.push({
           role: node.role,
-          direct: context.captureArtifacts,
-          scoped: scoped.captureArtifacts,
-          themed: themed.captureArtifacts,
+          direct: context.shouldCaptureArtifacts,
+          scoped: scoped.shouldCaptureArtifacts,
+          themed: themed.shouldCaptureArtifacts,
         });
         return {
           children: [],
-          ...(context.captureArtifacts ? { artifact: { role: node.role } } : {}),
+          ...(context.shouldCaptureArtifacts ? { artifact: { role: node.role } } : {}),
         };
       },
     });
@@ -233,7 +240,7 @@ describe('Composite 产物交付', () => {
     ]);
 
     observed.length = 0;
-    const explicitFalse = compileTestResult(scene, { composites: [probe, host] }, { captureArtifacts: false });
+    const explicitFalse = compileTestResult(scene, { composites: [probe, host] }, { shouldCaptureArtifacts: false });
     expect(explicitFalse.artifacts).toBeUndefined();
     expect(observed).toEqual([
       { role: 'normal', direct: false, scoped: false, themed: false },

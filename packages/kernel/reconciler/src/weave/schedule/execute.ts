@@ -1,6 +1,6 @@
 import type { AnyCompositeDefinition, IRChild } from '@retikz/core';
 import { createContractViolationError, projectPublishedReference } from '@retikz/core';
-import { createIdAllocator, jsonStructuralEquals } from '@retikz/foundation';
+import { createIdAllocator, isJsonStructurallyEqual } from '@retikz/foundation';
 
 import {
   assembleCompileSubtree,
@@ -16,17 +16,29 @@ import type { CompositeMemoSlot, CompileNamespaceKey } from '../../execute';
 import { captureWeaveContribution, materializeWeaveContribution, materializeWeaveOutput } from '../contribution';
 import { executeWeaveCoordinate, executeWeaveNode, executeWeavePath } from '../element';
 import type { WeaveCompositeEntry, WeaveEntry, WeaveReferenceRead, WeaveRoot, WeaveScopeEntry } from '../shared';
-import { matchWeaveReferences } from '../shared';
-import { contextMatches, initializeWeaveExecution, lookupWeaveReference, namespaceOf, scopeFacts } from './binding';
+import { doWeaveReferencesMatch } from '../shared';
 import {
-  ensureWeaveDependencies,
-  ensureWeaveEntry,
+  doesContextMatch,
+  getOrCreateNamespace,
+  initializeWeaveExecution,
+  lookupWeaveReference,
+  scopeFacts,
+} from './binding';
+import {
+  prepareWeaveDependencies,
+  prepareWeaveEntry,
   notifyWeaveConsumers,
   notifyWeaveEntry,
-  requireWeaveProjection,
+  prepareWeaveProjection,
 } from './dependency';
 import { createCompositeElementDispatcher, createWeaveCompositeStage } from './dispatcher';
-import { appendExecutionOutput, appendWeaveOutput, collectDeclarationsIfChanged, layoutOf, outputOf } from './output';
+import {
+  appendExecutionOutput,
+  appendWeaveOutput,
+  assembleWeaveOutput,
+  collectDeclarationsIfChanged,
+  collectWeaveEntryLayout,
+} from './output';
 import { WeaveTaskQueue } from './queue';
 import { collectWeaveRootBlocks } from './root-output';
 import { prepareScheduledScope, projectScheduledScope, publishScheduledScope } from './scope';
@@ -51,7 +63,7 @@ const executeComposite = (
   execution: WeaveElementExecution,
 ): void => {
   const {
-    context: { runtime, transaction, paths, captureProvenance },
+    context: { runtime, transaction, paths, shouldCaptureProvenance },
     selection: { canReuse },
     rootExecutor,
     addressed,
@@ -102,14 +114,14 @@ const executeComposite = (
         !prior ||
         tree !== previous.declarations ||
         state.parent.type !== 'root' ||
-        captureProvenance ||
+        shouldCaptureProvenance ||
         reads.length ||
         previous.referenceReads.length ||
         next.roots.size ||
         next.pages.size ||
         prior.diagnostics.length ||
         runtime.state.workspace.diagnosticCollector.warnings.length !== warningCount ||
-        !jsonStructuralEquals(rootContext(), current.closedContext) ||
+        !isJsonStructurallyEqual(rootContext(), current.closedContext) ||
         prior.bindings.some(binding => namespace.hasLocalName(binding.id))
       )
         return false;
@@ -152,7 +164,7 @@ const executeComposite = (
         }),
     ),
   );
-  if (slot.closedChildren && state.parent.type === 'root' && !captureProvenance && !reads.length)
+  if (slot.closedChildren && state.parent.type === 'root' && !shouldCaptureProvenance && !reads.length)
     next.closedContext = rootContext();
   candidate.memo = slot.memo;
   candidate.declarations = slot.declarations;
@@ -171,7 +183,7 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
   const path = paths.get(entry)!;
   const index = path.at(-1) as number;
 
-  queue.require(prepareTaskAddress(entry));
+  queue.executeTask(prepareTaskAddress(entry));
   const execution = executions.get(entry)!;
 
   if (entry.type === 'composite') {
@@ -181,8 +193,8 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
         .readState(entry)
         .referenceReads.filter(read => read.readiness === 'output' && read.entry?.producer !== entry);
       const valid =
-        contextMatches(run, entry, true) &&
-        matchWeaveReferences(outputReads, {
+        doesContextMatch(run, entry, true) &&
+        doWeaveReferencesMatch(outputReads, {
           lookupReference: name => lookupWeaveReference(run, entry, name, true),
         });
       for (const field of Object.values(execution.frame.state)) field.length = 0;
@@ -192,7 +204,7 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
         execution.semanticOwner =
           parent === undefined
             ? undefined
-            : tracker?.createOwner(state.origin.own, index, parent, false, namespaceOf(run, entry));
+            : tracker?.createOwner(state.origin.own, index, parent, false, getOrCreateNamespace(run, entry));
         appendWeaveOutput(
           execution.frame.state,
           materializeWeaveOutput(
@@ -208,7 +220,7 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
     }
     const parent = transaction.readState(entry).parent;
     if (parent.type !== 'root') {
-      requireWeaveProjection(run, parent);
+      prepareWeaveProjection(run, parent);
       const steps = scopeFacts(run, parent);
       const preliminary = steps.preparation.preliminaryTransforms;
       const post =
@@ -225,7 +237,7 @@ const executeOutputPhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): void
   }
 
   if (entry.type === 'scope') {
-    requireWeaveProjection(run, entry);
+    prepareWeaveProjection(run, entry);
     publishScheduledScope(run, entry, execution);
   }
 
@@ -300,14 +312,14 @@ const executeProjectPhase = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry)
     executions,
     queue,
   } = run;
-  queue.require(prepareTaskAddress(entry));
+  queue.executeTask(prepareTaskAddress(entry));
   const execution = executions.get(entry)!;
   const steps = execution.scope!;
   if (!execution.retainedChildren)
     for (const child of transaction.readState(entry).children) {
       if (child.type === 'path') continue;
-      if (child.type === 'scope') requireWeaveProjection(run, child);
-      else ensureWeaveEntry(run, child);
+      if (child.type === 'scope') prepareWeaveProjection(run, child);
+      else prepareWeaveEntry(run, child);
       const includeLayouts = !steps.childFrame.context.skipGeometries;
       if (executions.has(child))
         appendExecutionOutput(
@@ -316,7 +328,8 @@ const executeProjectPhase = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry)
           execution.executor.output,
           includeLayouts,
         );
-      else appendWeaveOutput(steps.childFrame.state, layoutOf(run, child, includeLayouts), includeLayouts);
+      else
+        appendWeaveOutput(steps.childFrame.state, collectWeaveEntryLayout(run, child, includeLayouts), includeLayouts);
     }
   projectScheduledScope(run, entry, execution);
 };
@@ -331,7 +344,7 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
   const path = paths.get(entry)!;
   const index = path.at(-1) as number;
 
-  ensureWeaveDependencies(run, entry);
+  prepareWeaveDependencies(run, entry);
   const execution = initializeWeaveExecution(run, entry);
   const { executor, frame } = execution;
   const state = transaction.readState(entry);
@@ -345,12 +358,12 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
 
   let contribution = retained.get(entry) ?? pending.get(entry)?.check;
   const namespace = execution.runtime.state.execution.namespaceStack;
-  if (contribution !== undefined && !contextMatches(run, entry, entry.type === 'path')) contribution = undefined;
+  if (contribution !== undefined && !doesContextMatch(run, entry, entry.type === 'path')) contribution = undefined;
   if (contribution !== undefined) {
     const prepareReads = transaction
       .readState(entry)
       .referenceReads.filter(read => read.readiness === 'prepare' && read.entry?.producer !== entry);
-    if (matchWeaveReferences(prepareReads, namespace)) {
+    if (doWeaveReferencesMatch(prepareReads, namespace)) {
       execution.bindings = contribution.bindings;
       execution.bindingsReady = true;
       if (entry.type === 'composite') {
@@ -366,7 +379,7 @@ const executePreparePhase = (run: WeaveExecutionRuntime, entry: WeaveEntry): voi
         .readState(entry)
         .referenceReads.filter(read => read.readiness === 'output' && read.entry?.producer !== entry);
       if (
-        !matchWeaveReferences(outputReads, {
+        !doWeaveReferencesMatch(outputReads, {
           lookupReference: name => lookupWeaveReference(run, entry, name, true),
         })
       )
@@ -480,7 +493,10 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   const { source, runtime, root, names } = executionContext;
   const { retained, pending } = selection;
   const isolatedScope =
-    pending.size === 1 && retained.size === 0 && !executionContext.indexesChanged && !executionContext.captureProvenance
+    pending.size === 1 &&
+    retained.size === 0 &&
+    !executionContext.indexesChanged &&
+    !executionContext.shouldCaptureProvenance
       ? pending.keys().next().value
       : undefined;
   // ⚡直接变化的子项已在本批请求中，查询父级就绪时无需遍历兄弟寻找它
@@ -498,16 +514,16 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   const rootExecutor = new CompileElementExecutor(source.children, runtime, {
     compileSubtree: assembleCompileSubtree,
     // ⚡Scene 根输出不消费父布局占位，跳过逐层传播；独立 Composite 测量仍按需开启
-    skipAllocation: true,
+    shouldSkipAllocation: true,
     skipRootGeometries: true,
   });
   const initialFrame = rootExecutor.createRootRuntime();
   const rootFrame = { ...initialFrame, context: { ...initialFrame.context, compositeInput: undefined } };
 
-  const runRef: { current?: WeaveExecutionRuntime } = {};
+  const runtimeHolder: { current?: WeaveExecutionRuntime } = {};
   const queue = new WeaveTaskQueue(
-    task => executeScheduledTask(runRef.current!, task),
-    task => notifyWeaveConsumers(runRef.current!, task),
+    task => executeScheduledTask(runtimeHolder.current!, task),
+    task => notifyWeaveConsumers(runtimeHolder.current!, task),
   );
   const run: WeaveExecutionRuntime = {
     context: executionContext,
@@ -528,7 +544,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     addressed: new Map(),
     queue,
   };
-  runRef.current = run;
+  runtimeHolder.current = run;
 
   for (const entry of pending.keys()) {
     queue.request(prepareTaskAddress(entry));
@@ -537,7 +553,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
   queue.flush();
   // 首屏已为每个作者请求输出；只有局部更新可能为依赖临时准备未请求输出的条目
   if (root.current !== null) {
-    for (const entry of run.executions.keys()) queue.require(outputTaskAddress(entry));
+    for (const entry of run.executions.keys()) queue.executeTask(outputTaskAddress(entry));
     queue.flush();
   }
   // 校验时所有作者的候选输出都已就绪，不让任务执行顺序决定同名遮蔽
@@ -548,7 +564,7 @@ export const executeWeaveCompilation = <TComposite extends AnyCompositeDefinitio
     }
   collectDeclarationsIfChanged(run);
   const blocks = collectWeaveRootBlocks(executionContext, run.executions.keys(), rootFrame.state, entry =>
-    appendWeaveOutput(rootFrame.state, outputOf(run, entry)),
+    appendWeaveOutput(rootFrame.state, assembleWeaveOutput(run, entry)),
   );
   if (pending.size !== 0) throw createExecutionInvariantError('Weave computations did not reach output readiness');
   return finalizeSceneCompilation<TComposite>(

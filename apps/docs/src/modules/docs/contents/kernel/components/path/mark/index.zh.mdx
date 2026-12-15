@@ -3,7 +3,7 @@ title: mark · 标记
 description: 按路径长度或步骤比例放置叉号、加号、对勾、星形或已注册的箭头
 ---
 
-在 `Draw` 或 `Path` 的 `marks` 中声明形状和位置，就能给连线补上状态、重点或方向标记。每项直接写 `pos`、`shape` 和外观字段；自定义参数放在 `params` 中。首次绘图请先读[使用指南](/kernel/components/path/usage)。
+在 `Draw` 或 `Path` 的 `marks` 中声明形状和位置，就能给连线补上状态、重点或方向标记。每项直接写 `position`、`shape` 和外观字段；自定义参数放在 `params` 中。首次绘图请先读[使用指南](/kernel/components/path/usage)。
 
 <ComponentAlert
   type="tip"
@@ -49,10 +49,10 @@ export default () => (
         [200, 0],
       ]}
       marks={[
-        { pos: 0.2, shape: 'times', scale: 1.5 },
-        { pos: 0.4, shape: 'plus', scale: 1.5 },
-        { pos: 0.6, shape: 'check', scale: 1.5 },
-        { pos: 0.8, shape: 'star', scale: 1.5 },
+        { position: 0.2, shape: 'times', scale: 1.5 },
+        { position: 0.4, shape: 'plus', scale: 1.5 },
+        { position: 0.6, shape: 'check', scale: 1.5 },
+        { position: 0.8, shape: 'star', scale: 1.5 },
       ]}
     />
   </Layout>
@@ -77,10 +77,10 @@ const ir: IRScene = {
         { type: 'step', kind: 'line', to: [200, 0] },
       ],
       marks: [
-        { pos: 0.2, shape: 'times', scale: 1.5 },
-        { pos: 0.4, shape: 'plus', scale: 1.5 },
-        { pos: 0.6, shape: 'check', scale: 1.5 },
-        { pos: 0.8, shape: 'star', scale: 1.5 },
+        { position: 0.2, shape: 'times', scale: 1.5 },
+        { position: 0.4, shape: 'plus', scale: 1.5 },
+        { position: 0.6, shape: 'check', scale: 1.5 },
+        { position: 0.8, shape: 'star', scale: 1.5 },
       ],
     },
   ],
@@ -103,10 +103,10 @@ const input = scene({
         [200, 0],
       ],
       marks: [
-        { pos: 0.2, shape: 'times', scale: 1.5 },
-        { pos: 0.4, shape: 'plus', scale: 1.5 },
-        { pos: 0.6, shape: 'check', scale: 1.5 },
-        { pos: 0.8, shape: 'star', scale: 1.5 },
+        { position: 0.2, shape: 'times', scale: 1.5 },
+        { position: 0.4, shape: 'plus', scale: 1.5 },
+        { position: 0.6, shape: 'check', scale: 1.5 },
+        { position: 0.8, shape: 'star', scale: 1.5 },
       ],
     }),
   ],
@@ -132,10 +132,10 @@ const ir: IRScene = {
         { type: 'step', kind: 'line', to: [200, 0] },
       ],
       marks: [
-        { pos: 0.2, shape: 'times', scale: 1.5 },
-        { pos: 0.4, shape: 'plus', scale: 1.5 },
-        { pos: 0.6, shape: 'check', scale: 1.5 },
-        { pos: 0.8, shape: 'star', scale: 1.5 },
+        { position: 0.2, shape: 'times', scale: 1.5 },
+        { position: 0.4, shape: 'plus', scale: 1.5 },
+        { position: 0.6, shape: 'check', scale: 1.5 },
+        { position: 0.8, shape: 'star', scale: 1.5 },
       ],
     },
   ],
@@ -159,9 +159,9 @@ Vanilla 挂载容器移除前调用 `view.dispose()` 释放资源。
 
 名称只表示形状，不绑定状态或颜色。四种普通标记以局部基准正方形中心为锚点。已注册的箭头也能直接用作 `shape`，例如 `stealth`，它以尖端为锚点。
 
-`pos` 的范围为 0～1，0 在起点，1 在终点。`positionMode` 决定如何解释比例：
+`position` 的范围为 0～1，0 在起点，1 在终点。`positionMode` 决定如何解释比例：
 
-| 模式                   | `pos: 0.5` 的含义                        |
+| 模式                   | `position: 0.5` 的含义                   |
 | ---------------------- | ---------------------------------------- |
 | `'length'`（标记默认） | 所选几何累计长度的一半                   |
 | `'step'`               | 有效绘制段各占相同份额，再按段内参数定位 |
@@ -182,7 +182,7 @@ Vanilla 挂载容器移除前调用 `view.dispose()` 释放资源。
 
 `defaults.path.arrow` 的公共外观也适用于显式声明的标记，`start` / `end` 分支只服务端点箭头。默认值不会创建标记。
 
-标记只叠放图元，不缩短路径、不挖洞，也不自动避让标签。即使 `pos` 为 0 或 1，规则也相同。需要端点接合与截断时使用 [arrow · 箭头](/kernel/components/path/arrow)。上面的试验场保留一个末端箭头，可以把标记拖到两端比较。
+标记只叠放图元，不缩短路径、不挖洞，也不自动避让标签。即使 `position` 为 0 或 1，规则也相同。需要端点接合与截断时使用 [arrow · 箭头](/kernel/components/path/arrow)。上面的试验场保留一个末端箭头，可以把标记拖到两端比较。
 
 主线和端点箭头先绘制，标记按列表顺序绘制，路径标签最后绘制。标记内容计入可视边界，命中归属宿主路径。`move` 的跳跃不计长度，闭合段计长度；整条路径没有非零长度时，非空标记列表会报错。
 

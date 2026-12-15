@@ -31,7 +31,7 @@ export const createSceneIdentity = (path: ReadonlyArray<string>): SceneIdentity 
 const createTrustedSceneIdentity = (path: Array<string>): SceneIdentity => Object.freeze({ path: Object.freeze(path) });
 
 /** 按路径长度、顺序和每段的字符串值比较身份 */
-export const sceneIdentityEquals = (left: SceneIdentity, right: SceneIdentity): boolean =>
+export const isSceneIdentityEqual = (left: SceneIdentity, right: SceneIdentity): boolean =>
   isPropertyPathEqual(left.path, right.path);
 
 /** 在最终命名空间中判重；路径中的 null 在提交时绑定实际版本 */
@@ -56,15 +56,15 @@ export const createOwnerPathResolver = (
     }
   }
   const identities = new Map<CompileOwnerKey, SceneOwnerPath>();
-  const identityOf = (key: CompileOwnerKey): SceneOwnerPath => {
+  const getOrCreateOwnerPath = (key: CompileOwnerKey): SceneOwnerPath => {
     const cached = identities.get(key);
     if (cached !== undefined) return cached;
     const owner = owners.get(key)!;
-    const parent = owner.parent === undefined ? undefined : identityOf(owner.parent);
+    const parent = owner.parent === undefined ? undefined : getOrCreateOwnerPath(owner.parent);
     const path =
       parent === undefined
         ? ['root']
-        : owner.generated || owner.id === undefined || candidates.has(key)
+        : owner.isGenerated || owner.id === undefined || candidates.has(key)
           ? [...parent, 'candidate', null, owner.kind, String(owner.index)]
           : [...parent, owner.kind, owner.id];
     Object.freeze(path);
@@ -72,7 +72,7 @@ export const createOwnerPathResolver = (
     return path;
   };
 
-  return identityOf;
+  return getOrCreateOwnerPath;
 };
 
 /** 跨包提交协议保留的文档根身份，不对应任何绘制图元 */

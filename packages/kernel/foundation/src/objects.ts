@@ -1,7 +1,7 @@
 import { RetikzFoundationError, RetikzFoundationErrorCode } from './error';
 
 /** 属性比较的配置项 */
-export type ComparePropertiesOptions = Readonly<{
+export type ObjectPropertiesEqualOptions = Readonly<{
   /**
    * 展开普通对象或数组的最大层数，必须为非负安全整数；0 表示仅使用 `Object.is`
    * @default 1
@@ -31,7 +31,7 @@ const isPlainCompareContainer = (value: object): boolean => {
 };
 
 /** 每层消耗一个深度单位，到达边界后不再读取属性 */
-const compareValuesAtDepth = (left: unknown, right: unknown, remaining: number): boolean => {
+const isEqualAtDepth = (left: unknown, right: unknown, remaining: number): boolean => {
   if (Object.is(left, right)) return true;
   if (remaining === 0 || left === null || right === null || typeof left !== 'object' || typeof right !== 'object')
     return false;
@@ -58,7 +58,7 @@ const compareValuesAtDepth = (left: unknown, right: unknown, remaining: number):
     if (!Object.prototype.propertyIsEnumerable.call(right, key)) return false;
     const leftValue: unknown = Reflect.get(left, key);
     const rightValue: unknown = Reflect.get(right, key);
-    if (!compareValuesAtDepth(leftValue, rightValue, remaining - 1)) return false;
+    if (!isEqualAtDepth(leftValue, rightValue, remaining - 1)) return false;
   }
   return true;
 };
@@ -90,7 +90,11 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
  * @throws `depth` 无效或属性读取失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause`
  * @remarks 循环引用同样受深度上限截断，不提供循环图等价判断；访问器仅在遍历到对应属性时求值
  */
-export const compareProperties = (previous: unknown, current: unknown, options?: ComparePropertiesOptions): boolean => {
+export const isObjectPropertiesEqual = (
+  previous: unknown,
+  current: unknown,
+  options?: ObjectPropertiesEqualOptions,
+): boolean => {
   const depth = options?.depth ?? 1;
   if (!Number.isSafeInteger(depth) || depth < 0) {
     throw new RetikzFoundationError({
@@ -104,7 +108,7 @@ export const compareProperties = (previous: unknown, current: unknown, options?:
   if (depth === 0) return false;
 
   try {
-    return compareValuesAtDepth(previous, current, depth);
+    return isEqualAtDepth(previous, current, depth);
   } catch (cause) {
     throw new RetikzFoundationError({
       code: RetikzFoundationErrorCode.Default,

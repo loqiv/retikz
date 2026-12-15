@@ -136,7 +136,7 @@ export type PathColorSource = Omit<IRPathBase, 'style' | 'children' | 'label' | 
     end?: MarkColorSource & { endpointOverlap?: number };
   };
   /** 已解析颜色并保留位置、旋转配置的沿线标记 */
-  marks?: Array<MarkColorSource & Pick<IRPathMark, 'pos' | 'rotate' | 'positionMode' | 'positionGeometry'>>;
+  marks?: Array<MarkColorSource & Pick<IRPathMark, 'position' | 'rotate' | 'positionMode' | 'positionGeometry'>>;
 };
 
 type WithCanonicalStepLabel<TStep extends StepColorSource> = TStep extends unknown
@@ -178,7 +178,7 @@ export type CanonicalPath = Omit<
     >
   > & {
     /** 是否存在宿主描边意图，补默认线宽前确定 */
-    strokeEnabled: boolean;
+    isStrokeEnabled: boolean;
     /** 已确定的路径种类 */
     kind: string;
     /** 已补齐缺省值的描边宽度 */
@@ -274,7 +274,7 @@ export type PathResolveContext = {
   /** 字体预设和相对单位的根字号 */
   rootFontSize: number;
   /** 是否启用公式简写 */
-  gatingOn: boolean;
+  isInlineMathEnabled: boolean;
   /** 文本解析诊断出口 */
   warn?: (code: string, message: string) => void;
   /** 当前作用域的默认配置，省略时不执行作用域样式合并 */
@@ -318,11 +318,11 @@ export type CanonicalPathMark = {
 };
 
 /** 标准描边使用的端点和沿线装饰定义 */
-type StrokeProviderBindings = {
+export type StrokeProviderBindings = {
   /** 以路径端点箭头声明对象为键的解析结果 */
-  arrows: ReadonlyMap<IRArrowStyle, CanonicalPathArrow>;
+  arrowMap: ReadonlyMap<IRArrowStyle, CanonicalPathArrow>;
   /** 以沿线标记声明对象为键的解析结果 */
-  marks: ReadonlyMap<IRPathMark, CanonicalPathMark>;
+  markMap: ReadonlyMap<IRPathMark, CanonicalPathMark>;
 };
 
 /** 路径输入经样式解析、定义绑定与默认值补全后的结果 */
@@ -332,7 +332,7 @@ export type PathResolution = {
   /** 当前路径的 IR 路径，用于扩展定义与输出的错误定位 */
   irPath: PropertyPath;
   /** 已补齐默认值并解析绘制资源、供后续编译使用的路径 */
-  canon: CanonicalPath;
+  canonicalPath: CanonicalPath;
   /** 与当前路径匹配的定义 */
   definition: AnyPathDefinition;
 };

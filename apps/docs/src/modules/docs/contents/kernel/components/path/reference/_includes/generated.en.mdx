@@ -936,16 +936,16 @@ export type WayItem<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRA
   | string
   | WayRelativeItem
   | WayVia
-  | WayFoldOp
+  | WayFoldOperator
   | WayCycle
-  | WayCurveOp<TControl>
-  | WayCubicOp<TControl>
-  | WayBendOp
-  | WayArcOp
-  | WayCircleOp
-  | WayEllipseOp
-  | WayLabelOp
-  | WayAxisLineOp<TAxisTarget>;
+  | WayCurveOperator<TControl>
+  | WayCubicOperator<TControl>
+  | WayBendOperator
+  | WayArcOperator
+  | WayCircleOperator
+  | WayEllipseOperator
+  | WayLabelOperator
+  | WayAxisLineOperator<TAxisTarget>;
 ```
 
 </DocTab>
@@ -1160,7 +1160,7 @@ export type InputStep =
 | `defaultLength?` | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default length when the instance does not specify one                                                                     |
 | `defaultWidth?`  | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default width when the instance does not specify one                                                                      |
 | `emit`           | `(context: MarkEmitContext) => Iterable<ScenePrimitive>` | —                           | Generate local primitives from resolved styles and parameters                                                             |
-| `hollow?`        | `boolean`                                                | `false`                     | Whether a stroke represents the hollow outline                                                                            |
+| `isHollow?`      | `boolean`                                                | `false`                     | Whether a stroke represents the hollow outline                                                                            |
 | `lineContactX`   | `number`                                                 | —                           | Line contact coordinate for path shortening and endpoint placement                                                        |
 | `name`           | `string`                                                 | —                           | Registered name                                                                                                           |
 | `outerInset?`    | `number`                                                 | `resolveArrowMark`          | Outer outline compensation; defaults to half the resolved stroke width for hollow definitions and 0 for solid definitions |
@@ -1200,7 +1200,7 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
 | `defaultLength?` | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default length when the instance does not specify one                  |
 | `defaultWidth?`  | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | Default width when the instance does not specify one                   |
 | `emit`           | `(context: MarkEmitContext) => Iterable<ScenePrimitive>` | —                           | Generate local primitives from resolved styles and parameters          |
-| `hollow?`        | `boolean`                                                | `false`                     | Whether a stroke represents the hollow outline                         |
+| `isHollow?`      | `boolean`                                                | `false`                     | Whether a stroke represents the hollow outline                         |
 | `name`           | `string`                                                 | —                           | Registered name                                                        |
 
 </ApiTable>
@@ -1214,7 +1214,7 @@ export type MarkDefinition = {
   name: string;
   baseSize?: number;
   anchor?: IRPosition;
-  hollow?: boolean;
+  isHollow?: boolean;
   defaultLength?: number;
   defaultWidth?: number;
   emit: (context: MarkEmitContext) => Iterable<ScenePrimitive>;

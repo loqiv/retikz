@@ -61,7 +61,7 @@ export const PathMarkPlacementSchema = MarkStyleSchema.extend({
   positionGeometry: PathPositionGeometrySchema.optional().describe(
     'Geometry before or after corner rounding. Defaults to original for step and rounded for length.',
   ),
-  pos: NormalizedFractionSchema.describe(
+  position: NormalizedFractionSchema.describe(
     'Position before arrow shortening and label interruptions, using positionMode and positionGeometry.',
   ),
   rotate: union([literal('auto'), number()])

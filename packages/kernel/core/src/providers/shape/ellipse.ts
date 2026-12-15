@@ -1,11 +1,11 @@
-import { ellipse as mathEllipse } from '@retikz/math';
+import { ellipse } from '@retikz/math';
 import type { infer as ZodInfer } from 'zod';
 import { strictObject, enum as zodEnum } from 'zod';
 
 import type { ScenePrimitive } from '../../contract';
 import { defineShape } from '../../contract';
 import { BuiltinShape } from '../../schemas';
-import { CenterAnchor, ellipse, isDirectionalAnchor } from '../../shared';
+import { CenterAnchor, ellipseGeometry, isDirectionalAnchor } from '../../shared';
 import { ellipsePrimitiveStyle } from './style';
 
 const ellipseParamsSchema = strictObject({
@@ -26,13 +26,13 @@ export const ellipseShape = defineShape<EllipseParams>({
   name: BuiltinShape.Ellipse,
   paramsSchema: ellipseParamsSchema,
   computeCircumscribedGeometry: (hw, hh, params) =>
-    mathEllipse.circumscribedHalfAxes({ halfWidth: hw, halfHeight: hh }, params.circumscribe),
-  computeBoundaryPoint: (r, toward) => mathEllipse.boundaryPoint(mathEllipse.inscribedInBox(r), toward),
+    ellipse.circumscribedHalfAxes({ halfWidth: hw, halfHeight: hh }, params.circumscribe),
+  computeBoundaryPoint: (r, toward) => ellipse.boundaryPoint(ellipse.inscribedInBox(r), toward),
   resolveAnchor: (r, name) => {
     if (name === CenterAnchor.Center) return undefined;
-    return isDirectionalAnchor(name) ? ellipse.anchor(mathEllipse.inscribedInBox(r), name) : undefined;
+    return isDirectionalAnchor(name) ? ellipseGeometry.anchor(ellipse.inscribedInBox(r), name) : undefined;
   },
-  computeEdgePoint: (r, side, t) => ellipse.edgePoint(mathEllipse.inscribedInBox(r), side, t),
+  computeEdgePoint: (r, side, t) => ellipseGeometry.edgePoint(ellipse.inscribedInBox(r), side, t),
   computeConnectionEnvelope: (r, kind) => {
     const halfWidth = r.width / 2;
     const halfHeight = r.height / 2;

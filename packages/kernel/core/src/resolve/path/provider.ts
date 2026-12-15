@@ -2,7 +2,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import { getProviderDefinition } from '../../providers';
+import { requireProviderDefinition } from '../../providers';
 import type { IRArrowStyle, IRPathBase } from '../../schemas';
 import { DEFAULT_ARROW_SHAPE, StrokePathSchema } from '../../schemas';
 import { parseProviderPayload, providerElementPayload } from '../provider';
@@ -29,7 +29,7 @@ export const resolvePathDefinition = (
   irPath: PropertyPath,
 ): PathDefinitionResolution => {
   const kind = path.kind ?? 'stroke';
-  const definition = getProviderDefinition(context.pathRegistry, kind);
+  const definition = requireProviderDefinition(context.pathRegistry, kind);
   if (definition.schema === StrokePathSchema && path.children !== undefined && path.kindOptions === undefined) {
     return { kind, definition, path };
   }
@@ -48,15 +48,15 @@ export const resolvePathDefinition = (
 /** 绑定箭头定义，确定外观、有效尺寸及端点接触与收缩参数 */
 const resolveArrowMark = (mark: MarkColorSource, context: PathResolveContext): CanonicalPathArrow => {
   const shape = mark.shape ?? DEFAULT_ARROW_SHAPE;
-  const definition = getProviderDefinition(context.arrowRegistry, shape);
+  const definition = requireProviderDefinition(context.arrowRegistry, shape);
   const shared = resolveMarkStyle(mark, definition, context);
   const { mark: canonicalMark, geometry: sharedGeometry } = shared;
   const { baseSize, resolvedLength, resolvedWidth } = sharedGeometry;
   const tipX = definition.tipX ?? baseSize;
-  const contactX = definition.hollow
+  const contactX = definition.isHollow
     ? definition.lineContactX - canonicalMark.strokeWidth / 2
     : definition.lineContactX;
-  const rawOuterInset = definition.outerInset ?? (definition.hollow ? canonicalMark.strokeWidth / 2 : 0);
+  const rawOuterInset = definition.outerInset ?? (definition.isHollow ? canonicalMark.strokeWidth / 2 : 0);
   const visualBackX = definition.backX - rawOuterInset;
   const boundaryOuterInset = (rawOuterInset * resolvedLength) / baseSize;
   if (!Number.isFinite(boundaryOuterInset)) {
@@ -115,18 +115,18 @@ export const resolveStrokePathProviders = <TResolution extends PathResolution>(
   context: PathResolveContext,
 ): TResolution & StrokePathResolution => {
   const path = {
-    ...resolution.canon,
-    fill: resolution.canon.fill ?? 'none',
-    stroke: resolution.canon.stroke ?? 'currentColor',
+    ...resolution.canonicalPath,
+    fill: resolution.canonicalPath.fill ?? 'none',
+    stroke: resolution.canonicalPath.stroke ?? 'currentColor',
   };
   const children = path.children;
   const strokeTooShort = children === undefined || (children.length < 2 && children[0]?.kind !== 'rectangle');
   if (strokeTooShort) {
-    return { ...resolution, canon: path, stroke: { arrows: new Map(), marks: new Map() } };
+    return { ...resolution, canonicalPath: path, stroke: { arrowMap: new Map(), markMap: new Map() } };
   }
 
   /** 按标记声明对象索引的解析结果 */
-  const marks = new Map<NonNullable<typeof path.marks>[number], CanonicalPathMark>();
+  const markMap = new Map<NonNullable<typeof path.marks>[number], CanonicalPathMark>();
   for (const [index, placement] of (path.marks ?? []).entries()) {
     const shape = placement.shape ?? DEFAULT_ARROW_SHAPE;
     const definition = context.markRegistry?.get(shape);
@@ -135,11 +135,11 @@ export const resolveStrokePathProviders = <TResolution extends PathResolution>(
         RetikzCoreErrorCode.Provider,
         `Unknown provider '${shape}' at ${formatPropertyPath(context.irPath ?? [])}.marks[${index}].shape; available: ${[...(context.markRegistry?.keys() ?? [])].sort().join(', ') || '(none registered)'}.`,
       );
-    marks.set(placement, resolveMarkStyle(placement, definition, context));
+    markMap.set(placement, resolveMarkStyle(placement, definition, context));
   }
   return {
     ...resolution,
-    canon: path,
-    stroke: { arrows: resolveEndpointArrowProviders(path.arrow, context), marks },
+    canonicalPath: path,
+    stroke: { arrowMap: resolveEndpointArrowProviders(path.arrow, context), markMap },
   };
 };

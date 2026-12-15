@@ -210,7 +210,7 @@ describe('编译路径：端点箭头重叠', () => {
             meta: { owner: 'probe' },
             label: { text: 'middle', position: 0.5, side: 'top' },
             arrow: { end: { shape: 'normal', endpointOverlap } },
-            marks: [{ pos: 0.5, shape: 'circle' }],
+            marks: [{ position: 0.5, shape: 'circle' }],
             children: steps,
           },
         ],

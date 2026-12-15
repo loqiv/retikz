@@ -5,7 +5,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
-import type { ChildCompileSite, TreeExecutionHost } from '../_shared';
+import type { ChildCompileContext, TreeExecutionHost } from '../_shared';
 import { applyPrimitiveParticipation, createTreePositionContext, recordPrimitiveZIndex } from '../_shared';
 import type { SubtreeCompileContext, SubtreeCompileRuntime } from '../subtree';
 
@@ -59,7 +59,7 @@ export const assembleNode = (
   if (ir.id) {
     const globalLayout = projectLayoutWithTransform(
       nodeGeometry,
-      runtime.state.execution.scopeTransformComposer.resolve(transformChains),
+      runtime.state.execution.scopeTransformComposer.compose(transformChains),
     );
     runtime.state.execution.namespaceStack.register(ir.id, {
       geometry: globalLayout,
@@ -75,10 +75,10 @@ export const assembleNode = (
   }
 
   if (!frame.context.skipBounds) bounds.push(...output.bounds);
-  if (layout?.skipAllocation !== true) {
+  if (layout?.shouldSkipAllocation !== true) {
     allocations.push({
       boundsPoints: output.bounds[0].boundsPoints,
-      skipAllocation: layout?.skipAllocation,
+      shouldSkipAllocation: layout?.shouldSkipAllocation,
     });
   }
   const nodeAlignmentGuides = compiled.alignmentGuides;
@@ -97,7 +97,7 @@ export const createNodeResolveContext = (
 ): NodeResolveContext => ({
   ...runtime.context.registries,
   ...runtime.context.layout,
-  gatingOn: runtime.context.host.lowerTex !== undefined,
+  isInlineMathEnabled: runtime.context.host.lowerTex !== undefined,
   scopeDefaults: context.inheritance.defaults,
   mode: context.inheritance.theme.mode,
   irPath,
@@ -124,7 +124,7 @@ export const createNodeCompileContext = (
     measureText: runtime.context.host.measureText,
     boundaryState,
     positionContext: createTreePositionContext(runtime, context.transformChains),
-    composedTransform: runtime.state.execution.scopeTransformComposer.resolve(context.transformChains),
+    composedTransform: runtime.state.execution.scopeTransformComposer.compose(context.transformChains),
     scopeChain: context.transformChains,
     allocationWidthProposal: context.layout?.childProposal?.x,
     texLowering: { lowerTex: runtime.context.host.lowerTex, warn },
@@ -137,7 +137,7 @@ export const visitNode = (
   host: TreeExecutionHost,
   ir: IRNode,
   frame: SubtreeCompileRuntime,
-  site: ChildCompileSite,
+  site: ChildCompileContext,
 ): void => {
   const { runtime, output: outputState } = host;
   const { index, occurrence, semanticOwner } = site;

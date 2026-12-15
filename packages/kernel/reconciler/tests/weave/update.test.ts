@@ -554,7 +554,7 @@ it('普通标记参数和路径更新与完整编译保持一致', () => {
           { type: 'step', kind: 'move', to: [0, 0] },
           { type: 'step', kind: 'line', to: [100, 0] },
         ],
-        marks: [{ pos: 0.5, shape: 'dot', params: { radius: 2 } }],
+        marks: [{ position: 0.5, shape: 'dot', params: { radius: 2 } }],
       },
     ],
   };
@@ -569,7 +569,7 @@ it('普通标记参数和路径更新与完整编译保持一致', () => {
       { type: 'step', kind: 'move', to: [0, 0] },
       { type: 'step', kind: 'line', to: [200, 0] },
     ],
-    marks: [{ pos: 0.75, shape: 'dot', params: { radius: 6 } }],
+    marks: [{ position: 0.75, shape: 'dot', params: { radius: 6 } }],
   };
   const update = session.prepareUpdate({
     patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'host' }, input: path }],

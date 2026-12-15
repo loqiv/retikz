@@ -6,7 +6,7 @@ import type {
   CompositeEvaluation,
   CompositeRuntimeInputContext,
   IRComposite,
-  IRScopeProps,
+  IRScopeProperties,
 } from '@retikz/core';
 import {
   assertCompositeContextKey,
@@ -98,7 +98,7 @@ export const createCompositeCallbackContext = (
   /** 装配继承指定默认值与主题的作者能力视图 */
   const createLayoutContext = (
     inheritance = frame.context.inheritance,
-    scopes: ReadonlyArray<Pick<IRScopeProps, 'theme' | 'defaults'>> = [],
+    scopes: ReadonlyArray<Pick<IRScopeProperties, 'theme' | 'defaults'>> = [],
   ): CompositeCompileContext => {
     const withScope: CompositeCompileContext['withScope'] = ({ theme, defaults }) => {
       if (theme === undefined && defaults === undefined) return view;
@@ -141,7 +141,7 @@ export const createCompositeCallbackContext = (
         );
       },
       canPatch,
-      captureArtifacts: runtime.context.captureArtifacts && !frame.context.paintOnly,
+      shouldCaptureArtifacts: runtime.context.shouldCaptureArtifacts && !frame.context.paintOnly,
       keyed: (key, output) => {
         const handle = Object.freeze({}) as CompositeCompileChild;
         (owner.keys ??= new WeakMap()).set(handle, { key, child: output });

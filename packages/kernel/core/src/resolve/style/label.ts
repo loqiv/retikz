@@ -29,7 +29,7 @@ export const mergeNodeLabelDefaults = (
 };
 
 /** 为已有路径或步骤标签合入默认配置；文字色依次取标签 textColor、默认 textColor、合并后的 color、路径主色 */
-export const resolvePathLabel = (
+export const mergePathLabel = (
   label: IRPathLabel,
   labelDefault: IRPathLabelDefault,
   masterColor: string | undefined,

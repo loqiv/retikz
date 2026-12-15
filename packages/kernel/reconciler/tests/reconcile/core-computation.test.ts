@@ -67,13 +67,13 @@ describe('Core Runtime 领域产物事务', () => {
     children: [{ namespace: 'test', type: 'artifact', label }],
   });
   it('Scene 和领域产物同次提交，失败保留上一 revision', () => {
-    const session = new SceneReconciler({ composites: [definition] }, { captureArtifacts: true });
+    const session = new SceneReconciler({ composites: [definition] }, { shouldCaptureArtifacts: true });
     session.mount(source('A'));
     const before = session.read();
     session.replace(source('B'));
     const after = session.read();
     expect(after.compilation.result).toEqual(
-      compileTestResult(source('B'), { composites: [definition] }, { captureArtifacts: true }),
+      compileTestResult(source('B'), { composites: [definition] }, { shouldCaptureArtifacts: true }),
     );
     expect(after.compilation.result.artifacts?.[0].value).toEqual({ label: 'B' });
     expect(before.compilation.result.artifacts?.[0].value).toEqual({ label: 'A' });
@@ -85,7 +85,7 @@ describe('Core Runtime 领域产物事务', () => {
 
 describe('Core Runtime 计算完整回退更新', () => {
   it('完整输入替换同时更新根配置与子元素', () => {
-    const session = new SceneReconciler({ onWarn: () => {} }, { captureProvenance: true });
+    const session = new SceneReconciler({ onWarn: () => {} }, { shouldCaptureProvenance: true });
 
     session.mount(sceneWithText('A'));
     const next: IRScene = {
@@ -109,7 +109,7 @@ describe('Core Runtime 计算完整回退更新', () => {
   });
 
   it('完整输入编译失败时不发布诊断或替换已提交结果', () => {
-    const session = new SceneReconciler({ onWarn: () => {} }, { captureProvenance: true });
+    const session = new SceneReconciler({ onWarn: () => {} }, { shouldCaptureProvenance: true });
 
     session.mount(sceneWithText('A'));
     const before = session.read();
@@ -138,7 +138,7 @@ describe('Core Runtime 计算替换样式更新', () => {
       ...initial,
       children: [{ type: 'node', id: 'a', position: [0, 0], style: { fill: 'blue', stroke: 'green', strokeWidth: 4 } }],
     };
-    const session = new SceneReconciler({ onWarn: () => {} }, { captureProvenance: true });
+    const session = new SceneReconciler({ onWarn: () => {} }, { shouldCaptureProvenance: true });
 
     session.mount(initial);
     session.replace(next);
@@ -165,7 +165,7 @@ describe('Core Runtime 计算替换样式更新', () => {
       ...initial,
       children: [{ ...initial.children[0], style: { fill: '#22c55e' } }, initial.children[1]],
     };
-    const session = new SceneReconciler({ onWarn: () => {} }, { captureProvenance: true });
+    const session = new SceneReconciler({ onWarn: () => {} }, { shouldCaptureProvenance: true });
 
     session.mount(initial);
 
@@ -211,7 +211,7 @@ describe('Core Runtime 计算替换样式更新', () => {
     };
     const next: IRScene = { ...initial, children: [{ ...initial.children[0], style: { fill: '#22c55e' } }] };
     const options = { shapes: [fillSensitiveShape], onWarn: () => {} } as const;
-    const session = new SceneReconciler(options, { captureProvenance: true });
+    const session = new SceneReconciler(options, { shouldCaptureProvenance: true });
 
     session.mount(initial);
 

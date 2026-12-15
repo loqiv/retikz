@@ -4,7 +4,7 @@ import {
   defineComposite,
   naturalLayoutProposal,
 } from '@retikz/core';
-import type { CompositeCompileScopeProps, IRChild, IRPathBase } from '@retikz/core';
+import type { CompositeCompileScopeProperties, IRChild, IRPathBase } from '@retikz/core';
 import type { CompileProvenanceSnapshot } from '@retikz/reconciler';
 import { SceneReconciler } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
@@ -22,7 +22,7 @@ const line: IRPathBase = {
   ],
 };
 
-const draw = (props: CompositeCompileScopeProps, children: Array<IRChild> = [line]) => {
+const draw = (props: CompositeCompileScopeProperties, children: Array<IRChild> = [line]) => {
   const definition = defineComposite({
     namespace: 'test',
     type: 'marks',
@@ -85,13 +85,16 @@ describe('Composite 输出参与策略', () => {
     });
     const input = { namespace: 'test', type: 'owners' };
     const source = { version: 1 as const, type: 'scene' as const, children: [input] };
-    const session = new SceneReconciler({ composites: [definition] }, { mode: 'incremental', captureProvenance: true });
+    const session = new SceneReconciler(
+      { composites: [definition] },
+      { mode: 'incremental', shouldCaptureProvenance: true },
+    );
     const baseline = new SceneReconciler(
       {
         composites: [definition],
         compositeInputs: createCompositeInputBindings(source, [{ path: ['children', 0], input: true }]),
       },
-      { mode: 'full', captureProvenance: true },
+      { mode: 'full', shouldCaptureProvenance: true },
     );
     const readParents = ({ ownerMap }: CompileProvenanceSnapshot) =>
       [...ownerMap.values()]
@@ -507,7 +510,7 @@ describe('Composite 输出参与策略', () => {
         };
       },
     });
-    const session = new SceneReconciler({ composites: [wrapped] }, { mode: 'full', captureProvenance: true });
+    const session = new SceneReconciler({ composites: [wrapped] }, { mode: 'full', shouldCaptureProvenance: true });
     try {
       const { result, provenance } = session.mount({
         type: 'scene',

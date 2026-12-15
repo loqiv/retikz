@@ -6,7 +6,7 @@ import type { CanonicalNode } from '../../src/resolve';
 import { resolveTextBlock } from '../../src/resolve/text';
 
 const font = { size: 10 };
-const resolveContext = { rootFontSize: 10, inheritedFont: font, gatingOn: false };
+const resolveContext = { rootFontSize: 10, inheritedFont: font, isInlineMathEnabled: false };
 const context = {
   font,
   measureText: (text: string) => ({
@@ -258,13 +258,13 @@ describe('最小固有宽度与溢出策略', () => {
       canon: plainCanon,
       measureText: context.measureText,
       lineHeight: 12,
-      minimumTextWidth: true,
+      isMinimumTextWidth: true,
     });
     const plainNatural = layoutNodeContent({
       canon: plainCanon,
       measureText: context.measureText,
       lineHeight: 12,
-      minimumTextWidth: false,
+      isMinimumTextWidth: false,
     });
     expect(plainMin.textWidth).toBe(0);
     expect(plainMin.textHeight).toBe(12);
@@ -285,14 +285,14 @@ describe('最小固有宽度与溢出策略', () => {
       measureText: context.measureText,
       texLowering,
       lineHeight: 12,
-      minimumTextWidth: true,
+      isMinimumTextWidth: true,
     });
     const inlineNatural = layoutNodeContent({
       canon: inlineCanon,
       measureText: context.measureText,
       texLowering,
       lineHeight: 12,
-      minimumTextWidth: false,
+      isMinimumTextWidth: false,
     });
     expect(inlineMin.textWidth).toBe(0);
     expect(inlineNatural.textWidth).toBe(70);

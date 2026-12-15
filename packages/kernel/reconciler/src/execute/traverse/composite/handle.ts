@@ -1,7 +1,7 @@
 import type {
   CompositeBoundChild,
   CompositeCompileChild,
-  CompositeCompileScopeProps,
+  CompositeCompileScopeProperties,
   IRChild,
   CompositeReplayWrapper,
   CompositeOutputChild,
@@ -73,7 +73,7 @@ export const createCompositeReplayChild = (
 export const createCompositeScopeChild = (
   session: CompositeCompileState,
   owner: CompositeCompileOwner,
-  props: CompositeCompileScopeProps,
+  props: CompositeCompileScopeProperties,
   children: ReadonlyArray<CompositeOutputChild>,
 ): CompositeCompileChild =>
   guardProviderOutput(owner.label, () => {

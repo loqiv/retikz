@@ -1,5 +1,5 @@
 import {
-  compareProperties,
+  isObjectPropertiesEqual,
   isRecord,
   mergeDefinedProperties,
   mergeProperties,
@@ -24,28 +24,28 @@ describe('isRecord', () => {
   });
 });
 
-describe('compareProperties', () => {
+describe('isObjectPropertiesEqual', () => {
   it('默认展开一层，深度边界保留引用比较', () => {
     const left = Object.freeze({ child: Object.freeze({ value: 1 }) });
     const right = Object.freeze({ child: Object.freeze({ value: 1 }) });
-    expect(compareProperties(left, right)).toBe(false);
-    expect(compareProperties(left, right, {})).toBe(false);
-    expect(compareProperties(left, right, { depth: 2 })).toBe(true);
-    expect(compareProperties(left.child, right.child)).toBe(true);
-    expect(compareProperties(left.child, right.child, { depth: 0 })).toBe(false);
-    expect(compareProperties(left, left, { depth: 0 })).toBe(true);
-    expect(compareProperties(left, { child: { value: 2 } }, { depth: 2 })).toBe(false);
-    expect(compareProperties({ child: left.child }, { child: left.child })).toBe(true);
+    expect(isObjectPropertiesEqual(left, right)).toBe(false);
+    expect(isObjectPropertiesEqual(left, right, {})).toBe(false);
+    expect(isObjectPropertiesEqual(left, right, { depth: 2 })).toBe(true);
+    expect(isObjectPropertiesEqual(left.child, right.child)).toBe(true);
+    expect(isObjectPropertiesEqual(left.child, right.child, { depth: 0 })).toBe(false);
+    expect(isObjectPropertiesEqual(left, left, { depth: 0 })).toBe(true);
+    expect(isObjectPropertiesEqual(left, { child: { value: 2 } }, { depth: 2 })).toBe(false);
+    expect(isObjectPropertiesEqual({ child: left.child }, { child: left.child })).toBe(true);
   });
 
   it('原始值遵循 Object.is，不进行类型转换', () => {
-    expect(compareProperties(NaN, NaN)).toBe(true);
-    expect(compareProperties(0, -0)).toBe(false);
-    expect(compareProperties({ value: 0 }, { value: -0 })).toBe(false);
-    expect(compareProperties(1, '1')).toBe(false);
-    expect(compareProperties(null, undefined)).toBe(false);
-    expect(compareProperties(null, {})).toBe(false);
-    expect(compareProperties(undefined, undefined)).toBe(true);
+    expect(isObjectPropertiesEqual(NaN, NaN)).toBe(true);
+    expect(isObjectPropertiesEqual(0, -0)).toBe(false);
+    expect(isObjectPropertiesEqual({ value: 0 }, { value: -0 })).toBe(false);
+    expect(isObjectPropertiesEqual(1, '1')).toBe(false);
+    expect(isObjectPropertiesEqual(null, undefined)).toBe(false);
+    expect(isObjectPropertiesEqual(null, {})).toBe(false);
+    expect(isObjectPropertiesEqual(undefined, undefined)).toBe(true);
   });
 
   it('比较可枚举字符串和 symbol 属性，忽略插入顺序与隐藏属性', () => {
@@ -53,24 +53,24 @@ describe('compareProperties', () => {
     const left = { a: 1, [key]: 2 };
     const right = { [key]: 2, a: 1 };
     Object.defineProperty(left, 'hidden', { value: 3 });
-    expect(compareProperties(left, right)).toBe(true);
-    expect(compareProperties(left, { a: 1, [key]: 3 })).toBe(false);
-    expect(compareProperties(left, { a: 1, [Symbol('key')]: 2 })).toBe(false);
-    expect(compareProperties({ a: undefined }, {})).toBe(false);
-    expect(compareProperties({ a: 1 }, { b: 1 })).toBe(false);
-    expect(compareProperties(Object.assign(Object.create(null), { a: 1 }), { a: 1 })).toBe(true);
+    expect(isObjectPropertiesEqual(left, right)).toBe(true);
+    expect(isObjectPropertiesEqual(left, { a: 1, [key]: 3 })).toBe(false);
+    expect(isObjectPropertiesEqual(left, { a: 1, [Symbol('key')]: 2 })).toBe(false);
+    expect(isObjectPropertiesEqual({ a: undefined }, {})).toBe(false);
+    expect(isObjectPropertiesEqual({ a: 1 }, { b: 1 })).toBe(false);
+    expect(isObjectPropertiesEqual(Object.assign(Object.create(null), { a: 1 }), { a: 1 })).toBe(true);
   });
 
   it('数组比较长度、空位与额外属性，不能与普通对象混同', () => {
-    expect(compareProperties([1, 2], [1, 2])).toBe(true);
-    expect(compareProperties([1, 2], [2, 1])).toBe(false);
-    expect(compareProperties(new Array(1), new Array(2))).toBe(false);
-    expect(compareProperties(new Array(1), [undefined])).toBe(false);
-    expect(compareProperties(new Array(2), new Array(2))).toBe(true);
-    expect(compareProperties([], {})).toBe(false);
-    expect(compareProperties([{ value: 1 }], [{ value: 1 }])).toBe(false);
-    expect(compareProperties([{ value: 1 }], [{ value: 1 }], { depth: 2 })).toBe(true);
-    expect(compareProperties(Object.assign([1], { label: 'a' }), Object.assign([1], { label: 'b' }))).toBe(false);
+    expect(isObjectPropertiesEqual([1, 2], [1, 2])).toBe(true);
+    expect(isObjectPropertiesEqual([1, 2], [2, 1])).toBe(false);
+    expect(isObjectPropertiesEqual(new Array(1), new Array(2))).toBe(false);
+    expect(isObjectPropertiesEqual(new Array(1), [undefined])).toBe(false);
+    expect(isObjectPropertiesEqual(new Array(2), new Array(2))).toBe(true);
+    expect(isObjectPropertiesEqual([], {})).toBe(false);
+    expect(isObjectPropertiesEqual([{ value: 1 }], [{ value: 1 }])).toBe(false);
+    expect(isObjectPropertiesEqual([{ value: 1 }], [{ value: 1 }], { depth: 2 })).toBe(true);
+    expect(isObjectPropertiesEqual(Object.assign([1], { label: 'a' }), Object.assign([1], { label: 'b' }))).toBe(false);
   });
 
   it('非普通实例与函数仅按引用比较，不把无枚举属性误判为相等', () => {
@@ -84,8 +84,8 @@ describe('compareProperties', () => {
       [new Value(), new Value()],
       [() => 1, () => 1],
     ]) {
-      expect(compareProperties(left, right, { depth: 2 })).toBe(false);
-      expect(compareProperties(left, left, { depth: 2 })).toBe(true);
+      expect(isObjectPropertiesEqual(left, right, { depth: 2 })).toBe(false);
+      expect(isObjectPropertiesEqual(left, left, { depth: 2 })).toBe(true);
     }
   });
 
@@ -94,12 +94,12 @@ describe('compareProperties', () => {
     const right: { next?: object } = {};
     left.next = left;
     right.next = right;
-    expect(compareProperties(left, right, { depth: 3 })).toBe(false);
-    expect(compareProperties(left, left, { depth: 3 })).toBe(true);
+    expect(isObjectPropertiesEqual(left, right, { depth: 3 })).toBe(false);
+    expect(isObjectPropertiesEqual(left, left, { depth: 3 })).toBe(true);
   });
 
   it.each([-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])('拒绝无效深度 %s', depth => {
-    expect(() => compareProperties(1, 1, { depth })).toThrow(RetikzFoundationError);
+    expect(() => isObjectPropertiesEqual(1, 1, { depth })).toThrow(RetikzFoundationError);
   });
 
   it('只读取遍历到的属性，并保留访问器失败的原始原因', () => {
@@ -110,9 +110,9 @@ describe('compareProperties', () => {
         return 1;
       },
     };
-    expect(compareProperties(left, { value: 1 }, { depth: 0 })).toBe(false);
+    expect(isObjectPropertiesEqual(left, { value: 1 }, { depth: 0 })).toBe(false);
     expect(reads).toBe(0);
-    expect(compareProperties(left, { value: 1 })).toBe(true);
+    expect(isObjectPropertiesEqual(left, { value: 1 })).toBe(true);
     expect(reads).toBe(1);
     const cause = new Error('getter failed');
     const failing = {
@@ -120,9 +120,9 @@ describe('compareProperties', () => {
         throw cause;
       },
     };
-    expect(() => compareProperties(failing, { value: 1 })).toThrow(RetikzFoundationError);
+    expect(() => isObjectPropertiesEqual(failing, { value: 1 })).toThrow(RetikzFoundationError);
     try {
-      compareProperties(failing, { value: 1 });
+      isObjectPropertiesEqual(failing, { value: 1 });
     } catch (error) {
       expect(error).toMatchObject({ cause });
     }

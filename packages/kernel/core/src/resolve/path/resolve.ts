@@ -148,7 +148,7 @@ export const resolvePathLabelPlacement = (
 ): CanonicalPathLabelPlacement => canonicalizeLabelPlacement(label, canAutomaticallyInterrupt);
 
 /** 构造同一路径所有标签共用的只读文本上下文 */
-const createLabelTextResolver = (context: Pick<PathResolveContext, 'rootFontSize' | 'gatingOn' | 'warn'>) =>
+const createLabelTextResolver = (context: Pick<PathResolveContext, 'rootFontSize' | 'isInlineMathEnabled' | 'warn'>) =>
   createTextBlockResolver({
     ...context,
     inheritedFont: { size: context.rootFontSize },
@@ -171,7 +171,7 @@ const canonicalizeLabel = (
 export const resolvePathLabelContent = (
   label: PathLabelColorSource,
   canAutomaticallyInterrupt: boolean,
-  context: Pick<PathResolveContext, 'rootFontSize' | 'gatingOn' | 'warn'>,
+  context: Pick<PathResolveContext, 'rootFontSize' | 'isInlineMathEnabled' | 'warn'>,
 ): CanonicalPathLabel => canonicalizeLabel(label, canAutomaticallyInterrupt, createLabelTextResolver(context));
 
 /** 为路径步骤及其标签补齐静态默认值，保留目标引用供后续解析 */
@@ -241,7 +241,7 @@ const canonicalizePath = (
     lineCap: visual.lineCap ?? 'butt',
     lineJoin: visual.lineJoin ?? 'miter',
     blendMode: visual.blendMode ?? 'normal',
-    strokeEnabled: visual.stroke !== undefined || visual.strokeWidth !== undefined,
+    isStrokeEnabled: visual.stroke !== undefined || visual.strokeWidth !== undefined,
     opacity: 1,
     fillOpacity: 1,
     strokeOpacity: 1,
@@ -455,7 +455,7 @@ const resolvePathContextualColors = (
       : {
           marks: marks.map((item, index) => ({
             ...resolveMarkColors(item, masterColor, context, [...irPath, 'marks', index]),
-            pos: item.pos,
+            position: item.position,
             rotate: item.rotate,
             positionMode: item.positionMode,
             positionGeometry: item.positionGeometry,
@@ -496,7 +496,7 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
 
   const result: PathResolution = {
     irPath,
-    canon: {
+    canonicalPath: {
       ...canonicalPath,
       kind: pathDefinition.kind,
       fill,

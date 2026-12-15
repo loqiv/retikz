@@ -21,7 +21,7 @@ export const lowerStrokePathGeometry = (
   context: StrokePathCompileContext,
 ): LoweredStrokePathGeometry | null => {
   const { targetView, options: pathEmitOptions = {} } = context;
-  const { canon: path, irPath } = resolution;
+  const { canonicalPath: path, irPath } = resolution;
   const canonicalSteps = path.children ?? [];
 
   const warn = (code: string, message: string, subPath: PropertyPath = []): void => {
@@ -149,7 +149,7 @@ export const lowerStrokePathGeometry = (
 
   // 折线几何圆角：对 line step ↔ line step 的内接缝插入圆弧
   // 在 shrink / split / marks 之前作用于未变换的 commands；缺省或 0 时逐字不变
-  let roundedCommands = false;
+  let hasRoundedCommands = false;
   let originalCommands = commands;
   let originalStepIndexes = stepIndexes;
   let spans: Array<Array<StrokeCornerSpan>> = [];
@@ -172,7 +172,7 @@ export const lowerStrokePathGeometry = (
       commands.push(...next.commands);
       stepIndexes.length = 0;
       stepIndexes.push(...next.sourceStepIndexes);
-      roundedCommands = true;
+      hasRoundedCommands = true;
     }
   }
 
@@ -184,6 +184,6 @@ export const lowerStrokePathGeometry = (
     stepIndexes,
     boundsPoints,
     endpointSource,
-    roundedCommands,
+    hasRoundedCommands,
   };
 };

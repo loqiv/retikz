@@ -1,6 +1,7 @@
 import type { CompileExpansionKind, CompileOccurrenceLocator } from '@retikz/core';
 import { mergeLayoutBounds } from '@retikz/core';
-import { encodePropertyPath, jsonStructuralEquals } from '@retikz/foundation';
+import type { PropertyPath } from '@retikz/foundation';
+import { encodePropertyPath, isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompositeElementDispatcher } from '../../execute';
 import { formatCompileOccurrence } from '../../execute';
@@ -35,9 +36,9 @@ export const createCompositeElementDispatcher = (
   placement: 'root' | 'nested' | 'probe' = 'nested',
 ): CompositeElementDispatcher => {
   const roots = new Map<string, SlotCursor>();
-  let lastSource: CompileOccurrenceLocator['sourcePath'] | undefined;
+  let lastSource: PropertyPath | undefined;
   let lastRoot: SlotCursor;
-  const slotOf = ({ sourcePath, expansionPath }: CompileOccurrenceLocator, explicitKey?: string | null) => {
+  const getOrCreateSlot = ({ sourcePath, expansionPath }: CompileOccurrenceLocator, explicitKey?: string | null) => {
     if (sourcePath !== lastSource) {
       // 同一展开树共享来源路径，只在切换来源时编码，不对每个子项序列化 occurrence
       const source = encodePropertyPath(sourcePath);
@@ -68,18 +69,18 @@ export const createCompositeElementDispatcher = (
     return parent;
   };
   return {
-    identify: slotOf,
+    identify: getOrCreateSlot,
     block:
       placement === 'probe'
         ? undefined
         : (runtime, output, frame, occurrence, input, layouts, compile, page) => {
             const pageKey = page ? formatCompileOccurrence(occurrence) : undefined;
-            const slot = pageKey === undefined ? slotOf(occurrence) : undefined;
+            const slot = pageKey === undefined ? getOrCreateSlot(occurrence) : undefined;
             const scopeBlock = slot?.current?.scopeBlock;
             const prior =
               pageKey !== undefined
                 ? current?.pages.get(pageKey)
-                : scopeBlock && jsonStructuralEquals(scopeBlock.position, occurrence.expansionPath)
+                : scopeBlock && isJsonStructurallyEqual(scopeBlock.position, occurrence.expansionPath)
                   ? scopeBlock.block
                   : undefined;
             const store = (block: NonNullable<typeof prior>) => {
@@ -104,8 +105,8 @@ export const createCompositeElementDispatcher = (
               prior &&
               prior.layouts.length === layouts.length &&
               layouts.every((layout, i) => layout === prior.layouts[i]) &&
-              (page ? prior.input[0] === page : jsonStructuralEquals(prior.input, input)) &&
-              jsonStructuralEquals(prior.context, context) &&
+              (page ? prior.input[0] === page : isJsonStructurallyEqual(prior.input, input)) &&
+              isJsonStructurallyEqual(prior.context, context) &&
               !prior.contribution.bindings.some(binding => namespaceStack.hasLocalName(binding.id))
             ) {
               result = materializeWeaveContribution(runtime, output, prior.contribution);
@@ -171,7 +172,7 @@ export const createCompositeElementDispatcher = (
             return reusable;
           },
     probe(occurrence, replay) {
-      const slot = slotOf(occurrence);
+      const slot = getOrCreateSlot(occurrence);
       const kind = replay ? 'replay' : 'probe';
       // 整块命中时保留对应重放阶段，供下轮发生位移时核对
       if (!replay && slot.current?.replay) slot.next.replay = slot.current.replay;
@@ -191,28 +192,28 @@ export const createCompositeElementDispatcher = (
       };
     },
     node(local, occurrence, ir, irPath, frame) {
-      const slot = slotOf(occurrence);
+      const slot = getOrCreateSlot(occurrence);
       const result = executeWeaveNode(local, ir, irPath, frame, slot.current?.node);
       slot.next.node = result;
       return result.compile.value;
     },
     coordinate(local, occurrence, ir, frame) {
-      const slot = slotOf(occurrence);
+      const slot = getOrCreateSlot(occurrence);
       const result = executeWeaveCoordinate(local, ir, frame, slot.current?.coordinate);
       slot.next.coordinate = result;
       return result.compile.value;
     },
     path(local, pendingPath) {
-      const slot = slotOf(pendingPath.occurrence);
+      const slot = getOrCreateSlot(pendingPath.occurrence);
       const result = executeWeavePath(local, pendingPath, slot.current?.path);
       slot.next.path = result;
       return result.compile.value;
     },
     resolveScope(local, occurrence, { children: _children, ...props }, irPath, frame, themePath) {
-      return resolveWeaveScope(local, props, irPath, frame, slotOf(occurrence).current?.scope, themePath);
+      return resolveWeaveScope(local, props, irPath, frame, getOrCreateSlot(occurrence).current?.scope, themePath);
     },
     compileScope(local, occurrence, { children: _children, ...props }, frame, steps, diagnostics) {
-      const slot = slotOf(occurrence);
+      const slot = getOrCreateSlot(occurrence);
       const result = executeWeaveScope(local, props, frame, steps, diagnostics, [], slot.current?.scope);
       slot.next.scope = result;
       return result.compile.value;

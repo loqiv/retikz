@@ -22,9 +22,9 @@ export type ArcSegment = {
   /** 圆弧半径（使用当前绘图坐标单位） */
   radius: number;
   /** 起始角（度；屏幕坐标系下 `0°` 指向 `+x`，`90°` 指向 `+y`） */
-  startAngle: number;
+  startAngleDeg: number;
   /** 终止角（度） */
-  endAngle: number;
+  endAngleDeg: number;
   /**
    * 是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针（角度递增）
    * @default false
@@ -57,9 +57,9 @@ export type ContourCommand =
       /** 圆弧半径（使用当前绘图坐标单位） */
       radius: number;
       /** 圆弧起始角（度；`0°` 指向 `+x`） */
-      startAngle: number;
+      startAngleDeg: number;
       /** 圆弧终止角（度） */
-      endAngle: number;
+      endAngleDeg: number;
       /**
        * 是否沿屏幕坐标系逆时针扫描；`false` 或省略时为顺时针
        * @default false
@@ -82,13 +82,13 @@ export type FilletSolution = {
   /** 实际生效的圆角半径（可能因相邻段长度不足而小于请求半径） */
   radius: number;
   /** 圆角弧起始角（度，从 `center` 指向 `tangentInPoint`） */
-  startAngle: number;
+  startAngleDeg: number;
   /** 圆角弧终止角（度，从 `center` 指向 `tangentOutPoint`） */
-  endAngle: number;
+  endAngleDeg: number;
   /** 圆角弧是否沿屏幕坐标系逆时针扫描 */
   counterClockwise: boolean;
   /** 为 `true` 时表示可用空间不足以倒角，该接缝保留原尖角 */
-  clampedToZero: boolean;
+  isClampedToZero: boolean;
 };
 
 /**
@@ -97,16 +97,16 @@ export type FilletSolution = {
  *   返回用于求交的表示（直线 = 过 point 的方向 dir 线；圆 = center + radius）
  */
 type Offset =
-  | { kind: 'line'; point: Position; dir: Position } // 过 point、方向 dir 的直线
+  | { kind: 'line'; point: Position; direction: Position } // 过 point、方向 direction 的直线
   | { kind: 'circle'; center: Position; radius: number };
 
 /** 段起点 */
 const segmentStart = (seg: ContourSegment): Position =>
-  seg.kind === 'line' ? seg.from : pointAtArcAngle(seg.center, seg.radius, seg.startAngle);
+  seg.kind === 'line' ? seg.from : pointAtArcAngle(seg.center, seg.radius, seg.startAngleDeg);
 
 /** 段终点 */
 const segmentEnd = (seg: ContourSegment): Position =>
-  seg.kind === 'line' ? seg.to : pointAtArcAngle(seg.center, seg.radius, seg.endAngle);
+  seg.kind === 'line' ? seg.to : pointAtArcAngle(seg.center, seg.radius, seg.endAngleDeg);
 
 /**
  * 段在某端的「行进切线」单位向量
@@ -116,7 +116,7 @@ const segmentEnd = (seg: ContourSegment): Position =>
 const tangentAt = (seg: ContourSegment, atStart: boolean): Position => {
   if (seg.kind === 'line') return vector2.normalize([seg.to[0] - seg.from[0], seg.to[1] - seg.from[1]]);
 
-  const angleDeg = atStart ? seg.startAngle : seg.endAngle;
+  const angleDeg = atStart ? seg.startAngleDeg : seg.endAngleDeg;
   const rad = angleDeg * DEG_TO_RAD;
   const sign = seg.counterClockwise ? -1 : 1;
 
@@ -144,15 +144,15 @@ const fractionAlong = (seg: ContourSegment, p: Position, fromStart: boolean): nu
 
   // arc：p 相对圆心的角，量 |从端点到 p 的扫描角| / |总跨度|
   const angle = Math.atan2(p[1] - seg.center[1], p[0] - seg.center[0]) * RAD_TO_DEG;
-  const span = Math.abs(seg.endAngle - seg.startAngle);
+  const span = Math.abs(seg.endAngleDeg - seg.startAngleDeg);
   if (span < DEFAULT_EPSILON) return 0;
 
   const ccw = seg.counterClockwise ?? false;
-  const ref = fromStart ? seg.startAngle : seg.endAngle;
+  const referenceAngle = fromStart ? seg.startAngleDeg : seg.endAngleDeg;
 
-  // 从 ref 出发、沿（fromStart ? 扫描方向 : 反扫描方向）量到 angle 的非负角差
+  // 从 referenceAngle 出发、沿（fromStart ? 扫描方向 : 反扫描方向）量到 angle 的非负角差
   const goingCcw = fromStart ? ccw : !ccw;
-  const raw = goingCcw ? ref - angle : angle - ref;
+  const raw = goingCcw ? referenceAngle - angle : angle - referenceAngle;
   const swept = normalizeSignedDegrees(raw);
 
   return swept / span;
@@ -164,14 +164,20 @@ const fractionAlong = (seg: ContourSegment, p: Position, fromStart: boolean): nu
  *   凹角（反向转）圆心在外侧（弧仍嵌入凹槽）；故偏移侧 = 行进方向左手 (-dy, dx) 乘 turnSign 符号
  *   arc 同心偏移返回 radius−r 主候选；±r 两候选由 offsetSegmentAlt 补齐、求交后按真实距离校验择优
  */
-const offsetSegment = (seg: ContourSegment, r: number, turnSign: number, atEnd: boolean, dir: Position): Offset => {
+const offsetSegment = (
+  seg: ContourSegment,
+  r: number,
+  turnSign: number,
+  atEnd: boolean,
+  direction: Position,
+): Offset => {
   if (seg.kind === 'line') {
     // 圆心侧法向 = 行进方向左手 (-dy, dx) × turnSign 符号（凸角内侧 / 凹角外侧）
     const sign = turnSign >= 0 ? 1 : -1;
-    const normal: Position = [-dir[1] * sign, dir[0] * sign];
+    const normal: Position = [-direction[1] * sign, direction[0] * sign];
     const base = atEnd ? seg.to : seg.from;
 
-    return { kind: 'line', point: [base[0] + normal[0] * r, base[1] + normal[1] * r], dir };
+    return { kind: 'line', point: [base[0] + normal[0] * r, base[1] + normal[1] * r], direction };
   }
 
   // arc 同心偏移：圆心方向 = 从圆周点指向圆心（内法向朝圆心）或反向，取决于转向 vs 弧凸向
@@ -189,9 +195,9 @@ const offsetSegmentAlt = (seg: ArcSegment, r: number): Offset => ({
 });
 
 /** 点到直线（无限延长）的有符号垂足点 */
-const footOnLine = (p: Position, base: Position, dir: Position): Position => {
-  const t = (p[0] - base[0]) * dir[0] + (p[1] - base[1]) * dir[1];
-  return [base[0] + dir[0] * t, base[1] + dir[1] * t];
+const footOnLine = (p: Position, base: Position, direction: Position): Position => {
+  const t = (p[0] - base[0]) * direction[0] + (p[1] - base[1]) * direction[1];
+  return [base[0] + direction[0] * t, base[1] + direction[1] * t];
 };
 
 /** 将切点与圆心转换为沿轮廓行进方向的圆弧 */
@@ -216,10 +222,10 @@ const buildFilletSolution = (
     tangentOutPoint,
     center,
     radius,
-    startAngle: adjusted.start,
-    endAngle: adjusted.end,
+    startAngleDeg: adjusted.start,
+    endAngleDeg: adjusted.end,
     counterClockwise,
-    clampedToZero: false,
+    isClampedToZero: false,
   };
 };
 
@@ -262,8 +268,8 @@ const tangentPointOn = (
     const angle = Math.atan2(candidate[1] - seg.center[1], candidate[0] - seg.center[0]) * RAD_TO_DEG;
     if (
       !isAngleWithinArcSweep({
-        startAngleDeg: seg.startAngle,
-        endAngleDeg: seg.endAngle,
+        startAngleDeg: seg.startAngleDeg,
+        endAngleDeg: seg.endAngleDeg,
         angleDeg: angle,
         toleranceDeg: 1e-6,
       })
@@ -291,10 +297,10 @@ const createClampedFillet = (corner: Position): FilletSolution => ({
   tangentOutPoint: corner,
   center: corner,
   radius: 0,
-  startAngle: 0,
-  endAngle: 0,
+  startAngleDeg: 0,
+  endAngleDeg: 0,
   counterClockwise: false,
-  clampedToZero: true,
+  isClampedToZero: true,
 });
 
 /**
@@ -353,14 +359,19 @@ const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): Fil
           if (ob.kind === 'line') {
             const p = intersect.lineLine({
               a1: oa.point,
-              a2: [oa.point[0] + oa.dir[0], oa.point[1] + oa.dir[1]],
+              a2: [oa.point[0] + oa.direction[0], oa.point[1] + oa.direction[1]],
               b1: ob.point,
-              b2: [ob.point[0] + ob.dir[0], ob.point[1] + ob.dir[1]],
+              b2: [ob.point[0] + ob.direction[0], ob.point[1] + ob.direction[1]],
             });
             if (p) candidates.push(p);
           } else {
             candidates.push(
-              ...intersect.lineCircle({ origin: oa.point, direction: oa.dir, center: ob.center, radius: ob.radius }),
+              ...intersect.lineCircle({
+                origin: oa.point,
+                direction: oa.direction,
+                center: ob.center,
+                radius: ob.radius,
+              }),
             );
           }
           break;
@@ -368,7 +379,12 @@ const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): Fil
         case 'circle': {
           if (ob.kind === 'line') {
             candidates.push(
-              ...intersect.lineCircle({ origin: ob.point, direction: ob.dir, center: oa.center, radius: oa.radius }),
+              ...intersect.lineCircle({
+                origin: ob.point,
+                direction: ob.direction,
+                center: oa.center,
+                radius: oa.radius,
+              }),
             );
           }
           break;
@@ -459,18 +475,18 @@ const emitSegmentBody = (
     return;
   }
 
-  const originalSweep = Math.abs(seg.endAngle - seg.startAngle);
+  const originalSweep = Math.abs(seg.endAngleDeg - seg.startAngleDeg);
   if (
     originalSweep >= 360 - DEFAULT_EPSILON &&
     vector2.length([start[0] - end[0], start[1] - end[1]]) < DEFAULT_EPSILON
   ) {
-    const adjusted = alignAngleSweep(seg.startAngle, seg.endAngle, seg.counterClockwise ?? false);
+    const adjusted = alignAngleSweep(seg.startAngleDeg, seg.endAngleDeg, seg.counterClockwise ?? false);
     commands.push({
       kind: 'arc',
       center: seg.center,
       radius: seg.radius,
-      startAngle: adjusted.start,
-      endAngle: adjusted.end,
+      startAngleDeg: adjusted.start,
+      endAngleDeg: adjusted.end,
       counterClockwise: seg.counterClockwise,
     });
 
@@ -478,15 +494,15 @@ const emitSegmentBody = (
   }
 
   // arc：起点角 / 终点角 = start / end 相对圆心的角，扫描方向不变
-  const startAngle = Math.atan2(start[1] - seg.center[1], start[0] - seg.center[0]) * RAD_TO_DEG;
-  const endAngle = Math.atan2(end[1] - seg.center[1], end[0] - seg.center[0]) * RAD_TO_DEG;
-  const adjusted = alignAngleSweep(startAngle, endAngle, seg.counterClockwise ?? false);
+  const startAngleDeg = Math.atan2(start[1] - seg.center[1], start[0] - seg.center[0]) * RAD_TO_DEG;
+  const endAngleDeg = Math.atan2(end[1] - seg.center[1], end[0] - seg.center[0]) * RAD_TO_DEG;
+  const adjusted = alignAngleSweep(startAngleDeg, endAngleDeg, seg.counterClockwise ?? false);
   commands.push({
     kind: 'arc',
     center: seg.center,
     radius: seg.radius,
-    startAngle: adjusted.start,
-    endAngle: adjusted.end,
+    startAngleDeg: adjusted.start,
+    endAngleDeg: adjusted.end,
     counterClockwise: seg.counterClockwise,
   });
 };
@@ -502,7 +518,7 @@ export const verticesToSegments = (vertices: Array<Position>): Array<LineCurveSe
 
 /**
  * 为轮廓的每个接缝求解相切圆角
- * @description 返回数组与接缝一一对应：下标 `i` 对应第 `i` 段终点与下一段起点之间的接缝。相邻段空间不足时会自动夹紧半径（极端情况标记 `clampedToZero: true` 保留尖角）。当 `closed` 为 `false` 时，末位补充 `clampedToZero: true` 占位，使返回长度恒等于 `segments.length`，便于直接传给 `buildContourCommands` 与 `intersectContourRay`
+ * @description 返回数组与接缝一一对应：下标 `i` 对应第 `i` 段终点与下一段起点之间的接缝。相邻段空间不足时会自动夹紧半径（极端情况标记 `isClampedToZero: true` 保留尖角）。当 `closed` 为 `false` 时，末位补充 `isClampedToZero: true` 占位，使返回长度恒等于 `segments.length`，便于直接传给 `buildContourCommands` 与 `intersectContourRay`
  * @param segments 连续的轮廓段序列
  * @param cornerRadius 期望圆角半径；省略、不大于 0 或段数少于 2 时返回空数组
  * @param closed 是否为闭合轮廓（闭合时包含末段与首段的环绕接缝），默认 `true`
@@ -582,17 +598,17 @@ export const buildContourCommands = (
     // 开放折线 i=0 无「上一接缝」（环绕缝在 filletContour 已置 clampedToZero 占位），故起点 = 段原起点
     const prevFillet = fillets[(i - 1 + n) % n];
     const thisFillet = fillets[i];
-    const start = prevFillet.clampedToZero ? segmentStart(seg) : prevFillet.tangentOutPoint;
-    const end = thisFillet.clampedToZero ? segmentEnd(seg) : thisFillet.tangentInPoint;
+    const start = prevFillet.isClampedToZero ? segmentStart(seg) : prevFillet.tangentOutPoint;
+    const end = thisFillet.isClampedToZero ? segmentEnd(seg) : thisFillet.tangentInPoint;
     if (i === 0) commands.push({ kind: 'move', to: start });
     emitSegmentBody(seg, start, end, commands);
-    if (!thisFillet.clampedToZero) {
+    if (!thisFillet.isClampedToZero) {
       commands.push({
         kind: 'arc',
         center: thisFillet.center,
         radius: thisFillet.radius,
-        startAngle: thisFillet.startAngle,
-        endAngle: thisFillet.endAngle,
+        startAngleDeg: thisFillet.startAngleDeg,
+        endAngleDeg: thisFillet.endAngleDeg,
         counterClockwise: thisFillet.counterClockwise,
       });
     }
@@ -663,15 +679,15 @@ export const intersectContourRay = (
     for (let i = 0; i < n; i++) {
       const seg = segments[i];
       if (seg.kind === 'line') considerLine(seg.from, seg.to);
-      else considerArc(seg.center, seg.radius, seg.startAngle, seg.endAngle, seg.counterClockwise ?? false);
+      else considerArc(seg.center, seg.radius, seg.startAngleDeg, seg.endAngleDeg, seg.counterClockwise ?? false);
     }
   } else {
     for (let i = 0; i < n; i++) {
       const seg = segments[i];
       const prevFillet = fillets[(i - 1 + n) % n];
       const thisFillet = fillets[i];
-      const start = prevFillet.clampedToZero ? segmentStart(seg) : prevFillet.tangentOutPoint;
-      const end = thisFillet.clampedToZero ? segmentEnd(seg) : thisFillet.tangentInPoint;
+      const start = prevFillet.isClampedToZero ? segmentStart(seg) : prevFillet.tangentOutPoint;
+      const end = thisFillet.isClampedToZero ? segmentEnd(seg) : thisFillet.tangentInPoint;
       if (seg.kind === 'line') {
         considerLine(start, end);
       } else {
@@ -680,12 +696,12 @@ export const intersectContourRay = (
         considerArc(seg.center, seg.radius, startAngle, endAngle, seg.counterClockwise ?? false);
       }
 
-      if (!thisFillet.clampedToZero) {
+      if (!thisFillet.isClampedToZero) {
         considerArc(
           thisFillet.center,
           thisFillet.radius,
-          thisFillet.startAngle,
-          thisFillet.endAngle,
+          thisFillet.startAngleDeg,
+          thisFillet.endAngleDeg,
           thisFillet.counterClockwise,
         );
       }

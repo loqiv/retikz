@@ -31,8 +31,8 @@ describe('Core 轮廓接入', () => {
 
   it('把不支持的弧弧圆角转换为 Core geometry 错误', () => {
     const arcs: Array<ContourSegment> = [
-      { kind: 'arc', center: [0, 0], radius: 10, startAngle: 0, endAngle: 90 },
-      { kind: 'arc', center: [0, 0], radius: 20, startAngle: 90, endAngle: 0, counterClockwise: true },
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 90 },
+      { kind: 'arc', center: [0, 0], radius: 20, startAngleDeg: 90, endAngleDeg: 0, counterClockwise: true },
     ];
     for (const operation of [
       () => filletContour(arcs, 3),

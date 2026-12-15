@@ -8,7 +8,7 @@ import type {
   Transform,
 } from '@retikz/core';
 import { compileScope, resolveAnimations } from '@retikz/core';
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompileRuntime } from '../../runtime';
 import type { TreeOutputState } from '../_shared';
@@ -83,7 +83,7 @@ export const bindScopeOutputAnimations = (
       }) ?? [])
     : [];
   return {
-    compiled: jsonStructuralEquals(compiled.emit.overall.animations ?? [], animations)
+    compiled: isJsonStructurallyEqual(compiled.emit.overall.animations ?? [], animations)
       ? compiled
       : compileScope(
           canon,

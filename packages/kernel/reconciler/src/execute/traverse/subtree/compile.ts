@@ -83,7 +83,7 @@ export type SubtreeCompileOptions = {
    * 当前子树不向父布局贡献占位，真实几何与可见边界仍正常计算；布局测量和增量编译显式传 false
    * @default true
    */
-  skipAllocation?: boolean;
+  shouldSkipAllocation?: boolean;
 };
 
 /** 选中隔离子树后交给宿主接受的局部输出，不包含可写工作区或递归调度器 */
@@ -139,7 +139,7 @@ export type SubtreeCompileContext = {
     /** 当前子树接收的父布局约束，普通 Scope 会继续透传 */
     childProposal?: LayoutProposal;
     /** 跳过当前子树向父布局贡献的占位汇总，不影响真实几何与可见边界 */
-    skipAllocation?: boolean;
+    shouldSkipAllocation?: boolean;
   };
   /** 当前 scope 累计变换 */
   transformChains: ReadonlyArray<Transform>;

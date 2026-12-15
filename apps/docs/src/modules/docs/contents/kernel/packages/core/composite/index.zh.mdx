@@ -190,7 +190,7 @@ const shiftedNode = defineComposite({
 - **链式环境与分支隔离**：调用 `provideContext(child, key, value)` 不修改原 IR，也不额外插入 `Scope` 或场景图元，只返回一个附带局部 `provided` 映射表的 `CompositeBoundChild`（可连续调用叠加多个键，同键以最后一次为准）。当编译器进入该分支时（无论经由直接输出、`measureChild`、`layoutChild` 还是被包裹的普通 `IRScope`），通过 <ApiSourceLink label="enterContext" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={14}>`enterContext`</ApiSourceLink> 创建一个指向 `parent` 环境的新节点挂在 `SubtreeCompileContext.subtreeContext` 上；未包裹的兄弟分支停留在外层环境，中间经过的 `Scope` 与第三方组件则自动透传，无需手动转发。
 - **就近查找与显式遮蔽**：后代组件在回调里调用 `readContext(key)` 时，<ApiSourceLink label="readBinding" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={28}>`readBinding`</ApiSourceLink> 沿 `parent` 链向上查找第一个包含该键的节点，未命中时返回 `undefined`。若键的值类型允许 `undefined`，在更深层显式提供 `undefined` 也会命中当前层并遮蔽外层祖先，不会继续向上回退。
 - **读取观测、缓存核验与放置血统**：
-  - 测量子项时，执行器在分支入口挂接 `observe` 回调，记录本次测量实际消费的键与有效值（未命中同样记录）；再次命中测量缓存时，通过 <ApiSourceLink label="contextReadsMatch" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={35}>`contextReadsMatch`</ApiSourceLink> 按 `Object.is` 逐键比对，不序列化运行时值——未读键变化不影响复用，已读键变化则立即重算。
+  - 测量子项时，执行器在分支入口挂接 `observe` 回调，记录本次测量实际消费的键与有效值（未命中同样记录）；再次命中测量缓存时，通过 <ApiSourceLink label="doContextReadsMatch" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={35}>`doContextReadsMatch`</ApiSourceLink> 按 `Object.is` 逐键比对，不序列化运行时值——未读键变化不影响复用，已读键变化则立即重算。
   - 经 `layoutChild` 探测并 `replay` 的结果会捕获试算入口时的自定义上下文；即使最终落点 `Scope` 改变了 `defaults` 或 `theme` 触发重新物化，原试算捕获的自定义绑定依然保留。
   - `provideContext` 本身不消耗放置权，但由同一 `CompositeBoundChild` 派生的多个候选共享底层放置血统——可以分别探测后只放置一个，不能同时输出多个（从同一份裸 `IRChild` 独立调用两次则视为两份独立声明）。
 
@@ -271,7 +271,7 @@ Node、Path、Scope 和 Composite 都可以在 Source IR 上直接设置这两�
 
 ## 领域产物、展开定位与失败分级
 
-- **领域产物 `artifact`**：组件可在编译结果之外独立交付结构化的领域数据（如坐标系刻度、表头元数据），与声明 `artifactSchema` 配套使用，不混入底层渲染图元。回调可通过只读 `context.captureArtifacts` 判断当前编译是否会收集该产物（`ExecuteOptions.captureArtifacts` 开启且不在 `paintOnly` 作用域内时为 `true`），为 `false` 时可直接跳过产物与纯产物中间结构的构造。
+- **领域产物 `artifact`**：组件可在编译结果之外独立交付结构化的领域数据（如坐标系刻度、表头元数据），与声明 `artifactSchema` 配套使用，不混入底层渲染图元。回调可通过只读 `context.shouldCaptureArtifacts` 判断当前编译是否会收集该产物（`ExecuteOptions.shouldCaptureArtifacts` 开启且不在 `paintOnly` 作用域内时为 `true`），为 `false` 时可直接跳过产物与纯产物中间结构的构造。
 - **嵌套展开定位**：跨多层复合组件嵌套展开时，Core 通过统一的展开位置编码维持稳定的排序与诊断归属。
 - **未注册与试算失败分级**：未注册组件在普通编译中会告警并跳过，在隔离试算中则转为可恢复失败让父容器回退；隔离工作区与原子提交调度实现见 [执行 / 复合求值](/kernel/packages/reconciler/execute-composite)。
 

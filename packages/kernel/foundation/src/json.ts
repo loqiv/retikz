@@ -256,7 +256,7 @@ export const cloneAndFreezeJson = <T>(value: T, path = 'value'): T => inspectPla
  * @param right 右侧 JSON 数据树
  * @returns 两侧结构与值完全相等时返回 `true`
  */
-export const jsonStructuralEquals = (left: unknown, right: unknown): boolean => {
+export const isJsonStructurallyEqual = (left: unknown, right: unknown): boolean => {
   if (Object.is(left, right)) return true;
   if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') return false;
 
@@ -272,7 +272,7 @@ export const jsonStructuralEquals = (left: unknown, right: unknown): boolean => 
       if ((lv === undefined && !Object.hasOwn(left, index)) || (rv === undefined && !Object.hasOwn(rightArr, index))) {
         return false;
       }
-      if (!jsonStructuralEquals(lv, rv)) return false;
+      if (!isJsonStructurallyEqual(lv, rv)) return false;
     }
 
     return true;
@@ -285,7 +285,7 @@ export const jsonStructuralEquals = (left: unknown, right: unknown): boolean => 
 
   for (const key of leftKeys) {
     if (!Object.hasOwn(rightObj, key)) return false;
-    if (!jsonStructuralEquals(leftObj[key], rightObj[key])) return false;
+    if (!isJsonStructurallyEqual(leftObj[key], rightObj[key])) return false;
   }
 
   return true;

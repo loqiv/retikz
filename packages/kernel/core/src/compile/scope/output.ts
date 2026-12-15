@@ -1,4 +1,4 @@
-﻿import { boundsToRect } from '@retikz/math';
+import { boundsToRect } from '@retikz/math';
 
 import type { GroupPrimitive, SceneResources, Transform } from '../../contract';
 import type { IRScope } from '../../schemas';
@@ -20,13 +20,13 @@ export const projectScopeOutputBounds = (
   const transforms = group.transforms;
   const hasTransforms = transforms !== undefined && transforms.length > 0;
   for (const contribution of bounds) {
-    if (contribution.decoration) {
+    if (contribution.isDecoration) {
       const box = mergeLayoutBounds(undefined, contribution.boundsPoints);
       if (box === undefined) continue;
       projectDecoration ??= createGroupBoundsProjector(group, resources);
       const projected = projectDecoration(boundsToRect(box));
       if (projected !== undefined)
-        projectedBounds.push({ decoration: true, boundsPoints: allocationPointsOf(projected) });
+        projectedBounds.push({ isDecoration: true, boundsPoints: allocationPointsOf(projected) });
     } else {
       projectedBounds.push({
         shadow: contribution.shadow,
