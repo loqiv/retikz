@@ -1207,22 +1207,22 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   FlexLayoutSchema: {
     schema: LayoutIR.FlexLayoutSchema,
     label: 'FlexLayout',
-    url: '/library/layout/flex-layout/reference#flexlayoutschema',
+    url: '/library/layout/flex-layout/reference#irflexlayout--flexlayoutschema',
   },
   GridLayoutSchema: {
     schema: LayoutIR.GridLayoutSchema,
     label: 'GridLayout',
-    url: '/library/layout/grid-layout/reference#gridlayoutschema',
+    url: '/library/layout/grid-layout/reference#irgridlayout--gridlayoutschema',
   },
   OverlayLayoutSchema: {
     schema: LayoutIR.OverlayLayoutSchema,
     label: 'OverlayLayout',
-    url: '/library/layout/overlay-layout/reference#overlaylayoutschema',
+    url: '/library/layout/overlay-layout/reference#iroverlaylayout--overlaylayoutschema',
   },
   TrackLayoutSchema: {
     schema: LayoutIR.TrackLayoutSchema,
     label: 'TrackLayout',
-    url: '/library/layout/track-layout/reference#tracklayoutschema',
+    url: '/library/layout/track-layout/reference#irtracklayout--tracklayoutschema',
   },
   LayoutContainerBoxSchema: {
     schema: LayoutIR.LayoutContainerBoxSchema,
@@ -1257,7 +1257,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   LayoutItemBaseSchema: {
     schema: LayoutIR.LayoutItemBaseSchema,
     label: 'LayoutItemBase',
-    url: '/library/layout/mechanics/reference#layoutitembaseschema',
+    url: '/library/layout/mechanics/reference#irlayoutitembase--layoutitembaseschema',
   },
   LayoutItemSchema: {
     schema: LayoutIR.LayoutItemSchema,
