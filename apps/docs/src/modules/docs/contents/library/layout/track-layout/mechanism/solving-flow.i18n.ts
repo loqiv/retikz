@@ -4,7 +4,7 @@ import type { Lang } from '@/i18n';
 export const solvingFlowI18n = {
   zh: {
     probeSlots: ['初测非空槽位', '跳过 null · 最小高保自然宽'],
-    freezeX: ['折流分组并冻结 x', 'solveTrackFlowFrozenX'],
+    freezeX: ['折流分组并冻结 x', 'solveTrackWidths'],
     directionBranch: ['方向与作用域分支', 'vertical 先分列 · horizontal 先定宽'],
     remeasureY: ['按冻结宽重测 y', 'exact(stretch) / bounded 提案'],
     commitLayout: ['锁定最终列/行尺寸', '输出最终行高与基线偏移'],
@@ -12,7 +12,7 @@ export const solvingFlowI18n = {
   },
   en: {
     probeSlots: ['Probe non-empty slots', 'Skip null · natural x for min height'],
-    freezeX: ['Group lines & freeze x', 'solveTrackFlowFrozenX'],
+    freezeX: ['Group lines & freeze x', 'solveTrackWidths'],
     directionBranch: ['Direction & trackScope', 'vertical groups · horizontal sizes first'],
     remeasureY: ['Remeasure y under x', 'exact(stretch) / bounded x proposal'],
     commitLayout: ['Commit line bounds', 'Final row heights & baselines'],

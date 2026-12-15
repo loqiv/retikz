@@ -10,18 +10,12 @@ import {
   placeLayoutChild,
   replayLayoutChildren,
   calculateLayoutAxisSize,
-  calculateTrackFlowIntrinsicMainProfile,
-  solveTrackFlowPlan,
-  translateTrackFlowPlan,
 } from '../../src';
 
 describe('Layout 公共布局组合契约', () => {
-  it('公开规范编译器、轨道流几何 API 与原子布局助手，并移除旧 PairedFlow 导出', () => {
+  it('公开规范编译器与原子布局助手，不再导出独立流式定位 API', () => {
     expect(compileFlexLayout).toBeTypeOf('function');
     expect(compileTrackLayout).toBeTypeOf('function');
-    expect(calculateTrackFlowIntrinsicMainProfile).toBeTypeOf('function');
-    expect(solveTrackFlowPlan).toBeTypeOf('function');
-    expect(translateTrackFlowPlan).toBeTypeOf('function');
     expect(contentRectOf).toBeTypeOf('function');
     expect(calculateLayoutAxisSize).toBeTypeOf('function');
     expect(placeLayoutChild).toBeTypeOf('function');
@@ -29,6 +23,7 @@ describe('Layout 公共布局组合契约', () => {
     expect(LAYOUT_MAX_TRACKS_PER_AXIS).toBe(10_000);
 
     const exportNames = Object.keys(layoutExports);
+    expect(exportNames.some(name => name.includes('TrackFlow'))).toBe(false);
     expect(exportNames.some(name => name.includes('PairedFlow') || name.includes('pairedFlow'))).toBe(false);
     expect(exportNames).not.toContain('GRID_LAYOUT_MAX_TRACKS_PER_AXIS');
     expect(exportNames).not.toContain('GridTrackSchema');

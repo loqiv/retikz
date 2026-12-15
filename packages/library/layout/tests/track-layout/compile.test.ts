@@ -153,6 +153,112 @@ const compileTrack = (
 };
 
 describe('TrackLayout 编译与几何行为契约', () => {
+  it('水平 per-line 模式下各条目按自身槽宽独立排布，并在条目高度内按 alignItems 对齐', () => {
+    const { artifact } = compileTrack(
+      createTrackLayout({
+        direction: TrackLayoutDirection.Horizontal,
+        wrap: TrackLayoutWrap.NoWrap,
+        trackScope: TrackLayoutTrackScope.PerLine,
+        tracks: [
+          { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Stretch },
+          { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Start },
+        ],
+        gap: { row: 0, column: 4 },
+        slotGap: 2,
+        alignItems: LayoutAlignment.Center,
+        children: [
+          { kind: 'track', key: 'item-0', slots: [leafChild('child-0-0', 10, 20), leafChild('child-0-1', 5, 10)] },
+          { kind: 'track', key: 'item-1', slots: [leafChild('child-1-0', 30, 12), leafChild('child-1-1', 10, 8)] },
+        ],
+      }),
+    );
+
+    expect(artifact.container.allocationBounds).toEqual({ x: 0, y: 0, width: 63, height: 20 });
+    expect(artifact.items[0]?.slots.map(slot => slot?.slotBounds)).toEqual([
+      { x: 0, y: 0, width: 10, height: 20 },
+      { x: 12, y: 5, width: 5, height: 10 },
+    ]);
+    // 第二条的次槽从 21 + 30 + 2 = 53 开始，不被第一条样本宽影响
+    expect(artifact.items[1]?.slots.map(slot => slot?.slotBounds)).toEqual([
+      { x: 21, y: 0, width: 30, height: 12 },
+      { x: 53, y: 2, width: 10, height: 8 },
+    ]);
+  });
+
+  it('垂直每列共享轨道宽度并在有限主轴预算下正确折列', () => {
+    const { artifact } = compileTrack(
+      createTrackLayout({
+        direction: TrackLayoutDirection.Vertical,
+        wrap: TrackLayoutWrap.Wrap,
+        trackScope: TrackLayoutTrackScope.PerLine,
+        tracks: [
+          { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Stretch },
+          { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Start },
+        ],
+        size: { y: { kind: 'fixed', value: 10 } },
+        gap: { row: 2, column: 6 },
+        slotGap: 1,
+        alignItems: LayoutAlignment.Start,
+        children: [
+          { kind: 'track', key: 'item-0', slots: [leafChild('child-0-0', 8, 20)] },
+          { kind: 'track', key: 'item-1', slots: [leafChild('child-1-0', 4, 4)] },
+        ],
+      }),
+    );
+
+    expect(artifact.lines.map(line => line.itemKeys)).toEqual([['item-0'], ['item-1']]);
+    // 无次槽时不追加 slotGap，列 0 宽 8 + gap 6 = 14
+    expect(artifact.items[1]?.slots[0]?.slotBounds.x).toBe(14);
+  });
+
+  it('全员缺失后续槽时不产生多余 slotGap', () => {
+    const { artifact } = compileTrack(
+      createTrackLayout({
+        direction: TrackLayoutDirection.Horizontal,
+        wrap: TrackLayoutWrap.NoWrap,
+        trackScope: TrackLayoutTrackScope.PerLine,
+        tracks: [{ size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Stretch }],
+        gap: { row: 0, column: 8 },
+        slotGap: 100,
+        alignItems: LayoutAlignment.End,
+        children: [{ kind: 'track', key: 'item-0', slots: [leafChild('child-0-0', 10, 6)] }],
+      }),
+    );
+
+    expect(artifact.container.allocationBounds).toEqual({ x: 0, y: 0, width: 10, height: 6 });
+    expect(artifact.items[0]?.slots.map(slot => slot?.slotBounds)).toEqual([{ x: 0, y: 0, width: 10, height: 6 }]);
+  });
+
+  it.each([TrackLayoutDirection.Horizontal, TrackLayoutDirection.Vertical])(
+    '无条目时 %s 保留显式轨道并按整组靠右',
+    direction => {
+      const { artifact, logs } = compileTrack(
+        createTrackLayout({
+          direction,
+          size: { x: { kind: LayoutAxisSizeKind.Fixed, value: 50 } },
+          tracks: [
+            { kind: 'fixed', value: 10 },
+            { kind: 'fixed', value: 20 },
+            { kind: 'content', mode: 'natural' },
+          ],
+          justifyContent: LayoutDistribution.End,
+          slotGap: 5,
+        }),
+      );
+      expect(logs).toEqual([]);
+      expect(artifact.lines).toEqual([
+        {
+          itemKeys: [],
+          bounds: { x: 15, y: 0, width: 35, height: 0 },
+          tracks: [
+            { start: 15, size: 10 },
+            { start: 30, size: 20 },
+          ],
+        },
+      ]);
+    },
+  );
+
   it('省略 tracks 时默认槽 0 按最宽自然内容对齐，其余槽按 1fr 均分剩余宽', () => {
     const { artifact } = compileTrack(
       createTrackLayout({
@@ -289,6 +395,30 @@ describe('TrackLayout 编译与几何行为契约', () => {
     ]);
   });
 
+  it.each([
+    [TrackLayoutWrap.NoWrap, 28],
+    [TrackLayoutWrap.Wrap, 15],
+  ] as const)('纵向 %s 的最小高度计入条目外边距，仅在不能折列时计入行距', (wrap, expectedHeight) => {
+    const { artifact } = compileTrack(
+      createTrackLayout({
+        direction: TrackLayoutDirection.Vertical,
+        wrap,
+        gap: 3,
+        children: [
+          { kind: LayoutItemKind.Track, slots: [leafChild('top', 10, 10)] },
+          { kind: LayoutItemKind.Track, slots: [leafChild('bottom', 10, 12)], margin: { top: 1, bottom: 2 } },
+        ],
+      }),
+      {
+        parentProposal: {
+          x: { kind: LayoutAxisProposalKind.Intrinsic, mode: 'natural' },
+          y: { kind: LayoutAxisProposalKind.Intrinsic, mode: 'minimum' },
+        },
+      },
+    );
+    expect(artifact.container.allocationBounds.height).toBe(expectedHeight);
+  });
+
   it('垂直折列下支持多列比例分配与宽度敏感子项重测增高，且保持原列分组不回退，并区分 uniform 与 per-line', () => {
     const makeNode = (trackScope: TrackLayoutTrackScope) =>
       createTrackLayout({
@@ -407,6 +537,33 @@ describe('TrackLayout 编译与几何行为契约', () => {
       { start: 18, size: 10 },
       { start: 34, size: 25 },
     ]);
+  });
+
+  it('横向末端分布按带小数外边距的整行宽度定位，超出预算时保留负起点', () => {
+    const { artifact } = compileTrack(
+      createTrackLayout({
+        direction: TrackLayoutDirection.Horizontal,
+        justifyContent: LayoutDistribution.End,
+        size: { x: { kind: LayoutAxisSizeKind.Fixed, value: 50 } },
+        tracks: [{ kind: 'fixed', value: 45.25 }],
+        gap: 4.5,
+        children: [
+          {
+            kind: LayoutItemKind.Track,
+            margin: { left: 1.25, right: 3.75, top: 1, bottom: 2 },
+            slots: [leafChild('a', 10, 7)],
+          },
+          { kind: LayoutItemKind.Track, slots: [leafChild('b', 10, 8)] },
+        ],
+      }),
+    );
+
+    expect(artifact.lines[0]?.bounds).toEqual({ x: -50, y: 0, width: 100, height: 10 });
+    expect(artifact.lines[0]?.tracks).toEqual([
+      { start: -48.75, size: 45.25 },
+      { start: 4.75, size: 45.25 },
+    ]);
+    expect(artifact.items[1]?.itemBounds.x).toBe(4.75);
   });
 
   it('中间 null 空槽保位且不触发 probe，单槽 justify 覆写、首末基线缺基线统一回退 start 且 spacing 不合并空轨间距', () => {

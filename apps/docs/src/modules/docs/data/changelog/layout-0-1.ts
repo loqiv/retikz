@@ -14,6 +14,16 @@ export const layoutV01: Release = {
       highlights: [
         {
           label: {
+            zh: '待发布（BREAKING）：收窄轨道布局入口',
+            en: 'Unreleased (breaking): Simplified track layout API',
+          },
+          content: {
+            zh: '移除独立的 `TrackFlow` 主轴查询、定位、平移与相关类型。使用 `TrackLayout` 排列子项并从其产物读取槽位。',
+            en: 'Removes standalone `TrackFlow` measurement, placement, translation and related types. Use `TrackLayout` to lay out children and inspect its slot artifacts.',
+          },
+        },
+        {
+          label: {
             zh: '新增 TrackLayout 多槽轨道流布局并统一共享轨道契约',
             en: 'Add TrackLayout multi-slot track flow container and shared track contracts',
           },

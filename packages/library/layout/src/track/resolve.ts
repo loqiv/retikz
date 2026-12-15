@@ -1,4 +1,3 @@
-import type { IRChild } from '@retikz/core';
 import { LayoutIntrinsicMode } from '@retikz/core';
 import type { BoundsInsets } from '@retikz/math';
 
@@ -31,8 +30,6 @@ export type CanonicalTrackLayoutTrack = Readonly<{
 
 /** 已规范化的单槽内容，保留源 IR 是否为包装对象的路径形态 */
 export type CanonicalTrackLayoutSlot = Readonly<{
-  /** 非空子图形节点 */
-  child: IRChild;
   /** 可选的单槽水平对齐覆写 */
   justify?: LayoutAlignment;
   /** 源 IR 中该槽位是否为带 `child` 字段的包装对象 */
@@ -101,11 +98,10 @@ export const materializeTrackLayoutTracks = (
 /** 将源 IR 槽位规范化为统一的空槽或非空槽描述 */
 const resolveTrackLayoutSlot = (slot: IRTrackLayoutSlot): CanonicalTrackLayoutSlot => {
   if (slot === null) return null;
-  if ('type' in slot) return { child: slot, wrapped: false };
+  if ('type' in slot) return { wrapped: false };
   return slot.child === null
     ? null
     : {
-        child: slot.child,
         ...(slot.justify === undefined ? {} : { justify: slot.justify }),
         wrapped: true,
       };

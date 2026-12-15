@@ -3,11 +3,11 @@ title: Implementation
 description: Understand one-way track solving, width synchronization, and artifact projection
 ---
 
-Read [Usage](/library/layout/track-layout/usage) first. `TrackLayout` registers as a layout-aware composite through <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={199}>`compileTrackLayout`</ApiSourceLink> to materialize tracks, probe intrinsic sizes, group lines, freeze horizontal widths, remeasure vertical heights, and replay selected candidates.
+Read [Usage](/library/layout/track-layout/usage) first. `TrackLayout` registers as a layout-aware composite through <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={173}>`compileTrackLayout`</ApiSourceLink> to materialize tracks, probe intrinsic sizes, group lines, freeze horizontal widths, remeasure vertical heights, and replay selected candidates.
 
 ## Materializing defaults and sharing the track solver
 
-During resolution, <ApiSourceLink label="resolveTrackLayout" path="packages/library/layout/src/track/resolve.ts" startLine={119}>`resolveTrackLayout`</ApiSourceLink> and <ApiSourceLink label="materializeTrackLayoutTracks" path="packages/library/layout/src/track/resolve.ts" startLine={95}>`materializeTrackLayoutTracks`</ApiSourceLink> fill track definitions up to `Math.max(tracks.length, maxItemSlotCount)`: slot `0` defaults to `{ kind: 'content', mode: 'natural' }` + `justify: 'start'`, and slots `>= 1` default to `{ kind: 'fraction', factor: 1 }` + `justify: 'stretch'`.
+During resolution, <ApiSourceLink label="resolveTrackLayout" path="packages/library/layout/src/track/resolve.ts" startLine={115}>`resolveTrackLayout`</ApiSourceLink> and <ApiSourceLink label="materializeTrackLayoutTracks" path="packages/library/layout/src/track/resolve.ts" startLine={92}>`materializeTrackLayoutTracks`</ApiSourceLink> fill track definitions up to `Math.max(tracks.length, maxItemSlotCount)`: slot `0` defaults to `{ kind: 'content', mode: 'natural' }` + `justify: 'start'`, and slots `>= 1` default to `{ kind: 'fraction', factor: 1 }` + `justify: 'stretch'`.
 
 `TrackLayout` then shares the same track solver primitives as `GridLayout`—<ApiSourceLink label="calculateLayoutTrackProfiles" path="packages/library/layout/src/_layout/tracks.ts" startLine={144}>`calculateLayoutTrackProfiles`</ApiSourceLink> and <ApiSourceLink label="applyFractionTrackSizes" path="packages/library/layout/src/_layout/tracks.ts" startLine={227}>`applyFractionTrackSizes`</ApiSourceLink>:
 
@@ -17,7 +17,7 @@ During resolution, <ApiSourceLink label="resolveTrackLayout" path="packages/libr
 
 ## One-way solving pipeline: `group → freeze x → remeasure y`
 
-The pure geometry core <ApiSourceLink label="solveTrackFlowPlan" path="packages/library/layout/src/track/flow.ts" startLine={809}>`solveTrackFlowPlan`</ApiSourceLink> and the compiler pipeline <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={199}>`compileTrackLayout`</ApiSourceLink> execute strictly in one direction:
+During compilation, <ApiSourceLink label="solveTrackWidths" path="packages/library/layout/src/track/flow.ts" startLine={409}>`solveTrackWidths`</ApiSourceLink> groups items into rows or columns and freezes the slot widths. The compiler then remeasures the children at those widths before positioning them:
 
 <ComponentPreview files="solving-flow" mode="simple" type="flow" />
 
