@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  LegendArtifactGeometrySchema,
   LegendArtifactSchema,
   LegendItemsArtifactSchema,
   LegendPlacedChildArtifactSchema,
@@ -40,7 +39,6 @@ describe('Legend 产物 schema', () => {
 
   it('拒绝公共产物契约之外的根、几何图形和放置子字段', () => {
     expect(LegendArtifactSchema.safeParse({ ...itemsArtifact, extra: true }).success).toBe(false);
-    expect(LegendArtifactGeometrySchema.safeParse({ ...geometry, slotBounds: rect }).success).toBe(false);
     expect(LegendPlacedChildArtifactSchema.safeParse({ ...placed, key: 'private' }).success).toBe(false);
     expect(LegendPlacedChildArtifactSchema.safeParse({ ...placed, sourceIndex: 0 }).success).toBe(false);
     expect(LegendPlacedChildArtifactSchema.safeParse({ ...placed, marginBounds: rect }).success).toBe(false);
@@ -54,26 +52,20 @@ describe('Legend 产物 schema', () => {
         {
           key: 'item',
           sourceIndex: 0,
-          geometry,
-          sample: placed,
-          label: null,
         },
       ],
     });
 
     expect(parsed.items[0]?.key).toBe('item');
-    expect(parsed.items[0]?.geometry).toEqual(geometry);
-    expect(parsed.items[0]?.sample).toEqual(placed);
-    expect(parsed.items[0]?.label).toBeNull();
+    expect(
+      LegendItemsArtifactSchema.safeParse({ ...parsed, items: [{ ...parsed.items[0], sample: placed }] }).success,
+    ).toBe(false);
   });
 
   it('拒绝重复的项目键和不连续的项目源顺序', () => {
     const item = {
       key: 'item',
       sourceIndex: 0,
-      geometry,
-      sample: placed,
-      label: null,
     } as const;
 
     expect(

@@ -1,4 +1,5 @@
 import type { IRChild, CompositeInputBinding } from '@retikz/core';
+import { trackLayoutProvider } from '@retikz/layout';
 import type { IRLegendItem, IRLegendTick, InputLegendConfig } from '@retikz/standard/presentation';
 import {
   RetikzStandardError,
@@ -52,7 +53,7 @@ type PendingLegendSlot = Readonly<{
 
 const STATIC_LEGEND_PROVIDER_DEPENDENCIES = {
   roots: [legendProvider.key],
-  providers: [legendProvider],
+  providers: [legendProvider, trackLayoutProvider],
 };
 
 /**
@@ -225,7 +226,7 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
           ? STATIC_LEGEND_PROVIDER_DEPENDENCIES
           : {
               roots: [legendProvider.key, ...childRoots],
-              providers: [legendProvider, ...childProviders],
+              providers: [legendProvider, trackLayoutProvider, ...childProviders],
             },
       ...(runtimeInputs === undefined ? {} : { runtimeInputs }),
       ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),

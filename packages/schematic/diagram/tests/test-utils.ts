@@ -14,7 +14,7 @@ import {
   resolveCoreProviderDependencies,
 } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
-import { flexLayoutProvider } from '@retikz/layout';
+import { trackLayoutProvider, flexLayoutProvider } from '@retikz/layout';
 import { legendProvider, surfaceProvider } from '@retikz/standard/presentation';
 import { literal } from 'zod';
 
@@ -113,7 +113,14 @@ export const compileTestDiagramFoundation = (
     contributions: [
       {
         roots: [TestDiagramFoundationProviderKey],
-        providers: [provider, flexLayoutProvider, surfaceProvider, legendProvider, pathClipProvider],
+        providers: [
+          provider,
+          flexLayoutProvider,
+          surfaceProvider,
+          legendProvider,
+          trackLayoutProvider,
+          pathClipProvider,
+        ],
       },
     ],
   });

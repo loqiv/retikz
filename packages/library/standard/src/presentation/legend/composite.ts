@@ -1,5 +1,6 @@
 import type { CompositeDefinition, CoreDependencyProvider, CompositeArtifactOf } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
+import { trackLayoutProvider } from '@retikz/layout';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { compileLegend } from './pipeline';
@@ -40,5 +41,6 @@ export const createLegend = (input: InputLegendConfig): IRLegend => ({
 /** 用于向编译器依赖注册表提供图例复合节点定义的依赖提供器 */
 export const legendProvider: CoreDependencyProvider = Object.freeze({
   key: Object.freeze({ capability: 'composite', namespace: legendDefinition.namespace, type: legendDefinition.type }),
+  dependencies: Object.freeze([trackLayoutProvider.key]),
   makeDefinition: () => legendDefinition,
 });

@@ -71,7 +71,11 @@ describe('Standard React 定义加载', () => {
 
     expect(normalized.contributions[0]).toEqual({
       roots: [legendProvider.key, gridProvider.key],
-      providers: [legendProvider, gridProvider],
+      providers: [
+        legendProvider,
+        expect.objectContaining({ key: { capability: 'composite', namespace: 'layout', type: 'track' } }),
+        gridProvider,
+      ],
     });
   });
 

@@ -1,3 +1,4 @@
+import { resolveCoreProviderDependencies } from '@retikz/core';
 import type { CompositeDefinition } from '@retikz/core';
 import { convertReactToInputScene, Layout, Node, Path, Step } from '@retikz/react';
 import type { IRGrid } from '@retikz/standard/presentation';
@@ -174,7 +175,10 @@ describe('<Legend>', () => {
     );
     expect(contribute(itemsProps).providerDependencies).toEqual({
       roots: [legendProvider.key],
-      providers: [legendProvider],
+      providers: [
+        legendProvider,
+        expect.objectContaining({ key: { capability: 'composite', namespace: 'layout', type: 'track' } }),
+      ],
     });
     expect(contribute(rampProps).providerDependencies.providers[0]).toBe(legendProvider);
     expect(legendProvider.makeDefinition([])).toBe(legendDefinition);
@@ -378,11 +382,11 @@ describe('<Legend>', () => {
         </LegendItem>
       ),
     } satisfies LegendItemsFormProps;
-    const direct = contribute(props).node;
+    const { node: direct, providerDependencies } = contribute(props);
     const directOutput = renderToStaticMarkup(
       <Layout
         ir={{ type: 'scene', version: 1, children: [direct] }}
-        compile={{ composites: [legendDefinition] }}
+        compile={resolveCoreProviderDependencies({ contributions: [providerDependencies] })}
         width={200}
         height={120}
       />,
