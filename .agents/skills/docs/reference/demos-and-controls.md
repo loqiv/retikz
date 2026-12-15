@@ -71,7 +71,7 @@ demo 含坐标、引用、边界、控制柄或测量辅助线时统一编码：
 
 ## 预览尺寸与取景测量
 
-会改变位置、尺寸、旋转、阴影或描边的交互 demo 使用固定 `viewBox`，保持 1 user unit = 1 CSS px，避免主体漂移或缩放。
+会改变位置、尺寸、旋转、阴影或描边的交互 demo 使用固定 `viewBox`，保持 1 user unit = 1 CSS px，避免主体漂移或缩放。启用 `guides` 或含超出主图元范围的 `paintOnly` 装饰层的 demo，必须显式声明覆盖容器分配与溢出范围的 `viewBox`（四周留白约 16px）。
 
 `mode="simple"` 按图自然高度渲染，不设 `size`、无需运行 `check:figure-size`。调整 `default` / `showcase` / 带 controls 预览的 `size` 或面板宽度前，在 ~1440px viewport 的真实页面运行实测脚本（只接受 `--url` 及可选 `--figure` / `--browser`，无 `--help`）：
 

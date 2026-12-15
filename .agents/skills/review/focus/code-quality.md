@@ -2,7 +2,7 @@
 
 - 补查 Oxlint 未覆盖的约束：按 [命名规范](../../standard/naming/SKILL.md) 与 [声明组织](../../standard/organization/declarations.md) 检查泛型命名、export 顺序、顶层声明成块与依赖顺序（含伴生配对一致性、非互递归前向引用与导出/私有分区）、类成员顺序（属性 → get/set → constructor → 公开方法 → 私有方法）、禁用箭头函数类字段、函数参数数量（一般 ≤ 3、> 5 判 BLOCKING）与互连闭包回调袋、巨型有状态闭包/超长内联 `.superRefine`、barrel 混入逻辑、裸导出可变容器及同模块重复 `import`；生产源码不得创建或调用原生 Error 家族及 `globalThis` 变体，只有 `RetikzError` 可直接继承原生错误，派生类与异常包装遵循[错误契约](../../standard/organization/boundaries.md#调试与错误边界)
 - 核查公开 API 抛出 `Retikz<Package>Error` 时包根是否导出该错误类与错误码；错误缺省 `details` 复用共享空对象，不重复写入 `code`
-- 核查热路径比较与缓存键：已有专用比较器或编码器时禁止手写 `JSON.stringify` / `jsonStructuralEquals`；固定结构高频比较禁止 `new Set([...Object.keys(...)])` 与仅为计数分配临时数组
+- 核查热路径比较与缓存键：已有专用比较器或编码器时禁止手写 `JSON.stringify` / `isJsonStructurallyEqual`；固定结构高频比较禁止 `new Set([...Object.keys(...)])` 与仅为计数分配临时数组
 - 改动涉及 React Compiler 配置或 gating 时，核对官方配置契约、gating 函数的导入和布尔返回语义；不以 lint 通过代替此项审查
 - 删除泛型前追踪输入输出关联、推断返回类型和调用方约束，不按名称或出现次数判冗余；简化 key 泛型时同步检查残留名称类型、取键分支和集合表示，不用 `Record<string, T>` 假定任意键都存在
 - 对照输入声明与消费分支：类型是否放行了实现随后忽略、告警或拒绝的字段组合？按 [分层规范](../../standard/layers/SKILL.md) 核对互斥、分支专属字段与空输入是否表达准确；不将外部数据入口校验误报为冗余。
