@@ -10,7 +10,14 @@ export { createPreviewControlContract } from './flex-wrapping.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineFlexPreview(previewControlContract, values => (
-  <Layout viewBox={{ x: -16, y: -16, width: Math.max(values.width, 300) + 32, height: 244 }}>
+  <Layout
+    viewBox={{
+      x: -16,
+      y: -16,
+      width: (values.wrap === 'nowrap' ? Math.max(values.width, 300) : values.width) + 32,
+      height: 222,
+    }}
+  >
     <FlexLayout
       guides={layoutGuides}
       size={{ x: { kind: 'fixed', value: values.width }, y: { kind: 'fixed', value: 190 } }}
