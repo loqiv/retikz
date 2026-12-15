@@ -53,7 +53,7 @@ export const createBenchmarkWorkload = (
     ir,
     verify: result => {
       expect(JSON.stringify(ir)).toBe(before);
-      expect(result.artifacts).toEqual([]);
+      expect(result.artifacts).toBeUndefined();
       for (const coordinate of Object.values(result.scene.layout)) expect(Number.isFinite(coordinate)).toBe(true);
       const resources = new Set(
         [...result.scene.resources.paints, ...result.scene.resources.clips].map(resource => resource.id),
