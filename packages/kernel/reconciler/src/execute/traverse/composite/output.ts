@@ -1,6 +1,7 @@
 import type { CompileOccurrenceLocator, CompositeCompileScopeProps, CompositeOutputChild, IRScope } from '@retikz/core';
 import { CompileExpansionKind, guardProviderOutput } from '@retikz/core';
 
+import { sceneOutputCapture } from '../../provenance';
 import { createExecutionInvariantError, enterContext } from '../../runtime';
 import type { CompositeRuntimeOutputChild } from '../../runtime';
 import { isCompositeOutputHandle } from './handle';
@@ -188,7 +189,8 @@ export const compileCompositeOutput = (
     blockStage:
       !retainedScope &&
       execution.host.compositeDispatcher?.block &&
-      !execution.runtime.state.execution.provenanceTracker
+      (!execution.runtime.state.execution.provenanceTracker ||
+        execution.runtime.state.execution.provenanceTracker[sceneOutputCapture]?.capture)
         ? describeOutputBlock(output, prepared)
         : undefined,
     compositeDepth,

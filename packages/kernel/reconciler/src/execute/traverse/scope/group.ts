@@ -12,6 +12,7 @@ import { jsonStructuralEquals } from '@retikz/foundation';
 
 import type { CompileRuntime } from '../../runtime';
 import type { TreeOutputState } from '../_shared';
+import { recordPrimitiveZIndex } from '../_shared';
 import type { EmitScopeGroupContext } from './types';
 
 /** 判断 Scope 是否需要保留可见分组，空匿名分组可被裁去 */
@@ -45,7 +46,8 @@ export const emitScopeGroup = (
   )
     return;
   const children = scopePrimitives as Array<ScenePrimitive>;
-  if (!input.ordered) children.sort((a, b) => (output.zIndexMap.get(a) ?? 0) - (output.zIndexMap.get(b) ?? 0));
+  if (!input.ordered && output.hasZIndex && children.length > 1)
+    children.sort((a, b) => (output.zIndexMap.get(a) ?? 0) - (output.zIndexMap.get(b) ?? 0));
   const group: GroupPrimitive = {
     ...attributes,
     ...(input.paintOnly ? { paintOnly: true } : {}),
@@ -55,7 +57,7 @@ export const emitScopeGroup = (
   primitives.push(group);
   if (semanticOwner !== undefined)
     runtime.state.execution.provenanceTracker?.recordPrimitives([group], semanticOwner, 'scope', false);
-  if (zIndex !== undefined) output.zIndexMap.set(group, zIndex);
+  if (zIndex !== undefined) recordPrimitiveZIndex(output, group, zIndex);
 
   return group.clipRef;
 };

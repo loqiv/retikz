@@ -24,7 +24,12 @@ import type {
   TreeOutputState,
   InternalScenePrimitive,
 } from '../_shared';
-import { PATH_PLACEHOLDER, applyPrimitiveParticipation, createTreePositionContext } from '../_shared';
+import {
+  PATH_PLACEHOLDER,
+  applyPrimitiveParticipation,
+  createTreePositionContext,
+  recordPrimitiveZIndex,
+} from '../_shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 
 /** 等待命名引用完成注册后再 emit 的 path 任务 */
@@ -37,6 +42,8 @@ export type PendingPathEmission = InputPathCompilation & {
   allocations: Array<LayoutBoundsContribution>;
   /** 延续入队时的占位跳过标记，路径完成后不单独参与父布局占位汇总 */
   skipAllocation?: boolean;
+  /** 延续入队时的边界跳过标记，路径完成后不向视觉边界汇总 */
+  skipBounds?: boolean;
   paintOnly?: SubtreeCompileRuntime['context']['paintOnly'];
   pointerEvents?: 'none';
   /** path 在所属图元数组中的原位回填槽 */
@@ -77,6 +84,7 @@ export const queuePathChild = (
     bounds,
     allocations,
     ...(layout?.skipAllocation === undefined ? {} : { skipAllocation: layout.skipAllocation }),
+    ...(frame.context.skipBounds === undefined ? {} : { skipBounds: frame.context.skipBounds }),
     paintOnly: frame.context.paintOnly || ir.paintOnly,
     pointerEvents: ir.pointerEvents ?? frame.context.pointerEvents,
     placeholderSlot: { primitives, placeholder },
@@ -209,18 +217,22 @@ export const assemblePaths = (
 
     const { zIndex } = pendingPath.path;
     if (zIndex !== undefined) {
-      for (const prim of primitives) output.zIndexMap.set(prim, zIndex);
+      for (const prim of primitives) recordPrimitiveZIndex(output, prim, zIndex);
     }
     if (result !== null && !pendingPath.paintOnly) {
-      // ⚡两种内部边界汇总只读同一份已物化点集
-      pendingPath.bounds.push({
-        boundsPoints: result.boundsPoints,
-        shadow: compiled.style.shadow,
-      });
-      pendingPath.allocations.push({
-        boundsPoints: result.boundsPoints,
-        skipAllocation: pendingPath.skipAllocation,
-      });
+      // ⚡两种内部边界汇总只读同一份已物化点集，并在关闭收集时直接跳过
+      if (pendingPath.skipBounds !== true) {
+        pendingPath.bounds.push({
+          boundsPoints: result.boundsPoints,
+          shadow: compiled.style.shadow,
+        });
+      }
+      if (pendingPath.skipAllocation !== true) {
+        pendingPath.allocations.push({
+          boundsPoints: result.boundsPoints,
+          skipAllocation: pendingPath.skipAllocation,
+        });
+      }
     }
   }
   for (const [sink, replacements] of replacementsBySink) {

@@ -46,6 +46,7 @@ export const projectScopeCompileLayouts = (
   children: ReadonlyArray<CompiledReferenceGeometry>,
   transforms: ReadonlyArray<Transform>,
 ): Array<CompiledReferenceGeometry> => {
+  if (transforms.length === 0) return input.id === undefined ? [...children] : [envelope];
   const transform = composeScopeTransform(transforms);
   return (input.id === undefined ? children : [envelope]).map(layout => projectReferenceGeometry(layout, transform));
 };

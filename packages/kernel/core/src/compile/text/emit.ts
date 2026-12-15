@@ -26,6 +26,9 @@ export const emitTextLine = (
   baselineY: number,
   { round, registerClipPath }: TextEmitContext,
 ): Array<TextPrimitive | GroupPrimitive> => {
+  // ⚡零宽裁剪行最终丢弃所有图元，跳过逐片段构造
+  if (layout.clipHeight !== undefined && layout.width === 0) return [];
+
   const primitives: Array<TextPrimitive | GroupPrimitive> = [];
 
   for (const piece of layout.pieces) {
@@ -65,7 +68,6 @@ export const emitTextLine = (
   }
 
   if (layout.clipHeight === undefined) return primitives;
-  if (layout.width === 0) return [];
   if (!registerClipPath) throw createCompileInvariantError('Text clipping requires a clip registry.');
   const top = baselineY - (layout.clipHeight + layout.ascent - layout.descent) / 2;
   const x0 = round(originX);

@@ -410,7 +410,7 @@ const compileCompositeLayout = (
   }
 
   /** 子项输出完成后，将组件显式声明的占位边界和对齐线汇入父级布局 */
-  if (explicitAllocation !== undefined) {
+  if (explicitAllocation !== undefined && frame.context.layout?.skipAllocation !== true) {
     frame.state.allocations.push({
       boundsPoints: allocationPointsOf(explicitAllocation),
       skipAllocation: frame.context.layout?.skipAllocation,

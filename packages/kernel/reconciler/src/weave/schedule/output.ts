@@ -1,6 +1,7 @@
 import { BuiltinCompileWarningCode, projectScopeCompileLayouts } from '@retikz/core';
 import { compareProperties } from '@retikz/foundation';
 
+import { recordPrimitiveZIndex } from '../../execute';
 import type { CompileElementExecutor, SubtreeCompileState } from '../../execute';
 import {
   bindScopeOutputAnimations,
@@ -54,10 +55,12 @@ export const appendExecutionOutput = (
 ): void => {
   const state = execution.frame.state;
   appendWeaveOutput(destination, state, includeLayouts);
-  for (const primitive of state.primitives) {
-    if (primitive.type === 'path-placeholder') continue;
-    const zIndex = execution.executor.output.zIndexMap.get(primitive);
-    if (zIndex !== undefined) output.zIndexMap.set(primitive, zIndex);
+  if (execution.executor.output.hasZIndex) {
+    for (const primitive of state.primitives) {
+      if (primitive.type === 'path-placeholder') continue;
+      const zIndex = execution.executor.output.zIndexMap.get(primitive);
+      if (zIndex !== undefined) recordPrimitiveZIndex(output, primitive, zIndex);
+    }
   }
 };
 
@@ -80,10 +83,12 @@ export const outputOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): WeaveAs
     queue.require(outputTaskAddress(entry));
     // 闭合根贡献已在本批重放名称与资源，其只读输出直接供父级收集
     if (execution.sharedOutput) return execution.sharedOutput.output;
-    for (const primitive of execution.frame.state.primitives) {
-      if (primitive.type === 'path-placeholder') continue;
-      const zIndex = execution.executor.output.zIndexMap.get(primitive);
-      if (zIndex !== undefined) rootExecutor.output.zIndexMap.set(primitive, zIndex);
+    if (execution.executor.output.hasZIndex) {
+      for (const primitive of execution.frame.state.primitives) {
+        if (primitive.type === 'path-placeholder') continue;
+        const zIndex = execution.executor.output.zIndexMap.get(primitive);
+        if (zIndex !== undefined) recordPrimitiveZIndex(rootExecutor.output, primitive, zIndex);
+      }
     }
     return execution.frame.state;
   }

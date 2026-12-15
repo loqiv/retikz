@@ -73,6 +73,7 @@ export const compileScene = <TComposite extends AnyCompositeDefinition>(
 ): SceneCompilationSnapshot<TComposite> => {
   const executor = new CompileElementExecutor(root.children, runtime, {
     skipRootGeometries: true,
+    skipBounds: root.viewBox !== undefined,
     compileSubtree: assembleCompileSubtree,
   });
   return finalizeSceneCompilation<TComposite>(root, runtime, executor.finishDrawing(executor.compileRootChildren()));

@@ -1,6 +1,6 @@
 import type { TextContentLine, TextFont } from '../../contract';
 import { resolveTextMetrics } from '../../resolve';
-import { ASCENT_FACTOR, DESCENT_FACTOR } from './metrics';
+import { ASCENT_FACTOR, DESCENT_FACTOR, getOrCreateGraphemeSegmenter } from './metrics';
 import type {
   CompiledTextBlockLayout,
   CompiledTextLineLayout,
@@ -41,16 +41,17 @@ const fitPrefix = (
   segmenter: Intl.Segmenter,
 ): CompiledTextLineLayout => {
   const lineFont = source.style?.font;
+  const fontSize = lineFont?.size ?? context.font.size;
+  // ⚡零预算不可能容纳可见字素或标记，在测量省略号标记前直接返回空行槽
+  if (budget <= 0)
+    return { width: 0, ascent: fontSize * ASCENT_FACTOR, descent: fontSize * DESCENT_FACTOR, pieces: [] };
   const font: TextFont = {
-    size: lineFont?.size ?? context.font.size,
+    size: fontSize,
     family: lineFont?.family ?? context.font.family,
     weight: lineFont?.weight ?? context.font.weight,
     style: lineFont?.style ?? context.font.style,
   };
   const markerWidth = marker ? resolveTextMetrics(context.measureText(marker, font)).width : 0;
-  // ⚡零预算不可能容纳可见字素或标记，直接返回空行槽避免逐字素回扫
-  if (budget <= 0)
-    return { width: 0, ascent: font.size * ASCENT_FACTOR, descent: font.size * DESCENT_FACTOR, pieces: [] };
   const text = layout.pieces.map(piece => (piece.kind === 'math' ? '\u0000' : piece.text)).join('');
   // 从最长边界向前寻找：字距或宿主测量可能导致前缀宽度不单调。
   // piece.x 是其完整前缀宽度；每个候选只需重新测量最后一个文字片段。
@@ -135,7 +136,6 @@ export const applyTextOverflow = (
   const budget = options.maxTextWidth ?? Infinity;
   if (count === block.lines.length && block.width <= budget) return block;
   const result: CompiledTextBlockLayout = { lines: [], width: 0, height: 0 };
-  let segmenter: Intl.Segmenter | undefined;
   for (let index = 0; index < count; index++) {
     const { sourceLineIndex, lineLayout: original } = block.lines[index];
     let lineLayout = original;
@@ -147,14 +147,13 @@ export const applyTextOverflow = (
         clipHeight: Math.max(options.lineHeight, original.ascent + original.descent),
       };
     } else if (cropped || (policy.mode === 'ellipsis' && index === count - 1 && count < block.lines.length)) {
-      segmenter ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
       lineLayout = fitPrefix(
         original,
         source[sourceLineIndex],
         budget,
         policy.mode === 'ellipsis' ? '…' : '',
         context,
-        segmenter,
+        getOrCreateGraphemeSegmenter(),
       );
     }
     const slot = Math.max(options.lineHeight, lineLayout.ascent + lineLayout.descent);

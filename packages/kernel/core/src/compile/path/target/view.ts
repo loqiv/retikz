@@ -67,11 +67,25 @@ export const pathTargetViewOf = (
   resolveTransform: (chain: ReadonlyArray<Transform>) => ComposedScopeTransform = composeScopeTransform,
 ): PathTargetView => {
   const byTarget = new Map<string, TargetResolution>();
+  let hasArrayTargets = false;
 
-  for (const binding of targets.values()) byTarget.set(targetKeyOf(binding.target), binding);
+  for (const binding of targets.values()) {
+    // ⚡恒等纯坐标元组无需序列化和入表，查询时可直接原样返回
+    if (Array.isArray(binding.target)) {
+      if (
+        binding.geometry === undefined &&
+        binding.point === binding.target &&
+        binding.referencePoint === binding.target
+      ) {
+        continue;
+      }
+      hasArrayTargets = true;
+    }
+    byTarget.set(targetKeyOf(binding.target), binding);
+  }
 
   const bindingOf = (target: IRTarget): TargetResolution | undefined =>
-    byTarget.size === 0 ? undefined : byTarget.get(targetKeyOf(target));
+    byTarget.size === 0 || (Array.isArray(target) && !hasArrayTargets) ? undefined : byTarget.get(targetKeyOf(target));
 
   const boundaryStateOf = (binding: TargetResolution, shape: NonNullable<TargetResolution['geometry']>['shape']) => {
     const state = boundaryStore.getOrCreateState(shape);
@@ -79,6 +93,7 @@ export const pathTargetViewOf = (
   };
 
   const pointOf = (target: IRTarget): IRPosition | null => {
+    if (Array.isArray(target) && !hasArrayTargets) return target;
     if (isRelative(target)) return null;
 
     const binding = bindingOf(target);
@@ -89,10 +104,12 @@ export const pathTargetViewOf = (
 
   return {
     pointOfTarget: target => pointOf(target),
-    referenceOfTarget: target => bindingOf(target)?.referencePoint ?? pointOf(target),
+    referenceOfTarget: target =>
+      Array.isArray(target) && !hasArrayTargets ? target : (bindingOf(target)?.referencePoint ?? pointOf(target)),
     clipPolylineTarget: (target, points, scopeChain) => {
+      if (!isNodeTarget(target) || !isAutoBoundaryTarget(target)) return [...points];
       const binding = bindingOf(target);
-      if (binding?.geometry === undefined || !isNodeTarget(target) || !isAutoBoundaryTarget(target)) return [...points];
+      if (binding?.geometry === undefined) return [...points];
 
       const node = binding.geometry;
       const transform = scopeChain.length === 0 ? undefined : resolveTransform(scopeChain);
@@ -109,6 +126,7 @@ export const pathTargetViewOf = (
       return transform === undefined ? clipped : clipped.map(position => inverseScopeTransform(position, transform));
     },
     clipTarget: (target, toward, scopeChain) => {
+      if (Array.isArray(target) && !hasArrayTargets) return target;
       const binding = bindingOf(target);
       // ⚡复用本次查到的绑定，普通坐标不再重复生成查询键
       if (binding?.geometry === undefined || !isNodeTarget(target))

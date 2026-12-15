@@ -162,6 +162,8 @@ export const createPathDefinitionContext = (
     const emitted = nextPath === undefined ? (compiledStroke ??= compileStroke()) : compileStroke(nextPath);
     const output = emitted.emit.overall;
     if (output === null) return null;
+    // ⚡内置描边输出由宿主直接产生且跳过快照校验，无需资源白名单扫描、深克隆或裁剪快照
+    if (reuseStrokeOutput) return output;
     // 只许可本次宿主实际取得的可信缓存内容；配套资源由调用方恢复
     const strokeResources = resources();
     visitSceneContent({ primitives: output.primitives, resources: strokeResources }, primitive => {
@@ -171,8 +173,8 @@ export const createPathDefinitionContext = (
         if (typeof paint === 'object' && paint.kind === 'resourceRef') allowedResourceIds.add(paint.id);
       }
     });
-    // ⚡内置描边只转交宿主结果；自定义 Definition 每次调用仍得到独立副本
-    const result = reuseStrokeOutput ? output : cloneStrokeOutput(output);
+    // 自定义 Definition 每次调用仍得到独立副本
+    const result = cloneStrokeOutput(output);
     if (strokeResources.clips.length > 0) recordHostClips(result.primitives);
     return result;
   };

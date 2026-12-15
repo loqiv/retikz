@@ -152,9 +152,7 @@ export const lowerStrokePathGeometry = (
   let roundedCommands = false;
   let originalCommands = commands;
   let originalStepIndexes = stepIndexes;
-  let spans: Array<Array<StrokeCornerSpan>> = commands.map((_, sourceCommandIndex) => [
-    { sourceCommandIndex, sourceRange: [0, 1], commandRange: [0, 1] },
-  ]);
+  let spans: Array<Array<StrokeCornerSpan>> = [];
   if (path.cornerRadius !== undefined && path.cornerRadius > 0) {
     const before = commands.length;
     const next = applyRoundedCorners({
@@ -164,10 +162,10 @@ export const lowerStrokePathGeometry = (
       radius: path.cornerRadius,
       round: value => value,
     });
-    spans = next.spans;
 
     // 仅在确实改写 commands 前快照原数组，无圆角或未改写时直接共享同一引用
     if (next.commands.length !== before || next.commands.some((command, index) => command !== commands[index])) {
+      spans = next.spans;
       originalCommands = [...commands];
       originalStepIndexes = [...stepIndexes];
       commands.length = 0;

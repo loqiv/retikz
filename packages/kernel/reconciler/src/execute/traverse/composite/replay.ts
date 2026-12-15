@@ -192,46 +192,50 @@ export const commitCompositeReplay = (
   }
 
   /** 无放置裁剪时直接变换已有视觉边界；有裁剪时从最终图元重新计算可见包络 */
-  if (wrapperClipRef === undefined) {
-    for (const bounds of transaction.bounds) {
-      contribution.bounds.push({
-        boundsPoints:
-          transforms === undefined || transforms.length === 0
-            ? bounds.boundsPoints
-            : bounds.boundsPoints.map(point =>
-                execution.runtime.state.execution.scopeTransformComposer.apply(point, transforms),
-              ),
-        shadow: bounds.shadow,
-        ...(bounds.decoration === undefined ? {} : { decoration: bounds.decoration }),
-      });
+  if (!frame.context.skipBounds) {
+    if (wrapperClipRef === undefined) {
+      for (const bounds of transaction.bounds) {
+        contribution.bounds.push({
+          boundsPoints:
+            transforms === undefined || transforms.length === 0
+              ? bounds.boundsPoints
+              : bounds.boundsPoints.map(point =>
+                  execution.runtime.state.execution.scopeTransformComposer.apply(point, transforms),
+                ),
+          shadow: bounds.shadow,
+          ...(bounds.decoration === undefined ? {} : { decoration: bounds.decoration }),
+        });
+      }
+    } else {
+      const visualBounds = calculateBoundsOfPrimitives(
+        committedPrimitives,
+        {
+          paints: execution.runtime.state.workspace.paintRegistry.getResources(),
+          clips: execution.runtime.state.workspace.clipRegistry.getResources(),
+        },
+        'measurement',
+      );
+      if (visualBounds !== undefined)
+        contribution.bounds.push({
+          boundsPoints: allocationPointsOf(visualBounds),
+          ...(transaction.bounds.some(bounds => bounds.decoration === true) ? { decoration: true } : {}),
+        });
     }
-  } else {
-    const visualBounds = calculateBoundsOfPrimitives(
-      committedPrimitives,
-      {
-        paints: execution.runtime.state.workspace.paintRegistry.getResources(),
-        clips: execution.runtime.state.workspace.clipRegistry.getResources(),
-      },
-      'measurement',
-    );
-    if (visualBounds !== undefined)
-      contribution.bounds.push({
-        boundsPoints: allocationPointsOf(visualBounds),
-        ...(transaction.bounds.some(bounds => bounds.decoration === true) ? { decoration: true } : {}),
-      });
   }
 
   /** 布局占用只应用放置变换，不随视觉裁剪缩减，并跳过无需向父级传播的贡献 */
-  for (const allocation of transaction.allocations) {
-    if (allocation.skipAllocation === true) continue;
-    contribution.allocations.push({
-      boundsPoints:
-        transforms === undefined || transforms.length === 0
-          ? allocation.boundsPoints
-          : allocation.boundsPoints.map(point =>
-              execution.runtime.state.execution.scopeTransformComposer.apply(point, transforms),
-            ),
-    });
+  if (frame.context.layout?.skipAllocation !== true && transaction.allocations.length > 0) {
+    for (const allocation of transaction.allocations) {
+      if (allocation.skipAllocation === true) continue;
+      contribution.allocations.push({
+        boundsPoints:
+          transforms === undefined || transforms.length === 0
+            ? allocation.boundsPoints
+            : allocation.boundsPoints.map(point =>
+                execution.runtime.state.execution.scopeTransformComposer.apply(point, transforms),
+              ),
+      });
+    }
   }
 
   if (execution.runtime.context.captureArtifacts) {

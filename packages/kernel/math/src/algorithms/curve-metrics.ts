@@ -16,42 +16,63 @@ export type CurveLengthModel = Readonly<{
   tolerance: number;
 }>;
 
-/** 曲线在归一化参数处的速率 */
-const speedAt = (segment: CurveSegment, parameter: number): number => {
-  const inverse = 1 - parameter;
-  if (segment.kind === 'line') return Math.hypot(segment.to[0] - segment.from[0], segment.to[1] - segment.from[1]);
+/** 为单段曲线预构造去除了循环不变计算的速率函数 */
+const createSpeedEvaluator = (segment: CurveSegment): ((parameter: number) => number) => {
+  if (segment.kind === 'line') {
+    const length = Math.hypot(segment.to[0] - segment.from[0], segment.to[1] - segment.from[1]);
+    return () => length;
+  }
   if (segment.kind === 'quadraticBezier') {
-    return Math.hypot(
-      2 * (inverse * (segment.control[0] - segment.from[0]) + parameter * (segment.to[0] - segment.control[0])),
-      2 * (inverse * (segment.control[1] - segment.from[1]) + parameter * (segment.to[1] - segment.control[1])),
-    );
+    const dx0 = segment.control[0] - segment.from[0];
+    const dy0 = segment.control[1] - segment.from[1];
+    const dx1 = segment.to[0] - segment.control[0];
+    const dy1 = segment.to[1] - segment.control[1];
+    return parameter => {
+      const inverse = 1 - parameter;
+      return Math.hypot(2 * (inverse * dx0 + parameter * dx1), 2 * (inverse * dy0 + parameter * dy1));
+    };
   }
   if (segment.kind === 'cubicBezier') {
-    const derivative = (axis: 0 | 1) =>
-      3 *
-      (inverse * inverse * (segment.control1[axis] - segment.from[axis]) +
-        2 * inverse * parameter * (segment.control2[axis] - segment.control1[axis]) +
-        parameter * parameter * (segment.to[axis] - segment.control2[axis]));
-    return Math.hypot(derivative(0), derivative(1));
+    const dx0 = segment.control1[0] - segment.from[0];
+    const dy0 = segment.control1[1] - segment.from[1];
+    const dx1 = segment.control2[0] - segment.control1[0];
+    const dy1 = segment.control2[1] - segment.control1[1];
+    const dx2 = segment.to[0] - segment.control2[0];
+    const dy2 = segment.to[1] - segment.control2[1];
+    return parameter => {
+      const inverse = 1 - parameter;
+      const a = inverse * inverse;
+      const b = 2 * inverse * parameter;
+      const c = parameter * parameter;
+      return Math.hypot(3 * (a * dx0 + b * dx1 + c * dx2), 3 * (a * dy0 + b * dy1 + c * dy2));
+    };
   }
   const { start, end } = resolveArcSweep(segment);
+  const startRad = start * DEG_TO_RAD;
   const sweep = (end - start) * DEG_TO_RAD;
-  if (segment.kind === 'arc') return Math.abs(segment.radius * sweep);
-  const angle = start * DEG_TO_RAD + parameter * sweep;
-  return Math.abs(sweep) * Math.hypot(segment.radiusX * Math.sin(angle), segment.radiusY * Math.cos(angle));
+  const absSweep = Math.abs(sweep);
+  if (segment.kind === 'arc') {
+    const length = Math.abs(segment.radius * sweep);
+    return () => length;
+  }
+  const rx = segment.radiusX;
+  const ry = segment.radiusY;
+  return parameter => {
+    const angle = startRad + parameter * sweep;
+    return absSweep * Math.hypot(rx * Math.sin(angle), ry * Math.cos(angle));
+  };
 };
 
 /** 五点 Gauss 求积，仅用于准备区间或已定位区间内的局部求精 */
-const integrateSpeed = (segment: CurveSegment, from: number, to: number): number => {
-  const middle = (from + to) / 2;
+const integrateSpeedFn = (speedOf: (parameter: number) => number, from: number, to: number): number => {
   const half = (to - from) / 2;
+  if (half === 0) return 0;
+  const middle = (from + to) / 2;
   return (
     half *
-    (0.5688888888888889 * speedAt(segment, middle) +
-      0.4786286704993665 *
-        (speedAt(segment, middle - half * 0.5384693101056831) + speedAt(segment, middle + half * 0.5384693101056831)) +
-      0.2369268850561891 *
-        (speedAt(segment, middle - half * 0.906179845938664) + speedAt(segment, middle + half * 0.906179845938664)))
+    (0.5688888888888889 * speedOf(middle) +
+      0.4786286704993665 * (speedOf(middle - half * 0.5384693101056831) + speedOf(middle + half * 0.5384693101056831)) +
+      0.2369268850561891 * (speedOf(middle - half * 0.906179845938664) + speedOf(middle + half * 0.906179845938664)))
   );
 };
 
@@ -67,6 +88,12 @@ const intervalAt = (boundaries: ReadonlyArray<number>, target: number): number =
   return lower;
 };
 
+/** 判断曲线是否具有恒定速率（可解析 O(1) 建表与正反解） */
+const isConstantSpeedSegment = (segment: CurveSegment): boolean =>
+  segment.kind === 'line' ||
+  segment.kind === 'arc' ||
+  (segment.kind === 'ellipseArc' && Math.abs(segment.radiusX) === Math.abs(segment.radiusY));
+
 /**
  * 预构建可反复查询的高精度曲线长度模型
  * @description 直线与圆弧直接解析建表；贝塞尔曲线与椭圆弧通过自适应 5 点 Gauss 求积细分区间，适合需要对同一条曲线多次执行弧长正反解的场景
@@ -74,31 +101,38 @@ const intervalAt = (boundaries: ReadonlyArray<number>, target: number): number =
  * @returns 曲线长度模型；若曲线长度非有限或细分预算耗尽，返回 `null`
  */
 const prepare = (segment: CurveSegment): CurveLengthModel | null => {
-  if (segment.kind === 'line' || segment.kind === 'arc') {
-    const length = speedAt(segment, 0);
+  const speedOf = createSpeedEvaluator(segment);
+  if (isConstantSpeedSegment(segment)) {
+    const length = speedOf(0);
     return Number.isFinite(length)
       ? { segment, parameters: [0, 1], distances: [0, length], length, tolerance: Math.max(1e-6, length * 1e-6) }
       : null;
   }
   const seedCount = 16;
+  const seedLengths = new Array<number>(seedCount);
   let estimate = 0;
-  for (let index = 0; index < seedCount; index++)
-    estimate += integrateSpeed(segment, index / seedCount, (index + 1) / seedCount);
+  for (let index = 0; index < seedCount; index++) {
+    const seedLength = integrateSpeedFn(speedOf, index / seedCount, (index + 1) / seedCount);
+    seedLengths[index] = seedLength;
+    estimate += seedLength;
+  }
   if (!Number.isFinite(estimate)) return null;
+  if (estimate === 0) {
+    return { segment, parameters: [0, 1], distances: [0, 0], length: 0, tolerance: 1e-6 };
+  }
   const tolerance = Math.max(1e-6, estimate * 1e-6);
   const parameters = [0];
   const distances = [0];
   let length = 0;
-  const appendInterval = (from: number, to: number, depth: number): boolean => {
+  const appendInterval = (from: number, to: number, whole: number, depth: number): boolean => {
     const middle = (from + to) / 2;
-    const whole = integrateSpeed(segment, from, to);
-    const left = integrateSpeed(segment, from, middle);
-    const right = integrateSpeed(segment, middle, to);
+    const left = integrateSpeedFn(speedOf, from, middle);
+    const right = integrateSpeedFn(speedOf, middle, to);
     const refined = left + right;
     if (!Number.isFinite(refined) || parameters.length >= 65536) return false;
     if (Math.abs(refined - whole) > (tolerance * (to - from)) / 32) {
       if (depth >= 24 || middle === from || middle === to) return false;
-      return appendInterval(from, middle, depth + 1) && appendInterval(middle, to, depth + 1);
+      return appendInterval(from, middle, left, depth + 1) && appendInterval(middle, to, right, depth + 1);
     }
     // 保留两半边界，查询只在已验证的小区间中积分
     length += left;
@@ -110,7 +144,7 @@ const prepare = (segment: CurveSegment): CurveLengthModel | null => {
     return true;
   };
   for (let index = 0; index < seedCount; index++) {
-    if (!appendInterval(index / seedCount, (index + 1) / seedCount, 0)) return null;
+    if (!appendInterval(index / seedCount, (index + 1) / seedCount, seedLengths[index], 0)) return null;
   }
   return { segment, parameters, distances, length, tolerance };
 };
@@ -122,13 +156,14 @@ const prepare = (segment: CurveSegment): CurveLengthModel | null => {
  * @returns 从起点到 `parameter` 处的前缀弧长
  */
 const distanceAt = (model: CurveLengthModel, parameter: number): number => {
-  if (parameter <= 0) return 0;
+  if (parameter <= 0 || model.length === 0) return 0;
   if (parameter >= 1) return model.length;
-  if (model.segment.kind === 'line' || model.segment.kind === 'arc') return parameter * model.length;
+  if (isConstantSpeedSegment(model.segment)) return parameter * model.length;
   const index = intervalAt(model.parameters, parameter);
+  if (parameter === model.parameters[index]) return model.distances[index];
   return Math.min(
     model.distances[index + 1],
-    model.distances[index] + integrateSpeed(model.segment, model.parameters[index], parameter),
+    model.distances[index] + integrateSpeedFn(createSpeedEvaluator(model.segment), model.parameters[index], parameter),
   );
 };
 
@@ -142,17 +177,18 @@ const distanceAt = (model: CurveLengthModel, parameter: number): number => {
 const parameterAt = (model: CurveLengthModel, distance: number): number => {
   if (distance <= 0 || model.length === 0) return 0;
   if (distance >= model.length) return 1;
-  if (model.segment.kind === 'line' || model.segment.kind === 'arc') return distance / model.length;
+  if (isConstantSpeedSegment(model.segment)) return distance / model.length;
   const index = intervalAt(model.distances, distance);
   // 精确累计边界直接返回参数，避免驻点附近的距离容差掩盖接缝方向
   if (Math.abs(distance - model.distances[index]) <= Number.EPSILON * model.length * 8) return model.parameters[index];
   if (Math.abs(distance - model.distances[index + 1]) <= Number.EPSILON * model.length * 8)
     return model.parameters[index + 1];
+  const speedOf = createSpeedEvaluator(model.segment);
   let lower = model.parameters[index];
   let upper = model.parameters[index + 1];
   for (let iteration = 0; iteration < 48; iteration++) {
     const middle = (lower + upper) / 2;
-    const measured = model.distances[index] + integrateSpeed(model.segment, model.parameters[index], middle);
+    const measured = model.distances[index] + integrateSpeedFn(speedOf, model.parameters[index], middle);
     if (Math.abs(measured - distance) <= model.tolerance / 32) return middle;
     if (measured < distance) lower = middle;
     else upper = middle;

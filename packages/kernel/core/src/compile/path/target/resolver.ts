@@ -8,8 +8,27 @@ import { bindPathTarget, targetKeyOf } from './view';
 export const createPathTargetResolver = (
   positionContextOf: (chain: ReadonlyArray<Transform>) => PositionTargetEvaluateContext,
 ): PathTargetResolver => {
+  const contextByScope = new WeakMap<ReadonlyArray<Transform>, PositionTargetEvaluateContext>();
   const bindingsByScope = new WeakMap<ReadonlyArray<Transform>, Map<string, TargetResolution | null>>();
+  const contextOf = (chain: ReadonlyArray<Transform>): PositionTargetEvaluateContext => {
+    let context = contextByScope.get(chain);
+    if (context === undefined) {
+      context = positionContextOf(chain);
+      contextByScope.set(chain, context);
+    }
+    return context;
+  };
   const bindingOf = (target: IRTarget, chain: ReadonlyArray<Transform>): TargetResolution | null => {
+    // ⚡纯坐标元组无需序列化为字符串键并写入 Map，直接经当前作用域上下文求值
+    if (Array.isArray(target)) {
+      const context = contextOf(chain);
+      const referencePoint = context.toWorld(target);
+      return {
+        target,
+        point: context.toLocal(referencePoint),
+        referencePoint,
+      };
+    }
     let bindings = bindingsByScope.get(chain);
     if (bindings === undefined) {
       bindings = new Map();
@@ -19,7 +38,7 @@ export const createPathTargetResolver = (
     // ⚡undefined 表示未登记，null 仍是合法命中，避免 has/get 双重查找
     const cached = bindings.get(key);
     if (cached !== undefined) return cached;
-    const binding = bindPathTarget(target, positionContextOf(chain));
+    const binding = bindPathTarget(target, contextOf(chain));
     bindings.set(key, binding);
     return binding;
   };

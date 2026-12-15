@@ -307,33 +307,39 @@ const createClampedFillet = (corner: Position): FilletSolution => ({
  */
 const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): FilletSolution => {
   const corner = segmentEnd(segA);
+  if (!Number.isFinite(r) || r <= DEFAULT_EPSILON) return createClampedFillet(corner);
+
   const tIn = tangentAt(segA, false); // 前段终点处行进方向
   const tOut = tangentAt(segB, true); // 后段起点处行进方向
   const turnSign = vector2.cross(tIn, tOut);
 
-  // ⚡相接直边的切距为 r·tan(转角/2)，无需构造两条偏移线并搜索圆心候选
-  if (
-    segA.kind === 'line' &&
-    segB.kind === 'line' &&
-    r > DEFAULT_EPSILON &&
-    segA.to[0] === segB.from[0] &&
-    segA.to[1] === segB.from[1] &&
-    Math.abs(turnSign) > DEFAULT_EPSILON
-  ) {
-    const dot = vector2.dot(tIn, tOut);
-    const tangentDistance = r * (dot >= 0 ? Math.abs(turnSign) / (1 + dot) : (1 - dot) / Math.abs(turnSign));
-    const inLength = Math.hypot(corner[0] - segA.from[0], corner[1] - segA.from[1]);
-    const outLength = Math.hypot(segB.to[0] - corner[0], segB.to[1] - corner[1]);
-    if (tangentDistance <= Math.min(inLength, outLength) / 2 && Math.min(inLength, outLength) > DEFAULT_EPSILON) {
+  // ⚡相接直边的切距为 r·tan(转角/2)，直接解析求夹紧半径，无需构造偏移线或 49 轮二分
+  if (segA.kind === 'line' && segB.kind === 'line') {
+    if (Math.abs(turnSign) <= DEFAULT_EPSILON) return createClampedFillet(corner);
+    if (segA.to[0] === segB.from[0] && segA.to[1] === segB.from[1]) {
+      const inLength = Math.hypot(corner[0] - segA.from[0], corner[1] - segA.from[1]);
+      const outLength = Math.hypot(segB.to[0] - corner[0], segB.to[1] - corner[1]);
+      const minLength = Math.min(inLength, outLength);
+      if (minLength <= DEFAULT_EPSILON) return createClampedFillet(corner);
+
+      const dot = vector2.dot(tIn, tOut);
+      const tanHalf = dot >= 0 ? Math.abs(turnSign) / (1 + dot) : (1 - dot) / Math.abs(turnSign);
+      const maxRadius = minLength / (2 * tanHalf);
+      const effectiveRadius = Math.min(r, maxRadius);
+      if (effectiveRadius <= DEFAULT_EPSILON) return createClampedFillet(corner);
+
+      const tangentDistance = effectiveRadius * tanHalf;
       const tangentInPoint: Position = [corner[0] - tangentDistance * tIn[0], corner[1] - tangentDistance * tIn[1]];
       const tangentOutPoint: Position = [corner[0] + tangentDistance * tOut[0], corner[1] + tangentDistance * tOut[1]];
-      const signedRadius = Math.sign(turnSign) * r;
+      const signedRadius = Math.sign(turnSign) * effectiveRadius;
       const center: Position = [tangentInPoint[0] - signedRadius * tIn[1], tangentInPoint[1] + signedRadius * tIn[0]];
-      return buildFilletSolution(center, tangentInPoint, tangentOutPoint, r, turnSign);
+      return buildFilletSolution(center, tangentInPoint, tangentOutPoint, effectiveRadius, turnSign);
     }
   }
 
-  const attempt = (radius: number): FilletSolution | undefined => {
+  type FilletCandidate = { center: Position; tangentInPoint: Position; tangentOutPoint: Position; radius: number };
+
+  const attempt = (radius: number): FilletCandidate | undefined => {
     if (radius <= DEFAULT_EPSILON) return undefined;
 
     // 收集 fillet 圆心候选
@@ -378,7 +384,7 @@ const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): Fil
 
     // 挑选：圆心到两段距离均≈radius、两切点都落在各自段参数区间内、且最靠近 corner
     // 参数区间过滤剔除落在边延长线上的伪解（line-arc 时尤其关键）
-    let best: { center: Position; tangentInPoint: Position; tangentOutPoint: Position } | undefined;
+    let best: FilletCandidate | undefined;
     let bestDistance = Infinity;
 
     for (const candidate of candidates) {
@@ -403,35 +409,42 @@ const solveFillet = (segA: ContourSegment, segB: ContourSegment, r: number): Fil
       const distance = Math.hypot(candidate[0] - corner[0], candidate[1] - corner[1]);
       if (distance < bestDistance) {
         bestDistance = distance;
-        best = { center: candidate, tangentInPoint, tangentOutPoint };
+        best = { center: candidate, tangentInPoint, tangentOutPoint, radius };
       }
     }
 
-    if (!best) return undefined;
-
-    return buildFilletSolution(best.center, best.tangentInPoint, best.tangentOutPoint, radius, turnSign);
+    return best;
   };
 
   // 逐角夹紧：请求 r 直接合法则原值采用；否则在 [0, r] 二分搜索最大可行半径，仍无解则本角不倒
   const direct = attempt(r);
-  if (direct) return direct;
+  if (direct) return buildFilletSolution(direct.center, direct.tangentInPoint, direct.tangentOutPoint, r, turnSign);
 
   let lo = 0;
   let hi = r;
-  let bestSolution: FilletSolution | undefined;
+  let bestCandidate: FilletCandidate | undefined;
 
   for (let iter = 0; iter < 48; iter++) {
+    if (hi <= DEFAULT_EPSILON) break;
     const mid = (lo + hi) / 2;
-    const solution = attempt(mid);
-    if (solution) {
-      bestSolution = solution;
+    const candidate = attempt(mid);
+    if (candidate) {
+      bestCandidate = candidate;
       lo = mid;
     } else {
       hi = mid;
     }
   }
 
-  return bestSolution ?? createClampedFillet(corner);
+  return bestCandidate
+    ? buildFilletSolution(
+        bestCandidate.center,
+        bestCandidate.tangentInPoint,
+        bestCandidate.tangentOutPoint,
+        bestCandidate.radius,
+        turnSign,
+      )
+    : createClampedFillet(corner);
 };
 
 /** emit 单段主体（line → line 命令到 end；arc → 裁剪角度的 arc 命令到 end），起点由调用方先 move/前段给出 */
@@ -508,22 +521,25 @@ export const solveContourFillets = (
   cornerRadius?: number,
   closed = true,
 ): Array<FilletSolution> | undefined => {
-  if (cornerRadius === undefined || cornerRadius <= 0 || segments.length < 2) return [];
+  if (cornerRadius === undefined || !Number.isFinite(cornerRadius) || cornerRadius <= 0 || segments.length < 2)
+    return [];
 
   const n = segments.length;
-  const out: Array<FilletSolution> = [];
+  const seamLimit = closed ? n : n - 1;
+  for (let i = 0; i < seamLimit; i++) {
+    if (segments[i].kind === 'arc' && segments[(i + 1) % n].kind === 'arc') return undefined;
+  }
+
+  const out: Array<FilletSolution> = new Array<FilletSolution>(n);
 
   for (let i = 0; i < n; i++) {
     // 开放折线无环绕接缝：末段（i=n-1）后没有「下一段」，置 clampedToZero 占位（不倒、保持尖末点）
     if (!closed && i === n - 1) {
-      out.push(createClampedFillet(segmentEnd(segments[i])));
+      out[i] = createClampedFillet(segmentEnd(segments[i]));
       continue;
     }
 
-    const segA = segments[i];
-    const segB = segments[(i + 1) % n];
-    if (segA.kind === 'arc' && segB.kind === 'arc') return undefined;
-    out.push(solveFillet(segA, segB, cornerRadius));
+    out[i] = solveFillet(segments[i], segments[(i + 1) % n], cornerRadius);
   }
 
   return out;

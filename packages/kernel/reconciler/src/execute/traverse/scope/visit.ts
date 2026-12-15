@@ -1,4 +1,10 @@
-import type { CompiledScope, IRScope, ScopePlacementPreparation, Transform } from '@retikz/core';
+import type {
+  CompiledReferenceGeometry,
+  CompiledScope,
+  IRScope,
+  ScopePlacementPreparation,
+  Transform,
+} from '@retikz/core';
 import {
   compileScope,
   compileScopeRectangleEnvelope,
@@ -11,6 +17,7 @@ import {
 } from '@retikz/core';
 import { formatPropertyPath } from '@retikz/foundation';
 
+import { sceneOutputCapture } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence } from '../../shared';
 import { createTreePositionContext, resolveStructuralAlignmentGuides, transformAlignmentGuides } from '../_shared';
@@ -170,6 +177,7 @@ export const prepareScopeExecution = (
       compositeInput,
       subtreeContext: frame.context.subtreeContext,
       skipGeometries: skipChildGeometries,
+      skipBounds: frame.context.skipBounds,
       paintOnly: paintOnly && 'group',
       collectPaintGeometry: !!paintOnly && (needsEnvelope || frame.context.collectPaintGeometry),
       layout: layoutContext,
@@ -211,20 +219,33 @@ export const prepareScopeExecution = (
         ? scopeTransforms
         : scopeTransforms.slice(0, scopeTransforms.length - preliminaryTransforms.length);
 
-    for (const layout of state.publications) {
+    if (postTransforms.length === 0) {
+      if (state.publications.length > 0) frameState.publications.push(...state.publications);
+    } else if (state.publications.length === 1) {
+      const layout = state.publications[0];
       const projected = projectPublishedReference(layout, transformChains, postTransforms);
       runtime.state.execution.namespaceStack.replacePublishedGeometry(layout, projected);
       frameState.publications.push(projected);
+    } else if (state.publications.length > 1) {
+      const replacements = new Map<CompiledReferenceGeometry, CompiledReferenceGeometry>();
+      for (const layout of state.publications) {
+        const projected = projectPublishedReference(layout, transformChains, postTransforms);
+        replacements.set(layout, projected);
+        frameState.publications.push(projected);
+      }
+      runtime.state.execution.namespaceStack.replacePublishedGeometries(replacements);
     }
 
     frameState.artifacts.push(...state.artifacts);
 
-    for (const pendingPath of state.paths) {
-      pendingPath.scopeChain = runtime.state.execution.scopeTransformComposer.insert(
-        pendingPath.scopeChain,
-        transformChains.length,
-        postTransforms,
-      );
+    if (postTransforms.length > 0) {
+      for (const pendingPath of state.paths) {
+        pendingPath.scopeChain = runtime.state.execution.scopeTransformComposer.insert(
+          pendingPath.scopeChain,
+          transformChains.length,
+          postTransforms,
+        );
+      }
     }
 
     if ((!paintOnly && !frame.context.skipGeometries) || frame.context.collectPaintGeometry)
@@ -255,21 +276,28 @@ export const prepareScopeExecution = (
       runtime.state.execution.scopeTransformComposer.append(transformChains, scopeTransforms),
     );
 
-    for (const contribution of state.allocations) {
-      if (contribution.skipAllocation === true) continue;
-      frameState.allocations.push({
-        boundsPoints: contribution.boundsPoints.map(point =>
-          runtime.state.execution.scopeTransformComposer.apply(point, scopeTransforms),
-        ),
-        skipAllocation: layoutContext?.skipAllocation,
-      });
+    if (layoutContext?.skipAllocation !== true && state.allocations.length > 0) {
+      const hasScopeTransforms = scopeTransforms.length > 0;
+      for (const contribution of state.allocations) {
+        if (contribution.skipAllocation === true) continue;
+        frameState.allocations.push({
+          boundsPoints: hasScopeTransforms
+            ? contribution.boundsPoints.map(point =>
+                runtime.state.execution.scopeTransformComposer.apply(point, scopeTransforms),
+              )
+            : contribution.boundsPoints,
+          skipAllocation: layoutContext?.skipAllocation,
+        });
+      }
     }
 
-    const structuralGuides = resolveStructuralAlignmentGuides(state.alignmentGuides);
-    const transformedGuides = transformAlignmentGuides(structuralGuides, scopeTransforms, chain =>
-      runtime.state.execution.scopeTransformComposer.resolve(chain),
-    );
-    if (transformedGuides !== undefined) frameState.alignmentGuides.push(...transformedGuides);
+    if (state.alignmentGuides.length > 0) {
+      const structuralGuides = resolveStructuralAlignmentGuides(state.alignmentGuides);
+      const transformedGuides = transformAlignmentGuides(structuralGuides, scopeTransforms, chain =>
+        runtime.state.execution.scopeTransformComposer.resolve(chain),
+      );
+      if (transformedGuides !== undefined) frameState.alignmentGuides.push(...transformedGuides);
+    }
   };
 
   const dispose = () => {
@@ -280,15 +308,17 @@ export const prepareScopeExecution = (
   };
 
   const publish = () => {
-    const bound = bindScopeOutputAnimations(canon, compiledScope!, state.primitives.length, {
-      ...scopeGeometryContext,
-      layouts: state.geometries,
-      resolvedClipPath: preResolvedClipPath,
-      registerClip: runtime.state.workspace.clipRegistry.register,
-      registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
-    });
-    compiledScope = bound.compiled;
-    for (const warning of bound.diagnostics) runtime.state.workspace.diagnosticCollector.collect(warning);
+    if (canon.animations.length > 0 || (compiledScope!.emit.overall.animations?.length ?? 0) > 0) {
+      const bound = bindScopeOutputAnimations(canon, compiledScope!, state.primitives.length, {
+        ...scopeGeometryContext,
+        layouts: state.geometries,
+        resolvedClipPath: preResolvedClipPath,
+        registerClip: runtime.state.workspace.clipRegistry.register,
+        registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
+      });
+      compiledScope = bound.compiled;
+      for (const warning of bound.diagnostics) runtime.state.workspace.diagnosticCollector.collect(warning);
+    }
     const clipRef = emitScopeGroup(runtime, output, compiledScope, {
       scopePrimitives: state.primitives,
       paintOnly: paintOnly === true ? true : undefined,
@@ -298,12 +328,16 @@ export const prepareScopeExecution = (
       ...(semanticOwner === undefined ? {} : { semanticOwner }),
     });
 
-    if (paintOnly) return;
+    if (paintOnly || frame.context.skipBounds || state.bounds.length === 0) return;
+    if (clipRef === undefined && scopeTransforms.length === 0 && !state.bounds.some(item => item.decoration)) {
+      frameState.bounds.push(...state.bounds);
+      return;
+    }
     frameState.bounds.push(
       ...projectScopeOutputBounds(
         state.bounds,
         { type: 'group', transforms: scopeTransforms, ...(clipRef === undefined ? {} : { clipRef }) },
-        { paints: [], clips: runtime.state.workspace.clipRegistry.getResources() },
+        { paints: [], clips: clipRef === undefined ? [] : runtime.state.workspace.clipRegistry.getResources() },
       ),
     );
   };
@@ -364,7 +398,13 @@ export const visitScope = (...args: Parameters<typeof prepareScopeExecution>): v
   const [runtime, output, host, ir, index, frame, options] = args;
   const occurrence = options?.generatedOccurrence;
   const dispatcher = output.compositeDispatcher;
-  if (!dispatcher?.block || !occurrence || options.captureScopeTargets || runtime.state.execution.provenanceTracker) {
+  const tracker = runtime.state.execution.provenanceTracker;
+  if (
+    !dispatcher?.block ||
+    !occurrence ||
+    options.captureScopeTargets ||
+    (tracker !== undefined && !tracker[sceneOutputCapture]?.capture)
+  ) {
     compileScopeTree(...args);
     return;
   }

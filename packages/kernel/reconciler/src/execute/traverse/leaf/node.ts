@@ -6,7 +6,7 @@ import type { CompileOwnerKey } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
 import type { ChildCompileSite, TreeExecutionHost } from '../_shared';
-import { applyPrimitiveParticipation, createTreePositionContext } from '../_shared';
+import { applyPrimitiveParticipation, createTreePositionContext, recordPrimitiveZIndex } from '../_shared';
 import type { SubtreeCompileContext, SubtreeCompileRuntime } from '../subtree';
 
 /** 装配已完成 Node 所需的声明、路径与来源归属 */
@@ -44,7 +44,7 @@ export const assembleNode = (
 
   for (const prim of emittedPrimitives) {
     primitives.push(prim);
-    if (ir.zIndex !== undefined) outputState.zIndexMap.set(prim, ir.zIndex);
+    if (ir.zIndex !== undefined) recordPrimitiveZIndex(outputState, prim, ir.zIndex);
   }
 
   if (paintOnly) {
@@ -74,11 +74,13 @@ export const assembleNode = (
     publications.push(globalLayout);
   }
 
-  bounds.push(...output.bounds);
-  allocations.push({
-    boundsPoints: output.bounds[0].boundsPoints,
-    skipAllocation: layout?.skipAllocation,
-  });
+  if (!frame.context.skipBounds) bounds.push(...output.bounds);
+  if (layout?.skipAllocation !== true) {
+    allocations.push({
+      boundsPoints: output.bounds[0].boundsPoints,
+      skipAllocation: layout?.skipAllocation,
+    });
+  }
   const nodeAlignmentGuides = compiled.alignmentGuides;
   if (nodeAlignmentGuides !== undefined) {
     alignmentGuides.push(...nodeAlignmentGuides);

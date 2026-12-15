@@ -154,8 +154,10 @@ const bindBoundary = (
 };
 
 /** 保留合法 undefined fallback，并校验 provider 实际返回的二维坐标 */
-const snapshotOptionalProviderPosition = (owner: string, value: Position | undefined): Position | undefined =>
-  value === undefined ? undefined : snapshotProviderPosition(owner, value);
+const snapshotOptionalProviderPosition = (
+  owner: string | (() => string),
+  value: Position | undefined,
+): Position | undefined => (value === undefined ? undefined : snapshotProviderPosition(owner, value));
 
 /** 取视觉 rect 外扩 margin 后的外边界 */
 export const calculateOuterBoundaryRect = (layout: Pick<CompiledBoundaryGeometry, 'geometry'>): CenteredBox =>
@@ -217,7 +219,7 @@ export const evaluateBoundaryPoint = (
 ): Position => {
   const { def, rect, params } = bindLayoutBoundary(layout, options);
   const raw = def.computeBoundaryPoint(calculateExpandedBoundaryRect(rect, layout.geometry.margin), toward, params);
-  return snapshotProviderPosition(`Boundary '${boundaryKey(options.boundary)}' boundaryPoint`, raw);
+  return snapshotProviderPosition(() => `Boundary '${boundaryKey(options.boundary)}' boundaryPoint`, raw);
 };
 
 /** 注册项允许由调用方持有；仅优化未被替换的内置求交实现 */
@@ -280,11 +282,9 @@ export const clipBoundaryPolyline = (
   const outer = calculateExpandedBoundaryRect(rect, layout.geometry.margin);
   const center: Position = [outer.x, outer.y];
   let positionOwner: string | undefined;
+  const boundaryOwner = () => (positionOwner ??= `Boundary '${boundaryKey(boundary)}' boundaryPoint`);
   const boundaryAt = (position: Position): Position =>
-    snapshotProviderPosition(
-      (positionOwner ??= `Boundary '${boundaryKey(boundary)}' boundaryPoint`),
-      def.computeBoundaryPoint(outer, position, params),
-    );
+    snapshotProviderPosition(boundaryOwner, def.computeBoundaryPoint(outer, position, params));
   const contains = (position: Position): boolean =>
     point.isEqual(position, center) || point.distance(center, position) <= point.distance(center, boundaryAt(position));
 
@@ -326,7 +326,7 @@ export const evaluateNamedBoundaryAnchor = (
   if (isAnchor(name)) {
     if (name === CenterAnchor.Center) {
       const own = snapshotOptionalProviderPosition(
-        `Shape '${layout.shape.name}' anchor`,
+        () => `Shape '${layout.shape.name}' anchor`,
         layout.shape.definition.resolveAnchor(layout.geometry.rect, CenterAnchor.Center, layout.shape.params),
       );
       return own ?? [layout.geometry.rect.x, layout.geometry.rect.y];
@@ -338,7 +338,7 @@ export const evaluateNamedBoundaryAnchor = (
         ? calculateExpandedBoundaryRect(layout.geometry.rect, layout.geometry.margin)
         : layout.geometry.rect;
       const own = snapshotOptionalProviderPosition(
-        `Shape '${layout.shape.name}' anchor`,
+        () => `Shape '${layout.shape.name}' anchor`,
         layout.shape.definition.resolveAnchor(shapeRect, name, layout.shape.params),
       );
       return own ?? rectOps.anchor(shapeRect, name);
@@ -348,14 +348,14 @@ export const evaluateNamedBoundaryAnchor = (
     const anchorRect = applyMargin ? calculateExpandedBoundaryRect(rect, layout.geometry.margin) : rect;
     const raw = def.resolveAnchor?.(anchorRect, name, params);
     return (
-      snapshotOptionalProviderPosition(`Boundary '${boundaryKey(boundary)}' anchor`, raw) ??
+      snapshotOptionalProviderPosition(() => `Boundary '${boundaryKey(boundary)}' anchor`, raw) ??
       rectOps.anchor(anchorRect, name)
     );
   }
 
   // 形状专属命名锚点始终由视觉形状解析
   const p = snapshotOptionalProviderPosition(
-    `Shape '${layout.shape.name}' anchor`,
+    () => `Shape '${layout.shape.name}' anchor`,
     layout.shape.definition.resolveAnchor(layout.geometry.rect, name, layout.shape.params),
   );
   if (p === undefined) {
@@ -385,7 +385,7 @@ export const evaluateAngleBoundaryPoint = (
   const toward: Position = [boundaryRect.x + lx * cosR - ly * sinR, boundaryRect.y + lx * sinR + ly * cosR];
   const raw = def.computeBoundaryPoint(boundaryRect, toward, params);
 
-  return snapshotProviderPosition(`Boundary '${boundaryKey(boundary)}' boundaryPoint`, raw);
+  return snapshotProviderPosition(() => `Boundary '${boundaryKey(boundary)}' boundaryPoint`, raw);
 };
 
 /** 角度字符串识别规则，与文本 target parser 保持一致 */
@@ -430,7 +430,7 @@ const calculateEdgePoint = (layout: CompiledBoundaryGeometry, side: Side, fracti
 
   const raw = edgePoint(layout.geometry.rect, side, fraction, layout.shape.params);
 
-  return snapshotProviderPosition(`Shape '${layout.shape.name}' edgePoint`, raw);
+  return snapshotProviderPosition(() => `Shape '${layout.shape.name}' edgePoint`, raw);
 };
 
 /**

@@ -17,6 +17,17 @@ const asciiAdvances = [
 const printableAscii = /^[\x20-\x7e]*$/u;
 const nonPrinting = /^[\p{Mark}\p{Default_Ignorable_Code_Point}\p{Control}]+$/u;
 
+let cachedGraphemeSegmenter: Intl.Segmenter | undefined;
+let cachedWordSegmenter: Intl.Segmenter | undefined;
+
+/** 复用模块级字素分段器，避免每次非 ASCII 文本度量和省略号裁剪都重新构造 */
+export const getOrCreateGraphemeSegmenter = (): Intl.Segmenter =>
+  (cachedGraphemeSegmenter ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' }));
+
+/** 复用模块级分词分段器，避免每次自动折行都重新构造 */
+export const getOrCreateWordSegmenter = (): Intl.Segmenter =>
+  (cachedWordSegmenter ??= new Intl.Segmenter(undefined, { granularity: 'word' }));
+
 /** 默认字号，同时作为 preset 与 rem 的解析根字号 */
 export const DEFAULT_FONT_SIZE = 16;
 
@@ -48,7 +59,7 @@ const estimateFallbackWidth = (text: string, font: TextFont): number => {
   if (printableAscii.test(text)) {
     for (let i = 0; i < text.length; i++) units += asciiAdvance(text.charCodeAt(i));
   } else {
-    const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    const graphemes = getOrCreateGraphemeSegmenter();
     for (const { segment } of graphemes.segment(text.normalize('NFD'))) {
       if (nonPrinting.test(segment)) continue;
       const base = segment.charCodeAt(0);

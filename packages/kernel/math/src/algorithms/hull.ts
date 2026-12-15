@@ -1,5 +1,4 @@
 import type { Position } from '../primitives';
-import { vector2 } from '../primitives';
 
 /**
  * 计算二维点集的凸包顶点（Andrew 单调链算法）
@@ -9,6 +8,8 @@ import { vector2 } from '../primitives';
  * @remarks 复杂度：时间 O(n log n)，空间 O(n)，n 为输入点数
  */
 export const convexHull = (points: Array<Position>): Array<Position> => {
+  if (points.length <= 1) return [...points];
+
   const sortedPoints = [...points].sort((left, right) =>
     left[0] === right[0] ? left[1] - right[1] : left[0] - right[0],
   );
@@ -25,7 +26,7 @@ export const convexHull = (points: Array<Position>): Array<Position> => {
   if (uniquePoints.length < 3) return uniquePoints;
 
   const cross = (o: Position, a: Position, b: Position): number =>
-    vector2.cross([a[0] - o[0], a[1] - o[1]], [b[0] - o[0], b[1] - o[1]]);
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 
   const lower: Array<Position> = [];
 

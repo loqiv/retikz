@@ -63,6 +63,8 @@ export type SubtreeCompileOptions = {
   captureScopeTargets?: (child: IRScope, namespace: NamespaceStack, chain: ReadonlyArray<Transform>) => void;
   /** Scene 根不消费向上的局部几何 */
   skipRootGeometries?: boolean;
+  /** 调用方已确定不需要视觉边界（如显式 viewBox 或纯尺寸贡献测量）时跳过边界收集与投影 */
+  skipBounds?: boolean;
   /** 当前执行是否为 layoutChild 隔离 probe */
   probe?: boolean;
   /** probe 继承的当前 scope chain */
@@ -128,6 +130,8 @@ export type SubtreeCompileContext = {
   collectPaintGeometry?: boolean;
   /** 父通道无人消费局部几何，命名发布与视觉边界仍独立处理 */
   skipGeometries?: boolean;
+  /** 当前子树不消费视觉边界，跳过边界收集、投影与裁剪计算 */
+  skipBounds?: boolean;
   /** 当前原始 Source 子树及其组件运行时输入绑定，生成的普通 child 不继承 */
   compositeInput?: CompositeInputScope;
   /** 子树的布局约束与父布局占位策略，省略时使用默认行为 */

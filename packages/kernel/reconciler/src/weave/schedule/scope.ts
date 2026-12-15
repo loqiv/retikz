@@ -189,10 +189,15 @@ export const publishScheduledScope = (
       steps.childFrame.state.bounds.push(...childState.bounds);
       steps.childFrame.state.allocations.push(...childState.allocations);
       steps.childFrame.state.alignmentGuides.push(...childState.alignmentGuides);
-      for (const primitive of childState.primitives) {
-        if (primitive.type === 'path-placeholder') continue;
-        const zIndex = rootExecutor.output.zIndexMap.get(primitive);
-        if (zIndex !== undefined) execution.executor.output.zIndexMap.set(primitive, zIndex);
+      if (rootExecutor.output.hasZIndex) {
+        for (const primitive of childState.primitives) {
+          if (primitive.type === 'path-placeholder') continue;
+          const zIndex = rootExecutor.output.zIndexMap.get(primitive);
+          if (zIndex !== undefined) {
+            execution.executor.output.hasZIndex = true;
+            execution.executor.output.zIndexMap.set(primitive, zIndex);
+          }
+        }
       }
     }
     let localPlacement = exactPlacement(state.origin.own);

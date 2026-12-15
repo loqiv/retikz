@@ -36,7 +36,9 @@ export const assembleCoordinate = (
     irPath: [...coordinateIrPath, 'id'],
   });
   publications.push(coordinateLayout);
-  allocations.push({ boundsPoints: [localCenter], skipAllocation: layout?.skipAllocation });
+  if (layout?.skipAllocation !== true) {
+    allocations.push({ boundsPoints: [localCenter], skipAllocation: layout?.skipAllocation });
+  }
   if (!frame.context.skipGeometries) geometries.push(compiled);
 };
 

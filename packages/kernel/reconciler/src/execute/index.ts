@@ -17,6 +17,7 @@ export {
   needsScopeEnvelope,
   prepareScopeExecution,
   queuePathChild,
+  recordPrimitiveZIndex,
   resolveStructuralAlignmentGuides,
   shouldEmitScopeGroup,
   transformAlignmentGuides,

@@ -33,8 +33,8 @@ export type StrokePositionModel = {
   originalSteps: Map<number, Array<StrokePositionSpan>>;
   /** 按源步骤参数顺序排列的圆角局部表 */
   roundedSteps: Map<number, Array<StrokePositionSpan>>;
-  /** 原始命令参数到最终命令区间的映射 */
-  mappings: Map<number, Array<{ span: StrokePositionSpan; sourceFrom: number; sourceTo: number }>>;
+  /** 原始命令参数到最终命令区间的映射；无圆角改写时为恒等映射（`undefined`） */
+  mappings?: Map<number, Array<{ span: StrokePositionSpan; sourceFrom: number; sourceTo: number }>>;
 };
 
 /** 建立不依赖 position 值的定位索引 */
@@ -49,10 +49,7 @@ export const createStrokePositionModel = (
       ? createStrokePathGeometry(geometry.originalCommands, geometry.originalStepIndexes)
       : rounded);
   const originalSpans: Array<StrokePositionSpan> = [];
-  const roundedSpans: Array<StrokePositionSpan> = [];
   const originalSteps = new Map<number, Array<StrokePositionSpan>>();
-  const roundedSteps = new Map<number, Array<StrokePositionSpan>>();
-  const mappings: StrokePositionModel['mappings'] = new Map();
   const append = (
     spans: Array<StrokePositionSpan>,
     occurrence: StrokeCommandOccurrence,
@@ -69,7 +66,9 @@ export const createStrokePositionModel = (
       stepEnd: (previous?.stepEnd ?? 0) + weight,
       lengthEnd:
         lengthStart +
-        (curveMetrics.distanceAt(occurrence.metrics, to) - curveMetrics.distanceAt(occurrence.metrics, from)),
+        (from === 0 && to === 1
+          ? occurrence.metrics.length
+          : curveMetrics.distanceAt(occurrence.metrics, to) - curveMetrics.distanceAt(occurrence.metrics, from)),
     };
     if (!Number.isFinite(span.lengthEnd))
       throw new RetikzCoreError(RetikzCoreErrorCode.Compile, 'Path positioning length is not finite.');
@@ -91,13 +90,26 @@ export const createStrokePositionModel = (
     }
     append(spans, occurrence, from, to, weight);
   };
-  const roundedByCommand = new Map(rounded.occurrences.map(occurrence => [occurrence.commandIndex, occurrence]));
-  const originalByCommand = new Map(original.occurrences.map(occurrence => [occurrence.commandIndex, occurrence]));
   for (const occurrence of original.occurrences) {
     if (occurrence.metrics.length <= 0) continue;
     append(originalSpans, occurrence, 0, 1, 1);
     appendStep(originalSteps, occurrence.sourceStepIndex, occurrence, 0, 1, 1);
   }
+  // ⚡无圆角改写时原始与最终几何完全一致，直接共享查询表并省去双向映射构建
+  if (!geometry.roundedCommands) {
+    return {
+      original,
+      originalSpans,
+      roundedSpans: originalSpans,
+      originalSteps,
+      roundedSteps: originalSteps,
+    };
+  }
+  const roundedSpans: Array<StrokePositionSpan> = [];
+  const roundedSteps = new Map<number, Array<StrokePositionSpan>>();
+  const mappings: NonNullable<StrokePositionModel['mappings']> = new Map();
+  const roundedByCommand = new Map(rounded.occurrences.map(occurrence => [occurrence.commandIndex, occurrence]));
+  const originalByCommand = new Map(original.occurrences.map(occurrence => [occurrence.commandIndex, occurrence]));
   for (const [commandIndex, sources] of geometry.spans.entries()) {
     const occurrence = roundedByCommand.get(commandIndex);
     if (occurrence === undefined || occurrence.metrics.length <= 0) continue;
@@ -175,7 +187,7 @@ export const sampleStrokePosition = (
   let occurrence = located.span.occurrence;
   // ⚡只有返回原路径视觉位置时才采样，圆角结果直接使用逻辑采样
   const originalVisual = () => sampleStrokeOccurrence(located.span.occurrence, located.parameter);
-  if (useOriginal) {
+  if (useOriginal && model.mappings !== undefined) {
     const mappings = model.mappings.get(occurrence.commandIndex) ?? [];
     const mapping = mappings.find(
       (entry, index) =>

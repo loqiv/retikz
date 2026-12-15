@@ -402,6 +402,21 @@ export class NamespaceStack {
     }
   }
 
+  /** 批量用新的投影替换本次名称绑定，单次扫描所有 frame 避免 O(K*M) */
+  replacePublishedGeometries(replacements: ReadonlyMap<CompiledReferenceGeometry, CompiledReferenceGeometry>): void {
+    if (replacements.size === 0) return;
+    for (const namespaceFrame of this.frameStack) {
+      const frame = namespaceFrame.entryMap;
+      for (const [id, entry] of frame) {
+        const next = replacements.get(entry.geometry);
+        if (next === undefined || next === entry.geometry) continue;
+        this.recordFrameChange(namespaceFrame, id);
+        frame.set(id, { ...entry, geometry: next });
+        this.snapshotIdentity = {};
+      }
+    }
+  }
+
   /** 为新 Scope 分配内部身份并进入其后代求值区间，作者 id 仅用于诊断 */
   enterScope(id?: string): string {
     const scopeId = this.scopeIds.next();

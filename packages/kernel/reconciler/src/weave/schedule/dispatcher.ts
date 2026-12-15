@@ -123,18 +123,16 @@ export const createCompositeElementDispatcher = (
                   () => compile({ context: frame.context, state }),
                 ),
               );
-              const resources = {
-                paints: workspace.paintRegistry.getResources(),
-                clips: workspace.clipRegistry.getResources(),
-              };
               if (
                 !state.paths.length &&
                 !observed.reference &&
                 !state.artifacts.length &&
-                warnings === workspace.diagnosticCollector.warnings.length &&
-                !resources.paints.length &&
-                !resources.clips.length
+                warnings === workspace.diagnosticCollector.warnings.length
               ) {
+                const resources = {
+                  paints: workspace.paintRegistry.getResources(),
+                  clips: workspace.clipRegistry.getResources(),
+                };
                 // ⚡源树根上的闭合输出页只向最终 Scene 交付可见包围盒；嵌套 Scope 仍保留逐项裁剪/投影输入
                 if (
                   placement === 'root' &&
