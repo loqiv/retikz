@@ -46,7 +46,7 @@ const structureOf = (kind: string) =>
     build: () => outputOf(kind),
   });
 
-const presentationOf = (name: string) =>
+const mergeChartPresentation = (name: string) =>
   defineCellPresentation({
     name,
     optionsSchema: strictObject({}),
@@ -215,8 +215,8 @@ describe('Table 运行时贡献', () => {
   it('按首次贡献顺序合并定义和组合，并对相同对象进行去重', () => {
     const structureA = structureOf('fixture-a');
     const structureB = structureOf('fixture-b');
-    const presentationA = presentationOf('fixture-a');
-    const presentationB = presentationOf('fixture-b');
+    const presentationA = mergeChartPresentation('fixture-a');
+    const presentationB = mergeChartPresentation('fixture-b');
     const formatterA = formatterOf('fixture-a');
     const formatterB = formatterOf('fixture-b');
     const visualScaleA = visualScaleOf('fixture-a');
@@ -255,8 +255,8 @@ describe('Table 运行时贡献', () => {
     ['formatter', { formatterDefinitions: [formatterOf('same')] }, { formatterDefinitions: [formatterOf('same')] }],
     [
       'presentation',
-      { presentationDefinitions: [presentationOf('same')] },
-      { presentationDefinitions: [presentationOf('same')] },
+      { presentationDefinitions: [mergeChartPresentation('same')] },
+      { presentationDefinitions: [mergeChartPresentation('same')] },
     ],
     [
       'visual scale',
@@ -322,7 +322,7 @@ describe('Table 运行时贡献', () => {
   it('冻结复制的运行时容器，而不克隆或冻结调用者定义', () => {
     const structure = structureOf('original-structure');
     const formatter = formatterOf('original-formatter');
-    const presentation = presentationOf('original-presentation');
+    const presentation = mergeChartPresentation('original-presentation');
     const visualScale = visualScaleOf('original-scale');
     const themeName = themeNameOf('original-style');
     const composite = compositeOf('fixture', 'original');
@@ -352,7 +352,7 @@ describe('Table 运行时贡献', () => {
 
     structureDefinitions.push(structureOf('late-structure'));
     formatterDefinitions.push(formatterOf('late-formatter'));
-    presentationDefinitions.push(presentationOf('late-presentation'));
+    presentationDefinitions.push(mergeChartPresentation('late-presentation'));
     visualScaleDefinitions.push(visualScaleOf('late-scale'));
     tableThemeDefinitions.push(themeNameOf('late-style'));
     composites.push(compositeOf('fixture', 'late'));

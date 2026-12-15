@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { CompiledTableTrackLayout } from '../../src/pipeline/layout';
 import {
-  computeTableCellBox,
-  computeTableCellContentBox,
-  computeTableCellOuterSize,
+  calculateTableCellBox,
+  calculateTableCellContentBox,
+  calculateTableCellOuterSize,
   calculateTableCellTranslation,
 } from '../../src/pipeline/layout';
 
@@ -20,7 +20,7 @@ describe('Table Cell 几何形状', () => {
   it('将解析的填充添加到分配维度，而不读取视觉溢出', () => {
     const allocationBounds = { x: -10, y: 5, width: 30, height: 20 };
     const padding = resolveBoxSpacing({ default: 1, x: 2, left: 4, bottom: 3 }, 0);
-    const result = computeTableCellOuterSize(allocationBounds, padding);
+    const result = calculateTableCellOuterSize(allocationBounds, padding);
 
     expect(result).toEqual({ width: 36, height: 24 });
     expect(allocationBounds).toEqual({ x: -10, y: 5, width: 30, height: 20 });
@@ -32,7 +32,7 @@ describe('Table Cell 几何形状', () => {
     const columns = [track('c0', 0, 0, 10), track('c1', 1, 12, 20), track('c2', 2, 34, 30)];
 
     expect(
-      computeTableCellBox({
+      calculateTableCellBox({
         rows,
         columns,
         rowIndex: 0,
@@ -44,7 +44,7 @@ describe('Table Cell 几何形状', () => {
       }),
     ).toEqual({ x: 0, y: 0, width: 10, height: 5 });
     expect(
-      computeTableCellBox({
+      calculateTableCellBox({
         rows,
         columns,
         rowIndex: 0,
@@ -59,10 +59,10 @@ describe('Table Cell 几何形状', () => {
 
   it('缩小内容框并将 Cell 框内的过度填充夹紧到零大小', () => {
     expect(
-      computeTableCellContentBox({ x: 10, y: 20, width: 30, height: 20 }, { top: 3, right: 6, bottom: 7, left: 4 }),
+      calculateTableCellContentBox({ x: 10, y: 20, width: 30, height: 20 }, { top: 3, right: 6, bottom: 7, left: 4 }),
     ).toEqual({ x: 14, y: 23, width: 20, height: 10 });
     expect(
-      computeTableCellContentBox({ x: 10, y: 20, width: 10, height: 8 }, { top: 9, right: 3, bottom: 4, left: 12 }),
+      calculateTableCellContentBox({ x: 10, y: 20, width: 10, height: 8 }, { top: 9, right: 3, bottom: 4, left: 12 }),
     ).toEqual({ x: 20, y: 28, width: 0, height: 0 });
   });
 
@@ -96,8 +96,8 @@ describe('Table Cell 几何形状', () => {
       columnGap: 0,
     };
     const snapshot = structuredClone(input);
-    const first = computeTableCellBox(input);
-    const second = computeTableCellBox(input);
+    const first = calculateTableCellBox(input);
+    const second = calculateTableCellBox(input);
 
     expect(first).toEqual(second);
     expect(first).not.toBe(second);
@@ -107,7 +107,7 @@ describe('Table Cell 几何形状', () => {
   it.each([
     [
       () =>
-        computeTableCellBox({
+        calculateTableCellBox({
           rows: [track('r0', 0, 0, 1)],
           columns: [track('c0', 0, 0, 1)],
           rowIndex: 0,
@@ -121,7 +121,7 @@ describe('Table Cell 几何形状', () => {
     ],
     [
       () =>
-        computeTableCellBox({
+        calculateTableCellBox({
           rows: [track('r0', 0, 0, 1)],
           columns: [track('c0', 0, 0, 1)],
           rowIndex: 0,
@@ -140,7 +140,7 @@ describe('Table Cell 几何形状', () => {
   it('当内容框四字段有限但派生右边界舍入溢出时报错', () => {
     const unit = 2 ** 970;
     expect(() =>
-      computeTableCellContentBox(
+      calculateTableCellContentBox(
         { x: Number.MAX_VALUE / 2 - unit, y: 0, width: Number.MAX_VALUE / 2 + unit, height: 10 },
         { top: 0, right: 0, bottom: 0, left: (13 * unit) / 4 },
       ),

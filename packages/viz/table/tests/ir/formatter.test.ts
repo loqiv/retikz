@@ -5,20 +5,20 @@ import {
   ManualTableValueCellSchema,
   TableCellValuePayloadSchema,
   TableDetailColumnSchema,
-  TableFormatterRefSchema,
+  TableFormatterReferenceSchema,
 } from '../../src';
 
 describe('Table 格式化程序 IR', () => {
   it('解析严格的 JSON 格式化程序引用，而不具体化选项', () => {
-    const reference = TableFormatterRefSchema.parse({ name: 'number' });
+    const reference = TableFormatterReferenceSchema.parse({ name: 'number' });
 
     expect(reference).toEqual({ name: 'number' });
     expect(JSON.parse(JSON.stringify(reference))).toEqual(reference);
-    expect(() => TableFormatterRefSchema.parse({ name: '  ' })).toThrow(
+    expect(() => TableFormatterReferenceSchema.parse({ name: '  ' })).toThrow(
       'String must contain at least one non-whitespace character.',
     );
-    expect(() => TableFormatterRefSchema.parse({ name: 'number', options: [] })).toThrow();
-    expect(() => TableFormatterRefSchema.parse({ name: 'number', unknown: true })).toThrow();
+    expect(() => TableFormatterReferenceSchema.parse({ name: 'number', options: [] })).toThrow();
+    expect(() => TableFormatterReferenceSchema.parse({ name: 'number', unknown: true })).toThrow();
   });
 
   it('将格式化程序和表示保留为独立的值有效负载引用', () => {

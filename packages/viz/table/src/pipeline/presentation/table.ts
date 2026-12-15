@@ -8,7 +8,7 @@ import type {
 } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { resolveCellPresentationRegistry } from '../../providers';
-import type { IRTableCellAppearance } from '../../schemas';
+import type { IRTableCellStyle } from '../../schemas';
 import { TableCellPayloadKind, BuiltinTableCellPresentation } from '../../schemas';
 import { applyTableCellContentStyle, presentCellValue } from './present';
 import type { PresentTableOptions, InputTableCellPresentation } from './types';
@@ -26,11 +26,14 @@ const presentationContextOf = (cell: SemanticTableCell): TableCellContext => ({
 });
 
 /** 根据格式化单元格与语义单元格构造默认呈现载体 */
-const defaultCarrierOf = (formatted: FormattedTableCell, semantic: SemanticTableCell): InputTableCellPresentation => {
-  const appearance: IRTableCellAppearance = {
+const buildDefaultPresentationCarrier = (
+  formatted: FormattedTableCell,
+  semantic: SemanticTableCell,
+): InputTableCellPresentation => {
+  const appearance: IRTableCellStyle = {
     ...(semantic.layout.borders === undefined
       ? {}
-      : { borders: semantic.layout.borders as IRTableCellAppearance['borders'] }),
+      : { borders: semantic.layout.borders as IRTableCellStyle['borders'] }),
   };
   if (formatted.kind === TableCellPayloadKind.Content) {
     return {
@@ -54,7 +57,7 @@ const defaultCarrierOf = (formatted: FormattedTableCell, semantic: SemanticTable
 };
 
 /** 校验外部传入的呈现载体与格式化及语义单元格的数量、标识和载荷类型一致 */
-const resolvePresentationCarriers = (
+const preparePresentationCarriers = (
   model: FormattedTableModel,
   cells: PresentTableOptions['cells'],
 ): ReadonlyArray<InputTableCellPresentation> => {
@@ -72,7 +75,7 @@ const resolvePresentationCarriers = (
       throw new RetikzTableError(`table: presentation Cell ${index} identity differs from formatted model`);
     }
 
-    const carrier = cells === undefined ? defaultCarrierOf(formatted, semantic) : cells[index];
+    const carrier = cells === undefined ? buildDefaultPresentationCarrier(formatted, semantic) : cells[index];
     if (carrier.cellId !== formatted.cellId) {
       throw new RetikzTableError(`table: presentation carrier Cell ${index} identity differs from formatted model`);
     }
@@ -94,7 +97,7 @@ const resolvePresentationCarriers = (
  */
 export const presentTable = (model: FormattedTableModel, options: PresentTableOptions = {}): PresentedTableModel => {
   const registry = resolveCellPresentationRegistry(options.presentationDefinitions);
-  const carriers = resolvePresentationCarriers(model, options.cells);
+  const carriers = preparePresentationCarriers(model, options.cells);
   const optionsCache = new Map<string, WeakMap<object, unknown>>();
   const cells: ReadonlyArray<PresentedTableCell> = model.cells.map((formatted, index) => {
     const semantic = model.semantic.cells[index];

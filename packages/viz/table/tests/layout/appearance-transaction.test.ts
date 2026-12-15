@@ -6,7 +6,7 @@ import { literal } from 'zod';
 
 import type { IRTable } from '../../src';
 import { createTableCompositeDefinitions, TableSchema } from '../../src';
-import { resolveTableTransaction } from '../../src/pipeline/layout';
+import { compileTableTransaction } from '../../src/pipeline/layout';
 import { CLEAN_TABLE_DEFAULTS } from '../fixtures/clean-table-defaults';
 import { compileTestResult } from '../helpers/compilation';
 
@@ -68,7 +68,7 @@ describe('提出 Table 布局交易', () => {
     const rules: IRTable['rules'] = [
       {
         selector: { cellIds: ['left'] },
-        appearance: {
+        style: {
           background: { fill: '#ff0000' },
           content: {
             defaults: {
@@ -81,9 +81,9 @@ describe('提出 Table 布局交易', () => {
           borders: { bottom: { kind: 'line', stroke: '#0000ff', width: 2 } },
         },
       },
-      { selector: { cellIds: ['right'] }, appearance: { background: { fill: '#00ff00', fillOpacity: 0.5 } } },
+      { selector: { cellIds: ['right'] }, style: { background: { fill: '#00ff00', fillOpacity: 0.5 } } },
     ];
-    let transaction: ReturnType<typeof resolveTableTransaction> | undefined;
+    let transaction: ReturnType<typeof compileTableTransaction> | undefined;
     const harness = defineComposite({
       namespace: 'fixture',
       type: 'presented-table-transaction',
@@ -92,7 +92,7 @@ describe('提出 Table 布局交易', () => {
         type: literal('presented-table-transaction'),
       }),
       compile: (_node, context) => {
-        transaction = resolveTableTransaction(
+        transaction = compileTableTransaction(
           TableSchema.parse({
             namespace: 'table',
             type: 'table',
@@ -126,7 +126,7 @@ describe('提出 Table 布局交易', () => {
         ],
       },
       { composites: [wrapProbe, harness], padding: 0 },
-      { captureArtifacts: true },
+      { shouldCaptureArtifacts: true },
     );
     const primitives = flattenScenePrimitives(result.scene.primitives);
 
@@ -248,13 +248,13 @@ describe('提出 Table 布局交易', () => {
       ],
     };
     const rules: IRTable['rules'] = [
-      { selector: { cellIds: ['empty'] }, appearance: {} },
-      { selector: { cellIds: ['none'] }, appearance: { background: { fill: 'none' } } },
-      { selector: { cellIds: ['transparent'] }, appearance: { background: { fill: '#ff0000', fillOpacity: 0 } } },
-      { selector: { cellIds: ['visible'] }, appearance: { background: { fill: '#facc15' } } },
-      { selector: { cellIds: ['zero-area'] }, appearance: { background: { fill: '#0ea5e9' } } },
+      { selector: { cellIds: ['empty'] }, style: {} },
+      { selector: { cellIds: ['none'] }, style: { background: { fill: 'none' } } },
+      { selector: { cellIds: ['transparent'] }, style: { background: { fill: '#ff0000', fillOpacity: 0 } } },
+      { selector: { cellIds: ['visible'] }, style: { background: { fill: '#facc15' } } },
+      { selector: { cellIds: ['zero-area'] }, style: { background: { fill: '#0ea5e9' } } },
     ];
-    let transaction: ReturnType<typeof resolveTableTransaction> | undefined;
+    let transaction: ReturnType<typeof compileTableTransaction> | undefined;
     const harness = defineComposite({
       namespace: 'fixture',
       type: 'background-omission',
@@ -263,7 +263,7 @@ describe('提出 Table 布局交易', () => {
         type: literal('background-omission'),
       }),
       compile: (_node, context) => {
-        transaction = resolveTableTransaction(
+        transaction = compileTableTransaction(
           TableSchema.parse({
             namespace: 'table',
             type: 'table',
@@ -290,7 +290,7 @@ describe('提出 Table 布局交易', () => {
         children: [{ namespace: 'fixture', type: 'background-omission' }],
       },
       { composites: [harness], padding: 0 },
-      { captureArtifacts: true },
+      { shouldCaptureArtifacts: true },
     );
     const backgrounds = flattenScenePrimitives(result.scene.primitives).filter(
       primitive =>
@@ -324,10 +324,10 @@ describe('提出 Table 布局交易', () => {
       ],
     };
     const rules: IRTable['rules'] = [
-      { selector: { cellIds: ['plain'] }, appearance: {} },
-      { selector: { cellIds: ['painted'] }, appearance: { background: { fill: '#dc2626' } } },
+      { selector: { cellIds: ['plain'] }, style: {} },
+      { selector: { cellIds: ['painted'] }, style: { background: { fill: '#dc2626' } } },
     ];
-    let transaction: ReturnType<typeof resolveTableTransaction> | undefined;
+    let transaction: ReturnType<typeof compileTableTransaction> | undefined;
     const harness = defineComposite({
       namespace: 'fixture',
       type: 'background-intrinsic',
@@ -336,7 +336,7 @@ describe('提出 Table 布局交易', () => {
         type: literal('background-intrinsic'),
       }),
       compile: (_node, context) => {
-        transaction = resolveTableTransaction(
+        transaction = compileTableTransaction(
           TableSchema.parse({
             namespace: 'table',
             type: 'table',
@@ -359,7 +359,7 @@ describe('提出 Table 布局交易', () => {
         children: [{ namespace: 'fixture', type: 'background-intrinsic' }],
       },
       { composites: [harness], padding: 0 },
-      { captureArtifacts: true },
+      { shouldCaptureArtifacts: true },
     );
 
     expect(transaction?.manifest?.columns[0].size).toBe(transaction?.manifest?.columns[1].size);
@@ -371,7 +371,7 @@ describe('提出 Table 布局交易', () => {
     });
   });
 
-  it('关闭 captureArtifacts 时跳过布局清单构造且渲染场景与开启时一致', () => {
+  it('关闭 shouldCaptureArtifacts 时跳过布局清单构造且渲染场景与开启时一致', () => {
     const spec = TableSchema.parse({
       namespace: 'table',
       type: 'table',
@@ -396,7 +396,7 @@ describe('提出 Table 布局交易', () => {
         type: literal('table-skip-manifest'),
       }),
       compile: (_node, context) => {
-        const transaction = resolveTableTransaction(spec, {}, {}, context);
+        const transaction = compileTableTransaction(spec, {}, {}, context);
         manifests.push(transaction.manifest);
         return { children: transaction.children };
       },
@@ -408,7 +408,7 @@ describe('提出 Table 布局交易', () => {
     };
 
     const disabled = compileTestResult(scene, { composites: [harness], padding: 0 });
-    const enabled = compileTestResult(scene, { composites: [harness], padding: 0 }, { captureArtifacts: true });
+    const enabled = compileTestResult(scene, { composites: [harness], padding: 0 }, { shouldCaptureArtifacts: true });
 
     expect(manifests[0]).toBeUndefined();
     expect(manifests[1]).toBeDefined();
@@ -418,7 +418,7 @@ describe('提出 Table 布局交易', () => {
     const tableScene = { type: 'scene' as const, version: 1 as const, children: [spec] };
     const tableOptions = { composites: createTableCompositeDefinitions({}, {}), padding: 0 };
     const tableOff = compileTestResult(tableScene, tableOptions);
-    const tableOn = compileTestResult(tableScene, tableOptions, { captureArtifacts: true });
+    const tableOn = compileTestResult(tableScene, tableOptions, { shouldCaptureArtifacts: true });
     expect(tableOff.artifacts).toBeUndefined();
     expect(tableOn.artifacts).toHaveLength(1);
     expect(tableOff.scene).toEqual(tableOn.scene);

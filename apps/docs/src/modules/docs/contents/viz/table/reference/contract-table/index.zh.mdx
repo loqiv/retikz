@@ -14,7 +14,7 @@ description: 查询 IRTable 根、Cell formatter、rule/encoding、Table default
 | `namespace`          | `'table'`                          | —          | Tier 2 composite 命名空间                                    |
 | `type`               | <ApiValues name="TableType" />     | —          | 顶层 Table node type                                         |
 | `id?`                | `string`                           | —          | 可选稳定 id                                                  |
-| `defaultAppearance?` | `IRTableAppearanceDefaults`        | `{}`       | 已存在 body / columnHeader Cell 的稀疏外观默认值             |
+| `defaultCellStyle?`  | `IRTableStyleDefaults`             | `{}`       | 已存在 body / columnHeader Cell 的稀疏外观默认值             |
 | `defaultCellLayout?` | `IRTableCellLayoutDefaults`        | `{}`       | 按 body / columnHeader 提供 padding 默认值，单元格显式值优先 |
 | `layout?`            | `IRTableLayout`                    | 轨道默认值 | 轨道、稀疏覆盖、gap 与 border                                |
 | `meta?`              | `JsonObject`                       | —          | lowering 原样保留的 JSON-safe 元数据                         |
@@ -46,7 +46,7 @@ description: 查询 IRTable 根、Cell formatter、rule/encoding、Table default
     layout: '轨道、gap 与 border 布局配置；省略字段使用 pipeline 默认值。',
     rules: '按声明顺序应用的 Cell formatter、presentation 与外观覆盖。',
     encodings: '按声明顺序把匹配 value Cell 的原始值映射到闭合颜色通道。',
-    defaultAppearance: '已存在 body / columnHeader Cell 的稀疏外观默认值。',
+    defaultCellStyle: '已存在 body / columnHeader Cell 的稀疏外观默认值。',
     defaultCellLayout: '按 body / columnHeader 提供 padding 默认值；单元格显式值优先。',
     defaultVisual: '已存在 visual encoding 的颜色范围默认值。',
     defaultTable: '稀疏 Table defaults 片段；同级显式 Source 字段优先。',
@@ -73,7 +73,7 @@ description: 查询 IRTable 根、Cell formatter、rule/encoding、Table default
     layout: '轨道、gap 与 border 布局配置；省略字段使用 pipeline 默认值。',
     rules: '按声明顺序应用的 Cell formatter、presentation 与外观覆盖。',
     encodings: '按声明顺序把匹配 value Cell 的原始值映射到闭合颜色通道。',
-    defaultAppearance: '已存在 body / columnHeader Cell 的稀疏外观默认值。',
+    defaultCellStyle: '已存在 body / columnHeader Cell 的稀疏外观默认值。',
     defaultCellLayout: '按 body / columnHeader 提供 padding 默认值；单元格显式值优先。',
     defaultVisual: '已存在 visual encoding 的颜色范围默认值。',
     defaultTable: '稀疏 Table defaults 片段；同级显式 Source 字段优先。',
@@ -141,10 +141,10 @@ description: 查询 IRTable 根、Cell formatter、rule/encoding、Table default
   }}
 />
 
-### TablePresentationRefSchema
+### TablePresentationReferenceSchema
 
 <ZodSchema
-  name="TablePresentationRefSchema"
+  name="TablePresentationReferenceSchema"
   description="通过注册名选择 Cell presentation provider，并携带由该 provider 校验的 JSON options。"
   descriptions={{
     name: '精确的已注册 Cell presentation provider 名称；首尾空白不会自动移除。',
@@ -156,10 +156,10 @@ description: 查询 IRTable 根、Cell formatter、rule/encoding、Table default
 
 ## Formatter、规则与视觉编码
 
-### TableFormatterRefSchema
+### TableFormatterReferenceSchema
 
 <ZodSchema
-  name="TableFormatterRefSchema"
+  name="TableFormatterReferenceSchema"
   description="通过注册名选择 Cell formatter provider，并携带由该 provider 校验的 JSON options。"
   descriptions={{
     name: '精确的已注册 Cell formatter provider 名称；首尾空白不会自动移除。',
@@ -192,29 +192,29 @@ description: 查询 IRTable 根、Cell formatter、rule/encoding、Table default
 
 ### TableCellRuleSchema
 
-Cell 的 `appearance.content.defaults.style` 设置内容级联颜色与透明度；`appearance.content.defaults` 设置 `node`、`path`、`label`、`arrow` 默认值和 `reset` 继承屏障。Node 默认值进一步使用 `style` / `layout`，Path 默认值使用 `style`；Label 与 Arrow 的叶子结构保持不变。各字段独立覆盖，空分组不清除继承值，`0` 与 `false` 保留。
+Cell 的 `style.content.defaults.style` 设置内容级联颜色与透明度；`style.content.defaults` 设置 `node`、`path`、`label`、`arrow` 默认值和 `reset` 继承屏障。Node 默认值进一步使用 `style` / `layout`，Path 默认值使用 `style`；Label 与 Arrow 的叶子结构保持不变。各字段独立覆盖，空分组不清除继承值，`0` 与 `false` 保留。
 
 <ZodSchema
   name="TableCellRuleSchema"
-  description="按根 rules 声明顺序对匹配 Cell 覆盖 formatter、presentation 或 appearance。"
+  description="按根 rules 声明顺序对匹配 Cell 覆盖 formatter、presentation 或 style。"
   descriptions={{
     selector: '决定当前 rule 匹配哪些 canonical Cell。',
     formatter: '匹配 value Cell 的 formatter 覆盖。',
     presentation: '匹配 value Cell 的 presentation 覆盖。',
-    appearance: '匹配 Cell 的 background、content style 与 border patch。',
-    'appearance.background': '匹配 Cell box 的可选背景 paint。',
-    'appearance.background.fill': '填充匹配 Cell box 的 paint。',
-    'appearance.background.fillOpacity': 'Cell 背景 fill opacity；省略时按 1。',
-    'appearance.content': '应用于匹配 Cell 内容的 Core Scope 样式与默认值。',
-    'appearance.content.defaults.style': '按字段覆盖内容级联颜色、描边与透明度。',
-    'appearance.content.defaults': '内容后代的默认值通道与继承屏障。',
-    'appearance.content.defaults.node': 'Node 默认值，视觉属性位于 style，尺寸与文本排布位于 layout。',
-    'appearance.content.defaults.path': 'Path 默认值，视觉属性位于 style。',
-    'appearance.content.defaults.node.label': '已有节点标签的默认配置。',
-    'appearance.content.defaults.path.label': '已有路径与步骤标签的默认配置。',
-    'appearance.content.defaults.path.arrow': 'Arrow 默认值，保持箭头自身的叶子结构。',
-    'appearance.content.defaults.reset': '在应用本组默认值之前重置指定继承通道。',
-    'appearance.borders': '匹配 Cell 四边的最终 Border Graph candidates。',
+    style: '匹配 Cell 的 background、content style 与 border patch。',
+    'style.background': '匹配 Cell box 的可选背景 paint。',
+    'style.background.fill': '填充匹配 Cell box 的 paint。',
+    'style.background.fillOpacity': 'Cell 背景 fill opacity；省略时按 1。',
+    'style.content': '应用于匹配 Cell 内容的 Core Scope 样式与默认值。',
+    'style.content.defaults.style': '按字段覆盖内容级联颜色、描边与透明度。',
+    'style.content.defaults': '内容后代的默认值通道与继承屏障。',
+    'style.content.defaults.node': 'Node 默认值，视觉属性位于 style，尺寸与文本排布位于 layout。',
+    'style.content.defaults.path': 'Path 默认值，视觉属性位于 style。',
+    'style.content.defaults.node.label': '已有节点标签的默认配置。',
+    'style.content.defaults.path.label': '已有路径与步骤标签的默认配置。',
+    'style.content.defaults.path.arrow': 'Arrow 默认值，保持箭头自身的叶子结构。',
+    'style.content.defaults.reset': '在应用本组默认值之前重置指定继承通道。',
+    'style.borders': '匹配 Cell 四边的最终 Border Graph candidates。',
   }}
 />
 
@@ -236,9 +236,9 @@ Cell 的 `appearance.content.defaults.style` 设置内容级联颜色与透明�
 
 ## Table Source defaults
 
-Core Theme 的 `name` / `mode` 由宿主 `Layout` 或 `renderTable(..., { theme })` 提供。Table 按 mode 建立 owner-local 默认 baseline，再合并同名 `TableThemeDefinition` 返回的 `{ defaults?: IRTableDefaults }`。Source 的 `defaultTable`、`defaultAppearance`、`defaultVisual` 与显式 `layout.borders` 按顺序覆盖前面的 defaults；Cell 的局部配置、visual encoding 与有序 rules 再完成最终计划。
+Core Theme 的 `name` / `mode` 由宿主 `Layout` 或 `renderTable(..., { theme })` 提供。Table 按 mode 建立 owner-local 默认 baseline，再合并同名 `TableThemeDefinition` 返回的 `{ defaults?: IRTableDefaults }`。Source 的 `defaultTable`、`defaultCellStyle`、`defaultVisual` 与显式 `layout.borders` 按顺序覆盖前面的 defaults；Cell 的局部配置、visual encoding 与有序 rules 再完成最终计划。
 
-`defaultAppearance`、`defaultVisual` 与 `defaultTable` 都是稀疏对象，只能为已经存在的 Cell、border 或 visual encoding 提供默认值，不会创建 Cell、rule、border、encoding 或 Legend。`layout.borders.outer` 是按物理方向组织的稀疏对象，可分别设置 `top`、`right`、`bottom`、`left`。
+`defaultCellStyle`、`defaultVisual` 与 `defaultTable` 都是稀疏对象，只能为已经存在的 Cell、border 或 visual encoding 提供默认值，不会创建 Cell、rule、border、encoding 或 Legend。`layout.borders.outer` 是按物理方向组织的稀疏对象，可分别设置 `top`、`right`、`bottom`、`left`。
 
 发布包不预注册命名的 Core 或 Table definitions。本站的 `academic`、`vibrant`、`clean` 与应用自定义 style 一样，必须在实际消费它的两个 owner 中注入同名 definition：standalone `compileTable` 通过 `compile.themeDefinitions` 注入 Core definition，并通过 `lower.tableThemeDefinitions` 注入 Table definition；缺少 Table 同名 definition 会在 Table resolver fail-loud。
 
@@ -253,10 +253,10 @@ Core Theme 的 `name` / `mode` 由宿主 `Layout` 或 `renderTable(..., { theme 
   }}
 />
 
-### TableCellAppearanceDefaultsSchema
+### TableCellStyleDefaultsSchema
 
 <ZodSchema
-  name="TableCellAppearanceDefaultsSchema"
+  name="TableCellStyleDefaultsSchema"
   description="已有 Table Cell 的背景、内容与物理边稀疏默认值。"
   descriptions={{
     background: '已有 Cell box 的稀疏背景默认值。',
@@ -265,10 +265,10 @@ Core Theme 的 `name` / `mode` 由宿主 `Layout` 或 `renderTable(..., { theme 
   }}
 />
 
-### TableAppearanceDefaultsSchema
+### TableStyleDefaultsSchema
 
 <ZodSchema
-  name="TableAppearanceDefaultsSchema"
+  name="TableStyleDefaultsSchema"
   description="按 body 与 columnHeader 区域组织的 Table Cell 外观默认值。"
   descriptions={{
     body: '已有正文 Cells 的稀疏外观默认值。',
@@ -303,7 +303,7 @@ Core Theme 的 `name` / `mode` 由宿主 `Layout` 或 `renderTable(..., { theme 
   name="TableDefaultsSchema"
   description="限制在已有外观、border 与 visual scale 字段内的稀疏 Table defaults 聚合片段。"
   descriptions={{
-    defaultAppearance: '已有 body / columnHeader Cells 的外观默认值。',
+    defaultCellStyle: '已有 body / columnHeader Cells 的外观默认值。',
     defaultCellLayout: '按 body / columnHeader 提供 padding 默认值；单元格显式值优先。',
     layout: '仅包含 border 的 layout 默认值。',
     defaultVisual: '已有 visual encodings 的颜色范围默认值。',

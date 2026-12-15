@@ -6,7 +6,7 @@ import { SceneReconciler } from '@retikz/reconciler';
 import { RetikzTableError } from '../error';
 import type { IRTable } from '../schemas';
 import { TABLE_NAMESPACE, TableType } from '../schemas';
-import { createTableCompositeDefinitions } from './resolve';
+import { createTableCompositeDefinitions } from './contribution';
 import type { CompileTableOptions, CompileTableResult, TableCompileArtifact } from './types';
 
 /**
@@ -43,7 +43,7 @@ export const compileTable = <const TComposite extends AnyCompositeDefinition = n
         ...compileOptions,
         composites,
       },
-      { captureArtifacts: true },
+      { shouldCaptureArtifacts: true },
     );
     try {
       return reconciler.mount({

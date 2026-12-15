@@ -127,7 +127,7 @@ describe('Table 布局感知下沉', () => {
         data: { reference: 'people' },
         structure: { kind: 'detail', columns: [{ id: 'name', field: 'name' }] },
         defaultTable: {
-          defaultAppearance: {
+          defaultCellStyle: {
             body: { background: { fill: 0.2 }, content: { defaults: { style: { color: '#336699' } } } },
             columnHeader: {
               background: { fill: 0.4 },

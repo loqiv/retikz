@@ -13,7 +13,7 @@ import { RetikzTableReactError } from './error';
 import type { ReactTableRuntime } from './table-runtime';
 import { mergeTableThemeDefinitions, useTableThemeDefinitions } from './theme-context';
 
-const CAPTURE_ARTIFACTS_RECONCILER = Object.freeze({ captureArtifacts: true });
+const CAPTURE_ARTIFACTS_RECONCILER = Object.freeze({ shouldCaptureArtifacts: true });
 
 const serializedTableKeyCache = new WeakMap<object, string>();
 

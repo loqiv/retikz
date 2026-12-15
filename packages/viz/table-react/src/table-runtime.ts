@@ -120,11 +120,11 @@ const lowerOptionsOf = (props: TableCommonProps): TablesLoweringOptions => ({
 });
 
 /** 统一提取 `<DetailTable>` 的 `columns` 属性或 `<DetailColumn>` 子节点 */
-const detailColumnsOf = (props: DetailTableProps): Array<InputTableDetailColumn> =>
+const readDetailColumns = (props: DetailTableProps): Array<InputTableDetailColumn> =>
   props.columns !== undefined ? props.columns : buildDetailColumns(props.children);
 
 /** 统一提取 `<ManualTable>` 的 `rows` 属性或 `<Row>` / `<Cell>` 子节点 */
-const manualStructureOf = (props: ManualTableProps): Pick<InputManualTableConfig, 'rows' | 'rowKinds'> => {
+const readManualStructure = (props: ManualTableProps): Pick<InputManualTableConfig, 'rows' | 'rowKinds'> => {
   if (props.rows === undefined) return buildManualStructure(props.children);
 
   return {
@@ -141,7 +141,7 @@ const TABLE_ROOT_KEYS = [
   'rules',
   'encodings',
   'defaultCellLayout',
-  'defaultAppearance',
+  'defaultCellStyle',
   'defaultVisual',
   'defaultTable',
 ] as const satisfies ReadonlyArray<keyof (DetailTableProps | ManualTableProps)>;
@@ -151,15 +151,15 @@ const resolvedTableKeyOf = (props: DetailTableProps | ManualTableProps): string 
   mapReactItemKey(props).key;
 
 /** 从 `<DetailTable>` 属性构造无框架明细表格输入 */
-const detailTableOf = (props: DetailTableProps): InputDetailTable => {
-  const columns = detailColumnsOf(props);
+const buildDetailTableInput = (props: DetailTableProps): InputDetailTable => {
+  const columns = readDetailColumns(props);
   const key = resolvedTableKeyOf(props);
   return {
     kind: InputTableKind.Detail,
     input: {
       ...(key === undefined ? {} : { key }),
       ...pickDefined(props, TABLE_ROOT_KEYS),
-      dataRef: props.dataRef,
+      dataReference: props.dataReference,
       ...pickDefined(props, ['model', 'transform', 'dataExecution', 'header']),
       columns,
     },
@@ -167,8 +167,8 @@ const detailTableOf = (props: DetailTableProps): InputDetailTable => {
 };
 
 /** 从 `<ManualTable>` 属性构造无框架手工表格输入 */
-const manualTableOf = (props: ManualTableProps): InputManualTable => {
-  const structure = manualStructureOf(props);
+const buildManualTableInput = (props: ManualTableProps): InputManualTable => {
+  const structure = readManualStructure(props);
   const key = resolvedTableKeyOf(props);
   return {
     kind: InputTableKind.Manual,
@@ -188,7 +188,7 @@ const manualTableOf = (props: ManualTableProps): InputManualTable => {
  * @returns 标准化后的表格运行时输入对象
  * @throws {RetikzTableReactError} 当属性重复声明、手工表声明了 `dataExecution` 或嵌入模式传入独立宿主属性时抛出
  */
-export const resolveReactTableRuntime = (
+export const buildReactTableRuntime = (
   kind: ReactTableRuntimeKind,
   props: AnyTableProps,
   options: Readonly<{ embedded?: boolean }> = {},
@@ -237,17 +237,18 @@ export const resolveReactTableRuntime = (
     }
     case ReactTableRuntimeKind.Detail: {
       const detailProps = props as DetailTableProps;
-      const detailTable = detailTableOf(detailProps);
+      const detailTable = buildDetailTableInput(detailProps);
       table = detailTable;
-      datasets = detailProps.rows === undefined ? EMPTY_DATASETS : { [detailTable.input.dataRef]: detailProps.rows };
+      datasets =
+        detailProps.rows === undefined ? EMPTY_DATASETS : { [detailTable.input.dataReference]: detailProps.rows };
       datasetSource = detailProps.rows ?? EMPTY_DATASETS;
-      datasetReference = detailTable.input.dataRef;
+      datasetReference = detailTable.input.dataReference;
       preparedData = detailProps.preparedData;
       break;
     }
     default: {
       const manualProps = props as ManualTableProps;
-      table = manualTableOf(manualProps);
+      table = buildManualTableInput(manualProps);
       datasets = EMPTY_DATASETS;
       datasetSource = EMPTY_DATASETS;
       break;
@@ -284,7 +285,7 @@ export const resolveReactTableRuntime = (
  * @throws {RetikzTableReactError} 当传入嵌入模式不支持的独立宿主属性或数据配置冲突时抛出
  */
 export const createReactTableInput = (kind: ReactTableRuntimeKind, props: AnyTableProps): InputTableEmbed => {
-  const runtime = resolveReactTableRuntime(kind, props, { embedded: true });
+  const runtime = buildReactTableRuntime(kind, props, { embedded: true });
   return {
     table: runtime.table,
     ...(runtime.preparedData === undefined ? { datasets: runtime.datasets } : { preparedData: runtime.preparedData }),

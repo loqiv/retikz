@@ -10,7 +10,7 @@ describe('Table 样式和编码清单种子', () => {
         type: 'table',
         id: 'styled',
         defaultTable: {
-          defaultAppearance: { body: { content: { defaults: { style: { color: '#123456' } } } } },
+          defaultCellStyle: { body: { content: { defaults: { style: { color: '#123456' } } } } },
         },
         structure: { kind: 'manual', rows: [[1]] },
         encodings: [
@@ -30,14 +30,14 @@ describe('Table 样式和编码清单种子', () => {
     expect(result.manifest.style).toMatchObject({
       themeMode: 'light',
       defaults: {
-        defaultAppearance: { body: { content: { defaults: { style: { color: '#123456' } } } } },
+        defaultCellStyle: { body: { content: { defaults: { style: { color: '#123456' } } } } },
       },
       layers: [
         { kind: 'neutral', path: '$default/light' },
         {
           kind: 'source',
           path: '$spec/defaultTable',
-          defaults: { defaultAppearance: { body: { content: { defaults: { style: { color: '#123456' } } } } } },
+          defaults: { defaultCellStyle: { body: { content: { defaults: { style: { color: '#123456' } } } } } },
         },
       ],
     });
@@ -169,7 +169,7 @@ describe('Table 样式和编码清单种子', () => {
         type: 'table',
         id: 'header-provenance',
         defaultTable: {
-          defaultAppearance: {
+          defaultCellStyle: {
             columnHeader: { borders: { bottom: { kind: 'line', stroke: '#ffffff', width: 1 } } },
           },
         },

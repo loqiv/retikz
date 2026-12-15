@@ -19,13 +19,13 @@ const buildDetailColumn = (column: InputTableDetailColumn): IRTableDetailColumn 
  * @returns 深拷贝后的独立明细表格 IR
  */
 export const createDetailTableIR = (input: InputDetailTableConfig): IRDetailTable => {
-  const { dataRef, model, columns, header, ...root } = input;
+  const { dataReference, model, columns, header, ...root } = input;
   return {
     namespace: TABLE_NAMESPACE,
     type: TableType.Table,
     ...root,
     data: {
-      reference: dataRef,
+      reference: dataReference,
       ...(model === undefined ? {} : { model }),
     },
     structure: {

@@ -22,7 +22,7 @@ import {
   TableType,
   TableSchema,
 } from '../../src';
-import { resolveTableTransaction } from '../../src/pipeline/layout';
+import { compileTableTransaction } from '../../src/pipeline/layout';
 import { CLEAN_TABLE_DEFAULTS } from '../fixtures/clean-table-defaults';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
@@ -806,7 +806,7 @@ describe('Table 布局事务', () => {
             return context.raise(failure);
           },
         };
-        resolveTableTransaction(spec, {}, {}, tableContext);
+        compileTableTransaction(spec, {}, {}, tableContext);
 
         return { children: [] };
       },

@@ -27,7 +27,7 @@ type TableDetailColumnInput = Omit<IRTableDetailColumn, 'header'> & {
 };
 
 type DetailTableInput = Omit<IRTable, 'namespace' | 'type' | 'data' | 'structure'> & {
-  dataRef: string;
+  dataReference: string;
   model?: IRDataModel;
   columns: Array<TableDetailColumnInput>;
   header?: boolean;
@@ -58,7 +58,7 @@ const createManualTableIR = (input: ManualTableInput): IRTable;
 
 <DetailTable
   id="sales-table"
-  dataRef="sales"
+  dataReference="sales"
   data={rows}
   model={model}
   columns={[
@@ -111,13 +111,13 @@ type ManualTableProps = TableCommonProps & ManualTableInput;
 - custom structure/presentation definitions 仍作为三个组件共享的 lowering options；custom structure 本身只通过通用 `<Table spec>` 进入，不为每个 custom kind 生成 React 组件
 - standalone `onManifest` 存在时同步计算 artifact、再由 effect 按序列化内容去重通知；省略时不计算 sidecar
 - `composites` 是 nested Tier 2 的宿主逃生舱；standalone 合并为 `[...lowerTables(...), ...composites]` 后交 `<Layout>`，重复 namespace/type 由 Core registry fail-loud
-- 三个组件都实现 Tier 2 embeddable adapter，并复用 `resolveReactTableRuntime()` 与同一 render / contribute 实现；`DetailTable` / `ManualTable` 不能只在 render 中返回 `<Table>`，否则宿主在 render 前无法识别 embeddable adapter
+- 三个组件都实现 Tier 2 embeddable adapter，并复用 `buildReactTableRuntime()` 与同一 render / contribute 实现；`DetailTable` / `ManualTable` 不能只在 render 中返回 `<Table>`，否则宿主在 render 前无法识别 embeddable adapter
 - 嵌入态把 Table 参数与额外 `composites` 转成同一 Core provider contribution
 - standalone 与 embedded 都允许匿名 Table；显式模型 id 保留在 IR 中，不作为提供者参数的聚合 key。图元 ID 的重复诊断由 Core 编译器负责，不借用数据集冲突检测
 - `onManifest` 仅支持 standalone；嵌入 `<Layout>` 时 embeddable `contribute` 若看到该 prop 必须 fail-loud，并提示宿主对 spec 显式调用 `lowerTableWithArtifacts`
 - ReactNode 不进入 Table IR；alpha.1 不提供 JSX Cell children DSL
 
-三个组件通过 `resolveReactTableRuntime()` 归一 runtime input；`DetailTable` / `ManualTable` 分别调用 `createDetailTableIR()` / `createManualTableIR()`，组件不拥有 structure、layout 或 lowering 规则。
+三个组件通过 `buildReactTableRuntime()` 归一 runtime input；`DetailTable` / `ManualTable` 分别调用 `createDetailTableIR()` / `createManualTableIR()`，组件不拥有 structure、layout 或 lowering 规则。
 
 #### Embedded 多实例聚合
 
@@ -191,7 +191,7 @@ declare const renderTable: RenderTable;
 
 const spec = detailTable({
   id: 'sales-table',
-  dataRef: 'sales',
+  dataReference: 'sales',
   model,
   header: false,
   columns: [

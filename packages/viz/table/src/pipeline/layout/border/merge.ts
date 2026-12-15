@@ -1,4 +1,4 @@
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { TableBorderLine } from '../../../contract/manifest';
 import { RetikzTableError } from '../../../error';
@@ -54,7 +54,7 @@ const compareVisibleAtoms = (left: CompiledTableBorderAtom, right: CompiledTable
 };
 
 /** 将单个可见原子边段包装为未合并的边框线段 */
-const edgeOf = (atom: CompiledTableBorderAtom): TableBorderEdge => {
+const buildBorderEdge = (atom: CompiledTableBorderAtom): TableBorderEdge => {
   if (atom.winner.kind !== 'line') {
     throw new RetikzTableError(`table: visible Border Graph atom "${atom.key}" must have a line winner`);
   }
@@ -100,7 +100,7 @@ export const mergeTableBorderAtoms = (
     }
   }
   if (!alreadySorted) visible.sort(compareVisibleAtoms);
-  if (mode === 'separate') return visible.map(edgeOf);
+  if (mode === 'separate') return visible.map(buildBorderEdge);
 
   let hasHorizontal = false;
   let hasVertical = false;
@@ -127,7 +127,7 @@ export const mergeTableBorderAtoms = (
 
   const mutableEdges: Array<MutableBorderEdge> = [];
   for (const atom of visible) {
-    const next = edgeOf(atom);
+    const next = buildBorderEdge(atom);
 
     const previous = mutableEdges.at(-1);
     if (previous === undefined) {
@@ -148,7 +148,7 @@ export const mergeTableBorderAtoms = (
       previous.end.y === next.start.y &&
       isMergeableSolidStyle(previous.style) &&
       isMergeableSolidStyle(next.style) &&
-      jsonStructuralEquals(previous.style, next.style) &&
+      isJsonStructurallyEqual(previous.style, next.style) &&
       (perpendicularVertices === undefined || !perpendicularVertices.get(opposite)?.has(vertexKey(previous.end)));
     if (!canMerge) {
       mutableEdges.push({

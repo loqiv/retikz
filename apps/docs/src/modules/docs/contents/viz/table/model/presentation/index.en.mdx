@@ -40,10 +40,10 @@ Both paths produce one Core child in source-Cell canonical order and retain only
 
 A custom formatter only performs scalar-to-scalar conversion, and its output must remain a JSON scalar. Presentation owns scalar-to-Core-child conversion:
 
-| Definition                   | Callback input                                                                                                                          | Output              |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `CellFormatterDefinition`    | `value: IRDataScalarValue`<br />`context: TableCellContext`                                                                             | JSON scalar         |
-| `CellPresentationDefinition` | `rawValue: IRDataScalarValue`<br />`value: IRDataScalarValue`<br />`context: TableCellContext`<br />`appearance: IRTableCellAppearance` | JSON-safe `IRChild` |
+| Definition                   | Callback input                                                                                                                     | Output              |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `CellFormatterDefinition`    | `value: IRDataScalarValue`<br />`context: TableCellContext`                                                                        | JSON scalar         |
+| `CellPresentationDefinition` | `rawValue: IRDataScalarValue`<br />`value: IRDataScalarValue`<br />`context: TableCellContext`<br />`appearance: IRTableCellStyle` | JSON-safe `IRChild` |
 
 `context` always contains canonical address, roles, and provenance. Cell, row, and column ids appear only when an author or Structure supplied them. Presentation `value` is the formatter output, while `rawValue` preserves the original value for rules, diagnostics, and domain semantics. `appearance` already merges preset defaults, encodings, and rules.
 

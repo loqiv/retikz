@@ -35,7 +35,7 @@ const cleanTableTheme = defineTableTheme({
   name: 'clean',
   resolve: () => ({
     defaults: {
-      defaultAppearance: {
+      defaultCellStyle: {
         body: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
         columnHeader: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
       },
@@ -100,7 +100,7 @@ describe('Table React 元件', () => {
       structure: { kind: 'fixture' },
     };
     const detailSpec = createDetailTableIR({
-      dataRef: 'people',
+      dataReference: 'people',
       header: false,
       columns: [{ id: 'name', field: 'name' }],
     });
@@ -169,7 +169,7 @@ describe('Table React 元件', () => {
   it('保持 DetailTable 和 ManualTable 编写与共享普通构造函数相同', () => {
     const detailProps = {
       id: 'people-table',
-      dataRef: 'people',
+      dataReference: 'people',
       rows: [{ name: 'Ada' }],
       header: false,
       columns: [{ id: 'name', field: 'name', header: 'Name' }],
@@ -184,7 +184,7 @@ describe('Table React 元件', () => {
     expect(detailContribution.node).toEqual(
       createDetailTableIR({
         id: 'people-table',
-        dataRef: 'people',
+        dataReference: 'people',
         header: false,
         columns: [{ id: 'name', field: 'name', header: 'Name' }],
       }),
@@ -201,7 +201,7 @@ describe('Table React 元件', () => {
       DetailTable,
       {
         id: 'detail',
-        dataRef: 'people',
+        dataReference: 'people',
         rows: [],
         columns: [{ id: 'name', field: 'name' }],
       },
@@ -237,7 +237,7 @@ describe('Table React 元件', () => {
         <Table spec={manualSpec('generic')} />
         <DetailTable
           id="detail"
-          dataRef="people"
+          dataReference="people"
           rows={[{ name: 'Grace' }]}
           header={false}
           columns={[{ id: 'name', field: 'name' }]}
@@ -328,7 +328,7 @@ describe('Table React 元件', () => {
     expect(() =>
       inputOf(DetailTable, {
         id: 'detail-style',
-        dataRef: 'people',
+        dataReference: 'people',
         rows: [],
         columns: [{ id: 'name', field: 'name' }],
         containerStyle,

@@ -90,7 +90,7 @@ const assertBorderLine = (line: TableBorderLine): void => {
 };
 
 /** 校验并规范化单条边框候选的优先级、默认值溯源及完整线条样式 */
-const resolveBorderCandidate = (candidate: TableBorderCandidateResolution): TableBorderCandidateResolution => {
+const parseBorderCandidate = (candidate: TableBorderCandidateResolution): TableBorderCandidateResolution => {
   const kind = candidateKindOf(candidate);
   if (kind !== 'none' && kind !== 'line') {
     throw new RetikzTableError('table: Border candidate kind must be none or line');
@@ -473,20 +473,20 @@ export const buildTableBorderGraph = (input: InputTableBorderGraph): TableBorder
     throw new RetikzTableError('table: Border Graph mode must be collapse or separate');
   }
 
-  const resolveCandidates = (candidates: Readonly<Partial<Record<TableBorderSide, TableBorderCandidateResolution>>>) =>
-    Object.fromEntries(
-      Object.entries(candidates).map(([side, candidate]) => [side, resolveBorderCandidate(candidate)]),
-    );
+  const parseBorderCandidates = (
+    candidates: Readonly<Partial<Record<TableBorderSide, TableBorderCandidateResolution>>>,
+  ) =>
+    Object.fromEntries(Object.entries(candidates).map(([side, candidate]) => [side, parseBorderCandidate(candidate)]));
   const { outer, horizontal, vertical } = input.defaults;
   const resolvedInput: InputTableBorderGraph = {
     ...input,
     defaults: {
-      ...(outer === undefined ? {} : { outer: resolveCandidates(outer) }),
-      ...(horizontal === undefined ? {} : { horizontal: resolveBorderCandidate(horizontal) }),
-      ...(vertical === undefined ? {} : { vertical: resolveBorderCandidate(vertical) }),
+      ...(outer === undefined ? {} : { outer: parseBorderCandidates(outer) }),
+      ...(horizontal === undefined ? {} : { horizontal: parseBorderCandidate(horizontal) }),
+      ...(vertical === undefined ? {} : { vertical: parseBorderCandidate(vertical) }),
     },
     cells: input.cells.map(cell =>
-      cell.borders === undefined ? cell : { ...cell, borders: resolveCandidates(cell.borders) },
+      cell.borders === undefined ? cell : { ...cell, borders: parseBorderCandidates(cell.borders) },
     ),
   };
   const { cells, occupancy } = buildOccupancy(input.rows.length, input.columns.length, resolvedInput.cells);

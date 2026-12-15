@@ -6,7 +6,7 @@ import { array, discriminatedUnion, enum as zodEnum, literal, never, number, str
 
 import { TableVisualChannel } from '../../schemas';
 
-const strictlyIncreasingEdges = (edges: ReadonlyArray<number>): boolean =>
+const areEdgesStrictlyIncreasing = (edges: ReadonlyArray<number>): boolean =>
   edges.every((edge, index) => index === 0 || edge > edges[index - 1]);
 
 const TableLegendDescriptorBaseSchema = strictObject({
@@ -34,7 +34,7 @@ export const TableLegendDescriptorSchema: ZodType<ZodInfer<typeof TableLegendDes
     }),
   ])
     .superRefine((descriptor, context) => {
-      if (descriptor.edges !== undefined && !strictlyIncreasingEdges(descriptor.edges)) {
+      if (descriptor.edges !== undefined && !areEdgesStrictlyIncreasing(descriptor.edges)) {
         context.addIssue({ code: 'custom', path: ['edges'], message: 'edges must be strictly increasing' });
       }
 

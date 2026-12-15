@@ -13,7 +13,7 @@ import type {
   ZodType,
 } from 'zod';
 
-import { TableAppearanceDefaultsSchema } from './appearance';
+import { TableStyleDefaultsSchema } from './appearance';
 import { TABLE_NAMESPACE, TableType } from './constants';
 import { TableCellVisualEncodingSchema } from './encoding';
 import { TableLayoutSchema } from './layout';
@@ -41,7 +41,7 @@ const TableBaseSchema = CompositeBaseSchema.extend({
   defaultCellLayout: TableCellLayoutDefaultsSchema.optional().describe(
     'Padding defaults for existing body and column-header Cells; explicit Cell padding wins.',
   ),
-  defaultAppearance: TableAppearanceDefaultsSchema.optional().describe(
+  defaultCellStyle: TableStyleDefaultsSchema.optional().describe(
     'Sparse appearance defaults for existing body and column-header Cells.',
   ),
   layout: TableLayoutSchema.optional().describe(
@@ -133,7 +133,7 @@ type TableBaseShape = {
   id: ZodOptional<typeof NonBlankStringSchema>;
   key: typeof CompositeBaseSchema.shape.key;
   defaultCellLayout: ZodOptional<typeof TableCellLayoutDefaultsSchema>;
-  defaultAppearance: ZodOptional<typeof TableAppearanceDefaultsSchema>;
+  defaultCellStyle: ZodOptional<typeof TableStyleDefaultsSchema>;
   layout: ZodOptional<typeof TableLayoutSchema>;
   meta: ZodOptional<typeof JsonObjectSchema>;
   rules: ZodOptional<ZodArray<typeof TableCellRuleSchema>>;

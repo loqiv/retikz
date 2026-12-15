@@ -14,10 +14,10 @@ import {
   DEFAULT_TRANSFORM_CONTEXT,
   describeDataTransformInput,
   resolveDataRows,
-  resolveDataExecution,
+  mergeDataExecution,
   resolveDataTransforms,
   resolveFieldTypes,
-  resolveFieldPath,
+  readFieldPath,
   resolveFormatRegistry,
   resolveTransformRegistry,
   resolveTransformImplementationRegistry,
@@ -95,7 +95,7 @@ const tableRowsResult = (
       const declared = declaredByName.get(name);
       const type =
         declared?.type ??
-        (declared?.format !== undefined || rows.some(row => resolveFieldPath(row, name) != null)
+        (declared?.format !== undefined || rows.some(row => readFieldPath(row, name) != null)
           ? formats.fieldTypeMap.get(name)
           : undefined);
 
@@ -117,7 +117,7 @@ const assertTableDataScope = (spec: IRTable): void => {
 };
 
 /** 在同步路径中校验并执行内置数据格式解析与数据变换 */
-const resolveTableDataImpl = (
+const prepareTableDataFromSource = (
   spec: IRTable,
   datasets: ExternalDatasets,
   options: TableDataOptions = {},
@@ -152,7 +152,7 @@ const resolveTableDataImpl = (
   }
 
   for (const declaration of spec.transform) {
-    if (resolveDataExecution(undefined, spec.dataExecution, declaration.dataExecution).mode !== 'builtin')
+    if (mergeDataExecution(undefined, spec.dataExecution, declaration.dataExecution).mode !== 'builtin')
       throw new RetikzTableError('Table external/hybrid transforms require async processing');
   }
 
@@ -191,7 +191,7 @@ const resolveTableDataImpl = (
 };
 
 /** 预检全部异步数据准备阶段并返回单次执行句柄 */
-const prepareTableDataImpl = async <TSource = never>(
+const prepareTableDataAsyncCore = async <TSource = never>(
   spec: IRTable,
   request: TableDataPreparationOptions<TSource>,
   options: TableDataOptions = {},
@@ -306,13 +306,13 @@ const tableDataError = (spec: IRTable, cause: unknown): RetikzTableError =>
  * @returns 已规范化的数据结果；表格未绑定数据，或仅使用原始数据且无需格式解析与变换时返回 `undefined`
  * @throws {RetikzTableError} 当数据集缺失、未绑定数据却声明变换、包含需异步执行的外部/混合变换或数据校验失败时抛出
  */
-export const resolveTableData = (
+export const prepareTableDataSync = (
   spec: IRTable,
   datasets: ExternalDatasets,
   options: TableDataOptions = {},
 ): DataTransformResult | undefined => {
   try {
-    return resolveTableDataImpl(spec, datasets, options);
+    return prepareTableDataFromSource(spec, datasets, options);
   } catch (cause) {
     throw tableDataError(spec, cause);
   }
@@ -333,7 +333,7 @@ export const prepareTableData = async <TSource = never>(
   options: TableDataOptions = {},
 ): Promise<TableDataPreparation> => {
   try {
-    const preparation = await prepareTableDataImpl(spec, request, options);
+    const preparation = await prepareTableDataAsyncCore(spec, request, options);
     return {
       execute: async () => {
         try {

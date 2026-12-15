@@ -10,14 +10,14 @@ describe('默认 Table 默认 Source', () => {
 
       expect(TableDefaultsSchema.parse(defaults)).toEqual(defaults);
       expect(Object.isFrozen(defaults)).toBe(false);
-      expect(Object.isFrozen(defaults.defaultAppearance)).toBe(false);
+      expect(Object.isFrozen(defaults.defaultCellStyle)).toBe(false);
       expect(Object.isFrozen(defaults.defaultVisual?.sequential)).toBe(false);
     }
   });
 
   it('保留可观察的默认值', () => {
     expect(cloneTableBaselineDefaults(ThemeMode.Light)).toMatchObject({
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           background: { fill: '#ffffff', fillOpacity: 1 },
           content: { defaults: { style: { color: '#18181b' } } },

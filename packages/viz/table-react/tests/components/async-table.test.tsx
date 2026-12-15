@@ -46,7 +46,7 @@ describe('Table 客户端准备', () => {
       ],
     });
     const spec = detailTable({
-      dataRef: 'rows',
+      dataReference: 'rows',
       model: [{ name: 'value', type: 'continuous' }],
       header: false,
       columns: [{ id: 'ratio', field: 'ratio' }],
@@ -61,7 +61,7 @@ describe('Table 客户端准备', () => {
       <Table spec={spec} preparedData={preparedData} />
     ) : (
       <DetailTable
-        dataRef="rows"
+        dataReference="rows"
         model={spec.data.model}
         columns={spec.structure.columns}
         header={false}

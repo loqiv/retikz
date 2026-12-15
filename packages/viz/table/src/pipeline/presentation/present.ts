@@ -5,7 +5,7 @@ import { assertPlainDataContainers } from '@retikz/foundation';
 import type { AnyCellPresentationDefinition, InputCellPresentation } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { requireCellPresentationDefinition } from '../../providers';
-import type { IRTableCellContentStyle, IRTablePresentationRef } from '../../schemas';
+import type { IRTableCellContentStyle, IRTablePresentationReference } from '../../schemas';
 import { BuiltinTableCellPresentation } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 
@@ -73,7 +73,7 @@ const EMPTY_PRESENTATION_OPTIONS = Object.freeze({});
  */
 export const presentCellValue = (
   input: InputCellPresentation,
-  presentation: DeepReadonly<IRTablePresentationRef>,
+  presentation: DeepReadonly<IRTablePresentationReference>,
   registry: ReadonlyMap<string, AnyCellPresentationDefinition>,
   optionsCache?: Map<string, WeakMap<object, unknown>>,
 ): IRChild => {

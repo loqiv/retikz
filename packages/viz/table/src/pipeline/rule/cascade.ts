@@ -4,7 +4,7 @@ import { mergeGraphicStyle, mergeArrowDefaults, mergeNodeLabelDefaults } from '@
 import type { TableCellAppearanceTracePath, TableCellPlanSource } from '../../contract';
 import { TableCellAppearanceTracePathSchema } from '../../contract';
 import { RetikzTableError } from '../../error';
-import type { IRTableCellAppearance } from '../../schemas';
+import type { IRTableCellStyle } from '../../schemas';
 import type { TableCellAppearanceTrace } from './types';
 
 const CONTENT_ATOMIC_FIELDS = [
@@ -31,7 +31,7 @@ type MutableAppearanceTrace = Partial<Record<TableCellAppearanceTracePath, Table
 const VALID_TRACE_PATHS: ReadonlySet<string> = new Set(TableCellAppearanceTracePathSchema.options);
 
 /** 校验并收窄外观溯源路径到规范叶路径枚举 */
-const tracePathOf = (path: string): TableCellAppearanceTracePath => {
+const parseAppearanceTracePath = (path: string): TableCellAppearanceTracePath => {
   if (!VALID_TRACE_PATHS.has(path)) {
     throw new RetikzTableError(`table: invalid cell appearance trace path "${path}"`);
   }
@@ -48,7 +48,7 @@ const removeTraceSubtree = (trace: MutableAppearanceTrace, path: string): void =
 
 /** 写入单个外观叶路径的胜出者来源 */
 const setTrace = (trace: MutableAppearanceTrace, path: string, source: TableCellPlanSource): void => {
-  trace[tracePathOf(path)] = source;
+  trace[parseAppearanceTracePath(path)] = source;
 };
 
 /**
@@ -60,13 +60,13 @@ const setTrace = (trace: MutableAppearanceTrace, path: string, source: TableCell
  * @returns 新外观对象与更新后的逐叶溯源
  */
 export const cascadeTableCellAppearance = (
-  appearance: IRTableCellAppearance,
+  appearance: IRTableCellStyle,
   currentTrace: TableCellAppearanceTrace,
-  patch: IRTableCellAppearance,
+  patch: IRTableCellStyle,
   source: TableCellPlanSource,
   captureTraces = true,
-): Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }> => {
-  const next: IRTableCellAppearance = { ...appearance };
+): Readonly<{ appearance: IRTableCellStyle; trace: TableCellAppearanceTrace }> => {
+  const next: IRTableCellStyle = { ...appearance };
   const trace: MutableAppearanceTrace =
     captureTraces || patch.borders !== undefined ? { ...currentTrace } : currentTrace;
 
@@ -98,7 +98,7 @@ export const cascadeTableCellAppearance = (
       }
     }
 
-    next.background = background as IRTableCellAppearance['background'];
+    next.background = background as IRTableCellStyle['background'];
   }
 
   if (patch.content !== undefined) {

@@ -7,7 +7,7 @@ describe('Table Vanilla 简单编写', () => {
   it('detail 和 manual 辅助函数委托共享 Table 构造器且不修改输入', () => {
     const detailInput = {
       id: 'people',
-      dataRef: 'people',
+      dataReference: 'people',
       header: false,
       columns: [{ id: 'name', field: 'name', header: 'Name' }],
     };

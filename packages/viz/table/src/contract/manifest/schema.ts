@@ -14,7 +14,7 @@ import type { infer as ZodInfer, RefinementCtx, ZodArray, ZodEnum, ZodOptional }
 import {
   TableCellLocationSchema,
   TableCellRoleSchema,
-  TableCellAppearanceSchema,
+  TableCellStyleSchema,
   TableDefaultsSchema,
   TableLineBorderSchema,
   TableVisualChannel,
@@ -40,7 +40,7 @@ const defaultsPathOfAppearanceTrace = (
   tracePath: string,
 ): Array<string> => {
   const location = cell.location === 'columnHeader' ? 'columnHeader' : 'body';
-  return ['defaultAppearance', location, ...tracePath.split('/').filter(Boolean)];
+  return ['defaultCellStyle', location, ...tracePath.split('/').filter(Boolean)];
 };
 
 /** 校验单元格默认外观溯源指向实际生效的默认来源层 */
@@ -90,7 +90,7 @@ const refineBorderDefaultsProvenance = (
       );
       const location = cell?.location === 'columnHeader' ? 'columnHeader' : 'body';
 
-      return ['defaultAppearance', location, 'borders', source.side];
+      return ['defaultCellStyle', location, 'borders', source.side];
     }
 
     return source.scope === 'outer' ? ['layout', 'borders', 'outer', source.side] : ['layout', 'borders', source.scope];
@@ -436,7 +436,7 @@ export const TableCellManifestEntrySchema = strictObject({
   presentationName: NonBlankStringSchema.optional().describe('Executed presentation name for value Cells.'),
   matchedRuleIndices: array(NonNegativeIntegerSchema).describe('Ordered matched root rule indices.'),
   encodingIds: array(NonBlankStringSchema).describe('Ordered visual encodings that produced a Cell color.'),
-  appearance: TableCellAppearanceSchema.describe('Resolved Cell appearance consumed by layout.'),
+  appearance: TableCellStyleSchema.describe('Resolved Cell appearance consumed by layout.'),
   appearanceTrace: array(
     strictObject({
       path: TableCellAppearanceTracePathSchema.describe('Canonical appearance leaf path.'),

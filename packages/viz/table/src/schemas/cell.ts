@@ -6,8 +6,8 @@ import { array, boolean, discriminatedUnion, enum as zodEnum, literal, number, s
 import type { infer as ZodInfer } from 'zod';
 
 import { TableCellBordersSchema } from './border';
-import { TableFormatterRefSchema } from './formatter';
-import { TablePresentationRefSchema } from './presentation';
+import { TableFormatterReferenceSchema } from './formatter';
+import { TablePresentationReferenceSchema } from './presentation';
 
 /** Cell 在表格语义区域中的位置 */
 export const TableCellLocation = {
@@ -147,10 +147,10 @@ export const TableCellLayoutSchema = strictObject({
 export const TableCellValuePayloadSchema = strictObject({
   kind: literal(TableCellPayloadKind.Value).describe('Discriminator for a scalar value Cell payload.'),
   value: ScalarValueSchema.describe('JSON scalar value presented as Core content at runtime.'),
-  formatter: TableFormatterRefSchema.optional().describe(
+  formatter: TableFormatterReferenceSchema.optional().describe(
     'Optional formatter provider reference. Omitted fields use the built-in identity formatter.',
   ),
-  presentation: TablePresentationRefSchema.optional().describe(
+  presentation: TablePresentationReferenceSchema.optional().describe(
     'Optional presentation provider reference. Omitted fields use the built-in text presentation.',
   ),
 }).describe('Scalar value Cell payload resolved through the presentation registry.');
@@ -184,10 +184,10 @@ const manualTableCellSharedShape = {
 export const ManualTableValueCellSchema = strictObject({
   ...manualTableCellSharedShape,
   value: ScalarValueSchema.describe('JSON scalar value presented as Core content at runtime.'),
-  formatter: TableFormatterRefSchema.optional().describe(
+  formatter: TableFormatterReferenceSchema.optional().describe(
     'Optional formatter provider reference. Omitted fields use the built-in identity formatter.',
   ),
-  presentation: TablePresentationRefSchema.optional().describe(
+  presentation: TablePresentationReferenceSchema.optional().describe(
     'Optional presentation provider reference. Omitted fields use the built-in text presentation.',
   ),
 }).describe('Manual Table Cell authored from a scalar value.');
