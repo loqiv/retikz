@@ -19,7 +19,7 @@ PowerShell: `.\node_modules\.bin\retikz.cmd`. Render only requested formats (`.p
 
 ## Diagnose a problem
 
-- **Unknown field:** follow the receipt's JSON Pointer into the original IR. An absent path is not a root pointer. Query only that branch with `retikz schema <package> <component> --path <field>`. Depth defaults to 1.
+- **Unknown field:** follow the receipt's JSON Pointer into the original IR. An absent path is not a root pointer. Query the specific component with `retikz schema <package> <component> --path <field> --json` (depth 1). Resolve local `$ref` from `data.schema`, not the receipt root. Reuse the result before querying again.
 - **Unavailable output:** run `retikz doctor --json`. Native Canvas provides PNG and accurate text metrics. With `data.measurer: "fallback"`, SVG uses estimated metrics. For PNG or native metrics, install the matching optional dependencies and recheck.
 
 Render accepts `--theme light|dark` (or another registered theme), PNG also accepts `--dpr` and `--bg`. Use `-` for UTF-8 JSON on stdin.

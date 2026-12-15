@@ -45,6 +45,8 @@ retikz schema core scene --depth 0
 
 `--path` 使用 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；`--depth` 只统计展开的对象属性层级。有限深度视图用于探索，不替代 `validate`。
 
+给 Agent 查节点动画时，优先用 `retikz schema core node --path animations --json`。从 `scene` 查 `children.animations` 会同时返回多种子元素的分支。紧凑回执中的本地引用从 `data.schema` 解析。
+
 </DocStep>
 <DocStep title="准备 JSON IR">
 

@@ -9,6 +9,7 @@ import { createLayoutProbeRecoverableError, RetikzCoreError, RetikzCoreErrorCode
 import { SceneReconciler } from '@retikz/reconciler';
 import { assert, expect, onTestFinished, test, vi } from 'vitest';
 
+import { selectSchema } from '../src/core/schema-query.js';
 import {
   isRetikzCliError,
   prepareDiagram,
@@ -114,6 +115,72 @@ test('schema path selects author fields and depth counts visible property levels
   for (const depth of ['-1', '1.5', '', 'abc']) await cli([...node, '--depth', depth], 2);
   await cli(['schema', 'core', '--path', 'style'], 2);
   await cli(['doctor', '--depth', '1'], 2);
+});
+
+test('bounded schema receipts share animation items without merging branches or losing descriptions', async () => {
+  const args = ['schema', 'core', 'scope', '--path', 'children.animations'];
+  const query = async (flags: Array<string>) => {
+    let output = '';
+    const code = await run([...args, ...flags], {
+      stdin: Readable.from([]),
+      stdout: text => {
+        output += text;
+      },
+      stderr: assert.fail,
+    });
+    expect(code).toBe(0);
+    return output;
+  };
+  const compact = await query(['--json']);
+  expect(compact.length).toBeLessThanOrEqual(8_000);
+  const { data } = JSON.parse(compact);
+  expect(JSON.parse(await query([]))).toEqual(data);
+  const view = data.schema;
+  const ref = view.anyOf[0].items.$ref;
+  expect(ref).toMatch(/^#\/\$defs\//);
+  expect(view.$defs[ref.slice('#/$defs/'.length)].oneOf).toHaveLength(6);
+  const branches = [];
+  for (const name of ['node', 'path', 'scope']) {
+    const { schema } = (await cli(['schema', 'core', name, '--path', 'animations'])).data;
+    assert.isString(schema.description);
+    branches.push({ description: schema.description, items: { $ref: ref } });
+  }
+  expect(view.anyOf).toMatchObject(branches);
+});
+
+test('bounded sharing preserves recursive targets, property depth, repeated alternatives and literal data', () => {
+  const value = {
+    type: 'string',
+    description: 'A shared field with enough detail to warrant a local schema definition.',
+  };
+  const child = { $ref: '#/$defs/child' };
+  const root = {
+    $defs: { child: { type: 'object', properties: { value, next: child } } },
+    oneOf: [child, child],
+    examples: [value, value],
+  };
+  const original = structuredClone(root);
+  const view = selectSchema(root, undefined, 2);
+  assert.ok(view?.$defs);
+  expect(Object.values(view.$defs)).toEqual([value]);
+  const field = { $ref: '#/$defs/' + Object.keys(view.$defs)[0] };
+  expect(view.oneOf).toEqual(
+    [0, 1].map(index => ({
+      type: 'object',
+      properties: { value: field, next: { $ref: '#/oneOf/' + index } },
+    })),
+  );
+  expect(view.examples).toEqual(original.examples);
+  const nested = selectSchema(
+    { $defs: root.$defs, properties: { direct: child, wrapped: { properties: { child } } } },
+    undefined,
+    2,
+  );
+  expect(nested?.properties).toEqual({
+    direct: { type: 'object', properties: { value, next: { $ref: '#/properties/direct' } } },
+    wrapped: { properties: { child: { type: 'object' } } },
+  });
+  expect(selectSchema(root, undefined, 0)).toEqual(original);
 });
 
 test('stdin, file and programmatic SVG agree; IR failure preserves the previous file', async () => {

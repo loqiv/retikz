@@ -15,10 +15,83 @@ export type JsonSchemaObject = {
   [key: string]: unknown;
 };
 
+type SchemaBranch = {
+  node: JsonSchemaObject;
+  replace: (reference: JsonSchemaObject) => void;
+  reference?: JsonSchemaObject;
+};
+
+const UNION_KEYWORDS = ['anyOf', 'oneOf', 'allOf'] as const;
+
+const ARRAY_KEYWORDS = [...UNION_KEYWORDS, 'prefixItems', 'items'] as const;
+
+/** 为两处引用、定义名和包装留出空间，短标量直接内联 */
+const MIN_SHARED_SCHEMA_LENGTH = 80;
+
 const asObject = (schema: boolean | JsonSchemaObject): JsonSchemaObject =>
   typeof schema === 'boolean' ? (schema ? {} : { not: {} }) : schema;
 
-const UNION_KEYWORDS = ['anyOf', 'oneOf', 'allOf'] as const;
+/** 只遍历视图中的子 Schema，不处理 default、enum 等关键字里的作者数据 */
+const visitSchemaChildren = (
+  node: JsonSchemaObject,
+  visit: (child: JsonSchemaObject, replace: SchemaBranch['replace']) => void,
+) => {
+  for (const key of ARRAY_KEYWORDS) {
+    const children = node[key];
+    if (Array.isArray(children)) {
+      children.forEach((child, index) => {
+        if (typeof child === 'object')
+          visit(child, reference => {
+            children[index] = reference;
+          });
+      });
+    }
+  }
+  const fields = node.properties;
+  if (fields) {
+    for (const [key, child] of Object.entries(fields)) {
+      if (typeof child === 'object')
+        visit(child, reference => {
+          fields[key] = reference;
+        });
+    }
+  }
+  for (const key of ['items', 'additionalProperties', 'propertyNames'] as const) {
+    const child = node[key];
+    if (typeof child === 'object' && !Array.isArray(child))
+      visit(child, reference => {
+        node[key] = reference;
+      });
+  }
+};
+
+/** 共享投影后完全相同的子树。先比较父节点，避免把重复父节点内的每个字段再拆成定义 */
+const shareSchemaBranches = (view: JsonSchemaObject): JsonSchemaObject => {
+  const branchMap = new Map<string, SchemaBranch>();
+  const definitions: Record<string, JsonSchemaObject> = {};
+  let definitionCount = 0;
+  const visit = (node: JsonSchemaObject, replace: SchemaBranch['replace']) => {
+    // 在替换子节点之前取完整投影，注解和递归回边的绝对指针也必须一致。
+    const key = JSON.stringify(node);
+    if (key.length < MIN_SHARED_SCHEMA_LENGTH) return;
+    const first = branchMap.get(key);
+    if (!first) {
+      branchMap.set(key, { node, replace });
+      visitSchemaChildren(node, visit);
+      return;
+    }
+    if (!first.reference) {
+      const name = String(definitionCount++);
+      definitions[name] = first.node;
+      first.reference = { $ref: '#/$defs/' + name };
+      first.replace(first.reference);
+    }
+    replace(first.reference);
+  };
+  visitSchemaChildren(view, visit);
+  if (definitionCount) view.$defs = definitions;
+  return view;
+};
 
 /** Select an author property, following local references without charging a property level. */
 export function selectSchema(
@@ -141,5 +214,5 @@ export function selectSchema(
     if (reference) ancestorMap.delete(reference);
     return result;
   }
-  return buildSchemaView(selected, depth, '#');
+  return shareSchemaBranches(buildSchemaView(selected, depth, '#'));
 }

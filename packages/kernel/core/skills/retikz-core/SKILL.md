@@ -79,6 +79,6 @@ For Canvas use `-o result.png` instead of the SVG output and omit XML checks. On
 
 ## Only if needed
 
-See the [manifest](manifest.json) for unknown components. Query missing fields once with `retikz schema core <component> --path <field>`, not the whole scene.
+See the [manifest](manifest.json) for unknown components. Query missing fields once with `retikz schema core <component> --path <field> --json`. Prefer the known component (e.g. `node --path animations` over `scene --path children.animations`). Resolve local `$ref` within `data.schema`.
 
 For missing patterns: [curves and fills](examples/path-steps.json), [shared styles and waypoints](examples/showcase.json), [computed routes](scripts/generate-scene.js).
