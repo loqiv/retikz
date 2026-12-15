@@ -11,12 +11,22 @@
 | [单元测试](../../test/feature/unit-tests.md) | 所有包                              | 从主要公开行为反查正常与边界用例、结果断言和功能测试发现配置                                                                  |
 | [性能测试](../../test/performance/SKILL.md)  | 所有包                              | 代表性工作负载覆盖主要计算或执行路径，测量边界明确，仓库或包级入口能发现；不要求同名 bench 脚本                               |
 | [Evals](../../test/eval/SKILL.md)            | 拥有可供作者生成 JSON 的输入 Schema | 从公开导出和内置注册表反查命名 Schema、定义参数的直接或嵌套断言、题集装配与离线自检；仅复用、转出或提供基础标量校验不重复建题 |
+| [Schema 查询输出预算](#schema-查询输出预算)  | 通过 CLI 提供 Schema 查询的包       | 核对各路径单层输出长度、超限后的下钻方式和 CLI 运行时保护                                                                     |
 | Skills                                       | 接入 CLI 的包                       | 核对随包技能的入口、用法、示例与当前命令一致，发布清单包含技能；区分源码可见和安装可用                                        |
 | [Tasks](../../test/task/SKILL.md)            | 接入 CLI 的包                       | 包内有面向用户目标的题目、验收依据和测试重点，能通过安装版 CLI 与授权技能完成；示例不替代盲测题                               |
 
 CLI 接入看用户能否通过 CLI 直接使用该包负责的命令、领域输入或可选能力。核对[注册入口](../../../../packages/_tooling/cli/src/core/registry.ts)及实际执行分支，不只查依赖表或 schema 命令。CLI 自身负责流程题，领域包负责能力题。
 
-以 [Kernel 职责](../../../../packages/kernel/AGENTS.md)为例：八包均需单测和性能测试。Core 拥有作者 IR 且接入 CLI，五项均需；[TeX](../../../../packages/_tooling/cli/src/tex.ts) 提供可选排版，需 Skills 和 Tasks，公式输入由 Core 评估。[Foundation](../../../../packages/kernel/foundation/src/schema.ts) 的通用值 Schema 不构成独立作者任务；CLI 内部调用 Reconciler、Render 不等于两包各自提供 CLI 领域入口。
+Evals 有模型评测结果时，核对高正确率项的 [`describe` 精简分析](../../test/eval/analysis.md#describe-精简候选)：能否缩短或删除冗余描述，减少完整输入字符数；保留改动须有同条件对照证据，不能仅凭高分删减。
+
+以 [Kernel 职责](../../../../packages/kernel/AGENTS.md)为例：八包均需单测和性能测试。Core 拥有作者 IR 且通过 CLI 提供 Schema 查询，以上各项均需；[TeX](../../../../packages/_tooling/cli/src/tex.ts) 提供可选排版，需 Skills 和 Tasks，公式输入由 Core 评估。[Foundation](../../../../packages/kernel/foundation/src/schema.ts) 的通用值 Schema 不构成独立作者任务；CLI 内部调用 Reconciler、Render 不等于两包各自提供 CLI 领域入口。
+
+### Schema 查询输出预算
+
+分别按普通输出和 `--json` 完整序列化字符串的 JavaScript `.length` 计量（含缩进、回执和末尾换行），不按 Token 估算。
+
+- **领域包单层检查**：从每个 Schema 根节点递归遍历可查询的 `--path`，覆盖数组和联合分支，遇到循环引用停止重复展开。每处按 `--depth 1` 检查：≤ 8,000 正常，8,001～16,000 警告，> 16,000 判 FAIL。记录超限路径、输出格式和长度，核对能否继续下钻获取详情。
+- **CLI 运行时保护**：任意深度（含 `--depth 0` 全量查询）超过 32,000 时不得直接向终端输出全文或截断 JSON，应提示缩小查询范围或导出文件。写入文件的 Schema 正文不受此限。
 
 ## 机制接入（Mechanism Integration）
 
