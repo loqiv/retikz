@@ -48,6 +48,19 @@ type MergeDefinitionOptions<TDefinition> = Readonly<{
   keyOf: (definition: TDefinition) => string;
 }>;
 
+let defaultGraphRegistries: GraphDefinitionRegistries | undefined;
+
+const hasCustomGraphDefinitions = (options: GraphDefinitionOptions): boolean =>
+  Boolean(
+    options.entityRoles?.length ||
+    options.entityKinds?.length ||
+    options.entityPredicates?.length ||
+    options.relationRoles?.length ||
+    options.relationKinds?.length ||
+    options.relationPredicates?.length ||
+    options.graphThemeDefinitions?.length,
+  );
+
 /**
  * 按注册键合并多组定义，相同对象引用自动去重，不同引用视为冲突
  * @template TDefinition 待合并的扩展定义类型
@@ -139,6 +152,26 @@ export const mergeGraphDefinitionOptions = (
  * @throws {RetikzGraphError} 存在重复注册、缺失引用或冲突方向定义时抛出对应错误码
  */
 export const resolveGraphDefinitionOptions = (options: GraphDefinitionOptions = {}): GraphDefinitionRegistries => {
+  if (!hasCustomGraphDefinitions(options)) {
+    if (defaultGraphRegistries !== undefined) return defaultGraphRegistries;
+    const entityRoles = resolveEntityRoleRegistry();
+    const entityKinds = resolveEntityKindRegistry(undefined, entityRoles);
+    const entityPredicates = resolveEntityPredicateRegistry(undefined, entityRoles, entityKinds);
+    const relationRoles = resolveRelationRoleRegistry();
+    const relationKinds = resolveRelationKindRegistry(undefined, relationRoles);
+    const relationPredicates = resolveRelationPredicateRegistry(undefined, relationRoles, relationKinds);
+    defaultGraphRegistries = {
+      entityRoles,
+      entityKinds,
+      entityPredicates,
+      relationRoles,
+      relationKinds,
+      relationPredicates,
+      graphThemeDefinitions: resolveGraphThemeRegistry(),
+    };
+    return defaultGraphRegistries;
+  }
+
   const entityRoles = resolveEntityRoleRegistry(options.entityRoles);
   const entityKinds = resolveEntityKindRegistry(options.entityKinds, entityRoles);
   const entityPredicates = resolveEntityPredicateRegistry(options.entityPredicates, entityRoles, entityKinds);

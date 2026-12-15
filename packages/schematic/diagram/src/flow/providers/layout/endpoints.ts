@@ -98,22 +98,46 @@ export const allocateFlowEndpoints = (
   elements: ReadonlyArray<FlowLayoutElementOutput>,
   context?: FlowLayoutExecutionContext,
 ): ReadonlyArray<FlowRelationEndpoints> => {
-  const active = new Set(
-    input.relations
-      .flatMap(relation => [relation.source, relation.target])
-      .filter(
-        endpoint => endpoint.side !== undefined || endpoint.anchor !== undefined || endpoint.overlap === 'separate',
-      )
-      .map(endpoint => endpoint.id),
-  );
+  const active = new Set<string>();
+  for (const relation of input.relations) {
+    for (const endpoint of [relation.source, relation.target]) {
+      if (endpoint.side !== undefined || endpoint.anchor !== undefined || endpoint.overlap === 'separate') {
+        active.add(endpoint.id);
+      }
+    }
+  }
+  if (active.size === 0) {
+    return input.relations.map(relation => ({
+      source: { id: relation.source.id },
+      target: { id: relation.target.id },
+    }));
+  }
+
+  const boundsById = new Map(elements.map(element => [element.id, element.bounds] as const));
   const records: Array<EndpointRecord> = [];
 
   for (const [relationIndex, relation] of input.relations.entries()) {
     for (const end of ['source', 'target'] as const) {
       const endpoint = relation[end];
+      if (!active.has(endpoint.id)) {
+        records.push({
+          input: endpoint,
+          relationIndex,
+          end,
+          side: 'right',
+          order: 0,
+          output: { id: endpoint.id },
+        });
+        continue;
+      }
+
       const other = relation[end === 'source' ? 'target' : 'source'];
-      const bounds = elements.find(element => element.id === endpoint.id)!.bounds;
-      const opposite = resolveFlowEndpointPosition({ id: other.id }, elements);
+      const bounds = boundsById.get(endpoint.id)!;
+      const otherBounds = boundsById.get(other.id);
+      const opposite =
+        otherBounds === undefined
+          ? resolveFlowEndpointPosition({ id: other.id }, elements)
+          : ([otherBounds.x + otherBounds.width / 2, otherBounds.y + otherBounds.height / 2] as const);
       const dx = (opposite[0] - bounds.x - bounds.width / 2) / (bounds.width || 1);
       const dy = (opposite[1] - bounds.y - bounds.height / 2) / (bounds.height || 1);
       const side =

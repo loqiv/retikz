@@ -105,9 +105,16 @@ const layoutMeasuredFlow = (
   definition: FlowLayoutDefinition,
   context: CompositeCompileContext,
 ) => {
+  const queryByFrozenRef = new WeakMap<ReadonlyArray<FlowLayoutElementOutput>, LayoutChildResult>();
   let queryElementsKey: string | undefined;
   let queryLayout: LayoutChildResult | undefined;
   const layoutQueryElements = (elements: ReadonlyArray<FlowLayoutElementOutput>): LayoutChildResult => {
+    const frozen = Object.isFrozen(elements);
+    if (frozen) {
+      const cachedByRef = queryByFrozenRef.get(elements);
+      if (cachedByRef !== undefined) return cachedByRef;
+    }
+
     const elementsKey = JSON.stringify(elements);
     if (queryLayout === undefined || queryElementsKey !== elementsKey) {
       const queryScope: IRScope = {
@@ -119,6 +126,7 @@ const layoutMeasuredFlow = (
       queryLayout = requiredLayoutProbe(context, queryScope, intrinsicLayoutProposal('natural'));
       queryElementsKey = elementsKey;
     }
+    if (frozen) queryByFrozenRef.set(elements, queryLayout);
     return queryLayout;
   };
   return executeFlowLayout(definition, measurement.input, {
@@ -191,12 +199,14 @@ export const createCompileFlowDiagram =
     const measurement = measureFlowDiagram(diagram, context, definition, options.graph);
     // measurement 与 source 在回调内固定，完整 elements 快照决定查询投影是否仍然有效
     const output = layoutMeasuredFlow(source, measurement, definition, context);
-    warnFlowRouteConflicts(measurement, output, context);
+    const isContribution = context.evaluation.kind === 'contribution';
+    if (!isContribution) warnFlowRouteConflicts(measurement, output, context);
 
     const drawing = materializeFlowGraph(measurement, output);
+    let drawingProbe: LayoutChildResult;
 
     try {
-      requiredLayoutProbe(context, drawing, intrinsicLayoutProposal('natural'));
+      drawingProbe = requiredLayoutProbe(context, drawing, intrinsicLayoutProposal('natural'));
     } catch (cause) {
       return materializationFailure(
         definition.name,
@@ -218,16 +228,27 @@ export const createCompileFlowDiagram =
     let foundation;
 
     try {
-      foundation = composeDiagramFoundation(foundationResolution, drawing, context);
+      foundation = composeDiagramFoundation(foundationResolution, { probe: drawingProbe, rawChild: drawing }, context);
     } catch (cause) {
       return materializationFailure(definition.name, 'assemble', 'Diagram Foundation probe failed.', cause, {
         path: [],
       });
     }
 
+    if (isContribution) {
+      return {
+        allocationBounds: foundation.allocationBounds,
+        children: [],
+      };
+    }
+
     let artifact: FlowDiagramArtifact | undefined;
     if (context.captureArtifacts) {
-      if (foundation.drawingOffset === undefined || foundation.regions === undefined) {
+      if (
+        foundation.drawingOffset === undefined ||
+        foundation.regions === undefined ||
+        foundation.visualBounds === undefined
+      ) {
         return materializationFailure(
           definition.name,
           'assemble',
@@ -239,8 +260,8 @@ export const createCompileFlowDiagram =
       const drawingOffset: Position = [foundation.drawingOffset[0], foundation.drawingOffset[1]];
       artifact = createFlowDiagramArtifact({
         definitionName: definition.name,
-        frameAllocationBounds: foundation.frame.allocationBounds,
-        frameVisualBounds: foundation.frame.visualBounds,
+        frameAllocationBounds: foundation.allocationBounds,
+        frameVisualBounds: foundation.visualBounds,
         regions: { ...foundation.regions, drawing: { ...foundation.regions.drawing, origin: drawingOffset } },
         drawingOffset,
         elements: diagram.elements,
@@ -249,8 +270,8 @@ export const createCompileFlowDiagram =
       });
     }
     return {
-      allocationBounds: foundation.frame.allocationBounds,
-      children: [context.createScope(flowScopeProps(source), [context.replay(foundation.frame)])],
+      allocationBounds: foundation.allocationBounds,
+      children: [context.createScope(flowScopeProps(source), foundation.children)],
       ...(artifact === undefined ? {} : { artifact }),
     };
   };

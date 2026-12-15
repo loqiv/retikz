@@ -74,29 +74,60 @@ const projectEntity = (
   source: IRGraphEntity,
   context: GraphProjectionContext,
   options: GraphResolveContext,
-): IRGraphEntity => projectEntityGraphLayers(resolveEntity(source, options), { ...options, layers: context.layers });
+): IRGraphEntity => {
+  if (context.layers.length === 0) return source;
+  return projectEntityGraphLayers(resolveEntity(source, options), { ...options, layers: context.layers });
+};
 
 const projectRelation = (
   source: IRGraphRelation,
   context: GraphProjectionContext,
   options: GraphResolveContext,
-): IRGraphRelation =>
-  projectRelationGraphLayers(resolveRelation(source, options), { ...options, layers: context.layers });
+): IRGraphRelation => {
+  if (context.layers.length === 0) return source;
+  return projectRelationGraphLayers(resolveRelation(source, options), { ...options, layers: context.layers });
+};
+
+const mapChildrenStructurally = (
+  children: ReadonlyArray<IRChild>,
+  visit: (child: IRChild) => IRChild,
+): ReadonlyArray<IRChild> => {
+  let mapped: Array<IRChild> | undefined;
+  for (let index = 0; index < children.length; index++) {
+    const child = children[index];
+    const next = visit(child);
+    if (mapped !== undefined) {
+      mapped.push(next);
+    } else if (next !== child) {
+      mapped = children.slice(0, index);
+      mapped.push(next);
+    }
+  }
+  return mapped ?? children;
+};
 
 const projectGraph = (source: IRGraph, context: GraphProjectionContext, options: GraphResolveContext): IRGraph => {
   const nestedContext = graphContext(source, { layers: context.layers });
+  if (source.children === undefined) return source;
+  const nextChildren = projectChildren(source.children, nestedContext, options);
+  if (nextChildren === source.children) return source;
   return {
     ...source,
-    ...(source.children === undefined ? {} : { children: projectChildren(source.children, nestedContext, options) }),
+    children: nextChildren as Array<IRChild>,
   };
 };
 
 const projectGroup = (source: IRGroup, context: GraphProjectionContext, options: GraphResolveContext): IRGroup => {
   const nestedContext = graphContext(source, { layers: context.layers });
+  const surfaceDefaults = context.layers.length === 0 ? undefined : incomingSurfaceDefaults(source, context, 'group');
+  const hasSurfaceDefaults = surfaceDefaults !== undefined && Object.keys(surfaceDefaults).length > 0;
+  const nextChildren =
+    source.children === undefined ? undefined : projectChildren(source.children, nestedContext, options);
+  if (!hasSurfaceDefaults && nextChildren === source.children) return source;
   return {
     ...source,
-    ...incomingSurfaceDefaults(source, context, 'group'),
-    ...(source.children === undefined ? {} : { children: projectChildren(source.children, nestedContext, options) }),
+    ...surfaceDefaults,
+    ...(nextChildren === undefined ? {} : { children: nextChildren as Array<IRChild> }),
   };
 };
 
@@ -104,7 +135,7 @@ const projectChildren = (
   children: ReadonlyArray<IRChild>,
   context: GraphProjectionContext,
   options: GraphResolveContext,
-): Array<IRChild> => {
+): ReadonlyArray<IRChild> => {
   const visit = (child: IRChild): IRChild => {
     if (isEntity(child)) return projectEntity(child, context, options);
     if (isRelation(child)) return projectRelation(child, context, options);
@@ -118,11 +149,14 @@ const projectChildren = (
     }
     if (isGraph(child)) return projectGraph(child, context, options);
     if (isGroup(child)) return projectGroup(child, context, options);
-    if (isScope(child)) return { ...child, children: child.children.map(visit) };
+    if (isScope(child)) {
+      const nextChildren = mapChildrenStructurally(child.children, visit);
+      return nextChildren === child.children ? child : { ...child, children: nextChildren as Array<IRChild> };
+    }
 
     return child;
   };
-  return children.map(visit);
+  return mapChildrenStructurally(children, visit);
 };
 
 /** 创建当前 Graph 根范围内用于为分组分配分类色的上下文 */
@@ -176,18 +210,24 @@ const projectGroupColors = (children: ReadonlyArray<IRChild>, context: GroupColo
     if (isEntity(child)) return projectEntityGroupColor(child, context);
     if (isRelation(child)) return projectRelationGroupColor(child, context);
     if (isBlockPart(child)) {
-      return { ...mapBlockChildren(child, visit), namespace: 'standard' };
+      let changedCount = 0;
+      const part = mapBlockChildren(child, nested => {
+        const next = visit(nested);
+        if (next !== nested) changedCount++;
+        return next;
+      });
+      return changedCount > 0 ? { ...part, namespace: 'standard' } : child;
     }
     if (isGraph(child) || isGroup(child) || isScope(child)) {
-      return {
-        ...child,
-        ...(child.children === undefined ? {} : { children: child.children.map(visit) }),
-      };
+      if (child.children === undefined) return child;
+      const nextChildren = mapChildrenStructurally(child.children, visit);
+      return nextChildren === child.children ? child : { ...child, children: nextChildren as Array<IRChild> };
     }
 
     return child;
   };
-  return children.map(visit);
+  const mapped = mapChildrenStructurally(children, visit);
+  return mapped === children ? [...children] : (mapped as Array<IRChild>);
 };
 
 /**
@@ -219,5 +259,12 @@ export const resolveGroupChildren = (
   source: IRGroup,
   options: GraphResolveContext,
   blockTheme?: GraphSurfaceSource,
-): Array<IRChild> =>
-  projectChildren(source.children ?? [], graphContext(source, { layers: [], blockTheme: () => blockTheme }), options);
+): Array<IRChild> => {
+  const sourceChildren = source.children ?? [];
+  const projected = projectChildren(
+    sourceChildren,
+    graphContext(source, { layers: [], blockTheme: () => blockTheme }),
+    options,
+  );
+  return projected === sourceChildren ? [...sourceChildren] : (projected as Array<IRChild>);
+};

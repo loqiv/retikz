@@ -208,35 +208,37 @@ export const createFlowLayoutExecutionContext = (
         // 所有 relation 基于同一输入取最大标签尺寸，避免遍历顺序影响结果
         let rowGap = layout.gap.row;
         let columnGap = layout.gap.column;
-        const ownerById = new Map<string, string>();
+        if (layout.reserveLabelSpace && flow.relations.some(relation => relation.labelSize !== undefined)) {
+          const ownerById = new Map<string, string>();
 
-        const visit = (elements: ReadonlyArray<InputFlowLayoutElement>, owner?: string): void => {
-          for (const element of elements) {
-            const directOwner = cellsById.has(element.id) ? element.id : owner;
-            if (directOwner !== undefined) ownerById.set(element.id, directOwner);
-            if (element.kind !== 'leaf') visit(element.elements, directOwner);
-          }
-        };
+          const visit = (elements: ReadonlyArray<InputFlowLayoutElement>, owner?: string): void => {
+            for (const element of elements) {
+              const directOwner = cellsById.has(element.id) ? element.id : owner;
+              if (directOwner !== undefined) ownerById.set(element.id, directOwner);
+              if (element.kind !== 'leaf') visit(element.elements, directOwner);
+            }
+          };
 
-        visit(flow.elements);
+          visit(flow.elements);
 
-        for (const relation of flow.relations) {
-          if (!layout.reserveLabelSpace || relation.labelSize === undefined) continue;
+          for (const relation of flow.relations) {
+            if (relation.labelSize === undefined) continue;
 
-          const sourceId = ownerById.get(relation.source.id);
-          const targetId = ownerById.get(relation.target.id);
-          if (sourceId === undefined || targetId === undefined || sourceId === targetId) continue;
+            const sourceId = ownerById.get(relation.source.id);
+            const targetId = ownerById.get(relation.target.id);
+            if (sourceId === undefined || targetId === undefined || sourceId === targetId) continue;
 
-          const sourceCell = cellsById.get(sourceId)!;
-          const targetCell = cellsById.get(targetId)!;
-          const columns = Math.abs(sourceCell.column - targetCell.column);
-          const rows = Math.abs(sourceCell.row - targetCell.row);
-          if (columns > 0) {
-            columnGap = Math.max(columnGap, layout.gap.column + relation.labelSize.width);
-          }
+            const sourceCell = cellsById.get(sourceId)!;
+            const targetCell = cellsById.get(targetId)!;
+            const columns = Math.abs(sourceCell.column - targetCell.column);
+            const rows = Math.abs(sourceCell.row - targetCell.row);
+            if (columns > 0) {
+              columnGap = Math.max(columnGap, layout.gap.column + relation.labelSize.width);
+            }
 
-          if (rows > 0) {
-            rowGap = Math.max(rowGap, layout.gap.row + relation.labelSize.height);
+            if (rows > 0) {
+              rowGap = Math.max(rowGap, layout.gap.row + relation.labelSize.height);
+            }
           }
         }
 

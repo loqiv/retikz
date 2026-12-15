@@ -1,4 +1,3 @@
-import { pickDefined } from '@retikz/foundation';
 import type { GraphDefinitionOptions } from '@retikz/graph';
 import { graphProviderKey } from '@retikz/graph';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
@@ -16,18 +15,31 @@ export type GraphOptions = WithoutInputType<InputGraph> & GraphDefinitionOptions
 export const graphInputEmbedAdapter: InputEmbedAdapter<GraphOptions> = {
   kind: graphEmbedKind,
   lower: (props, context) => {
-    const definitions = pickDefined(props, graphDefinitionKeys);
+    let definitions: GraphDefinitionOptions | undefined;
     const input: InputGraph = { ...props, type: 'graph' };
-    for (const key of graphDefinitionKeys) Reflect.deleteProperty(input, key);
+    for (const key of graphDefinitionKeys) {
+      if (key in props) {
+        const value = props[key];
+        if (value !== undefined) {
+          definitions ??= {};
+          (definitions as Record<string, unknown>)[key] = value;
+        }
+        Reflect.deleteProperty(input, key);
+      }
+    }
     const normalized = normalizeGraphAuthoringChildren(input.children ?? [], context, 'Graph.children');
     const dependencies = createGraphProviderDependencies(graphProviderKey, definitions, normalized.providerRoots);
+    const nestedDeps = normalized.nested?.providerDependencies;
+    const hasNestedDeps = nestedDeps !== undefined && (nestedDeps.roots.length > 0 || nestedDeps.providers.length > 0);
 
     return {
       node: normalized.normalizers.normalizeGraph(input),
-      providerDependencies: {
-        roots: [...dependencies.roots, ...(normalized.nested?.providerDependencies.roots ?? [])],
-        providers: [...dependencies.providers, ...(normalized.nested?.providerDependencies.providers ?? [])],
-      },
+      providerDependencies: hasNestedDeps
+        ? {
+            roots: [...dependencies.roots, ...nestedDeps.roots],
+            providers: [...dependencies.providers, ...nestedDeps.providers],
+          }
+        : dependencies,
       ...(normalized.runtimeInputs === undefined ? {} : { runtimeInputs: normalized.runtimeInputs }),
       ...(normalized.nested === undefined ? {} : { authoringSites: normalized.nested.authoringSites }),
     };

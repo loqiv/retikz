@@ -700,46 +700,54 @@ export const resolveFlowLayoutOutput = (
     return { ...endpoints, route, ...(labelBounds === undefined ? {} : { labelBounds }) };
   });
 
-  const endpoints = relations.flatMap((relation, index) =>
-    (['source', 'target'] as const).map(end => ({
-      target: relation[end],
-      input: input.relations[index][end],
-      index,
-      end,
-    })),
+  const hasSeparateEndpoint = input.relations.some(
+    relation => relation.source.overlap === 'separate' || relation.target.overlap === 'separate',
   );
-  endpoints.forEach((endpoint, index) => {
-    for (const other of endpoints.slice(0, index)) {
-      if (
-        endpoint.target.id !== other.target.id ||
-        (endpoint.input.overlap !== 'separate' && other.input.overlap !== 'separate')
-      )
-        continue;
-
-      if (endpoint.target.anchor === undefined || other.target.anchor === undefined)
-        invalidOutput(
-          definition,
-          ['relations', endpoint.index, endpoint.end],
-          'separation requires all incident endpoints to be resolved.',
-        );
-
-      if (
-        coincidentFlowEndpoints(
-          resolveFlowEndpointPosition(endpoint.target, elements, context, {
-            relationIndex: endpoint.index,
-            end: endpoint.end,
-          }),
-          resolveFlowEndpointPosition(other.target, elements, context, { relationIndex: other.index, end: other.end }),
+  if (hasSeparateEndpoint) {
+    const endpoints = relations.flatMap((relation, index) =>
+      (['source', 'target'] as const).map(end => ({
+        target: relation[end],
+        input: input.relations[index][end],
+        index,
+        end,
+      })),
+    );
+    endpoints.forEach((endpoint, index) => {
+      for (const other of endpoints.slice(0, index)) {
+        if (
+          endpoint.target.id !== other.target.id ||
+          (endpoint.input.overlap !== 'separate' && other.input.overlap !== 'separate')
         )
-      )
-        invalidOutput(
-          definition,
-          ['relations', endpoint.index, endpoint.end],
-          'separate endpoints must not coincide.',
-          [endpoint.target.id],
-        );
-    }
-  });
+          continue;
+
+        if (endpoint.target.anchor === undefined || other.target.anchor === undefined)
+          invalidOutput(
+            definition,
+            ['relations', endpoint.index, endpoint.end],
+            'separation requires all incident endpoints to be resolved.',
+          );
+
+        if (
+          coincidentFlowEndpoints(
+            resolveFlowEndpointPosition(endpoint.target, elements, context, {
+              relationIndex: endpoint.index,
+              end: endpoint.end,
+            }),
+            resolveFlowEndpointPosition(other.target, elements, context, {
+              relationIndex: other.index,
+              end: other.end,
+            }),
+          )
+        )
+          invalidOutput(
+            definition,
+            ['relations', endpoint.index, endpoint.end],
+            'separate endpoints must not coincide.',
+            [endpoint.target.id],
+          );
+      }
+    });
+  }
 
   return { elements, relations };
 };

@@ -95,56 +95,69 @@ const deriveFlowLayoutCapabilities = (
   definition: FlowLayoutDefinition,
   diagram: CanonicalFlowDiagram,
 ): ReadonlyArray<CapabilityEvidence> => {
+  const caps = definition.capabilities;
   const evidence: Array<CapabilityEvidence> = [];
   const index = indexElementScopes(diagram);
-  const scopeIds = [...index.elementsById].filter(([, element]) => element.type !== 'entity').map(([id]) => id);
-  if (scopeIds.length > 0) pushEvidence(evidence, 'compoundScopes', scopeIds);
+  if (!caps.compoundScopes) {
+    const scopeIds = [...index.elementsById].filter(([, element]) => element.type !== 'entity').map(([id]) => id);
+    if (scopeIds.length > 0) pushEvidence(evidence, 'compoundScopes', scopeIds);
+  }
 
   for (const element of index.elementsById.values()) {
-    if (element.type === 'layout' && !definition.capabilities.placementKinds.includes(element.source.kind)) {
+    if (element.type === 'layout' && !caps.placementKinds.includes(element.source.kind)) {
       pushEvidence(evidence, `placement:${element.source.kind}`, [element.id]);
     }
   }
 
-  const unorderedPairs = new Map<string, Readonly<{ count: number; relatedIds: ReadonlyArray<string> }>>();
+  const checkParallel = !caps.parallelRelations;
+  const unorderedPairs = checkParallel
+    ? new Map<string, Readonly<{ count: number; relatedIds: ReadonlyArray<string> }>>()
+    : undefined;
 
   for (const relation of diagram.relations) {
+    const relationEndpointIds = [relation.source.source.id, relation.source.target.id];
     if (
+      !caps.endpointPlacement &&
       [relation.source.source, relation.source.target].some(
         endpoint => endpoint.side !== undefined || endpoint.anchor !== undefined || endpoint.overlap === 'separate',
       )
     )
-      pushEvidence(evidence, 'endpointPlacement', [relation.source.source.id, relation.source.target.id]);
+      pushEvidence(evidence, 'endpointPlacement', relationEndpointIds);
 
-    const relationEndpointIds = [relation.source.source.id, relation.source.target.id];
     const sourceScopes = index.scopes.get(relation.source.source.id) ?? [];
     const targetScopes = index.scopes.get(relation.source.target.id) ?? [];
-    const sourceElement = index.elementsById.get(relation.source.source.id);
-    const targetElement = index.elementsById.get(relation.source.target.id);
-    if (sourceElement?.type === 'group' || targetElement?.type === 'group') {
-      pushEvidence(evidence, 'groupEndpoints', relationEndpointIds);
+    if (!caps.groupEndpoints) {
+      const sourceElement = index.elementsById.get(relation.source.source.id);
+      const targetElement = index.elementsById.get(relation.source.target.id);
+      if (sourceElement?.type === 'group' || targetElement?.type === 'group') {
+        pushEvidence(evidence, 'groupEndpoints', relationEndpointIds);
+      }
     }
 
-    const sourceOwner = sourceScopes.at(-1);
-    const targetOwner = targetScopes.at(-1);
-    if (sourceOwner !== targetOwner) {
-      pushEvidence(evidence, 'crossScopeRelations', relationEndpointIds);
+    if (!caps.crossScopeRelations) {
+      const sourceOwner = sourceScopes.at(-1);
+      const targetOwner = targetScopes.at(-1);
+      if (sourceOwner !== targetOwner) {
+        pushEvidence(evidence, 'crossScopeRelations', relationEndpointIds);
+      }
     }
 
-    if (relation.source.source.id === relation.source.target.id) {
+    if (!caps.selfLoops && relation.source.source.id === relation.source.target.id) {
       pushEvidence(evidence, 'selfLoops', relationEndpointIds);
     }
 
-    if (relation.source.label !== undefined) pushEvidence(evidence, 'relationLabels', relationEndpointIds);
+    if (!caps.relationLabels && relation.source.label !== undefined) {
+      pushEvidence(evidence, 'relationLabels', relationEndpointIds);
+    }
     const direction = relation.graph.direction ?? 'forward';
-    if (!definition.capabilities.relationDirections.includes(direction)) {
+    if (!caps.relationDirections.includes(direction)) {
       pushEvidence(evidence, `direction:${direction}`, relationEndpointIds);
     }
 
     const scopeId = findCommonFlowScope(sourceScopes, targetScopes);
     const scopeRouting = inheritedRoutingForScope(diagram, scopeId, sourceScopes, index.elementsById);
     const routingKind = relation.routing?.kind ?? scopeRouting?.kind ?? definition.defaults.routing.kind;
-    const routingCapability = definition.capabilities.routing.find(item => item.kind === routingKind);
+    const routingCapability = caps.routing.find(item => item.kind === routingKind);
     if (routingCapability === undefined) {
       pushEvidence(evidence, `routing:${routingKind}`, relationEndpointIds);
     }
@@ -156,14 +169,18 @@ const deriveFlowLayoutCapabilities = (
         pushEvidence(evidence, `routing:${routingKind}:${mode}`, relationEndpointIds);
     }
 
-    const pair = JSON.stringify([relation.source.source.id, relation.source.target.id].sort());
-    const pairRelations = unorderedPairs.get(pair);
-    unorderedPairs.set(pair, { count: (pairRelations?.count ?? 0) + 1, relatedIds: relationEndpointIds });
+    if (unorderedPairs !== undefined) {
+      const pair = JSON.stringify([relation.source.source.id, relation.source.target.id].sort());
+      const pairRelations = unorderedPairs.get(pair);
+      unorderedPairs.set(pair, { count: (pairRelations?.count ?? 0) + 1, relatedIds: relationEndpointIds });
+    }
   }
 
-  const parallel = [...unorderedPairs.values()].find(item => item.count > 1);
-  if (parallel !== undefined) pushEvidence(evidence, 'parallelRelations', parallel.relatedIds);
-  if (hasDirectedCycle(diagram)) {
+  if (unorderedPairs !== undefined) {
+    const parallel = [...unorderedPairs.values()].find(item => item.count > 1);
+    if (parallel !== undefined) pushEvidence(evidence, 'parallelRelations', parallel.relatedIds);
+  }
+  if (!caps.cycles && hasDirectedCycle(diagram)) {
     pushEvidence(
       evidence,
       'cycles',

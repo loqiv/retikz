@@ -2,7 +2,7 @@ import type { DiagramDefinitionOptions, DiagramThemeDefinition } from '../contra
 import { resolveDiagramThemeRegistry } from './theme';
 
 /** 单次 Diagram 编译装配共享的已解析主题注册表 */
-type DiagramDefinitionRegistries = Readonly<{
+export type DiagramDefinitionRegistries = Readonly<{
   /** 按名称索引的 Diagram 主题定义注册表 */
   diagramThemeDefinitions: ReadonlyMap<string, DiagramThemeDefinition>;
 }>;

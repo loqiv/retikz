@@ -1,4 +1,4 @@
-import { cloneAndFreezeJson } from '@retikz/foundation';
+import { assertPlainDataContainers, cloneAndFreezeJson } from '@retikz/foundation';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type {
@@ -52,12 +52,12 @@ export const executeFlowLayout = (
     resolveEndpoint: query => {
       if (placementContext === undefined)
         return invalidOutput(definition, ['relations'], 'Endpoint query context is unavailable.');
-      return cloneAndFreezeJson(placementContext.resolveEndpoint(cloneAndFreezeJson(query)));
+      return cloneAndFreezeJson(placementContext.resolveEndpoint(query));
     },
     resolveRoutePoints: query => {
       if (placementContext === undefined)
         return invalidOutput(definition, ['relations'], 'Route point query context is unavailable.');
-      return cloneAndFreezeJson(placementContext.resolveRoutePoints(cloneAndFreezeJson(query)));
+      return cloneAndFreezeJson(placementContext.resolveRoutePoints(query));
     },
     placeLayout: value => {
       const layoutId = value.layout.id;
@@ -83,12 +83,10 @@ export const executeFlowLayout = (
       }
 
       const placementInput = cloneAndFreezeJson(value, `Flow Layout '${layoutId}' placement input`);
-      const placementOutput = resolvePlacementOutput(
-        definition,
-        placementInput,
-        cloneAndFreezeJson(placementContext.placeLayout(placementInput), `Flow Layout '${layoutId}' placement output`),
+      const output = cloneAndFreezeJson(
+        resolvePlacementOutput(definition, placementInput, placementContext.placeLayout(placementInput)),
+        `Flow Layout '${layoutId}' placement output`,
       );
-      const output = cloneAndFreezeJson(placementOutput);
       placements.set(layoutId, { input: placementInput, output });
 
       return output;
@@ -112,18 +110,23 @@ export const executeFlowLayout = (
     return callbackFailed(definition, 'layout callback threw.', cause);
   }
 
-  let detachedOutput: FlowLayoutOutput;
-
   try {
-    detachedOutput = cloneAndFreezeJson(callbackOutput, `Flow Layout Definition '${definition.name}' output`);
+    assertPlainDataContainers(callbackOutput, `Flow Layout Definition '${definition.name}' output`);
   } catch (cause) {
     return invalidOutput(definition, [], 'output must contain only JSON-safe plain data.', undefined, cause);
   }
 
-  const output = cloneAndFreezeJson(
-    resolveFlowLayoutOutput(definition, inputSnapshot, detachedOutput, executionContext),
-  );
-  assertRecordedPlacements(definition, inputSnapshot, output, placements);
+  let output: FlowLayoutOutput;
+  try {
+    output = cloneAndFreezeJson(
+      resolveFlowLayoutOutput(definition, inputSnapshot, callbackOutput, executionContext),
+      `Flow Layout Definition '${definition.name}' output`,
+    );
+  } catch (cause) {
+    if (cause instanceof RetikzDiagramError) throw cause;
+    return invalidOutput(definition, [], 'output must contain only JSON-safe plain data.', undefined, cause);
+  }
+  if (layouts.size > 0 || placements.size > 0) assertRecordedPlacements(definition, inputSnapshot, output, placements);
 
   for (const [index, relation] of inputSnapshot.relations.entries()) {
     if (relation.routing.kind !== 'smooth') continue;

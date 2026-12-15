@@ -50,18 +50,35 @@ export const allocateFlowContainerWidths = (
 ): InputFlowLayoutComputation => {
   const authored = new Map<string, CanonicalFlowElement>();
 
-  const collect = (elements: ReadonlyArray<CanonicalFlowElement>): void => {
+  const collect = (elements: ReadonlyArray<CanonicalFlowElement>): boolean => {
+    let found = false;
     for (const element of elements) {
       authored.set(element.id, element);
-      if (element.type !== 'entity') collect(element.elements);
+      if (
+        element.type === 'layout' &&
+        element.source.kind === 'linear' &&
+        (element.source.containerWidth !== undefined || element.source.itemWidth === 'fill')
+      ) {
+        found = true;
+      }
+      if (element.type !== 'entity' && collect(element.elements)) found = true;
     }
+    return found;
   };
 
-  collect(diagram.elements);
+  if (!collect(diagram.elements)) return input;
+
   const allocatedRows = new Set<string>();
   const placement = createFlowLayoutExecutionContext(context, input);
-  const naturalSize = (element: InputFlowLayoutElement) =>
-    measureFlowLayoutElement(element, input, placement.placeLayout);
+  const naturalSizeCache = new WeakMap<InputFlowLayoutElement, ReturnType<typeof measureFlowLayoutElement>>();
+  const naturalSize = (element: InputFlowLayoutElement) => {
+    let measured = naturalSizeCache.get(element);
+    if (measured === undefined) {
+      measured = measureFlowLayoutElement(element, input, placement.placeLayout);
+      naturalSizeCache.set(element, measured);
+    }
+    return measured;
+  };
 
   const rowOf = (element: InputFlowLayoutElement): InputFlowLayoutContainer => {
     const row = element.kind === 'group' && element.elements.length === 1 ? element.elements[0] : element;

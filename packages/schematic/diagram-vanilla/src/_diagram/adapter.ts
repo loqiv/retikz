@@ -20,16 +20,47 @@ export const createDiagramInputAdapter = <TInput extends object, TDefinitions ex
   createContribution: (options: Partial<TDefinitions>) => InputEmbedContribution['providerDependencies'],
 ): InputEmbedAdapter<TInput & TDefinitions> => {
   const keys = Object.keys(fields) as Array<keyof TDefinitions>;
+  let defaultContribution: InputEmbedContribution['providerDependencies'] | undefined;
   return {
     kind,
     lower: props => {
-      const definitions: Partial<TDefinitions> = {};
-      const input = { ...props };
+      let hasAnyField = false;
+      let hasDefinedExtension = false;
       for (const key of keys) {
-        definitions[key] = props[key];
-        Reflect.deleteProperty(input, key);
+        if (key in props) {
+          hasAnyField = true;
+          if (props[key] !== undefined) {
+            hasDefinedExtension = true;
+            break;
+          }
+        }
       }
-      return { node: normalize(input), providerDependencies: createContribution(definitions) };
+
+      if (!hasAnyField) {
+        return {
+          node: normalize(props),
+          providerDependencies: (defaultContribution ??= createContribution({})),
+        };
+      }
+
+      const input = { ...props };
+      let definitions: Partial<TDefinitions> | undefined;
+      for (const key of keys) {
+        if (key in props) {
+          if (hasDefinedExtension && props[key] !== undefined) {
+            definitions ??= {};
+            definitions[key] = props[key];
+          }
+          Reflect.deleteProperty(input, key);
+        }
+      }
+      return {
+        node: normalize(input),
+        providerDependencies:
+          definitions === undefined
+            ? (defaultContribution ??= createContribution({}))
+            : createContribution(definitions),
+      };
     },
   };
 };

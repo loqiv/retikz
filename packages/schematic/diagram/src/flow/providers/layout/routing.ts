@@ -34,8 +34,12 @@ import {
   compactRouteLabelBounds,
   scoreFlowBendNodes,
 } from './geometry';
-import type { OrthogonalRoute } from './orthogonal';
-import { createFlowOrthogonalCandidates, evaluateFlowOrthogonalConflicts } from './orthogonal';
+import type { FlowOrthogonalIndex, OrthogonalRoute } from './orthogonal';
+import {
+  createFlowOrthogonalCandidates,
+  createFlowOrthogonalIndex,
+  evaluateFlowOrthogonalConflicts,
+} from './orthogonal';
 
 type RoutingIndex = Readonly<{
   scopes: ReadonlyMap<string, ReadonlyArray<string>>;
@@ -73,9 +77,12 @@ export const routeFlowRelations = (
   elements: ReadonlyArray<FlowLayoutElementOutput>,
   context?: FlowLayoutExecutionContext,
 ): ReadonlyArray<FlowLayoutRelationOutput> => {
+  if (input.relations.length === 0) return [];
+
   const endpoints = allocateFlowEndpoints(input, elements, context);
   const bounds = new Map(elements.map(element => [element.id, element.bounds]));
-  const index = buildRoutingIndex(input.elements);
+  let routingIndex: ReturnType<typeof buildRoutingIndex> | undefined;
+  let orthogonalIndex: FlowOrthogonalIndex | undefined;
   const orthogonalCandidates = new Map<number, Array<OrthogonalRoute>>();
   const routed: Array<Omit<FlowLayoutRelationOutput, 'source' | 'target'>> = input.relations.map(
     (relation, relationIndex) => {
@@ -104,12 +111,14 @@ export const routeFlowRelations = (
       }
 
       if (relation.routing.kind === 'orthogonal') {
+        orthogonalIndex ??= createFlowOrthogonalIndex(input, elements);
         const choices = createFlowOrthogonalCandidates(
           input,
           elements,
           relationIndex,
           endpoints[relationIndex],
           context,
+          orthogonalIndex,
         );
         orthogonalCandidates.set(relationIndex, choices);
         const route = choices[0],
@@ -175,18 +184,23 @@ export const routeFlowRelations = (
     if (routing.kind === 'orthogonal') {
       const candidates = orthogonalCandidates.get(relationIndex)!;
       const first = candidates[0];
-      if (first.points.length === 2) continue;
+      if (candidates.length <= 1 || first.points.length === 2) continue;
 
       const obstacles = flowRelationObstacles(input, elements, relation);
       const labels = flowPriorLabelReservations(input.relations, routed, relationIndex);
       let best = { route: first, ...evaluateFlowOrthogonalConflicts(first, relation, obstacles, labels) };
 
-      for (const route of candidates.slice(1)) {
-        const candidate = { route, ...evaluateFlowOrthogonalConflicts(route, relation, obstacles, labels) };
-        const difference = candidate.score.findIndex(
-          (value, scoreIndex) => Math.abs(value - best.score[scoreIndex]) > DEFAULT_EPSILON,
-        );
-        if (difference >= 0 && candidate.score[difference] < best.score[difference]) best = candidate;
+      if (best.score[0] > 0 || best.score[1] > 0 || best.score[2] > 0) {
+        for (const route of candidates.slice(1)) {
+          const candidate = { route, ...evaluateFlowOrthogonalConflicts(route, relation, obstacles, labels) };
+          const difference = candidate.score.findIndex(
+            (value, scoreIndex) => Math.abs(value - best.score[scoreIndex]) > DEFAULT_EPSILON,
+          );
+          if (difference >= 0 && candidate.score[difference] < best.score[difference]) {
+            best = candidate;
+            if (best.score[0] === 0 && best.score[1] === 0 && best.score[2] === 0) break;
+          }
+        }
       }
 
       routed[relationIndex] = {
@@ -198,11 +212,12 @@ export const routeFlowRelations = (
 
     const initialBezier = routed[relationIndex].route;
     if (isAutomatic(relation) && (initialBezier.kind === 'curve' || initialBezier.kind === 'cubic')) {
+      routingIndex ??= buildRoutingIndex(input.elements);
       const scope = findCommonFlowScope(
-        index.scopes.get(relation.source.id) ?? [],
-        index.scopes.get(relation.target.id) ?? [],
+        routingIndex.scopes.get(relation.source.id) ?? [],
+        routingIndex.scopes.get(relation.target.id) ?? [],
       );
-      const scopeLayout = scope === undefined ? input.layout : (index.layouts.get(scope) ?? input.layout);
+      const scopeLayout = scope === undefined ? input.layout : (routingIndex.layouts.get(scope) ?? input.layout);
       routed[relationIndex] = selectFlowBezierRoute(
         initialBezier,
         relation,
@@ -233,7 +248,9 @@ export const routeFlowRelations = (
       let bestNodes: readonly [number, number] | undefined;
       let finalists: Array<FlowBendRoute> = [];
 
-      for (const bendAngle of angles)
+      const canStopAtZeroNodeConflict = relation.labelSize === undefined && otherOutputs.length === 0;
+      let stoppedEarly = false;
+      for (const bendAngle of angles) {
         for (const bendDirection of directions) {
           const route = { ...initial, bendAngle, bendDirection };
           const nodes = scoreFlowBendNodes(route, relation, obstacles);
@@ -244,8 +261,14 @@ export const routeFlowRelations = (
           if (bestNodes === undefined || (difference >= 0 && nodes[difference] < bestNodes[difference])) {
             bestNodes = nodes;
             finalists = [route];
+            if (canStopAtZeroNodeConflict && nodes[0] === 0 && nodes[1] === 0) {
+              stoppedEarly = true;
+              break;
+            }
           } else if (difference < 0) finalists.push(route);
         }
+        if (stoppedEarly) break;
+      }
 
       let bestLabels = Infinity;
 

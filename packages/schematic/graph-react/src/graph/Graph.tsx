@@ -1,3 +1,4 @@
+import type { AssertEqual } from '@retikz/foundation';
 import type { GraphDefinitionOptions } from '@retikz/graph';
 import type { GraphOptions, InputGraph } from '@retikz/graph-vanilla';
 import { graphInputEmbedAdapter } from '@retikz/graph-vanilla';
@@ -11,7 +12,7 @@ import type { GraphEmbeddableComponent } from '../embeddable-component';
 import { RetikzGraphReactError, RetikzGraphReactErrorCode } from '../errors';
 import { useGraphThemeDefinitions } from '../theme-context';
 import type { GraphLayoutHostProps } from './authoring';
-import { collectGraphChildren, graphLayoutHostPropKeys, graphLayoutHostPropsOf } from './authoring';
+import { collectGraphChildren, graphLayoutHostPropKeys } from './authoring';
 
 export type { GraphLayoutHostProps } from './authoring';
 
@@ -67,22 +68,29 @@ GraphRuntimeEmbed.createInputEmbedProps = props => {
   return input;
 };
 
+const EMPTY_EXTRA: Readonly<Record<string, unknown>> = Object.freeze({});
+
 const GraphComponent: FC<GraphProps> = props => {
   const generatedId = useId();
   const ambientGraphThemeDefinitions = useGraphThemeDefinitions();
-  const collected = useMemo(() => {
-    const input = collectGraphInput(props, props.id ?? generatedId, false);
-    if (ambientGraphThemeDefinitions === undefined) return input;
-
-    return {
-      ...input,
-      graphThemeDefinitions:
-        input.graphThemeDefinitions === undefined
-          ? ambientGraphThemeDefinitions
-          : [...ambientGraphThemeDefinitions, ...input.graphThemeDefinitions],
-    };
-  }, [ambientGraphThemeDefinitions, generatedId, props]);
   const {
+    // 宿主 Layout 属性
+    authoring,
+    handlers,
+    reconciler,
+    onDiagnostic,
+    width,
+    height,
+    viewBox,
+    className,
+    renderer,
+    animate,
+    snapshotAt,
+    animationRef,
+    idPrefix,
+    onArtifacts,
+    onCompileResult,
+    // 编译选项
     nodeDistance,
     fontSize,
     lowerTex,
@@ -94,27 +102,175 @@ const GraphComponent: FC<GraphProps> = props => {
     paths,
     composites,
     themeDefinitions,
-    ...hostProps
-  } = graphLayoutHostPropsOf(props);
+    // Graph 内容与扩展定义属性
+    itemKey,
+    theme,
+    id,
+    localNamespace,
+    transforms,
+    position,
+    zIndex,
+    clip,
+    boundingShape,
+    meta,
+    animations,
+    defaults,
+    paintOnly,
+    pointerEvents,
+    defaultGraph,
+    graphRules,
+    entityRoles,
+    entityKinds,
+    entityPredicates,
+    relationRoles,
+    relationKinds,
+    relationPredicates,
+    graphThemeDefinitions,
+    children,
+    ...rest
+  } = props;
+
+  const extraProps = Object.keys(rest).length === 0 ? EMPTY_EXTRA : rest;
+
+  const collected = useMemo(() => {
+    const contentProps: GraphProps = {
+      ...(extraProps === EMPTY_EXTRA ? {} : extraProps),
+      ...(itemKey === undefined ? {} : { itemKey }),
+      ...(theme === undefined ? {} : { theme }),
+      ...(id === undefined ? {} : { id }),
+      ...(localNamespace === undefined ? {} : { localNamespace }),
+      ...(transforms === undefined ? {} : { transforms }),
+      ...(position === undefined ? {} : { position }),
+      ...(zIndex === undefined ? {} : { zIndex }),
+      ...(clip === undefined ? {} : { clip }),
+      ...(boundingShape === undefined ? {} : { boundingShape }),
+      ...(meta === undefined ? {} : { meta }),
+      ...(animations === undefined ? {} : { animations }),
+      ...(defaults === undefined ? {} : { defaults }),
+      ...(paintOnly === undefined ? {} : { paintOnly }),
+      ...(pointerEvents === undefined ? {} : { pointerEvents }),
+      ...(defaultGraph === undefined ? {} : { defaultGraph }),
+      ...(graphRules === undefined ? {} : { graphRules }),
+      ...(entityRoles === undefined ? {} : { entityRoles }),
+      ...(entityKinds === undefined ? {} : { entityKinds }),
+      ...(entityPredicates === undefined ? {} : { entityPredicates }),
+      ...(relationRoles === undefined ? {} : { relationRoles }),
+      ...(relationKinds === undefined ? {} : { relationKinds }),
+      ...(relationPredicates === undefined ? {} : { relationPredicates }),
+      ...(graphThemeDefinitions === undefined ? {} : { graphThemeDefinitions }),
+      ...(children === undefined ? {} : { children }),
+    };
+    const input = collectGraphInput(contentProps, id ?? generatedId, false);
+    if (ambientGraphThemeDefinitions === undefined || ambientGraphThemeDefinitions.length === 0) return input;
+
+    return {
+      ...input,
+      graphThemeDefinitions:
+        input.graphThemeDefinitions === undefined
+          ? ambientGraphThemeDefinitions
+          : [...ambientGraphThemeDefinitions, ...input.graphThemeDefinitions],
+    };
+  }, [
+    ambientGraphThemeDefinitions,
+    animations,
+    boundingShape,
+    children,
+    clip,
+    defaultGraph,
+    defaults,
+    entityKinds,
+    entityPredicates,
+    entityRoles,
+    extraProps,
+    generatedId,
+    graphRules,
+    graphThemeDefinitions,
+    id,
+    itemKey,
+    localNamespace,
+    meta,
+    paintOnly,
+    pointerEvents,
+    position,
+    relationKinds,
+    relationPredicates,
+    relationRoles,
+    theme,
+    transforms,
+    zIndex,
+  ]);
+
+  const compile = useMemo(() => {
+    if (
+      nodeDistance === undefined &&
+      fontSize === undefined &&
+      lowerTex === undefined &&
+      shapes === undefined &&
+      boundaries === undefined &&
+      clips === undefined &&
+      arrows === undefined &&
+      patterns === undefined &&
+      paths === undefined &&
+      composites === undefined &&
+      themeDefinitions === undefined
+    ) {
+      return undefined;
+    }
+
+    return {
+      nodeDistance,
+      fontSize,
+      lowerTex,
+      shapes,
+      boundaries,
+      clips,
+      arrows,
+      patterns,
+      paths,
+      composites,
+      themeDefinitions,
+    };
+  }, [
+    arrows,
+    boundaries,
+    clips,
+    composites,
+    fontSize,
+    lowerTex,
+    nodeDistance,
+    paths,
+    patterns,
+    shapes,
+    themeDefinitions,
+  ]);
+
+  const embedElement = useMemo(() => <GraphRuntimeEmbed input={collected} />, [collected]);
+  const layoutHostProps = {
+    authoring,
+    handlers,
+    reconciler,
+    onDiagnostic,
+    width,
+    height,
+    viewBox,
+    className,
+    renderer,
+    animate,
+    snapshotAt,
+    animationRef,
+    idPrefix,
+    onArtifacts,
+    onCompileResult,
+  };
+  const _assertHostExhaustive: AssertEqual<
+    keyof typeof layoutHostProps | keyof NonNullable<typeof compile>,
+    keyof GraphLayoutHostProps
+  > = true;
+  void _assertHostExhaustive;
 
   return (
-    <Layout
-      {...hostProps}
-      compile={{
-        nodeDistance,
-        fontSize,
-        lowerTex,
-        shapes,
-        boundaries,
-        clips,
-        arrows,
-        patterns,
-        paths,
-        composites,
-        themeDefinitions,
-      }}
-    >
-      <GraphRuntimeEmbed input={collected} />
+    <Layout {...layoutHostProps} compile={compile}>
+      {embedElement}
     </Layout>
   );
 };

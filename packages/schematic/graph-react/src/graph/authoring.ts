@@ -178,6 +178,20 @@ const collectEntityTextNodes = (children: ReactNode): Array<ReactNode> => {
 /** 复用 Core React `<Node>` 的文本收集逻辑，将 `<Entity>` 子节点转换为 `IRTextBlock` */
 const entityTextOf = (children: ReactNode, embedIdPrefix: string): IRTextBlock | undefined => {
   const textNodes = collectEntityTextNodes(children);
+  if (textNodes.length === 0) return undefined;
+
+  let allPrimitive = true;
+  let plainText = '';
+  for (const node of textNodes) {
+    if (typeof node === 'string' || typeof node === 'number') {
+      plainText += node;
+    } else {
+      allPrimitive = false;
+      break;
+    }
+  }
+  if (allPrimitive && !plainText.includes('\n') && !plainText.includes('\r')) return plainText;
+
   const input = convertReactToInputScene(createElement(Node, { position: [0, 0] }, textNodes), {
     embedIdPrefix,
   });
@@ -250,6 +264,7 @@ const collectRelationStepNodes = (children: ReactNode): Array<ReactNode> => {
 /** 复用 Core React `<Path>` 与 Vanilla 归一化逻辑，将 `<Step>` 子节点转换为关系 `route` 步骤序列 */
 const relationRouteOf = (children: ReactNode, embedIdPrefix: string): Array<IRGraphRelationRouteStep> | undefined => {
   const stepNodes = collectRelationStepNodes(children);
+  if (stepNodes.length === 0) return undefined;
   const input = convertReactToInputScene(createElement(Path, null, stepNodes), { embedIdPrefix });
   const child = input.children.at(0);
   if (child === undefined || 'namespace' in child || child.type !== 'path') {
@@ -311,7 +326,9 @@ export const collectRelationInput = (props: RelationProps, embedIdPrefix: string
  * @returns 按声明顺序收集得到的 Vanilla 子元素列表
  */
 export const collectGraphChildren = (children: ReactNode, embedIdPrefix: string): ReadonlyArray<InputChild> =>
-  convertReactToInputScene(children, { embedIdPrefix }).children;
+  children === undefined || children === null || typeof children === 'boolean'
+    ? []
+    : convertReactToInputScene(children, { embedIdPrefix }).children;
 
 /**
  * 将 `<Group>` 的 JSX 属性与子节点收集为 Vanilla `GroupOptions`

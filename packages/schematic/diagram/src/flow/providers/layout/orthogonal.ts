@@ -19,6 +19,48 @@ import { flowRouteLabelBounds } from './geometry';
 /** 正交参考路线类型别名 */
 export type OrthogonalRoute = Extract<FlowLayoutRoute, { kind: 'orthogonal' }>;
 
+/** 正交候选生成复用的元素边界、祖先布局路径与同端点对索引 */
+export type FlowOrthogonalIndex = Readonly<{
+  bounds: ReadonlyMap<string, BoundsRect>;
+  paths: ReadonlyMap<string, ReadonlyArray<CanonicalFlowLayoutOptions>>;
+  pairIndexes: ReadonlyMap<string, ReadonlyArray<number>>;
+}>;
+
+const unorderedPairKey = (sourceId: string, targetId: string): string =>
+  sourceId <= targetId ? JSON.stringify([sourceId, targetId]) : JSON.stringify([targetId, sourceId]);
+
+/** 预构建一次正交路由共享的边界、布局作用域链与平行关系下标映射 */
+export const createFlowOrthogonalIndex = (
+  input: InputFlowLayoutComputation,
+  elements: ReadonlyArray<FlowLayoutElementOutput>,
+): FlowOrthogonalIndex => {
+  const bounds = new Map(elements.map(element => [element.id, element.bounds] as const));
+  const paths = new Map<string, ReadonlyArray<CanonicalFlowLayoutOptions>>();
+  const visit = (
+    items: ReadonlyArray<InputFlowLayoutElement>,
+    ancestors: ReadonlyArray<CanonicalFlowLayoutOptions>,
+  ): void => {
+    for (const item of items) {
+      paths.set(item.id, ancestors);
+      if (item.kind !== 'leaf') visit(item.elements, [...ancestors, item.layout]);
+    }
+  };
+  visit(input.elements, []);
+
+  const pairIndexes = new Map<string, Array<number>>();
+  input.relations.forEach((relation, index) => {
+    const key = unorderedPairKey(relation.source.id, relation.target.id);
+    let list = pairIndexes.get(key);
+    if (list === undefined) {
+      list = [];
+      pairIndexes.set(key, list);
+    }
+    list.push(index);
+  });
+
+  return { bounds, paths, pairIndexes };
+};
+
 /**
  * 依据共同作用域的主方向、端点间隙与平行关系偏移生成正交候选路线；坐标对齐的两端点直接返回直线，回边走外侧通道
  * @param input 布局计算输入
@@ -26,6 +68,7 @@ export type OrthogonalRoute = Extract<FlowLayoutRoute, { kind: 'orthogonal' }>;
  * @param relationIndex 当前关系在输入中的索引
  * @param endpoints 已分配的起止端点目标
  * @param context 可选的布局执行上下文
+ * @param prebuilt 可选的跨关系复用的预构建索引
  * @returns 按优先级排序的候选正交路线列表
  */
 export const createFlowOrthogonalCandidates = (
@@ -34,12 +77,13 @@ export const createFlowOrthogonalCandidates = (
   relationIndex: number,
   endpoints?: FlowRelationEndpoints,
   context?: FlowLayoutExecutionContext,
+  prebuilt?: FlowOrthogonalIndex,
 ): Array<OrthogonalRoute> => {
   const relation = input.relations[relationIndex];
   if (relation.routing.kind !== 'orthogonal') return [];
 
   const routing = relation.routing;
-  const bounds = new Map(elements.map(element => [element.id, element.bounds]));
+  const bounds = prebuilt?.bounds ?? new Map(elements.map(element => [element.id, element.bounds]));
   const sourceBounds = bounds.get(relation.source.id)!,
     targetBounds = bounds.get(relation.target.id)!;
   const source: Position = [
@@ -64,16 +108,21 @@ export const createFlowOrthogonalCandidates = (
   });
   if (source[0] === target[0] || source[1] === target[1]) return [route([source, target])];
 
-  const paths = new Map<string, Array<CanonicalFlowLayoutOptions>>();
-
-  const visit = (items: ReadonlyArray<InputFlowLayoutElement>, ancestors: Array<CanonicalFlowLayoutOptions>): void => {
-    for (const item of items) {
-      paths.set(item.id, ancestors);
-      if (item.kind !== 'leaf') visit(item.elements, [...ancestors, item.layout]);
-    }
-  };
-
-  visit(input.elements, []);
+  let paths = prebuilt?.paths;
+  if (paths === undefined) {
+    const builtPaths = new Map<string, Array<CanonicalFlowLayoutOptions>>();
+    const visit = (
+      items: ReadonlyArray<InputFlowLayoutElement>,
+      ancestors: Array<CanonicalFlowLayoutOptions>,
+    ): void => {
+      for (const item of items) {
+        builtPaths.set(item.id, ancestors);
+        if (item.kind !== 'leaf') visit(item.elements, [...ancestors, item.layout]);
+      }
+    };
+    visit(input.elements, []);
+    paths = builtPaths;
+  }
   let layout = input.layout;
   const sourcePath = paths.get(relation.source.id) ?? [],
     targetPath = paths.get(relation.target.id) ?? [];
@@ -91,14 +140,15 @@ export const createFlowOrthogonalCandidates = (
   const order = relation.direction === 'reverse' ? -1 : 1;
   const feedback =
     relation.direction !== 'none' && relation.direction !== 'both' && (target[axis] - source[axis]) * sign * order <= 0;
-  const pair = input.relations
-    .map((other, index) => ({ other, index }))
-    .filter(
-      ({ other }) =>
-        (other.source.id === relation.source.id && other.target.id === relation.target.id) ||
-        (other.source.id === relation.target.id && other.target.id === relation.source.id),
+  const pairIndices =
+    prebuilt?.pairIndexes.get(unorderedPairKey(relation.source.id, relation.target.id)) ??
+    input.relations.flatMap((other, index) =>
+      (other.source.id === relation.source.id && other.target.id === relation.target.id) ||
+      (other.source.id === relation.target.id && other.target.id === relation.source.id)
+        ? [index]
+        : [],
     );
-  const laneOffset = (pair.findIndex(entry => entry.index === relationIndex) - (pair.length - 1) / 2) * 12;
+  const laneOffset = (pairIndices.indexOf(relationIndex) - (pairIndices.length - 1) / 2) * 12;
   const position = (middle: number): OrthogonalRoute =>
     route(
       horizontal

@@ -214,65 +214,74 @@ const relationStructure = (
 const mergeRelationAppearance = (
   current: MergedRelationAppearance | undefined,
   override: IRGraphRelationDefaults | undefined,
-): MergedRelationAppearance =>
-  mergeGraphDefaults(
-    current === undefined ? undefined : { relation: current },
-    override === undefined ? undefined : { relation: override },
-  )?.relation ?? {};
-
-const relationRuleAppearance = (rule: IRGraphRelationRule): IRGraphRelationDefaults => ({
-  ...(rule.style === undefined ? {} : { style: rule.style }),
-  ...(rule.sourceMarker === undefined ? {} : { sourceMarker: rule.sourceMarker }),
-  ...(rule.targetMarker === undefined ? {} : { targetMarker: rule.targetMarker }),
-  ...(rule.labelTextForeground === undefined ? {} : { labelTextForeground: rule.labelTextForeground }),
-  ...(rule.labelFont === undefined ? {} : { labelFont: rule.labelFont }),
-  ...(rule.labelOpacity === undefined ? {} : { labelOpacity: rule.labelOpacity }),
-});
-
-const resolveRelationAuthorAppearance = (
-  relation: CanonicalRelation,
-  context: RelationGraphLayerResolveContext,
 ): MergedRelationAppearance => {
-  const selectorContext = selectorContextOf(context);
-  const subject = relationSubject(relation);
-  let appearance: MergedRelationAppearance = {};
-
-  for (const layer of context.layers) {
-    appearance = mergeRelationAppearance(appearance, layer.defaults?.relation);
-
-    for (const rule of layer.rules ?? []) {
-      if (rule.type !== 'relation') continue;
-
-      assertGraphThemeSelector(rule.selector, selectorContext);
-      if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
-        appearance = mergeRelationAppearance(appearance, relationRuleAppearance(rule));
-      }
-    }
-  }
-
-  return appearance;
+  if (override === undefined) return current ?? {};
+  return (
+    mergeGraphDefaults(current === undefined ? undefined : { relation: current }, { relation: override })?.relation ??
+    {}
+  );
 };
 
-const resolveRelationAuthorStructure = (
+const relationRuleAppearance = (rule: IRGraphRelationRule): IRGraphRelationDefaults | undefined => {
+  if (
+    rule.style === undefined &&
+    rule.sourceMarker === undefined &&
+    rule.targetMarker === undefined &&
+    rule.labelTextForeground === undefined &&
+    rule.labelFont === undefined &&
+    rule.labelOpacity === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    ...(rule.style === undefined ? {} : { style: rule.style }),
+    ...(rule.sourceMarker === undefined ? {} : { sourceMarker: rule.sourceMarker }),
+    ...(rule.targetMarker === undefined ? {} : { targetMarker: rule.targetMarker }),
+    ...(rule.labelTextForeground === undefined ? {} : { labelTextForeground: rule.labelTextForeground }),
+    ...(rule.labelFont === undefined ? {} : { labelFont: rule.labelFont }),
+    ...(rule.labelOpacity === undefined ? {} : { labelOpacity: rule.labelOpacity }),
+  };
+};
+
+const resolveRelationAuthorProjection = (
   relation: CanonicalRelation,
   context: RelationGraphLayerResolveContext,
-): IRGraphRelationRuleStructure | undefined => {
-  const selectorContext = selectorContextOf(context);
-  const subject = relationSubject(relation);
+): Readonly<{
+  appearance: MergedRelationAppearance;
+  structure: IRGraphRelationRuleStructure | undefined;
+}> => {
+  let selectorContext: ReturnType<typeof selectorContextOf> | undefined;
+  let subject: ReturnType<typeof relationSubject> | undefined;
+  let appearance: MergedRelationAppearance | undefined;
   let structure: IRGraphRelationRuleStructure | undefined;
 
   for (const layer of context.layers) {
-    for (const rule of layer.rules ?? []) {
+    if (layer.defaults?.relation !== undefined) {
+      appearance = mergeRelationAppearance(appearance, layer.defaults.relation);
+    }
+
+    const rules = layer.rules;
+    if (rules === undefined || rules.length === 0) continue;
+
+    for (const rule of rules) {
       if (rule.type !== 'relation') continue;
 
+      selectorContext ??= selectorContextOf(context);
       assertGraphThemeSelector(rule.selector, selectorContext);
-      if (doesGraphSubjectMatchThemeSelector(rule.selector, subject) && rule.structure !== undefined) {
-        structure = rule.structure;
+      subject ??= relationSubject(relation);
+      if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
+        const ruleAppearance = relationRuleAppearance(rule);
+        if (ruleAppearance !== undefined) {
+          appearance = mergeRelationAppearance(appearance, ruleAppearance);
+        }
+        if (rule.structure !== undefined) {
+          structure = rule.structure;
+        }
       }
     }
   }
 
-  return structure;
+  return { appearance: appearance ?? {}, structure };
 };
 
 const relationSourceAppearanceOf = (source: IRGraphRelation): IRGraphRelationDefaults => {
@@ -313,8 +322,11 @@ export const projectRelationGraphLayers = (
   relation: CanonicalRelation,
   context: RelationGraphLayerResolveContext,
 ): IRGraphRelation => {
-  const authorAppearance = resolveRelationAuthorAppearance(relation, context);
-  const authorStructure = resolveRelationAuthorStructure(relation, context);
+  if (context.layers.length === 0) return relation.source;
+  const { appearance: authorAppearance, structure: authorStructure } = resolveRelationAuthorProjection(
+    relation,
+    context,
+  );
   if (Object.keys(authorAppearance).length === 0 && authorStructure === undefined) return relation.source;
 
   const projected = mergeRelationAppearance(authorAppearance, relationSourceAppearanceOf(relation.source));
@@ -349,25 +361,51 @@ const resolveRelationStroke = (
   return { ...appearance, style: { ...appearance.style, stroke: color } };
 };
 
+/** 在单次规则遍历中同步提取关系主题结构与外观覆盖 */
+const resolveRelationThemeOverrides = (
+  relation: CanonicalRelation,
+  context: RelationAppearanceResolveContext,
+  graphTheme: GraphThemeResolution,
+  includeStructure: boolean,
+  includeAppearance: boolean,
+): Readonly<{
+  structure: IRGraphRelationRuleStructure | undefined;
+  appearance: MergedRelationAppearance;
+}> => {
+  let selectorContext: ReturnType<typeof selectorContextOf> | undefined;
+  let subject: ReturnType<typeof relationSubject> | undefined;
+  let structure: IRGraphRelationRuleStructure | undefined;
+  let appearance: MergedRelationAppearance = includeAppearance ? (graphTheme.defaults.relation ?? {}) : {};
+
+  for (const rule of graphTheme.rules) {
+    if (rule.type !== 'relation') continue;
+
+    selectorContext ??= selectorContextOf(context);
+    assertGraphThemeSelector(rule.selector, selectorContext);
+    subject ??= relationSubject(relation);
+    if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
+      if (includeStructure && rule.structure !== undefined) {
+        structure = rule.structure;
+      }
+      if (includeAppearance) {
+        const ruleAppearance = relationRuleAppearance(rule);
+        if (ruleAppearance !== undefined) {
+          appearance = mergeRelationAppearance(appearance, ruleAppearance);
+        }
+      }
+    }
+  }
+
+  return { structure, appearance };
+};
+
 /** 按当前主题规则与关系自身显式覆盖计算最终有效外观 */
 const relationAppearance = (
   relation: CanonicalRelation,
   context: RelationAppearanceResolveContext,
   graphTheme: GraphThemeResolution,
 ): MergedRelationAppearance => {
-  const selectorContext = selectorContextOf(context);
-  const subject = relationSubject(relation);
-  let appearance: MergedRelationAppearance = graphTheme.defaults.relation ?? {};
-
-  for (const rule of graphTheme.rules) {
-    if (rule.type !== 'relation') continue;
-
-    assertGraphThemeSelector(rule.selector, selectorContext);
-    if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
-      appearance = mergeRelationAppearance(appearance, relationRuleAppearance(rule));
-    }
-  }
-
+  const { appearance } = resolveRelationThemeOverrides(relation, context, graphTheme, false, true);
   const sourceAppearance = relationSourceAppearanceOf(relation.source);
 
   return resolveRelationStroke(mergeRelationAppearance(appearance, sourceAppearance), sourceAppearance);
@@ -394,7 +432,7 @@ export const resolveRelationAppearance = (relation: CanonicalRelation, context: 
   relationAppearance(relation, context, resolveGraphTheme(context.theme, context.graphThemeDefinitions));
 
 /**
- * 在单次主题解析中同时计算关系绘制所需的完整结构与有效外观
+ * 在单次主题解析与规则遍历中同时计算关系绘制所需的完整结构与有效外观
  * @param relation 已解析的规范关系
  * @param context 包含当前主题、主题定义与语义注册表的上下文
  * @returns 包含 `structure` 与 `appearance` 的绘制配置对象
@@ -402,8 +440,31 @@ export const resolveRelationAppearance = (relation: CanonicalRelation, context: 
  */
 export const resolveRelationDrawing = (relation: CanonicalRelation, context: RelationAppearanceResolveContext) => {
   const theme = resolveGraphTheme(context.theme, context.graphThemeDefinitions);
+  const roleStructure = relation.roleDefinition.directions[relation.effectiveDirection];
+  if (roleStructure === undefined) {
+    throw new RetikzGraphError({
+      code: RetikzGraphErrorCode.ResolveInvalid,
+      message: `Relation '${relation.source.id}' role has no structure for direction '${relation.effectiveDirection}'.`,
+      details: { capability: 'relation-role-structure', key: relation.effectiveDirection, nodeId: relation.source.id },
+    });
+  }
+
+  const kindStructure = relation.kindDefinition?.directions?.[relation.effectiveDirection];
+  const predicateStructure = resolvePredicateStructure(relation);
+  const { structure: themeStructure, appearance: themeAppearance } = resolveRelationThemeOverrides(
+    relation,
+    context,
+    theme,
+    true,
+    true,
+  );
+  const sourceAppearance = relationSourceAppearanceOf(relation.source);
+
   return {
-    structure: relationStructure(relation, context, theme),
-    appearance: relationAppearance(relation, context, theme),
+    structure: applyStructure(
+      applyStructure(applyStructure(roleStructure, kindStructure), predicateStructure),
+      themeStructure,
+    ),
+    appearance: resolveRelationStroke(mergeRelationAppearance(themeAppearance, sourceAppearance), sourceAppearance),
   };
 };

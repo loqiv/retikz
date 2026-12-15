@@ -8,7 +8,7 @@ import { DIAGRAM_NAMESPACE, DiagramType } from '../../_diagram';
 import type { BranchDiagramDefinitionOptions } from '../contract';
 import { resolveBranchDefinitionOptions } from '../providers';
 import { BranchDiagramArtifactSchema, BranchDiagramSchema } from '../schema';
-import { compileBranchDiagram } from './compile';
+import { compileBranchDiagram, resolveBranchCompileOptions } from './compile';
 
 /** Branch 分支图复合组件提供者的唯一标识键 */
 export const branchDiagramProviderKey: CompositeCoreProviderKey = Object.freeze({
@@ -19,13 +19,14 @@ export const branchDiagramProviderKey: CompositeCoreProviderKey = Object.freeze(
 
 const makeDefinition: CoreDependencyProvider<BranchDiagramDefinitionOptions>['makeDefinition'] = optionSets => {
   const { definition, options } = resolveBranchDefinitionOptions(optionSets);
+  const compileOptions = resolveBranchCompileOptions(options);
 
   return defineComposite({
     namespace: DIAGRAM_NAMESPACE,
     type: DiagramType.Branch,
     schema: BranchDiagramSchema,
     artifactSchema: BranchDiagramArtifactSchema,
-    compile: (source, context) => compileBranchDiagram(source, context, definition, options),
+    compile: (source, context) => compileBranchDiagram(source, context, definition, compileOptions),
   });
 };
 
