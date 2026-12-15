@@ -2,7 +2,16 @@ import { jsonStructuralEquals } from '@retikz/foundation';
 
 import type { TableBorderLine } from '../../../contract/manifest';
 import { RetikzTableError } from '../../../error';
-import type { CompiledTableBorderAtom, TableBorderEdge, TableBorderVertex } from './types';
+import type { CompiledTableBorderAtom, TableBorderEdge, TableBorderEdgeAtom, TableBorderVertex } from './types';
+
+/** 边框合并循环中暂存的可变边段草稿 */
+type MutableBorderEdge = {
+  orientation: 'horizontal' | 'vertical';
+  start: TableBorderVertex;
+  end: TableBorderVertex;
+  style: TableBorderLine;
+  atoms: Array<TableBorderEdgeAtom>;
+};
 
 /** 判断线条样式是否为实线纯色，允许合并共线原子边段而不改变绘制结果 */
 const isMergeableSolidStyle = (style: TableBorderLine): boolean =>
@@ -81,26 +90,55 @@ export const mergeTableBorderAtoms = (
     throw new RetikzTableError('table: Border Graph mode must be collapse or separate');
   }
 
-  const visible = atoms.filter(atom => atom.visible).sort(compareVisibleAtoms);
+  const visible = atoms.filter(atom => atom.visible);
+  if (visible.length === 0) return [];
+  let alreadySorted = true;
+  for (let index = 1; index < visible.length; index += 1) {
+    if (compareVisibleAtoms(visible[index - 1], visible[index]) > 0) {
+      alreadySorted = false;
+      break;
+    }
+  }
+  if (!alreadySorted) visible.sort(compareVisibleAtoms);
   if (mode === 'separate') return visible.map(edgeOf);
 
-  const perpendicularVertices = new Map<'horizontal' | 'vertical', Set<string>>([
-    ['horizontal', new Set<string>()],
-    ['vertical', new Set<string>()],
-  ]);
-  visible.forEach(atom => {
-    perpendicularVertices.get(atom.orientation)?.add(vertexKey(atom.start));
-    perpendicularVertices.get(atom.orientation)?.add(vertexKey(atom.end));
-  });
+  let hasHorizontal = false;
+  let hasVertical = false;
+  for (const atom of visible) {
+    if (atom.orientation === 'horizontal') hasHorizontal = true;
+    else hasVertical = true;
+    if (hasHorizontal && hasVertical) break;
+  }
 
-  const edges: Array<TableBorderEdge> = [];
-  visible.forEach(atom => {
+  const perpendicularVertices =
+    hasHorizontal && hasVertical
+      ? new Map<'horizontal' | 'vertical', Set<string>>([
+          ['horizontal', new Set<string>()],
+          ['vertical', new Set<string>()],
+        ])
+      : undefined;
+  if (perpendicularVertices !== undefined) {
+    for (const atom of visible) {
+      const set = perpendicularVertices.get(atom.orientation)!;
+      set.add(vertexKey(atom.start));
+      set.add(vertexKey(atom.end));
+    }
+  }
+
+  const mutableEdges: Array<MutableBorderEdge> = [];
+  for (const atom of visible) {
     const next = edgeOf(atom);
 
-    const previous = edges.at(-1);
+    const previous = mutableEdges.at(-1);
     if (previous === undefined) {
-      edges.push(next);
-      return;
+      mutableEdges.push({
+        orientation: next.orientation,
+        start: next.start,
+        end: next.end,
+        style: next.style,
+        atoms: [...next.atoms],
+      });
+      continue;
     }
 
     const opposite = atom.orientation === 'horizontal' ? 'vertical' : 'horizontal';
@@ -111,20 +149,28 @@ export const mergeTableBorderAtoms = (
       isMergeableSolidStyle(previous.style) &&
       isMergeableSolidStyle(next.style) &&
       jsonStructuralEquals(previous.style, next.style) &&
-      !perpendicularVertices.get(opposite)?.has(vertexKey(previous.end));
+      (perpendicularVertices === undefined || !perpendicularVertices.get(opposite)?.has(vertexKey(previous.end)));
     if (!canMerge) {
-      edges.push(next);
-      return;
+      mutableEdges.push({
+        orientation: next.orientation,
+        start: next.start,
+        end: next.end,
+        style: next.style,
+        atoms: [...next.atoms],
+      });
+      continue;
     }
 
-    const atomsInEdge = [...previous.atoms, ...next.atoms];
-    edges[edges.length - 1] = {
-      ...previous,
-      key: `m:${previous.orientation}:${atomsInEdge[0].key}:${atomsInEdge.at(-1)?.key ?? atomsInEdge[0].key}`,
-      end: { ...next.end },
-      atoms: atomsInEdge,
-    };
-  });
+    previous.atoms.push(...next.atoms);
+    previous.end = { ...next.end };
+  }
 
-  return edges;
+  return mutableEdges.map(edge => ({
+    key: `m:${edge.orientation}:${edge.atoms[0].key}:${edge.atoms.at(-1)?.key ?? edge.atoms[0].key}`,
+    orientation: edge.orientation,
+    start: edge.start,
+    end: edge.end,
+    style: edge.style,
+    atoms: edge.atoms,
+  }));
 };

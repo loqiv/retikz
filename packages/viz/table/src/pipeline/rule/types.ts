@@ -98,6 +98,8 @@ export type TableCellPlansResolveOptions = Readonly<{
   scaleContext: CellVisualScaleResolveContext;
   /** 同次编译解析出的完整表格默认样式 */
   defaultTable?: TableDefaultsResolution;
+  /** 是否采集完整布局产物溯源；关闭时仅保留边框求解必需的 `/borders/*` 溯源 */
+  captureArtifacts?: boolean;
 }>;
 
 /** 供布局清单记录的单个视觉编码解析摘要 */

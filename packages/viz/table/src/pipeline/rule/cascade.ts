@@ -3,6 +3,7 @@ import { mergeGraphicStyle, mergeArrowDefaults, mergeNodeLabelDefaults } from '@
 
 import type { TableCellAppearanceTracePath, TableCellPlanSource } from '../../contract';
 import { TableCellAppearanceTracePathSchema } from '../../contract';
+import { RetikzTableError } from '../../error';
 import type { IRTableCellAppearance } from '../../schemas';
 import type { TableCellAppearanceTrace } from './types';
 
@@ -27,8 +28,16 @@ const BORDER_SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
 type MutableAppearanceTrace = Partial<Record<TableCellAppearanceTracePath, TableCellPlanSource>>;
 
+const VALID_TRACE_PATHS: ReadonlySet<string> = new Set(TableCellAppearanceTracePathSchema.options);
+
 /** 校验并收窄外观溯源路径到规范叶路径枚举 */
-const tracePathOf = (path: string): TableCellAppearanceTracePath => TableCellAppearanceTracePathSchema.parse(path);
+const tracePathOf = (path: string): TableCellAppearanceTracePath => {
+  if (!VALID_TRACE_PATHS.has(path)) {
+    throw new RetikzTableError(`table: invalid cell appearance trace path "${path}"`);
+  }
+
+  return path as TableCellAppearanceTracePath;
+};
 
 /** 移除被整体替换字段覆盖的旧溯源子路径 */
 const removeTraceSubtree = (trace: MutableAppearanceTrace, path: string): void => {
@@ -55,9 +64,11 @@ export const cascadeTableCellAppearance = (
   currentTrace: TableCellAppearanceTrace,
   patch: IRTableCellAppearance,
   source: TableCellPlanSource,
+  captureTraces = true,
 ): Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }> => {
   const next: IRTableCellAppearance = { ...appearance };
-  const trace: MutableAppearanceTrace = { ...currentTrace };
+  const trace: MutableAppearanceTrace =
+    captureTraces || patch.borders !== undefined ? { ...currentTrace } : currentTrace;
 
   const applyOpacity = (
     destination: { opacity?: IRGraphicStyle['opacity'] },
@@ -66,6 +77,7 @@ export const cascadeTableCellAppearance = (
   ): void => {
     if (value === undefined) return;
     destination.opacity = mergeGraphicStyle(destination, { opacity: value }).opacity;
+    if (!captureTraces) return;
     const factors = typeof value === 'number' ? { overall: value } : value;
     for (const name of ['overall', 'fill', 'stroke'] as const) {
       if (factors[name] !== undefined) setTrace(trace, `${prefix}/opacity/${name}`, source);
@@ -75,14 +87,14 @@ export const cascadeTableCellAppearance = (
   if (patch.background !== undefined) {
     const background = { ...next.background } as Record<string, unknown>;
     background.fill = patch.background.fill;
-    setTrace(trace, '/background/fill', source);
+    if (captureTraces) setTrace(trace, '/background/fill', source);
     if (Object.hasOwn(patch.background, 'fillOpacity')) {
       if (patch.background.fillOpacity === undefined) {
         delete background.fillOpacity;
-        removeTraceSubtree(trace, '/background/fillOpacity');
+        if (captureTraces) removeTraceSubtree(trace, '/background/fillOpacity');
       } else {
         background.fillOpacity = patch.background.fillOpacity;
-        setTrace(trace, '/background/fillOpacity', source);
+        if (captureTraces) setTrace(trace, '/background/fillOpacity', source);
       }
     }
 
@@ -101,7 +113,7 @@ export const cascadeTableCellAppearance = (
           if (value === undefined) return;
 
           Object.assign(style, { [field]: value });
-          setTrace(trace, `/content/defaults/style/${field}`, source);
+          if (captureTraces) setTrace(trace, `/content/defaults/style/${field}`, source);
         });
         applyOpacity(style, patch.content.defaults.style.opacity, '/content/defaults/style');
         defaults.style = style;
@@ -109,7 +121,7 @@ export const cascadeTableCellAppearance = (
 
       if (defaultPatches.reset !== undefined) {
         defaults.reset = defaultPatches.reset;
-        setTrace(trace, '/content/defaults/reset', source);
+        if (captureTraces) setTrace(trace, '/content/defaults/reset', source);
       }
 
       DEFAULT_FIELDS.forEach(channel => {
@@ -134,7 +146,7 @@ export const cascadeTableCellAppearance = (
                 if (fontValue === undefined) return;
 
                 font[fontField] = fontValue;
-                setTrace(trace, `${fieldPath}/${fontField}`, source);
+                if (captureTraces) setTrace(trace, `${fieldPath}/${fontField}`, source);
               });
               destination.font = font;
 
@@ -147,18 +159,18 @@ export const cascadeTableCellAppearance = (
                 { pin: value as IRNodeLabelDefault['pin'] },
               );
               destination.pin = merged.pin;
-              setTrace(trace, fieldPath, source);
+              if (captureTraces) setTrace(trace, fieldPath, source);
               return;
             }
             if ((field === 'start' || field === 'end') && prefix.endsWith('/arrow')) {
               const merged = mergeArrowDefaults({ [field]: destination[field] }, { [field]: value });
               destination[field] = merged[field];
-              setTrace(trace, fieldPath, source);
+              if (captureTraces) setTrace(trace, fieldPath, source);
               return;
             }
-            removeTraceSubtree(trace, fieldPath);
+            if (captureTraces) removeTraceSubtree(trace, fieldPath);
             destination[field] = value;
-            setTrace(trace, fieldPath, source);
+            if (captureTraces) setTrace(trace, fieldPath, source);
           });
         };
 

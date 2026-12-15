@@ -1,6 +1,7 @@
 import type { IRTable } from '@retikz/table';
-import { compileTable } from '@retikz/table';
+import { compileToScene, scene } from '@retikz/vanilla';
 
+import { embedTable } from '../spec';
 import { renderTableOutput } from './output';
 import type { TableRenderArtifactOptions, TableRenderArtifactResult, TableRenderOptions } from './types';
 
@@ -14,10 +15,13 @@ export function renderTable(
 ): string | TableRenderArtifactResult {
   const data = options.datasets ?? {};
   const lowerOptions = options.lowerOptions ?? {};
-  const result = compileTable(spec, data, {
-    lower: lowerOptions,
-    ...(options.theme === undefined ? {} : { theme: options.theme }),
-    compile: options.compile,
-  });
+  const input = embedTable(spec, { datasets: data, lowerOptions });
+  const result = compileToScene(
+    scene({ ...(options.theme === undefined ? {} : { theme: options.theme }), children: [input] }),
+    {
+      compile: options.compile,
+      ...(options.artifacts === true ? { reconciler: { captureArtifacts: true } } : {}),
+    },
+  );
   return renderTableOutput(result, options);
 }

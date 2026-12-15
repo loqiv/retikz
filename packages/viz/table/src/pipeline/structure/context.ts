@@ -42,6 +42,14 @@ export const createTableStructureContext = (
 
     const value = resolveFieldPath(rows[sourceIndex], field);
     if (value === undefined) return undefined;
+    if (
+      value === null ||
+      typeof value === 'string' ||
+      typeof value === 'boolean' ||
+      (typeof value === 'number' && Number.isFinite(value))
+    ) {
+      return value;
+    }
 
     const scalar = ScalarValueSchema.safeParse(value);
     if (!scalar.success) {

@@ -7,10 +7,7 @@ import type {
   TableCellPlanSource,
   TableLegendDescriptor,
 } from '../../contract';
-import {
-  TableCellAppearanceTracePathSchema,
-  TableCellPlanSourceKind,
-} from '../../contract';
+import { TableCellAppearanceTracePathSchema, TableCellPlanSourceKind } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { resolveCellVisualScaleRegistry } from '../../providers';
 import { resolveCellVisualScale } from '../../providers/encoding';
@@ -101,6 +98,7 @@ const traceAppearanceLeaves = (
 const styleAppearanceForLocation = (
   location: 'columnHeader' | 'body',
   options: TableCellPlansResolveOptions,
+  captureArtifacts: boolean,
 ): Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }> => {
   const defaults = options.defaultTable?.defaults.defaultAppearance?.[location];
   const trace: Partial<Record<TableCellAppearanceTracePath, TableCellPlanSource>> = {};
@@ -121,21 +119,30 @@ const styleAppearanceForLocation = (
     appearance.borders = TableCellAppearanceSchema.shape.borders.unwrap().parse(defaults.borders);
   }
 
-  if (appearance.background !== undefined)
-    traceAppearanceLeaves(
-      appearance.background,
-      ['background'],
-      ['defaultAppearance', location, 'background'],
-      options,
-      trace,
-    );
+  if (captureArtifacts) {
+    if (appearance.background !== undefined)
+      traceAppearanceLeaves(
+        appearance.background,
+        ['background'],
+        ['defaultAppearance', location, 'background'],
+        options,
+        trace,
+      );
 
-  if (defaults?.background?.fillOpacity === undefined) {
-    delete trace['/background/fillOpacity'];
+    if (defaults?.background?.fillOpacity === undefined) {
+      delete trace['/background/fillOpacity'];
+    }
+
+    if (appearance.content !== undefined)
+      traceAppearanceLeaves(
+        appearance.content,
+        ['content'],
+        ['defaultAppearance', location, 'content'],
+        options,
+        trace,
+      );
   }
 
-  if (appearance.content !== undefined)
-    traceAppearanceLeaves(appearance.content, ['content'], ['defaultAppearance', location, 'content'], options, trace);
   if (appearance.borders !== undefined)
     Object.keys(appearance.borders).forEach(side => {
       const path = `/borders/${side}`;
@@ -158,6 +165,7 @@ const initialAppearanceOf = (
   styleByLocation: Readonly<
     Record<'columnHeader' | 'body', Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }>>
   >,
+  captureArtifacts: boolean,
 ): Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }> => {
   const location = cell.location === TableCellLocation.ColumnHeader ? 'columnHeader' : 'body';
   const style = styleByLocation[location];
@@ -168,6 +176,7 @@ const initialAppearanceOf = (
     style.trace,
     { borders: cell.layout.borders as IRTableCellAppearance['borders'] },
     STRUCTURE_SOURCE,
+    captureArtifacts,
   );
 };
 
@@ -177,8 +186,9 @@ const initialPlanOf = (
   styleByLocation: Readonly<
     Record<'columnHeader' | 'body', Readonly<{ appearance: IRTableCellAppearance; trace: TableCellAppearanceTrace }>>
   >,
+  captureArtifacts: boolean,
 ): MutablePlan => {
-  const initial = initialAppearanceOf(cell, styleByLocation);
+  const initial = initialAppearanceOf(cell, styleByLocation, captureArtifacts);
   if (cell.payload.kind === TableCellPayloadKind.Content) {
     return {
       kind: TableCellPayloadKind.Content,
@@ -204,7 +214,12 @@ const initialPlanOf = (
 };
 
 /** 将视觉编码计算出的颜色写入单个标量值单元格计划 */
-const applyEncodingColor = (plan: MutableValuePlan, encoding: IRTableCellVisualEncoding, color: string): void => {
+const applyEncodingColor = (
+  plan: MutableValuePlan,
+  encoding: IRTableCellVisualEncoding,
+  color: string,
+  captureArtifacts: boolean,
+): void => {
   const source = { kind: TableCellPlanSourceKind.Encoding, encodingId: encoding.id } as const;
   if (encoding.channel === TableVisualChannel.BackgroundFill) {
     plan.appearance = {
@@ -216,7 +231,7 @@ const applyEncodingColor = (plan: MutableValuePlan, encoding: IRTableCellVisualE
           : { fillOpacity: plan.appearance.background.fillOpacity }),
       },
     };
-    plan.trace.appearance = { ...plan.trace.appearance, '/background/fill': source };
+    if (captureArtifacts) plan.trace.appearance = { ...plan.trace.appearance, '/background/fill': source };
   } else {
     plan.appearance = {
       ...plan.appearance,
@@ -228,16 +243,24 @@ const applyEncodingColor = (plan: MutableValuePlan, encoding: IRTableCellVisualE
         },
       },
     };
-    plan.trace.appearance = { ...plan.trace.appearance, '/content/defaults/style/color': source };
+    if (captureArtifacts) plan.trace.appearance = { ...plan.trace.appearance, '/content/defaults/style/color': source };
   }
 
-  plan.trace.encodingIds ??= [];
-  plan.trace.encodingIds.push(encoding.id);
+  if (captureArtifacts) {
+    plan.trace.encodingIds ??= [];
+    plan.trace.encodingIds.push(encoding.id);
+  }
 };
 
 /** 按声明顺序将命中的单元格规则叠加到单个单元格计划 */
-const applyRule = (plan: MutablePlan, rule: IRTableCellRule, ruleIndex: number, cellLabel: string): void => {
-  plan.trace.matchedRuleIndices.push(ruleIndex);
+const applyRule = (
+  plan: MutablePlan,
+  rule: IRTableCellRule,
+  ruleIndex: number,
+  cellLabel: string,
+  captureArtifacts: boolean,
+): void => {
+  if (captureArtifacts) plan.trace.matchedRuleIndices.push(ruleIndex);
   const source = { kind: TableCellPlanSourceKind.RootRule, ruleIndex } as const;
   if (plan.kind === TableCellPayloadKind.Content) {
     if (rule.formatter !== undefined) {
@@ -254,17 +277,23 @@ const applyRule = (plan: MutablePlan, rule: IRTableCellRule, ruleIndex: number, 
   } else {
     if (rule.formatter !== undefined) {
       plan.formatter = rule.formatter;
-      plan.trace.formatter = source;
+      if (captureArtifacts) plan.trace.formatter = source;
     }
 
     if (rule.presentation !== undefined) {
       plan.presentation = rule.presentation;
-      plan.trace.presentation = source;
+      if (captureArtifacts) plan.trace.presentation = source;
     }
   }
 
   if (rule.appearance !== undefined) {
-    const cascaded = cascadeTableCellAppearance(plan.appearance, plan.trace.appearance, rule.appearance, source);
+    const cascaded = cascadeTableCellAppearance(
+      plan.appearance,
+      plan.trace.appearance,
+      rule.appearance,
+      source,
+      captureArtifacts,
+    );
     plan.appearance = cascaded.appearance;
     plan.trace.appearance = cascaded.trace;
   }
@@ -281,14 +310,16 @@ export const resolveTableCellPlans = (
   model: SemanticTableModel,
   options: TableCellPlansResolveOptions,
 ): TablePlanResolution => {
+  const captureArtifacts = options.captureArtifacts ?? true;
   const parsedRules = options.rules ?? [];
   const parsedEncodings = options.encodings ?? [];
-  const registry = resolveCellVisualScaleRegistry(options.visualScaleDefinitions);
+  const registry =
+    parsedEncodings.length === 0 ? undefined : resolveCellVisualScaleRegistry(options.visualScaleDefinitions);
   const styleByLocation = {
-    columnHeader: styleAppearanceForLocation('columnHeader', options),
-    body: styleAppearanceForLocation('body', options),
+    columnHeader: styleAppearanceForLocation('columnHeader', options, captureArtifacts),
+    body: styleAppearanceForLocation('body', options, captureArtifacts),
   };
-  const plans = model.cells.map(cell => initialPlanOf(cell, styleByLocation));
+  const plans = model.cells.map(cell => initialPlanOf(cell, styleByLocation, captureArtifacts));
   const legendDescriptors: Array<TableLegendDescriptor> = [];
   const encodingSummaries = parsedEncodings.map(encoding => {
     const selected = model.cells.flatMap((cell, index) =>
@@ -302,7 +333,7 @@ export const resolveTableCellPlans = (
       ref: encoding.scale,
       values: selected.map(candidate => candidate.value),
       context: options.scaleContext,
-      registry,
+      registry: registry!,
     });
     const cellIndices: Array<number> = [];
     if (resolution !== undefined) {
@@ -314,10 +345,10 @@ export const resolveTableCellPlans = (
         if (plan.kind !== TableCellPayloadKind.Value)
           throw new RetikzTableError('table: internal encoding candidate kind differs');
 
-        applyEncodingColor(plan, encoding, color);
-        cellIndices.push(candidate.index);
+        applyEncodingColor(plan, encoding, color, captureArtifacts);
+        if (captureArtifacts) cellIndices.push(candidate.index);
       });
-      if (typeof encoding.legend === 'object') {
+      if (captureArtifacts && typeof encoding.legend === 'object') {
         legendDescriptors.push({
           encodingId: encoding.id,
           channel: encoding.channel,
@@ -338,7 +369,7 @@ export const resolveTableCellPlans = (
     model.cells.forEach((cell, cellIndex) => {
       if (matchesTableCellSelector(cell, rule.selector)) {
         const cellLabel = cell.id === undefined ? `${cell.rowIndex}:${cell.columnIndex}` : `"${cell.id}"`;
-        applyRule(plans[cellIndex], rule, ruleIndex, cellLabel);
+        applyRule(plans[cellIndex], rule, ruleIndex, cellLabel, captureArtifacts);
       }
     });
   });
@@ -346,6 +377,6 @@ export const resolveTableCellPlans = (
   return {
     cells: plans satisfies Array<TableCellPlanResolution>,
     legendDescriptors,
-    encodings: encodingSummaries,
+    encodings: captureArtifacts ? encodingSummaries : [],
   };
 };

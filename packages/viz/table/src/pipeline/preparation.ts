@@ -52,7 +52,7 @@ const tableRowsResult = (
   spec: IRTable,
   rows: Array<DataRecord>,
   options: TableDataOptions,
-  registries = tableDataRegistries(options),
+  registries?: ReturnType<typeof tableDataRegistries>,
 ): DataTransformResult => {
   const fields = new Set(spec.data?.model?.map(field => field.name) ?? rows.flatMap(row => Object.keys(row)));
   const required = new Set<string>();
@@ -62,14 +62,17 @@ const tableRowsResult = (
     if (field !== undefined) required.add(field);
   };
 
-  for (const declaration of spec.transform ?? [])
-    collectTransformFields(
-      declaration.operation,
-      { addField, addFields: (...names) => names.forEach(addField) },
-      derived,
-      registries.transformRegistry,
-      { ...registries.context, model: spec.data?.model },
-    );
+  if (spec.transform?.length) {
+    const activeRegistries = registries ?? tableDataRegistries(options);
+    for (const declaration of spec.transform)
+      collectTransformFields(
+        declaration.operation,
+        { addField, addFields: (...names) => names.forEach(addField) },
+        derived,
+        activeRegistries.transformRegistry,
+        { ...activeRegistries.context, model: spec.data?.model },
+      );
+  }
 
   if (spec.structure.kind === 'detail')
     for (const column of (spec as IRDetailTable).structure.columns) required.add(column.field);
@@ -85,10 +88,11 @@ const tableRowsResult = (
     ? formats.fieldTypeMap
     : new Map([...formats.fieldTypeMap].filter(([name]) => formats.parsers.has(name)));
   const normalized = parsedTypes.size === 0 ? rows : resolveDataRows(rows, parsedTypes, undefined, formats.parsers);
+  const declaredByName = new Map(spec.data?.model?.map(field => [field.name, field] as const));
   const view = createDataView(
     normalized,
     [...fields].map(name => {
-      const declared = spec.data?.model?.find(field => field.name === name);
+      const declared = declaredByName.get(name);
       const type =
         declared?.type ??
         (declared?.format !== undefined || rows.some(row => resolveFieldPath(row, name) != null)
@@ -119,16 +123,32 @@ const resolveTableDataImpl = (
   options: TableDataOptions = {},
 ): DataTransformResult | undefined => {
   assertTableDataScope(spec);
-  const fieldOrderRegistry = resolveFieldOrderRegistry(options.fieldOrderDefinitions);
-  assertFieldOrders(spec.data?.model, fieldOrderRegistry);
   if (spec.data === undefined) return undefined;
+  const model = spec.data.model;
+  if (model !== undefined) {
+    const fieldOrderRegistry = resolveFieldOrderRegistry(options.fieldOrderDefinitions);
+    assertFieldOrders(model, fieldOrderRegistry);
+  }
   if (!spec.transform?.length) {
-    const parseFormats = spec.data.model?.some(field => field.format !== undefined);
-    if (!parseFormats && !spec.data.model?.some(field => field.order !== undefined)) return undefined;
+    const parseFormats = model?.some(field => field.format !== undefined) ?? false;
+    const hasUntypedOrderedField = model?.some(field => field.order !== undefined && field.type === undefined) ?? false;
+    if (!parseFormats && !hasUntypedOrderedField) return undefined;
     if (!Object.hasOwn(datasets, spec.data.reference))
       throw new RetikzTableError(`Table dataset "${spec.data.reference}" not found`);
-    const result = tableRowsResult(spec, datasets[spec.data.reference], options);
-    return parseFormats ? result : undefined;
+    if (!parseFormats) {
+      const untypedOrderedFields = new Set(
+        model!.filter(field => field.order !== undefined && field.type === undefined).map(field => field.name),
+      );
+      const inferredTypes = resolveFieldTypes(model, datasets[spec.data.reference], untypedOrderedFields);
+      const inferredModel = model!.map(field =>
+        field.type === undefined && inferredTypes.has(field.name)
+          ? { ...field, type: inferredTypes.get(field.name) }
+          : field,
+      );
+      createDataView([], inferredModel);
+      return undefined;
+    }
+    return tableRowsResult(spec, datasets[spec.data.reference], options);
   }
 
   for (const declaration of spec.transform) {
@@ -203,7 +223,7 @@ const prepareTableDataImpl = async <TSource = never>(
   let input: InputDataTransformStage<TSource>;
   let registries: ReturnType<typeof tableDataRegistries> | undefined;
   if (binding.kind === 'rows') {
-    registries = tableDataRegistries(options);
+    registries = spec.transform?.length ? tableDataRegistries(options) : undefined;
     input = { kind: 'result', result: tableRowsResult(spec, binding.rows, options, registries) };
   } else {
     if (spec.data.model?.some(field => field.format !== undefined))

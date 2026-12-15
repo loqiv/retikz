@@ -58,6 +58,8 @@ import type {
 type TableTransactionCompilation = Readonly<{
   /** 可直接返回给 Core 组合编译回调的子节点列表 */
   children: ReadonlyArray<IRChild | CompositeCompileChild>;
+  /** 仅在 `contribution` 短路路径下直接上报的外框分配边界 */
+  allocationBounds?: BoundsRect;
   /** 与输出子节点同源的布局清单；仅在 `context.captureArtifacts` 开启时生成 */
   manifest?: ReturnType<typeof buildTableLayoutManifest>;
 }>;
@@ -449,6 +451,25 @@ const resolvePresentedTableTransaction = (
   const tableContentMasterColor =
     defaultTable.defaults.defaultAppearance?.body?.content?.defaults?.style?.color ?? 'currentColor';
 
+  const columnTracks = applyTableTrackOverrides(
+    semantic.columns.map(() => resolved.columnSize),
+    resolved.columns,
+  );
+  const allColumnsFixed = columnTracks.every(track => track.kind === 'fixed');
+  const isContribution = context.evaluation.kind === 'contribution';
+  const contributionAxis = context.evaluation.kind === 'contribution' ? context.evaluation.axis : undefined;
+
+  if (isContribution && contributionAxis === 'x' && allColumnsFixed) {
+    const columnSizes = computeTableTracks({
+      tracks: columnTracks,
+      contributions: [],
+      gap: resolved.columnGap,
+    });
+    const width =
+      columnSizes.reduce((total, size) => total + size, 0) + Math.max(0, columnSizes.length - 1) * resolved.columnGap;
+    return { children: [], allocationBounds: { x: 0, y: 0, width, height: 0 } };
+  }
+
   const intrinsic = presented.cells.map((cell, index) => {
     const semanticCell = semantic.cells[index];
     return resultOfTableProbe(
@@ -464,17 +485,15 @@ const resolvePresentedTableTransaction = (
     );
   });
 
-  const columnTracks = applyTableTrackOverrides(
-    semantic.columns.map(() => resolved.columnSize),
-    resolved.columns,
-  );
-  const columnContributions = contributionsOf(
-    semantic.cells,
-    columnTracks,
-    resolved.columnGap,
-    'column',
-    (cell, index) => computeTableCellOuterSize(intrinsic[index].allocationBounds, cell.layout.padding).width,
-  );
+  const columnContributions = allColumnsFixed
+    ? []
+    : contributionsOf(
+        semantic.cells,
+        columnTracks,
+        resolved.columnGap,
+        'column',
+        (cell, index) => computeTableCellOuterSize(intrinsic[index].allocationBounds, cell.layout.padding).width,
+      );
 
   const availableColumnSize = availableColumnSizeOf(context.proposal.x);
   const columnSizes = computeTableTracks({
@@ -483,12 +502,31 @@ const resolvePresentedTableTransaction = (
     gap: resolved.columnGap,
     ...(availableColumnSize === undefined ? {} : { availableSize: availableColumnSize }),
   });
+  const width =
+    columnSizes.reduce((total, size) => total + size, 0) + Math.max(0, columnSizes.length - 1) * resolved.columnGap;
+
+  if (isContribution && contributionAxis === 'x') {
+    return { children: [], allocationBounds: { x: 0, y: 0, width, height: 0 } };
+  }
 
   const columns = trackLayoutsOf(
     semantic.columns.map(column => column.id),
     columnSizes,
     resolved.columnGap,
   );
+
+  const rowDefaults = semantic.rows.map(row =>
+    row.kind === TableRowKind.ColumnHeader ? resolved.headerRowSize : resolved.rowSize,
+  );
+  const rowTracks = applyTableTrackOverrides(rowDefaults, resolved.rows);
+  const allRowsFixed = rowTracks.every(track => track.kind === 'fixed');
+
+  if (isContribution && allRowsFixed) {
+    const rowSizes = computeTableTracks({ tracks: rowTracks, contributions: [], gap: resolved.rowGap });
+    const height =
+      rowSizes.reduce((total, size) => total + size, 0) + Math.max(0, rowSizes.length - 1) * resolved.rowGap;
+    return { children: [], allocationBounds: { x: 0, y: 0, width, height } };
+  }
 
   const probes: Array<TableCellProbe> = semantic.cells.map((cell, index) => {
     const presentedCell = presented.cells[index];
@@ -516,18 +554,22 @@ const resolvePresentedTableTransaction = (
     return { semantic: cell, final };
   });
 
-  const rowDefaults = semantic.rows.map(row =>
-    row.kind === TableRowKind.ColumnHeader ? resolved.headerRowSize : resolved.rowSize,
-  );
-  const rowTracks = applyTableTrackOverrides(rowDefaults, resolved.rows);
-  const rowContributions = contributionsOf(
-    semantic.cells,
-    rowTracks,
-    resolved.rowGap,
-    'row',
-    (cell, index) => computeTableCellOuterSize(probes[index].final.allocationBounds, cell.layout.padding).height,
-  );
+  const rowContributions = allRowsFixed
+    ? []
+    : contributionsOf(
+        semantic.cells,
+        rowTracks,
+        resolved.rowGap,
+        'row',
+        (cell, index) => computeTableCellOuterSize(probes[index].final.allocationBounds, cell.layout.padding).height,
+      );
   const rowSizes = computeTableTracks({ tracks: rowTracks, contributions: rowContributions, gap: resolved.rowGap });
+  const height = rowSizes.reduce((total, size) => total + size, 0) + Math.max(0, rowSizes.length - 1) * resolved.rowGap;
+
+  if (isContribution) {
+    return { children: [], allocationBounds: { x: 0, y: 0, width, height } };
+  }
+
   const rows = trackLayoutsOf(
     semantic.rows.map(row => row.id),
     rowSizes,
@@ -672,9 +714,6 @@ const resolvePresentedTableTransaction = (
           undefined,
         );
 
-  const width =
-    columnSizes.reduce((total, size) => total + size, 0) + Math.max(0, columns.length - 1) * resolved.columnGap;
-  const height = rowSizes.reduce((total, size) => total + size, 0) + Math.max(0, rows.length - 1) * resolved.rowGap;
   const allocationBounds: BoundsRect = { x: 0, y: 0, width, height };
   const cellOutputs = probes.map((probe, index) => cellOutputOf(context, probe, cellPlacements[index]));
   const root = context.createScope(
@@ -748,7 +787,41 @@ export const resolveTableTransaction = (
     datasets,
     preparedData: (context.runtimeInput as PreparedTableData | undefined) ?? resolveTableData(spec, datasets, options),
     structureDefinitions: options.structureDefinitions,
+    skipBuiltinSchemaValidation: true,
   });
+
+  if (context.evaluation.kind === 'contribution') {
+    const resolved = resolveTableLayout(spec.layout);
+    const columnTracks = applyTableTrackOverrides(
+      semantic.columns.map(() => resolved.columnSize),
+      resolved.columns,
+    );
+    const allColumnsFixed = columnTracks.every(track => track.kind === 'fixed');
+    if (allColumnsFixed) {
+      const columnSizes = computeTableTracks({
+        tracks: columnTracks,
+        contributions: [],
+        gap: resolved.columnGap,
+      });
+      const width =
+        columnSizes.reduce((total, size) => total + size, 0) + Math.max(0, columnSizes.length - 1) * resolved.columnGap;
+      if (context.evaluation.axis === 'x') {
+        return { children: [], allocationBounds: { x: 0, y: 0, width, height: 0 } };
+      }
+
+      const rowDefaults = semantic.rows.map(row =>
+        row.kind === TableRowKind.ColumnHeader ? resolved.headerRowSize : resolved.rowSize,
+      );
+      const rowTracks = applyTableTrackOverrides(rowDefaults, resolved.rows);
+      if (rowTracks.every(track => track.kind === 'fixed')) {
+        const rowSizes = computeTableTracks({ tracks: rowTracks, contributions: [], gap: resolved.rowGap });
+        const height =
+          rowSizes.reduce((total, size) => total + size, 0) + Math.max(0, rowSizes.length - 1) * resolved.rowGap;
+        return { children: [], allocationBounds: { x: 0, y: 0, width, height } };
+      }
+    }
+  }
+
   const categoricalPalette = defaultTable.defaults.defaultVisual?.categorical;
   const sequentialPalette = defaultTable.defaults.defaultVisual?.sequential;
   const categoricalColors = categoricalPalette === null ? undefined : categoricalPalette;
@@ -761,6 +834,7 @@ export const resolveTableTransaction = (
     encodings: spec.encodings,
     visualScaleDefinitions: options.visualScaleDefinitions,
     defaultTable,
+    captureArtifacts: context.captureArtifacts,
     scaleContext: {
       ...(categoricalColors === undefined ? {} : { categoricalColors }),
       ...(sequentialColors === undefined ? {} : { sequentialColors }),

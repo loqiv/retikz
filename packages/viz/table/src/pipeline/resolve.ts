@@ -35,6 +35,7 @@ export const createTableCompositeDefinitions = (
       const transaction = resolveTableTransaction(spec, datasets, options, context);
       return {
         children: transaction.children,
+        ...(transaction.allocationBounds === undefined ? {} : { allocationBounds: transaction.allocationBounds }),
         ...(transaction.manifest === undefined ? {} : { artifact: transaction.manifest }),
       };
     },

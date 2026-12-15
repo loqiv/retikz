@@ -15,4 +15,6 @@ export type TableStructureResolveOptions = Readonly<{
   preparedData?: PreparedTableData;
   /** 自定义表格结构定义列表 */
   structureDefinitions?: ReadonlyArray<AnyTableStructureDefinition>;
+  /** 内部快速路径：调用方已通过 `TableSchema` 校验过内置结构操作，跳过重复解析 */
+  skipBuiltinSchemaValidation?: boolean;
 }>;
