@@ -1,7 +1,7 @@
 import { relationProviderKey } from '@retikz/graph';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 
-import { relationEmbedKind } from './constants';
+import { RELATION_EMBED_KIND } from './constants';
 import { createGraphInputEmbed } from './input-embed';
 import type { InputRelation, WithoutInputType } from './normalize';
 import { normalizeRelation } from './normalize';
@@ -14,7 +14,7 @@ const inputOf = (props: RelationOptions): InputRelation => ({ type: 'relation', 
 
 /** 将 Vanilla 关系嵌入节点转换为 Graph 关系 IR 并声明依赖的适配器 */
 export const relationInputEmbedAdapter: InputEmbedAdapter<RelationOptions> = {
-  kind: relationEmbedKind,
+  kind: RELATION_EMBED_KIND,
   lower: props => ({
     node: normalizeRelation(inputOf(props)),
     providerDependencies: createGraphProviderDependencies(relationProviderKey),

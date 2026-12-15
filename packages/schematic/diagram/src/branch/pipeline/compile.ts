@@ -6,10 +6,10 @@ import type {
   IRScope,
   LayoutChildResult,
 } from '@retikz/core';
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { GraphDefinitionRegistries, IRGraphRelation } from '@retikz/graph';
 import { lowerRelation, resolveGraphDefinitionOptions, resolveRelation, resolveRelationDrawing } from '@retikz/graph';
-import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
+import { intrinsicLayoutProposal, requireLayoutProbe } from '@retikz/layout';
 import type { BoundsRect, Position } from '@retikz/math';
 
 import type { DiagramDefinitionRegistries } from '../../_diagram';
@@ -60,7 +60,7 @@ export const compileBranchDiagram = (
   const diagram = resolveBranchDiagram(source);
   const measurements = diagram.nodes.map(node => {
     try {
-      const probe = requiredLayoutProbe(context, node, intrinsicLayoutProposal('natural'));
+      const probe = requireLayoutProbe(context, node, intrinsicLayoutProposal('natural'));
       return { id: node.id, markerBounds: probe.allocationBounds, visualBounds: probe.visualBounds };
     } catch (cause) {
       throw new RetikzDiagramError({
@@ -103,13 +103,13 @@ export const compileBranchDiagram = (
         continue;
       }
 
-      if (previous.source.style === relation.style || jsonStructuralEquals(previous.source.style, relation.style)) {
+      if (previous.source.style === relation.style || isJsonStructurallyEqual(previous.source.style, relation.style)) {
         continue;
       }
 
       previous.appearance ??= resolveEffectiveAppearance(previous.source);
       const appearance = resolveEffectiveAppearance(relation);
-      if (!jsonStructuralEquals(previous.appearance, appearance))
+      if (!isJsonStructurallyEqual(previous.appearance, appearance))
         throw new RetikzDiagramError({
           code: RetikzDiagramErrorCode.BranchSharedStyleConflict,
           message: 'Shared Branch segment has conflicting effective appearances.',
@@ -148,7 +148,7 @@ export const compileBranchDiagram = (
   const isContribution = context.evaluation.kind === 'contribution';
 
   try {
-    const probe = requiredLayoutProbe(context, drawing, intrinsicLayoutProposal('natural'));
+    const probe = requireLayoutProbe(context, drawing, intrinsicLayoutProposal('natural'));
     const bounds = probe.visualBounds;
     const normalizedBounds: BoundsRect = { x: 0, y: 0, width: bounds.width, height: bounds.height };
     const normalizedProbe: LayoutChildResult = {
@@ -190,7 +190,7 @@ export const compileBranchDiagram = (
     }
 
     let artifact: BranchDiagramArtifact | undefined;
-    if (context.captureArtifacts) {
+    if (context.shouldCaptureArtifacts) {
       if (
         foundation.drawingOffset === undefined ||
         foundation.regions === undefined ||

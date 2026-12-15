@@ -1,6 +1,6 @@
 import type { CompositeCompileContext, CompositeCompileResult, IRScope, LayoutChildResult } from '@retikz/core';
 import { RetikzCoreError } from '@retikz/core';
-import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
+import { intrinsicLayoutProposal, requireLayoutProbe } from '@retikz/layout';
 import type { Position } from '@retikz/math';
 
 import { composeDiagramFoundation, resolveDiagramFoundation } from '../../../_diagram';
@@ -123,7 +123,7 @@ const layoutMeasuredFlow = (
         ...(source.transforms === undefined ? {} : { transforms: source.transforms }),
         children: [materializeFlowElements(measurement, elements)],
       };
-      queryLayout = requiredLayoutProbe(context, queryScope, intrinsicLayoutProposal('natural'));
+      queryLayout = requireLayoutProbe(context, queryScope, intrinsicLayoutProposal('natural'));
       queryElementsKey = elementsKey;
     }
     if (frozen) queryByFrozenRef.set(elements, queryLayout);
@@ -206,7 +206,7 @@ export const createCompileFlowDiagram =
     let drawingProbe: LayoutChildResult;
 
     try {
-      drawingProbe = requiredLayoutProbe(context, drawing, intrinsicLayoutProposal('natural'));
+      drawingProbe = requireLayoutProbe(context, drawing, intrinsicLayoutProposal('natural'));
     } catch (cause) {
       return materializationFailure(
         definition.name,
@@ -243,7 +243,7 @@ export const createCompileFlowDiagram =
     }
 
     let artifact: FlowDiagramArtifact | undefined;
-    if (context.captureArtifacts) {
+    if (context.shouldCaptureArtifacts) {
       if (
         foundation.drawingOffset === undefined ||
         foundation.regions === undefined ||

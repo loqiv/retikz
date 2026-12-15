@@ -3,7 +3,7 @@ import type { JsonObject } from '@retikz/foundation';
 
 import type { GraphThemeResolution, RelationPredicateDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
-import { requiredDefinition } from '../../providers';
+import { requireDefinition } from '../../providers';
 import type {
   IRGraphRelation,
   IRGraphRelationDefaults,
@@ -57,11 +57,11 @@ const resolvePredicate = (
  * @throws {RetikzGraphError} 角色、子类型或谓词未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；子类型归属不符、谓词范围不匹配、方向越界或谓词参数校验失败时抛出 `GRAPH_RESOLVE_INVALID`
  */
 export const resolveRelation = (source: IRGraphRelation, context: RelationResolveContext): CanonicalRelation => {
-  const roleDefinition = requiredDefinition(context.relationRoles, source.role, `Relation '${source.id}' role`);
+  const roleDefinition = requireDefinition(context.relationRoles, source.role, `Relation '${source.id}' role`);
   const kindDefinition =
     source.kind === undefined
       ? undefined
-      : requiredDefinition(context.relationKinds, source.kind, `Relation '${source.id}' kind`);
+      : requireDefinition(context.relationKinds, source.kind, `Relation '${source.id}' kind`);
   if (kindDefinition !== undefined && kindDefinition.role !== source.role) {
     throw new RetikzGraphError({
       code: RetikzGraphErrorCode.ResolveInvalid,
@@ -73,7 +73,7 @@ export const resolveRelation = (source: IRGraphRelation, context: RelationResolv
   const predicateDefinition =
     source.predicate === undefined
       ? undefined
-      : requiredDefinition(context.relationPredicates, source.predicate.name, `Relation '${source.id}' predicate`);
+      : requireDefinition(context.relationPredicates, source.predicate.name, `Relation '${source.id}' predicate`);
   if (predicateDefinition !== undefined) {
     const kindAllowed =
       predicateDefinition.kinds === undefined ||
@@ -89,12 +89,12 @@ export const resolveRelation = (source: IRGraphRelation, context: RelationResolv
   }
 
   const allowedDirections = kindDefinition?.allowedDirections ?? roleDefinition.allowedDirections;
-  const effectiveDirection = source.direction ?? kindDefinition?.defaultDirection ?? roleDefinition.defaultDirection;
-  if (!allowedDirections.includes(effectiveDirection)) {
+  const direction = source.direction ?? kindDefinition?.defaultDirection ?? roleDefinition.defaultDirection;
+  if (!allowedDirections.includes(direction)) {
     throw new RetikzGraphError({
       code: RetikzGraphErrorCode.ResolveInvalid,
-      message: `Relation '${source.id}' direction '${effectiveDirection}' is not allowed by its role and kind.`,
-      details: { capability: 'relation-direction', key: effectiveDirection, nodeId: source.id },
+      message: `Relation '${source.id}' direction '${direction}' is not allowed by its role and kind.`,
+      details: { capability: 'relation-direction', key: direction, nodeId: source.id },
     });
   }
 
@@ -103,7 +103,7 @@ export const resolveRelation = (source: IRGraphRelation, context: RelationResolv
     roleDefinition,
     kindDefinition,
     ...(predicateDefinition === undefined ? {} : { predicate: resolvePredicate(source, predicateDefinition) }),
-    effectiveDirection,
+    direction,
   };
 };
 
@@ -157,7 +157,7 @@ const relationSubject = (relation: CanonicalRelation) => ({
   ...(relation.predicate === undefined
     ? {}
     : { predicate: { name: relation.predicate.definition.name, params: relation.predicate.params } }),
-  direction: relation.effectiveDirection,
+  direction: relation.direction,
 });
 
 const selectorContextOf = (context: RelationResolveContext) => ({
@@ -194,16 +194,16 @@ const relationStructure = (
   context: RelationStructureResolveContext,
   graphTheme: GraphThemeResolution,
 ): MergedRelationStructure => {
-  const roleStructure = relation.roleDefinition.directions[relation.effectiveDirection];
+  const roleStructure = relation.roleDefinition.directions[relation.direction];
   if (roleStructure === undefined) {
     throw new RetikzGraphError({
       code: RetikzGraphErrorCode.ResolveInvalid,
-      message: `Relation '${relation.source.id}' role has no structure for direction '${relation.effectiveDirection}'.`,
-      details: { capability: 'relation-role-structure', key: relation.effectiveDirection, nodeId: relation.source.id },
+      message: `Relation '${relation.source.id}' role has no structure for direction '${relation.direction}'.`,
+      details: { capability: 'relation-role-structure', key: relation.direction, nodeId: relation.source.id },
     });
   }
 
-  const kindStructure = relation.kindDefinition?.directions?.[relation.effectiveDirection];
+  const kindStructure = relation.kindDefinition?.directions?.[relation.direction];
 
   return applyStructure(
     applyStructure(applyStructure(roleStructure, kindStructure), resolvePredicateStructure(relation)),
@@ -440,16 +440,16 @@ export const resolveRelationAppearance = (relation: CanonicalRelation, context: 
  */
 export const resolveRelationDrawing = (relation: CanonicalRelation, context: RelationAppearanceResolveContext) => {
   const theme = resolveGraphTheme(context.theme, context.graphThemeDefinitions);
-  const roleStructure = relation.roleDefinition.directions[relation.effectiveDirection];
+  const roleStructure = relation.roleDefinition.directions[relation.direction];
   if (roleStructure === undefined) {
     throw new RetikzGraphError({
       code: RetikzGraphErrorCode.ResolveInvalid,
-      message: `Relation '${relation.source.id}' role has no structure for direction '${relation.effectiveDirection}'.`,
-      details: { capability: 'relation-role-structure', key: relation.effectiveDirection, nodeId: relation.source.id },
+      message: `Relation '${relation.source.id}' role has no structure for direction '${relation.direction}'.`,
+      details: { capability: 'relation-role-structure', key: relation.direction, nodeId: relation.source.id },
     });
   }
 
-  const kindStructure = relation.kindDefinition?.directions?.[relation.effectiveDirection];
+  const kindStructure = relation.kindDefinition?.directions?.[relation.direction];
   const predicateStructure = resolvePredicateStructure(relation);
   const { structure: themeStructure, appearance: themeAppearance } = resolveRelationThemeOverrides(
     relation,

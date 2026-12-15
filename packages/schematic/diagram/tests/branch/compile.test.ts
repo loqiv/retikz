@@ -131,7 +131,7 @@ it('Branch 自身和父 Scope 的相同标签默认值产生等价几何产物',
   expect(run([{ ...source, defaults }])).toEqual(expected);
 });
 
-it('关闭 captureArtifacts 时 Branch 省略 artifact 且渲染场景与开启时一致', () => {
+it('关闭 shouldCaptureArtifacts 时 Branch 省略 artifact 且渲染场景与开启时一致', () => {
   const deps = resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] });
   const observedArtifacts: Array<unknown> = [];
   const composites = (deps.composites ?? []).map(definition =>

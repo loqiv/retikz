@@ -69,3 +69,6 @@ export type FlowLayoutAlignment = ValueOf<typeof FlowLayoutAlignment>;
 
 /** Flow 关系路由策略取值 */
 export type FlowRoutingKind = ValueOf<typeof FlowRoutingKind>;
+
+/** Flow 关系端点同侧落点策略取值 */
+export type FlowEndpointOverlap = ValueOf<typeof FlowEndpointOverlap>;

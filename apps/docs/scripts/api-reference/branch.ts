@@ -68,7 +68,7 @@ export const branchApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
       'InputBranchNode',
       'InputBranch',
       'branchDiagramInputEmbedAdapter',
-      'branchDiagramEmbedKind',
+      'BRANCH_DIAGRAM_EMBED_KIND',
     ],
     pairs: [
       ['branchDiagram', 'BranchDiagramOptions'],

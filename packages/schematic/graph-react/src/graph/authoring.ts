@@ -176,7 +176,7 @@ const collectEntityTextNodes = (children: ReactNode): Array<ReactNode> => {
 };
 
 /** 复用 Core React `<Node>` 的文本收集逻辑，将 `<Entity>` 子节点转换为 `IRTextBlock` */
-const entityTextOf = (children: ReactNode, embedIdPrefix: string): IRTextBlock | undefined => {
+const convertEntityText = (children: ReactNode, embedIdPrefix: string): IRTextBlock | undefined => {
   const textNodes = collectEntityTextNodes(children);
   if (textNodes.length === 0) return undefined;
 
@@ -216,7 +216,7 @@ const entityTextOf = (children: ReactNode, embedIdPrefix: string): IRTextBlock |
  */
 export const collectEntityInput = (props: EntityProps, embedIdPrefix: string): EntityOptions => {
   const { children, text, ...input } = mapReactItemKey(props);
-  const authoredText = children === undefined ? undefined : entityTextOf(children, embedIdPrefix);
+  const authoredText = children === undefined ? undefined : convertEntityText(children, embedIdPrefix);
   if (authoredText !== undefined && text !== undefined) {
     throw new RetikzGraphReactError({
       code: RetikzGraphReactErrorCode.EntityInputInvalid,
@@ -262,7 +262,10 @@ const collectRelationStepNodes = (children: ReactNode): Array<ReactNode> => {
 };
 
 /** 复用 Core React `<Path>` 与 Vanilla 归一化逻辑，将 `<Step>` 子节点转换为关系 `route` 步骤序列 */
-const relationRouteOf = (children: ReactNode, embedIdPrefix: string): Array<IRGraphRelationRouteStep> | undefined => {
+const convertRelationRoute = (
+  children: ReactNode,
+  embedIdPrefix: string,
+): Array<IRGraphRelationRouteStep> | undefined => {
   const stepNodes = collectRelationStepNodes(children);
   if (stepNodes.length === 0) return undefined;
   const input = convertReactToInputScene(createElement(Path, null, stepNodes), { embedIdPrefix });
@@ -298,7 +301,7 @@ const relationRouteOf = (children: ReactNode, embedIdPrefix: string): Array<IRGr
  */
 export const collectRelationInput = (props: RelationProps, embedIdPrefix: string): RelationOptions => {
   const { children, route, way, ...input } = mapReactItemKey(props);
-  const authoredRoute = children === undefined ? undefined : relationRouteOf(children, embedIdPrefix);
+  const authoredRoute = children === undefined ? undefined : convertRelationRoute(children, embedIdPrefix);
   if (authoredRoute !== undefined && (route !== undefined || way !== undefined)) {
     throw new RetikzGraphReactError({
       code: RetikzGraphReactErrorCode.RelationInputInvalid,

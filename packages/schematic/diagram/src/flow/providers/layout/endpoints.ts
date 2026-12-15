@@ -25,7 +25,7 @@ export type FlowRelationEndpoints = Readonly<{
  * @param b 第二个端点坐标
  * @returns 两坐标在容差内重合时返回 `true`
  */
-export const coincidentFlowEndpoints = (a: Readonly<Position>, b: Readonly<Position>): boolean =>
+export const areFlowEndpointsCoincident = (a: Readonly<Position>, b: Readonly<Position>): boolean =>
   a.every(
     (value, axis) => Math.abs(value - b[axis]) <= Number.EPSILON * 64 * Math.max(1, Math.abs(value), Math.abs(b[axis])),
   );
@@ -98,15 +98,15 @@ export const allocateFlowEndpoints = (
   elements: ReadonlyArray<FlowLayoutElementOutput>,
   context?: FlowLayoutExecutionContext,
 ): ReadonlyArray<FlowRelationEndpoints> => {
-  const active = new Set<string>();
+  const constrainedElementIdSet = new Set<string>();
   for (const relation of input.relations) {
     for (const endpoint of [relation.source, relation.target]) {
       if (endpoint.side !== undefined || endpoint.anchor !== undefined || endpoint.overlap === 'separate') {
-        active.add(endpoint.id);
+        constrainedElementIdSet.add(endpoint.id);
       }
     }
   }
-  if (active.size === 0) {
+  if (constrainedElementIdSet.size === 0) {
     return input.relations.map(relation => ({
       source: { id: relation.source.id },
       target: { id: relation.target.id },
@@ -119,7 +119,7 @@ export const allocateFlowEndpoints = (
   for (const [relationIndex, relation] of input.relations.entries()) {
     for (const end of ['source', 'target'] as const) {
       const endpoint = relation[end];
-      if (!active.has(endpoint.id)) {
+      if (!constrainedElementIdSet.has(endpoint.id)) {
         records.push({
           input: endpoint,
           relationIndex,
@@ -153,7 +153,7 @@ export const allocateFlowEndpoints = (
     }
   }
 
-  for (const id of active) {
+  for (const id of constrainedElementIdSet) {
     const nodeRecords = records.filter(record => record.input.id === id);
     const placed = nodeRecords.filter(record => record.input.anchor !== undefined);
     const position = (record: EndpointRecord) =>
@@ -165,7 +165,7 @@ export const allocateFlowEndpoints = (
       others.some(
         other =>
           (record.input.overlap === 'separate' || other.input.overlap === 'separate') &&
-          coincidentFlowEndpoints(position(record), position(other)),
+          areFlowEndpointsCoincident(position(record), position(other)),
       );
     placed.forEach((record, index) => {
       if (conflict(record, placed.slice(0, index))) allocationFailure(record, 'fixed-endpoint-conflict');

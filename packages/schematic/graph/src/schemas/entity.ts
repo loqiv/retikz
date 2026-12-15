@@ -4,7 +4,7 @@ import { literal, strictObject, string } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { BuiltinEntityRole, GRAPH_NAMESPACE, GraphType } from '../shared';
-import { GraphPredicateRefSchema, GraphStatusSchema } from './member';
+import { GraphPredicateReferenceSchema, GraphStatusSchema } from './member';
 
 /** 校验实体角色键，支持内置角色及通过注册表扩展的自定义角色 */
 export const EntityRoleSchema = createOpenStringSchema(BuiltinEntityRole).describe(
@@ -31,7 +31,7 @@ export const EntitySchema = strictObject({
   group: string()
     .optional()
     .describe('Optional semantic group key for Entities within a Graph; members share a categorical color by default.'),
-  predicate: GraphPredicateRefSchema.optional().describe('Optional precise semantic predicate reference.'),
+  predicate: GraphPredicateReferenceSchema.optional().describe('Optional precise semantic predicate reference.'),
   status: GraphStatusSchema.optional().describe('Optional closed Graph semantic status.'),
   ...EntityNodeSchema,
   layout: NodeLayoutSchema.omit({ padding: true })

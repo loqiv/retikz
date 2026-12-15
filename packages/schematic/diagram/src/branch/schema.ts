@@ -1,4 +1,4 @@
-import { NodeSchema, NodeLabelSchema, NodeLayoutSchema, ScopePropsSchema, PositionSchema } from '@retikz/core';
+import { NodeSchema, NodeLabelSchema, NodeLayoutSchema, ScopePropertiesSchema, PositionSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { RelationSchema } from '@retikz/graph';
 import { LayoutArtifactRectSchema } from '@retikz/layout';
@@ -53,7 +53,7 @@ export const BranchSchema = strictObject({
 export const BranchDiagramSchema = strictObject({
   namespace: literal(DIAGRAM_NAMESPACE),
   type: literal(DiagramType.Branch),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   nodes: array(BranchNodeSchema).nonempty().describe('Flat node catalog in stable tie-breaking order.'),
   branches: array(BranchSchema).nonempty().describe('Ordered branch paths.'),
   mainBranch: NonBlankStringSchema.optional().describe('Declared branch whose nodes remain on one lane.'),

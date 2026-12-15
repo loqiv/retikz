@@ -1,7 +1,7 @@
 import { createEntity, entityProviderKey } from '@retikz/graph';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 
-import { entityEmbedKind } from './constants';
+import { ENTITY_EMBED_KIND } from './constants';
 import { createGraphInputEmbed } from './input-embed';
 import type { InputEntity, WithoutInputType } from './normalize';
 import { createGraphProviderDependencies } from './providers';
@@ -11,7 +11,7 @@ export type EntityOptions = WithoutInputType<InputEntity>;
 
 /** 将 Vanilla 实体嵌入节点转换为 Graph 实体 IR 并声明依赖的适配器 */
 export const entityInputEmbedAdapter: InputEmbedAdapter<EntityOptions> = {
-  kind: entityEmbedKind,
+  kind: ENTITY_EMBED_KIND,
   lower: props => ({
     node: createEntity(props),
     providerDependencies: createGraphProviderDependencies(entityProviderKey),

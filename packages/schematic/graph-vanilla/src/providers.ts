@@ -5,7 +5,7 @@ import { createGraphProviders } from '@retikz/graph';
 
 import { RetikzGraphVanillaError, RetikzGraphVanillaErrorCode } from './errors';
 
-const sameProviderKey = (left: CoreProviderKey, right: CoreProviderKey): boolean =>
+const isProviderKeyEqual = (left: CoreProviderKey, right: CoreProviderKey): boolean =>
   left.capability === right.capability &&
   ('namespace' in left ? left.namespace : undefined) === ('namespace' in right ? right.namespace : undefined) &&
   ('type' in left ? left.type : undefined) === ('type' in right ? right.type : undefined) &&
@@ -93,7 +93,7 @@ export const createGraphProviderDependencies = (
 
     for (const dependency of provider.dependencies ?? []) {
       const candidate = providerIndex.get(providerCacheKeyOf(dependency));
-      if (candidate === undefined || !sameProviderKey(candidate.key, dependency)) {
+      if (candidate === undefined || !isProviderKeyEqual(candidate.key, dependency)) {
         const label = providerLabelOf(dependency);
         throw new RetikzGraphVanillaError({
           code: RetikzGraphVanillaErrorCode.ProviderDependencyMissing,
@@ -109,7 +109,7 @@ export const createGraphProviderDependencies = (
   const roots = childRoots.length === 0 ? [rootKey] : [rootKey, ...childRoots];
   for (const key of roots) {
     const root = providerIndex.get(providerCacheKeyOf(key));
-    if (root === undefined || !sameProviderKey(root.key, key)) {
+    if (root === undefined || !isProviderKeyEqual(root.key, key)) {
       const label = providerLabelOf(key);
       throw new RetikzGraphVanillaError({
         code: RetikzGraphVanillaErrorCode.ProviderMissing,

@@ -75,7 +75,7 @@ target: { id: 'validator.input', anchor: { side: 'left', fraction: 0.5 } }
 
 Graph 不根据 `role`、字段名、数组下标或 child 类型猜测 endpoint，也不增加 `IRPort`、`PortSchema`、`port`、`connectable`、input / output 或第二套 resolver。Section / Row 是 Source 结构区域，Node host 是其 Core lower target，anchor / boundary 才决定区域上的具体连接点
 
-省略 Section / Row id 时不生成公共 identity，也不能被 Relation 引用。重复 id、unresolved target 与非法 anchor / boundary 继续由 Core fail-loud。Block 复用除 `localNamespace` 外的 `IRScopeProps`；Block、Section 与 Row 的显式 id 始终发布到当前 Core namespace，作者应使用 `user`、`user.fields`、`user.name` 一类在当前 namespace 内稳定的 id
+省略 Section / Row id 时不生成公共 identity，也不能被 Relation 引用。重复 id、unresolved target 与非法 anchor / boundary 继续由 Core fail-loud。Block 复用除 `localNamespace` 外的 `IRScopeProperties`；Block、Section 与 Row 的显式 id 始终发布到当前 Core namespace，作者应使用 `user`、`user.fields`、`user.name` 一类在当前 namespace 内稳定的 id
 
 Block 不接受 `localNamespace`。Core namespace 当前没有从父 frame 限定访问子 frame identity 的 NodeTarget 形式，而 Block 的结构内容必须先完成 layout probe 才能发布 Section / Row host；若允许 `localNamespace: true`，局部 target 会同时对外部 Relation 隐藏、对参与 probe 的内部内容不可解析，形成不可消费的公共 identity。Graph 不新增跨 namespace fallback、自动前缀或平行限定路径；未来若 Core 建立通用的层级 NodeTarget，再以新的能力决策评估 Block 隔离
 
@@ -130,7 +130,7 @@ type IRBlockSection = BlockRegionSurface &
     rows: ReadonlyArray<IRBlockRow>;
   }>;
 
-type IRBlock = Omit<IRScopeProps, 'localNamespace'> &
+type IRBlock = Omit<IRScopeProperties, 'localNamespace'> &
   BlockSurfaceFields &
   Readonly<{
     namespace: 'graph';

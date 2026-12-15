@@ -2,7 +2,7 @@ import type { GraphDefinitionOptions } from '@retikz/graph';
 import { graphProviderKey } from '@retikz/graph';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 
-import { graphEmbedKind } from './constants';
+import { GRAPH_EMBED_KIND } from './constants';
 import { createGraphInputEmbed } from './input-embed';
 import type { InputGraph, WithoutInputType } from './normalize';
 import { createGraphProviderDependencies, graphDefinitionKeys } from './providers';
@@ -13,7 +13,7 @@ export type GraphOptions = WithoutInputType<InputGraph> & GraphDefinitionOptions
 
 /** 将 Vanilla Graph 嵌入节点转换为 Graph 根 IR 并收集依赖提供者的适配器 */
 export const graphInputEmbedAdapter: InputEmbedAdapter<GraphOptions> = {
-  kind: graphEmbedKind,
+  kind: GRAPH_EMBED_KIND,
   lower: (props, context) => {
     let definitions: GraphDefinitionOptions | undefined;
     const input: InputGraph = { ...props, type: 'graph' };

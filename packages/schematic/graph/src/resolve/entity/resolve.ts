@@ -1,7 +1,7 @@
 import type { EntityPredicateDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
 import type { EntityKindRegistry } from '../../providers';
-import { entityKindDefinitionOf, entityKindKeys, requiredDefinition } from '../../providers';
+import { entityKindDefinitionOf, entityKindKeys, requireDefinition } from '../../providers';
 import type { IRGraphEntity, IRGraphEntityDefaults } from '../../schemas';
 import type { CanonicalSelectorSubject } from '../theme';
 import {
@@ -19,7 +19,7 @@ import type {
   EntityResolveContext,
 } from './types';
 
-const requiredEntityKindDefinition = (registry: EntityKindRegistry, role: string, kind: string, capability: string) => {
+const requireEntityKindDefinition = (registry: EntityKindRegistry, role: string, kind: string, capability: string) => {
   const definition = entityKindDefinitionOf(registry, role, kind);
   if (definition !== undefined) return definition;
 
@@ -59,15 +59,15 @@ const resolvePredicate = (source: IRGraphEntity, definition: EntityPredicateDefi
  * @throws {RetikzGraphError} 角色、子类型或谓词未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；谓词适用范围不匹配或参数校验失败时抛出 `GRAPH_RESOLVE_INVALID`
  */
 export const resolveEntity = (source: IRGraphEntity, context: EntityResolveContext): CanonicalEntity => {
-  const roleDefinition = requiredDefinition(context.entityRoles, source.role, `Entity '${source.id}' role`);
+  const roleDefinition = requireDefinition(context.entityRoles, source.role, `Entity '${source.id}' role`);
   const kindDefinition =
     source.kind === undefined
       ? undefined
-      : requiredEntityKindDefinition(context.entityKinds, source.role, source.kind, `Entity '${source.id}' kind`);
+      : requireEntityKindDefinition(context.entityKinds, source.role, source.kind, `Entity '${source.id}' kind`);
   const predicateDefinition =
     source.predicate === undefined
       ? undefined
-      : requiredDefinition(context.entityPredicates, source.predicate.name, `Entity '${source.id}' predicate`);
+      : requireDefinition(context.entityPredicates, source.predicate.name, `Entity '${source.id}' predicate`);
   if (predicateDefinition !== undefined) {
     const kindAllowed =
       predicateDefinition.kinds === undefined ||

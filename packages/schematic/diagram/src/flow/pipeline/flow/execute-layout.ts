@@ -13,9 +13,9 @@ import {
   invalidOutput,
   flattenElements,
   assertPlacementInput,
-  resolvePlacementOutput,
+  parsePlacementOutput,
   assertRecordedPlacements,
-  resolveFlowLayoutOutput,
+  parseFlowLayoutOutput,
 } from './layout-output';
 
 const callbackFailed = (definition: FlowLayoutDefinition, reason: string, cause?: unknown): never => {
@@ -84,7 +84,7 @@ export const executeFlowLayout = (
 
       const placementInput = cloneAndFreezeJson(value, `Flow Layout '${layoutId}' placement input`);
       const output = cloneAndFreezeJson(
-        resolvePlacementOutput(definition, placementInput, placementContext.placeLayout(placementInput)),
+        parsePlacementOutput(definition, placementInput, placementContext.placeLayout(placementInput)),
         `Flow Layout '${layoutId}' placement output`,
       );
       placements.set(layoutId, { input: placementInput, output });
@@ -119,7 +119,7 @@ export const executeFlowLayout = (
   let output: FlowLayoutOutput;
   try {
     output = cloneAndFreezeJson(
-      resolveFlowLayoutOutput(definition, inputSnapshot, callbackOutput, executionContext),
+      parseFlowLayoutOutput(definition, inputSnapshot, callbackOutput, executionContext),
       `Flow Layout Definition '${definition.name}' output`,
     );
   } catch (cause) {

@@ -17,7 +17,7 @@ const flowDiagramDefinitionKeys = {
 } as const;
 
 /** Flow 流程图嵌入节点的稳定标识 */
-export const flowDiagramEmbedKind = `${DIAGRAM_NAMESPACE}.${DiagramType.Flow}` as const;
+export const FLOW_DIAGRAM_EMBED_KIND = `${DIAGRAM_NAMESPACE}.${DiagramType.Flow}` as const;
 
 /** `flowDiagram()` 接收的流程图配置项，包含流程图数据与自定义扩展定义 */
 export type FlowDiagramOptions = InputFlowDiagram & FlowDiagramDefinitionOptions;
@@ -26,7 +26,7 @@ export type FlowDiagramOptions = InputFlowDiagram & FlowDiagramDefinitionOptions
 export const flowDiagramInputEmbedAdapter: InputEmbedAdapter<FlowDiagramOptions> = createDiagramInputAdapter<
   InputFlowDiagram,
   FlowDiagramDefinitionOptions
->(flowDiagramEmbedKind, flowDiagramDefinitionKeys, normalizeFlowDiagram, createFlowDiagramProviderContribution);
+>(FLOW_DIAGRAM_EMBED_KIND, flowDiagramDefinitionKeys, normalizeFlowDiagram, createFlowDiagramProviderContribution);
 
 /**
  * 创建 Flow 流程图嵌入节点，用于嵌入 Vanilla 场景中

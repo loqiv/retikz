@@ -200,7 +200,7 @@ export const createFlowLayoutExecutionContext = (
         const children = grid.children?.map(item => context.bindChild(item.child, [])) ?? [];
         const compileContext: CompositeCompileContext = {
           ...context,
-          captureArtifacts: true,
+          shouldCaptureArtifacts: true,
           proposal: intrinsicLayoutProposal('natural'),
           selectSourceChild: path => children[path[1] as number],
         };
@@ -273,7 +273,7 @@ export const createFlowLayoutExecutionContext = (
       const children = flex.children?.map(item => context.bindChild(item.child, [])) ?? [];
       const artifact = compileFlexLayout(flex, {
         ...context,
-        captureArtifacts: true,
+        shouldCaptureArtifacts: true,
         evaluation: { kind: 'layout' },
         proposal: intrinsicLayoutProposal('natural'),
         selectSourceChild: path => children[path[1] as number],

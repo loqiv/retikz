@@ -1,3 +1,5 @@
+import type { ValueOf } from '@retikz/foundation';
+
 /** Diagram React 组件及内部嵌入标记的 `displayName` 常量 */
 export const DiagramDisplayName = {
   /** `Branch` 声明组件展示名 */
@@ -25,3 +27,6 @@ export const DiagramDisplayName = {
   /** 独立渲染 `FlowDiagram` 时使用的内部嵌入标记展示名 */
   FlowRuntimeEmbed: 'RetikzDiagramFlowRuntimeEmbed',
 } as const;
+
+/** Diagram React 组件显示名称取值 */
+export type DiagramDisplayName = ValueOf<typeof DiagramDisplayName>;

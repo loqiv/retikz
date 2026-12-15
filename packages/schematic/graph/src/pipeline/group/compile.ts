@@ -1,5 +1,5 @@
 import type { CompositeCompileContext, CompositeEvaluationResult } from '@retikz/core';
-import { requiredLayoutProbe } from '@retikz/layout';
+import { requireLayoutProbe } from '@retikz/layout';
 
 import type { GraphDefinitionRegistries } from '../../providers';
 import { resolveGroup } from '../../resolve';
@@ -33,7 +33,7 @@ export const createCompileGroup =
       if (probe.kind === 'failed') return context.raise(probe.failure);
       return { kind: 'contribution', contribution: probe.result };
     }
-    const surface = requiredLayoutProbe(context, child, context.proposal);
+    const surface = requireLayoutProbe(context, child, context.proposal);
     const { width, height } = surface.slotSize;
     const host = lowerGroupLabelHost(source, width, height);
 

@@ -16,7 +16,7 @@ export const missingDefinition = (capability: string, key: string, availableKeys
   });
 
 /** 必需定义缺失时保留该能力的候选键顺序 */
-export const requiredDefinition = <T>(registry: ReadonlyMap<string, T>, key: string, capability: string): T => {
+export const requireDefinition = <T>(registry: ReadonlyMap<string, T>, key: string, capability: string): T => {
   const definition = registry.get(key);
   if (definition === undefined) throw missingDefinition(capability, key, registry.keys());
   return definition;

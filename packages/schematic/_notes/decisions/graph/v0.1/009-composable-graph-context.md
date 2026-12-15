@@ -23,7 +23,7 @@ Graph 的长期职责只是提供可选 `graphDefaults` / `graphRules` 与完整
 
 `IRGraph.children` 与 Core `IRChild` 同源，可以包含 Graph semantic composite、普通 Core 内容、Layout、Plot、Table 和其它已注册 composite。Graph 不维护成员白名单、集合、索引、membership 或 Graph-root 重复检查
 
-Graph 组合完整 `IRScopeProps`，并原样下沉为一个 Core Scope。id、localNamespace、Core `theme`、transform、placement、defaults 默认通道与 defaults.reset、zIndex、clip、boundingShape、meta 和 animations 保持 Core 的字段名、默认、继承与诊断。Graph 不自动建立 local namespace，也不生成默认 id
+Graph 组合完整 `IRScopeProperties`，并原样下沉为一个 Core Scope。id、localNamespace、Core `theme`、transform、placement、defaults 默认通道与 defaults.reset、zIndex、clip、boundingShape、meta 和 animations 保持 Core 的字段名、默认、继承与诊断。Graph 不自动建立 local namespace，也不生成默认 id
 
 `graphDefaults` / `graphRules` 是 Graph 的领域上下文，按 ADR-017 影响可见后代 Entity / Relation 与 Group / Block shell。Graph 本身不拥有 child layout；独立渲染时由普通 Layout host 建立 Scene，嵌入已有 Scene 时只贡献该 Scope。width、height、viewBox、renderer、runtime 和 DOM props 属于 standalone host，不进入 Source IR
 
@@ -55,7 +55,7 @@ Relation source 与 target 直接使用 `IRNodeTarget`，由 Core 按当前 name
 ### Source 与 authoring
 
 ```ts
-type IRGraph = IRScopeProps &
+type IRGraph = IRScopeProperties &
   Readonly<{
     namespace: 'graph';
     type: 'graph';

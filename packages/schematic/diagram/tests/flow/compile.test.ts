@@ -1493,20 +1493,20 @@ describe('Flow Graph 物化不变量', () => {
     }
   });
 
-  it('关闭 captureArtifacts 时 Flow（含外框标题、网格/线性布局与宽匹配）省略 artifact 且渲染场景一致', () => {
+  it('关闭 shouldCaptureArtifacts 时 Flow（含外框标题、网格/线性布局与宽匹配）省略 artifact 且渲染场景一致', () => {
     const deps = resolveCoreProviderDependencies({ contributions: [Flow.createFlowDiagramProviderContribution()] });
     const observedArtifacts: Array<unknown> = [];
-    const composites = (deps.composites ?? []).map(definition =>
-      definition.namespace === 'diagram' && definition.type === 'flow'
+    const composites = (deps.composites ?? []).map(compositeDefinition =>
+      compositeDefinition.namespace === 'diagram' && compositeDefinition.type === 'flow'
         ? ({
-            ...definition,
-            compile: (node: never, context: Parameters<typeof definition.compile>[1], memo?: never) => {
-              const result = definition.compile(node, context, memo);
+            ...compositeDefinition,
+            compile: (node: never, context: Parameters<typeof compositeDefinition.compile>[1], memo?: never) => {
+              const result = compositeDefinition.compile(node, context, memo);
               if (!('kind' in result)) observedArtifacts.push(result.artifact);
               return result;
             },
-          } as typeof definition)
-        : definition,
+          } as typeof compositeDefinition)
+        : compositeDefinition,
     );
     const scene = {
       version: 1 as const,

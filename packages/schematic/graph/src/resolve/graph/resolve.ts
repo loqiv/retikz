@@ -9,7 +9,7 @@ import { GRAPH_NAMESPACE, GraphType } from '../../shared';
 import { projectEntityGraphLayers, resolveEntity } from '../entity';
 import { projectRelationGraphLayers, resolveRelation } from '../relation';
 import type { GraphAuthorLayer } from '../theme';
-import { resolveGraphAuthorSurfaceDefaults, resolveGraphTheme } from '../theme';
+import { mergeGraphAuthorSurfaceDefaults, resolveGraphTheme } from '../theme';
 
 /** 解析 Graph 作用域上下文投影所需的完整注册表集合 */
 export type GraphResolveContext = GraphDefinitionRegistries;
@@ -57,7 +57,7 @@ const incomingSurfaceDefaults = (
   context: GraphProjectionContext,
   target: 'group' | 'block',
 ): Partial<GraphSurfaceSource> => {
-  const inherited = resolveGraphAuthorSurfaceDefaults(context.layers, target);
+  const inherited = mergeGraphAuthorSurfaceDefaults(context.layers, target);
   const defaults = target === 'block' ? { ...context.blockTheme?.(), ...inherited } : inherited;
   return {
     ...(source.background === undefined && defaults?.background !== undefined

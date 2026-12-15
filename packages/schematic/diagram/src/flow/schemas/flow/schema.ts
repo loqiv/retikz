@@ -5,7 +5,7 @@ import {
   BendStepSchema,
   PositionSchema,
   PathLabelSchema,
-  ScopePropsSchema,
+  ScopePropertiesSchema,
   SmoothStepSchema,
   TextBlockSchema,
 } from '@retikz/core';
@@ -59,7 +59,7 @@ import {
 
 const hasOverrides = (value: object): boolean => Object.keys(value).length > 0;
 
-const requireOverrides = (label: string) => ({
+const createOverridesRequiredMessage = (label: string) => ({
   message: `${label} must contain at least one override.`,
 });
 
@@ -253,7 +253,7 @@ const FlowLayoutIntentBaseSchema = strictObject({
 /** 校验至少包含一项覆盖值的 Flow 方向与布局间距 */
 export const FlowLayoutIntentSchema = FlowLayoutIntentBaseSchema.refine(
   hasOverrides,
-  requireOverrides('Flow layout intent'),
+  createOverridesRequiredMessage('Flow layout intent'),
 ).describe('Non-empty provider-neutral layout overrides for one Flow scope.');
 
 const FlowEntityStyleFieldsSchema = EntitySchema.shape.style.unwrap().pick({
@@ -286,20 +286,20 @@ const FlowEntityLayoutFieldsSchema = EntitySchema.shape.layout.unwrap().pick({
 /** 校验至少包含一项 Graph 兼容视觉覆盖值的实体样式 */
 export const FlowEntityStyleSchema = FlowEntityStyleFieldsSchema.refine(
   hasOverrides,
-  requireOverrides('Flow Entity style'),
+  createOverridesRequiredMessage('Flow Entity style'),
 ).describe('Non-empty Graph-compatible visual overrides for one Flow Entity.');
 
 /** 校验至少包含一项尺寸、避碰外边距或文本布局覆盖值的实体布局 */
 export const FlowEntityLayoutSchema = FlowEntityLayoutFieldsSchema.refine(
   hasOverrides,
-  requireOverrides('Flow Entity layout'),
+  createOverridesRequiredMessage('Flow Entity layout'),
 ).describe('Non-empty size, collision-margin, and text-layout overrides for one Flow Entity.');
 
 /** 校验至少包含一项 Graph 兼容路径样式覆盖值的关系样式 */
 export const FlowRelationStyleSchema = strictObject({
   ...RelationSchema.shape.style.unwrap().shape,
 })
-  .refine(hasOverrides, requireOverrides('Flow Relation style'))
+  .refine(hasOverrides, createOverridesRequiredMessage('Flow Relation style'))
   .describe('Non-empty Graph-compatible path style overrides for one Flow Relation.');
 
 /** 校验 Flow 布局间距的稀疏默认值（`nodeGap` 与 `rankGap`） */
@@ -578,7 +578,7 @@ export const FlowRelationSchema = strictObject({
 export const FlowDiagramSchema = strictObject({
   type: literal(DiagramType.Flow).describe('Flow Diagram Source discriminator.'),
   namespace: literal(DIAGRAM_NAMESPACE).describe('Diagram semantic element namespace.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   presentation: DiagramPresentationSchema.optional().describe('Optional complete Diagram Presentation.'),
   frame: DiagramFrameSchema.optional().describe('Optional Diagram Frame overrides.'),
   defaultDiagram: DiagramDefaultsSchema.optional().describe('Optional Diagram Source defaults.'),

@@ -1,7 +1,7 @@
 import { groupProviderKey } from '@retikz/graph';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 
-import { groupEmbedKind } from './constants';
+import { GROUP_EMBED_KIND } from './constants';
 import { createGraphInputEmbed } from './input-embed';
 import type { InputGroup, WithoutInputType } from './normalize';
 import { createGraphProviderDependencies } from './providers';
@@ -14,7 +14,7 @@ const inputOf = (props: GroupOptions): InputGroup => ({ type: 'group', ...props 
 
 /** 将 Vanilla 分组嵌入节点转换为 Graph 分组 IR 并收集依赖提供者的适配器 */
 export const groupInputEmbedAdapter: InputEmbedAdapter<GroupOptions> = {
-  kind: groupEmbedKind,
+  kind: GROUP_EMBED_KIND,
   lower: (props, context) => {
     const input = inputOf(props);
     const normalized = normalizeGraphAuthoringChildren(input.children ?? [], context, 'Group.children');

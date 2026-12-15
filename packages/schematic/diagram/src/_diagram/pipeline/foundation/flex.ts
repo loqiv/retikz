@@ -106,7 +106,7 @@ export const compileFoundationFlex = (
   proposal: LayoutProposal,
   context: CompositeCompileContext,
   drawing: PrecompiledFoundationDrawing,
-  captureArtifacts: boolean,
+  shouldCaptureArtifacts: boolean,
 ): CompiledFlexSubtree => {
   const authoredChildren = flex.children ?? [];
   const boundChildren = authoredChildren.map(item => context.bindChild(item.child, []));
@@ -135,7 +135,7 @@ export const compileFoundationFlex = (
     }
 
     const nestedContext = wrapperScope === undefined ? context : context.withScope(wrapperScope);
-    const compiled = compileFoundationFlex(nestedFlex, childProposal, nestedContext, drawing, captureArtifacts);
+    const compiled = compileFoundationFlex(nestedFlex, childProposal, nestedContext, drawing, shouldCaptureArtifacts);
     const outputChild: CompositeCompileChild =
       wrapperScope === undefined
         ? context.createScope({}, compiled.children)
@@ -199,7 +199,7 @@ export const compileFoundationFlex = (
 
   const createFlexProxyContext = (base: CompositeCompileContext): CompositeCompileContext => ({
     ...base,
-    captureArtifacts,
+    shouldCaptureArtifacts,
     evaluation: { kind: 'layout' },
     proposal,
     withScope: scope => createFlexProxyContext(base.withScope(scope)),
@@ -248,7 +248,7 @@ export const compileFoundationFlex = (
   const artifactItems = compiled.artifact?.items;
 
   let mergedVisual: BoundsRect | undefined;
-  if (captureArtifacts && artifactItems !== undefined) {
+  if (shouldCaptureArtifacts && artifactItems !== undefined) {
     for (const item of artifactItems) {
       if (item.visualBounds.width > 0 || item.visualBounds.height > 0) {
         mergedVisual = mergeBoundsRects(mergedVisual, item.visualBounds);

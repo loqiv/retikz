@@ -1,6 +1,6 @@
 import type { CompositeCompileContext, CompositeOutputChild } from '@retikz/core';
 import type { IRFlexLayout, LayoutArtifactItemBase } from '@retikz/layout';
-import { exactLayoutProposal, LayoutOverflow, requiredLayoutProbe } from '@retikz/layout';
+import { exactLayoutProposal, LayoutOverflow, requireLayoutProbe } from '@retikz/layout';
 import type { BoundsRect, Position } from '@retikz/math';
 import { mergeBoundsRects } from '@retikz/math';
 import type { IRSurface } from '@retikz/standard/presentation';
@@ -33,11 +33,11 @@ export type DiagramFoundationComposition = Readonly<{
   children: ReadonlyArray<CompositeOutputChild>;
   /** 完整外框的布局分配边界 */
   allocationBounds: Readonly<BoundsRect>;
-  /** 完整外框的可见几何边界；仅在 `context.captureArtifacts` 开启时生成 */
+  /** 完整外框的可见几何边界；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
   visualBounds?: Readonly<BoundsRect>;
-  /** 将主绘图区局部坐标转换为外框坐标的平移量；仅在 `context.captureArtifacts` 开启时生成 */
+  /** 将主绘图区局部坐标转换为外框坐标的平移量；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
   drawingOffset?: Readonly<Position>;
-  /** 实际参与排版的标题、说明、主绘图区与图例几何；仅在 `context.captureArtifacts` 开启时生成 */
+  /** 实际参与排版的标题、说明、主绘图区与图例几何；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
   regions?: Readonly<{
     /** 存在标题时的标题区域几何 */
     title?: DiagramFoundationRegionGeometry;
@@ -157,7 +157,7 @@ const resolveFrameVisualBounds = (context: CompositeCompileContext, input: Frame
 
   if (surface.background !== undefined || surface.border !== undefined) {
     const chromeSurface: IRSurface = { ...surface, child: DRAWING_PLACEHOLDER };
-    const chromeProbe = requiredLayoutProbe(context, chromeSurface, exactLayoutProposal(allocationBounds));
+    const chromeProbe = requireLayoutProbe(context, chromeSurface, exactLayoutProposal(allocationBounds));
     if (chromeProbe.visualBounds.width > 0 || chromeProbe.visualBounds.height > 0) {
       merged = mergeBoundsRects(merged, chromeProbe.visualBounds);
     }
@@ -182,10 +182,10 @@ export const composeDiagramFoundation = (
   const surface = lowerDiagramFoundation(resolution, DRAWING_PLACEHOLDER);
   const resolvedSurface = resolveSurface(surface);
   const isContribution = context.evaluation.kind === 'contribution';
-  const captureArtifacts = !isContribution && context.captureArtifacts;
+  const shouldCaptureArtifacts = !isContribution && context.shouldCaptureArtifacts;
 
-  if (captureArtifacts && isFlexLayout(surface.child) && drawing.rawChild !== undefined) {
-    const frameProbe = requiredLayoutProbe(
+  if (shouldCaptureArtifacts && isFlexLayout(surface.child) && drawing.rawChild !== undefined) {
+    const frameProbe = requireLayoutProbe(
       context,
       lowerDiagramFoundation(resolution, drawing.rawChild),
       context.proposal,
@@ -233,7 +233,7 @@ export const composeDiagramFoundation = (
 
   const surfaceResult = compileSurfaceContent(surface, context, (next, proposal) => {
     if (isFlexLayout(surface.child)) {
-      const compiled = compileFoundationFlex(surface.child, proposal, next, drawing, captureArtifacts);
+      const compiled = compileFoundationFlex(surface.child, proposal, next, drawing, shouldCaptureArtifacts);
       flexTree = compiled;
       contentAllocationBounds = compiled.allocationBounds;
       contentVisualBounds = compiled.visualBounds;
@@ -260,7 +260,7 @@ export const composeDiagramFoundation = (
     return { children: [], allocationBounds };
   }
 
-  if (!captureArtifacts) {
+  if (!shouldCaptureArtifacts) {
     return {
       children: surfaceResult.children,
       allocationBounds,

@@ -80,7 +80,7 @@ export const allocateFlowContainerWidths = (
     return measured;
   };
 
-  const rowOf = (element: InputFlowLayoutElement): InputFlowLayoutContainer => {
+  const requireHorizontalEntityRow = (element: InputFlowLayoutElement): InputFlowLayoutContainer => {
     const row = element.kind === 'group' && element.elements.length === 1 ? element.elements[0] : element;
     if (
       row.kind !== 'layout' ||
@@ -134,7 +134,7 @@ export const allocateFlowContainerWidths = (
     const children = (flex.children ?? []).map(item => context.bindChild(item.child, []));
     const artifact = compileFlexLayout(flex, {
       ...context,
-      captureArtifacts: true,
+      shouldCaptureArtifacts: true,
       evaluation: { kind: 'layout' },
       proposal: intrinsicLayoutProposal('natural'),
       selectSourceChild: path => children[path[1] as number],
@@ -171,13 +171,13 @@ export const allocateFlowContainerWidths = (
           'containerWidth requires a vertical linear container with all children included in bounds.',
         );
 
-      for (const child of element.elements) rowOf(child);
+      for (const child of element.elements) requireHorizontalEntityRow(child);
       const width = Math.max(...element.elements.map(child => naturalSize(child).width));
 
       return {
         ...element,
         elements: element.elements.map(child => {
-          const row = rowOf(child);
+          const row = requireHorizontalEntityRow(child);
           if (child.kind === 'group')
             return {
               ...child,

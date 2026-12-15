@@ -34,8 +34,8 @@ export type CanonicalRelation = Readonly<{
   kindDefinition?: RelationKindDefinition;
   /** 解析并校验完成的关系谓词信息 */
   predicate?: CanonicalRelationPredicate;
-  /** 结合显式指定、子类型默认与角色默认后确定的有效语义方向 */
-  effectiveDirection: RelationDirection;
+  /** 结合显式指定、子类型默认与角色默认后确定的语义方向 */
+  direction: RelationDirection;
 }>;
 
 /** 解析关系有效外观所需的主题与注册表上下文 */

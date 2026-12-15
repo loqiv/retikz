@@ -781,7 +781,7 @@ describe('@retikz/diagram-react/flow', () => {
         padding: 0,
         measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
       },
-      reconciler: { captureArtifacts: true },
+      reconciler: { shouldCaptureArtifacts: true },
     });
     const artifact = result.artifacts?.find(entry => entry.namespace === 'diagram' && entry.type === 'flow');
 

@@ -19,7 +19,7 @@ import { array, enum as zodEnum, literal, strictObject, string, union } from 'zo
 import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { GRAPH_NAMESPACE, GraphType, BuiltinRelationRole } from '../shared';
-import { GraphPredicateRefSchema, GraphStatusSchema } from './member';
+import { GraphPredicateReferenceSchema, GraphStatusSchema } from './member';
 
 /** 关系的语义方向 */
 export const RelationDirection = {
@@ -104,7 +104,7 @@ export const RelationSchema = strictObject({
   target: NodeTargetSchema.describe('Core target target reference.'),
   role: RelationRoleSchema,
   kind: RelationKindSchema.optional().describe('Open stable subtype key within the selected Relation role.'),
-  predicate: GraphPredicateRefSchema.optional().describe('Optional precise semantic predicate reference.'),
+  predicate: GraphPredicateReferenceSchema.optional().describe('Optional precise semantic predicate reference.'),
   status: GraphStatusSchema.optional().describe('Optional closed Graph semantic status.'),
   direction: RelationDirectionSchema.optional().describe('Explicit semantic direction overriding role defaults.'),
   group: string().optional().describe('Optional Graph-root relation color grouping identifier.'),
