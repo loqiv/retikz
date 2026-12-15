@@ -604,4 +604,98 @@ describe('TrackLayout 编译与几何行为契约', () => {
     );
     expect(replayConflict.diagnostics.some(d => d.code === 'DUPLICATE_NODE_ID')).toBe(true);
   });
+
+  it('纵向折列测最小行高时沿横向保持自然宽度，不被文本按最窄断词折行抬高而误折列', () => {
+    const wrapped = compileTrack(
+      createTrackLayout({
+        size: { x: { kind: LayoutAxisSizeKind.Content }, y: { kind: LayoutAxisSizeKind.Fixed, value: 156 } },
+        padding: 12,
+        direction: TrackLayoutDirection.Vertical,
+        wrap: TrackLayoutWrap.Wrap,
+        trackScope: TrackLayoutTrackScope.PerLine,
+        slotGap: 8,
+        gap: { row: 8, column: 20 },
+        tracks: [
+          { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Start },
+          { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.End },
+        ],
+        children: [
+          {
+            kind: LayoutItemKind.Track,
+            key: 'temp',
+            slots: [
+              { type: 'node', text: '温度' },
+              { type: 'node', text: '23.4 °C' },
+            ],
+          },
+          {
+            kind: LayoutItemKind.Track,
+            key: 'humidity',
+            slots: [
+              { type: 'node', text: '湿度' },
+              { type: 'node', text: '58 %' },
+            ],
+          },
+          {
+            kind: LayoutItemKind.Track,
+            key: 'wind',
+            slots: [
+              { type: 'node', text: '风速' },
+              { type: 'node', text: '3.2 m/s' },
+            ],
+          },
+          {
+            kind: LayoutItemKind.Track,
+            key: 'pressure',
+            slots: [
+              { type: 'node', text: '大气压强监测值' },
+              { type: 'node', text: '101.3 kPa' },
+            ],
+          },
+          {
+            kind: LayoutItemKind.Track,
+            key: 'pm25',
+            slots: [
+              { type: 'node', text: 'PM2.5' },
+              { type: 'node', text: '18 μg/m³' },
+            ],
+          },
+          {
+            kind: LayoutItemKind.Track,
+            key: 'uv',
+            slots: [
+              { type: 'node', text: '紫外线' },
+              { type: 'node', text: '弱' },
+            ],
+          },
+        ],
+      }),
+    ).artifact;
+
+    // 6 条单行节点（每条约 35.2px）在 132px 内容高度内恰好每列 3 条折成 2 列，而非因最窄宽度按字折行拆成 4 列
+    expect(wrapped.lines.map(line => line.itemKeys)).toEqual([
+      ['temp', 'humidity', 'wind'],
+      ['pressure', 'pm25', 'uv'],
+    ]);
+    // per-line 下第一列槽 0 宽度不受第二列长标签“大气压强监测值”撑宽
+    expect(wrapped.lines[0].tracks[0].size).toBeLessThan(wrapped.lines[1].tracks[0].size);
+
+    // 固定宽度轨道同样不得在测最小高度时向横向传 Intrinsic(Minimum)
+    const fixedTrackWrapped = compileTrack(
+      createTrackLayout({
+        size: { x: { kind: LayoutAxisSizeKind.Content }, y: { kind: LayoutAxisSizeKind.Fixed, value: 112 } },
+        padding: 12,
+        direction: TrackLayoutDirection.Vertical,
+        wrap: TrackLayoutWrap.Wrap,
+        gap: { row: 8, column: 16 },
+        tracks: [{ kind: 'fixed', value: 140 }],
+        children: [
+          { kind: LayoutItemKind.Track, key: 'a', slots: [{ type: 'node', text: '大气压强监测值' }] },
+          { kind: LayoutItemKind.Track, key: 'b', slots: [{ type: 'node', text: '温度监测值' }] },
+          { kind: LayoutItemKind.Track, key: 'c', slots: [{ type: 'node', text: '湿度监测值' }] },
+        ],
+      }),
+    ).artifact;
+    expect(fixedTrackWrapped.lines.map(line => line.itemKeys)).toEqual([['a', 'b'], ['c']]);
+  });
 });

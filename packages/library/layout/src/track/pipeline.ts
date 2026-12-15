@@ -80,6 +80,12 @@ type MeasureSlotIntrinsicSizeInput = Readonly<{
   fixedWidth: number;
 }>;
 
+/** 探测单个槽位最小纵轴高度时横向保持自然固有宽度，避免文本按最窄断词折行抬高最小行高 */
+const MINIMUM_HEIGHT_PROPOSAL = {
+  x: intrinsicAxisProposal(LayoutIntrinsicMode.Natural),
+  y: intrinsicAxisProposal(LayoutIntrinsicMode.Minimum),
+} as const;
+
 /** 按需使用轻量 measureChild 探测单个槽位指定坐标轴的固有尺寸 */
 const measureSlotIntrinsicSize = (
   context: CompositeCompileContext,
@@ -87,6 +93,19 @@ const measureSlotIntrinsicSize = (
 ): Readonly<{ width: number; height: number }> => {
   const { handle, mode, needWidth, needHeight, fixedWidth } = input;
   if (!needWidth && !needHeight) return { width: fixedWidth, height: 0 };
+  if (mode === LayoutIntrinsicMode.Minimum && needHeight) {
+    let width = fixedWidth;
+    if (needWidth) {
+      const widthProbe = context.measureChild(handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Minimum), 'x');
+      if (widthProbe.kind === LayoutChildProbeKind.Failed) context.raise(widthProbe.failure);
+      if (widthProbe.result.axis !== 'y') width = widthProbe.result.width;
+    }
+    const heightProbe = context.measureChild(handle, MINIMUM_HEIGHT_PROPOSAL, 'y');
+    if (heightProbe.kind === LayoutChildProbeKind.Failed) context.raise(heightProbe.failure);
+    const height = heightProbe.result.axis === 'x' ? 0 : heightProbe.result.height;
+    return { width, height };
+  }
+
   const axis = needWidth && needHeight ? 'both' : needWidth ? 'x' : 'y';
   const probe = context.measureChild(handle, intrinsicLayoutProposal(mode), axis);
   if (probe.kind === LayoutChildProbeKind.Failed) context.raise(probe.failure);
