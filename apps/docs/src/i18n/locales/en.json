@@ -206,6 +206,8 @@
     "homeDescription": "Compose reusable visual and layout capabilities to keep complex graphics clear, consistent, and easy to reuse.",
     "standard": "Standard",
     "standardNavigationDescription": "Compose drawings with standard components",
+    "standardGeneralGroup": "General components",
+    "standardStructureGroup": "Structure components",
     "standardPresentation": "Presentation",
     "standardCollections": "Collections",
     "standardAnimation": "Animation presets",

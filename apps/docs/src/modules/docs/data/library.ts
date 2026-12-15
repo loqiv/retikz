@@ -302,7 +302,7 @@ export const librarySection: Array<Section> = [
       {
         id: 'shape',
         label: 'library.standardShapes',
-        sidebarGroup: 'common.components',
+        sidebarGroup: 'library.standardGeneralGroup',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
           {
@@ -333,9 +333,37 @@ export const librarySection: Array<Section> = [
         ],
       },
       {
+        id: 'presentation',
+        label: 'library.standardPresentation',
+        sidebarGroup: 'library.standardGeneralGroup',
+        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
+        children: [
+          {
+            id: 'grid',
+            label: 'library.standardGrid',
+            difficulty: 'beginner',
+          },
+          {
+            id: 'axes',
+            label: 'library.standardAxes',
+            difficulty: 'beginner',
+          },
+          {
+            id: 'surface',
+            label: 'library.standardSurface',
+            difficulty: 'beginner',
+          },
+          {
+            id: 'legend',
+            label: 'library.standardLegend',
+            difficulty: 'beginner',
+          },
+        ],
+      },
+      {
         id: 'block',
         label: 'library.standardBlocks',
-        sidebarGroup: 'common.components',
+        sidebarGroup: 'library.standardStructureGroup',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
           { id: 'basic', label: 'library.standardBlockBasic', difficulty: 'beginner' },
@@ -359,7 +387,7 @@ export const librarySection: Array<Section> = [
       {
         id: 'collection',
         label: 'library.standardCollections',
-        sidebarGroup: 'common.components',
+        sidebarGroup: 'library.standardStructureGroup',
         meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
         children: [
           { id: 'array', label: 'library.standardArray', difficulty: 'beginner' },
@@ -370,34 +398,6 @@ export const librarySection: Array<Section> = [
           { id: 'chain', label: 'library.standardChain', difficulty: 'beginner' },
           { id: 'tree', label: 'library.standardTree', difficulty: 'beginner' },
           { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
-        ],
-      },
-      {
-        id: 'presentation',
-        label: 'library.standardPresentation',
-        sidebarGroup: 'common.components',
-        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
-        children: [
-          {
-            id: 'grid',
-            label: 'library.standardGrid',
-            difficulty: 'beginner',
-          },
-          {
-            id: 'axes',
-            label: 'library.standardAxes',
-            difficulty: 'beginner',
-          },
-          {
-            id: 'surface',
-            label: 'library.standardSurface',
-            difficulty: 'beginner',
-          },
-          {
-            id: 'legend',
-            label: 'library.standardLegend',
-            difficulty: 'beginner',
-          },
         ],
       },
     ],
