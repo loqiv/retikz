@@ -201,11 +201,18 @@ const executeParsed = async (
       if (theme !== undefined && theme !== 'light' && theme !== 'dark') {
         throw createArgumentError('Expected --theme light|dark.');
       }
+      if (bg !== undefined && !bg.trim()) {
+        throw new RetikzCliError({
+          code: RetikzCliErrorCode.PngOption,
+          message: 'PNG background cannot be empty.',
+          details: { exitCode: 2, receiptCode: 'ARGUMENT' },
+        });
+      }
 
       const input = await readInput(source === '-' ? stdin : createReadStream(source));
-      const { prepareWithLowerer } = await import('./core/prepare.js');
-      const { renderPng, renderPrepared } = await import('./core/render.js');
-      const prepared = prepareWithLowerer(input, theme, values.tex ? await loadTex() : undefined);
+      const { compileValidatedScene, parseSceneInput } = await import('./core/prepare.js');
+      const ir = parseSceneInput(input);
+      const prepared = compileValidatedScene(ir, theme, values.tex ? await loadTex() : undefined);
       const warnings = [...prepared.warnings];
       const result: CommandResult = {
         warnings,
@@ -215,8 +222,10 @@ const executeParsed = async (
       if (output) {
         let content: string | Uint8Array;
         if (format === 'png') {
+          const { renderPng } = await import('./core/render-png.js');
           ({ content } = await renderPng(prepared, { dpr: pixelRatio, background: bg }));
         } else {
+          const { renderPrepared } = await import('./core/render.js');
           const svg = renderPrepared(prepared);
           content = svg.content;
           warnings.push(...svg.warnings);
