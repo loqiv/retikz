@@ -29,6 +29,8 @@ beta 不开新功能 ADR，不走 alpha 的设计 / adversarial 自测 / 必选�
 
 ## Stage 0 全局入口审计
 
+按本轮范围用[包就绪性](../../develop/reference/package-readiness.md)逐包盘点工程配套与机制接入，缺口列为候选 TODO；与能力完备性分列，不改变三能力域的门禁。
+
 milestone 入口或批量计划需要检查三个能力域；执行已有获批 TODO 时复用该 milestone 的有效入口证据，只在相关范围变化时补查，不为局部 TODO 重跑全仓：
 
 | 能力域        | [完备性检查标准](../../develop/feature/architecture.md#能力完备审计) 参数 | 范围                                          |
@@ -79,6 +81,8 @@ beta 允许调整既有契约的 breaking，不允许用 breaking 包装净新�
 - 完工 review 按任务开始时确认的计划执行，不在提交前重新追加 subagent 询问。
 
 ## Stage 4 全局出口复审
+
+按入口矩阵复核本轮涉及的包就绪性缺口及新增适用项，标明已闭环、遗留和未核验项。
 
 所有获批 TODO 完成并集成到同一 beta milestone 分支后：
 
