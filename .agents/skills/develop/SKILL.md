@@ -14,6 +14,7 @@ description: Use for Retikz development activity standards and acceptance criter
 | 维护版本方向或登记未排期事项                   | [Roadmap](reference/roadmap.md) 或 [TODO](reference/todo.md)，不启动实施流程                   |
 | 仅恢复获批长任务，或执行明确获准的自动性能优化 | [长任务状态与恢复](feature/SKILL.md#长任务状态与恢复)，不因此启动 Feature 流程                 |
 | Beta 里程碑能力盘点                            | [代码完备审计](feature/architecture.md#代码完备审计)，按 [版本流程](../flow/SKILL.md) 确定时机 |
+| 检查 CLI 单层查询和模型输入长度                | [Schema 查询输出预算](reference/package-readiness.md#schema-查询输出预算)                      |
 
 ## 计划归档
 
