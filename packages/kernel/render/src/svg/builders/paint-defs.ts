@@ -4,7 +4,7 @@ import { DEFAULT_EPSILON, pointAtArcAngle } from '@retikz/math';
 import { gradientLineFromAngle, parsePaintColor } from '../../_shared';
 import type { SvgNode } from '../types';
 import { compact } from '../utils';
-import { buildPrim } from './prim';
+import { buildPrimitive } from './prim';
 import type { SvgPrimitiveBuildContext } from './prim';
 
 /** fit → SVG preserveAspectRatio（cover 为缺省） */
@@ -26,7 +26,7 @@ const CONIC_SEGMENT_OVERLAP_DEG = 0.25;
 
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
 
-const resolveGradientStops = (stops: ReadonlyArray<GradientStop>): Array<GradientStop> => {
+const padGradientStops = (stops: ReadonlyArray<GradientStop>): Array<GradientStop> => {
   const sorted = [...stops].sort((a, b) => a.offset - b.offset);
   if (sorted.length === 0)
     return [
@@ -76,7 +76,7 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
   const [cx, cy] = center;
   const radius =
     Math.max(Math.hypot(cx, cy), Math.hypot(1 - cx, cy), Math.hypot(cx, 1 - cy), Math.hypot(1 - cx, 1 - cy)) * 1.02;
-  const stops: Array<ParsedGradientStop> = resolveGradientStops(spec.stops).map(stop => ({
+  const stops: Array<ParsedGradientStop> = padGradientStops(spec.stops).map(stop => ({
     ...stop,
     rgb: parsePaintColor(stop.color),
   }));
@@ -131,14 +131,18 @@ const buildPatternTile = (tile: CompiledPatternTile, id: string, context: SvgPri
     patternUnits: 'userSpaceOnUse',
     patternTransform: tile.rotation ? `rotate(${tile.rotation})` : undefined,
   }),
-  children: tile.motif.map(prim => buildPrim(prim, context)),
+  children: tile.motif.map(prim => buildPrimitive(prim, context)),
 });
 
 /**
  * 一个 paint 资源 → SVG paint server SvgNode（gradient / pattern / image）
  * @description gradient / image 用 objectBoundingBox（随形状缩放）；pattern 用 userSpaceOnUse（tile 固定 user units）
  */
-export const buildPaintDef = (resource: PaintResource, id: string, context: SvgPrimitiveBuildContext = {}): SvgNode => {
+export const buildPaintDefinition = (
+  resource: PaintResource,
+  id: string,
+  context: SvgPrimitiveBuildContext = {},
+): SvgNode => {
   if ('tile' in resource) return buildPatternTile(resource.tile, id, context);
   const spec = resource.spec;
 

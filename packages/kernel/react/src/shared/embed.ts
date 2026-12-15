@@ -76,7 +76,7 @@ export const isEmbeddableMarked = (type: ReactElement['type']): boolean =>
  * @returns 嵌入适配器；普通组件返回 `null`
  * @throws {RetikzReactError} 组件标记了 `isTier2Embeddable` 但未提供 `inputEmbedAdapter` 时抛出
  */
-export const resolveInputEmbedAdapter = (type: ReactElement['type']): AnyInputEmbedAdapter | null => {
+export const readInputEmbedAdapter = (type: ReactElement['type']): AnyInputEmbedAdapter | null => {
   const candidate = asMaybeEmbeddable(type);
   if (candidate?.isTier2Embeddable === true) {
     const adapter = candidate.inputEmbedAdapter;

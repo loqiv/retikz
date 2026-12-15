@@ -1,7 +1,7 @@
 import type { CompileResult } from '@retikz/reconciler';
 import type { AnimationControls } from '@retikz/render/animation';
 import type { RenderMode } from '@retikz/render/runtime';
-import { computeDisplaySize } from '@retikz/render/runtime';
+import { calculateDisplaySize } from '@retikz/render/runtime';
 import type { FC, MutableRefObject, Ref } from 'react';
 import { useEffect } from 'react';
 
@@ -70,7 +70,7 @@ export const LayoutOutput: FC<LayoutOutputProps> = props => {
     }
   }, [result, onCompileResult]);
 
-  const displaySize = computeDisplaySize(result.scene.layout, width, height);
+  const displaySize = calculateDisplaySize(result.scene.layout, width, height);
   const hostProps = { ...displaySize, className, style };
 
   return backend === 'canvas' ? (

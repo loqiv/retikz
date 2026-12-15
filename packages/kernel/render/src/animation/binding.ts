@@ -62,7 +62,7 @@ const createWaapiBindingSetupError = (
   return error;
 };
 
-const resolveTriggerElement = (element: Element): Element => {
+const findTriggerElement = (element: Element): Element => {
   const ownerId = element.getAttribute('data-retikz-animation-owner');
   if (ownerId === null) return element;
 
@@ -386,7 +386,7 @@ export const bindWaapiDescriptorElements = (
         return;
       }
 
-      const triggerElement = resolveTriggerElement(element);
+      const triggerElement = findTriggerElement(element);
 
       for (const descriptor of descriptors) {
         if (hasCleanupStarted()) break;

@@ -40,7 +40,7 @@ export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOp
         result = {
           ok: false,
           diagnostic: { kind: 'mathjax-error', source: content.tex, message },
-          cacheable: true,
+          isCacheable: true,
         };
       } else {
         result = lowerMathJaxSvg(svg, style.fontSize, content.tex);
@@ -53,13 +53,13 @@ export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOp
           source: content.tex,
           message: safeThrownDetail(error),
         },
-        cacheable: false,
+        isCacheable: false,
       };
     }
 
     if (!result.ok) {
       options?.onDiagnostic?.(result.diagnostic);
-      if (result.cacheable) cache.set(key, result);
+      if (result.isCacheable) cache.set(key, result);
       return null;
     }
 

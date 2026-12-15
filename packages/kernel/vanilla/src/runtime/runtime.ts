@@ -63,12 +63,17 @@ export const createDefaultTextMeasurer = (): TextMeasurer => {
   };
 };
 
+/** 协调器执行选项；提交目标由宿主接入 */
+export type LayerReconcilerOptions =
+  | Omit<FullSceneReconcilerOptions, 'target'>
+  | Omit<IncrementalSceneReconcilerOptions, 'target'>;
+
 /** 单图的编译与协调器配置 */
 export type ProcessOptions = Readonly<{
   /** 编译选项 */
   compile?: CompileOptions;
   /** 协调器执行选项；提交目标由宿主接入 */
-  reconciler?: Omit<FullSceneReconcilerOptions, 'target'> | Omit<IncrementalSceneReconcilerOptions, 'target'>;
+  reconciler?: LayerReconcilerOptions;
 }>;
 
 /** 单场景的处理配置与可选宿主接线 */
@@ -315,7 +320,7 @@ export class SceneRuntime {
   }
 }
 
-/** 同步编译作者输入或 IR，返回 Scene（传入 `reconciler.captureArtifacts: true` 时附带 `artifacts`） */
+/** 同步编译作者输入或 IR，返回 Scene（传入 `reconciler.shouldCaptureArtifacts: true` 时附带 `artifacts`） */
 export const compileToScene = (source: InputScene | IRScene, options: ProcessOptions = {}): CompileResult => {
   const runtime = isInputScene(source) ? SceneRuntime.fromInput(source, options) : new SceneRuntime(source, options);
   try {

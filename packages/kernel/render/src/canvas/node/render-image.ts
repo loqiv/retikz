@@ -5,7 +5,7 @@ import { assertPositiveNumber } from '@retikz/foundation';
 
 import { drawScene } from '..';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { createCssColorNormalizer, resolveCanvasPixelRatio, sceneFitMatrix } from '../internal';
+import { createCssColorNormalizer, getCanvasPixelRatio, sceneFitMatrix } from '../viewport';
 import type { CanvasNodeImageFormat, SceneImageRenderOptions } from './types';
 
 type NapiCanvas = {
@@ -104,7 +104,7 @@ export const renderSceneToImage = async (scene: Scene, options: SceneImageRender
   assertPositiveFinite('width', options.width);
   assertPositiveFinite('height', options.height);
   assertSceneLayout(scene);
-  const devicePixelRatio = resolveCanvasPixelRatio(options.devicePixelRatio);
+  const devicePixelRatio = getCanvasPixelRatio(options.devicePixelRatio);
   const format = options.format ?? 'png';
   const canvasApi = await loadCanvas();
   const bitmapWidth = Math.max(1, Math.ceil(options.width * devicePixelRatio));

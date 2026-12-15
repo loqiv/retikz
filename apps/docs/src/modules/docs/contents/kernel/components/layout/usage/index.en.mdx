@@ -199,7 +199,7 @@ Pass extension definitions by capability through `Layout.compile`. `shapes` is o
 
 ### Reading compile artifacts
 
-Use `onArtifacts` to read domain artifacts returned by composites, such as the container and item layout of FlexLayout. Artifact collection is opt-in and disabled by default: pass `reconciler={{ captureArtifacts: true }}` explicitly to collect artifacts and trigger `onArtifacts` after React commits. When omitted, `onArtifacts` never fires and `onCompileResult` receives a `CompileResult` without `artifacts`. Later updates leave previous snapshots unchanged.
+Use `onArtifacts` to read domain artifacts returned by composites, such as the container and item layout of FlexLayout. Artifact collection is opt-in and disabled by default: pass `reconciler={{ shouldCaptureArtifacts: true }}` explicitly to collect artifacts and trigger `onArtifacts` after React commits. When omitted, `onArtifacts` never fires and `onCompileResult` receives a `CompileResult` without `artifacts`. Later updates leave previous snapshots unchanged.
 
 Replacing `onArtifacts` or `onCompileResult` delivers the current result to the new callback without recompiling. Pass a stable function reference to avoid repeat notifications when the parent renders.
 
@@ -295,14 +295,14 @@ The most common props on this page are listed below. See the [API Reference](/ke
       kind: 'property',
       type: '(artifacts: ReadonlyArray<CompositeArtifact>) => void',
       description:
-        'Receives domain artifacts returned by composites after commit when `reconciler={{ captureArtifacts: true }}` is set; never fires otherwise.',
+        'Receives domain artifacts returned by composites after commit when `reconciler={{ shouldCaptureArtifacts: true }}` is set; never fires otherwise.',
     },
     {
       name: 'onCompileResult',
       kind: 'property',
       type: '(result: CompileResult) => void',
       description:
-        'Receives the Core compile result (`scene`, plus `artifacts` only when `captureArtifacts: true` is set).',
+        'Receives the Core compile result (`scene`, plus `artifacts` only when `shouldCaptureArtifacts: true` is set).',
     },
     {
       name: 'onDiagnostic',
@@ -315,7 +315,7 @@ The most common props on this page are listed below. See the [API Reference](/ke
       kind: 'property',
       type: "ProcessOptions['reconciler']",
       description:
-        'Configures incremental or full reconciliation mode, update strategy, and opt-in artifact capture (`captureArtifacts`).',
+        'Configures incremental or full reconciliation mode, update strategy, and opt-in artifact capture (`shouldCaptureArtifacts`).',
     },
   ]}
 />

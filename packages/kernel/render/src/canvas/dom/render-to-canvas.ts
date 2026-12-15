@@ -4,7 +4,7 @@ import { assertPositiveNumber } from '@retikz/foundation';
 import { drawScene } from '..';
 import type { DrawOptions } from '..';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
-import { createCssColorNormalizer, resolveCanvasPixelRatio, sceneFitMatrix } from '../internal';
+import { createCssColorNormalizer, getCanvasPixelRatio, sceneFitMatrix } from '../viewport';
 
 /** HTMLCanvasElement 渲染选项 */
 export type RenderOptions = DrawOptions & {
@@ -40,7 +40,7 @@ const createOffscreenContext = (width: number, height: number): CanvasRenderingC
 };
 
 /** 颜色归一器：1×1 离屏 ctx 往返规范 CSS 颜色（懒建一次复用；无 document 环境原样返回） */
-const normalizeCssColorViaCanvas = createCssColorNormalizer(() =>
+const formatCssColorViaCanvas = createCssColorNormalizer(() =>
   typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d'),
 );
 
@@ -50,7 +50,7 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
   if (!ctx)
     throw new RetikzRenderError(RetikzRenderErrorCode.Canvas, 'renderToCanvas: unable to acquire 2d canvas context.');
 
-  const devicePixelRatio = resolveCanvasPixelRatio(
+  const devicePixelRatio = getCanvasPixelRatio(
     options.devicePixelRatio === undefined ? globalThis.devicePixelRatio : options.devicePixelRatio,
   );
   if (!Number.isFinite(scene.layout.x)) {
@@ -107,7 +107,7 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
     defaultFontFamily: resolvedFontFamily,
     currentColor: resolvedCurrentColor,
     createOffscreen: options.createOffscreen ?? createOffscreenContext,
-    resolveCssColor: options.resolveCssColor ?? normalizeCssColorViaCanvas,
+    resolveCssColor: options.resolveCssColor ?? formatCssColorViaCanvas,
   };
   drawScene(ctx, scene, drawOptions);
 };

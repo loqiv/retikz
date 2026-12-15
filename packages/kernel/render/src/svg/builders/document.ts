@@ -3,20 +3,15 @@ import type { PaintValue, Scene } from '@retikz/core';
 import type { PerformanceTraceSink } from '@retikz/foundation';
 import { RAD_TO_DEG } from '@retikz/math';
 
-import {
-  resolveSceneResourceMap,
-  countScenePrimitiveOccurrences,
-  RenderTracePhase,
-  RenderTraceUnit,
-} from '../../_shared';
+import { getSceneResourceMap, countScenePrimitiveOccurrences, RenderTracePhase, RenderTraceUnit } from '../../_shared';
 import { createSvgAnimationCollector } from '../animation';
 import type { SvgNode } from '../types';
 import { formatViewBox, toSafeSvgToken } from '../utils';
-import { buildClipDef } from './clip-defs';
-import { buildPaintDef } from './paint-defs';
+import { buildClipDefinition } from './clip-defs';
+import { buildPaintDefinition } from './paint-defs';
 import type { SvgPrimitiveBuildContext } from './prim';
-import { buildPrim, buildPrimitiveNodes } from './prim';
-import { buildShadowDef, shadowHash } from './shadow-defs';
+import { buildPrimitive, buildPrimitiveNodes } from './prim';
+import { buildShadowDefinition, shadowHash } from './shadow-defs';
 
 /** `buildSvgDocument` 与 `buildSvgFragment` 的构建配置 */
 export type SvgDocumentOptions = {
@@ -52,7 +47,7 @@ export type SvgDocumentOptions = {
  */
 export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Array<SvgNode> => {
   const safeIdPrefix = toSafeSvgToken(options.idPrefix);
-  const resources = resolveSceneResourceMap(scene);
+  const resources = getSceneResourceMap(scene);
 
   // 给定 snapshotAt 时烘焙静态截帧，否则按 animate 开关决定是否收集动画
   const collector =
@@ -108,7 +103,7 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
               transform: `translate(${placement.vertex[0]} ${placement.vertex[1]}) rotate(${placement.angle * RAD_TO_DEG}) scale(${(spec.markerWidth * strokeWidth) / spec.baseSize} ${(spec.markerHeight * strokeWidth) / spec.baseSize}) translate(${-spec.refX} ${-spec.baseSize / 2})`,
               ...(spec.opacity === undefined ? {} : { opacity: spec.opacity }),
             },
-            children: spec.marker.map(child => buildPrim(child, contextFor(hostId, true, stroke ?? 'none'))),
+            children: spec.marker.map(child => buildPrimitive(child, contextFor(hostId, true, stroke ?? 'none'))),
           });
         }
         return children;
@@ -117,13 +112,13 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
         const resource = resources.get(resourceId);
         const id = `retikz-paint-${safeIdPrefix}-${resourceId}${resource?.kind === 'paint' && 'tile' in resource ? suffix : ''}`;
         if (resource?.kind === 'paint' && !definitions.has(id)) {
-          definitions.set(id, () => buildPaintDef(resource, id, resourceContext()));
+          definitions.set(id, () => buildPaintDefinition(resource, id, resourceContext()));
         }
         return `url(#${id})`;
       },
       shadowIdFor: shadow => {
         const id = `retikz-shadow-${safeIdPrefix}-${shadowHash(shadow)}`;
-        if (!definitions.has(id)) definitions.set(id, () => buildShadowDef(shadow, id, scene.layout));
+        if (!definitions.has(id)) definitions.set(id, () => buildShadowDefinition(shadow, id, scene.layout));
         return id;
       },
     };
@@ -133,7 +128,7 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
   for (const resource of resources.values()) {
     if (resource.kind === 'clip') {
       const id = clipIdFor(resource.id);
-      definitions.set(id, () => buildClipDef(resource, id));
+      definitions.set(id, () => buildClipDefinition(resource, id));
     }
   }
   let prims = buildPrimitiveNodes(scene.primitives, context);

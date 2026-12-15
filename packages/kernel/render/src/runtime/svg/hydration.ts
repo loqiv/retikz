@@ -1,10 +1,10 @@
-import { sceneHasAnimations } from '../../animation';
+import { hasSceneAnimations } from '../../animation';
 import type { HydrationController, HydrationTarget } from '../../hydration';
 import {
   createContextBuilder,
   createHydrationController,
   createSvgAnimationControls,
-  resolvePointViaLayout,
+  createLayoutPointProjector,
 } from '../../hydration';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
@@ -27,7 +27,7 @@ export const createSvgHydration = (
   const targets = new WeakMap<Element, HydrationTarget>();
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
-  const animationElementsByIdentity = sceneHasAnimations(scene)
+  const animationElementsByIdentity = hasSceneAnimations(scene)
     ? createSceneIdentityMap(
         groupSvgWaapiElements(host, snapshot, elements).occurrences.map(
           group => [group.identity, group.elements] as const,
@@ -86,7 +86,7 @@ export const createSvgHydration = (
       scene,
       resolvePrimitivePaths: id => primitivePathsByPublicId.get(id),
       resolveElement: locateElement,
-      resolvePoint: resolvePointViaLayout(host, scene.layout),
+      resolvePoint: createLayoutPointProjector(host, scene.layout),
       makeAnimation: id =>
         createSvgAnimationControls(host, id, publicId => [...(animationElementsByPublicId.get(publicId) ?? [])]),
     }),

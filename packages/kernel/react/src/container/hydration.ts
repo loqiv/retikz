@@ -2,7 +2,7 @@ import type { ElementHandlers, HydrationHandler, HydrationHandlers } from '@reti
 import type { ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
-import { KernelDisplayName, getDisplayName, resolveInputEmbedAdapter, EVENT_PROP_TO_NAME } from '../shared';
+import { KernelDisplayName, getDisplayName, readInputEmbedAdapter, EVENT_PROP_TO_NAME } from '../shared';
 import type { HydrationEventPropName } from '../shared';
 
 const EVENT_PROP_NAMES = Object.keys(EVENT_PROP_TO_NAME) as Array<HydrationEventPropName>;
@@ -92,7 +92,7 @@ const visitHydrationChildren = (registry: Map<string, ElementHandlers>, children
     if (typeof child.type === 'function') {
       // 可嵌入复合组件自身的 id 与事件回调已由上方 mergeElementHydrationHandlers 捕获，内部由复合下沉管线管理，不再展开递归
       // 若组件已标记为可嵌入但缺少 InputEmbedAdapter，解析时会直接抛出异常
-      const adapter = resolveInputEmbedAdapter(child.type);
+      const adapter = readInputEmbedAdapter(child.type);
       if (adapter) return;
 
       // 其余函数式简写或自定义包装组件：同步展开后递归收集带 id 的内核图元

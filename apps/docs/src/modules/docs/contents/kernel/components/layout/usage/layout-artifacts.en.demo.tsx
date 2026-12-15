@@ -8,7 +8,7 @@ import type { PreviewSourceConfig } from '@/modules/docs/components/component-pr
 
 export const previewSource = { deriveIR: false } satisfies PreviewSourceConfig;
 const compile = { composites: [flexLayoutDefinition] };
-const reconciler = { captureArtifacts: true } as const;
+const reconciler = { shouldCaptureArtifacts: true } as const;
 const scene: IRScene = {
   version: 1,
   type: 'scene',

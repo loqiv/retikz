@@ -17,7 +17,7 @@ import { shadowHash } from './shadow-defs';
 type DominantBaseline = 'text-before-edge' | 'central' | 'text-after-edge' | 'alphabetic';
 
 /**
- * builder 上下文——容器侧把「全 SVG 共享」的资源 id 回调向下传给 buildPrim
+ * builder 上下文——容器侧把「全 SVG 共享」的资源 id 回调向下传给 buildPrimitive
  * @description 资源缺省时回退裸 `url(#id)`（无实例前缀）；arrow marker 缺省不引用
  */
 export type SvgPrimitiveBuildContext = {
@@ -109,7 +109,7 @@ const mergeBlendStyle = (style: SvgStyle | undefined, blendMode: BlendMode | und
 
 /**
  * IRDropShadow → `filter="url(#id)"` 值
- * @description 缺省 `shadowIdFor`（粒度化调用 `buildPrim` 而非走整文档装配）时回退到「内容寻址」裸 id
+ * @description 缺省 `shadowIdFor`（粒度化调用 `buildPrimitive` 而非走整文档装配）时回退到「内容寻址」裸 id
  *   `retikz-shadow-<hash>`（同 paint / clip 回退口径：不带实例前缀的稳定 id）。这样独立调用方只要自行用同口径
  *   emit 对应 `<filter>` def，引用即生效；不同 shadow 得不同 hash（不会塌成一个 id）。整文档路径恒由
  *   `context.shadowIdFor` 注入带前缀 id 并配套 defs
@@ -295,12 +295,12 @@ const buildPrimRaw = (p: ScenePrimitive, context: SvgPrimitiveBuildContext): Svg
  * @description 先建静态 base 节点（buildPrimRaw），再经 context.decorate 挂动画（CSS class / WAAPI data /
  *   transform wrapper `<g>`）；无 decorate（动画关闭或无 animations）时原样返回 base
  */
-export const buildPrim = (p: ScenePrimitive, context: SvgPrimitiveBuildContext = {}): SvgNode => {
-  context = context.forPrimitive?.(p) ?? context;
-  let node = buildPrimRaw(p, context);
-  if (p.type === 'path' && context.arrowContentFor && (p.arrowStart || p.arrowEnd)) {
-    const arrows = context.arrowContentFor(p);
-    const pathTracks = p.animations?.filter(track => track.property === 'pathDraw');
+export const buildPrimitive = (primitive: ScenePrimitive, context: SvgPrimitiveBuildContext = {}): SvgNode => {
+  context = context.forPrimitive?.(primitive) ?? context;
+  let node = buildPrimRaw(primitive, context);
+  if (primitive.type === 'path' && context.arrowContentFor && (primitive.arrowStart || primitive.arrowEnd)) {
+    const arrows = context.arrowContentFor(primitive);
+    const pathTracks = primitive.animations?.filter(track => track.property === 'pathDraw');
     const attrs = compact({
       'data-retikz-id': node.attrs['data-retikz-id'],
       opacity: node.attrs.opacity,
@@ -309,32 +309,39 @@ export const buildPrim = (p: ScenePrimitive, context: SvgPrimitiveBuildContext =
     delete node.attrs['data-retikz-id'];
     delete node.attrs.opacity;
     delete node.attrs.filter;
-    if (pathTracks?.length && context.hostId !== undefined && (context.isResourceContent || p.id === undefined)) {
+    if (
+      pathTracks?.length &&
+      context.hostId !== undefined &&
+      (context.isResourceContent || primitive.id === undefined)
+    ) {
       node.attrs['data-retikz-animation-owner'] = context.hostId;
     }
     const pathNode =
       context.decorate && pathTracks?.length
         ? context.decorate(node, {
-            ...p,
-            id: context.isResourceContent ? context.hostId : (p.id ?? context.hostId),
+            ...primitive,
+            id: context.isResourceContent ? context.hostId : (primitive.id ?? context.hostId),
             animations: pathTracks,
           })
         : node;
     node = { tag: 'g', attrs, children: [pathNode, ...arrows] };
-    p = { ...p, animations: p.animations?.filter(track => track.property !== 'pathDraw') };
+    primitive = { ...primitive, animations: primitive.animations?.filter(track => track.property !== 'pathDraw') };
   }
   if (context.isResourceContent) {
     delete node.attrs['data-retikz-id'];
   }
-  const hasAnimations = p.animations !== undefined && p.animations.length > 0;
-  if (hasAnimations && context.hostId !== undefined && (context.isResourceContent || p.id === undefined)) {
+  const hasAnimations = primitive.animations !== undefined && primitive.animations.length > 0;
+  if (hasAnimations && context.hostId !== undefined && (context.isResourceContent || primitive.id === undefined)) {
     node.attrs['data-retikz-animation-owner'] = context.hostId;
   }
   const decorated =
     context.decorate && hasAnimations
-      ? context.decorate(node, context.isResourceContent || p.id === undefined ? { ...p, id: context.hostId } : p)
+      ? context.decorate(
+          node,
+          context.isResourceContent || primitive.id === undefined ? { ...primitive, id: context.hostId } : primitive,
+        )
       : node;
-  if (p.pointerEvents === 'none') decorated.attrs['pointer-events'] = 'none';
+  if (primitive.pointerEvents === 'none') decorated.attrs['pointer-events'] = 'none';
 
   return decorated;
 };
@@ -346,7 +353,7 @@ export const buildPrimitiveNodes = (
 ): Array<SvgNode> => {
   const nodes: Array<SvgNode> = [];
   for (const primitive of primitives) {
-    if (primitive) nodes.push(buildPrim(primitive, context));
+    if (primitive) nodes.push(buildPrimitive(primitive, context));
   }
   return nodes;
 };

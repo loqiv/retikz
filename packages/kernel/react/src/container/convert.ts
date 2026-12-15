@@ -7,7 +7,7 @@ import { Children, Fragment, isValidElement } from 'react';
 import type { CoordinateProps, NodeProps, PathProps, ScopeProps } from '../components';
 import { convertCoordinateProps, convertNodeProps, convertPathProps, convertScopeProps } from '../components';
 import { RetikzReactError, RetikzReactErrorCode } from '../error';
-import { KernelDisplayName, createInputEmbedProps, getDisplayName, resolveInputEmbedAdapter } from '../shared';
+import { KernelDisplayName, createInputEmbedProps, getDisplayName, readInputEmbedAdapter } from '../shared';
 import { collectElementHydrationHandlers, EMPTY_HYDRATION_HANDLERS } from './hydration';
 
 /** 局部 JSX 收集时为匿名嵌入分配稳定 identity 的选项 */
@@ -30,9 +30,9 @@ const componentLabel = (element: ReactElement): string => {
 };
 
 /** React JSX traversal 期间共享的 Tier 2 bridge */
-type InputContext = {
+type SceneCollectContext = {
   embedIdPrefix?: string;
-  nextAnonymousEmbed: number;
+  nextAnonymousEmbedIndex: number;
   handlerRegistry?: Map<string, ElementHandlers>;
 };
 
@@ -40,12 +40,13 @@ type InputContext = {
 const inputEmbedFromElement = (
   element: ReactElement,
   adapter: AnyInputEmbedAdapter,
-  context: InputContext,
+  context: SceneCollectContext,
 ): AnyInputEmbed => {
   const props = element.props as Record<string, unknown>;
   const explicitId = typeof props.id === 'string' && props.id.length > 0 ? props.id : undefined;
   const id =
-    explicitId ?? `${context.embedIdPrefix ?? '__retikz-react-embed'}:${adapter.kind}:${context.nextAnonymousEmbed++}`;
+    explicitId ??
+    `${context.embedIdPrefix ?? '__retikz-react-embed'}:${adapter.kind}:${context.nextAnonymousEmbedIndex++}`;
   const { paintOnly, pointerEvents, ...domainProps } = props;
   const authoredProps = createInputEmbedProps(element.type, domainProps, { id, kind: adapter.kind });
   return embed({
@@ -61,7 +62,7 @@ const inputEmbedFromElement = (
 /** 收集 JSX child 为 Vanilla Input，不解析 Core authoring grammar */
 const readSceneChildren = (
   children: ReactNode,
-  context: InputContext,
+  context: SceneCollectContext,
   collectHandlers = context.handlerRegistry !== undefined,
 ): Array<InputChild> => {
   const output: Array<InputChild> = [];
@@ -106,7 +107,7 @@ const readSceneChildren = (
           );
         }
 
-        const adapter = resolveInputEmbedAdapter(child.type);
+        const adapter = readInputEmbedAdapter(child.type);
         if (adapter !== null) {
           output.push(inputEmbedFromElement(child, adapter, context));
           return;
@@ -141,9 +142,9 @@ export const convertReactToInputSceneWithHandlers = (
   options: InputSceneCreationOptions = {},
 ): { scene: InputScene; handlers: HydrationHandlers } => {
   const handlerRegistry = new Map<string, ElementHandlers>();
-  const context: InputContext = {
+  const context: SceneCollectContext = {
     ...(options.embedIdPrefix === undefined ? {} : { embedIdPrefix: options.embedIdPrefix }),
-    nextAnonymousEmbed: 0,
+    nextAnonymousEmbedIndex: 0,
     handlerRegistry,
   };
   const scene: InputScene = { type: 'scene', children: readSceneChildren(children, context, true) };
@@ -161,9 +162,9 @@ export const convertReactToInputSceneWithHandlers = (
  * @throws {RetikzReactError} 子树包含不支持的类组件、非法图元结构或缺失适配器的可嵌入组件时抛出
  */
 export const convertReactToInputScene = (children: ReactNode, options: InputSceneCreationOptions = {}): InputScene => {
-  const context: InputContext = {
+  const context: SceneCollectContext = {
     ...(options.embedIdPrefix === undefined ? {} : { embedIdPrefix: options.embedIdPrefix }),
-    nextAnonymousEmbed: 0,
+    nextAnonymousEmbedIndex: 0,
   };
   return { type: 'scene', children: readSceneChildren(children, context) };
 };

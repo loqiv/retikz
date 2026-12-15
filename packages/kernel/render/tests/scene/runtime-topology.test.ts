@@ -31,7 +31,7 @@ const compileWithTopology = <const TComposite extends AnyCompositeDefinition>(
   options: CompileOptions<TComposite>,
   execution: { candidateRevision: number },
 ) => {
-  const compiled = compileTestSnapshot(ir, options, { captureProvenance: true });
+  const compiled = compileTestSnapshot(ir, options, { shouldCaptureProvenance: true });
   if (compiled.provenance === undefined) throw new Error('Missing provenance');
   const snapshot = resolveSceneTopology(compiled.provenance, execution.candidateRevision);
   const primitiveRecords: PrimitiveRecords = new WeakMap();
@@ -338,7 +338,7 @@ describe('Core 规范 Runtime 拓扑', () => {
     const owners = [...compiled.provenance!.ownerMap.entries()];
     expect(owners.some(([, owner]) => owner.id === 'discarded')).toBe(false);
     const selected = owners.find(([, owner]) => owner.id === 'selected')!;
-    expect(selected[1].generated).toBe(true);
+    expect(selected[1].isGenerated).toBe(true);
     expect(selected[1].emissions).toHaveLength(1);
     const parent = compiled.provenance!.ownerMap.get(selected[1].parent!)!;
     expect(parent.kind).toBe('composite:test:topologyReplay');
@@ -394,7 +394,7 @@ describe('Core 规范 Runtime 拓扑', () => {
     const namedOwners = owners.filter(owner => owner.id === 'same');
     expect(namedOwners).toHaveLength(3);
     expect(new Set(namedOwners.map(owner => owner.namespace)).size).toBe(localNamespace ? 3 : 1);
-    expect(namedOwners.filter(owner => owner.generated)).toHaveLength(2);
+    expect(namedOwners.filter(owner => owner.isGenerated)).toHaveLength(2);
     const coordinates = owners.filter(owner => owner.id === 'point');
     expect(coordinates).toHaveLength(2);
     expect(coordinates.every(owner => owner.emissions.length === 0)).toBe(true);

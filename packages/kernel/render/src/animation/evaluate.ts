@@ -6,9 +6,9 @@ import { createColorOklchInterpolator, lerpColorOklch } from './oklch';
 export type CubicBezier = [number, number, number, number];
 
 /** 缓动函数，将归一化进度 `t ∈ [0, 1]` 映射为输出进度 */
-export type EasingFn = (t: number) => number;
+export type EasingFunction = (t: number) => number;
 
-const LINEAR: EasingFn = t => t;
+const LINEAR: EasingFunction = t => t;
 
 const NAMED_BEZIER: Record<Exclude<NonNullable<IRAnimationTrack['easing']>, CubicBezier | 'linear'>, CubicBezier> = {
   ease: [0.25, 0.1, 0.25, 1],
@@ -18,7 +18,7 @@ const NAMED_BEZIER: Record<Exclude<NonNullable<IRAnimationTrack['easing']>, Cubi
 };
 
 /** cubic-bezier(x1,y1,x2,y2) → 缓动函数（Newton-Raphson 解 x，回退二分） */
-const cubicBezier = (x1: number, y1: number, x2: number, y2: number): EasingFn => {
+const cubicBezier = (x1: number, y1: number, x2: number, y2: number): EasingFunction => {
   const cx = 3 * x1;
   const bx = 3 * (x2 - x1) - cx;
   const ax = 1 - cx - bx;
@@ -59,7 +59,10 @@ const cubicBezier = (x1: number, y1: number, x2: number, y2: number): EasingFn =
   return x => (x <= 0 ? 0 : x >= 1 ? 1 : sampleY(solveX(x)));
 };
 
-const NAMED_EASING_FN: Record<Exclude<NonNullable<IRAnimationTrack['easing']>, CubicBezier | 'linear'>, EasingFn> = {
+const NAMED_EASING_FN: Record<
+  Exclude<NonNullable<IRAnimationTrack['easing']>, CubicBezier | 'linear'>,
+  EasingFunction
+> = {
   ease: cubicBezier(...NAMED_BEZIER.ease),
   'ease-in': cubicBezier(...NAMED_BEZIER['ease-in']),
   'ease-out': cubicBezier(...NAMED_BEZIER['ease-out']),
@@ -67,7 +70,7 @@ const NAMED_EASING_FN: Record<Exclude<NonNullable<IRAnimationTrack['easing']>, C
 };
 
 /** 将缓动预设或贝塞尔控制点转换为缓动函数 */
-const resolveEasingFn = (easing: IRAnimationTrack['easing']): EasingFn => {
+const resolveEasingFn = (easing: IRAnimationTrack['easing']): EasingFunction => {
   if (easing === undefined || easing === 'linear') return LINEAR;
   if (Array.isArray(easing)) return cubicBezier(easing[0], easing[1], easing[2], easing[3]);
   return NAMED_EASING_FN[easing];
@@ -81,7 +84,7 @@ const interpolateTrackSegment = (
   track: IRAnimationTrack,
   index: number,
   progress: number,
-  easingFn: EasingFn = resolveEasingFn(track.keyframes[index].easing ?? track.easing),
+  easingFn: EasingFunction = resolveEasingFn(track.keyframes[index].easing ?? track.easing),
 ): IRKeyframe['value'] => {
   const eased = easingFn(progress);
   switch (track.property) {

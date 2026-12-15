@@ -57,7 +57,7 @@ const pathAt = (family: Family, steps: number, index: number, x: number, y: numb
   if (family === '箭头标签标记') {
     path.arrow = { start: { shape: 'stealth' }, end: { shape: 'stealth' } };
     path.label = [{ text: 'L', position: 0.5 }];
-    path.marks = [{ shape: 'plus', pos: 0.3, length: 2, width: 2 }];
+    path.marks = [{ shape: 'plus', position: 0.3, length: 2, width: 2 }];
   }
   return path;
 };

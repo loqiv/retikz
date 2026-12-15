@@ -54,7 +54,7 @@ export {
   createInputEmbedProps,
   isEmbeddableMarked,
   mapReactItemKey,
-  resolveInputEmbedAdapter,
+  readInputEmbedAdapter,
 } from './shared';
 export type {
   HydrationEventPropName,

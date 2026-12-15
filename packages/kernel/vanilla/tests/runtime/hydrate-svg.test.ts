@@ -96,7 +96,7 @@ describe('@retikz/vanilla hydrate（SVG 水合）', () => {
     expect(context?.renderer).toBe('svg');
     expect(context?.meta).toEqual({ series: 'sales', i: 3 });
     expect(context?.element).not.toBeNull();
-    expect(context?.geometry?.bbox.width).toBeGreaterThan(0);
+    expect(context?.geometry?.bounds.width).toBeGreaterThan(0);
     expect(typeof context?.animation.restart).toBe('function');
 
     container.remove();

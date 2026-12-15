@@ -52,15 +52,15 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 
 `mountSceneView()` appends the root `<svg>` or `<canvas>` to `container` and returns a `SceneView` instance:
 
-| Member                           | Purpose                                            | Key behavior                                                               |
-| -------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
-| `view.root`                      | Mounted `<svg>` or `<canvas>` element              | Removed from DOM on `dispose()`                                            |
-| `view.compileResult`             | Last successfully committed `CompileResult`        | Exposes `scene`, plus `artifacts` when `captureArtifacts: true` is set     |
-| `view.animation`                 | Animation controls for the current frame           | Reads live controls from the underlying `RenderTarget`                     |
-| `view.replace(source, options?)` | Replace the scene with `InputScene` or `IRScene`   | Atomic commit; restores previous frame and animation options on failure    |
-| `view.hydrate({ handlers })`     | Add event handlers keyed by primitive ID           | Returns an idempotent `{ dispose }` handle removing only this registration |
-| `view.diagnostics()`             | Read and clear session diagnostics                 | Returns `ReadonlyArray<ReconcilerDiagnostic>`                              |
-| `view.dispose()`                 | Dispose session, stop motion listener, remove root | Safe to call repeatedly without double-unmounting                          |
+| Member                           | Purpose                                            | Key behavior                                                                 |
+| -------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `view.root`                      | Mounted `<svg>` or `<canvas>` element              | Removed from DOM on `dispose()`                                              |
+| `view.compileResult`             | Last successfully committed `CompileResult`        | Exposes `scene`, plus `artifacts` when `shouldCaptureArtifacts: true` is set |
+| `view.animation`                 | Animation controls for the current frame           | Reads live controls from the underlying `RenderTarget`                       |
+| `view.replace(source, options?)` | Replace the scene with `InputScene` or `IRScene`   | Atomic commit; restores previous frame and animation options on failure      |
+| `view.hydrate({ handlers })`     | Add event handlers keyed by primitive ID           | Returns an idempotent `{ dispose }` handle removing only this registration   |
+| `view.diagnostics()`             | Read and clear session diagnostics                 | Returns `ReadonlyArray<ReconcilerDiagnostic>`                                |
+| `view.dispose()`                 | Dispose session, stop motion listener, remove root | Safe to call repeatedly without double-unmounting                            |
 
 ### Atomic scene replacement
 
@@ -98,7 +98,7 @@ Both `hydrate()` and `handle.dispose()` refresh only the render target via `upda
 ## Animation, reduced motion, and sizing
 
 - **Reduced-motion synchronization**: When both `animate` and `snapshotAt` are omitted, `SceneView` subscribes to system `prefers-reduced-motion` changes and calls `updateTarget()` without recompiling the scene. Supplying either `animate` or `snapshotAt` (`snapshotAt` takes precedence over `animate`) unsubscribes automatically, as does `view.dispose()`.
-- **SVG vs. Canvas sizing**: After every successful commit, the view computes display dimensions internally via `computeDisplaySize(scene.layout, width, height)` from `@retikz/render/runtime` (a single numeric axis scales the other proportionally). SVG writes `width` and `height` attributes directly; Canvas sets `object-fit: contain` plus `contain: size`, `contain-intrinsic-size`, and `aspect-ratio` so intrinsic sizing stays independent of DPR backing pixels and does not clobber author CSS `width`/`height`.
+- **SVG vs. Canvas sizing**: After every successful commit, the view computes display dimensions internally via `calculateDisplaySize(scene.layout, width, height)` from `@retikz/render/runtime` (a single numeric axis scales the other proportionally). SVG writes `width` and `height` attributes directly; Canvas sets `object-fit: contain` plus `contain: size`, `contain-intrinsic-size`, and `aspect-ratio` so intrinsic sizing stays independent of DPR backing pixels and does not clobber author CSS `width`/`height`.
 
 ## Building custom hosts with `createDomRenderTarget`
 

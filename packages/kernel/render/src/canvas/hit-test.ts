@@ -1,8 +1,8 @@
-import { computeSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
+import { calculateSceneTextBounds, getPathArrowPlacement } from '@retikz/core';
 import type { Scene, SceneClipPath, ScenePrimitive } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-import { resolveSceneResourceMap } from '../_shared';
+import { getSceneResourceMap } from '../_shared';
 import { applyTransform, buildClipPath, buildPath, roundedRectPath } from './path-geometry';
 
 /** 命中测试坐标点（场景坐标系） */
@@ -38,7 +38,7 @@ const buildPrimPath = (ctx: CanvasRenderingContext2D, prim: ScenePrimitive): boo
       buildPath(ctx, prim.commands);
       return true;
     case 'text': {
-      const bounds = computeSceneTextBounds(prim);
+      const bounds = calculateSceneTextBounds(prim);
       ctx.beginPath();
       ctx.rect(bounds.x, bounds.y, bounds.width, bounds.height);
       return true;
@@ -107,7 +107,7 @@ const insideClip = (ctx: CanvasRenderingContext2D, path: SceneClipPath | undefin
  * @returns 命中的元素 ID；空白区域返回 `null`
  */
 export const hitTest = (scene: Scene, point: HitPoint, options: HitTestOptions): string | null => {
-  const resourceMap = resolveSceneResourceMap(scene);
+  const resourceMap = getSceneResourceMap(scene);
   const { context2d: ctx, strokeTolerance } = options;
   // 按渲染逆序从上往下测试，命中即返回最近的带 ID 祖先
   const walk = (prim: ScenePrimitive, nearestId: string | undefined, isResourceContent = false): string | null => {

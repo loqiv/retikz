@@ -1,4 +1,4 @@
-import { prefersReducedMotion, resolveAnimationEnabled, subscribeReducedMotion } from '@retikz/render/animation';
+import { prefersReducedMotion, shouldEnableAnimation, subscribeReducedMotion } from '@retikz/render/animation';
 import type { Context, FC, ReactNode } from 'react';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 
@@ -28,7 +28,7 @@ export const useDefaultAnimationEnabled = (explicit?: boolean): boolean => {
     getServerSnapshot,
   );
   if (explicit !== undefined) return explicit;
-  return resolveAnimationEnabled(mode === 'system' ? undefined : mode === 'enabled', reducedMotion);
+  return shouldEnableAnimation(mode === 'system' ? undefined : mode === 'enabled', reducedMotion);
 };
 
 /** 动画模式 Provider 属性 */

@@ -1,11 +1,11 @@
 import type { ScenePrimitive } from '@retikz/core';
-import { calculatePathBounds, computeSceneTextBounds } from '@retikz/core';
+import { calculatePathBounds, calculateSceneTextBounds } from '@retikz/core';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
 import { getLocalEllipseBounds } from '../../_shared';
-import type { RenderSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
+import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
 import type { SceneIdentityMap } from '../shared';
 import { createSceneIdentityMap } from '../shared';
 
@@ -70,7 +70,7 @@ const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined =>
       bounds = getLocalEllipseBounds(primitive);
       break;
     case 'text':
-      bounds = expandBounds(computeSceneTextBounds(primitive), primitive.fontSize);
+      bounds = expandBounds(calculateSceneTextBounds(primitive), primitive.fontSize);
       break;
     case 'path': {
       const path = calculatePathBounds(primitive.commands);
@@ -121,7 +121,7 @@ export const buildDisplayList = (snapshot: SceneRuntimeSnapshot): ReadonlyArray<
   return Object.freeze(items);
 };
 
-export const boundsIntersect = (left: CanvasBounds, right: CanvasBounds): boolean =>
+export const doBoundsIntersect = (left: CanvasBounds, right: CanvasBounds): boolean =>
   left.x <= right.x + right.width &&
   left.x + left.width >= right.x &&
   left.y <= right.y + right.height &&
@@ -131,7 +131,7 @@ export const boundsIntersect = (left: CanvasBounds, right: CanvasBounds): boolea
 export const prepareDisplayListUpdate = (
   current: ReadonlyArray<CanvasDisplayItem> | undefined,
   patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
-  rootOf: ReturnType<RenderSceneFrame['prepare']>['rootOf'],
+  rootOf: PreparedSceneFrame['rootOf'],
 ): Readonly<{ items: ReadonlyArray<CanvasDisplayItem>; dirty: CanvasBounds }> | undefined => {
   if (current === undefined || patch === undefined || patch.root !== undefined || patch.patches.length === 0)
     return undefined;

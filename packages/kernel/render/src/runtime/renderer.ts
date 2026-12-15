@@ -4,7 +4,7 @@ import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 import type { AnimationControls } from '../animation';
 import { isRetikzRenderError, RetikzRenderError, RetikzRenderErrorCode } from '../error';
 import type { InputRenderRuntimeConfig } from './config';
-import type { SceneRuntimeSnapshot } from './scene-frame';
+import type { PreparedSceneFrame, SceneRuntimeSnapshot } from './scene-frame';
 import { RenderSceneFrame } from './scene-frame';
 
 /** renderer 增量能力等级 */
@@ -166,7 +166,11 @@ export type DefineRenderer = {
 /** Render 私有 renderer executor */
 type RendererExecutor = Pick<RendererDefinitionBase, 'dispose'> & {
   read: () => RendererRead;
-  prepare: (...args: Parameters<RendererDefinitionBase['prepare']>) => ReconcilerPreparedCommit;
+  prepare: (
+    message: SceneCommit,
+    config: InputRenderRuntimeConfig,
+    mode?: 'create' | 'adopt',
+  ) => ReconcilerPreparedCommit;
 };
 
 type PrepareFrame = (
@@ -174,7 +178,7 @@ type PrepareFrame = (
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
   mode: 'create' | 'adopt' | undefined,
-  frame: Pick<ReturnType<RenderSceneFrame['prepare']>, 'rootOf' | 'visitChanges'>,
+  frame: Pick<PreparedSceneFrame, 'rootOf' | 'visitChanges'>,
 ) => ReconcilerPreparedCommit;
 
 type RendererRegistration =
@@ -183,7 +187,7 @@ type RendererRegistration =
 
 const rendererExecutors = new WeakMap<object, RendererExecutor>();
 
-const matchesHostElement = (
+const isHostElement = (
   value: unknown,
   constructorName: 'SVGSVGElement' | 'HTMLCanvasElement',
   tagName: 'svg' | 'canvas',
@@ -206,8 +210,8 @@ const registerRenderer = (input: RendererRegistration, prepareFrame: PrepareFram
   const runtimeBackend: unknown = backend;
   const validHost =
     runtimeBackend === 'svg'
-      ? matchesHostElement(host, 'SVGSVGElement', 'svg')
-      : runtimeBackend === 'canvas' && matchesHostElement(host, 'HTMLCanvasElement', 'canvas');
+      ? isHostElement(host, 'SVGSVGElement', 'svg')
+      : runtimeBackend === 'canvas' && isHostElement(host, 'HTMLCanvasElement', 'canvas');
   if (!validHost) {
     throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInvalid, cause: input });
   }
@@ -286,11 +290,11 @@ const defineRendererImplementation = (input: InputRendererDefinition): Renderer 
 };
 
 /** 判断动态宿主是否为 SVGSVGElement，兼容跨 realm 与无 DOM 构造器测试环境 */
-export const isSvgHost = (value: unknown): value is SVGSVGElement => matchesHostElement(value, 'SVGSVGElement', 'svg');
+export const isSvgHost = (value: unknown): value is SVGSVGElement => isHostElement(value, 'SVGSVGElement', 'svg');
 
 /** 判断动态宿主是否为 HTMLCanvasElement，兼容跨 realm 与无 DOM 构造器测试环境 */
 export const isCanvasHost = (value: unknown): value is HTMLCanvasElement =>
-  matchesHostElement(value, 'HTMLCanvasElement', 'canvas');
+  isHostElement(value, 'HTMLCanvasElement', 'canvas');
 
 /** 定义 nominal renderer */
 export const defineRenderer = defineRendererImplementation as DefineRenderer;

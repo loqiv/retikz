@@ -17,7 +17,7 @@ Once you have an `InputScene` (or a persisted Core `IRScene`), the `@retikz/vani
 
 ## One-shot compilation and SSR export
 
-When you only need a `Scene` (renderer-agnostic scene tree) from a single `InputScene` or Core `IRScene`, call `compileToScene()` without managing session lifetimes manually. Place compilation and reconciler settings under `options.compile` and `options.reconciler` (reconciler defaults to full compilation `{ mode: 'full' }`, and omits `artifacts` unless `captureArtifacts: true` is passed):
+When you only need a `Scene` (renderer-agnostic scene tree) from a single `InputScene` or Core `IRScene`, call `compileToScene()` without managing session lifetimes manually. Place compilation and reconciler settings under `options.compile` and `options.reconciler` (reconciler defaults to full compilation `{ mode: 'full' }`, and omits `artifacts` unless `shouldCaptureArtifacts: true` is passed):
 
 ```ts
 import { compileToScene, node, path, renderToSvg, scene } from '@retikz/vanilla';
@@ -30,10 +30,10 @@ const input = scene([
 
 const { scene: compiled, artifacts } = compileToScene(input, {
   compile: { padding: 12 },
-  reconciler: { captureArtifacts: true },
+  reconciler: { shouldCaptureArtifacts: true },
 });
 
-console.log(artifacts); // Readonly composite artifacts returned when captureArtifacts is enabled ([] when none emitted)
+console.log(artifacts); // Readonly composite artifacts returned when shouldCaptureArtifacts is enabled ([] when none emitted)
 
 const svg = renderToSvg(compiled, {
   output: { idPrefix: 'doc-fig-1', width: 420 },
@@ -93,7 +93,7 @@ try {
 
 ### Key runtime guarantees
 
-- **Success-only publication**: `runtime.current` points to the last successfully committed `ReconcilerResult`, and `subscribe()` listeners receive the same snapshot reference (`snapshot.compilation.result` holds `scene`, plus `artifacts` when `captureArtifacts: true`). Avoid calling `replace()` or `update()` synchronously inside a `subscribe()` callback (reentrant mutations overwrite `current` mid-broadcast and interleave notifications out of order); defer follow-up updates until after the notification pass completes.
+- **Success-only publication**: `runtime.current` points to the last successfully committed `ReconcilerResult`, and `subscribe()` listeners receive the same snapshot reference (`snapshot.compilation.result` holds `scene`, plus `artifacts` when `shouldCaptureArtifacts: true`). Avoid calling `replace()` or `update()` synchronously inside a `subscribe()` callback (reentrant mutations overwrite `current` mid-broadcast and interleave notifications out of order); defer follow-up updates until after the notification pass completes.
 - **Per-call options and bindings**: `replace(source, compile?)` defaults to the session's base compile options and **does not carry over authoring embed bindings from the previous frame**. An explicit `compile` argument applies only to that single replacement.
 - **Custom commit targets**: Providing `createTarget` in constructor options lazily creates and reuses a `ReconcilerCommitTarget` on the first commit. When only host state changes (such as handlers or animation preferences), call `runtime.updateTarget()` to refresh the target without recompiling.
 - **Diagnostics**: `runtime.diagnostics()` reads and clears accumulated `ReadonlyArray<ReconcilerDiagnostic>`, combining Vanilla's `normalize`, `publish`, and `subscribe` failure records with underlying reconciler diagnostics.

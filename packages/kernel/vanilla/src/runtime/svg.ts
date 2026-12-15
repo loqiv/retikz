@@ -1,5 +1,5 @@
 import type { Scene } from '@retikz/core';
-import { prefersReducedMotion, resolveAnimationEnabled } from '@retikz/render/animation';
+import { prefersReducedMotion, shouldEnableAnimation } from '@retikz/render/animation';
 import { renderToSvgString } from '@retikz/render/svg';
 
 /** 默认资源 id 前缀（确定性）；SSR 使用 output.idPrefix，DOM 挂载使用 idPrefix；同页多实例须指定不同前缀 */
@@ -34,7 +34,7 @@ export const renderToSvg = (scene: Scene, options: RenderToStringOptions = {}): 
       ? animation.enabled
       : animation.snapshotAt !== undefined
         ? true
-        : resolveAnimationEnabled(undefined, prefersReducedMotion());
+        : shouldEnableAnimation(undefined, prefersReducedMotion());
 
   return renderToSvgString(scene, {
     idPrefix: output.idPrefix ?? DEFAULT_ID_PREFIX,

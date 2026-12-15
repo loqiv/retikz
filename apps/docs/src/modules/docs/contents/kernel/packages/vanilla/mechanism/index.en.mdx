@@ -62,7 +62,7 @@ When `createTarget` is passed to `SceneRuntime`, the runtime wraps it via `creat
 
 - **Reentrancy guard**: Every mutating method (`replace`, `replaceLayer`, `setLayerOrder`, `removeLayer`) runs inside `edit()`, which blocks nested edits with `this.editing` and coalesces multi-step changes into a single `publish()`;
 - **All-or-nothing stack replacement**: `replace(layers)` builds a candidate map of new `SceneRuntime` instances first; if any layer fails, all newly created candidates are disposed and the existing stack remains untouched;
-- **Config-aware single-layer reuse**: `replaceLayer(input)` compares merged defaults via `compareProperties(previous.options, options, { depth: 2 })` from `@retikz/foundation`; matching defaults reuse the existing `SceneRuntime` via `replace()`, while changed defaults construct a new session before disposing the previous one;
+- **Config-aware single-layer reuse**: `replaceLayer(input)` compares merged defaults via `isObjectPropertiesEqual(previous.options, options, { depth: 2 })` from `@retikz/foundation`; matching defaults reuse the existing `SceneRuntime` via `replace()`, while changed defaults construct a new session before disposing the previous one;
 - **Child-session forwarding**: Each layer entry subscribes to its `SceneRuntime` so direct updates through `stack.get(name)` refresh that entry's snapshot and publish to stack subscribers whenever the stack is neither `editing` nor `disposed`.
 
 ### Wiring `SceneView` to `RenderTarget`

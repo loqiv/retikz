@@ -314,7 +314,7 @@ const countDrawableNodes = (node: SvgNode): number => {
 };
 
 /** 根据 `<use>` 引用解析对应的路径定义 */
-const resolveUseTarget = (node: SvgNode, definitions: Map<string, SvgNode>): SvgNode => {
+const requireUseTarget = (node: SvgNode, definitions: Map<string, SvgNode>): SvgNode => {
   const href = readSvgAttribute(node, 'href') ?? readSvgAttribute(node, 'xlink:href');
   const definition = href ? definitions.get(href.replace(/^#/, '')) : undefined;
   if (definition === undefined)
@@ -392,7 +392,7 @@ const lowerSvgDrawable = (
   let effectiveNode = node;
   let effectiveOpacity = opacity;
   if (node.name === 'use') {
-    effectiveNode = resolveUseTarget(node, context.definitions);
+    effectiveNode = requireUseTarget(node, context.definitions);
     const x = parseFiniteSvgNumber(readSvgAttribute(node, 'x'), 0);
     const y = parseFiniteSvgNumber(readSvgAttribute(node, 'y'), 0);
     if (x !== 0 || y !== 0) matrix = multiplyAffine(matrix, [1, 0, 0, 1, x, y]);
@@ -575,7 +575,7 @@ export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): 
         source: texSource,
         message: safeThrownDetail(error),
       },
-      cacheable: true,
+      isCacheable: true,
     };
   }
 };

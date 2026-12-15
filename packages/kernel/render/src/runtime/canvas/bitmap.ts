@@ -1,14 +1,14 @@
-import { computeDisplaySize } from '../../_shared';
+import { calculateDisplaySize } from '../../_shared';
 import { renderToCanvas } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRendererImmutableOptions } from '../renderer';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
+import { prepareCanvasScene } from '../scene-frame';
 import type { CanvasAnimationFrame } from './animation';
 import type { CanvasBounds, CanvasDisplayItem } from './display-list';
-import { boundsIntersect } from './display-list';
+import { doBoundsIntersect } from './display-list';
 import type { CanvasImageResolver } from './images';
-import { prepareCanvasScene } from '../scene-frame';
 
 /** Full 与 incremental bitmap 必须继承的宿主 CSS 绘制上下文 */
 export type CanvasHostStyle = Readonly<{
@@ -33,20 +33,20 @@ export const readCanvasHostStyle = (host: HTMLCanvasElement): CanvasHostStyle =>
 /** Canvas transaction 的目标设备像素尺寸 */
 type CanvasBitmapSize = Readonly<{ width: number; height: number }>;
 
-export const resolvedDevicePixelRatio = (options: CanvasRendererImmutableOptions): number => {
+export const getDevicePixelRatio = (options: CanvasRendererImmutableOptions): number => {
   if (options.devicePixelRatio !== undefined) return options.devicePixelRatio;
   const ratio = globalThis.devicePixelRatio;
   return typeof ratio === 'number' && Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
 };
 
 /** 按 committed Scene 与 transaction config 解析目标设备像素尺寸 */
-export const resolveCanvasBitmapSize = (
+export const calculateCanvasBitmapSize = (
   snapshot: SceneRuntimeSnapshot,
   config: InputRenderRuntimeConfig,
   options: CanvasRendererImmutableOptions,
 ): CanvasBitmapSize => {
-  const ratio = resolvedDevicePixelRatio(options);
-  const size = computeDisplaySize(snapshot.scene.layout, config.canvas?.width, config.canvas?.height);
+  const ratio = getDevicePixelRatio(options);
+  const size = calculateDisplaySize(snapshot.scene.layout, config.canvas?.width, config.canvas?.height);
 
   return Object.freeze({
     width: Math.max(1, Math.round(size.width * ratio)),
@@ -75,7 +75,10 @@ export const createBitmap = (
     ...(animationFrame === undefined ? {} : { rootAnimationTime: animationFrame.resolveRootAnimationTime(time ?? 0) }),
     ...(animationFrame === undefined
       ? {}
-      : { resolvePrimAnimation: (id: string | undefined) => animationFrame.resolvePrimAnimation(id, time ?? 0) }),
+      : {
+          resolvePrimitiveAnimation: (id: string | undefined) =>
+            animationFrame.resolvePrimitiveAnimation(id, time ?? 0),
+        }),
 
     defaultFontFamily: hostStyle.defaultFontFamily,
     currentColor: hostStyle.currentColor,
@@ -116,7 +119,7 @@ export const createIncrementalBitmap = (
   getImage: CanvasImageResolver,
   update: Readonly<{ items: ReadonlyArray<CanvasDisplayItem>; dirty: CanvasBounds }>,
 ): CanvasIncrementalBitmap => {
-  const ratio = resolvedDevicePixelRatio(options);
+  const ratio = getDevicePixelRatio(options);
   const layout = snapshot.scene.layout;
   const cssWidth = host.width / ratio;
   const cssHeight = host.height / ratio;
@@ -155,7 +158,7 @@ export const createIncrementalBitmap = (
   };
   // 保持与全量相同的栅格化，只在复制位图到宿主时裁切
   const primitives = update.items
-    .filter(item => boundsIntersect(item.bounds, repaintBounds))
+    .filter(item => doBoundsIntersect(item.bounds, repaintBounds))
     .map(item => item.primitive);
   renderToCanvas(
     bitmap,
@@ -169,7 +172,10 @@ export const createIncrementalBitmap = (
         : { rootAnimationTime: animationFrame.resolveRootAnimationTime(time ?? 0) }),
       ...(animationFrame === undefined
         ? {}
-        : { resolvePrimAnimation: (id: string | undefined) => animationFrame.resolvePrimAnimation(id, time ?? 0) }),
+        : {
+            resolvePrimitiveAnimation: (id: string | undefined) =>
+              animationFrame.resolvePrimitiveAnimation(id, time ?? 0),
+          }),
 
       defaultFontFamily: hostStyle.defaultFontFamily,
       currentColor: hostStyle.currentColor,

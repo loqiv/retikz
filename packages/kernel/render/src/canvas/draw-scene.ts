@@ -17,14 +17,14 @@ import type { BoundsRect, Position } from '@retikz/math';
 import {
   DEFAULT_SHADOW_COLOR,
   parsePaintColor,
-  resolveSceneResourceMap,
+  getSceneResourceMap,
   countScenePrimitiveOccurrences,
   firstLineDy,
   getLocalEllipseBounds,
   RenderTracePhase,
   RenderTraceUnit,
 } from '../_shared';
-import { applyPrimAnimations } from './animate';
+import { applyPrimitiveAnimations } from './animate';
 import { applySceneCamera } from './camera';
 import { buildGradientStrokeStyle, fillObjectGradient } from './gradient-paint';
 import { applyClip, applyTransform, buildPath, roundedRectPath } from './path-geometry';
@@ -99,7 +99,7 @@ const applyStrokeStyle = (
  * @description Canvas shadowOffset / shadowBlur 不会稳定跟随当前变换；这里显式读取 CTM，让预览缩放 / camera
  *   下的投影尺寸继续贴近 SVG 的 user-space filter 口径。无 getTransform 的宿主保持旧行为
  */
-const resolveCanvasShadowStyle = (ctx: CanvasRenderingContext2D, shadow: IRDropShadow): CanvasShadowStyle => {
+const calculateCanvasShadowStyle = (ctx: CanvasRenderingContext2D, shadow: IRDropShadow): CanvasShadowStyle => {
   const offsetX = shadow.offsetX ?? 0;
   const offsetY = shadow.offsetY ?? 0;
   const blur = shadow.blur ?? 0;
@@ -162,7 +162,7 @@ const withShadow = (
   }
 
   ctx.save();
-  const canvasShadow = resolveCanvasShadowStyle(ctx, shadow);
+  const canvasShadow = calculateCanvasShadowStyle(ctx, shadow);
   ctx.shadowOffsetX = canvasShadow.offsetX;
   ctx.shadowOffsetY = canvasShadow.offsetY;
   ctx.shadowBlur = canvasShadow.blur;
@@ -389,7 +389,7 @@ const strokeCurrentPath = (
   if (strokeOpacity !== undefined) ctx.restore();
 };
 
-const resolveFontFamily = (fontFamily: string | undefined, options: SceneDrawOptions): string => {
+const getFontFamily = (fontFamily: string | undefined, options: SceneDrawOptions): string => {
   if (typeof fontFamily === 'string' && fontFamily.trim().length > 0) return fontFamily;
   if (typeof options.defaultFontFamily === 'string' && options.defaultFontFamily.trim().length > 0) {
     return options.defaultFontFamily;
@@ -405,7 +405,7 @@ const buildFont = (
   fontStyle: string | undefined,
   options: SceneDrawOptions,
 ): string =>
-  [fontStyle, fontWeight, `${fontSize}px`, resolveFontFamily(fontFamily, options)]
+  [fontStyle, fontWeight, `${fontSize}px`, getFontFamily(fontFamily, options)]
     .filter(part => part !== undefined && part !== '')
     .join(' ');
 
@@ -610,10 +610,10 @@ const drawPrim = (
 
   // 在有效时刻应用当前图元的动画轨道（变换、虚线及视觉覆盖）；支持按元素 ID 的独立虚拟时钟，缺省时回退到全局时间与自动播放
   if (primitive.animations !== undefined && primitive.animations.length > 0) {
-    const resolution = options.resolvePrimAnimation?.(options.hostId);
+    const resolution = options.resolvePrimitiveAnimation?.(options.hostId);
     const primTime = resolution?.mode === 'at' ? resolution.time : options.time;
     if (resolution?.mode !== 'skip' && primTime !== undefined) {
-      primitive = applyPrimAnimations(ctx, primitive, primTime, {
+      primitive = applyPrimitiveAnimations(ctx, primitive, primTime, {
         warn: message => warnUnsupported(options, 'animation', message),
         includeNonAutoplay: resolution?.mode === 'at' ? resolution.includeNonAutoplay : false,
       });
@@ -766,8 +766,8 @@ const drawPrim = (
 };
 
 /** 绘制已编译 Scene 到 Canvas 2D context */
-export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: DrawOptions = {}): void => {
-  const resources = resolveSceneResourceMap(scene);
+export const drawScene = (context: CanvasRenderingContext2D, scene: Scene, options: DrawOptions = {}): void => {
+  const resources = getSceneResourceMap(scene);
   const gradientPatterns = new Map<string, CanvasPattern>();
   const tilePatterns = new Map<string, CanvasPattern | undefined>();
 
@@ -775,13 +775,13 @@ export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: 
   const rootAnimationTime = options.rootAnimationTime ?? options.time;
   const hasCamera = rootAnimationTime !== undefined && scene.animations.some(t => t.property === 'viewBox');
   if (hasCamera) {
-    ctx.save();
-    applySceneCamera(ctx, scene, rootAnimationTime);
+    context.save();
+    applySceneCamera(context, scene, rootAnimationTime);
   }
 
   for (const primitive of scene.primitives)
-    drawPrim(ctx, primitive, options, resources, gradientPatterns, tilePatterns);
-  if (hasCamera) ctx.restore();
+    drawPrim(context, primitive, options, resources, gradientPatterns, tilePatterns);
+  if (hasCamera) context.restore();
   if (options.trace !== undefined) {
     const visited = countScenePrimitiveOccurrences(scene.primitives);
     try {

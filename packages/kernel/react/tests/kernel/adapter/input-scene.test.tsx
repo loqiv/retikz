@@ -388,7 +388,9 @@ it('JSX 作用域归一后保留包络形状和子节点', () => {
 
 it('React 与 Vanilla 保留独立端点箭头和任意位置标记', () => {
   const arrow = { end: { shape: 'circle', endpointOverlap: 0.5 } };
-  const marks: NonNullable<IRPath['marks']> = [{ pos: 0, rotate: 45, scale: 2, shape: 'dot', params: { radius: 3 } }];
+  const marks: NonNullable<IRPath['marks']> = [
+    { position: 0, rotate: 45, scale: 2, shape: 'dot', params: { radius: 3 } },
+  ];
   const jsx = normalizeScene(
     convertReactToInputScene(
       <Draw

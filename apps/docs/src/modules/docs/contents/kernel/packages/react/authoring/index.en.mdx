@@ -192,7 +192,7 @@ export const Demo = () => (
 Custom scanners and bridge utilities can reuse these root-exported helpers and types (including `ReactItemKeyProps`, `WithReactItemKey`, and `MappedReactItemKey`):
 
 - `isEmbeddableMarked(element.type)`: Returns `true` when `isTier2Embeddable === true` (returns `false` for host string tags).
-- `resolveInputEmbedAdapter(element.type)`: Returns the static `inputEmbedAdapter`, returns `null` for regular components, or throws `REACT_KERNEL_ERROR` when marked embeddable without an adapter.
+- `readInputEmbedAdapter(element.type)`: Returns the static `inputEmbedAdapter`, returns `null` for regular components, or throws `REACT_KERNEL_ERROR` when marked embeddable without an adapter.
 - `createInputEmbedProps(element.type, props, context)`: Maps `itemKey` to `key` via `mapReactItemKey`, then invokes the static `createInputEmbedProps` factory or falls back to the mapped `props`.
 - `mapReactItemKey(props)`: Idempotently maps React `itemKey` to Vanilla / IR `key` (returning `props` unchanged when `itemKey` is absent).
 

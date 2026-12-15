@@ -1,15 +1,16 @@
 import type { IRScene } from '@retikz/core';
-import { prefersReducedMotion, resolveAnimationEnabled, subscribeReducedMotion } from '@retikz/render/animation';
+import { prefersReducedMotion, shouldEnableAnimation, subscribeReducedMotion } from '@retikz/render/animation';
 import type { HydrationHandlers } from '@retikz/render/hydration';
 import type {
   RenderHandlerContribution,
   InputRendererFactory,
   InputRenderRuntimeConfig,
+  RenderRuntimeCanvasConfig,
   RenderTarget,
   RendererFactory,
   RendererHost,
 } from '@retikz/render/runtime';
-import { computeDisplaySize } from '@retikz/render/runtime';
+import { calculateDisplaySize } from '@retikz/render/runtime';
 
 import type { InputScene } from '../normalize';
 import type { SceneInputBindings, SceneViewOptions } from '../runtime';
@@ -31,7 +32,7 @@ export type ViewUpdateOptions = Pick<SceneViewOptions, 'animate' | 'snapshotAt'>
 const createRenderConfig = (
   animation: ViewUpdateOptions,
   handlers: ReadonlyArray<RenderHandlerContribution>,
-  canvas: InputRenderRuntimeConfig['canvas'],
+  canvas: RenderRuntimeCanvasConfig | undefined,
 ): InputRenderRuntimeConfig => ({
   handlerContributions: handlers,
   animation: {
@@ -40,7 +41,7 @@ const createRenderConfig = (
         ? animation.animate
         : animation.snapshotAt !== undefined
           ? true
-          : resolveAnimationEnabled(undefined, prefersReducedMotion()),
+          : shouldEnableAnimation(undefined, prefersReducedMotion()),
     ...(animation.snapshotAt === undefined ? {} : { snapshotAt: animation.snapshotAt }),
   },
   ...(canvas === undefined ? {} : { canvas }),
@@ -161,7 +162,7 @@ export class SceneView<TRoot extends RendererHost = RendererHost> {
   /** 仅在编译结果成功提交后同步宿主尺寸 */
   private updateHostSize() {
     const { width, height } = this.size;
-    const displaySize = computeDisplaySize(this.compileResult.scene.layout, width, height);
+    const displaySize = calculateDisplaySize(this.compileResult.scene.layout, width, height);
     const { renderer } = this;
     if (renderer.backend === 'svg') {
       renderer.host.setAttribute('width', String(displaySize.width));

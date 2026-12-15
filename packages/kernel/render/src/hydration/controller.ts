@@ -1,4 +1,4 @@
-import { sceneIdentityEquals } from '@retikz/reconciler';
+import { isSceneIdentityEqual } from '@retikz/reconciler';
 
 import type { RenderMode } from '../runtime';
 import type { HydrationContextBuilder, HydrationContext } from './context';
@@ -64,7 +64,7 @@ const hydrationTargetEquals = (
 ): boolean => {
   if (typeof left === 'string' || typeof right === 'string') return left === right;
   if (left === null || right === null) return left === right;
-  return sceneIdentityEquals(left.semanticOwner, right.semanticOwner);
+  return isSceneIdentityEqual(left.semanticOwner, right.semanticOwner);
 };
 
 /** 执行 listener teardown；成功项立即移除，失败项保留以允许后续重试 */

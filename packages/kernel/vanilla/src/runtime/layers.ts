@@ -1,6 +1,6 @@
 import type { IRScene } from '@retikz/core';
 import type { OpenString, ValueOf } from '@retikz/foundation';
-import { compareProperties, mergeDefinedProperties } from '@retikz/foundation';
+import { isObjectPropertiesEqual, mergeDefinedProperties } from '@retikz/foundation';
 import { ReconcilerMode } from '@retikz/reconciler';
 import type { CompileOptions, CompileResult, ReconcilerResult } from '@retikz/reconciler';
 
@@ -8,12 +8,15 @@ import { RetikzVanillaError, RetikzVanillaErrorCode } from '../error';
 import { normalizeScene } from '../normalize';
 import type { InputScene } from '../normalize';
 import { bindInputCompileOptions, compileToScene, createDefaultTextMeasurer, SceneRuntime } from './runtime';
-import type { ProcessOptions, SceneInputBindings } from './runtime';
+import type { LayerReconcilerOptions, ProcessOptions, SceneInputBindings } from './runtime';
 
 /** 内置作者图层名称 */
 export const BuiltinLayerName = { Background: 'background', Main: 'main', Overlay: 'overlay' } as const;
 
-export type LayerName = OpenString<ValueOf<typeof BuiltinLayerName>>;
+/** 内置作者图层名称取值 */
+export type BuiltinLayerName = ValueOf<typeof BuiltinLayerName>;
+
+export type LayerName = OpenString<BuiltinLayerName>;
 
 /**
  * 按画面顺序发布的独立图层结果
@@ -54,7 +57,7 @@ export const layerFromInput = (
   return layer({ ...config, scene: ir, bindings: { contributions, runtimeInputs } });
 };
 
-export type LayerReconcilerOptions = NonNullable<ProcessOptions['reconciler']>;
+export type { LayerReconcilerOptions };
 
 /** 读取显式层级或内置图层的默认层级 */
 const layerZIndex = (inputLayer: InputLayer): number =>
@@ -146,7 +149,7 @@ export class LayerStack {
 
   /** 借用指定层的会话；释放由层栈负责，未知名称抛错 */
   get(name: LayerName): SceneRuntime {
-    return this.getEntry(name).runtime;
+    return this.requireEntry(name).runtime;
   }
 
   /** 先建立整组候选会话，全部成功才替换原层栈 */
@@ -172,7 +175,7 @@ export class LayerStack {
     this.edit(() => {
       const previous = this.entries.get(input.name);
       const options = mergeLayerOptions(this.options, input);
-      if (previous && compareProperties(previous.options, options, { depth: 2 })) {
+      if (previous && isObjectPropertiesEqual(previous.options, options, { depth: 2 })) {
         previous.runtime.replace(input.scene, bindInputCompileOptions(input.scene, input.bindings, options.compile));
         const zIndex = layerZIndex(input);
         if (previous.snapshot.zIndex !== zIndex) previous.snapshot = Object.freeze({ ...previous.snapshot, zIndex });
@@ -193,7 +196,7 @@ export class LayerStack {
   /** 调整单层顺序，不重新编译场景 */
   setLayerOrder(name: LayerName, zIndex: number) {
     this.edit(() => {
-      const entry = this.getEntry(name);
+      const entry = this.requireEntry(name);
       if (entry.snapshot.zIndex !== zIndex) entry.snapshot = Object.freeze({ ...entry.snapshot, zIndex });
     });
   }
@@ -201,7 +204,7 @@ export class LayerStack {
   /** 移除并释放指定层 */
   removeLayer(name: LayerName) {
     this.edit(() => {
-      this.getEntry(name).runtime.dispose();
+      this.requireEntry(name).runtime.dispose();
       this.entries.delete(name);
     });
   }
@@ -239,7 +242,7 @@ export class LayerStack {
     }
   }
 
-  private getEntry(name: LayerName): LayerEntry {
+  private requireEntry(name: LayerName): LayerEntry {
     this.assertActive();
     const entry = this.entries.get(name);
     if (!entry) throw new RetikzVanillaError(RetikzVanillaErrorCode.Processing, 'Unknown layer: ' + name);

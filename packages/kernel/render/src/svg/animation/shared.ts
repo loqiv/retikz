@@ -1,7 +1,7 @@
 import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
 
-import { animationSkipReason, classifyProperty, resolveTransformOrigin, sampleAnimationTrack } from '../../animation';
+import { animationSkipReason, classifyProperty, calculateTransformOrigin, sampleAnimationTrack } from '../../animation';
 
 /** CSS 直属通道 → SVG/CSS 属性名（opacity / fill / stroke / stroke-width） */
 const cssPropertyName = (property: IRAnimationTrack['property']): string => {
@@ -100,7 +100,7 @@ export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): Expa
   }
 
   if (cls === 'transform') {
-    const origin = resolveTransformOrigin(prim, track.origin);
+    const origin = calculateTransformOrigin(prim, track.origin);
     return {
       cssProperty: 'transform',
       frames: track.keyframes.map(kf => ({

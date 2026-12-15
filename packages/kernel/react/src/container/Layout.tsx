@@ -1,11 +1,12 @@
 import type { IRScene, CompositeArtifact } from '@retikz/core';
-import { compareProperties } from '@retikz/foundation';
+import { isObjectPropertiesEqual } from '@retikz/foundation';
 import type { CompileResult, ReconcilerDiagnostic } from '@retikz/reconciler';
 import type { AnimationControls } from '@retikz/render/animation';
 import type { InputRendererFactory, InputRenderRuntimeConfig, RenderTarget } from '@retikz/render/runtime';
 import { mergeRenderHandlers } from '@retikz/render/runtime';
 import type {
   InputScene,
+  LayerReconcilerOptions,
   SceneNormalizationResult,
   ProcessOptions,
   SceneOptions,
@@ -33,9 +34,9 @@ import { EMPTY_HYDRATION_HANDLERS } from './hydration';
 import { LayoutOutput } from './render/LayoutOutput';
 
 /** 规范化可省略的布尔执行开关，避免 `undefined` 与 `false` 互相切换时重建会话 */
-const normalizeReconcilerOptions = (reconciler: ProcessOptions['reconciler']) => ({
+const canonicalizeReconcilerOptions = (reconciler: LayerReconcilerOptions | undefined) => ({
   ...reconciler,
-  captureArtifacts: reconciler?.captureArtifacts === true,
+  shouldCaptureArtifacts: reconciler?.shouldCaptureArtifacts === true,
 });
 
 /** React 场景声明与提交生命周期的适配属性 */
@@ -60,7 +61,7 @@ type LayoutAdapterProps = (
   style?: CSSProperties;
   /** 动画控制器出口 */
   animationRef?: Ref<AnimationControls | null>;
-  /** 编译附加产物成功提交后的通知；需通过 `reconciler={{ captureArtifacts: true }}` 显式开启，未开启时不触发 */
+  /** 编译附加产物成功提交后的通知；需通过 `reconciler={{ shouldCaptureArtifacts: true }}` 显式开启，未开启时不触发 */
   onArtifacts?: (artifacts: ReadonlyArray<CompositeArtifact>) => void;
   /** Core 完整编译结果通知 */
   onCompileResult?: (result: CompileResult) => void;
@@ -114,7 +115,7 @@ export const Layout: FC<LayoutProps> = props => {
     );
   }, [children, ir, rootScope]);
 
-  const resolvedIR = useMemo<InputScene | IRScene>(() => {
+  const preparedScene = useMemo<InputScene | IRScene>(() => {
     let scene: InputScene | IRScene;
     if (ir !== undefined) {
       scene = ir;
@@ -179,13 +180,13 @@ export const Layout: FC<LayoutProps> = props => {
   );
   const [frame, setFrame] = useState<{ result: CompileResult; hasCommitted: boolean; animation?: AnimationControls }>(
     () => ({
-      result: compileToScene(resolvedIR, { compile: options.compile }),
+      result: compileToScene(preparedScene, { compile: options.compile }),
       hasCommitted: false,
     }),
   );
-  const active = useRef<{
+  const activeSessionRef = useRef<{
     runtime: SceneRuntime;
-    resolvedIR: InputScene | IRScene;
+    preparedScene: InputScene | IRScene;
     normalized: Pick<SceneNormalizationResult, 'ir' | 'contributions' | 'runtimeInputs'>;
     options: ProcessOptions;
     host: HTMLCanvasElement | SVGSVGElement;
@@ -194,14 +195,14 @@ export const Layout: FC<LayoutProps> = props => {
 
   useEffect(
     () => () => {
-      active.current?.runtime.dispose();
-      active.current = undefined;
+      activeSessionRef.current?.runtime.dispose();
+      activeSessionRef.current = undefined;
     },
     [],
   );
 
   useEffect(() => {
-    const previous = active.current;
+    const previous = activeSessionRef.current;
     let session: SceneRuntime;
     let rendererInput: InputRendererFactory;
     if (renderer === 'svg') {
@@ -214,18 +215,18 @@ export const Layout: FC<LayoutProps> = props => {
       rendererInput = { backend: 'canvas', host, immutableOptions: { backend: 'canvas', idPrefix: resolvedIdPrefix } };
     }
     const { host } = rendererInput;
-    const isInput = isInputScene(resolvedIR);
+    const isInput = isInputScene(preparedScene);
     if (
       !previous ||
       previous.host !== host ||
-      !compareProperties(
-        normalizeReconcilerOptions(previous.options.reconciler),
-        normalizeReconcilerOptions(options.reconciler),
+      !isObjectPropertiesEqual(
+        canonicalizeReconcilerOptions(previous.options.reconciler),
+        canonicalizeReconcilerOptions(options.reconciler),
       )
     ) {
       const config = { current: renderConfig };
       let target: RenderTarget;
-      const normalized = isInput ? normalizeScene(resolvedIR) : { ir: resolvedIR, contributions: [] };
+      const normalized = isInput ? normalizeScene(preparedScene) : { ir: preparedScene, contributions: [] };
       const runtimeOptions = {
         ...options,
         createTarget: () => {
@@ -238,7 +239,7 @@ export const Layout: FC<LayoutProps> = props => {
         bindings: isInput ? normalized : undefined,
       });
       previous?.runtime.dispose();
-      active.current = { runtime, resolvedIR, normalized, options, host, config };
+      activeSessionRef.current = { runtime, preparedScene, normalized, options, host, config };
       const publish = () =>
         setFrame({
           result: runtime.current.compilation.result,
@@ -252,27 +253,27 @@ export const Layout: FC<LayoutProps> = props => {
       // 扩展数组按定义引用比较；Composite 输入是与 Source 配对的不透明句柄，按身份比较
       session = previous.runtime;
       const sameInput =
-        previous.resolvedIR === resolvedIR &&
+        previous.preparedScene === preparedScene &&
         previous.options.compile?.compositeInputs === options.compile?.compositeInputs &&
-        compareProperties(previous.options.compile, options.compile, { depth: 2 });
+        isObjectPropertiesEqual(previous.options.compile, options.compile, { depth: 2 });
       if (sameInput && previous.config.current === renderConfig) return;
       const priorConfig = previous.config.current;
       previous.config.current = renderConfig;
       try {
         const normalized =
-          previous.resolvedIR === resolvedIR
+          previous.preparedScene === preparedScene
             ? previous.normalized
             : isInput
-              ? normalizeScene(resolvedIR)
-              : { ir: resolvedIR, contributions: [] };
+              ? normalizeScene(preparedScene)
+              : { ir: preparedScene, contributions: [] };
         if (sameInput) previous.runtime.updateTarget();
         else {
           const batch =
             options.reconciler?.mode === 'incremental' &&
             !options.compile?.compositeInputs &&
             !previous.options.compile?.compositeInputs &&
-            compareProperties(previous.options.compile, options.compile, { depth: 2 }) &&
-            compareProperties(previous.normalized.contributions, normalized.contributions, { depth: 2 })
+            isObjectPropertiesEqual(previous.options.compile, options.compile, { depth: 2 }) &&
+            isObjectPropertiesEqual(previous.normalized.contributions, normalized.contributions, { depth: 2 })
               ? buildElementBatch(
                   previous.runtime,
                   previous.normalized.ir,
@@ -289,7 +290,7 @@ export const Layout: FC<LayoutProps> = props => {
           else if (batch.patched.length) previous.runtime.update(batch);
           else if (priorConfig !== renderConfig) previous.runtime.updateTarget();
         }
-        active.current = { ...previous, normalized, resolvedIR, options };
+        activeSessionRef.current = { ...previous, normalized, preparedScene, options };
       } catch {
         previous.config.current = priorConfig;
         // Vanilla 保留最后一次成功结果，失败不发布新帧
@@ -304,7 +305,7 @@ export const Layout: FC<LayoutProps> = props => {
         if (__DEV__) console.warn('[retikz] <Layout> onDiagnostic callback failed', cause);
       }
     }
-  }, [resolvedIR, options, onDiagnostic, renderConfig, renderer, resolvedIdPrefix]);
+  }, [preparedScene, options, onDiagnostic, renderConfig, renderer, resolvedIdPrefix]);
 
   return (
     <LayoutOutput
@@ -319,7 +320,7 @@ export const Layout: FC<LayoutProps> = props => {
       className={className}
       style={style}
       animationRef={animationRef}
-      onArtifacts={frame.hasCommitted && reconciler?.captureArtifacts === true ? onArtifacts : undefined}
+      onArtifacts={frame.hasCommitted && reconciler?.shouldCaptureArtifacts === true ? onArtifacts : undefined}
       onCompileResult={frame.hasCommitted ? onCompileResult : undefined}
     />
   );

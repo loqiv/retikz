@@ -32,7 +32,7 @@ Retikz 的公式能力并不是在浏览器 DOM 里嵌套 MathJax 节点，而�
 
 文本进入 Core 布局前，字符串与结构化片段走两条不同但汇合于 `lowerTexSegment()` 的路径：
 
-- **字符串简写**（受 `gatingOn` 门控）：`parseInlineSegments(raw, gatingOn)` 只在宿主注入了 `lowerTex`（即 `gatingOn === true`）时才扫描 `$...$`（行内）与 `$$...$$`（展示）。未注入时直接把整串视作普通文字，避免普通文本里的 `$100` 被误解析；注入后，`\$` 还原为字面美元符，未闭合分隔符起剩余内容回退为普通文字并标记警告，空分隔符不生成公式片段。
+- **字符串简写**（受 `isInlineMathEnabled` 门控）：`parseInlineSegments(raw, isInlineMathEnabled)` 只在宿主注入了 `lowerTex`（即 `isInlineMathEnabled === true`）时才扫描 `$...$`（行内）与 `$$...$$`（展示）。未注入时直接把整串视作普通文字，避免普通文本里的 `$100` 被误解析；注入后，`\$` 还原为字面美元符，未闭合分隔符起剩余内容回退为普通文字并标记警告，空分隔符不生成公式片段。
 - **显式 `IRMathSegment`**：已在结构化文本里明确声明 `{ tex, displayMode? }`，跳过美元符号扫描。如果此时未注入 `lowerTex`，Core 不会把它降级为普通文字，而是跳过该片段并发出 `TEX_LOWERER_MISSING` 警告。
 
 无论是行内还是展示模式，识别出的片段都会统一进入 `lowerTexSegment()` 调用同步 `lowerTex(content, { fontSize })`。
