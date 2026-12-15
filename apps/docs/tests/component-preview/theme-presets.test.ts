@@ -142,7 +142,7 @@ describe('文档拥有的主题预设', () => {
 
     const academicDefaults = resolveTableThemeDefaults(themeOf(PreviewTheme.Academic), [academic]).defaults;
 
-    expect(academicDefaults.defaultAppearance?.body?.content?.defaults?.node?.style?.font?.family).toBe('serif');
+    expect(academicDefaults.defaultCellStyle?.body?.content?.defaults?.node?.style?.font?.family).toBe('serif');
     expect(academicDefaults.layout?.borders?.outer?.top).toEqual({
       kind: 'line',
       stroke: mode === ThemeMode.Light ? '#111111' : '#f5f5f5',
@@ -151,14 +151,14 @@ describe('文档拥有的主题预设', () => {
 
     const vibrantDefaults = resolveTableThemeDefaults(themeOf(PreviewTheme.Vibrant), [vibrant]).defaults;
 
-    expect(vibrantDefaults.defaultAppearance?.body?.background?.fill).toBe(
+    expect(vibrantDefaults.defaultCellStyle?.body?.background?.fill).toBe(
       mode === ThemeMode.Light ? '#e5ecf6' : '#111827',
     );
     expect(vibrantDefaults.layout?.borders?.horizontal).toMatchObject({ kind: 'line', width: 1 });
 
     const cleanDefaults = resolveTableThemeDefaults(themeOf(PreviewTheme.Clean), [clean]).defaults;
 
-    expect(cleanDefaults.defaultAppearance?.body?.background?.fill).toBe('none');
+    expect(cleanDefaults.defaultCellStyle?.body?.background?.fill).toBe('none');
     expect(cleanDefaults.layout?.borders?.horizontal).toEqual({ kind: 'none' });
     expect(cleanDefaults.defaultVisual?.sequential).toEqual(
       mode === ThemeMode.Light ? ['#eff6ff', '#1d4ed8'] : ['#172554', '#60a5fa'],

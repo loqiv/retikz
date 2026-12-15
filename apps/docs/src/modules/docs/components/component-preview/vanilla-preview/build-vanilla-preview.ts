@@ -62,7 +62,7 @@ import {
 } from '@retikz/graph';
 import type { InputGraphChild, InputGroupChild } from '@retikz/graph-vanilla';
 import { entity, graph, group, relation } from '@retikz/graph-vanilla';
-import type { LayoutGuideInput } from '@retikz/layout';
+import type { InputLayoutGuides } from '@retikz/layout';
 import {
   flexLayoutDefinition,
   FlexLayoutSchema,
@@ -272,10 +272,10 @@ type LibraryConversionState = {
   runtimeInputsByPath: ReadonlyMap<string, unknown>;
 };
 
-const layoutGuidesAt = (state: LibraryConversionState, path: PropertyPath): LayoutGuideInput | undefined => {
+const layoutGuidesAt = (state: LibraryConversionState, path: PropertyPath): InputLayoutGuides | undefined => {
   const input = state.runtimeInputsByPath.get(path.join('.'));
   if (typeof input === 'object' && input !== null && 'guides' in input) {
-    return (input as { guides?: LayoutGuideInput }).guides;
+    return (input as { guides?: InputLayoutGuides }).guides;
   }
   return undefined;
 };
@@ -1027,7 +1027,7 @@ const typedChartAuthoringInput = (chart: TypedChartSource, datasets: ExternalDat
   const shared = {
     ...root,
     rows,
-    dataRef: data.reference,
+    dataReference: data.reference,
     ...(data.model === undefined ? {} : { dataModel: data.model }),
     ...(presentation?.title === undefined ? {} : { title: presentation.title }),
     ...(presentation?.subtitle === undefined ? {} : { subtitle: presentation.subtitle }),

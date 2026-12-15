@@ -9,7 +9,7 @@ import {
   StripEncodings,
 } from '@retikz/chart-react/point';
 import type { IRScene } from '@retikz/core';
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { sectorShapeDefinition } from '@retikz/extension';
 import { Entity, Graph } from '@retikz/graph-react';
 import { Plot, PointMark } from '@retikz/plot-react';
@@ -135,7 +135,7 @@ const StripChartDemo: FC = () => (
 
 const EmbeddedTableDetailDemo: FC = () => (
   <Layout width={160} height={100}>
-    <DetailTable id="scores" dataRef="scores" rows={plotRows}>
+    <DetailTable id="scores" dataReference="scores" rows={plotRows}>
       <DetailColumn id="category" field="category" header="Category" />
       <DetailColumn id="value" field="value" header="Value" />
     </DetailTable>
@@ -656,8 +656,8 @@ describe('buildPreviewSource', () => {
   it('自动 Vanilla 预览使用上下文中的 Theme 选择器', () => {
     const firstTheme = { mode: ThemeMode.Light };
     const secondTheme = { mode: ThemeMode.Dark };
-    const firstColor = resolveDefaultCoreThemeColors(firstTheme.mode).categorical[0];
-    const secondColor = resolveDefaultCoreThemeColors(secondTheme.mode).categorical[0];
+    const firstColor = getDefaultCoreThemeColors(firstTheme.mode).categorical[0];
+    const secondColor = getDefaultCoreThemeColors(secondTheme.mode).categorical[0];
     const first = buildPreviewSource(
       createInput({
         Component: PlotDemo,

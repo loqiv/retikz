@@ -1345,10 +1345,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/library/standard/presentation/grid#gridschema',
     localizations: { zh: GridSchemaZhLocalization },
   },
-  GridLineInputSchema: {
-    schema: StandardPresentationIR.GridLineInputSchema,
+  GridLineDirectionSchema: {
+    schema: StandardPresentationIR.GridLineDirectionSchema,
     label: 'IRGridLine',
-    url: '/library/standard/presentation/grid#irgridline--gridlineinputschema',
+    url: '/library/standard/presentation/grid#irgridline--gridlinedirectionschema',
     localizations: { zh: GridLineSchemaZhLocalization },
   },
   LegendSchema: {
@@ -1510,8 +1510,8 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'Group',
     url: '/schematic/graph/group',
   },
-  CodeBlockPropsSchema: {
-    schema: StandardBlock.CodeBlockPropsSchema,
+  CodeBlockFieldsSchema: {
+    schema: StandardBlock.CodeBlockFieldsSchema,
     label: 'CodeBlockProps',
     url: '/library/standard/block/reference',
   },
@@ -1590,8 +1590,8 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'GraphRelationMarkerAppearance',
     url: '/schematic/graph/relation/reference#irgraphrelationmarkerappearance--graphrelationmarkerappearanceschema',
   },
-  GraphPredicateRefSchema: {
-    schema: GraphIR.GraphPredicateRefSchema,
+  GraphPredicateReferenceSchema: {
+    schema: GraphIR.GraphPredicateReferenceSchema,
     label: 'GraphPredicateRef',
   },
   GraphDefaultsSchema: {
@@ -1650,15 +1650,15 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'TableCellContentPayload',
     url: '/viz/table/reference/contract-table#tablecellcontentpayloadschema',
   },
-  TablePresentationRefSchema: {
-    schema: IRTable.TablePresentationRefSchema,
-    label: 'TablePresentationRef',
-    url: '/viz/table/reference/contract-table#tablepresentationrefschema',
+  TablePresentationReferenceSchema: {
+    schema: IRTable.TablePresentationReferenceSchema,
+    label: 'TablePresentationReference',
+    url: '/viz/table/reference/contract-table#tablepresentationreferenceschema',
   },
-  TableFormatterRefSchema: {
-    schema: IRTable.TableFormatterRefSchema,
-    label: 'TableFormatterRef',
-    url: '/viz/table/reference/contract-table#tableformatterrefschema',
+  TableFormatterReferenceSchema: {
+    schema: IRTable.TableFormatterReferenceSchema,
+    label: 'TableFormatterReference',
+    url: '/viz/table/reference/contract-table#tableformatterreferenceschema',
   },
   TableCellSelectorSchema: {
     schema: IRTable.TableCellSelectorSchema,
@@ -1680,15 +1680,15 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'TableCellBackgroundDefaults',
     url: '/viz/table/reference/contract-table#tablecellbackgrounddefaultsschema',
   },
-  TableCellAppearanceDefaultsSchema: {
-    schema: IRTable.TableCellAppearanceDefaultsSchema,
-    label: 'TableCellAppearanceDefaults',
-    url: '/viz/table/reference/contract-table#tablecellappearancedefaultsschema',
+  TableCellStyleDefaultsSchema: {
+    schema: IRTable.TableCellStyleDefaultsSchema,
+    label: 'TableCellStyleDefaults',
+    url: '/viz/table/reference/contract-table#tablecellstyledefaultsschema',
   },
-  TableAppearanceDefaultsSchema: {
-    schema: IRTable.TableAppearanceDefaultsSchema,
-    label: 'TableAppearanceDefaults',
-    url: '/viz/table/reference/contract-table#tableappearancedefaultsschema',
+  TableStyleDefaultsSchema: {
+    schema: IRTable.TableStyleDefaultsSchema,
+    label: 'TableStyleDefaults',
+    url: '/viz/table/reference/contract-table#tablestyledefaultsschema',
   },
   TableVisualDefaultsSchema: {
     schema: IRTable.TableVisualDefaultsSchema,

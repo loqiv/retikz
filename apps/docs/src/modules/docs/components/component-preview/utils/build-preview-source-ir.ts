@@ -28,20 +28,20 @@ import type {
   IRStripChart,
 } from '@retikz/chart/point';
 import type { IRChild, IRScene, IRScope } from '@retikz/core';
-import { branchDiagramEmbedKind, normalizeBranchDiagram } from '@retikz/diagram-vanilla/branch';
+import { BRANCH_DIAGRAM_EMBED_KIND, normalizeBranchDiagram } from '@retikz/diagram-vanilla/branch';
 import type { InputBranchDiagram } from '@retikz/diagram-vanilla/branch';
 import type { InputFlowDiagram } from '@retikz/diagram-vanilla/flow';
-import { flowDiagramEmbedKind, normalizeFlowDiagram } from '@retikz/diagram-vanilla/flow';
+import { FLOW_DIAGRAM_EMBED_KIND, normalizeFlowDiagram } from '@retikz/diagram-vanilla/flow';
 import type { InputGraphChild, InputGraphMember } from '@retikz/graph-vanilla';
 import {
-  entityEmbedKind,
-  graphEmbedKind,
-  groupEmbedKind,
+  ENTITY_EMBED_KIND,
+  GRAPH_EMBED_KIND,
+  GROUP_EMBED_KIND,
   normalizeEntity,
   normalizeGraph,
   normalizeGroup,
   normalizeRelation,
-  relationEmbedKind,
+  RELATION_EMBED_KIND,
 } from '@retikz/graph-vanilla';
 import type { AnyInputEmbed, InputEmbedAdapter, InputChild, InputScope, InputScene } from '@retikz/vanilla';
 import { embed, normalizeNode, normalizePath, normalizeScene, scene } from '@retikz/vanilla';
@@ -176,27 +176,27 @@ const sourceGraphEmbedOf = (
   const props = sourcePropsOf(input.props);
 
   switch (input.adapter.kind) {
-    case branchDiagramEmbedKind:
+    case BRANCH_DIAGRAM_EMBED_KIND:
       return normalizeBranchDiagram(props as InputBranchDiagram);
-    case flowDiagramEmbedKind:
+    case FLOW_DIAGRAM_EMBED_KIND:
       return normalizeFlowDiagram(props as InputFlowDiagram);
-    case graphEmbedKind:
+    case GRAPH_EMBED_KIND:
       return sourceGraphMemberOf(
         { ...props, type: 'graph', children: graphInputChildrenOf(props) },
         runtime,
         chartSources,
         chartIndex,
       );
-    case groupEmbedKind:
+    case GROUP_EMBED_KIND:
       return sourceGraphMemberOf(
         { ...props, type: 'group', children: graphInputChildrenOf(props) },
         runtime,
         chartSources,
         chartIndex,
       );
-    case entityEmbedKind:
+    case ENTITY_EMBED_KIND:
       return sourceGraphMemberOf({ ...props, type: 'entity' } as InputGraphMember, runtime, chartSources, chartIndex);
-    case relationEmbedKind:
+    case RELATION_EMBED_KIND:
       return sourceGraphMemberOf({ ...props, type: 'relation' } as InputGraphMember, runtime, chartSources, chartIndex);
     default:
       return undefined;
