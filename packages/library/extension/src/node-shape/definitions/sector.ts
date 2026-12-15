@@ -94,7 +94,7 @@ const computeSectorGeometry = (params: InputSectorGeometry): SectorGeometry => {
       endAngleDeg: range.end,
     }),
   );
-  if (innerRadius > 0) {
+  if (innerRadius > 0 && innerRadius !== outerRadius) {
     candidates.push(
       ...collectArcBoundingCandidates({
         center: apex,
@@ -118,6 +118,8 @@ const computeSectorGeometry = (params: InputSectorGeometry): SectorGeometry => {
   const apexOffset: Position = [-aabbCenter[0], -aabbCenter[1]];
   const sweepRadians = (range.end - range.start) * DEG_TO_RAD;
   const midAngleRadians = range.mid * DEG_TO_RAD;
+  const cosMid = Math.cos(midAngleRadians);
+  const sinMid = Math.sin(midAngleRadians);
   const halfSweepRadians = sweepRadians / 2;
   const areaDenominator = outerRadius * outerRadius - innerRadius * innerRadius;
   const centroidRadius =
@@ -126,22 +128,17 @@ const computeSectorGeometry = (params: InputSectorGeometry): SectorGeometry => {
       : (2 / 3) *
         (Math.sin(halfSweepRadians) / halfSweepRadians) *
         ((outerRadius * outerRadius * outerRadius - innerRadius * innerRadius * innerRadius) / areaDenominator);
-  const centroidLocal: Position = [
-    Math.cos(midAngleRadians) * centroidRadius,
-    Math.sin(midAngleRadians) * centroidRadius,
-  ];
   const boundaryOriginRadius = innerRadius > 0 ? (innerRadius + outerRadius) / 2 : centroidRadius;
-  const boundaryOriginLocal: Position = [
-    Math.cos(midAngleRadians) * boundaryOriginRadius,
-    Math.sin(midAngleRadians) * boundaryOriginRadius,
-  ];
 
   return {
     range,
     aabbHalfAxes: halfAxesOfBounds(bounds),
     apexOffset,
-    centroidOffset: [centroidLocal[0] - aabbCenter[0], centroidLocal[1] - aabbCenter[1]],
-    boundaryOriginOffset: [boundaryOriginLocal[0] - aabbCenter[0], boundaryOriginLocal[1] - aabbCenter[1]],
+    centroidOffset: [cosMid * centroidRadius - aabbCenter[0], sinMid * centroidRadius - aabbCenter[1]],
+    boundaryOriginOffset: [
+      cosMid * boundaryOriginRadius - aabbCenter[0],
+      sinMid * boundaryOriginRadius - aabbCenter[1],
+    ],
   };
 };
 
@@ -273,6 +270,17 @@ export const sectorShapeDefinition = defineShape<SectorShapeParams>({
     return boundaryFromContour(segments, params.cornerRadius, originWorld, toward, fillets) ?? originWorld;
   },
   resolveAnchor: (rect, name: ShapeAnchorName, params) => {
+    if (
+      name !== 'apex' &&
+      name !== 'center' &&
+      name !== 'centroid' &&
+      name !== 'outer-arc-mid' &&
+      name !== 'inner-arc-mid' &&
+      name !== 'start-edge-mid' &&
+      name !== 'end-edge-mid'
+    ) {
+      return undefined;
+    }
     const geometry = computeSectorGeometry(params);
     const { innerRadius, outerRadius } = params;
     const { start, end, mid } = geometry.range;
@@ -291,8 +299,6 @@ export const sectorShapeDefinition = defineShape<SectorShapeParams>({
         return toWorld(rect, geometry.apexOffset, sectorPolarPoint((innerRadius + outerRadius) / 2, start));
       case 'end-edge-mid':
         return toWorld(rect, geometry.apexOffset, sectorPolarPoint((innerRadius + outerRadius) / 2, end));
-      default:
-        return undefined;
     }
   },
   computeConnectionEnvelope: boundsConnectionEnvelope,

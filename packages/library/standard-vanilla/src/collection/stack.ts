@@ -7,7 +7,7 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardStackEmbedKind } from '../constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, createCellCollector } from './cell';
+import { createCellCollector, resolveDataCellDependencies } from './cell';
 
 /**
  * 栈（Stack）组件的 Vanilla 输入类型，沿用 `IRStack` 的全部配置并省略由适配器补齐的 `namespace` 与 `type`
@@ -61,21 +61,20 @@ export const stackInputEmbedAdapter: InputEmbedAdapter<InputStack> = {
     if (props.data !== undefined)
       return {
         node: createStack({ namespace: STANDARD_NAMESPACE, type: StandardType.Stack, ...props }),
-        providerDependencies: {
-          roots: [stackProvider.key, ...dataCellDependencies.roots],
-          providers: [stackProvider, ...dataCellDependencies.providers],
-        },
+        providerDependencies: resolveDataCellDependencies(stackProvider, props.dataExpand),
       };
 
     const { items, ...input } = props;
     const normalized = createCellCollector(context, stackProvider);
+    const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
+    normalized.flush();
 
     return {
       node: createStack({
         namespace: STANDARD_NAMESPACE,
         type: StandardType.Stack,
         ...input,
-        items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
+        items: normalizedItems,
       }),
       providerDependencies: normalized.providerDependencies,
       ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),

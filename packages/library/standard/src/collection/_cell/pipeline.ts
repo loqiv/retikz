@@ -1,8 +1,8 @@
 import type {
   CompositeCompileChild,
   CompositeCompileContext,
-  CompositeCompileResult,
   CompositeCompileScopeProps,
+  CompositeEvaluationResult,
   IRChild,
   IRNode,
   LayoutChildResult,
@@ -70,6 +70,32 @@ export const measureCell = (
   context: CompositeCompileContext,
   scope: CompositeCompileScopeProps,
 ): MeasuredCell => {
+  const { padding, width, height } = cell.layout;
+  const fixedWidth = typeof width === 'number';
+  const fixedHeight = typeof height === 'number';
+  if (context.evaluation.kind === 'contribution') {
+    if (cell.content === undefined || (fixedWidth && fixedHeight)) {
+      return {
+        cell,
+        width: fixedWidth ? width : padding.left + padding.right,
+        height: fixedHeight ? height : padding.top + padding.bottom,
+      };
+    }
+    const axis = fixedWidth ? 'y' : fixedHeight ? 'x' : 'both';
+    const child = cell.contentPath === undefined ? cell.content : context.selectSourceChild(cell.contentPath);
+    const probe = context
+      .withScope(scope)
+      .withScope({ defaults: cellContentDefaults(cell) })
+      .measureChild(child, intrinsicLayoutProposal('natural'), axis);
+    if (probe.kind === 'failed') return context.raise(probe.failure);
+    const measuredWidth = probe.result.axis === 'y' ? 0 : probe.result.width;
+    const measuredHeight = probe.result.axis === 'x' ? 0 : probe.result.height;
+    return {
+      cell,
+      width: fixedWidth ? width : measuredWidth + padding.left + padding.right,
+      height: fixedHeight ? height : measuredHeight + padding.top + padding.bottom,
+    };
+  }
   const result =
     cell.content === undefined
       ? undefined
@@ -78,13 +104,12 @@ export const measureCell = (
           cell.contentPath === undefined ? cell.content : context.selectSourceChild(cell.contentPath),
           intrinsicLayoutProposal('natural'),
         );
-  const { padding, width, height } = cell.layout;
 
   return {
     cell,
     result,
-    width: typeof width === 'number' ? width : (result?.slotSize.width ?? 0) + padding.left + padding.right,
-    height: typeof height === 'number' ? height : (result?.slotSize.height ?? 0) + padding.top + padding.bottom,
+    width: fixedWidth ? width : (result?.slotSize.width ?? 0) + padding.left + padding.right,
+    height: fixedHeight ? height : (result?.slotSize.height ?? 0) + padding.top + padding.bottom,
   };
 };
 
@@ -206,7 +231,7 @@ export const compileCells = (
   cells: Array<CellPlacement>,
   options: CompileCellsOptions,
   context: CompositeCompileContext,
-): CompositeCompileResult => {
+): CompositeEvaluationResult => {
   const { width, height, scope, extra = [], decoration = {} } = options;
   const axisSize = (axis: 'x' | 'y', natural: number) =>
     resolveLayoutAxisSize({
@@ -223,6 +248,19 @@ export const compileCells = (
       message: 'Collection allocation cannot fit its cells and gaps.',
       details: { width, height, allocation: allocationBounds },
     });
+
+  if (context.evaluation.kind === 'contribution') {
+    const { axis } = context.evaluation;
+    return {
+      kind: 'contribution',
+      contribution:
+        axis === 'x'
+          ? { axis: 'x', width: allocationBounds.width }
+          : axis === 'y'
+            ? { axis: 'y', height: allocationBounds.height }
+            : { axis: 'both', width: allocationBounds.width, height: allocationBounds.height },
+    };
+  }
 
   const children: Array<IRChild | CompositeCompileChild> = cells.map(cell => emitCell(cell, context));
   children.push(...extra);

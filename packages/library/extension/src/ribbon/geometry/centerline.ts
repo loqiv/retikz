@@ -1,7 +1,7 @@
 import type { IRPosition, PathCommand } from '@retikz/core';
 import { commandArcPointAt, isPositionTuple, polar } from '@retikz/core';
 import type { CurveSegment, CurveSegmentSample, Vector2 } from '@retikz/math';
-import { curve, vector2 } from '@retikz/math';
+import { curve, curveMetrics, vector2 } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { IRRibbonDirection } from '../schema';
@@ -184,8 +184,29 @@ type InputCommandSegments = {
 };
 
 /**
+ * 校验边界路径为非零长度的单条开放子路径，不构建采样闭包与弧长查找表
+ * @param commands 结构化路径命令序列
+ * @param source 错误诊断中标识边界来源的名称
+ * @throws 当路径不满足单条开放子路径要求，或总弧长非正、非有限时抛出 `RetikzExtensionError`
+ */
+export const assertValidOpenBoundary = (commands: ReadonlyArray<PathCommand>, source: string): void => {
+  let totalLength = 0;
+  for (const geometry of commandsToCurves(commands, source)) {
+    const length = curve.approximateLength(geometry);
+    if (length > 0) totalLength += length;
+  }
+  if (!Number.isFinite(totalLength) || totalLength <= 0) {
+    throw new RetikzExtensionError({
+      code: RetikzExtensionErrorCode.GeometryInvalid,
+      message: `Ribbon ${source} has zero length; at least one nonzero segment is required.`,
+      details: { source, totalLength },
+    });
+  }
+};
+
+/**
  * 从开放路径命令序列构建可采样的带状路径中心线段及总弧长
- * @description 依次校验开放路径结构、过滤零长度段并计算各段与整体弧长
+ * @description 依次校验开放路径结构、过滤零长度段并预构建弧长参数索引表
  * @param input 包含路径命令列表 `commands` 与错误来源标识 `source` 的输入对象
  * @returns 包含各中心线段 `segments` 与总弧长 `totalLength` 的结果对象
  * @throws 当路径不满足单条开放子路径要求，或总弧长非正、非有限时抛出 `RetikzExtensionError`
@@ -197,14 +218,14 @@ export const segmentsFromCommands = ({
   const segments: Array<RibbonSegment> = [];
   let totalLength = 0;
   for (const geometry of commandsToCurves(commands, source)) {
-    const length = curve.approximateLength(geometry);
-    if (!(length > 0)) continue;
+    const metrics = curveMetrics.prepare(geometry);
+    if (metrics === null || !(metrics.length > 0)) continue;
+    const length = metrics.length;
     totalLength += length;
     segments.push({
       length,
       sampleAt: t => curve.sampleAt(geometry, t),
-      sampleAtDistance: distance =>
-        curve.sampleAt(geometry, curve.parameterAtDistance(geometry, distance, { totalLength: length })),
+      sampleAtDistance: distance => curve.sampleAt(geometry, curveMetrics.parameterAt(metrics, distance)),
     });
   }
   if (!Number.isFinite(totalLength) || totalLength <= 0) {

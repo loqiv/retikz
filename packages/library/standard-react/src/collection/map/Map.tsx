@@ -8,7 +8,7 @@ import type { FC, ReactNode } from 'react';
 import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import type { CellProps } from '../cell';
-import { createCellsInput } from '../cell';
+import { convertDrawableCell } from '../cell';
 import { collectMapEntries } from './convert-children';
 
 /**
@@ -76,21 +76,13 @@ const createMapInput = (props: Readonly<Record<string, unknown>>, context: React
     return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputMap;
 
   const entries = dataEntries ?? collectMapEntries(children);
-  const collected = createCellsInput(
-    entries.flatMap(entry =>
-      [entry.key, entry.value].map(cell => (typeof cell === 'string' ? { content: cell } : cell)),
-    ),
-    context,
-  );
-  const result: InputMap = {
+  return {
     ...input,
-    entries: entries.map((_, index) => ({
-      key: typeof entries[index].key === 'string' ? entries[index].key : collected.cells[index * 2],
-      value: typeof entries[index].value === 'string' ? entries[index].value : collected.cells[index * 2 + 1],
+    entries: entries.map((entry, index) => ({
+      key: typeof entry.key === 'string' ? entry.key : convertDrawableCell(entry.key, index * 2, context),
+      value: typeof entry.value === 'string' ? entry.value : convertDrawableCell(entry.value, index * 2 + 1, context),
     })),
-  };
-
-  return result;
+  } satisfies InputMap;
 };
 
 const MapComponent: FC<MapProps> = () => null;

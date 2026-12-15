@@ -7,7 +7,7 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardMapEmbedKind } from '../constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, createCellCollector } from './cell';
+import { createCellCollector, resolveDataCellDependencies } from './cell';
 
 /**
  * 键值表（Map）组件的 Vanilla 输入类型，沿用 `IRMap` 的全部配置并省略由适配器补齐的 `namespace` 与 `type`
@@ -68,20 +68,22 @@ export const mapInputEmbedAdapter: InputEmbedAdapter<InputMap> = {
     if (props.data !== undefined)
       return {
         node: createMap({ namespace: STANDARD_NAMESPACE, type: StandardType.Map, ...props }),
-        providerDependencies: dataCellDependencies,
+        providerDependencies: resolveDataCellDependencies(mapProvider, props.dataExpand),
       };
 
     const { entries, ...input } = props;
     const normalized = createCellCollector(context, mapProvider);
+    const normalizedEntries = entries.map((entry, index) => ({
+      key: normalized.normalize(entry.key, () => ['entries', index, 'key']),
+      value: normalized.normalize(entry.value, () => ['entries', index, 'value']),
+    }));
+    normalized.flush();
     return {
       node: createMap({
         namespace: STANDARD_NAMESPACE,
         type: StandardType.Map,
         ...input,
-        entries: entries.map((entry, index) => ({
-          key: normalized.normalize(entry.key, ['entries', index, 'key']),
-          value: normalized.normalize(entry.value, ['entries', index, 'value']),
-        })),
+        entries: normalizedEntries,
       }),
       providerDependencies: normalized.providerDependencies,
       ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),

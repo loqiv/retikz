@@ -1,4 +1,4 @@
-import type { CompositeCompileChild, IRPath, CompositeCompileContext, CompositeCompileResult } from '@retikz/core';
+import type { CompositeCompileChild, IRPath, CompositeCompileContext, CompositeEvaluationResult } from '@retikz/core';
 
 import { compileCells, layoutLinearCells, createOperationArrow, linearDirectionVector } from '../_cell';
 import { resolveStack } from './resolve';
@@ -10,13 +10,14 @@ import type { IRStack } from './schema';
  * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
  * @returns 包含栈整体边界尺寸与编译后子图元的复合编译结果
  */
-export const compileStack = (source: IRStack, context: CompositeCompileContext): CompositeCompileResult => {
+export const compileStack = (source: IRStack, context: CompositeCompileContext): CompositeEvaluationResult => {
   const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = resolveStack(source);
   const { input, output } = arrow;
   void namespace;
   void type;
   const { direction, reverseArrows } = layout;
   const { cells, width, height } = layoutLinearCells(items, { ...layout, padding, role: 'stack-cell' }, scope, context);
+  if (context.evaluation.kind === 'contribution') return compileCells([], { width, height, scope }, context);
   const extra: Array<CompositeCompileChild> = [];
   if (border !== undefined) {
     // 从开放端一侧开始，连续经过封闭端两角，再到另一侧

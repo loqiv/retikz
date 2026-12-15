@@ -202,6 +202,8 @@ export const RibbonLabelSchema = PathLabelSchema.omit({ interrupt: true, gap: tr
     ),
 });
 
+const DEFAULT_RIBBON_ENDPOINT = RibbonEndpointSchema.parse({});
+
 /** 中心线模式（`centerline`）流带选项的校验 schema，根据中心线与宽度、对齐、采样和端面规则生成流带轮廓 */
 export const CenterlineRibbonPathOptionsSchema = strictObject({
   /** 沿流带中心线放置的单个或多个标签；端帽标签需配置在 `start.label` 或 `end.label` 中 */
@@ -221,12 +223,18 @@ export const CenterlineRibbonPathOptionsSchema = strictObject({
    * 起点截面与端帽配置，省略时使用 `RibbonEndpointSchema` 默认值
    * @default RibbonEndpointSchema.parse({})
    */
-  start: RibbonEndpointSchema.default(() => RibbonEndpointSchema.parse({})).describe('Start section and cap.'),
+  start: RibbonEndpointSchema.default(() => ({
+    ...DEFAULT_RIBBON_ENDPOINT,
+    cap: { ...DEFAULT_RIBBON_ENDPOINT.cap },
+  })).describe('Start section and cap.'),
   /**
    * 终点截面与端帽配置，省略时使用 `RibbonEndpointSchema` 默认值
    * @default RibbonEndpointSchema.parse({})
    */
-  end: RibbonEndpointSchema.default(() => RibbonEndpointSchema.parse({})).describe('End section and cap.'),
+  end: RibbonEndpointSchema.default(() => ({
+    ...DEFAULT_RIBBON_ENDPOINT,
+    cap: { ...DEFAULT_RIBBON_ENDPOINT.cap },
+  })).describe('End section and cap.'),
   /**
    * 中心线基础采样策略，几何特征点会单独保留
    * @default { kind: 'fixed', samples: 64 }

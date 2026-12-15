@@ -8,7 +8,7 @@ import type { FC, ReactNode } from 'react';
 import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import type { CellProps } from '../cell';
-import { collectCellMarkers, createCellsInput, markerCell } from '../cell';
+import { collectCellMarkers, convertDrawableCell, markerCell } from '../cell';
 import { MatrixCell } from './MatrixCell';
 import { MatrixRow } from './MatrixRow';
 
@@ -71,27 +71,27 @@ const createMatrixInput = (props: Readonly<Record<string, unknown>>, context: Re
   if (data !== undefined)
     return { ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputMatrix;
 
-  const rows =
-    items ??
-    collectCellMarkers(children, MatrixRow, 'Matrix').map(row =>
-      collectCellMarkers(row.children, MatrixCell, 'MatrixRow').map(markerCell),
-    );
-  const collected = createCellsInput(
-    rows.flatMap(row => row.map(cell => (typeof cell === 'string' ? { content: cell } : cell))),
-    context,
-  );
   let cursor = 0;
-  const result: InputMatrix = {
-    ...input,
-    items: rows.map(row =>
-      row.map(cell => {
-        const value = collected.cells[cursor++];
-        return typeof cell === 'string' ? cell : value;
-      }),
-    ),
-  };
+  if (items !== undefined) {
+    return {
+      ...input,
+      items: items.map(row =>
+        row.map(cell => {
+          const index = cursor++;
+          return typeof cell === 'string' ? cell : convertDrawableCell(cell, index, context);
+        }),
+      ),
+    } satisfies InputMatrix;
+  }
 
-  return result;
+  return {
+    ...input,
+    items: collectCellMarkers(children, MatrixRow, 'Matrix').map(row =>
+      collectCellMarkers(row.children, MatrixCell, 'MatrixRow').map(cell =>
+        convertDrawableCell(markerCell(cell), cursor++, context),
+      ),
+    ),
+  } satisfies InputMatrix;
 };
 
 const MatrixComponent: FC<MatrixProps> = () => null;

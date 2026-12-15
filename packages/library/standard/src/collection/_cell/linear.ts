@@ -46,6 +46,7 @@ export const layoutLinearCells = (
   mainSize += Math.max(0, items.length - 1) * gap;
   const width = (horizontal ? mainSize : crossSize) + padding.left + padding.right;
   const height = (horizontal ? crossSize : mainSize) + padding.top + padding.bottom;
+  if (context.evaluation.kind === 'contribution') return { cells: [], width, height };
   let cursor = 0;
   const cells: Array<CellPlacement> = measured.map(value => {
     const cellWidth = horizontal || typeof value.cell.layout.width === 'number' ? value.width : crossSize;

@@ -6,7 +6,13 @@ import type {
   LayoutAlignmentGuide,
   LayoutChildResult,
 } from '@retikz/core';
-import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
+import {
+  BuiltinLayoutAlignmentGuideName,
+  LayoutAlignmentGuideDimension,
+  LayoutAxisProposalKind,
+  LayoutChildProbeKind,
+  LayoutIntrinsicMode,
+} from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
 import { resolveLayoutGuides, selectLayoutChild } from '../_guides';
@@ -30,6 +36,7 @@ import {
   outsetLayoutRect,
   replayPlacedChildren,
   requiredLayoutProbe,
+  resolveKnownLayoutAxisSize,
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
   resolveOutgoingPlacedGuide,
@@ -56,14 +63,38 @@ type TrackItemRowMetrics = Readonly<{
   lastTarget?: number;
 }>;
 
-/** 单个非空槽位绑定句柄与可选的初始固有测量结果（固定轨道且无需初测分组时跳过） */
+/** 单个非空槽位绑定句柄与可选的初始固有测量尺寸（固定轨道且无需初测高度时跳过） */
 type BoundSlot = Readonly<{
   slotIndex: number;
   handle: CompositeBoundChild;
   justify: LayoutAlignment;
-  minimum?: LayoutChildResult;
-  natural?: LayoutChildResult;
+  minimum?: Readonly<{ width: number; height: number }>;
+  natural?: Readonly<{ width: number; height: number }>;
 }>;
+
+type MeasureSlotIntrinsicSizeInput = Readonly<{
+  handle: CompositeBoundChild;
+  mode: LayoutIntrinsicMode;
+  needWidth: boolean;
+  needHeight: boolean;
+  fixedWidth: number;
+}>;
+
+/** 按需使用轻量 measureChild 探测单个槽位指定坐标轴的固有尺寸 */
+const measureSlotIntrinsicSize = (
+  context: CompositeCompileContext,
+  input: MeasureSlotIntrinsicSizeInput,
+): Readonly<{ width: number; height: number }> => {
+  const { handle, mode, needWidth, needHeight, fixedWidth } = input;
+  if (!needWidth && !needHeight) return { width: fixedWidth, height: 0 };
+  const axis = needWidth && needHeight ? 'both' : needWidth ? 'x' : 'y';
+  const probe = context.measureChild(handle, intrinsicLayoutProposal(mode), axis);
+  if (probe.kind === LayoutChildProbeKind.Failed) context.raise(probe.failure);
+  if (probe.result.axis === 'both') return { width: probe.result.width, height: probe.result.height };
+  return probe.result.axis === 'x'
+    ? { width: probe.result.width, height: 0 }
+    : { width: fixedWidth, height: probe.result.height };
+};
 
 /** 按迭代方式求序列中的最大值，避免大数组展开触发参数上限 */
 const maxOf = <TItem>(
@@ -177,8 +208,12 @@ export const compileTrackLayout = (
   );
   const isHorizontal = node.direction === TrackLayoutDirection.Horizontal;
   const needsInitialHeight = !isHorizontal && node.wrap === TrackLayoutWrap.Wrap;
+  const needsMinimumHeight =
+    needsInitialHeight ||
+    (context.proposal.y.kind === LayoutAxisProposalKind.Intrinsic &&
+      context.proposal.y.mode === LayoutIntrinsicMode.Minimum);
 
-  // 第一阶段：按需绑定源子项句柄并探测固有轮廓（固定轨道且无需初测高度分组时跳过冗余固有探测）
+  // 第一阶段：按需绑定源子项句柄并仅通过轻量 measureChild 探测必需的固有轮廓
   const boundItems: Array<Array<BoundSlot | null>> = keyedItems.map((item, itemIndex) =>
     item.slots.map((slot, slotIndex) => {
       if (slot === null) return null;
@@ -189,13 +224,26 @@ export const compileTrackLayout = (
           : ['children', itemIndex, 'slots', slotIndex],
       );
       const track = canonicalTracks[slotIndex];
-      const skipIntrinsic = track.size.kind === 'fixed' && !needsInitialHeight;
-      if (skipIntrinsic) {
+      const needWidth = track.size.kind !== 'fixed';
+      const fixedWidth = track.size.kind === 'fixed' ? track.size.value : 0;
+      if (!needWidth && !needsMinimumHeight) {
         return { slotIndex, handle, justify: slot.justify ?? track.justify };
       }
 
-      const minimum = requiredLayoutProbe(context, handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Minimum));
-      const natural = requiredLayoutProbe(context, handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Natural));
+      const minimum = measureSlotIntrinsicSize(context, {
+        handle,
+        mode: LayoutIntrinsicMode.Minimum,
+        needWidth,
+        needHeight: needsMinimumHeight,
+        fixedWidth,
+      });
+      const natural = measureSlotIntrinsicSize(context, {
+        handle,
+        mode: LayoutIntrinsicMode.Natural,
+        needWidth,
+        needHeight: needsInitialHeight,
+        fixedWidth,
+      });
       return {
         slotIndex,
         handle,
@@ -222,8 +270,8 @@ export const compileTrackLayout = (
       }
 
       return {
-        minimum: { width: bound.minimum.slotSize.width, height: bound.minimum.slotSize.height },
-        natural: { width: bound.natural.slotSize.width, height: bound.natural.slotSize.height },
+        minimum: bound.minimum,
+        natural: bound.natural,
       };
     }),
   }));
@@ -238,34 +286,46 @@ export const compileTrackLayout = (
     items: flowItems,
   };
 
-  // 第二阶段：单向确定水平容器尺寸并冻结每条行/列的槽轨道宽度（不分配未消费的槽位矩形）
-  const intrinsicX = resolveTrackFlowFrozenX({
-    ...flowBaseOptions,
-    ...(isHorizontal
-      ? finiteContentX === undefined
-        ? {}
-        : { availableMainSize: finiteContentX }
-      : finiteContentY === undefined
-        ? {}
-        : { availableMainSize: finiteContentY }),
-  });
+  // 第二阶段：单向确定水平容器尺寸并冻结每条行/列的槽轨道宽度（已知宽度时直接按约束求解避免二次求解）
+  const knownWidth = resolveKnownLayoutAxisSize({ axis: 'x', policy: node.size.x, proposal: context.proposal.x });
+  const intrinsicX =
+    knownWidth !== undefined && !isHorizontal
+      ? undefined
+      : resolveTrackFlowFrozenX({
+          ...flowBaseOptions,
+          ...(isHorizontal
+            ? finiteContentX === undefined
+              ? {}
+              : { availableMainSize: finiteContentX }
+            : finiteContentY === undefined
+              ? {}
+              : { availableMainSize: finiteContentY }),
+        });
 
-  const width = resolveLayoutAxisSize({
-    axis: 'x',
-    policy: node.size.x,
-    proposal: context.proposal.x,
-    minimumContribution: withPadding(intrinsicX.minimumX, padding.left, padding.right),
-    naturalContribution: withPadding(intrinsicX.naturalX, padding.left, padding.right),
-  }).allocationSize;
+  const width =
+    knownWidth ??
+    resolveLayoutAxisSize({
+      axis: 'x',
+      policy: node.size.x,
+      proposal: context.proposal.x,
+      minimumContribution: withPadding(intrinsicX!.minimumX, padding.left, padding.right),
+      naturalContribution: withPadding(intrinsicX!.naturalX, padding.left, padding.right),
+    }).allocationSize;
 
-  if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x') {
-    return { kind: 'contribution', contribution: { axis: 'x', width } };
+  if (context.evaluation.kind === 'contribution') {
+    if (context.evaluation.axis === 'x') {
+      return { kind: 'contribution', contribution: { axis: 'x', width } };
+    }
+    const knownHeight = resolveKnownLayoutAxisSize({ axis: 'y', policy: node.size.y, proposal: context.proposal.y });
+    if (knownHeight !== undefined) {
+      return createLayoutContributionResult(context, width, knownHeight);
+    }
   }
 
   const preliminaryContentX = Math.max(0, width - compensatedLayoutSum([padding.left, padding.right]));
   const hasFiniteXBudget = finiteContentX !== undefined;
   const frozenX =
-    !hasFiniteXBudget || (isHorizontal && preliminaryContentX === finiteContentX)
+    intrinsicX !== undefined && (!hasFiniteXBudget || (isHorizontal && preliminaryContentX === finiteContentX))
       ? intrinsicX
       : resolveTrackFlowFrozenX({
           ...flowBaseOptions,
@@ -278,25 +338,52 @@ export const compileTrackLayout = (
         });
   const trackWidthsByItem = frozenX.trackWidthsByItem;
 
-  // 第三阶段：以冻结轨道宽度重测全部非空槽，获取真实折行高度与基线，保持原分组不回退
-  const remeasuredResults: Array<Array<LayoutChildResult | null>> = boundItems.map((slots, itemIndex) =>
-    slots.map((bound, slotIndex) => {
+  // 第三阶段：以冻结轨道宽度重测全部非空槽；contribution 且非基线条目改用轻量 measureChild('y')
+  const isContribution = context.evaluation.kind === 'contribution';
+  const remeasuredResults: Array<Array<LayoutChildResult | null>> = [];
+  const rowMetrics: Array<TrackItemRowMetrics> = [];
+  const minItemHeights: Array<number> = [];
+
+  for (let itemIndex = 0; itemIndex < keyedItems.length; itemIndex += 1) {
+    const item = keyedItems[itemIndex];
+    const align = item.alignSelf ?? node.alignItems;
+    const slots = boundItems[itemIndex];
+    if (isContribution && !isBaselineAlignment(align)) {
+      let maxRawHeight = 0;
+      let slotMinHeight = 0;
+      for (let slotIndex = 0; slotIndex < slots.length; slotIndex += 1) {
+        const bound = slots[slotIndex];
+        if (bound === null) continue;
+        const trackWidth = trackWidthsByItem[itemIndex][slotIndex];
+        const probe = context.measureChild(bound.handle, remeasureSlotProposal(bound.justify, trackWidth), 'y');
+        if (probe.kind === LayoutChildProbeKind.Failed) context.raise(probe.failure);
+        const h = probe.result.axis === 'y' ? probe.result.height : 0;
+        if (h > maxRawHeight) maxRawHeight = h;
+        const candidateMin = needsMinimumHeight ? (bound.minimum?.height ?? h) : h;
+        if (candidateMin > slotMinHeight) slotMinHeight = candidateMin;
+      }
+      rowMetrics.push({ height: maxRawHeight });
+      minItemHeights.push(Math.min(maxRawHeight, slotMinHeight));
+      remeasuredResults.push([]);
+      continue;
+    }
+
+    const slotResults: Array<LayoutChildResult | null> = slots.map((bound, slotIndex) => {
       if (bound === null) return null;
       const trackWidth = trackWidthsByItem[itemIndex][slotIndex];
       return requiredLayoutProbe(context, bound.handle, remeasureSlotProposal(bound.justify, trackWidth));
-    }),
-  );
-
-  const rowMetrics = keyedItems.map((item, itemIndex) =>
-    resolveItemRowMetrics(remeasuredResults[itemIndex], item.alignSelf ?? node.alignItems),
-  );
-  const minItemHeights = keyedItems.map((_, itemIndex) => {
-    const slotMinimumHeight = maxOf(boundItems[itemIndex], (bound, slotIndex) => {
-      if (bound === null) return 0;
-      return bound.minimum?.slotSize.height ?? remeasuredResults[itemIndex][slotIndex]?.slotSize.height ?? 0;
     });
-    return Math.min(rowMetrics[itemIndex].height, slotMinimumHeight);
-  });
+    remeasuredResults.push(slotResults);
+    const metrics = resolveItemRowMetrics(slotResults, align);
+    rowMetrics.push(metrics);
+    const slotMinimumHeight = maxOf(slots, (bound, slotIndex) => {
+      if (bound === null) return 0;
+      return needsMinimumHeight
+        ? (bound.minimum?.height ?? slotResults[slotIndex]?.slotSize.height ?? 0)
+        : (slotResults[slotIndex]?.slotSize.height ?? 0);
+    });
+    minItemHeights.push(Math.min(metrics.height, slotMinimumHeight));
+  }
 
   const lineHeights = frozenX.lines.map(line => {
     if (line.itemIndexes.length === 0) return 0;

@@ -363,6 +363,7 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
   const columnGap = typeof resolvedGap === 'number' ? resolvedGap : resolvedGap.column;
 
   let naturalGridWidth: number | undefined;
+  let fieldPadX = 0;
   if (
     twoColumnRow &&
     ((context.proposal.x.kind === 'intrinsic' && context.proposal.x.mode === 'natural') ||
@@ -370,6 +371,7 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
   ) {
     const padding = resolveBoxSpacing(appearance.padding, 0);
     const padX = padding.left + padding.right;
+    fieldPadX = padX;
     if (context.proposal.x.kind !== 'range' || context.proposal.x.max === undefined || context.proposal.x.max >= padX) {
       const widths = cells.map(node => {
         const probe = context.measureChild(node, naturalLayoutProposal, 'x');
@@ -388,6 +390,11 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
         naturalGridWidth = proportional;
       }
     }
+  }
+
+  // ⚡x 轴尺寸贡献已由两列自然测量完全确定，直接返回避免再走一遍 Surface -> Grid -> cells
+  if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x' && naturalGridWidth !== undefined) {
+    return { kind: 'contribution', contribution: { axis: 'x', width: naturalGridWidth + fieldPadX } };
   }
 
   const grid = createGridLayout({

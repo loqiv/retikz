@@ -1,4 +1,4 @@
-import type { AnyCoreDependencyProvider, CoreProviderKey, CompositeInputBinding } from '@retikz/core';
+import type { IRChild, CompositeInputBinding } from '@retikz/core';
 import type { IRLegendItem, IRLegendTick, InputLegendConfig } from '@retikz/standard/presentation';
 import {
   RetikzStandardError,
@@ -7,13 +7,7 @@ import {
   legendProvider,
 } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
-import type {
-  InputChild,
-  InputEmbed,
-  InputEmbedAuthoringSite,
-  InputEmbedContext,
-  InputEmbedAdapter,
-} from '@retikz/vanilla';
+import type { InputChild, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardLegendEmbedKind } from '../constants';
 
@@ -48,116 +42,177 @@ export type InputLegend = Omit<InputLegendConfig, 'title' | 'content'> & {
   content: InputLegendItemsContent | InputLegendRampContent;
 };
 
-/** 归一化图例各个内容插槽时累积的编译依赖、作者定位与运行时输入绑定 */
-type CollectedLegendSlots = Readonly<{
-  roots: Array<CoreProviderKey>;
-  providers: Array<AnyCoreDependencyProvider>;
-  authoringSites: Array<InputEmbedAuthoringSite>;
-  runtimeInputs: Array<CompositeInputBinding>;
+/** 待批量归一化的图例插槽元信息 */
+type PendingLegendSlot = Readonly<{
+  /** 插槽在最终图例 IR 节点中的属性路径，仅存在运行时输入绑定时读取 */
+  createPath: () => ReadonlyArray<string | number>;
+  /** 仅在错误路径上惰性拼装的可读插槽名称 */
+  createLabel: () => string;
 }>;
 
-/**
- * 在当前场景归一化上下文中归一化图例的单个内容插槽，并将该插槽的编译依赖、运行时输入路径映射与作者定位信息追加到累积结果中
- * @param child 插槽中的 Vanilla 子内容
- * @param label 用于错误提示的插槽可读名称
- * @param context 由场景归一化传入的嵌入下沉上下文
- * @param collected 用于收集所有插槽依赖与元数据的累积对象
- * @param path 该插槽在最终图例 IR 节点中的属性路径，用于重映射子内容的运行时输入路径
- * @returns 归一化后的单个子节点
- * @throws {RetikzStandardError} 缺少 `context.normalizeChildren` 或该插槽未归一化为恰好一个子节点时抛出
- */
-const normalizeLegendSlot = (
-  child: InputLegendChild,
-  label: string,
-  context: InputEmbedContext,
-  collected: CollectedLegendSlots,
-  path: ReadonlyArray<string | number>,
-) => {
-  const normalizeChildren = context.normalizeChildren;
-  if (normalizeChildren === undefined) {
-    throw new RetikzStandardError({
-      code: RetikzStandardErrorCode.AuthoringInvalid,
-      message: 'Standard Legend inputs require Kernel Vanilla normalizeScene.',
-      details: { operation: 'legendInputEmbedAdapter' },
-    });
-  }
-
-  const normalized = normalizeChildren([child]);
-  if (normalized.children.length !== 1) {
-    throw new RetikzStandardError({
-      code: RetikzStandardErrorCode.AuthoringInvalid,
-      message: `${label} must normalize to exactly one IRChild.`,
-      details: { childCount: normalized.children.length, label },
-    });
-  }
-
-  collected.roots.push(...normalized.providerDependencies.roots);
-  collected.providers.push(...normalized.providerDependencies.providers);
-  for (const binding of normalized.runtimeInputs ?? [])
-    collected.runtimeInputs.push({ input: binding.input, path: [...path, ...binding.path.slice(1)] });
-  collected.authoringSites.push(...normalized.authoringSites);
-
-  return normalized.children[0];
+const STATIC_LEGEND_PROVIDER_DEPENDENCIES = {
+  roots: [legendProvider.key],
+  providers: [legendProvider],
 };
 
 /**
  * 图例在 Vanilla 场景中的嵌入适配器
- * @description 在 `normalizeScene` 阶段依次归一化标题与主体各内容插槽（离散项的样本与标签，或连续色带的样本与刻度标签），构造图例复合节点并汇总图例及各插槽的编译依赖提供器、路径重映射后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或任一插槽未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
+ * @description 在 `normalizeScene` 阶段批量归一化标题与主体各内容插槽（离散项的样本与标签，或连续色带的样本与刻度标签），构造图例复合节点并汇总图例及各插槽的编译依赖提供器、路径重映射后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或任一插槽未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
  */
 export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
   kind: standardLegendEmbedKind,
   lower: (props, context) => {
-    const collected: CollectedLegendSlots = { roots: [], providers: [], authoringSites: [], runtimeInputs: [] };
     const { title: sourceTitle, content: sourceContent, ...sourceProps } = props;
+    const slotInputs: Array<InputLegendChild> = [];
+    const slotMeta: Array<PendingLegendSlot> = [];
 
-    const title =
+    const registerSlot = (
+      child: InputLegendChild,
+      createLabel: () => string,
+      createPath: () => ReadonlyArray<string | number>,
+    ): number => {
+      const slotIndex = slotInputs.length;
+      slotInputs.push(child);
+      slotMeta.push({ createLabel, createPath });
+      return slotIndex;
+    };
+
+    const titleSlot =
       sourceTitle === undefined
-        ? undefined
-        : normalizeLegendSlot(sourceTitle, 'Standard Legend title', context, collected, ['title']);
+        ? -1
+        : registerSlot(
+            sourceTitle,
+            () => 'Standard Legend title',
+            () => ['title'],
+          );
+
+    const itemSlots =
+      sourceContent.kind === 'items'
+        ? sourceContent.items.map((item, index) => ({
+            sampleSlot: registerSlot(
+              item.sample,
+              () => `Standard Legend item '${item.key}' sample`,
+              () => ['content', 'items', index, 'sample'],
+            ),
+            labelSlot:
+              item.label === undefined
+                ? -1
+                : registerSlot(
+                    item.label,
+                    () => `Standard Legend item '${item.key}' label`,
+                    () => ['content', 'items', index, 'label'],
+                  ),
+          }))
+        : undefined;
+
+    const rampSampleSlot =
+      sourceContent.kind === 'ramp'
+        ? registerSlot(
+            sourceContent.sample,
+            () => 'Standard Legend ramp sample',
+            () => ['content', 'sample'],
+          )
+        : -1;
+    const rampTickSlots =
+      sourceContent.kind === 'ramp'
+        ? sourceContent.ticks.map((tick, index) =>
+            tick.label === undefined
+              ? -1
+              : registerSlot(
+                  tick.label,
+                  () => `Standard Legend tick '${tick.key}' label`,
+                  () => ['content', 'ticks', index, 'label'],
+                ),
+          )
+        : undefined;
+
+    if (slotInputs.length === 0) {
+      return {
+        node: createLegend({
+          ...sourceProps,
+          content: sourceContent as InputLegendConfig['content'],
+        }),
+        providerDependencies: STATIC_LEGEND_PROVIDER_DEPENDENCIES,
+      };
+    }
+
+    const normalizeChildren = context.normalizeChildren;
+    if (normalizeChildren === undefined) {
+      throw new RetikzStandardError({
+        code: RetikzStandardErrorCode.AuthoringInvalid,
+        message: 'Standard Legend inputs require Kernel Vanilla normalizeScene.',
+        details: { operation: 'legendInputEmbedAdapter' },
+      });
+    }
+
+    const normalized = normalizeChildren(slotInputs);
+    if (normalized.children.length !== slotInputs.length) {
+      if (slotInputs.length === 1) {
+        const label = slotMeta[0].createLabel();
+        throw new RetikzStandardError({
+          code: RetikzStandardErrorCode.AuthoringInvalid,
+          message: `${label} must normalize to exactly one IRChild.`,
+          details: { childCount: normalized.children.length, label },
+        });
+      }
+      for (let index = 0; index < slotInputs.length; index++) {
+        const single = normalizeChildren([slotInputs[index]]);
+        if (single.children.length !== 1) {
+          const label = slotMeta[index].createLabel();
+          throw new RetikzStandardError({
+            code: RetikzStandardErrorCode.AuthoringInvalid,
+            message: `${label} must normalize to exactly one IRChild.`,
+            details: { childCount: single.children.length, label },
+          });
+        }
+      }
+      const label = slotMeta[0].createLabel();
+      throw new RetikzStandardError({
+        code: RetikzStandardErrorCode.AuthoringInvalid,
+        message: `${label} must normalize to exactly one IRChild.`,
+        details: { childCount: normalized.children.length, label },
+      });
+    }
+
+    const normalizedChildren: ReadonlyArray<IRChild> = normalized.children;
+    const title = titleSlot === -1 ? undefined : normalizedChildren[titleSlot];
     const content =
       sourceContent.kind === 'items'
         ? {
             ...sourceContent,
-            items: sourceContent.items.map(({ sample, label, ...item }, index) => ({
-              ...item,
-              sample: normalizeLegendSlot(sample, `Standard Legend item '${item.key}' sample`, context, collected, [
-                'content',
-                'items',
-                index,
-                'sample',
-              ]),
-              ...(label === undefined
-                ? {}
-                : {
-                    label: normalizeLegendSlot(label, `Standard Legend item '${item.key}' label`, context, collected, [
-                      'content',
-                      'items',
-                      index,
-                      'label',
-                    ]),
-                  }),
-            })),
+            items: sourceContent.items.map(({ sample: _sample, label: _label, ...item }, index) => {
+              void _sample;
+              void _label;
+              const slots = itemSlots![index];
+              return {
+                ...item,
+                sample: normalizedChildren[slots.sampleSlot],
+                ...(slots.labelSlot === -1 ? {} : { label: normalizedChildren[slots.labelSlot] }),
+              };
+            }),
           }
         : {
             ...sourceContent,
-            sample: normalizeLegendSlot(sourceContent.sample, 'Standard Legend ramp sample', context, collected, [
-              'content',
-              'sample',
-            ]),
-            ticks: sourceContent.ticks.map(({ label, ...tick }, index) => ({
-              ...tick,
-              ...(label === undefined
-                ? {}
-                : {
-                    label: normalizeLegendSlot(label, `Standard Legend tick '${tick.key}' label`, context, collected, [
-                      'content',
-                      'ticks',
-                      index,
-                      'label',
-                    ]),
-                  }),
-            })),
+            sample: normalizedChildren[rampSampleSlot],
+            ticks: sourceContent.ticks.map(({ label: _label, ...tick }, index) => {
+              void _label;
+              const slotIndex = rampTickSlots![index];
+              return {
+                ...tick,
+                ...(slotIndex === -1 ? {} : { label: normalizedChildren[slotIndex] }),
+              };
+            }),
           };
+
+    const runtimeInputs: Array<CompositeInputBinding> | undefined = normalized.runtimeInputs?.length
+      ? normalized.runtimeInputs.map(binding => ({
+          input: binding.input,
+          path: [...slotMeta[Number(binding.path[0])].createPath(), ...binding.path.slice(1)],
+        }))
+      : undefined;
+
+    const childRoots = normalized.providerDependencies.roots;
+    const childProviders = normalized.providerDependencies.providers;
 
     return {
       node: createLegend({
@@ -165,12 +220,15 @@ export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
         ...(title === undefined ? {} : { title }),
         content,
       }),
-      providerDependencies: {
-        roots: [legendProvider.key, ...collected.roots],
-        providers: [legendProvider, ...collected.providers],
-      },
-      ...(collected.runtimeInputs.length ? { runtimeInputs: collected.runtimeInputs } : {}),
-      ...(collected.authoringSites.length === 0 ? {} : { authoringSites: collected.authoringSites }),
+      providerDependencies:
+        childRoots.length === 0 && childProviders.length === 0
+          ? STATIC_LEGEND_PROVIDER_DEPENDENCIES
+          : {
+              roots: [legendProvider.key, ...childRoots],
+              providers: [legendProvider, ...childProviders],
+            },
+      ...(runtimeInputs === undefined ? {} : { runtimeInputs }),
+      ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
     };
   },
 };

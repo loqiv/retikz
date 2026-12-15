@@ -105,11 +105,18 @@ export const placeFlexItems = ({
       }
 
       const crossSlotSize = slotSizeOn(finalResult, axes.cross);
-      const guideName =
-        alignment === LayoutAlignmentWithBaseline.LastBaseline
-          ? BuiltinLayoutAlignmentGuideName.LastBaseline
-          : BuiltinLayoutAlignmentGuideName.FirstBaseline;
-      const guideOffset = structuralGuideOffsetOf(finalResult, axes.cross, guideName).offset;
+      const isBaseline =
+        alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+        alignment === LayoutAlignmentWithBaseline.LastBaseline;
+      const guideOffset = isBaseline
+        ? structuralGuideOffsetOf(
+            finalResult,
+            axes.cross,
+            alignment === LayoutAlignmentWithBaseline.LastBaseline
+              ? BuiltinLayoutAlignmentGuideName.LastBaseline
+              : BuiltinLayoutAlignmentGuideName.FirstBaseline,
+          ).offset
+        : 0;
       const crossSlotStart = resolveFlexItemCrossSlotStart(line, crossSlotSize, crossMargins, alignment, guideOffset);
 
       const physicalSlot: BoundsRect =

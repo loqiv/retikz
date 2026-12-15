@@ -1,3 +1,4 @@
+import type { IRChild } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
 import { flexLayoutProvider, gridLayoutProvider } from '@retikz/layout';
@@ -7,6 +8,13 @@ import type { BlockPart } from '@retikz/standard/block';
 import { RetikzStandardError, RetikzStandardErrorCode, surfaceProvider } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbedAdapter } from '@retikz/vanilla';
+
+const BLOCK_PROVIDER_ROOTS = blockProviders.map(provider => provider.key);
+const BLOCK_PROVIDERS = [...blockProviders, surfaceProvider, flexLayoutProvider, gridLayoutProvider, pathClipProvider];
+const STATIC_BLOCK_PROVIDER_DEPENDENCIES = {
+  roots: BLOCK_PROVIDER_ROOTS,
+  providers: BLOCK_PROVIDERS,
+};
 
 /**
  * 将通用结构块（`BlockPart`）输入下沉为 Standard Block 持久化节点的 Vanilla 嵌入适配器
@@ -39,27 +47,45 @@ export const blockInputEmbedAdapter: InputEmbedAdapter<BlockPart<InputChild>> = 
       return children.push(child) - 1;
     });
 
+    if (children.length === 0) {
+      const emptyNode = createBlock(
+        mapBlockChildren(slots, (): IRChild => {
+          throw new RetikzStandardError({
+            code: RetikzStandardErrorCode.AuthoringInvalid,
+            message: 'Unexpected child slot during empty Block lowering.',
+            details: { type: part.type },
+          });
+        }),
+      );
+      return {
+        node: emptyNode,
+        providerDependencies: STATIC_BLOCK_PROVIDER_DEPENDENCIES,
+      };
+    }
+
     const normalized = context.normalizeChildren(children);
     const node = createBlock(mapBlockChildren(slots, index => normalized.children[index]));
+    const childRoots = normalized.providerDependencies.roots;
+    const childProviders = normalized.providerDependencies.providers;
 
     return {
       node,
-      providerDependencies: {
-        roots: [...blockProviders.map(provider => provider.key), ...normalized.providerDependencies.roots],
-        providers: [
-          ...blockProviders,
-          surfaceProvider,
-          flexLayoutProvider,
-          gridLayoutProvider,
-          pathClipProvider,
-          ...normalized.providerDependencies.providers,
-        ],
-      },
-      runtimeInputs: normalized.runtimeInputs?.map(binding => ({
-        ...binding,
-        path: [...paths[Number(binding.path[0])], ...binding.path.slice(1)],
-      })),
-      authoringSites: normalized.authoringSites,
+      providerDependencies:
+        childRoots.length === 0 && childProviders.length === 0
+          ? STATIC_BLOCK_PROVIDER_DEPENDENCIES
+          : {
+              roots: [...BLOCK_PROVIDER_ROOTS, ...childRoots],
+              providers: [...BLOCK_PROVIDERS, ...childProviders],
+            },
+      ...(normalized.runtimeInputs?.length
+        ? {
+            runtimeInputs: normalized.runtimeInputs.map(binding => ({
+              ...binding,
+              path: [...paths[Number(binding.path[0])], ...binding.path.slice(1)],
+            })),
+          }
+        : {}),
+      ...(normalized.authoringSites.length === 0 ? {} : { authoringSites: normalized.authoringSites }),
     };
   },
 };

@@ -7,7 +7,7 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardArrayEmbedKind } from '../constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, createCellCollector } from './cell';
+import { createCellCollector, resolveDataCellDependencies } from './cell';
 
 type ArrayAuthorInput<TSource> = TSource extends { items: Array<unknown> }
   ? Omit<TSource, 'namespace' | 'type' | 'items'> & { items: Array<string | InputCell<IRArrayCell>> }
@@ -38,18 +38,20 @@ export const arrayInputEmbedAdapter: InputEmbedAdapter<InputArray> = {
     if (props.data !== undefined)
       return {
         node: createArray({ namespace: STANDARD_NAMESPACE, type: StandardType.Array, ...props }),
-        providerDependencies: dataCellDependencies,
+        providerDependencies: resolveDataCellDependencies(arrayProvider, props.dataExpand),
       };
 
     const { items, ...input } = props;
     const normalized = createCellCollector(context, arrayProvider);
+    const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
+    normalized.flush();
 
     return {
       node: createArray({
         namespace: STANDARD_NAMESPACE,
         type: StandardType.Array,
         ...input,
-        items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
+        items: normalizedItems,
       }),
       providerDependencies: normalized.providerDependencies,
       ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),

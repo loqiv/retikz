@@ -180,20 +180,16 @@ export const compileRibbonPath = (
     round: context.round,
   });
 
-  const labels = labelsOf(ribbon.label, context);
-  const samples = materializedSamples(
-    segments,
-    totalLength,
-    labels,
-    widthAt,
-    endpointAxes,
-    ribbon.align,
-    context.round,
-  );
+  const labels = ribbon.label === undefined ? [] : labelsOf(ribbon.label, context);
+  const samples =
+    labels.length === 0
+      ? []
+      : materializedSamples(segments, totalLength, labels, widthAt, endpointAxes, ribbon.align, context.round);
   const result = resultOf(ribbon, outline, context, labels, samples);
+  if (ribbon.start.label === undefined && ribbon.end.label === undefined) return result;
   const endpointLabels = context.emitBoundaryLabels([
-    ...endpointLabelInput('start', ribbon.start, outline.start),
-    ...endpointLabelInput('end', ribbon.end, outline.end),
+    ...(ribbon.start.label === undefined ? [] : endpointLabelInput('start', ribbon.start, outline.start)),
+    ...(ribbon.end.label === undefined ? [] : endpointLabelInput('end', ribbon.end, outline.end)),
   ]);
 
   return { ...result, primitives: [...result.primitives, ...endpointLabels] };

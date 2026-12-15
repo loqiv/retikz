@@ -51,33 +51,59 @@ const isBodyDrawing = (row: FunctionBodyItem<ReactElement>): row is ReactElement
 const convertBodyItems = (
   items: ReadonlyArray<FunctionBodyItem<ReactElement>>,
   prefix: string,
-): Array<FunctionBodyItem<InputChild>> =>
-  items.flatMap<FunctionBodyItem<InputChild>>((row, index) =>
-    isBodyDrawing(row) ? convertReactToInputScene(row, { embedIdPrefix: `${prefix}:${index}` }).children : [row],
-  );
+): ReadonlyArray<FunctionBodyItem<InputChild>> => {
+  let hasDrawing = false;
+  for (const row of items) {
+    if (isBodyDrawing(row)) {
+      hasDrawing = true;
+      break;
+    }
+  }
+  if (!hasDrawing) return items as ReadonlyArray<FunctionBodyItem<InputChild>>;
+
+  const result: Array<FunctionBodyItem<InputChild>> = [];
+  for (let index = 0; index < items.length; index++) {
+    const row = items[index];
+    if (isBodyDrawing(row)) {
+      result.push(...convertReactToInputScene(row, { embedIdPrefix: `${prefix}:${index}` }).children);
+    } else {
+      result.push(row);
+    }
+  }
+  return result;
+};
 
 /**
  * 预处理 `FunctionBlock` 与 `LogicBlock` 的 `body` 属性，递归转换数组或分组子区中嵌入的 React 绘图元素
- * @description 当 `body` 省略或为纯字符串时直接原样透传
+ * @description 当 `body` 省略、为纯字符串或不含任何 React 绘图元素时直接原样透传
  * @param props 组件元素上声明的原始属性对象
  * @param context 当前嵌入节点的场景收集上下文
  * @returns 替换嵌入式 React 元素为标准场景子节点后的属性对象
  */
 const createBodyEmbedProps = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
   const mapped = mapReactItemKey(props);
-  const { body, ...rest } = mapped as { body?: FunctionBody<ReactElement> };
+  const body = (mapped as { body?: FunctionBody<ReactElement> }).body;
   if (body === undefined || typeof body === 'string') return mapped;
-  if (Array.isArray(body)) return { ...rest, body: convertBodyItems(body, `${context.id}:body`) };
+  if (Array.isArray(body)) {
+    const converted = convertBodyItems(body, `${context.id}:body`);
+    return converted === (body as ReadonlyArray<FunctionBodyItem<InputChild>>)
+      ? mapped
+      : { ...mapped, body: converted };
+  }
 
-  return {
-    ...rest,
-    body: {
-      sections: body.sections.map((section, sectionIndex) => ({
-        ...section,
-        items: convertBodyItems(section.items, `${context.id}:body:${sectionIndex}`),
-      })),
-    },
-  };
+  let changed = false;
+  const sections = [];
+  for (let sectionIndex = 0; sectionIndex < body.sections.length; sectionIndex++) {
+    const section = body.sections[sectionIndex];
+    const converted = convertBodyItems(section.items, `${context.id}:body:${sectionIndex}`);
+    if (converted === (section.items as ReadonlyArray<FunctionBodyItem<InputChild>>)) {
+      sections.push(section);
+    } else {
+      changed = true;
+      sections.push({ ...section, items: converted });
+    }
+  }
+  return changed ? { ...mapped, body: { sections } } : mapped;
 };
 
 /**

@@ -1,5 +1,5 @@
-import type { CompositeCompileContext, CompositeCompileResult, LayoutChildResult } from '@retikz/core';
-import { LayoutAxisProposalKind } from '@retikz/core';
+import type { CompositeCompileContext, CompositeEvaluationResult, LayoutChildResult } from '@retikz/core';
+import { LayoutAxisProposalKind, naturalLayoutProposal } from '@retikz/core';
 import type { IRTrackLayoutTrack, LayoutProbeChild, TrackFlowItem, TrackFlowPlan } from '@retikz/layout';
 import {
   LayoutAlignment,
@@ -81,6 +81,23 @@ const trackFlowPlanOf = (
     ...(options.availableMainSize === undefined ? {} : { availableMainSize: options.availableMainSize }),
   });
 
+/** 仅按自然约束探测子项宽高，避免为不读取 minimum 的样本与刻度运行双探测 */
+const measureNaturalSlotSize = (
+  context: CompositeCompileContext,
+  child: LayoutProbeChild,
+): Readonly<{ width: number; height: number }> => {
+  const probed = context.measureChild(child, naturalLayoutProposal, 'both');
+  if (probed.kind === 'failed') return context.raise(probed.failure);
+  if (probed.result.axis !== 'both') {
+    throw new RetikzStandardError({
+      code: RetikzStandardErrorCode.PipelineInvariant,
+      message: 'Expected both-axis contribution while measuring Legend child',
+      details: { axis: probed.result.axis },
+    });
+  }
+  return { width: probed.result.width, height: probed.result.height };
+};
+
 /**
  * 编译连续色带形态的图例，完成样本与刻度测量、坐标归一化、最终放置及产物构建
  * @param node 已解析默认值的连续图例配置
@@ -91,7 +108,7 @@ const trackFlowPlanOf = (
 const compileLegendRamp = (
   node: CanonicalLegend,
   context: CompositeCompileContext,
-): CompositeCompileResult<LegendRampArtifact> => {
+): CompositeEvaluationResult<LegendRampArtifact> => {
   if (node.content.kind !== LegendContentKind.Ramp) {
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.PipelineInvariant,
@@ -103,8 +120,12 @@ const compileLegendRamp = (
   const ramp = node.content;
   const titleHandle = node.title === undefined ? undefined : context.selectSourceChild(['title']);
   const sampleHandle = context.selectSourceChild(['content', 'sample']);
-  const titleMeasured = titleHandle === undefined ? undefined : measureLayoutChild(context, titleHandle);
-  const sampleMeasured = measureLayoutChild(context, sampleHandle);
+  const needsTitleWidth =
+    titleHandle !== undefined &&
+    node.size.x.kind !== LayoutAxisSizeKind.Fixed &&
+    context.proposal.x.kind !== LayoutAxisProposalKind.Exact;
+  const titleMeasured = needsTitleWidth ? measureLayoutChild(context, titleHandle) : undefined;
+  const sampleNatural = measureNaturalSlotSize(context, sampleHandle);
   const measuredTicks = ramp.ticks.map((tick, sourceIndex) => {
     const labelHandle =
       tick.label === undefined ? undefined : context.selectSourceChild(['content', 'ticks', sourceIndex, 'label']);
@@ -112,11 +133,11 @@ const compileLegendRamp = (
       key: tick.key,
       sourceIndex,
       offset: tick.offset,
-      ...(labelHandle === undefined ? {} : { labelHandle, label: measureLayoutChild(context, labelHandle).natural }),
+      ...(labelHandle === undefined ? {} : { labelHandle, label: measureNaturalSlotSize(context, labelHandle) }),
     };
   });
 
-  const localStructure = createLegendRampStructure(ramp, sampleMeasured.natural, measuredTicks);
+  const localStructure = createLegendRampStructure(ramp, sampleNatural, measuredTicks);
   const padding = node.padding;
   const paddingX = paddingAxisSize(padding, 'x');
   const paddingY = paddingAxisSize(padding, 'y');
@@ -124,6 +145,9 @@ const compileLegendRamp = (
   const titleX = titleAxisProfile(titleMeasured, 'x');
   const bodyX = { minimum: localStructure.bounds.width, natural: localStructure.bounds.width };
   const allocationWidth = resolveAxis(node, context, 'x', rootProfile(titleX, bodyX, paddingX, 0, false));
+  if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x') {
+    return { kind: 'contribution', contribution: { axis: 'x', width: allocationWidth } };
+  }
   const contentWidth = Math.max(0, allocationWidth - paddingX);
   const titleResult = finalTitleProbe(context, titleHandle, contentWidth);
   const titleHeight = titleResult?.slotSize.height ?? 0;
@@ -135,6 +159,15 @@ const compileLegendRamp = (
     'y',
     rootProfile({ minimum: titleHeight, natural: titleHeight }, bodyY, paddingY, effectiveTitleGap, true),
   );
+  if (context.evaluation.kind === 'contribution') {
+    return {
+      kind: 'contribution',
+      contribution:
+        context.evaluation.axis === 'y'
+          ? { axis: 'y', height: allocationHeight }
+          : { axis: 'both', width: allocationWidth, height: allocationHeight },
+    };
+  }
 
   const allocation = Object.freeze({ x: 0, y: 0, width: allocationWidth, height: allocationHeight });
   const contentBounds = contentRectOf(allocation, padding);
@@ -221,7 +254,7 @@ const compileLegendRamp = (
 export const compileLegend = (
   sourceLegend: IRLegend,
   context: CompositeCompileContext,
-): CompositeCompileResult<LegendArtifact> => {
+): CompositeEvaluationResult<LegendArtifact> => {
   const node = resolveLegend(sourceLegend);
   context = context.withScope(node);
   if (node.content.kind === LegendContentKind.Ramp) return compileLegendRamp(node, context);
@@ -266,6 +299,9 @@ export const compileLegend = (
       const formedMain = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'x');
       allocationWidth = resolveAxis(node, context, 'x', rootProfile(titleX, formedMain, paddingX, 0, false));
     }
+    if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x') {
+      return { kind: 'contribution', contribution: { axis: 'x', width: allocationWidth } };
+    }
 
     const contentWidth = Math.max(0, allocationWidth - paddingX);
     titleResult = finalTitleProbe(context, titleHandle, contentWidth);
@@ -309,6 +345,18 @@ export const compileLegend = (
       const reconciled = resolveAxis(node, context, 'x', rootProfile(titleX, reconciledCross, paddingX, 0, false));
       allocationWidth = Math.max(allocationWidth, reconciled);
     }
+  }
+
+  if (context.evaluation.kind === 'contribution') {
+    return {
+      kind: 'contribution',
+      contribution:
+        context.evaluation.axis === 'x'
+          ? { axis: 'x', width: allocationWidth }
+          : context.evaluation.axis === 'y'
+            ? { axis: 'y', height: allocationHeight }
+            : { axis: 'both', width: allocationWidth, height: allocationHeight },
+    };
   }
 
   const allocation = Object.freeze({ x: 0, y: 0, width: allocationWidth, height: allocationHeight });

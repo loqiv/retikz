@@ -1,6 +1,6 @@
 import type { IRPosition, PathCommand } from '@retikz/core';
 
-import { segmentsFromCommands } from '../centerline';
+import { assertValidOpenBoundary } from '../centerline';
 import { commandBoundsPoints, reverseCommands } from '../commands';
 
 /**
@@ -18,8 +18,8 @@ export const boundaryOutlineCommands = ({
   upper: ReadonlyArray<PathCommand>;
   lower: ReadonlyArray<PathCommand>;
 }): { commands: Array<PathCommand>; points: Array<IRPosition> } => {
-  segmentsFromCommands({ commands: upper, source: 'upper boundary' });
-  segmentsFromCommands({ commands: lower, source: 'lower boundary' });
+  assertValidOpenBoundary(upper, 'upper boundary');
+  assertValidOpenBoundary(lower, 'lower boundary');
   const reversed = reverseCommands(lower);
   const first = reversed[0];
   const commands: Array<PathCommand> = [...upper];

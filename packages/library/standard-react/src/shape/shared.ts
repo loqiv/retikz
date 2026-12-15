@@ -6,5 +6,19 @@ import { EVENT_PROP_TO_NAME, mapReactItemKey } from '@retikz/react';
  * @param props 图形组件上声明的原始属性对象
  * @returns 移除交互事件处理器后用于交由图形适配器降级的纯数据属性对象
  */
-export const shapeEmbedProps = (props: Readonly<Record<string, unknown>>): unknown =>
-  mapReactItemKey(Object.fromEntries(Object.entries(props).filter(([key]) => !(key in EVENT_PROP_TO_NAME))));
+export const shapeEmbedProps = (props: Readonly<Record<string, unknown>>): unknown => {
+  let hasEventProp = false;
+  for (const key in props) {
+    if (Object.hasOwn(props, key) && key in EVENT_PROP_TO_NAME) {
+      hasEventProp = true;
+      break;
+    }
+  }
+  if (!hasEventProp) return mapReactItemKey(props);
+
+  const filtered: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(props)) {
+    if (!(key in EVENT_PROP_TO_NAME)) filtered[key] = value;
+  }
+  return mapReactItemKey(filtered);
+};

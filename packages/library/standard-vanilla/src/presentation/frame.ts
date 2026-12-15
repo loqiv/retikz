@@ -6,7 +6,14 @@ import {
   RetikzStandardErrorCode,
 } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
-import type { InputChild, InputEmbed, InputEmbedAdapter, InputEmbedContribution, InputNode } from '@retikz/vanilla';
+import type {
+  InputChild,
+  InputEmbed,
+  InputEmbedAdapter,
+  InputEmbedAuthoringSite,
+  InputEmbedContribution,
+  InputNode,
+} from '@retikz/vanilla';
 
 import { standardFrameEmbedKind } from '../constants';
 
@@ -74,16 +81,18 @@ export const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame> = {
     }
 
     const normalizedChildren = normalizeChildren(children);
-    if (!normalizedChildren.children.every(isFrameNode)) {
-      throw new RetikzStandardError({
-        code: RetikzStandardErrorCode.AuthoringInvalid,
-        message: 'Standard Frame only accepts direct Node children.',
-        details: { childCount: normalizedChildren.children.length },
-      });
+    for (const child of normalizedChildren.children) {
+      if (!isFrameNode(child)) {
+        throw new RetikzStandardError({
+          code: RetikzStandardErrorCode.AuthoringInvalid,
+          message: 'Standard Frame only accepts direct Node children.',
+          details: { childCount: normalizedChildren.children.length },
+        });
+      }
     }
 
-    const frameChildren = normalizedChildren.children.filter(isFrameNode);
-    const sites = [...normalizedChildren.authoringSites];
+    const frameChildren = normalizedChildren.children as Array<FrameNode>;
+    let mutableSites: Array<InputEmbedAuthoringSite> | undefined;
     const normalizeHeader = (header: InputFrame['title'], field: 'title' | 'description') => {
       if (header === undefined || !('type' in header)) return header;
       const normalized = normalizeChildren([header]);
@@ -94,7 +103,10 @@ export const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame> = {
           message: `Frame ${field} requires exactly one text-bearing Node.`,
           details: { header: field },
         });
-      sites.push(...normalized.authoringSites);
+      if (normalized.authoringSites.length > 0) {
+        mutableSites ??= [...normalizedChildren.authoringSites];
+        mutableSites.push(...normalized.authoringSites);
+      }
       const { type, position, aliasIds, text, ...properties } = node;
       void type;
       void position;
@@ -103,6 +115,7 @@ export const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame> = {
     };
     const title = normalizeHeader(sourceTitle, 'title');
     const description = normalizeHeader(sourceDescription, 'description');
+    const sites = mutableSites ?? normalizedChildren.authoringSites;
 
     return {
       node: createFrame({

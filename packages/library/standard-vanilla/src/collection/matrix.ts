@@ -7,7 +7,7 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardMatrixEmbedKind } from '../constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, createCellCollector } from './cell';
+import { createCellCollector, resolveDataCellDependencies } from './cell';
 
 /**
  * 矩阵（Matrix）组件的 Vanilla 输入类型，沿用 `IRMatrix` 的全部配置并省略由适配器补齐的 `namespace` 与 `type`
@@ -62,20 +62,21 @@ export const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix> = {
     if (props.data !== undefined)
       return {
         node: createMatrix({ namespace: STANDARD_NAMESPACE, type: StandardType.Matrix, ...props }),
-        providerDependencies: {
-          roots: [matrixProvider.key, ...dataCellDependencies.roots],
-          providers: [matrixProvider, ...dataCellDependencies.providers],
-        },
+        providerDependencies: resolveDataCellDependencies(matrixProvider, props.dataExpand),
       };
 
     const { items, ...input } = props;
     const normalized = createCellCollector(context, matrixProvider);
+    const normalizedItems = items.map((row, r) =>
+      row.map((cell, c) => normalized.normalize(cell, () => ['items', r, c])),
+    );
+    normalized.flush();
     return {
       node: createMatrix({
         namespace: STANDARD_NAMESPACE,
         type: StandardType.Matrix,
         ...input,
-        items: items.map((row, r) => row.map((cell, c) => normalized.normalize(cell, ['items', r, c]))),
+        items: normalizedItems,
       }),
       providerDependencies: normalized.providerDependencies,
       ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),

@@ -7,7 +7,7 @@ import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
 import { standardQueueEmbedKind } from '../constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, createCellCollector } from './cell';
+import { createCellCollector, resolveDataCellDependencies } from './cell';
 
 /**
  * 队列（Queue）组件的 Vanilla 输入类型，沿用 `IRQueue` 的全部配置并省略由适配器补齐的 `namespace` 与 `type`
@@ -61,21 +61,20 @@ export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
     if (props.data !== undefined)
       return {
         node: createQueue({ namespace: STANDARD_NAMESPACE, type: StandardType.Queue, ...props }),
-        providerDependencies: {
-          roots: [queueProvider.key, ...dataCellDependencies.roots],
-          providers: [queueProvider, ...dataCellDependencies.providers],
-        },
+        providerDependencies: resolveDataCellDependencies(queueProvider, props.dataExpand),
       };
 
     const { items, ...input } = props;
     const normalized = createCellCollector(context, queueProvider);
+    const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
+    normalized.flush();
 
     return {
       node: createQueue({
         namespace: STANDARD_NAMESPACE,
         type: StandardType.Queue,
         ...input,
-        items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
+        items: normalizedItems,
       }),
       providerDependencies: normalized.providerDependencies,
       ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),

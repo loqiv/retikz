@@ -35,13 +35,16 @@ type ShapeProperties<TSource> = TSource extends object ? Omit<TSource, 'namespac
 export const normalizeShapeInput = <TSource>(
   input: InputShape<TSource> & { id?: string },
 ): ShapeProperties<TSource> => {
-  const properties = { ...input, arrow: normalizePathArrow(input.arrow) };
-  return Object.fromEntries(
-    Object.entries(properties)
-      .filter(([, value]) => value !== undefined)
-      .map(([key, value]) => [
-        key,
-        key === 'center' || key === 'corner1' || key === 'corner2' ? parseTargetSugar(value as InputTarget) : value,
-      ]),
-  ) as ShapeProperties<TSource>;
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
+    if (value === undefined) continue;
+    if (key === 'arrow') {
+      const arrow = normalizePathArrow(value as InputPath['arrow']);
+      if (arrow !== undefined) result.arrow = arrow;
+      continue;
+    }
+    result[key] =
+      key === 'center' || key === 'corner1' || key === 'corner2' ? parseTargetSugar(value as InputTarget) : value;
+  }
+  return result as ShapeProperties<TSource>;
 };

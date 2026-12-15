@@ -7,7 +7,7 @@ import type { FC, ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
 import type { LayoutEmbeddableComponent } from '../_shared';
-import { flattenLayoutChildren } from '../_shared';
+import { visitLayoutChildren } from '../_shared';
 import { LayoutDisplayName } from '../display-name';
 import type { TrackLayoutItemProps, TrackLayoutSlotProps } from '../layout-item';
 import { TrackLayoutItem, TrackLayoutSlot } from '../layout-item';
@@ -44,12 +44,10 @@ const collectTrackItemSlots = (
   itemIndex: number,
   context: ReactInputEmbedContext,
 ): Array<InputTrackLayoutSlot> => {
-  const rawNodes = flattenLayoutChildren(itemChildren);
   const slots: Array<InputTrackLayoutSlot> = [];
-  let hasNonNullSlot = false;
+  let nonNullCount = 0;
 
-  for (const [slotIndex, slotNode] of rawNodes.entries()) {
-    const embedIdPrefix = `${context.id}:items:${itemIndex}:slots:${slotIndex}`;
+  visitLayoutChildren(itemChildren, (slotNode, slotIndex) => {
     if (isValidElement(slotNode) && slotNode.type === TrackLayoutSlot) {
       const slotProps = (slotNode as ReactElement<TrackLayoutSlotProps>).props;
       const hasChildren = slotProps.children !== undefined;
@@ -64,22 +62,29 @@ const collectTrackItemSlots = (
 
       if (!hasChildren && !hasIr) {
         slots.push(slotProps.justify === undefined ? null : { child: null, justify: slotProps.justify });
-        continue;
+        return;
       }
 
-      hasNonNullSlot = true;
+      nonNullCount += 1;
       const childInput = hasIr
         ? slotProps.ir
-        : resolveSingleSlotChild(slotProps.children, embedIdPrefix, itemIndex, slotIndex);
+        : resolveSingleSlotChild(
+            slotProps.children,
+            `${context.id}:items:${itemIndex}:slots:${slotIndex}`,
+            itemIndex,
+            slotIndex,
+          );
       slots.push(slotProps.justify === undefined ? childInput : { child: childInput, justify: slotProps.justify });
-      continue;
+      return;
     }
 
-    hasNonNullSlot = true;
-    slots.push(resolveSingleSlotChild(slotNode, embedIdPrefix, itemIndex, slotIndex));
-  }
+    nonNullCount += 1;
+    slots.push(
+      resolveSingleSlotChild(slotNode, `${context.id}:items:${itemIndex}:slots:${slotIndex}`, itemIndex, slotIndex),
+    );
+  });
 
-  if (slots.length === 0 || !hasNonNullSlot) {
+  if (slots.length === 0 || nonNullCount === 0) {
     throw new RetikzLayoutError({
       code: RetikzLayoutErrorCode.AuthoringInvalid,
       message: 'TrackLayoutItem must contain at least one non-empty slot',
@@ -95,7 +100,8 @@ const createTrackLayoutInput = (props: Readonly<Record<string, unknown>>, contex
   const { authoring: _authoring, children, ...input } = mapReactItemKey(props as TrackLayoutProps);
   void _authoring;
 
-  const collected: Array<InputTrackLayoutItem> = flattenLayoutChildren(children).map((child, itemIndex) => {
+  const collected: Array<InputTrackLayoutItem> = [];
+  visitLayoutChildren(children, (child, itemIndex) => {
     if (!isValidElement(child) || child.type !== TrackLayoutItem) {
       throw new RetikzLayoutError({
         code: RetikzLayoutErrorCode.AuthoringInvalid,
@@ -106,12 +112,12 @@ const createTrackLayoutInput = (props: Readonly<Record<string, unknown>>, contex
 
     const itemProps = (child as ReactElement<TrackLayoutItemProps>).props;
     const { children: itemChildren, itemKey, ...rest } = itemProps;
-    return {
+    collected.push({
       ...rest,
       kind: LayoutItemKind.Track,
       ...(itemKey === undefined ? {} : { key: itemKey }),
       slots: collectTrackItemSlots(itemChildren, itemIndex, context),
-    };
+    });
   });
 
   return { ...input, children: collected } satisfies TrackLayoutOptions;

@@ -6,7 +6,12 @@ import type {
   LayoutAxisProposal,
   LayoutChildResult,
 } from '@retikz/core';
-import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension, LayoutIntrinsicMode } from '@retikz/core';
+import {
+  BuiltinLayoutAlignmentGuideName,
+  LayoutAlignmentGuideDimension,
+  LayoutAxisProposalKind,
+  LayoutIntrinsicMode,
+} from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
 import { resolveLayoutGuides } from '../_guides';
@@ -246,21 +251,27 @@ const resolveOverlayAxisSize = (
   const startPadding = axis === 'x' ? node.padding.left : node.padding.top;
   const endPadding = axis === 'x' ? node.padding.right : node.padding.bottom;
   const measureDemand = axis === 'x' ? measureOverlayWidthDemand : measureOverlayHeightDemand;
+  const needsMinimum =
+    proposal.kind === LayoutAxisProposalKind.Intrinsic && proposal.mode === LayoutIntrinsicMode.Minimum;
 
   return resolveLayoutAxisSize({
     axis,
     policy,
     proposal,
-    minimumContribution: compensatedLayoutSum([
-      startPadding,
-      measureDemand(state, includedMeasured, LayoutIntrinsicMode.Minimum),
-      endPadding,
-    ]),
-    naturalContribution: compensatedLayoutSum([
-      startPadding,
-      measureDemand(state, includedMeasured, LayoutIntrinsicMode.Natural),
-      endPadding,
-    ]),
+    minimumContribution: needsMinimum
+      ? compensatedLayoutSum([
+          startPadding,
+          measureDemand(state, includedMeasured, LayoutIntrinsicMode.Minimum),
+          endPadding,
+        ])
+      : 0,
+    naturalContribution: needsMinimum
+      ? 0
+      : compensatedLayoutSum([
+          startPadding,
+          measureDemand(state, includedMeasured, LayoutIntrinsicMode.Natural),
+          endPadding,
+        ]),
   }).allocationSize;
 };
 

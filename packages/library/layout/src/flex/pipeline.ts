@@ -31,6 +31,7 @@ import {
   rectAxis,
   replayPlacedChildren,
   requiredSourceChildProbe,
+  resolveKnownLayoutAxisSize,
   resolveKnownLayoutContribution,
   resolveLayoutAxisSize,
   resolveOutgoingPlacedGuide,
@@ -147,6 +148,12 @@ export function compileFlexLayout(
       ? finiteCrossLimit
       : undefined;
 
+  const onlyMainMinimumContribution =
+    context.evaluation.kind === 'contribution' &&
+    context.evaluation.axis === axes.main &&
+    mainProposal.kind === LayoutAxisProposalKind.Intrinsic &&
+    mainProposal.mode === LayoutIntrinsicMode.Minimum;
+
   const measured = createEffectiveLayoutItems(node.children).map((authored, sourceIndex): MeasuredFlexItem => {
     const crossMargins = crossMarginsOf(authored.margin, axes.cross);
     const alignment = authored.alignSelf ?? node.alignItems;
@@ -170,12 +177,14 @@ export function compileFlexLayout(
       );
     const flexBaseSlot =
       authored.basis === 'content'
-        ? measureLayoutAxis(
-            context,
-            sourceIndex,
-            physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Natural), crossBasis),
-            axes.main,
-          )
+        ? onlyMainMinimumContribution
+          ? 0
+          : measureLayoutAxis(
+              context,
+              sourceIndex,
+              physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Natural), crossBasis),
+              axes.main,
+            )
         : authored.basis;
     const effectiveMin =
       authored.min ?? (authored.max !== undefined && childMinimum > authored.max ? authored.max : childMinimum);
@@ -225,11 +234,27 @@ export function compileFlexLayout(
     naturalContribution: mainNaturalContent,
   }).allocationSize;
 
-  if (context.evaluation.kind === 'contribution' && context.evaluation.axis === axes.main)
-    return {
-      kind: 'contribution',
-      contribution: axes.main === 'x' ? { axis: 'x', width: mainAllocation } : { axis: 'y', height: mainAllocation },
-    };
+  const knownCrossAllocation = resolveKnownLayoutAxisSize({
+    axis: axes.cross,
+    policy: crossPolicy,
+    proposal: crossProposal,
+  });
+
+  if (context.evaluation.kind === 'contribution') {
+    if (context.evaluation.axis === axes.main) {
+      return {
+        kind: 'contribution',
+        contribution: axes.main === 'x' ? { axis: 'x', width: mainAllocation } : { axis: 'y', height: mainAllocation },
+      };
+    }
+    if (knownCrossAllocation !== undefined) {
+      return createLayoutContributionResult(
+        context,
+        axes.main === 'x' ? mainAllocation : knownCrossAllocation,
+        axes.main === 'y' ? mainAllocation : knownCrossAllocation,
+      );
+    }
+  }
 
   // 3. 按主轴内容区分行并分配主轴槽位，执行交叉轴测量与容器交叉轴尺寸裁决
   const preliminaryAllocation: BoundsRect =
@@ -276,62 +301,82 @@ export function compileFlexLayout(
         ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural)
         : boundedAxisProposal(finiteCrossLimit),
     );
-  const crossResults = measured.map((item, sourceIndex) => {
+  const hasBaselineItem = measured.some(item => {
     const alignment = item.authored.alignSelf ?? node.alignItems;
-    if (
-      alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
-      alignment === LayoutAlignmentWithBaseline.LastBaseline
-    ) {
-      const full = requiredSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
-      return { size: slotSizeOn(full, axes.cross), full };
-    }
-    return {
-      size: measureLayoutAxis(context, item.sourceIndex, crossProposalFor(sourceIndex), axes.cross),
-      full: undefined,
-    };
-  });
-
-  lineStates.forEach(line => {
-    const metrics = resolveFlexLineCrossMetrics(
-      line.itemIndexes.map(index => {
-        const item = measured[index];
-        const result = crossResults[index];
-        const margins = crossMarginsOf(item.authored.margin, axes.cross);
-        const alignment = item.authored.alignSelf ?? node.alignItems;
-        return {
-          slotSize: result.size,
-          marginStart: margins.start,
-          marginEnd: margins.end,
-          alignment,
-          firstBaselineOffset:
-            result.full === undefined
-              ? undefined
-              : structuralGuideOffsetOf(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.FirstBaseline).offset,
-          lastBaselineOffset:
-            result.full === undefined
-              ? undefined
-              : structuralGuideOffsetOf(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.LastBaseline).offset,
-        };
-      }),
+    return (
+      alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline
     );
-    line.initialCrossSize = metrics.size;
-    line.finalCrossSize = metrics.size;
-    line.firstTarget = metrics.firstTarget;
-    line.lastTarget = metrics.lastTarget;
   });
+  const skipCrossMeasurement = lineStates.length <= 1 && knownCrossAllocation !== undefined && !hasBaselineItem;
+  const isLayoutEvaluation = context.evaluation.kind === 'layout';
 
-  const initialLineCrossTotal = compensatedLayoutSum([
-    ...lineStates.map(line => line.initialCrossSize),
-    crossGap * Math.max(0, lineStates.length - 1),
-  ]);
-  const crossContribution = compensatedLayoutSum([crossPadding.start, initialLineCrossTotal, crossPadding.end]);
-  const crossAllocation = resolveLayoutAxisSize({
-    axis: axes.cross,
-    policy: node.size[axes.cross],
-    proposal: crossProposal,
-    minimumContribution: crossContribution,
-    naturalContribution: crossContribution,
-  }).allocationSize;
+  const crossResults = skipCrossMeasurement
+    ? measured.map(() => ({ size: 0, full: undefined }))
+    : measured.map((item, sourceIndex) => {
+        const alignment = item.authored.alignSelf ?? node.alignItems;
+        const isBaseline =
+          alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+          alignment === LayoutAlignmentWithBaseline.LastBaseline;
+        if (isBaseline || (isLayoutEvaluation && alignment !== LayoutAlignment.Stretch)) {
+          const full = requiredSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
+          return { size: slotSizeOn(full, axes.cross), full };
+        }
+        return {
+          size: measureLayoutAxis(context, item.sourceIndex, crossProposalFor(sourceIndex), axes.cross),
+          full: undefined,
+        };
+      });
+
+  if (!skipCrossMeasurement) {
+    lineStates.forEach(line => {
+      const metrics = resolveFlexLineCrossMetrics(
+        line.itemIndexes.map(index => {
+          const item = measured[index];
+          const result = crossResults[index];
+          const margins = crossMarginsOf(item.authored.margin, axes.cross);
+          const alignment = item.authored.alignSelf ?? node.alignItems;
+          return {
+            slotSize: result.size,
+            marginStart: margins.start,
+            marginEnd: margins.end,
+            alignment,
+            firstBaselineOffset:
+              result.full === undefined || alignment !== LayoutAlignmentWithBaseline.FirstBaseline
+                ? undefined
+                : structuralGuideOffsetOf(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.FirstBaseline)
+                    .offset,
+            lastBaselineOffset:
+              result.full === undefined || alignment !== LayoutAlignmentWithBaseline.LastBaseline
+                ? undefined
+                : structuralGuideOffsetOf(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.LastBaseline).offset,
+          };
+        }),
+      );
+      line.initialCrossSize = metrics.size;
+      line.finalCrossSize = metrics.size;
+      line.firstTarget = metrics.firstTarget;
+      line.lastTarget = metrics.lastTarget;
+    });
+  }
+
+  const initialLineCrossTotal = skipCrossMeasurement
+    ? 0
+    : compensatedLayoutSum([
+        ...lineStates.map(line => line.initialCrossSize),
+        crossGap * Math.max(0, lineStates.length - 1),
+      ]);
+  const crossAllocation =
+    knownCrossAllocation ??
+    (() => {
+      const crossContribution = compensatedLayoutSum([crossPadding.start, initialLineCrossTotal, crossPadding.end]);
+      return resolveLayoutAxisSize({
+        axis: axes.cross,
+        policy: node.size[axes.cross],
+        proposal: crossProposal,
+        minimumContribution: crossContribution,
+        naturalContribution: crossContribution,
+      }).allocationSize;
+    })();
 
   if (context.evaluation.kind === 'contribution')
     return createLayoutContributionResult(

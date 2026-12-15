@@ -82,6 +82,15 @@ export type HalfCircleMarkParams = ZodInfer<typeof HalfCircleMarkParamsSchema>;
 /** 校验并补齐默认值后的路径断口标记参数 */
 export type BreakMarkParams = ZodInfer<typeof BreakMarkParamsSchema>;
 
+const defaultParsedMarkParams = new WeakMap<ZodType, unknown>();
+
+const isEmptyObject = (value: JsonObject): boolean => {
+  for (const key in value) {
+    if (Object.hasOwn(value, key)) return false;
+  }
+  return true;
+};
+
 /**
  * 校验带参数路径标记的输入对象并补齐默认值
  * @template TParams 校验通过后的参数对象类型
@@ -92,8 +101,21 @@ export type BreakMarkParams = ZodInfer<typeof BreakMarkParamsSchema>;
  * @throws {RetikzExtensionError} 参数不符合 Schema 约束时抛出 `AuthoringInvalid` 错误，并在消息与详情中附带标记名及出错路径
  */
 export const parseMarkParams = <TParams>(markName: string, schema: ZodType<TParams>, params: JsonObject): TParams => {
+  const empty = isEmptyObject(params);
+  if (empty) {
+    const cached = defaultParsedMarkParams.get(schema);
+    if (cached !== undefined) return cached as TParams;
+  }
+
   const result = schema.safeParse(params);
-  if (result.success) return result.data;
+  if (result.success) {
+    if (empty) {
+      const value = result.data !== null && typeof result.data === 'object' ? Object.freeze(result.data) : result.data;
+      defaultParsedMarkParams.set(schema, value);
+      return value;
+    }
+    return result.data;
+  }
 
   const issue = result.error.issues.at(0);
   const pathSuffix = issue !== undefined && issue.path.length > 0 ? `.${issue.path.join('.')}` : '';
@@ -111,5 +133,6 @@ export const parseMarkParams = <TParams>(markName: string, schema: ZodType<TPara
  * @throws {RetikzExtensionError} 存在未声明参数键时抛出 `AuthoringInvalid` 错误
  */
 export const assertEmptyMarkParams = (markName: string, params: JsonObject): void => {
+  if (isEmptyObject(params)) return;
   parseMarkParams(markName, EmptyMarkParamsSchema, params);
 };
