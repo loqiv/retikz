@@ -7,7 +7,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 ## 先决定占位，再建立轨道
 
-轨道尺寸求解前，必须先确定每个子项占据哪些格子。由 <ApiSourceLink label="solveGridPlacements" path="packages/library/layout/src/grid/cell-placement.ts" startLine={85}>`solveGridPlacements`</ApiSourceLink> 按三阶段顺序占位：完整显式位置先按 `start`、`span` 与 `overlap` 策略保留区域；仅固定单轴的子项在另一轴寻找空位；其余完全自动项再按作者顺序和 `autoFlow` 扫描可用区域。
+轨道尺寸求解前，必须先确定每个子项占据哪些格子。由 <ApiSourceLink label="assignGridCells" path="packages/library/layout/src/grid/cell-placement.ts" startLine={93}>`assignGridCells`</ApiSourceLink> 按三阶段顺序占位：完整显式位置先按 `start`、`span` 与 `overlap` 策略保留区域；仅固定单轴的子项在另一轴寻找空位；其余完全自动项再按作者顺序和 `autoFlow` 扫描可用区域。
 
 当最终行列范围超出显式轨道列表时，<ApiSourceLink label="materializeGridTracks" path="packages/library/layout/src/grid/layout.ts" startLine={56}>`materializeGridTracks`</ApiSourceLink> 会用 `implicitColumn` 与 `implicitRow` 补齐缺失轨道。下图汇总了三阶段占位、隐式轨道补齐以及进入双轴求解前的准备顺序：
 

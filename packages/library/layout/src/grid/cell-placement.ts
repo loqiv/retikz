@@ -90,7 +90,7 @@ const firstOverlap = (candidate: OccupiedRect, occupied: ReadonlyArray<OccupiedR
  * @returns 包含最终列数、行数以及按作者顺序排列的子项放置结果
  * @throws 当显式定位子项在禁止重叠策略下发生冲突，或任意子项的轨道范围超出 `LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `RetikzLayoutError`（错误码 `PlacementInvalid`）
  */
-export const solveGridPlacements = (
+export const assignGridCells = (
   items: ReadonlyArray<GridPlacementItem>,
   options: GridPlacementOptions,
 ): GridPlacementResult => {

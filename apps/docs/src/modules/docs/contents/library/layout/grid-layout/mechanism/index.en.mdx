@@ -7,7 +7,7 @@ Read [Usage](/library/layout/grid-layout/usage) first. `GridLayout` registers as
 
 ## Resolve occupancy before materializing tracks
 
-Before sizing tracks, placement must determine which cells each item occupies. Calling <ApiSourceLink label="solveGridPlacements" path="packages/library/layout/src/grid/cell-placement.ts" startLine={85}>`solveGridPlacements`</ApiSourceLink> resolves placement in three passes: fully explicit positions reserve areas first according to `start`, `span`, and `overlap`; items locked on one axis scan along the free axis; remaining automatic items then search in authored order using `autoFlow`.
+Before sizing tracks, placement must determine which cells each item occupies. Calling <ApiSourceLink label="assignGridCells" path="packages/library/layout/src/grid/cell-placement.ts" startLine={93}>`assignGridCells`</ApiSourceLink> resolves placement in three passes: fully explicit positions reserve areas first according to `start`, `span`, and `overlap`; items locked on one axis scan along the free axis; remaining automatic items then search in authored order using `autoFlow`.
 
 When the resulting extent exceeds the explicit track lists, <ApiSourceLink label="materializeGridTracks" path="packages/library/layout/src/grid/layout.ts" startLine={56}>`materializeGridTracks`</ApiSourceLink> appends tracks from `implicitColumn` and `implicitRow`. The flow below shows how three-pass occupancy leads into implicit track materialization before two-axis sizing begins:
 
