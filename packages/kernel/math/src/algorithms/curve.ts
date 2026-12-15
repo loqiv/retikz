@@ -1,6 +1,6 @@
 import { DEFAULT_EPSILON } from '../constants';
 import type { Position, Vector2 } from '../primitives';
-import { alignAngleSweep, clamp, DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
+import { alignAngleSweep, DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
 
 const DEFAULT_CURVE_SAMPLE_COUNT = 32;
 
@@ -191,7 +191,8 @@ const catmullRomToCubic = (knots: Array<Position>, tension: number): Array<Cubic
   return segments;
 };
 
-const clampUnit = (value: number): number => clamp(value, 0, 1);
+// ⚡热路径避免跨模块 getter，保持 V8 直接内联
+const clampUnit = (value: number): number => Math.max(0, Math.min(1, value));
 
 const copyPoint = (pointValue: Position): Position => [pointValue[0], pointValue[1]];
 
