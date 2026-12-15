@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import type { ExternalDatasets, DataRecord, IRDataModel } from '@retikz/data';
 import type { IRPlot, PlotLineageRun } from '@retikz/plot';
 import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
@@ -17,8 +19,6 @@ import {
   compilePlotLineageFromProps,
   RetikzPlotReactErrorCode,
 } from '../src';
-
-// @vitest-environment jsdom
 import { renderMountedSvg } from './helpers/mounted-svg';
 
 type InputEmbeddablePlotComponent = {
@@ -416,14 +416,14 @@ describe('<Plot spec data> 薄包装', () => {
     expect(lineage).toBeUndefined();
   });
 
-  it('嵌入态默认使用 id 作为 DSL 数据集引用，显式 dataRef 可共享数据源', () => {
+  it('嵌入态默认使用 id 作为 DSL 数据集引用，显式 dataReference 可共享数据源', () => {
     const svg = renderMountedSvg(
       <Layout width={580} height={260}>
-        <Plot position={[0, 20]} id="leftPanel" dataRef="shared" rows={revenue} width={300} height={220}>
+        <Plot position={[0, 20]} id="leftPanel" dataReference="shared" rows={revenue} width={300} height={220}>
           <IntervalMark encodings={{ position: { x: { field: 'quarter' }, y: { field: 'value' } } }} />
           <PlotAxis dimension="x" />
         </Plot>
-        <Plot position={[320, 20]} id="rightPanel" dataRef="shared" rows={revenue} width={260} height={220}>
+        <Plot position={[320, 20]} id="rightPanel" dataReference="shared" rows={revenue} width={260} height={220}>
           <PathMark encodings={{ order: 'quarter', position: { x: { field: 'quarter' }, y: { field: 'value' } } }} />
           <PlotAxis dimension="x" />
         </Plot>

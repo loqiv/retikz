@@ -2,16 +2,16 @@ import type { IRGraphicStyle } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotPointMark } from '@retikz/plot';
-import { BuiltinPlotMark } from '@retikz/plot';
+import { PlotMark } from '@retikz/plot';
 
 import type { ChartMarkResolveContext } from '../../_chart/contract';
-import { isJsonObject, pointFieldMappingOf, requiredFieldOf } from './encoding';
-import type { IRPointProperties } from './schema';
+import { isJsonObject, requirePointFieldMapping, requireChartField } from './encoding';
+import type { IRChartPointProperties } from './schema';
 
 /** 将 Chart 字段映射下沉为 Plot 字段简写或具名尺度绑定 */
 const markEncodingOf = (encodings: JsonObject, name: string): string | { field: string; scale: string } | undefined => {
   if (!Object.hasOwn(encodings, name)) return undefined;
-  const mapping = pointFieldMappingOf(encodings[name], ['recipe', 'encodings', name]);
+  const mapping = requirePointFieldMapping(encodings[name], ['recipe', 'encodings', name]);
   return mapping.scale === undefined ? mapping.field : { field: mapping.field, scale: mapping.scale };
 };
 
@@ -40,7 +40,7 @@ export const mergeMarkProperties = <T extends { opacity?: IRGraphicStyle['opacit
 
 const pointVisualSlots = ['color', 'size', 'opacity', 'shape'] as const;
 
-const pointConstantPropertySlots: ReadonlyArray<keyof IRPointProperties> = [
+const pointConstantPropertySlots: ReadonlyArray<keyof IRChartPointProperties> = [
   'textColor',
   'fill',
   'stroke',
@@ -69,7 +69,7 @@ const pointConstantPropertySlots: ReadonlyArray<keyof IRPointProperties> = [
 ];
 
 /** Plot Point mark resolver 实际读取的 property slots */
-export const pointPropertySlots: ReadonlyArray<keyof IRPointProperties> = [
+export const pointPropertySlots: ReadonlyArray<keyof IRChartPointProperties> = [
   ...pointVisualSlots,
   ...pointConstantPropertySlots,
 ];
@@ -89,11 +89,11 @@ export const resolvePointMark = (
   properties: JsonObject,
   options: Readonly<{ coordinateView?: string }> = {},
 ): IRPlotPointMark => {
-  const x = requiredFieldOf(encodings, 'x', ['recipe', 'encodings', 'x']);
-  const y = requiredFieldOf(encodings, 'y', ['recipe', 'encodings', 'y']);
+  const x = requireChartField(encodings, 'x', ['recipe', 'encodings', 'x']);
+  const y = requireChartField(encodings, 'y', ['recipe', 'encodings', 'y']);
   const bindings: IRPlotPointMark['encodings'] = { position: { x: { field: x }, y: { field: y } } };
   const fixed: JsonObject = {};
-  const mark: IRPlotPointMark = { type: BuiltinPlotMark.Point, encodings: bindings, properties: fixed };
+  const mark: IRPlotPointMark = { type: PlotMark.Point, encodings: bindings, properties: fixed };
   if (options.coordinateView !== undefined) mark.coordinateView = options.coordinateView;
   for (const name of pointVisualSlots) {
     if (name === 'opacity') continue;

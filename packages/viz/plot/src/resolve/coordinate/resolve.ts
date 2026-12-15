@@ -16,10 +16,10 @@ import type {
   IRPlotChannel,
   IRPlotCoordinateOperation,
   IRPlotMark,
-  IRPlotPositionInput,
+  IRPlotPositionBinding,
   IRPlotScaleOperation,
 } from '../../schemas';
-import { BuiltinPlotMark, BuiltinPlotScale, PlotGuide } from '../../schemas';
+import { PlotMark, BuiltinPlotScale, PlotGuide } from '../../schemas';
 import type { PointPaddingResolution } from '../scale';
 import {
   assertBaselineScaleCompatible,
@@ -32,13 +32,13 @@ import {
   resolvePositionScaleContinuity,
   resolvePositionScalePolicy,
   resolvePositionMapping,
-  domainPaddingScaleOf,
+  createDomainPaddingScale,
 } from '../scale';
 import { intervalBoundConsumesRoleChannel, createRoleDataAccess } from './role-data';
 import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from './types';
 
 /** 查找当前 coordinate operation 对应的 definition，并集中报告未注册坐标系 */
-export const resolveCoordinateDefinition = (
+export const requireCoordinateDefinition = (
   operation: IRPlotCoordinateOperation,
   registry: CoordinateResolveContext['coordinateRegistry'],
 ): AnyCoordinateDefinition => {
@@ -112,8 +112,8 @@ const assertRequiredPositionChannels = (
 
   for (const mark of marks) {
     // interval：band / span bounds 需对应 encoding 位置通道；extent（字段区间）/ full（满域）从字段 / 坐标系取位置，豁免该角色
-    if (mark.type === BuiltinPlotMark.Interval) {
-      const encoding = (mark.encodings?.position ?? {}) as Record<string, IRPlotPositionInput | undefined>;
+    if (mark.type === PlotMark.Interval) {
+      const encoding = (mark.encodings?.position ?? {}) as Record<string, IRPlotPositionBinding | undefined>;
 
       for (const channel of required) {
         if (!intervalBoundConsumesRoleChannel(mark, channel)) continue;
@@ -172,7 +172,7 @@ export const resolveCoordinateFrame = (
     legendReserve,
     textMeasurer,
     resolveGuideTicks,
-    resolveVisibleGuideTicks,
+    sampleVisibleGuideTicks,
   } = context;
   const node = source;
   const rootDataView = createDataView(rows, model);
@@ -186,7 +186,7 @@ export const resolveCoordinateFrame = (
     throw new RetikzPlotError('plot: default coordinate view is not registered');
   }
 
-  const coordinateDefinition = resolveCoordinateDefinition(coordinateOperation, coordinateRegistry);
+  const coordinateDefinition = requireCoordinateDefinition(coordinateOperation, coordinateRegistry);
   const roles = coordinateDefinition.roles;
   const axisGuides = (node.guides ?? []).filter((guide): guide is IRPlotAxisGuide => guide.type === PlotGuide.Axis);
   const scaleByName = new Map(node.scales.map(scale => [scale.name, scale] as const));
@@ -426,7 +426,7 @@ export const resolveCoordinateFrame = (
         role,
         markPadding.mappingOf(group, () => {
           const effective = resolveBuiltinPositionOperation({ ...operation, domainPadding: undefined }, values, [0, 1]);
-          return domainPaddingScaleOf(
+          return createDomainPaddingScale(
             resolvePositionMapping(effective, values, [0, 1], {
               registry: scaleRegistry,
               channels: context.channels,
@@ -606,7 +606,7 @@ export const resolveCoordinateFrame = (
     collectPositionValues: (role, opts) => collectTrackedValues(role, opts?.axis, opts?.includeBaseline ?? false),
     collectAxisTicks,
     resolveGuideTicks,
-    resolveVisibleGuideTicks,
+    sampleVisibleGuideTicks,
     resolveScaleForRole: resolveScaleForDefinitionRole,
     resolvePositionScaleContinuity: operation =>
       resolvePositionScaleContinuity(operation, {

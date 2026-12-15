@@ -52,7 +52,7 @@ export const Cartesian1DOrientation = {
 } as const;
 
 /** 一维笛卡尔坐标系轴向取值 */
-export type Cartesian1DOrientationType = ValueOf<typeof Cartesian1DOrientation>;
+export type Cartesian1DOrientation = ValueOf<typeof Cartesian1DOrientation>;
 
 /** 几何连线的连接模式常量 */
 export const CoordinateConnection = { Coordinate: 'coordinate', Straight: 'straight' } as const;

@@ -86,7 +86,7 @@ const tickLabelBoxesOf = (
   measure: PlotLabelMeasure,
 ): Array<TickLabelBox> => nodes.map((node, index) => tickLabelBoxOf(node, index, fontSize, rotate, measure));
 
-const tickLabelBoxesOverlap = (
+const doTickLabelBoxesOverlap = (
   a: TickLabelBox,
   b: TickLabelBox,
   axis: TickLabelLayoutAxis,
@@ -102,7 +102,7 @@ const tickLabelBoxesOverlap = (
 
 const hasTickLabelOverlap = (boxes: ReadonlyArray<TickLabelBox>, axis: TickLabelLayoutAxis, separation = 0): boolean =>
   boxes.some((box, index) =>
-    boxes.slice(0, index).some(previous => tickLabelBoxesOverlap(previous, box, axis, separation)),
+    boxes.slice(0, index).some(previous => doTickLabelBoxesOverlap(previous, box, axis, separation)),
   );
 
 const sampleTickLabelItems = <TItem>(items: ReadonlyArray<TItem>, sampleSize: number | undefined): Array<TItem> => {
@@ -224,8 +224,8 @@ const hideGreedyTickLabels = (
 
   for (const box of boxes.slice(preserveEnds ? 1 : 0, preserveEnds ? -1 : undefined)) {
     const conflicts =
-      kept.some(keptBox => tickLabelBoxesOverlap(keptBox, box, axis, separation)) ||
-      (last !== undefined && tickLabelBoxesOverlap(last, box, axis, separation));
+      kept.some(keptBox => doTickLabelBoxesOverlap(keptBox, box, axis, separation)) ||
+      (last !== undefined && doTickLabelBoxesOverlap(last, box, axis, separation));
     if (!conflicts) kept.push(box);
   }
 

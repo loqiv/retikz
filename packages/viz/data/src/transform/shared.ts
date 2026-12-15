@@ -1,4 +1,4 @@
-import { resolveFieldPath } from '../model';
+import { readFieldPath } from '../model';
 import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
 import type { DataRecord } from '../shared';
 import type { TransformContext } from './contract';
@@ -28,7 +28,7 @@ export const groupRowsByFields = (
       const row = members[0];
       const values: DataRecord = {};
 
-      for (const field of fields) values[field] = resolveFieldPath(row, field);
+      for (const field of fields) values[field] = readFieldPath(row, field);
       groups.push({ rows: members, values });
       return;
     }
@@ -39,7 +39,7 @@ export const groupRowsByFields = (
     const field = fields[fieldIndex];
 
     for (const row of members) {
-      const raw = resolveFieldPath(row, field);
+      const raw = readFieldPath(row, field);
       if (raw !== null && typeof raw === 'object') {
         objectPartitions ??= new Map();
         const objectKey = JSON.stringify(raw);

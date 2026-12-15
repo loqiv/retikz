@@ -19,7 +19,7 @@ import type { infer as ZodInfer } from 'zod';
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { MarkPlacementSchema } from '../position-adjustment';
 import { AnchorIdSchema, hasValidAnchorSource } from './anchor';
-import { BuiltinPlotMark, markBase } from './base';
+import { PlotMark, markBase } from './base';
 import { MarkNodeLabelListSchema } from './label';
 
 const AutoPaddingKindSchema = zodEnum(['max-radius', 'point-aware']);
@@ -113,7 +113,7 @@ export const PointMarkEncodingSchema = NodeEncodingSchema.extend({
 /** 校验逐记录点的身份、字段编码与固定属性 */
 export const PointMarkSchema = strictObject({
   ...markBase,
-  type: literal(BuiltinPlotMark.Point),
+  type: literal(PlotMark.Point),
   encodings: PointMarkEncodingSchema,
   properties: PointPropertiesSchema.optional(),
 })

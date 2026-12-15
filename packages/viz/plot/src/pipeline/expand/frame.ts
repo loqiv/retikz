@@ -14,8 +14,8 @@ import {
   isAxisGuide,
   mergeCompositionMargin,
   matchesCoordinateScope,
-  resolveArrangementLayout,
-  resolveArrangementPolicy,
+  mergeArrangementLayout,
+  mergeArrangementPolicy,
   withAxisGapOffsets,
 } from '../../resolve/composition';
 import type {
@@ -29,7 +29,7 @@ import type {
   ScaffoldTrack,
   SharedScaffold,
 } from '../../resolve/composition';
-import { resolveCoordinateDefinition, resolveCoordinateFrame } from '../../resolve/coordinate';
+import { requireCoordinateDefinition, resolveCoordinateFrame } from '../../resolve/coordinate';
 import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView } from '../../resolve/coordinate';
 import { AxisGridApplyTo, CoordinateViewPlacementKind, ScaffoldFrameMode } from '../../schemas';
 import type { IRPlot, IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotGuide } from '../../schemas';
@@ -147,9 +147,9 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
 
   const scaffoldById = new Map(compositionScaffolds.map(scaffold => [scaffold.id, scaffold] as const));
   const arrangementLayoutOf = (arrangement: CoordinateArrangement | undefined): CompositionLayout | undefined =>
-    resolveArrangementLayout(compositionLayout, arrangement);
+    mergeArrangementLayout(compositionLayout, arrangement);
   const arrangementResolveOf = (arrangement: CoordinateArrangement | undefined): CompositionResolve | undefined =>
-    resolveArrangementPolicy(compositionResolve, arrangement);
+    mergeArrangementPolicy(compositionResolve, arrangement);
   const scopeArrangementOf = (scope: CoordinateScopeRegistryEntry): CoordinateArrangement | undefined =>
     scope.placement?.kind === 'track' ? scaffoldById.get(scope.placement.scaffold) : undefined;
   const scopeLayoutOf = (scope: CoordinateScopeRegistryEntry): CompositionLayout | undefined =>
@@ -163,7 +163,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
   ): CompositionAxisPolicy => compositionAxisPolicyOf(resolve, compositionState, dimension);
 
   const rolesOf = (coordinate: IRPlotCoordinateOperation): ReadonlySet<DimensionRole> =>
-    new Set(resolveCoordinateDefinition(coordinate, coordinateRegistry).roles);
+    new Set(requireCoordinateDefinition(coordinate, coordinateRegistry).roles);
 
   const assertScaffoldRole = (role: DimensionRole, roles: ReadonlySet<DimensionRole>, scaffoldId: string): void => {
     if (!roles.has(role)) {

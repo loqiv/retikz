@@ -305,7 +305,7 @@ export const EndpointProjectionSchema = strictObject({
 /** 从选中的两端行派生差值与文本字段的子算子配置 */
 export const PairMeasureOperationSchema = union([
   strictObject({
-    op: literal(PairMeasureOperationKind.Difference).describe(
+    kind: literal(PairMeasureOperationKind.Difference).describe(
       'Pair measure discriminator: compute target minus source for one numeric field',
     ),
     field: NonBlankStringSchema.describe('Numeric field read from the selected source and target rows'),

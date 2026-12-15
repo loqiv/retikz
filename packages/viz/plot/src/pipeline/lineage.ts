@@ -5,7 +5,7 @@ import type {
   DataRecord,
   IRDataTransformDeclaration,
 } from '@retikz/data';
-import { resolveFieldPath } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type {
@@ -106,7 +106,7 @@ const operationKindsOf = (operations: Array<IRDataTransformDeclaration> | undefi
 const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): Array<DataRecord> =>
   rows.slice(0, options.maxRows).map(row => {
     const out: DataRecord = {};
-    for (const field of options.fields) out[field] = resolveFieldPath(row, field);
+    for (const field of options.fields) out[field] = readFieldPath(row, field);
     return out;
   });
 

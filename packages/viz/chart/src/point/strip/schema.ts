@@ -8,7 +8,7 @@ import {
   createPointChartMarkSchema,
   PointMarkEncodingSchema,
   PointPositionDomainPaddingSchema,
-  PointPropertiesSchema,
+  ChartPointPropertiesSchema,
 } from '../_shared';
 import { PointChartType } from '../constants';
 import { StripChartEncodingsSchema } from './encoding-schema';
@@ -19,14 +19,14 @@ export const StripChartJitterSchema = JitterPositionAdjustmentSchema.omit({ kind
 );
 
 /** 条带图配方的常量属性 schema */
-export const StripChartPropertiesSchema = PointPropertiesSchema.extend({
+export const StripChartPropertiesSchema = ChartPointPropertiesSchema.extend({
   jitter: StripChartJitterSchema.optional(),
   autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Strip Chart constant properties');
 
 /** 条带图作者侧图元的常量属性 schema */
-export const StripChartMarkPropertiesSchema = PointPropertiesSchema.extend({
+export const StripChartMarkPropertiesSchema = ChartPointPropertiesSchema.extend({
   jitter: StripChartJitterSchema.optional(),
 }).describe('Strip Chart mark constant properties');
 

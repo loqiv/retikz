@@ -189,7 +189,7 @@ const insertAxisBindingScales = (
 };
 
 /** 确保 cartesian2D 坐标系声明了它引用的 x/y scale */
-const ensureCartesianScales = (
+const appendMissingCartesianScales = (
   scales: ReadonlyArray<IRPlotScaleOperation>,
   coordinate: IRPlotCoordinateOperation,
 ): Array<IRPlotScaleOperation> => {
@@ -474,7 +474,8 @@ const normalizeTopologyBindings = (
 
       return stripGuideBindings(guide);
     }),
-    scales: scaffolds.length > 0 ? ensureCartesianScales(scales, coordinate) : scales.map(scale => ({ ...scale })),
+    scales:
+      scaffolds.length > 0 ? appendMissingCartesianScales(scales, coordinate) : scales.map(scale => ({ ...scale })),
     composition,
   };
 };

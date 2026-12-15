@@ -4,7 +4,7 @@ import type { IRScene } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
 import type { PreparedPlotData } from '@retikz/plot';
-import { collectPlotExtensionAuthoring, usePlotThemeDefinitions } from '@retikz/plot-react';
+import { buildPlotExtensionAuthoring, usePlotThemeDefinitions } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
@@ -67,7 +67,7 @@ type InputChartFactory = Readonly<{
   marks?: ReadonlyArray<unknown>;
 }>;
 
-type PlotExtensionAuthoringContext = Parameters<typeof collectPlotExtensionAuthoring>[1];
+type PlotExtensionAuthoringContext = Parameters<typeof buildPlotExtensionAuthoring>[1];
 
 type TypedChartDeclarations<TInput extends InputChartFactory> = CollectedChartDeclarations &
   Readonly<{
@@ -133,7 +133,7 @@ const rootDeclarationConflictError = (slot: string, declaration: string): Retikz
     `chart react: ${slot} cannot be provided by both the concrete Chart root prop and ${declaration}`,
   );
 
-const presentationOf = (
+const mergeChartPresentation = (
   rootPresentation: IRChartSource['presentation'] | undefined,
   declarationPresentation: TypedChartDeclarations<InputChartFactory>['presentation'],
 ): Partial<Record<'title' | 'subtitle' | 'note' | 'source', unknown>> => {
@@ -188,7 +188,7 @@ export const createTypedChartInput = <
 
   const plotExtensionOf = (
     extension: IRChartPlotExtension | undefined,
-    fragment: ReturnType<typeof collectPlotExtensionAuthoring>['fragment'] | undefined,
+    fragment: ReturnType<typeof buildPlotExtensionAuthoring>['fragment'] | undefined,
   ): IRChartPlotExtension | undefined => {
     if (fragment === undefined) return extension;
 
@@ -302,7 +302,7 @@ export const createTypedChartInput = <
 
   const plotAuthoring =
     declarations.extension !== undefined
-      ? collectPlotExtensionAuthoring(
+      ? buildPlotExtensionAuthoring(
           extensionParts.children,
           plotExtensionContextOf(data, extensionParts.extension, extensionParts.path),
         )
@@ -311,14 +311,14 @@ export const createTypedChartInput = <
   const effectivePlotExtension = hasRootPlotExtension ? rootPlotExtension : declaredPlotExtension;
   const effectiveLowerOptions = mergePlotRuntimeLowerOptions(lowerOptions, plotAuthoring?.runtime);
 
-  const presentation = presentationOf(rootPresentation, declarations.presentation);
+  const presentation = mergeChartPresentation(rootPresentation, declarations.presentation);
   const effectiveLayout = hasRootLayout ? rootLayout : declarations.layout?.props.layout;
   const effectiveCoordinate = hasRootCoordinate ? rootCoordinate : declarations.coordinate?.props.coordinate;
 
   const input = {
     ...(preparedData === undefined ? { rows: data.rows } : { preparedData }),
     ...(dataExecution === undefined ? {} : { dataExecution }),
-    ...(data.reference === undefined ? {} : { dataRef: data.reference }),
+    ...(data.reference === undefined ? {} : { dataReference: data.reference }),
     ...(data.model === undefined ? {} : { dataModel: data.model }),
     ...(effectiveLayout === undefined ? {} : { layout: effectiveLayout }),
     ...(effectiveCoordinate === undefined ? {} : { coordinate: effectiveCoordinate }),

@@ -8,13 +8,13 @@ import {
   createPointChartMarkSchema,
   PointMarkEncodingWithoutSizeSchema,
   PointPositionDomainPaddingSchema,
-  PointPropertiesWithoutSizeSchema,
+  ChartPointPropertiesWithoutSizeSchema,
 } from '../_shared';
 import { PointChartType } from '../constants';
 import { BubbleChartEncodingsSchema } from './encoding-schema';
 
 /** 气泡图配方的常量属性 schema（不含常量 `size`，`autoPadding` 默认为 `'point-aware'`） */
-export const BubbleChartPropertiesSchema = PointPropertiesWithoutSizeSchema.extend({
+export const BubbleChartPropertiesSchema = ChartPointPropertiesWithoutSizeSchema.extend({
   autoPadding: PointAutoPaddingSchema.default('point-aware')
     .optional()
     .describe('Automatic padding strategy; Bubble defaults to point-aware because glyph radii vary'),
@@ -25,7 +25,7 @@ export const BubbleChartPropertiesSchema = PointPropertiesWithoutSizeSchema.exte
 export const BubbleChartMarkSchema = createPointChartMarkSchema(
   PointChartType.Bubble,
   PointMarkEncodingWithoutSizeSchema,
-  PointPropertiesWithoutSizeSchema,
+  ChartPointPropertiesWithoutSizeSchema,
 ).describe('Bubble Chart mark payload');
 
 /** 气泡图配方载荷 schema */

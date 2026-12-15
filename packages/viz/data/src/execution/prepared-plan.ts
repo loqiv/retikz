@@ -1,6 +1,6 @@
 import { RetikzDataError } from '../error';
 import type { DataTransformResult } from '../model';
-import { createDataLineageRecorder, resolveDataLineageOptions } from '../provenance';
+import { createDataLineageRecorder, toDataLineageOptions } from '../provenance';
 import type {
   AnyTransformImplementation,
   DataTransformResolution,
@@ -55,7 +55,7 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
     readonly localStages: ReadonlySet<number>,
   ) {
     this.bind = this.bind.bind(this);
-    const lineage = resolveDataLineageOptions(request.lineage);
+    const lineage = toDataLineageOptions(request.lineage);
     this.requirements = {
       preserveProvenance: request.provenance === true,
       ...(lineage === undefined ? {} : { lineage }),

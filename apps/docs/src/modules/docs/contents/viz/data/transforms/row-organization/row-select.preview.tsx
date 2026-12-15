@@ -21,7 +21,7 @@ export const RowSelectPreview: FC<RowSelectPreviewProps> = props => {
   return (
     <DataTransformComparison
       source={{
-        dataRef: 'row-select-source',
+        dataReference: 'row-select-source',
         rows,
         columns: fields.map(field => ({ id: field, field, header: field })),
         caption: i18n.source,
@@ -31,7 +31,7 @@ export const RowSelectPreview: FC<RowSelectPreviewProps> = props => {
         },
       }}
       result={{
-        dataRef: 'row-select-result',
+        dataReference: 'row-select-result',
         rows: result,
         columns: [...fields, ...(values.ranked ? ['rank'] : [])].map(field => ({ id: field, field, header: field })),
         caption: i18n.selected,

@@ -35,7 +35,7 @@ import {
   axisMinorGridTokenOf,
   axisGridStyleOf,
   gridCoordinateOf,
-  resolveAxisGridCoordinates,
+  calculateAxisGridCoordinates,
   filterOverlappingGridCoordinates,
   segmentsToPath,
   guideScopeProps,
@@ -68,12 +68,12 @@ const axisCrossingValueOf = (guide: IRPlotAxisGuide): AxisGuideValue | undefined
   return crossing === undefined ? undefined : (crossing.value ?? 0);
 };
 
-const axisGuideValuesEqual = (a: AxisGuideValue, b: AxisGuideValue): boolean =>
+const isAxisGuideValueEqual = (a: AxisGuideValue, b: AxisGuideValue): boolean =>
   typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-6 : String(a) === String(b);
 
 const isCrossingTickValue = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean => {
   const crossingValue = axisCrossingValueOf(guide);
-  return crossingValue !== undefined && axisGuideValuesEqual(crossingValue, value);
+  return crossingValue !== undefined && isAxisGuideValueEqual(crossingValue, value);
 };
 
 const shouldHideCrossingTickMark = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
@@ -223,7 +223,7 @@ export const lowerCartesianGrid = (input: LowerCartesianGridInput): IRScope | nu
   if (!guide.grid) return null;
   const grid = axisGridTokenOf(guide);
   const majorBandPosition = grid?.bandPosition;
-  const majorCoordinates = resolveAxisGridCoordinates(project, ticks, grid, value =>
+  const majorCoordinates = calculateAxisGridCoordinates(project, ticks, grid, value =>
     gridCoordinateOf(project, value, majorBandPosition),
   );
   const segmentAt = (position: number): Segment =>
@@ -245,7 +245,7 @@ export const lowerCartesianGrid = (input: LowerCartesianGridInput): IRScope | nu
     minorGrid === undefined
       ? null
       : filterOverlappingGridCoordinates(
-          resolveAxisGridCoordinates(project, ticks, minorGrid, value =>
+          calculateAxisGridCoordinates(project, ticks, minorGrid, value =>
             gridCoordinateOf(project, value, minorBandPosition),
           ),
           majorCoordinates,

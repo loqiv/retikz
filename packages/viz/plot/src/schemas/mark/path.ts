@@ -29,7 +29,7 @@ import type { infer as ZodInfer } from 'zod';
 import { CoordinateConnection, PolarInterpolation } from '../coordinate';
 import { ChannelSchema, PathEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { AnchorIdSchema, hasValidAnchorSource, PathEndpointSchema } from './anchor';
-import { BuiltinPlotMark, markBase } from './base';
+import { PlotMark, markBase } from './base';
 import { MarkPathLabelListSchema } from './label';
 import { PlotPathStepSchema } from './path-step';
 
@@ -228,7 +228,7 @@ export const PathMarkEncodingSchema = union([
 /** 校验按系列与顺序连接数据顶点的路径 */
 export const PathMarkSchema = strictObject({
   ...markBase,
-  type: literal(BuiltinPlotMark.Path),
+  type: literal(PlotMark.Path),
   encodings: PathMarkEncodingSchema,
   properties: PathPropertiesSchema.optional(),
 })

@@ -28,6 +28,7 @@ import { Layout } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 import { useMemo } from 'react';
 
+import { PlotDisplayName } from './display-name';
 import { RetikzPlotReactError } from './error';
 import { resolvePlotAuthoring } from './plot-runtime';
 import { mergePlotThemeDefinitions, usePlotThemeDefinitions } from './theme-context';
@@ -103,7 +104,7 @@ export type PlotDslProps = PlotCommonProps &
     /** 面板身份标识，兼作嵌入式 DSL 的默认数据集引用名 */
     id?: string;
     /** 嵌入式 DSL 使用的显式数据集引用名 */
-    dataRef?: string;
+    dataReference?: string;
     /** 运行时数据行 */
     rows: Array<DataRecord>;
     /** 互斥占位字段，行数据 DSL 入口不接受 `preparedData` */
@@ -210,7 +211,7 @@ const PlotComponent: FC<PlotProps> = props => {
     datasets,
     preparedData,
     id,
-    dataRef,
+    dataReference,
     rows,
     children,
     model,
@@ -258,7 +259,7 @@ const PlotComponent: FC<PlotProps> = props => {
       ...(datasets === undefined ? {} : { datasets }),
       ...(preparedData === undefined ? {} : { preparedData }),
       ...(id === undefined ? {} : { id }),
-      ...(dataRef === undefined ? {} : { dataRef }),
+      ...(dataReference === undefined ? {} : { dataReference }),
       ...(rows === undefined ? {} : { rows }),
       ...(children === undefined ? {} : { children }),
       ...(model === undefined ? {} : { model }),
@@ -276,7 +277,7 @@ const PlotComponent: FC<PlotProps> = props => {
     composition,
     coordinate,
     dataExecution,
-    dataRef,
+    dataReference,
     dataTransforms,
     datasetFieldMaps,
     datasets,
@@ -353,7 +354,7 @@ const PlotComponent: FC<PlotProps> = props => {
 /** Plot React 绘图组件，支持独立渲染或嵌入 `<Layout>` 场景 */
 export const Plot = PlotComponent as InputEmbeddablePlotComponent;
 
-Plot.displayName = 'RetikzPlotPlot';
+Plot.displayName = PlotDisplayName.Plot;
 Plot.isTier2Embeddable = true;
 Plot.inputEmbedAdapter = plotInputEmbedAdapter;
 Plot.createInputEmbedProps = createPlotInput;

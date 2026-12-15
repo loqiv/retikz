@@ -18,12 +18,12 @@ import { array, boolean, enum as zodEnum, literal, number, strictObject, union }
 
 import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
-import { PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
+import { PointPositionDomainPaddingSchema, ChartPointPropertiesSchema } from '../_shared';
 import { PointChartType } from '../constants';
 import { RegressionChartEncodingsSchema } from './encoding-schema';
 
 /** Regression 原始观测点的完整常量 properties */
-export const RegressionPointPropertiesSchema = PointPropertiesSchema.describe(
+export const RegressionPointPropertiesSchema = ChartPointPropertiesSchema.describe(
   'Regression observation Point constant properties',
 );
 

@@ -1,6 +1,6 @@
 import type { IRNode } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
-import { resolveFieldPath } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 
 import { slug } from '../../contract';
 import { RetikzPlotError } from '../../error';
@@ -43,7 +43,7 @@ const isFacetScalar = (value: unknown): value is FacetScalar =>
   value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 
 const facetValueOf = (row: DataRecord, field: string): FacetScalar => {
-  const value = resolveFieldPath(row, field);
+  const value = readFieldPath(row, field);
   if (value === undefined) throw new RetikzPlotError(`plot: facet field "${field}" is missing on a row`);
   if (!isFacetScalar(value)) {
     throw new RetikzPlotError(

@@ -296,7 +296,7 @@ const sectorColorLegendSpec = (): IRPlot =>
   });
 
 describe('createPlotCompositeDefinitions legend — review 修复回归（sector color / shape glyph / scale 类型）', () => {
-  // P1-1：sector（饼/环）的 color 编码同样要喂 color legend——此前 resolveColorLegend 跳过 sector
+  // P1-1：sector（饼/环）的 color 编码同样要喂 color legend——此前 buildColorLegendOptions 跳过 sector
   it('扇区颜色图例为每个切片提供一个色块', () => {
     const outer = expandOf(sectorColorLegendSpec(), { d: SECTOR_SHARE });
     const legend = findLegendLayer(outer);

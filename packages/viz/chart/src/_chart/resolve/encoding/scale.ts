@@ -2,7 +2,7 @@ import type { JsonObject } from '@retikz/foundation';
 import { resolvePositionScalePolicy } from '@retikz/plot';
 import type { IRPlotScaleOperation } from '@retikz/plot';
 
-import type { ChartEncodingResolveContext, ChartResolvedFieldMapping } from '../../contract';
+import type { ChartEncodingResolveContext, CanonicalChartFieldMapping } from '../../contract';
 import type { IRChartSource } from '../../schemas';
 import { invalidEncoding, mappingPathOf, mappingScaleOf, objectValueOf } from './shared';
 import type { ChartEncodingFieldConsumer, CanonicalScaleSource } from './types';
@@ -153,7 +153,7 @@ export const resolveChartEncodingScales = <
   const encodingScales: Array<IRPlotScaleOperation> = [];
 
   for (const consumer of consumers) {
-    const mapping = directEncodings[consumer.slot] as ChartResolvedFieldMapping | undefined;
+    const mapping = directEncodings[consumer.slot] as CanonicalChartFieldMapping | undefined;
     if (mapping === undefined) continue;
 
     const scale = mappingScaleOf(context.encodings[consumer.slot]);
@@ -198,7 +198,7 @@ export const resolveChartEncodingScales = <
     if (scaleConsumer?.positionRole !== undefined) {
       positionScales[scaleConsumer.positionRole] = name;
     } else {
-      directEncodings[consumer.slot] = { ...mapping, scale: name } satisfies ChartResolvedFieldMapping;
+      directEncodings[consumer.slot] = { ...mapping, scale: name } satisfies CanonicalChartFieldMapping;
     }
 
     const recipeFallback = scaleConsumer?.recipeFallback;

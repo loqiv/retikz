@@ -19,7 +19,7 @@ type InputPlotContinuousPositionScaleType = Exclude<InputPlotPositionScaleType, 
 type InputDomainPadding = IRPlotDomainPadding;
 
 /** 位置比例尺公共输入字段 */
-type ScaleBaseProps = {
+type InputScaleBase = {
   /** 绑定的定位维度；极坐标下 `x` 为角向，`y` 为径向 */
   dimension: InputPlotScaleDimension;
   /** 位置留白；分类比例尺保留类别域并压缩输出范围 */
@@ -27,7 +27,7 @@ type ScaleBaseProps = {
 };
 
 /** 连续位置比例尺配置 */
-type ContinuousScaleProps = ScaleBaseProps & {
+type InputContinuousScale = InputScaleBase & {
   /** 显式数值或时间定义域；省略时从绑定数据推断 */
   domain?: [number, number];
   /** 单值定义域的展开跨度；省略时按比例尺类型默认处理 */
@@ -62,7 +62,7 @@ type ContinuousScaleProps = ScaleBaseProps & {
   );
 
 /** 分类点位比例尺配置 */
-type PointScaleProps = ScaleBaseProps & {
+type InputPointScale = InputScaleBase & {
   /** 分类点位比例尺类型 */
   type: 'point';
   /** 显式分类定义域；省略时按数据出现顺序推断 */
@@ -80,7 +80,7 @@ type PointScaleProps = ScaleBaseProps & {
 };
 
 /** 分类带宽比例尺配置 */
-type BandScaleProps = ScaleBaseProps & {
+type InputBandScale = InputScaleBase & {
   /** 分类带宽比例尺类型 */
   type: 'band';
   /** 显式分类定义域；省略时按数据出现顺序推断 */
@@ -100,4 +100,4 @@ type BandScaleProps = ScaleBaseProps & {
 };
 
 /** 声明某个坐标维度所用的位置比例尺输入 */
-export type InputPlotScale = ContinuousScaleProps | BandScaleProps | PointScaleProps;
+export type InputPlotScale = InputContinuousScale | InputBandScale | InputPointScale;

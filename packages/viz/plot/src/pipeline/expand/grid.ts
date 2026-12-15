@@ -8,8 +8,8 @@ import {
   isPolarCoordinateFrame,
   resolveIntervalBound,
 } from '../../providers';
-import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../resolve';
-import { BuiltinPlotCoordinate, BuiltinPlotMark, IntervalBoundKind } from '../../schemas';
+import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
+import { BuiltinPlotCoordinate, PlotMark, IntervalBoundKind } from '../../schemas';
 import type { IRPlotAxisGuide, IRPlotMark } from '../../schemas';
 import { lowerCartesianGrid, lowerPolarAngularGrid, lowerPolarRadialGrid } from '../guide';
 
@@ -40,7 +40,7 @@ export const lowerGridLayersForResolvedFrame = ({
 
   const hasProportionalInterval = marks.some(
     mark =>
-      mark.type === BuiltinPlotMark.Interval &&
+      mark.type === PlotMark.Interval &&
       (resolveIntervalBound(mark, 'x').kind === IntervalBoundKind.Proportional ||
         resolveIntervalBound(mark, 'y').kind === IntervalBoundKind.Proportional),
   );
@@ -66,7 +66,7 @@ export const lowerGridLayersForResolvedFrame = ({
       const isX = guide.dimension === 'x';
       const scale = isX ? xScale : yScale;
       const candidateTicks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-      const visibleTicks = resolveVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+      const visibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
       const layer = lowerCartesianGrid({
         guide,
         plotArea: guideFrame,
@@ -90,7 +90,7 @@ export const lowerGridLayersForResolvedFrame = ({
       const isAngular = guide.dimension === 'x';
       const scale = isAngular ? frame.primary : frame.secondary;
       const candidateTicks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-      const visibleTicks = resolveVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+      const visibleTicks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
       const layer = isAngular
         ? lowerPolarAngularGrid(guide, frame, visibleTicks, provenance)
         : lowerPolarRadialGrid(guide, frame, visibleTicks, provenance);

@@ -1,5 +1,5 @@
 import type { CssColorValue, ThemeMode } from '@retikz/core';
-import { resolveDefaultCoreThemeColors } from '@retikz/core';
+import { getDefaultCoreThemeColors } from '@retikz/core';
 import type { NonEmptyReadonlyArray } from '@retikz/foundation';
 
 import type { IRPlotDefaults } from '../../schemas';
@@ -19,7 +19,7 @@ import {
  */
 export const buildNeutralPlotDefaults = (
   mode: ThemeMode,
-  categorical: NonEmptyReadonlyArray<CssColorValue> = resolveDefaultCoreThemeColors(mode).categorical,
+  categorical: NonEmptyReadonlyArray<CssColorValue> = getDefaultCoreThemeColors(mode).categorical,
 ): IRPlotDefaults => ({
   plotArea: getNeutralPlotAreaDefaults(mode),
   typography: getNeutralTypographyDefaults(mode),

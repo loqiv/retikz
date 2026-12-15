@@ -27,3 +27,6 @@ export const ChartPresentationSlot = {
 
 /** Chart 内置复合元素类型标识联合类型 */
 export type ChartType = ValueOf<typeof ChartType>;
+
+/** Chart 展示区域插槽名称取值 */
+export type ChartPresentationSlot = ValueOf<typeof ChartPresentationSlot>;

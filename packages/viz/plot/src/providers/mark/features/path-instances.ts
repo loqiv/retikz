@@ -3,7 +3,7 @@ import type { IRChild, IRPath, IRStep, IRTarget, IRPaintValue } from '@retikz/co
 import type { CoordinateFrame, MarkChannels, InputMarkInstance, MarkLoweringContext } from '../../../contract';
 import { mapPositionInput, markInstances, unencodedMarkProperties } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotPathMark, IRPlotPositionInput, IRPlotPathEndpoint } from '../../../schemas';
+import type { IRPlotPathMark, IRPlotPositionBinding, IRPlotPathEndpoint } from '../../../schemas';
 import {
   attachMarkLayer,
   attachMarkAnchor,
@@ -12,7 +12,7 @@ import {
   channelValueOf,
   channelDefaultOf,
   applyPathChannelDeliveries,
-  resolveGeometryMarkLabels,
+  buildGeometryMarkLabels,
   DEFAULT_FILL,
   LINE_STROKE_WIDTH,
 } from '../_shared';
@@ -29,7 +29,7 @@ export const lowerPathInstances = (
   const children: Array<IRChild> = [];
   for (const instance of markInstances(input)) {
     const row = instance.kind === 'row' ? instance.row : undefined;
-    const mapEndpoint = (position: Partial<Record<string, IRPlotPositionInput>>): Array<number> =>
+    const mapEndpoint = (position: Partial<Record<string, IRPlotPositionBinding>>): Array<number> =>
       frame.roles.map(role => {
         const scale = frame.roleScales?.[role];
         if (scale === undefined || position[role] === undefined)
@@ -115,7 +115,7 @@ export const lowerPathInstances = (
       (row === undefined ? undefined : channelValueOf<string>(channels, 'color')?.(row)) ??
       channelDefaultOf<string>(channels, 'color') ??
       DEFAULT_FILL;
-    const resolvedLabels = resolveGeometryMarkLabels(label, row, undefined, mark.encodings.label, channels);
+    const resolvedLabels = buildGeometryMarkLabels(label, row, undefined, mark.encodings.label, channels);
     const fill =
       (row === undefined ? undefined : channelValueOf<IRPaintValue>(channels, 'fill')?.(row)) ??
       channelDefaultOf<IRPaintValue>(channels, 'fill');

@@ -2,7 +2,7 @@ import type { IRNode, IRPath, IRScope, IRStep } from '@retikz/core';
 
 import type { CoordinateFrame, DimensionRole, LoweredGuide, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../resolve';
+import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind } from '../../schemas';
 import type { PlotLabelMeasure } from '../../shared';
@@ -65,7 +65,7 @@ export const lowerCustomAxis = (
   if (!scale) return { gridLayer: null, axisLayer: null };
 
   const candidateTicks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-  const ticks = resolveVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+  const ticks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
   const numericTicks = ticks.values
     .map((value, index) => ({ value: Number(value), label: ticks.labels[index] }))
     .filter(tick => Number.isFinite(tick.value));

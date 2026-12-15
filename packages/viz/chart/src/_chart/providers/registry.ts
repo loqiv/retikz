@@ -35,7 +35,11 @@ const assertRecipeSchemaIdentity = (
   family: string,
   path: ReadonlyArray<string | number>,
 ): void => {
-  const literalStringOf = (schema: ZodObject, field: string, schemaPath: ReadonlyArray<string | number>): string => {
+  const requireLiteralString = (
+    schema: ZodObject,
+    field: string,
+    schemaPath: ReadonlyArray<string | number>,
+  ): string => {
     const fieldSchema = schema.shape[field];
     if (!(fieldSchema instanceof ZodLiteral) || typeof fieldSchema.value !== 'string') {
       throw invalidRegistry(`Chart recipe schema field "${field}" must be a string literal`, [...schemaPath, field]);
@@ -49,7 +53,7 @@ const assertRecipeSchemaIdentity = (
     throw invalidRegistry('Chart recipe schema must be a strict Source object schema', path);
   }
 
-  const namespace = literalStringOf(sourceSchema, 'namespace', path);
+  const namespace = requireLiteralString(sourceSchema, 'namespace', path);
   if (namespace !== CHART_NAMESPACE) {
     throw invalidRegistry(`Chart recipe "${recipe.chartType}" schema namespace must be "${CHART_NAMESPACE}"`, [
       ...path,
@@ -57,7 +61,7 @@ const assertRecipeSchemaIdentity = (
     ]);
   }
 
-  const schemaFamily = literalStringOf(sourceSchema, 'type', path);
+  const schemaFamily = requireLiteralString(sourceSchema, 'type', path);
   if (schemaFamily !== family) {
     throw invalidRegistry(`Chart recipe "${recipe.chartType}" schema family must match "${family}"`, [...path, 'type']);
   }
@@ -67,7 +71,7 @@ const assertRecipeSchemaIdentity = (
     throw invalidRegistry('Chart recipe schema field "recipe" must be an object schema', [...path, 'recipe']);
   }
 
-  const schemaChartType = literalStringOf(recipeSchema, 'chartType', [...path, 'recipe']);
+  const schemaChartType = requireLiteralString(recipeSchema, 'chartType', [...path, 'recipe']);
   if (schemaChartType !== recipe.chartType) {
     throw invalidRegistry(`Chart recipe schema chartType must match "${recipe.chartType}"`, [
       ...path,
@@ -185,7 +189,7 @@ const runtimeDefinitionKeys = [
 ] as const satisfies ReadonlyArray<keyof ChartRuntimeDefinitionOptions>;
 
 /** 校验同一 Chart provider 中的配方共享同一组 Plot lowering 运行期定义 */
-const sharedRuntimeDefinitionsOf = (
+const requireSharedRuntimeDefinitions = (
   contributions: ReadonlyArray<Pick<ChartRecipeProviderContribution, 'runtimeDefinitions'>>,
 ): ChartRuntimeDefinitionOptions => {
   const shared: Partial<ChartRuntimeDefinitionOptions> = {};
@@ -291,7 +295,7 @@ export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
 
   const recipeMap = createReadonlyMap(recipes);
 
-  const runtime = resolveEncodingRuntime(sharedRuntimeDefinitionsOf([...seenContributions]));
+  const runtime = resolveEncodingRuntime(requireSharedRuntimeDefinitions([...seenContributions]));
 
   const schemas = [...recipes.values()].map(recipe => recipe.schema);
   const fallbackUnion =

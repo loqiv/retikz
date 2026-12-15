@@ -2,7 +2,7 @@ import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 import { scaleLinear as d3ScaleLinear } from 'd3-scale';
 
 import { RetikzDataError } from '../error';
-import { resolveFieldPath } from '../model';
+import { readFieldPath } from '../model';
 import type { IRDataReducerOperation } from '../operators/reducer';
 import { BuiltinReducerOperationKind, resolveReducerComputation } from '../operators/reducer';
 import type { IRDataSelectorOperation, RowSelection } from '../operators/selector';
@@ -134,7 +134,7 @@ function* computeSelectorAnnotations(
 
     const selection = selections[0];
     const field = selectorValueFieldOf(annotation.selector);
-    out[annotation.as] = field === undefined ? selection.rank : resolveFieldPath(selection.row, field);
+    out[annotation.as] = field === undefined ? selection.rank : readFieldPath(selection.row, field);
   }
 
   return out;
@@ -283,7 +283,7 @@ const binEdges = (operation: IRDataBinTransform, rows: ReadonlyArray<DataRecord>
     let observedMin = Infinity;
     let observedMax = -Infinity;
     for (const row of rows) {
-      const value = resolveFieldPath(row, operation.params.field);
+      const value = readFieldPath(row, operation.params.field);
       if (isFiniteNumber(value)) {
         if (value < observedMin) observedMin = value;
         if (value > observedMax) observedMax = value;
@@ -362,7 +362,7 @@ export function* computeBin(
     const lastEdge = edges[binCount];
 
     for (const row of group.rows) {
-      const value = resolveFieldPath(row, operation.params.field);
+      const value = readFieldPath(row, operation.params.field);
       if (!isFiniteNumber(value) || value < firstEdge || value > lastEdge) continue;
 
       let low = 0;
@@ -415,7 +415,7 @@ const endpointFieldsOf = (
   const out: DataRecord = {};
 
   for (const [suffix, sourceField] of Object.entries(projection.fields)) {
-    out[relationEndpointOutputField(prefix, suffix)] = resolveFieldPath(row, sourceField);
+    out[relationEndpointOutputField(prefix, suffix)] = readFieldPath(row, sourceField);
   }
 
   return out;
@@ -425,8 +425,8 @@ const pairMeasureFieldsOf = (operation: IRDataRelateTransform, source: DataRecor
   const out: DataRecord = {};
 
   for (const measure of operation.params.measures ?? []) {
-    const sourceValue = Number(resolveFieldPath(source, measure.field));
-    const targetValue = Number(resolveFieldPath(target, measure.field));
+    const sourceValue = Number(readFieldPath(source, measure.field));
+    const targetValue = Number(readFieldPath(target, measure.field));
     const delta = targetValue - sourceValue;
     out[measure.as] = delta;
     if (measure.labelAs !== undefined) {

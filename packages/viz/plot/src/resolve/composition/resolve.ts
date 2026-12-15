@@ -215,13 +215,13 @@ const mergeCompositionResolve = (
 };
 
 /** 合并根 composition 与指定 arrangement 的 layout */
-export const resolveArrangementLayout = (
+export const mergeArrangementLayout = (
   base: CompositionLayout | undefined,
   arrangement: CoordinateArrangement | undefined,
 ): CompositionLayout | undefined => mergeCompositionLayout(base, arrangement?.spacing);
 
 /** 合并根 composition 与指定 arrangement 的 resolve */
-export const resolveArrangementPolicy = (
+export const mergeArrangementPolicy = (
   base: CompositionResolve | undefined,
   arrangement: CoordinateArrangement | undefined,
 ): CompositionResolve | undefined => mergeCompositionResolve(base, arrangement?.resolve);

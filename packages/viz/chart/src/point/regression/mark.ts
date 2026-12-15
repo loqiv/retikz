@@ -2,12 +2,12 @@ import type { IRDataTransform } from '@retikz/data';
 import { BuiltinDataTransform } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
-import { BuiltinPlotMark } from '@retikz/plot';
+import { PlotMark } from '@retikz/plot';
 
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
-import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark } from '../_shared';
+import { markOpacityOf, mergeMarkProperties, requireChartField, resolvePointMark } from '../_shared';
 import { PointChartType } from '../constants';
 import type { IRRegressionChartProperties, IRRegressionMark } from './schema';
 import { RegressionChartMarkSchema, RegressionTrendCurveSchema } from './schema';
@@ -83,8 +83,8 @@ export const resolveRegressionMarkGroup = (
   properties: IRRegressionChartProperties,
   showPoints: boolean | undefined,
 ): readonly [IRPlotMark, ...Array<IRPlotMark>] => {
-  const x = requiredFieldOf(encodings, 'x', ['recipe', 'encodings', 'x']);
-  const y = requiredFieldOf(encodings, 'y', ['recipe', 'encodings', 'y']);
+  const x = requireChartField(encodings, 'x', ['recipe', 'encodings', 'x']);
+  const y = requireChartField(encodings, 'y', ['recipe', 'encodings', 'y']);
   const series = seriesMappingOf(encodings);
   const pointProperties: JsonObject = {
     ...(properties.autoPadding === undefined ? {} : { autoPadding: properties.autoPadding }),
@@ -115,7 +115,7 @@ export const resolveRegressionMarkGroup = (
     };
     const trend = settings.trend ?? {};
     const path: IRPlotMark = {
-      type: BuiltinPlotMark.Path,
+      type: PlotMark.Path,
       transforms: [{ operation: smooth }],
       encodings: {
         position: { x: { field: trendXField }, y: { field: trendYField } },

@@ -1,11 +1,11 @@
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark, IRPlotPathMark } from '@retikz/plot';
-import { BuiltinPlotMark } from '@retikz/plot';
+import { PlotMark } from '@retikz/plot';
 
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
-import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark } from '../_shared';
+import { markOpacityOf, mergeMarkProperties, requireChartField, resolvePointMark } from '../_shared';
 import { PointChartType } from '../constants';
 import type { IRConnectedScatterChartProperties, IRConnectedScatterMark } from './schema';
 import { ConnectedScatterChartMarkSchema, ConnectedScatterChartPropertiesSchema } from './schema';
@@ -13,7 +13,7 @@ import { ConnectedScatterChartMarkSchema, ConnectedScatterChartPropertiesSchema 
 const DEFAULT_COLOR_MODE = ConnectedScatterChartPropertiesSchema.shape.colorMode.unwrap().parse(undefined);
 
 /** 按连接散点图属性契约确定序列与图元的配色分组 */
-export const resolveConnectedScatterColorMode = (properties: IRConnectedScatterChartProperties | undefined) =>
+export const getConnectedScatterColorMode = (properties: IRConnectedScatterChartProperties | undefined) =>
   properties?.colorMode ?? DEFAULT_COLOR_MODE;
 
 const seriesScaleName = chartRecipeId(PointChartType.ConnectedScatter, 'scale.series');
@@ -39,7 +39,7 @@ const pathPropertiesOf = (properties: IRConnectedScatterChartProperties): JsonOb
 
   const opacity = markOpacityOf(
     mergeMarkProperties(
-      resolveConnectedScatterColorMode(properties) === 'muted' ? { opacity: { stroke: 0.6 } } : {},
+      getConnectedScatterColorMode(properties) === 'muted' ? { opacity: { stroke: 0.6 } } : {},
       source,
     ),
   );
@@ -61,9 +61,9 @@ export const resolveConnectedScatterMarkGroup = (
   encodings: JsonObject,
   properties: IRConnectedScatterChartProperties,
 ): readonly [IRPlotMark, IRPlotMark] => {
-  const x = requiredFieldOf(encodings, 'x', ['recipe', 'encodings', 'x']);
-  const y = requiredFieldOf(encodings, 'y', ['recipe', 'encodings', 'y']);
-  const order = requiredFieldOf(encodings, 'order', ['recipe', 'encodings', 'order']);
+  const x = requireChartField(encodings, 'x', ['recipe', 'encodings', 'x']);
+  const y = requireChartField(encodings, 'y', ['recipe', 'encodings', 'y']);
+  const order = requireChartField(encodings, 'order', ['recipe', 'encodings', 'order']);
   const series = seriesOf(encodings);
 
   const pointEncodings: JsonObject = { x, y };
@@ -71,7 +71,7 @@ export const resolveConnectedScatterMarkGroup = (
     ...(properties.autoPadding === undefined ? {} : { autoPadding: properties.autoPadding }),
     ...(properties.point ?? {}),
   };
-  const separateColors = resolveConnectedScatterColorMode(properties) === 'mark';
+  const separateColors = getConnectedScatterColorMode(properties) === 'mark';
   const pathBindings: IRPlotPathMark['encodings'] = {
     position: { x: { field: x }, y: { field: y } },
     order,
@@ -79,7 +79,7 @@ export const resolveConnectedScatterMarkGroup = (
   };
   const pathProperties: JsonObject = { closed: false, ...pathPropertiesOf(properties) };
   const path: IRPlotMark = {
-    type: BuiltinPlotMark.Path,
+    type: PlotMark.Path,
     encodings: pathBindings,
     properties: pathProperties,
   };

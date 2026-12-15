@@ -16,12 +16,12 @@ import { array, boolean, enum as zodEnum, literal, strictObject, union } from 'z
 
 import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
-import { PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
+import { PointPositionDomainPaddingSchema, ChartPointPropertiesSchema } from '../_shared';
 import { PointChartType } from '../constants';
 import { ConnectedScatterChartEncodingsSchema } from './encoding-schema';
 
 /** 连接散点图中观测点成员的常量视觉属性 schema */
-export const ConnectedScatterPointPropertiesSchema = PointPropertiesSchema.omit({ zIndex: true }).describe(
+export const ConnectedScatterPointPropertiesSchema = ChartPointPropertiesSchema.omit({ zIndex: true }).describe(
   'Connected Scatter Point constant properties without zIndex',
 );
 

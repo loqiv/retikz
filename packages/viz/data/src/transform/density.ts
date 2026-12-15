@@ -14,20 +14,20 @@ const DENSITY_EXTENT_BANDWIDTH_FACTOR = 3;
 
 const GAUSSIAN_NORMALIZER = 1 / Math.sqrt(2 * Math.PI);
 
-const standardDeviationOf = (values: ReadonlyArray<number>): number => {
+const calculateStandardDeviation = (values: ReadonlyArray<number>): number => {
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
   const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1);
   return Math.sqrt(variance);
 };
 
-const silvermanBandwidthOf = (sortedValues: Array<number>): number => {
+const calculateSilvermanBandwidth = (sortedValues: Array<number>): number => {
   if (sortedValues.length < 2) {
     throw new RetikzDataError(
       'data: density transform with Silverman bandwidth requires at least two finite samples; pass an explicit bandwidth for single-value groups',
     );
   }
 
-  const stdDev = standardDeviationOf(sortedValues);
+  const stdDev = calculateStandardDeviation(sortedValues);
   const iqr = calculateSortedQuantile(sortedValues, 0.75) - calculateSortedQuantile(sortedValues, 0.25);
   const robustScale = iqr > 0 ? Math.min(stdDev, iqr / 1.34) : stdDev;
   const bandwidth = 0.9 * robustScale * sortedValues.length ** (-1 / 5);
@@ -40,12 +40,12 @@ const silvermanBandwidthOf = (sortedValues: Array<number>): number => {
   return bandwidth;
 };
 
-const bandwidthOf = (operation: IRDataDensityTransform, sortedValues: Array<number>): number => {
+const calculateDensityBandwidth = (operation: IRDataDensityTransform, sortedValues: Array<number>): number => {
   if (operation.params.bandwidth?.kind === DensityBandwidthKind.Value) return operation.params.bandwidth.value;
-  return silvermanBandwidthOf(sortedValues);
+  return calculateSilvermanBandwidth(sortedValues);
 };
 
-const sampleExtentOf = (
+const calculateSampleExtent = (
   operation: IRDataDensityTransform,
   values: ReadonlyArray<number>,
   sorted: boolean,
@@ -97,8 +97,8 @@ export const applyDensity = (
 
     const needsSort = operation.params.bandwidth?.kind !== DensityBandwidthKind.Value;
     const values = needsSort ? rawValues.sort((a, b) => a - b) : rawValues;
-    const bandwidth = bandwidthOf(operation, values);
-    const extent = sampleExtentOf(operation, values, needsSort, bandwidth);
+    const bandwidth = calculateDensityBandwidth(operation, values);
+    const extent = calculateSampleExtent(operation, values, needsSort, bandwidth);
     const sampleCount = operation.params.sampleCount ?? DEFAULT_DENSITY_SAMPLE_COUNT;
 
     const attachSource = prepareSampleProvenance(group.rows, context);

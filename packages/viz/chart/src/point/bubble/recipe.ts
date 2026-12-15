@@ -11,7 +11,7 @@ import {
   pointFieldConsumersOf,
   pointPropertySlotsWithoutSize,
   resolvePointScaleDefaults,
-  sizeGuideOf,
+  buildSizeGuide,
 } from '../_shared';
 import { PointChartType } from '../constants';
 import { bubbleMarkDefinition, resolveBubbleMark } from './mark';
@@ -54,7 +54,7 @@ export const bubbleChartDefinition: ChartRecipeDefinition<IRBubbleChart> = defin
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);
     const mark = resolveBubbleMark(slots.encodings, slots.properties);
-    const sizeGuide = sizeGuideOf(slots.encodings);
+    const sizeGuide = buildSizeGuide(slots.encodings);
 
     return chartResolutionOf(PointChartType.Bubble, [{ kind: PointChartType.Bubble, plotMarks: [mark] }], {
       guides: sizeGuide === undefined ? [] : [sizeGuide],

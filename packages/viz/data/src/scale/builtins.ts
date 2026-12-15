@@ -162,15 +162,15 @@ const continuousResolution = (
   };
 };
 
-const continuousField = (fieldType: FieldMeasurementType | undefined): boolean =>
+const isContinuousFieldCompatible = (fieldType: FieldMeasurementType | undefined): boolean =>
   fieldType !== FieldMeasurementType.Categorical;
-const categoryField = (fieldType: FieldMeasurementType | undefined): boolean =>
+const isCategoryFieldCompatible = (fieldType: FieldMeasurementType | undefined): boolean =>
   fieldType !== FieldMeasurementType.Temporal;
 
 const linearDefinition = defineScale({
   type: BuiltinDataScale.Linear,
   paramsSchema: linearParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const domain = numericDomain(context);
     if ((params.interpolation ?? DEFAULT_INTERPOLATION) === 'color') {
@@ -202,7 +202,7 @@ const linearDefinition = defineScale({
 const logDefinition = defineScale({
   type: BuiltinDataScale.Log,
   paramsSchema: logParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const domain = numericDomain(context, value => value > 0, [1, 10]);
     if (domain.some(value => value <= 0)) throw new RetikzDataError('log domain must be strictly positive');
@@ -219,7 +219,7 @@ const logDefinition = defineScale({
 const powDefinition = defineScale({
   type: BuiltinDataScale.Pow,
   paramsSchema: powParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const exponent = params.exponent ?? DEFAULT_EXPONENT;
     const domain = numericDomain(context);
@@ -240,7 +240,7 @@ const powDefinition = defineScale({
 const sqrtDefinition = defineScale({
   type: BuiltinDataScale.Sqrt,
   paramsSchema: continuousParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const domain = numericDomain(context, value => value >= 0);
     if (domain.some(value => value < 0)) throw new RetikzDataError('sqrt domain must be non-negative');
@@ -257,7 +257,7 @@ const sqrtDefinition = defineScale({
 const symlogDefinition = defineScale({
   type: BuiltinDataScale.Symlog,
   paramsSchema: symlogParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const scale = d3ScaleSymlog()
       .constant(params.constant ?? DEFAULT_SYMLOG_CONSTANT)
@@ -272,7 +272,7 @@ const symlogDefinition = defineScale({
 const radialDefinition = defineScale({
   type: BuiltinDataScale.Radial,
   paramsSchema: continuousParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const scale = d3ScaleRadial()
       .domain(numericDomain(context, value => value >= 0))
@@ -286,7 +286,7 @@ const radialDefinition = defineScale({
 const timeDefinition = defineScale({
   type: BuiltinDataScale.Time,
   paramsSchema: continuousParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     let domain: [number, number];
     if (context.domain !== undefined) {
@@ -339,7 +339,7 @@ const categoryDomain = (context: ScaleResolveContext): Array<string | number | b
 const ordinalDefinition = defineScale({
   type: BuiltinDataScale.Ordinal,
   paramsSchema: ordinalParamsSchema,
-  isFieldCompatible: categoryField,
+  isFieldCompatible: isCategoryFieldCompatible,
   resolve: (context, params) => {
     const domain = categoryDomain(context);
     const range = outputRange(context);
@@ -392,7 +392,7 @@ const categoryResolution = (
 const bandDefinition = defineScale({
   type: BuiltinDataScale.Band,
   paramsSchema: bandParamsSchema,
-  isFieldCompatible: categoryField,
+  isFieldCompatible: isCategoryFieldCompatible,
   resolve: (context, params) =>
     categoryResolution(
       d3ScaleBand<string | number | boolean>()
@@ -408,7 +408,7 @@ const bandDefinition = defineScale({
 const pointDefinition = defineScale({
   type: BuiltinDataScale.Point,
   paramsSchema: pointParamsSchema,
-  isFieldCompatible: categoryField,
+  isFieldCompatible: isCategoryFieldCompatible,
   resolve: (context, params) =>
     categoryResolution(
       d3ScalePoint<string | number | boolean>()
@@ -436,7 +436,7 @@ const binsResolution = (
 const quantizeDefinition = defineScale({
   type: BuiltinDataScale.Quantize,
   paramsSchema: binsParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const range = outputRange(context);
     if (params.count !== undefined && params.count !== range.length)
@@ -449,7 +449,7 @@ const quantizeDefinition = defineScale({
 const quantileDefinition = defineScale({
   type: BuiltinDataScale.Quantile,
   paramsSchema: binsParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const range = outputRange(context);
     if (params.count !== undefined && params.count !== range.length)
@@ -465,7 +465,7 @@ const quantileDefinition = defineScale({
 const thresholdDefinition = defineScale({
   type: BuiltinDataScale.Threshold,
   paramsSchema: thresholdParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => {
     const range = outputRange(context);
     const edges = params.breakpoints;
@@ -502,7 +502,7 @@ const gradientResolution = (
     throw new RetikzDataError(`gradient requires ${expected} string endpoints`);
 
   const linear = range === undefined ? undefined : d3ScaleLinear<ScaleValue>().domain(domain).range(range).clamp(true);
-  const resolveFraction = (value: number): number => {
+  const calculateGradientFraction = (value: number): number => {
     const low = domain[0];
     const high = domain[domain.length - 1];
     if (!diverging) return high === low ? 0.5 : Math.max(0, Math.min(1, (value - low) / (high - low)));
@@ -517,7 +517,7 @@ const gradientResolution = (
   const map = (value: IRDataScalarValue): ScaleValue | undefined => {
     if (!isFiniteNumber(value)) return undefined;
     if (linear !== undefined) return linear(value);
-    return interpolator?.(resolveFraction(value));
+    return interpolator?.(calculateGradientFraction(value));
   };
 
   return {
@@ -530,7 +530,7 @@ const gradientResolution = (
 const sequentialDefinition = defineScale({
   type: BuiltinDataScale.Sequential,
   paramsSchema: gradientParamsSchema,
-  isFieldCompatible: continuousField,
+  isFieldCompatible: isContinuousFieldCompatible,
   resolve: (context, params) => gradientResolution(context, params.scheme, false),
 });
 

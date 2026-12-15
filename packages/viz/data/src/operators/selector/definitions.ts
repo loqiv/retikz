@@ -1,10 +1,10 @@
 import { isFiniteNumber } from '@retikz/math';
 
-import { resolveFieldPath } from '../../model';
+import { readFieldPath } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
 import type { DataRecord } from '../../shared';
 import { freezeDefinitions } from '../../shared';
-import { quantileBandStatsOf, rankedByNumericField, spreadFactorOf } from '../statistics';
+import { calculateQuantileBandStats, rankedByNumericField, spreadFactorOf } from '../statistics';
 import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from './contract';
 import { defineRowSelector, defineRowSelectorImplementation } from './contract';
 import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, RowSelectorTie } from './schema';
@@ -17,11 +17,11 @@ const selectTopBottomRows = (
   const selected = ranked.slice(0, operation.n);
   if (selected.length === 0 || ranked.length <= selected.length) return selected;
 
-  const threshold = resolveFieldPath(selected[selected.length - 1], operation.by);
+  const threshold = readFieldPath(selected[selected.length - 1], operation.by);
   if (operation.tie === RowSelectorTie.All) {
     for (let index = operation.n; index < ranked.length; index++) {
       const row = ranked[index];
-      if (resolveFieldPath(row, operation.by) !== threshold) break;
+      if (readFieldPath(row, operation.by) !== threshold) break;
       selected.push(row);
     }
   }
@@ -29,7 +29,7 @@ const selectTopBottomRows = (
   if (operation.tie === RowSelectorTie.Last) {
     for (let index = operation.n; index < ranked.length; index++) {
       const row = ranked[index];
-      if (resolveFieldPath(row, operation.by) !== threshold) break;
+      if (readFieldPath(row, operation.by) !== threshold) break;
       selected[selected.length - 1] = row;
     }
   }
@@ -49,7 +49,7 @@ const selectNumericExtremum = (
   let allBest: Array<DataRecord> | undefined;
 
   for (const row of rows) {
-    const value = resolveFieldPath(row, by);
+    const value = readFieldPath(row, by);
     if (!isFiniteNumber(value)) continue;
 
     if (bestRow === undefined || (findMax ? value > bestValue : value < bestValue)) {
@@ -186,7 +186,7 @@ const outsideQuantileBandSelectorDefinition = defineRowSelector({
 const outsideQuantileBandSelectorImplementation = defineRowSelectorImplementation({
   definition: outsideQuantileBandSelectorDefinition,
   select: (rows, operation) => {
-    const stats = quantileBandStatsOf(rows, operation.field, operation.lowerP, operation.upperP);
+    const stats = calculateQuantileBandStats(rows, operation.field, operation.lowerP, operation.upperP);
     const boundary = operation.boundary ?? { kind: 'band' };
     const factor = boundary.kind === 'spread' ? spreadFactorOf(boundary.factor) : 0;
     const lower = boundary.kind === 'spread' ? stats.lower - factor * stats.spread : stats.lower;

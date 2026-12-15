@@ -12,13 +12,8 @@ import type {
   PositionScale,
   TickSet,
 } from '../../../../contract';
-import { cellInterval } from '../../../../contract';
-import type {
-  Cartesian1DOrientationType,
-  IRPlotCartesian1DCoordinate,
-  IRPlotCoordinate,
-  IRPlotScaleOperation,
-} from '../../../../schemas';
+import { requireCellInterval } from '../../../../contract';
+import type { IRPlotCartesian1DCoordinate, IRPlotCoordinate, IRPlotScaleOperation } from '../../../../schemas';
 import {
   AxisPlacementKind,
   BuiltinPlotCoordinate,
@@ -132,8 +127,8 @@ export const createCartesianCoordinate = (
         role === 'x' || role === 'y' ? screenExtent : null,
     },
     projectCell: cell => {
-      const [px0, px1] = cellInterval(cell, 'x');
-      const [sy0, sy1] = cellInterval(cell, 'y');
+      const [px0, px1] = requireCellInterval(cell, 'x');
+      const [sy0, sy1] = requireCellInterval(cell, 'y');
 
       return {
         kind: 'rect',
@@ -157,7 +152,7 @@ export type Cartesian1DCoordinateFrame = {
   /** 位置角色顺序（单通道 `['x']`） */
   roles: ReadonlyArray<DimensionRole>;
   /** 轴向：`horizontal` 沿水平 `x` 轴，`vertical` 沿垂直 `y` 轴 */
-  orientation: Cartesian1DOrientationType;
+  orientation: Cartesian1DOrientation;
   /** 固定基线坐标（水平时为屏幕 `y`，垂直时为屏幕 `x`） */
   baseline: number;
   /** 单一位置比例尺 */
@@ -190,7 +185,7 @@ export type Cartesian1DCoordinateFrame = {
  */
 export const createCartesian1DCoordinate = (
   scale: PositionScale,
-  orientation: Cartesian1DOrientationType,
+  orientation: Cartesian1DOrientation,
   baseline: number,
 ): Cartesian1DCoordinateFrame => {
   const mapRoles = (values: ReadonlyArray<unknown>): ReadonlyArray<number> | null => {
@@ -260,11 +255,11 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
       : undefined;
     const layoutXTicks =
       ctx.plotAreaOverride === undefined && xAxis
-        ? ctx.resolveVisibleGuideTicks(xTicks ?? EMPTY_TICKS, xAxis.ticks, value => xScale.coordinate(value))
+        ? ctx.sampleVisibleGuideTicks(xTicks ?? EMPTY_TICKS, xAxis.ticks, value => xScale.coordinate(value))
         : undefined;
     const layoutYTicks =
       ctx.plotAreaOverride === undefined && yAxis
-        ? ctx.resolveVisibleGuideTicks(yTicks ?? EMPTY_TICKS, yAxis.ticks, value => yScale.coordinate(value))
+        ? ctx.sampleVisibleGuideTicks(yTicks ?? EMPTY_TICKS, yAxis.ticks, value => yScale.coordinate(value))
         : undefined;
 
     let plotArea: BoundsRect = { x: 0, y: 0, width: ctx.width, height: ctx.height };
@@ -295,10 +290,10 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
       if (yRangeOverride !== undefined) yScale.setRange([yRangeOverride[0], yRangeOverride[1]]);
 
       const visibleXTicks = xAxis
-        ? ctx.resolveVisibleGuideTicks(xTicks ?? EMPTY_TICKS, xAxis.ticks, value => xScale.coordinate(value))
+        ? ctx.sampleVisibleGuideTicks(xTicks ?? EMPTY_TICKS, xAxis.ticks, value => xScale.coordinate(value))
         : undefined;
       const visibleYTicks = yAxis
-        ? ctx.resolveVisibleGuideTicks(yTicks ?? EMPTY_TICKS, yAxis.ticks, value => yScale.coordinate(value))
+        ? ctx.sampleVisibleGuideTicks(yTicks ?? EMPTY_TICKS, yAxis.ticks, value => yScale.coordinate(value))
         : undefined;
 
       const [xRangeStart, xRangeEnd] =
@@ -372,7 +367,7 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
           ? [
               {
                 guide: { ...axis, dimension: horizontal ? 'x' : 'y', tickLabels: undefined },
-                ticks: ctx.resolveVisibleGuideTicks(ticks ?? EMPTY_TICKS, axis.ticks, value => scale.coordinate(value)),
+                ticks: ctx.sampleVisibleGuideTicks(ticks ?? EMPTY_TICKS, axis.ticks, value => scale.coordinate(value)),
               },
             ]
           : [],
@@ -387,7 +382,7 @@ const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoo
     const baseline = horizontal ? plotArea.y + plotArea.height : plotArea.x;
     const frame = createCartesian1DCoordinate(scale, orientation, baseline);
     const visibleTicks = axis
-      ? ctx.resolveVisibleGuideTicks(ticks ?? EMPTY_TICKS, axis.ticks, value => scale.coordinate(value))
+      ? ctx.sampleVisibleGuideTicks(ticks ?? EMPTY_TICKS, axis.ticks, value => scale.coordinate(value))
       : undefined;
 
     const guideContext: GuideContext = {

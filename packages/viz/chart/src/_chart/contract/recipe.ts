@@ -44,7 +44,7 @@ export type ChartEncodingRuntime = Readonly<{
 }>;
 
 /** 字段映射解析后的直接字段绑定 */
-export type ChartResolvedFieldMapping = Readonly<{
+export type CanonicalChartFieldMapping = Readonly<{
   /** 最终消费方读取的字段名 */
   field: string;
   /** 非位置通道消费方使用的可选具名比例尺 */

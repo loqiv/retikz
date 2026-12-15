@@ -32,14 +32,14 @@ describe('Slope Vanilla 输入闭环', () => {
         children: [
           slopeChart({
             id: 'trend',
-            dataRef: 'trend.rows',
+            dataReference: 'trend.rows',
             rows,
             encodings: { entity: 's', start: 'x', end: 'y' },
             properties: { point: true },
           }),
           scatterChart({
             id: 'observations',
-            dataRef: 'points.rows',
+            dataReference: 'points.rows',
             rows,
             encodings: { x: 'x', y: 'y' },
             panel: { position: [700, 0] },

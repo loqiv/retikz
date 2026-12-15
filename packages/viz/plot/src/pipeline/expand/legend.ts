@@ -10,11 +10,11 @@ import type { AnyChannelDefinition, MarkChannels, PositionScale, ScaleDescriptor
 import { RetikzPlotError } from '../../error';
 import { resolveGuideTicks } from '../../resolve';
 import type { ChannelResolveContext } from '../../resolve/channel';
-import { resolveChannelDefinition, resolveMarkChannels } from '../../resolve/channel';
-import { positionScaleOf, resolveScaleDefinition } from '../../resolve/scale';
+import { findChannelDefinition, resolveMarkChannels } from '../../resolve/channel';
+import { createPositionScale, requireScaleDefinition } from '../../resolve/scale';
 import type { CanonicalPlotGuideTheme } from '../../resolve/theme';
 import { resolveLegendGuideTokens } from '../../resolve/theme';
-import type { IRPlot, IRPlotLegendGuide, IRPlotScaleOperation, LegendChannelValue } from '../../schemas';
+import type { IRPlot, IRPlotLegendGuide, IRPlotScaleOperation, LegendChannelName } from '../../schemas';
 import { LegendSymbolFit, PlotLayerZIndex, BuiltinPlotScale } from '../../schemas';
 import type { LegendEntry, LegendLoweringOptions } from '../guide';
 import { lowerLegend } from '../guide';
@@ -55,7 +55,7 @@ export const collectChannelDescriptors = (
 };
 
 /** 判断两个 descriptor 数组字段是否逐项一致 */
-const descriptorValuesEqual = (left: ReadonlyArray<JsonValue>, right: ReadonlyArray<JsonValue>): boolean =>
+const isDescriptorValueEqual = (left: ReadonlyArray<JsonValue>, right: ReadonlyArray<JsonValue>): boolean =>
   left.length === right.length && left.every((value, index) => Object.is(value, right[index]));
 
 /**
@@ -77,8 +77,8 @@ const assertEquivalentSizeDescriptors = (descriptors: ReadonlyArray<ScaleDescrip
         descriptor.fieldType === first.fieldType &&
         descriptor.colorScale === undefined &&
         first.colorScale === undefined &&
-        descriptorValuesEqual(descriptor.domain, first.domain) &&
-        descriptorValuesEqual(descriptor.range, first.range),
+        isDescriptorValueEqual(descriptor.domain, first.domain) &&
+        isDescriptorValueEqual(descriptor.range, first.range),
     );
   if (!equivalent) {
     throw new RetikzPlotError(
@@ -116,7 +116,7 @@ const selectLegendDescriptor = (
       const scale = scaleByName.get(guide.scale);
       if (scale === undefined) throw new RetikzPlotError(`plot: legend references unknown scale "${guide.scale}"`);
 
-      resolveScaleDefinition(scale, { registry: scaleRegistry });
+      requireScaleDefinition(scale, { registry: scaleRegistry });
 
       throw new RetikzPlotError(`plot: legend channel "${guide.channel}" has no bound scale named "${guide.scale}"`);
     }
@@ -143,7 +143,7 @@ const legendRampTickScale = (
   fieldType: FieldMeasurementType | undefined,
 ): PositionScale => {
   const mapping = resolveScale({ type: 'linear', domain: [...domain], range: [0, 1] }, { values: [] });
-  const scale = positionScaleOf(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
+  const scale = createPositionScale(mapping, 'linear', { continuity: 'continuous', allowsBaseline: true });
   return { ...scale, tickKind: fieldType === FieldMeasurementType.Temporal ? 'time' : 'number' };
 };
 
@@ -183,7 +183,7 @@ const legendRampTicks = (
 
 /** legend lowering 的固定公共字段（与具体形态和条目求值无关） */
 type LegendLoweringBase = {
-  channel: LegendChannelValue;
+  channel: LegendChannelName;
   position: 'right' | 'left' | 'top' | 'bottom';
   orient: 'vertical' | 'horizontal';
   fontSize: number;
@@ -197,7 +197,7 @@ type LegendLoweringBase = {
  * 解析颜色图例：消费通道定义产出的颜色比例尺描述符并按图例形态生成色块、连续色带或分箱条目
  * @description `ramp`（sequential / diverging）生成线性渐变色带与刻度；带 `edges` 的 `swatch`（quantize / threshold / quantile）生成区间色块；无 `edges` 的 `swatch`（ordinal）生成逐类别色块
  */
-const resolveColorLegend = (
+const buildColorLegendOptions = (
   descriptor: ScaleDescriptor,
   guide: IRPlotLegendGuide,
   base: LegendLoweringBase,
@@ -383,7 +383,7 @@ export const buildLegendLayers = (
     const opacityColor = opacityColors.size === 1 ? [...opacityColors][0] : 'currentColor';
 
     if (descriptor?.colorScale !== undefined) {
-      const options = resolveColorLegend(descriptor, guide, base, showLabels);
+      const options = buildColorLegendOptions(descriptor, guide, base, showLabels);
       if (guide.symbols !== undefined) {
         const primary = descriptor.colorScale;
         if (primary.legendForm !== 'swatch' || primary.edges !== undefined) {
@@ -403,7 +403,7 @@ export const buildLegendLayers = (
             );
 
           const colors = matches[0].colorScale;
-          if (matches.some(candidate => !descriptorValuesEqual(candidate.domain, primary.domain))) {
+          if (matches.some(candidate => !isDescriptorValueEqual(candidate.domain, primary.domain))) {
             throw new RetikzPlotError('Composite legend symbols must share the same ordered categorical domain');
           }
 
@@ -411,7 +411,7 @@ export const buildLegendLayers = (
             colors === undefined ||
             colors.legendForm !== 'swatch' ||
             colors.edges !== undefined ||
-            !descriptorValuesEqual(primary.domain, colors.domain)
+            !isDescriptorValueEqual(primary.domain, colors.domain)
           ) {
             throw new RetikzPlotError('Composite legend symbols must share the same ordered categorical domain');
           }
@@ -447,7 +447,7 @@ export const buildLegendLayers = (
       );
     }
 
-    const channelDefinition = resolveChannelDefinition(guide.channel, { channelRegistry });
+    const channelDefinition = findChannelDefinition(guide.channel, { channelRegistry });
     const legendForm =
       channelDefinition !== undefined && 'legend' in channelDefinition ? channelDefinition.legend : undefined;
     const channelOutput =
@@ -456,7 +456,7 @@ export const buildLegendLayers = (
       throw new RetikzPlotError(`plot: channel "${guide.channel}" does not declare a legend form`);
     }
 
-    // 标题只在用户显式给时渲染（见 resolveColorLegend 同注）
+    // 标题只在用户显式给时渲染（见 buildColorLegendOptions 同注）
     const title = guide.title;
     if (legendForm === 'symbol') {
       if (channelOutput?.outputKind !== 'symbol') {

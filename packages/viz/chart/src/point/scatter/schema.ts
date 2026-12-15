@@ -8,13 +8,13 @@ import {
   createPointChartMarkSchema,
   PointMarkEncodingSchema,
   PointPositionDomainPaddingSchema,
-  PointPropertiesSchema,
+  ChartPointPropertiesSchema,
 } from '../_shared';
 import { PointChartType } from '../constants';
 import { ScatterChartEncodingsSchema } from './encoding-schema';
 
 /** 散点图配方的常量属性 schema */
-export const ScatterChartPropertiesSchema = PointPropertiesSchema.extend({
+export const ScatterChartPropertiesSchema = ChartPointPropertiesSchema.extend({
   autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Scatter Chart constant properties');
@@ -23,7 +23,7 @@ export const ScatterChartPropertiesSchema = PointPropertiesSchema.extend({
 export const ScatterChartMarkSchema = createPointChartMarkSchema(
   PointChartType.Scatter,
   PointMarkEncodingSchema,
-  PointPropertiesSchema,
+  ChartPointPropertiesSchema,
 ).describe('Scatter Chart mark payload');
 
 /** 散点图配方载荷 schema */

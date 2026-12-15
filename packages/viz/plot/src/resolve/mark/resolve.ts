@@ -1,26 +1,32 @@
 import type { DataRecord } from '@retikz/data';
 
-import type { CoordinateFrame, FieldCollector, IntervalContext, MarkInstance, InputMarkInstance } from '../../contract';
+import type {
+  CoordinateFrame,
+  PlotFieldCollector,
+  IntervalContext,
+  MarkInstance,
+  InputMarkInstance,
+} from '../../contract';
 import { cellGeometryAnchor } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
 import { cellAnchor, createFieldCollector, intervalCellGeometry, roleAnchor } from '../../providers';
 import type { IRPlotMark } from '../../schemas';
-import { BuiltinPlotMark } from '../../schemas';
+import { PlotMark } from '../../schemas';
 import type { MarkOperationResolution, MarkResolveContext } from './types';
 
 /** 返回内置图元对应的行为定义 */
-const resolveMarkDefinition = (mark: IRPlotMark, context: MarkResolveContext): AnyMarkDefinition =>
+const getMarkDefinition = (mark: IRPlotMark, context: MarkResolveContext): AnyMarkDefinition =>
   context.registry[mark.type];
 
 /** 将已类型化的 Mark 与当前注册的行为定义配对 */
 export const resolveMarkOperation = (mark: IRPlotMark, context: MarkResolveContext): MarkOperationResolution => {
-  const definition = resolveMarkDefinition(mark, context);
+  const definition = getMarkDefinition(mark, context);
   return { definition, operation: mark };
 };
 
 /** 通过已解析 mark definition 收集图元引用的源字段 */
-export const collectMarkFields = (mark: IRPlotMark, fields: FieldCollector, context: MarkResolveContext): void => {
+export const collectMarkFields = (mark: IRPlotMark, fields: PlotFieldCollector, context: MarkResolveContext): void => {
   const { definition, operation } = resolveMarkOperation(mark, context);
   definition.collectFields?.(operation as never, fields);
 };
@@ -35,7 +41,7 @@ export const datumAnchor = (
 ): [number, number] | null => {
   const { row } = instance;
   const { definition, operation } = resolveMarkOperation(mark, context);
-  if (operation.type === BuiltinPlotMark.Interval) {
+  if (operation.type === PlotMark.Interval) {
     const geometry = intervalCellGeometry(operation, row, frame, intervalContext);
     return geometry === null ? null : cellGeometryAnchor(geometry);
   }

@@ -80,7 +80,11 @@ export const scaleScalarOf = (value: unknown): IRDataScalarValue =>
   typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : null;
 
 /** 将独立数学映射投影为坐标消费者；更新范围不改变其他视图 */
-export const positionScaleOf = (initial: ScaleResolution, type: string, policy: PositionScalePolicy): PositionScale => {
+export const createPositionScale = (
+  initial: ScaleResolution,
+  type: string,
+  policy: PositionScalePolicy,
+): PositionScale => {
   let current = initial;
   const numericRange = (): [number, number] => {
     const [start, end] = current.range;
@@ -159,7 +163,7 @@ export const resolvePositionMapping = (
 };
 
 /** 读取自动留白需要的数学能力，Plot 保留布局协调 */
-export const domainPaddingScaleOf = (
+export const createDomainPaddingScale = (
   mapping: ScaleResolution,
   name: string,
   policy: PositionScalePolicy,
@@ -201,7 +205,7 @@ export const domainPaddingScaleOf = (
         const padded = rebuild({ domain: discrete ? undefined : domain, range: nextRange });
         return { ...padded, range: [...next], rebuild: changes => build(changes.range ?? next) };
       };
-      return positionScaleOf(build(range), name, policy);
+      return createPositionScale(build(range), name, policy);
     },
   };
 };

@@ -49,7 +49,7 @@ export const ChartSource = createPresentationMarker('source', ChartDisplayName.C
 const isPresentationMarker = (value: unknown): value is ChartPresentationMarkerComponent =>
   value === ChartTitle || value === ChartSubtitle || value === ChartNote || value === ChartSource;
 
-const textLinesOf = (children: ReactNode): Array<IRLine> => {
+const collectTextLines = (children: ReactNode): Array<IRLine> => {
   const lines: Array<IRLine> = [];
 
   const append = (value: ReactNode): void => {
@@ -88,9 +88,9 @@ const textLinesOf = (children: ReactNode): Array<IRLine> => {
   return lines;
 };
 
-const textBlockOf = (children: ReactNode): IRTextBlock => {
+const buildTextBlock = (children: ReactNode): IRTextBlock => {
   if (typeof children === 'string') return children;
-  const lines = textLinesOf(children);
+  const lines = collectTextLines(children);
   const first = lines.at(0);
   if (first === undefined)
     throw new RetikzChartReactError('chart react: presentation marker requires at least one text line');
@@ -150,7 +150,7 @@ export const splitPresentationMarkers = (children: ReactNode): ChartPresentation
       throw new RetikzChartReactError(`chart react: presentation marker '${slot}' may appear at most once`);
     }
 
-    presentation[slot] = textBlockOf((value.props as ChartPresentationMarkerProps).children);
+    presentation[slot] = buildTextBlock((value.props as ChartPresentationMarkerProps).children);
 
     return null;
   };

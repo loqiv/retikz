@@ -1,11 +1,11 @@
 import type { IRNodeLabel } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
-import { FieldMeasurementType, resolveFieldPath } from '@retikz/data';
+import { FieldMeasurementType, readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 import { format as d3Format } from 'd3-format';
 import { utcFormat as d3UtcFormat } from 'd3-time-format';
 
-import type { FieldCollector, LabelResolver } from '../../../contract';
+import type { PlotFieldCollector, LabelResolver } from '../../../contract';
 import { channelField } from '../../../contract';
 import type { IRPlotChannel } from '../../../schemas';
 
@@ -16,7 +16,7 @@ import type { IRPlotChannel } from '../../../schemas';
  * @returns 字段值；绑定或字段缺失时返回 undefined
  */
 export const channelValue = (channel: IRPlotChannel | undefined, row: DataRecord): unknown =>
-  channel === undefined ? undefined : resolveFieldPath(row, channelField(channel));
+  channel === undefined ? undefined : readFieldPath(row, channelField(channel));
 
 /**
  * 把字段值按展示格式串格式化
@@ -59,7 +59,7 @@ export const labelOf = (
 ): IRNodeLabel['text'] | string | undefined => {
   if (resolveLabel !== undefined) return String(resolveLabel(row));
   if (field !== undefined) {
-    const value = resolveFieldPath(row, field);
+    const value = readFieldPath(row, field);
     if (value === null || value === undefined) return undefined;
 
     return displayFormat !== undefined ? applyDisplayFormat(value, displayFormat, fieldType) : String(value);
@@ -72,7 +72,7 @@ export const labelOf = (
  * @param fields 接收字段名的可变集合；收集操作直接写入此集合
  * @returns 共享传入集合的字段收集器，常量绑定不会加入字段
  */
-export const createFieldCollector = (fields: Set<string>): FieldCollector => ({
+export const createFieldCollector = (fields: Set<string>): PlotFieldCollector => ({
   addField: field => {
     if (field !== undefined) fields.add(field);
   },

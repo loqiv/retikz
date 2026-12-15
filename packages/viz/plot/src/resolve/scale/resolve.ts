@@ -13,9 +13,9 @@ import { isBuiltinScaleOperation } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { safeExtent, POSITION_SCALE_POLICIES } from '../../providers';
 import type { IRPlotMark, IRPlotScale, IRPlotScaleOperation } from '../../schemas';
-import { PathClosureKind, BuiltinPlotMark, BuiltinPlotScale } from '../../schemas';
+import { PathClosureKind, PlotMark, BuiltinPlotScale } from '../../schemas';
 import { resolvePaddedDomain, DEFAULT_POW_EXPONENT } from './domain';
-import { positionScaleOf, resolvePositionMapping, domainPaddingScaleOf, resolveColorMapping } from './mapping';
+import { createPositionScale, resolvePositionMapping, createDomainPaddingScale, resolveColorMapping } from './mapping';
 import type { ScaleResolveContext } from './types';
 
 /**
@@ -51,7 +51,7 @@ export const resolvePositionScalePolicy = (
  * 查找并校验 scale definition
  * @description 只负责 registry lookup；custom operation 的 schema 校验在实际调用 definition 前完成
  */
-export const resolveScaleDefinition = (
+export const requireScaleDefinition = (
   operation: IRPlotScaleOperation,
   context: ScaleResolveContext,
 ): ScaleDefinition => {
@@ -203,7 +203,7 @@ export const resolvePositionScale = (
   fallbackRange: readonly [number, number],
   context: ScaleResolveContext,
 ): PositionScale => {
-  resolveScaleDefinition(operation, context);
+  requireScaleDefinition(operation, context);
   const policy = resolvePositionScalePolicy(operation.type, context);
   if (policy === undefined) {
     throw new RetikzPlotError(
@@ -230,12 +230,12 @@ export const resolvePositionScale = (
         : Math.abs(fallbackRange[1] - fallbackRange[0]);
     if (divisor <= 0 || lower + upper >= divisor)
       throw new RetikzPlotError('categorical domainPadding leaves no positive range');
-    return domainPaddingScaleOf(mapping, operation.name, policy).createScale(
+    return createDomainPaddingScale(mapping, operation.name, policy).createScale(
       { lower: lower / divisor, upper: upper / divisor },
       fallbackRange,
     );
   }
-  return positionScaleOf(mapping, operation.type, policy);
+  return createPositionScale(mapping, operation.type, policy);
 };
 
 /**
@@ -249,7 +249,7 @@ export const resolvePositionScaleContinuity = (
   operation: IRPlotScaleOperation,
   context: ScaleResolveContext,
 ): PositionScaleContinuity => {
-  resolveScaleDefinition(operation, context);
+  requireScaleDefinition(operation, context);
   const policy = resolvePositionScalePolicy(operation.type, context);
   if (policy === undefined) {
     throw new RetikzPlotError(
@@ -271,7 +271,7 @@ export const resolveChannelScale = (
   scaleContext: ScaleResolveContext,
   options: { checkFieldCompatible?: boolean } = {},
 ): ChannelScaleResolution => {
-  const def = resolveScaleDefinition(operation, scaleContext);
+  const def = requireScaleDefinition(operation, scaleContext);
   if (POSITION_SCALE_POLICIES[operation.type] !== undefined) {
     throw new RetikzPlotError(
       `plot: scale "${operation.name}" of type "${operation.type}" is not a color scale (color channels bind ordinal / sequential / diverging / quantize / threshold / quantile)`,
@@ -321,8 +321,8 @@ export const assertBaselineScaleCompatible = (
 
   const hasBaselineMark = marks.some(
     mark =>
-      mark.type === BuiltinPlotMark.Interval ||
-      (mark.type === BuiltinPlotMark.Path &&
+      mark.type === PlotMark.Interval ||
+      (mark.type === PlotMark.Path &&
         (mark.properties?.closure?.kind === PathClosureKind.Baseline ||
           mark.properties?.closure?.kind === PathClosureKind.Stack)),
   );

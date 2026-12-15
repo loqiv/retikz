@@ -6,7 +6,7 @@ import type { infer as ZodInfer } from 'zod';
 import { PositionEncodingSchema } from '../encoding';
 
 /** 校验当前结果行的身份字段或固定身份 */
-export const MarkKeyInputSchema = union([
+export const MarkKeySchema = union([
   strictObject({ field: NonBlankStringSchema }),
   strictObject({ value: union([NonBlankStringSchema, number()]) }),
 ]);
@@ -14,7 +14,7 @@ export const MarkKeyInputSchema = union([
 /** 校验同一视图内的 Mark 实例目标 */
 export const MarkTargetSchema = strictObject({
   mark: NonBlankStringSchema.describe('Explicit target mark id in the current plot view'),
-  key: MarkKeyInputSchema.describe('Target identity value or field in the current connection row'),
+  key: MarkKeySchema.describe('Target identity value or field in the current connection row'),
   anchor: NodeTargetSchema.shape.anchor,
   offset: NodeTargetSchema.shape.offset,
   boundary: NodeTargetSchema.shape.boundary,

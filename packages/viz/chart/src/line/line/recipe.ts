@@ -1,6 +1,6 @@
 import { BuiltinPlotScale } from '@retikz/plot';
 
-import type { ChartRecipeDefinition, ChartResolvedFieldMapping } from '../../_chart/contract';
+import type { ChartRecipeDefinition, CanonicalChartFieldMapping } from '../../_chart/contract';
 import { defineChartRecipe } from '../../_chart/contract';
 import {
   chartRecipeId,
@@ -75,7 +75,7 @@ export const lineChartDefinition: ChartRecipeDefinition<IRLineChart> = defineCha
       return guides;
     const series = context.encodings.encodings.series;
     const scale =
-      typeof series === 'string' ? seriesScaleName : ((series as ChartResolvedFieldMapping).scale ?? seriesScaleName);
+      typeof series === 'string' ? seriesScaleName : ((series as CanonicalChartFieldMapping).scale ?? seriesScaleName);
     const symbols = context.chartMarks.flatMap(mark =>
       mark.type === 'path'
         ? [

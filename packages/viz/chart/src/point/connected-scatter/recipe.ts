@@ -1,11 +1,5 @@
 import type { IRPlotGuide } from '@retikz/plot';
-import {
-  OrdinalScaleSchema,
-  PlotGuide,
-  BuiltinPlotScale,
-  BuiltinPlotMark,
-  isBuiltinScaleOperation,
-} from '@retikz/plot';
+import { OrdinalScaleSchema, PlotGuide, BuiltinPlotScale, PlotMark, isBuiltinScaleOperation } from '@retikz/plot';
 
 import { defineChartRecipe } from '../../_chart/contract';
 import type { ChartRecipeDefinition, ChartRecipeResolveContext } from '../../_chart/contract';
@@ -21,11 +15,7 @@ import {
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
 import { PointChartType } from '../constants';
-import {
-  resolveConnectedScatterColorMode,
-  connectedScatterMarkDefinition,
-  resolveConnectedScatterMarkGroup,
-} from './mark';
+import { getConnectedScatterColorMode, connectedScatterMarkDefinition, resolveConnectedScatterMarkGroup } from './mark';
 import type { IRConnectedScatterChart } from './schema';
 import { ConnectedScatterChartSchema } from './schema';
 
@@ -92,7 +82,7 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
   resolveScaleDefaults: context => {
     const scales = resolvePointScaleDefaults(context);
     if (
-      resolveConnectedScatterColorMode(context.source.recipe.properties) !== 'mark' ||
+      getConnectedScatterColorMode(context.source.recipe.properties) !== 'mark' ||
       context.source.recipe.encodings.series === undefined
     )
       return scales;
@@ -136,7 +126,7 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
     const guides = resolveChartGuideDefaults(context);
     if (
       context.source.plotExtension?.guides !== undefined ||
-      resolveConnectedScatterColorMode(context.source.recipe.properties) !== 'mark' ||
+      getConnectedScatterColorMode(context.source.recipe.properties) !== 'mark' ||
       context.source.recipe.encodings.series === undefined
     )
       return guides;
@@ -146,7 +136,7 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
     for (let index = 0; index < context.chartMarks.length - 1; index += 2) {
       const path = context.chartMarks[index];
       const point = context.chartMarks[index + 1];
-      if (path.type !== BuiltinPlotMark.Path || point.type !== BuiltinPlotMark.Point) continue;
+      if (path.type !== PlotMark.Path || point.type !== PlotMark.Point) continue;
       const pointColor = point.encodings.color;
       if (pointColor === undefined || typeof pointColor === 'string') continue;
 

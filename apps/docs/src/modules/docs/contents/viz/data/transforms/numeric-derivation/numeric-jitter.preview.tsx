@@ -34,7 +34,7 @@ export const NumericJitterPreview: FC<NumericJitterPreviewProps> = props => {
       context={`seed: ${values.seed}`}
       emptyLabel={i18n.empty}
       source={{
-        dataRef: 'numeric-jitter-source',
+        dataReference: 'numeric-jitter-source',
         rows,
         columns: columnsOf(sourceFields),
         caption: i18n.source,
@@ -44,7 +44,7 @@ export const NumericJitterPreview: FC<NumericJitterPreviewProps> = props => {
         },
       }}
       result={{
-        dataRef: 'numeric-jitter-result',
+        dataReference: 'numeric-jitter-result',
         rows: result,
         columns: columnsOf(resultFields),
         caption: i18n.result,

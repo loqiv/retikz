@@ -38,7 +38,7 @@ import {
   createColorSchemeResolver,
   resolveChannelRegistry,
 } from '../../providers';
-import { resolveGuideTicks, resolveMarkInstances, resolveMarkTargets, resolveVisibleGuideTicks } from '../../resolve';
+import { resolveGuideTicks, resolveMarkInstances, resolveMarkTargets, sampleVisibleGuideTicks } from '../../resolve';
 import type { ChannelResolveContext } from '../../resolve/channel';
 import { resolveMarkChannels } from '../../resolve/channel';
 import type {
@@ -67,8 +67,8 @@ import {
   isFacetHeaderVisible,
   isLegendGuide,
   mergeCompositionMargin,
-  resolveArrangementLayout,
-  resolveArrangementPolicy,
+  mergeArrangementLayout,
+  mergeArrangementPolicy,
   resolveComposition,
   resolveFacetPanels,
   scalarSelectorIncludes,
@@ -85,7 +85,7 @@ import {
   resolvePositionScaleContinuity,
 } from '../../resolve/scale';
 import {
-  resolveAxisGuideTokens,
+  mergeAxisGuideDefaults,
   resolvePlotAxisGuideTheme,
   resolvePlotGuideTheme,
   resolvePlotTheme,
@@ -110,10 +110,10 @@ import {
 import { createPlotTextMeasurer, DEFAULT_FONT_SIZE, DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import { createAnchorRegistry } from '../anchors';
 import { lowerCustomAxis, lowerGuide } from '../guide';
-import { resolveMarkPlacement, resolveMarkPlacementRangeOverrides } from '../placement';
+import { resolveMarkPlacement, calculateMarkPlacementRangeOverrides } from '../placement';
 import { createDatumIdRegistrar } from '../provenance';
 import { intersectContainmentRanges, withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
-import { resolvePlotDataScopes } from './data-scopes';
+import { preparePlotDataScopes } from './data-scopes';
 import { resolveScopedFrames } from './frame';
 import { lowerGridLayersForResolvedFrame } from './grid';
 import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveLegendBands } from './legend';
@@ -326,7 +326,7 @@ const withFacetGuideContext = (
 };
 
 /** 根据父级 proposal 解析 Plot 单轴的最终 lowering 尺寸 */
-const resolvePlotAxisSize = (intrinsic: number, proposal: LayoutAxisProposal): number => {
+const calculatePlotAxisSize = (intrinsic: number, proposal: LayoutAxisProposal): number => {
   if (proposal.kind === LayoutAxisProposalKind.Exact) return proposal.value;
   if (proposal.kind === LayoutAxisProposalKind.Range) {
     const bounded = Math.max(proposal.min, intrinsic);
@@ -400,13 +400,13 @@ export const lowerPlotWithDataArtifact = (
     rootDataView,
     rootTransformResult,
     rootMarkResults,
-    resolveMarkTransform,
+    executeMarkTransform,
     provenance,
     scaleRegistry,
     fieldOrderRegistry,
     markRegistry,
     positionAdjustmentRegistry,
-  } = resolvePlotDataScopes(node, datasets, options, lineageOptions, preparedData, compositionFacets.length > 0);
+  } = preparePlotDataScopes(node, datasets, options, lineageOptions, preparedData, compositionFacets.length > 0);
   const resolveColorScheme = createColorSchemeResolver(options.colorSchemes);
 
   const rootMarkDataViews = rootMarkResults.map(result => result.markDataView);
@@ -424,7 +424,7 @@ export const lowerPlotWithDataArtifact = (
   const defaultColorPaletteIndices = defaultColorPaletteIndicesOf(node.marks);
   const themedGuides: Array<IRPlotGuide> = (node.guides ?? []).map(guide => {
     if (!isAxisGuide(guide)) return guide;
-    return resolveAxisGuideTokens(resolvePlotAxisGuideTheme(themeResolution, guide.dimension), guide);
+    return mergeAxisGuideDefaults(resolvePlotAxisGuideTheme(themeResolution, guide.dimension), guide);
   });
   const allGuides: Array<IRPlotGuide> = themedGuides;
   const allGuidesWithCompositionGap = withAxisGapOffsets(allGuides, compositionLayout?.axisGap);
@@ -458,7 +458,7 @@ export const lowerPlotWithDataArtifact = (
     lowerCustomAxis: (frame, guide, fontSize, guideProvenance) =>
       lowerCustomAxis(frame, guide, fontSize, guideProvenance, options.textMeasurer),
     resolveGuideTicks,
-    resolveVisibleGuideTicks,
+    sampleVisibleGuideTicks,
     ...overrides,
   });
 
@@ -562,7 +562,7 @@ export const lowerPlotWithDataArtifact = (
     provenance,
   };
 
-  const resolveScopedPlacementRanges = (
+  const calculateScopedPlacementRanges = (
     frames: ReadonlyMap<string, CoordinateFrame>,
     boundaryRangesByScope: ScopedPlacementRanges,
   ): Map<string, Partial<Record<DimensionRole, readonly [number, number]>>> => {
@@ -585,7 +585,7 @@ export const lowerPlotWithDataArtifact = (
         view,
         categoricalColorAt(resolvedTheme.palette.series, defaultColorPaletteIndices[markIndex] ?? markIndex),
       );
-      const markRanges = resolveMarkPlacementRangeOverrides(
+      const markRanges = calculateMarkPlacementRangeOverrides(
         operationResolution,
         dataView.rows,
         frame,
@@ -629,9 +629,9 @@ export const lowerPlotWithDataArtifact = (
 
   const facets = compositionFacets;
   const arrangementLayoutOf = (arrangement: CoordinateArrangement | undefined): CompositionLayout | undefined =>
-    resolveArrangementLayout(compositionLayout, arrangement);
+    mergeArrangementLayout(compositionLayout, arrangement);
   const arrangementResolveOf = (arrangement: CoordinateArrangement | undefined): CompositionResolve | undefined =>
-    resolveArrangementPolicy(compositionResolve, arrangement);
+    mergeArrangementPolicy(compositionResolve, arrangement);
 
   // Plot 级 datum ID 登记器：同时配置 datumIdField 与 plotId 时创建并在所有图元间共享，
   // 若两个携带数据的图元生成相同的 `<plotId>.datum.<value>` 则立即报错
@@ -729,7 +729,7 @@ export const lowerPlotWithDataArtifact = (
       return {
         panelDataView,
         markResults: node.marks.map((mark, markIndex) =>
-          resolveMarkTransform(mark, markIndex, panelDataView, preparedData?.panels[panelIndex]?.[markIndex]),
+          executeMarkTransform(mark, markIndex, panelDataView, preparedData?.panels[panelIndex]?.[markIndex]),
         ),
       };
     });
@@ -739,7 +739,7 @@ export const lowerPlotWithDataArtifact = (
       );
       const representativeDataView =
         scopedDataViews[0] ??
-        resolveMarkTransform(mark, markIndex, rootDataView, preparedData?.marks[markIndex]).markDataView.dataView;
+        executeMarkTransform(mark, markIndex, rootDataView, preparedData?.marks[markIndex]).markDataView.dataView;
 
       return {
         markIndex,
@@ -1064,7 +1064,7 @@ export const lowerPlotWithDataArtifact = (
             view,
             categoricalColorAt(resolvedTheme.palette.series, defaultColorPaletteIndices[markIndex] ?? markIndex),
           );
-          const markRanges = resolveMarkPlacementRangeOverrides(
+          const markRanges = calculateMarkPlacementRangeOverrides(
             operationResolution,
             dataView.rows,
             resolution.frame,
@@ -1351,7 +1351,7 @@ export const lowerPlotWithDataArtifact = (
     for (let pass = 0; pass < 12; pass += 1) {
       const paddingStable = markPadding.finishLayout();
       const nextRanges = hasPlacementMark
-        ? resolveScopedPlacementRanges(scopedFramesResolution.frameByScope, boundaryRangesByScope)
+        ? calculateScopedPlacementRanges(scopedFramesResolution.frameByScope, boundaryRangesByScope)
         : new Map();
       const placementStable = arePlacementRangesEqual(placementRangesByScope, nextRanges);
       if (paddingStable && placementStable) {
@@ -1374,7 +1374,7 @@ export const lowerPlotWithDataArtifact = (
     let didPlacementConverge = false;
 
     for (let pass = 0; pass < 12; pass += 1) {
-      const nextRanges = resolveScopedPlacementRanges(scopedFramesResolution.frameByScope, boundaryRangesByScope);
+      const nextRanges = calculateScopedPlacementRanges(scopedFramesResolution.frameByScope, boundaryRangesByScope);
       if (arePlacementRangesEqual(placementRangesByScope, nextRanges)) {
         didPlacementConverge = true;
         break;
@@ -1517,8 +1517,8 @@ export const createPlotCompositeDefinitions = (
     compile: (node: IRPlot, context) => {
       const intrinsicWidth = node.width ?? options.layout?.width ?? DEFAULT_PLOT_WIDTH;
       const intrinsicHeight = node.height ?? options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
-      const width = resolvePlotAxisSize(intrinsicWidth, context.proposal.x);
-      const height = resolvePlotAxisSize(intrinsicHeight, context.proposal.y);
+      const width = calculatePlotAxisSize(intrinsicWidth, context.proposal.x);
+      const height = calculatePlotAxisSize(intrinsicHeight, context.proposal.y);
       if (context.evaluation.kind === 'contribution') {
         return {
           children: [],

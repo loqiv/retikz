@@ -109,7 +109,7 @@ export type CoordinateResolveContext = {
     labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false | undefined>,
   ) => TickSet;
   /** 按 guide density 从候选刻度中筛出可见刻度 */
-  resolveVisibleGuideTicks: (
+  sampleVisibleGuideTicks: (
     ticks: TickSet,
     source: NonNullable<IRPlotAxisGuide['ticks']> | undefined,
     coordinate: (value: IRDataScalarValue) => number,

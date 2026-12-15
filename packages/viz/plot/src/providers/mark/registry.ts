@@ -3,7 +3,7 @@ import type { DataRecord } from '@retikz/data';
 
 import type { CoordinateFrame, MarkChannels, InputMarkInstance, MarkLoweringContext } from '../../contract';
 import type { IRPlotMark } from '../../schemas';
-import { BuiltinPlotMark } from '../../schemas';
+import { PlotMark } from '../../schemas';
 import { intervalMarkDefinition, pathMarkDefinition, pointMarkDefinition } from './features';
 import type { AnyMarkDefinition } from './types';
 
@@ -12,10 +12,10 @@ import type { AnyMarkDefinition } from './types';
  * @description 对齐仓库已有 composite / coordinate 工厂注册范式；新增内置 mark = 加一条注册项，不改 lowerMark。
  *   Plot mark schema 仍是静态单一真源，不由此表组装
  */
-export const MARK_REGISTRY: Record<BuiltinPlotMark, AnyMarkDefinition> = {
-  [BuiltinPlotMark.Point]: pointMarkDefinition,
-  [BuiltinPlotMark.Path]: pathMarkDefinition,
-  [BuiltinPlotMark.Interval]: intervalMarkDefinition,
+export const MARK_REGISTRY: Record<PlotMark, AnyMarkDefinition> = {
+  [PlotMark.Point]: pointMarkDefinition,
+  [PlotMark.Path]: pathMarkDefinition,
+  [PlotMark.Interval]: intervalMarkDefinition,
 };
 
 const isScopeLayer = (layer: IRChild | null): layer is IRScope =>

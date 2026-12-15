@@ -12,7 +12,7 @@ import {
   pointPropertySlots,
   resolvePointMark,
   resolvePointScaleDefaults,
-  sizeGuideOf,
+  buildSizeGuide,
 } from '../_shared';
 import { PointChartType } from '../constants';
 import { scatterMarkDefinition } from './mark';
@@ -55,7 +55,7 @@ export const scatterChartDefinition: ChartRecipeDefinition<IRScatterChart> = def
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);
     const mark = resolvePointMark(slots.encodings, slots.properties);
-    const sizeGuide = sizeGuideOf(slots.encodings);
+    const sizeGuide = buildSizeGuide(slots.encodings);
 
     return chartResolutionOf(PointChartType.Scatter, [{ kind: PointChartType.Scatter, plotMarks: [mark] }], {
       guides: sizeGuide === undefined ? [] : [sizeGuide],

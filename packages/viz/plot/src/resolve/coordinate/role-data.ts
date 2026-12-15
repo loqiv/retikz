@@ -1,5 +1,5 @@
 import type { DataRecord, FieldMeasurementType, IRDataFieldDefinition } from '@retikz/data';
-import { BuiltinCategoryOrderMode, resolveFieldPath } from '@retikz/data';
+import { BuiltinCategoryOrderMode, readFieldPath } from '@retikz/data';
 
 import type { DimensionRole, TickSet } from '../../contract';
 import { markPositionInputs, positionField, positionValue } from '../../contract';
@@ -8,12 +8,12 @@ import {
   buildProportionalIntervals,
   requireIntervalWeightField,
   requireIntervalEndpoint,
-  pathBaselineField,
+  requirePathBaselineField,
   proportionalIntervalDomainValues,
   resolveIntervalBound,
 } from '../../providers';
-import type { IRPlot, IRPlotIntervalMark, IRPlotMark, IRPlotPositionInput } from '../../schemas';
-import { BuiltinPlotMark, IntervalBoundKind, PathClosureKind } from '../../schemas';
+import type { IRPlot, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../../schemas';
+import { PlotMark, IntervalBoundKind, PathClosureKind } from '../../schemas';
 import { markBase } from '../../schemas/mark/base';
 import { isSingleMark } from '../mark';
 import type { CoordinateResolveContext, MarkDataView } from './types';
@@ -47,7 +47,7 @@ const intervalProportionalAxisTicks = (
   const bound = resolveIntervalBound(mark, role);
   if (bound.kind !== IntervalBoundKind.Proportional) return undefined;
 
-  const channel = (mark.encodings?.position as Partial<Record<string, IRPlotPositionInput>> | undefined)?.[role];
+  const channel = (mark.encodings?.position as Partial<Record<string, IRPlotPositionBinding>> | undefined)?.[role];
   if (channel === undefined) return undefined;
 
   const intervals = buildProportionalIntervals(requireIntervalWeightField(mark, role), rows);
@@ -70,7 +70,7 @@ const intervalProportionalAxisTicks = (
 };
 
 /** 读取内置图元的单点位置编码 */
-const markEncoding = (mark: IRPlotMark): Record<string, IRPlotPositionInput | undefined> | undefined =>
+const markEncoding = (mark: IRPlotMark): Record<string, IRPlotPositionBinding | undefined> | undefined =>
   mark.encodings?.position;
 
 /** 从当前角色的数据视图读取域、刻度与字段顺序；不依赖几何布局轮次 */
@@ -104,7 +104,7 @@ export const createRoleDataAccess = (
       const inputs: Array<DataRecord | undefined> = isSingleMark(mark, { registry: markRegistry })
         ? [undefined]
         : dataView.rows;
-      if (mark.type === BuiltinPlotMark.Interval) {
+      if (mark.type === PlotMark.Interval) {
         const bound = resolveIntervalBound(mark, role);
         if (bound.kind === IntervalBoundKind.Full) continue;
         if (bound.kind === IntervalBoundKind.Proportional) {
@@ -126,22 +126,19 @@ export const createRoleDataAccess = (
     if (
       axis !== undefined &&
       node.marks.some(
-        mark =>
-          contributesToDomain(mark) &&
-          mark.type === BuiltinPlotMark.Interval &&
-          intervalContributesBaseline(mark, axis),
+        mark => contributesToDomain(mark) && mark.type === PlotMark.Interval && intervalContributesBaseline(mark, axis),
       )
     )
       out.push(0);
 
     if (includeBaseline) {
       for (const mark of node.marks) {
-        if (contributesToDomain(mark) && mark.type === BuiltinPlotMark.Path) {
+        if (contributesToDomain(mark) && mark.type === PlotMark.Path) {
           if (mark.properties?.closure?.kind === PathClosureKind.Baseline) {
             out.push(mark.properties.closure.baseline ?? 0);
           } else if (mark.properties?.closure?.kind === PathClosureKind.Stack) {
             const markRows = sourceViews.find(view => view.mark === mark)?.dataView.rows ?? rows;
-            for (const row of markRows) out.push(resolveFieldPath(row, pathBaselineField(mark)));
+            for (const row of markRows) out.push(readFieldPath(row, requirePathBaselineField(mark)));
           }
         }
       }
@@ -155,7 +152,7 @@ export const createRoleDataAccess = (
     const hasRegularRoleTicks = node.marks.some(mark => {
       const channel = markEncoding(mark)?.[role];
       if (channel === undefined) return false;
-      return !(mark.type === BuiltinPlotMark.Interval && !intervalBoundConsumesRoleChannel(mark, role));
+      return !(mark.type === PlotMark.Interval && !intervalBoundConsumesRoleChannel(mark, role));
     });
     if (hasRegularRoleTicks) return undefined;
 
@@ -164,7 +161,7 @@ export const createRoleDataAccess = (
 
     for (const { mark, dataView } of markDataViewsForRole(role)) {
       const markRows = dataView.rows;
-      if (mark.type !== BuiltinPlotMark.Interval) continue;
+      if (mark.type !== PlotMark.Interval) continue;
 
       const ticks = intervalProportionalAxisTicks(mark, role, markRows);
       if (ticks === undefined) continue;

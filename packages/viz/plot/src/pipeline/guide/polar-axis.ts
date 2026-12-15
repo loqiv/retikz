@@ -25,7 +25,7 @@ import {
   axisMinorGridTokenOf,
   axisGridStyleOf,
   gridCoordinateOf,
-  resolveAxisGridCoordinates,
+  calculateAxisGridCoordinates,
   filterOverlappingGridCoordinates,
   segmentsToPath,
   guideScopeProps,
@@ -61,7 +61,7 @@ export const lowerPolarAngularGrid = (
     frame.projectMappedRoles([angle, radius]) ?? [NaN, NaN];
   const grid = axisGridTokenOf(guide);
   const majorBandPosition = grid?.bandPosition;
-  const majorCoordinates = resolveAxisGridCoordinates(scale, ticks, grid, value =>
+  const majorCoordinates = calculateAxisGridCoordinates(scale, ticks, grid, value =>
     gridCoordinateOf(scale, value, majorBandPosition),
   );
   const spokes: Array<Segment> = majorCoordinates.map(theta => [
@@ -76,7 +76,7 @@ export const lowerPolarAngularGrid = (
     minorGrid === undefined
       ? null
       : filterOverlappingGridCoordinates(
-          resolveAxisGridCoordinates(scale, ticks, minorGrid, value =>
+          calculateAxisGridCoordinates(scale, ticks, minorGrid, value =>
             gridCoordinateOf(scale, value, minorBandPosition),
           ),
           majorCoordinates,
@@ -114,7 +114,7 @@ export const lowerPolarRadialGrid = (
   const scale = frame.secondary;
   const grid = axisGridTokenOf(guide);
   const majorBandPosition = grid?.bandPosition;
-  const majorCoordinates = resolveAxisGridCoordinates(scale, ticks, grid, value =>
+  const majorCoordinates = calculateAxisGridCoordinates(scale, ticks, grid, value =>
     gridCoordinateOf(scale, value, majorBandPosition),
   );
   const rings: Array<IRPath> = majorCoordinates
@@ -132,7 +132,7 @@ export const lowerPolarRadialGrid = (
     minorGrid === undefined
       ? null
       : filterOverlappingGridCoordinates(
-          resolveAxisGridCoordinates(scale, ticks, minorGrid, value =>
+          calculateAxisGridCoordinates(scale, ticks, minorGrid, value =>
             gridCoordinateOf(scale, value, minorBandPosition),
           ),
           majorCoordinates,

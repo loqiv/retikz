@@ -1,9 +1,9 @@
 import type { PlotsLoweringOptions, PlotDefinitions } from '@retikz/plot';
-import type { collectPlotExtensionAuthoring } from '@retikz/plot-react';
+import type { buildPlotExtensionAuthoring } from '@retikz/plot-react';
 
 import { mergeThemeDefinitions } from '../_shared';
 
-type PlotAuthoringRuntime = Readonly<Pick<ReturnType<typeof collectPlotExtensionAuthoring>['runtime'], 'resolveLabel'>>;
+type PlotAuthoringRuntime = Readonly<Pick<ReturnType<typeof buildPlotExtensionAuthoring>['runtime'], 'resolveLabel'>>;
 
 /**
  * 将上下文中的 Plot 主题定义合并进图表自身的 `lowerOptions`，图表显式定义排在后方以覆盖外层主题

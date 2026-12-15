@@ -1,5 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import * as plot from '../../src';
@@ -11,7 +11,7 @@ import { PlotDefaultsSchema, PlotThemeResolutionSchema } from '../../src/schemas
 const themeOf = (name: string | undefined, mode: CanonicalTheme['mode']): CanonicalTheme => ({
   ...(name === undefined ? {} : { name }),
   mode,
-  colors: resolveDefaultCoreThemeColors(mode),
+  colors: getDefaultCoreThemeColors(mode),
 });
 
 describe('Plot 默认解析器', () => {
@@ -108,10 +108,10 @@ describe('Plot 默认解析器', () => {
 
   it('默认 preset 使用当前 mode 的 Core categorical palette，并保持 Source shape', () => {
     for (const mode of Object.values(ThemeMode)) {
-      const defaults = buildNeutralPlotDefaults(mode, resolveDefaultCoreThemeColors(mode).categorical);
+      const defaults = buildNeutralPlotDefaults(mode, getDefaultCoreThemeColors(mode).categorical);
 
-      expect(defaults.palette?.categorical).toEqual(resolveDefaultCoreThemeColors(mode).categorical);
-      expect(defaults.palette?.series).toEqual(resolveDefaultCoreThemeColors(mode).categorical);
+      expect(defaults.palette?.categorical).toEqual(getDefaultCoreThemeColors(mode).categorical);
+      expect(defaults.palette?.series).toEqual(getDefaultCoreThemeColors(mode).categorical);
       expect(defaults.axis?.grid).toBe(false);
       expect(PlotThemeResolutionSchema.shape.defaults.safeParse(defaults).success).toBe(true);
     }

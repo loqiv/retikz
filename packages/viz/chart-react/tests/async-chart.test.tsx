@@ -1,8 +1,8 @@
+// @vitest-environment jsdom
+
 import { prepareChartData } from '@retikz/chart';
 import { normalizeScatterChart } from '@retikz/chart-vanilla/point';
 import { createScatterChartProviderContribution } from '@retikz/chart/point';
-
-// @vitest-environment jsdom
 import type { DataTransformImplementationProvider } from '@retikz/data';
 import { createDataTransformExecutor } from '@retikz/data';
 import { Layout } from '@retikz/react';

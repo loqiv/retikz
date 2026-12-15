@@ -1,5 +1,5 @@
 import type { IRNode, IRScope } from '@retikz/core';
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { DataModelSchema, defineFieldOrder, FieldDefinitionSchema } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
@@ -12,7 +12,7 @@ import { measureLabel } from '../../helpers/text-measurement';
 
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
-const sharedCategorical = resolveDefaultCoreThemeColors(ThemeMode.Light).categorical;
+const sharedCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
 
 /** 下沉一个 plot spec，取外层 plot scope */
 const expandOf = (

@@ -3,7 +3,7 @@ import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON, isFiniteNumber, lerp, point, pointAtArcAngle } from '@retikz/math';
 
 import type { CoordinateFrame, DimensionRole, PolarCoordinateFrame, PositionScale } from '../../../../contract';
-import { cellInterval, RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../../../contract';
+import { requireCellInterval, RETIKZ_POLAR_SEGMENT_SAMPLES } from '../../../../contract';
 import { BuiltinPlotCoordinate, PolarInterpolation } from '../../../../schemas';
 
 /**
@@ -51,7 +51,7 @@ const polarSegmentAngles = (skeleton: ReadonlyArray<number>, start: number, end:
  * @param right 第二个角度（度）
  * @returns 余弦与正弦分量差均在 `DEFAULT_EPSILON` 内时返回 `true`
  */
-export const samePolarDirection = (left: number, right: number): boolean => {
+export const isPolarDirectionEqual = (left: number, right: number): boolean => {
   const leftRadians = (left * Math.PI) / 180;
   const rightRadians = (right * Math.PI) / 180;
 
@@ -68,7 +68,7 @@ export const samePolarDirection = (left: number, right: number): boolean => {
  * @returns 起止角度不相等且方向重合时返回 `true`
  */
 export const isClosedPolarSweep = (startAngle: number, endAngle: number): boolean =>
-  Math.abs(endAngle - startAngle) > DEFAULT_EPSILON && samePolarDirection(startAngle, endAngle);
+  Math.abs(endAngle - startAngle) > DEFAULT_EPSILON && isPolarDirectionEqual(startAngle, endAngle);
 
 type PolarChordSegment = {
   startAngle: number;
@@ -351,9 +351,9 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
       const points: Array<Position> = [];
       for (const angle of angles) {
         const ratio = (angle - from[0]) / (to[0] - from[0]);
-        const point = projectMappedRoles([angle, from[1] + (to[1] - from[1]) * ratio]);
-        if (!point) return null;
-        points.push(point);
+        const projected = projectMappedRoles([angle, from[1] + (to[1] - from[1]) * ratio]);
+        if (!projected) return null;
+        points.push(projected);
       }
       return points;
     },
@@ -404,8 +404,8 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
     },
     projectPolar,
     projectCell: (cell, options) => {
-      const [startAngle, endAngle] = cellInterval(cell, 'x');
-      const [innerRadius, outerRadius] = cellInterval(cell, 'y');
+      const [startAngle, endAngle] = requireCellInterval(cell, 'x');
+      const [innerRadius, outerRadius] = requireCellInterval(cell, 'y');
       const pull = options?.pull ?? 0;
       const center = pull === 0 ? input.center : pointAtArcAngle(input.center, pull, (startAngle + endAngle) / 2);
       const interpolation = options?.interpolation ?? input.interpolation;
@@ -426,8 +426,10 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
 
       const collapsedInnerBoundary = Math.abs(innerRadius) <= DEFAULT_EPSILON;
       const projectBoundary = (angle: number, radius: number): Position | null => {
-        const point = projectMappedRoles([angle, radius]);
-        return point ? [point[0] + center[0] - input.center[0], point[1] + center[1] - input.center[1]] : null;
+        const projected = projectMappedRoles([angle, radius]);
+        return projected
+          ? [projected[0] + center[0] - input.center[0], projected[1] + center[1] - input.center[1]]
+          : null;
       };
       const innerPoints = collapsedInnerBoundary
         ? fullSweep
@@ -437,7 +439,7 @@ export const createPolarCoordinate = (input: InputPolarCoordinate): PolarCoordin
       const points = [
         ...innerPoints,
         ...[...angles].reverse().map(angle => projectBoundary(angle, outerRadius)),
-      ].filter((point): point is Position => point !== null);
+      ].filter((candidate): candidate is Position => candidate !== null);
 
       return { kind: 'contour', points };
     },
@@ -494,12 +496,12 @@ export const polarFixedRadiusSteps = (
 
   const points = angles
     .map(angle => frame.projectPolar(angle, radius))
-    .filter((point): point is Position => point !== null);
+    .filter((candidate): candidate is Position => candidate !== null);
   if ((closed && points.length < 3) || (!closed && points.length < 2)) return null;
 
   const steps: Array<IRStep> = [
     { type: 'step', kind: 'move', to: points[0] },
-    ...points.slice(1).map((point): IRStep => ({ type: 'step', kind: 'line', to: point })),
+    ...points.slice(1).map((position): IRStep => ({ type: 'step', kind: 'line', to: position })),
   ];
   if (closed) steps.push({ type: 'step', kind: 'cycle' });
 
@@ -616,9 +618,9 @@ export const createPolar1DCoordinate = (input: InputPolar1DCoordinate): Polar1DC
           );
       const points: Array<Position> = [];
       for (const angle of angles) {
-        const point = projectMappedRoles([angle]);
-        if (!point) return null;
-        points.push(point);
+        const projected = projectMappedRoles([angle]);
+        if (!projected) return null;
+        points.push(projected);
       }
       return points;
     },
@@ -694,8 +696,8 @@ export const densifyPolarSegments = (
       const t = step / (RETIKZ_POLAR_SEGMENT_SAMPLES + 1);
       const theta = a.theta + (b.theta - a.theta) * t;
       const radius = a.radius + (b.radius - a.radius) * t;
-      const point = frame.projectPolar(theta, radius);
-      if (point) points.push(point);
+      const projected = frame.projectPolar(theta, radius);
+      if (projected) points.push(projected);
     }
   }
 
