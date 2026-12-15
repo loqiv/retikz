@@ -171,9 +171,13 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [trackLayout
 
 当显式 `tracks` 长度少于条目最大槽位数时，后续槽位按上表自动补齐；当显式 `tracks` 长度多于条目槽位数时，非纯 `content` 的显式尾轨道（如 `fixed`、`fraction` 或带固定/份额上下界的 `minmax`）会被保留并出现在产物轨道中。
 
-下面的三槽参数清单演示了显式 `tracks`（`content` + `fixed(76)` + `1fr`）、第二条的显式空槽 `<TrackLayoutSlot />`（中间槽保留 76 宽度占位而不绘制图元），以及第三条通过 `<TrackLayoutSlot justify="end">` 覆写单个槽位的水平对齐：
+下面的三槽参数清单演示了显式 `tracks`（`content` + `fixed` + `1fr`）、第二条的显式空槽 `<TrackLayoutSlot />`（中间槽保留固定轨宽而不绘制图元），以及第三条通过 `<TrackLayoutSlot justify="...">` 覆写单个槽位的水平对齐。拖动容器宽度、中间槽宽度与槽位间距，或切换中间槽默认对齐与第三行覆写，观察各槽如何联动：
 
-<ComponentPreview files="track-slots" size="md" />
+<ComponentPreview
+  files="track-slots"
+  size="md"
+  caption="第二行保留显式空槽占位；调整容器宽度只改变末槽 1fr，切换中间槽默认对齐与第三行覆写可对比轨道默认与单槽覆盖。"
+/>
 
 ## 整条折列、折行与轨道作用域
 
@@ -185,9 +189,13 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [trackLayout
 | `wrap`       | `'nowrap'`, `'wrap'`         | `'nowrap'`（默认）保持单列或单行；`'wrap'` 在主轴受限时把整个条目不可拆分地折流       |
 | `trackScope` | `'uniform'`, `'per-line'`    | `'uniform'`（默认）全容器同步同号轨道宽度；`'per-line'` 垂直按列独立、水平按条独立    |
 
-下面的示例把同一组 4 条键值对放进固定高度 `84` 的垂直折列容器中，对比 `uniform` 与 `per-line`：在 `uniform` 下第二列的宽标签会把第一列的槽 0 一并撑宽；切换到 `per-line` 后，第一列仅按自身最宽标签收敛，节省水平空间。
+下面的示例以 6 项环境监测读数模拟固定高度的多栏参数板（常见于图表侧边/底部多列图例、工程图底栏或监控摘要卡）：默认在纵向折列且 `uniform` 下排成两栏（每栏 3 行，左侧标签左对齐、右侧读数右对齐），第二栏的宽标签会把第一栏的槽 0 一并撑宽；切换到 `per-line` 后第一栏立即按自身内容收敛，压低容器高度则会进一步自动折成三栏。你也可以切到 `horizontal` 对比“多栏列对齐”与“横向流式折行”的差异：
 
-<ComponentPreview files="track-wrap" size="md" />
+<ComponentPreview
+  files="track-wrap"
+  size="lg"
+  caption="在两栏监控板中对比 uniform 与 per-line 的首槽同步范围；压低容器高度观察两栏自动折为三栏，或切换 horizontal 对比横向流式折行。"
+/>
 
 ## 对齐、分布、外边距与辅助参考线
 
