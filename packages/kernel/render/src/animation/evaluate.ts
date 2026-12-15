@@ -1,6 +1,6 @@
 import type { IRAnimationTrack, IRKeyframe } from '@retikz/core';
 
-import { lerpColorOklch } from './oklch';
+import { createColorOklchInterpolator, lerpColorOklch } from './oklch';
 
 /** cubic-bezier 控制点四元组 [x1, y1, x2, y2] */
 export type CubicBezier = [number, number, number, number];
@@ -59,20 +59,31 @@ const cubicBezier = (x1: number, y1: number, x2: number, y2: number): EasingFn =
   return x => (x <= 0 ? 0 : x >= 1 ? 1 : sampleY(solveX(x)));
 };
 
+const NAMED_EASING_FN: Record<Exclude<NonNullable<IRAnimationTrack['easing']>, CubicBezier | 'linear'>, EasingFn> = {
+  ease: cubicBezier(...NAMED_BEZIER.ease),
+  'ease-in': cubicBezier(...NAMED_BEZIER['ease-in']),
+  'ease-out': cubicBezier(...NAMED_BEZIER['ease-out']),
+  'ease-in-out': cubicBezier(...NAMED_BEZIER['ease-in-out']),
+};
+
 /** 将缓动预设或贝塞尔控制点转换为缓动函数 */
 const resolveEasingFn = (easing: IRAnimationTrack['easing']): EasingFn => {
   if (easing === undefined || easing === 'linear') return LINEAR;
   if (Array.isArray(easing)) return cubicBezier(easing[0], easing[1], easing[2], easing[3]);
-  const named = NAMED_BEZIER[easing];
-  return cubicBezier(named[0], named[1], named[2], named[3]);
+  return NAMED_EASING_FN[easing];
 };
 
 /** 将受限动画进度约束到有效区间 */
 const clampProgress = (value: number): number => Math.max(0, Math.min(1, value));
 
 /** 按属性约束和段缓动计算相邻关键帧之间的值 */
-const interpolateTrackSegment = (track: IRAnimationTrack, index: number, progress: number): IRKeyframe['value'] => {
-  const eased = resolveEasingFn(track.keyframes[index].easing ?? track.easing)(progress);
+const interpolateTrackSegment = (
+  track: IRAnimationTrack,
+  index: number,
+  progress: number,
+  easingFn: EasingFn = resolveEasingFn(track.keyframes[index].easing ?? track.easing),
+): IRKeyframe['value'] => {
+  const eased = easingFn(progress);
   switch (track.property) {
     case 'fill':
     case 'stroke': {
@@ -134,11 +145,16 @@ export const sampleAnimationTrack = (
       samples.push({ offset: to.at, value: to.value });
       continue;
     }
+    const easingFn = resolveEasingFn(from.easing ?? track.easing);
+    const colorLerp =
+      track.property === 'fill' || track.property === 'stroke'
+        ? createColorOklchInterpolator(from.value as string, to.value as string)
+        : undefined;
     for (let step = 1; step <= 32; step++) {
       const progress = step / 32;
       samples.push({
         offset: from.at + (to.at - from.at) * progress,
-        value: interpolateTrackSegment(track, index, progress),
+        value: colorLerp ? colorLerp(easingFn(progress)) : interpolateTrackSegment(track, index, progress, easingFn),
       });
     }
   }

@@ -326,12 +326,14 @@ export const buildPrim = (p: ScenePrimitive, context: SvgPrimitiveBuildContext =
   if (context.isResourceContent) {
     delete node.attrs['data-retikz-id'];
   }
-  if (p.animations?.length && context.hostId !== undefined && (context.isResourceContent || p.id === undefined)) {
+  const hasAnimations = p.animations !== undefined && p.animations.length > 0;
+  if (hasAnimations && context.hostId !== undefined && (context.isResourceContent || p.id === undefined)) {
     node.attrs['data-retikz-animation-owner'] = context.hostId;
   }
-  const decorated = context.decorate
-    ? context.decorate(node, context.isResourceContent || p.id === undefined ? { ...p, id: context.hostId } : p)
-    : node;
+  const decorated =
+    context.decorate && hasAnimations
+      ? context.decorate(node, context.isResourceContent || p.id === undefined ? { ...p, id: context.hostId } : p)
+      : node;
   if (p.pointerEvents === 'none') decorated.attrs['pointer-events'] = 'none';
 
   return decorated;

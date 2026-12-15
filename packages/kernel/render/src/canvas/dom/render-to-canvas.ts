@@ -22,23 +22,10 @@ const assertPositiveFinite = (name: string, value: number): void =>
       new RetikzRenderError(RetikzRenderErrorCode.Canvas, `renderToCanvas: ${name} must be a positive finite number.`),
   );
 
-const getCanvasDefaultFontFamily = (canvas: HTMLCanvasElement): string | undefined => {
+const readCanvasComputedStyle = (canvas: HTMLCanvasElement): CSSStyleDeclaration | undefined => {
   if (typeof getComputedStyle === 'undefined') return undefined;
   if (typeof Element === 'undefined' || !(canvas instanceof Element)) return undefined;
-
-  const fontFamily = getComputedStyle(canvas).fontFamily.trim();
-
-  return fontFamily.length > 0 ? fontFamily : undefined;
-};
-
-/** 读取 canvas 元素的计算 CSS `color`，用于解析 Scene 里的 `currentColor`（主题反应 / 暗色模式） */
-const getCanvasCurrentColor = (canvas: HTMLCanvasElement): string | undefined => {
-  if (typeof getComputedStyle === 'undefined') return undefined;
-  if (typeof Element === 'undefined' || !(canvas instanceof Element)) return undefined;
-
-  const color = getComputedStyle(canvas).color.trim();
-
-  return color.length > 0 ? color : undefined;
+  return getComputedStyle(canvas);
 };
 
 /** 创建 size×size 离屏 2D context（pattern motif tile 用）；无 document 环境返回 null */
@@ -99,10 +86,26 @@ export const renderToCanvas = (canvas: HTMLCanvasElement, scene: Scene, options:
       devicePixelRatio,
     ),
   );
+  const computedStyle =
+    options.defaultFontFamily === undefined || options.currentColor === undefined
+      ? readCanvasComputedStyle(canvas)
+      : undefined;
+  const resolvedFontFamily =
+    options.defaultFontFamily ??
+    (() => {
+      const value = computedStyle?.fontFamily.trim();
+      return value && value.length > 0 ? value : undefined;
+    })();
+  const resolvedCurrentColor =
+    options.currentColor ??
+    (() => {
+      const value = computedStyle?.color.trim();
+      return value && value.length > 0 ? value : undefined;
+    })();
   const drawOptions = {
     ...options,
-    defaultFontFamily: options.defaultFontFamily ?? getCanvasDefaultFontFamily(canvas),
-    currentColor: options.currentColor ?? getCanvasCurrentColor(canvas),
+    defaultFontFamily: resolvedFontFamily,
+    currentColor: resolvedCurrentColor,
     createOffscreen: options.createOffscreen ?? createOffscreenContext,
     resolveCssColor: options.resolveCssColor ?? normalizeCssColorViaCanvas,
   };

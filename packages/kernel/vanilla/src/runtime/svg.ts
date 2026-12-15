@@ -29,7 +29,12 @@ export type RenderToStringOptions = {
 export const renderToSvg = (scene: Scene, options: RenderToStringOptions = {}): string => {
   const output = options.output ?? {};
   const animation = options.animation ?? {};
-  const animate = resolveAnimationEnabled(animation.enabled, prefersReducedMotion());
+  const animate =
+    animation.enabled !== undefined
+      ? animation.enabled
+      : animation.snapshotAt !== undefined
+        ? true
+        : resolveAnimationEnabled(undefined, prefersReducedMotion());
 
   return renderToSvgString(scene, {
     idPrefix: output.idPrefix ?? DEFAULT_ID_PREFIX,

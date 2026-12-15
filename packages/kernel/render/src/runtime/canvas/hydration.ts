@@ -42,30 +42,35 @@ export const createCanvasHydration = (
   animation: CanvasAnimationState | undefined,
 ): HydrationController | undefined => {
   const scene = snapshot.scene;
-  const tracksByPrimitive = readOccurrenceAnimationIndex(scene);
   const userHandlers = mergeRenderHandlers(config);
-  if (tracksByPrimitive.size === 0 && Object.keys(userHandlers).length === 0) return undefined;
+  const tracksByPrimitive = animation === undefined ? undefined : readOccurrenceAnimationIndex(scene);
+  if ((tracksByPrimitive === undefined || tracksByPrimitive.size === 0) && Object.keys(userHandlers).length === 0) {
+    return undefined;
+  }
 
   const topologyByPath = new Map(snapshot.topology.map(node => [encodePropertyPath(node.primitivePath), node]));
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
   // ⚡复用 Scene 的轨道索引，不为事件收集复制图元或改写 id
-  const handlers = mergeCanvasAnimationEventHandlers(userHandlers, visit => {
-    if (tracksByPrimitive.size === 0) return;
-    for (const node of snapshot.topology) {
-      const primitive = primitiveAtPath(snapshot, node.primitivePath);
-      if (primitive === undefined) continue;
-      const tracks = tracksByPrimitive.get(primitive);
-      if (tracks === undefined) continue;
-      let hostId = node.publicId ?? publicIdByOwner.get(node.semanticOwner) ?? primitive.id;
-      // 无有效 id 的子图元沿用最近的组宿主；资源中的局部 id 不覆盖使用处
-      for (let length = node.primitivePath.length - 2; hostId === undefined && length > 0; length -= 2) {
-        const path = node.primitivePath.slice(0, length);
-        const parent = topologyByPath.get(encodePropertyPath(path))!;
-        hostId = parent.publicId ?? publicIdByOwner.get(parent.semanticOwner) ?? primitiveAtPath(snapshot, path)?.id;
-      }
-      visit(hostId, tracks);
-    }
-  });
+  const handlers =
+    tracksByPrimitive === undefined || tracksByPrimitive.size === 0
+      ? userHandlers
+      : mergeCanvasAnimationEventHandlers(userHandlers, visit => {
+          for (const node of snapshot.topology) {
+            const primitive = primitiveAtPath(snapshot, node.primitivePath);
+            if (primitive === undefined) continue;
+            const tracks = tracksByPrimitive.get(primitive);
+            if (tracks === undefined) continue;
+            let hostId = node.publicId ?? publicIdByOwner.get(node.semanticOwner) ?? primitive.id;
+            // 无有效 id 的子图元沿用最近的组宿主；资源中的局部 id 不覆盖使用处
+            for (let length = node.primitivePath.length - 2; hostId === undefined && length > 0; length -= 2) {
+              const path = node.primitivePath.slice(0, length);
+              const parent = topologyByPath.get(encodePropertyPath(path))!;
+              hostId =
+                parent.publicId ?? publicIdByOwner.get(parent.semanticOwner) ?? primitiveAtPath(snapshot, path)?.id;
+            }
+            visit(hostId, tracks);
+          }
+        });
   if (Object.keys(handlers).length === 0) return undefined;
 
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);

@@ -188,12 +188,15 @@ const withBlend = (ctx: CanvasRenderingContext2D, blendMode: BlendMode | undefin
   ctx.restore();
 };
 
+const ZERO_BBOX: BoundsRect = { x: 0, y: 0, width: 0, height: 0 };
+
 const resolvePaintStyle = (
   ctx: CanvasRenderingContext2D,
   paint: PaintValue | undefined,
   contextStroke: string | undefined,
   options: SceneDrawOptions,
   resources: ResourceMap,
+  tilePatterns: Map<string, CanvasPattern | undefined>,
 ): string | CanvasGradient | CanvasPattern | undefined => {
   if (paint === undefined) return undefined;
   if (typeof paint === 'string') return paint === 'none' ? undefined : resolveColor(paint, options);
@@ -202,7 +205,14 @@ const resolvePaintStyle = (
   const resource = resources.get(paint.id);
   if (resource !== undefined && resource.kind === 'paint') {
     if ('tile' in resource) {
-      const pattern = buildPattern(ctx, resource.tile, options, resources);
+      const patternKey = `${paint.id}\u0000${options.currentColor ?? '#000'}`;
+      let pattern: CanvasPattern | undefined;
+      if (tilePatterns.has(patternKey)) {
+        pattern = tilePatterns.get(patternKey);
+      } else {
+        pattern = buildPattern(ctx, resource.tile, options, resources, tilePatterns);
+        tilePatterns.set(patternKey, pattern);
+      }
       if (pattern !== undefined) return pattern;
     }
   }
@@ -277,6 +287,7 @@ const fillCurrentPath = (
   options: SceneDrawOptions,
   resources: ResourceMap,
   bbox: BoundsRect,
+  tilePatterns: Map<string, CanvasPattern | undefined>,
 ): void => {
   if (fill !== undefined && typeof fill !== 'string' && fill.kind === 'resourceRef') {
     const resource = resources.get(fill.id);
@@ -306,7 +317,14 @@ const fillCurrentPath = (
     }
   }
 
-  const fillStyle = resolvePaintStyle(ctx, fill, typeof stroke === 'string' ? stroke : undefined, options, resources);
+  const fillStyle = resolvePaintStyle(
+    ctx,
+    fill,
+    typeof stroke === 'string' ? stroke : undefined,
+    options,
+    resources,
+    tilePatterns,
+  );
   if (fillStyle === undefined) return;
   if (fillOpacity !== undefined) {
     ctx.save();
@@ -329,6 +347,7 @@ const strokeCurrentPath = (
   resources: ResourceMap,
   bbox: BoundsRect,
   gradientPatterns: Map<string, CanvasPattern>,
+  tilePatterns: Map<string, CanvasPattern | undefined>,
 ): void => {
   // Canvas 会忽略 <= 0 或非有限值的 lineWidth 并沿用当前线宽描边
   if (strokeWidth !== undefined && !(strokeWidth > 0)) return;
@@ -361,7 +380,7 @@ const strokeCurrentPath = (
     }
   }
 
-  if (!gradientHandled) strokeStyle = resolvePaintStyle(ctx, stroke, undefined, options, resources);
+  if (!gradientHandled) strokeStyle = resolvePaintStyle(ctx, stroke, undefined, options, resources, tilePatterns);
   if (strokeStyle === undefined) return;
   if (strokeOpacity !== undefined) ctx.save();
   ctx.strokeStyle = strokeStyle;
@@ -445,6 +464,7 @@ const buildPattern = (
   tile: CompiledPatternTile,
   options: SceneDrawOptions,
   resources: ResourceMap,
+  tilePatterns: Map<string, CanvasPattern | undefined>,
 ): CanvasPattern | undefined => {
   const off = options.createOffscreen?.(tile.size, tile.size) ?? null;
   if (off === null) return undefined;
@@ -454,9 +474,9 @@ const buildPattern = (
   }
 
   const motifColor = options.currentColor ?? '#000';
+  const motifOptions: SceneDrawOptions = { ...options, isResourceContent: true, contextStroke: motifColor };
 
-  for (const prim of tile.motif)
-    drawPrim(off, prim, { ...options, isResourceContent: true, contextStroke: motifColor }, resources, new Map());
+  for (const prim of tile.motif) drawPrim(off, prim, motifOptions, resources, new Map(), tilePatterns);
   const pattern = ctx.createPattern(off.canvas, 'repeat');
   if (pattern === null) return undefined;
   if (tile.rotation) {
@@ -482,6 +502,7 @@ const drawArrowMarker = (
   options: SceneDrawOptions,
   resources: ResourceMap,
   gradientPatterns: Map<string, CanvasPattern>,
+  tilePatterns: Map<string, CanvasPattern | undefined>,
 ): void => {
   ctx.save();
   if (spec.opacity !== undefined) ctx.globalAlpha *= spec.opacity;
@@ -494,14 +515,8 @@ const drawArrowMarker = (
   ctx.scale((spec.markerWidth * strokeWidth) / spec.baseSize, (spec.markerHeight * strokeWidth) / spec.baseSize);
   ctx.translate(-spec.refX, -spec.baseSize / 2);
 
-  for (const prim of spec.marker)
-    drawPrim(
-      ctx,
-      prim,
-      { ...options, isResourceContent: true, contextStroke: pathStroke },
-      resources,
-      gradientPatterns,
-    );
+  const markerOptions: SceneDrawOptions = { ...options, isResourceContent: true, contextStroke: pathStroke };
+  for (const prim of spec.marker) drawPrim(ctx, prim, markerOptions, resources, gradientPatterns, tilePatterns);
   ctx.restore();
 };
 
@@ -521,6 +536,7 @@ const drawPathArrows = (
   options: SceneDrawOptions,
   resources: ResourceMap,
   gradientPatterns: Map<string, CanvasPattern>,
+  tilePatterns: Map<string, CanvasPattern | undefined>,
 ): void => {
   if (!primitive.arrowStart && !primitive.arrowEnd) return;
 
@@ -540,6 +556,7 @@ const drawPathArrows = (
         options,
         resources,
         gradientPatterns,
+        tilePatterns,
       );
     }
   }
@@ -557,6 +574,7 @@ const drawPathArrows = (
         options,
         resources,
         gradientPatterns,
+        tilePatterns,
       );
     }
   }
@@ -568,19 +586,24 @@ const drawPrim = (
   inputOptions: SceneDrawOptions,
   resources: ResourceMap,
   gradientPatterns: Map<string, CanvasPattern>,
+  tilePatterns: Map<string, CanvasPattern | undefined>,
 ): void => {
-  const options: SceneDrawOptions = {
-    ...inputOptions,
-    hostId: inputOptions.isResourceContent ? inputOptions.hostId : (inputPrimitive.id ?? inputOptions.hostId),
-  };
+  const nextHostId = inputOptions.isResourceContent ? inputOptions.hostId : (inputPrimitive.id ?? inputOptions.hostId);
+  const options: SceneDrawOptions =
+    nextHostId === inputOptions.hostId ? inputOptions : { ...inputOptions, hostId: nextHostId };
 
   let primitive = inputPrimitive;
   if (primitive.type !== 'group' && primitive.type !== 'text') {
-    const bindPaint = (paint: PaintValue | undefined): PaintValue | undefined =>
-      typeof paint === 'object' && paint.kind === 'contextStroke'
-        ? (options.contextStroke ?? options.currentColor ?? '#000')
-        : paint;
-    primitive = { ...primitive, fill: bindPaint(primitive.fill), stroke: bindPaint(primitive.stroke) };
+    const fillIsContext = typeof primitive.fill === 'object' && primitive.fill.kind === 'contextStroke';
+    const strokeIsContext = typeof primitive.stroke === 'object' && primitive.stroke.kind === 'contextStroke';
+    if (fillIsContext || strokeIsContext) {
+      const resolvedContextStroke = options.contextStroke ?? options.currentColor ?? '#000';
+      primitive = {
+        ...primitive,
+        ...(fillIsContext ? { fill: resolvedContextStroke } : {}),
+        ...(strokeIsContext ? { stroke: resolvedContextStroke } : {}),
+      };
+    }
   }
 
   ctx.save();
@@ -612,6 +635,7 @@ const drawPrim = (
           options,
           resources,
           primitive,
+          tilePatterns,
         );
         strokeCurrentPath(
           ctx,
@@ -624,6 +648,7 @@ const drawPrim = (
           resources,
           primitive,
           gradientPatterns,
+          tilePatterns,
         );
       });
       break;
@@ -631,13 +656,16 @@ const drawPrim = (
     case 'ellipse': {
       ctx.lineCap = primitive.lineCap ?? 'butt';
       ctx.lineJoin = primitive.lineJoin ?? 'miter';
-      const bbox = getLocalEllipseBounds(primitive);
+      const bbox =
+        typeof primitive.fill === 'object' || typeof primitive.stroke === 'object'
+          ? getLocalEllipseBounds(primitive)
+          : ZERO_BBOX;
       withPaintEffects(ctx, primitive, options, () => {
-        const shouldRestore = primitive.rotate !== undefined;
-        if (shouldRestore) ctx.save();
-        if (primitive.rotate) {
+        const shouldRestore = primitive.rotate !== undefined && primitive.rotate !== 0;
+        if (shouldRestore) {
+          ctx.save();
           ctx.translate(primitive.cx, primitive.cy);
-          ctx.rotate(primitive.rotate * DEG_TO_RAD);
+          ctx.rotate(primitive.rotate! * DEG_TO_RAD);
           ctx.translate(-primitive.cx, -primitive.cy);
         }
 
@@ -652,6 +680,7 @@ const drawPrim = (
           options,
           resources,
           bbox,
+          tilePatterns,
         );
         strokeCurrentPath(
           ctx,
@@ -664,6 +693,7 @@ const drawPrim = (
           resources,
           bbox,
           gradientPatterns,
+          tilePatterns,
         );
         if (shouldRestore) ctx.restore();
       });
@@ -676,11 +706,10 @@ const drawPrim = (
         ctx.lineJoin = primitive.lineJoin ?? 'miter';
 
         // 只有资源画笔可能使用几何盒；空路径仍走退化画笔的诊断分支
-        const geometry =
+        const bbox =
           typeof primitive.fill === 'object' || typeof primitive.stroke === 'object'
-            ? calculatePathBounds(primitive.commands)
-            : undefined;
-        const bbox = geometry ?? { x: 0, y: 0, width: 0, height: 0 };
+            ? (calculatePathBounds(primitive.commands) ?? ZERO_BBOX)
+            : ZERO_BBOX;
         fillCurrentPath(
           ctx,
           primitive.fill,
@@ -690,6 +719,7 @@ const drawPrim = (
           options,
           resources,
           bbox,
+          tilePatterns,
         );
         strokeCurrentPath(
           ctx,
@@ -702,17 +732,18 @@ const drawPrim = (
           resources,
           bbox,
           gradientPatterns,
+          tilePatterns,
         );
-        drawPathArrows(ctx, primitive, options, resources, gradientPatterns);
+        drawPathArrows(ctx, primitive, options, resources, gradientPatterns, tilePatterns);
       });
       break;
     case 'text':
       withOpacity(ctx, primitive.opacity, () => drawText(ctx, primitive, options));
       break;
     case 'group': {
-      ctx.save();
-
-      for (const transform of primitive.transforms ?? []) applyTransform(ctx, transform);
+      if (primitive.transforms !== undefined) {
+        for (const transform of primitive.transforms) applyTransform(ctx, transform);
+      }
       if (primitive.clipRef !== undefined) {
         const clip = resources.get(primitive.clipRef);
         if (clip !== undefined && clip.kind === 'clip') {
@@ -726,8 +757,7 @@ const drawPrim = (
         }
       }
 
-      for (const child of primitive.children) drawPrim(ctx, child, options, resources, gradientPatterns);
-      ctx.restore();
+      for (const child of primitive.children) drawPrim(ctx, child, options, resources, gradientPatterns, tilePatterns);
       break;
     }
   }
@@ -739,6 +769,7 @@ const drawPrim = (
 export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: DrawOptions = {}): void => {
   const resources = resolveSceneResourceMap(scene);
   const gradientPatterns = new Map<string, CanvasPattern>();
+  const tilePatterns = new Map<string, CanvasPattern | undefined>();
 
   // 镜头：给定 time 且 scene 根有 viewBox track 时，先叠一层取景变换（包住全部 prim）
   const rootAnimationTime = options.rootAnimationTime ?? options.time;
@@ -748,7 +779,8 @@ export const drawScene = (ctx: CanvasRenderingContext2D, scene: Scene, options: 
     applySceneCamera(ctx, scene, rootAnimationTime);
   }
 
-  for (const primitive of scene.primitives) drawPrim(ctx, primitive, options, resources, gradientPatterns);
+  for (const primitive of scene.primitives)
+    drawPrim(ctx, primitive, options, resources, gradientPatterns, tilePatterns);
   if (hasCamera) ctx.restore();
   if (options.trace !== undefined) {
     const visited = countScenePrimitiveOccurrences(scene.primitives);

@@ -9,6 +9,7 @@ import type { CanvasRenderer, CanvasRendererImmutableOptions } from '../renderer
 import { defineBuiltinRenderer } from '../renderer';
 import { resolveCommitAnimationDiff } from '../runtime-options';
 import type { RenderSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
+import { prepareCanvasScene } from '../scene-frame';
 import { createHydrationCleanupQueue, runBestEffortCleanup, runtimeStructuralEquals } from '../shared';
 import type { CanvasAnimationState } from './animation';
 import {
@@ -32,7 +33,6 @@ import type { CanvasDisplayItem } from './display-list';
 import { buildDisplayList, prepareDisplayListUpdate } from './display-list';
 import { createCanvasHydration } from './hydration';
 import { collectCanvasImageHrefs, createCanvasImageLoader } from './images';
-import { prepareCanvasScene } from '../scene-frame';
 
 /** 创建内置 Canvas renderer */
 export const createBuiltinCanvasRenderer = (
@@ -57,11 +57,14 @@ export const createBuiltinCanvasRenderer = (
   const redraw = (): void => {
     if (currentSnapshot === undefined || currentConfig === undefined) return;
 
-    const time =
-      currentAnimation?.controls.time ??
-      currentConfig.animation?.snapshotAt ??
-      (currentConfig.animation?.enabled === false ? undefined : 0);
     const hostStyle = readCanvasHostStyle(host);
+    currentHostStyle = hostStyle;
+    if (currentAnimation !== undefined) {
+      currentAnimation.renderFrame();
+      return;
+    }
+
+    const time = currentConfig.animation?.snapshotAt ?? (currentConfig.animation?.enabled === false ? undefined : 0);
     const bitmap = createBitmap(
       host,
       resolveCanvasBitmapSize(currentSnapshot, currentConfig, immutableOptions),
@@ -74,11 +77,9 @@ export const createBuiltinCanvasRenderer = (
       imageLoader.getImage,
     );
     currentBitmap = bitmap;
-    currentHostStyle = hostStyle;
-    host.width = bitmap.width;
-    host.height = bitmap.height;
+    if (host.width !== bitmap.width) host.width = bitmap.width;
+    if (host.height !== bitmap.height) host.height = bitmap.height;
     paintBitmap(host, bitmap);
-    currentAnimation?.renderFrame();
   };
   const imageLoader = createCanvasImageLoader(redraw);
   const themeObserver = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(redraw);
@@ -122,7 +123,6 @@ export const createBuiltinCanvasRenderer = (
     const imageStage = imageLoader.stage(collectCanvasImageHrefs(snapshot));
 
     try {
-      const animationDiff = resolveCommitAnimationDiff(currentSnapshot, snapshot, patch, frame);
       const replaceScene = patch === undefined;
       const reuseAnimation =
         currentAnimation !== undefined &&
@@ -134,7 +134,9 @@ export const createBuiltinCanvasRenderer = (
       const candidateTime = reuseAnimation
         ? currentAnimation?.controls.time
         : (config.animation?.snapshotAt ?? (config.animation?.enabled === false ? undefined : 0));
-      const animationCandidate = reuseAnimation ? currentAnimation?.stage(snapshot, config, animationDiff) : undefined;
+      const animationCandidate = reuseAnimation
+        ? currentAnimation?.stage(snapshot, config, resolveCommitAnimationDiff(currentSnapshot, snapshot, patch, frame))
+        : undefined;
 
       const targetSize = resolveCanvasBitmapSize(snapshot, config, immutableOptions);
       const bitmapSizeStable =
@@ -256,7 +258,7 @@ export const createBuiltinCanvasRenderer = (
           }
 
           if (reuseAnimation) animation = previousAnimation;
-          else {
+          else if (incrementalBitmap === undefined) {
             try {
               animation = createCanvasAnimation(host, snapshot, config, immutableOptions, imageLoader.getImage);
             } catch (cause) {

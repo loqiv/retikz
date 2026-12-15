@@ -79,11 +79,13 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
   ): SvgPrimitiveBuildContext => {
     const suffix = hostId === undefined ? '' : `-host-${toSafeSvgToken(hostId)}`;
     const resourceContext = (): SvgPrimitiveBuildContext => contextFor(hostId, true, 'currentColor');
-    return {
+    const ctx: SvgPrimitiveBuildContext = {
       hostId,
       contextStroke,
       isResourceContent,
-      forPrimitive: isResourceContent ? undefined : primitive => contextFor(primitive.id ?? hostId),
+      forPrimitive: isResourceContent
+        ? undefined
+        : primitive => (primitive.id === undefined || primitive.id === hostId ? ctx : contextFor(primitive.id)),
       decorate: collector?.decorate,
       clipRefUrl: id => `url(#${clipIdFor(id)})`,
       arrowContentFor: primitive => {
@@ -125,6 +127,7 @@ export const buildSvgFragment = (scene: Scene, options: SvgDocumentOptions): Arr
         return id;
       },
     };
+    return ctx;
   };
   const context = contextFor();
   for (const resource of resources.values()) {

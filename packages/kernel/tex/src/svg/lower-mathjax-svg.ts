@@ -38,8 +38,34 @@ type SvgLoweringContext = {
   pointMapper: PointMapper;
   fontScale: number;
   definitions: Map<string, SvgNode>;
+  parsedPathCache: Map<string, Array<SvgPathCommand>>;
   rootSvg: SvgNode;
   paths: Array<LoweredTexPath>;
+};
+
+const PAINT_ATTRIBUTE_NAMES = [
+  'style',
+  'color',
+  'fill',
+  'stroke',
+  'fill-opacity',
+  'stroke-opacity',
+  'stroke-width',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'fill-rule',
+  'opacity',
+] as const;
+
+const hasOwnPaintOrOpacity = (node: SvgNode): boolean => {
+  const { attributes } = node;
+  if (attributes.size === 0) return false;
+  for (const name of PAINT_ATTRIBUTE_NAMES) {
+    if (attributes.has(name)) return true;
+  }
+  return false;
 };
 
 const throwUnsupportedSvgError: (message: string) => never = message => {
@@ -52,11 +78,14 @@ const throwMalformedSvgError: (message: string) => never = message => {
 
 const readSvgAttribute = (node: SvgNode, name: string): string | undefined => node.attributes.get(name);
 
-/** 把 MathJax SVG 字符串解析为供 lowering 使用的轻量节点树 */
-const parseXml = (source: string): SvgNode => {
+/** 把 MathJax SVG 字符串解析为供 lowering 使用的轻量节点树，同时收集 `<defs>` 路径定义 */
+const parseXml = (source: string): { root: SvgNode; definitions: Map<string, SvgNode> } => {
   const root: SvgNode = { name: '#root', attributes: new Map(), children: [] };
+  const definitions = new Map<string, SvgNode>();
   const stack = [root];
   const tagPattern = /<!--[\s\S]*?-->|<\/?([a-zA-Z][\w:-]*)([^<>]*?)\/?>/g;
+  const attributePattern = /([:\w-]+)\s*=\s*(["'])(.*?)\2/g;
+  let defsDepth = 0;
   let match: RegExpExecArray | null;
 
   while ((match = tagPattern.exec(source)) !== null) {
@@ -67,26 +96,37 @@ const parseXml = (source: string): SvgNode => {
     if (closing) {
       const current = stack.pop();
       if (!current || current.name !== name) throwMalformedSvgError(`Mismatched closing element: ${name}`);
+      if (name === 'defs') defsDepth -= 1;
       continue;
     }
 
     const attributes = new Map<string, string>();
     const rawAttributes = match[2];
-    const attributePattern = /([:\w-]+)\s*=\s*(["'])(.*?)\2/g;
-    let attributeMatch: RegExpExecArray | null;
+    if (rawAttributes.length > 0) {
+      attributePattern.lastIndex = 0;
+      let attributeMatch: RegExpExecArray | null;
 
-    while ((attributeMatch = attributePattern.exec(rawAttributes)) !== null) {
-      attributes.set(attributeMatch[1], attributeMatch[3]);
+      while ((attributeMatch = attributePattern.exec(rawAttributes)) !== null) {
+        attributes.set(attributeMatch[1], attributeMatch[3]);
+      }
     }
 
     const node: SvgNode = { name, attributes, children: [] };
     stack.at(-1)?.children.push(node);
-    if (!match[0].endsWith('/>')) stack.push(node);
+    const selfClosing = match[0].endsWith('/>');
+    if (defsDepth > 0 && name === 'path') {
+      const id = attributes.get('id');
+      if (id) definitions.set(id, node);
+    }
+    if (!selfClosing) {
+      stack.push(node);
+      if (name === 'defs') defsDepth += 1;
+    }
   }
 
   if (stack.length !== 1) throwMalformedSvgError(`Unclosed SVG element: ${stack.at(-1)?.name ?? 'unknown'}`);
 
-  return root;
+  return { root, definitions };
 };
 
 /** 从解析后的节点树中查找 SVG 根节点 */
@@ -154,23 +194,28 @@ const parseStyle = (value: string | undefined): ParsedStyle => {
 const readPresentationValue = (node: SvgNode, style: ParsedStyle, name: string): string | undefined =>
   style[name] ?? readSvgAttribute(node, name);
 
+/** 解析限制在 `0..1` 区间内的 SVG 透明度属性 */
+const parseSvgUnitInterval = (value: string | undefined): number | undefined => {
+  if (value === undefined) return undefined;
+
+  const parsed = parseFiniteSvgNumber(value);
+  if (parsed < 0 || parsed > 1) throwMalformedSvgError(`SVG opacity must be within 0..1: ${value}`);
+
+  return parsed;
+};
+
 /** 将节点自身的 paint、透明度和填充规则与父级上下文合并 */
 const resolvePaintContext = (parent: PaintContext, node: SvgNode): { paint: PaintContext; opacity?: number } => {
-  /** 解析限制在 `0..1` 区间内的 SVG 透明度属性 */
-  const parseSvgUnitInterval = (value: string | undefined): number | undefined => {
-    if (value === undefined) return undefined;
-
-    const parsed = parseFiniteSvgNumber(value);
-    if (parsed < 0 || parsed > 1) throwMalformedSvgError(`SVG opacity must be within 0..1: ${value}`);
-
-    return parsed;
-  };
-
   if (readSvgAttribute(node, 'clip-path') !== undefined) {
     throwUnsupportedSvgError('SVG clip-path is not supported');
   }
 
-  const style = parseStyle(readSvgAttribute(node, 'style'));
+  if (!hasOwnPaintOrOpacity(node)) {
+    return { paint: parent, opacity: undefined };
+  }
+
+  const rawStyle = readSvgAttribute(node, 'style');
+  const style: ParsedStyle = rawStyle ? parseStyle(rawStyle) : {};
   const colorValue = readPresentationValue(node, style, 'color');
   let color = parent.color;
   if (colorValue !== undefined && colorValue !== 'currentColor') color = colorValue;
@@ -180,31 +225,49 @@ const resolvePaintContext = (parent: PaintContext, node: SvgNode): { paint: Pain
   const strokeOpacity =
     parseSvgUnitInterval(readPresentationValue(node, style, 'stroke-opacity')) ?? parent.strokeOpacity;
   const strokeWidthValue = readPresentationValue(node, style, 'stroke-width');
-  const strokeWidth = strokeWidthValue === undefined ? parent.strokeWidth : parseFiniteSvgNumber(strokeWidthValue);
-  if (strokeWidth !== undefined && strokeWidth < 0)
-    throwMalformedSvgError(`SVG stroke-width must be non-negative: ${strokeWidth}`);
-  const fillRule = readPresentationValue(node, style, 'fill-rule') ?? parent.fillRule;
-  if (fillRule !== undefined && fillRule !== 'nonzero' && fillRule !== 'evenodd') {
-    throwUnsupportedSvgError(`Unsupported SVG fill-rule: ${fillRule}`);
+  let strokeWidth = parent.strokeWidth;
+  if (strokeWidthValue !== undefined) {
+    strokeWidth = parseFiniteSvgNumber(strokeWidthValue);
+    if (strokeWidth < 0) throwMalformedSvgError(`SVG stroke-width must be non-negative: ${strokeWidth}`);
+  }
+  const fillRuleValue = readPresentationValue(node, style, 'fill-rule');
+  let fillRule = parent.fillRule;
+  if (fillRuleValue !== undefined) {
+    if (fillRuleValue !== 'nonzero' && fillRuleValue !== 'evenodd') {
+      throwUnsupportedSvgError(`Unsupported SVG fill-rule: ${fillRuleValue}`);
+    }
+    fillRule = fillRuleValue;
   }
 
-  const cap = readPresentationValue(node, style, 'stroke-linecap') ?? parent.strokeLinecap;
-  if (cap !== undefined && cap !== 'butt' && cap !== 'round' && cap !== 'square')
-    throwUnsupportedSvgError('Unsupported stroke-linecap: ' + cap);
-  const join = readPresentationValue(node, style, 'stroke-linejoin') ?? parent.strokeLinejoin;
-  if (join !== undefined && join !== 'round' && join !== 'miter' && join !== 'bevel')
-    throwUnsupportedSvgError('Unsupported stroke-linejoin: ' + join);
+  const capValue = readPresentationValue(node, style, 'stroke-linecap');
+  let cap = parent.strokeLinecap;
+  if (capValue !== undefined) {
+    if (capValue !== 'butt' && capValue !== 'round' && capValue !== 'square')
+      throwUnsupportedSvgError('Unsupported stroke-linecap: ' + capValue);
+    cap = capValue;
+  }
+  const joinValue = readPresentationValue(node, style, 'stroke-linejoin');
+  let join = parent.strokeLinejoin;
+  if (joinValue !== undefined) {
+    if (joinValue !== 'round' && joinValue !== 'miter' && joinValue !== 'bevel')
+      throwUnsupportedSvgError('Unsupported stroke-linejoin: ' + joinValue);
+    join = joinValue;
+  }
   const dash = readPresentationValue(node, style, 'stroke-dasharray');
-  const dashPattern =
-    dash === undefined
-      ? parent.dashPattern
-      : dash === 'none'
+  let dashPattern = parent.dashPattern;
+  if (dash !== undefined) {
+    dashPattern =
+      dash === 'none'
         ? undefined
         : dash
             .trim()
             .split(/[\s,]+/)
-            .map(part => parseFiniteSvgNumber(part));
-  if (dashPattern?.some(length => length < 0)) throwMalformedSvgError('Negative stroke dash length');
+            .map(part => {
+              const length = parseFiniteSvgNumber(part);
+              if (length < 0) throwMalformedSvgError('Negative stroke dash length');
+              return length;
+            });
+  }
   const offset = readPresentationValue(node, style, 'stroke-dashoffset');
   const dashOffset = offset === undefined ? parent.dashOffset : parseFiniteSvgNumber(offset);
   const opacity = parseSvgUnitInterval(readPresentationValue(node, style, 'opacity'));
@@ -248,23 +311,6 @@ const countDrawableNodes = (node: SvgNode): number => {
   }
 
   return node.children.reduce((count, child) => count + countDrawableNodes(child), 0);
-};
-
-/** 为 `defs` 中带 id 的路径建立索引，供 `<use>` 解析引用 */
-const indexPathDefinitions = (
-  node: SvgNode,
-  insideDefs = false,
-  output = new Map<string, SvgNode>(),
-): Map<string, SvgNode> => {
-  const defs = insideDefs || node.name === 'defs';
-  if (defs && node.name === 'path') {
-    const id = readSvgAttribute(node, 'id');
-    if (id) output.set(id, node);
-  }
-
-  for (const child of node.children) indexPathDefinitions(child, defs, output);
-
-  return output;
 };
 
 /** 根据 `<use>` 引用解析对应的路径定义 */
@@ -349,8 +395,9 @@ const lowerSvgDrawable = (
     effectiveNode = resolveUseTarget(node, context.definitions);
     const x = parseFiniteSvgNumber(readSvgAttribute(node, 'x'), 0);
     const y = parseFiniteSvgNumber(readSvgAttribute(node, 'y'), 0);
-    matrix = multiplyAffine(matrix, [1, 0, 0, 1, x, y]);
-    matrix = multiplyAffine(matrix, parseSvgTransform(readSvgAttribute(effectiveNode, 'transform')));
+    if (x !== 0 || y !== 0) matrix = multiplyAffine(matrix, [1, 0, 0, 1, x, y]);
+    const targetTransform = readSvgAttribute(effectiveNode, 'transform');
+    if (targetTransform !== undefined) matrix = multiplyAffine(matrix, parseSvgTransform(targetTransform));
   }
 
   if (!isFiniteNonSingularAffine(matrix))
@@ -360,7 +407,13 @@ const lowerSvgDrawable = (
     case 'path': {
       const pathData = readSvgAttribute(effectiveNode, 'd');
       if (pathData === undefined) throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, 'SVG path is missing d');
-      commands = parsePathD(pathData);
+      const cached = context.parsedPathCache.get(pathData);
+      if (cached !== undefined) {
+        commands = cached;
+      } else {
+        commands = parsePathD(pathData);
+        context.parsedPathCache.set(pathData, commands);
+      }
       break;
     }
     case 'rect': {
@@ -391,8 +444,10 @@ const lowerSvgDrawable = (
     effectiveNode.name === 'line'
       ? { kind: 'none' as const }
       : materializePaint(definitionPaint.fill, definitionPaint.color);
-  let stroke = materializePaint(definitionPaint.stroke, definitionPaint.color);
-  if (definitionPaint.strokeWidth === 0) stroke = { kind: 'none' };
+  const stroke =
+    definitionPaint.strokeWidth === 0
+      ? ({ kind: 'none' } as const)
+      : materializePaint(definitionPaint.stroke, definitionPaint.color);
   const isGlyph =
     effectiveNode.name === 'path' && (effectiveNode.attributes.has('data-c') || node.attributes.has('data-c'));
   const path: LoweredTexPath = { commands, fill, stroke };
@@ -445,13 +500,17 @@ const lowerSvgNode = (node: SvgNode, context: SvgLoweringContext, matrix: Affine
   }
 
   const opacity = multiplyOpacity(context.opacity, resolvedPaintContext.opacity);
-  const currentMatrix = multiplyAffine(matrix, parseSvgTransform(readSvgAttribute(node, 'transform')));
+  const rawTransform = readSvgAttribute(node, 'transform');
+  const currentMatrix = rawTransform === undefined ? matrix : multiplyAffine(matrix, parseSvgTransform(rawTransform));
   if (supportedDrawable) {
     lowerSvgDrawable(node, context, currentMatrix, resolvedPaintContext.paint, opacity);
     return;
   }
 
-  const childContext = { ...context, paint: resolvedPaintContext.paint, opacity };
+  const childContext =
+    resolvedPaintContext.paint === context.paint && opacity === context.opacity
+      ? context
+      : { ...context, paint: resolvedPaintContext.paint, opacity };
 
   for (const child of node.children) lowerSvgNode(child, childContext, currentMatrix);
 };
@@ -464,7 +523,7 @@ export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): 
       'SVG font size',
       () => new RetikzTexError(RetikzTexErrorCode.SvgMalformed, 'SVG font size must be a positive finite number.'),
     );
-    const document = parseXml(svg);
+    const { root: document, definitions } = parseXml(svg);
     const rootSvg = findRootSvg(document);
     if (!rootSvg) throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, 'MathJax SVG root is missing');
 
@@ -489,7 +548,8 @@ export const lowerMathJaxSvg = (svg: string, fontSize: number, texSource = ''): 
       paint: initialPaint,
       pointMapper,
       fontScale,
-      definitions: indexPathDefinitions(rootSvg),
+      definitions,
+      parsedPathCache: new Map(),
       rootSvg,
       paths,
     });

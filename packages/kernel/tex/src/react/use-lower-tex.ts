@@ -101,7 +101,11 @@ export const useLowerTex = (options?: MathJaxLowerTexOptions): MathJaxLowerTexSt
 
   useEffect(() => {
     let isEffectActive = true;
-    setStateEntry({ key: engineKey, state: { status: 'loading' } });
+    setStateEntry(previous =>
+      previous.key === engineKey && previous.state.status === 'loading'
+        ? previous
+        : { key: engineKey, state: { status: 'loading' } },
+    );
 
     const engineEntry = getOrCreateEngineEntry(extensions, engineKey);
     void engineEntry.promise

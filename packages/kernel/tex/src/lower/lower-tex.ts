@@ -24,7 +24,7 @@ import type { TexLoweringOptions, TexLoweringResult } from './types';
 export const createLowerTex = (engine: MathJaxSvgEngine, options?: TexLoweringOptions): TexLowerer => {
   const cache = new Map<string, TexLoweringResult<LoweredTex>>();
   return (content, style) => {
-    const key = JSON.stringify([style.fontSize, content.displayMode ?? false, content.tex]);
+    const key = `${style.fontSize}:${content.displayMode ? 1 : 0}:${content.tex}`;
     const cached = cache.get(key);
     if (cached !== undefined) {
       if (!cached.ok) options?.onDiagnostic?.(cached.diagnostic);

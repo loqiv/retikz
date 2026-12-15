@@ -1,3 +1,4 @@
+import { sceneHasAnimations } from '../../animation';
 import type { HydrationController, HydrationTarget } from '../../hydration';
 import {
   createContextBuilder,
@@ -26,9 +27,13 @@ export const createSvgHydration = (
   const targets = new WeakMap<Element, HydrationTarget>();
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
-  const animationElementsByIdentity = createSceneIdentityMap(
-    groupSvgWaapiElements(host, snapshot, elements).occurrences.map(group => [group.identity, group.elements] as const),
-  );
+  const animationElementsByIdentity = sceneHasAnimations(scene)
+    ? createSceneIdentityMap(
+        groupSvgWaapiElements(host, snapshot, elements).occurrences.map(
+          group => [group.identity, group.elements] as const,
+        ),
+      )
+    : undefined;
   const animationElementsByPublicId = new Map<string, Set<Element>>();
 
   for (const node of snapshot.topology) {
@@ -48,7 +53,9 @@ export const createSvgHydration = (
       const owned = animationElementsByPublicId.get(publicId) ?? new Set<Element>();
       owned.add(element);
 
-      for (const descriptor of animationElementsByIdentity.get(node.identity) ?? []) owned.add(descriptor);
+      if (animationElementsByIdentity !== undefined) {
+        for (const descriptor of animationElementsByIdentity.get(node.identity) ?? []) owned.add(descriptor);
+      }
       animationElementsByPublicId.set(publicId, owned);
     }
   }

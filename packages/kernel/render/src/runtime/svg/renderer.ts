@@ -149,13 +149,16 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     const descriptor = entityPatch === undefined ? buildDescriptor(snapshot, config, options) : undefined;
     let initialTree: { root: SVGSVGElement; elements: SceneIdentityMap<SVGElement> } | undefined;
     if (descriptor !== undefined) {
-      const stagedHost = createSvgElement(host.ownerDocument, descriptor);
-      if (!(stagedHost instanceof host.ownerDocument.defaultView!.SVGSVGElement)) {
+      if (descriptor.tag !== 'svg') {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
       }
-
-      const elements = buildFullElementIndex(stagedHost, descriptor, snapshot, config, host);
       if (currentSnapshot === undefined && mode === 'create' && !host.hasChildNodes()) {
+        const stagedHost = createSvgElement(host.ownerDocument, descriptor);
+        if (!(stagedHost instanceof host.ownerDocument.defaultView!.SVGSVGElement)) {
+          throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
+        }
+
+        const elements = buildFullElementIndex(stagedHost, descriptor, snapshot, config, host);
         initialTree = { root: stagedHost, elements };
       }
     }
@@ -241,7 +244,6 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     let committed = false;
     let rolledBack = false;
     let previousHydrationDisposeAttempted = false;
-    const animationDiff = resolveCommitAnimationDiff(currentSnapshot, snapshot, patch, frame);
     const replaceScene = patch === undefined;
     const preserveAnimation = !replaceScene && runtimeStructuralEquals(currentAnimationConfig, config.animation);
 
@@ -355,10 +357,12 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
         }
 
         if (
+          entityPatch === undefined &&
           config.animation?.enabled !== false &&
           config.animation?.snapshotAt === undefined &&
           sceneHasAnimations(snapshot.scene)
         ) {
+          const animationDiff = resolveCommitAnimationDiff(currentSnapshot, snapshot, patch, frame);
           const transition = createSvgAnimationState(
             host,
             snapshot,

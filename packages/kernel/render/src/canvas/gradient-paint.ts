@@ -54,8 +54,15 @@ const addStops = (
   gradient: CanvasGradient,
   spec: GradientPaint,
   resolveStopColor: InputGradientCommon['resolveStopColor'],
+  resolvedStopColors?: ReadonlyArray<string>,
 ): CanvasGradient => {
-  for (const stop of spec.stops) gradient.addColorStop(stop.offset, resolveStopColor(stop.color, stop.opacity));
+  for (let index = 0; index < spec.stops.length; index++) {
+    const stop = spec.stops[index];
+    gradient.addColorStop(
+      stop.offset,
+      resolvedStopColors !== undefined ? resolvedStopColors[index] : resolveStopColor(stop.color, stop.opacity),
+    );
+  }
   return gradient;
 };
 
@@ -65,6 +72,7 @@ const buildUnitGradient = (
   spec: GradientPaint,
   resolveStopColor: InputGradientCommon['resolveStopColor'],
   warn: InputGradientCommon['warn'],
+  resolvedStopColors?: ReadonlyArray<string>,
 ): CanvasGradient | undefined => {
   let gradient: CanvasGradient;
 
@@ -94,7 +102,7 @@ const buildUnitGradient = (
     }
   }
 
-  return addStops(gradient, spec, resolveStopColor);
+  return addStops(gradient, spec, resolveStopColor, resolvedStopColors);
 };
 
 /** 在 user-space bbox 中创建无需纹理的原生 gradient */
@@ -206,6 +214,13 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
 
   if (!requiresTexture(spec, bbox)) return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
 
+  if (input.createOffscreen === undefined) {
+    warn(
+      'Canvas renderer cannot preserve objectBoundingBox gradient mapping without an offscreen context; native approximation is used.',
+    );
+    return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);
+  }
+
   const getTransform = (ctx as { getTransform?: () => DOMMatrix }).getTransform;
   const transform = typeof getTransform === 'function' ? getTransform.call(ctx) : undefined;
   const deviceScaleX = transform ? Math.hypot(transform.a, transform.b) : 1;
@@ -252,7 +267,7 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
   const cached = cache.get(patternKey);
   if (cached !== undefined) return cached;
 
-  const offscreen = input.createOffscreen?.(size.width, size.height) ?? null;
+  const offscreen = input.createOffscreen(size.width, size.height) ?? null;
   if (offscreen === null) {
     warn(
       'Canvas renderer cannot preserve objectBoundingBox gradient mapping without an offscreen context; native approximation is used.',
@@ -269,7 +284,7 @@ export const buildGradientStrokeStyle = (input: InputGradientStroke): CanvasGrad
     (-domainX * size.width) / domainWidth,
     (-domainY * size.height) / domainHeight,
   );
-  const gradient = buildUnitGradient(offscreen, spec, resolveStopColor, warn);
+  const gradient = buildUnitGradient(offscreen, spec, resolveStopColor, warn, resolvedStops);
   if (gradient === undefined) {
     offscreen.restore();
     return buildNativeGradient(ctx, spec, bbox, resolveStopColor, warn);

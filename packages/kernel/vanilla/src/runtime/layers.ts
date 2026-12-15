@@ -7,7 +7,7 @@ import type { CompileOptions, CompileResult, ReconcilerResult } from '@retikz/re
 import { RetikzVanillaError, RetikzVanillaErrorCode } from '../error';
 import { normalizeScene } from '../normalize';
 import type { InputScene } from '../normalize';
-import { bindInputCompileOptions, compileToScene, SceneRuntime } from './runtime';
+import { bindInputCompileOptions, compileToScene, createDefaultTextMeasurer, SceneRuntime } from './runtime';
 import type { ProcessOptions, SceneInputBindings } from './runtime';
 
 /** 内置作者图层名称 */
@@ -96,15 +96,18 @@ export const compileLayers = (
   layers: ReadonlyArray<InputLayer>,
   options: ProcessOptions = {},
 ): ReadonlyArray<NamedLayerResult<CompileResult>> => {
+  if (layers.length === 0) return Object.freeze([]);
   assertUniqueLayerNames(layers);
+  const sharedMeasurer = createDefaultTextMeasurer();
   return Object.freeze(
     [...layers]
       .sort((left, right) => layerZIndex(left) - layerZIndex(right))
       .map(inputLayer => {
         const effective = mergeLayerOptions(options, inputLayer);
+        const compile = bindInputCompileOptions(inputLayer.scene, inputLayer.bindings, effective.compile);
         const result = compileToScene(inputLayer.scene, {
           ...effective,
-          compile: bindInputCompileOptions(inputLayer.scene, inputLayer.bindings, effective.compile),
+          compile: compile.measureText === undefined ? { ...compile, measureText: sharedMeasurer } : compile,
         });
         return Object.freeze({ name: inputLayer.name, zIndex: layerZIndex(inputLayer), result });
       }),

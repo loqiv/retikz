@@ -6,12 +6,16 @@ import type { SvgNode } from '../../svg';
 import type { SceneRuntimeSnapshot } from '../scene-frame';
 import type { SceneIdentityMap } from '../shared';
 
-export const primitiveHasAnimation = (primitive: ScenePrimitive): boolean =>
-  (primitive.animations?.length ?? 0) > 0 ||
-  (primitive.type === 'group' && primitive.children.some(child => primitiveHasAnimation(child)));
+type PatchPrimitive =
+  | ScenePrimitive
+  | (Omit<Extract<ScenePrimitive, { type: 'group' }>, 'children'> & { children?: undefined });
 
-export const primitiveNeedsDerivedResource = (primitive: ScenePrimitive): boolean => {
-  const candidate = primitive as ScenePrimitive & Readonly<Record<string, unknown>>;
+export const primitiveHasAnimation = (primitive: PatchPrimitive): boolean =>
+  (primitive.animations?.length ?? 0) > 0 ||
+  (primitive.type === 'group' && (primitive.children?.some(child => primitiveHasAnimation(child)) ?? false));
+
+export const primitiveNeedsDerivedResource = (primitive: PatchPrimitive): boolean => {
+  const candidate = primitive as PatchPrimitive & Readonly<Record<string, unknown>>;
   if (
     Reflect.get(candidate, 'shadow') !== undefined ||
     Reflect.get(candidate, 'clipRef') !== undefined ||
@@ -21,7 +25,9 @@ export const primitiveNeedsDerivedResource = (primitive: ScenePrimitive): boolea
     return true;
   }
 
-  if (primitive.type === 'group') return primitive.children.some(child => primitiveNeedsDerivedResource(child));
+  if (primitive.type === 'group') {
+    return primitive.children?.some(child => primitiveNeedsDerivedResource(child)) ?? false;
+  }
 
   return false;
 };
@@ -45,16 +51,41 @@ export const supportsEntityPatch = (snapshot: SceneRuntimeSnapshot): boolean => 
 
 export type ScenePatch = Extract<SceneCommit, { kind: 'patch' }>;
 
+const patchIntroducesComplexFeature = (patch: ScenePatch): boolean => {
+  for (const outputPatch of patch.patches) {
+    const primitive =
+      outputPatch.kind === 'insert'
+        ? outputPatch.subtree.primitive
+        : outputPatch.kind === 'update'
+          ? outputPatch.primitive
+          : undefined;
+    if (primitive !== undefined && (primitiveHasAnimation(primitive) || primitiveNeedsDerivedResource(primitive))) {
+      return true;
+    }
+  }
+  return false;
+};
+
 export const canApplyEntityPatch = (
   current: SceneRuntimeSnapshot | undefined,
   patch: ScenePatch | undefined,
   next: SceneRuntimeSnapshot,
-): patch is ScenePatch =>
-  current !== undefined &&
-  patch !== undefined &&
-  patch.root === undefined &&
-  supportsEntityPatch(current) &&
-  supportsEntityPatch(next);
+): patch is ScenePatch => {
+  if (current === undefined || patch === undefined || patch.root !== undefined || !supportsEntityPatch(current)) {
+    return false;
+  }
+
+  const cached = simpleScenes.get(next.scene);
+  if (cached !== undefined) return cached;
+
+  const supported =
+    next.scene.animations.length === 0 &&
+    next.scene.resources.paints.length === 0 &&
+    next.scene.resources.clips.length === 0 &&
+    !patchIntroducesComplexFeature(patch);
+  simpleScenes.set(next.scene, supported);
+  return supported;
+};
 
 /** prepare 已解析完成、commit 无需再判断字段是否存在的 entity mutation plan */
 export type PreparedEntityPatch =

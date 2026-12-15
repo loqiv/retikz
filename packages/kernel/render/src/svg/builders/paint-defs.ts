@@ -41,25 +41,19 @@ const resolveGradientStops = (stops: ReadonlyArray<GradientStop>): Array<Gradien
   return last.offset < 1 ? [...out, { ...last, offset: 1 }] : out;
 };
 
+type ParsedGradientStop = GradientStop & { rgb: ReturnType<typeof parsePaintColor> };
+
 const channelToHex = (n: number): string => Math.round(n).toString(16).padStart(2, '0');
 
-const colorAt = (stops: ReadonlyArray<GradientStop>, t: number): { color: string; opacity?: number } => {
-  const offset = clamp01(t);
-  let left = stops[0];
-  let right = stops[stops.length - 1];
-
-  for (let i = 0; i < stops.length - 1; i += 1) {
-    if (offset >= stops[i].offset && offset <= stops[i + 1].offset) {
-      left = stops[i];
-      right = stops[i + 1];
-      break;
-    }
-  }
-
+const interpolateParsedStops = (
+  left: ParsedGradientStop,
+  right: ParsedGradientStop,
+  offset: number,
+): { color: string; opacity?: number } => {
   const span = right.offset - left.offset;
   const localT = span <= DEFAULT_EPSILON ? 0 : (offset - left.offset) / span;
-  const leftRgb = parsePaintColor(left.color);
-  const rightRgb = parsePaintColor(right.color);
+  const leftRgb = left.rgb;
+  const rightRgb = right.rgb;
   const opacity =
     left.opacity === undefined && right.opacity === undefined
       ? undefined
@@ -82,24 +76,30 @@ const buildConicGradient = (spec: Extract<IRPaint, { kind: 'conicGradient' }>, i
   const [cx, cy] = center;
   const radius =
     Math.max(Math.hypot(cx, cy), Math.hypot(1 - cx, cy), Math.hypot(cx, 1 - cy), Math.hypot(1 - cx, 1 - cy)) * 1.02;
-  const stops = resolveGradientStops(spec.stops);
+  const stops: Array<ParsedGradientStop> = resolveGradientStops(spec.stops).map(stop => ({
+    ...stop,
+    rgb: parsePaintColor(stop.color),
+  }));
   const startAngle = spec.angle ?? 0;
-  const children: Array<SvgNode> = [];
+  const children: Array<SvgNode> = new Array<SvgNode>(CONIC_SEGMENTS);
+  let stopIndex = 0;
 
   for (let i = 0; i < CONIC_SEGMENTS; i += 1) {
     const t0 = i / CONIC_SEGMENTS;
     const t1 = (i + 1) / CONIC_SEGMENTS;
     const [x0, y0] = pointAtArcAngle(center, radius, startAngle + t0 * 360 - CONIC_SEGMENT_OVERLAP_DEG);
     const [x1, y1] = pointAtArcAngle(center, radius, startAngle + t1 * 360 + CONIC_SEGMENT_OVERLAP_DEG);
-    const sample = colorAt(stops, (t0 + t1) / 2);
-    children.push({
+    const offset = clamp01((t0 + t1) / 2);
+    while (stopIndex < stops.length - 2 && offset > stops[stopIndex + 1].offset) stopIndex += 1;
+    const sample = interpolateParsedStops(stops[stopIndex], stops[stopIndex + 1], offset);
+    children[i] = {
       tag: 'path',
       attrs: compact({
         d: `M ${cx} ${cy} L ${x0} ${y0} L ${x1} ${y1} Z`,
         fill: sample.color,
         'fill-opacity': sample.opacity,
       }),
-    });
+    };
   }
 
   return {

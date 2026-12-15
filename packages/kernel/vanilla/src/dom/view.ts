@@ -35,7 +35,12 @@ const createRenderConfig = (
 ): InputRenderRuntimeConfig => ({
   handlerContributions: handlers,
   animation: {
-    enabled: resolveAnimationEnabled(animation.animate, prefersReducedMotion()),
+    enabled:
+      animation.animate !== undefined
+        ? animation.animate
+        : animation.snapshotAt !== undefined
+          ? true
+          : resolveAnimationEnabled(undefined, prefersReducedMotion()),
     ...(animation.snapshotAt === undefined ? {} : { snapshotAt: animation.snapshotAt }),
   },
   ...(canvas === undefined ? {} : { canvas }),

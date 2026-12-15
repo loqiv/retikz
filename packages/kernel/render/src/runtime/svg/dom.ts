@@ -194,7 +194,9 @@ export const reconcileElement = (
         () => element.insertBefore(candidate, current ?? null),
         () => candidate.remove(),
       );
-    } else if (candidate !== current) {
+      continue;
+    }
+    if (candidate !== current) {
       const previousNext = candidate.nextSibling;
       journal.mutate(
         () => element.insertBefore(candidate, current ?? null),

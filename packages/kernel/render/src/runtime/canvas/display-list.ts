@@ -6,6 +6,7 @@ import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
 import { getLocalEllipseBounds } from '../../_shared';
 import type { RenderSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
+import type { SceneIdentityMap } from '../shared';
 import { createSceneIdentityMap } from '../shared';
 
 /** Canvas 局部重绘使用的 Scene 坐标包围盒 */
@@ -20,6 +21,9 @@ export type CanvasDisplayItem = Readonly<{
   /** 覆盖 stroke、shadow 与 transform 的保守失效范围 */
   bounds: CanvasBounds;
 }>;
+
+/** 纯 update patch 不改变顶层项身份与顺序，按 display list 数组复用身份索引避免每次 O(N) 重建 */
+const displayListIndexCache = new WeakMap<ReadonlyArray<CanvasDisplayItem>, SceneIdentityMap<number>>();
 
 const expandBounds = (bounds: CanvasBounds, amount: number): CanvasBounds => ({
   x: bounds.x - amount,
@@ -133,7 +137,11 @@ export const prepareDisplayListUpdate = (
     return undefined;
   if (!patch.patches.every(outputPatch => outputPatch.kind === 'update')) return undefined;
 
-  const byIdentity = createSceneIdentityMap(current.map((item, index) => [item.identity, index] as const));
+  let byIdentity = displayListIndexCache.get(current);
+  if (byIdentity === undefined) {
+    byIdentity = createSceneIdentityMap(current.map((item, index) => [item.identity, index] as const));
+    displayListIndexCache.set(current, byIdentity);
+  }
   const candidate = [...current];
   let dirty: CanvasBounds | undefined;
 
@@ -152,5 +160,8 @@ export const prepareDisplayListUpdate = (
     dirty = mergeBoundsRects(dirty, previous.bounds, bounds);
   }
 
-  return dirty === undefined ? undefined : Object.freeze({ items: Object.freeze(candidate), dirty });
+  if (dirty === undefined) return undefined;
+  const frozenCandidate = Object.freeze(candidate);
+  displayListIndexCache.set(frozenCandidate, byIdentity);
+  return Object.freeze({ items: frozenCandidate, dirty });
 };

@@ -27,9 +27,9 @@ import {
   useTheme,
   useThemeDefinitions,
 } from './context';
-import { convertReactToInputScene } from './convert';
+import { convertReactToInputSceneWithHandlers } from './convert';
 import { buildElementBatch } from './element-batch';
-import { collectHydrationHandlers } from './hydration';
+import { EMPTY_HYDRATION_HANDLERS } from './hydration';
 import { LayoutOutput } from './render/LayoutOutput';
 
 /** 规范化可省略的布尔执行开关，避免 `undefined` 与 `false` 互相切换时重建会话 */
@@ -77,7 +77,6 @@ export type LayoutProps = Omit<SceneOptions, 'children'> & SceneViewOptions & La
  */
 export const Layout: FC<LayoutProps> = props => {
   const ambientThemeDefinitions = useThemeDefinitions();
-  const defaultAnimate = useDefaultAnimationEnabled();
   const contextRenderer = useRendererMode();
   const ambientTheme = useTheme();
 
@@ -92,7 +91,7 @@ export const Layout: FC<LayoutProps> = props => {
     height,
     viewBox,
     renderer = contextRenderer ?? 'svg',
-    animate = defaultAnimate,
+    animate: explicitAnimate,
     snapshotAt,
     compile,
     reconciler,
@@ -106,14 +105,21 @@ export const Layout: FC<LayoutProps> = props => {
     onDiagnostic,
   } = props;
 
+  const animate = useDefaultAnimationEnabled(explicitAnimate);
+
+  const jsxConversion = useMemo(() => {
+    if (ir !== undefined) return undefined;
+    return convertReactToInputSceneWithHandlers(
+      rootScope?.defaults === undefined ? children : <Scope defaults={rootScope.defaults}>{children}</Scope>,
+    );
+  }, [children, ir, rootScope]);
+
   const resolvedIR = useMemo<InputScene | IRScene>(() => {
     let scene: InputScene | IRScene;
     if (ir !== undefined) {
       scene = ir;
     } else {
-      const input = convertReactToInputScene(
-        rootScope?.defaults === undefined ? children : <Scope defaults={rootScope.defaults}>{children}</Scope>,
-      );
+      const input = jsxConversion!.scene;
       scene = authoring === undefined ? input : { ...input, authoring };
     }
 
@@ -129,7 +135,7 @@ export const Layout: FC<LayoutProps> = props => {
       ...viewed,
       animations: viewed.animations === undefined ? animations : [...viewed.animations, ...animations],
     };
-  }, [ambientTheme, animations, authoring, children, ir, rootScope, theme, viewBox]);
+  }, [ambientTheme, animations, authoring, ir, jsxConversion, theme, viewBox]);
 
   const options = useMemo<ProcessOptions>(
     () => ({
@@ -147,17 +153,17 @@ export const Layout: FC<LayoutProps> = props => {
   const rawId = useId();
   const resolvedIdPrefix = idPrefix ?? rawId.replace(/[^a-zA-Z0-9]/g, '');
   const resolvedHandlers = useMemo(() => {
-    if (ir !== undefined) return handlers ?? {};
-    const collected = collectHydrationHandlers(children);
-    return handlers === undefined
-      ? collected
-      : mergeRenderHandlers({
-          handlerContributions: [
-            { registration: 0, handlers: collected },
-            { registration: 1, handlers },
-          ],
-        });
-  }, [children, handlers, ir]);
+    if (ir !== undefined) return handlers ?? EMPTY_HYDRATION_HANDLERS;
+    const collected = jsxConversion!.handlers;
+    if (handlers === undefined) return collected;
+    if (collected === EMPTY_HYDRATION_HANDLERS) return handlers;
+    return mergeRenderHandlers({
+      handlerContributions: [
+        { registration: 0, handlers: collected },
+        { registration: 1, handlers },
+      ],
+    });
+  }, [handlers, ir, jsxConversion]);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);

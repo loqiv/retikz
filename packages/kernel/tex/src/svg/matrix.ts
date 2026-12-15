@@ -3,11 +3,11 @@ import { AFFINE_IDENTITY, multiplyAffine } from '@retikz/math';
 
 import { RetikzTexError, RetikzTexErrorCode } from '../error';
 
-const throwMalformedTransformError = (message: string): never => {
+const throwMalformedTransformError: (message: string) => never = message => {
   throw new RetikzTexError(RetikzTexErrorCode.SvgMalformed, message);
 };
 
-const throwUnsupportedTransformError = (message: string): never => {
+const throwUnsupportedTransformError: (message: string) => never = message => {
   throw new RetikzTexError(RetikzTexErrorCode.SvgUnsupported, message);
 };
 
@@ -20,59 +20,58 @@ export const parseSvgTransform = (value: string | undefined): AffineMatrix => {
   if (!source) return AFFINE_IDENTITY;
 
   let matrix: AffineMatrix = AFFINE_IDENTITY;
+  let hasMatrix = false;
   const transformPattern = /([a-zA-Z][\w-]*)\s*\(([^)]*)\)/g;
   let match: RegExpExecArray | null;
   let cursor = 0;
 
   while ((match = transformPattern.exec(source)) !== null) {
-    if (source.slice(cursor, match.index).trim().length > 0) {
+    if (match.index > cursor && source.slice(cursor, match.index).trim().length > 0) {
       throwMalformedTransformError(`Malformed SVG transform syntax: ${source}`);
     }
 
     const functionName = match[1];
-    const transformArguments = match[2]
-      .split(/[\s,]+/)
-      .map(s => s.trim())
-      .filter(s => s.length > 0)
-      .map(Number);
-    if (transformArguments.some(argument => !Number.isFinite(argument))) {
-      throwMalformedTransformError(`Invalid SVG transform argument: ${match[0]}`);
+    const parts = match[2].split(/[\s,]+/);
+    const transformArguments: Array<number> = [];
+    for (const part of parts) {
+      if (part.length === 0) continue;
+      const numeric = Number(part);
+      if (!Number.isFinite(numeric)) {
+        throwMalformedTransformError(`Invalid SVG transform argument: ${match[0]}`);
+      }
+      transformArguments.push(numeric);
     }
 
-    const localMatrix: AffineMatrix = (() => {
-      if (functionName === 'translate') {
-        if (transformArguments.length < 1 || transformArguments.length > 2)
-          throwMalformedTransformError(`Invalid translate transform: ${match[0]}`);
-        return [1, 0, 0, 1, transformArguments[0] ?? 0, transformArguments[1] ?? 0];
-      }
+    let localMatrix: AffineMatrix;
+    if (functionName === 'translate') {
+      if (transformArguments.length < 1 || transformArguments.length > 2)
+        throwMalformedTransformError(`Invalid translate transform: ${match[0]}`);
+      localMatrix = [1, 0, 0, 1, transformArguments[0] ?? 0, transformArguments[1] ?? 0];
+    } else if (functionName === 'scale') {
+      if (transformArguments.length < 1 || transformArguments.length > 2)
+        throwMalformedTransformError(`Invalid scale transform: ${match[0]}`);
+      const scaleX = transformArguments[0] ?? 1;
+      localMatrix = [scaleX, 0, 0, transformArguments[1] ?? scaleX, 0, 0];
+    } else if (functionName === 'matrix') {
+      if (transformArguments.length !== 6) throwMalformedTransformError(`Invalid matrix transform: ${match[0]}`);
+      localMatrix = [
+        transformArguments[0],
+        transformArguments[1],
+        transformArguments[2],
+        transformArguments[3],
+        transformArguments[4],
+        transformArguments[5],
+      ];
+    } else {
+      throwUnsupportedTransformError(`Unsupported SVG transform: ${functionName}`);
+    }
 
-      if (functionName === 'scale') {
-        if (transformArguments.length < 1 || transformArguments.length > 2)
-          throwMalformedTransformError(`Invalid scale transform: ${match[0]}`);
-        const scaleX = transformArguments[0] ?? 1;
-
-        return [scaleX, 0, 0, transformArguments[1] ?? scaleX, 0, 0];
-      }
-
-      if (functionName === 'matrix') {
-        if (transformArguments.length !== 6) throwMalformedTransformError(`Invalid matrix transform: ${match[0]}`);
-        return [
-          transformArguments[0],
-          transformArguments[1],
-          transformArguments[2],
-          transformArguments[3],
-          transformArguments[4],
-          transformArguments[5],
-        ];
-      }
-
-      return throwUnsupportedTransformError(`Unsupported SVG transform: ${functionName}`);
-    })();
-    matrix = multiplyAffine(matrix, localMatrix);
+    matrix = hasMatrix ? multiplyAffine(matrix, localMatrix) : localMatrix;
+    hasMatrix = true;
     cursor = transformPattern.lastIndex;
   }
 
-  if (source.slice(cursor).trim().length > 0) {
+  if (cursor < source.length && source.slice(cursor).trim().length > 0) {
     throwMalformedTransformError(`Malformed SVG transform syntax: ${source}`);
   }
 
