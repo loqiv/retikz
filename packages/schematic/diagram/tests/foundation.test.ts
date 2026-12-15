@@ -368,7 +368,7 @@ describe('Diagram Foundation 提供者集成', () => {
 
       .map(artifact => artifact.type);
     const flexArtifacts = output.artifacts
-      .filter(artifact => artifact.namespace === 'layout' && artifact.type === 'flexLayout')
+      .filter(artifact => artifact.namespace === 'layout' && artifact.type === 'flex')
       .map(artifact => FlexLayoutArtifactSchema.parse(artifact.value));
     const flexItems = flexArtifacts.flatMap(artifact => artifact.items);
     const legendArtifactValue = output.artifacts.find(
@@ -379,7 +379,7 @@ describe('Diagram Foundation 提供者集成', () => {
       primitive.type === 'text' ? primitive.lines.map(line => line.text) : [],
     );
 
-    expect(compositeTypes).toEqual(expect.arrayContaining(['flexLayout', 'legend']));
+    expect(compositeTypes).toEqual(expect.arrayContaining(['flex', 'legend']));
     expect(compositeTypes).not.toContain('foundation');
     expect(output.artifacts.some(artifact => artifact.namespace === 'diagram')).toBe(false);
     expect(flexItems.map(item => item.key)).toEqual(

@@ -30,7 +30,7 @@ it('通过同步 Vanilla 嵌入编译 Branch', () => {
         }),
       ],
     },
-    { reconciler: { captureArtifacts: true } },
+    { reconciler: { shouldCaptureArtifacts: true } },
   );
 
   expect(result.artifacts?.some(artifact => artifact.type === 'branch')).toBe(true);

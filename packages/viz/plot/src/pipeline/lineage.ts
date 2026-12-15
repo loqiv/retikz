@@ -5,7 +5,7 @@ import type {
   DataRecord,
   IRDataTransformDeclaration,
 } from '@retikz/data';
-import { resolveFieldPath } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 
 import type {
@@ -28,9 +28,8 @@ import { isSingleMark } from '../resolve';
 import { resolvePlotLineageOptions } from '../resolve/lineage';
 import type { IRPlot, IRPlotMark, IRPlotScaleOperation } from '../schemas';
 import { CoordinateArrangementKind } from '../schemas';
-import type { PlotDataArtifact } from './expand/lower';
-import type { PlotStandaloneOptions } from './expand/standalone';
-import { lowerStandalonePlot } from './expand/standalone';
+import type { PlotDataArtifact, PlotStandaloneOptions } from './expand';
+import { lowerStandalonePlot } from './expand';
 import { buildPlotLocatorFromDataArtifact } from './locator';
 
 /** `lowerPlotWithLineage` 与 `createPlotLineageLocator` 的运行时选项 */
@@ -107,7 +106,7 @@ const operationKindsOf = (operations: Array<IRDataTransformDeclaration> | undefi
 const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): Array<DataRecord> =>
   rows.slice(0, options.maxRows).map(row => {
     const out: DataRecord = {};
-    for (const field of options.fields) out[field] = resolveFieldPath(row, field);
+    for (const field of options.fields) out[field] = readFieldPath(row, field);
     return out;
   });
 

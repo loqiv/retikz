@@ -1,3 +1,5 @@
+import type { ValueOf } from '@retikz/foundation';
+
 /** Standard React 组件及子插槽标记组件在开发工具与诊断信息中的显示名称映射 */
 export const StandardDisplayName = {
   Arc: 'RetikzStandardArc',
@@ -45,3 +47,6 @@ export const StandardDisplayName = {
   Tree: 'RetikzStandardTree',
   TypeBlock: 'RetikzStandardTypeBlock',
 } as const;
+
+/** Standard React 组件显示名称取值 */
+export type StandardDisplayName = ValueOf<typeof StandardDisplayName>;

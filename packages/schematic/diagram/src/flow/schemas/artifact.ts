@@ -14,6 +14,7 @@ import { array, discriminatedUnion, lazy, literal, strictObject, union, tuple, e
 import type { infer as ZodInfer, ZodType } from 'zod';
 
 import { createDiagramArtifactBoundsSchema } from '../../_diagram';
+import type { DIAGRAM_NAMESPACE, DiagramType } from '../../_diagram';
 import { FlowRoutingKind } from '../shared';
 import { FlowEndpointTargetSchema, FlowOrthogonalRoutingSchema } from './flow';
 
@@ -28,27 +29,6 @@ export const FlowLeafArtifactSchema = strictObject({
   kind: literal('entity').describe('Flow Entity artifact discriminator.'),
   bounds: LayoutArtifactRectSchema.describe('Final element layout bounds in Flow-local coordinates.'),
 }).describe('Final layout geometry for one Flow leaf element.');
-
-/** 递归校验分组产物时的显式输出类型 */
-type FlowGroupArtifactSchemaOutput = Readonly<{
-  id: string;
-  kind: 'group';
-  bounds: ZodInfer<typeof LayoutArtifactRectSchema>;
-  elements: Array<FlowElementArtifactSchemaOutput>;
-}>;
-
-type FlowLayoutArtifactSchemaOutput = Readonly<{
-  id: string;
-  kind: 'layout';
-  bounds: ZodInfer<typeof LayoutArtifactRectSchema>;
-  elements: Array<FlowElementArtifactSchemaOutput>;
-}>;
-
-/** Flow 产物树中递归元素的联合输出类型 */
-type FlowElementArtifactSchemaOutput =
-  | ZodInfer<typeof FlowLeafArtifactSchema>
-  | FlowGroupArtifactSchemaOutput
-  | FlowLayoutArtifactSchemaOutput;
 
 /** 递归校验实体、可见分组及不可见布局容器的几何结果 */
 export const FlowElementArtifactSchema: ZodType<FlowElementArtifactSchemaOutput> = lazy(() =>
@@ -159,6 +139,27 @@ export const FlowDiagramArtifactSchema = strictObject({
   relations: array(FlowRelationArtifactSchema).describe('Authored root relations in Source order.'),
 }).describe('Renderer-neutral Flow Diagram artifact in one Flow-local coordinate system.');
 
+/** 递归校验分组产物时的显式输出类型 */
+type FlowGroupArtifactSchemaOutput = Readonly<{
+  id: string;
+  kind: 'group';
+  bounds: ZodInfer<typeof LayoutArtifactRectSchema>;
+  elements: Array<FlowElementArtifactSchemaOutput>;
+}>;
+
+type FlowLayoutArtifactSchemaOutput = Readonly<{
+  id: string;
+  kind: 'layout';
+  bounds: ZodInfer<typeof LayoutArtifactRectSchema>;
+  elements: Array<FlowElementArtifactSchemaOutput>;
+}>;
+
+/** Flow 产物树中递归元素的联合输出类型 */
+type FlowElementArtifactSchemaOutput =
+  | ZodInfer<typeof FlowLeafArtifactSchema>
+  | FlowGroupArtifactSchemaOutput
+  | FlowLayoutArtifactSchemaOutput;
+
 /** Flow 外框或具名区域的分配边界与可见边界 */
 export type FlowArtifactBounds = ZodInfer<typeof FlowArtifactBoundsSchema>;
 
@@ -184,4 +185,8 @@ export type FlowRelationArtifact = ZodInfer<typeof FlowRelationArtifactSchema>;
 export type FlowDiagramArtifact = ZodInfer<typeof FlowDiagramArtifactSchema>;
 
 /** Core 编译结果中携带 `FlowDiagramArtifact` 的类型化复合组件产物信封 */
-export type FlowDiagramCompileArtifact = CompositeArtifact<'diagram', 'flow', FlowDiagramArtifact>;
+export type FlowDiagramCompileArtifact = CompositeArtifact<
+  typeof DIAGRAM_NAMESPACE,
+  typeof DiagramType.Flow,
+  FlowDiagramArtifact
+>;

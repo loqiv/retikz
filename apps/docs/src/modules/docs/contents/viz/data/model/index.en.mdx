@@ -20,7 +20,7 @@ Actual rows are always supplied at runtime while field declarations remain plain
 
 The diagram below shows the model boundary: external rows are normalized along the main path under the constraints of the field contract above.
 
-<ComponentPreview files="data-model-pipeline" size="sm" hideCode type="flow" />
+<ComponentPreview files="data-model-pipeline" type="flow" mode="simple" />
 
 The data model stops at producing canonical rows. Sorting, summarizing, and statistical derivation belong to [Data Transforms](/viz/data/transform), while encoding fields into axes, colors, or table cells belongs to consumers such as Plot and Table.
 

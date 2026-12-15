@@ -107,7 +107,7 @@ describe('@retikz/vanilla mount', () => {
 
     const view = mountSceneView(c, ir, {
       compile: { composites: [marker] },
-      reconciler: { captureArtifacts: true },
+      reconciler: { shouldCaptureArtifacts: true },
     });
     expect(view.compileResult.artifacts).toMatchObject([{ namespace: 'test', type: 'marker', value: 'first' }]);
     expect(view.root.querySelector('[data-retikz-id="first"]')).not.toBeNull();

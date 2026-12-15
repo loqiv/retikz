@@ -83,7 +83,7 @@ describe('Source 默认边框 Graph 集成', () => {
         defaultTable: {
           ...sourceBorders,
           layout: { borders: { horizontal: { kind: 'line', stroke: '#ffffff', width: 1 } } },
-          defaultAppearance: {
+          defaultCellStyle: {
             columnHeader: {
               borders: { bottom: { kind: 'line', stroke: '#ffffff', width: 1 } },
             },
@@ -115,7 +115,7 @@ describe('Source 默认边框 Graph 集成', () => {
         type: 'table',
         id: 'spanning-header',
         defaultTable: {
-          defaultAppearance: {
+          defaultCellStyle: {
             columnHeader: { borders: { bottom: { kind: 'line', stroke: '#ffffff', width: 1 } } },
           },
         },
@@ -167,7 +167,7 @@ describe('Source 默认边框 Graph 集成', () => {
         rules: [
           {
             selector: { cellIds: ['target'] },
-            appearance: { borders: { bottom: { kind: 'line', stroke: 'red', width: 3 } } },
+            style: { borders: { bottom: { kind: 'line', stroke: 'red', width: 3 } } },
           },
         ],
       },

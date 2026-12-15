@@ -79,7 +79,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
       let traceUnit: ReconcilerTraceUnit;
       let visited: number;
       let message: SceneCommit | undefined;
-      const execution = this.execution.target ? { ...this.execution, captureProvenance: true } : this.execution;
+      const execution = this.execution.target ? { ...this.execution, shouldCaptureProvenance: true } : this.execution;
       if (this.mode === ReconcilerMode.Full) {
         compilation = compileScene<TComposite>(source, createCompileRuntime(source, options, execution));
         if (this.execution.target) {
@@ -91,7 +91,7 @@ export class SceneReconciler<const TComposite extends AnyCompositeDefinition = A
             scene: result.result.scene,
             identities: provenance.occurrences.map(createSceneBindingResolver('snapshot-' + ++nextOutputBaseline)),
           };
-          if (!this.execution.captureProvenance) compilation = result;
+          if (!this.execution.shouldCaptureProvenance) compilation = result;
         }
         traceUnit = ReconcilerTraceUnit.SceneCompile;
         visited = 1;

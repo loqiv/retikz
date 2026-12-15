@@ -5,7 +5,7 @@ import type { IRDataScalarValue } from '@retikz/data';
 import { guideLayerId, guideLayerMeta } from '../../contract';
 import type { PositionScale, ProvenanceContext, TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../resolve/guide';
+import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import {
   AxisLineExtentTarget,
   AxisTickMarkKind,
@@ -82,6 +82,9 @@ const axisShapeTickMarkOf = (guide: IRPlotAxisGuide): AxisShapeTickMarkToken | n
   const mark = guide.ticks?.mark;
   return mark !== undefined && mark !== false && mark.kind !== AxisTickMarkKind.Line ? mark : null;
 };
+
+/** 判断坐标轴是否启用了非线段形状刻度标记 */
+export const hasAxisTickShape = (guide: IRPlotAxisGuide): boolean => axisShapeTickMarkOf(guide) !== null;
 
 const shapeMarkSizeOf = (mark: AxisShapeTickMarkToken): { width: number; height: number; offset: number } => {
   const size = mark.size ?? 4;
@@ -373,7 +376,7 @@ export const gridCoordinateOf = (
 };
 
 /** 解析网格线在坐标轴上的全部可见投影位置 */
-export const resolveAxisGridCoordinates = (
+export const calculateAxisGridCoordinates = (
   scale: PositionScale,
   fallbackTicks: TickSet,
   options: AxisGridTickOptions | undefined,
@@ -383,7 +386,7 @@ export const resolveAxisGridCoordinates = (
   const visibleTicks =
     options?.density === undefined
       ? candidateTicks
-      : resolveVisibleGuideTicks(candidateTicks, { density: options.density }, coordinate);
+      : sampleVisibleGuideTicks(candidateTicks, { density: options.density }, coordinate);
   const coordinates = visibleTicks.values.map(coordinate);
 
   return options?.includeDomain === true ? appendMissingScaleRangeBoundaries(scale, coordinates) : coordinates;

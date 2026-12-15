@@ -1,6 +1,6 @@
 import { DEFAULT_EPSILON } from '../constants';
 import type { Position, Vector2 } from '../primitives';
-import { alignAngleSweep, clamp, DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
+import { alignAngleSweep, DEG_TO_RAD, lerp, point, RAD_TO_DEG, vector2 } from '../primitives';
 
 const DEFAULT_CURVE_SAMPLE_COUNT = 32;
 
@@ -129,14 +129,6 @@ export type CurveParameterAtDistanceOptions = CurveApproximationOptions & {
 
 type CurveArcSegment = Extract<CurveSegment, { kind: 'arc' | 'ellipseArc' }>;
 
-type InputCatmullRomSegmentControls = {
-  p0: Position;
-  p1: Position;
-  p2: Position;
-  p3: Position;
-  tension: number;
-};
-
 /**
  * 计算 centripetal Catmull-Rom 的相邻 knot 参数间距
  * @remarks 复杂度：时间 O(1)，空间 O(1)；重合 knot 回退到 epsilon，避免后续切线计算除零
@@ -148,34 +140,6 @@ const centripetalKnotSpacing = (a: Position, b: Position): number => {
 };
 
 /**
- * 计算 P1→P2 段的 Catmull-Rom 三次贝塞尔控制点
- * @remarks 复杂度：时间 O(1)，空间 O(1)；tension 缩放切线长度，不改变段终点
- */
-const catmullRomSegmentControls = (
-  input: InputCatmullRomSegmentControls,
-): { control1: Position; control2: Position } => {
-  const { p0, p1, p2, p3, tension } = input;
-  const dt0 = centripetalKnotSpacing(p0, p1);
-  const dt1 = centripetalKnotSpacing(p1, p2);
-  const dt2 = centripetalKnotSpacing(p2, p3);
-
-  const tangent = (a: number, b: number, c: number, d: number): { m1: number; m2: number } => {
-    const m1 = (b - a) / dt0 - (c - a) / (dt0 + dt1) + (c - b) / dt1;
-    const m2 = (c - b) / dt1 - (d - b) / (dt1 + dt2) + (d - c) / dt2;
-    return { m1, m2 };
-  };
-
-  const tx = tangent(p0[0], p1[0], p2[0], p3[0]);
-  const ty = tangent(p0[1], p1[1], p2[1], p3[1]);
-  const k = (dt1 / 3) * tension;
-
-  return {
-    control1: [p1[0] + tx.m1 * k, p1[1] + ty.m1 * k],
-    control2: [p2[0] - tx.m2 * k, p2[1] - ty.m2 * k],
-  };
-};
-
-/**
  * centripetal Catmull-Rom（α=0.5）穿过 knots → 三次贝塞尔段链
  * @description 输入不足 2 个 knot 时返回空数组；每段终点严格命中下一个 knot
  * @remarks 复杂度：时间 O(n)，空间 O(n)，n 为 knot 数
@@ -184,26 +148,55 @@ const catmullRomToCubic = (knots: Array<Position>, tension: number): Array<Cubic
   const n = knots.length;
   if (n < 2) return [];
 
-  const segments: Array<CubicSegment> = [];
+  const segments: Array<CubicSegment> = new Array<CubicSegment>(n - 1);
+  if (tension === 0) {
+    for (let i = 0; i < n - 1; i++) {
+      const p1 = knots[i];
+      const p2 = knots[i + 1];
+      segments[i] = { control1: [p1[0], p1[1]], control2: [p2[0], p2[1]], to: [p2[0], p2[1]] };
+    }
+    return segments;
+  }
+
+  const spacings = new Array<number>(n - 1);
+  for (let i = 0; i < n - 1; i++) {
+    spacings[i] = centripetalKnotSpacing(knots[i], knots[i + 1]);
+  }
 
   for (let i = 0; i < n - 1; i++) {
     const p1 = knots[i];
     const p2 = knots[i + 1];
     const p0 = i > 0 ? knots[i - 1] : p1;
     const p3 = i + 2 < n ? knots[i + 2] : p2;
-
-    const { control1, control2 } = catmullRomSegmentControls({ p0, p1, p2, p3, tension });
-    segments.push({ control1, control2, to: [p2[0], p2[1]] });
+    const dt0 = i > 0 ? spacings[i - 1] : DEFAULT_EPSILON;
+    const dt1 = spacings[i];
+    const dt2 = i + 2 < n ? spacings[i + 1] : DEFAULT_EPSILON;
+    const invDt0 = 1 / dt0;
+    const invDt1 = 1 / dt1;
+    const invDt2 = 1 / dt2;
+    const invDt01 = 1 / (dt0 + dt1);
+    const invDt12 = 1 / (dt1 + dt2);
+    const m1x = (p1[0] - p0[0]) * invDt0 - (p2[0] - p0[0]) * invDt01 + (p2[0] - p1[0]) * invDt1;
+    const m2x = (p2[0] - p1[0]) * invDt1 - (p3[0] - p1[0]) * invDt12 + (p3[0] - p2[0]) * invDt2;
+    const m1y = (p1[1] - p0[1]) * invDt0 - (p2[1] - p0[1]) * invDt01 + (p2[1] - p1[1]) * invDt1;
+    const m2y = (p2[1] - p1[1]) * invDt1 - (p3[1] - p1[1]) * invDt12 + (p3[1] - p2[1]) * invDt2;
+    const k = (dt1 / 3) * tension;
+    segments[i] = {
+      control1: [p1[0] + m1x * k, p1[1] + m1y * k],
+      control2: [p2[0] - m2x * k, p2[1] - m2y * k],
+      to: [p2[0], p2[1]],
+    };
   }
 
   return segments;
 };
 
-const clampUnit = (value: number): number => clamp(value, 0, 1);
+// ⚡热路径避免跨模块 getter，保持 V8 直接内联
+const clampUnit = (value: number): number => Math.max(0, Math.min(1, value));
 
 const copyPoint = (pointValue: Position): Position => [pointValue[0], pointValue[1]];
 
-const resolveSampleCount = (sampleCount: number | undefined): number =>
+const clampSampleCount = (sampleCount: number | undefined): number =>
   Math.max(1, Math.floor(sampleCount ?? DEFAULT_CURVE_SAMPLE_COUNT));
 
 /** 根据已归一化的角度计算弧上位置，复用圆弧与椭圆弧的旋转公式 */
@@ -221,7 +214,7 @@ const evaluateArcPoint = (
 };
 
 const sampleArcAt = (segment: CurveArcSegment, parameter: number): CurveSegmentSample => {
-  const sweep = resolveArcSweep(segment);
+  const sweep = calculateArcSweep(segment);
   const angleDeg = sweep.start + (sweep.end - sweep.start) * parameter;
   const angleRad = angleDeg * DEG_TO_RAD;
   const direction = sweep.end >= sweep.start ? 1 : -1;
@@ -274,7 +267,7 @@ const evaluateCurvePoint = (segment: CurveSegment, parameter: number): Position 
     case 'cubicBezier':
       return evaluateCubicPoint(segment, t, 1 - t);
   }
-  const sweep = resolveArcSweep(segment);
+  const sweep = calculateArcSweep(segment);
   const angleRad = (sweep.start + (sweep.end - sweep.start) * t) * DEG_TO_RAD;
   const radiusX = segment.kind === 'arc' ? segment.radius : segment.radiusX;
   const radiusY = segment.kind === 'arc' ? segment.radius : segment.radiusY;
@@ -330,7 +323,7 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
     };
   }
   if (segment.kind === 'arc') {
-    const sweep = resolveArcSweep(segment);
+    const sweep = calculateArcSweep(segment);
     const length = Math.abs(sweep.end - sweep.start) * DEG_TO_RAD * Math.abs(segment.radius);
     return parameter => {
       const t = clampUnit(parameter);
@@ -347,19 +340,33 @@ const createLengthMeasure = (segment: CurveSegment, sampleCount: number): ((para
       evaluatePoint = t => evaluateCubicPoint(segment, t, 1 - t);
       break;
     default: {
-      const sweep = resolveArcSweep(segment);
-      const rotationRad = (segment.rotationDeg ?? 0) * DEG_TO_RAD;
-      const cosRotation = Math.cos(rotationRad);
-      const sinRotation = Math.sin(rotationRad);
-      evaluatePoint = t =>
-        evaluateArcPoint(
-          segment.center,
-          segment.radiusX,
-          segment.radiusY,
-          (sweep.start + (sweep.end - sweep.start) * t) * DEG_TO_RAD,
-          cosRotation,
-          sinRotation,
-        );
+      const sweep = calculateArcSweep(segment);
+      const startRad = sweep.start * DEG_TO_RAD;
+      const sweepRad = (sweep.end - sweep.start) * DEG_TO_RAD;
+      const rotationDeg = segment.rotationDeg ?? 0;
+      if (rotationDeg === 0) {
+        const cx = segment.center[0];
+        const cy = segment.center[1];
+        const rx = segment.radiusX;
+        const ry = segment.radiusY;
+        evaluatePoint = t => {
+          const angle = startRad + sweepRad * t;
+          return [cx + rx * Math.cos(angle), cy + ry * Math.sin(angle)];
+        };
+      } else {
+        const rotationRad = rotationDeg * DEG_TO_RAD;
+        const cosRotation = Math.cos(rotationRad);
+        const sinRotation = Math.sin(rotationRad);
+        evaluatePoint = t =>
+          evaluateArcPoint(
+            segment.center,
+            segment.radiusX,
+            segment.radiusY,
+            startRad + sweepRad * t,
+            cosRotation,
+            sinRotation,
+          );
+      }
       break;
     }
   }
@@ -466,7 +473,7 @@ const sliceCurveSegment = (segment: CurveSegment, fromParameter: number, toParam
       : slice;
   }
 
-  const sweep = resolveArcSweep(segment);
+  const sweep = calculateArcSweep(segment);
   const startAngleDeg = sweep.start + (sweep.end - sweep.start) * start;
   const endAngleDeg = sweep.start + (sweep.end - sweep.start) * end;
   if (segment.kind === 'arc') {
@@ -500,9 +507,9 @@ const sliceCurveSegment = (segment: CurveSegment, fromParameter: number, toParam
 const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: number; max: number } => {
   const dot = (p: Position): number => p[0] * axis[0] + p[1] * axis[1];
   let evaluatePoint = (t: number): Position => evaluateCurvePoint(segment, t);
-  let arcParams:
+  let arcParameters:
     | {
-        sweep: ReturnType<typeof resolveArcSweep>;
+        sweep: ArcSweep;
         radiusX: number;
         radiusY: number;
         cosRotation: number;
@@ -511,13 +518,13 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
     | undefined;
   if (segment.kind === 'arc' || segment.kind === 'ellipseArc') {
     // 一次投影中的候选点共享扫角和半轴，避免每个极值点重复准备
-    const sweep = resolveArcSweep(segment);
+    const sweep = calculateArcSweep(segment);
     const radiusX = segment.kind === 'arc' ? segment.radius : segment.radiusX;
     const radiusY = segment.kind === 'arc' ? segment.radius : segment.radiusY;
     const rotationRad = segment.kind === 'ellipseArc' ? (segment.rotationDeg ?? 0) * DEG_TO_RAD : 0;
     const cosRotation = Math.cos(rotationRad);
     const sinRotation = Math.sin(rotationRad);
-    arcParams = { sweep, radiusX, radiusY, cosRotation, sinRotation };
+    arcParameters = { sweep, radiusX, radiusY, cosRotation, sinRotation };
     evaluatePoint = t =>
       evaluateArcPoint(
         segment.center,
@@ -575,8 +582,8 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
         }
       }
     }
-  } else if (arcParams !== undefined) {
-    const { sweep, radiusX, radiusY, cosRotation, sinRotation } = arcParams;
+  } else if (arcParameters !== undefined) {
+    const { sweep, radiusX, radiusY, cosRotation, sinRotation } = arcParameters;
     const length = sweep.end - sweep.start;
     if (length !== 0) {
       const x = radiusX * (axis[0] * cosRotation + axis[1] * sinRotation);
@@ -596,15 +603,23 @@ const projectedCurveRange = (segment: CurveSegment, axis: Vector2): { min: numbe
   return { min, max };
 };
 
-/** 可参数化曲线的几何运算集 */
+/** 圆弧扫描的对齐起止角度 */
+export type ArcSweep = Readonly<{
+  /** 对齐后的起始角（度） */
+  start: number;
+  /** 对齐后的终止角（度） */
+  end: number;
+}>;
+
 /** 采样和弧长积分共用的扫角方向，未指定时按端点顺序确定 */
-export const resolveArcSweep = ({
+export const calculateArcSweep = ({
   startAngleDeg,
   endAngleDeg,
   counterClockwise,
-}: Extract<CurveSegment, { kind: 'arc' | 'ellipseArc' }>) =>
+}: Extract<CurveSegment, { kind: 'arc' | 'ellipseArc' }>): ArcSweep =>
   alignAngleSweep(startAngleDeg, endAngleDeg, counterClockwise ?? endAngleDeg < startAngleDeg);
 
+/** 可参数化曲线的几何运算集 */
 export const curve = {
   /**
    * 计算曲线沿给定向量的精确标量投影极值范围（`min` 与 `max`）
@@ -641,7 +656,7 @@ export const curve = {
    * @remarks 复杂度：时间 O(n)，空间 O(1)，n 为有效采样数量
    */
   approximateLength: (segment: CurveSegment, options: CurveApproximationOptions = {}): number =>
-    createLengthMeasure(segment, resolveSampleCount(options.sampleCount))(1),
+    createLengthMeasure(segment, clampSampleCount(options.sampleCount))(1),
   /**
    * 将沿曲线的距离反解为归一化参数 `t`
    * @description 与 `approximateLength` 使用一致的离散长度模型；传入 `totalLength` 时须与相同 `sampleCount` 匹配。当二分中点长度与目标距离之差不超过 `DEFAULT_EPSILON` 时提前返回
@@ -656,7 +671,9 @@ export const curve = {
     distance: number,
     options: CurveParameterAtDistanceOptions = {},
   ): number => {
-    const sampleCount = resolveSampleCount(options.sampleCount);
+    if (distance <= DEFAULT_EPSILON) return 0;
+
+    const sampleCount = clampSampleCount(options.sampleCount);
     let measureLength: ((parameter: number) => number) | undefined;
     let totalLength = options.totalLength;
     if (totalLength === undefined) {

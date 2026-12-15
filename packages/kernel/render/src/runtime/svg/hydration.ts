@@ -1,9 +1,10 @@
+import { hasSceneAnimations } from '../../animation';
 import type { HydrationController, HydrationTarget } from '../../hydration';
 import {
   createContextBuilder,
   createHydrationController,
   createSvgAnimationControls,
-  resolvePointViaLayout,
+  createLayoutPointProjector,
 } from '../../hydration';
 import type { InputRenderRuntimeConfig } from '../config';
 import { mergeRenderHandlers } from '../handlers';
@@ -26,9 +27,13 @@ export const createSvgHydration = (
   const targets = new WeakMap<Element, HydrationTarget>();
   const publicIdByOwner = createSemanticOwnerPublicIdMap(snapshot.topology);
   const primitivePathsByPublicId = createPublicIdPrimitivePathMap(snapshot.topology, publicIdByOwner);
-  const animationElementsByIdentity = createSceneIdentityMap(
-    groupSvgWaapiElements(host, snapshot, elements).occurrences.map(group => [group.identity, group.elements] as const),
-  );
+  const animationElementsByIdentity = hasSceneAnimations(scene)
+    ? createSceneIdentityMap(
+        groupSvgWaapiElements(host, snapshot, elements).occurrences.map(
+          group => [group.identity, group.elements] as const,
+        ),
+      )
+    : undefined;
   const animationElementsByPublicId = new Map<string, Set<Element>>();
 
   for (const node of snapshot.topology) {
@@ -48,7 +53,9 @@ export const createSvgHydration = (
       const owned = animationElementsByPublicId.get(publicId) ?? new Set<Element>();
       owned.add(element);
 
-      for (const descriptor of animationElementsByIdentity.get(node.identity) ?? []) owned.add(descriptor);
+      if (animationElementsByIdentity !== undefined) {
+        for (const descriptor of animationElementsByIdentity.get(node.identity) ?? []) owned.add(descriptor);
+      }
       animationElementsByPublicId.set(publicId, owned);
     }
   }
@@ -79,7 +86,7 @@ export const createSvgHydration = (
       scene,
       resolvePrimitivePaths: id => primitivePathsByPublicId.get(id),
       resolveElement: locateElement,
-      resolvePoint: resolvePointViaLayout(host, scene.layout),
+      resolvePoint: createLayoutPointProjector(host, scene.layout),
       makeAnimation: id =>
         createSvgAnimationControls(host, id, publicId => [...(animationElementsByPublicId.get(publicId) ?? [])]),
     }),

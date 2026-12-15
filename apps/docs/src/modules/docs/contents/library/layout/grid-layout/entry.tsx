@@ -28,8 +28,7 @@ const renderPreview = (lang: Lang = 'zh') => {
           { kind: 'content', mode: 'natural' },
         ]}
         padding={16}
-        columnGap={12}
-        rowGap={12}
+        gap={12}
         justifyItems="center"
         alignItems="center"
       >

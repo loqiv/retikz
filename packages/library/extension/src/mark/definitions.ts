@@ -116,7 +116,7 @@ const regularPolygonCommands = (
  * @param filled 是否启用圆形底色填充
  * @returns 实际应用的填充样式
  */
-const resolveBackdropFill = (context: MarkEmitContext, filled: boolean): PathPrimitive['fill'] => {
+const getBackdropFill = (context: MarkEmitContext, filled: boolean): PathPrimitive['fill'] => {
   if (!filled) return 'none';
   return context.fill === 'none' ? context.stroke : context.fill;
 };
@@ -126,19 +126,19 @@ const resolveBackdropFill = (context: MarkEmitContext, filled: boolean): PathPri
  * @param context 标记绘制上下文
  * @returns 实际应用的外环描边样式
  */
-const resolveOutlineStroke = (context: MarkEmitContext): PathPrimitive['stroke'] =>
+const getOutlineStroke = (context: MarkEmitContext): PathPrimitive['stroke'] =>
   context.stroke === 'none' ? context.fill : context.stroke;
 
 /** 圆内加号路径标记定义，默认仅描边，可通过 `filled` 参数启用圆形底色填充 */
 export const oplusMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Oplus,
-  hollow: true,
+  isHollow: true,
   emit: context => {
     const params = parseMarkParams(BuiltinExtensionMarkName.Oplus, OplusMarkParamsSchema, context.params);
     const min = context.round(MARK_CENTER - OUTER_CIRCLE_RADIUS);
     const max = context.round(MARK_CENTER + OUTER_CIRCLE_RADIUS);
     return [
-      centeredCircle(context, OUTER_CIRCLE_RADIUS, resolveBackdropFill(context, params.filled), context.stroke),
+      centeredCircle(context, OUTER_CIRCLE_RADIUS, getBackdropFill(context, params.filled), context.stroke),
       strokePath(context, [
         { kind: 'move', to: [min, MARK_CENTER] },
         { kind: 'line', to: [max, MARK_CENTER] },
@@ -152,14 +152,14 @@ export const oplusMarkDefinition = defineMark({
 /** 圆内叉号路径标记定义，默认仅描边，可通过 `filled` 参数启用圆形底色填充 */
 export const otimesMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Otimes,
-  hollow: true,
+  isHollow: true,
   emit: context => {
     const params = parseMarkParams(BuiltinExtensionMarkName.Otimes, OtimesMarkParamsSchema, context.params);
     const diag = OUTER_CIRCLE_RADIUS * Math.SQRT1_2;
     const min = context.round(MARK_CENTER - diag);
     const max = context.round(MARK_CENTER + diag);
     return [
-      centeredCircle(context, OUTER_CIRCLE_RADIUS, resolveBackdropFill(context, params.filled), context.stroke),
+      centeredCircle(context, OUTER_CIRCLE_RADIUS, getBackdropFill(context, params.filled), context.stroke),
       strokePath(context, [
         { kind: 'move', to: [min, min] },
         { kind: 'line', to: [max, max] },
@@ -173,7 +173,7 @@ export const otimesMarkDefinition = defineMark({
 /** 辐射米字星路径标记定义，在标记中心绘制均匀分布的 6 条或 8 条过中心射线 */
 export const asteriskMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Asterisk,
-  hollow: true,
+  isHollow: true,
   emit: context => {
     const params = parseMarkParams(BuiltinExtensionMarkName.Asterisk, AsteriskMarkParamsSchema, context.params);
     const diameterCount = params.rays / 2;
@@ -196,7 +196,7 @@ export const asteriskMarkDefinition = defineMark({
 /** 沿路径切向绘制的水平短横路径标记定义 */
 export const dashMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Dash,
-  hollow: true,
+  isHollow: true,
   emit: context => {
     assertEmptyMarkParams(BuiltinExtensionMarkName.Dash, context.params);
     return [
@@ -211,7 +211,7 @@ export const dashMarkDefinition = defineMark({
 /** 仅描边、采用圆角拐点的空心五角星路径标记定义 */
 export const openStarMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.OpenStar,
-  hollow: true,
+  isHollow: true,
   emit: context => {
     assertEmptyMarkParams(BuiltinExtensionMarkName.OpenStar, context.params);
     const commands: Array<PathCommand> = [];
@@ -234,7 +234,7 @@ export const openStarMarkDefinition = defineMark({
 /** 刻度线路径标记定义，可绘制 1 至 3 条等长平行刻度线并配置倾角与中心间距 */
 export const ticksMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Ticks,
-  hollow: true,
+  isHollow: true,
   emit: context => {
     const params = parseMarkParams(BuiltinExtensionMarkName.Ticks, TicksMarkParamsSchema, context.params);
     const halfLength = 4;
@@ -257,7 +257,7 @@ export const ticksMarkDefinition = defineMark({
 /** 多重沿线折角路径标记定义，沿路径切向绘制 1 至 3 个连续折角记号 */
 export const chevronsMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.Chevrons,
-  hollow: true,
+  isHollow: true,
   emit: context => {
     const params = parseMarkParams(BuiltinExtensionMarkName.Chevrons, ChevronsMarkParamsSchema, context.params);
     const commands: Array<PathCommand> = [];
@@ -286,7 +286,7 @@ export const triangleMarkDefinition = defineMark({
 /** 居中空心正三角形路径标记定义，主顶点朝向局部 X 轴正方向 */
 export const openTriangleMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.OpenTriangle,
-  hollow: true,
+  isHollow: true,
   emit: context => {
     assertEmptyMarkParams(BuiltinExtensionMarkName.OpenTriangle, context.params);
     return [strokePath(context, regularPolygonCommands(3, 4.5, 0, context.round), 'round')];
@@ -305,7 +305,7 @@ export const pentagonMarkDefinition = defineMark({
 /** 居中空心正五边形路径标记定义，主顶点朝向上方（局部 Y 轴负方向） */
 export const openPentagonMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.OpenPentagon,
-  hollow: true,
+  isHollow: true,
   emit: context => {
     assertEmptyMarkParams(BuiltinExtensionMarkName.OpenPentagon, context.params);
     return [strokePath(context, regularPolygonCommands(5, 4.5, -Math.PI / 2, context.round), 'round')];
@@ -355,7 +355,7 @@ export const halfCircleMarkDefinition = defineMark({
         ],
         'none',
       ),
-      centeredCircle(context, OUTER_CIRCLE_RADIUS, 'none', resolveOutlineStroke(context)),
+      centeredCircle(context, OUTER_CIRCLE_RADIUS, 'none', getOutlineStroke(context)),
     ];
   },
 });
@@ -366,7 +366,7 @@ export const bullseyeMarkDefinition = defineMark({
   emit: context => {
     assertEmptyMarkParams(BuiltinExtensionMarkName.Bullseye, context.params);
     return [
-      centeredCircle(context, OUTER_CIRCLE_RADIUS, 'none', resolveOutlineStroke(context)),
+      centeredCircle(context, OUTER_CIRCLE_RADIUS, 'none', getOutlineStroke(context)),
       centeredCircle(context, 2, context.fill, 'none'),
     ];
   },
@@ -375,7 +375,7 @@ export const bullseyeMarkDefinition = defineMark({
 /** 路径断口标记定义，绘制成对并列的双波浪线或双折线以表示路径省略或截断 */
 export const breakMarkDefinition = defineMark({
   name: BuiltinExtensionMarkName.BreakMark,
-  hollow: true,
+  isHollow: true,
   emit: context => {
     const params = parseMarkParams(BuiltinExtensionMarkName.BreakMark, BreakMarkParamsSchema, context.params);
     const centers = [3.5, 6.5];

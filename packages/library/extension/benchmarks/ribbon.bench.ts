@@ -47,7 +47,7 @@ for (const { kind, segments, samples } of cases) {
       if (parsed.kindOptions.mode !== 'centerline') throw new Error('Expected centerline');
       const context: Context = {
         path: { type: 'path', kind: 'ribbon', kindOptions: parsed.kindOptions, children },
-        appearance: { strokeEnabled: false },
+        appearance: { isStrokeEnabled: false },
         round: value => value,
         materializePath: () => commands,
         wrapOutput: output => output,

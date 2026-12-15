@@ -17,7 +17,12 @@ export const DETAIL_TABLE_STRUCTURE = defineTableStructure({
     if (context.data === undefined)
       throw new RetikzTableError('detail structure requires a data reference and dataset');
 
-    context.resolveFieldTypes(new Set(spec.columns.map(column => column.field)));
+    if (context.data.model !== undefined) {
+      const declared = new Set(context.data.model.map(field => field.name));
+      if (declared.size !== context.data.model.length || spec.columns.some(column => !declared.has(column.field))) {
+        context.resolveFieldTypes(new Set(spec.columns.map(column => column.field)));
+      }
+    }
 
     const hasHeader = spec.header !== false;
     const rows = [

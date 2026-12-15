@@ -10,7 +10,7 @@ import { buildOpenStrokePath } from './marker-path';
  */
 export const barArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.Bar,
-  hollow: true,
+  isHollow: true,
   backX: 9,
   lineContactX: 9,
   tipX: 9,

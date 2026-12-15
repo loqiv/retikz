@@ -46,7 +46,7 @@ export type MarkDefinition = {
    * 是否通过描边表达空心轮廓
    * @default false
    */
-  hollow?: boolean;
+  isHollow?: boolean;
   /**
    * 实例未指定长度时使用的默认长度
    * @default ARROW_MARKER_DEFAULT_SIZE

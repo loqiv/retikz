@@ -1,9 +1,8 @@
-import type { CompositeInputBinding, CoreProviderContribution, IRScene } from '@retikz/core';
+import type { CompositeInputBinding, CoreProviderContribution, IRChild, IRScene } from '@retikz/core';
 import { CURRENT_IR_VERSION } from '@retikz/core';
 
 import { normalizeChild } from './children';
 import type { SceneNormalizeContext } from './context';
-import { childSourcePath } from './context';
 import { pruneUndefinedPlainProperties } from './prune';
 import type { InputAuthoringSite, InputScene, SceneNormalizationResult } from './types';
 
@@ -22,18 +21,19 @@ export const normalizeScene = (scene: InputScene): SceneNormalizationResult => {
     path: [],
     contributions,
     runtimeInputs,
-    runtimePath: [],
-    sourcePath: '',
+    runtimePath: ['children', 0],
+    sourcePrefix: '',
+    sourceSegments: [0],
     authoringSites,
   };
 
-  const children = scene.children.map((child, index) =>
-    normalizeChild(child, {
-      ...context,
-      sourcePath: childSourcePath(context, index),
-      runtimePath: ['children', index],
-    }),
-  );
+  const count = scene.children.length;
+  const children = new Array<IRChild>(count);
+  for (let index = 0; index < count; index++) {
+    context.runtimePath[1] = index;
+    context.sourceSegments[0] = index;
+    children[index] = normalizeChild(scene.children[index], context);
+  }
 
   const { type, theme, viewBox, animations } = scene;
 

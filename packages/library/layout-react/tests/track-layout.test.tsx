@@ -98,8 +98,8 @@ describe('React TrackLayout 适配、槽位收集与 Vanilla 等价性', () => {
     };
 
     expect(normalizeScene(reactInput).ir).toEqual(normalizeScene(vanillaInput).ir);
-    const reactCompiled = compileToScene(reactInput, { reconciler: { captureArtifacts: true } });
-    const vanillaCompiled = compileToScene(vanillaInput, { reconciler: { captureArtifacts: true } });
+    const reactCompiled = compileToScene(reactInput, { reconciler: { shouldCaptureArtifacts: true } });
+    const vanillaCompiled = compileToScene(vanillaInput, { reconciler: { shouldCaptureArtifacts: true } });
     expect(reactCompiled.scene).toEqual(vanillaCompiled.scene);
     expect(reactCompiled.artifacts).toEqual(vanillaCompiled.artifacts);
     expect(JSON.stringify(reactCompiled.scene.primitives).match(/"paintOnly":true/g)).toHaveLength(3);

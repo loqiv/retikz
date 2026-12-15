@@ -1,10 +1,10 @@
 import type {
-  CompositeCompileScopeProps,
+  CompositeCompileScopeProperties,
   CompositeOutputPatch,
   CompositeOutputChild,
   CompositeReplayWrapper,
   IRChild,
-  IRScopeProps,
+  IRScopeProperties,
 } from '@retikz/core';
 import { hasPropertyPathPrefix } from '@retikz/foundation';
 
@@ -17,8 +17,13 @@ export type Declaration = {
   value:
     | { kind: 'ir'; child: IRChild }
     | { kind: 'bound'; child: IRChild; inputs: ProvidedInputs }
-    | { kind: 'scope'; props: CompositeCompileScopeProps; children: CompositeOutputList }
-    | { kind: 'irScope'; props: IRScopeProps; children: CompositeOutputList; provided?: ReadonlyMap<object, unknown> }
+    | { kind: 'scope'; props: CompositeCompileScopeProperties; children: CompositeOutputList }
+    | {
+        kind: 'irScope';
+        props: IRScopeProperties;
+        children: CompositeOutputList;
+        provided?: ReadonlyMap<object, unknown>;
+      }
     | { kind: 'replay'; probe: CompositeReplayDeclaration; wrapper?: CompositeReplayWrapper };
 };
 
@@ -271,7 +276,7 @@ export const applyOutputPatches = (
     }
   };
   // 索引允许穿过匿名 Scope，无需扫描同父兄弟或把内部路径交给作者
-  const findId = (id: string): Slot => {
+  const requireOutputId = (id: string): Slot => {
     checkOwner(id);
     let list = root;
     const path: Array<number> = [];
@@ -292,7 +297,7 @@ export const applyOutputPatches = (
     }
     return fail('unknown or unowned output id: ' + id);
   };
-  const findScope = (key: string): Slot => {
+  const requireOutputScope = (key: string): Slot => {
     let list = root;
     const path: Array<number> = [];
     for (;;) {
@@ -305,20 +310,20 @@ export const applyOutputPatches = (
   };
   const container = (parent?: string) => {
     if (parent === undefined) return { list: root, path: [] };
-    const slot = findScope(parent);
+    const slot = requireOutputScope(parent);
     return { list: scopeOf(itemAt(slot.list, slot.index))!.children, path: [...slot.path, slot.index] };
   };
   const keyedIndex = (list: CompositeOutputList, key: string) =>
     list.keys.get(key) ?? fail('unknown output key: ' + key);
   const select = ({ id, parent, target }: Selection): Slot => {
-    if (id !== undefined) return findId(id);
-    if (target === undefined) return findScope(parent);
+    if (id !== undefined) return requireOutputId(id);
+    if (target === undefined) return requireOutputScope(parent);
     const slot = container(parent);
     return { ...slot, index: keyedIndex(slot.list, target) };
   };
   const placement = ({ id, parent, target, position }: Placement): Slot => {
     if (id !== undefined) {
-      const anchor = findId(id);
+      const anchor = requireOutputId(id);
       return { ...anchor, index: anchor.index + Number(position === 'after') };
     }
     const slot = container(parent);
@@ -359,7 +364,7 @@ export const applyOutputPatches = (
         group.indices.add(slot.index);
       };
       if (id !== undefined) {
-        for (const name of typeof id === 'string' ? [id] : id) mark(findId(name));
+        for (const name of typeof id === 'string' ? [id] : id) mark(requireOutputId(name));
       } else if (target !== undefined) {
         const slot = container(parent);
         for (const key of typeof target === 'string' ? [target] : target)

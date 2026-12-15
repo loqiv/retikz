@@ -28,7 +28,11 @@ describe('Composite 产物交付', () => {
     expect(fullDefault.artifacts).toBeUndefined();
     expect(Object.keys(fullDefault)).toEqual(['scene']);
 
-    const fullExplicitFalse = compileTestResult(scene, { composites: [withoutSchema] }, { captureArtifacts: false });
+    const fullExplicitFalse = compileTestResult(
+      scene,
+      { composites: [withoutSchema] },
+      { shouldCaptureArtifacts: false },
+    );
     expect('artifacts' in fullExplicitFalse).toBe(false);
     expect(fullExplicitFalse.artifacts).toBeUndefined();
 
@@ -41,12 +45,12 @@ describe('Composite 产物交付', () => {
       incremental.dispose();
     }
 
-    expect(() => compileTestResult(scene, { composites: [withoutSchema] }, { captureArtifacts: true })).toThrow(
+    expect(() => compileTestResult(scene, { composites: [withoutSchema] }, { shouldCaptureArtifacts: true })).toThrow(
       /artifactSchema/,
     );
   });
 
-  it('开启 captureArtifacts 时对非 JSON 产物仍 fail-loud 抛错', () => {
+  it('开启 shouldCaptureArtifacts 时对非 JSON 产物仍 fail-loud 抛错', () => {
     const withSchema = defineComposite({
       namespace: 'test',
       type: 'non-json',
@@ -61,7 +65,7 @@ describe('Composite 产物交付', () => {
     };
 
     expect(compileTestResult(scene, { composites: [withSchema] }).artifacts).toBeUndefined();
-    expect(() => compileTestResult(scene, { composites: [withSchema] }, { captureArtifacts: true })).toThrow(
+    expect(() => compileTestResult(scene, { composites: [withSchema] }, { shouldCaptureArtifacts: true })).toThrow(
       /non-JSON artifact/,
     );
   });
@@ -103,7 +107,7 @@ describe('Composite 产物交付', () => {
     expect(Object.isFrozen(result.artifacts[0].value.nested)).toBe(true);
   });
 
-  it('区分缺省产物与 null 领域值，空场景在开启 captureArtifacts 时交付冻结空数组', () => {
+  it('区分缺省产物与 null 领域值，空场景在开启 shouldCaptureArtifacts 时交付冻结空数组', () => {
     const definition = defineComposite({
       namespace: 'test',
       type: 'nullable',
@@ -141,7 +145,10 @@ describe('Composite 产物交付', () => {
     expect(empty.artifacts).toEqual([]);
     expect(Object.isFrozen(empty.artifacts)).toBe(true);
 
-    const incrementalEmpty = new SceneReconciler({}, { mode: ReconcilerMode.Incremental, captureArtifacts: true });
+    const incrementalEmpty = new SceneReconciler(
+      {},
+      { mode: ReconcilerMode.Incremental, shouldCaptureArtifacts: true },
+    );
     try {
       const mounted = incrementalEmpty.mount({ version: 1, type: 'scene', children: [] });
       expect('artifacts' in mounted.compilation.result).toBe(true);
@@ -180,5 +187,79 @@ describe('Composite 产物交付', () => {
     const multiOrdered = orderCompileArtifacts(multiInput);
     expect(multiOrdered).toEqual([b, a]);
     expect(multiOrdered).not.toBe(multiInput);
+  });
+
+  it('通过 context.shouldCaptureArtifacts 向回调透传收集状态，并在 paintOnly 作用域内置为 false', () => {
+    const observed: Array<Readonly<{ role: string; direct: boolean; scoped: boolean; themed: boolean }>> = [];
+    const probe = defineComposite({
+      namespace: 'test',
+      type: 'capture-flag',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('test'),
+        type: literal('capture-flag'),
+        role: literal('normal').or(literal('paint-only')),
+      }),
+      artifactSchema: strictObject({ role: literal('normal').or(literal('paint-only')) }),
+      compile: (node, context) => {
+        const scoped = context.withScope({ defaults: { style: { stroke: '#111111' } } });
+        const themed = context.withTheme({ mode: 'dark' });
+        observed.push({
+          role: node.role,
+          direct: context.shouldCaptureArtifacts,
+          scoped: scoped.shouldCaptureArtifacts,
+          themed: themed.shouldCaptureArtifacts,
+        });
+        return {
+          children: [],
+          ...(context.shouldCaptureArtifacts ? { artifact: { role: node.role } } : {}),
+        };
+      },
+    });
+    const host = defineComposite({
+      namespace: 'test',
+      type: 'paint-host',
+      schema: CompositeBaseSchema.extend({ namespace: literal('test'), type: literal('paint-host') }),
+      compile: (_node, context) => ({
+        children: [
+          { namespace: 'test', type: 'capture-flag', role: 'normal' },
+          context.createScope({ paintOnly: true }, [{ namespace: 'test', type: 'capture-flag', role: 'paint-only' }]),
+        ],
+      }),
+    });
+    const scene = {
+      version: 1 as const,
+      type: 'scene' as const,
+      children: [{ namespace: 'test', type: 'paint-host' }],
+    };
+
+    const disabled = compileTestResult(scene, { composites: [probe, host] });
+    expect(disabled.artifacts).toBeUndefined();
+    expect(observed).toEqual([
+      { role: 'normal', direct: false, scoped: false, themed: false },
+      { role: 'paint-only', direct: false, scoped: false, themed: false },
+    ]);
+
+    observed.length = 0;
+    const explicitFalse = compileTestResult(scene, { composites: [probe, host] }, { shouldCaptureArtifacts: false });
+    expect(explicitFalse.artifacts).toBeUndefined();
+    expect(observed).toEqual([
+      { role: 'normal', direct: false, scoped: false, themed: false },
+      { role: 'paint-only', direct: false, scoped: false, themed: false },
+    ]);
+
+    observed.length = 0;
+    const enabled = compileTestResultWithArtifacts(scene, { composites: [probe, host] });
+    expect(observed).toEqual([
+      { role: 'normal', direct: true, scoped: true, themed: true },
+      { role: 'paint-only', direct: false, scoped: false, themed: false },
+    ]);
+    expect(enabled.artifacts).toEqual([
+      {
+        namespace: 'test',
+        type: 'capture-flag',
+        occurrence: { sourcePath: ['children', 0], expansionPath: [{ kind: 'output', index: 0 }] },
+        value: { role: 'normal' },
+      },
+    ]);
   });
 });

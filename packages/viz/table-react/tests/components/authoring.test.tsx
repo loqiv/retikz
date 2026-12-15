@@ -26,7 +26,7 @@ import { buildManualStructure } from '../../src/components/build-manual-structur
 import { DetailColumn } from '../../src/components/DetailColumn';
 import { Cell } from '../../src/components/manual-markers';
 import { Row } from '../../src/components/manual-markers';
-import { ReactTableRuntimeKind, resolveReactTableRuntime } from '../../src/table-runtime';
+import { ReactTableRuntimeKind, buildReactTableRuntime } from '../../src/table-runtime';
 import { renderMountedSvg } from '../helpers/mounted-svg';
 
 const content: IRChild = { type: 'node', position: [0, 0], text: 'Badge' };
@@ -58,7 +58,7 @@ describe('Table React 组成编写收集器', () => {
   it('通用 Table 不为手工表 IR 注入根数据执行选项', () => {
     const spec = manualTable({ rows: [[0]] });
     expect(() =>
-      resolveReactTableRuntime(ReactTableRuntimeKind.Table, {
+      buildReactTableRuntime(ReactTableRuntimeKind.Table, {
         spec,
         dataExecution: { mode: 'builtin' },
       }),
@@ -81,9 +81,9 @@ describe('Table React 组成编写收集器', () => {
       { id: 'name', field: 'name', header: 'Name', headerLayout: { padding: 2 } },
       { id: 'score', field: 'score', bodyLayout: { wrap: true } },
     ]);
-    expect(createDetailTableIR({ dataRef: 'scores', header: false, columns })).toEqual(
+    expect(createDetailTableIR({ dataReference: 'scores', header: false, columns })).toEqual(
       createDetailTableIR({
-        dataRef: 'scores',
+        dataReference: 'scores',
         header: false,
         columns: [
           { id: 'name', field: 'name', header: 'Name', headerLayout: { padding: 2 } },
@@ -255,8 +255,8 @@ describe('Table React 组成根集成', () => {
       id: 'sparse-defaults-parity',
       defaultCellLayout: { body: { padding: 3 }, columnHeader: { padding: 4 } },
       rows: [[1]],
-      defaultTable: { defaultAppearance: { body: { content: { defaults: { style: { color: '#111111' } } } } } },
-      defaultAppearance: { body: { background: { fill: '#f8fafc', fillOpacity: 0 } } },
+      defaultTable: { defaultCellStyle: { body: { content: { defaults: { style: { color: '#111111' } } } } } },
+      defaultCellStyle: { body: { background: { fill: '#f8fafc', fillOpacity: 0 } } },
       layout: { borders: { horizontal: { kind: 'line' as const, stroke: '#cbd5e1', width: 1 } } },
       defaultVisual: { categorical: ['#2563eb'], sequential: ['#eff6ff', '#1d4ed8'] as [string, string] },
     };
@@ -284,7 +284,7 @@ describe('Table React 组成根集成', () => {
   it('将 DetailTable props 和 DetailColumn 子项标准化为相同的嵌入节点和独立主体', () => {
     const propsMode = {
       id: 'detail-composition',
-      dataRef: 'people',
+      dataReference: 'people',
       rows: [{ name: 'Ada' }],
       header: false,
       model: [{ name: 'name' }],
@@ -294,7 +294,7 @@ describe('Table React 组成根集成', () => {
     };
     const childrenMode = {
       id: 'detail-composition',
-      dataRef: 'people',
+      dataReference: 'people',
       rows: [{ name: 'Ada' }],
       header: false,
       model: [{ name: 'name' }],
@@ -359,7 +359,7 @@ describe('Table React 组成根集成', () => {
     const onManifest = vi.fn();
     const containerStyle = { color: 'rebeccapurple' };
     const rules: NonNullable<DetailTableProps['rules']> = [
-      { selector: { fields: ['name'] }, appearance: { background: { fill: '#f3f4f6' } } },
+      { selector: { fields: ['name'] }, style: { background: { fill: '#f3f4f6' } } },
     ];
     const encodings: NonNullable<DetailTableProps['encodings']> = [
       {
@@ -370,9 +370,9 @@ describe('Table React 组成根集成', () => {
         legend: false,
       },
     ];
-    const runtime = resolveReactTableRuntime(ReactTableRuntimeKind.Detail, {
+    const runtime = buildReactTableRuntime(ReactTableRuntimeKind.Detail, {
       id: 'detail-root-props',
-      dataRef: 'people',
+      dataReference: 'people',
       rows: [{ name: 'Ada' }],
       model: [{ name: 'name' }],
       header: false,
@@ -382,7 +382,7 @@ describe('Table React 组成根集成', () => {
       encodings,
       theme: { name: 'academic', mode: 'dark' },
       themeDefinitions,
-      defaultAppearance: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+      defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
       defaultCellLayout: { body: { padding: 0 } },
       children: <DetailColumn id="name" field="name" formatter={{ name: 'root-props-formatter' }} />,
       structureDefinitions,
@@ -408,7 +408,7 @@ describe('Table React 组成根集成', () => {
       kind: 'detail',
       input: {
         id: 'detail-root-props',
-        dataRef: 'people',
+        dataReference: 'people',
         model: [{ name: 'name' }],
         header: false,
         columns: [{ id: 'name', field: 'name', formatter: { name: 'root-props-formatter' } }],
@@ -416,7 +416,7 @@ describe('Table React 组成根集成', () => {
         meta: { source: 'root-props-test' },
         rules,
         encodings,
-        defaultAppearance: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+        defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
         defaultCellLayout: { body: { padding: 0 } },
       },
     });
@@ -489,7 +489,7 @@ describe('Table React 组成根集成', () => {
       rules: [
         {
           selector: { locations: ['body' as const] },
-          appearance: { content: { defaults: { style: { color: '#b91c1c' } } } },
+          style: { content: { defaults: { style: { color: '#b91c1c' } } } },
         },
       ],
       encodings: [
@@ -501,14 +501,14 @@ describe('Table React 组成根集成', () => {
           legend: false as const,
         },
       ],
-      defaultAppearance: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+      defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
       defaultCellLayout: { body: { padding: 0 } },
     };
-    const propsRuntime = resolveReactTableRuntime(ReactTableRuntimeKind.Manual, {
+    const propsRuntime = buildReactTableRuntime(ReactTableRuntimeKind.Manual, {
       ...root,
       rows: [[{ value: 98, formatter: { name: 'number' } }]],
     });
-    const markerRuntime = resolveReactTableRuntime(ReactTableRuntimeKind.Manual, {
+    const markerRuntime = buildReactTableRuntime(ReactTableRuntimeKind.Manual, {
       ...root,
       children: (
         <Row>
@@ -547,7 +547,7 @@ describe('Table React 组成根集成', () => {
   it('保留 DetailTable 子级数据注入和嵌入式运行时引用', () => {
     const props = {
       id: 'detail-runtime-reference',
-      dataRef: 'people',
+      dataReference: 'people',
       rows: [{ name: 'Grace' }],
       header: false,
       children: <DetailColumn id="name" field="name" />,
@@ -557,7 +557,7 @@ describe('Table React 组成根集成', () => {
     expect(contribution.node).toEqual(
       createDetailTableIR({
         id: 'detail-runtime-reference',
-        dataRef: 'people',
+        dataReference: 'people',
         header: false,
         columns: [{ id: 'name', field: 'name' }],
       }),

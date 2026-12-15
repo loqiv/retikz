@@ -1,7 +1,7 @@
 import type { ReconcilerPreparedCommit, SceneIdentity } from '@retikz/reconciler';
 
 import { prepareRuntimeSceneContent } from '../../_shared';
-import { sceneHasAnimations } from '../../animation';
+import { hasSceneAnimations } from '../../animation';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { HydrationController } from '../../hydration';
 import { recoverHydrationSetupFailure } from '../../hydration/_runtime';
@@ -10,13 +10,13 @@ import { buildSvgDocument } from '../../svg';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { SvgRenderer, SvgRendererImmutableOptions } from '../renderer';
 import { defineBuiltinRenderer } from '../renderer';
-import { resolveCommitAnimationDiff } from '../runtime-options';
-import type { RenderSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
+import { diffCommitAnimations } from '../runtime-options';
+import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
 import {
   createHydrationCleanupQueue,
   createSceneIdentityMap,
   runBestEffortCleanup,
-  runtimeStructuralEquals,
+  isRuntimeStructurallyEqual,
 } from '../shared';
 import type { SceneIdentityMap } from '../shared';
 import type { SvgAnimationControl, SvgAnimationState } from './animation';
@@ -24,7 +24,7 @@ import { createSvgAnimationCleanupQueue, createSvgAnimationState } from './anima
 import {
   createMutationJournal,
   createSvgElement,
-  descriptorMatchesElement,
+  doesDescriptorMatchElement,
   descriptorOwnedAttributes,
   descriptorOwnedStyles,
   reconcileElement,
@@ -34,11 +34,11 @@ import { createSvgHydration } from './hydration';
 import type { PreparedEntityPatch, ScenePatch } from './patch';
 import {
   canApplyEntityPatch,
-  primitiveHasAnimation,
-  primitiveNeedsDerivedResource,
+  hasPrimitiveAnimation,
+  doesPrimitiveNeedDerivedResource,
   simpleScenes,
   stageSvgElements,
-  supportsEntityPatch,
+  canUseEntityPatch,
 } from './patch';
 import {
   buildFullElementIndex,
@@ -77,7 +77,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     patch: ScenePatch | undefined,
     snapshot: SceneRuntimeSnapshot,
     config: InputRenderRuntimeConfig,
-    frame: Pick<ReturnType<RenderSceneFrame['prepare']>, 'rootOf' | 'visitChanges'>,
+    frame: Pick<PreparedSceneFrame, 'rootOf' | 'visitChanges'>,
     mode: 'create' | 'adopt' = 'create',
   ): ReconcilerPreparedCommit => {
     if (
@@ -85,7 +85,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
       !patch.patches.length &&
       !patch.root &&
       currentSnapshot &&
-      runtimeStructuralEquals(config, currentConfig)
+      isRuntimeStructurallyEqual(config, currentConfig)
     ) {
       const before = currentSnapshot;
       return {
@@ -107,29 +107,29 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
       !currentAnimation &&
       !currentHydration &&
       currentConfig &&
-      runtimeStructuralEquals(currentConfig, config) &&
-      supportsEntityPatch(currentSnapshot) &&
+      isRuntimeStructurallyEqual(currentConfig, config) &&
+      canUseEntityPatch(currentSnapshot) &&
       !currentSnapshot.scene.animations.length &&
       patch.patches.every(item => item.kind === 'update')
     ) {
-      const updates: Array<{ element: SVGElement; descriptor: SvgNode; children: boolean }> = [];
+      const updates: Array<{ element: SVGElement; descriptor: SvgNode; shouldReconcileChildren: boolean }> = [];
       for (const item of patch.patches) {
         const subtree = svgPatchSubtree(item);
-        if (primitiveHasAnimation(subtree.primitive) || primitiveNeedsDerivedResource(subtree.primitive)) break;
+        if (hasPrimitiveAnimation(subtree.primitive) || doesPrimitiveNeedDerivedResource(subtree.primitive)) break;
         const element = currentElements.get(item.identity);
         if (!element || !host.contains(element))
           throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG update target is missing');
         const descriptor = buildSubtreeDescriptor(snapshot, subtree, config, options);
         if (element.localName !== descriptor.tag) break;
-        updates.push({ element, descriptor, children: item.primitive.type !== 'group' });
+        updates.push({ element, descriptor, shouldReconcileChildren: item.primitive.type !== 'group' });
       }
       if (updates.length === patch.patches.length) {
         const before = currentSnapshot;
         const journal = createMutationJournal();
         return {
           commit: () => {
-            for (const { element, descriptor, children } of updates)
-              reconcileElement(element, descriptor, journal, false, undefined, undefined, children);
+            for (const { element, descriptor, shouldReconcileChildren } of updates)
+              reconcileElement(element, descriptor, journal, false, undefined, undefined, shouldReconcileChildren);
             currentSnapshot = snapshot;
             simpleScenes.set(snapshot.scene, true);
           },
@@ -142,26 +142,29 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
       }
     }
     const entityPatch =
-      runtimeStructuralEquals(config.animation, currentAnimationConfig) &&
+      isRuntimeStructurallyEqual(config.animation, currentAnimationConfig) &&
       canApplyEntityPatch(currentSnapshot, patch, snapshot)
         ? patch
         : undefined;
     const descriptor = entityPatch === undefined ? buildDescriptor(snapshot, config, options) : undefined;
     let initialTree: { root: SVGSVGElement; elements: SceneIdentityMap<SVGElement> } | undefined;
     if (descriptor !== undefined) {
-      const stagedHost = createSvgElement(host.ownerDocument, descriptor);
-      if (!(stagedHost instanceof host.ownerDocument.defaultView!.SVGSVGElement)) {
+      if (descriptor.tag !== 'svg') {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
       }
-
-      const elements = buildFullElementIndex(stagedHost, descriptor, snapshot, config, host);
       if (currentSnapshot === undefined && mode === 'create' && !host.hasChildNodes()) {
+        const stagedHost = createSvgElement(host.ownerDocument, descriptor);
+        if (!(stagedHost instanceof host.ownerDocument.defaultView!.SVGSVGElement)) {
+          throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG full descriptor root is invalid');
+        }
+
+        const elements = buildFullElementIndex(stagedHost, descriptor, snapshot, config, host);
         initialTree = { root: stagedHost, elements };
       }
     }
 
     const entityPatches = entityPatch?.patches;
-    const canAdopt = mode === 'adopt' && descriptor !== undefined && descriptorMatchesElement(host, descriptor, true);
+    const canAdopt = mode === 'adopt' && descriptor !== undefined && doesDescriptorMatchElement(host, descriptor, true);
     const replaceAdoptedSeed = mode === 'adopt' && descriptor !== undefined && !canAdopt;
     const previousSnapshot = currentSnapshot;
     const previousAnimation = currentAnimation;
@@ -215,7 +218,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
           element,
           existing,
           descriptor: subtreeDescriptor,
-          group: outputPatch.primitive.type === 'group',
+          isGroup: outputPatch.primitive.type === 'group',
         };
       }) ?? [];
     if (entityPatches)
@@ -241,9 +244,8 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
     let committed = false;
     let rolledBack = false;
     let previousHydrationDisposeAttempted = false;
-    const animationDiff = resolveCommitAnimationDiff(currentSnapshot, snapshot, patch, frame);
     const replaceScene = patch === undefined;
-    const preserveAnimation = !replaceScene && runtimeStructuralEquals(currentAnimationConfig, config.animation);
+    const preserveAnimation = !replaceScene && isRuntimeStructurallyEqual(currentAnimationConfig, config.animation);
 
     return Object.freeze({
       commit: () => {
@@ -296,7 +298,7 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
                 () => parent.replaceChild(existing, element),
               );
             } else
-              reconcileElement(existing, prepared.descriptor, journal, false, undefined, undefined, !prepared.group);
+              reconcileElement(existing, prepared.descriptor, journal, false, undefined, undefined, !prepared.isGroup);
           }
           journal.mutate(candidates.publish, candidates.restore);
         } else if (initialTree !== undefined && descriptor !== undefined && !host.hasChildNodes()) {
@@ -355,10 +357,12 @@ export const createBuiltinSvgRenderer = (host: SVGSVGElement, options: SvgRender
         }
 
         if (
+          entityPatch === undefined &&
           config.animation?.enabled !== false &&
           config.animation?.snapshotAt === undefined &&
-          sceneHasAnimations(snapshot.scene)
+          hasSceneAnimations(snapshot.scene)
         ) {
+          const animationDiff = diffCommitAnimations(currentSnapshot, snapshot, patch, frame);
           const transition = createSvgAnimationState(
             host,
             snapshot,

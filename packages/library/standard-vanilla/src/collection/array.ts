@@ -1,14 +1,15 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRArray, IRArrayCell } from '@retikz/standard/collection';
 import { createArray, arrayProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardArrayEmbedKind } from '../constants';
+import { STANDARD_ARRAY_EMBED_KIND } from '../constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, createCellCollector } from './cell';
+import { createCellCollector, resolveDataCellDependencies } from './cell';
 
-type ArrayAuthorInput<TSource> = TSource extends { items: Array<unknown> }
+type InputArrayFrom<TSource> = TSource extends { items: Array<unknown> }
   ? Omit<TSource, 'namespace' | 'type' | 'items'> & { items: Array<string | InputCell<IRArrayCell>> }
   : Omit<TSource, 'namespace' | 'type'>;
 
@@ -17,7 +18,7 @@ type ArrayAuthorInput<TSource> = TSource extends { items: Array<unknown> }
  * @description 内容入口需在显式单元格列表（`items`）、JSON 数组（`data`）与示意骨架（`skeleton`）中三选一；
  * 仅 `data` 分支可配置 `dataExpand`，`items` 分支允许在单元格内嵌入 Vanilla 绘制节点
  */
-export type InputArray = ArrayAuthorInput<IRArray>;
+export type InputArray = InputArrayFrom<IRArray>;
 
 /**
  * 将数组（`InputArray`）输入下沉为 Standard `array` 复合节点的 Vanilla 嵌入适配器
@@ -26,29 +27,31 @@ export type InputArray = ArrayAuthorInput<IRArray>;
  * 当 `items` 分支缺少 `context.normalizeChildren` 或单元格绘制内容未恰好生成一个子节点时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const arrayInputEmbedAdapter: InputEmbedAdapter<InputArray> = {
-  kind: standardArrayEmbedKind,
+  kind: STANDARD_ARRAY_EMBED_KIND,
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createArray({ namespace: 'standard', type: 'array', ...props }),
+        node: createArray({ namespace: STANDARD_NAMESPACE, type: StandardType.Array, ...props }),
         providerDependencies: { roots: [arrayProvider.key], providers: [arrayProvider, pathClipProvider] },
       };
 
     if (props.data !== undefined)
       return {
-        node: createArray({ namespace: 'standard', type: 'array', ...props }),
-        providerDependencies: dataCellDependencies,
+        node: createArray({ namespace: STANDARD_NAMESPACE, type: StandardType.Array, ...props }),
+        providerDependencies: resolveDataCellDependencies(arrayProvider, props.dataExpand),
       };
 
     const { items, ...input } = props;
     const normalized = createCellCollector(context, arrayProvider);
+    const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
+    normalized.flush();
 
     return {
       node: createArray({
-        namespace: 'standard',
-        type: 'array',
+        namespace: STANDARD_NAMESPACE,
+        type: StandardType.Array,
         ...input,
-        items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
+        items: normalizedItems,
       }),
       providerDependencies: normalized.providerDependencies,
       ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),

@@ -21,7 +21,7 @@ description: 理解数据变换的声明解析、字段模型推进、算子协�
 
 以 `summarize` 为例：输入是 4 条商品明细，按 `region` 分组汇总后，输出变为 2 条地区汇总行，字段也从 `product`、`revenue` 变为 `total`、`orders`。
 
-<ComponentPreview files="data-transform-shape" size="md" type="illustration" previewClassName="!p-3" hideCode />
+<ComponentPreview files="data-transform-shape" type="illustration" mode="simple" />
 
 不同变换对行粒度与字段的影响各不相同：`sort` 只重排行，`select` 筛选原始行，`annotate` 保留明细并回填统计列，`summarize` 与 `bin` 则重建新的汇总行。
 

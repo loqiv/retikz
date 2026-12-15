@@ -21,7 +21,7 @@ export const lowerStrokePathGeometry = (
   context: StrokePathCompileContext,
 ): LoweredStrokePathGeometry | null => {
   const { targetView, options: pathEmitOptions = {} } = context;
-  const { canon: path, irPath } = resolution;
+  const { canonicalPath: path, irPath } = resolution;
   const canonicalSteps = path.children ?? [];
 
   const warn = (code: string, message: string, subPath: PropertyPath = []): void => {
@@ -149,12 +149,10 @@ export const lowerStrokePathGeometry = (
 
   // 折线几何圆角：对 line step ↔ line step 的内接缝插入圆弧
   // 在 shrink / split / marks 之前作用于未变换的 commands；缺省或 0 时逐字不变
-  let roundedCommands = false;
+  let hasRoundedCommands = false;
   let originalCommands = commands;
   let originalStepIndexes = stepIndexes;
-  let spans: Array<Array<StrokeCornerSpan>> = commands.map((_, sourceCommandIndex) => [
-    { sourceCommandIndex, sourceRange: [0, 1], commandRange: [0, 1] },
-  ]);
+  let spans: Array<Array<StrokeCornerSpan>> = [];
   if (path.cornerRadius !== undefined && path.cornerRadius > 0) {
     const before = commands.length;
     const next = applyRoundedCorners({
@@ -164,17 +162,17 @@ export const lowerStrokePathGeometry = (
       radius: path.cornerRadius,
       round: value => value,
     });
-    spans = next.spans;
 
     // 仅在确实改写 commands 前快照原数组，无圆角或未改写时直接共享同一引用
     if (next.commands.length !== before || next.commands.some((command, index) => command !== commands[index])) {
+      spans = next.spans;
       originalCommands = [...commands];
       originalStepIndexes = [...stepIndexes];
       commands.length = 0;
       commands.push(...next.commands);
       stepIndexes.length = 0;
       stepIndexes.push(...next.sourceStepIndexes);
-      roundedCommands = true;
+      hasRoundedCommands = true;
     }
   }
 
@@ -186,6 +184,6 @@ export const lowerStrokePathGeometry = (
     stepIndexes,
     boundsPoints,
     endpointSource,
-    roundedCommands,
+    hasRoundedCommands,
   };
 };

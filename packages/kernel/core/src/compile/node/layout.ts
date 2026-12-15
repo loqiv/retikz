@@ -49,11 +49,11 @@ export const layoutNode = (
   const rotateDeg = canon.layout.rotate;
 
   const { position } = canon.layout;
-  const anchorPosition = !Array.isArray(position) && 'kind' in position;
+  const isAnchorPosition = !Array.isArray(position) && 'kind' in position;
   // 锚点定位的标签仍在初始主体上采样，最后随主体一起平移
-  const initialPlacement = anchorPosition ? undefined : prepared?.placement;
+  const initialPlacement = isAnchorPosition ? undefined : prepared?.placement;
   const center: IRPosition | null =
-    anchorPosition || initialPlacement !== undefined
+    isAnchorPosition || initialPlacement !== undefined
       ? [0, 0]
       : (evaluatePosition(position, positionContext)?.localPoint ?? null);
 

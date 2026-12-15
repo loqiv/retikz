@@ -8,6 +8,7 @@ import {
   compensatedLayoutSum,
   contentRectOf,
   positionedLayoutSlotOf,
+  calculateLayoutSelfAxisOffset,
   structuralGuideOffsetOf,
 } from '../_layout';
 import type { CanonicalOverlayLayoutItem } from './resolve';
@@ -19,7 +20,7 @@ type OverlayProfileBase = Pick<CanonicalOverlayLayoutItem, 'placement' | 'margin
 /** 计算叠放容器水平内容宽度所需的子项输入 */
 export type OverlayWidthProfileItem = OverlayProfileBase & {
   /** 子项在当前模式下的水平槽位宽度测量结果 */
-  xResult: { slotSize: { width: number } };
+  slotWidth: number;
 };
 
 /** 计算叠放容器垂直内容高度与基线度量所需的子项输入 */
@@ -33,8 +34,8 @@ export type OverlayHeightProfileItem =
   | (OverlayProfileBase & {
       /** 不含基线的垂直对齐方式 */
       alignment: LayoutAlignment;
-      /** 仅需垂直槽位高度的轻量测量结果 */
-      yResult: { slotSize: { height: number } };
+      /** 子项在当前模式下的垂直槽位高度 */
+      slotHeight: number;
     });
 
 /** 计算单个叠放子项槽位矩形与最终平移量所需的输入 */
@@ -76,19 +77,23 @@ const baselineMetricOf = (
 
 /**
  * 计算叠放容器在指定尺寸模式下的水平内容宽度贡献
- * @description 仅统计 `sizeParticipation` 为 `include` 的子项：对齐模式子项取槽位宽度与左右外边距之和，坐标定位子项取按锚点与偏移展开后的右边界加右侧外边距，最终取所有子项及 `0` 的最大值
+ * @description 仅统计 `sizeParticipation` 为 `include` 的子项：对齐模式子项取槽位宽度与左右外边距之和，坐标定位子项取按自身参考支点与偏移展开后的右边界加右侧外边距，最终取所有子项及 `0` 的最大值
  * @param items 待参与水平宽度计算的叠放子项测量记录
  * @returns 叠放容器的非负水平内容宽度
  */
-export const resolveOverlayWidth = (items: ReadonlyArray<OverlayWidthProfileItem>): number => {
+export const calculateOverlayWidth = (items: ReadonlyArray<OverlayWidthProfileItem>): number => {
   let width = 0;
   for (const item of items) {
     if (item.sizeParticipation !== LayoutSizeParticipation.Include) continue;
-    const slotWidth = item.xResult.slotSize.width;
+    const slotWidth = item.slotWidth;
     const extent =
       item.placement.kind === OverlayPlacementKind.Aligned
         ? compensatedLayoutSum([item.margin.left, slotWidth, item.margin.right])
-        : item.placement.at.x + item.offset.x - item.placement.anchor.x * slotWidth + slotWidth + item.margin.right;
+        : item.placement.at.x +
+          item.offset.x -
+          calculateLayoutSelfAxisOffset(item.placement.self, 'x', slotWidth) +
+          slotWidth +
+          item.margin.right;
     width = Math.max(width, extent, 0);
   }
   return width;
@@ -100,21 +105,19 @@ export const resolveOverlayWidth = (items: ReadonlyArray<OverlayWidthProfileItem
  * @param items 待参与垂直高度计算的叠放子项测量记录
  * @returns 包含非负垂直内容高度及可选首末基线上伸、下伸度量的结果对象
  */
-export const resolveOverlayHeight = (items: ReadonlyArray<OverlayHeightProfileItem>) => {
+export const calculateOverlayHeight = (items: ReadonlyArray<OverlayHeightProfileItem>) => {
   const included = items.filter(item => item.sizeParticipation === LayoutSizeParticipation.Include);
   let height = 0;
 
   for (const item of included) {
+    const slotHeight = 'slotHeight' in item ? item.slotHeight : item.yResult.slotSize.height;
     if (item.placement.kind === OverlayPlacementKind.Aligned) {
-      height = Math.max(
-        height,
-        compensatedLayoutSum([item.margin.top, item.yResult.slotSize.height, item.margin.bottom]),
-      );
+      height = Math.max(height, compensatedLayoutSum([item.margin.top, slotHeight, item.margin.bottom]));
       continue;
     }
 
-    const slotHeight = item.yResult.slotSize.height;
-    const slotY = item.placement.at.y + item.offset.y - item.placement.anchor.y * slotHeight;
+    const slotY =
+      item.placement.at.y + item.offset.y - calculateLayoutSelfAxisOffset(item.placement.self, 'y', slotHeight);
     height = Math.max(height, slotY + slotHeight + item.margin.bottom, 0);
   }
 
@@ -132,7 +135,7 @@ export const resolveOverlayHeight = (items: ReadonlyArray<OverlayHeightProfileIt
 
 /**
  * 计算单个叠放子项的解析槽位矩形以及相对容器坐标系的二维平移量
- * @description 对齐模式先按容器内容区域扣除子项外边距得到槽位，再叠加放置后偏移量；坐标定位模式依据目标点、归一化锚点、偏移量与子项槽位尺寸直接确定槽位矩形
+ * @description 对齐模式先按容器内容区域扣除子项外边距得到槽位，再叠加放置后偏移量；坐标定位模式依据目标点、自身参考支点、偏移量与子项槽位尺寸直接确定槽位矩形
  * @param input 子项定位模式、容器内容区域、外边距、偏移、对齐方式与测量结果
  * @returns 包含子项槽位矩形与最终二维平移量的定位结果
  */
@@ -145,7 +148,7 @@ export const placeOverlayItem = (
       : positionedLayoutSlotOf({
           content: input.content,
           at: input.placement.at,
-          anchor: input.placement.anchor,
+          self: input.placement.self,
           offset: input.offset,
           size: input.result.slotSize,
         });

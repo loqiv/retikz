@@ -40,7 +40,7 @@ type IRTableCellContentStyle = {
   resetStyle?: boolean | Array<StyleChannel>;
 };
 
-type IRTableCellAppearance = {
+type IRTableCellStyle = {
   background?: IRTableCellBackground;
   content?: IRTableCellContentStyle;
   borders?: IRTableCellBorders;
@@ -60,7 +60,7 @@ type CellPresentationInput = Readonly<{
   rawValue: IRDataScalarValue;
   value: IRDataScalarValue;
   context: TableCellContext;
-  appearance: DeepReadonly<IRTableCellAppearance>;
+  appearance: DeepReadonly<IRTableCellStyle>;
 }>;
 ```
 

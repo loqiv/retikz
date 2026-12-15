@@ -14,6 +14,8 @@ import { ChartExtension } from './ChartExtension';
 import type { ChartLayoutProps } from './ChartLayout';
 import { ChartLayout } from './ChartLayout';
 
+const EMPTY_HOST: Pick<LayoutProps, 'width' | 'height' | 'viewBox'> = Object.freeze({});
+
 /**
  * 携带原始 slot 路径的 Chart declaration
  * @template TProps 具体图表 React 组件或声明组件接受的属性类型
@@ -158,13 +160,49 @@ export const prepareStandaloneChartDeclarations = (
   children: ReactNode,
   rootLayout?: ChartLayoutProps['layout'],
 ): StandaloneChartDeclarations => {
+  assertPositiveFiniteDimension('width', rootLayout?.width);
+  assertPositiveFiniteDimension('height', rootLayout?.height);
+
+  if (children === null || children === undefined || typeof children === 'boolean') {
+    if (rootLayout === undefined) return { children, host: EMPTY_HOST };
+    return {
+      children,
+      host: {
+        ...(rootLayout.width === undefined ? {} : { width: rootLayout.width }),
+        ...(rootLayout.height === undefined ? {} : { height: rootLayout.height }),
+        ...(rootLayout.width !== undefined && rootLayout.height !== undefined
+          ? { viewBox: { x: 0, y: 0, width: rootLayout.width, height: rootLayout.height } }
+          : {}),
+      },
+    };
+  }
+
   let layoutCount = 0;
+  let childHost: Pick<ChartLayoutProps, 'width' | 'height'> = {};
+  let childLayout: ChartLayoutProps['layout'];
 
   const visit = (value: ReactNode): ReactNode => {
-    if (Array.isArray(value)) return value.map(visit);
+    if (value === null || value === undefined || typeof value === 'boolean') return value;
+    if (Array.isArray(value)) {
+      let cloned: Array<ReactNode> | undefined;
+      for (let index = 0; index < value.length; index++) {
+        const item = value[index];
+        const next = visit(item);
+        if (cloned !== undefined) {
+          cloned.push(next);
+        } else if (next !== item) {
+          cloned = value.slice(0, index);
+          cloned.push(next);
+        }
+      }
+      return cloned ?? value;
+    }
     if (!isValidElement(value)) return value;
-    if (value.type === Fragment)
-      return createElement(Fragment, { key: value.key }, visit(value.props.children as ReactNode));
+    if (value.type === Fragment) {
+      const inner = value.props.children as ReactNode;
+      const nextInner = visit(inner);
+      return nextInner === inner ? value : createElement(Fragment, { key: value.key }, nextInner);
+    }
     if (value.type !== ChartLayout) return value;
 
     layoutCount += 1;
@@ -174,40 +212,18 @@ export const prepareStandaloneChartDeclarations = (
     assertPositiveFiniteDimension('width', props.width);
     assertPositiveFiniteDimension('height', props.height);
     const layout = sourceLayoutOf(props);
+    childLayout = layout;
+    if (rootLayout === undefined) {
+      childHost = {
+        ...(props.width === undefined ? {} : { width: props.width }),
+        ...(props.height === undefined ? {} : { height: props.height }),
+      };
+    }
 
     return layout === undefined ? null : createElement(ChartLayout, { key: value.key, layout });
   };
 
   const preparedChildren = visit(children);
-
-  let childHost: Pick<ChartLayoutProps, 'width' | 'height'> = {};
-  let childLayout: ChartLayoutProps['layout'];
-
-  const readHost = (value: ReactNode): void => {
-    if (Array.isArray(value)) {
-      value.forEach(readHost);
-      return;
-    }
-
-    if (!isValidElement(value)) return;
-    if (value.type === Fragment) {
-      readHost(value.props.children as ReactNode);
-      return;
-    }
-
-    if (value.type !== ChartLayout) return;
-
-    const props = value.props as ChartLayoutProps;
-    childLayout = sourceLayoutOf(props);
-    childHost = {
-      ...(props.width === undefined ? {} : { width: props.width }),
-      ...(props.height === undefined ? {} : { height: props.height }),
-    };
-  };
-
-  readHost(children);
-  assertPositiveFiniteDimension('width', rootLayout?.width);
-  assertPositiveFiniteDimension('height', rootLayout?.height);
   const host =
     rootLayout === undefined
       ? childHost

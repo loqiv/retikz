@@ -4,15 +4,15 @@ import { formatPropertyPath } from '@retikz/foundation';
 import type { ThemeDefinition } from '../../contract';
 import type { ProviderRegistry } from '../../providers';
 import type { IRScope } from '../../schemas';
-import { ScopePropsSchema, ScopeBoundingShape } from '../../schemas';
+import { ScopePropertiesSchema, ScopeBoundingShape } from '../../schemas';
 import { resolveNodeShape } from '../node';
 import { resolveAbsoluteTarget, resolvePolarPosition } from '../position';
 import { resolveClip } from '../resource';
-import { resolveScopeDefaults } from '../style';
+import { mergeScopeDefaults } from '../style';
 import { DEFAULT_CANONICAL_THEME, resolveTheme } from '../theme';
 import type { CanonicalScope, CanonicalScopeInheritance, ScopeResolveContext } from './types';
 
-const DEFAULT_SCOPE_POSITION = ScopePropsSchema.shape.position.parse(undefined);
+const DEFAULT_SCOPE_POSITION = ScopePropertiesSchema.shape.position.parse(undefined);
 
 /** 确定作用域向子元素传递的默认配置与主题，不编译子元素或聚合几何 */
 export const resolveScopeInheritance = (
@@ -22,7 +22,7 @@ export const resolveScopeInheritance = (
   irPath: PropertyPath = [],
   themePath = formatPropertyPath([...irPath, 'theme']),
 ): CanonicalScopeInheritance => {
-  const defaults = resolveScopeDefaults(scope.defaults, parent?.defaults);
+  const defaults = mergeScopeDefaults(scope.defaults, parent?.defaults);
   const theme = resolveTheme(parent?.theme ?? DEFAULT_CANONICAL_THEME, scope.theme, themePath, themeRegistry);
   // 默认配置与主题各自保留父级引用；没有覆盖时也保留继承外壳
   return parent !== undefined && defaults === parent.defaults && theme === parent.theme ? parent : { defaults, theme };

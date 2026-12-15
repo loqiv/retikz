@@ -1,6 +1,6 @@
 import type { Scene } from '@retikz/core';
 
-import { computeDisplaySize } from '../_shared';
+import { calculateDisplaySize } from '../_shared';
 import { buildSvgDocument } from './builders';
 import type { SvgDocumentOptions } from './builders';
 import { shareSvgPaths } from './share-paths';
@@ -84,7 +84,7 @@ const withRootSize = (root: SvgNode, width: number, height: number): SvgNode => 
  * @returns 完整的 `<svg>...</svg>` 字符串
  */
 export const renderToSvgString = (scene: Scene, options: RenderToStringOptions): string => {
-  const size = computeDisplaySize(scene.layout, options.width, options.height);
+  const size = calculateDisplaySize(scene.layout, options.width, options.height);
   const root = withRootSize(buildSvgDocument(scene, options), size.width, size.height);
   if (options.reusePaths) shareSvgPaths(root, options.idPrefix);
   return serializeNode(root);

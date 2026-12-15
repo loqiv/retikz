@@ -6,19 +6,21 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"BranchDiagram"} path={"packages/schematic/diagram-react/src/branch/BranchDiagram.tsx"} startLine={73}>BranchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramProps"} path={"packages/schematic/diagram-react/src/branch/authoring.ts"} startLine={13}>BranchDiagramProps</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagram"} path={"packages/schematic/diagram-react/src/branch/BranchDiagram.tsx"} startLine={249}>BranchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramProps"} path={"packages/schematic/diagram-react/src/branch/authoring.ts"} startLine={14}>BranchDiagramProps</ApiSourceLink>
+
+通过平级 `<BranchNode>` 与 `<Branch>` 子节点声明共享节点和分支路径；嵌入外层 `<Layout>` 时，需将 `width`、`renderer` 等宿主属性移至外层 `<Layout>`，否则抛出 `RetikzDiagramReactError`
 
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `InputBranchDiagram`，并移除 `'nodes'`、`'branches'`。完整组合关系见“类型定义”
+其余属性继承自 `BranchDiagramOptions`，并移除 `'nodes'`、`'branches'`、`'key'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
-| 成员        | 类型        | 默认值 | 说明                   |
-| ----------- | ----------- | ------ | ---------------------- |
-| `children?` | `ReactNode` | —      | 平级节点与有序分支声明 |
+| 成员        | 类型        | 默认值 | 说明                                                                 |
+| ----------- | ----------- | ------ | -------------------------------------------------------------------- |
+| `children?` | `ReactNode` | —      | 平级排列的 `<BranchNode>` 与 `<Branch>` 声明（支持 `Fragment` 分组） |
 
 </ApiTable>
 
@@ -31,7 +33,8 @@ export declare const BranchDiagram: {
   (props: BranchDiagramProps, context?: any): React.ReactNode;
 };
 
-export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches'> &
+export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches' | 'key'> &
+  ReactItemKeyProps &
   DiagramLayoutHostProps & {
     children?: ReactNode;
   };
@@ -108,13 +111,13 @@ export type BranchProps = InputBranch;
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"branchDiagramEmbedKind"} path={"packages/schematic/diagram-vanilla/src/branch/constants.ts"} startLine={2}>branchDiagramEmbedKind</ApiSourceLink>
+#### <ApiSourceLink label={"BRANCH_DIAGRAM_EMBED_KIND"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={19}>BRANCH_DIAGRAM_EMBED_KIND</ApiSourceLink>
 
 ```ts
-export const branchDiagramEmbedKind = 'diagram.branch';
+export const BRANCH_DIAGRAM_EMBED_KIND = `${DIAGRAM_NAMESPACE}.${DiagramType.Branch}` as const;
 ```
 
-#### <ApiSourceLink label={"BranchDiagramArtifact"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={111}>BranchDiagramArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagramArtifact"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={115}>BranchDiagramArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -153,12 +156,12 @@ export type BranchDiagramArtifact = output<typeof BranchDiagramArtifactSchema>;
 
 <ApiTable>
 
-| 成员                   | 类型                                                                                                                          | 默认值 | 说明               |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------ |
-| `readonly branches`    | `ReadonlyArray<Pick<IRBranch, 'id' \| 'nodes'>>`                                                                              | —      | 唯一有序连接事实源 |
-| `readonly layout`      | `Readonly<{`<br />`direction: 'right' \| 'left' \| 'down' \| 'up';`<br />`nodeGap: number;`<br />`laneGap: number;`<br />`}>` | —      | 已解析的布局意图   |
-| `readonly mainBranch?` | `string`                                                                                                                      | —      | 显式主分支         |
-| `readonly nodes`       | `ReadonlyArray<InputBranchLayoutNode>`                                                                                        | —      | 共享节点只出现一次 |
+| 成员                   | 类型                                                                                                                          | 默认值 | 说明                                               |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------- |
+| `readonly branches`    | `ReadonlyArray<Readonly<{`<br />`id: IRBranch['id'];`<br />`nodes: ReadonlyArray<string>;`<br />`}>>`                         | —      | 有序分支路径列表，相邻节点引用即构成一条有向连接段 |
+| `readonly layout`      | `Readonly<{`<br />`direction: 'right' \| 'left' \| 'down' \| 'up';`<br />`nodeGap: number;`<br />`laneGap: number;`<br />`}>` | —      | 已补全默认值的布局方向与间距参数                   |
+| `readonly mainBranch?` | `string`                                                                                                                      | —      | 可选的主分支标识，其全部节点须落在同一泳道         |
+| `readonly nodes`       | `ReadonlyArray<InputBranchLayoutNode>`                                                                                        | —      | 去重后的共享节点测量列表                           |
 
 </ApiTable>
 
@@ -174,7 +177,12 @@ export type InputBranchLayout = Readonly<{
     laneGap: number;
   }>;
   nodes: ReadonlyArray<InputBranchLayoutNode>;
-  branches: ReadonlyArray<Pick<IRBranch, 'id' | 'nodes'>>;
+  branches: ReadonlyArray<
+    Readonly<{
+      id: IRBranch['id'];
+      nodes: ReadonlyArray<string>;
+    }>
+  >;
   mainBranch?: string;
 }>;
 ```
@@ -191,11 +199,11 @@ export type InputBranchLayout = Readonly<{
 
 <ApiTable>
 
-| 成员                    | 类型                   | 默认值 | 说明                   |
-| ----------------------- | ---------------------- | ------ | ---------------------- |
-| `readonly id`           | `string`               | —      | 作者节点 id            |
-| `readonly markerBounds` | `Readonly<BoundsRect>` | —      | 原点处标记占位         |
-| `readonly visualBounds` | `Readonly<BoundsRect>` | —      | 原点处含标注的可见包络 |
+| 成员                    | 类型                   | 默认值 | 说明                                         |
+| ----------------------- | ---------------------- | ------ | -------------------------------------------- |
+| `readonly id`           | `string`               | —      | 节点的唯一标识                               |
+| `readonly markerBounds` | `Readonly<BoundsRect>` | —      | 节点位于原点时标记本体的占位矩形             |
+| `readonly visualBounds` | `Readonly<BoundsRect>` | —      | 节点位于原点时包含外部标签在内的完整可见包络 |
 
 </ApiTable>
 
@@ -223,11 +231,11 @@ export type InputBranchLayoutNode = Readonly<{
 
 <ApiTable>
 
-| 成员                | 类型                 | 默认值 | 说明                           |
-| ------------------- | -------------------- | ------ | ------------------------------ |
-| `readonly id`       | `string`             | —      | 作者节点 id                    |
-| `readonly lane`     | `number`             | —      | 非负轨道编号；不是作者分支身份 |
-| `readonly position` | `Readonly<Position>` | —      | Core 节点的位置                |
+| 成员                | 类型                 | 默认值 | 说明                                      |
+| ------------------- | -------------------- | ------ | ----------------------------------------- |
+| `readonly id`       | `string`             | —      | 对应的节点标识                            |
+| `readonly lane`     | `number`             | —      | 分配给该节点的非负泳道索引（从 `0` 开始） |
+| `readonly position` | `Readonly<Position>` | —      | 节点在绘图局部坐标系中的中心坐标          |
 
 </ApiTable>
 
@@ -255,10 +263,10 @@ export type BranchLayoutNodeOutput = Readonly<{
 
 <ApiTable>
 
-| 成员                | 类型                                       | 默认值 | 说明                       |
-| ------------------- | ------------------------------------------ | ------ | -------------------------- |
-| `readonly nodes`    | `ReadonlyArray<BranchLayoutNodeOutput>`    | —      | 每个节点恰好一份几何       |
-| `readonly segments` | `ReadonlyArray<BranchLayoutSegmentOutput>` | —      | 每个有向相邻段恰好一份路由 |
+| 成员                | 类型                                       | 默认值 | 说明                                     |
+| ------------------- | ------------------------------------------ | ------ | ---------------------------------------- |
+| `readonly nodes`    | `ReadonlyArray<BranchLayoutNodeOutput>`    | —      | 所有输入节点各自唯一的布局位置与泳道结果 |
+| `readonly segments` | `ReadonlyArray<BranchLayoutSegmentOutput>` | —      | 所有有向相邻连接段各自唯一的参考路由结果 |
 
 </ApiTable>
 
@@ -285,12 +293,12 @@ export type BranchLayoutOutput = Readonly<{
 
 <ApiTable>
 
-| 成员                    | 类型                                | 默认值 | 说明                   |
-| ----------------------- | ----------------------------------- | ------ | ---------------------- |
-| `readonly cornerRadius` | `number`                            | —      | Core 圆角请求半径      |
-| `readonly points`       | `ReadonlyArray<Readonly<Position>>` | —      | 包含端点中心的参考折线 |
-| `readonly source`       | `string`                            | —      | 起点节点 id            |
-| `readonly target`       | `string`                            | —      | 终点节点 id            |
+| 成员                    | 类型                                | 默认值 | 说明                                                       |
+| ----------------------- | ----------------------------------- | ------ | ---------------------------------------------------------- |
+| `readonly cornerRadius` | `number`                            | —      | 转角圆角半径，单位为用户单位                               |
+| `readonly points`       | `ReadonlyArray<Readonly<Position>>` | —      | 起止点分别对齐两端节点中心的参考折线点列（至少包含两个点） |
+| `readonly source`       | `string`                            | —      | 起点节点标识                                               |
+| `readonly target`       | `string`                            | —      | 终点节点标识                                               |
 
 </ApiTable>
 
@@ -313,7 +321,7 @@ export type BranchLayoutSegmentOutput = Readonly<{
 
 ## 直接调用
 
-#### <ApiSourceLink label={"branchDiagram"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={33}>branchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramOptions"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={12}>BranchDiagramOptions</ApiSourceLink>
+#### <ApiSourceLink label={"branchDiagram"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={35}>branchDiagram</ApiSourceLink> / <ApiSourceLink label={"BranchDiagramOptions"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={22}>BranchDiagramOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -321,39 +329,41 @@ export type BranchLayoutSegmentOutput = Readonly<{
 
 <ApiTable>
 
-| 成员                                | 类型                                                                                                                                          | 默认值  | 说明                                                                         |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------- |
-| `animations?`                       | `InputBranchDiagram['animations']`                                                                                                            | —       | 完整图示的动画配置                                                           |
-| `boundingShape?`                    | `"rectangle" \| "circle"`                                                                                                                     | —       | 作用域边界形状                                                               |
-| `branches`                          | `InputBranchDiagram['branches']`                                                                                                              | —       | 非空有序分支数组                                                             |
-| `readonly branchLayouts?`           | `ReadonlyArray<BranchLayoutDefinition>`                                                                                                       | —       | 追加的命名布局，不能覆盖其他定义                                             |
-| `clip?`                             | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —       | 作用域裁剪                                                                   |
-| `readonly defaultBranchLayout?`     | `string`                                                                                                                                      | —       | 缺省使用 lanes                                                               |
-| `defaultDiagram?`                   | `InputBranchDiagram['defaultDiagram']`                                                                                                        | —       | Diagram 默认外观                                                             |
-| `defaults?`                         | `InputBranchDiagram['defaults']`                                                                                                              | —       | 后代图元默认配置                                                             |
-| `readonly diagramThemeDefinitions?` | `ReadonlyArray<DiagramThemeDefinition>`                                                                                                       | `[]`    | 与 Core Theme 同名的 Diagram Theme definitions；使用命名主题时需提供匹配定义 |
-| `readonly entityKinds?`             | `ReadonlyArray<EntityKindDefinition>`                                                                                                         | `[]`    | 自定义 Entity kind definitions                                               |
-| `readonly entityPredicates?`        | `ReadonlyArray<EntityPredicateDefinition>`                                                                                                    | `[]`    | 自定义 Entity predicate definitions                                          |
-| `readonly entityRoles?`             | `ReadonlyArray<EntityRoleDefinition>`                                                                                                         | `[]`    | 自定义 Entity role definitions                                               |
-| `frame?`                            | `InputBranchDiagram['frame']`                                                                                                                 | —       | 外框及区域间距                                                               |
-| `readonly graphThemeDefinitions?`   | `ReadonlyArray<GraphThemeDefinition>`                                                                                                         | `[]`    | 与 Core Theme 同名的 Graph Theme definitions                                 |
-| `id?`                               | `string`                                                                                                                                      | —       | 完整图示的可选标识                                                           |
-| `key?`                              | `string`                                                                                                                                      | —       | 同一父级中用于区分图示的稳定键                                               |
-| `layout?`                           | `IRBranchLayoutIntent`                                                                                                                        | —       | 分支方向与净间距覆盖值，由布局解析补齐缺省项                                 |
-| `localNamespace?`                   | `false \| true`                                                                                                                               | —       | 为后代引用建立局部命名空间                                                   |
-| `mainBranch?`                       | `string`                                                                                                                                      | —       | 保持同轨的已声明分支 ID                                                      |
-| `meta?`                             | `Record<string, JsonValue>`                                                                                                                   | —       | 图示 JSON 元数据                                                             |
-| `nodes`                             | `Array<IRBranchNode>`                                                                                                                         | —       | 共享节点目录，保留各节点可省略的尺寸与外观字段                               |
-| `position?`                         | `InputBranchDiagram['position']`                                                                                                              | `[0,0]` | 父坐标系中的原点位置或局部变换后的锚点对齐                                   |
-| `presentation?`                     | `InputBranchDiagram['presentation']`                                                                                                          | —       | 标题、说明与显式图例                                                         |
-| `readonly relationKinds?`           | `ReadonlyArray<RelationKindDefinition>`                                                                                                       | `[]`    | 自定义 Relation kind definitions                                             |
-| `readonly relationPredicates?`      | `ReadonlyArray<RelationPredicateDefinition>`                                                                                                  | `[]`    | 自定义 Relation predicate definitions                                        |
-| `readonly relationRoles?`           | `ReadonlyArray<RelationRoleDefinition>`                                                                                                       | `[]`    | 自定义 Relation role definitions                                             |
-| `theme?`                            | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —       | 作用域主题                                                                   |
-| `transforms?`                       | `InputBranchDiagram['transforms']`                                                                                                            | —       | 完整图示的变换序列                                                           |
-| `zIndex?`                           | `number`                                                                                                                                      | —       | 图示绘制层级                                                                 |
-| `input` (参数)                      | `BranchDiagramOptions`                                                                                                                        | —       | Branch 声明与运行时扩展；由 adapter 在编译时组装 Source 和 provider          |
-| 返回值                              | `InputEmbed<BranchDiagramOptions>`                                                                                                            | —       | 保留 input 对象引用的 embed 节点，不在此处执行布局                           |
+| 成员                                | 类型                                                                                                                                          | 默认值    | 说明                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------- |
+| `animations?`                       | `InputBranchDiagram['animations']`                                                                                                            | —         | 完整图示的动画配置                                                        |
+| `boundingShape?`                    | `"rectangle" \| "circle"`                                                                                                                     | —         | 作用域边界形状                                                            |
+| `branches`                          | `InputBranchDiagram['branches']`                                                                                                              | —         | 非空有序分支数组                                                          |
+| `readonly branchLayouts?`           | `ReadonlyArray<BranchLayoutDefinition>`                                                                                                       | `[]`      | 额外注册的命名 Branch 布局定义；同名冲突时抛出错误                        |
+| `clip?`                             | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }` | —         | 作用域裁剪                                                                |
+| `readonly defaultBranchLayout?`     | `string`                                                                                                                                      | `'lanes'` | 默认采用的 Branch 布局名称                                                |
+| `defaultDiagram?`                   | `InputBranchDiagram['defaultDiagram']`                                                                                                        | —         | Diagram 默认外观                                                          |
+| `defaults?`                         | `InputBranchDiagram['defaults']`                                                                                                              | —         | 后代图元默认配置                                                          |
+| `readonly diagramThemeDefinitions?` | `ReadonlyArray<DiagramThemeDefinition>`                                                                                                       | `[]`      | 按名称与 Core Theme 关联的 Diagram 主题定义；使用命名主题时需提供对应定义 |
+| `readonly entityKinds?`             | `ReadonlyArray<EntityKindDefinition>`                                                                                                         | `[]`      | 自定义实体子类型定义                                                      |
+| `readonly entityPredicates?`        | `ReadonlyArray<EntityPredicateDefinition>`                                                                                                    | `[]`      | 自定义实体谓词定义                                                        |
+| `readonly entityRoles?`             | `ReadonlyArray<EntityRoleDefinition>`                                                                                                         | `[]`      | 自定义实体角色定义                                                        |
+| `frame?`                            | `InputBranchDiagram['frame']`                                                                                                                 | —         | 外框及区域间距                                                            |
+| `readonly graphThemeDefinitions?`   | `ReadonlyArray<GraphThemeDefinition>`                                                                                                         | `[]`      | 按名称与 Core Theme 关联的 Graph 主题定义                                 |
+| `id?`                               | `string`                                                                                                                                      | —         | 完整图示的可选标识                                                        |
+| `key?`                              | `string`                                                                                                                                      | —         | 同一父级中用于区分图示的稳定键                                            |
+| `layout?`                           | `IRBranchLayoutIntent`                                                                                                                        | —         | 可选的推进方向与净间距覆盖，省略项由布局解析补齐                          |
+| `localNamespace?`                   | `false \| true`                                                                                                                               | —         | 为后代引用建立局部命名空间                                                |
+| `mainBranch?`                       | `string`                                                                                                                                      | —         | 保持同轨的已声明分支 ID                                                   |
+| `meta?`                             | `Record<string, JsonValue>`                                                                                                                   | —         | 图示 JSON 元数据                                                          |
+| `nodes`                             | `Array<IRBranchNode>`                                                                                                                         | —         | 共享节点目录，按声明顺序作为拓扑平局决胜依据                              |
+| `paintOnly?`                        | `true`                                                                                                                                        | —         | 绘制子树但不发布名称或布局贡献                                            |
+| `pointerEvents?`                    | `"none"`                                                                                                                                      | —         | 禁用子树命中，独立于布局                                                  |
+| `position?`                         | `InputBranchDiagram['position']`                                                                                                              | `[0,0]`   | 父坐标系中的原点位置或局部变换后的锚点对齐                                |
+| `presentation?`                     | `InputBranchDiagram['presentation']`                                                                                                          | —         | 标题、说明与显式图例                                                      |
+| `readonly relationKinds?`           | `ReadonlyArray<RelationKindDefinition>`                                                                                                       | `[]`      | 自定义关系子类型定义                                                      |
+| `readonly relationPredicates?`      | `ReadonlyArray<RelationPredicateDefinition>`                                                                                                  | `[]`      | 自定义关系谓词定义                                                        |
+| `readonly relationRoles?`           | `ReadonlyArray<RelationRoleDefinition>`                                                                                                       | `[]`      | 自定义关系角色定义                                                        |
+| `theme?`                            | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                      | —         | 作用域主题                                                                |
+| `transforms?`                       | `InputBranchDiagram['transforms']`                                                                                                            | —         | 完整图示的变换序列                                                        |
+| `zIndex?`                           | `number`                                                                                                                                      | —         | 图示绘制层级                                                              |
+| `input` (参数)                      | `BranchDiagramOptions`                                                                                                                        | —         | 分支图节点、分支路径、展示外框及可选扩展定义                              |
+| 返回值                              | `InputEmbed<BranchDiagramOptions>`                                                                                                            | —         | 可供 Vanilla 场景消费的嵌入节点                                           |
 
 </ApiTable>
 
@@ -371,7 +381,24 @@ export type BranchDiagramOptions = InputBranchDiagram & BranchDiagramDefinitionO
 
 </DocTabs>
 
-#### <ApiSourceLink label={"normalizeBranchDiagram"} path={"packages/schematic/diagram-vanilla/src/branch/normalize/normalize.ts"} startLine={6}>normalizeBranchDiagram</ApiSourceLink> / <ApiSourceLink label={"InputBranchDiagram"} path={"packages/schematic/diagram-vanilla/src/branch/normalize/types.ts"} startLine={10}>InputBranchDiagram</ApiSourceLink>
+#### <ApiSourceLink label={"normalizeBranchDiagram"} path={"packages/schematic/diagram-vanilla/src/branch/normalize.ts"} startLine={18}>normalizeBranchDiagram</ApiSourceLink> / <ApiSourceLink label={"InputBranchDiagram"} path={"packages/schematic/diagram-vanilla/src/branch/normalize.ts"} startLine={11}>InputBranchDiagram</ApiSourceLink>
+
+<DocTabs defaultValue="members">
+
+<DocTab value="members" label="属性">
+
+<ApiTable>
+
+| 成员           | 类型                 | 默认值 | 说明                                                      |
+| -------------- | -------------------- | ------ | --------------------------------------------------------- |
+| `input` (参数) | `InputBranchDiagram` | —      | 省略 `namespace` 与 `type` 的分支图输入                   |
+| 返回值         | `IRBranchDiagram`    | —      | 带 `namespace: 'diagram'` 与 `type: 'branch'` 的分支图 IR |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="definition" label="类型定义">
 
 ```ts
 export declare const normalizeBranchDiagram: (input: InputBranchDiagram) => IRBranchDiagram;
@@ -379,7 +406,11 @@ export declare const normalizeBranchDiagram: (input: InputBranchDiagram) => IRBr
 export type InputBranchDiagram = Omit<IRBranchDiagram, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"InputBranch"} path={"packages/schematic/diagram-vanilla/src/branch/normalize/types.ts"} startLine={7}>InputBranch</ApiSourceLink>
+</DocTab>
+
+</DocTabs>
+
+#### <ApiSourceLink label={"InputBranch"} path={"packages/schematic/diagram-vanilla/src/branch/normalize.ts"} startLine={8}>InputBranch</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -407,7 +438,7 @@ export type InputBranch = IRBranch;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputBranchNode"} path={"packages/schematic/diagram-vanilla/src/branch/normalize/types.ts"} startLine={4}>InputBranchNode</ApiSourceLink>
+#### <ApiSourceLink label={"InputBranchNode"} path={"packages/schematic/diagram-vanilla/src/branch/normalize.ts"} startLine={5}>InputBranchNode</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -440,10 +471,18 @@ export type InputBranchNode = IRBranchNode;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"branchDiagramInputEmbedAdapter"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={15}>branchDiagramInputEmbedAdapter</ApiSourceLink>
+#### <ApiSourceLink label={"branchDiagramInputEmbedAdapter"} path={"packages/schematic/diagram-vanilla/src/branch/branch-diagram.ts"} startLine={25}>branchDiagramInputEmbedAdapter</ApiSourceLink>
 
 ```ts
-export declare const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOptions>;
+export const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOptions> = createDiagramInputAdapter<
+  InputBranchDiagram,
+  BranchDiagramDefinitionOptions
+>(
+  BRANCH_DIAGRAM_EMBED_KIND,
+  branchDiagramDefinitionKeys,
+  normalizeBranchDiagram,
+  createBranchDiagramProviderContribution,
+);
 ```
 
 ## 扩展定义与注册
@@ -456,18 +495,18 @@ export declare const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDia
 
 <ApiTable>
 
-| 成员                                | 类型                                         | 默认值 | 说明                                                                         |
-| ----------------------------------- | -------------------------------------------- | ------ | ---------------------------------------------------------------------------- |
-| `readonly branchLayouts?`           | `ReadonlyArray<BranchLayoutDefinition>`      | —      | 追加的命名布局，不能覆盖其他定义                                             |
-| `readonly defaultBranchLayout?`     | `string`                                     | —      | 缺省使用 lanes                                                               |
-| `readonly diagramThemeDefinitions?` | `ReadonlyArray<DiagramThemeDefinition>`      | `[]`   | 与 Core Theme 同名的 Diagram Theme definitions；使用命名主题时需提供匹配定义 |
-| `readonly entityKinds?`             | `ReadonlyArray<EntityKindDefinition>`        | `[]`   | 自定义 Entity kind definitions                                               |
-| `readonly entityPredicates?`        | `ReadonlyArray<EntityPredicateDefinition>`   | `[]`   | 自定义 Entity predicate definitions                                          |
-| `readonly entityRoles?`             | `ReadonlyArray<EntityRoleDefinition>`        | `[]`   | 自定义 Entity role definitions                                               |
-| `readonly graphThemeDefinitions?`   | `ReadonlyArray<GraphThemeDefinition>`        | `[]`   | 与 Core Theme 同名的 Graph Theme definitions                                 |
-| `readonly relationKinds?`           | `ReadonlyArray<RelationKindDefinition>`      | `[]`   | 自定义 Relation kind definitions                                             |
-| `readonly relationPredicates?`      | `ReadonlyArray<RelationPredicateDefinition>` | `[]`   | 自定义 Relation predicate definitions                                        |
-| `readonly relationRoles?`           | `ReadonlyArray<RelationRoleDefinition>`      | `[]`   | 自定义 Relation role definitions                                             |
+| 成员                                | 类型                                         | 默认值    | 说明                                                                      |
+| ----------------------------------- | -------------------------------------------- | --------- | ------------------------------------------------------------------------- |
+| `readonly branchLayouts?`           | `ReadonlyArray<BranchLayoutDefinition>`      | `[]`      | 额外注册的命名 Branch 布局定义；同名冲突时抛出错误                        |
+| `readonly defaultBranchLayout?`     | `string`                                     | `'lanes'` | 默认采用的 Branch 布局名称                                                |
+| `readonly diagramThemeDefinitions?` | `ReadonlyArray<DiagramThemeDefinition>`      | `[]`      | 按名称与 Core Theme 关联的 Diagram 主题定义；使用命名主题时需提供对应定义 |
+| `readonly entityKinds?`             | `ReadonlyArray<EntityKindDefinition>`        | `[]`      | 自定义实体子类型定义                                                      |
+| `readonly entityPredicates?`        | `ReadonlyArray<EntityPredicateDefinition>`   | `[]`      | 自定义实体谓词定义                                                        |
+| `readonly entityRoles?`             | `ReadonlyArray<EntityRoleDefinition>`        | `[]`      | 自定义实体角色定义                                                        |
+| `readonly graphThemeDefinitions?`   | `ReadonlyArray<GraphThemeDefinition>`        | `[]`      | 按名称与 Core Theme 关联的 Graph 主题定义                                 |
+| `readonly relationKinds?`           | `ReadonlyArray<RelationKindDefinition>`      | `[]`      | 自定义关系子类型定义                                                      |
+| `readonly relationPredicates?`      | `ReadonlyArray<RelationPredicateDefinition>` | `[]`      | 自定义关系谓词定义                                                        |
+| `readonly relationRoles?`           | `ReadonlyArray<RelationRoleDefinition>`      | `[]`      | 自定义关系角色定义                                                        |
 
 </ApiTable>
 
@@ -496,11 +535,11 @@ export type BranchDiagramDefinitionOptions = DiagramDefinitionOptions &
 
 <ApiTable>
 
-| 成员                   | 类型                                               | 默认值 | 说明                                             |
-| ---------------------- | -------------------------------------------------- | ------ | ------------------------------------------------ |
-| `readonly description` | `string`                                           | —      | 布局语义说明                                     |
-| `readonly layout`      | `(input: InputBranchLayout) => BranchLayoutOutput` | —      | 完整支持有序分支、主线与测量占位的同步确定性布局 |
-| `readonly name`        | `string`                                           | —      | 全局唯一布局名称                                 |
+| 成员                   | 类型                                               | 默认值 | 说明                                                       |
+| ---------------------- | -------------------------------------------------- | ------ | ---------------------------------------------------------- |
+| `readonly description` | `string`                                           | —      | 面向开发者与工具的布局用途说明                             |
+| `readonly layout`      | `(input: InputBranchLayout) => BranchLayoutOutput` | —      | 根据已测量节点与有序分支同步计算节点位置、泳道和连接段路由 |
+| `readonly name`        | `string`                                           | —      | 全局唯一的布局注册名称                                     |
 
 </ApiTable>
 
@@ -520,13 +559,13 @@ export type BranchLayoutDefinition = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"branchDiagramProviderKey"} path={"packages/schematic/diagram/src/branch/pipeline/composite.ts"} startLine={13}>branchDiagramProviderKey</ApiSourceLink>
+#### <ApiSourceLink label={"branchDiagramProviderKey"} path={"packages/schematic/diagram/src/branch/pipeline/composite.ts"} startLine={14}>branchDiagramProviderKey</ApiSourceLink>
 
 ```ts
 export const branchDiagramProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
-  namespace: 'diagram',
-  type: 'branch',
+  namespace: DIAGRAM_NAMESPACE,
+  type: DiagramType.Branch,
 });
 ```
 
@@ -623,7 +662,7 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
 
 </details>
 
-#### <ApiSourceLink label={"createBranchDiagramProvider"} path={"packages/schematic/diagram/src/branch/pipeline/composite.ts"} startLine={32}>createBranchDiagramProvider</ApiSourceLink>
+#### <ApiSourceLink label={"createBranchDiagramProvider"} path={"packages/schematic/diagram/src/branch/pipeline/composite.ts"} startLine={38}>createBranchDiagramProvider</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -631,10 +670,10 @@ export const lanesBranchLayoutDefinition = defineBranchLayout({
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名                                              | 说明 |
-| ------ | ---------- | -------------------------------------------------------- | ---- |
-| 参数   | `options?` | `BranchDiagramDefinitionOptions`                         | —    |
-| 返回值 | —          | `CoreDependencyProvider<BranchDiagramDefinitionOptions>` | —    |
+| 类别   | 名称       | 类型 / 签名                                              | 说明                                                   |
+| ------ | ---------- | -------------------------------------------------------- | ------------------------------------------------------ |
+| 参数   | `options?` | `BranchDiagramDefinitionOptions`                         | 可选的 Branch、Diagram 与 Graph 扩展配置，默认为空对象 |
+| 返回值 | —          | `CoreDependencyProvider<BranchDiagramDefinitionOptions>` | 声明了 Graph、Overlay、Flex 与 Legend 依赖的提供者     |
 
 </ApiTable>
 
@@ -652,7 +691,7 @@ export declare const createBranchDiagramProvider: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createBranchDiagramProviderContribution"} path={"packages/schematic/diagram/src/branch/pipeline/composite.ts"} startLine={42}>createBranchDiagramProviderContribution</ApiSourceLink>
+#### <ApiSourceLink label={"createBranchDiagramProviderContribution"} path={"packages/schematic/diagram/src/branch/pipeline/composite.ts"} startLine={52}>createBranchDiagramProviderContribution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -660,10 +699,10 @@ export declare const createBranchDiagramProvider: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名                      | 说明 |
-| ------ | ---------- | -------------------------------- | ---- |
-| 参数   | `options?` | `BranchDiagramDefinitionOptions` | —    |
-| 返回值 | —          | `CoreProviderContribution`       | —    |
+| 类别   | 名称       | 类型 / 签名                      | 说明                                                   |
+| ------ | ---------- | -------------------------------- | ------------------------------------------------------ |
+| 参数   | `options?` | `BranchDiagramDefinitionOptions` | 可选的 Branch、Diagram 与 Graph 扩展配置，默认为空对象 |
+| 返回值 | —          | `CoreProviderContribution`       | 可直接传入场景编译器的 `CoreProviderContribution`      |
 
 </ApiTable>
 
@@ -681,7 +720,7 @@ export declare const createBranchDiagramProviderContribution: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineBranchLayout"} path={"packages/schematic/diagram/src/branch/contract.ts"} startLine={87}>defineBranchLayout</ApiSourceLink>
+#### <ApiSourceLink label={"defineBranchLayout"} path={"packages/schematic/diagram/src/branch/contract.ts"} startLine={97}>defineBranchLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -689,10 +728,10 @@ export declare const createBranchDiagramProviderContribution: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名              | 说明 |
-| ------ | ------------ | ------------------------ | ---- |
-| 参数   | `definition` | `BranchLayoutDefinition` | —    |
-| 返回值 | —            | `BranchLayoutDefinition` | —    |
+| 类别   | 名称         | 类型 / 签名              | 说明                                               |
+| ------ | ------------ | ------------------------ | -------------------------------------------------- |
+| 参数   | `definition` | `BranchLayoutDefinition` | Branch 布局定义                                    |
+| 返回值 | —            | `BranchLayoutDefinition` | 原样返回传入的定义对象，用于提供类型推断与约束检查 |
 
 </ApiTable>
 
@@ -710,7 +749,7 @@ export declare const defineBranchLayout: (definition: BranchLayoutDefinition) =>
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRBranch"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={109}>IRBranch</ApiSourceLink> / <ApiSourceLink label={"BranchSchema"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={37}>BranchSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranch"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={113}>IRBranch</ApiSourceLink> / <ApiSourceLink label={"BranchSchema"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={44}>BranchSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -751,7 +790,7 @@ export type IRBranch = input<typeof BranchSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRBranchDiagram"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={101}>IRBranchDiagram</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranchDiagram"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={105}>IRBranchDiagram</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -761,10 +800,10 @@ export type IRBranch = input<typeof BranchSchema>;
 
 <ApiTable>
 
-| 成员      | 类型                   | 默认值 | 说明                                           |
-| --------- | ---------------------- | ------ | ---------------------------------------------- |
-| `layout?` | `IRBranchLayoutIntent` | —      | 分支方向与净间距覆盖值，由布局解析补齐缺省项   |
-| `nodes`   | `Array<IRBranchNode>`  | —      | 共享节点目录，保留各节点可省略的尺寸与外观字段 |
+| 成员      | 类型                   | 默认值 | 说明                                             |
+| --------- | ---------------------- | ------ | ------------------------------------------------ |
+| `layout?` | `IRBranchLayoutIntent` | —      | 可选的推进方向与净间距覆盖，省略项由布局解析补齐 |
+| `nodes`   | `Array<IRBranchNode>`  | —      | 共享节点目录，按声明顺序作为拓扑平局决胜依据     |
 
 </ApiTable>
 
@@ -784,7 +823,7 @@ export type IRBranchDiagram = Omit<output<typeof BranchDiagramSchema>, 'layout' 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRBranchLayoutIntent"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={98}>IRBranchLayoutIntent</ApiSourceLink> / <ApiSourceLink label={"BranchLayoutIntentSchema"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={11}>BranchLayoutIntentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranchLayoutIntent"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={102}>IRBranchLayoutIntent</ApiSourceLink> / <ApiSourceLink label={"BranchLayoutIntentSchema"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={18}>BranchLayoutIntentSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -825,7 +864,7 @@ export type IRBranchLayoutIntent = input<typeof BranchLayoutIntentSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRBranchNode"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={96}>IRBranchNode</ApiSourceLink> / <ApiSourceLink label={"BranchNodeSchema"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={25}>BranchNodeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRBranchNode"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={100}>IRBranchNode</ApiSourceLink> / <ApiSourceLink label={"BranchNodeSchema"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={32}>BranchNodeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -876,7 +915,7 @@ export type IRBranchNode = input<typeof BranchNodeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BranchDiagramSchema"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={46}>BranchDiagramSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BranchDiagramSchema"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={53}>BranchDiagramSchema</ApiSourceLink>
 
 <ZodSchema
   name="BranchDiagramSchema"
@@ -898,6 +937,8 @@ export type IRBranchNode = input<typeof BranchNodeSchema>;
     defaults: '后代图元默认配置',
     localNamespace: '为后代引用建立局部命名空间',
     meta: '图示 JSON 元数据',
+    paintOnly: '绘制子树但不发布名称或布局贡献',
+    pointerEvents: '禁用子树命中，独立于布局',
     position: '父坐标系中的原点位置或局部变换后的锚点对齐',
     style: '作用域共享外观',
     theme: '作用域主题',
@@ -906,7 +947,7 @@ export type IRBranchNode = input<typeof BranchNodeSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"BranchNodeLayoutSchema"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={18}>BranchNodeLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BranchNodeLayoutSchema"} path={"packages/schematic/diagram/src/branch/schema.ts"} startLine={25}>BranchNodeLayoutSchema</ApiSourceLink>
 
 <ZodSchema
   name="BranchNodeLayoutSchema"

@@ -1,4 +1,4 @@
-import type { CompositeCompileContext, CompositeCompileResult } from '@retikz/core';
+import type { CompositeCompileContext, CompositeEvaluationResult } from '@retikz/core';
 
 import { compileCells, measureCell } from '../_cell';
 import type { CellPlacement } from '../_cell';
@@ -12,7 +12,7 @@ import type { IRMap } from './schema';
  * @param context 核心复合组件编译上下文，用于测量内容与构建下沉图元
  * @returns 包含两列单元格、外框装饰与整体占用尺寸的编译结果
  */
-export const compileMap = (node: IRMap, context: CompositeCompileContext): CompositeCompileResult => {
+export const compileMap = (node: IRMap, context: CompositeCompileContext): CompositeEvaluationResult => {
   const { namespace: _namespace, type: _type, entries, defaultCell, layout, label, ...scope } = resolveMap(node);
   void _namespace;
   void _type;
@@ -28,6 +28,17 @@ export const compileMap = (node: IRMap, context: CompositeCompileContext): Compo
     },
     { keyWidth: 0, valueWidth: 0 },
   );
+  if (context.evaluation.kind === 'contribution') {
+    let totalHeight = 0;
+    for (let index = 0; index < entries.length; index++) {
+      totalHeight += Math.max(measured[index * 2].height, measured[index * 2 + 1].height) + layout.gap.row;
+    }
+    return compileCells(
+      [],
+      { width: keyWidth + layout.gap.column + valueWidth, height: totalHeight - layout.gap.row, scope },
+      context,
+    );
+  }
   const cells: Array<CellPlacement> = [];
   let y = 0;
 

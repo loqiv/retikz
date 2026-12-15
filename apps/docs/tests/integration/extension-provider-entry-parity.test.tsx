@@ -88,7 +88,7 @@ describe('扩展根条目集成', () => {
 
   it('保持直接 Core 编译和 Vanilla 编译场景与精确的功能条目等效', () => {
     const direct = compileTestResultWithArtifacts(source, definitions);
-    const vanilla = compileToScene(source, { compile: definitions, reconciler: { captureArtifacts: true } });
+    const vanilla = compileToScene(source, { compile: definitions, reconciler: { shouldCaptureArtifacts: true } });
     const svg = renderToSvg(vanilla.scene);
 
     expect(vanilla.scene).toEqual(direct.scene);

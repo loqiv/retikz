@@ -65,27 +65,6 @@ export type ChartSourceShape<TFamily extends string, TRecipe extends ZodType> = 
   recipe: TRecipe;
 };
 
-/**
- * 按指定 family 与精确配方 schema 创建严格的 Chart Source schema，并校验根级 `coordinate` 与 `plotExtension.composition` 互斥
- * @template TFamily Chart family 判别字段的字面量类型
- * @template TRecipe 校验具体 chartType recipe 的 schema 类型
- * @param family 稳定的 Chart family 字面量
- * @param recipe 具体 chartType 对应的配方校验 schema
- * @returns 完整的严格 Chart Source schema
- */
-export const createChartSourceSchema = <TFamily extends string, TRecipe extends ZodType>(
-  family: TFamily,
-  recipe: TRecipe,
-): ZodObject<ChartSourceShape<TFamily, TRecipe>> =>
-  strictObject({
-    ...ChartSourceFieldsSchema.shape,
-    type: literal(family).describe('Stable Chart family discriminator'),
-    recipe,
-  }).refine(source => source.coordinate === undefined || source.plotExtension?.composition === undefined, {
-    path: ['plotExtension', 'composition'],
-    error: 'Chart Source cannot contain both root coordinate and Plot composition extension',
-  });
-
 type IRChartSourceShell = ZodInfer<typeof ChartSourceShellSchema>;
 
 /**
@@ -108,3 +87,24 @@ export type IRChartSource = Omit<IRChartSourceShell, 'recipe'> &
       [key: string]: unknown;
     }>;
   }>;
+
+/**
+ * 按指定 family 与精确配方 schema 创建严格的 Chart Source schema，并校验根级 `coordinate` 与 `plotExtension.composition` 互斥
+ * @template TFamily Chart family 判别字段的字面量类型
+ * @template TRecipe 校验具体 chartType recipe 的 schema 类型
+ * @param family 稳定的 Chart family 字面量
+ * @param recipe 具体 chartType 对应的配方校验 schema
+ * @returns 完整的严格 Chart Source schema
+ */
+export const createChartSourceSchema = <TFamily extends string, TRecipe extends ZodType>(
+  family: TFamily,
+  recipe: TRecipe,
+): ZodObject<ChartSourceShape<TFamily, TRecipe>> =>
+  strictObject({
+    ...ChartSourceFieldsSchema.shape,
+    type: literal(family).describe('Stable Chart family discriminator'),
+    recipe,
+  }).refine(source => source.coordinate === undefined || source.plotExtension?.composition === undefined, {
+    path: ['plotExtension', 'composition'],
+    error: 'Chart Source cannot contain both root coordinate and Plot composition extension',
+  });

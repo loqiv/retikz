@@ -4,7 +4,7 @@ export {
   boundaryFromContour,
   boundsConnectionEnvelope,
   contourCommands,
-  ellipse,
+  ellipseGeometry,
   filletContour,
   outInControlPoints,
   pointsConnectionEnvelope,

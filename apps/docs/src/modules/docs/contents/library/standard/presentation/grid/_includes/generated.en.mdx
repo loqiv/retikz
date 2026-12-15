@@ -91,7 +91,7 @@ export declare const grid: (input: InputGrid) => InputEmbed<InputGrid>;
 export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"IRGridLine"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={155}>IRGridLine</ApiSourceLink> / <ApiSourceLink label={"GridLineInputSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={49}>GridLineInputSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLine"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={155}>IRGridLine</ApiSourceLink> / <ApiSourceLink label={"GridLineDirectionSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={49}>GridLineDirectionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -99,13 +99,13 @@ export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 
 <ApiTable>
 
-| Member             | Type                                                  | Default | Description                                                      |
-| ------------------ | ----------------------------------------------------- | ------- | ---------------------------------------------------------------- |
-| `includeBoundary?` | `false \| true`                                       | `false` | Whether missing bounds edges are added as grid lines.            |
-| `major?`           | `ZodInput<typeof GridLineInputSchema.shape["major"]>` | —       | Optional major-line interval and style override.                 |
-| `origin?`          | `number`                                              | —       | Optional origin-relative lattice coordinate for this direction.  |
-| `spacing?`         | `number`                                              | `10`    | Positive distance between adjacent grid lines in this direction. |
-| `style?`           | `ZodInput<typeof GridLineInputSchema.shape["style"]>` | —       | Style for ordinary grid lines.                                   |
+| Member             | Type                                                      | Default | Description                                                      |
+| ------------------ | --------------------------------------------------------- | ------- | ---------------------------------------------------------------- |
+| `includeBoundary?` | `false \| true`                                           | `false` | Whether missing bounds edges are added as grid lines.            |
+| `major?`           | `ZodInput<typeof GridLineDirectionSchema.shape["major"]>` | —       | Optional major-line interval and style override.                 |
+| `origin?`          | `number`                                                  | —       | Optional origin-relative lattice coordinate for this direction.  |
+| `spacing?`         | `number`                                                  | `10`    | Positive distance between adjacent grid lines in this direction. |
+| `style?`           | `ZodInput<typeof GridLineDirectionSchema.shape["style"]>` | —       | Style for ordinary grid lines.                                   |
 
 </ApiTable>
 
@@ -114,14 +114,14 @@ export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRGridLine = ZodInput<typeof GridLineInputSchema>;
+export type IRGridLine = ZodInput<typeof GridLineDirectionSchema>;
 ```
 
 </DocTab>
 
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="GridLineInputSchema" />
+<ZodSchema name="GridLineDirectionSchema" />
 
 </DocTab>
 
@@ -159,8 +159,8 @@ export declare const createGrid: (input: InputGrid) => IRGrid;
 #### <ApiSourceLink label={"IRGrid"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={158}>IRGrid</ApiSourceLink>
 
 ```ts
-export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProps | 'bounds'> &
-  IRScopeProps &
+export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProperties | 'bounds'> &
+  IRScopeProperties &
   Pick<ZodInfer<typeof GridSchema>, 'bounds'>;
 ```
 

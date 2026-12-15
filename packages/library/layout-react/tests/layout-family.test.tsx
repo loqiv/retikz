@@ -18,8 +18,9 @@ import {
   GridLayoutItem,
   OverlayLayoutItem,
   OverlayLayout,
+  TrackLayout,
 } from '@retikz/layout-react';
-import { flexLayout, gridLayout } from '@retikz/layout-vanilla';
+import { flexLayout, gridLayout, overlayLayout } from '@retikz/layout-vanilla';
 import { convertReactToInputScene, Node } from '@retikz/react';
 import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
 import { normalizeScene, compileToScene } from '@retikz/vanilla';
@@ -61,7 +62,7 @@ describe('Layout React 布局系列', () => {
         </FlexLayout>,
       );
     expect(normalizeScene(source(true)).ir).toEqual(normalizeScene(source(false)).ir);
-    const enabled = compileToScene(source(true), { reconciler: { captureArtifacts: true } });
+    const enabled = compileToScene(source(true), { reconciler: { shouldCaptureArtifacts: true } });
     const vanilla = compileToScene(
       {
         type: 'scene',
@@ -73,7 +74,7 @@ describe('Layout React 布局系列', () => {
           }),
         ],
       },
-      { reconciler: { captureArtifacts: true } },
+      { reconciler: { shouldCaptureArtifacts: true } },
     );
     expect(enabled.scene).toEqual(vanilla.scene);
     expect(enabled.artifacts).toEqual(vanilla.artifacts);
@@ -165,7 +166,7 @@ describe('Layout React 布局系列', () => {
     );
 
     expect(result.ir.children[0]).toMatchObject({
-      type: 'flexLayout',
+      type: 'flex',
       children: [{ kind: 'flex', key: 'ir-key', child: { type: 'node', position: [1, 2] } }],
     });
   });
@@ -178,7 +179,7 @@ describe('Layout React 布局系列', () => {
     );
 
     expect(result.ir.children[0]).toMatchObject({
-      type: 'flexLayout',
+      type: 'flex',
       children: [{ kind: 'flex', child: { type: 'node', position: [1, 2] } }],
     });
     expect((result.ir.children[0] as { children: Array<Record<string, unknown>> }).children[0]).not.toHaveProperty(
@@ -243,7 +244,7 @@ describe('Layout React 布局系列', () => {
     );
 
     expect(result.ir.children[0]).toMatchObject({
-      type: 'gridLayout',
+      type: 'grid',
       children: [
         { kind: 'grid', key: 'first', child: { id: 'first' } },
         { kind: 'grid', key: 'second', child: { id: 'second' } },
@@ -278,8 +279,79 @@ describe('Layout React 布局系列', () => {
     );
 
     expect(result.ir.children[0]).toMatchObject({
-      type: 'flexLayout',
+      type: 'flex',
       children: [{ kind: 'flex', key: 'foreign', child: { type: 'node', id: 'foreign', position: [0, 0] } }],
     });
+  });
+
+  it('React 与 Vanilla 对 OverlayLayout 坐标定位的三类 self 支点生成等价场景', () => {
+    const reactScene = convertReactToInputScene(
+      <OverlayLayout size={{ x: { kind: 'fixed', value: 120 }, y: { kind: 'fixed', value: 80 } }}>
+        <OverlayLayoutItem itemKey="anchor" placement={{ kind: 'positioned', at: { x: 20, y: 10 }, self: 'top-left' }}>
+          <Node id="a" position={[0, 0]} text="A" />
+        </OverlayLayoutItem>
+        <OverlayLayoutItem
+          itemKey="fraction"
+          placement={{ kind: 'positioned', at: { x: 40, y: 20 }, self: { kind: 'fraction', x: 0.5, y: 1 } }}
+        >
+          <Node id="f" position={[0, 0]} text="F" />
+        </OverlayLayoutItem>
+        <OverlayLayoutItem
+          itemKey="position"
+          placement={{ kind: 'positioned', at: { x: 60, y: 30 }, self: { kind: 'position', x: 4, y: 2 } }}
+        >
+          <Node id="p" position={[0, 0]} text="P" />
+        </OverlayLayoutItem>
+      </OverlayLayout>,
+    );
+    const vanillaScene = {
+      type: 'scene' as const,
+      children: [
+        overlayLayout({
+          size: { x: { kind: 'fixed', value: 120 }, y: { kind: 'fixed', value: 80 } },
+          children: [
+            {
+              kind: LayoutItemKind.Overlay,
+              key: 'anchor',
+              placement: { kind: 'positioned', at: { x: 20, y: 10 }, self: 'top-left' },
+              child: { type: 'node', id: 'a', position: [0, 0], text: 'A' },
+            },
+            {
+              kind: LayoutItemKind.Overlay,
+              key: 'fraction',
+              placement: { kind: 'positioned', at: { x: 40, y: 20 }, self: { kind: 'fraction', x: 0.5, y: 1 } },
+              child: { type: 'node', id: 'f', position: [0, 0], text: 'F' },
+            },
+            {
+              kind: LayoutItemKind.Overlay,
+              key: 'position',
+              placement: { kind: 'positioned', at: { x: 60, y: 30 }, self: { kind: 'position', x: 4, y: 2 } },
+              child: { type: 'node', id: 'p', position: [0, 0], text: 'P' },
+            },
+          ],
+        }),
+      ],
+    };
+
+    expect(normalizeScene(reactScene).ir).toEqual(normalizeScene(vanillaScene).ir);
+    expect(compileToScene(reactScene).scene).toEqual(compileToScene(vanillaScene).scene);
+  });
+
+  it('四个布局容器组件均通过 itemKey 写入 IR key，不读取 React key', () => {
+    const result = normalizeReactInput(
+      <>
+        <FlexLayout key="rk-flex" itemKey="flex-root" />
+        <GridLayout key="rk-grid" itemKey="grid-root" columns={[{ kind: 'fixed', value: 20 }]} />
+        <OverlayLayout key="rk-overlay" itemKey="overlay-root" />
+        <TrackLayout key="rk-track" itemKey="track-root" />
+        <OverlayLayout key="rk-plain" />
+      </>,
+    );
+
+    expect(result.ir.children[0]).toMatchObject({ type: 'flex', key: 'flex-root' });
+    expect(result.ir.children[1]).toMatchObject({ type: 'grid', key: 'grid-root' });
+    expect(result.ir.children[2]).toMatchObject({ type: 'overlay', key: 'overlay-root' });
+    expect(result.ir.children[3]).toMatchObject({ type: 'track', key: 'track-root' });
+    expect(Object.hasOwn(result.ir.children[4], 'key')).toBe(false);
   });
 });

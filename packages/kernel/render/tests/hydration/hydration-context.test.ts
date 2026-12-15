@@ -11,7 +11,7 @@ import {
   geometryOf,
   locateSvg,
   metaOf,
-  resolveSvgElement,
+  findSvgElement,
 } from '../../src/hydration';
 
 /**
@@ -94,7 +94,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
       ],
     };
 
-    expect(geometryOf(scene, 'label')?.bbox).toEqual({ x: 28, y: 20, width: 12, height });
+    expect(geometryOf(scene, 'label')?.bounds).toEqual({ x: 28, y: 20, width: 12, height });
   });
 
   it('多平铺 shape 共享 id → 并集 bbox + 中心', () => {
@@ -109,7 +109,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
     };
     const geometry = geometryOf(scene, 'm');
 
-    expect(geometry?.bbox).toEqual({ x: 0, y: 0, width: 30, height: 10 });
+    expect(geometry?.bounds).toEqual({ x: 0, y: 0, width: 30, height: 10 });
     expect(geometry?.center).toEqual([15, 5]);
   });
 
@@ -129,7 +129,7 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
     };
     const geometry = geometryOf(scene, 'g');
 
-    expect(geometry?.bbox).toEqual({ x: 100, y: 0, width: 10, height: 10 });
+    expect(geometry?.bounds).toEqual({ x: 100, y: 0, width: 10, height: 10 });
   });
 
   it('嵌套 translate + scale/rotate 按父帧 × 子帧顺序聚合 geometry', () => {
@@ -158,10 +158,10 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
 
     const geometry = geometryOf(scene, 'nested');
 
-    expect(geometry?.bbox.x).toBeCloseTo(4, 8);
-    expect(geometry?.bbox.y).toBeCloseTo(23, 8);
-    expect(geometry?.bbox.width).toBeCloseTo(2, 8);
-    expect(geometry?.bbox.height).toBeCloseTo(6, 8);
+    expect(geometry?.bounds.x).toBeCloseTo(4, 8);
+    expect(geometry?.bounds.y).toBeCloseTo(23, 8);
+    expect(geometry?.bounds.width).toBeCloseTo(2, 8);
+    expect(geometry?.bounds.height).toBeCloseTo(6, 8);
     expect(geometry?.center[0]).toBeCloseTo(5, 8);
     expect(geometry?.center[1]).toBeCloseTo(26, 8);
   });
@@ -176,10 +176,10 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
     const geometry = geometryOf(scene, 'e');
 
     // 旋转 90° 后，原本横向 rx=20 → 纵向，ry=10 → 横向：bbox 宽 20、高 40
-    expect(geometry?.bbox.x).toBeCloseTo(40, 6);
-    expect(geometry?.bbox.y).toBeCloseTo(30, 6);
-    expect(geometry?.bbox.width).toBeCloseTo(20, 6);
-    expect(geometry?.bbox.height).toBeCloseTo(40, 6);
+    expect(geometry?.bounds.x).toBeCloseTo(40, 6);
+    expect(geometry?.bounds.y).toBeCloseTo(30, 6);
+    expect(geometry?.bounds.width).toBeCloseTo(20, 6);
+    expect(geometry?.bounds.height).toBeCloseTo(40, 6);
   });
 
   it('旋转椭圆弧的聚合边界只包含实际扫过的四分之一圈', () => {
@@ -208,10 +208,10 @@ describe('geometryOf（同 id 全部图元并集 bbox）', () => {
 
     const geometry = geometryOf(scene, 'arc');
 
-    expect(geometry?.bbox.x).toBeCloseTo(-2, 8);
-    expect(geometry?.bbox.y).toBeCloseTo(0, 8);
-    expect(geometry?.bbox.width).toBeCloseTo(2, 8);
-    expect(geometry?.bbox.height).toBeCloseTo(10, 8);
+    expect(geometry?.bounds.x).toBeCloseTo(-2, 8);
+    expect(geometry?.bounds.y).toBeCloseTo(0, 8);
+    expect(geometry?.bounds.width).toBeCloseTo(2, 8);
+    expect(geometry?.bounds.height).toBeCloseTo(10, 8);
   });
 
   it('无匹配 id → undefined', () => {
@@ -239,7 +239,7 @@ describe('createContextBuilder 经控制器注入 (event, context)', () => {
       renderer: 'svg',
       root,
       scene,
-      resolveElement: resolveSvgElement,
+      resolveElement: findSvgElement,
       resolvePoint: () => ({ x: 1, y: 2 }),
       makeAnimation: id => createSvgAnimationControls(root, id),
     });
@@ -262,7 +262,7 @@ describe('createContextBuilder 经控制器注入 (event, context)', () => {
     expect(received?.renderer).toBe('svg');
     expect(received?.element).toBe(element);
     expect(received?.point).toEqual({ x: 1, y: 2 });
-    expect(received?.geometry?.bbox).toEqual({ x: 0, y: 0, width: 10, height: 10 });
+    expect(received?.geometry?.bounds).toEqual({ x: 0, y: 0, width: 10, height: 10 });
 
     controller.dispose();
   });
@@ -279,7 +279,7 @@ describe('createContextBuilder 经控制器注入 (event, context)', () => {
       renderer: 'svg',
       root,
       scene,
-      resolveElement: resolveSvgElement,
+      resolveElement: findSvgElement,
       resolvePoint: () => null,
       makeAnimation: id => createSvgAnimationControls(root, id),
     });

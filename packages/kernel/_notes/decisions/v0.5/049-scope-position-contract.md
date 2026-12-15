@@ -37,7 +37,7 @@ type IRScopeAnchorPosition = {
 
 type IRScopePosition = IRPosition | IRScopeAnchorPosition;
 
-type IRScopeProps = {
+type IRScopeProperties = {
   position?: IRScopePosition;
   transforms?: Array<IRTransform>;
   // 其余既有 Scope 属性保持原契约
@@ -46,7 +46,7 @@ type IRScopeProps = {
 
 Core 拥有 `ScopePositionTargetSchema`、`ScopeAnchorPositionSchema`、`ScopePositionSchema` 与对应 schema-derived IR 类型。Target 和 self point 复用既有 Core 原子；不复制 Node 的测量或引用解析。Node 的 anchor 分支保持自身较窄的 target 与 selfAnchor 约束，不强行合并为一个宽 union。
 
-`ScopePropsSchema` 是组合属性的权威来源，`context.scope()` 继承其完整 surface。`CompositeReplayWrapper` 继续只接受已经确定的数值 transforms 与 allocation-coordinate clip，不增加 position、身份或引用求解入口。
+`ScopePropertiesSchema` 是组合属性的权威来源，`context.scope()` 继承其完整 surface。`CompositeReplayWrapper` 继续只接受已经确定的数值 transforms 与 allocation-coordinate clip，不增加 position、身份或引用求解入口。
 
 React 与 Vanilla 表达同一 Source 结构，并保留作者省略状态。普通定位例如：
 

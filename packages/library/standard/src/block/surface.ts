@@ -13,4 +13,4 @@ const SURFACE_KEYS = BlockSurfaceSchema.keyof().options;
  * @param source 代码块实体的输入对象
  * @returns 仅包含已定义公共外框属性的稀疏对象
  */
-export const resolveBlockSurface = (source: ZodInput<typeof BlockSurfaceSchema>) => pickDefined(source, SURFACE_KEYS);
+export const pickBlockSurface = (source: ZodInput<typeof BlockSurfaceSchema>) => pickDefined(source, SURFACE_KEYS);

@@ -100,7 +100,7 @@ export type TextPrimitive = ScenePrimitiveBase &
  * @param primitive 文本图元内容
  * @returns 文本块的轴对齐外接矩形
  */
-export const computeSceneTextBounds = (primitive: TextPrimitiveContent): BoundsRect => {
+export const calculateSceneTextBounds = (primitive: TextPrimitiveContent): BoundsRect => {
   const x =
     primitive.align === 'start'
       ? primitive.x

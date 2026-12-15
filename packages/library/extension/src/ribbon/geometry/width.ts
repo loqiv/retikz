@@ -1,6 +1,5 @@
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
-import type { RibbonWidthResolution } from '../resolve';
-import type { CanonicalRibbonSampling } from '../resolve';
+import type { CanonicalRibbonSampling, RibbonWidthResolution } from '../resolve';
 
 /** 计算标准三次平滑插值权重，用于平滑过渡带宽变化 */
 const smoothstep = (t: number): number => t * t * (3 - 2 * t);
@@ -125,7 +124,7 @@ export const widthFunction = (resolution: RibbonWidthResolution, totalLength: nu
  * @param totalLength 中心线总弧长
  * @returns 包含起终点在内的目标采样点数
  */
-export const resolveSampleCount = (sampling: CanonicalRibbonSampling, totalLength: number): number => {
+export const calculateSampleCount = (sampling: CanonicalRibbonSampling, totalLength: number): number => {
   if (sampling.kind === 'fixed') return sampling.samples;
   return Math.max(2, Math.min(sampling.maxSamples, Math.ceil(totalLength / sampling.tolerance) + 1));
 };

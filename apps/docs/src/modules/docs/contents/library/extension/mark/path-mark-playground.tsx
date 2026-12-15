@@ -16,7 +16,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
   const color = String(values.color);
   const count = Number(values.count) as 1 | 2 | 3;
 
-  let mark: Omit<IRPathMark, 'pos'>;
+  let mark: Omit<IRPathMark, 'position'>;
   if (shape === 'ticks') {
     mark = {
       shape: 'ticks',
@@ -50,7 +50,7 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
           [-120, 0],
           [120, 0],
         ]}
-        marks={[{ pos: 0.5, ...mark }]}
+        marks={[{ position: 0.5, ...mark }]}
         style={{ stroke: '#64748b', strokeWidth: 1.5 }}
       />
     </Layout>

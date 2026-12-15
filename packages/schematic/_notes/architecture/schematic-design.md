@@ -32,7 +32,7 @@ Graph 不拥有成员数据库或全局 GraphModel root。`IRGraph`、`IRGroup`�
 - `Group`：独立的可见包含 composite，组合完整 Core Scope、Standard Surface、caption 与 boundary labels，不拥有 children 自动布局或 routing
 - `Entity`：独立的语义化 Node composite，role definition 直接持有 shape / padding 等结构
 - `Relation`：独立的语义化 Path composite，source / target 复用 Core NodeTarget，role definition 直接持有 direction 对应的 marker / dash 结构
-- `Graph`：组合完整 Core `IRScopeProps`，额外提供可选 `defaultGraph` / `graphRules` context；children 与 Core `IRChild` 同源，不维护 membership 或引用索引
+- `Graph`：组合完整 Core `IRScopeProperties`，额外提供可选 `defaultGraph` / `graphRules` context；children 与 Core `IRChild` 同源，不维护 membership 或引用索引
 
 v0.1 alpha.2 正在设计 `Block`：它面向代码与工程结构说明图，使用固定 Header / Section / Row / Cell grammar 和 Layout / Surface / Node 组合形成结构化图节点。Block、Section、Row 的显式 id 继续通过 Core NodeTarget 与 anchor / boundary 连接，不增加平行 Port IR；Blender、Gaea 只作为覆盖性验证，不把执行或 Editor 语义带入 Graph
 

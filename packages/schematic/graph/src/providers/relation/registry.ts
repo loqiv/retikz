@@ -87,8 +87,8 @@ export const resolveRelationKindRegistry = (
     }
 
     const roleAllowed = new Set(role.allowedDirections);
-    const effectiveAllowed = definition.allowedDirections ?? role.allowedDirections;
-    const allowed = uniqueDirections('Relation kind', definition.kind, effectiveAllowed);
+    const allowedDirections = definition.allowedDirections ?? role.allowedDirections;
+    const allowed = uniqueDirections('Relation kind', definition.kind, allowedDirections);
 
     for (const direction of allowed) {
       if (!roleAllowed.has(direction)) {

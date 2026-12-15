@@ -101,7 +101,7 @@ describe('Point 自动留白', () => {
         },
       },
       [...rows.map(row => ({ ...row, group: 'A' })), ...rows.map(row => ({ ...row, y: row.y * 100000, group: 'B' }))],
-    ).slice(1);
+    );
     expect(frames).toHaveLength(2);
     expect(frames[0].roleScales!.x!.domain()).toEqual(frames[1].roleScales!.x!.domain());
     for (const frame of frames) {

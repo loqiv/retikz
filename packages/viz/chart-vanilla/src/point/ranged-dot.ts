@@ -1,5 +1,6 @@
+import { CHART_NAMESPACE, ChartType } from '@retikz/chart';
 import type { IRRangedDotChart } from '@retikz/chart/point';
-import { createRangedDotChartProviderContribution } from '@retikz/chart/point';
+import { createRangedDotChartProviderContribution, PointChartType } from '@retikz/chart/point';
 import type { InputEmbed } from '@retikz/vanilla';
 
 import type { InputChartCommon, InputTypedChart } from '../_authoring';
@@ -23,11 +24,11 @@ export type RangedDotChartOptions = InputChartCommon<IRRangedDotChart> &
  * @returns 归一化后的范围点图 Source IR
  */
 export const normalizeRangedDotChart = (input: InputRangedDotChart): IRRangedDotChart =>
-  chartSourceOf(input, 'point', 'ranged-dot', normalizeChartPartitionEncodings(input.encodings));
+  chartSourceOf(input, ChartType.Point, PointChartType.RangedDot, normalizeChartPartitionEncodings(input.encodings));
 
 /** 范围点图的同步 `InputEmbed` 适配器 */
 export const rangedDotChartInputEmbedAdapter = createChartInputEmbedAdapter<RangedDotChartOptions>(
-  'chart.ranged-dot',
+  `${CHART_NAMESPACE}.${PointChartType.RangedDot}`,
   normalizeRangedDotChart,
   createRangedDotChartProviderContribution,
 );

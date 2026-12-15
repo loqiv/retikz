@@ -74,7 +74,7 @@ export const mergeTableDefaults = (
   if (patch === undefined) return { ...(current ?? {}) };
 
   const result: Record<string, unknown> = { ...(current ?? {}) };
-  for (const key of ['defaultAppearance', 'layout', 'defaultCellLayout', 'defaultVisual'] as const) {
+  for (const key of ['defaultCellStyle', 'layout', 'defaultCellLayout', 'defaultVisual'] as const) {
     const group = patch[key];
     if (group === null) delete result[key];
     else if (isRecord(group)) {
@@ -99,16 +99,16 @@ const sourceRecordsOf = (layers: ReadonlyArray<TableThemeDefaultsSource>): Reado
 
 /**
  * 根据生效 Core 主题与已注入表格主题定义解析表格默认样式
- * @param effectiveTheme 当前生效的 Core 主题上下文，默认采用浅色主题与默认调色板
+ * @param canonicalTheme 当前生效的 Core 主题上下文，默认采用浅色主题与默认调色板
  * @param tableThemeDefinitions 可选的表格主题定义列表
  * @returns 已冻结的表格默认样式解析结果与按级联顺序排列的来源层记录
  * @throws {RetikzTableError} 当指定了主题名称但未注册对应定义、存在重复注册或主题解析器抛错时抛出
  */
 export const resolveTableThemeDefaults = (
-  effectiveTheme: TableThemeContext = DEFAULT_CANONICAL_THEME,
+  canonicalTheme: TableThemeContext = DEFAULT_CANONICAL_THEME,
   tableThemeDefinitions: ReadonlyArray<TableThemeDefinition> | undefined = undefined,
 ): TableThemeDefaultsResolution => {
-  const { name, mode, colors } = effectiveTheme;
+  const { name, mode, colors } = canonicalTheme;
   const definitions = resolveTableThemeRegistry(tableThemeDefinitions);
   const definition = name === undefined ? undefined : definitions.get(name);
   if (name !== undefined && definition === undefined) {
@@ -123,7 +123,7 @@ export const resolveTableThemeDefaults = (
   ];
   if (definition !== undefined) {
     try {
-      const source = definition.resolve(effectiveTheme);
+      const source = definition.resolve(canonicalTheme);
       const parsedDefaults = source.defaults === undefined ? undefined : TableDefaultsSchema.parse(source.defaults);
       layers.push({
         kind: 'style',

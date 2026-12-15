@@ -72,3 +72,18 @@ it('拒绝任意子内容和嵌入的宿主属性', () => {
     }),
   );
 });
+
+it('BranchDiagram 通过 itemKey 透传到 IR key（嵌入式与独立收集一致）', () => {
+  const embedded = normalizeScene(
+    convertReactToInputScene(
+      <BranchDiagram key="rk-branch" itemKey="branch-1">
+        <BranchNode id="a" />
+        <Branch id="main" nodes={['a']} />
+      </BranchDiagram>,
+    ),
+  );
+  const standalone = collectBranchDiagramInput({ itemKey: 'branch-2' }, false);
+
+  expect((embedded.ir.children[0] as Record<string, unknown>).key).toBe('branch-1');
+  expect(standalone.key).toBe('branch-2');
+});

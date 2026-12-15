@@ -1,11 +1,11 @@
 import type {
   CompileOccurrenceLocator,
   CompositeOutputChild,
-  CompositeCompileScopeProps,
+  CompositeCompileScopeProperties,
   CompositeOutputPatch,
   CompositeReplayWrapper,
   IRScope,
-  IRScopeProps,
+  IRScopeProperties,
 } from '@retikz/core';
 import { createContractViolationError } from '@retikz/core';
 
@@ -20,6 +20,36 @@ import { applyOutputPatches, opaqueDescendantIds, packOutputList } from './outpu
 import type { CompositeOutputList, Declaration } from './output-list';
 
 const eligiblePages = new WeakMap<Array<Declaration>, boolean>();
+
+/** 物化复合组件声明页所需的宿主操作集合 */
+export type CompositeMaterializeOperations = Readonly<{
+  /** 记录或清除当前出现位置的子项稳定键 */
+  identify?: (occurrence: CompileOccurrenceLocator, key: string | null) => void;
+  /** 构造不分页的复合作用域输出节点 */
+  scope: (
+    props: CompositeCompileScopeProperties,
+    children: ReadonlyArray<CompositeOutputChild>,
+  ) => CompositeOutputChild;
+  /** 构造携带分页子项列表的复合作用域输出节点 */
+  pagedScope: (
+    props: CompositeCompileScopeProperties,
+    children: CompositeOutputList,
+    occurrence: CompileOccurrenceLocator,
+  ) => CompositeOutputChild;
+  /** 构造带出现位置与可选上下文供给的 IR 作用域节点 */
+  irScope: (
+    props: IRScopeProperties,
+    children: CompositeOutputList,
+    occurrence: CompileOccurrenceLocator,
+    provided?: ReadonlyMap<object, unknown>,
+  ) => IRScope;
+  /** 将提供的上下文输入绑定为可执行的输出子节点 */
+  bind: (inputs: ProvidedInputs) => CompositeOutputChild;
+  /** 重放试算阶段保留的子节点结果并应用可选包装 */
+  replay: (probe: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => CompositeOutputChild;
+  /** 当前轮次新建的重放声明到输出子节点的映射表 */
+  freshReplays: WeakMap<Declaration, CompositeOutputChild>;
+}>;
 
 /** 只跨轮复用封闭的基本图元页；延迟 Path、嵌套作者及试算仍走原依赖通路 */
 export const cacheablePage = (page: Array<Declaration>): boolean => {
@@ -177,45 +207,35 @@ export const createCompositeDeclarations = (
   };
 };
 
-/** 仅物化当前执行页；替换地址与本轮诊断位置分别传递 */
+/**
+ * 仅物化当前执行页；替换地址与本轮诊断位置分别传递
+ * @param item 待物化的声明项
+ * @param occurrence 当前声明对应的编译出现位置
+ * @param operations 构造作用域、绑定上下文、重放试算结果及记录身份的操作集合
+ * @param duplicates 同级中发生冲突的重复键集合
+ * @returns 物化后的复合输出子节点
+ */
 export const materializeCompositeDeclaration = (
   item: Declaration,
   occurrence: CompileOccurrenceLocator,
-  ops: {
-    identify?: (occurrence: CompileOccurrenceLocator, key: string | null) => void;
-    scope: (props: CompositeCompileScopeProps, children: ReadonlyArray<CompositeOutputChild>) => CompositeOutputChild;
-    pagedScope: (
-      props: CompositeCompileScopeProps,
-      children: CompositeOutputList,
-      occurrence: CompileOccurrenceLocator,
-    ) => CompositeOutputChild;
-    irScope: (
-      props: IRScopeProps,
-      children: CompositeOutputList,
-      occurrence: CompileOccurrenceLocator,
-      provided?: ReadonlyMap<object, unknown>,
-    ) => IRScope;
-    bind: (inputs: ProvidedInputs) => CompositeOutputChild;
-    replay: (probe: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => CompositeOutputChild;
-    freshReplays: WeakMap<Declaration, CompositeOutputChild>;
-  },
+  operations: CompositeMaterializeOperations,
   duplicates?: ReadonlySet<string>,
 ): CompositeOutputChild => {
   const index = occurrence.expansionPath.at(-1)?.index;
-  if (duplicates?.has(item.key ?? String(index))) ops.identify?.(occurrence, null);
-  else if (item.key !== undefined) ops.identify?.(occurrence, item.key);
+  if (duplicates?.has(item.key ?? String(index))) operations.identify?.(occurrence, null);
+  else if (item.key !== undefined) operations.identify?.(occurrence, item.key);
   const value = item.value;
   switch (value.kind) {
     case 'ir':
       return value.child;
     case 'irScope':
-      return ops.irScope(value.props, value.children, occurrence, value.provided);
+      return operations.irScope(value.props, value.children, occurrence, value.provided);
     case 'bound':
-      return ops.bind(value.inputs);
+      return operations.bind(value.inputs);
     case 'replay':
-      return ops.freshReplays.get(item) ?? ops.replay(value.probe, value.wrapper);
+      return operations.freshReplays.get(item) ?? operations.replay(value.probe, value.wrapper);
   }
-  if (value.children.pages.length > 1) return ops.pagedScope(value.props, value.children, occurrence);
+  if (value.children.pages.length > 1) return operations.pagedScope(value.props, value.children, occurrence);
   const children: Array<CompositeOutputChild> = [];
   for (const page of value.children.pages)
     for (const child of page) {
@@ -223,7 +243,7 @@ export const materializeCompositeDeclaration = (
         sourcePath: occurrence.sourcePath,
         expansionPath: [...occurrence.expansionPath, { kind: 'scopeChild' as const, index: children.length }],
       };
-      children.push(materializeCompositeDeclaration(child, position, ops, value.children.duplicates));
+      children.push(materializeCompositeDeclaration(child, position, operations, value.children.duplicates));
     }
-  return ops.scope(value.props, children);
+  return operations.scope(value.props, children);
 };

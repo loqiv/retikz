@@ -1,10 +1,10 @@
 import type { GroupPrimitive, PaintResource, RectPrimitive, ScenePrimitive, TextPrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildPaintDef } from '../../../src/svg/builders/paint-defs';
-import { buildPrim } from '../../../src/svg/builders/prim';
+import { buildPaintDefinition } from '../../../src/svg/builders/paint-defs';
+import { buildPrimitive } from '../../../src/svg/builders/prim';
 
-describe('buildPrim——原始→SvgNode', () => {
+describe('buildPrimitive——原始→SvgNode', () => {
   it('prim-rect-to-node：rect → tag/kebab/SVG 真名属性，无 React camelCase', () => {
     const rect: RectPrimitive = {
       type: 'rect',
@@ -17,7 +17,7 @@ describe('buildPrim——原始→SvgNode', () => {
       strokeWidth: 2,
       dashOffset: 4,
     };
-    const node = buildPrim(rect);
+    const node = buildPrimitive(rect);
 
     expect(node.tag).toBe('rect');
     expect(node.attrs['stroke-width']).toBe(2);
@@ -44,7 +44,7 @@ describe('buildPrim——原始→SvgNode', () => {
       measuredWidth: 6,
       measuredHeight: 30,
     };
-    const node = buildPrim(text);
+    const node = buildPrimitive(text);
 
     expect(node.tag).toBe('text');
     expect(node.attrs['text-anchor']).toBe('middle');
@@ -73,7 +73,7 @@ describe('buildPrim——原始→SvgNode', () => {
       measuredWidth: 6,
       measuredHeight: 20,
     };
-    const node = buildPrim(text);
+    const node = buildPrimitive(text);
     const [t0] = node.children as Array<{ attrs: Record<string, unknown> }>;
 
     expect(t0.attrs['fill-opacity']).toBe(0.5);
@@ -95,7 +95,7 @@ describe('buildPrim——原始→SvgNode', () => {
       fill,
     };
 
-    expect(buildPrim(text).attrs.fill).toBe(fill);
+    expect(buildPrimitive(text).attrs.fill).toBe(fill);
   });
 
   it('prim-group-transform-clip：group → g + transform + clip-path（url 经 clipRefUrl）', () => {
@@ -105,7 +105,7 @@ describe('buildPrim——原始→SvgNode', () => {
       clipRef: 'c1',
       children: [{ type: 'rect', x: 0, y: 0, width: 1, height: 1 }],
     };
-    const node = buildPrim(group, { clipRefUrl: id => `url(#cp-${id})` });
+    const node = buildPrimitive(group, { clipRefUrl: id => `url(#cp-${id})` });
 
     expect(node.tag).toBe('g');
     expect(node.attrs.transform).toBe('translate(5 6)');
@@ -116,7 +116,7 @@ describe('buildPrim——原始→SvgNode', () => {
 
   it('paint-var-to-style：fill = var(--brand) → 落 style.fill、不落 attrs.fill', () => {
     const rect: RectPrimitive = { type: 'rect', x: 0, y: 0, width: 1, height: 1, fill: 'var(--brand)' };
-    const node = buildPrim(rect);
+    const node = buildPrimitive(rect);
 
     expect(node.attrs.fill).toBeUndefined();
     expect(node.style?.fill).toBe('var(--brand)');
@@ -128,15 +128,15 @@ describe('buildPrim——原始→SvgNode', () => {
       children: [{ type: 'rect', x: 0, y: 0, width: 1, height: 1 }, undefined as unknown as ScenePrimitive],
     };
 
-    expect(() => buildPrim(group)).not.toThrow();
+    expect(() => buildPrimitive(group)).not.toThrow();
 
-    const node = buildPrim(group);
+    const node = buildPrimitive(group);
 
     expect(node.children).toHaveLength(1);
   });
 });
 
-describe('buildPrim —— 标记基元 → SvgNode', () => {
+describe('buildPrimitive —— 标记基元 → SvgNode', () => {
   it('marker-group-transform：group.transforms 应落到 SVG g.transform', () => {
     const group: ScenePrimitive = {
       type: 'group',
@@ -155,7 +155,7 @@ describe('buildPrim —— 标记基元 → SvgNode', () => {
         },
       ],
     };
-    const node = buildPrim(group);
+    const node = buildPrimitive(group);
 
     expect(node.tag).toBe('g');
     expect(node.attrs.transform).toBe('translate(2 3) rotate(45)');
@@ -167,7 +167,7 @@ describe('buildPrim —— 标记基元 → SvgNode', () => {
   });
 });
 
-describe('buildPaintDef —— 图案资源', () => {
+describe('buildPaintDefinition —— 图案资源', () => {
   it('空 motif 保留图案周期和资源标识', () => {
     const resource: PaintResource = {
       kind: 'paint',
@@ -176,9 +176,9 @@ describe('buildPaintDef —— 图案资源', () => {
       tile: { size: 8, motif: [] },
     };
 
-    expect(() => buildPaintDef(resource, 'rid')).not.toThrow();
+    expect(() => buildPaintDefinition(resource, 'rid')).not.toThrow();
 
-    const node = buildPaintDef(resource, 'rid');
+    const node = buildPaintDefinition(resource, 'rid');
 
     expect(node.tag).toBe('pattern');
     expect(node.attrs.id).toBe('rid');

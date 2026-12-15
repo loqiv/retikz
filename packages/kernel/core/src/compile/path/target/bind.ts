@@ -24,7 +24,7 @@ const bindTarget = (
   if (bound !== null && bound !== undefined) return bound;
 
   const point = pointOfTarget(target, context.targetResolver, scopeChain);
-  const referencePoint = context.targetResolver?.refPointOfTarget?.(target, scopeChain) ?? point;
+  const referencePoint = context.targetResolver?.referencePointOfTarget?.(target, scopeChain) ?? point;
 
   return { target, point, referencePoint };
 };
@@ -139,15 +139,15 @@ const bindPathStepTargets = (
 /** 将缓存中已归一化的目标应用到当前步骤，保留当前标签及其余属性 */
 const restorePathStepTargets = (
   steps: Array<CanonicalPathStep>,
-  targets: BoundPathResolution['targets'],
+  targetMap: ReadonlyMap<string, TargetResolution>,
   prefix: PropertyPath,
 ): Array<CanonicalPathStep> => {
-  if (!targets.size) return steps;
+  if (!targetMap.size) return steps;
   const childrenKey = encodePropertyPath([...prefix, 'children']).slice(0, -1);
   return steps.map((step, index) => {
     const targetAt = (field: string, target: IRTarget, pointIndex?: number): IRTarget => {
       const key = `${childrenKey},${index},"${field}"${pointIndex === undefined ? '' : ',' + pointIndex}]`;
-      return targets.get(key)?.target ?? target;
+      return targetMap.get(key)?.target ?? target;
     };
     switch (step.kind) {
       case 'cycle':
@@ -174,28 +174,28 @@ const restorePathStepTargets = (
 export const bindPathTargets = (
   resolution: PathResolution,
   context: Partial<Pick<PathCompileContext, 'scopeChain' | 'targetResolver'>>,
-  prepared?: BoundPathResolution['targets'],
+  prepared?: ReadonlyMap<string, TargetResolution>,
 ): BoundPathResolution => {
   if (prepared !== undefined)
     return {
       ...resolution,
-      canon:
-        resolution.canon.children === undefined
-          ? resolution.canon
+      canonicalPath:
+        resolution.canonicalPath.children === undefined
+          ? resolution.canonicalPath
           : {
-              ...resolution.canon,
-              children: restorePathStepTargets(resolution.canon.children, prepared, resolution.irPath),
+              ...resolution.canonicalPath,
+              children: restorePathStepTargets(resolution.canonicalPath.children, prepared, resolution.irPath),
             },
-      targets: prepared,
+      targetMap: prepared,
     };
-  const targets = new Map<string, TargetResolution>();
+  const targetMap = new Map<string, TargetResolution>();
   const children =
-    resolution.canon.children === undefined
+    resolution.canonicalPath.children === undefined
       ? undefined
-      : bindPathStepTargets(resolution.canon.children, context, targets, resolution.irPath);
+      : bindPathStepTargets(resolution.canonicalPath.children, context, targetMap, resolution.irPath);
   return {
     ...resolution,
-    canon: children === undefined ? resolution.canon : { ...resolution.canon, children },
-    targets,
+    canonicalPath: children === undefined ? resolution.canonicalPath : { ...resolution.canonicalPath, children },
+    targetMap,
   };
 };

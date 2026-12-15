@@ -1,10 +1,11 @@
-import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { JsonObjectSchema } from '@retikz/foundation';
 import { LayoutRowColumnGapSchema } from '@retikz/layout';
 import { array, literal, never, strictObject, string, union } from 'zod';
 import type { input } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellDefaultSchema } from '../_cell/schema';
 import type { IRCell } from '../_cell/schema';
@@ -34,9 +35,9 @@ export const MapSkeletonSchema = strictObject({
 }).describe('Schematic key/value rows without real data.');
 
 const MapBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal('map').describe('Composite type for the map presentation.'),
-  ...ScopePropsSchema.shape,
+  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
+  type: literal(StandardType.Map).describe('Composite type for the map presentation.'),
+  ...ScopePropertiesSchema.shape,
   skeleton: MapSkeletonSchema.optional().describe(
     'Schematic structure without real data; excludes other content inputs.',
   ),
@@ -91,8 +92,11 @@ export const MapSchema = union([
 ]).describe('Two-column ordered key/value presentation from entries, JSON data, or a schematic skeleton.');
 
 /** 键值映射复合组件的输入 IR 类型，支持通过 `entries`、`data` 或 `skeleton` 三种互斥方式声明有序两列键值对 */
-export type IRMap = Omit<input<typeof MapSchema>, keyof IRScopeProps | 'entries' | 'data' | 'dataExpand' | 'skeleton'> &
-  IRScopeProps &
+export type IRMap = Omit<
+  input<typeof MapSchema>,
+  keyof IRScopeProperties | 'entries' | 'data' | 'dataExpand' | 'skeleton'
+> &
+  IRScopeProperties &
   (
     | {
         /** 按展示顺序排列的显式键值对列表，与 `data`、`skeleton` 互斥；允许不同条目使用相同的展示键 */

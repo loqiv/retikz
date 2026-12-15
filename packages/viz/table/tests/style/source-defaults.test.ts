@@ -14,7 +14,7 @@ const baseManual = {
 } as const;
 
 const sparseDefaults = {
-  defaultAppearance: {
+  defaultCellStyle: {
     body: {
       background: { fill: '#f8fafc', fillOpacity: 0.75 },
       content: {
@@ -48,7 +48,7 @@ const sparseDefaults = {
     sequential: ['#eff6ff', '#1d4ed8'],
   },
   defaultTable: {
-    defaultAppearance: { body: { background: { fill: '#fee2e2' } } },
+    defaultCellStyle: { body: { background: { fill: '#fee2e2' } } },
     layout: { borders: { outer: { top: { kind: 'line', stroke: '#dc2626', width: 1 } } } },
     defaultVisual: { categorical: ['#16a34a', '#ca8a04'], sequential: ['#f0fdf4', '#166534'] },
   },
@@ -89,7 +89,7 @@ describe('默认为 Table Source', () => {
       { encodings: [] },
       { layout: { columnSize: { kind: 'fixed', value: 10 } } },
       { layout: { columnGap: 4 } },
-      { defaultAppearance: { body: { content: { children: [] } } } },
+      { defaultCellStyle: { body: { content: { children: [] } } } },
     ]) {
       expect(TableSchema.safeParse({ ...baseManual, defaultTable }).success).toBe(false);
     }
@@ -100,12 +100,12 @@ describe('默认为 Table Source', () => {
       ...baseManual,
       id: 'cascade',
       ...sparseDefaults,
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           background: { fill: '#bfdbfe', fillOpacity: 0 },
           content: { defaults: { style: { color: '#1d4ed8' } } },
         },
-        columnHeader: sparseDefaults.defaultAppearance.columnHeader,
+        columnHeader: sparseDefaults.defaultCellStyle.columnHeader,
       },
       layout: {
         borders: {
@@ -113,7 +113,7 @@ describe('默认为 Table Source', () => {
           horizontal: { kind: 'line', stroke: '#64748b', width: 1 },
         },
       },
-      rules: [{ selector: { locations: ['body'] }, appearance: { background: { fill: '#16a34a' } } }],
+      rules: [{ selector: { locations: ['body'] }, style: { background: { fill: '#16a34a' } } }],
     });
     const body = result.manifest.cells.find(cell => cell.location === 'body');
     const top = result.manifest.borders.find(edge => edge.start.y === 0 && edge.end.y === 0);
@@ -155,7 +155,7 @@ describe('默认为 Table Source', () => {
         rows: [['Header'], ['a'], ['b'], [0], [10]],
         rowKinds: ['columnHeader', 'body', 'body', 'body', 'body'],
       },
-      defaultAppearance: sparseDefaults.defaultAppearance,
+      defaultCellStyle: sparseDefaults.defaultCellStyle,
       defaultVisual: sparseDefaults.defaultVisual,
       encodings: [
         {
@@ -191,7 +191,7 @@ describe('默认为 Table Source', () => {
 
     expect(serialized).not.toContain('tableThemeTokens');
     expect(serialized).not.toContain('cell.content.color');
-    expect(serialized).toContain('$spec/defaultAppearance');
+    expect(serialized).toContain('$spec/defaultCellStyle');
     expect(serialized).toContain('$spec/defaultVisual');
   });
 });
@@ -305,7 +305,7 @@ describe('Core 图形默认在 Table 内容中', () => {
     const source = {
       ...baseManual,
       defaultTable: {
-        defaultAppearance: {
+        defaultCellStyle: {
           body: {
             content: {
               defaults: {
@@ -322,7 +322,7 @@ describe('Core 图形默认在 Table 内容中', () => {
           },
         },
       },
-      defaultAppearance: { body: { content: { defaults: { style: { dashOffset: null, shadow: null } } } } },
+      defaultCellStyle: { body: { content: { defaults: { style: { dashOffset: null, shadow: null } } } } },
     };
     const result = compileSource(source);
     const body = result.manifest.cells.find(cell => cell.location === 'body');

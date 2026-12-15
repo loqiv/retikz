@@ -1,10 +1,11 @@
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
-import { PointPropertiesSchema, BuiltinPlotMark } from '@retikz/plot';
+import { PointPropertiesSchema, PlotMark } from '@retikz/plot';
 
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
-import { markOpacityOf, mergeMarkProperties, requiredFieldOf } from '../_shared';
+import { markOpacityOf, mergeMarkProperties, requireChartField } from '../_shared';
+import { PointChartType } from '../constants';
 import type {
   IRRangedDotChartProperties,
   IRRangedDotMark,
@@ -63,9 +64,9 @@ export const resolveRangedDotMarkGroup = (
   encodings: JsonObject,
   properties: IRRangedDotChartProperties,
 ): readonly [IRPlotMark, IRPlotMark, IRPlotMark] => {
-  const category = requiredFieldOf(encodings, 'category', ['recipe', 'encodings', 'category']);
-  const start = requiredFieldOf(encodings, 'start', ['recipe', 'encodings', 'start']);
-  const end = requiredFieldOf(encodings, 'end', ['recipe', 'encodings', 'end']);
+  const category = requireChartField(encodings, 'category', ['recipe', 'encodings', 'category']);
+  const start = requireChartField(encodings, 'start', ['recipe', 'encodings', 'start']);
+  const end = requireChartField(encodings, 'end', ['recipe', 'encodings', 'end']);
   const sharedPoint = properties.point ?? {};
   const source = endpointGlyphOf(mergeMarkProperties(sharedPoint, properties.startPoint));
   const target = endpointGlyphOf(mergeMarkProperties(sharedPoint, properties.endPoint));
@@ -78,17 +79,17 @@ export const resolveRangedDotMarkGroup = (
 
   return [
     {
-      type: BuiltinPlotMark.Path,
+      type: PlotMark.Path,
       encodings: { from, to, ...(color === undefined ? {} : { color }) },
       properties: style,
     },
     {
-      type: BuiltinPlotMark.Point,
+      type: PlotMark.Point,
       encodings: { position: from, ...(color === undefined || Object.hasOwn(source, 'color') ? {} : { color }) },
       properties: { ...source, autoPadding },
     },
     {
-      type: BuiltinPlotMark.Point,
+      type: PlotMark.Point,
       encodings: { position: to, ...(color === undefined || Object.hasOwn(target, 'color') ? {} : { color }) },
       properties: { ...target, autoPadding },
     },
@@ -119,7 +120,7 @@ const mergedPropertiesOf = (context: ChartMarkResolveContext, source: IRRangedDo
 
 /** 范围点标记的作者定义 */
 export const rangedDotMarkDefinition: ChartMarkDefinition = defineChartMark({
-  kind: 'ranged-dot',
+  kind: PointChartType.RangedDot,
   schema: RangedDotChartMarkSchema,
   resolve: context => {
     const source = context.source as IRRangedDotMark;

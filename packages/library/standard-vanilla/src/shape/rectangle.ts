@@ -1,3 +1,4 @@
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRRectangle } from '@retikz/standard/shape';
 import { rectangleProvider, createRectangle } from '@retikz/standard/shape';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
@@ -16,7 +17,7 @@ export type InputRectangle = InputShape<IRRectangle>;
  * @description 在场景归一化阶段展开目标坐标与箭头简写，将输入转为标准矩形复合节点并自动附带矩形编译所需的依赖提供器
  */
 export const rectangleInputEmbedAdapter: InputEmbedAdapter<InputRectangle & { id?: string }> = {
-  kind: 'standard.rectangle',
+  kind: `${STANDARD_NAMESPACE}.${StandardType.Rectangle}`,
   lower: props => ({
     node: createRectangle(normalizeShapeInput<IRRectangle>(props)),
     providerDependencies: { roots: [rectangleProvider.key], providers: [rectangleProvider] },

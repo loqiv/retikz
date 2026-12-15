@@ -447,8 +447,11 @@ The remaining members are inherited from `ZodInput<typeof FrameSchema>`, `ZodInf
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRFrame = Omit<ZodInput<typeof FrameSchema>, keyof IRScopeProps | 'children' | 'title' | 'description'> &
-  IRScopeProps &
+export type IRFrame = Omit<
+  ZodInput<typeof FrameSchema>,
+  keyof IRScopeProperties | 'children' | 'title' | 'description'
+> &
+  IRScopeProperties &
   Pick<ZodInfer<typeof FrameSchema>, 'title' | 'description'> & {
     children: Array<IRNode>;
   };

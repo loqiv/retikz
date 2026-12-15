@@ -64,7 +64,7 @@ describe('compileToScene 场景与编译结果', () => {
     expect(JSON.stringify(vanilla.scene)).not.toContain('theme');
   });
 
-  it('默认省略 Composite artifacts，显式开启 captureArtifacts 后同次返回冻结产物', () => {
+  it('默认省略 Composite artifacts，显式开启 shouldCaptureArtifacts 后同次返回冻结产物', () => {
     const marker = defineComposite({
       namespace: 'test',
       type: 'marker',
@@ -79,7 +79,7 @@ describe('compileToScene 场景与编译结果', () => {
 
     const compiled = compileToScene(ir, {
       compile: { composites: [marker] },
-      reconciler: { captureArtifacts: true },
+      reconciler: { shouldCaptureArtifacts: true },
     });
     expect(compiled.artifacts).toMatchObject([
       { namespace: 'test', type: 'marker', occurrence: { sourcePath: ['children', 0], expansionPath: [] }, value: 'a' },

@@ -1227,10 +1227,10 @@ export const ModuleBlockSchema = entityBase
   .describe('Exportable module, folder, or sub-entry with optional imports, child modules, exports, and internals.');
 ```
 
-#### <ApiSourceLink label={"CodeBlockPropsSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={10}>CodeBlockPropsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeBlockFieldsSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={10}>CodeBlockFieldsSchema</ApiSourceLink>
 
 ```ts
-export const CodeBlockPropsSchema = strictObject({
+export const CodeBlockFieldsSchema = strictObject({
   ...blockFields,
   name: string().min(1).describe('Code entity name.'),
   description: string().optional().describe('Optional entity description.'),
@@ -1309,17 +1309,17 @@ export const CodeSignatureSchema = strictObject({
 | Member            | Type                                                                                                                                                                                                               | Default | Description                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------- |
 | `alignItems?`     | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —       | —                                                           |
-| `animations?`     | `IRCodeBlockProps['animations']`                                                                                                                                                                                   | —       | —                                                           |
+| `animations?`     | `IRCodeBlockFields['animations']`                                                                                                                                                                                  | —       | —                                                           |
 | `background?`     | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —       | —                                                           |
-| `border?`         | `IRCodeBlockProps['border']`                                                                                                                                                                                       | —       | —                                                           |
+| `border?`         | `IRCodeBlockFields['border']`                                                                                                                                                                                      | —       | —                                                           |
 | `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —       | —                                                           |
 | `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —       | —                                                           |
 | `color?`          | `string`                                                                                                                                                                                                           | —       | —                                                           |
 | `cornerRadius?`   | `number`                                                                                                                                                                                                           | —       | —                                                           |
-| `defaults?`       | `IRCodeBlockProps['defaults']`                                                                                                                                                                                     | —       | —                                                           |
+| `defaults?`       | `IRCodeBlockFields['defaults']`                                                                                                                                                                                    | —       | —                                                           |
 | `description?`    | `string`                                                                                                                                                                                                           | —       | —                                                           |
 | `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —       | —                                                           |
-| `icon?`           | `IRCodeBlockProps['icon']`                                                                                                                                                                                         | —       | —                                                           |
+| `icon?`           | `IRCodeBlockFields['icon']`                                                                                                                                                                                        | —       | —                                                           |
 | `id?`             | `string`                                                                                                                                                                                                           | —       | —                                                           |
 | `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —       | —                                                           |
 | `key?`            | `string`                                                                                                                                                                                                           | —       | —                                                           |
@@ -1332,11 +1332,11 @@ export const CodeSignatureSchema = strictObject({
 | `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —       | —                                                           |
 | `paintOnly?`      | `true`                                                                                                                                                                                                             | —       | —                                                           |
 | `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —       | —                                                           |
-| `position?`       | `IRCodeBlockProps['position']`                                                                                                                                                                                     | —       | —                                                           |
-| `size?`           | `IRCodeBlockProps['size']`                                                                                                                                                                                         | —       | —                                                           |
+| `position?`       | `IRCodeBlockFields['position']`                                                                                                                                                                                    | —       | —                                                           |
+| `size?`           | `IRCodeBlockFields['size']`                                                                                                                                                                                        | —       | —                                                           |
 | `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —       | —                                                           |
-| `trail?`          | `IRCodeBlockProps['trail']`                                                                                                                                                                                        | —       | —                                                           |
-| `transforms?`     | `IRCodeBlockProps['transforms']`                                                                                                                                                                                   | —       | —                                                           |
+| `trail?`          | `IRCodeBlockFields['trail']`                                                                                                                                                                                       | —       | —                                                           |
+| `transforms?`     | `IRCodeBlockFields['transforms']`                                                                                                                                                                                  | —       | —                                                           |
 | `type`            | `string`                                                                                                                                                                                                           | —       | Registered type of the code-block component definition      |
 | `zIndex?`         | `number`                                                                                                                                                                                                           | —       | —                                                           |
 
@@ -1347,7 +1347,7 @@ export const CodeSignatureSchema = strictObject({
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRCodeBlock = IRCodeBlockProps & {
+export type IRCodeBlock = IRCodeBlockFields & {
   namespace: string;
   type: string;
 };

@@ -13,7 +13,7 @@ export const ringScene = scene({
       ],
       arrow: '->',
       style: { stroke: 'currentColor', strokeWidth: 2 },
-      marks: [{ pos: 0.5, shape: 'ring', params: { radius: 3 }, scale: 2, stroke: '#2563eb' }],
+      marks: [{ position: 0.5, shape: 'ring', params: { radius: 3 }, scale: 2, stroke: '#2563eb' }],
     }),
   ],
 });

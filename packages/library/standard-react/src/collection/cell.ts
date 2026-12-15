@@ -1,4 +1,4 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { convertReactToInputScene } from '@retikz/react';
 import type { InputCell } from '@retikz/standard-vanilla/collection';
 import type { IRCell, IRArrayCell } from '@retikz/standard/collection';
@@ -23,13 +23,14 @@ export type CellProps<TLayout extends CellLayoutSource = IRCell['layout']> = Omi
   content?: string;
 };
 
-/** 只替换线性集合的 items 分支，数据与骨架分支沿用 Vanilla 的互斥字段 */
+/** 只替换线性集合的 items 分支，数据与骨架分支沿用 Vanilla 的互斥字段，并将底层 `key` 统一映射为 `itemKey` */
 export type LinearCollectionProps<TInput, TLayout extends CellLayoutSource = IRCell['layout']> = TInput extends {
   items: Array<unknown>;
 }
-  ? Omit<TInput, 'items'> &
+  ? Omit<TInput, 'items' | 'key'> &
+      ReactItemKeyProps &
       ({ items: Array<string | CellProps<TLayout>>; children?: never } | { items?: never; children?: ReactNode })
-  : TInput & { children?: never };
+  : Omit<TInput, 'key'> & ReactItemKeyProps & { children?: never };
 
 /**
  * 集合单元格标记组件共用的属性类型，支持通过 `text` 传入纯文本或通过 `children` 传入单个可绘制图形
@@ -117,6 +118,37 @@ export const markerCell = <TLayout extends CellLayoutSource>(
 };
 
 /**
+ * 将单个中间单元格转换为 Vanilla 适配层所需的 `InputCell`
+ * @template TLayout 内容转换前后保留的单元格布局覆盖类型
+ * @param cell 待转换的中间单元格
+ * @param index 当前单元格在批次中的序号，用于生成稳定嵌入前缀
+ * @param context React 嵌入转换上下文
+ * @returns 转换后的 Vanilla `InputCell`
+ */
+export const convertDrawableCell = <TLayout extends CellLayoutSource>(
+  cell: DrawableCell<TLayout>,
+  index: number,
+  context: ReactInputEmbedContext,
+): InputCell<CellWithLayout<TLayout>> => {
+  if (cell.content === undefined) {
+    if (!('content' in cell)) return cell as InputCell<CellWithLayout<TLayout>>;
+    const { content, ...empty } = cell;
+    void content;
+    return empty;
+  }
+
+  if (typeof cell.content === 'string') return cell as InputCell<CellWithLayout<TLayout>>;
+
+  const collected = convertReactToInputScene(cell.content, { embedIdPrefix: `${context.id}:cell:${index}` });
+  const children = collected.children;
+  if (children.length !== 1) {
+    return invalidCellAuthoring('Each collection cell requires exactly one authoring child.');
+  }
+
+  return { ...cell, content: children[0] };
+};
+
+/**
  * 将中间单元格列表转换为 Vanilla 适配层所需的 `InputCell` 列表
  * @description 空单元格会移除 `content` 字段，纯文本直接透传，JSX 子节点则通过 `convertReactToInputScene` 编译并校验其恰好生成一个图形输入节点
  * @template TLayout 内容转换前后保留的单元格布局覆盖类型
@@ -128,27 +160,9 @@ export const markerCell = <TLayout extends CellLayoutSource>(
 export const createCellsInput = <TLayout extends CellLayoutSource>(
   cells: Array<DrawableCell<TLayout>>,
   context: ReactInputEmbedContext,
-) => {
-  const inputs: Array<InputCell<CellWithLayout<TLayout>>> = cells.map((cell, index) => {
-    if (cell.content === undefined) {
-      const { content, ...empty } = cell;
-      void content;
-      return empty;
-    }
-
-    if (typeof cell.content === 'string') return { ...cell, content: cell.content };
-
-    const collected = convertReactToInputScene(cell.content, { embedIdPrefix: `${context.id}:cell:${index}` });
-    const children = collected.children;
-    if (children.length !== 1) {
-      return invalidCellAuthoring('Each collection cell requires exactly one authoring child.');
-    }
-
-    return { ...cell, content: children[0] };
-  });
-
-  return { cells: inputs };
-};
+) => ({
+  cells: cells.map((cell, index) => convertDrawableCell(cell, index, context)),
+});
 
 /**
  * 收集一维集合（如 `Array`、`Queue`、`Stack`）的单元格输入，优先读取 `items` 属性，未提供时从直属标记组件 `children` 收集
@@ -169,12 +183,13 @@ export const createLinearCellsInput = <TLayout extends CellLayoutSource>(
   label: string,
   context: ReactInputEmbedContext,
 ) => {
-  const cells = items ?? collectCellMarkers(children, marker, label).map(markerCell<TLayout>);
-  const collected = createCellsInput<TLayout>(
-    cells.map(cell => (typeof cell === 'string' ? { content: cell } : cell)),
-    context,
-  );
+  if (items !== undefined) {
+    return {
+      cells: items.map((cell, index) => (typeof cell === 'string' ? cell : convertDrawableCell(cell, index, context))),
+    };
+  }
+  const markers = collectCellMarkers(children, marker, label);
   return {
-    cells: collected.cells.map((cell, index) => (typeof cells[index] === 'string' ? cells[index] : cell)),
+    cells: markers.map((props, index) => convertDrawableCell(markerCell<TLayout>(props), index, context)),
   };
 };

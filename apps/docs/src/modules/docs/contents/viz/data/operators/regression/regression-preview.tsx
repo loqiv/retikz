@@ -30,14 +30,14 @@ export const RegressionPreview: FC<RegressionPreviewProps> = props => {
         host="regression"
         context={i18n.originalX}
         source={{
-          dataRef: 'observations',
+          dataReference: 'observations',
           rows,
           columns: ['x', 'y'].map(field => ({ id: field, field, header: field })),
           caption: i18n.source,
           highlight: { columnIds: ['x', 'y'], rowIndices: rows.map((_, index) => index + 1) },
         }}
         result={{
-          dataRef: 'fitted',
+          dataReference: 'fitted',
           rows: fittedRows,
           columns: ['x', 'y', 'fittedY'].map(field => ({
             id: field,

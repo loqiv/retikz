@@ -17,7 +17,7 @@ import { resolveMarkOperation } from '../mark';
 import type { ChannelResolveContext } from './types';
 
 /** 查找 legend / guide 消费的 channel definition；具体输出能力由 resolve owner 统一提供 */
-export const resolveChannelDefinition = (
+export const findChannelDefinition = (
   channel: string,
   context: { channelRegistry: ReadonlyMap<string, AnyChannelDefinition> },
 ): AnyChannelDefinition | undefined => context.channelRegistry.get(channel);

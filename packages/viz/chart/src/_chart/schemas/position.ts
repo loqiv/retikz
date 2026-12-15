@@ -38,6 +38,23 @@ const ChartPositionScaleOperationSchema = union([
 /** Chart 位置通道的尺度绑定 */
 export const ChartPositionScaleBindingSchema = createChartScaleBindingSchema(ChartPositionScaleOperationSchema);
 
+/** Chart 分面维度字段映射 */
+export const ChartPartitionEncodingSchema = union([NonBlankStringSchema, PlotPartitionDimensionsSchema]).describe(
+  'Chart facet partition field mapping',
+);
+
+/** Chart 配方默认 guide（坐标轴、网格线、图例）的稀疏开关 schema */
+export const ChartRecipeGuidesSchema = strictObject({
+  axis: boolean().optional().describe('Whether the recipe generates default axis guides'),
+  grid: boolean().optional().describe('Whether generated axis guides include grid lines'),
+  legend: boolean().optional().describe('Whether the recipe generates default legend guides'),
+}).describe('Sparse Chart recipe guide generation controls');
+
+type IRChartPositionEncoding = ZodInfer<ReturnType<typeof createChartPositionEncodingSchema>>;
+
+/** Chart 配方默认 guide 开关的 IR 类型 */
+export type IRChartRecipeGuides = ZodInfer<typeof ChartRecipeGuidesSchema>;
+
 /**
  * 创建指定 chartType 的位置通道（`x` 或 `y`）字段映射 schema，支持字段名简写、直接映射与聚合映射
  * @param role 位置通道角色
@@ -50,13 +67,6 @@ export const createChartPositionEncodingSchema = (role: 'x' | 'y', chartType: st
     createChartDirectMappingSchema(ChartPositionScaleBindingSchema),
     createChartAggregateMappingSchema(ChartPositionScaleBindingSchema),
   ]).describe(`${chartType} ${role} field mapping`);
-
-/** Chart 分面维度字段映射 */
-export const ChartPartitionEncodingSchema = union([NonBlankStringSchema, PlotPartitionDimensionsSchema]).describe(
-  'Chart facet partition field mapping',
-);
-
-type IRChartPositionEncoding = ZodInfer<ReturnType<typeof createChartPositionEncodingSchema>>;
 
 /** 判定分面选项是否同时指定了至少一个分面维度 */
 export const hasValidChartFacet = (encodings: { row?: unknown; column?: unknown; facet?: unknown }): boolean =>
@@ -83,13 +93,3 @@ export const hasMatchingEndpointScales = (start: IRChartPositionEncoding, end: I
   const last = positionScaleNameOf(end);
   return last === undefined || first === last;
 };
-
-/** Chart 配方默认 guide（坐标轴、网格线、图例）的稀疏开关 schema */
-export const ChartRecipeGuidesSchema = strictObject({
-  axis: boolean().optional().describe('Whether the recipe generates default axis guides'),
-  grid: boolean().optional().describe('Whether generated axis guides include grid lines'),
-  legend: boolean().optional().describe('Whether the recipe generates default legend guides'),
-}).describe('Sparse Chart recipe guide generation controls');
-
-/** Chart 配方默认 guide 开关的 IR 类型 */
-export type IRChartRecipeGuides = ZodInfer<typeof ChartRecipeGuidesSchema>;

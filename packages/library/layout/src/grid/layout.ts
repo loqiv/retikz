@@ -1,8 +1,40 @@
+import type { LayoutChildResult } from '@retikz/core';
 import { BuiltinLayoutAlignmentGuideName, LayoutAlignmentGuideDimension } from '@retikz/core';
+import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
-import type { IRLayoutTrackSize, LayoutAxisSpan } from '../_layout';
+import type { IRLayoutTrackSize, KeyedLayoutItem, LayoutAxisSpan } from '../_layout';
 import { LayoutAlignmentWithBaseline, compensatedLayoutSum, structuralGuideOffsetOf } from '../_layout';
-import type { PlacedGridItem } from './layout-state';
+import type { CanonicalGridLayoutItem } from './resolve';
+
+/** 已分配行列轨道、等待尺寸测量与最终定位的网格子项 */
+export type MeasuredGridItem = {
+  /** 已补齐标识与默认值的作者子项配置 */
+  authored: KeyedLayoutItem<CanonicalGridLayoutItem>;
+  /** 子项在作者声明列表中的零基索引 */
+  sourceIndex: number;
+  /** 起始列轨道的零基索引 */
+  columnStart: number;
+  /** 跨越的连续列轨道数量 */
+  columnSpan: number;
+  /** 起始行轨道的零基索引 */
+  rowStart: number;
+  /** 跨越的连续行轨道数量 */
+  rowSpan: number;
+};
+
+/** 已完成最终尺寸试算与坐标定位的网格子项 */
+export type PlacedGridItem = Omit<MeasuredGridItem, 'authored'> & {
+  /** 展开为四边数值的子项外边距 */
+  margin: BoundsInsets;
+  /** 子项在容器局部坐标系中解析后的槽位矩形 */
+  slotBounds: BoundsRect;
+  /** 生效的垂直对齐方式 */
+  alignment: LayoutAlignmentWithBaseline;
+  /** 最终定位阶段试算得到的子项布局结果 */
+  result: LayoutChildResult;
+  /** 将子项内容放置到最终位置的二维平移量 */
+  translation: { x: number; y: number };
+};
 
 /** 单行网格轨道的求解行高及首末基线对齐目标 */
 type GridRowMetrics = {
@@ -69,7 +101,7 @@ export const gridSpanRange = (tracks: ReadonlyArray<LayoutAxisSpan>, start: numb
  * @param participants 同一行中所有单行跨度子项的对齐方式、外边距与测量结果
  * @returns 包含行高及可选首末基线偏移量的行度量结果
  */
-export const resolveGridRowMetrics = (
+export const calculateGridRowMetrics = (
   participants: ReadonlyArray<Pick<PlacedGridItem, 'alignment' | 'margin' | 'result'>>,
 ): GridRowMetrics => {
   let ordinary = 0;

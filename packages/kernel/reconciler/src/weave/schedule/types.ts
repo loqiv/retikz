@@ -2,20 +2,21 @@ import type { CompileWarning, IRScene } from '@retikz/core';
 import type { IdAllocator, PropertyPath } from '@retikz/foundation';
 
 import type {
-  finalizeSceneCompilation,
   CompileElementExecutor,
   CompileNamespaceKey,
   CompileOwnerKey,
   CompileRuntime,
   NamespaceFrameChange,
+  SceneProvenanceCapture,
   ScopeExecutionSteps,
   SubtreeCompileRuntime,
   SubtreeCompileState,
 } from '../../execute';
-import type { executeWeaveScope } from '../element';
+import type { WeaveScopeExecutionResult } from '../element';
 import type {
   InputWeavePending,
   WeaveContribution,
+  WeaveContributionOutput,
   WeaveEntry,
   WeaveReferenceRead,
   WeaveRoot,
@@ -25,7 +26,7 @@ import type { WeaveNameIndex, WeaveTransaction } from '../state';
 import type { WeaveTaskQueue } from './queue';
 
 /** 父容器读取的子输出，来自本批子树或已发布的只读贡献 */
-export type WeaveAssembledOutput = SubtreeCompileState | WeaveContribution['output'];
+export type WeaveAssembledOutput = SubtreeCompileState | WeaveContributionOutput;
 
 /** 候选直接变化与完成确认；依赖在读取点核对实际结果 */
 export type WeaveUpdateRequest = {
@@ -55,7 +56,7 @@ export type WeaveElementExecution = {
   /** 仅裁剪变化，子状态已在准备边界核验 */
   retainedChildren?: boolean;
   /** 包络已就绪但尚未与最终输出一起提交的 Scope 结果 */
-  scopeResult?: ReturnType<typeof executeWeaveScope>;
+  scopeResult?: WeaveScopeExecutionResult;
   /** 后代计算前的确定化与准备诊断 */
   scopeDiagnostics?: ReadonlyArray<CompileWarning>;
   /** Scope 准备阶段消费的引用，只保存在 Weave 候选中 */
@@ -67,9 +68,9 @@ export type WeaveElementExecution = {
 /** 一个候选批次的执行能力与条目事实 */
 export type WeaveExecutionContext = {
   /** 输出收尾时提交受影响贡献，无输出目标时不接线 */
-  capture?: Parameters<typeof finalizeSceneCompilation>[3];
+  capture?: SceneProvenanceCapture;
   /** 完整来源快照需要重放全部条目的来源 */
-  captureProvenance: boolean;
+  shouldCaptureProvenance: boolean;
   /** 结构、名称或命名空间已变动，旧声明与输出地址不可复用 */
   indexesChanged: boolean;
   /** 本批作者输入 */

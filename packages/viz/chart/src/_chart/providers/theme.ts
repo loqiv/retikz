@@ -78,7 +78,7 @@ export const assertChartThemeBases = (themes: ReadonlyMap<string, ChartThemeDefi
   }
 };
 
-const chartThemeChainOf = (
+const resolveChartThemeChain = (
   name: string,
   themes: ReadonlyMap<string, ChartThemeDefinition>,
   path: ReadonlyArray<string | number>,
@@ -120,8 +120,8 @@ const chartThemeChainOf = (
  * @returns 未命名主题时返回空数组；否则返回从根父主题到目标主题的有序定义列表
  * @throws {RetikzChartError} 当目标主题或其父主题未注册，或继承链存在循环时抛出
  */
-export const chartThemeDefinitionsOf = (
+export const resolveChartThemeDefinitions = (
   theme: CanonicalTheme,
   themes: ReadonlyMap<string, ChartThemeDefinition>,
 ): ReadonlyArray<ChartThemeDefinition> =>
-  theme.name === undefined ? [] : chartThemeChainOf(theme.name, themes, ['theme', 'name']);
+  theme.name === undefined ? [] : resolveChartThemeChain(theme.name, themes, ['theme', 'name']);

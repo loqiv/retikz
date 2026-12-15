@@ -9,3 +9,5 @@
 ## 适配边界
 
 - React 包只做框架适配，不新增领域功能、默认值或解释规则；功能及其类型由对应领域包拥有。React 类型（尤其是 Props）优先复用 Vanilla 或核心包的公开契约，仅为 JSX、上下文、生命周期等框架差异定义类型。
+- 凡映射到底层 Retikz IR `key`（元素/条目身份）的 React 组件属性，一律命名为 `itemKey`（必填/可选随底层契约），在 Props 类型中显式 `Omit<..., 'key'>` 并映射为 IR `key`；禁止读取或复用 React 保留的 `element.key`，也不得另起 `*Key` 变体名；类型与转换优先复用 `@retikz/react` 导出的 `ReactItemKeyProps`、`WithReactItemKey` 与 `mapReactItemKey`。数据结构语义键（如 `Map` 的 `MapKey`、`entries[].key`）不在此列。
+- 禁止以整包 `props` 引用作 `useMemo` 依赖（父重渲染必然失配）；向 `<Layout>` 透传 `compile` 等可选配置对象时，全未配置直接传 `undefined`，有配置时按离散字段稳定引用，避免内联空壳对象击穿 `<Layout>` 缓存。

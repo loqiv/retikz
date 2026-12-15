@@ -20,7 +20,7 @@ export const distributionCases: Array<LayoutCase<input<typeof GridLayoutSchema>>
     task: `准备网格模板，显式定义一列和一行，都按自然内容定尺寸。整组列${distributionIntent[columns]}，整组行${distributionIntent[rows]}。槽内默认水平${alignmentIntent[x]}、垂直${alignmentIntent[y]}。唯一示例（原点文字 A）单独水平${alignmentIntent[selfX]}、垂直${alignmentIntent[selfY]}。这些策略即使与默认值相同也显式保留。`,
     expected: {
       namespace: 'layout',
-      type: 'gridLayout',
+      type: 'grid',
       columns: [{ kind: 'content', mode: 'natural' }],
       rows: [{ kind: 'content', mode: 'natural' }],
       justifyContent: columns,

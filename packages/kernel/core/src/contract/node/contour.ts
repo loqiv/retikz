@@ -1,6 +1,6 @@
 import type { ContourCommand, Position } from '@retikz/math';
 
-import type { PathCommand, PathPrimitive } from '../scene';
+import type { PaintValue, PathCommand, PathPrimitive } from '../scene';
 import type { CompiledShapeStyle } from './shape';
 
 /**
@@ -36,8 +36,8 @@ export const contourToPathCommands = (
           kind: 'arc',
           center: roundPoint(command.center),
           radius: round(command.radius),
-          startAngle: command.startAngle,
-          endAngle: command.endAngle,
+          startAngle: command.startAngleDeg,
+          endAngle: command.endAngleDeg,
           ...(command.counterClockwise === undefined ? {} : { counterClockwise: command.counterClockwise }),
         });
         break;
@@ -75,7 +75,7 @@ type PathPrimitiveStyle = Pick<
  */
 export const buildPathPrimitiveStyle = (
   style: CompiledShapeStyle,
-  options?: Readonly<{ fill?: PathPrimitive['fill'] }>,
+  options?: Readonly<{ fill?: PaintValue }>,
 ): PathPrimitiveStyle => {
   const { fill, stroke, strokeWidth, cornerRadius: _cornerRadius, ...passthroughStyle } = style;
   void _cornerRadius;

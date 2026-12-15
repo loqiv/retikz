@@ -85,7 +85,7 @@ describe('Weave 更新调度', () => {
         other,
       ],
     };
-    const manager = new WeaveManager(source, {}, { captureProvenance: true });
+    const manager = new WeaveManager(source, {}, { shouldCaptureProvenance: true });
     manager.mount();
     const changed: IRNode = { ...other, position: [350, 0] };
     const candidate = manager.prepareUpdate({
@@ -95,7 +95,7 @@ describe('Weave 更新调度', () => {
       compileTestSnapshot(
         { ...source, children: [...source.children.slice(0, 3), changed] },
         {},
-        { captureProvenance: true },
+        { shouldCaptureProvenance: true },
       ),
     );
     candidate.rollback();
@@ -127,7 +127,7 @@ describe('Weave 更新调度', () => {
         { type: 'node', id: 'consumer', position: { direction: 'right', of: 'inner' } },
       ],
     };
-    const execution = { captureProvenance: true };
+    const execution = { shouldCaptureProvenance: true };
     const manager = new WeaveManager(source, {}, execution);
     manager.mount();
     const changed: IRNode = { ...child, layout: { width: 90 } };
@@ -200,7 +200,7 @@ describe('Weave 更新调度', () => {
       ],
     });
     const source: IRScene = { type: 'scene', version: 1, children: [edge('b'), a, b, c] };
-    const session = new WeaveManager(source, {}, { captureProvenance: true });
+    const session = new WeaveManager(source, {}, { shouldCaptureProvenance: true });
     const mounted = session.mount();
     const saved = structuredClone(mounted.compilation);
     const changed: IRNode = { ...c, position: [120, 30] };
@@ -224,7 +224,7 @@ describe('Weave 更新调度', () => {
       ],
     });
     expect(updated.compilation).toEqual(
-      compileTestSnapshot({ ...source, children: [edge('c'), a, b, changed] }, {}, { captureProvenance: true }),
+      compileTestSnapshot({ ...source, children: [edge('c'), a, b, changed] }, {}, { shouldCaptureProvenance: true }),
     );
     updated.commit();
     updated.finish();
@@ -255,7 +255,7 @@ describe('Weave 更新调度', () => {
     };
     const other: IRNode = { type: 'node', id: 'other', position: [200, 0] };
     const source: IRScene = { type: 'scene', version: 1, children: [fixed, other] };
-    const execution = { captureProvenance: true };
+    const execution = { shouldCaptureProvenance: true };
     const session = new WeaveManager(source, {}, execution);
     session.mount();
     const changed: IRNode = { ...other, position: [300, 0] };

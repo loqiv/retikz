@@ -137,7 +137,7 @@ describe('Standard 形状事件全链 DOM 派发', () => {
     expect(context?.renderer).toBe('svg');
     expect(context?.meta).toEqual({ series: 'donut', i: 2 });
     expect(context?.element).not.toBeNull();
-    expect(context?.geometry?.bbox.width).toBeGreaterThan(0);
+    expect(context?.geometry?.bounds.width).toBeGreaterThan(0);
     expect(typeof context?.animation.restart).toBe('function');
 
     root.unmount();

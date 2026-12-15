@@ -38,7 +38,7 @@ type TexLoweringFailure = {
   /** 可向调用方报告的失败类别、源码与原因 */
   diagnostic: TexLoweringDiagnostic;
   /** 是否允许缓存此次失败，避免重复执行确定性失败的转换 */
-  cacheable: boolean;
+  isCacheable: boolean;
 };
 
 /**

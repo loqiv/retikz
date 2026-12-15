@@ -1,8 +1,7 @@
 import type { output } from 'zod';
 
 import type { CanonicalCell } from '../../_cell/resolve';
-import type { IRChainConnection } from '../schema';
-import type { ChainParallelLayoutSchema } from '../schema';
+import type { ChainParallelLayoutSchema, IRChainConnection } from '../schema';
 
 /** 已补齐所有默认值的链式串并联排布参数，包含主轴间距、分支间距、分支对齐方式、步骤对齐策略与短支路对齐方式 */
 export type CanonicalChainLayout = output<typeof ChainParallelLayoutSchema>;

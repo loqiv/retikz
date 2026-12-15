@@ -1,6 +1,6 @@
 import type { InputGroup } from '@retikz/graph-vanilla';
 import { groupInputEmbedAdapter } from '@retikz/graph-vanilla';
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
 import { GraphDisplayName } from '../display-name';
@@ -8,16 +8,15 @@ import type { GraphEmbeddableComponent } from '../embeddable-component';
 import { collectGroupInput } from './authoring';
 
 /** `<Group>` 组件属性 */
-export type GroupProps = Omit<InputGroup, 'children'> &
+export type GroupProps = Omit<InputGroup, 'children' | 'key'> &
+  ReactItemKeyProps &
   Readonly<{
     /** 分组内按声明顺序排列的 Core 或 Tier 2 子元素 */
     children?: ReactNode;
   }>;
 
-const createGroupInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const collected = collectGroupInput(props, context.id);
-  return collected.input;
-};
+const createGroupInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) =>
+  collectGroupInput(props, context.id);
 
 const GroupComponent: FC<GroupProps> = () => null;
 

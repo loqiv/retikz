@@ -67,9 +67,20 @@ export const resolveCanonicalTableBorderAtoms = (
     }
   };
 
+  if (atoms.length === 0) return [];
+
+  let alreadySorted = true;
+  for (let index = 1; index < atoms.length; index += 1) {
+    if (compareAtoms(atoms[index - 1], atoms[index]) > 0) {
+      alreadySorted = false;
+      break;
+    }
+  }
+
+  const orderedAtoms = alreadySorted ? atoms : [...atoms].sort(compareAtoms);
   const seenContributionKeys = new Set<string>();
   const seenAtomKeys = new Set<string>();
-  const resolved = [...atoms].sort(compareAtoms).map(atom => {
+  const resolved = orderedAtoms.map(atom => {
     if (seenAtomKeys.has(atom.key)) {
       throw new RetikzTableError(`table: duplicate Border Graph atom key "${atom.key}"`);
     }
@@ -80,30 +91,33 @@ export const resolveCanonicalTableBorderAtoms = (
       throw new RetikzTableError(`table: Border Graph atom "${atom.key}" must have at least one contributor`);
     }
 
-    const contributors = atom.contributors
-      .map(parsed => {
-        const expectedSourceOrderKey = tableBorderSourceOrderKey(parsed.source);
-        if (parsed.sourceOrderKey !== expectedSourceOrderKey) {
-          throw new RetikzTableError(
-            `table: Border contribution sourceOrderKey must equal "${expectedSourceOrderKey}"`,
-          );
-        }
+    const validated = atom.contributors.map(parsed => {
+      const expectedSourceOrderKey = tableBorderSourceOrderKey(parsed.source);
+      if (parsed.sourceOrderKey !== expectedSourceOrderKey) {
+        throw new RetikzTableError(`table: Border contribution sourceOrderKey must equal "${expectedSourceOrderKey}"`);
+      }
 
-        const expectedKey = `${expectedSourceOrderKey}@${atom.key}`;
-        if (parsed.key !== expectedKey) {
-          throw new RetikzTableError(`table: Border contribution key must equal "${expectedKey}"`);
-        }
+      const expectedKey = `${expectedSourceOrderKey}@${atom.key}`;
+      if (parsed.key !== expectedKey) {
+        throw new RetikzTableError(`table: Border contribution key must equal "${expectedKey}"`);
+      }
 
-        if (seenContributionKeys.has(parsed.key)) {
-          throw new RetikzTableError(`table: duplicate Border contribution key "${parsed.key}"`);
-        }
+      if (seenContributionKeys.has(parsed.key)) {
+        throw new RetikzTableError(`table: duplicate Border contribution key "${parsed.key}"`);
+      }
 
-        seenContributionKeys.add(parsed.key);
+      seenContributionKeys.add(parsed.key);
 
-        return parsed;
-      })
-      .sort((left, right) => left.sourceOrderKey.localeCompare(right.sourceOrderKey));
-    const winner = [...contributors].sort(compareContributions)[0];
+      return parsed;
+    });
+    const contributors =
+      validated.length <= 1
+        ? validated
+        : validated.sort((left, right) => left.sourceOrderKey.localeCompare(right.sourceOrderKey));
+    let winner = contributors[0];
+    for (let index = 1; index < contributors.length; index += 1) {
+      if (compareContributions(contributors[index], winner) < 0) winner = contributors[index];
+    }
     const visible = winner.kind === 'line' && winner.line.width > 0 && winner.line.strokeOpacity > 0;
 
     return {

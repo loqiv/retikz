@@ -108,7 +108,7 @@ describe('Weave 编译产物复用', () => {
         { type: 'node', id: 'stable', position: [200, 0] },
       ],
     };
-    const session = new WeaveManager(source, {}, { captureProvenance: true });
+    const session = new WeaveManager(source, {}, { shouldCaptureProvenance: true });
     session.mount();
     const root = session.root;
     const stable = root.current!.children[2];
@@ -144,7 +144,7 @@ describe('Weave 编译产物复用', () => {
         children: [{ type: 'coordinate', id: 'new', position: [0, 0] }, replacement, ...source.children.slice(1)],
       },
       {},
-      { captureProvenance: true },
+      { shouldCaptureProvenance: true },
     );
     expect(moved.compilation).toEqual(full);
     expect(resolveSceneTopology(moved.compilation.provenance!, 2)).toEqual(resolveSceneTopology(full.provenance!, 2));

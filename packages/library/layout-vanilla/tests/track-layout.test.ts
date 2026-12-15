@@ -70,8 +70,8 @@ describe('Vanilla trackLayout 适配与多槽绑定', () => {
       }),
     );
 
-    const compiledPlain = compileToScene(plainInput, { reconciler: { captureArtifacts: true } });
-    const compiledGuided = compileToScene(guidedInput, { reconciler: { captureArtifacts: true } });
+    const compiledPlain = compileToScene(plainInput, { reconciler: { shouldCaptureArtifacts: true } });
+    const compiledGuided = compileToScene(guidedInput, { reconciler: { shouldCaptureArtifacts: true } });
     expect(compiledGuided.artifacts).toEqual(compiledPlain.artifacts);
     expect(JSON.stringify(compiledGuided.scene.primitives)).toContain('"paintOnly":true');
     expect(JSON.stringify(compiledPlain.scene.primitives)).not.toContain('"paintOnly":true');

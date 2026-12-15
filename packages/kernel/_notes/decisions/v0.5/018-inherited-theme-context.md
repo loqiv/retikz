@@ -93,7 +93,7 @@ type LayoutCompositeCompileContext = Readonly<{
   // 其余既有 layout-aware contract
 }>;
 
-type CompositeCompileScopeProps = Readonly<{
+type CompositeCompileScopeProperties = Readonly<{
   theme?: IRTheme;
   // 其余既有 runtime Scope 结构属性
 }>;

@@ -1,6 +1,6 @@
 import { RetikzDataError } from '../error';
 import type { DataTransformResult } from '../model';
-import { createDataLineageRecorder, resolveDataLineageOptions } from '../provenance';
+import { createDataLineageRecorder, toDataLineageOptions } from '../provenance';
 import type {
   AnyTransformImplementation,
   DataTransformResolution,
@@ -55,7 +55,7 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
     readonly localStages: ReadonlySet<number>,
   ) {
     this.bind = this.bind.bind(this);
-    const lineage = resolveDataLineageOptions(request.lineage);
+    const lineage = toDataLineageOptions(request.lineage);
     this.requirements = {
       preserveProvenance: request.provenance === true,
       ...(lineage === undefined ? {} : { lineage }),
@@ -72,7 +72,7 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
     )
       throw new RetikzDataError('data: bound input does not match its prepared descriptor');
 
-    if (hasDataProvenance(input) && !this.requirements.preserveProvenance)
+    if (!this.requirements.preserveProvenance && hasDataProvenance(input))
       throw new RetikzDataError('data: bound input has provenance not covered by preflight requirements');
     if (input.kind === 'result') assertDataTransformResult(this.descriptor.model, input.result);
     return new TransformExecution(this, input);
@@ -96,7 +96,7 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
 
     assertDataExecutionActive(this.signal);
     assertDataTransformResult(input.model, result);
-    if (hasDataProvenance({ kind: 'result', result }) && !this.requirements.preserveProvenance)
+    if (!this.requirements.preserveProvenance && hasDataProvenance({ kind: 'result', result }))
       throw new RetikzDataError('data: materialized provenance is not covered by preflight requirements');
 
     return result;
@@ -111,18 +111,15 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
     return {
       definition: stage.definition,
       execute: async current => {
-        const resolution = this.resolution;
         const lineageOptions = this.requirements.lineage;
         const result = current.kind === 'result' ? current.result : await this.materialize(current);
-        assertDataTransformResult(
-          operationIndex === 0 ? resolution.inputModel : resolution.stages[operationIndex - 1].outputModel,
-          result,
-        );
         const lineage =
           lineageOptions === undefined
             ? undefined
             : createDataLineageRecorder({ ...lineageOptions, sink: undefined, retainEvents: true });
-        const context: TransformContext = { ...DEFAULT_TRANSFORM_CONTEXT, lineage };
+        const context: TransformContext = this.requirements.preserveProvenance
+          ? { ...DEFAULT_TRANSFORM_CONTEXT, lineage }
+          : { ...DEFAULT_TRANSFORM_CONTEXT, groupProvenance: row => row, lineage };
         if (current.kind === 'source') lineage?.recordSource(result.rows);
         const rows = await local(context).apply(result.rows, stage.operation as never, context);
         const semantic = { model: result.model, ...context };

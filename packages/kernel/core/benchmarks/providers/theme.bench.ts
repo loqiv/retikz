@@ -1,4 +1,4 @@
-﻿import { resolveDefaultCoreThemeColors } from '@retikz/core';
+﻿import { getDefaultCoreThemeColors } from '@retikz/core';
 import type { ThemeColorOverrides } from '@retikz/core';
 import { expect } from 'vitest';
 
@@ -7,7 +7,7 @@ import { resolveCoreThemeColors } from '../../src/providers';
 
 for (const mode of ['light', 'dark'] as const) {
   defineBenchmark({ id: `providers/theme/default/${mode}`, dimensions: ['Theme colors', mode, '默认16色'] }, () => ({
-    run: () => resolveDefaultCoreThemeColors(mode),
+    run: () => getDefaultCoreThemeColors(mode),
     verify: result => {
       expect(result.categorical).toHaveLength(16);
       expect(new Set(result.categorical).size).toBe(16);
@@ -35,7 +35,7 @@ for (const mode of ['light', 'dark'] as const) {
               }
             : {}),
         };
-        const preset = resolveDefaultCoreThemeColors(mode);
+        const preset = getDefaultCoreThemeColors(mode);
         return {
           run: () => resolveCoreThemeColors(mode, overrides),
           verify: result => {

@@ -3,7 +3,7 @@ title: Implementation
 description: Understand one-way track solving, width synchronization, and artifact projection
 ---
 
-Read [Usage](/library/layout/track-layout/usage) first. `TrackLayout` registers as a layout-aware composite through <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={154}>`compileTrackLayout`</ApiSourceLink> to materialize tracks, probe intrinsic sizes, group lines, freeze horizontal widths, remeasure vertical heights, and replay selected candidates.
+Read [Usage](/library/layout/track-layout/usage) first. `TrackLayout` registers as a layout-aware composite through <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={149}>`compileTrackLayout`</ApiSourceLink> to materialize tracks, probe intrinsic sizes, group lines, freeze horizontal widths, remeasure vertical heights, and replay selected candidates.
 
 ## Materializing defaults and sharing the track solver
 
@@ -17,7 +17,7 @@ During resolution, <ApiSourceLink label="resolveTrackLayout" path="packages/libr
 
 ## One-way solving pipeline: `group → freeze x → remeasure y`
 
-The pure geometry core <ApiSourceLink label="resolveTrackFlowPlan" path="packages/library/layout/src/track/flow.ts" startLine={797}>`resolveTrackFlowPlan`</ApiSourceLink> and the compiler pipeline <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={154}>`compileTrackLayout`</ApiSourceLink> execute strictly in one direction:
+The pure geometry core <ApiSourceLink label="solveTrackFlowPlan" path="packages/library/layout/src/track/flow.ts" startLine={797}>`solveTrackFlowPlan`</ApiSourceLink> and the compiler pipeline <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={149}>`compileTrackLayout`</ApiSourceLink> execute strictly in one direction:
 
 1. **Probe non-empty slots**: only non-`null` slots query Core for `minimum` and `natural` intrinsic bounds; empty slots neither probe nor contribute width.
 2. **Group whole items and freeze horizontal tracks**:
@@ -29,9 +29,9 @@ Because horizontal tracks and line membership freeze before vertical remeasureme
 
 ## Multi-slot path binding, final replay, and artifact projection
 
-In Vanilla and React adapters, nested composites can sit in bare slots (`slots[j]`) or wrapped slots (`slots[j].child`). The compile pipeline maps both forms symmetrically via `selectTrackLayoutSlotChild` so anonymous nested composites receive their exact `runtimeInputs` and `guides: { scope: 'subtree' }` propagation.
+In Vanilla and React adapters, nested composites can sit in bare slots (`slots[j]`) or wrapped slots (`slots[j].child`). The compile pipeline maps both forms to their exact source paths and binds them via <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={44}>`selectLayoutChild`</ApiSourceLink> so anonymous nested composites receive their exact `runtimeInputs` and `guides: { scope: 'subtree' }` propagation.
 
-Once final candidates are chosen, only selected non-empty slot candidates are translated through <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/_layout/layout-session.ts" startLine={151}>`replayPlacedChildren`</ApiSourceLink> and clipped via <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={171}>`createLayoutScope`</ApiSourceLink> according to `overflow`. Finally, <ApiSourceLink label="createTrackLayoutArtifact" path="packages/library/layout/src/track/artifact.ts" startLine={39}>`createTrackLayoutArtifact`</ApiSourceLink> projects the read-only <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={234}>`TrackLayoutArtifact`</ApiSourceLink>, preserving authored item order (`marginBounds`, `itemBounds`, and `slots` with `null` for empty slots) alongside each physical line's `bounds`, `itemIndexes`, and `tracks`.
+Once final candidates are chosen, only selected non-empty slot candidates are translated through <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/_layout/layout-session.ts" startLine={160}>`replayPlacedChildren`</ApiSourceLink> and clipped via <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={180}>`createLayoutScope`</ApiSourceLink> according to `overflow`. Finally, <ApiSourceLink label="createTrackLayoutArtifact" path="packages/library/layout/src/track/artifact.ts" startLine={44}>`createTrackLayoutArtifact`</ApiSourceLink> projects the read-only <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={217}>`TrackLayoutArtifact`</ApiSourceLink>, preserving authored item order (`marginBounds`, `itemBounds`, and `slots` with `null` for empty slots) alongside each physical line's `bounds`, `itemKeys`, and `tracks`.
 
 Shared candidate isolation and transaction semantics are covered in [One layout transaction](/library/layout/mechanics/mechanism#one-layout-transaction).
 

@@ -1,8 +1,8 @@
 import type { DataRecord } from '@retikz/data';
-import { resolveFieldPath } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 
 import { RetikzPlotError } from '../error';
-import type { IRPlotPositionInput, IRPlotMark } from '../schemas';
+import type { IRPlotPositionBinding, IRPlotMark } from '../schemas';
 import { pathStepTargets } from './path-step';
 import type { PositionScale } from './scale';
 
@@ -11,7 +11,7 @@ import type { PositionScale } from './scale';
  * @param input 位置输入（字段引用、常量值或坐标范围边界）
  * @returns 字段引用对应的字段路径；常量、边界或未定义输入返回 `undefined`
  */
-export const positionField = (input: IRPlotPositionInput | undefined): string | undefined =>
+export const positionField = (input: IRPlotPositionBinding | undefined): string | undefined =>
   input !== undefined && 'field' in input ? input.field : undefined;
 
 /**
@@ -21,11 +21,11 @@ export const positionField = (input: IRPlotPositionInput | undefined): string | 
  * @returns 常量值或从数据行解析出的字段值；未定义或边界输入返回 `undefined`
  * @throws {RetikzPlotError} 当 `input` 为字段引用但未传入 `row` 时抛出
  */
-export const positionValue = (input: IRPlotPositionInput | undefined, row?: DataRecord): unknown => {
+export const positionValue = (input: IRPlotPositionBinding | undefined, row?: DataRecord): unknown => {
   if (input === undefined || 'edge' in input) return undefined;
   if ('value' in input) return input.value;
   if (row === undefined) throw new RetikzPlotError('Field position requires a row instance');
-  return resolveFieldPath(row, input.field);
+  return readFieldPath(row, input.field);
 };
 
 /**
@@ -37,7 +37,7 @@ export const positionValue = (input: IRPlotPositionInput | undefined, row?: Data
  * @returns 映射后的角色坐标数值；输入无效时可能为 `NaN`
  */
 export const mapPositionInput = (
-  input: IRPlotPositionInput | undefined,
+  input: IRPlotPositionBinding | undefined,
   scale: PositionScale,
   row?: DataRecord,
 ): number =>
@@ -50,30 +50,30 @@ export const mapPositionInput = (
  * @param mark 待检查的图元声明
  * @returns 按角色键组织的位置输入对象列表
  */
-export const markPositionInputs = (mark: IRPlotMark): Array<Partial<Record<string, IRPlotPositionInput>>> => {
+export const markPositionInputs = (mark: IRPlotMark): Array<Partial<Record<string, IRPlotPositionBinding>>> => {
   if (mark.type === 'path' && mark.encodings.steps !== undefined) {
     return mark.encodings.steps.flatMap(step =>
       pathStepTargets(step).flatMap(({ target }) => ('x' in target ? [target] : [])),
     );
   }
   if (mark.type === 'path' && mark.encodings.from !== undefined) {
-    const positions: Array<Partial<Record<string, IRPlotPositionInput>>> = [];
+    const positions: Array<Partial<Record<string, IRPlotPositionBinding>>> = [];
     for (const endpoint of [mark.encodings.from, mark.encodings.to])
       if (!('mark' in endpoint)) positions.push(endpoint);
     return positions;
   }
   const encodings = mark.encodings as
     | {
-        position?: Partial<Record<string, IRPlotPositionInput>>;
-        from?: Partial<Record<string, IRPlotPositionInput>>;
-        to?: Partial<Record<string, IRPlotPositionInput>>;
-        bounds?: Partial<Record<string, { from?: IRPlotPositionInput; to?: IRPlotPositionInput }>>;
+        position?: Partial<Record<string, IRPlotPositionBinding>>;
+        from?: Partial<Record<string, IRPlotPositionBinding>>;
+        to?: Partial<Record<string, IRPlotPositionBinding>>;
+        bounds?: Partial<Record<string, { from?: IRPlotPositionBinding; to?: IRPlotPositionBinding }>>;
       }
     | undefined;
   if (mark.type === 'interval') {
     const positions = [encodings?.position ?? {}];
     for (const endpoint of ['from', 'to'] as const) {
-      const position: Partial<Record<string, IRPlotPositionInput>> = {};
+      const position: Partial<Record<string, IRPlotPositionBinding>> = {};
       for (const [role, bound] of Object.entries(encodings?.bounds ?? {}))
         if (bound?.[endpoint] !== undefined) position[role] = bound[endpoint];
       positions.push(position);

@@ -36,7 +36,7 @@ describe('扩展功能区定义', () => {
       type: 'path',
       kind: 'ribbon',
       kindOptions: { width: { kind: 'fixed', value: 4 }, sampling: { kind: 'fixed', samples: 2 } },
-      marks: [{ pos: 0.5, shape: 'missing' }],
+      marks: [{ position: 0.5, shape: 'missing' }],
       children: line,
     });
 

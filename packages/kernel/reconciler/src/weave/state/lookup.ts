@@ -11,7 +11,7 @@ type LookupBranch<TKey, TValue> = Readonly<{
 /** 对象键的进程内比较顺序；弱引用不延长作者节点生命周期 */
 const identities = new WeakMap<object, number>();
 let nextIdentity = 0;
-const identityOf = (key: object): number => {
+const getOrCreateIdentity = (key: object): number => {
   let identity = identities.get(key);
   if (identity === undefined) identities.set(key, (identity = ++nextIdentity));
   return identity;
@@ -80,7 +80,7 @@ export class WeaveLookup<TKey extends string | object, TValue> extends Map<TKey,
     if (left === right) return 0;
     if (typeof left === 'string') return typeof right === 'string' ? (left < right ? -1 : 1) : -1;
     if (typeof right === 'string') return 1;
-    return identityOf(left) - identityOf(right);
+    return getOrCreateIdentity(left) - getOrCreateIdentity(right);
   }
   private find(key: TKey): LookupBranch<TKey, TValue> | undefined {
     let branch = this.branch;

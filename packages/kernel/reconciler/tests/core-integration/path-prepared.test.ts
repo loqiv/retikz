@@ -58,7 +58,7 @@ const fixture = (
     resolvePath(input, {
       ...shared.registries,
       ...shared.layout,
-      gatingOn: false,
+      isInlineMathEnabled: false,
       scopeDefaults: {},
       mode: 'light',
       irPath: context.irPath,
@@ -94,13 +94,13 @@ describe('Path prepared 复用', () => {
       first,
     );
     expect(next.emit).toBe(first.emit);
-    expect(next.targets).toBe(first.targets);
+    expect(next.targetMap).toBe(first.targetMap);
     expect(f.compile).not.toHaveBeenCalled();
     expect(f.pointOfTarget).not.toHaveBeenCalled();
     expect(registerPaint).not.toHaveBeenCalled();
     expect(restored.paintRegistry.getResources()).toEqual(resources);
     const overallOnly = compilePath(canon, f.context, { emit: first.emit });
-    expect(overallOnly.targets).toBeUndefined();
+    expect(overallOnly.targetMap).toBeUndefined();
     expect(JSON.stringify(first.emit)).toBe(before);
   });
 
@@ -116,10 +116,10 @@ describe('Path prepared 复用', () => {
     const expected = compilePath(canon, f.context);
     f.pointOfTarget.mockClear();
     f.compile.mockClear();
-    const next = compilePath(canon, f.context, { targets: first.targets });
+    const next = compilePath(canon, f.context, { targetMap: first.targetMap });
     expect(next.emit).toEqual(expected.emit);
     expect(next.emit).not.toEqual(first.emit);
-    expect(next.targets).toBe(first.targets);
+    expect(next.targetMap).toBe(first.targetMap);
     expect(f.pointOfTarget).not.toHaveBeenCalled();
     expect(f.compile).toHaveBeenCalledTimes(1);
   });
@@ -144,7 +144,7 @@ describe('Path prepared 复用', () => {
     const canon = f.resolve({ ...f.input, children });
     const first = compilePath(canon, f.context);
     f.pointOfTarget.mockClear();
-    const next = compilePath(canon, f.context, { targets: first.targets });
+    const next = compilePath(canon, f.context, { targetMap: first.targetMap });
     expect(next.emit).toEqual(first.emit);
     expect(f.pointOfTarget).not.toHaveBeenCalled();
   });
@@ -153,13 +153,13 @@ describe('Path prepared 复用', () => {
     const f = fixture(() => null);
     const canon = f.resolve({ type: 'path', kind: 'prepared' });
     const first = compilePath(canon, f.context);
-    expect(first.targets?.size).toBe(0);
+    expect(first.targetMap?.size).toBe(0);
     expect(first.emit).toBeNull();
     f.compile.mockClear();
     expect(compilePath(canon, f.context, first).emit).toBeNull();
     expect(f.compile).not.toHaveBeenCalled();
-    const emptyTargets = compilePath(canon, f.context, { targets: first.targets });
-    expect(emptyTargets.targets).toBe(first.targets);
+    const emptyTargets = compilePath(canon, f.context, { targetMap: first.targetMap });
+    expect(emptyTargets.targetMap).toBe(first.targetMap);
     expect(f.compile).toHaveBeenCalledTimes(1);
     f.compile.mockReturnValue({ primitives: [], boundsPoints: [] });
     expect(compilePath(canon, f.context).emit).toEqual({ primitives: [], boundsPoints: [] });
@@ -202,7 +202,7 @@ describe('Path 原子阶段复用', () => {
     const nextInput = { ...input, label: { text: 'after', interrupt: false } };
     const expected = compilePath(f.resolve(nextInput), f.context);
     const next = compilePath(f.resolve(nextInput), f.context, {
-      targets: first.targets,
+      targetMap: first.targetMap,
       stroke: { layout: { geometry: first.stroke?.layout?.geometry, metrics: first.stroke?.layout?.metrics } },
     });
     expect(next.emit).toEqual(expected.emit);
@@ -260,7 +260,7 @@ describe('Path 原子阶段复用', () => {
       resolution,
       { ...f.context, measureText },
       {
-        targets: first.targets,
+        targetMap: first.targetMap,
         stroke: { layout: first.stroke?.layout },
       },
     );
@@ -319,7 +319,7 @@ describe('Path 局部图元缓存与隔离', () => {
       kind: 'stroke',
       style: { stroke: 'blue', strokeWidth: 2 },
       arrow: { end: { shape: 'cached-arrow' } },
-      marks: [{ pos: 0.3, shape: 'cached-mark', fill: { kind: 'pattern', shape: 'lines' } }],
+      marks: [{ position: 0.3, shape: 'cached-mark', fill: { kind: 'pattern', shape: 'lines' } }],
       label: { text: 'gap', interrupt: true },
       children: [
         { type: 'step', kind: 'move', to: [0, 0] },
@@ -335,7 +335,7 @@ describe('Path 局部图元缓存与隔离', () => {
         { type: 'step', kind: 'move', to: [10, 20] },
         { type: 'step', kind: 'curve', control: [80, -90], to: [150, 70] },
       ],
-      marks: input.marks?.map(mark => ({ ...mark, pos: 0.7 })),
+      marks: input.marks?.map(mark => ({ ...mark, position: 0.7 })),
     };
     const expected = compilePath(f.resolve(nextInput), f.context);
     const restored = createWorkspaceCompileState(f.shared);
@@ -440,7 +440,7 @@ describe('描边整体与局部布局命中', () => {
     const next = compilePath(
       resolution,
       { ...f.context, measureText, registerPaint },
-      { targets: first.targets, stroke: { emit: { overall: first.stroke?.emit?.overall } } },
+      { targetMap: first.targetMap, stroke: { emit: { overall: first.stroke?.emit?.overall } } },
     );
     expect(next.emit).toEqual(first.emit);
     expect(next.stroke?.layout).toBeUndefined();
@@ -458,7 +458,7 @@ describe('描边整体与局部布局命中', () => {
       ...f.input,
       kind: 'stroke',
       label: { text: 'gap', interrupt: true },
-      marks: [{ pos: 0.3, shape: 'plus' }],
+      marks: [{ position: 0.3, shape: 'plus' }],
     };
     const first = compilePath(f.resolve(input), f.context);
     const resolution = f.resolve({ ...input, style: { stroke: 'red' } });
@@ -468,7 +468,7 @@ describe('描边整体与局部布局命中', () => {
       resolution,
       { ...f.context, measureText },
       {
-        targets: first.targets,
+        targetMap: first.targetMap,
         stroke: {
           layout: {
             geometry: first.stroke?.layout?.geometry,

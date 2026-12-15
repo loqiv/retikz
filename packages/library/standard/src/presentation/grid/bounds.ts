@@ -20,7 +20,7 @@ export type GridNumericBounds = {
  * @param bounds 网格的边界输入配置
  * @returns 包含局部四至坐标及可选中心定位目标的边界对象
  */
-export const computeGridBounds = (bounds: IRGrid['bounds']): GridNumericBounds => {
+export const calculateGridBounds = (bounds: IRGrid['bounds']): GridNumericBounds => {
   if ('start' in bounds) {
     const [startX, startY] = bounds.start;
     const [endX, endY] = bounds.end;

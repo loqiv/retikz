@@ -28,7 +28,7 @@ describe('代码内容 Source 契约', () => {
   });
 
   it('在组成实体时保留完整的 Block 表面及其宽度约束', () => {
-    const schema = Standard.CodeBlockPropsSchema.safeExtend({ namespace: literal('test'), type: literal('service') });
+    const schema = Standard.CodeBlockFieldsSchema.safeExtend({ namespace: literal('test'), type: literal('service') });
     const source = {
       namespace: 'test',
       type: 'service',

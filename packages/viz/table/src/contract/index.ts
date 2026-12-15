@@ -6,5 +6,13 @@ export * from './model';
 export * from './plan';
 export * from './preparation';
 export * from './presentation';
-export * from './structure/public';
+export type {
+  AnyTableStructureDefinition,
+  ReadonlyTableCellPayload,
+  TableCellSource,
+  TableStructureContext,
+  TableStructureDefinition,
+  TableStructureOutput,
+} from './structure';
+export { defineTableStructure } from './structure';
 export * from './theme';

@@ -1,10 +1,8 @@
-import type { IRPatternLineStyle, IRPatternPaint } from '../../schemas';
+import type { IRPaintValue, IRPatternLineStyle, IRPatternPaint } from '../../schemas';
 import { resolveGraphicOpacity, resolveDropShadow, resolveDashPattern } from '../style';
-import type { PatternStyleResolution, InputPaintResolution } from './types';
+import type { PatternLineResolution, PatternStyleResolution, InputPaintResolution } from './types';
 
-type PatternLineResolution = PatternStyleResolution['base'];
-
-type BindStroke = (paint: IRPatternLineStyle['stroke'], color: string) => InputPaintResolution | undefined;
+type BindStroke = (paint: IRPaintValue | undefined, color: string) => InputPaintResolution | undefined;
 
 const hasOwn = (value: object, key: PropertyKey): boolean => Object.prototype.hasOwnProperty.call(value, key);
 

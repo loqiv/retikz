@@ -95,22 +95,25 @@ export type PatternDefinition = {
    */
   defaultSize?: number;
   /** 生成局部单元坐标系内的重复图元 */
-  emit: (ctx: PatternEmitContext) => PatternEmitOutput;
+  emit: (context: PatternEmitContext) => PatternEmitOutput;
 };
 
 /**
  * 校验默认尺寸并声明填充图案定义
- * @param def 填充图案名称、默认尺寸与绘制回调
+ * @param definition 填充图案名称、默认尺寸与绘制回调
  * @returns 原样返回图案定义
  * @throws 显式 `defaultSize` 不是有限正数时抛出 `RetikzCoreError`
  */
-export const definePattern = (def: PatternDefinition): PatternDefinition => {
-  if (def.defaultSize !== undefined && (!Number.isFinite(def.defaultSize) || def.defaultSize <= 0)) {
+export const definePattern = (definition: PatternDefinition): PatternDefinition => {
+  if (
+    definition.defaultSize !== undefined &&
+    (!Number.isFinite(definition.defaultSize) || definition.defaultSize <= 0)
+  ) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Contract,
-      `Pattern '${def.name}' defaultSize must be a finite number greater than 0.`,
+      `Pattern '${definition.name}' defaultSize must be a finite number greater than 0.`,
     );
   }
 
-  return def;
+  return definition;
 };

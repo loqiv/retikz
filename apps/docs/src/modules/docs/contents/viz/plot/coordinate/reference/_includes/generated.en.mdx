@@ -390,7 +390,7 @@ Provides coordinate-independent capabilities: canvas dimensions, data access, sc
 | `resolveGuideTicks`              | `(scale: PositionScale, source?: NonNullable<IRPlotAxisGuide['ticks']>, labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false \| undefined>) => TickSet` | —       | Resolves candidate axis and grid ticks; injected by the resolve layer so providers do not depend directly on guide resolvers                              |
 | `resolvePositionScaleContinuity` | `(operation: IRPlotScaleOperation) => PositionScaleContinuity`                                                                                                | —       | Reads the continuity of a registered position scale definition; channel scales and unregistered types fail explicitly                                     |
 | `resolveScaleForRole`            | `(role: DimensionRole, scaleName: string \| undefined, values: Array<unknown>) => IRPlotScaleOperation`                                                       | —       | Resolves the scale operation for a position role; an omitted scaleName derives a default from the data, including custom types                            |
-| `resolveVisibleGuideTicks`       | `(ticks: TickSet, source: NonNullable<IRPlotAxisGuide['ticks']> \| undefined, coordinate: (value: IRDataScalarValue) => number) => TickSet`                   | —       | Filters candidate ticks by guide density; injected by the resolve layer                                                                                   |
+| `sampleVisibleGuideTicks`        | `(ticks: TickSet, source: NonNullable<IRPlotAxisGuide['ticks']> \| undefined, coordinate: (value: IRDataScalarValue) => number) => TickSet`                   | —       | Filters candidate ticks by guide density; injected by the resolve layer                                                                                   |
 | `roleRangeOverrides?`            | `Partial<Record<DimensionRole, readonly [`<br />`number,`<br />`number`<br />`]>>`                                                                            | —       | Final range for a role, allowing scaffold tracks to map local roles into their track band                                                                 |
 | `rows`                           | `Array<DataRecord>`                                                                                                                                           | —       | Resolved external data rows available to advanced coordinates                                                                                             |
 | `textMeasurer`                   | `PlotLabelMeasure`                                                                                                                                            | —       | Label measurement from the current Core compile environment                                                                                               |
@@ -435,7 +435,7 @@ export type CoordinateDefinitionResolveContext = {
     source?: NonNullable<IRPlotAxisGuide['ticks']>,
     labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false | undefined>,
   ) => TickSet;
-  resolveVisibleGuideTicks: (
+  sampleVisibleGuideTicks: (
     ticks: TickSet,
     source: NonNullable<IRPlotAxisGuide['ticks']> | undefined,
     coordinate: (value: IRDataScalarValue) => number,

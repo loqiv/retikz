@@ -52,15 +52,15 @@ const view = mountSceneView(document.querySelector('#diagram')!, diagram, {
 
 `mountSceneView()` 会在容器末尾插入根元素（`<svg>` 或 `<canvas>`）并返回 `SceneView` 实例，常用成员如下：
 
-| 成员                             | 用途                                      | 语义要点                                                   |
-| -------------------------------- | ----------------------------------------- | ---------------------------------------------------------- |
-| `view.root`                      | 访问挂载的 `<svg>` 或 `<canvas>` 元素     | 释放时自动从 DOM 移除                                      |
-| `view.compileResult`             | 读取最近一次成功提交的 `CompileResult`    | 包含 `scene`；仅开启 `captureArtifacts` 时包含 `artifacts` |
-| `view.animation`                 | 读取当前帧的动画控制器                    | 来自底层 `RenderTarget` 当前状态                           |
-| `view.replace(source, options?)` | 用新的 `InputScene` 或 `IRScene` 替换场景 | 原子提交；失败保留旧帧与原动画配置                         |
-| `view.hydrate({ handlers })`     | 追加一组按图元 ID 绑定的事件处理器        | 返回幂等 `{ dispose }` 句柄，仅解除本次注册                |
-| `view.diagnostics()`             | 读取并清空当前视图会话诊断                | 返回 `ReadonlyArray<ReconcilerDiagnostic>`                 |
-| `view.dispose()`                 | 释放会话、取消系统偏好订阅并移除根元素    | 重复调用安全，不会二次卸载                                 |
+| 成员                             | 用途                                      | 语义要点                                                         |
+| -------------------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
+| `view.root`                      | 访问挂载的 `<svg>` 或 `<canvas>` 元素     | 释放时自动从 DOM 移除                                            |
+| `view.compileResult`             | 读取最近一次成功提交的 `CompileResult`    | 包含 `scene`；仅开启 `shouldCaptureArtifacts` 时包含 `artifacts` |
+| `view.animation`                 | 读取当前帧的动画控制器                    | 来自底层 `RenderTarget` 当前状态                                 |
+| `view.replace(source, options?)` | 用新的 `InputScene` 或 `IRScene` 替换场景 | 原子提交；失败保留旧帧与原动画配置                               |
+| `view.hydrate({ handlers })`     | 追加一组按图元 ID 绑定的事件处理器        | 返回幂等 `{ dispose }` 句柄，仅解除本次注册                      |
+| `view.diagnostics()`             | 读取并清空当前视图会话诊断                | 返回 `ReadonlyArray<ReconcilerDiagnostic>`                       |
+| `view.dispose()`                 | 释放会话、取消系统偏好订阅并移除根元素    | 重复调用安全，不会二次卸载                                       |
 
 ### 替换场景与回滚
 
@@ -98,7 +98,7 @@ handle.dispose();
 ## 动画、系统偏好与尺寸自适应
 
 - **动画与减弱动态效果**：当 `animate` 与 `snapshotAt` 都未显式指定时，`SceneView` 会自动订阅系统的 `prefers-reduced-motion` 变化，并只刷新渲染目标而不重编译场景；一旦显式传入 `animate` 或 `snapshotAt`（`snapshotAt` 优先于 `animate`），系统偏好订阅会自动取消。视图调用 `dispose()` 时也会自动清理订阅。
-- **SVG 与 Canvas 尺寸同步**：每次成功提交后，视图内部调用 `@retikz/render/runtime` 的 `computeDisplaySize(scene.layout, width, height)` 同步宿主尺寸（仅传单轴尺寸时按内容比例自动补齐另一轴）。SVG 直接写入 `width` / `height` 属性；Canvas 设置 `object-fit: contain` 以及 `contain: size`、`contain-intrinsic-size` 与 `aspect-ratio`，使固有尺寸独立于 DPR 位图分辨率，同时不抢占调用方通过 CSS 设置的 `width` / `height`。
+- **SVG 与 Canvas 尺寸同步**：每次成功提交后，视图内部调用 `@retikz/render/runtime` 的 `calculateDisplaySize(scene.layout, width, height)` 同步宿主尺寸（仅传单轴尺寸时按内容比例自动补齐另一轴）。SVG 直接写入 `width` / `height` 属性；Canvas 设置 `object-fit: contain` 以及 `contain: size`、`contain-intrinsic-size` 与 `aspect-ratio`，使固有尺寸独立于 DPR 位图分辨率，同时不抢占调用方通过 CSS 设置的 `width` / `height`。
 
 ## 复用 `createDomRenderTarget` 对接自定义宿主
 

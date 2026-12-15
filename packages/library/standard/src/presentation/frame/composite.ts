@@ -1,7 +1,7 @@
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { compileFrame } from './pipeline';
 import { FrameSchema } from './schema';
 import type { IRFrame } from './schema';
@@ -10,16 +10,13 @@ import type { IRFrame } from './schema';
 export type InputFrameConfig = Omit<IRFrame, 'namespace' | 'type'>;
 
 /** 画框复合图元的核心能力定义，关联校验模式与布局编译入口 */
-export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMESPACE, 'frame'> = defineComposite<
-  typeof STANDARD_NAMESPACE,
-  'frame',
-  IRFrame
->({
-  namespace: STANDARD_NAMESPACE,
-  type: 'frame',
-  schema: FrameSchema,
-  compile: compileFrame,
-});
+export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMESPACE, typeof StandardType.Frame> =
+  defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Frame, IRFrame>({
+    namespace: STANDARD_NAMESPACE,
+    type: StandardType.Frame,
+    schema: FrameSchema,
+    compile: compileFrame,
+  });
 
 /**
  * 构造持久化的画框复合图元
@@ -28,7 +25,7 @@ export const frameDefinition: CompositeDefinition<IRFrame, typeof STANDARD_NAMES
  */
 export const createFrame = (input: InputFrameConfig): IRFrame => ({
   namespace: STANDARD_NAMESPACE,
-  type: 'frame',
+  type: StandardType.Frame,
   ...input,
 });
 

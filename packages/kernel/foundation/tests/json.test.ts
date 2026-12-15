@@ -1,20 +1,20 @@
 import {
   assertPlainDataContainers,
   cloneAndFreezeJson,
-  jsonStructuralEquals,
+  isJsonStructurallyEqual,
   RetikzError,
   RetikzFoundationError,
   RetikzFoundationErrorCode,
 } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 
-describe('jsonStructuralEquals', () => {
+describe('isJsonStructurallyEqual', () => {
   it('独立于属性插入顺序比较嵌套对象，无需更改输入', () => {
     const left = cloneAndFreezeJson({ filters: [{ field: 'age', value: 18 }], enabled: true });
     const right = cloneAndFreezeJson({ enabled: true, filters: [{ value: 18, field: 'age' }] });
-    expect(jsonStructuralEquals(left, right)).toBe(true);
-    expect(jsonStructuralEquals(right, left)).toBe(true);
-    expect(jsonStructuralEquals(left, left)).toBe(true);
+    expect(isJsonStructurallyEqual(left, right)).toBe(true);
+    expect(isJsonStructurallyEqual(right, left)).toBe(true);
+    expect(isJsonStructurallyEqual(left, left)).toBe(true);
     expect(left.filters[0]).toEqual({ field: 'age', value: 18 });
     expect(right.filters[0]).toEqual({ value: 18, field: 'age' });
   });
@@ -34,12 +34,12 @@ describe('jsonStructuralEquals', () => {
     [false, 0],
     [0, -0],
   ])('区分不同的结构或值：%j 与 %j', (left, right) => {
-    expect(jsonStructuralEquals(left, right)).toBe(false);
-    expect(jsonStructuralEquals(right, left)).toBe(false);
+    expect(isJsonStructurallyEqual(left, right)).toBe(false);
+    expect(isJsonStructurallyEqual(right, left)).toBe(false);
   });
 
   it.each([null, true, false, '', 'value', 0, -0, 1.5, [], {}])('比较相等的 JSON 值：%j', value => {
-    expect(jsonStructuralEquals(value, cloneAndFreezeJson(value))).toBe(true);
+    expect(isJsonStructurallyEqual(value, cloneAndFreezeJson(value))).toBe(true);
   });
 });
 

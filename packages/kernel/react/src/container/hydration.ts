@@ -2,16 +2,22 @@ import type { ElementHandlers, HydrationHandler, HydrationHandlers } from '@reti
 import type { ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
-import { KernelDisplayName, getDisplayName, resolveInputEmbedAdapter, EVENT_PROP_TO_NAME } from '../shared';
+import { KernelDisplayName, getDisplayName, readInputEmbedAdapter, EVENT_PROP_TO_NAME } from '../shared';
 import type { HydrationEventPropName } from '../shared';
 
-/** 从元素属性中提取 `on<Event>` 事件回调并转换为 `ElementHandlers`（无回调时返回空对象） */
-const readElementHandlers = (props: Record<string, unknown>): ElementHandlers => {
-  const handlers: ElementHandlers = {};
+const EVENT_PROP_NAMES = Object.keys(EVENT_PROP_TO_NAME) as Array<HydrationEventPropName>;
 
-  for (const propName of Object.keys(EVENT_PROP_TO_NAME) as Array<HydrationEventPropName>) {
+/** 无事件挂点时共享稳定空映射，避免每次渲染破坏增量渲染配置引用相等性 */
+export const EMPTY_HYDRATION_HANDLERS: HydrationHandlers = Object.freeze({});
+
+/** 从元素属性中提取 `on<Event>` 事件回调；无回调时返回 `undefined` 避免空对象分配 */
+const readElementHandlers = (props: Record<string, unknown>): ElementHandlers | undefined => {
+  let handlers: ElementHandlers | undefined;
+
+  for (const propName of EVENT_PROP_NAMES) {
     const handler = props[propName];
     if (typeof handler === 'function') {
+      handlers ??= {};
       handlers[EVENT_PROP_TO_NAME[propName]] = handler as HydrationHandler;
     }
   }
@@ -23,9 +29,13 @@ const readElementHandlers = (props: Record<string, unknown>): ElementHandlers =>
  * 将元素的 `id` 与事件回调合并进水合注册表
  * @description 带回调但缺少有效非空字符串 `id` 时在开发环境告警并跳过；重复 `id` 会在开发环境告警，合并不同事件并将同一事件交由后声明者覆盖；未绑定任何回调的元素不进入注册表
  */
-const mergeElement = (registry: Map<string, ElementHandlers>, id: unknown, handlers: ElementHandlers): void => {
-  const eventNames = Object.keys(handlers);
-  if (eventNames.length === 0) return;
+const mergeElementHydrationHandlers = (
+  registry: Map<string, ElementHandlers>,
+  props: Record<string, unknown>,
+): void => {
+  const handlers = readElementHandlers(props);
+  if (handlers === undefined) return;
+  const id = props.id;
   if (typeof id !== 'string' || id.length === 0) {
     if (__DEV__) {
       console.warn(
@@ -53,24 +63,23 @@ const mergeElement = (registry: Map<string, ElementHandlers>, id: unknown, handl
  * 从 React DSL 子树收集元素事件回调
  * @description 带 `id` 且声明了 `on<Event>` 的元素会注册为水合事件挂点，`<Scope>` 与普通函数式简写组件会继续递归遍历子元素；带回调但缺少 `id` 时在开发环境告警并跳过，重复 `id` 合并不同事件且同一事件由后声明者覆盖
  */
-const visit = (registry: Map<string, ElementHandlers>, children: ReactNode): void => {
+const visitHydrationChildren = (registry: Map<string, ElementHandlers>, children: ReactNode): void => {
   Children.forEach(children, child => {
     if (!isValidElement(child)) return;
 
     const props = child.props as Record<string, unknown>;
     if (child.type === Fragment) {
-      visit(registry, props.children as ReactNode);
+      visitHydrationChildren(registry, props.children as ReactNode);
       return;
     }
 
-    const handlers = readElementHandlers(props);
-    mergeElement(registry, props.id, handlers);
+    mergeElementHydrationHandlers(registry, props);
     const name = getDisplayName(child);
 
     switch (name) {
       case KernelDisplayName.Scope:
         // Scope 容器递归收集子图元的事件
-        visit(registry, props.children as ReactNode);
+        visitHydrationChildren(registry, props.children as ReactNode);
         return;
       case KernelDisplayName.Node:
       case KernelDisplayName.Draw:
@@ -81,17 +90,23 @@ const visit = (registry: Map<string, ElementHandlers>, children: ReactNode): voi
     }
 
     if (typeof child.type === 'function') {
-      // 可嵌入复合组件自身的 id 与事件回调已由上方 mergeElement 捕获，内部由复合下沉管线管理，不再展开递归
+      // 可嵌入复合组件自身的 id 与事件回调已由上方 mergeElementHydrationHandlers 捕获，内部由复合下沉管线管理，不再展开递归
       // 若组件已标记为可嵌入但缺少 InputEmbedAdapter，解析时会直接抛出异常
-      const adapter = resolveInputEmbedAdapter(child.type);
+      const adapter = readInputEmbedAdapter(child.type);
       if (adapter) return;
 
       // 其余函数式简写或自定义包装组件：同步展开后递归收集带 id 的内核图元
       const expanded = (child.type as (props: unknown) => ReactNode)(props);
-      visit(registry, expanded);
+      visitHydrationChildren(registry, expanded);
     }
   });
 };
+
+/**
+ * 将元素的 `id` 与事件回调合并进水合注册表
+ * @description 带回调但缺少有效非空字符串 `id` 时在开发环境告警并跳过；重复 `id` 会在开发环境告警，合并不同事件并将同一事件交由后声明者覆盖；未绑定任何回调的元素不进入注册表
+ */
+export const collectElementHydrationHandlers = mergeElementHydrationHandlers;
 
 /**
  * 按元素 `id` 收集 React 子树中的水合事件回调
@@ -102,6 +117,6 @@ const visit = (registry: Map<string, ElementHandlers>, children: ReactNode): voi
  */
 export const collectHydrationHandlers = (children: ReactNode): HydrationHandlers => {
   const registry = new Map<string, ElementHandlers>();
-  visit(registry, children);
-  return Object.fromEntries(registry);
+  visitHydrationChildren(registry, children);
+  return registry.size === 0 ? EMPTY_HYDRATION_HANDLERS : Object.fromEntries(registry);
 };

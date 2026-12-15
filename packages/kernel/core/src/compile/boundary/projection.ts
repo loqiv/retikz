@@ -35,6 +35,8 @@ export const projectLayoutWithTransform = <
   layout: TGeometry,
   transform: ComposedScopeTransform,
 ): TGeometry => {
+  // ⚡无变换时直接保留原对象引用，避免克隆布局并维持 BoundaryStore WeakMap 缓存身份
+  if (transform.chain.length === 0) return layout;
   const [x, y] = applyScopeTransform([layout.geometry.rect.x, layout.geometry.rect.y], transform);
   const scaleX = Math.abs(transform.scaleX);
   const scaleY = Math.abs(transform.scaleY);

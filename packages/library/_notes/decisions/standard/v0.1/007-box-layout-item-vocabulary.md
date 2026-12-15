@@ -89,9 +89,9 @@ baseline 只在对应维度具有 Core guide 时成立。具体容器 schema 必
 
 content contribution 的 clamp 顺序固定为：先计算未约束 contribution，再应用作者 min/max，最后在有交集时落入父 range/exact。fixed 不经过 content clamp。fill 选择 finite available 后应用作者 min/max。
 
-共享纯函数 `resolveLayoutAxisSize()` 的输入固定为 `{ axis, policy, proposal, minimumContribution, naturalContribution }`，`axis` 只能是 `x | y`；两个 contribution 必须是有限非负数，即使 fixed/fill 分支不消费也由调用者显式传入。输出为 `{ allocationSize, finiteAvailable? }`：exact 与 finite range 分支返回对应 `finiteAvailable`，intrinsic 与 unbounded range 不包含该字段。`finiteAvailable` 只能来自当前 Core axis proposal 的 `exact.value` 或 finite `range.max`，不得从作者 max、renderer viewport、另一轴或隐式宿主状态推导。Core 仍独立产生父级 `slotSize`，本函数不伪造或覆盖它。
+共享纯函数 `calculateLayoutAxisSize()` 的输入固定为 `{ axis, policy, proposal, minimumContribution, naturalContribution }`，`axis` 只能是 `x | y`；两个 contribution 必须是有限非负数，即使 fixed/fill 分支不消费也由调用者显式传入。输出为 `{ allocationSize, finiteAvailable? }`：exact 与 finite range 分支返回对应 `finiteAvailable`，intrinsic 与 unbounded range 不包含该字段。`finiteAvailable` 只能来自当前 Core axis proposal 的 `exact.value` 或 finite `range.max`，不得从作者 max、renderer viewport、另一轴或隐式宿主状态推导。Core 仍独立产生父级 `slotSize`，本函数不伪造或覆盖它。
 
-无界 fill 由 `resolveLayoutAxisSize()` 抛出稳定的 Standard contract error：`Standard layout fill requires a finite parent allocation on <axis>`。根 layout 在 natural compile 中直接暴露该错误；nested layout 经父级 `layoutChild()` probe 时由 Core 现有 failure isolation 转为 `LayoutChildProbe.Failed`，父级只能丢弃该候选或用 `raise()` 提升，不新增 Standard failure 类型，也不伪造 `LayoutChildFailure`。
+无界 fill 由 `calculateLayoutAxisSize()` 抛出稳定的 Standard contract error：`Standard layout fill requires a finite parent allocation on <axis>`。根 layout 在 natural compile 中直接暴露该错误；nested layout 经父级 `layoutChild()` probe 时由 Core 现有 failure isolation 转为 `LayoutChildProbe.Failed`，父级只能丢弃该候选或用 `raise()` 提升，不新增 Standard failure 类型，也不伪造 `LayoutChildFailure`。
 
 ### Spacing、对齐与 overflow
 

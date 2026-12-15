@@ -1,4 +1,10 @@
-import type { CompiledScope, IRScope, ScopePlacementPreparation, Transform } from '@retikz/core';
+import type {
+  CompiledReferenceGeometry,
+  CompiledScope,
+  IRScope,
+  ScopePlacementPreparation,
+  Transform,
+} from '@retikz/core';
 import {
   compileScope,
   compileScopeRectangleEnvelope,
@@ -11,9 +17,10 @@ import {
 } from '@retikz/core';
 import { formatPropertyPath } from '@retikz/foundation';
 
+import { sceneOutputCapture } from '../../provenance';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath, formatCompileOccurrence } from '../../shared';
-import { createTreePositionContext, resolveStructuralAlignmentGuides, transformAlignmentGuides } from '../_shared';
+import { createTreePositionContext, filterUnambiguousAlignmentGuides, transformAlignmentGuides } from '../_shared';
 import type { TreeOutputState } from '../_shared';
 import { flushPendingPathEmissions } from '../leaf';
 import type { SubtreeCompileRuntime, SubtreeCompileState, SubtreeCompileContext } from '../subtree';
@@ -170,6 +177,7 @@ export const prepareScopeExecution = (
       compositeInput,
       subtreeContext: frame.context.subtreeContext,
       skipGeometries: skipChildGeometries,
+      skipBounds: frame.context.skipBounds,
       paintOnly: paintOnly && 'group',
       collectPaintGeometry: !!paintOnly && (needsEnvelope || frame.context.collectPaintGeometry),
       layout: layoutContext,
@@ -211,20 +219,33 @@ export const prepareScopeExecution = (
         ? scopeTransforms
         : scopeTransforms.slice(0, scopeTransforms.length - preliminaryTransforms.length);
 
-    for (const layout of state.publications) {
+    if (postTransforms.length === 0) {
+      if (state.publications.length > 0) frameState.publications.push(...state.publications);
+    } else if (state.publications.length === 1) {
+      const layout = state.publications[0];
       const projected = projectPublishedReference(layout, transformChains, postTransforms);
       runtime.state.execution.namespaceStack.replacePublishedGeometry(layout, projected);
       frameState.publications.push(projected);
+    } else if (state.publications.length > 1) {
+      const replacements = new Map<CompiledReferenceGeometry, CompiledReferenceGeometry>();
+      for (const layout of state.publications) {
+        const projected = projectPublishedReference(layout, transformChains, postTransforms);
+        replacements.set(layout, projected);
+        frameState.publications.push(projected);
+      }
+      runtime.state.execution.namespaceStack.replacePublishedGeometries(replacements);
     }
 
     frameState.artifacts.push(...state.artifacts);
 
-    for (const pendingPath of state.paths) {
-      pendingPath.scopeChain = runtime.state.execution.scopeTransformComposer.insert(
-        pendingPath.scopeChain,
-        transformChains.length,
-        postTransforms,
-      );
+    if (postTransforms.length > 0) {
+      for (const pendingPath of state.paths) {
+        pendingPath.scopeChain = runtime.state.execution.scopeTransformComposer.insert(
+          pendingPath.scopeChain,
+          transformChains.length,
+          postTransforms,
+        );
+      }
     }
 
     if ((!paintOnly && !frame.context.skipGeometries) || frame.context.collectPaintGeometry)
@@ -235,11 +256,11 @@ export const prepareScopeExecution = (
           ? intrinsicLayout
           : projectLayoutWithTransform(
               intrinsicLayout,
-              runtime.state.execution.scopeTransformComposer.resolve(scopeTransforms),
+              runtime.state.execution.scopeTransformComposer.compose(scopeTransforms),
             );
       const globalEnvelope = projectLayoutWithTransform(
         finalEnvelope,
-        runtime.state.execution.scopeTransformComposer.resolve(transformChains),
+        runtime.state.execution.scopeTransformComposer.compose(transformChains),
       );
       runtime.state.execution.namespaceStack.replaceGeometry(ir.id, globalEnvelope, parentFrameDepth, scopeId);
       frameState.publications.push(globalEnvelope);
@@ -255,21 +276,28 @@ export const prepareScopeExecution = (
       runtime.state.execution.scopeTransformComposer.append(transformChains, scopeTransforms),
     );
 
-    for (const contribution of state.allocations) {
-      if (contribution.skipAllocation === true) continue;
-      frameState.allocations.push({
-        boundsPoints: contribution.boundsPoints.map(point =>
-          runtime.state.execution.scopeTransformComposer.apply(point, scopeTransforms),
-        ),
-        skipAllocation: layoutContext?.skipAllocation,
-      });
+    if (layoutContext?.shouldSkipAllocation !== true && state.allocations.length > 0) {
+      const hasScopeTransforms = scopeTransforms.length > 0;
+      for (const contribution of state.allocations) {
+        if (contribution.shouldSkipAllocation === true) continue;
+        frameState.allocations.push({
+          boundsPoints: hasScopeTransforms
+            ? contribution.boundsPoints.map(point =>
+                runtime.state.execution.scopeTransformComposer.apply(point, scopeTransforms),
+              )
+            : contribution.boundsPoints,
+          shouldSkipAllocation: layoutContext?.shouldSkipAllocation,
+        });
+      }
     }
 
-    const structuralGuides = resolveStructuralAlignmentGuides(state.alignmentGuides);
-    const transformedGuides = transformAlignmentGuides(structuralGuides, scopeTransforms, chain =>
-      runtime.state.execution.scopeTransformComposer.resolve(chain),
-    );
-    if (transformedGuides !== undefined) frameState.alignmentGuides.push(...transformedGuides);
+    if (state.alignmentGuides.length > 0) {
+      const structuralGuides = filterUnambiguousAlignmentGuides(state.alignmentGuides);
+      const transformedGuides = transformAlignmentGuides(structuralGuides, scopeTransforms, chain =>
+        runtime.state.execution.scopeTransformComposer.compose(chain),
+      );
+      if (transformedGuides !== undefined) frameState.alignmentGuides.push(...transformedGuides);
+    }
   };
 
   const dispose = () => {
@@ -280,15 +308,17 @@ export const prepareScopeExecution = (
   };
 
   const publish = () => {
-    const bound = bindScopeOutputAnimations(canon, compiledScope!, state.primitives.length, {
-      ...scopeGeometryContext,
-      layouts: state.geometries,
-      resolvedClipPath: preResolvedClipPath,
-      registerClip: runtime.state.workspace.clipRegistry.register,
-      registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
-    });
-    compiledScope = bound.compiled;
-    for (const warning of bound.diagnostics) runtime.state.workspace.diagnosticCollector.collect(warning);
+    if (canon.animations.length > 0 || (compiledScope!.emit.overall.animations?.length ?? 0) > 0) {
+      const bound = bindScopeOutputAnimations(canon, compiledScope!, state.primitives.length, {
+        ...scopeGeometryContext,
+        layouts: state.geometries,
+        resolvedClipPath: preResolvedClipPath,
+        registerClip: runtime.state.workspace.clipRegistry.register,
+        registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
+      });
+      compiledScope = bound.compiled;
+      for (const warning of bound.diagnostics) runtime.state.workspace.diagnosticCollector.collect(warning);
+    }
     const clipRef = emitScopeGroup(runtime, output, compiledScope, {
       scopePrimitives: state.primitives,
       paintOnly: paintOnly === true ? true : undefined,
@@ -298,12 +328,16 @@ export const prepareScopeExecution = (
       ...(semanticOwner === undefined ? {} : { semanticOwner }),
     });
 
-    if (paintOnly) return;
+    if (paintOnly || frame.context.skipBounds || state.bounds.length === 0) return;
+    if (clipRef === undefined && scopeTransforms.length === 0 && !state.bounds.some(item => item.isDecoration)) {
+      frameState.bounds.push(...state.bounds);
+      return;
+    }
     frameState.bounds.push(
       ...projectScopeOutputBounds(
         state.bounds,
         { type: 'group', transforms: scopeTransforms, ...(clipRef === undefined ? {} : { clipRef }) },
-        { paints: [], clips: runtime.state.workspace.clipRegistry.getResources() },
+        { paints: [], clips: clipRef === undefined ? [] : runtime.state.workspace.clipRegistry.getResources() },
       ),
     );
   };
@@ -329,12 +363,19 @@ export const prepareScopeExecution = (
 };
 
 /** 完整构建按语义顺序执行 Scope，增量更新将实际阶段操作交给驱动 */
-const compileScopeTree = (...args: Parameters<typeof prepareScopeExecution>): void => {
-  const [runtime, output, , ir, , frame, options] = args;
-  const occurrence = options?.generatedOccurrence;
+const compileScopeTree = (
+  runtime: CompileRuntime,
+  output: TreeOutputState,
+  host: ScopeVisitHost,
+  ir: IRScope,
+  index: number,
+  frame: SubtreeCompileRuntime,
+  options: ScopeExecutionOptions = {},
+): void => {
+  const occurrence = options.generatedOccurrence;
   const warnings = runtime.state.workspace.diagnosticCollector.warnings;
   const start = warnings.length;
-  const steps = prepareScopeExecution(...args);
+  const steps = prepareScopeExecution(runtime, output, host, ir, index, frame, options);
   try {
     steps.children();
     // 子项已处理，此处复用的是 Scope 自身的编译阶段，而非整块输出
@@ -360,12 +401,25 @@ const compileScopeTree = (...args: Parameters<typeof prepareScopeExecution>): vo
 };
 
 /** 仅对输出阶段独立、已闭合的基础子树尝试整块复用 */
-export const visitScope = (...args: Parameters<typeof prepareScopeExecution>): void => {
-  const [runtime, output, host, ir, index, frame, options] = args;
-  const occurrence = options?.generatedOccurrence;
+export const visitScope = (
+  runtime: CompileRuntime,
+  output: TreeOutputState,
+  host: ScopeVisitHost,
+  ir: IRScope,
+  index: number,
+  frame: SubtreeCompileRuntime,
+  options: ScopeExecutionOptions = {},
+): void => {
+  const occurrence = options.generatedOccurrence;
   const dispatcher = output.compositeDispatcher;
-  if (!dispatcher?.block || !occurrence || options.captureScopeTargets || runtime.state.execution.provenanceTracker) {
-    compileScopeTree(...args);
+  const tracker = runtime.state.execution.provenanceTracker;
+  if (
+    !dispatcher?.block ||
+    !occurrence ||
+    options.captureScopeTargets ||
+    (tracker !== undefined && !tracker[sceneOutputCapture]?.capture)
+  ) {
+    compileScopeTree(runtime, output, host, ir, index, frame, options);
     return;
   }
   const blockStage =
@@ -374,7 +428,7 @@ export const visitScope = (...args: Parameters<typeof prepareScopeExecution>): v
       ? { input: [ir], layouts: [] }
       : undefined);
   if (!blockStage) {
-    compileScopeTree(...args);
+    compileScopeTree(runtime, output, host, ir, index, frame, options);
     return;
   }
   dispatcher.block(runtime, output, frame, occurrence, blockStage.input, blockStage.layouts, local =>

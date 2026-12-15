@@ -1,5 +1,5 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
-import { resolveFieldPath } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 
 import { defineLabelChannel } from '../../../src/contract';
@@ -333,7 +333,7 @@ describe('标签依赖关系和目标契约', () => {
       channel: 'label.emphasis',
       hosts: ['node'],
       resolve: (_context, binding) => ({
-        resolver: row => resolveFieldPath(row, typeof binding === 'string' ? binding : binding.field) === 'high',
+        resolver: row => readFieldPath(row, typeof binding === 'string' ? binding : binding.field) === 'high',
       }),
       deliver: (label, value) => {
         label.font = { ...label.font, weight: value ? 'bold' : 'normal' };

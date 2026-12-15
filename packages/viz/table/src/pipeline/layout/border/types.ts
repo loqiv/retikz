@@ -103,6 +103,16 @@ export type CompiledTableBorderAtom = Readonly<
   }
 >;
 
+/** 合并边框线段中保留的单个原子边段溯源记录 */
+export type TableBorderEdgeAtom = Readonly<{
+  /** 原子边段的规范键 */
+  key: string;
+  /** 原子边段选中的胜出候选 */
+  winner: TableBorderContribution;
+  /** 按规范顺序排列的全部候选贡献 */
+  contributors: ReadonlyArray<TableBorderContribution>;
+}>;
+
 /** 供下沉阶段消费的合并后可见边框线段 */
 export type TableBorderEdge = Readonly<{
   /** 合并后边段的规范键 */
@@ -116,16 +126,7 @@ export type TableBorderEdge = Readonly<{
   /** 最终输出的完整线条样式 */
   style: TableBorderLine;
   /** 按规范顺序保留的逐原子边段溯源记录 */
-  atoms: ReadonlyArray<
-    Readonly<{
-      /** 原子边段的规范键 */
-      key: string;
-      /** 原子边段选中的胜出候选 */
-      winner: TableBorderContribution;
-      /** 按规范顺序排列的全部候选贡献 */
-      contributors: ReadonlyArray<TableBorderContribution>;
-    }>
-  >;
+  atoms: ReadonlyArray<TableBorderEdgeAtom>;
 }>;
 
 /** 完整的表格边框图纯数据结果 */

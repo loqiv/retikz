@@ -1,7 +1,14 @@
 import type { TextMeasurer } from '@retikz/core';
+import type { ValueOf } from '@retikz/foundation';
+
+/** 文本度量后端标识常量 */
+export const TextMeasurerKind = {
+  Canvas: 'canvas',
+  Fallback: 'fallback',
+} as const;
 
 /** 当前生效的文本度量后端标识 */
-export type TextMeasurerKind = 'canvas' | 'fallback';
+export type TextMeasurerKind = ValueOf<typeof TextMeasurerKind>;
 
 /** 跨编译共享原生 Canvas 上下文；缺失原生绑定时降级为估算度量以保持 SVG 可用 */
 const loadCanvasMeasurer = async (): Promise<TextMeasurer | undefined> => {

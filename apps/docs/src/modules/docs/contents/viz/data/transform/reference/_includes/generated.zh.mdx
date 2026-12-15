@@ -2,7 +2,7 @@
 
 ## 变换声明
 
-#### <ApiSourceLink label={"IRDataTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={43}>IRDataTransform</ApiSourceLink> / <ApiSourceLink label={"TransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={538}>TransformSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataTransform"} path={"packages/viz/data/src/transform/types.ts"} startLine={43}>IRDataTransform</ApiSourceLink> / <ApiSourceLink label={"TransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={521}>TransformSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -31,7 +31,7 @@ export type IRDataTransform = ZodInfer<typeof TransformSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataTransformDeclaration"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={21}>IRDataTransformDeclaration</ApiSourceLink> / <ApiSourceLink label={"DataTransformDeclarationSchema"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={14}>DataTransformDeclarationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataTransformDeclaration"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={23}>IRDataTransformDeclaration</ApiSourceLink> / <ApiSourceLink label={"DataTransformDeclarationSchema"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={14}>DataTransformDeclarationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -71,7 +71,7 @@ export type IRDataTransformDeclaration = ZodInfer<typeof DataTransformDeclaratio
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ExternalTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={528}>ExternalTransformSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ExternalTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={511}>ExternalTransformSchema</ApiSourceLink>
 
 这里检查 JSON 形态。注册的 Definition 还会用自己的 paramsSchema 校验精确参数。
 
@@ -86,9 +86,9 @@ export type IRDataTransformDeclaration = ZodInfer<typeof DataTransformDeclaratio
 
 ## 变换定义与实现
 
-#### <ApiSourceLink label={"TransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={152}>TransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"TransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={149}>TransformDefinition</ApiSourceLink>
 
-definition 是运行时对象，不进入 JSON IR；IR 只保存 `{ kind, params }` 形态的 IRDataTransform
+描述参数校验、输入输出字段与统计依赖；定义对象仅在运行时注册使用，JSON IR 只保存 `{ kind, params }` 形态的 `IRDataTransform`
 
 <DocTabs defaultValue="members">
 
@@ -96,15 +96,15 @@ definition 是运行时对象，不进入 JSON IR；IR 只保存 `{ kind, params
 
 <ApiTable>
 
-| 成员                | 类型                                                                                           | 默认值 | 说明                                                                                 |
-| ------------------- | ---------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
-| `TTransform` (泛型) | `extends IRDataTransform = IRDataTransform`                                                    | —      | schema 校验后用于字段分析、依赖声明和执行的数据变换类型                              |
-| `dependencies?`     | `(operation: TTransform, context: TransformSemanticContext) => Array<DataTransformDependency>` | —      | 当前 operation 的全部精确统计依赖                                                    |
-| `inputFields?`      | `(operation: TTransform, context: TransformSemanticContext) => Array<string>`                  | —      | 该 transform 消费的源字段名；参与 data.model strict 校验                             |
-| `outputModel`       | `(operation: TTransform, context: TransformSemanticContext) => DataTransformOutputModel`       | —      | 完整字段影响；没有类型证据的输出只声明字段名                                         |
-| `schedule?`         | `DataTransformSchedule`                                                                        | —      | 允许上层宿主闭合调度该Definition的固定描述                                           |
-| `schema`            | `ZodType<TTransform>`                                                                          | —      | 完整 transform operation schema；必须含非空 z.literal('kind') 供 registry 提取注册键 |
-| `assert?`           | `(operation: TTransform, context: TransformSemanticContext) => void`                           | —      | 模型和参数的领域不变量                                                               |
+| 成员                | 类型                                                                                           | 默认值 | 说明                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------- |
+| `TTransform` (泛型) | `extends IRDataTransform = IRDataTransform`                                                    | —      | schema 校验后用于字段分析、依赖声明和执行的数据变换类型               |
+| `assert?`           | `(operation: TTransform, context: TransformSemanticContext) => void`                           | —      | 校验字段模型与参数之间的领域约束，不满足时抛出 `RetikzDataError`      |
+| `dependencies?`     | `(operation: TTransform, context: TransformSemanticContext) => Array<DataTransformDependency>` | —      | 声明当前操作间接依赖的归约、行选择或回归算子                          |
+| `inputFields?`      | `(operation: TTransform, context: TransformSemanticContext) => Array<string>`                  | —      | 声明该变换读取的输入字段名，参与严格模型校验                          |
+| `outputModel`       | `(operation: TTransform, context: TransformSemanticContext) => DataTransformOutputModel`       | —      | 声明该变换对字段模型的完整影响；无确定类型证据的输出可省略字段 `type` |
+| `schedule?`         | `DataTransformSchedule`                                                                        | —      | 可选调度元信息，供上层宿主自动排序变换阶段                            |
+| `schema`            | `ZodType<TTransform>`                                                                          | —      | 完整变换操作 schema，必须包含非空 `kind` 字面量作为注册键             |
 
 </ApiTable>
 
@@ -127,7 +127,9 @@ export type TransformDefinition<TTransform extends IRDataTransform = IRDataTrans
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={172}>InputTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"InputTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={170}>InputTransformDefinition</ApiSourceLink>
+
+只需提供 `kind` 与参数 `paramsSchema`，完整 `{ kind, params }` schema 会由统一工厂自动组装
 
 <DocTabs defaultValue="members">
 
@@ -140,12 +142,12 @@ export type TransformDefinition<TTransform extends IRDataTransform = IRDataTrans
 
 <ApiTable>
 
-| 成员                   | 类型                                                                    | 默认值 | 说明                                               |
-| ---------------------- | ----------------------------------------------------------------------- | ------ | -------------------------------------------------- |
-| `TKind` (泛型)         | `extends string`                                                        | —      | 变换操作的固定注册名称                             |
-| `TParamsSchema` (泛型) | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>` | —      | 参数对象的输入与解析契约，决定回调中 params 的类型 |
-| `kind`                 | `TKind`                                                                 | —      | 变换注册名称                                       |
-| `paramsSchema`         | `TParamsSchema`                                                         | —      | 具体参数的持久化契约，保留默认值及跨字段约束       |
+| 成员                   | 类型                                                                    | 默认值 | 说明                                                 |
+| ---------------------- | ----------------------------------------------------------------------- | ------ | ---------------------------------------------------- |
+| `TKind` (泛型)         | `extends string`                                                        | —      | 变换操作的固定注册名称                               |
+| `TParamsSchema` (泛型) | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>` | —      | 参数对象的输入与解析契约，决定回调中 `params` 的类型 |
+| `kind`                 | `TKind`                                                                 | —      | 变换注册名称                                         |
+| `paramsSchema`         | `TParamsSchema`                                                         | —      | 变换参数的持久化 schema，可包含默认值及跨字段约束    |
 
 </ApiTable>
 
@@ -173,9 +175,9 @@ export type InputTransformDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={203}>AnyTransformDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyTransformDefinition"} path={"packages/viz/data/src/transform/contract.ts"} startLine={216}>AnyTransformDefinition</ApiSourceLink>
 
-registry 需要存放不同 operation 泛型的 definition；真正调用前必须用对应 schema parse 收窄
+调用语义回调前必须先用对应 `schema` 解析操作参数
 
 <DocTabs defaultValue="members">
 
@@ -183,14 +185,14 @@ registry 需要存放不同 operation 泛型的 definition；真正调用前必�
 
 <ApiTable>
 
-| 成员            | 类型                                                                                                                       | 默认值 | 说明                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------- |
-| `dependencies?` | `(operation: never, context: TransformSemanticContext) => Array<DataTransformDependency>`                                  | —      | 完整统计依赖                                                                    |
-| `inputFields?`  | `(operation: never, context: TransformSemanticContext) => Array<string>`                                                   | —      | 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation             |
-| `outputModel`   | `(operation: never, context: TransformSemanticContext) => DataTransformOutputModel`                                        | —      | 内部宽类型占位；真正调用前必须用该definition.schema解析operation                |
-| `schedule?`     | `Readonly<{ phase: DataTransformPhase; bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; }>` | —      | 允许上层宿主闭合调度该Definition的固定描述                                      |
-| `schema`        | `ZodType<IRDataTransform>`                                                                                                 | —      | 不同 definition 的 schema 泛型不同，registry 只关心能从中提取 kind 并执行 parse |
-| `assert?`       | `(operation: never, context: TransformSemanticContext) => void`                                                            | —      | 解析完成后的领域不变量                                                          |
+| 成员            | 类型                                                                                                                       | 默认值 | 说明                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
+| `assert?`       | `(operation: never, context: TransformSemanticContext) => void`                                                            | —      | 校验字段模型与参数的领域约束；调用前须用 `schema` 解析参数 |
+| `dependencies?` | `(operation: never, context: TransformSemanticContext) => Array<DataTransformDependency>`                                  | —      | 声明间接统计依赖；调用前须用 `schema` 解析参数             |
+| `inputFields?`  | `(operation: never, context: TransformSemanticContext) => Array<string>`                                                   | —      | 声明读取的输入字段；调用前须用 `schema` 解析参数           |
+| `outputModel`   | `(operation: never, context: TransformSemanticContext) => DataTransformOutputModel`                                        | —      | 声明对字段模型的完整影响；调用前须用 `schema` 解析参数     |
+| `schedule?`     | `Readonly<{ phase: DataTransformPhase; bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; }>` | —      | 可选调度元信息，供上层宿主自动排序变换阶段                 |
+| `schema`        | `ZodType<IRDataTransform>`                                                                                                 | —      | 用于提取 `kind` 并解析变换参数的 schema                    |
 
 </ApiTable>
 
@@ -215,7 +217,7 @@ export type AnyTransformDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TransformSemanticContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={136}>TransformSemanticContext</ApiSourceLink>
+#### <ApiSourceLink label={"TransformSemanticContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={133}>TransformSemanticContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -223,12 +225,12 @@ export type AnyTransformDefinition = Omit<
 
 <ApiTable>
 
-| 成员                                  | 类型                                                  | 默认值 | 说明                   |
-| ------------------------------------- | ----------------------------------------------------- | ------ | ---------------------- |
-| `readonly model`                      | `FieldModel`                                          | —      | 当前阶段的完整字段模型 |
-| `readonly regressionRegistry?`        | `ReadonlyMap<string, AnyRegressionDefinition>`        | —      | 拟合语义 registry      |
-| `readonly rowSelectorRegistry?`       | `ReadonlyMap<string, AnyRowSelectorDefinition>`       | —      | 选择语义 registry      |
-| `readonly statisticsReducerRegistry?` | `ReadonlyMap<string, AnyStatisticsReducerDefinition>` | —      | 统计语义 registry      |
+| 成员                                  | 类型                                                  | 默认值 | 说明                       |
+| ------------------------------------- | ----------------------------------------------------- | ------ | -------------------------- |
+| `readonly model`                      | `FieldModel`                                          | —      | 当前阶段可见的完整字段模型 |
+| `readonly regressionRegistry?`        | `ReadonlyMap<string, AnyRegressionDefinition>`        | —      | 回归方法语义定义注册表     |
+| `readonly rowSelectorRegistry?`       | `ReadonlyMap<string, AnyRowSelectorDefinition>`       | —      | 行选择器语义定义注册表     |
+| `readonly statisticsReducerRegistry?` | `ReadonlyMap<string, AnyStatisticsReducerDefinition>` | —      | 统计归约语义定义注册表     |
 
 </ApiTable>
 
@@ -249,7 +251,7 @@ export type TransformSemanticContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={224}>TransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"TransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={237}>TransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -261,8 +263,8 @@ export type TransformSemanticContext = Readonly<{
 | --------------------- | ----------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------- |
 | `TTransform` (泛型)   | `extends IRDataTransform = IRDataTransform`                                                                 | —      | schema 校验后用于字段分析、依赖声明和执行的数据变换类型 |
 | `TResult` (泛型)      | `extends Array<DataRecord> \| Promise<Array<DataRecord>> = Array<DataRecord> \| Promise<Array<DataRecord>>` | —      | 变换计算返回的数据行数组或其 Promise 类型               |
-| `readonly apply`      | `(rows: Array<DataRecord>, operation: TTransform, context: TransformContext) => TResult`                    | —      | 计算规范行，不修改声明                                  |
-| `readonly definition` | `TransformDefinition<TTransform>`                                                                           | —      | 计算遵守的语义身份                                      |
+| `readonly apply`      | `(rows: Array<DataRecord>, operation: TTransform, context: TransformContext) => TResult`                    | —      | 对规范化数据行执行变换，不修改操作声明对象              |
+| `readonly definition` | `TransformDefinition<TTransform>`                                                                           | —      | 关联的变换语义定义                                      |
 
 </ApiTable>
 
@@ -284,7 +286,7 @@ export type TransformImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={249}>AnyTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={262}>AnyTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -292,10 +294,10 @@ export type TransformImplementation<
 
 <ApiTable>
 
-| 成员                  | 类型                                                                                                                        | 默认值 | 说明                                  |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------- |
-| `readonly apply`      | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord> \| Promise<Array<DataRecord>>` | —      | 精确解析后才能调用的计算入口          |
-| `readonly definition` | `AnyTransformDefinition`                                                                                                    | —      | 本次 registry 中相同的语义 Definition |
+| 成员                  | 类型                                                                                                                        | 默认值 | 说明                     |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------ |
+| `readonly apply`      | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord> \| Promise<Array<DataRecord>>` | —      | 对已解析参数执行变换计算 |
+| `readonly definition` | `AnyTransformDefinition`                                                                                                    | —      | 关联的变换语义定义       |
 
 </ApiTable>
 
@@ -318,7 +320,7 @@ export type AnyTransformImplementation = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnySynchronousTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={261}>AnySynchronousTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnySynchronousTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={274}>AnySynchronousTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -326,10 +328,10 @@ export type AnyTransformImplementation = Readonly<{
 
 <ApiTable>
 
-| 成员                  | 类型                                                                                          | 默认值 | 说明                                  |
-| --------------------- | --------------------------------------------------------------------------------------------- | ------ | ------------------------------------- |
-| `readonly apply`      | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>` | —      | 同步计算，不探测或启动异步任务        |
-| `readonly definition` | `AnyTransformDefinition`                                                                      | —      | 本次 registry 中相同的语义 Definition |
+| 成员                  | 类型                                                                                          | 默认值 | 说明                             |
+| --------------------- | --------------------------------------------------------------------------------------------- | ------ | -------------------------------- |
+| `readonly apply`      | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>` | —      | 同步执行变换计算，不返回 Promise |
+| `readonly definition` | `AnyTransformDefinition`                                                                      | —      | 关联的变换语义定义               |
 
 </ApiTable>
 
@@ -348,11 +350,9 @@ export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformIm
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TransformContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={108}>TransformContext</ApiSourceLink>
+#### <ApiSourceLink label={"TransformContext"} path={"packages/viz/data/src/transform/contract.ts"} startLine={105}>TransformContext</ApiSourceLink>
 
-自定义 transform 用它读取 / 写入数据来源标记：保行数 transform 通常透传行对象即可保留 sourceIndex；
-改行数 transform 若输出行代表一组源行，必须用 groupProvenance 给输出行挂 sourceIndices，避免 locator / datum meta 丢失组级来源；
-生成行没有源行时可自然降级
+提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
 
 <DocTabs defaultValue="members">
 
@@ -360,20 +360,20 @@ export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformIm
 
 <ApiTable>
 
-| 成员                                       | 类型                                                                 | 默认值 | 说明                                                                    |
-| ------------------------------------------ | -------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------- |
-| `groupProvenance`                          | `(out: DataRecord, members: Array<DataRecord>) => DataRecord`        | —      | 给一个改行数输出行打组级源序标记；成员行无标记时原样返回                |
-| `lineage?`                                 | `DataLineageRecorder`                                                | —      | data lineage recorder；缺省时不记录 transform / reducer / selector 事件 |
-| `readSourceIndex`                          | `(row: DataRecord) => number \| undefined`                           | —      | 读单行源序标记；未开启 provenance 或行未打标记时返回 undefined          |
-| `readSourceIndices`                        | `(row: DataRecord) => Array<number> \| undefined`                    | —      | 读组级源序标记；bin / summarize 或自定义改行数 transform 输出行可能携带 |
-| `regressionDependencies?`                  | `ReadonlyArray<RegressionDependency>`                                | —      | 当前阶段已精确解析的拟合依赖                                            |
-| `regressionImplementationRegistry?`        | `ReadonlyMap<string, AnySynchronousRegressionImplementation>`        | —      | 本次同步拟合实现                                                        |
-| `regressionRegistry?`                      | `ReadonlyMap<string, AnyRegressionDefinition>`                       | —      | 当前运行的拟合方法 registry                                             |
-| `rowSelectorImplementationRegistry?`       | `ReadonlyMap<string, AnySynchronousRowSelectorImplementation>`       | —      | 本次同步选择实现                                                        |
-| `rowSelectorRegistry?`                     | `ReadonlyMap<string, AnyRowSelectorDefinition>`                      | —      | row selector registry；缺省时使用内置 selector                          |
-| `statisticsReducerImplementationRegistry?` | `ReadonlyMap<string, AnySynchronousStatisticsReducerImplementation>` | —      | 本次同步统计实现                                                        |
-| `statisticsReducerRegistry?`               | `ReadonlyMap<string, AnyStatisticsReducerDefinition>`                | —      | 统计 reducer registry；缺省时使用内置 reducer                           |
-| `transformImplementationRegistry?`         | `ReadonlyMap<string, AnySynchronousTransformImplementation>`         | —      | 本次明确注册的同步 transform 计算实现                                   |
+| 成员                                       | 类型                                                                 | 默认值 | 说明                                                               |
+| ------------------------------------------ | -------------------------------------------------------------------- | ------ | ------------------------------------------------------------------ |
+| `groupProvenance`                          | `(out: DataRecord, members: Array<DataRecord>) => DataRecord`        | —      | 为改行数变换的输出行挂载组级来源下标；成员行均无标记时原样返回     |
+| `lineage?`                                 | `DataLineageRecorder`                                                | —      | 数据血缘记录器；省略时不记录变换、归约或选择事件                   |
+| `readSourceIndex`                          | `(row: DataRecord) => number \| undefined`                           | —      | 读取单行来源下标；未开启来源追踪或该行未打标记时返回 `undefined`   |
+| `readSourceIndices`                        | `(row: DataRecord) => Array<number> \| undefined`                    | —      | 读取组级来源下标集合；分箱、汇总或自定义改行数变换的输出行可能携带 |
+| `regressionDependencies?`                  | `ReadonlyArray<RegressionDependency>`                                | —      | 当前阶段已解析好的回归依赖列表                                     |
+| `regressionImplementationRegistry?`        | `ReadonlyMap<string, AnySynchronousRegressionImplementation>`        | —      | 本次运行的同步回归实现注册表                                       |
+| `regressionRegistry?`                      | `ReadonlyMap<string, AnyRegressionDefinition>`                       | —      | 本次运行的回归方法定义注册表                                       |
+| `rowSelectorImplementationRegistry?`       | `ReadonlyMap<string, AnySynchronousRowSelectorImplementation>`       | —      | 本次运行的同步行选择器实现注册表                                   |
+| `rowSelectorRegistry?`                     | `ReadonlyMap<string, AnyRowSelectorDefinition>`                      | —      | 行选择器定义注册表；省略时使用内置选择器定义                       |
+| `statisticsReducerImplementationRegistry?` | `ReadonlyMap<string, AnySynchronousStatisticsReducerImplementation>` | —      | 本次运行的同步统计归约实现注册表                                   |
+| `statisticsReducerRegistry?`               | `ReadonlyMap<string, AnyStatisticsReducerDefinition>`                | —      | 统计归约定义注册表；省略时使用内置归约定义                         |
+| `transformImplementationRegistry?`         | `ReadonlyMap<string, AnySynchronousTransformImplementation>`         | —      | 本次运行的同步变换计算实现注册表                                   |
 
 </ApiTable>
 
@@ -412,7 +412,7 @@ export const DEFAULT_TRANSFORM_CONTEXT: Readonly<TransformContext> = Object.free
 });
 ```
 
-#### <ApiSourceLink label={"defineTransform"} path={"packages/viz/data/src/transform/contract.ts"} startLine={189}>defineTransform</ApiSourceLink>
+#### <ApiSourceLink label={"defineTransform"} path={"packages/viz/data/src/transform/contract.ts"} startLine={202}>defineTransform</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -420,14 +420,31 @@ export const DEFAULT_TRANSFORM_CONTEXT: Readonly<TransformContext> = Object.free
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称            | 类型 / 签名                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 说明                                               |
-| ------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| 泛型   | `TKind`         | `extends string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 变换操作的固定注册名称                             |
-|        | `TParamsSchema` | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 参数对象的输入与解析契约，决定回调中 params 的类型 |
-| 参数   | `def`           | `InputTransformDefinition<TKind, TParamsSchema>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 名称、参数 schema 与字段语义；不会自动注册         |
-| 返回值 | —               | `{ dependencies?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<DataTransformDependency>; inputFields?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<string>; outputModel: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => DataTransformOutputModel; schedule?: Readonly<{ bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; phase: DataTransformPhase }>; schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict>; assert?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void }` | 由统一工厂组装完整操作 schema 的语义定义           |
+| 类别   | 名称            | 类型 / 签名                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | 说明                                                 |
+| ------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| 泛型   | `TKind`         | `extends string`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 变换操作的固定注册名称                               |
+|        | `TParamsSchema` | `extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 参数对象的输入与解析契约，决定回调中 `params` 的类型 |
+| 参数   | `definition`    | `InputTransformDefinition<TKind, TParamsSchema>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | 名称、参数 schema 与字段语义回调；不会自动注册       |
+| 返回值 | —               | `{ assert?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void; dependencies?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<DataTransformDependency>; inputFields?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => Array<string>; outputModel: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => DataTransformOutputModel; schedule?: Readonly<{ bindingClass: DataTransformBindingClass; fieldEffect: DataTransformFieldEffect; phase: DataTransformPhase }>; schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict> }` | 带完整操作 schema 的 `TransformDefinition`           |
 
 </ApiTable>
+
+**用法**
+
+```ts
+import { z } from 'zod';
+import { defineTransform, FieldMeasurementType } from '@retikz/data';
+
+const doubleField = defineTransform({
+  kind: 'double',
+  paramsSchema: z.strictObject({ field: z.string(), as: z.string() }),
+  inputFields: op => [op.params.field],
+  outputModel: op => ({
+    kind: 'preserve',
+    outputs: [{ field: op.params.as, type: FieldMeasurementType.Continuous }],
+  }),
+});
+```
 
 </DocTab>
 
@@ -442,8 +459,9 @@ export declare const defineTransform: <
     $ZodTypeInternals<Record<string, JsonValue>, Record<string, JsonValue>>
   >,
 >(
-  def: InputTransformDefinition<TKind, TParamsSchema>,
+  definition: InputTransformDefinition<TKind, TParamsSchema>,
 ) => {
+  assert?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void;
   dependencies?: (
     operation: { kind: TKind; params: output<TParamsSchema> },
     context: TransformSemanticContext,
@@ -462,7 +480,6 @@ export declare const defineTransform: <
     phase: DataTransformPhase;
   }>;
   schema: ZodObject<{ kind: ZodLiteral<TKind>; params: TParamsSchema }, $strict>;
-  assert?: (operation: { kind: TKind; params: output<TParamsSchema> }, context: TransformSemanticContext) => void;
 };
 ```
 
@@ -470,7 +487,7 @@ export declare const defineTransform: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={241}>defineTransformImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineTransformImplementation"} path={"packages/viz/data/src/transform/contract.ts"} startLine={254}>defineTransformImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -482,8 +499,8 @@ export declare const defineTransform: <
 | ------ | ---------------- | --------------------------------------------------------- | ------------------------------------------------------- |
 | 泛型   | `TTransform`     | `extends IRDataTransform`                                 | schema 校验后用于字段分析、依赖声明和执行的数据变换类型 |
 |        | `TResult`        | `extends Array<DataRecord> \| Promise<Array<DataRecord>>` | 变换计算返回的数据行数组或其 Promise 类型               |
-| 参数   | `implementation` | `TransformImplementation<TTransform, TResult>`            | 具备精确参数关联的定义或实现；不会自动注册              |
-| 返回值 | —                | `TransformImplementation<TTransform, TResult>`            | 原样返回传入对象，保留泛型关联                          |
+| 参数   | `implementation` | `TransformImplementation<TTransform, TResult>`            | 变换计算实现；不会自动注册                              |
+| 返回值 | —                | `TransformImplementation<TTransform, TResult>`            | 原样返回传入的实现对象                                  |
 
 </ApiTable>
 
@@ -504,9 +521,9 @@ export declare const defineTransformImplementation: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"extractTransformKind"} path={"packages/viz/data/src/transform/contract.ts"} startLine={274}>extractTransformKind</ApiSourceLink>
+#### <ApiSourceLink label={"extractTransformKind"} path={"packages/viz/data/src/transform/contract.ts"} startLine={287}>extractTransformKind</ApiSourceLink>
 
-definition schema 必须是包含 `kind: z.literal('<transform-kind>')` 的 ZodObject；该 literal 值就是 registry 唯一键
+schema 必须是对象，且 `kind` 字段必须声明为非空字符串字面量
 
 <DocTabs defaultValue="members">
 
@@ -514,11 +531,11 @@ definition schema 必须是包含 `kind: z.literal('<transform-kind>')` 的 ZodO
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称     | 类型 / 签名 | 说明                                               |
-| ------ | -------- | ----------- | -------------------------------------------------- |
-| 参数   | `schema` | `ZodType`   | 注册定义的对象 schema，kind 必须是非空字符串字面量 |
-| 返回值 | —        | `string`    | kind 字面量的字符串值                              |
-| 错误   | —        | —           | schema 不是对象或 kind 不是有效字面量              |
+| 类别   | 名称     | 类型 / 签名 | 说明                                              |
+| ------ | -------- | ----------- | ------------------------------------------------- |
+| 参数   | `schema` | `ZodType`   | 变换定义的对象 schema                             |
+| 返回值 | —        | `string`    | `kind` 字面量对应的字符串值                       |
+| 错误   | —        | —           | `schema` 不是对象，或 `kind` 不是非空字符串字面量 |
 
 </ApiTable>
 
@@ -534,9 +551,7 @@ export declare const extractTransformKind: (schema: ZodType) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveTransformRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={515}>resolveTransformRegistry</ApiSourceLink>
-
-内置 transform 总是先注册；用户自定义 definition 不能覆盖内置 kind，也不能彼此重复
+#### <ApiSourceLink label={"resolveTransformRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={471}>resolveTransformRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -544,11 +559,11 @@ export declare const extractTransformKind: (schema: ZodType) => string;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                             | 说明                                 |
-| ------ | --------- | --------------------------------------- | ------------------------------------ |
-| 参数   | `custom?` | `ReadonlyArray<AnyTransformDefinition>` | 自定义语义定义；省略时仅注册内置定义 |
-| 返回值 | —         | `Map<string, AnyTransformDefinition>`   | 每次调用独立创建的名称到定义映射     |
-| 错误   | —         | —                                       | 注册名称重复或定义的 kind 不符合要求 |
+| 类别   | 名称      | 类型 / 签名                             | 说明                                           |
+| ------ | --------- | --------------------------------------- | ---------------------------------------------- |
+| 参数   | `custom?` | `ReadonlyArray<AnyTransformDefinition>` | 自定义变换定义列表；省略时仅包含内置定义       |
+| 返回值 | —         | `Map<string, AnyTransformDefinition>`   | 每次调用独立创建的名称到定义映射               |
+| 错误   | —         | —                                       | 变换名称重复或 schema 的 `kind` 字段不符合要求 |
 
 </ApiTable>
 
@@ -566,7 +581,7 @@ export declare const resolveTransformRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveTransformImplementationRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={557}>resolveTransformImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveTransformImplementationRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={560}>resolveTransformImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -574,13 +589,13 @@ export declare const resolveTransformRegistry: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称              | 类型 / 签名                                                                  | 说明                                                 |
-| ------ | ----------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 泛型   | `TImplementation` | `extends AnyTransformImplementation = AnySynchronousTransformImplementation` | 自定义变换实现类型，默认限定同步数据行数组结果       |
-| 参数   | `definitions?`    | `ReadonlyMap<string, AnyTransformDefinition>`                                | 已注册的语义定义；省略时使用内置定义注册表           |
-|        | `custom?`         | `ReadonlyArray<TImplementation>`                                             | 自定义计算实现；省略时仅注册内置实现                 |
-| 返回值 | —                 | `Map<string, TImplementation \| AnySynchronousTransformImplementation>`      | 名称到计算实现的映射，保留同步与异步结果类型         |
-| 错误   | —                 | —                                                                            | 实现重复、对应定义未注册或 Definition 对象身份不一致 |
+| 类别   | 名称              | 类型 / 签名                                                                  | 说明                                                              |
+| ------ | ----------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 泛型   | `TImplementation` | `extends AnyTransformImplementation = AnySynchronousTransformImplementation` | 自定义变换实现类型，默认限定为同步实现                            |
+| 参数   | `definitions?`    | `ReadonlyMap<string, AnyTransformDefinition>`                                | 已注册的变换语义定义映射；省略时使用 `resolveTransformRegistry()` |
+|        | `custom?`         | `ReadonlyArray<TImplementation>`                                             | 自定义变换计算实现列表；省略时仅包含内置实现                      |
+| 返回值 | —                 | `Map<string, TImplementation \| AnySynchronousTransformImplementation>`      | 名称到计算实现的映射，保留同步或异步结果类型                      |
+| 错误   | —                 | —                                                                            | 实现重复注册、对应定义未注册，或关联的语义定义对象不一致          |
 
 </ApiTable>
 
@@ -648,10 +663,10 @@ export type IRDataSelectorOperation = ZodInfer<typeof SelectorOperationSchema>;
 
 <ApiTable>
 
-| 成员    | 类型         | 默认值 | 说明                                           |
-| ------- | ------------ | ------ | ---------------------------------------------- |
-| `rank?` | `number`     | —      | 可选一基排名；`select.rankAs` 会把它写进输出行 |
-| `row`   | `DataRecord` | —      | 被 selector 选中的原始行                       |
+| 成员    | 类型         | 默认值 | 说明                                                      |
+| ------- | ------------ | ------ | --------------------------------------------------------- |
+| `rank?` | `number`     | —      | 可选的一基排名；`select` 变换配置 `rankAs` 时会写入输出行 |
+| `row`   | `DataRecord` | —      | 被选中的原始数据行                                        |
 
 </ApiTable>
 
@@ -672,7 +687,7 @@ export type RowSelection = {
 
 #### <ApiSourceLink label={"RowSelectorDefinition"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={20}>RowSelectorDefinition</ApiSourceLink>
 
-自定义 selector 供 `select` 与明确声明支持它的宿主 transform（如 Plot `relate`）复用；Data `annotate` 只接受内置单行 selector 子集。定义对象不进入 JSON IR
+可用于 `select` 变换及显式支持的宿主变换；`annotate` 变换仅支持内置单行选择器子集。定义对象仅在运行时注册，不进入 JSON IR
 
 <DocTabs defaultValue="members">
 
@@ -680,12 +695,12 @@ export type RowSelection = {
 
 <ApiTable>
 
-| 成员                        | 类型                                                        | 默认值 | 说明                                                                            |
-| --------------------------- | ----------------------------------------------------------- | ------ | ------------------------------------------------------------------------------- |
-| `TSelectorSource` (泛型)    | `extends IRDataSelectorOperation = IRDataSelectorOperation` | —      | 行选择 schema 接受的原始声明类型                                                |
-| `TSelectorOperation` (泛型) | `= TSelectorSource`                                         | —      | schema 解析后用于字段分析和选择的参数类型                                       |
-| `inputFields?`              | `(operation: TSelectorOperation) => Array<string>`          | —      | 该 selector 消费的源字段名；参与 data.model strict 校验                         |
-| `schema`                    | `ZodType<TSelectorOperation, TSelectorSource>`              | —      | 完整 selector operation schema；必须含非空 z.literal('kind') 供注册表提取注册键 |
+| 成员                        | 类型                                                        | 默认值 | 说明                                                    |
+| --------------------------- | ----------------------------------------------------------- | ------ | ------------------------------------------------------- |
+| `TSelectorSource` (泛型)    | `extends IRDataSelectorOperation = IRDataSelectorOperation` | —      | 选择器 schema 接受的原始声明类型                        |
+| `TSelectorOperation` (泛型) | `= TSelectorSource`                                         | —      | schema 解析后用于字段分析与选择的参数类型               |
+| `inputFields?`              | `(operation: TSelectorOperation) => Array<string>`          | —      | 声明该选择器读取的源字段名，参与严格模型校验            |
+| `schema`                    | `ZodType<TSelectorOperation, TSelectorSource>`              | —      | 选择器操作 schema，必须包含非空 `kind` 字面量作为注册键 |
 
 </ApiTable>
 
@@ -707,9 +722,9 @@ export type RowSelectorDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyRowSelectorDefinition"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={50}>AnyRowSelectorDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyRowSelectorDefinition"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={48}>AnyRowSelectorDefinition</ApiSourceLink>
 
-registry 需要存放不同 operation 泛型的 definition；真正调用前必须用对应 schema parse 收窄
+调用 `inputFields` 前必须先用对应 `schema` 解析参数
 
 <DocTabs defaultValue="members">
 
@@ -717,10 +732,10 @@ registry 需要存放不同 operation 泛型的 definition；真正调用前必�
 
 <ApiTable>
 
-| 成员           | 类型                                  | 默认值 | 说明                                                           |
-| -------------- | ------------------------------------- | ------ | -------------------------------------------------------------- |
-| `inputFields?` | `(operation: never) => Array<string>` | —      | 列出选择操作引用的输入字段；调用前须恢复对应 schema 的参数关联 |
-| `schema`       | `ZodType`                             | —      | 调用选择回调前用于解析具体选择参数的 schema                    |
+| 成员           | 类型                                  | 默认值 | 说明                                                   |
+| -------------- | ------------------------------------- | ------ | ------------------------------------------------------ |
+| `inputFields?` | `(operation: never) => Array<string>` | —      | 列出选择器读取的输入字段；调用前须用 `schema` 解析参数 |
+| `schema`       | `ZodType`                             | —      | 用于解析具体选择器参数的 schema                        |
 
 </ApiTable>
 
@@ -739,7 +754,7 @@ export type AnyRowSelectorDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RowSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={63}>RowSelectorImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"RowSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={61}>RowSelectorImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -747,13 +762,13 @@ export type AnyRowSelectorDefinition = {
 
 <ApiTable>
 
-| 成员                  | 类型                                                                                                                          | 默认值 | 说明                                      |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------- |
-| `TSource` (泛型)      | `extends IRDataSelectorOperation = IRDataSelectorOperation`                                                                   | —      | 计算定义 schema 接受的原始声明类型        |
-| `TOperation` (泛型)   | `= TSource`                                                                                                                   | —      | schema 解析后传给计算回调的参数类型       |
-| `TResult` (泛型)      | `extends Array<RowSelection> \| Promise<Array<RowSelection>> = \| Array<RowSelection>`<br />`\| Promise<Array<RowSelection>>` | —      | 选择回调返回的行选择数组或其 Promise 类型 |
-| `readonly definition` | `RowSelectorDefinition<TSource, TOperation>`                                                                                  | —      | 唯一选择语义身份                          |
-| `readonly select`     | `(rows: Array<DataRecord>, operation: TOperation) => TResult`                                                                 | —      | 选择本组原始行及一基排名                  |
+| 成员                  | 类型                                                                                                                          | 默认值 | 说明                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------- |
+| `TSource` (泛型)      | `extends IRDataSelectorOperation = IRDataSelectorOperation`                                                                   | —      | 对应定义 schema 接受的原始声明类型           |
+| `TOperation` (泛型)   | `= TSource`                                                                                                                   | —      | schema 解析后传给 `select` 的参数类型        |
+| `TResult` (泛型)      | `extends Array<RowSelection> \| Promise<Array<RowSelection>> = \| Array<RowSelection>`<br />`\| Promise<Array<RowSelection>>` | —      | 选中结果数组或其 Promise 类型                |
+| `readonly definition` | `RowSelectorDefinition<TSource, TOperation>`                                                                                  | —      | 关联的行选择器语义定义                       |
+| `readonly select`     | `(rows: Array<DataRecord>, operation: TOperation) => TResult`                                                                 | —      | 从当前分组候选行中筛选出目标行及可选一基排名 |
 
 </ApiTable>
 
@@ -777,7 +792,7 @@ export type RowSelectorImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyRowSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={93}>AnyRowSelectorImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyRowSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={91}>AnyRowSelectorImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -785,10 +800,10 @@ export type RowSelectorImplementation<
 
 <ApiTable>
 
-| 成员                  | 类型                                                                                                 | 默认值 | 说明             |
-| --------------------- | ---------------------------------------------------------------------------------------------------- | ------ | ---------------- |
-| `readonly definition` | `AnyRowSelectorDefinition`                                                                           | —      | 唯一语义身份     |
-| `readonly select`     | `(rows: Array<DataRecord>, operation: never) => Array<RowSelection> \| Promise<Array<RowSelection>>` | —      | 已解析参数的计算 |
+| 成员                  | 类型                                                                                                 | 默认值 | 说明                   |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | ------ | ---------------------- |
+| `readonly definition` | `AnyRowSelectorDefinition`                                                                           | —      | 关联的行选择器语义定义 |
+| `readonly select`     | `(rows: Array<DataRecord>, operation: never) => Array<RowSelection> \| Promise<Array<RowSelection>>` | —      | 对已解析参数执行行选择 |
 
 </ApiTable>
 
@@ -807,7 +822,7 @@ export type AnyRowSelectorImplementation = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnySynchronousRowSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={101}>AnySynchronousRowSelectorImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnySynchronousRowSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={99}>AnySynchronousRowSelectorImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -815,10 +830,10 @@ export type AnyRowSelectorImplementation = Readonly<{
 
 <ApiTable>
 
-| 成员                  | 类型                                                                 | 默认值 | 说明                  |
-| --------------------- | -------------------------------------------------------------------- | ------ | --------------------- |
-| `readonly definition` | `AnyRowSelectorDefinition`                                           | —      | 唯一语义身份          |
-| `readonly select`     | `(rows: Array<DataRecord>, operation: never) => Array<RowSelection>` | —      | 不返回 Promise 的计算 |
+| 成员                  | 类型                                                                 | 默认值 | 说明                           |
+| --------------------- | -------------------------------------------------------------------- | ------ | ------------------------------ |
+| `readonly definition` | `AnyRowSelectorDefinition`                                           | —      | 关联的行选择器语义定义         |
+| `readonly select`     | `(rows: Array<DataRecord>, operation: never) => Array<RowSelection>` | —      | 同步执行行选择，不返回 Promise |
 
 </ApiTable>
 
@@ -837,9 +852,7 @@ export type AnySynchronousRowSelectorImplementation = Omit<AnyRowSelectorImpleme
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRowSelector"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={39}>defineRowSelector</ApiSourceLink>
-
-保留 schema 与输入字段声明之间的泛型关联；内置与自定义 selector 都经同一 registry 入口解析
+#### <ApiSourceLink label={"defineRowSelector"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={37}>defineRowSelector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -847,16 +860,14 @@ export type AnySynchronousRowSelectorImplementation = Omit<AnyRowSelectorImpleme
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称                 | 类型 / 签名                                                  | 说明                                       |
-| ------ | -------------------- | ------------------------------------------------------------ | ------------------------------------------ |
-| 泛型   | `TSelectorSource`    | `extends IRDataSelectorOperation`                            | 行选择 schema 接受的原始声明类型           |
-|        | `TSelectorOperation` | `= TSelectorSource`                                          | schema 解析后用于字段分析和选择的参数类型  |
-| 参数   | `def`                | `RowSelectorDefinition<TSelectorSource, TSelectorOperation>` | 具备精确参数关联的定义或实现；不会自动注册 |
-| 返回值 | —                    | `RowSelectorDefinition<TSelectorSource, TSelectorOperation>` | 原样返回传入对象，保留泛型关联             |
+| 类别   | 名称                 | 类型 / 签名                                                  | 说明                                      |
+| ------ | -------------------- | ------------------------------------------------------------ | ----------------------------------------- |
+| 泛型   | `TSelectorSource`    | `extends IRDataSelectorOperation`                            | 选择器 schema 接受的原始声明类型          |
+|        | `TSelectorOperation` | `= TSelectorSource`                                          | schema 解析后用于字段分析与选择的参数类型 |
+| 参数   | `definition`         | `RowSelectorDefinition<TSelectorSource, TSelectorOperation>` | 选择器定义对象；不会自动注册              |
+| 返回值 | —                    | `RowSelectorDefinition<TSelectorSource, TSelectorOperation>` | 原样返回传入的定义对象                    |
 
 </ApiTable>
-
-> **备注：** 该入口是 typed identity：在保持定义对象原样的同时，为后续运行时校验、默认值归一或泛型收敛预留稳定 contract hook
 
 </DocTab>
 
@@ -867,7 +878,7 @@ export declare const defineRowSelector: <
   TSelectorSource extends IRDataSelectorOperation,
   TSelectorOperation = TSelectorSource,
 >(
-  def: RowSelectorDefinition<TSelectorSource, TSelectorOperation>,
+  definition: RowSelectorDefinition<TSelectorSource, TSelectorOperation>,
 ) => RowSelectorDefinition<TSelectorSource, TSelectorOperation>;
 ```
 
@@ -875,7 +886,7 @@ export declare const defineRowSelector: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRowSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={84}>defineRowSelectorImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineRowSelectorImplementation"} path={"packages/viz/data/src/operators/selector/contract.ts"} startLine={82}>defineRowSelectorImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -883,13 +894,13 @@ export declare const defineRowSelector: <
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称             | 类型 / 签名                                                   | 说明                                       |
-| ------ | ---------------- | ------------------------------------------------------------- | ------------------------------------------ |
-| 泛型   | `TSource`        | `extends IRDataSelectorOperation`                             | 计算定义 schema 接受的原始声明类型         |
-|        | `TOperation`     | —                                                             | schema 解析后传给计算回调的参数类型        |
-|        | `TResult`        | `extends Array<RowSelection> \| Promise<Array<RowSelection>>` | 选择回调返回的行选择数组或其 Promise 类型  |
-| 参数   | `implementation` | `RowSelectorImplementation<TSource, TOperation, TResult>`     | 具备精确参数关联的定义或实现；不会自动注册 |
-| 返回值 | —                | `RowSelectorImplementation<TSource, TOperation, TResult>`     | 原样返回传入对象，保留泛型关联             |
+| 类别   | 名称             | 类型 / 签名                                                   | 说明                                  |
+| ------ | ---------------- | ------------------------------------------------------------- | ------------------------------------- |
+| 泛型   | `TSource`        | `extends IRDataSelectorOperation`                             | 对应定义 schema 接受的原始声明类型    |
+|        | `TOperation`     | —                                                             | schema 解析后传给 `select` 的参数类型 |
+|        | `TResult`        | `extends Array<RowSelection> \| Promise<Array<RowSelection>>` | 选中结果数组或其 Promise 类型         |
+| 参数   | `implementation` | `RowSelectorImplementation<TSource, TOperation, TResult>`     | 选择器计算实现；不会自动注册          |
+| 返回值 | —                | `RowSelectorImplementation<TSource, TOperation, TResult>`     | 原样返回传入的实现对象                |
 
 </ApiTable>
 
@@ -911,7 +922,7 @@ export declare const defineRowSelectorImplementation: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveRowSelectorRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={28}>resolveRowSelectorRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveRowSelectorRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={27}>resolveRowSelectorRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -919,11 +930,11 @@ export declare const defineRowSelectorImplementation: <
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                               | 说明                                 |
-| ------ | --------- | ----------------------------------------- | ------------------------------------ |
-| 参数   | `custom?` | `ReadonlyArray<AnyRowSelectorDefinition>` | 自定义语义定义；省略时仅注册内置定义 |
-| 返回值 | —         | `Map<string, AnyRowSelectorDefinition>`   | 每次调用独立创建的名称到定义映射     |
-| 错误   | —         | —                                         | 注册名称重复或定义的 kind 不符合要求 |
+| 类别   | 名称      | 类型 / 签名                               | 说明                                             |
+| ------ | --------- | ----------------------------------------- | ------------------------------------------------ |
+| 参数   | `custom?` | `ReadonlyArray<AnyRowSelectorDefinition>` | 自定义行选择器定义列表；省略时仅包含内置定义     |
+| 返回值 | —         | `Map<string, AnyRowSelectorDefinition>`   | 每次调用独立创建的名称到定义映射                 |
+| 错误   | —         | —                                         | 选择器名称重复或 schema 的 `kind` 字段不符合要求 |
 
 </ApiTable>
 
@@ -941,7 +952,7 @@ export declare const resolveRowSelectorRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveRowSelectorImplementationRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={50}>resolveRowSelectorImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveRowSelectorImplementationRegistry"} path={"packages/viz/data/src/operators/selector/registry.ts"} startLine={49}>resolveRowSelectorImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -949,13 +960,13 @@ export declare const resolveRowSelectorRegistry: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称              | 类型 / 签名                                                                      | 说明                                                 |
-| ------ | ----------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 泛型   | `TImplementation` | `extends AnyRowSelectorImplementation = AnySynchronousRowSelectorImplementation` | 自定义行选择实现类型，默认限定同步选择结果           |
-| 参数   | `definitions?`    | `ReadonlyMap<string, AnyRowSelectorDefinition>`                                  | 已注册的语义定义；省略时使用内置定义注册表           |
-|        | `custom?`         | `ReadonlyArray<TImplementation>`                                                 | 自定义计算实现；省略时仅注册内置实现                 |
-| 返回值 | —                 | `Map<string, TImplementation \| AnySynchronousRowSelectorImplementation>`        | 名称到计算实现的映射，保留同步与异步结果类型         |
-| 错误   | —                 | —                                                                                | 实现重复、对应定义未注册或 Definition 对象身份不一致 |
+| 类别   | 名称              | 类型 / 签名                                                                      | 说明                                                                    |
+| ------ | ----------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 泛型   | `TImplementation` | `extends AnyRowSelectorImplementation = AnySynchronousRowSelectorImplementation` | 自定义行选择器实现类型，默认限定为同步实现                              |
+| 参数   | `definitions?`    | `ReadonlyMap<string, AnyRowSelectorDefinition>`                                  | 已注册的行选择器语义定义映射；省略时使用 `resolveRowSelectorRegistry()` |
+|        | `custom?`         | `ReadonlyArray<TImplementation>`                                                 | 自定义行选择器计算实现列表；省略时仅包含内置实现                        |
+| 返回值 | —                 | `Map<string, TImplementation \| AnySynchronousRowSelectorImplementation>`        | 名称到计算实现的映射，保留同步或异步结果类型                            |
+| 错误   | —                 | —                                                                                | 实现重复注册、对应定义未注册，或关联的语义定义对象不一致                |
 
 </ApiTable>
 
@@ -978,7 +989,7 @@ export declare const resolveRowSelectorImplementationRegistry: <
 
 ## 统计归约
 
-#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={311}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={272}>ReducerOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReducerOperation"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={310}>IRDataReducerOperation</ApiSourceLink> / <ApiSourceLink label={"ReducerOperationSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={263}>ReducerOperationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -1013,7 +1024,7 @@ export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataReducerMetrics"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={317}>IRDataReducerMetrics</ApiSourceLink> / <ApiSourceLink label={"ReducerMetricsSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={289}>ReducerMetricsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReducerMetrics"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={316}>IRDataReducerMetrics</ApiSourceLink> / <ApiSourceLink label={"ReducerMetricsSchema"} path={"packages/viz/data/src/operators/reducer/schema.ts"} startLine={280}>ReducerMetricsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -1035,7 +1046,7 @@ export type IRDataReducerMetrics = ZodInfer<typeof ReducerMetricsSchema>;
 
 #### <ApiSourceLink label={"StatisticsReducerDefinition"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={13}>StatisticsReducerDefinition</ApiSourceLink>
 
-定义对象只存在于运行时，不进入 JSON IR；IR 只保存 `{ kind, ...config }` 形态的 IRDataReducerOperation
+声明归约参数校验、依赖的输入字段与输出字段模型；定义对象仅在运行时注册使用，JSON IR 中只保存 `IRDataReducerOperation`
 
 <DocTabs defaultValue="members">
 
@@ -1043,13 +1054,13 @@ export type IRDataReducerMetrics = ZodInfer<typeof ReducerMetricsSchema>;
 
 <ApiTable>
 
-| 成员                       | 类型                                                                     | 默认值 | 说明                                                                           |
-| -------------------------- | ------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------ |
-| `TReducerSource` (泛型)    | `extends IRDataReducerOperation = IRDataReducerOperation`                | —      | 统计归约 schema 接受的原始声明类型                                             |
-| `TReducerOperation` (泛型) | `= TReducerSource`                                                       | —      | schema 解析后用于字段分析和计算的归约参数类型                                  |
-| `inputFields?`             | `(operation: TReducerOperation) => Array<string>`                        | —      | 该 reducer 消费的源字段名；参与 data.model strict 校验                         |
-| `outputs`                  | `(operation: TReducerOperation) => Array<DataTransformOutputDescriptor>` | —      | 完整输出字段；非标量或没有类型证据时省略 descriptor.type                       |
-| `schema`                   | `ZodType<TReducerOperation, TReducerSource>`                             | —      | 完整 reducer operation schema；必须含非空 z.literal('kind') 供注册表提取注册键 |
+| 成员                       | 类型                                                                     | 默认值 | 说明                                                                      |
+| -------------------------- | ------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------- |
+| `TReducerSource` (泛型)    | `extends IRDataReducerOperation = IRDataReducerOperation`                | —      | 归约 schema 接受的原始声明类型                                            |
+| `TReducerOperation` (泛型) | `= TReducerSource`                                                       | —      | schema 解析后用于字段分析与计算的归约参数类型                             |
+| `inputFields?`             | `(operation: TReducerOperation) => Array<string>`                        | —      | 声明该归约读取的源字段名，参与严格模型校验                                |
+| `outputs`                  | `(operation: TReducerOperation) => Array<DataTransformOutputDescriptor>` | —      | 声明该归约产出的全部输出字段及其类型；无确定类型或非标量输出可省略 `type` |
+| `schema`                   | `ZodType<TReducerOperation, TReducerSource>`                             | —      | 归约操作 schema，必须包含非空 `kind` 字面量作为注册键                     |
 
 </ApiTable>
 
@@ -1072,9 +1083,9 @@ export type StatisticsReducerDefinition<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyStatisticsReducerDefinition"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={45}>AnyStatisticsReducerDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyStatisticsReducerDefinition"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={43}>AnyStatisticsReducerDefinition</ApiSourceLink>
 
-registry 需要存放不同 operation 泛型的 definition；真正调用前必须用对应 schema parse 收窄
+调用 `inputFields` 或 `outputs` 前必须先用对应 `schema` 解析参数
 
 <DocTabs defaultValue="members">
 
@@ -1082,11 +1093,11 @@ registry 需要存放不同 operation 泛型的 definition；真正调用前必�
 
 <ApiTable>
 
-| 成员           | 类型                                                         | 默认值 | 说明                                                       |
-| -------------- | ------------------------------------------------------------ | ------ | ---------------------------------------------------------- |
-| `inputFields?` | `(operation: never) => Array<string>`                        | —      | 列出归约引用的输入字段；调用前须恢复对应 schema 的参数关联 |
-| `outputs`      | `(operation: never) => Array<DataTransformOutputDescriptor>` | —      | 声明归约产生的完整字段集合及其类型                         |
-| `schema`       | `ZodType`                                                    | —      | 调用计算回调前用于解析具体归约参数的 schema                |
+| 成员           | 类型                                                         | 默认值 | 说明                                                         |
+| -------------- | ------------------------------------------------------------ | ------ | ------------------------------------------------------------ |
+| `inputFields?` | `(operation: never) => Array<string>`                        | —      | 列出归约读取的输入字段；调用前须用 `schema` 解析参数         |
+| `outputs`      | `(operation: never) => Array<DataTransformOutputDescriptor>` | —      | 声明归约产出的全部字段及其类型；调用前须用 `schema` 解析参数 |
+| `schema`       | `ZodType`                                                    | —      | 用于解析具体归约参数的 schema                                |
 
 </ApiTable>
 
@@ -1106,7 +1117,7 @@ export type AnyStatisticsReducerDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"StatisticsReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={60}>StatisticsReducerImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"StatisticsReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={58}>StatisticsReducerImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1114,13 +1125,13 @@ export type AnyStatisticsReducerDefinition = {
 
 <ApiTable>
 
-| 成员                  | 类型                                                                                     | 默认值 | 说明                                  |
-| --------------------- | ---------------------------------------------------------------------------------------- | ------ | ------------------------------------- |
-| `TSource` (泛型)      | `extends IRDataReducerOperation = IRDataReducerOperation`                                | —      | 计算定义 schema 接受的原始声明类型    |
-| `TOperation` (泛型)   | `= TSource`                                                                              | —      | schema 解析后传给计算回调的参数类型   |
-| `TResult` (泛型)      | `extends DataRecord \| Promise<DataRecord> = DataRecord \| Promise<DataRecord>`          | —      | 归约回调返回的数据行或其 Promise 类型 |
-| `readonly definition` | `StatisticsReducerDefinition<TSource, TOperation>`                                       | —      | 唯一统计语义身份                      |
-| `readonly reduce`     | `(rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult` | —      | 规约当前组并返回声明字段              |
+| 成员                  | 类型                                                                                     | 默认值 | 说明                                                   |
+| --------------------- | ---------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------ |
+| `TSource` (泛型)      | `extends IRDataReducerOperation = IRDataReducerOperation`                                | —      | 对应定义 schema 接受的原始声明类型                     |
+| `TOperation` (泛型)   | `= TSource`                                                                              | —      | schema 解析后传给 `reduce` 的参数类型                  |
+| `TResult` (泛型)      | `extends DataRecord \| Promise<DataRecord> = DataRecord \| Promise<DataRecord>`          | —      | 归约结果记录或其 Promise 类型                          |
+| `readonly definition` | `StatisticsReducerDefinition<TSource, TOperation>`                                       | —      | 关联的统计归约语义定义                                 |
+| `readonly reduce`     | `(rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult` | —      | 对当前分组的数据行执行归约，返回包含声明输出字段的记录 |
 
 </ApiTable>
 
@@ -1143,7 +1154,7 @@ export type StatisticsReducerImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyStatisticsReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={88}>AnyStatisticsReducerImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyStatisticsReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={86}>AnyStatisticsReducerImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1151,10 +1162,10 @@ export type StatisticsReducerImplementation<
 
 <ApiTable>
 
-| 成员                  | 类型                                                                                                          | 默认值 | 说明             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------- | ------ | ---------------- |
-| `readonly definition` | `AnyStatisticsReducerDefinition`                                                                              | —      | 唯一语义身份     |
-| `readonly reduce`     | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord \| Promise<DataRecord>` | —      | 已解析参数的计算 |
+| 成员                  | 类型                                                                                                          | 默认值 | 说明                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- | ------ | ------------------------ |
+| `readonly definition` | `AnyStatisticsReducerDefinition`                                                                              | —      | 关联的统计归约语义定义   |
+| `readonly reduce`     | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord \| Promise<DataRecord>` | —      | 对已解析参数执行归约计算 |
 
 </ApiTable>
 
@@ -1173,7 +1184,7 @@ export type AnyStatisticsReducerImplementation = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnySynchronousStatisticsReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={96}>AnySynchronousStatisticsReducerImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnySynchronousStatisticsReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={94}>AnySynchronousStatisticsReducerImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1181,10 +1192,10 @@ export type AnyStatisticsReducerImplementation = Readonly<{
 
 <ApiTable>
 
-| 成员                  | 类型                                                                                   | 默认值 | 说明                  |
-| --------------------- | -------------------------------------------------------------------------------------- | ------ | --------------------- |
-| `readonly definition` | `AnyStatisticsReducerDefinition`                                                       | —      | 唯一语义身份          |
-| `readonly reduce`     | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord` | —      | 不返回 Promise 的计算 |
+| 成员                  | 类型                                                                                   | 默认值 | 说明                             |
+| --------------------- | -------------------------------------------------------------------------------------- | ------ | -------------------------------- |
+| `readonly definition` | `AnyStatisticsReducerDefinition`                                                       | —      | 关联的统计归约语义定义           |
+| `readonly reduce`     | `(rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord` | —      | 同步执行归约计算，不返回 Promise |
 
 </ApiTable>
 
@@ -1203,9 +1214,7 @@ export type AnySynchronousStatisticsReducerImplementation = Omit<AnyStatisticsRe
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineStatisticsReducer"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={34}>defineStatisticsReducer</ApiSourceLink>
-
-保留 schema、输入字段与完整输出声明之间的泛型关联；内置与自定义 reducer 都经同一 registry 入口解析
+#### <ApiSourceLink label={"defineStatisticsReducer"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={32}>defineStatisticsReducer</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1215,14 +1224,12 @@ export type AnySynchronousStatisticsReducerImplementation = Omit<AnyStatisticsRe
 
 | 类别   | 名称                | 类型 / 签名                                                      | 说明                                          |
 | ------ | ------------------- | ---------------------------------------------------------------- | --------------------------------------------- |
-| 泛型   | `TReducerSource`    | `extends IRDataReducerOperation`                                 | 统计归约 schema 接受的原始声明类型            |
-|        | `TReducerOperation` | `= TReducerSource`                                               | schema 解析后用于字段分析和计算的归约参数类型 |
-| 参数   | `def`               | `StatisticsReducerDefinition<TReducerSource, TReducerOperation>` | 具备精确参数关联的定义或实现；不会自动注册    |
-| 返回值 | —                   | `StatisticsReducerDefinition<TReducerSource, TReducerOperation>` | 原样返回传入对象，保留泛型关联                |
+| 泛型   | `TReducerSource`    | `extends IRDataReducerOperation`                                 | 归约 schema 接受的原始声明类型                |
+|        | `TReducerOperation` | `= TReducerSource`                                               | schema 解析后用于字段分析与计算的归约参数类型 |
+| 参数   | `definition`        | `StatisticsReducerDefinition<TReducerSource, TReducerOperation>` | 归约定义对象；不会自动注册                    |
+| 返回值 | —                   | `StatisticsReducerDefinition<TReducerSource, TReducerOperation>` | 原样返回传入的定义对象                        |
 
 </ApiTable>
-
-> **备注：** 该入口是 typed identity：在保持定义对象原样的同时，为后续运行时校验、默认值归一或泛型收敛预留稳定 contract hook
 
 </DocTab>
 
@@ -1233,7 +1240,7 @@ export declare const defineStatisticsReducer: <
   TReducerSource extends IRDataReducerOperation,
   TReducerOperation = TReducerSource,
 >(
-  def: StatisticsReducerDefinition<TReducerSource, TReducerOperation>,
+  definition: StatisticsReducerDefinition<TReducerSource, TReducerOperation>,
 ) => StatisticsReducerDefinition<TReducerSource, TReducerOperation>;
 ```
 
@@ -1241,7 +1248,7 @@ export declare const defineStatisticsReducer: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineStatisticsReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={79}>defineStatisticsReducerImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineStatisticsReducerImplementation"} path={"packages/viz/data/src/operators/reducer/contract.ts"} startLine={77}>defineStatisticsReducerImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1249,13 +1256,13 @@ export declare const defineStatisticsReducer: <
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称             | 类型 / 签名                                                     | 说明                                       |
-| ------ | ---------------- | --------------------------------------------------------------- | ------------------------------------------ |
-| 泛型   | `TSource`        | `extends IRDataReducerOperation`                                | 计算定义 schema 接受的原始声明类型         |
-|        | `TOperation`     | —                                                               | schema 解析后传给计算回调的参数类型        |
-|        | `TResult`        | `extends DataRecord \| Promise<DataRecord>`                     | 归约回调返回的数据行或其 Promise 类型      |
-| 参数   | `implementation` | `StatisticsReducerImplementation<TSource, TOperation, TResult>` | 具备精确参数关联的定义或实现；不会自动注册 |
-| 返回值 | —                | `StatisticsReducerImplementation<TSource, TOperation, TResult>` | 原样返回传入对象，保留泛型关联             |
+| 类别   | 名称             | 类型 / 签名                                                     | 说明                                  |
+| ------ | ---------------- | --------------------------------------------------------------- | ------------------------------------- |
+| 泛型   | `TSource`        | `extends IRDataReducerOperation`                                | 对应定义 schema 接受的原始声明类型    |
+|        | `TOperation`     | —                                                               | schema 解析后传给 `reduce` 的参数类型 |
+|        | `TResult`        | `extends DataRecord \| Promise<DataRecord>`                     | 归约结果记录或其 Promise 类型         |
+| 参数   | `implementation` | `StatisticsReducerImplementation<TSource, TOperation, TResult>` | 归约计算实现；不会自动注册            |
+| 返回值 | —                | `StatisticsReducerImplementation<TSource, TOperation, TResult>` | 原样返回传入的实现对象                |
 
 </ApiTable>
 
@@ -1277,9 +1284,9 @@ export declare const defineStatisticsReducerImplementation: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"extractStatisticOperation"} path={"packages/viz/data/src/operators/registry.ts"} startLine={13}>extractStatisticOperation</ApiSourceLink>
+#### <ApiSourceLink label={"extractStatisticOperation"} path={"packages/viz/data/src/shared/registry.ts"} startLine={37}>extractStatisticOperation</ApiSourceLink>
 
-reducer 与 row selector 都以 `kind` 作为 registry discriminator；schema 必须把它声明成非空字面量
+schema 必须是对象，且 `kind` 字段必须声明为非空字符串字面量
 
 <DocTabs defaultValue="members">
 
@@ -1287,11 +1294,11 @@ reducer 与 row selector 都以 `kind` 作为 registry discriminator；schema �
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称     | 类型 / 签名 | 说明                                               |
-| ------ | -------- | ----------- | -------------------------------------------------- |
-| 参数   | `schema` | `ZodType`   | 注册定义的对象 schema，kind 必须是非空字符串字面量 |
-| 返回值 | —        | `string`    | kind 字面量的字符串值                              |
-| 错误   | —        | —           | schema 不是对象或 kind 不是有效字面量              |
+| 类别   | 名称     | 类型 / 签名 | 说明                                              |
+| ------ | -------- | ----------- | ------------------------------------------------- |
+| 参数   | `schema` | `ZodType`   | 算子定义的对象 schema                             |
+| 返回值 | —        | `string`    | `kind` 字面量对应的字符串值                       |
+| 错误   | —        | —           | `schema` 不是对象，或 `kind` 不是非空字符串字面量 |
 
 </ApiTable>
 
@@ -1307,7 +1314,7 @@ export declare const extractStatisticOperation: (schema: ZodType) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveStatisticsReducerRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={27}>resolveStatisticsReducerRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveStatisticsReducerRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={26}>resolveStatisticsReducerRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1315,11 +1322,11 @@ export declare const extractStatisticOperation: (schema: ZodType) => string;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                     | 说明                                 |
-| ------ | --------- | ----------------------------------------------- | ------------------------------------ |
-| 参数   | `custom?` | `ReadonlyArray<AnyStatisticsReducerDefinition>` | 自定义语义定义；省略时仅注册内置定义 |
-| 返回值 | —         | `Map<string, AnyStatisticsReducerDefinition>`   | 每次调用独立创建的名称到定义映射     |
-| 错误   | —         | —                                               | 注册名称重复或定义的 kind 不符合要求 |
+| 类别   | 名称      | 类型 / 签名                                     | 说明                                           |
+| ------ | --------- | ----------------------------------------------- | ---------------------------------------------- |
+| 参数   | `custom?` | `ReadonlyArray<AnyStatisticsReducerDefinition>` | 自定义统计归约定义列表；省略时仅包含内置定义   |
+| 返回值 | —         | `Map<string, AnyStatisticsReducerDefinition>`   | 每次调用独立创建的名称到定义映射               |
+| 错误   | —         | —                                               | 归约名称重复或 schema 的 `kind` 字段不符合要求 |
 
 </ApiTable>
 
@@ -1337,7 +1344,7 @@ export declare const resolveStatisticsReducerRegistry: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveStatisticsReducerImplementationRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={49}>resolveStatisticsReducerImplementationRegistry</ApiSourceLink>
+#### <ApiSourceLink label={"resolveStatisticsReducerImplementationRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={48}>resolveStatisticsReducerImplementationRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1345,13 +1352,13 @@ export declare const resolveStatisticsReducerRegistry: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称              | 类型 / 签名                                                                                  | 说明                                                 |
-| ------ | ----------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 泛型   | `TImplementation` | `extends AnyStatisticsReducerImplementation = AnySynchronousStatisticsReducerImplementation` | 自定义归约实现类型，默认限定同步数据行结果           |
-| 参数   | `definitions?`    | `ReadonlyMap<string, AnyStatisticsReducerDefinition>`                                        | 已注册的语义定义；省略时使用内置定义注册表           |
-|        | `custom?`         | `ReadonlyArray<TImplementation>`                                                             | 自定义计算实现；省略时仅注册内置实现                 |
-| 返回值 | —                 | `Map<string, TImplementation \| AnySynchronousStatisticsReducerImplementation>`              | 名称到计算实现的映射，保留同步与异步结果类型         |
-| 错误   | —                 | —                                                                                            | 实现重复、对应定义未注册或 Definition 对象身份不一致 |
+| 类别   | 名称              | 类型 / 签名                                                                                  | 说明                                                                          |
+| ------ | ----------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 泛型   | `TImplementation` | `extends AnyStatisticsReducerImplementation = AnySynchronousStatisticsReducerImplementation` | 自定义归约实现类型，默认限定为同步实现                                        |
+| 参数   | `definitions?`    | `ReadonlyMap<string, AnyStatisticsReducerDefinition>`                                        | 已注册的统计归约语义定义映射；省略时使用 `resolveStatisticsReducerRegistry()` |
+|        | `custom?`         | `ReadonlyArray<TImplementation>`                                                             | 自定义归约计算实现列表；省略时仅包含内置实现                                  |
+| 返回值 | —                 | `Map<string, TImplementation \| AnySynchronousStatisticsReducerImplementation>`              | 名称到计算实现的映射，保留同步或异步结果类型                                  |
+| 错误   | —                 | —                                                                                            | 实现重复注册、对应定义未注册，或关联的语义定义对象不一致                      |
 
 </ApiTable>
 
@@ -1374,7 +1381,7 @@ export declare const resolveStatisticsReducerImplementationRegistry: <
 
 ## 回归拟合
 
-#### <ApiSourceLink label={"IRRegressionMethod"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={58}>IRRegressionMethod</ApiSourceLink> / <ApiSourceLink label={"RegressionMethodSchema"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={24}>RegressionMethodSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRRegressionMethod"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={63}>IRRegressionMethod</ApiSourceLink> / <ApiSourceLink label={"RegressionMethodSchema"} path={"packages/viz/data/src/operators/regression/schema.ts"} startLine={28}>RegressionMethodSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1415,7 +1422,7 @@ export type IRRegressionMethod = input<typeof RegressionMethodSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionPair"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={8}>RegressionPair</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionPair"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={7}>RegressionPair</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1423,10 +1430,10 @@ export type IRRegressionMethod = input<typeof RegressionMethodSchema>;
 
 <ApiTable>
 
-| 成员         | 类型     | 默认值 | 说明   |
-| ------------ | -------- | ------ | ------ |
-| `readonly x` | `number` | —      | 自变量 |
-| `readonly y` | `number` | —      | 因变量 |
+| 成员         | 类型     | 默认值 | 说明     |
+| ------------ | -------- | ------ | -------- |
+| `readonly x` | `number` | —      | 自变量值 |
+| `readonly y` | `number` | —      | 因变量值 |
 
 </ApiTable>
 
@@ -1475,7 +1482,7 @@ export type RegressionScore = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"evaluateRegression"} path={"packages/viz/data/src/operators/regression/evaluate.ts"} startLine={26}>evaluateRegression</ApiSourceLink>
+#### <ApiSourceLink label={"evaluateRegression"} path={"packages/viz/data/src/operators/regression/evaluate.ts"} startLine={32}>evaluateRegression</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1483,11 +1490,12 @@ export type RegressionScore = Readonly<{
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                     | 说明 |
-| ------ | ------- | ------------------------------- | ---- |
-| 参数   | `pairs` | `ReadonlyArray<RegressionPair>` | —    |
-|        | `model` | `RegressionModel`               | —    |
-| 返回值 | —       | `RegressionScore`               | —    |
+| 类别   | 名称    | 类型 / 签名                     | 说明                                                                           |
+| ------ | ------- | ------------------------------- | ------------------------------------------------------------------------------ |
+| 参数   | `pairs` | `ReadonlyArray<RegressionPair>` | 原始 `(x, y)` 有限观测点列表，至少需要 2 个点                                  |
+|        | `model` | `RegressionModel`               | 待评估的回归预测模型                                                           |
+| 返回值 | —       | `RegressionScore`               | 决定系数 `rSquared`（所有 `y` 恒相等时为 `null`）与均方误差 `meanSquaredError` |
+| 错误   | —       | —                               | 观测点少于 2 个、模型预测抛错、返回非有限值或指标溢出                          |
 
 </ApiTable>
 
@@ -1506,7 +1514,7 @@ export declare const evaluateRegression: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionFitOptions"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={22}>RegressionFitOptions</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionFitOptions"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={25}>RegressionFitOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1514,9 +1522,9 @@ export declare const evaluateRegression: (
 
 <ApiTable>
 
-| 成员               | 类型                                               | 默认值 | 说明             |
-| ------------------ | -------------------------------------------------- | ------ | ---------------- |
-| `readonly extent?` | `readonly [`<br />`number,`<br />`number`<br />`]` | —      | 当前组最终预测域 |
+| 成员               | 类型                                               | 默认值 | 说明                                    |
+| ------------------ | -------------------------------------------------- | ------ | --------------------------------------- |
+| `readonly extent?` | `readonly [`<br />`number,`<br />`number`<br />`]` | —      | 当前分组最终采用的预测区间 `[min, max]` |
 
 </ApiTable>
 
@@ -1534,7 +1542,7 @@ export type RegressionFitOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionFitContext"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={28}>RegressionFitContext</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionFitContext"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={34}>RegressionFitContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1542,11 +1550,11 @@ export type RegressionFitOptions = Readonly<{
 
 <ApiTable>
 
-| 成员                     | 类型                                                              | 默认值 | 说明                                               |
-| ------------------------ | ----------------------------------------------------------------- | ------ | -------------------------------------------------- |
-| `TModel` (泛型)          | `= RegressionModel \| Promise<RegressionModel>`                   | —      | —                                                  |
-| `readonly extent?`       | `readonly [`<br />`number,`<br />`number`<br />`]`                | —      | 当前组最终预测域                                   |
-| `readonly fitRegression` | `(index: number, pairs: ReadonlyArray<RegressionPair>) => TModel` | —      | 按 Definition 声明顺序拟合一个依赖，继承当前预测域 |
+| 成员                     | 类型                                                              | 默认值 | 说明                                                                                   |
+| ------------------------ | ----------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------- |
+| `TModel` (泛型)          | `= RegressionModel \| Promise<RegressionModel>`                   | —      | 依赖拟合回调的返回类型；默认允许同步或异步模型，同步执行入口会收窄为 `RegressionModel` |
+| `readonly extent?`       | `readonly [`<br />`number,`<br />`number`<br />`]`                | —      | 当前分组最终采用的预测区间 `[min, max]`                                                |
+| `readonly fitRegression` | `(index: number, pairs: ReadonlyArray<RegressionPair>) => TModel` | —      | 按 `definition.dependencies` 中的顺序拟合指定下标的子依赖，自动继承当前预测域          |
 
 </ApiTable>
 
@@ -1565,7 +1573,7 @@ export type RegressionFitContext<TModel = RegressionModel | Promise<RegressionMo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionDependency"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={45}>RegressionDependency</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionDependency"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={51}>RegressionDependency</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1573,12 +1581,12 @@ export type RegressionFitContext<TModel = RegressionModel | Promise<RegressionMo
 
 <ApiTable>
 
-| 成员                    | 类型                                  | 默认值 | 说明                   |
-| ----------------------- | ------------------------------------- | ------ | ---------------------- |
-| `readonly definition`   | `AnyRegressionDefinition`             | —      | 本次请求的语义身份     |
-| `readonly dependencies` | `ReadonlyArray<RegressionDependency>` | —      | 保留候选顺序的传递依赖 |
-| `readonly operation`    | `IRRegressionMethod`                  | —      | 精确解析后的方法声明   |
-| `readonly type`         | `'regression'`                        | —      | Data 计算依赖类别      |
+| 成员                    | 类型                                  | 默认值 | 说明                               |
+| ----------------------- | ------------------------------------- | ------ | ---------------------------------- |
+| `readonly definition`   | `AnyRegressionDefinition`             | —      | 命中的回归方法语义定义             |
+| `readonly dependencies` | `ReadonlyArray<RegressionDependency>` | —      | 按候选顺序排列的传递子依赖         |
+| `readonly operation`    | `IRRegressionMethod`                  | —      | 经 Schema 精确解析后的回归方法声明 |
+| `readonly type`         | `'regression'`                        | —      | 数据计算依赖类别                   |
 
 </ApiTable>
 
@@ -1599,7 +1607,7 @@ export type RegressionDependency = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionModel"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={16}>RegressionModel</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionModel"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={15}>RegressionModel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1607,9 +1615,9 @@ export type RegressionDependency = Readonly<{
 
 <ApiTable>
 
-| 成员               | 类型                    | 默认值 | 说明             |
-| ------------------ | ----------------------- | ------ | ---------------- |
-| `readonly predict` | `(x: number) => number` | —      | 在数据空间预测 y |
+| 成员               | 类型                    | 默认值 | 说明                                    |
+| ------------------ | ----------------------- | ------ | --------------------------------------- |
+| `readonly predict` | `(x: number) => number` | —      | 根据自变量 `x` 预测数据空间中的因变量值 |
 
 </ApiTable>
 
@@ -1627,7 +1635,7 @@ export type RegressionModel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionResolution"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={185}>RegressionResolution</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionResolution"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={182}>RegressionResolution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1635,10 +1643,10 @@ export type RegressionModel = Readonly<{
 
 <ApiTable>
 
-| 成员                    | 类型                                                                                        | 默认值 | 说明                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------- |
-| `readonly fit`          | `(pairs: ReadonlyArray<RegressionPair>, options?: RegressionFitOptions) => RegressionModel` | —      | 拟合当前组，返回已包装异常与非有限值诊断的模型 |
-| `readonly assertExtent` | `(extent: readonly [`<br />`number,`<br />`number`<br />`]) => void`                        | —      | 校验当前预测域                                 |
+| 成员                    | 类型                                                                                        | 默认值 | 说明                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------- |
+| `readonly assertExtent` | `(extent: readonly [`<br />`number,`<br />`number`<br />`]) => void`                        | —      | 校验预测区间是否合法                                 |
+| `readonly fit`          | `(pairs: ReadonlyArray<RegressionPair>, options?: RegressionFitOptions) => RegressionModel` | —      | 拟合单组观测数据，返回包装异常与非有限值检查后的模型 |
 
 </ApiTable>
 
@@ -1657,7 +1665,7 @@ export type RegressionResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={61}>RegressionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={67}>RegressionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1665,13 +1673,13 @@ export type RegressionResolution = Readonly<{
 
 <ApiTable>
 
-| 成员                | 类型                                                                                        | 默认值 | 说明                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------- |
-| `TSource` (泛型)    | `extends IRRegressionMethod = IRRegressionMethod`                                           | —      | 拟合方法 schema 接受的原始声明类型                                |
-| `TOperation` (泛型) | `= TSource`                                                                                 | —      | schema 解析后传给拟合及范围校验回调的参数类型，默认与输入声明一致 |
-| `dependencies?`     | `(operation: TOperation) => ReadonlyArray<IRRegressionMethod>`                              | —      | 从精确参数声明有序拟合依赖，不读取观测                            |
-| `schema`            | `ZodType<TOperation, TSource>`                                                              | —      | 精确参数 schema，kind 必须是非空字面量                            |
-| `assertExtent?`     | `(operation: TOperation, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 方法专有预测域约束                                                |
+| 成员                | 类型                                                                                        | 默认值 | 说明                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------- |
+| `TSource` (泛型)    | `extends IRRegressionMethod = IRRegressionMethod`                                           | —      | 回归方法 Schema 接受的原始声明类型                                         |
+| `TOperation` (泛型) | `= TSource`                                                                                 | —      | Schema 解析后传给依赖声明与预测域校验回调的参数类型，默认与 `TSource` 一致 |
+| `assertExtent?`     | `(operation: TOperation, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 校验预测区间是否满足方法专有定义域约束                                     |
+| `dependencies?`     | `(operation: TOperation) => ReadonlyArray<IRRegressionMethod>`                              | —      | 根据已校验参数声明所需的有序子回归依赖                                     |
+| `schema`            | `ZodType<TOperation, TSource>`                                                              | —      | 精确参数 Schema，其 `kind` 字段须为非空字符串字面量                        |
 
 </ApiTable>
 
@@ -1691,7 +1699,7 @@ export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressi
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyRegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={35}>AnyRegressionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyRegressionDefinition"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={41}>AnyRegressionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1699,11 +1707,11 @@ export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressi
 
 <ApiTable>
 
-| 成员            | 类型                                                                                   | 默认值 | 说明                     |
-| --------------- | -------------------------------------------------------------------------------------- | ------ | ------------------------ |
-| `dependencies?` | `(operation: never) => ReadonlyArray<IRRegressionMethod>`                              | —      | 已解析参数对应的有序依赖 |
-| `schema`        | `ZodType`                                                                              | —      | 精确参数 schema          |
-| `assertExtent?` | `(operation: never, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 已解析参数的预测域校验   |
+| 成员            | 类型                                                                                   | 默认值 | 说明                                         |
+| --------------- | -------------------------------------------------------------------------------------- | ------ | -------------------------------------------- |
+| `assertExtent?` | `(operation: never, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 校验预测区间是否满足当前回归方法的定义域约束 |
+| `dependencies?` | `(operation: never) => ReadonlyArray<IRRegressionMethod>`                              | —      | 根据已校验参数声明有序子回归依赖             |
+| `schema`        | `ZodType`                                                                              | —      | 精确参数校验 Schema                          |
 
 </ApiTable>
 
@@ -1723,17 +1731,17 @@ export type AnyRegressionDefinition = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"RegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={115}>RegressionImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"RegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={121}>RegressionImplementation</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员                  | 类型                                              | 默认值 | 说明                       |
-| --------------------- | ------------------------------------------------- | ------ | -------------------------- |
-| `TSource` (泛型)      | `extends IRRegressionMethod = IRRegressionMethod` | —      | 方法 schema 接受的声明类型 |
-| `TOperation` (泛型)   | `= TSource`                                       | —      | 精确解析后的参数类型       |
-| `readonly definition` | `RegressionDefinition<TSource, TOperation>`       | —      | 同一方法的唯一语义身份     |
+| 成员                  | 类型                                              | 默认值 | 说明                                           |
+| --------------------- | ------------------------------------------------- | ------ | ---------------------------------------------- |
+| `TSource` (泛型)      | `extends IRRegressionMethod = IRRegressionMethod` | —      | 回归方法 Schema 接受的原始声明类型             |
+| `TOperation` (泛型)   | `= TSource`                                       | —      | Schema 解析后的参数类型，默认与 `TSource` 一致 |
+| `readonly definition` | `RegressionDefinition<TSource, TOperation>`       | —      | 对应的回归语义定义身份                         |
 
 </ApiTable>
 
@@ -1745,10 +1753,10 @@ export type AnyRegressionDefinition = {
 
 <ApiTable>
 
-| 成员                 | 类型                                    | 默认值 | 说明                                         |
-| -------------------- | --------------------------------------- | ------ | -------------------------------------------- |
-| `readonly fit`       | `SynchronousRegressionFit<TOperation>`  | —      | 同步入口；整个依赖树必须具有同步能力         |
-| `readonly fitAsync?` | `AsynchronousRegressionFit<TOperation>` | —      | 异步入口；省略时异步执行器复用完整同步依赖树 |
+| 成员                 | 类型                                    | 默认值 | 说明                                           |
+| -------------------- | --------------------------------------- | ------ | ---------------------------------------------- |
+| `readonly fit`       | `SynchronousRegressionFit<TOperation>`  | —      | 同步拟合入口；启用时整棵依赖树须具备同步实现   |
+| `readonly fitAsync?` | `AsynchronousRegressionFit<TOperation>` | —      | 可选异步拟合入口；省略时异步执行器复用同步实现 |
 
 </ApiTable>
 
@@ -1758,10 +1766,10 @@ export type AnyRegressionDefinition = {
 
 <ApiTable>
 
-| 成员                | 类型                                    | 默认值 | 说明                                 |
-| ------------------- | --------------------------------------- | ------ | ------------------------------------ |
-| `readonly fit?`     | `SynchronousRegressionFit<TOperation>`  | —      | 未提供同步能力时不可进入同步执行集合 |
-| `readonly fitAsync` | `AsynchronousRegressionFit<TOperation>` | —      | 异步入口；依赖可以是同步或异步实现   |
+| 成员                | 类型                                    | 默认值 | 说明                                         |
+| ------------------- | --------------------------------------- | ------ | -------------------------------------------- |
+| `readonly fit?`     | `SynchronousRegressionFit<TOperation>`  | —      | 可选同步拟合入口；省略时不可用于同步执行入口 |
+| `readonly fitAsync` | `AsynchronousRegressionFit<TOperation>` | —      | 异步拟合入口，可组合同步或异步子依赖         |
 
 </ApiTable>
 
@@ -1783,15 +1791,15 @@ export type RegressionImplementation<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={151}>AnyRegressionImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnyRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={157}>AnyRegressionImplementation</ApiSourceLink>
 
 **公共属性**
 
 <ApiTable>
 
-| 成员                  | 类型                      | 默认值 | 说明             |
-| --------------------- | ------------------------- | ------ | ---------------- |
-| `readonly definition` | `AnyRegressionDefinition` | —      | 唯一拟合语义身份 |
+| 成员                  | 类型                      | 默认值 | 说明                   |
+| --------------------- | ------------------------- | ------ | ---------------------- |
+| `readonly definition` | `AnyRegressionDefinition` | —      | 对应的回归语义定义身份 |
 
 </ApiTable>
 
@@ -1803,10 +1811,10 @@ export type RegressionImplementation<
 
 <ApiTable>
 
-| 成员                 | 类型                               | 默认值 | 说明                                         |
-| -------------------- | ---------------------------------- | ------ | -------------------------------------------- |
-| `readonly fit`       | `SynchronousRegressionFit<never>`  | —      | 同步入口；整个依赖树必须具有同步能力         |
-| `readonly fitAsync?` | `AsynchronousRegressionFit<never>` | —      | 异步入口；省略时异步执行器复用完整同步依赖树 |
+| 成员                 | 类型                               | 默认值 | 说明                                           |
+| -------------------- | ---------------------------------- | ------ | ---------------------------------------------- |
+| `readonly fit`       | `SynchronousRegressionFit<never>`  | —      | 同步拟合入口；启用时整棵依赖树须具备同步实现   |
+| `readonly fitAsync?` | `AsynchronousRegressionFit<never>` | —      | 可选异步拟合入口；省略时异步执行器复用同步实现 |
 
 </ApiTable>
 
@@ -1816,10 +1824,10 @@ export type RegressionImplementation<
 
 <ApiTable>
 
-| 成员                | 类型                               | 默认值 | 说明                                 |
-| ------------------- | ---------------------------------- | ------ | ------------------------------------ |
-| `readonly fit?`     | `SynchronousRegressionFit<never>`  | —      | 未提供同步能力时不可进入同步执行集合 |
-| `readonly fitAsync` | `AsynchronousRegressionFit<never>` | —      | 异步入口；依赖可以是同步或异步实现   |
+| 成员                | 类型                               | 默认值 | 说明                                         |
+| ------------------- | ---------------------------------- | ------ | -------------------------------------------- |
+| `readonly fit?`     | `SynchronousRegressionFit<never>`  | —      | 可选同步拟合入口；省略时不可用于同步执行入口 |
+| `readonly fitAsync` | `AsynchronousRegressionFit<never>` | —      | 异步拟合入口，可组合同步或异步子依赖         |
 
 </ApiTable>
 
@@ -1838,7 +1846,7 @@ export type AnyRegressionImplementation = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnySynchronousRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={158}>AnySynchronousRegressionImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"AnySynchronousRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={164}>AnySynchronousRegressionImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1846,11 +1854,11 @@ export type AnyRegressionImplementation = Readonly<{
 
 <ApiTable>
 
-| 成员                  | 类型                               | 默认值 | 说明                                 |
-| --------------------- | ---------------------------------- | ------ | ------------------------------------ |
-| `readonly definition` | `AnyRegressionDefinition`          | —      | 唯一拟合语义身份                     |
-| `readonly fit`        | `SynchronousRegressionFit<never>`  | —      | 不返回 Promise 的拟合                |
-| `readonly fitAsync?`  | `AsynchronousRegressionFit<never>` | —      | 可选异步能力；同步执行不会调用此入口 |
+| 成员                  | 类型                               | 默认值 | 说明                                   |
+| --------------------- | ---------------------------------- | ------ | -------------------------------------- |
+| `readonly definition` | `AnyRegressionDefinition`          | —      | 对应的回归语义定义身份                 |
+| `readonly fit`        | `SynchronousRegressionFit<never>`  | —      | 同步拟合入口                           |
+| `readonly fitAsync?`  | `AsynchronousRegressionFit<never>` | —      | 可选异步拟合入口（同步执行路径不调用） |
 
 </ApiTable>
 
@@ -1870,7 +1878,7 @@ export type AnySynchronousRegressionImplementation = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRegression"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={77}>defineRegression</ApiSourceLink>
+#### <ApiSourceLink label={"defineRegression"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={83}>defineRegression</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1878,12 +1886,12 @@ export type AnySynchronousRegressionImplementation = Readonly<{
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                                 | 说明                                                              |
-| ------ | ------------ | ------------------------------------------- | ----------------------------------------------------------------- |
-| 泛型   | `TSource`    | `extends IRRegressionMethod`                | 拟合方法 schema 接受的原始声明类型                                |
-|        | `TOperation` | `= TSource`                                 | schema 解析后传给拟合及范围校验回调的参数类型，默认与输入声明一致 |
-| 参数   | `definition` | `RegressionDefinition<TSource, TOperation>` | 具备精确参数关联的定义或实现；不会自动注册                        |
-| 返回值 | —            | `RegressionDefinition<TSource, TOperation>` | 原样返回传入对象，保留泛型关联                                    |
+| 类别   | 名称         | 类型 / 签名                                 | 说明                                           |
+| ------ | ------------ | ------------------------------------------- | ---------------------------------------------- |
+| 泛型   | `TSource`    | `extends IRRegressionMethod`                | 回归方法 Schema 接受的原始声明类型             |
+|        | `TOperation` | `= TSource`                                 | Schema 解析后的参数类型，默认与 `TSource` 一致 |
+| 参数   | `definition` | `RegressionDefinition<TSource, TOperation>` | 回归方法语义定义                               |
+| 返回值 | —            | `RegressionDefinition<TSource, TOperation>` | 原样返回传入的定义对象                         |
 
 </ApiTable>
 
@@ -1901,7 +1909,7 @@ export declare const defineRegression: <TSource extends IRRegressionMethod, TOpe
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={131}>defineRegressionImplementation</ApiSourceLink>
+#### <ApiSourceLink label={"defineRegressionImplementation"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={137}>defineRegressionImplementation</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1909,16 +1917,16 @@ export declare const defineRegression: <TSource extends IRRegressionMethod, TOpe
 
 <ApiTable variant="parameters">
 
-| 重载 | 类别   | 名称             | 类型 / 签名                                                                                     | 说明                                                             |
-| ---- | ------ | ---------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 1    | 泛型   | `TSource`        | `extends IRRegressionMethod`                                                                    | 保留同步入口与精确方法参数的关联<br />方法 schema 接受的声明类型 |
-|      |        | `TOperation`     | —                                                                                               | 精确解析后的参数类型                                             |
-|      | 参数   | `implementation` | `RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | 具备同步能力的计算实现；不会自动注册                             |
-|      | 返回值 | —                | `RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | 原样返回实现，保留必有同步入口的类型                             |
-| 2    | 泛型   | `TSource`        | `extends IRRegressionMethod`                                                                    | 保留异步入口与精确方法参数的关联<br />方法 schema 接受的声明类型 |
-|      |        | `TOperation`     | —                                                                                               | 精确解析后的参数类型                                             |
-|      | 参数   | `implementation` | `RegressionImplementation<TSource, TOperation>`                                                 | 具备异步能力的计算实现；不会自动注册                             |
-|      | 返回值 | —                | `RegressionImplementation<TSource, TOperation>`                                                 | 原样返回实现，不推断或探测同步能力                               |
+| 重载 | 类别   | 名称             | 类型 / 签名                                                                                     | 说明                                                                                             |
+| ---- | ------ | ---------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1    | 泛型   | `TSource`        | `extends IRRegressionMethod`                                                                    | 声明具备同步拟合能力的回归计算实现，保留精确参数类型关联<br />回归方法 Schema 接受的原始声明类型 |
+|      |        | `TOperation`     | —                                                                                               | Schema 解析后的参数类型                                                                          |
+|      | 参数   | `implementation` | `RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | 包含同步 `fit` 入口的回归实现                                                                    |
+|      | 返回值 | —                | `RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | 原样返回传入的实现对象                                                                           |
+| 2    | 泛型   | `TSource`        | `extends IRRegressionMethod`                                                                    | 声明回归计算实现，保留异步或混合入口的精确参数类型关联<br />回归方法 Schema 接受的原始声明类型   |
+|      |        | `TOperation`     | —                                                                                               | Schema 解析后的参数类型                                                                          |
+|      | 参数   | `implementation` | `RegressionImplementation<TSource, TOperation>`                                                 | 回归计算实现                                                                                     |
+|      | 返回值 | —                | `RegressionImplementation<TSource, TOperation>`                                                 | 原样返回传入的实现对象                                                                           |
 
 </ApiTable>
 
@@ -1935,7 +1943,7 @@ export declare const defineRegression: <TSource extends IRRegressionMethod, TOpe
 
 </DocTabs>
 
-#### <ApiSourceLink label={"extractRegressionKind"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={173}>extractRegressionKind</ApiSourceLink>
+#### <ApiSourceLink label={"extractRegressionKind"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={179}>extractRegressionKind</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1943,11 +1951,11 @@ export declare const defineRegression: <TSource extends IRRegressionMethod, TOpe
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称     | 类型 / 签名 | 说明                                               |
-| ------ | -------- | ----------- | -------------------------------------------------- |
-| 参数   | `schema` | `ZodType`   | 注册定义的对象 schema，kind 必须是非空字符串字面量 |
-| 返回值 | —        | `string`    | kind 字面量的字符串值                              |
-| 错误   | —        | —           | schema 不是对象或 kind 不是有效字面量              |
+| 类别   | 名称     | 类型 / 签名 | 说明                                                      |
+| ------ | -------- | ----------- | --------------------------------------------------------- |
+| 参数   | `schema` | `ZodType`   | 回归方法的对象 Schema，其 `kind` 字段须为非空字符串字面量 |
+| 返回值 | —        | `string`    | 提取出的 `kind` 字面量字符串                              |
+| 错误   | —        | —           | Schema 不是对象或 `kind` 不是非空字面量时抛出             |
 
 </ApiTable>
 
@@ -1963,7 +1971,7 @@ export declare const extractRegressionKind: (schema: ZodType) => string;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveRegression"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={158}>resolveRegression</ApiSourceLink>
+#### <ApiSourceLink label={"resolveRegression"} path={"packages/viz/data/src/operators/regression/registry.ts"} startLine={177}>resolveRegression</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2005,11 +2013,11 @@ export declare const resolveRegression: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                              | 说明                                 |
-| ------ | --------- | ---------------------------------------- | ------------------------------------ |
-| 参数   | `custom?` | `ReadonlyArray<AnyRegressionDefinition>` | 自定义语义定义；省略时仅注册内置定义 |
-| 返回值 | —         | `Map<string, AnyRegressionDefinition>`   | 每次调用独立创建的名称到定义映射     |
-| 错误   | —         | —                                        | 注册名称重复或定义的 kind 不符合要求 |
+| 类别   | 名称      | 类型 / 签名                              | 说明                                           |
+| ------ | --------- | ---------------------------------------- | ---------------------------------------------- |
+| 参数   | `custom?` | `ReadonlyArray<AnyRegressionDefinition>` | 自定义回归方法定义列表；省略时仅包含内置定义   |
+| 返回值 | —         | `Map<string, AnyRegressionDefinition>`   | 每次调用独立创建的名称到定义映射               |
+| 错误   | —         | —                                        | 方法名称重复或 schema 的 `kind` 字段不符合要求 |
 
 </ApiTable>
 
@@ -2035,13 +2043,13 @@ export declare const resolveRegressionRegistry: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称              | 类型 / 签名                                                                    | 说明                                                 |
-| ------ | ----------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------- |
-| 泛型   | `TImplementation` | `extends AnyRegressionImplementation = AnySynchronousRegressionImplementation` | 自定义拟合实现类型，默认限定同步模型结果             |
-| 参数   | `definitions?`    | `ReadonlyMap<string, AnyRegressionDefinition>`                                 | 已注册的语义定义；省略时使用内置定义注册表           |
-|        | `custom?`         | `ReadonlyArray<TImplementation>`                                               | 自定义计算实现；省略时仅注册内置实现                 |
-| 返回值 | —                 | `Map<string, TImplementation \| AnySynchronousRegressionImplementation>`       | 名称到计算实现的映射，保留同步与异步结果类型         |
-| 错误   | —                 | —                                                                              | 实现重复、对应定义未注册或 Definition 对象身份不一致 |
+| 类别   | 名称              | 类型 / 签名                                                                    | 说明                                                               |
+| ------ | ----------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| 泛型   | `TImplementation` | `extends AnyRegressionImplementation = AnySynchronousRegressionImplementation` | 自定义回归实现类型，默认限定为同步实现                             |
+| 参数   | `definitions?`    | `ReadonlyMap<string, AnyRegressionDefinition>`                                 | 已注册的回归语义定义映射；省略时使用 `resolveRegressionRegistry()` |
+|        | `custom?`         | `ReadonlyArray<TImplementation>`                                               | 自定义回归计算实现列表；省略时仅包含内置实现                       |
+| 返回值 | —                 | `Map<string, TImplementation \| AnySynchronousRegressionImplementation>`       | 名称到计算实现的映射，保留同步或异步结果类型                       |
+| 错误   | —                 | —                                                                              | 实现重复注册、对应定义未注册，或关联的语义定义对象不一致           |
 
 </ApiTable>
 
@@ -2072,29 +2080,18 @@ export type FieldModel = Array<DataTransformField<IRDataFieldDefinition>>;
 
 #### <ApiSourceLink label={"DataTransformInputDescriptor"} path={"packages/viz/data/src/execution/contract.ts"} startLine={51}>DataTransformInputDescriptor</ApiSourceLink>
 
-**公共属性**
-
-<ApiTable>
-
-| 成员             | 类型         | 默认值 | 说明                                             |
-| ---------------- | ------------ | ------ | ------------------------------------------------ |
-| `TSource` (泛型) | `—`          | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly model` | `FieldModel` | —      | 当前阶段预期可见的字段模型                       |
-
-</ApiTable>
-
-公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
-
 <DocTabs defaultValue="source">
 
 <DocTab value="source" label="属性 · 原生源预检">
 
 <ApiTable>
 
-| 成员              | 类型       | 默认值 | 说明                                           |
-| ----------------- | ---------- | ------ | ---------------------------------------------- |
-| `readonly kind`   | `'source'` | —      | 区分原生源预检与下游结果模型预检               |
-| `readonly source` | `TSource`  | —      | 用于查询执行能力的原生源句柄，不在预检中读取行 |
+| 成员              | 类型         | 默认值 | 说明                                             |
+| ----------------- | ------------ | ------ | ------------------------------------------------ |
+| `TSource` (泛型)  | `—`          | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
+| `readonly kind`   | `'source'`   | —      | 原生数据源预检判别值                             |
+| `readonly model`  | `FieldModel` | —      | 当前阶段可见的字段模型                           |
+| `readonly source` | `TSource`    | —      | 用于查询外部执行能力的原生源句柄                 |
 
 </ApiTable>
 
@@ -2104,9 +2101,11 @@ export type FieldModel = Array<DataTransformField<IRDataFieldDefinition>>;
 
 <ApiTable>
 
-| 成员            | 类型       | 默认值 | 说明                             |
-| --------------- | ---------- | ------ | -------------------------------- |
-| `readonly kind` | `'result'` | —      | 区分原生源预检与下游结果模型预检 |
+| 成员             | 类型         | 默认值 | 说明                                             |
+| ---------------- | ------------ | ------ | ------------------------------------------------ |
+| `TSource` (泛型) | `—`          | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
+| `readonly kind`  | `'result'`   | —      | 下游结果模型预检判别值                           |
+| `readonly model` | `FieldModel` | —      | 当前阶段预期可见的字段模型                       |
 
 </ApiTable>
 
@@ -2131,7 +2130,7 @@ export type DataTransformInputDescriptor<TSource> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/transform/contract.ts"} startLine={75}>DataTransformOutputDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOutputDescriptor"} path={"packages/viz/data/src/transform/contract.ts"} startLine={74}>DataTransformOutputDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2139,10 +2138,10 @@ export type DataTransformInputDescriptor<TSource> =
 
 <ApiTable>
 
-| 成员             | 类型                                                                | 默认值 | 说明                                               |
-| ---------------- | ------------------------------------------------------------------- | ------ | -------------------------------------------------- |
-| `readonly field` | `string`                                                            | —      | operation输出的逻辑字段名                          |
-| `readonly type?` | `FieldMeasurementType \| Readonly<{`<br />`from: string;`<br />`}>` | —      | 固定字段类型，或复用当前DataView中另一个字段的类型 |
+| 成员             | 类型                                                                | 默认值 | 说明                                                   |
+| ---------------- | ------------------------------------------------------------------- | ------ | ------------------------------------------------------ |
+| `readonly field` | `string`                                                            | —      | 产出的逻辑字段名                                       |
+| `readonly type?` | `FieldMeasurementType \| Readonly<{`<br />`from: string;`<br />`}>` | —      | 固定测量类型，或声明继承当前视图中另一个已有字段的类型 |
 
 </ApiTable>
 
@@ -2165,7 +2164,7 @@ export type DataTransformOutputDescriptor = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformOutputModel"} path={"packages/viz/data/src/transform/contract.ts"} startLine={88}>DataTransformOutputModel</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformOutputModel"} path={"packages/viz/data/src/transform/contract.ts"} startLine={87}>DataTransformOutputModel</ApiSourceLink>
 
 <DocTabs defaultValue="preserve">
 
@@ -2173,10 +2172,10 @@ export type DataTransformOutputDescriptor = Readonly<{
 
 <ApiTable>
 
-| 成员               | 类型                                   | 默认值 | 说明                                  |
-| ------------------ | -------------------------------------- | ------ | ------------------------------------- |
-| `readonly kind`    | `'preserve'`                           | —      | 保留当前字段类型图并增加或覆盖outputs |
-| `readonly outputs` | `Array<DataTransformOutputDescriptor>` | —      | operation产生的已类型化字段           |
+| 成员               | 类型                                   | 默认值 | 说明                                                |
+| ------------------ | -------------------------------------- | ------ | --------------------------------------------------- |
+| `readonly kind`    | `'preserve'`                           | —      | 保留当前字段模型，并新增或覆盖 `outputs` 列出的字段 |
+| `readonly outputs` | `Array<DataTransformOutputDescriptor>` | —      | 本次变换新增或覆盖的字段列表                        |
 
 </ApiTable>
 
@@ -2186,10 +2185,10 @@ export type DataTransformOutputDescriptor = Readonly<{
 
 <ApiTable>
 
-| 成员              | 类型                                   | 默认值 | 说明                                  |
-| ----------------- | -------------------------------------- | ------ | ------------------------------------- |
-| `readonly fields` | `Array<DataTransformOutputDescriptor>` | —      | operation之后仍存在的全部已类型化字段 |
-| `readonly kind`   | `'replace'`                            | —      | 丢弃当前字段类型图并由fields完整重建  |
+| 成员              | 类型                                   | 默认值 | 说明                                               |
+| ----------------- | -------------------------------------- | ------ | -------------------------------------------------- |
+| `readonly fields` | `Array<DataTransformOutputDescriptor>` | —      | 变换完成后保留的全部字段列表                       |
+| `readonly kind`   | `'replace'`                            | —      | 丢弃原有字段模型，按 `fields` 完整重建输出字段集合 |
 
 </ApiTable>
 
@@ -2213,7 +2212,7 @@ export type DataTransformOutputModel =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformFieldEffect"} path={"packages/viz/data/src/transform/contract.ts"} startLine={52}>DataTransformFieldEffect</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformFieldEffect"} path={"packages/viz/data/src/transform/contract.ts"} startLine={51}>DataTransformFieldEffect</ApiSourceLink>
 
 ```ts
 export const DataTransformFieldEffect = {
@@ -2225,7 +2224,7 @@ export const DataTransformFieldEffect = {
 export type DataTransformFieldEffect = ValueOf<typeof DataTransformFieldEffect>;
 ```
 
-#### <ApiSourceLink label={"DataTransformBindingClass"} path={"packages/viz/data/src/transform/contract.ts"} startLine={41}>DataTransformBindingClass</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformBindingClass"} path={"packages/viz/data/src/transform/contract.ts"} startLine={40}>DataTransformBindingClass</ApiSourceLink>
 
 ```ts
 export const DataTransformBindingClass = {
@@ -2236,7 +2235,7 @@ export const DataTransformBindingClass = {
 export type DataTransformBindingClass = ValueOf<typeof DataTransformBindingClass>;
 ```
 
-#### <ApiSourceLink label={"DataTransformPhase"} path={"packages/viz/data/src/transform/contract.ts"} startLine={24}>DataTransformPhase</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformPhase"} path={"packages/viz/data/src/transform/contract.ts"} startLine={23}>DataTransformPhase</ApiSourceLink>
 
 ```ts
 export const DataTransformPhase = {
@@ -2258,12 +2257,12 @@ export type DataTransformPhase = ValueOf<typeof DataTransformPhase>;
 
 <ApiTable>
 
-| 成员                    | 类型                                  | 默认值 | 说明                   |
-| ----------------------- | ------------------------------------- | ------ | ---------------------- |
-| `readonly definition`   | `AnyRegressionDefinition`             | —      | 本次请求的语义身份     |
-| `readonly dependencies` | `ReadonlyArray<RegressionDependency>` | —      | 保留候选顺序的传递依赖 |
-| `readonly operation`    | `IRRegressionMethod`                  | —      | 精确解析后的方法声明   |
-| `readonly type`         | `'regression'`                        | —      | Data 计算依赖类别      |
+| 成员                    | 类型                                  | 默认值 | 说明                               |
+| ----------------------- | ------------------------------------- | ------ | ---------------------------------- |
+| `readonly definition`   | `AnyRegressionDefinition`             | —      | 命中的回归方法语义定义             |
+| `readonly dependencies` | `ReadonlyArray<RegressionDependency>` | —      | 按候选顺序排列的传递子依赖         |
+| `readonly operation`    | `IRRegressionMethod`                  | —      | 经 Schema 精确解析后的回归方法声明 |
+| `readonly type`         | `'regression'`                        | —      | 数据计算依赖类别                   |
 
 </ApiTable>
 
@@ -2384,7 +2383,7 @@ export type DataTransformResolution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={43}>DataTransformResolveOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformResolveOptions"} path={"packages/viz/data/src/transform/parse.ts"} startLine={49}>DataTransformResolveOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2392,12 +2391,12 @@ export type DataTransformResolution = Readonly<{
 
 <ApiTable>
 
-| 成员                                  | 类型                                                  | 默认值 | 说明                               |
-| ------------------------------------- | ----------------------------------------------------- | ------ | ---------------------------------- |
-| `readonly regressionRegistry?`        | `ReadonlyMap<string, AnyRegressionDefinition>`        | —      | 拟合语义 registry                  |
-| `readonly rowSelectorRegistry?`       | `ReadonlyMap<string, AnyRowSelectorDefinition>`       | —      | 选择语义 registry                  |
-| `readonly statisticsReducerRegistry?` | `ReadonlyMap<string, AnyStatisticsReducerDefinition>` | —      | 统计语义 registry                  |
-| `readonly transformRegistry?`         | `ReadonlyMap<string, AnyTransformDefinition>`         | —      | 内置与用户 Definition 的唯一注册表 |
+| 成员                                  | 类型                                                  | 默认值 | 说明                             |
+| ------------------------------------- | ----------------------------------------------------- | ------ | -------------------------------- |
+| `readonly regressionRegistry?`        | `ReadonlyMap<string, AnyRegressionDefinition>`        | —      | 回归方法语义定义注册表           |
+| `readonly rowSelectorRegistry?`       | `ReadonlyMap<string, AnyRowSelectorDefinition>`       | —      | 行选择器语义定义注册表           |
+| `readonly statisticsReducerRegistry?` | `ReadonlyMap<string, AnyStatisticsReducerDefinition>` | —      | 统计归约语义定义注册表           |
+| `readonly transformRegistry?`         | `ReadonlyMap<string, AnyTransformDefinition>`         | —      | 内置与自定义数据变换定义的注册表 |
 
 </ApiTable>
 
@@ -2462,11 +2461,11 @@ export declare const collectTransformFields: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                             | 说明                                               |
-| ------ | --------- | --------------------------------------- | -------------------------------------------------- |
-| 泛型   | `TSource` | —                                       | 原生数据源句柄类型，关联数据绑定与执行器支持的源   |
-| 参数   | `input`   | `InputDataTransformStage<TSource>`      | 实际源输入或计算结果                               |
-| 返回值 | —         | `DataTransformInputDescriptor<TSource>` | 保留源句柄或结果模型的预检描述，不读取或复制行数据 |
+| 类别   | 名称      | 类型 / 签名                             | 说明                                             |
+| ------ | --------- | --------------------------------------- | ------------------------------------------------ |
+| 泛型   | `TSource` | —                                       | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
+| 参数   | `input`   | `InputDataTransformStage<TSource>`      | 实际源输入或上游计算结果                         |
+| 返回值 | —         | `DataTransformInputDescriptor<TSource>` | 供 `prepare` 使用的预检输入描述                  |
 
 </ApiTable>
 
@@ -2484,7 +2483,7 @@ export declare const describeDataTransformInput: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={139}>resolveDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransforms"} path={"packages/viz/data/src/transform/parse.ts"} startLine={152}>resolveDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2492,13 +2491,13 @@ export declare const describeDataTransformInput: <TSource>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称           | 类型 / 签名                                 | 说明                                                     |
-| ------ | -------------- | ------------------------------------------- | -------------------------------------------------------- |
-| 参数   | `declarations` | `ReadonlyArray<IRDataTransformDeclaration>` | 按执行顺序排列的变换声明                                 |
-|        | `inputModel`   | `FieldModel`                                | 首阶段可见的完整字段模型                                 |
-|        | `options?`     | `DataTransformResolveOptions`               | 请求内的语义注册表；省略时使用内置定义                   |
-| 返回值 | —              | `DataTransformResolution`                   | 包含全部阶段、精确操作与预期输出模型的计划，不计算行数据 |
-| 错误   | —              | —                                           | 变换未注册、参数无效、输入字段缺失或语义回调失败         |
+| 类别   | 名称           | 类型 / 签名                                 | 说明                                                   |
+| ------ | -------------- | ------------------------------------------- | ------------------------------------------------------ |
+| 参数   | `declarations` | `ReadonlyArray<IRDataTransformDeclaration>` | 按执行顺序排列的变换声明列表                           |
+|        | `inputModel`   | `FieldModel`                                | 首阶段可见的完整字段模型                               |
+|        | `options?`     | `DataTransformResolveOptions`               | 请求级语义注册表；省略时使用内置定义                   |
+| 返回值 | —              | `DataTransformResolution`                   | 包含全部阶段、规范操作与预期输出模型的变换计划         |
+| 错误   | —              | —                                           | 变换未注册、参数无效、输入字段缺失或语义校验失败时抛出 |
 
 </ApiTable>
 
@@ -2518,7 +2517,7 @@ export declare const resolveDataTransforms: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataTransformOutputModel"} path={"packages/viz/data/src/transform/parse.ts"} startLine={56}>resolveDataTransformOutputModel</ApiSourceLink>
+#### <ApiSourceLink label={"resolveDataTransformOutputModel"} path={"packages/viz/data/src/transform/parse.ts"} startLine={62}>resolveDataTransformOutputModel</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2526,12 +2525,12 @@ export declare const resolveDataTransforms: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称     | 类型 / 签名                | 说明                                       |
-| ------ | -------- | -------------------------- | ------------------------------------------ |
-| 参数   | `input`  | `FieldModel`               | 当前完整字段模型                           |
-|        | `output` | `DataTransformOutputModel` | 本阶段保留或替换字段的语义声明             |
-| 返回值 | —        | `FieldModel`               | 推进后的完整字段模型，不修改输入数组       |
-| 错误   | —        | —                          | 输出字段重复或类型继承引用不存在的输入字段 |
+| 类别   | 名称     | 类型 / 签名                | 说明                                             |
+| ------ | -------- | -------------------------- | ------------------------------------------------ |
+| 参数   | `input`  | `FieldModel`               | 当前阶段输入的完整字段模型                       |
+|        | `output` | `DataTransformOutputModel` | 本阶段保留或替换字段的语义声明                   |
+| 返回值 | —        | `FieldModel`               | 推进后的新字段模型数组                           |
+| 错误   | —        | —                          | 输出字段重复或类型继承引用不存在的输入字段时抛出 |
 
 </ApiTable>
 
@@ -2552,7 +2551,7 @@ export declare const resolveDataTransformOutputModel: (
 
 ## 执行与调度
 
-#### <ApiSourceLink label={"IRDataExecution"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={19}>IRDataExecution</ApiSourceLink> / <ApiSourceLink label={"DataExecutionSchema"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={8}>DataExecutionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataExecution"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={20}>IRDataExecution</ApiSourceLink> / <ApiSourceLink label={"DataExecutionSchema"} path={"packages/viz/data/src/transform/declaration.ts"} startLine={8}>DataExecutionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2594,7 +2593,7 @@ export type IRDataExecution = ZodInfer<typeof DataExecutionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataInputBinding"} path={"packages/viz/data/src/execution/contract.ts"} startLine={216}>DataInputBinding</ApiSourceLink>
+#### <ApiSourceLink label={"DataInputBinding"} path={"packages/viz/data/src/execution/contract.ts"} startLine={219}>DataInputBinding</ApiSourceLink>
 
 <DocTabs defaultValue="rows">
 
@@ -2605,8 +2604,8 @@ export type IRDataExecution = ZodInfer<typeof DataExecutionSchema>;
 | 成员             | 类型                | 默认值 | 说明                                             |
 | ---------------- | ------------------- | ------ | ------------------------------------------------ |
 | `TSource` (泛型) | `—`                 | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly kind`  | `'rows'`            | —      | 区分直接行数据、已完成结果与原生源绑定           |
-| `readonly rows`  | `Array<DataRecord>` | —      | 直接提供的规范数据行                             |
+| `readonly kind`  | `'rows'`            | —      | 直接行数据输入判别值                             |
+| `readonly rows`  | `Array<DataRecord>` | —      | 规范数据行数组                                   |
 
 </ApiTable>
 
@@ -2619,7 +2618,7 @@ export type IRDataExecution = ZodInfer<typeof DataExecutionSchema>;
 | 成员              | 类型                  | 默认值 | 说明                                             |
 | ----------------- | --------------------- | ------ | ------------------------------------------------ |
 | `TSource` (泛型)  | `—`                   | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly kind`   | `'result'`            | —      | 区分直接行数据、已完成结果与原生源绑定           |
+| `readonly kind`   | `'result'`            | —      | 上游计算结果输入判别值                           |
 | `readonly result` | `DataTransformResult` | —      | 已完成的数据变换结果及字段模型                   |
 
 </ApiTable>
@@ -2633,8 +2632,8 @@ export type IRDataExecution = ZodInfer<typeof DataExecutionSchema>;
 | 成员              | 类型       | 默认值 | 说明                                             |
 | ----------------- | ---------- | ------ | ------------------------------------------------ |
 | `TSource` (泛型)  | `—`        | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly kind`   | `'source'` | —      | 区分直接行数据、已完成结果与原生源绑定           |
-| `readonly source` | `TSource`  | —      | 交由相应执行器解释的原生数据源句柄               |
+| `readonly kind`   | `'source'` | —      | 原生数据源句柄输入判别值                         |
+| `readonly source` | `TSource`  | —      | 交由对应执行器解析的原生数据源句柄               |
 
 </ApiTable>
 
@@ -2662,7 +2661,9 @@ export type DataInputBinding<TSource> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataInputBindings"} path={"packages/viz/data/src/execution/contract.ts"} startLine={240}>DataInputBindings</ApiSourceLink>
+#### <ApiSourceLink label={"DataInputBindings"} path={"packages/viz/data/src/execution/contract.ts"} startLine={244}>DataInputBindings</ApiSourceLink>
+
+仅在运行时向宿主注入行数据、已完成结果或原生源句柄，不进入 JSON IR
 
 <DocTabs defaultValue="members">
 
@@ -2700,9 +2701,9 @@ export type DataInputBindings<TSource> = Readonly<Record<string, DataInputBindin
 | 成员              | 类型         | 默认值 | 说明                                             |
 | ----------------- | ------------ | ------ | ------------------------------------------------ |
 | `TSource` (泛型)  | `—`          | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly kind`   | `'source'`   | —      | 区分首阶段原生源和前一阶段计算结果               |
+| `readonly kind`   | `'source'`   | —      | 首阶段原生数据源输入判别值                       |
 | `readonly model`  | `FieldModel` | —      | 输入源已确定的字段模型                           |
-| `readonly source` | `TSource`    | —      | 只供首阶段消费的原生数据源句柄                   |
+| `readonly source` | `TSource`    | —      | 仅在首阶段消费的原生数据源句柄                   |
 
 </ApiTable>
 
@@ -2715,8 +2716,8 @@ export type DataInputBindings<TSource> = Readonly<Record<string, DataInputBindin
 | 成员              | 类型                  | 默认值 | 说明                                             |
 | ----------------- | --------------------- | ------ | ------------------------------------------------ |
 | `TSource` (泛型)  | `—`                   | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly kind`   | `'result'`            | —      | 区分首阶段原生源和前一阶段计算结果               |
-| `readonly result` | `DataTransformResult` | —      | 前一阶段实际生成的数据行、模型及来源记录         |
+| `readonly kind`   | `'result'`            | —      | 上游阶段计算结果输入判别值                       |
+| `readonly result` | `DataTransformResult` | —      | 上一阶段产出的数据行、字段模型及血缘记录         |
 
 </ApiTable>
 
@@ -2749,10 +2750,10 @@ export type InputDataTransformStage<TSource> =
 
 <ApiTable>
 
-| 成员                          | 类型                 | 默认值 | 说明                                     |
-| ----------------------------- | -------------------- | ------ | ---------------------------------------- |
-| `readonly lineage?`           | `DataLineageOptions` | —      | 可选事件开关、采样预算与 sink            |
-| `readonly preserveProvenance` | `boolean`            | —      | 各阶段是否必须保留本次输入已有的真实来源 |
+| 成员                          | 类型                 | 默认值 | 说明                                   |
+| ----------------------------- | -------------------- | ------ | -------------------------------------- |
+| `readonly lineage?`           | `DataLineageOptions` | —      | 可选血缘记录开关、采样预算与事件接收器 |
+| `readonly preserveProvenance` | `boolean`            | —      | 各阶段是否须保留输入行已有的来源标记   |
 
 </ApiTable>
 
@@ -2771,7 +2772,9 @@ export type DataTransformExecutionRequirements = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformStageSupport"} path={"packages/viz/data/src/execution/contract.ts"} startLine={105}>DataTransformStageSupport</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformStageSupport"} path={"packages/viz/data/src/execution/contract.ts"} startLine={106}>DataTransformStageSupport</ApiSourceLink>
+
+明确区分“支持/不支持”与能力查询过程中的运行时异常
 
 <DocTabs defaultValue="supported">
 
@@ -2782,8 +2785,8 @@ export type DataTransformExecutionRequirements = Readonly<{
 | 成员                      | 类型                                        | 默认值 | 说明                                             |
 | ------------------------- | ------------------------------------------- | ------ | ------------------------------------------------ |
 | `TSource` (泛型)          | `—`                                         | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly implementation` | `DataTransformStageImplementation<TSource>` | —      | 通过能力预检的具体阶段计算入口                   |
-| `readonly kind`           | `'supported'`                               | —      | 当前阶段是否可由该执行入口支持                   |
+| `readonly implementation` | `DataTransformStageImplementation<TSource>` | —      | 通过预检的阶段计算入口                           |
+| `readonly kind`           | `'supported'`                               | —      | 表示该阶段可由对应实现承接                       |
 
 </ApiTable>
 
@@ -2796,8 +2799,8 @@ export type DataTransformExecutionRequirements = Readonly<{
 | 成员                   | 类型                             | 默认值 | 说明                                             |
 | ---------------------- | -------------------------------- | ------ | ------------------------------------------------ |
 | `TSource` (泛型)       | `—`                              | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly diagnostics` | `Array<DataTransformDiagnostic>` | —      | 无法支持当前阶段的可定位原因                     |
-| `readonly kind`        | `'unsupported'`                  | —      | 当前阶段是否可由该执行入口支持                   |
+| `readonly diagnostics` | `Array<DataTransformDiagnostic>` | —      | 无法支持该阶段的可定位诊断原因                   |
+| `readonly kind`        | `'unsupported'`                  | —      | 表示该阶段无法由当前入口承接                     |
 
 </ApiTable>
 
@@ -2832,8 +2835,8 @@ export type DataTransformStageSupport<TSource> =
 | 成员                  | 类型                                                                                               | 默认值 | 说明                                             |
 | --------------------- | -------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------ |
 | `TSource` (泛型)      | `—`                                                                                                | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly definition` | `AnyTransformDefinition`                                                                           | —      | 经过 adapter 明确适配的语义身份                  |
-| `readonly execute`    | `(input: InputDataTransformStage<TSource>) => DataTransformResult \| Promise<DataTransformResult>` | —      | 消费本次实际输入，不重新查询原始 source          |
+| `readonly definition` | `AnyTransformDefinition`                                                                           | —      | 该实现所对应的变换语义定义身份                   |
+| `readonly execute`    | `(input: InputDataTransformStage<TSource>) => DataTransformResult \| Promise<DataTransformResult>` | —      | 执行本阶段变换并返回带有完整字段模型的结果       |
 
 </ApiTable>
 
@@ -2852,7 +2855,9 @@ export type DataTransformStageImplementation<TSource> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformImplementationProvider"} path={"packages/viz/data/src/execution/contract.ts"} startLine={123}>DataTransformImplementationProvider</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformImplementationProvider"} path={"packages/viz/data/src/execution/contract.ts"} startLine={125}>DataTransformImplementationProvider</ApiSourceLink>
+
+仅根据字段模型和源句柄判断能否承接某变换阶段，不在预检期间搬运或计算行数据
 
 <DocTabs defaultValue="members">
 
@@ -2860,10 +2865,10 @@ export type DataTransformStageImplementation<TSource> = Readonly<{
 
 <ApiTable>
 
-| 成员               | 类型                                                                                                                                                                                                                                                                                                                        | 默认值 | 说明                                                 |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------- |
-| `TSource` (泛型)   | `—`                                                                                                                                                                                                                                                                                                                         | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源     |
-| `readonly resolve` | `(stage: DataTransformStage, context: Readonly<{`<br />`operationIndex: number;`<br />`input: DataTransformInputDescriptor<TSource>;`<br />`requirements: DataTransformExecutionRequirements;`<br />`signal?: AbortSignal;`<br />`}>) => DataTransformStageSupport<TSource> \| Promise<DataTransformStageSupport<TSource>>` | —      | 返回当前参数、统计依赖、输入形态与来源要求的支持结果 |
+| 成员               | 类型                                                                                                                                                                                                                                                                                                                        | 默认值 | 说明                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
+| `TSource` (泛型)   | `—`                                                                                                                                                                                                                                                                                                                         | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源           |
+| `readonly resolve` | `(stage: DataTransformStage, context: Readonly<{`<br />`operationIndex: number;`<br />`input: DataTransformInputDescriptor<TSource>;`<br />`requirements: DataTransformExecutionRequirements;`<br />`signal?: AbortSignal;`<br />`}>) => DataTransformStageSupport<TSource> \| Promise<DataTransformStageSupport<TSource>>` | —      | 根据阶段参数、统计依赖、输入形态与来源要求返回支持判定结果 |
 
 </ApiTable>
 
@@ -2889,7 +2894,9 @@ export type DataTransformImplementationProvider<TSource> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformProviderRegistration"} path={"packages/viz/data/src/execution/contract.ts"} startLine={140}>DataTransformProviderRegistration</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformProviderRegistration"} path={"packages/viz/data/src/execution/contract.ts"} startLine={143}>DataTransformProviderRegistration</ApiSourceLink>
+
+仅完成注册映射，不会自动启用外部执行模式；需配合 `IRDataExecution` 使用
 
 <DocTabs defaultValue="members">
 
@@ -2897,11 +2904,11 @@ export type DataTransformImplementationProvider<TSource> = Readonly<{
 
 <ApiTable>
 
-| 成员                | 类型                                           | 默认值 | 说明                                             |
-| ------------------- | ---------------------------------------------- | ------ | ------------------------------------------------ |
-| `TSource` (泛型)    | `—`                                            | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly name`     | `string`                                       | —      | 执行配置中引用的唯一名称                         |
-| `readonly provider` | `DataTransformImplementationProvider<TSource>` | —      | 本次执行器的能力 provider                        |
+| 成员                | 类型                                           | 默认值 | 说明                                               |
+| ------------------- | ---------------------------------------------- | ------ | -------------------------------------------------- |
+| `TSource` (泛型)    | `—`                                            | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源   |
+| `readonly name`     | `string`                                       | —      | 执行配置 `dataExecution.external` 中引用的唯一名称 |
+| `readonly provider` | `DataTransformImplementationProvider<TSource>` | —      | 负责能力预检与阶段计算的外部提供者                 |
 
 </ApiTable>
 
@@ -2928,12 +2935,12 @@ export type DataTransformProviderRegistration<TSource> = Readonly<{
 
 <ApiTable>
 
-| 成员                      | 类型                            | 默认值  | 说明                                                            |
-| ------------------------- | ------------------------------- | ------- | --------------------------------------------------------------- |
-| `readonly dataExecution?` | `IRDataExecution`               | —       | 宿主根执行配置                                                  |
-| `readonly lineage?`       | `boolean \| DataLineageOptions` | `false` | true 使用默认事件配置，对象自定义配置；false 或省略时不追加记录 |
-| `readonly provenance?`    | `boolean`                       | —       | 请求保留本次输入真实来源                                        |
-| `readonly signal?`        | `AbortSignal`                   | —       | 请求取消信号                                                    |
+| 成员                      | 类型                            | 默认值  | 说明                                                                                |
+| ------------------------- | ------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `readonly dataExecution?` | `IRDataExecution`               | —       | 本次请求的根执行策略覆写                                                            |
+| `readonly lineage?`       | `boolean \| DataLineageOptions` | `false` | 为 `true` 时使用默认血缘配置，传对象时自定义配置；为 `false` 或省略时不记录执行事件 |
+| `readonly provenance?`    | `boolean`                       | —       | 是否要求保留本次输入的真实行来源                                                    |
+| `readonly signal?`        | `AbortSignal`                   | —       | 用于中止本次预检与计算的取消信号                                                    |
 
 </ApiTable>
 
@@ -2954,7 +2961,7 @@ export type DataTransformRequestOptions = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformExecutionOptions"} path={"packages/viz/data/src/execution/contract.ts"} startLine={151}>DataTransformExecutionOptions</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformExecutionOptions"} path={"packages/viz/data/src/execution/contract.ts"} startLine={154}>DataTransformExecutionOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2962,16 +2969,16 @@ export type DataTransformRequestOptions = Readonly<{
 
 <ApiTable>
 
-| 成员                                         | 类型                                                                                                                                                                                                               | 默认值 | 说明                                             |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------ |
-| `TSource` (泛型)                             | `—`                                                                                                                                                                                                                | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly dataExecution?`                    | `IRDataExecution`                                                                                                                                                                                                  | —      | 最低优先级的执行配置                             |
-| `readonly externalProviders?`                | `ReadonlyArray<DataTransformProviderRegistration<TSource>>`                                                                                                                                                        | —      | 按唯一名称引用的外部入口                         |
-| `readonly materializeSource?`                | `(source: TSource, model: FieldModel, context: Readonly<{`<br />`requirements: DataTransformExecutionRequirements;`<br />`signal?: AbortSignal;`<br />`}>) => DataTransformResult \| Promise<DataTransformResult>` | —      | 明确授权的规范源物化；只在全部预检完成后调用     |
-| `readonly regressionImplementations?`        | `ReadonlyArray<AnyRegressionImplementation>`                                                                                                                                                                       | —      | 显式本地拟合计算                                 |
-| `readonly rowSelectorImplementations?`       | `ReadonlyArray<AnyRowSelectorImplementation>`                                                                                                                                                                      | —      | 显式本地选择计算                                 |
-| `readonly statisticsReducerImplementations?` | `ReadonlyArray<AnyStatisticsReducerImplementation>`                                                                                                                                                                | —      | 显式本地统计计算                                 |
-| `readonly transformImplementations?`         | `ReadonlyArray<AnyTransformImplementation>`                                                                                                                                                                        | —      | 显式本地 transform 计算                          |
+| 成员                                         | 类型                                                                                                                                                                                                               | 默认值 | 说明                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------------- |
+| `TSource` (泛型)                             | `—`                                                                                                                                                                                                                | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源                           |
+| `readonly dataExecution?`                    | `IRDataExecution`                                                                                                                                                                                                  | —      | 最低优先级的默认执行策略                                                   |
+| `readonly externalProviders?`                | `ReadonlyArray<DataTransformProviderRegistration<TSource>>`                                                                                                                                                        | —      | 按唯一名称引用的外部执行提供者列表                                         |
+| `readonly materializeSource?`                | `(source: TSource, model: FieldModel, context: Readonly<{`<br />`requirements: DataTransformExecutionRequirements;`<br />`signal?: AbortSignal;`<br />`}>) => DataTransformResult \| Promise<DataTransformResult>` | —      | 将原生源句柄物化为规范数据结果的回调，仅在全部预检通过后的本地执行阶段调用 |
+| `readonly regressionImplementations?`        | `ReadonlyArray<AnyRegressionImplementation>`                                                                                                                                                                       | —      | 额外注册的本地回归拟合实现                                                 |
+| `readonly rowSelectorImplementations?`       | `ReadonlyArray<AnyRowSelectorImplementation>`                                                                                                                                                                      | —      | 额外注册的本地行选择实现                                                   |
+| `readonly statisticsReducerImplementations?` | `ReadonlyArray<AnyStatisticsReducerImplementation>`                                                                                                                                                                | —      | 额外注册的本地统计归约实现                                                 |
+| `readonly transformImplementations?`         | `ReadonlyArray<AnyTransformImplementation>`                                                                                                                                                                        | —      | 额外注册的本地变换计算实现                                                 |
 
 </ApiTable>
 
@@ -3002,7 +3009,7 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformPreparation"} path={"packages/viz/data/src/execution/contract.ts"} startLine={185}>DataTransformPreparation</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformPreparation"} path={"packages/viz/data/src/execution/contract.ts"} startLine={188}>DataTransformPreparation</ApiSourceLink>
 
 <DocTabs defaultValue="ready">
 
@@ -3013,8 +3020,8 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
 | 成员             | 类型                                                                  | 默认值 | 说明                                             |
 | ---------------- | --------------------------------------------------------------------- | ------ | ------------------------------------------------ |
 | `TSource` (泛型) | `—`                                                                   | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly bind`  | `(input: InputDataTransformStage<TSource>) => DataTransformExecution` | —      | 把固定模型计划绑定到一个实际输入，创建单次执行权 |
-| `readonly kind`  | `'ready'`                                                             | —      | 完整模型计划准备成功或不支持的判别值             |
+| `readonly bind`  | `(input: InputDataTransformStage<TSource>) => DataTransformExecution` | —      | 将固定计划绑定到实际输入并创建单次执行句柄       |
+| `readonly kind`  | `'ready'`                                                             | —      | 表示全部阶段预检通过、可绑定执行                 |
 
 </ApiTable>
 
@@ -3027,8 +3034,8 @@ export type DataTransformExecutionOptions<TSource> = Readonly<{
 | 成员                   | 类型                             | 默认值 | 说明                                             |
 | ---------------------- | -------------------------------- | ------ | ------------------------------------------------ |
 | `TSource` (泛型)       | `—`                              | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly diagnostics` | `Array<DataTransformDiagnostic>` | —      | 模型计划无法完成时的可定位诊断                   |
-| `readonly kind`        | `'unsupported'`                  | —      | 完整模型计划准备成功或不支持的判别值             |
+| `readonly diagnostics` | `Array<DataTransformDiagnostic>` | —      | 预检失败的可定位诊断列表                         |
+| `readonly kind`        | `'unsupported'`                  | —      | 表示存在无法承接的阶段                           |
 
 </ApiTable>
 
@@ -3052,7 +3059,7 @@ export type DataTransformPreparation<TSource> =
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformSchedule"} path={"packages/viz/data/src/transform/contract.ts"} startLine={65}>DataTransformSchedule</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformSchedule"} path={"packages/viz/data/src/transform/contract.ts"} startLine={64}>DataTransformSchedule</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3060,11 +3067,11 @@ export type DataTransformPreparation<TSource> =
 
 <ApiTable>
 
-| 成员                    | 类型                        | 默认值 | 说明                                    |
-| ----------------------- | --------------------------- | ------ | --------------------------------------- |
-| `readonly bindingClass` | `DataTransformBindingClass` | —      | 当前Definition允许的mapping binding类别 |
-| `readonly fieldEffect`  | `DataTransformFieldEffect`  | —      | operation对行和字段结构的影响           |
-| `readonly phase`        | `DataTransformPhase`        | —      | 固定调度阶段                            |
+| 成员                    | 类型                        | 默认值 | 说明                         |
+| ----------------------- | --------------------------- | ------ | ---------------------------- |
+| `readonly bindingClass` | `DataTransformBindingClass` | —      | 允许的绑定类别               |
+| `readonly fieldEffect`  | `DataTransformFieldEffect`  | —      | 对行结构与字段集合的影响类别 |
+| `readonly phase`        | `DataTransformPhase`        | —      | 所属调度阶段                 |
 
 </ApiTable>
 
@@ -3084,7 +3091,7 @@ export type DataTransformSchedule = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformExecution"} path={"packages/viz/data/src/execution/contract.ts"} startLine={176}>DataTransformExecution</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformExecution"} path={"packages/viz/data/src/execution/contract.ts"} startLine={179}>DataTransformExecution</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3092,9 +3099,9 @@ export type DataTransformSchedule = Readonly<{
 
 <ApiTable>
 
-| 成员               | 类型                                                        | 默认值 | 说明                                                     |
-| ------------------ | ----------------------------------------------------------- | ------ | -------------------------------------------------------- |
-| `readonly execute` | `() => DataTransformResult \| Promise<DataTransformResult>` | —      | 第一次调用即消耗；等待、成功、失败或取消后均不可再次调用 |
+| 成员               | 类型                                                        | 默认值 | 说明                                                           |
+| ------------------ | ----------------------------------------------------------- | ------ | -------------------------------------------------------------- |
+| `readonly execute` | `() => DataTransformResult \| Promise<DataTransformResult>` | —      | 触发实际计算；单次执行句柄在首次调用即消耗，重复调用将同步抛错 |
 
 </ApiTable>
 
@@ -3112,7 +3119,7 @@ export type DataTransformExecution = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"DataTransformExecutor"} path={"packages/viz/data/src/execution/contract.ts"} startLine={203}>DataTransformExecutor</ApiSourceLink>
+#### <ApiSourceLink label={"DataTransformExecutor"} path={"packages/viz/data/src/execution/contract.ts"} startLine={206}>DataTransformExecutor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3120,10 +3127,10 @@ export type DataTransformExecution = Readonly<{
 
 <ApiTable>
 
-| 成员               | 类型                                                                                                                                                                                                            | 默认值 | 说明                                             |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------ |
-| `TSource` (泛型)   | `—`                                                                                                                                                                                                             | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源 |
-| `readonly prepare` | `(input: DataTransformInputDescriptor<TSource>, resolution: DataTransformResolution, options?: DataTransformRequestOptions) => DataTransformPreparation<TSource> \| Promise<DataTransformPreparation<TSource>>` | —      | 固定全部阶段选择；bind/execute 不重新路由        |
+| 成员               | 类型                                                                                                                                                                                                            | 默认值 | 说明                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------- |
+| `TSource` (泛型)   | `—`                                                                                                                                                                                                             | —      | 原生数据源句柄类型，关联数据绑定与执行器支持的源                            |
+| `readonly prepare` | `(input: DataTransformInputDescriptor<TSource>, resolution: DataTransformResolution, options?: DataTransformRequestOptions) => DataTransformPreparation<TSource> \| Promise<DataTransformPreparation<TSource>>` | —      | 完成各阶段能力预检并固定实现路由；后续 `bind` 与 `execute` 严格按该计划运行 |
 
 </ApiTable>
 
@@ -3153,11 +3160,11 @@ export type DataTransformExecutor<TSource> = Readonly<{
 
 <ApiTable>
 
-| 成员                | 类型                | 默认值 | 说明                            |
-| ------------------- | ------------------- | ------ | ------------------------------- |
-| `readonly lineage?` | `DataLineageRun`    | —      | 实际执行事件                    |
-| `readonly model`    | `FieldModel`        | —      | 实际输出字段及类型证据          |
-| `readonly rows`     | `Array<DataRecord>` | —      | 规范值行及可选 runtime 来源标记 |
+| 成员                | 类型                | 默认值 | 说明                                   |
+| ------------------- | ------------------- | ------ | -------------------------------------- |
+| `readonly lineage?` | `DataLineageRun`    | —      | 开启血缘记录时附带的执行事件历史       |
+| `readonly model`    | `FieldModel`        | —      | 输出数据对应的字段模型与类型信息       |
+| `readonly rows`     | `Array<DataRecord>` | —      | 规范化后的数据行，可携带运行时来源标记 |
 
 </ApiTable>
 
@@ -3185,12 +3192,12 @@ export type DataTransformResult = Readonly<{
 
 <ApiTable>
 
-| 成员                       | 类型     | 默认值 | 说明                         |
-| -------------------------- | -------- | ------ | ---------------------------- |
-| `readonly code`            | `string` | —      | 稳定诊断分类                 |
-| `readonly message`         | `string` | —      | 失败原因                     |
-| `readonly operationIndex?` | `number` | —      | 零基声明下标；源级失败可省略 |
-| `readonly path?`           | `string` | —      | 可用的参数或依赖位置         |
+| 成员                       | 类型     | 默认值 | 说明                                               |
+| -------------------------- | -------- | ------ | -------------------------------------------------- |
+| `readonly code`            | `string` | —      | 诊断分类码                                         |
+| `readonly message`         | `string` | —      | 失败原因说明                                       |
+| `readonly operationIndex?` | `number` | —      | 出错变换阶段在声明数组中的零基下标；源级失败时省略 |
+| `readonly path?`           | `string` | —      | 可定位的参数或依赖路径                             |
 
 </ApiTable>
 
@@ -3211,7 +3218,9 @@ export type DataTransformDiagnostic = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"resolveDataExecution"} path={"packages/viz/data/src/execution/policy.ts"} startLine={10}>resolveDataExecution</ApiSourceLink>
+#### <ApiSourceLink label={"mergeDataExecution"} path={"packages/viz/data/src/execution/policy.ts"} startLine={11}>mergeDataExecution</ApiSourceLink>
+
+优先级从高到低为：单条声明配置 > 宿主根配置 > 执行器默认配置
 
 <DocTabs defaultValue="members">
 
@@ -3219,12 +3228,12 @@ export type DataTransformDiagnostic = Readonly<{
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称           | 类型 / 签名                                                                   | 说明                                                      |
-| ------ | -------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 参数   | `defaults?`    | `IRDataExecution`                                                             | 执行器默认配置；省略时没有这一层覆盖                      |
-|        | `root?`        | `IRDataExecution`                                                             | 宿主根配置，优先于执行器默认值                            |
-|        | `declaration?` | `IRDataExecution`                                                             | 单条声明配置，优先于宿主根配置                            |
-| 返回值 | —              | `Required<Pick<IRDataExecution, 'mode'>> & Pick<IRDataExecution, 'external'>` | 分别继承 mode 与 external 的配置；mode 最终缺省为 builtin |
+| 类别   | 名称           | 类型 / 签名                                                                   | 说明                                            |
+| ------ | -------------- | ----------------------------------------------------------------------------- | ----------------------------------------------- |
+| 参数   | `defaults?`    | `IRDataExecution`                                                             | 执行器默认配置；省略时无该层覆盖                |
+|        | `root?`        | `IRDataExecution`                                                             | 宿主根级执行配置，优先于 `defaults`             |
+|        | `declaration?` | `IRDataExecution`                                                             | 单条变换声明的执行配置，优先于 `root`           |
+| 返回值 | —              | `Required<Pick<IRDataExecution, 'mode'>> & Pick<IRDataExecution, 'external'>` | 合并后的执行配置，`mode` 最终缺省为 `'builtin'` |
 
 </ApiTable>
 
@@ -3233,7 +3242,7 @@ export type DataTransformDiagnostic = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const resolveDataExecution: (
+export declare const mergeDataExecution: (
   defaults?: IRDataExecution,
   root?: IRDataExecution,
   declaration?: IRDataExecution,
@@ -3244,7 +3253,7 @@ export declare const resolveDataExecution: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createDataTransformExecutor"} path={"packages/viz/data/src/execution/executor.ts"} startLine={183}>createDataTransformExecutor</ApiSourceLink>
+#### <ApiSourceLink label={"createDataTransformExecutor"} path={"packages/viz/data/src/execution/executor.ts"} startLine={199}>createDataTransformExecutor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3252,14 +3261,32 @@ export declare const resolveDataExecution: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名                              | 说明                                                                          |
-| ------ | ---------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
-| 泛型   | `TSource`  | `= never`                                | 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 never 表示不接入原生源 |
-| 参数   | `options?` | `DataTransformExecutionOptions<TSource>` | 执行默认值、本地实现和具名外接 Provider；省略时使用内置计算                   |
-| 返回值 | —          | `DataTransformExecutor<TSource>`         | 可预检、绑定并执行固定阶段计划的执行器                                        |
-| 错误   | —          | —                                        | Provider 名称重复或计算实现重复注册                                           |
+| 类别   | 名称       | 类型 / 签名                              | 说明                                                                            |
+| ------ | ---------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
+| 泛型   | `TSource`  | `= never`                                | 原生数据源句柄类型，关联数据绑定与执行器支持的源；默认 `never` 表示不接入原生源 |
+| 参数   | `options?` | `DataTransformExecutionOptions<TSource>` | 默认执行策略、本地计算实现与具名外部提供者；省略时仅使用内置本地计算            |
+| 返回值 | —          | `DataTransformExecutor<TSource>`         | 可执行 `prepare` 预检并绑定执行的 `DataTransformExecutor`                       |
+| 错误   | —          | —                                        | 外部提供者名称重复或本地计算实现重复注册                                        |
 
 </ApiTable>
+
+**用法**
+
+```ts
+import { createDataTransformExecutor, executeDataTransforms, resolveDataTransforms } from '@retikz/data';
+
+const executor = createDataTransformExecutor();
+const model = [{ name: 'sales', type: 'continuous' as const }];
+const resolution = resolveDataTransforms(
+  [{ operation: { kind: 'sort', params: { field: 'sales', order: 'descending' } } }],
+  model,
+);
+const result = await executeDataTransforms(
+  { kind: 'result', result: { rows: [{ sales: 10 }, { sales: 30 }], model } },
+  resolution,
+  executor,
+);
+```
 
 </DocTab>
 
@@ -3275,7 +3302,7 @@ export declare const createDataTransformExecutor: <TSource = never>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"executeDataTransforms"} path={"packages/viz/data/src/execution/executor.ts"} startLine={197}>executeDataTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"executeDataTransforms"} path={"packages/viz/data/src/execution/executor.ts"} startLine={213}>executeDataTransforms</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3283,15 +3310,15 @@ export declare const createDataTransformExecutor: <TSource = never>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                        | 说明                                                                     |
-| ------ | ------------ | ---------------------------------- | ------------------------------------------------------------------------ |
-| 泛型   | `TSource`    | —                                  | 原生数据源句柄类型，关联数据绑定与执行器支持的源                         |
-| 参数   | `input`      | `InputDataTransformStage<TSource>` | 本次实际源输入或已计算结果                                               |
-|        | `resolution` | `DataTransformResolution`          | 不读取行数据的语义解析结果                                               |
-|        | `executor`   | `DataTransformExecutor<TSource>`   | 承担能力预检与计算的执行器                                               |
-|        | `options?`   | `DataTransformRequestOptions`      | 本次执行覆盖、来源要求与取消信号；省略时不追加请求配置                   |
-| 返回值 | —            | `Promise<DataTransformResult>`     | 所有阶段完成并校验后的结果 Promise                                       |
-| 错误   | —            | —                                  | 预检不支持、输入不匹配、计算或结果校验失败，或请求被取消；Promise 会拒绝 |
+| 类别   | 名称         | 类型 / 签名                        | 说明                                                                           |
+| ------ | ------------ | ---------------------------------- | ------------------------------------------------------------------------------ |
+| 泛型   | `TSource`    | —                                  | 原生数据源句柄类型，关联数据绑定与执行器支持的源                               |
+| 参数   | `input`      | `InputDataTransformStage<TSource>` | 本次实际源输入或上游计算结果                                                   |
+|        | `resolution` | `DataTransformResolution`          | 语义解析完成的变换计划                                                         |
+|        | `executor`   | `DataTransformExecutor<TSource>`   | 承担能力预检与阶段计算的执行器                                                 |
+|        | `options?`   | `DataTransformRequestOptions`      | 本次请求的执行策略、溯源要求、血缘配置与取消信号                               |
+| 返回值 | —            | `Promise<DataTransformResult>`     | 所有阶段执行并校验完成后的结果 Promise                                         |
+| 错误   | —            | —                                  | 预检不支持、输入不匹配、阶段计算失败、结果校验不通过或请求被取消时拒绝 Promise |
 
 </ApiTable>
 
@@ -3312,7 +3339,7 @@ export declare const executeDataTransforms: <TSource>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ingestDataTransformResult"} path={"packages/viz/data/src/execution/result.ts"} startLine={54}>ingestDataTransformResult</ApiSourceLink>
+#### <ApiSourceLink label={"ingestDataTransformResult"} path={"packages/viz/data/src/execution/result.ts"} startLine={65}>ingestDataTransformResult</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -3320,12 +3347,12 @@ export declare const executeDataTransforms: <TSource>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名               | 说明                                               |
-| ------ | ------------ | ------------------------- | -------------------------------------------------- |
-| 参数   | `resolution` | `DataTransformResolution` | 用于核对最终字段模型的语义计划                     |
-|        | `result`     | `DataTransformResult`     | 含规范值行和完整字段模型的计算结果                 |
-| 返回值 | —            | `DataView`                | 使用结果行与字段模型创建的数据视图，空行仍保留模型 |
-| 错误   | —            | —                         | 结果模型或已确定类型的字段值不符合预期             |
+| 类别   | 名称         | 类型 / 签名               | 说明                               |
+| ------ | ------------ | ------------------------- | ---------------------------------- |
+| 参数   | `resolution` | `DataTransformResolution` | 用于核对最终输出模型的语义计划     |
+|        | `result`     | `DataTransformResult`     | 包含规范数据行与字段模型的计算结果 |
+| 返回值 | —            | `DataView`                | 校验通过后构造的 `DataView`        |
+| 错误   | —            | —                         | 结果字段模型或值域与预期不符时抛出 |
 
 </ApiTable>
 
@@ -3346,7 +3373,9 @@ export declare const ingestDataTransformResult: (
 
 ## 同步调用
 
-#### <ApiSourceLink label={"applyTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={240}>applyTransforms</ApiSourceLink>
+#### <ApiSourceLink label={"applyTransforms"} path={"packages/viz/data/src/execution/apply.ts"} startLine={253}>applyTransforms</ApiSourceLink>
+
+所有变换会在首个计算前完成完整语义预检，确认通过后按顺序执行一次
 
 <DocTabs defaultValue="members">
 
@@ -3354,15 +3383,29 @@ export declare const ingestDataTransformResult: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称          | 类型 / 签名              | 说明                                        |
-| ------ | ------------- | ------------------------ | ------------------------------------------- |
-| 参数   | `rows`        | `Array<DataRecord>`      | 已规范化的输入行数组                        |
-|        | `operations?` | `Array<IRDataTransform>` | 按顺序执行的变换操作；省略时为空列表        |
-|        | `options?`    | `ApplyTransformsOptions` | 语义注册表、同步计算实现与可选来源/事件记录 |
-| 返回值 | —             | `ApplyTransformsResult`  | 行数组及可选执行事件                        |
-| 错误   | —             | —                        | 语义解析、计算或结果校验失败                |
+| 类别   | 名称          | 类型 / 签名              | 说明                                               |
+| ------ | ------------- | ------------------------ | -------------------------------------------------- |
+| 参数   | `rows`        | `Array<DataRecord>`      | 已规范化的输入数据行数组                           |
+|        | `operations?` | `Array<IRDataTransform>` | 按顺序执行的变换操作列表；省略时为空数组           |
+|        | `options?`    | `ApplyTransformsOptions` | 语义注册表、同步计算实现及可选的来源追踪与血缘配置 |
+| 返回值 | —             | `ApplyTransformsResult`  | 变换后的数据行数组及可选血缘事件记录               |
+| 错误   | —             | —                        | 语义解析、缺少同步实现、计算失败或结果校验不通过   |
 
 </ApiTable>
+
+**用法**
+
+```ts
+import { applyTransforms } from '@retikz/data';
+
+const { rows } = applyTransforms(
+  [
+    { city: '杭州', sales: 120 },
+    { city: '上海', sales: 260 },
+  ],
+  [{ kind: 'sort', params: { field: 'sales', order: 'descending' } }],
+);
+```
 
 </DocTab>
 
@@ -3388,16 +3431,16 @@ export declare const applyTransforms: (
 
 <ApiTable>
 
-| 成员                                         | 类型                                                           | 默认值  | 说明                                                                          |
-| -------------------------------------------- | -------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `readonly context?`                          | `Partial<TransformContext>`                                    | —       | 来源、统计语义与当前计算上下文                                                |
-| `readonly lineage?`                          | `boolean \| DataLineageOptions`                                | `false` | true 使用默认事件配置，对象自定义配置；false 或省略时不记录，不隐式建立行来源 |
-| `readonly provenance?`                       | `boolean`                                                      | `false` | 为尚无来源的输入建立零基索引，默认关闭；已有来源始终保留                      |
-| `readonly registry?`                         | `ReadonlyMap<string, AnyTransformDefinition>`                  | —       | 本次唯一的语义 registry                                                       |
-| `readonly regressionImplementations?`        | `ReadonlyArray<AnySynchronousRegressionImplementation>`        | —       | 显式同步拟合实现                                                              |
-| `readonly rowSelectorImplementations?`       | `ReadonlyArray<AnySynchronousRowSelectorImplementation>`       | —       | 显式同步选择实现                                                              |
-| `readonly statisticsReducerImplementations?` | `ReadonlyArray<AnySynchronousStatisticsReducerImplementation>` | —       | 显式同步统计实现                                                              |
-| `readonly transformImplementations?`         | `ReadonlyArray<AnySynchronousTransformImplementation>`         | —       | 显式同步 transform 实现                                                       |
+| 成员                                         | 类型                                                           | 默认值  | 说明                                                                                |
+| -------------------------------------------- | -------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `readonly context?`                          | `Partial<TransformContext>`                                    | —       | 额外的溯源、统计注册表与计算上下文覆盖项                                            |
+| `readonly lineage?`                          | `boolean \| DataLineageOptions`                                | `false` | 为 `true` 时使用默认血缘配置，传对象时自定义配置；为 `false` 或省略时不记录执行事件 |
+| `readonly provenance?`                       | `boolean`                                                      | `false` | 为尚未带来源标记的输入行建立零基索引；已有来源标记始终保留                          |
+| `readonly registry?`                         | `ReadonlyMap<string, AnyTransformDefinition>`                  | —       | 本次变换使用的语义注册表                                                            |
+| `readonly regressionImplementations?`        | `ReadonlyArray<AnySynchronousRegressionImplementation>`        | —       | 显式注册的同步回归拟合实现列表                                                      |
+| `readonly rowSelectorImplementations?`       | `ReadonlyArray<AnySynchronousRowSelectorImplementation>`       | —       | 显式注册的同步行选择实现列表                                                        |
+| `readonly statisticsReducerImplementations?` | `ReadonlyArray<AnySynchronousStatisticsReducerImplementation>` | —       | 显式注册的同步统计归约实现列表                                                      |
+| `readonly transformImplementations?`         | `ReadonlyArray<AnySynchronousTransformImplementation>`         | —       | 显式注册的同步变换实现列表                                                          |
 
 </ApiTable>
 
@@ -3430,10 +3473,10 @@ export type ApplyTransformsOptions = Readonly<{
 
 <ApiTable>
 
-| 成员                | 类型                | 默认值 | 说明                         |
-| ------------------- | ------------------- | ------ | ---------------------------- |
-| `readonly lineage?` | `DataLineageRun`    | —      | 显式启用事件记录时的本次运行 |
-| `readonly rows`     | `Array<DataRecord>` | —      | 完成变换后的数据行           |
+| 成员                | 类型                | 默认值 | 说明                                    |
+| ------------------- | ------------------- | ------ | --------------------------------------- |
+| `readonly lineage?` | `DataLineageRun`    | —      | 显式启用 `lineage` 时记录的本次运行事件 |
+| `readonly rows`     | `Array<DataRecord>` | —      | 完成全部变换后的数据行数组              |
 
 </ApiTable>
 
@@ -3494,10 +3537,10 @@ export declare const applyTransformsToDataView: (
 
 <ApiTable>
 
-| 成员                | 类型             | 默认值 | 说明                         |
-| ------------------- | ---------------- | ------ | ---------------------------- |
-| `readonly dataView` | `DataView`       | —      | 完成变换后的完整视图         |
-| `readonly lineage?` | `DataLineageRun` | —      | 显式启用事件记录时的本次运行 |
+| 成员                | 类型             | 默认值 | 说明                                    |
+| ------------------- | ---------------- | ------ | --------------------------------------- |
+| `readonly dataView` | `DataView`       | —      | 完成全部变换后的完整数据视图            |
+| `readonly lineage?` | `DataLineageRun` | —      | 显式启用 `lineage` 时记录的本次运行事件 |
 
 </ApiTable>
 

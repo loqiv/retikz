@@ -37,8 +37,10 @@ it('完整容器、子项及组合输入覆盖包根公开作者 schema', () => 
     LayoutDistributionSchema: flex.cases.map(c => c.expected.alignContent),
     FlexMainDistributionSchema: flex.cases.map(c => c.expected.justifyContent),
     LayoutAlignmentSchema: grid.cases.map(c => c.expected.justifyItems),
-    LayoutGapSchema: grid.cases.map(c => c.expected.columnGap),
-    LayoutRowColumnGapSchema: flex.cases.map(c => c.expected.gap),
+    LayoutGapSchema: grid.cases.map(c =>
+      typeof c.expected.gap === 'number' ? c.expected.gap : c.expected.gap?.column,
+    ),
+    LayoutRowColumnGapSchema: [...flex.cases.map(c => c.expected.gap), ...grid.cases.map(c => c.expected.gap)],
     GridPlacementSchema: grid.cases.flatMap(c => c.expected.children?.map(i => i.column) ?? []),
     LayoutTrackSizeSchema: grid.cases.flatMap(c => c.expected.columns),
     LayoutTrackBreadthSchema: grid.cases.flatMap(c => c.expected.columns.filter(t => t.kind !== 'minmax')),
@@ -71,7 +73,7 @@ it('作者字段均映射到真实题目的赋值断言；共享结构在代表�
       if (entry.path.endsWith('.child') && entry.kind !== 'property') continue;
       const path = entry.path;
       const shared =
-        /^\$\.(size|padding|overflow|id|key|pointerEvents|paintOnly)(\.|$)|^\$\.children\[\*\]\.(key|margin|child)(\.|$)/.test(
+        /^\$\.(size|padding|overflow|gap|id|key|pointerEvents|paintOnly)(\.|$)|^\$\.children\[\*\]\.(key|margin|child)(\.|$)/.test(
           path,
         );
       // 轨道及 placement 的相同子字段不因使用位置重复出题。

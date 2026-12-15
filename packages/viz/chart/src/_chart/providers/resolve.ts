@@ -2,7 +2,7 @@ import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import type { ChartResolution } from '../resolve';
 import { resolveSelectedChart } from '../resolve';
 import type { IRChartSource } from '../schemas';
-import { chartThemeDefinitionsOf } from './theme';
+import { resolveChartThemeDefinitions } from './theme';
 import type { ChartProviderResolveContext } from './types';
 
 /**
@@ -52,7 +52,7 @@ export const resolveChartFromProvider = (
   return resolveSelectedChart(source, {
     theme: context.theme,
     recipe,
-    chartThemeDefinitions: chartThemeDefinitionsOf(context.theme, registry.themes),
+    chartThemeDefinitions: resolveChartThemeDefinitions(context.theme, registry.themes),
     runtime: registry.runtime,
   });
 };

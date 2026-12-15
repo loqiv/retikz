@@ -292,7 +292,7 @@ for (const decoration of [false, true])
             expect(result).toHaveLength(count);
             result.forEach((contribution, index) => {
               if (decoration) {
-                expect(contribution.decoration).toBe(true);
+                expect(contribution.isDecoration).toBe(true);
                 expect(Math.min(...contribution.boundsPoints.map(point => point[0]))).toBe(11);
                 expect(Math.max(...contribution.boundsPoints.map(point => point[0]))).toBe(51);
                 expect(Math.min(...contribution.boundsPoints.map(point => point[1]))).toBe(-7);

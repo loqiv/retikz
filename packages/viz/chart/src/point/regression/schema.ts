@@ -16,13 +16,14 @@ import { PointAutoPaddingSchema, PathCurve, PathPropertiesSchema } from '@retikz
 import type { infer as ZodInfer } from 'zod';
 import { array, boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
+import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
-import { PointPositionDomainPaddingSchema, PointPropertiesSchema } from '../_shared';
-import { ChartFamily, ChartType } from '../constants';
+import { PointPositionDomainPaddingSchema, ChartPointPropertiesSchema } from '../_shared';
+import { PointChartType } from '../constants';
 import { RegressionChartEncodingsSchema } from './encoding-schema';
 
 /** Regression 原始观测点的完整常量 properties */
-export const RegressionPointPropertiesSchema = PointPropertiesSchema.describe(
+export const RegressionPointPropertiesSchema = ChartPointPropertiesSchema.describe(
   'Regression observation Point constant properties',
 );
 
@@ -90,7 +91,7 @@ export const RegressionMarkEncodingsSchema = strictObject({
 
 /** Regression recipe 允许的有序 Chart mark schema */
 export const RegressionChartMarkSchema = strictObject({
-  kind: literal(ChartType.Regression),
+  kind: literal(PointChartType.Regression),
   override: boolean().optional().describe('Whether to replace the built-in Regression semantic group'),
   /**
    * 是否绘制当前图元的原始观测点，同时保留全部拟合趋势线
@@ -106,7 +107,7 @@ export const RegressionChartMarkSchema = strictObject({
 
 /** Regression recipe 的严格 envelope */
 export const RegressionChartRecipeSchema = strictObject({
-  chartType: literal(ChartType.Regression).describe('Globally unique Regression recipe key'),
+  chartType: literal(PointChartType.Regression).describe('Globally unique Regression recipe key'),
   encodings: RegressionChartEncodingsSchema,
   properties: RegressionChartPropertiesSchema.optional(),
   guides: ChartRecipeGuidesSchema.optional(),
@@ -114,7 +115,7 @@ export const RegressionChartRecipeSchema = strictObject({
 }).describe('Regression Chart recipe payload');
 
 /** Regression Chart 精确 Source schema */
-export const RegressionChartSchema = createChartSourceSchema(ChartFamily.Point, RegressionChartRecipeSchema).describe(
+export const RegressionChartSchema = createChartSourceSchema(ChartType.Point, RegressionChartRecipeSchema).describe(
   'Regression Chart Source IR',
 );
 

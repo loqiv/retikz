@@ -5,7 +5,7 @@ import { contourShapeProvider, sectorShapeProvider, createRibbonProviderContribu
 import { legendProvider } from '@retikz/standard/presentation';
 
 import { RetikzPlotError } from '../../error';
-import { PLOT_NAMESPACE } from '../../schemas';
+import { PLOT_NAMESPACE, PlotType } from '../../schemas';
 import { createPlotCompositeDefinitions } from './lower';
 import type { PlotsLoweringOptions } from './types';
 
@@ -23,7 +23,7 @@ export type PlotProviderParams = Readonly<{
 export const plotProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: PLOT_NAMESPACE,
-  type: 'plot',
+  type: PlotType.Plot,
 });
 
 /** 合并多个 Plot contribution 的 field map */

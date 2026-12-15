@@ -1,20 +1,20 @@
 import type {
   IRChild,
   CompositeCompileChild,
-  CompositeCompileScopeProps,
+  CompositeCompileScopeProperties,
+  CompositeEvaluationResult,
   IRNode,
   IRPath,
   LayoutChildResult,
   CompositeCompileContext,
-  CompositeCompileResult,
 } from '@retikz/core';
 import { naturalLayoutProposal } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
-import { requiredLayoutProbe } from '@retikz/layout';
+import { requireLayoutProbe } from '@retikz/layout';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
-import { translateBounds } from '../../_shared/geometry';
+import { translateBounds } from '../../_shared';
 import type { CanonicalFrame } from './resolve';
 import { resolveFrame } from './resolve';
 import { FrameHeaderDirection } from './schema';
@@ -93,7 +93,7 @@ const placeChild = (
  * @param frame 规范化后的画框配置
  * @returns 仅包含核心作用域属性的对象
  */
-const authoredScopePropsOf = (frame: CanonicalFrame): CompositeCompileScopeProps => {
+const authoredScopePropsOf = (frame: CanonicalFrame): CompositeCompileScopeProperties => {
   const {
     namespace: _namespace,
     type: _type,
@@ -127,10 +127,10 @@ const authoredScopePropsOf = (frame: CanonicalFrame): CompositeCompileScopeProps
  * @param context 核心复合图元编译上下文，用于作用域派生、子图元测量与测量结果复用
  * @returns 包含最外层画框 `Scope` 及其最终分配包围盒的编译结果
  */
-export const compileFrame = (sourceFrame: IRFrame, context: CompositeCompileContext): CompositeCompileResult => {
+export const compileFrame = (sourceFrame: IRFrame, context: CompositeCompileContext): CompositeEvaluationResult => {
   const frame = resolveFrame(sourceFrame);
   const scoped = context.withScope(frame);
-  const measure = (child: IRChild) => requiredLayoutProbe(scoped, child, naturalLayoutProposal);
+  const measure = (child: IRChild) => requireLayoutProbe(scoped, child, naturalLayoutProposal);
   const bodyResult = measure({
     type: 'scope',
     localNamespace: false,
@@ -138,11 +138,7 @@ export const compileFrame = (sourceFrame: IRFrame, context: CompositeCompileCont
     zIndex: 0,
     children: frame.children,
   });
-  const body = {
-    result: bodyResult,
-    bounds: bodyResult.allocationBounds,
-    replay: context.replay(bodyResult),
-  } satisfies PlacedFrameChild;
+  const bodyBounds = bodyResult.allocationBounds;
 
   const titleResult =
     frame.title === undefined
@@ -153,7 +149,53 @@ export const compileFrame = (sourceFrame: IRFrame, context: CompositeCompileCont
       ? undefined
       : measure(frameHeaderNodeOf(frame.description, { font: { size: 'xs' }, opacity: 0.7 }));
 
-  const contentTop = { x: body.bounds.x, y: body.bounds.y - frame.gap };
+  const contentTop = { x: bodyBounds.x, y: bodyBounds.y - frame.gap };
+  const isContribution = context.evaluation.kind === 'contribution';
+
+  if (isContribution) {
+    const placedBoundsOf = (result: LayoutChildResult, target: Readonly<{ x: number; y: number }>): BoundsRect =>
+      translateBounds(result.allocationBounds, {
+        x: target.x - result.allocationBounds.x,
+        y: target.y - (result.allocationBounds.y + result.allocationBounds.height),
+      });
+    let titleBounds: BoundsRect | undefined;
+    let descriptionBounds: BoundsRect | undefined;
+    if (frame.headerDirection === FrameHeaderDirection.Horizontal) {
+      if (titleResult !== undefined) titleBounds = placedBoundsOf(titleResult, contentTop);
+      if (descriptionResult !== undefined) {
+        descriptionBounds = placedBoundsOf(
+          descriptionResult,
+          titleBounds === undefined
+            ? contentTop
+            : { x: titleBounds.x + titleBounds.width + frame.gap, y: titleBounds.y + titleBounds.height },
+        );
+      }
+    } else {
+      if (descriptionResult !== undefined) descriptionBounds = placedBoundsOf(descriptionResult, contentTop);
+      if (titleResult !== undefined) {
+        titleBounds = placedBoundsOf(
+          titleResult,
+          descriptionBounds === undefined ? contentTop : { x: descriptionBounds.x, y: descriptionBounds.y - frame.gap },
+        );
+      }
+    }
+    const contentBounds = mergeBoundsRects(bodyBounds, titleBounds, descriptionBounds) ?? bodyBounds;
+    const insets = frame.padding;
+    const width = contentBounds.width + insets.left + insets.right;
+    const height = contentBounds.height + insets.top + insets.bottom;
+    const { axis } = context.evaluation;
+    return {
+      kind: 'contribution',
+      contribution:
+        axis === 'x' ? { axis: 'x', width } : axis === 'y' ? { axis: 'y', height } : { axis: 'both', width, height },
+    };
+  }
+
+  const body = {
+    result: bodyResult,
+    bounds: bodyBounds,
+    replay: context.replay(bodyResult),
+  } satisfies PlacedFrameChild;
   let title: PlacedFrameChild | undefined;
   let description: PlacedFrameChild | undefined;
 

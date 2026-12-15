@@ -1,3 +1,4 @@
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRPolygon } from '@retikz/standard/shape';
 import { polygonProvider, createPolygon } from '@retikz/standard/shape';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
@@ -16,7 +17,7 @@ export type InputPolygon = InputShape<IRPolygon>;
  * @description 在场景归一化阶段归一化中心坐标与路径箭头简写，将输入转为标准正多边形复合节点并自动附带正多边形编译所需的依赖提供器
  */
 export const polygonInputEmbedAdapter: InputEmbedAdapter<InputPolygon & { id?: string }> = {
-  kind: 'standard.polygon',
+  kind: `${STANDARD_NAMESPACE}.${StandardType.Polygon}`,
   lower: props => ({
     node: createPolygon(normalizeShapeInput<IRPolygon>(props)),
     providerDependencies: { roots: [polygonProvider.key], providers: [polygonProvider] },

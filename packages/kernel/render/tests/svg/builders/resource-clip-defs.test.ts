@@ -2,7 +2,7 @@ import type { GroupPrimitive, SceneClipPath, SceneResource } from '@retikz/core'
 import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../../src/svg';
-import { buildPrim } from '../../../src/svg';
+import { buildPrimitive } from '../../../src/svg';
 import { renderClipDefs } from './resource-fixtures';
 
 const clipPathsOf = (resources: Array<SceneResource>): Array<SvgNode> =>
@@ -66,7 +66,7 @@ describe('renderClipDefs — canonical SceneClipPath 物化', () => {
   });
 });
 
-describe('buildPrim — GroupPrimitive.clipRef → <g 裁剪路径>', () => {
+describe('buildPrimitive — GroupPrimitive.clipRef → <g 裁剪路径>', () => {
   const groupWithClip = (clipRef?: string): GroupPrimitive => ({
     type: 'group',
     clipRef,
@@ -74,7 +74,7 @@ describe('buildPrim — GroupPrimitive.clipRef → <g 裁剪路径>', () => {
   });
 
   it('通过 clipRefUrl 物化引用', () => {
-    const element = buildPrim(groupWithClip('clip-1'), {
+    const element = buildPrimitive(groupWithClip('clip-1'), {
       clipRefUrl: (id: string) => `url(#C-${id})`,
     });
 
@@ -82,13 +82,13 @@ describe('buildPrim — GroupPrimitive.clipRef → <g 裁剪路径>', () => {
   });
 
   it('缺省 resolver 使用原始 resource id', () => {
-    const element = buildPrim(groupWithClip('clip-2'));
+    const element = buildPrimitive(groupWithClip('clip-2'));
 
     expect(element.attrs['clip-path']).toBe('url(#clip-2)');
   });
 
   it('无 clipRef 时不设置 clipPath', () => {
-    const element = buildPrim(groupWithClip());
+    const element = buildPrimitive(groupWithClip());
 
     expect(element.attrs['clip-path']).toBeUndefined();
   });

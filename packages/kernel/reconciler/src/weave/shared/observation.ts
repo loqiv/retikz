@@ -11,11 +11,20 @@ export type WeaveObservationFacts = {
   diagnostics: ReadonlyArray<CompileWarning>;
 };
 
+/** 本次计算使用的资源、诊断与引用读取观测句柄 */
+export type WeaveObservation = {
+  runtime: CompileRuntime;
+  reads: Array<WeaveReferenceRead>;
+  diagnostics: Array<CompileWarning>;
+  read: (name: string, entry: NamespaceEntry | undefined, kind: ReferenceReadKind) => number;
+  facts: () => WeaveObservationFacts;
+};
+
 /** 捕获计算的资源、诊断及指定阶段的读取，计算和候选状态回写由调用方负责 */
 export const createWeaveObservation = (
   runtime: CompileRuntime,
   readiness: WeaveReferenceRead['readiness'] = 'prepare',
-) => {
+): WeaveObservation => {
   const reads: Array<WeaveReferenceRead> = [];
   const diagnostics: Array<CompileWarning> = [];
   const workspace = runtime.state.workspace;

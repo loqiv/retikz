@@ -1,16 +1,18 @@
 import type { BranchDiagramOptions, InputBranch, InputBranchNode } from '@retikz/diagram-vanilla/branch';
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type { ReactNode } from 'react';
 import { isValidElement } from 'react';
 
-import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '..';
-import type { DiagramLayoutHostProps } from '../_diagram/authoring';
-import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram/authoring';
+import type { DiagramLayoutHostProps } from '../_diagram';
+import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram';
+import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '../errors';
 import { Branch } from './Branch';
 import { BranchNode } from './BranchNode';
 
 /** `<BranchDiagram>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义扩展定义 */
-export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches'> &
+export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches' | 'key'> &
+  ReactItemKeyProps &
   DiagramLayoutHostProps & {
     /** 平级排列的 `<BranchNode>` 与 `<Branch>` 声明（支持 `Fragment` 分组） */
     children?: ReactNode;
@@ -34,7 +36,7 @@ export const collectBranchDiagramInput = (
       details: { label: 'BranchDiagram', reason: 'invalid-authoring' },
     });
 
-  const { children, authoring: _authoring, ...input } = props;
+  const { children, authoring: _authoring, ...input } = mapReactItemKey(props);
   void _authoring;
   for (const key of diagramLayoutHostPropKeys) Reflect.deleteProperty(input, key);
 

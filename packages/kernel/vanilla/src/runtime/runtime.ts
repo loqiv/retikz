@@ -28,9 +28,11 @@ import type { RenderToStringOptions } from './svg';
 type BrowserTextMetrics = Pick<TextMetrics, 'width'> &
   Partial<Pick<TextMetrics, 'actualBoundingBoxAscent' | 'actualBoundingBoxDescent'>>;
 
-/** 为本次编译提供惰性文字测量器；无法获取 Canvas 上下文时使用估算值 */
-const createDefaultTextMeasurer = (): TextMeasurer => {
+/** 为本次会话或批量编译提供惰性文字测量器；无法获取 Canvas 上下文时使用估算值 */
+export const createDefaultTextMeasurer = (): TextMeasurer => {
   let context: CanvasRenderingContext2D | null | undefined;
+  let bodyFontFamily: string | undefined;
+  let hasResolvedBodyFont = false;
   return (text, font) => {
     if (context === undefined) {
       try {
@@ -41,13 +43,18 @@ const createDefaultTextMeasurer = (): TextMeasurer => {
     }
     if (context === null) return fallbackMeasurer(text, font);
 
-    const body = document.querySelector('body');
-    const family =
-      font.family ??
-      (typeof getComputedStyle === 'undefined' || body === null
-        ? undefined
-        : getComputedStyle(body).fontFamily.trim() || undefined) ??
-      'sans-serif';
+    let family = font.family;
+    if (family === undefined) {
+      if (!hasResolvedBodyFont) {
+        hasResolvedBodyFont = true;
+        const body = document.querySelector('body');
+        bodyFontFamily =
+          typeof getComputedStyle === 'undefined' || body === null
+            ? undefined
+            : getComputedStyle(body).fontFamily.trim() || undefined;
+      }
+      family = bodyFontFamily ?? 'sans-serif';
+    }
     context.font = `${font.style ?? 'normal'} ${font.weight ?? 'normal'} ${font.size}px ${family}`;
     const metrics: BrowserTextMetrics = context.measureText(text);
     const ascent = Math.max(0, metrics.actualBoundingBoxAscent ?? font.size * 0.8);
@@ -56,12 +63,17 @@ const createDefaultTextMeasurer = (): TextMeasurer => {
   };
 };
 
+/** 协调器执行选项；提交目标由宿主接入 */
+export type LayerReconcilerOptions =
+  | Omit<FullSceneReconcilerOptions, 'target'>
+  | Omit<IncrementalSceneReconcilerOptions, 'target'>;
+
 /** 单图的编译与协调器配置 */
 export type ProcessOptions = Readonly<{
   /** 编译选项 */
   compile?: CompileOptions;
   /** 协调器执行选项；提交目标由宿主接入 */
-  reconciler?: Omit<FullSceneReconcilerOptions, 'target'> | Omit<IncrementalSceneReconcilerOptions, 'target'>;
+  reconciler?: LayerReconcilerOptions;
 }>;
 
 /** 单场景的处理配置与可选宿主接线 */
@@ -79,12 +91,16 @@ export const bindInputCompileOptions = (
   bindings: SceneInputBindings | undefined,
   compileOptions: CompileOptions = {},
 ): CompileOptions => {
-  if (!bindings) return compileOptions;
-  const definitions = resolveCoreProviderDependencies({
-    contributions: bindings.contributions,
-    definitions: compileOptions,
-  });
-  const options = { ...compileOptions, ...definitions };
+  // ⚡纯 Kernel 场景无嵌入贡献与运行时输入时直接复用原编译选项，跳过依赖合并与对象克隆
+  if (!bindings || (bindings.contributions.length === 0 && bindings.runtimeInputs === undefined)) return compileOptions;
+  const definitions =
+    bindings.contributions.length === 0
+      ? undefined
+      : resolveCoreProviderDependencies({
+          contributions: bindings.contributions,
+          definitions: compileOptions,
+        });
+  const options = definitions === undefined ? { ...compileOptions } : { ...compileOptions, ...definitions };
   if (bindings.runtimeInputs !== undefined) {
     const explicit = compileOptions.compositeInputs;
     const inputs =
@@ -111,6 +127,8 @@ export class SceneRuntime {
   private readonly listeners = new Set<(result: ReconcilerResult) => void>();
   private readonly failures: Array<ReconcilerDiagnostic> = [];
   private readonly reconciler: SceneReconciler;
+  /** 同一会话内复用离屏测量 Canvas 上下文，每次 replace 只按需刷新默认字体 */
+  private defaultMeasureContext: CanvasRenderingContext2D | null | undefined;
   /** 构造时随首次成功 mount 发布，之后只在底层提交成功后替换 */
   private committedResult!: ReconcilerResult;
   private disposed = false;
@@ -208,9 +226,48 @@ export class SceneRuntime {
   private compileIR(ir: IRScene, compileOptions: CompileOptions) {
     const options =
       compileOptions.measureText === undefined
-        ? { ...compileOptions, measureText: createDefaultTextMeasurer() }
+        ? {
+            ...compileOptions,
+            measureText: this.createSessionTextMeasurer(),
+          }
         : compileOptions;
     this.publish(() => this.reconciler.replace(ir, options));
+  }
+
+  /** 在会话生命周期内复用离屏测量 Canvas，仅在每次编译缺省 font.family 时读取一次页面字体 */
+  private createSessionTextMeasurer(): TextMeasurer {
+    let bodyFontFamily: string | undefined;
+    let hasResolvedBodyFont = false;
+    return (text, font) => {
+      if (this.defaultMeasureContext === undefined) {
+        try {
+          this.defaultMeasureContext =
+            typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+        } catch {
+          this.defaultMeasureContext = null;
+        }
+      }
+      const context = this.defaultMeasureContext;
+      if (context === null) return fallbackMeasurer(text, font);
+
+      let family = font.family;
+      if (family === undefined) {
+        if (!hasResolvedBodyFont) {
+          hasResolvedBodyFont = true;
+          const body = document.querySelector('body');
+          bodyFontFamily =
+            typeof getComputedStyle === 'undefined' || body === null
+              ? undefined
+              : getComputedStyle(body).fontFamily.trim() || undefined;
+        }
+        family = bodyFontFamily ?? 'sans-serif';
+      }
+      context.font = `${font.style ?? 'normal'} ${font.weight ?? 'normal'} ${font.size}px ${family}`;
+      const metrics: BrowserTextMetrics = context.measureText(text);
+      const ascent = Math.max(0, metrics.actualBoundingBoxAscent ?? font.size * 0.8);
+      const descent = Math.max(0, metrics.actualBoundingBoxDescent ?? font.size * 0.2);
+      return { width: metrics.width, height: ascent + descent || font.size * 1.2, ascent, descent };
+    };
   }
 
   /** 首次提交时接入宿主目标；实际提交与回滚由目标执行 */
@@ -263,7 +320,7 @@ export class SceneRuntime {
   }
 }
 
-/** 同步编译作者输入或 IR，返回 Scene（传入 `reconciler.captureArtifacts: true` 时附带 `artifacts`） */
+/** 同步编译作者输入或 IR，返回 Scene（传入 `reconciler.shouldCaptureArtifacts: true` 时附带 `artifacts`） */
 export const compileToScene = (source: InputScene | IRScene, options: ProcessOptions = {}): CompileResult => {
   const runtime = isInputScene(source) ? SceneRuntime.fromInput(source, options) : new SceneRuntime(source, options);
   try {

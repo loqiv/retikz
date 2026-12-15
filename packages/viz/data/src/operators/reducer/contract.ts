@@ -26,15 +26,15 @@ export type StatisticsReducerDefinition<
  * 定义一个统计归约算子，保留 schema、输入字段与输出声明之间的类型关联
  * @template TReducerSource 归约 schema 接受的原始声明类型
  * @template TReducerOperation schema 解析后用于字段分析与计算的归约参数类型
- * @param def 归约定义对象；不会自动注册
+ * @param definition 归约定义对象；不会自动注册
  * @returns 原样返回传入的定义对象
  */
 export const defineStatisticsReducer = <
   TReducerSource extends IRDataReducerOperation,
   TReducerOperation = TReducerSource,
 >(
-  def: StatisticsReducerDefinition<TReducerSource, TReducerOperation>,
-): StatisticsReducerDefinition<TReducerSource, TReducerOperation> => def;
+  definition: StatisticsReducerDefinition<TReducerSource, TReducerOperation>,
+): StatisticsReducerDefinition<TReducerSource, TReducerOperation> => definition;
 
 /**
  * 注册表存放异构统计归约定义时使用的擦除类型

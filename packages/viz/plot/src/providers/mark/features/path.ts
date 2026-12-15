@@ -1,12 +1,12 @@
 import type { IRPaintValue, IRChild, IRCoordinate, IRNodeLabel, IRPath, IRScope, IRStep } from '@retikz/core';
 import { mergeGraphicStyle } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
-import { compareRowsByFieldPath, inferCategoryDomain, resolveFieldPath } from '@retikz/data';
+import { compareRowsByFieldPath, inferCategoryDomain, readFieldPath } from '@retikz/data';
 
 import type {
   ChannelValueResolver,
   CoordinateFrame,
-  FieldCollector,
+  PlotFieldCollector,
   MarkChannels,
   MarkLoweringContext,
   MarkProvenance,
@@ -18,7 +18,7 @@ import {
   PathClosureKind,
   PathCurve,
   PathMarkSchema,
-  BuiltinPlotMark,
+  PlotMark,
   PlotPathConnectNullsStyleSchema,
 } from '../../../schemas';
 import type { PolarVertex } from '../../coordinate';
@@ -39,7 +39,7 @@ import {
   failLoudMessage,
   LINE_STROKE_WIDTH,
   pathChannelKinds,
-  resolveGeometryMarkLabels,
+  buildGeometryMarkLabels,
   roleAnchor,
   roleValue,
   mapMarkRoles,
@@ -55,13 +55,13 @@ import { lowerPathInstances } from './path-instances';
  * @param row 当前数据行
  * @returns 由 `x` 与 `y` 原始值组成的二元组
  */
-export const resolveRolePosition = (mark: IRPlotPathMark, row: DataRecord): [unknown, unknown] => [
+export const readRolePosition = (mark: IRPlotPathMark, row: DataRecord): [unknown, unknown] => [
   roleValue(mark, 'x', row),
   roleValue(mark, 'y', row),
 ];
 
 /** 解析当前坐标帧下生效的曲线类型；极坐标下将不支持的单调曲线回落为 `linear` */
-const effectivePathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): PathCurve => {
+const getPathCurve = (curve: PathCurve | undefined, frame: CoordinateFrame): PathCurve => {
   if (isPolarCoordinateFrame(frame) && (curve === PathCurve.MonotoneX || curve === PathCurve.MonotoneY)) {
     return PathCurve.Linear;
   }
@@ -96,7 +96,7 @@ export const buildOutlinePoints = (
   if (isPolarCoordinateFrame(frame) && (mark.properties?.interpolation ?? frame.interpolation) === 'polar') {
     const vertices = ordered
       .map(row => {
-        const mapped = mapMarkRoles(mark, resolveRolePosition(mark, row), frame);
+        const mapped = mapMarkRoles(mark, readRolePosition(mark, row), frame);
         return mapped === null ? null : { theta: mapped[0], radius: mapped[1] };
       })
       .filter((vertex): vertex is PolarVertex => vertex !== null);
@@ -145,7 +145,7 @@ const projectBaselinePoint = (
 };
 
 /** 读取堆叠闭合所需的逐行基线字段 */
-export const pathBaselineField = (mark: IRPlotPathMark): string => {
+export const requirePathBaselineField = (mark: IRPlotPathMark): string => {
   const field = mark.encodings.closure?.baseline;
   if (field === undefined) throw new RetikzPlotError('Stack path closure requires encodings.closure.baseline');
   return field;
@@ -163,7 +163,7 @@ const projectableClosurePoint = (
     case PathClosureKind.Baseline:
       return projectBaselinePoint(mark, row, frame, closure.baseline ?? pathDefaultBaseline(frame)) !== null;
     case PathClosureKind.Stack:
-      return projectBaselinePoint(mark, row, frame, resolveFieldPath(row, pathBaselineField(mark))) !== null;
+      return projectBaselinePoint(mark, row, frame, readFieldPath(row, requirePathBaselineField(mark))) !== null;
     default:
       return true;
   }
@@ -228,7 +228,7 @@ const buildStackBaselinePoints = (
   baselineField: string,
 ): Array<[number, number]> =>
   ordered
-    .map(row => projectBaselinePoint(mark, row, frame, resolveFieldPath(row, baselineField)))
+    .map(row => projectBaselinePoint(mark, row, frame, readFieldPath(row, baselineField)))
     .filter((point): point is [number, number] => point !== null)
     .reverse();
 
@@ -242,7 +242,7 @@ const buildClosureReturnPoints = (
     case PathClosureKind.Baseline:
       return buildConstantBaselinePoints(mark, ordered, frame, closure.baseline ?? pathDefaultBaseline(frame));
     case PathClosureKind.Stack:
-      return buildStackBaselinePoints(mark, ordered, frame, pathBaselineField(mark));
+      return buildStackBaselinePoints(mark, ordered, frame, requirePathBaselineField(mark));
     default:
       return [];
   }
@@ -270,7 +270,7 @@ const buildLineStepSegments = (
         const steps = pointsToCurveSteps(
           buildOutlinePoints(mark, bridgeRows, frame, false),
           false,
-          effectivePathCurve(mark.properties?.curve, frame),
+          getPathCurve(mark.properties?.curve, frame),
         );
         if (steps !== null) segments.push({ rows: bridgeRows, steps, bridgesNulls: true });
       }
@@ -278,7 +278,7 @@ const buildLineStepSegments = (
       const steps = pointsToCurveSteps(
         buildOutlinePoints(mark, run, frame, false),
         false,
-        effectivePathCurve(mark.properties?.curve, frame),
+        getPathCurve(mark.properties?.curve, frame),
       );
       if (steps !== null) segments.push({ rows: run, steps });
     }
@@ -290,7 +290,7 @@ const buildLineStepSegments = (
     const steps = pointsToCurveSteps(
       buildOutlinePoints(mark, segmentRows, frame, closed),
       closed,
-      effectivePathCurve(mark.properties?.curve, frame),
+      getPathCurve(mark.properties?.curve, frame),
     );
     return steps === null ? [] : [{ rows: segmentRows, steps }];
   });
@@ -334,7 +334,7 @@ const buildClosureStepSegment = (
     const steps = pointsToCurveSteps(
       buildOutlinePoints(mark, segmentRows, frame, true),
       true,
-      effectivePathCurve(mark.properties?.curve, frame),
+      getPathCurve(mark.properties?.curve, frame),
     );
     return steps === null ? null : { rows: segmentRows, steps };
   }
@@ -345,7 +345,7 @@ const buildClosureStepSegment = (
 
   const topLoop = closed ? [...top, top[0]] : top;
   const bottomLoop = closed ? [bottom[bottom.length - 1], ...bottom] : bottom;
-  const curve = effectivePathCurve(mark.properties?.curve, frame);
+  const curve = getPathCurve(mark.properties?.curve, frame);
   const topSteps = pointsToCurveSteps(topLoop, false, curve);
   const bottomSteps = returnCurveSteps(bottomLoop, curve);
   if (!topSteps || !bottomSteps) return null;
@@ -397,13 +397,13 @@ export const buildSeriesPathScopes = (
   channels: MarkChannels,
   markProvenance: MarkProvenance | undefined,
 ): Array<IRScope> => {
-  const seriesValues = inferCategoryDomain(rows.map(row => resolveFieldPath(row, seriesField)));
+  const seriesValues = inferCategoryDomain(rows.map(row => readFieldPath(row, seriesField)));
   const plotId = markProvenance?.context.plotId;
   const seenIds = markProvenance && plotId !== undefined ? new Map<string, unknown>() : undefined;
   const scopes: Array<IRScope> = [];
 
   for (const series of seriesValues) {
-    const seriesRows = rows.filter(row => resolveFieldPath(row, seriesField) === series);
+    const seriesRows = rows.filter(row => readFieldPath(row, seriesField) === series);
     const segments = buildSteps(seriesRows);
     const baseId = plotId === undefined ? undefined : `${plotId}.series.${slug(series)}`;
     if (baseId !== undefined && seenIds) {
@@ -422,7 +422,7 @@ export const buildSeriesPathScopes = (
     for (let index = 0; index < segments.length; index += 1) {
       const segment = segments[index];
       const row = segment.rows[0] ?? {};
-      const label = resolveGeometryMarkLabels(
+      const label = buildGeometryMarkLabels(
         mark.properties?.label,
         row,
         channelValueOf<IRNodeLabel['text']>(channels, 'label'),
@@ -490,8 +490,8 @@ const assertColorConstantWithinSeries = (rows: Array<DataRecord>, seriesField: s
   const colorsBySeries = new Map<unknown, Set<unknown>>();
 
   for (const row of rows) {
-    const seriesValue = resolveFieldPath(row, seriesField);
-    const colorValue = resolveFieldPath(row, colorField);
+    const seriesValue = readFieldPath(row, seriesField);
+    const colorValue = readFieldPath(row, colorField);
     const set = colorsBySeries.get(seriesValue) ?? new Set<unknown>();
     set.add(colorValue);
     colorsBySeries.set(seriesValue, set);
@@ -515,7 +515,7 @@ const assertColorConstantWithinSeries = (rows: Array<DataRecord>, seriesField: s
  * @throws {RetikzPlotError} 当显式 `series` 与 `color` 并存且颜色在同一系列内不恒定时抛出
  */
 export const pathSeriesField = (mark: IRPlotMark, rows: Array<DataRecord>): string | undefined => {
-  if (mark.type !== BuiltinPlotMark.Path) return undefined;
+  if (mark.type !== PlotMark.Path) return undefined;
 
   const colorField = mark.encodings.color === undefined ? undefined : channelField(mark.encodings.color);
   if (mark.encodings.series) {
@@ -537,7 +537,7 @@ const lowerPath = (
   defaultColor: string | undefined,
   markProvenance: MarkProvenance | undefined,
 ): IRScope | null => {
-  if (mark.type !== BuiltinPlotMark.Path) return null;
+  if (mark.type !== PlotMark.Path) return null;
   if (mark.properties?.interpolation !== undefined && !isPolarCoordinateFrame(frame)) {
     throw new RetikzPlotError('plot: path interpolation override is only supported under polar2D');
   }
@@ -563,7 +563,7 @@ const lowerPath = (
           const steps = pointsToCurveSteps(
             buildOutlinePoints(mark, run, frame, false),
             false,
-            effectivePathCurve(mark.properties?.curve, frame),
+            getPathCurve(mark.properties?.curve, frame),
           );
           return steps === null ? [] : [{ rows: run, steps }];
         })
@@ -609,7 +609,7 @@ const lowerPath = (
     children: segments.map(segment => {
       const row = segment.rows[0] ?? {};
       const fill = markPaintOf(mark, channels, 'fill', segment.rows);
-      const label = resolveGeometryMarkLabels(
+      const label = buildGeometryMarkLabels(
         mark.properties?.label,
         row,
         channelValueOf<IRNodeLabel['text']>(channels, 'label'),
@@ -712,7 +712,7 @@ export const lowerPathLayer = (
 ): IRChild | null => {
   const supportsGenericOpenPath =
     isGenericCoordinateFrame(frame) &&
-    mark.type === BuiltinPlotMark.Path &&
+    mark.type === PlotMark.Path &&
     mark.properties?.closure === undefined &&
     mark.properties?.closed !== true;
   if (!isCartesianCoordinateFrame(frame) && !isPolarCoordinateFrame(frame) && !supportsGenericOpenPath) {
@@ -728,7 +728,7 @@ export const lowerPathLayer = (
     channelDefaultOf<string>(channels, 'color'),
     ctx?.provenance,
   );
-  if (layer === null || mark.type !== BuiltinPlotMark.Path) return layer;
+  if (layer === null || mark.type !== PlotMark.Path) return layer;
 
   const coordinates = pathAnchorCoordinates(mark, rows, frame, ctx);
   const anchoredLayer = coordinates.length === 0 ? layer : { ...layer, children: [...coordinates, ...layer.children] };
@@ -737,7 +737,7 @@ export const lowerPathLayer = (
 };
 
 /** 收集 path mark 独有字段：连接顺序与 series 拆分 */
-const collectPathMarkChannelFields = (mark: IRPlotPathMark, fields: FieldCollector): void => {
+const collectPathMarkChannelFields = (mark: IRPlotPathMark, fields: PlotFieldCollector): void => {
   fields.addFields(
     mark.encodings.order,
     mark.encodings.series,
@@ -750,7 +750,7 @@ export const pathMarkDefinition: MarkDefinition<IRPlotPathMark> = {
   schema: PathMarkSchema,
   labelHost: 'geometry',
   channelKinds: pathChannelKinds,
-  collectFields: (mark, fields: FieldCollector) => {
+  collectFields: (mark, fields: PlotFieldCollector) => {
     collectCommonEncodingFields(mark, fields);
     collectPathChannelFields(mark, fields);
     collectPathMarkChannelFields(mark, fields);

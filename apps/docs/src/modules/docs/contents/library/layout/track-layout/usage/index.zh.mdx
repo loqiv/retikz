@@ -9,7 +9,7 @@ description: 声明多槽轨道流条目、轨道尺寸策略、空槽与单槽�
 
 安装与依赖配置见[快速开始](/library/layout/get-start)。下方先预览默认的“按最宽标签对齐 + 右侧按份额填充”效果；紧随其后的四种接入代码则从两条键值条目开始，展示最小接入骨架：
 
-<ComponentPreview files="/library/layout/track-layout/entry" hideCode size="sm" />
+<ComponentPreview files="/library/layout/track-layout/entry" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
@@ -60,7 +60,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'trackLayout',
+      type: 'track',
       size: { x: { kind: 'fixed', value: 320 } },
       slotGap: 12,
       gap: { row: 8, column: 0 },
@@ -128,7 +128,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'trackLayout',
+      type: 'track',
       size: { x: { kind: 'fixed', value: 320 } },
       slotGap: 12,
       gap: { row: 8, column: 0 },
@@ -301,7 +301,7 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [trackLayout
     {
       name: 'guides',
       kind: 'property',
-      type: 'LayoutGuideInput',
+      type: 'InputLayoutGuides',
       description: '宿主运行期调试辅助框投影（如 `layoutGuides` 或 `{ draw, scope }`），不进入持久化 IR。',
     },
   ]}

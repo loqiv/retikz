@@ -2,11 +2,11 @@ import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import type { Position } from '@retikz/math';
 import { DEG_TO_RAD, pointAtArcAngle } from '@retikz/math';
 
-import type { GuideContext, LoweredGuide, PolarCoordinateFrame, ProvenanceContext } from '../../contract';
+import type { GuideContext, LoweredGuide, PolarCoordinateFrame, ProvenanceContext, TickSet } from '../../contract';
 import { layoutPolarAngularLabel, polarFixedRadiusSteps } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, guideTextSourceProps } from '../../shared';
-import type { Segment, TickShapePlacement } from './axis-shared';
+import type { Segment } from './axis-shared';
 import {
   lineStyleProps,
   axisLineStyleOf,
@@ -17,6 +17,7 @@ import {
   shiftedAxisTitlePosition,
   axisTitleTextStyleOf,
   axisTickShapeNodesOf,
+  hasAxisTickShape,
   axisTickLabelStyleOf,
   axisTickLabelGapOf,
   axisTitleOf,
@@ -24,7 +25,7 @@ import {
   axisMinorGridTokenOf,
   axisGridStyleOf,
   gridCoordinateOf,
-  resolveAxisGridCoordinates,
+  calculateAxisGridCoordinates,
   filterOverlappingGridCoordinates,
   segmentsToPath,
   guideScopeProps,
@@ -42,6 +43,130 @@ const finitePolarPoint = (center: Position, angleDeg: number, radius: number): P
 const fixedRadiusPath = (frame: PolarCoordinateFrame, radius: number): IRPath | null => {
   const children = polarFixedRadiusSteps(frame, radius);
   return children === null ? null : { type: 'path', children };
+};
+
+/** 由极坐标角向投影直接生成辐条网格，不触碰轴线与标签布局 */
+export const lowerPolarAngularGrid = (
+  guide: IRPlotAxisGuide,
+  frame: PolarCoordinateFrame,
+  ticks: TickSet,
+  context: ProvenanceContext | undefined,
+): IRScope | null => {
+  if (!guide.grid) return null;
+
+  const scale = frame.primary;
+  const outer = frame.outerRadius;
+  // 分类间方向也沿 chord 边界投影，避免端点网格伸到外接圆
+  const projectGridPoint = (angle: number, radius: number): Position =>
+    frame.projectMappedRoles([angle, radius]) ?? [NaN, NaN];
+  const grid = axisGridTokenOf(guide);
+  const majorBandPosition = grid?.bandPosition;
+  const majorCoordinates = calculateAxisGridCoordinates(scale, ticks, grid, value =>
+    gridCoordinateOf(scale, value, majorBandPosition),
+  );
+  const spokes: Array<Segment> = majorCoordinates.map(theta => [
+    projectGridPoint(theta, frame.innerRadius),
+    projectGridPoint(theta, outer),
+  ]);
+  const gridPath = segmentsToPath(spokes, { drawOpacity: 0.15, ...axisGridStyleOf(grid) });
+
+  const minorGrid = axisMinorGridTokenOf(grid);
+  const minorBandPosition = minorGrid?.bandPosition ?? majorBandPosition;
+  const minorTicks =
+    minorGrid === undefined
+      ? null
+      : filterOverlappingGridCoordinates(
+          calculateAxisGridCoordinates(scale, ticks, minorGrid, value =>
+            gridCoordinateOf(scale, value, minorBandPosition),
+          ),
+          majorCoordinates,
+        );
+  const minorSpokes: Array<Segment> =
+    minorTicks === null
+      ? []
+      : minorTicks.map(theta => [projectGridPoint(theta, frame.innerRadius), projectGridPoint(theta, outer)]);
+  const minorGridPath = segmentsToPath(minorSpokes, { drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) });
+
+  const gridChildren = [gridPath, minorGridPath].filter((path): path is IRPath => path !== null);
+  if (gridChildren.length === 0) return null;
+
+  return {
+    type: 'scope',
+    ...guideScopeProps(guide, 'grid', context),
+    children: gridChildren,
+    defaults: {
+      path: {
+        style: { stroke: 'currentColor' },
+      },
+    },
+  };
+};
+
+/** 由极坐标径向投影直接生成同心环或多边形网格，不触碰轴线与标签布局 */
+export const lowerPolarRadialGrid = (
+  guide: IRPlotAxisGuide,
+  frame: PolarCoordinateFrame,
+  ticks: TickSet,
+  context: ProvenanceContext | undefined,
+): IRScope | null => {
+  if (!guide.grid) return null;
+
+  const scale = frame.secondary;
+  const grid = axisGridTokenOf(guide);
+  const majorBandPosition = grid?.bandPosition;
+  const majorCoordinates = calculateAxisGridCoordinates(scale, ticks, grid, value =>
+    gridCoordinateOf(scale, value, majorBandPosition),
+  );
+  const rings: Array<IRPath> = majorCoordinates
+    .filter(radius => Number.isFinite(radius) && radius > 0)
+    .flatMap(radius => {
+      const path = fixedRadiusPath(frame, radius);
+      return path === null
+        ? []
+        : [{ ...path, style: { ...path.style, ...lineStyleProps({ drawOpacity: 0.15, ...axisGridStyleOf(grid) }) } }];
+    });
+
+  const minorGrid = axisMinorGridTokenOf(grid);
+  const minorBandPosition = minorGrid?.bandPosition ?? majorBandPosition;
+  const minorTicks =
+    minorGrid === undefined
+      ? null
+      : filterOverlappingGridCoordinates(
+          calculateAxisGridCoordinates(scale, ticks, minorGrid, value =>
+            gridCoordinateOf(scale, value, minorBandPosition),
+          ),
+          majorCoordinates,
+        );
+  const minorRings: Array<IRPath> =
+    minorTicks === null
+      ? []
+      : minorTicks
+          .filter(radius => Number.isFinite(radius) && radius > 0)
+          .flatMap(radius => {
+            const path = fixedRadiusPath(frame, radius);
+            return path === null
+              ? []
+              : [
+                  {
+                    ...path,
+                    style: { ...path.style, ...lineStyleProps({ drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) }) },
+                  },
+                ];
+          });
+
+  const gridChildren = [...rings, ...minorRings];
+  if (gridChildren.length === 0) return null;
+
+  return {
+    type: 'scope',
+    ...guideScopeProps(guide, 'grid', context),
+    children: gridChildren,
+    defaults: {
+      path: {
+        style: { stroke: 'currentColor' },
+      },
+    },
+  };
 };
 
 /**
@@ -67,23 +192,39 @@ export const lowerAngularAxis = (
   const showLabels = tickLabelStyle !== false;
 
   // ---- 轴层 ----
-  const tickSegments: Array<Segment> = ticks.values.map(value => {
-    const theta = scale.coordinate(value);
-    return [finitePolarPoint(frame.center, theta, outer), finitePolarPoint(frame.center, theta, outer + tickLength)];
-  });
-  const tickShapePlacements: Array<TickShapePlacement> = ticks.values.map(value => {
-    const theta = scale.coordinate(value);
-    const point = finitePolarPoint(frame.center, theta, outer);
-    const radians = theta * DEG_TO_RAD;
-
-    return { point, normal: [Math.cos(radians), Math.sin(radians)], tangent: [-Math.sin(radians), Math.cos(radians)] };
-  });
-
   const axisLineStyle = axisLineStyleOf(guide);
   const tickLineStyle = axisTickLineStyleOf(guide);
-  const tickPath = tickLineStyle === false ? null : segmentsToPath(tickSegments, tickLineStyle);
-  const tickShapeNodes = axisTickShapeNodesOf(guide, tickShapePlacements);
-  const fixedRadiusAxis = fixedRadiusPath(frame, outer);
+  const shapeTickEnabled = hasAxisTickShape(guide);
+  const tickPath =
+    tickLineStyle === false
+      ? null
+      : segmentsToPath(
+          ticks.values.map(value => {
+            const theta = scale.coordinate(value);
+            return [
+              finitePolarPoint(frame.center, theta, outer),
+              finitePolarPoint(frame.center, theta, outer + tickLength),
+            ];
+          }),
+          tickLineStyle,
+        );
+  const tickShapeNodes = shapeTickEnabled
+    ? axisTickShapeNodesOf(
+        guide,
+        ticks.values.map(value => {
+          const theta = scale.coordinate(value);
+          const point = finitePolarPoint(frame.center, theta, outer);
+          const radians = theta * DEG_TO_RAD;
+
+          return {
+            point,
+            normal: [Math.cos(radians), Math.sin(radians)],
+            tangent: [-Math.sin(radians), Math.cos(radians)],
+          };
+        }),
+      )
+    : [];
+  const fixedRadiusAxis = axisLineStyle === false ? null : fixedRadiusPath(frame, outer);
 
   const axisChildren: Array<IRPath | IRNode> =
     axisLineStyle === false || fixedRadiusAxis === null
@@ -179,53 +320,7 @@ export const lowerAngularAxis = (
   };
 
   // ---- 网格层（开启 grid 时每角向刻度生成一条内外边界间的投影辐条）----
-  let gridLayer: IRScope | null = null;
-  if (guide.grid) {
-    // 分类间方向也沿 chord 边界投影，避免端点网格伸到外接圆
-    const projectGridPoint = (angle: number, radius: number): Position =>
-      frame.projectMappedRoles([angle, radius]) ?? [NaN, NaN];
-    const grid = axisGridTokenOf(guide);
-    const majorBandPosition = grid?.bandPosition;
-    const majorCoordinates = resolveAxisGridCoordinates(scale, ticks, grid, value =>
-      gridCoordinateOf(scale, value, majorBandPosition),
-    );
-    const spokes: Array<Segment> = majorCoordinates.map(theta => [
-      projectGridPoint(theta, frame.innerRadius),
-      projectGridPoint(theta, outer),
-    ]);
-    const gridPath = segmentsToPath(spokes, { drawOpacity: 0.15, ...axisGridStyleOf(grid) });
-
-    const minorGrid = axisMinorGridTokenOf(grid);
-    const minorBandPosition = minorGrid?.bandPosition ?? majorBandPosition;
-    const minorTicks =
-      minorGrid === undefined
-        ? null
-        : filterOverlappingGridCoordinates(
-            resolveAxisGridCoordinates(scale, ticks, minorGrid, value =>
-              gridCoordinateOf(scale, value, minorBandPosition),
-            ),
-            majorCoordinates,
-          );
-    const minorSpokes: Array<Segment> =
-      minorTicks === null
-        ? []
-        : minorTicks.map(theta => [projectGridPoint(theta, frame.innerRadius), projectGridPoint(theta, outer)]);
-    const minorGridPath = segmentsToPath(minorSpokes, { drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) });
-
-    const gridChildren = [gridPath, minorGridPath].filter((path): path is IRPath => path !== null);
-    if (gridChildren.length > 0) {
-      gridLayer = {
-        type: 'scope',
-        ...guideScopeProps(guide, 'grid', context),
-        children: gridChildren,
-        defaults: {
-          path: {
-            style: { stroke: 'currentColor' },
-          },
-        },
-      };
-    }
-  }
+  const gridLayer = lowerPolarAngularGrid(guide, frame, ticks, context);
 
   return { gridLayer, axisLayer };
 };
@@ -262,28 +357,39 @@ export const lowerRadialAxis = (
   const tangent: [number, number] = [-axisTangent[1], axisTangent[0]];
 
   // ---- 轴层 ----
-  const axisLine: Segment = [projectRadius(frame.innerRadius), projectRadius(frame.outerRadius)];
-  const tickSegments: Array<Segment> = ticks.values.map(value => {
-    const radius = scale.coordinate(value);
-    const point = projectRadius(radius);
-    return [point, [point[0] - tangent[0] * tickLength, point[1] - tangent[1] * tickLength]];
-  });
-  const tickShapePlacements: Array<TickShapePlacement> = ticks.values.map(value => {
-    const radius = scale.coordinate(value);
-    const point = projectRadius(radius);
-
-    return {
-      point,
-      normal: [-tangent[0], -tangent[1]],
-      tangent: axisTangent,
-    };
-  });
-
   const axisLineStyle = axisLineStyleOf(guide);
   const tickLineStyle = axisTickLineStyleOf(guide);
-  const axisLinePath = axisLineStyle === false ? null : segmentsToPath([axisLine], axisLineStyle);
-  const tickPath = tickLineStyle === false ? null : segmentsToPath(tickSegments, tickLineStyle);
-  const tickShapeNodes = axisTickShapeNodesOf(guide, tickShapePlacements);
+  const shapeTickEnabled = hasAxisTickShape(guide);
+  const axisLinePath =
+    axisLineStyle === false
+      ? null
+      : segmentsToPath([[projectRadius(frame.innerRadius), projectRadius(frame.outerRadius)]], axisLineStyle);
+  const tickPath =
+    tickLineStyle === false
+      ? null
+      : segmentsToPath(
+          ticks.values.map(value => {
+            const radius = scale.coordinate(value);
+            const point = projectRadius(radius);
+            return [point, [point[0] - tangent[0] * tickLength, point[1] - tangent[1] * tickLength]];
+          }),
+          tickLineStyle,
+        );
+  const tickShapeNodes = shapeTickEnabled
+    ? axisTickShapeNodesOf(
+        guide,
+        ticks.values.map(value => {
+          const radius = scale.coordinate(value);
+          const point = projectRadius(radius);
+
+          return {
+            point,
+            normal: [-tangent[0], -tangent[1]],
+            tangent: axisTangent,
+          };
+        }),
+      )
+    : [];
 
   const labels: Array<IRNode> = showLabels
     ? layoutTickLabelNodes(
@@ -369,64 +475,7 @@ export const lowerRadialAxis = (
       : null;
 
   // ---- 网格层（grid:true → 每径向刻度一个同心圆环）----
-  let gridLayer: IRScope | null = null;
-  if (guide.grid) {
-    const grid = axisGridTokenOf(guide);
-    const majorBandPosition = grid?.bandPosition;
-    const majorCoordinates = resolveAxisGridCoordinates(scale, ticks, grid, value =>
-      gridCoordinateOf(scale, value, majorBandPosition),
-    );
-    const rings: Array<IRPath> = majorCoordinates
-      .filter(radius => Number.isFinite(radius) && radius > 0)
-      .flatMap(radius => {
-        const path = fixedRadiusPath(frame, radius);
-        return path === null
-          ? []
-          : [{ ...path, style: { ...path.style, ...lineStyleProps({ drawOpacity: 0.15, ...axisGridStyleOf(grid) }) } }];
-      });
-
-    const minorGrid = axisMinorGridTokenOf(grid);
-    const minorBandPosition = minorGrid?.bandPosition ?? majorBandPosition;
-    const minorTicks =
-      minorGrid === undefined
-        ? null
-        : filterOverlappingGridCoordinates(
-            resolveAxisGridCoordinates(scale, ticks, minorGrid, value =>
-              gridCoordinateOf(scale, value, minorBandPosition),
-            ),
-            majorCoordinates,
-          );
-    const minorRings: Array<IRPath> =
-      minorTicks === null
-        ? []
-        : minorTicks
-            .filter(radius => Number.isFinite(radius) && radius > 0)
-            .flatMap(radius => {
-              const path = fixedRadiusPath(frame, radius);
-              return path === null
-                ? []
-                : [
-                    {
-                      ...path,
-                      style: { ...path.style, ...lineStyleProps({ drawOpacity: 0.08, ...axisGridStyleOf(minorGrid) }) },
-                    },
-                  ];
-            });
-
-    const gridChildren = [...rings, ...minorRings];
-    if (gridChildren.length > 0) {
-      gridLayer = {
-        type: 'scope',
-        ...guideScopeProps(guide, 'grid', context),
-        children: gridChildren,
-        defaults: {
-          path: {
-            style: { stroke: 'currentColor' },
-          },
-        },
-      };
-    }
-  }
+  const gridLayer = lowerPolarRadialGrid(guide, frame, ticks, context);
 
   return { gridLayer, axisLayer };
 };

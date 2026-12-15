@@ -1,6 +1,6 @@
 import { BuiltinPlotScale } from '@retikz/plot';
 
-import type { ChartRecipeDefinition, ChartResolvedFieldMapping } from '../../_chart/contract';
+import type { ChartRecipeDefinition, CanonicalChartFieldMapping } from '../../_chart/contract';
 import { defineChartRecipe } from '../../_chart/contract';
 import {
   chartRecipeId,
@@ -9,17 +9,18 @@ import {
   resolveChartEncodingMappings,
   resolveChartGuideDefaults,
 } from '../../_chart/resolve';
+import { LineChartType } from '../constants';
 import { lineMarkDefinition, resolveLineMarkGroup } from './mark';
 import { LineChartSchema } from './schema';
 import type { IRLineChart, IRLineChartProperties } from './schema';
 
 const encodingSlots = ['x', 'y', 'order', 'series', 'row', 'column', 'facet'] as const;
 const propertySlots = ['path', 'point'] as const;
-const seriesScaleName = chartRecipeId('line', 'scale.series');
+const seriesScaleName = chartRecipeId(LineChartType.Line, 'scale.series');
 
 /** 折线图的内建配方定义 */
 export const lineChartDefinition: ChartRecipeDefinition<IRLineChart> = defineChartRecipe({
-  chartType: 'line',
+  chartType: LineChartType.Line,
   schema: LineChartSchema,
   encodingSlots,
   consumes: { encodings: encodingSlots, properties: propertySlots },
@@ -36,7 +37,7 @@ export const lineChartDefinition: ChartRecipeDefinition<IRLineChart> = defineCha
         scale: {
           family: 'position' as const,
           positionRole: role,
-          recipeFallback: { name: chartRecipeId('line', `scale.${role}`), type: BuiltinPlotScale.Linear },
+          recipeFallback: { name: chartRecipeId(LineChartType.Line, `scale.${role}`), type: BuiltinPlotScale.Linear },
         },
       })),
       { slot: 'order' },
@@ -49,15 +50,15 @@ export const lineChartDefinition: ChartRecipeDefinition<IRLineChart> = defineCha
         },
       },
     ]);
-    const spatial = chartSpatialResolutionOf('line', context.encodings);
+    const spatial = chartSpatialResolutionOf(LineChartType.Line, context.encodings);
     return spatial === undefined ? resolution : { ...resolution, spatial };
   },
   resolve: context =>
     chartResolutionOf(
-      'line',
+      LineChartType.Line,
       [
         {
-          kind: 'line',
+          kind: LineChartType.Line,
           plotMarks: resolveLineMarkGroup(context.encodings, context.properties as IRLineChartProperties),
         },
       ],
@@ -74,7 +75,7 @@ export const lineChartDefinition: ChartRecipeDefinition<IRLineChart> = defineCha
       return guides;
     const series = context.encodings.encodings.series;
     const scale =
-      typeof series === 'string' ? seriesScaleName : ((series as ChartResolvedFieldMapping).scale ?? seriesScaleName);
+      typeof series === 'string' ? seriesScaleName : ((series as CanonicalChartFieldMapping).scale ?? seriesScaleName);
     const symbols = context.chartMarks.flatMap(mark =>
       mark.type === 'path'
         ? [

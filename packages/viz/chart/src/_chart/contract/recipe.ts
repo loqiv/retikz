@@ -1,4 +1,3 @@
-import type { ScaleDefinition } from '@retikz/data';
 import type {
   AnyRegressionDefinition,
   AnyRowSelectorDefinition,
@@ -6,10 +5,11 @@ import type {
   AnyTransformDefinition,
   IRDataTransform,
   IRDataTransformDeclaration,
+  ScaleDefinition,
 } from '@retikz/data';
 import type { JsonObject, NonEmptyReadonlyArray, ValueOf } from '@retikz/foundation';
-import type { AnyChannelDefinition } from '@retikz/plot';
 import type {
+  AnyChannelDefinition,
   AnyCoordinateDefinition,
   IRPlot,
   IRPlotCoordinateOperation,
@@ -44,7 +44,7 @@ export type ChartEncodingRuntime = Readonly<{
 }>;
 
 /** 字段映射解析后的直接字段绑定 */
-export type ChartResolvedFieldMapping = Readonly<{
+export type CanonicalChartFieldMapping = Readonly<{
   /** 最终消费方读取的字段名 */
   field: string;
   /** 非位置通道消费方使用的可选具名比例尺 */

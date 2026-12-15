@@ -11,7 +11,7 @@ type ScoreTableProps = { embedded?: boolean };
 
 const rootTheme = { name: 'academic', mode: 'light' } as const;
 
-const defaultAppearance = {
+const defaultCellStyle = {
   body: {
     background: { fill: 0.08 },
     content: {
@@ -41,13 +41,13 @@ const ScoreTable: FC<ScoreTableProps> = props => {
   return (
     <DetailTable
       id="score-detail"
-      dataRef="scores"
+      dataReference="scores"
       rows={scoreRows}
-      defaultAppearance={defaultAppearance}
+      defaultCellStyle={defaultCellStyle}
       rules={[
         {
           selector: { fields: ['score'], value: { kind: 'compare', operator: 'lt', value: 0 } },
-          appearance: {
+          style: {
             content: {
               defaults: { style: { color: 'crimson' } },
             },

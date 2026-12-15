@@ -112,7 +112,7 @@ export const createPathWorkload = ({ kind, segments }: PathBenchmarkCase, count:
     if (markCount > 0)
       path.marks = Array.from({ length: markCount }, (_, markIndex) => ({
         shape: 'plus',
-        pos: (markIndex + 1) / (markCount + 1),
+        position: (markIndex + 1) / (markCount + 1),
         length: 6,
         width: 6,
       }));

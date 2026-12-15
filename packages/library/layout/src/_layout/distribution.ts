@@ -137,7 +137,7 @@ export type SpaceDistributionOffsets = {
  * @param itemCount 当前轴上参与排列的项目数量
  * @returns 首项前的起始偏移量与相邻项之间的附加间距
  */
-export const resolveSpaceDistribution = (
+export const calculateSpaceDistribution = (
   distribution: LayoutDistribution,
   remaining: number,
   itemCount: number,

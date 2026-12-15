@@ -3,7 +3,7 @@ import type { IRDataScalarValue } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
-import type { IRTableCellAppearance } from '../../schemas';
+import type { IRTableCellStyle } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 import type { TableCellContext } from '../model';
 
@@ -16,7 +16,7 @@ export type InputCellPresentation = Readonly<{
   /** 当前单元格的最小只读语义上下文 */
   context: TableCellContext;
   /** 呈现阶段与布局阶段共享的最终单元格外观 */
-  appearance: DeepReadonly<IRTableCellAppearance>;
+  appearance: DeepReadonly<IRTableCellStyle>;
 }>;
 
 /**

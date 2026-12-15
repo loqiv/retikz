@@ -22,20 +22,27 @@ export {
   createFlexLayout,
   flexLayoutDefinition,
   flexLayoutProvider,
-  resolveFlexLineCrossMetrics,
-  resolveFlexLineMainProfile,
+  calculateFlexLineCrossMetrics,
+  calculateFlexLineMainProfile,
 } from './flex';
 export * from './grid';
-export { createLayoutGuides, layoutGuides } from './guides';
-export type { LayoutGuideConfig, LayoutGuideInput, LayoutGuideLayer, LayoutGuideOptions, LayoutGuides } from './guides';
 export * from './overlay';
 export * from './schema';
 export * from './track';
+export type {
+  LayoutGuideConfig,
+  InputLayoutGuides,
+  LayoutGuideLayer,
+  LayoutGuideOptions,
+  LayoutGuides,
+} from './_guides';
+export { createLayoutGuides, layoutGuides } from './_guides';
 export type {
   CanonicalLayoutContainerBox,
   IRLayoutAxisSize,
   IRLayoutContainerBox,
   IRLayoutItemBase,
+  IRLayoutSelfPoint,
   IRLayoutSize,
   IRLayoutTrackBreadth,
   IRLayoutTrackSize,
@@ -72,12 +79,15 @@ export {
   LayoutOverflow,
   LayoutOverflowSchema,
   LayoutRowColumnGapSchema,
+  LayoutSelfPointKind,
+  LayoutSelfPointSchema,
   LayoutSizeSchema,
   LayoutSpacingArtifactSchema,
   LayoutSpacingKind,
   LayoutTrackArtifactSchema,
   LayoutTrackBreadthSchema,
   LayoutTrackSizeSchema,
+  LayoutType,
   compensatedLayoutSum,
   contentRectOf,
   exactLayoutProposal,
@@ -86,7 +96,7 @@ export {
   placeLayoutChild,
   positionedLayoutSlotOf,
   replayLayoutChildren,
-  requiredLayoutProbe,
-  resolveLayoutAxisSize,
+  requireLayoutProbe,
+  calculateLayoutAxisSize,
   resolveLayoutContainerBox,
 } from './_layout';

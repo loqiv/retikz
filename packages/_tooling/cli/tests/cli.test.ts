@@ -539,7 +539,7 @@ test('renderPng maps missing-peer to CanvasUnavailable and wraps unexpected rend
     vi.resetModules();
   });
 
-  const isolated = await import('../src/core/render.js');
+  const isolated = await import('../src/core/render-png.js');
   const isolatedError = await import('../src/core/error.js');
   const prepared = prepareDiagram(ir);
 

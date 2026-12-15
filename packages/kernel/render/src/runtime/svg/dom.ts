@@ -194,7 +194,9 @@ export const reconcileElement = (
         () => element.insertBefore(candidate, current ?? null),
         () => candidate.remove(),
       );
-    } else if (candidate !== current) {
+      continue;
+    }
+    if (candidate !== current) {
       const previousNext = candidate.nextSibling;
       journal.mutate(
         () => element.insertBefore(candidate, current ?? null),
@@ -215,7 +217,7 @@ export const reconcileElement = (
   }
 };
 
-export const descriptorMatchesElement = (element: SVGElement, node: SvgNode, root: boolean): boolean => {
+export const doesDescriptorMatchElement = (element: SVGElement, node: SvgNode, root: boolean): boolean => {
   if (element.localName !== node.tag) return false;
 
   for (const [key, value] of Object.entries(node.attrs)) {
@@ -241,7 +243,8 @@ export const descriptorMatchesElement = (element: SVGElement, node: SvgNode, roo
     if (typeof child === 'string') return actual.nodeType === actual.TEXT_NODE && actual.textContent === child;
 
     return (
-      actual instanceof element.ownerDocument.defaultView!.SVGElement && descriptorMatchesElement(actual, child, false)
+      actual instanceof element.ownerDocument.defaultView!.SVGElement &&
+      doesDescriptorMatchElement(actual, child, false)
     );
   });
 };

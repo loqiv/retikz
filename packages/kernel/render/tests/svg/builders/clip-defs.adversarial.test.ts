@@ -2,7 +2,7 @@ import type { GroupPrimitive, SceneClipPath, SceneResource } from '@retikz/core'
 import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../../src/svg';
-import { buildPrim } from '../../../src/svg';
+import { buildPrimitive } from '../../../src/svg';
 import { renderClipDefs } from './resource-fixtures';
 
 /**
@@ -91,14 +91,14 @@ describe('renderClipDefs 对抗：非 clip / 空 / 混合资源', () => {
   });
 });
 
-describe('buildPrim group clipRef 对抗：指向不存在资源', () => {
+describe('buildPrimitive group clipRef 对抗：指向不存在资源', () => {
   it('clipRef 指向 Scene 没有的资源 id → 仍产 url(#...) 引用（adapter 不校验存在性）', () => {
     const group: GroupPrimitive = {
       type: 'group',
       clipRef: 'clip-ghost',
       children: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: 'red' }],
     };
-    const el = buildPrim(group, { clipRefUrl: (id: string) => `url(#C-${id})` });
+    const el = buildPrimitive(group, { clipRefUrl: (id: string) => `url(#C-${id})` });
 
     // 渲染不抛；产 url 引用（即便资源不存在，SVG 会把 group 当作无可见内容裁掉——这是 SVG 语义，非 adapter bug）
     expect(el.tag).toBe('g');
@@ -111,7 +111,7 @@ describe('buildPrim group clipRef 对抗：指向不存在资源', () => {
       clipRef: '',
       children: [],
     };
-    const el = buildPrim(group, { clipRefUrl: (id: string) => `url(#C-${id})` });
+    const el = buildPrimitive(group, { clipRefUrl: (id: string) => `url(#C-${id})` });
 
     // clipRef '' !== undefined，应物化（不被 `!== undefined` 守卫跳过）
     expect(el.attrs['clip-path']).toBe('url(#C-)');
@@ -128,7 +128,7 @@ describe('buildPrim group clipRef 对抗：指向不存在资源', () => {
       clipRef: 'clip-1',
       children: [inner],
     };
-    const el = buildPrim(outer, { clipRefUrl: (id: string) => `url(#${id})` });
+    const el = buildPrimitive(outer, { clipRefUrl: (id: string) => `url(#${id})` });
 
     expect(el.attrs['clip-path']).toBe('url(#clip-1)');
 

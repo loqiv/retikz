@@ -1,7 +1,7 @@
 import type { KeyedLayoutItem } from '../_layout';
 import { LAYOUT_MAX_TRACKS_PER_AXIS } from '../_layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import type { MeasuredGridItem } from './layout-state';
+import type { MeasuredGridItem } from './layout';
 import type { CanonicalGridLayoutItem } from './resolve';
 import { GridAutoFlow, GridOverlap } from './schema';
 
@@ -33,6 +33,18 @@ type OccupiedRect = {
   /** 结束行索引（不含） */
   rowEnd: number;
 };
+
+/** 网格单元格放置求解器的轨道与流向配置 */
+type GridPlacementOptions = Readonly<{
+  /** 容器显式声明的列轨道数量 */
+  explicitColumns: number;
+  /** 容器显式声明的行轨道数量，初始行维度至少保留 1 行 */
+  explicitRows: number;
+  /** 完全自动定位子项的填充方向 */
+  autoFlow: GridAutoFlow;
+  /** 行列均显式定位的子项发生区域重叠时的处理策略 */
+  overlap: GridOverlap;
+}>;
 
 /**
  * 计算单轴放置区域的结束轨道索引，并在相加前校验不超出单轴轨道上限
@@ -75,21 +87,12 @@ const firstOverlap = (candidate: OccupiedRect, occupied: ReadonlyArray<OccupiedR
  * @description 求解分三个阶段顺序执行：先登记行列起点均已显式指定的子项，再放置仅指定单轴起点的子项，最后按非紧凑游标沿自动流向放置完全自动定位的子项，并在需要时扩展隐式轨道数量
  * @param items 按作者顺序排列的待放置网格子项摘要
  * @param options 显式轨道数量、自动放置流向与显式重叠策略配置
- * @param options.explicitColumns 容器显式声明的列轨道数量
- * @param options.explicitRows 容器显式声明的行轨道数量，初始行维度至少保留 1 行
- * @param options.autoFlow 完全自动定位子项的填充方向
- * @param options.overlap 行列均显式定位的子项发生区域重叠时的处理策略
  * @returns 包含最终列数、行数以及按作者顺序排列的子项放置结果
  * @throws 当显式定位子项在禁止重叠策略下发生冲突，或任意子项的轨道范围超出 `LAYOUT_MAX_TRACKS_PER_AXIS` 时抛出 `RetikzLayoutError`（错误码 `PlacementInvalid`）
  */
 export const solveGridPlacements = (
   items: ReadonlyArray<GridPlacementItem>,
-  options: {
-    explicitColumns: number;
-    explicitRows: number;
-    autoFlow: GridAutoFlow;
-    overlap: GridOverlap;
-  },
+  options: GridPlacementOptions,
 ): GridPlacementResult => {
   let columnCount = options.explicitColumns;
   let rowCount = Math.max(options.explicitRows, 1);
@@ -155,14 +158,17 @@ export const solveGridPlacements = (
         resolvedColumnStart = collision.columnEnd;
       }
 
-      register({
-        key: item.key,
-        sourceIndex: item.sourceIndex,
-        columnStart: resolvedColumnStart,
-        columnSpan,
-        rowStart,
-        rowSpan,
-      });
+      register(
+        {
+          key: item.key,
+          sourceIndex: item.sourceIndex,
+          columnStart: resolvedColumnStart,
+          columnSpan,
+          rowStart,
+          rowSpan,
+        },
+        true,
+      );
     } else if (columnStart !== undefined) {
       const columnEnd = guardedEnd(columnStart, columnSpan, 'column', item.key);
       columnCount = Math.max(columnCount, columnEnd);
@@ -175,14 +181,17 @@ export const solveGridPlacements = (
         resolvedRowStart = collision.rowEnd;
       }
 
-      register({
-        key: item.key,
-        sourceIndex: item.sourceIndex,
-        columnStart,
-        columnSpan,
-        rowStart: resolvedRowStart,
-        rowSpan,
-      });
+      register(
+        {
+          key: item.key,
+          sourceIndex: item.sourceIndex,
+          columnStart,
+          columnSpan,
+          rowStart: resolvedRowStart,
+          rowSpan,
+        },
+        true,
+      );
     }
   }
 
@@ -229,7 +238,7 @@ export const solveGridPlacements = (
       rowStart: cursorRow,
       rowSpan,
     };
-    register(placement);
+    register(placement, true);
     if (options.autoFlow === GridAutoFlow.Row) cursorColumn += columnSpan;
     else cursorRow += rowSpan;
   }

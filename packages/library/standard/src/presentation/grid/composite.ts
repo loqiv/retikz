@@ -1,7 +1,7 @@
 import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { lowerGrid } from './pipeline';
 import { GridSchema } from './schema';
 import type { IRGrid } from './schema';
@@ -12,10 +12,10 @@ export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 /** 网格复合图元的核心能力定义，关联校验模式与下沉编译入口 */
 export const gridDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
-  type: 'grid',
+  type: StandardType.Grid,
   schema: GridSchema,
   compile: grid => ({ children: [lowerGrid(grid)] }),
-} satisfies CompositeDefinition<IRGrid, typeof STANDARD_NAMESPACE, 'grid'>);
+} satisfies CompositeDefinition<IRGrid, typeof STANDARD_NAMESPACE, typeof StandardType.Grid>);
 
 /**
  * 构造持久化的网格复合图元
@@ -24,7 +24,7 @@ export const gridDefinition = defineComposite({
  */
 export const createGrid = (input: InputGrid): IRGrid => ({
   namespace: STANDARD_NAMESPACE,
-  type: 'grid',
+  type: StandardType.Grid,
   ...input,
 });
 

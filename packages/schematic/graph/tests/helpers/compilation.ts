@@ -27,9 +27,9 @@ export const compileTestResult = <const TComposite extends AnyCompositeDefinitio
 export const compileTestResultWithArtifacts = <const TComposite extends AnyCompositeDefinition = never>(
   source: IRScene,
   options: CompileOptions<TComposite> = {},
-  execution: Omit<ExecuteOptions, 'captureArtifacts'> = {},
+  execution: Omit<ExecuteOptions, 'shouldCaptureArtifacts'> = {},
 ): Required<SceneCompilationSnapshot<TComposite>['result']> => {
-  const result = compileTestSnapshot(source, options, { ...execution, captureArtifacts: true }).result;
-  if (result.artifacts === undefined) throw new Error('Expected artifacts when captureArtifacts is true');
+  const result = compileTestSnapshot(source, options, { ...execution, shouldCaptureArtifacts: true }).result;
+  if (result.artifacts === undefined) throw new Error('Expected artifacts when shouldCaptureArtifacts is true');
   return { ...result, artifacts: result.artifacts };
 };

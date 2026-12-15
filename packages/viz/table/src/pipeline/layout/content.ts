@@ -1,12 +1,12 @@
 import type { BoundsRect } from '@retikz/math';
 
+import type { TableCellOverflow } from '../../schemas';
 import type { TableCellAlignment, TableCellTranslation } from './cell';
 import { calculateTableCellTranslation } from './cell';
 import type { TableCellFit, TableCellFitScale } from './fit';
 import { calculateTableCellFitScale, projectTableCellBounds } from './fit';
 
-/** 单元格内容溢出计算支持的策略 */
-export type TableCellOverflow = 'visible' | 'clip';
+export type { TableCellOverflow };
 
 /** 单元格内容缩放、对齐与溢出放置的几何输入 */
 type InputTableCellContentPlacement = Readonly<{

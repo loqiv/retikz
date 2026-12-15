@@ -1,6 +1,6 @@
 ---
 description: Presentation Composite 的 lower target 完整复用；背景：这类问题不是某一个字段的遗漏，而是 Tier 2 composite 对 lower target 的复用边界没有冻结
-keywords: 'Presentation、Composite、lower、target、zIndex、clip、border.style、IRScopeProps'
+keywords: 'Presentation、Composite、lower、target、zIndex、clip、border.style、IRScopeProperties'
 ---
 
 # ADR-015：Presentation Composite 的 lower target 完整复用
@@ -20,11 +20,11 @@ Standard presentation 下的 Axes、Grid、Frame 与 Legend 都不是孤立图�
 
 ## 决策：四个 presentation composite 都声明并复用稳定的 lower contract
 
-Axes、Grid、Frame 是 `expand` composite，具有组合范围语义，因此始终输出一个 authored `IRScope`；Legend 是 layout-aware composite，始终输出一个 authored root Scope，并在其内部使用无 authored identity 的 allocation / replay Scope。四者的根 Scope surface 都是扁平组合的 Core `IRScopeProps`，不是 Standard 自己的 Scope 镜像，也不是额外的 `scope` 嵌套对象。
+Axes、Grid、Frame 是 `expand` composite，具有组合范围语义，因此始终输出一个 authored `IRScope`；Legend 是 layout-aware composite，始终输出一个 authored root Scope，并在其内部使用无 authored identity 的 allocation / replay Scope。四者的根 Scope surface 都是扁平组合的 Core `IRScopeProperties`，不是 Standard 自己的 Scope 镜像，也不是额外的 `scope` 嵌套对象。
 
 ### 通用 root Scope contract
 
-除固定的 `namespace` / `type` 和由 composite 自己生成的 Scope `children` 外，四个 schema 都直接承载 Core `IRScopeProps` 的完整 authored surface，不是 Standard 自己的 Scope 镜像，也不是额外的 `scope` 嵌套对象。Frame 的 `children` 仍是其领域 body Nodes 输入，不是 Scope fragment 的递归 `children`；Legend 的 `content` 同理是领域呈现输入：
+除固定的 `namespace` / `type` 和由 composite 自己生成的 Scope `children` 外，四个 schema 都直接承载 Core `IRScopeProperties` 的完整 authored surface，不是 Standard 自己的 Scope 镜像，也不是额外的 `scope` 嵌套对象。Frame 的 `children` 仍是其领域 body Nodes 输入，不是 Scope fragment 的递归 `children`；Legend 的 `content` 同理是领域呈现输入：
 
 - identity / group：`id`、`localNamespace`、`boundingShape`、`zIndex`、`meta`、`animations`
 - geometry / placement：`transforms`、`placement`、`clip`
@@ -32,7 +32,7 @@ Axes、Grid、Frame 是 `expand` composite，具有组合范围语义，因此�
 - inherited appearance：`color`、`stroke`、`fill`、`strokeWidth`、`opacity`、`fillOpacity`、`strokeOpacity`
 - default channels：`nodeDefault`、`pathDefault`、`labelDefault`、`arrowDefault`、`resetStyle`
 
-这些字段的约束、默认值、strict unknown-field、JSON 形态、style/theme 继承、identity / namespace、bounds、clip、z-order、metadata 和 animation 语义均由 Core `ScopePropsSchema` / `IRScopeProps` 与普通 Scope compile 定义。Standard 的 `IRAxes`、`IRGrid`、`IRFrame`、`IRLegend` 及其 input 类型继续从各自最终 schema 派生，不手写重复字段。
+这些字段的约束、默认值、strict unknown-field、JSON 形态、style/theme 继承、identity / namespace、bounds、clip、z-order、metadata 和 animation 语义均由 Core `ScopePropertiesSchema` / `IRScopeProperties` 与普通 Scope compile 定义。Standard 的 `IRAxes`、`IRGrid`、`IRFrame`、`IRLegend` 及其 input 类型继续从各自最终 schema 派生，不手写重复字段。
 
 Axes、Grid、Legend 的 authored Scope `id` 可选；Frame 的 `id` 继续必填，因为它是 Frame 的领域 identity 和内部派生 identity 的根。宿主 occurrence、compile locator、Legend item / tick key 与 authored Scope `id` 始终是不同身份，React / Vanilla 不得用宿主 id、数组 index、hash 或自动 suffix 冒充 authored identity。
 
@@ -42,7 +42,7 @@ root Scope 属性只 lower 一次并覆盖其声明的组合范围，不复制�
 
 | lower target    | 权威 owner / canonical contract                                                                                                                                                                                                                         | Axes                                                                          | Grid                                                                                           | Frame                                                                  | Legend                                                                                                                            |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| authored Scope  | Core `ScopePropsSchema` / `IRScope` / 普通 Scope compile                                                                                                                                                                                                | 一个 root Scope 包住所有生成 child                                            | 一个 root Scope；center position 的内部平移使用匿名 Scope，不占用 authored root props          | 一个 root Scope，保留 Frame identity 与派生 identity                   | authored root Scope；内部 allocation / replay Scope 不产生用户 identity                                                           |
+| authored Scope  | Core `ScopePropertiesSchema` / `IRScope` / 普通 Scope compile                                                                                                                                                                                           | 一个 root Scope 包住所有生成 child                                            | 一个 root Scope；center position 的内部平移使用匿名 Scope，不占用 authored root props          | 一个 root Scope，保留 Frame identity 与派生 identity                   | authored root Scope；内部 allocation / replay Scope 不产生用户 identity                                                           |
 | Path            | Core `PathSchema`、Path style / stroke / fill / step contract                                                                                                                                                                                           | 轴线、网格线、tick 使用 Core Path；Style 只做 Standard 到 Core 的最小字段转换 | grid line 和 border 使用 Core Path；line / border style 的字段全部进入对应 Path                | border 是 Core Path，边框 style 直接作用于该 Path                      | Legend 不创建 sample 私有 Path；sample / label 是任意合法 `IRChild`                                                               |
 | Node            | Core `NodeSchema` 与 Node layout / anchor / text compile                                                                                                                                                                                                | axis label、tick label、origin label 使用 Core Node                           | 不新增 Node 语义                                                                               | title、description 使用 Core Node 与 anchor placement                  | child 为 Node 时使用 Core Node；其它 sample / label 保持自身 Core child contract，并统一通过 `layoutChild()` / `replay()`         |
 | RectangleStep   | Core `RectangleStepSchema` 与 Path compile                                                                                                                                                                                                              | 不适用                                                                        | border 使用一个 canonical rectangle step，不继续维护 move + 多段 line + cycle 的第二套矩形表达 | border 使用一个 canonical rectangle step；corner radius 由该 step 消费 | 不适用                                                                                                                            |

@@ -1,18 +1,19 @@
 import type {
-  LayoutAlignmentGuide,
   CompositeCompileContext,
-  CompositeEvaluationResult,
   CompositeCompileResult,
+  CompositeEvaluationResult,
+  LayoutAlignmentGuide,
   LayoutProposal,
 } from '@retikz/core';
 import {
-  LayoutAlignmentGuideDimension,
   BuiltinLayoutAlignmentGuideName,
+  LayoutAlignmentGuideDimension,
   LayoutAxisProposalKind,
   LayoutIntrinsicMode,
 } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
+import { resolveLayoutGuides } from '../_guides';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -23,25 +24,26 @@ import {
   createEffectiveLayoutItems,
   createLayoutContributionResult,
   exactAxisProposal,
+  finalizeLayoutResult,
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
   measureLayoutAxis,
   rectAxis,
   replayPlacedChildren,
-  createLayoutScope,
-  requiredSourceChildProbe,
-  resolveKnownLayoutContribution,
-  resolveLayoutAxisSize,
-  resolveOutgoingPlacedGuide,
+  requireSourceChildProbe,
+  tryCalculateKnownLayoutAxisSize,
+  tryCalculateKnownLayoutContribution,
+  calculateLayoutAxisSize,
+  calculateOutgoingPlacedGuide,
   structuralGuideOffsetOf,
 } from '../_layout';
 import { createFlexLayoutArtifact } from './artifact';
 import {
   formFlexLines,
-  resolveFlexLineCrossMetrics,
-  resolveFlexLineDistribution,
-  resolveFlexLineMainProfile,
-  resolveFlexLineMainSizes,
+  positionFlexLines,
+  calculateFlexLineCrossMetrics,
+  calculateFlexLineMainProfile,
+  calculateFlexLineMainSizes,
 } from './engine';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
@@ -50,23 +52,52 @@ import { resolveFlexLayout } from './resolve';
 import { FlexLayoutDirection, FlexLayoutWrap } from './schema';
 import type { FlexLayoutArtifact, IRFlexLayout } from './schema';
 
-/**
- * 为已完成定位的水平 Flex 行解析向外暴露的首基线或末基线位置
- * @param name 需要解析的内建基线对齐参考线名称
- * @param line 目标水平行的状态信息
- * @param placedBySource 按原始输入索引排列的已定位子项列表
- * @returns 该行在容器坐标系中对外暴露的基线纵坐标
- */
-const outgoingLineGuide = (
-  name: BuiltinLayoutAlignmentGuideName,
-  line: FlexLineState,
+/** 计算水平主轴 Flex 容器对外暴露的首末基线引导；垂直主轴或空容器返回 `undefined` */
+const buildOutgoingAlignmentGuides = (
+  axes: FlexAxes,
+  lineStates: ReadonlyArray<FlexLineState>,
+  physicalLines: ReadonlyArray<FlexLineState> | undefined,
   placedBySource: ReadonlyArray<PlacedFlexItem>,
-): number => {
-  const indexes =
-    name === BuiltinLayoutAlignmentGuideName.FirstBaseline ? line.itemIndexes : [...line.itemIndexes].reverse();
-  const traversal = indexes.map(index => placedBySource[index]);
+): Array<LayoutAlignmentGuide> | undefined => {
+  if (axes.main !== 'x' || lineStates.length === 0) return undefined;
 
-  return resolveOutgoingPlacedGuide(traversal, name, 'flex');
+  let first: FlexLineState;
+  let last: FlexLineState;
+  if (physicalLines !== undefined) {
+    first = physicalLines[0];
+    last = physicalLines[physicalLines.length - 1];
+  } else {
+    first = lineStates[0];
+    last = lineStates[0];
+    for (let index = 1; index < lineStates.length; index += 1) {
+      const line = lineStates[index];
+      if (line.crossStart < first.crossStart) first = line;
+      if (line.crossStart >= last.crossStart) last = line;
+    }
+  }
+
+  const lineGuide = (name: BuiltinLayoutAlignmentGuideName, line: FlexLineState): number => {
+    const indexes =
+      name === BuiltinLayoutAlignmentGuideName.FirstBaseline ? line.itemIndexes : [...line.itemIndexes].reverse();
+    return calculateOutgoingPlacedGuide(
+      indexes.map(index => placedBySource[index]),
+      name,
+      'flex',
+    );
+  };
+
+  return [
+    {
+      name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
+      dimension: LayoutAlignmentGuideDimension.Y,
+      position: lineGuide(BuiltinLayoutAlignmentGuideName.FirstBaseline, first),
+    },
+    {
+      name: BuiltinLayoutAlignmentGuideName.LastBaseline,
+      dimension: LayoutAlignmentGuideDimension.Y,
+      position: lineGuide(BuiltinLayoutAlignmentGuideName.LastBaseline, last),
+    },
+  ];
 };
 
 /**
@@ -93,17 +124,19 @@ export function compileFlexLayout(
   sourceLayout: IRFlexLayout,
   context: CompositeCompileContext,
 ): CompositeEvaluationResult<FlexLayoutArtifact> {
+  // 1. 规范化配置，并在尺寸不依赖子内容时直接返回已知贡献
   const node = resolveFlexLayout(sourceLayout);
-  const knownContribution = resolveKnownLayoutContribution(context, node.size);
+  const knownContribution = tryCalculateKnownLayoutContribution(context, node.size);
   if (knownContribution !== undefined) return knownContribution;
+
+  // 2. 映射主轴/交叉轴上下文，测量子项主轴基准并裁决主轴分配尺寸
   const axes: FlexAxes =
     node.direction === FlexLayoutDirection.Row || node.direction === FlexLayoutDirection.RowReverse
       ? { main: 'x', cross: 'y' }
       : { main: 'y', cross: 'x' };
   const padding = node.padding;
-  const proposalByAxis = context.proposal;
-  const mainProposal = proposalByAxis[axes.main];
-  const crossProposal = proposalByAxis[axes.cross];
+  const mainProposal = context.proposal[axes.main];
+  const crossProposal = context.proposal[axes.cross];
   const finiteCrossLimit = finiteAxisContentLimitOf(node.size, axes.cross, crossProposal, padding);
   const crossPolicy = node.size[axes.cross];
   const definiteCrossSize =
@@ -114,6 +147,12 @@ export function compileFlexLayout(
       (crossProposal.kind === LayoutAxisProposalKind.Range && crossProposal.max === crossProposal.min))
       ? finiteCrossLimit
       : undefined;
+
+  const onlyMainMinimumContribution =
+    context.evaluation.kind === 'contribution' &&
+    context.evaluation.axis === axes.main &&
+    mainProposal.kind === LayoutAxisProposalKind.Intrinsic &&
+    mainProposal.mode === LayoutIntrinsicMode.Minimum;
 
   const measured = createEffectiveLayoutItems(node.children).map((authored, sourceIndex): MeasuredFlexItem => {
     const crossMargins = crossMarginsOf(authored.margin, axes.cross);
@@ -138,22 +177,19 @@ export function compileFlexLayout(
       );
     const flexBaseSlot =
       authored.basis === 'content'
-        ? measureLayoutAxis(
-            context,
-            sourceIndex,
-            physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Natural), crossBasis),
-            axes.main,
-          )
+        ? onlyMainMinimumContribution
+          ? 0
+          : measureLayoutAxis(
+              context,
+              sourceIndex,
+              physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Natural), crossBasis),
+              axes.main,
+            )
         : authored.basis;
-    const effectiveMin =
+    const minimumMainSlot =
       authored.min ?? (authored.max !== undefined && childMinimum > authored.max ? authored.max : childMinimum);
 
-    return {
-      authored,
-      sourceIndex,
-      flexBaseSlot,
-      effectiveMin,
-    };
+    return { authored, sourceIndex, flexBaseSlot, minimumMainSlot };
   });
 
   const mainItems = measured.map(item => {
@@ -162,7 +198,7 @@ export function compileFlexLayout(
       key: item.authored.key,
       sourceIndex: item.sourceIndex,
       flexBaseSlot: item.flexBaseSlot,
-      min: item.effectiveMin,
+      min: item.minimumMainSlot,
       ...(item.authored.max === undefined ? {} : { max: item.authored.max }),
       grow: item.authored.grow,
       shrink: item.authored.shrink,
@@ -178,7 +214,7 @@ export function compileFlexLayout(
     axes.cross === 'x' ? { start: padding.left, end: padding.right } : { start: padding.top, end: padding.bottom };
 
   const allIndexes = mainItems.map((_, index) => index);
-  const unwrappedProfile = resolveFlexLineMainProfile(mainItems, allIndexes, mainGap);
+  const unwrappedProfile = calculateFlexLineMainProfile(mainItems, allIndexes, mainGap);
   const mainMinimumContent =
     node.wrap === FlexLayoutWrap.NoWrap
       ? compensatedLayoutSum([mainPadding.start, unwrappedProfile.minimum, mainPadding.end])
@@ -190,7 +226,7 @@ export function compileFlexLayout(
             : Math.max(...mainItems.map(item => compensatedLayoutSum([item.marginStart, item.min, item.marginEnd]))),
         ]);
   const mainNaturalContent = compensatedLayoutSum([mainPadding.start, unwrappedProfile.natural, mainPadding.end]);
-  const mainAllocation = resolveLayoutAxisSize({
+  const mainAllocation = calculateLayoutAxisSize({
     axis: axes.main,
     policy: node.size[axes.main],
     proposal: mainProposal,
@@ -198,18 +234,34 @@ export function compileFlexLayout(
     naturalContribution: mainNaturalContent,
   }).allocationSize;
 
-  if (context.evaluation.kind === 'contribution' && context.evaluation.axis === axes.main)
-    return {
-      kind: 'contribution',
-      contribution: axes.main === 'x' ? { axis: 'x', width: mainAllocation } : { axis: 'y', height: mainAllocation },
-    };
+  const knownCrossAllocation = tryCalculateKnownLayoutAxisSize({
+    axis: axes.cross,
+    policy: crossPolicy,
+    proposal: crossProposal,
+  });
 
+  if (context.evaluation.kind === 'contribution') {
+    if (context.evaluation.axis === axes.main) {
+      return {
+        kind: 'contribution',
+        contribution: axes.main === 'x' ? { axis: 'x', width: mainAllocation } : { axis: 'y', height: mainAllocation },
+      };
+    }
+    if (knownCrossAllocation !== undefined) {
+      return createLayoutContributionResult(
+        context,
+        axes.main === 'x' ? mainAllocation : knownCrossAllocation,
+        axes.main === 'y' ? mainAllocation : knownCrossAllocation,
+      );
+    }
+  }
+
+  // 3. 按主轴内容区分行并分配主轴槽位，执行交叉轴测量与容器交叉轴尺寸裁决
   const preliminaryAllocation: BoundsRect =
     axes.main === 'x'
       ? { x: 0, y: 0, width: mainAllocation, height: 0 }
       : { x: 0, y: 0, width: 0, height: mainAllocation };
-  const preliminaryContent = contentRectOf(preliminaryAllocation, padding);
-  const mainContent = rectAxis(preliminaryContent, axes.main);
+  const mainContent = rectAxis(contentRectOf(preliminaryAllocation, padding), axes.main);
   const mainSizePolicy = node.size[axes.main];
   const hasFiniteWrapSpace =
     mainSizePolicy.kind !== LayoutAxisSizeKind.Content ||
@@ -225,8 +277,7 @@ export function compileFlexLayout(
   });
   const lineStates: Array<FlexLineState> = lineIndexes.map(itemIndexes => {
     const items = itemIndexes.map(index => mainItems[index]);
-    const distribution = resolveFlexLineMainSizes(items, mainContent.size, mainGap);
-
+    const distribution = calculateFlexLineMainSizes(items, mainContent.size, mainGap);
     return {
       itemIndexes,
       mainSlots: distribution.values,
@@ -250,63 +301,82 @@ export function compileFlexLayout(
         ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural)
         : boundedAxisProposal(finiteCrossLimit),
     );
-  const crossResults = measured.map((item, sourceIndex) => {
+  const hasBaselineItem = measured.some(item => {
     const alignment = item.authored.alignSelf ?? node.alignItems;
-    if (
-      alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
-      alignment === LayoutAlignmentWithBaseline.LastBaseline
-    ) {
-      const full = requiredSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
-      return { size: slotSizeOn(full, axes.cross), full };
-    }
-    return {
-      size: measureLayoutAxis(context, item.sourceIndex, crossProposalFor(sourceIndex), axes.cross),
-      full: undefined,
-    };
-  });
-
-  lineStates.forEach(line => {
-    const metrics = resolveFlexLineCrossMetrics(
-      line.itemIndexes.map(index => {
-        const item = measured[index];
-        const result = crossResults[index];
-        const margins = crossMarginsOf(item.authored.margin, axes.cross);
-        const alignment = item.authored.alignSelf ?? node.alignItems;
-
-        return {
-          slotSize: result.size,
-          marginStart: margins.start,
-          marginEnd: margins.end,
-          alignment,
-          firstBaselineOffset:
-            result.full === undefined
-              ? undefined
-              : structuralGuideOffsetOf(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.FirstBaseline).offset,
-          lastBaselineOffset:
-            result.full === undefined
-              ? undefined
-              : structuralGuideOffsetOf(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.LastBaseline).offset,
-        };
-      }),
+    return (
+      alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline
     );
-    line.initialCrossSize = metrics.size;
-    line.finalCrossSize = metrics.size;
-    line.firstTarget = metrics.firstTarget;
-    line.lastTarget = metrics.lastTarget;
   });
+  const skipCrossMeasurement = lineStates.length <= 1 && knownCrossAllocation !== undefined && !hasBaselineItem;
+  const isLayoutEvaluation = context.evaluation.kind === 'layout';
 
-  const initialLineCrossTotal = compensatedLayoutSum([
-    ...lineStates.map(line => line.initialCrossSize),
-    crossGap * Math.max(0, lineStates.length - 1),
-  ]);
-  const crossContribution = compensatedLayoutSum([crossPadding.start, initialLineCrossTotal, crossPadding.end]);
-  const crossAllocation = resolveLayoutAxisSize({
-    axis: axes.cross,
-    policy: node.size[axes.cross],
-    proposal: crossProposal,
-    minimumContribution: crossContribution,
-    naturalContribution: crossContribution,
-  }).allocationSize;
+  const crossResults = skipCrossMeasurement
+    ? measured.map(() => ({ size: 0, full: undefined }))
+    : measured.map((item, sourceIndex) => {
+        const alignment = item.authored.alignSelf ?? node.alignItems;
+        const isBaseline =
+          alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+          alignment === LayoutAlignmentWithBaseline.LastBaseline;
+        if (isBaseline || (isLayoutEvaluation && alignment !== LayoutAlignment.Stretch)) {
+          const full = requireSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
+          return { size: slotSizeOn(full, axes.cross), full };
+        }
+        return {
+          size: measureLayoutAxis(context, item.sourceIndex, crossProposalFor(sourceIndex), axes.cross),
+          full: undefined,
+        };
+      });
+
+  if (!skipCrossMeasurement) {
+    lineStates.forEach(line => {
+      const metrics = calculateFlexLineCrossMetrics(
+        line.itemIndexes.map(index => {
+          const item = measured[index];
+          const result = crossResults[index];
+          const margins = crossMarginsOf(item.authored.margin, axes.cross);
+          const alignment = item.authored.alignSelf ?? node.alignItems;
+          return {
+            slotSize: result.size,
+            marginStart: margins.start,
+            marginEnd: margins.end,
+            alignment,
+            firstBaselineOffset:
+              result.full === undefined || alignment !== LayoutAlignmentWithBaseline.FirstBaseline
+                ? undefined
+                : structuralGuideOffsetOf(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.FirstBaseline)
+                    .offset,
+            lastBaselineOffset:
+              result.full === undefined || alignment !== LayoutAlignmentWithBaseline.LastBaseline
+                ? undefined
+                : structuralGuideOffsetOf(result.full, axes.cross, BuiltinLayoutAlignmentGuideName.LastBaseline).offset,
+          };
+        }),
+      );
+      line.initialCrossSize = metrics.size;
+      line.finalCrossSize = metrics.size;
+      line.firstTarget = metrics.firstTarget;
+      line.lastTarget = metrics.lastTarget;
+    });
+  }
+
+  const initialLineCrossTotal = skipCrossMeasurement
+    ? 0
+    : compensatedLayoutSum([
+        ...lineStates.map(line => line.initialCrossSize),
+        crossGap * Math.max(0, lineStates.length - 1),
+      ]);
+  const crossAllocation =
+    knownCrossAllocation ??
+    (() => {
+      const crossContribution = compensatedLayoutSum([crossPadding.start, initialLineCrossTotal, crossPadding.end]);
+      return calculateLayoutAxisSize({
+        axis: axes.cross,
+        policy: node.size[axes.cross],
+        proposal: crossProposal,
+        minimumContribution: crossContribution,
+        naturalContribution: crossContribution,
+      }).allocationSize;
+    })();
 
   if (context.evaluation.kind === 'contribution')
     return createLayoutContributionResult(
@@ -315,45 +385,20 @@ export function compileFlexLayout(
       axes.main === 'y' ? mainAllocation : crossAllocation,
     );
 
+  // 4. 沿交叉轴排布各行，完成子项定位、重放、对外基线导出与产物装配
   const allocation: BoundsRect =
     axes.main === 'x'
       ? { x: 0, y: 0, width: mainAllocation, height: crossAllocation }
       : { x: 0, y: 0, width: crossAllocation, height: mainAllocation };
   const content = contentRectOf(allocation, padding);
   const crossContent = rectAxis(content, axes.cross);
-  if (lineStates.length === 1) {
-    lineStates[0].finalCrossSize = crossContent.size;
-  }
-
-  const crossRemaining = crossContent.size - initialLineCrossTotal;
-  const lineDistribution =
-    lineStates.length > 1
-      ? resolveFlexLineDistribution(node.alignContent, crossRemaining, lineStates.length)
-      : { leading: 0, between: 0, stretch: 0 };
-  if (lineStates.length > 1 && lineDistribution.stretch !== 0) {
-    lineStates.forEach(line => (line.finalCrossSize += lineDistribution.stretch));
-  }
-
-  lineStates.forEach(line => {
-    if (line.lastTarget !== undefined) {
-      line.lastTarget += line.finalCrossSize - line.initialCrossSize;
-    }
+  positionFlexLines(lineStates, {
+    alignContent: node.alignContent,
+    wrap: node.wrap,
+    crossContent,
+    crossGap,
+    initialLineCrossTotal,
   });
-  const crossReverse = node.wrap === FlexLayoutWrap.WrapReverse;
-  let crossCursor = crossReverse
-    ? crossContent.start + crossContent.size - lineDistribution.leading
-    : crossContent.start + lineDistribution.leading;
-
-  for (const line of lineStates) {
-    if (crossReverse) {
-      crossCursor -= line.finalCrossSize;
-      line.crossStart = crossCursor;
-      crossCursor -= crossGap + lineDistribution.between;
-    } else {
-      line.crossStart = crossCursor;
-      crossCursor += line.finalCrossSize + crossGap + lineDistribution.between;
-    }
-  }
 
   const placedBySource = placeFlexItems({
     context,
@@ -366,45 +411,39 @@ export function compileFlexLayout(
     crossResults,
     crossProposalFor,
   });
-
   const outputChildren = replayPlacedChildren(context, placedBySource);
 
-  const physicalLines = [...lineStates].sort((first, second) => first.crossStart - second.crossStart);
-  let alignmentGuides: Array<LayoutAlignmentGuide> | undefined;
-  if (axes.main === 'x' && physicalLines.length > 0) {
-    const first = physicalLines[0];
-    const last = physicalLines[physicalLines.length - 1];
-    alignmentGuides = [
-      {
-        name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
-        dimension: LayoutAlignmentGuideDimension.Y,
-        position: outgoingLineGuide(BuiltinLayoutAlignmentGuideName.FirstBaseline, first, placedBySource),
-      },
-      {
-        name: BuiltinLayoutAlignmentGuideName.LastBaseline,
-        dimension: LayoutAlignmentGuideDimension.Y,
-        position: outgoingLineGuide(BuiltinLayoutAlignmentGuideName.LastBaseline, last, placedBySource),
-      },
-    ];
-  }
+  const guides = resolveLayoutGuides(context);
+  const needsArtifact = context.shouldCaptureArtifacts || guides !== undefined;
+  const physicalLines = needsArtifact
+    ? lineStates.length <= 1
+      ? lineStates
+      : [...lineStates].sort((first, second) => first.crossStart - second.crossStart)
+    : undefined;
+  const alignmentGuides = buildOutgoingAlignmentGuides(axes, lineStates, physicalLines, placedBySource);
+  const artifact =
+    needsArtifact && physicalLines !== undefined
+      ? createFlexLayoutArtifact({
+          placedBySource,
+          allocation,
+          content,
+          measured,
+          axes,
+          physicalLines,
+          mainContent,
+          crossContent,
+          mainGap,
+          crossGap,
+        })
+      : undefined;
 
-  const artifact = createFlexLayoutArtifact({
-    placedBySource,
+  return finalizeLayoutResult({
+    context,
+    children: outputChildren,
     allocation,
-    content,
-    measured,
-    axes,
-    physicalLines,
-    mainContent,
-    crossContent,
-    mainGap,
-    crossGap,
-  });
-  const scope = createLayoutScope(context, outputChildren, allocation, node.overflow, artifact);
-  return {
-    children: [scope],
-    allocationBounds: allocation,
+    overflow: node.overflow,
     ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
-    artifact,
-  };
+    ...(guides === undefined ? {} : { guides }),
+    ...(artifact === undefined ? {} : { artifact }),
+  });
 }

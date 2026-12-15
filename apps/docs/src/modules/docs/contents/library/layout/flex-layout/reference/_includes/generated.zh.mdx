@@ -2,7 +2,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={43}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={12}>FlexLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={45}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={13}>FlexLayoutProps</ApiSourceLink>
 
 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `FlexLayoutItem` 包裹
 
@@ -10,7 +10,7 @@
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `FlexLayoutOptions`，并移除 `'children'`。完整组合关系见“类型定义”
+其余属性继承自 `FlexLayoutOptions`，并移除 `'children'`、`'key'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
@@ -30,7 +30,8 @@ export declare const FlexLayout: {
   (props: FlexLayoutProps, context?: any): ReactNode;
 };
 
-export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children'> &
+export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
+  ReactItemKeyProps &
   Readonly<{
     authoring?: unknown;
     children?: ReactNode;
@@ -125,7 +126,7 @@ export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind
 | 成员                | 类型                                 | 默认值 | 说明                                                                                                                    |
 | ------------------- | ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `children?`         | `ReadonlyArray<InputFlexLayoutItem>` | `[]`   | 按声明顺序排列的弹性布局直属子项列表                                                                                    |
-| `guides?`           | `LayoutGuideInput`                   | —      | 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） |
+| `guides?`           | `InputLayoutGuides`                  | —      | 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） |
 | `options` (参数)    | `FlexLayoutOptions`                  | —      | 容器箱体、主轴方向、换行、间距、对齐、辅助参考线及直属子项配置                                                          |
 | `authoring?` (参数) | `unknown`                            | —      | 可选的自定义来源元数据，会在场景归一化时原样保留供上层消费，不进入持久化 IR                                             |
 | 返回值              | `InputEmbed<FlexLayoutOptions>`      | —      | 可直接加入场景或父级布局的 `InputEmbed` 对象                                                                            |
@@ -140,7 +141,7 @@ export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind
 export declare const flexLayout: (options: FlexLayoutOptions, authoring?: unknown) => InputEmbed<FlexLayoutOptions>;
 
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   children?: ReadonlyArray<InputFlexLayoutItem>;
 };
 ```
@@ -204,7 +205,7 @@ export declare const flexLayoutInputEmbedAdapter: InputEmbedAdapter<FlexLayoutOp
 | 成员           | 类型                    | 默认值 | 说明                                                              |
 | -------------- | ----------------------- | ------ | ----------------------------------------------------------------- |
 | `input` (参数) | `InputFlexLayoutConfig` | —      | Flex 容器与子项配置，省略的可选字段在 Schema 校验解析时补全默认值 |
-| 返回值         | `IRFlexLayout`          | —      | 包含布局命名空间与 `flexLayout` 类型的 `IRFlexLayout` 对象        |
+| 返回值         | `IRFlexLayout`          | —      | 包含布局命名空间与 `flex` 类型的 `IRFlexLayout` 对象              |
 
 </ApiTable>
 
@@ -224,7 +225,7 @@ export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"FlexLayoutArtifact"} path={"packages/library/layout/src/flex/schema.ts"} startLine={181}>FlexLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutArtifact"} path={"packages/library/layout/src/flex/schema.ts"} startLine={156}>FlexLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -237,7 +238,7 @@ export type InputFlexLayoutConfig = Omit<IRFlexLayout, 'namespace' | 'type'>;
 | `container` | `{ allocationBounds: { x: number; y: number; width: number; height: number; }; contentBounds: { x: number; y: number; width: number; height: number; }; }` | —      | 已求解的容器几何。                                       |
 | `items`     | `ZodInfer<typeof FlexLayoutArtifactSchema.shape["items"]>`                                                                                                 | —      | 按作者声明顺序排列的子项结果。                           |
 | `kind`      | `"flex"`                                                                                                                                                   | —      | FlexLayout 产物的判别字段。                              |
-| `lines`     | `Array<{ index: number; itemKeys: Array<string>; mainAxis: "x" \| "y"; mainStart: number; mainSize: number; crossStart: number; crossSize: number; }>`     | —      | 按最终物理交叉轴顺序排列的布局行。                       |
+| `lines`     | `Array<{ bounds: { x: number; y: number; width: number; height: number; }; itemKeys: Array<string>; }>`                                                    | —      | 按最终物理交叉轴顺序排列的布局行。                       |
 | `spacing`   | `Array<{ kind: "gap" \| "distributed"; axis: "x" \| "y"; bounds: { x: number; y: number; width: number; height: number; }; }>`                             | —      | 按 canonical 物理顺序排列的固定 gap 与自由空间分布区域。 |
 
 </ApiTable>
@@ -254,7 +255,7 @@ export type FlexLayoutArtifact = ZodInfer<typeof FlexLayoutArtifactSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexMainDistribution"} path={"packages/library/layout/src/flex/schema.ts"} startLine={165}>FlexMainDistribution</ApiSourceLink>
+#### <ApiSourceLink label={"FlexMainDistribution"} path={"packages/library/layout/src/flex/schema.ts"} startLine={147}>FlexMainDistribution</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -276,7 +277,7 @@ export type FlexMainDistribution = Exclude<LayoutDistribution, typeof LayoutDist
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FlexLayoutDirection"} path={"packages/library/layout/src/flex/schema.ts"} startLine={25}>FlexLayoutDirection</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutDirection"} path={"packages/library/layout/src/flex/schema.ts"} startLine={27}>FlexLayoutDirection</ApiSourceLink>
 
 ```ts
 export const FlexLayoutDirection = {
@@ -289,7 +290,7 @@ export const FlexLayoutDirection = {
 export type FlexLayoutDirection = ValueOf<typeof FlexLayoutDirection>;
 ```
 
-#### <ApiSourceLink label={"FlexLayoutWrap"} path={"packages/library/layout/src/flex/schema.ts"} startLine={37}>FlexLayoutWrap</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayoutWrap"} path={"packages/library/layout/src/flex/schema.ts"} startLine={42}>FlexLayoutWrap</ApiSourceLink>
 
 ```ts
 export const FlexLayoutWrap = {
@@ -303,19 +304,32 @@ export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IRFlexLayout"} path={"packages/library/layout/src/flex/schema.ts"} startLine={172}>IRFlexLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlexLayout"} path={"packages/library/layout/src/flex/schema.ts"} startLine={153}>IRFlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/flex/schema.ts"} startLine={85}>FlexLayoutSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
-<DocTab value="members" label="直接属性">
-
-其余属性继承自 `ZodInput<typeof FlexLayoutSchema>`，并移除 `'children'`。完整组合关系见“类型定义”
+<DocTab value="members" label="属性">
 
 <ApiTable>
 
-| 成员        | 类型                      | 默认值 | 说明                                                       |
-| ----------- | ------------------------- | ------ | ---------------------------------------------------------- |
-| `children?` | `Array<IRFlexLayoutItem>` | `[]`   | 容器直属的 Flex 子项列表，按输入顺序决定绘制层级与分行次序 |
+| 成员              | 类型                                                                                                                                                                                                               | 默认值                                            | 说明                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------- |
+| `alignContent?`   | `"start" \| "center" \| "end" \| "stretch" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                 | `"start"`                                         | 多条布局行之间交叉轴剩余空间的分布方式。                   |
+| `alignItems?`     | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"stretch"`                                       | 弹性子项默认的交叉轴对齐方式。                             |
+| `children?`       | `ZodInput<typeof FlexLayoutSchema.shape["children"]>`                                                                                                                                                              | `[]`                                              | 按稳定绘制顺序排列、由作者声明的弹性子项。                 |
+| `direction?`      | `"row" \| "column" \| "row-reverse" \| "column-reverse"`                                                                                                                                                           | `"row"`                                           | 主轴的物理方向。                                           |
+| `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | `0`                                               | 数字同时设置两个物理轴的间距；对象分别设置 column 与 row。 |
+| `id?`             | `string`                                                                                                                                                                                                           | —                                                 | 场景中的声明地址，不发布组件几何。                         |
+| `justifyContent?` | `"start" \| "center" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | `"start"`                                         | 每条布局行内主轴剩余空间的分布方式。                       |
+| `key?`            | `string`                                                                                                                                                                                                           | —                                                 | 同级子项的协调身份，省略时使用字符串索引。                 |
+| `namespace`       | `"layout"`                                                                                                                                                                                                         | —                                                 | Layout 排版能力的复合组件命名空间。                        |
+| `overflow?`       | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | 视觉溢出保持可见或裁切到容器分配区域的策略。               |
+| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | 从容器分配区域到内容区域的内边距。                         |
+| `paintOnly?`      | `true`                                                                                                                                                                                                             | —                                                 | 绘制容器但不向外发布名称或布局贡献。                       |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —                                                 | 禁用容器的指针命中，不改变布局。                           |
+| `size?`           | `ZodInput<typeof FlexLayoutSchema.shape["size"]>`                                                                                                                                                                  | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | 包含内边距的容器双轴分配尺寸策略。                         |
+| `type`            | `"flex"`                                                                                                                                                                                                           | —                                                 | 确定性一维盒布局的复合组件类型。                           |
+| `wrap?`           | `"wrap" \| "nowrap" \| "wrap-reverse"`                                                                                                                                                                             | `"nowrap"`                                        | 换行与交叉轴遍历策略。                                     |
 
 </ApiTable>
 
@@ -324,16 +338,39 @@ export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRFlexLayout = Omit<ZodInput<typeof FlexLayoutSchema>, 'children'> & {
-  children?: Array<IRFlexLayoutItem>;
-};
+export type IRFlexLayout = ZodInput<typeof FlexLayoutSchema>;
 ```
+
+</DocTab>
+
+<DocTab value="schema" label="Schema">
+
+<ZodSchema
+  name="FlexLayoutSchema"
+  description="一维伸展、收缩、换行与基线布局的规范输入。"
+  descriptions={{
+    namespace: 'Layout 排版能力的复合组件命名空间。',
+    type: '确定性一维盒布局的复合组件类型。',
+    size: '包含内边距的容器双轴分配尺寸策略。',
+    padding: '从容器分配区域到内容区域的内边距。',
+    overflow: '视觉溢出保持可见或裁切到容器分配区域的策略。',
+    direction: '主轴的物理方向。',
+    wrap: '换行与交叉轴遍历策略。',
+    gap: '数字同时设置两个物理轴的间距；对象分别设置 column 与 row。',
+    justifyContent: '每条布局行内主轴剩余空间的分布方式。',
+    alignItems: '弹性子项默认的交叉轴对齐方式。',
+    alignContent: '多条布局行之间交叉轴剩余空间的分布方式。',
+    children: '按稳定绘制顺序排列、由作者声明的弹性子项。',
+  }}
+/>
+
+子项共用 `kind`、`key`、`child` 与 `margin`，对齐、分布与共享间距 Schema 见[公共机制 API 参考](/library/layout/mechanics/reference)，本容器的子项字段见[使用指南](/library/layout/flex-layout/usage)。
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRFlexLayoutItem"} path={"packages/library/layout/src/flex/schema.ts"} startLine={168}>IRFlexLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IRFlexLayoutItem"} path={"packages/library/layout/src/flex/schema.ts"} startLine={150}>IRFlexLayoutItem</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -361,36 +398,12 @@ export type IRFlexLayout = Omit<ZodInput<typeof FlexLayoutSchema>, 'children'> &
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'child'> &
-  Pick<ZodInfer<typeof FlexLayoutItemSchema>, 'child'>;
+export type IRFlexLayoutItem = ZodInput<typeof FlexLayoutItemSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
-
-#### <ApiSourceLink label={"FlexLayoutSchema"} path={"packages/library/layout/src/flex/schema.ts"} startLine={137}>FlexLayoutSchema</ApiSourceLink>
-
-<ZodSchema
-  name="FlexLayoutSchema"
-  description="一维伸展、收缩、换行与基线布局的规范输入。"
-  descriptions={{
-    namespace: 'Layout 排版能力的复合组件命名空间。',
-    type: '确定性一维盒布局的复合组件类型。',
-    size: '包含内边距的容器双轴分配尺寸策略。',
-    padding: '从容器分配区域到内容区域的内边距。',
-    overflow: '视觉溢出保持可见或裁切到容器分配区域的策略。',
-    direction: '主轴的物理方向。',
-    wrap: '换行与交叉轴遍历策略。',
-    gap: '数字同时设置两个物理轴的间距；对象分别设置 column 与 row。',
-    justifyContent: '每条布局行内主轴剩余空间的分布方式。',
-    alignItems: '弹性子项默认的交叉轴对齐方式。',
-    alignContent: '多条布局行之间交叉轴剩余空间的分布方式。',
-    children: '按稳定绘制顺序排列、由作者声明的弹性子项。',
-  }}
-/>
-
-子项共用 `kind`、`key`、`child` 与 `margin`，对齐、分布与共享间距 Schema 见[公共机制 API 参考](/library/layout/mechanics/reference)，本容器的子项字段见[使用指南](/library/layout/flex-layout/usage)。
 
 ## 扩展定义与注册
 
@@ -400,11 +413,11 @@ export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'chil
 export const flexLayoutDefinition: CompositeDefinition<
   IRFlexLayout,
   typeof LAYOUT_NAMESPACE,
-  'flexLayout',
+  typeof LayoutType.Flex,
   FlexLayoutArtifact
 > = defineComposite({
   namespace: LAYOUT_NAMESPACE,
-  type: 'flexLayout',
+  type: LayoutType.Flex,
   schema: FlexLayoutSchema,
   compile: compileFlexLayout,
   artifactSchema: FlexLayoutArtifactSchema,

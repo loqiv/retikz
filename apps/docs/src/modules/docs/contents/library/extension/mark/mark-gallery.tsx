@@ -5,7 +5,7 @@ import type { FC } from 'react';
 
 type MarkGalleryItem = Readonly<{
   label: string;
-  mark: Omit<IRPathMark, 'pos'>;
+  mark: Omit<IRPathMark, 'position'>;
   x: number;
   y: number;
 }>;
@@ -60,7 +60,7 @@ const MarkGalleryDemo: FC = () => (
             [-32, -8],
             [32, -8],
           ]}
-          marks={[{ pos: 0.5, ...item.mark }]}
+          marks={[{ position: 0.5, ...item.mark }]}
           style={{ stroke: '#cbd5e1', strokeWidth: 1.5 }}
         />
         <Node position={[0, 18]} style={{ fill: 'none', stroke: 'none' }}>

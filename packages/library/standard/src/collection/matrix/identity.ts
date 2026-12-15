@@ -1,6 +1,6 @@
 import { NonNegativeIntegerSchema } from '@retikz/foundation';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 
 /**
  * 根据矩阵 `id` 与从零开始的行列坐标，计算按索引命名模式（`cellIdMode: 'index'`）下对应单元格的 `id`

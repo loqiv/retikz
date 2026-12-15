@@ -40,7 +40,7 @@ const SpanFigure: FC<SpanFigureProps> = props => {
 
   return (
     <Layout viewBox={{ x: 0, y: 0, width: 540, height: 282 }} style={{ maxWidth: '100%', height: 'auto' }}>
-      {/* 中间 columnGap = 12 的贯穿浅灰带 */}
+      {/* 中间 gap.column = 12 的贯穿浅灰带 */}
       <Rectangle
         corner1={[X_COL0_END, GUIDE_TOP_Y]}
         width={GAP_W}

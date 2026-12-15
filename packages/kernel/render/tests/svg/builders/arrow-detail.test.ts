@@ -1,7 +1,7 @@
 import type { PathPrimitive, CompiledArrowEnd, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildPrim } from '../../../src/svg';
+import { buildPrimitive } from '../../../src/svg';
 
 /** spec 转 marker id 的回调（按 detail 区分） */
 const markerIdFor = (spec: CompiledArrowEnd): string =>
@@ -18,7 +18,7 @@ const resolvedSpec = (shape: string, fill?: string): CompiledArrowEnd => {
   return { shape, baseSize: 10, refX: 0, markerWidth: 6, markerHeight: 6, marker: [path] };
 };
 
-describe('buildPrim path: arrowStart / arrowEnd 是 CompiledArrowEnd', () => {
+describe('buildPrimitive path: arrowStart / arrowEnd 是 CompiledArrowEnd', () => {
   const base: PathPrimitive = {
     type: 'path',
     commands: [
@@ -31,7 +31,7 @@ describe('buildPrim path: arrowStart / arrowEnd 是 CompiledArrowEnd', () => {
 
   it('传已解析 spec 时 markerEnd id 反映 detail', () => {
     const spec = resolvedSpec('normal');
-    const el = buildPrim({ ...base, arrowEnd: spec }, { arrowMarkerIdFor: markerIdFor });
+    const el = buildPrimitive({ ...base, arrowEnd: spec }, { arrowMarkerIdFor: markerIdFor });
 
     expect(el.attrs['marker-end']).toBe(`url(#${markerIdFor(spec)})`);
   });
@@ -39,7 +39,7 @@ describe('buildPrim path: arrowStart / arrowEnd 是 CompiledArrowEnd', () => {
   it('start / end 不同 detail → markerStart / markerEnd 不同 url', () => {
     const startSpec = resolvedSpec('normal', 'red');
     const endSpec = resolvedSpec('stealth', 'blue');
-    const el = buildPrim(
+    const el = buildPrimitive(
       { ...base, arrowStart: startSpec, arrowEnd: endSpec },
       {
         arrowMarkerIdFor: markerIdFor,
@@ -52,22 +52,22 @@ describe('buildPrim path: arrowStart / arrowEnd 是 CompiledArrowEnd', () => {
   });
 
   it('ctx.arrowMarkerIdFor 缺省 → markerEnd 静默 undefined（与旧行为一致）', () => {
-    const el = buildPrim({ ...base, arrowEnd: resolvedSpec('normal') });
+    const el = buildPrimitive({ ...base, arrowEnd: resolvedSpec('normal') });
 
     expect(el.attrs['marker-end']).toBeUndefined();
   });
 
   it('起末同 detail → id 完全一致（dedup 复用同一个 defs）', () => {
     const spec = resolvedSpec('stealth', 'red');
-    const el = buildPrim({ ...base, arrowStart: spec, arrowEnd: spec }, { arrowMarkerIdFor: markerIdFor });
+    const el = buildPrimitive({ ...base, arrowStart: spec, arrowEnd: spec }, { arrowMarkerIdFor: markerIdFor });
 
     expect(el.attrs['marker-start']).toBe(el.attrs['marker-end']);
   });
 });
 
-describe('buildPrim path: arrowEnd 字段顺序不影响 id', () => {
+describe('buildPrimitive path: arrowEnd 字段顺序不影响 id', () => {
   // 这条是 contract test —— hash 应该对字段顺序稳定（即便 JSON.stringify 不保证，实现要排序键）
-  // 我们这里用注入的 markerIdFor，所以仅验证 buildPrim 透传 spec 不动；hash 稳定由实际容器 hash 实现保证
+  // 我们这里用注入的 markerIdFor，所以仅验证 buildPrimitive 透传 spec 不动；hash 稳定由实际容器 hash 实现保证
   const base: PathPrimitive = {
     type: 'path',
     commands: [
@@ -76,10 +76,10 @@ describe('buildPrim path: arrowEnd 字段顺序不影响 id', () => {
     ],
   };
 
-  it('buildPrim 把 arrowEnd spec 原样喂给 arrowMarkerIdFor', () => {
+  it('buildPrimitive 把 arrowEnd spec 原样喂给 arrowMarkerIdFor', () => {
     let captured: CompiledArrowEnd | undefined;
     const spec = resolvedSpec('stealth', 'red');
-    buildPrim(
+    buildPrimitive(
       { ...base, arrowEnd: spec },
       {
         arrowMarkerIdFor: s => {

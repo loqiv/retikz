@@ -61,7 +61,7 @@ export const resolveTree = (source: IRTree): CanonicalTree => {
   const { root, defaultNode: node, defaultConnection: connection, layout, label, namespace, type, ...scope } = source;
   void namespace;
   void type;
-  const makeNode = (item?: Exclude<IRTreeItem, string>): IRNode => {
+  const createTreeNode = (item?: Exclude<IRTreeItem, string>): IRNode => {
     const style = mergeCollectionStyle(node?.style, item?.node?.style);
     const nodeLayout = mergeDefinedProperties([node?.layout ?? {}, item?.node?.layout ?? {}]);
     return {
@@ -87,14 +87,14 @@ export const resolveTree = (source: IRTree): CanonicalTree => {
     if (item === null) return null;
     const branch = typeof item === 'string' ? { content: item } : item;
     return {
-      node: makeNode(branch),
+      node: createTreeNode(branch),
       connection: resolveConnection(connection, branch.connection),
       children: (branch.children ?? []).map(explicit),
     };
   };
   return {
     root: explicit(root),
-    emptyNode: makeNode(),
+    emptyNode: createTreeNode(),
     layout: {
       direction: layout?.direction ?? DEFAULT_LAYOUT.direction,
       levelGap: layout?.levelGap ?? DEFAULT_LAYOUT.levelGap,

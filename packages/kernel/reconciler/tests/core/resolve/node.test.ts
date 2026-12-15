@@ -5,7 +5,7 @@ import { RetikzCoreErrorCode } from '../../../../core/src/error';
 import { resolveBoundaryRegistry, resolvePatternRegistry, resolveShapeRegistry } from '../../../../core/src/providers';
 import { resolveNode } from '../../../../core/src/resolve/node';
 import type { MergedScopeDefaults } from '../../../../core/src/resolve/style';
-import { resolveScopeDefaults } from '../../../../core/src/resolve/style';
+import { mergeScopeDefaults } from '../../../../core/src/resolve/style';
 import type { IRNode, IRScene } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 
@@ -25,7 +25,7 @@ const resolve = (source: IRNode, scopeDefaults: MergedScopeDefaults = {}, rootFo
   resolveNode(source, {
     nodeDistance: 24,
     rootFontSize,
-    gatingOn: false,
+    isInlineMathEnabled: false,
     scopeDefaults,
     mode: 'light',
     shapeRegistry: resolveShapeRegistry(),
@@ -234,7 +234,7 @@ describe('resolveNode', () => {
         rotate: 0,
       },
       text: {
-        lines: [{ plainText: 'A', segments: [{ text: 'A', font: { size: 16 } }], mixed: false }],
+        lines: [{ plainText: 'A', segments: [{ text: 'A', font: { size: 16 } }], isMixed: false }],
         font: { size: 16 },
         lineHeight: 19.2,
         textAlign: 'middle',
@@ -253,7 +253,7 @@ describe('resolveNode', () => {
   });
 
   it('将有效标签默认值具体化到每个规范标签中', () => {
-    const frame = resolveScopeDefaults({
+    const frame = mergeScopeDefaults({
       style: { color: 'red' },
       node: {
         label: {

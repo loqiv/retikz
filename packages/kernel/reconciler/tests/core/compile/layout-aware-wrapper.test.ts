@@ -579,7 +579,10 @@ describe('布局感知复合运行时包装树', () => {
     };
 
     const failingIr = scene([{ namespace: 'test', type: 'nestedScopeClipPreflight', fail: true }]);
-    const context = createCompileRuntime(failingIr, options, { captureProvenance: true, captureArtifacts: true });
+    const context = createCompileRuntime(failingIr, options, {
+      shouldCaptureProvenance: true,
+      shouldCaptureArtifacts: true,
+    });
     const {
       state: { composite, execution, workspace },
     } = context;

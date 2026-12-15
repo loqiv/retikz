@@ -32,7 +32,7 @@ describe('Chart Vanilla 标准组成', () => {
   it('通过共享提供者聚合组成不同的图表类型', () => {
     const bubble = bubbleChart({
       id: 'bubble',
-      dataRef: 'bubble.rows',
+      dataReference: 'bubble.rows',
       rows: [{ x: 1, y: 3, size: 5 }],
       encodings: { x: 'x', y: 'y', size: 'size' },
       panel: { position: [700, 0] },

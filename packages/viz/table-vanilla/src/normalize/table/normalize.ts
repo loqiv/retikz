@@ -1,5 +1,5 @@
 import type { IRTable } from '@retikz/table';
-import { createDetailTableIR, createManualTableIR, TABLE_NAMESPACE, TableComposite } from '@retikz/table';
+import { createDetailTableIR, createManualTableIR, TABLE_NAMESPACE, TableType } from '@retikz/table';
 
 import type { InputTable } from './types';
 import { InputTableKind } from './types';
@@ -18,7 +18,7 @@ export const normalizeTable = (table: InputTable): IRTable => {
     case InputTableKind.Custom:
       return {
         namespace: TABLE_NAMESPACE,
-        type: TableComposite.Table,
+        type: TableType.Table,
         ...table.input,
       };
   }

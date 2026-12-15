@@ -1,7 +1,8 @@
 import { LayoutItemKind } from '@retikz/layout';
 import type { GridLayoutOptions } from '@retikz/layout-vanilla';
 import { gridLayoutInputEmbedAdapter } from '@retikz/layout-vanilla';
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
 import type { LayoutEmbeddableComponent } from '../_shared';
@@ -9,7 +10,8 @@ import { createInputLayoutItems } from '../_shared';
 import { LayoutDisplayName } from '../display-name';
 
 /** `GridLayout` 的组件属性，继承 `GridLayoutOptions` 的容器尺寸、行列轨道、自动放置、重叠策略、间距、对齐与辅助参考线配置 */
-export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
+export type GridLayoutProps = Omit<GridLayoutOptions, 'children' | 'key'> &
+  ReactItemKeyProps &
   Readonly<{
     /** 可选的自定义来源元数据，由 React 收集器透传并在场景归一化时原样保留，不进入持久化 IR */
     authoring?: unknown;
@@ -27,7 +29,7 @@ export type GridLayoutProps = Omit<GridLayoutOptions, 'children'> &
  * @returns 剥离 `authoring` 并将 `children` 收集为网格布局子项列表后的 `GridLayoutOptions`
  */
 const createGridLayoutInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const { authoring: _authoring, children, ...input } = props as GridLayoutProps;
+  const { authoring: _authoring, children, ...input } = mapReactItemKey(props as GridLayoutProps);
   void _authoring;
   const collected = createInputLayoutItems(children, LayoutItemKind.Grid, context);
 

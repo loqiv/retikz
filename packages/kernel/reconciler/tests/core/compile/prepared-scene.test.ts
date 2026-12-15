@@ -35,7 +35,7 @@ describe('静态编译快照', () => {
     ]);
     expect(snapshot.ownerMap.get(generated)).toMatchObject({
       parent: first,
-      generated: true,
+      isGenerated: true,
       emissions: [{ primitivePath: ['primitives', 0, 'children', 0], role: 'generated:group', ordinal: 0 }],
     });
     expect(snapshot.ownerMap.get(second)?.emissions).toEqual([]);
@@ -68,7 +68,7 @@ describe('静态编译快照', () => {
     };
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      const snapshot = compileTestSnapshot(input, {}, { captureProvenance: true });
+      const snapshot = compileTestSnapshot(input, {}, { shouldCaptureProvenance: true });
       const provenance = snapshot.provenance!;
       expect(snapshot.diagnostics.length).toBeGreaterThan(0);
       expect(warning).toHaveBeenCalledTimes(snapshot.diagnostics.length);

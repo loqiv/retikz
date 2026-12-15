@@ -5,7 +5,7 @@ import {
   BendStepSchema,
   PositionSchema,
   PathLabelSchema,
-  ScopePropsSchema,
+  ScopePropertiesSchema,
   SmoothStepSchema,
   TextBlockSchema,
 } from '@retikz/core';
@@ -47,10 +47,10 @@ import {
   DiagramDefaultsSchema,
   DiagramFrameSchema,
   DiagramPresentationSchema,
+  DiagramType,
 } from '../../../_diagram';
 import {
   FlowEndpointOverlap,
-  FLOW_TYPE,
   FlowDirection,
   FlowLayoutAlignment,
   FlowPlacementKind,
@@ -59,9 +59,98 @@ import {
 
 const hasOverrides = (value: object): boolean => Object.keys(value).length > 0;
 
-const requireOverrides = (label: string) => ({
+const createOverridesRequiredMessage = (label: string) => ({
   message: `${label} must contain at least one override.`,
 });
+
+const hasFlowEntityText = (text: IRTextBlock): boolean => {
+  if (typeof text === 'string') return text.trim().length > 0;
+
+  return text.some(line => {
+    if (typeof line === 'string') return line.trim().length > 0;
+    if ('text' in line) return line.text.trim().length > 0;
+    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).trim().length > 0);
+  });
+};
+
+/** 校验 Flow Grid 布局中矩阵或映射形式的子项格位引用完整性与非重叠性 */
+const refineFlowGridPlacements = (
+  children: ReadonlySet<string>,
+  placements: ZodInfer<typeof FlowGridPlacementsSchema>,
+  context: RefinementCtx,
+): void => {
+  if (Array.isArray(placements)) {
+    const placed = new Set<string>();
+
+    for (const [row, cells] of placements.entries()) {
+      for (const [column, child] of cells.entries()) {
+        if (child === null) continue;
+        if (!children.has(child)) {
+          context.addIssue({
+            code: 'custom',
+            path: ['placements', row, column],
+            message: 'Grid cell must reference a direct child.',
+          });
+        }
+
+        if (placed.has(child)) {
+          context.addIssue({
+            code: 'custom',
+            path: ['placements', row, column],
+            message: 'Grid child must appear in exactly one cell.',
+          });
+        }
+
+        placed.add(child);
+      }
+    }
+
+    for (const child of children) {
+      if (!placed.has(child)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['placements'],
+          message: `Direct child '${child}' requires a Grid cell.`,
+        });
+      }
+    }
+
+    return;
+  }
+
+  const occupied = new Set<string>();
+
+  for (const [child, cell] of Object.entries(placements)) {
+    if (!children.has(child)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['placements', child],
+        message: 'Grid cell must reference a direct child.',
+      });
+    }
+
+    const coordinate = `${cell.row}:${cell.column}`;
+    if (occupied.has(coordinate)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['placements', child],
+        message: 'Grid cells must not overlap.',
+      });
+    }
+
+    occupied.add(coordinate);
+  }
+
+  for (const child of children) {
+    if (!Object.hasOwn(placements, child)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['placements', child],
+        message: 'Every direct child requires a placement.',
+      });
+    }
+  }
+};
 
 const FlowStraightRoutingSchema = strictObject({
   kind: literal(FlowRoutingKind.Straight).describe('Straight two-endpoint route intent.'),
@@ -164,7 +253,7 @@ const FlowLayoutIntentBaseSchema = strictObject({
 /** 校验至少包含一项覆盖值的 Flow 方向与布局间距 */
 export const FlowLayoutIntentSchema = FlowLayoutIntentBaseSchema.refine(
   hasOverrides,
-  requireOverrides('Flow layout intent'),
+  createOverridesRequiredMessage('Flow layout intent'),
 ).describe('Non-empty provider-neutral layout overrides for one Flow scope.');
 
 const FlowEntityStyleFieldsSchema = EntitySchema.shape.style.unwrap().pick({
@@ -197,20 +286,20 @@ const FlowEntityLayoutFieldsSchema = EntitySchema.shape.layout.unwrap().pick({
 /** 校验至少包含一项 Graph 兼容视觉覆盖值的实体样式 */
 export const FlowEntityStyleSchema = FlowEntityStyleFieldsSchema.refine(
   hasOverrides,
-  requireOverrides('Flow Entity style'),
+  createOverridesRequiredMessage('Flow Entity style'),
 ).describe('Non-empty Graph-compatible visual overrides for one Flow Entity.');
 
 /** 校验至少包含一项尺寸、避碰外边距或文本布局覆盖值的实体布局 */
 export const FlowEntityLayoutSchema = FlowEntityLayoutFieldsSchema.refine(
   hasOverrides,
-  requireOverrides('Flow Entity layout'),
+  createOverridesRequiredMessage('Flow Entity layout'),
 ).describe('Non-empty size, collision-margin, and text-layout overrides for one Flow Entity.');
 
 /** 校验至少包含一项 Graph 兼容路径样式覆盖值的关系样式 */
 export const FlowRelationStyleSchema = strictObject({
   ...RelationSchema.shape.style.unwrap().shape,
 })
-  .refine(hasOverrides, requireOverrides('Flow Relation style'))
+  .refine(hasOverrides, createOverridesRequiredMessage('Flow Relation style'))
   .describe('Non-empty Graph-compatible path style overrides for one Flow Relation.');
 
 /** 校验 Flow 布局间距的稀疏默认值（`nodeGap` 与 `rankGap`） */
@@ -301,16 +390,6 @@ export const FlowDefaultsSchema = strictObject({
   group: FlowDefaultsGroupSchema.optional().describe('Optional Flow Group defaults.'),
   relation: FlowDefaultsRelationSchema.optional().describe('Optional Flow Relation defaults.'),
 }).describe('Sparse Flow defaults using the formal Flow Source paths.');
-
-const hasFlowEntityText = (text: IRTextBlock): boolean => {
-  if (typeof text === 'string') return text.trim().length > 0;
-
-  return text.some(line => {
-    if (typeof line === 'string') return line.trim().length > 0;
-    if ('text' in line) return line.text.trim().length > 0;
-    return line.segments.some(segment => ('text' in segment ? segment.text : segment.tex).trim().length > 0);
-  });
-};
 
 const FlowEntityTextSchema = TextBlockSchema.refine(hasFlowEntityText, {
   message: 'Flow Entity text must contain at least one non-whitespace text or TeX segment.',
@@ -443,111 +522,36 @@ const FlowGridLayoutSchema = strictObject({
   ),
 });
 
-const FlowLayoutBaseUnionSchema = discriminatedUnion('kind', [FlowLinearLayoutSchema, FlowGridLayoutSchema]);
+/** 校验采用显式线性或网格排布的不可见 Flow 容器 */
+export const FlowLayoutSchema = discriminatedUnion('kind', [FlowLinearLayoutSchema, FlowGridLayoutSchema])
+  .superRefine((layout, context) => {
+    const excluded = new Set<string>();
 
-const refineFlowLayout = (layout: ZodInfer<typeof FlowLayoutBaseUnionSchema>, context: RefinementCtx): void => {
-  const excluded = new Set<string>();
-
-  for (const [index, id] of (layout.excludeFromBounds ?? []).entries()) {
-    if (excluded.has(id) || !layout.children.includes(id)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['excludeFromBounds', index],
-        message: 'Excluded ids must be unique direct children.',
-      });
-    }
-
-    excluded.add(id);
-  }
-
-  if (layout.children.every(id => excluded.has(id))) {
-    context.addIssue({
-      code: 'custom',
-      path: ['excludeFromBounds'],
-      message: 'At least one direct child must contribute to Layout bounds.',
-    });
-  }
-
-  if (layout.kind !== FlowPlacementKind.Grid) return;
-
-  const children = new Set(layout.children);
-  if (Array.isArray(layout.placements)) {
-    const placed = new Set<string>();
-
-    for (const [row, cells] of layout.placements.entries()) {
-      for (const [column, child] of cells.entries()) {
-        if (child === null) continue;
-        if (!children.has(child)) {
-          context.addIssue({
-            code: 'custom',
-            path: ['placements', row, column],
-            message: 'Grid cell must reference a direct child.',
-          });
-        }
-
-        if (placed.has(child)) {
-          context.addIssue({
-            code: 'custom',
-            path: ['placements', row, column],
-            message: 'Grid child must appear in exactly one cell.',
-          });
-        }
-
-        placed.add(child);
-      }
-    }
-
-    for (const child of children) {
-      if (!placed.has(child)) {
+    for (const [index, id] of (layout.excludeFromBounds ?? []).entries()) {
+      if (excluded.has(id) || !layout.children.includes(id)) {
         context.addIssue({
           code: 'custom',
-          path: ['placements'],
-          message: `Direct child '${child}' requires a Grid cell.`,
+          path: ['excludeFromBounds', index],
+          message: 'Excluded ids must be unique direct children.',
         });
       }
+
+      excluded.add(id);
     }
 
-    return;
-  }
-
-  const occupied = new Set<string>();
-
-  for (const [child, cell] of Object.entries(layout.placements)) {
-    if (!children.has(child)) {
+    if (layout.children.every(id => excluded.has(id))) {
       context.addIssue({
         code: 'custom',
-        path: ['placements', child],
-        message: 'Grid cell must reference a direct child.',
+        path: ['excludeFromBounds'],
+        message: 'At least one direct child must contribute to Layout bounds.',
       });
     }
 
-    const coordinate = `${cell.row}:${cell.column}`;
-    if (occupied.has(coordinate)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['placements', child],
-        message: 'Grid cells must not overlap.',
-      });
+    if (layout.kind === FlowPlacementKind.Grid) {
+      refineFlowGridPlacements(new Set(layout.children), layout.placements, context);
     }
-
-    occupied.add(coordinate);
-  }
-
-  for (const child of children) {
-    if (!Object.hasOwn(layout.placements, child)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['placements', child],
-        message: 'Every direct child requires a placement.',
-      });
-    }
-  }
-};
-
-/** 校验采用显式线性或网格排布的不可见 Flow 容器 */
-export const FlowLayoutSchema = FlowLayoutBaseUnionSchema.superRefine(refineFlowLayout).describe(
-  'Invisible Flow Layout with explicit linear or grid placement.',
-);
+  })
+  .describe('Invisible Flow Layout with explicit linear or grid placement.');
 
 /** 校验根级有向端点关系及其标签、样式与路由覆盖 */
 export const FlowRelationSchema = strictObject({
@@ -572,9 +576,9 @@ export const FlowRelationSchema = strictObject({
 
 /** 校验完整的 Flow 流程图输入（包含实体目录、分组目录、布局容器目录、根级关系与层级引用） */
 export const FlowDiagramSchema = strictObject({
-  type: literal(FLOW_TYPE).describe('Flow Diagram Source discriminator.'),
+  type: literal(DiagramType.Flow).describe('Flow Diagram Source discriminator.'),
   namespace: literal(DIAGRAM_NAMESPACE).describe('Diagram semantic element namespace.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   presentation: DiagramPresentationSchema.optional().describe('Optional complete Diagram Presentation.'),
   frame: DiagramFrameSchema.optional().describe('Optional Diagram Frame overrides.'),
   defaultDiagram: DiagramDefaultsSchema.optional().describe('Optional Diagram Source defaults.'),

@@ -76,7 +76,7 @@ describe('Chart Vanilla 编写', () => {
   it('创建 Bubble Source、一个运行时数据集及其具体提供者贡献', () => {
     const chart = bubbleChart({
       rows,
-      dataRef: 'bubble.rows',
+      dataReference: 'bubble.rows',
       encodings: { x: 'x', y: 'y', size: 'size' },
     });
 
@@ -85,7 +85,7 @@ describe('Chart Vanilla 编写', () => {
       data: { reference: 'bubble.rows' },
       recipe: { chartType: 'bubble', encodings: { size: 'size' } },
     });
-    expect({ [chart.props.dataRef ?? 'chart.data']: chart.props.rows }).toEqual({ 'bubble.rows': rows });
+    expect({ [chart.props.dataReference ?? 'chart.data']: chart.props.rows }).toEqual({ 'bubble.rows': rows });
   });
 
   it('通过与其他点图相同的 SSR 路径渲染气泡', () => {
@@ -103,7 +103,7 @@ describe('Chart Vanilla 编写', () => {
   it('创建回归 Source、数据集绑定及其具体提供者贡献', () => {
     const chart = regressionChart({
       rows: regressionRows,
-      dataRef: 'regression.rows',
+      dataReference: 'regression.rows',
       encodings: { x: 'x', y: 'y', series: 'species' },
       properties: { method: { kind: 'linear' }, sampleCount: 8 },
     });
@@ -118,7 +118,9 @@ describe('Chart Vanilla 编写', () => {
         properties: { method: { kind: 'linear' }, sampleCount: 8 },
       },
     });
-    expect({ [chart.props.dataRef ?? 'chart.data']: chart.props.rows }).toEqual({ 'regression.rows': regressionRows });
+    expect({ [chart.props.dataReference ?? 'chart.data']: chart.props.rows }).toEqual({
+      'regression.rows': regressionRows,
+    });
   });
 
   it('通过 SSR 渲染分组回归，无需序列化运行时定义', () => {

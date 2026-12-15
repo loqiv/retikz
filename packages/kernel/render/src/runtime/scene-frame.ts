@@ -20,7 +20,23 @@ export type SceneRuntimeSnapshot = Readonly<{
 }>;
 
 /** 一个已布局的出现位置；旧帧与新帧共享未变化的节点 */
-type FrameNode = Readonly<{ binding: SceneBinding; primitive: ScenePrimitive; children: ReadonlyArray<FrameNode> }>;
+export type FrameNode = Readonly<{
+  binding: SceneBinding;
+  primitive: ScenePrimitive;
+  children: ReadonlyArray<FrameNode>;
+}>;
+
+/** `RenderSceneFrame.prepare` 返回的事务式候选帧句柄 */
+export type PreparedSceneFrame = Readonly<{
+  snapshot: SceneRuntimeSnapshot;
+  visitChanges: (
+    visit: (identity: SceneIdentity, before?: ScenePrimitive, after?: ScenePrimitive) => void,
+    includePaintUsers?: boolean,
+  ) => void;
+  rootOf: (identity: SceneIdentity) => FrameNode;
+  commit: () => void;
+  rollback: () => void;
+}>;
 
 type Location = { node: FrameNode; parent: string };
 
@@ -61,7 +77,7 @@ const applySceneRootFields = (
 };
 
 /** 只在消费完整拓扑时展开保留树，快照不引用先前版本或事务 */
-const makeSnapshot = (roots: ReadonlyArray<FrameNode>, scene: Scene, revision: number): SceneRuntimeSnapshot => {
+const buildSnapshot = (roots: ReadonlyArray<FrameNode>, scene: Scene, revision: number): SceneRuntimeSnapshot => {
   let topology: ReadonlyArray<SceneOccurrence> | undefined;
 
   return {
@@ -137,7 +153,7 @@ export const primitiveAtPath = (snapshot: SceneRuntimeSnapshot, path: PropertyPa
   readPropertyPath(snapshot.scene, path) as ScenePrimitive | undefined;
 
 /** 图元是否可能从引用的填充、描边或内嵌箭头读取动画 */
-export const usesPaintContent = (primitive: ScenePrimitive): boolean => {
+export const doesPrimitiveUsePaintContent = (primitive: ScenePrimitive): boolean => {
   if (primitive.type === 'text' || primitive.type === 'group') return false;
   return (
     (typeof primitive.fill === 'object' && primitive.fill.kind === 'resourceRef') ||
@@ -239,7 +255,7 @@ export class RenderSceneFrame {
       }
     };
 
-    const orderOf = (key: string) => {
+    const getOrCreateSiblingOrder = (key: string) => {
       let order = orders.get(key);
       if (!order) orders.set(key, (order = new FrameSiblingOrder(childrenOf(key))));
       return order;
@@ -250,14 +266,14 @@ export class RenderSceneFrame {
 
     const detach = (key: string) => {
       const location = requireLocation(key);
-      orderOf(location.parent).remove(key);
+      getOrCreateSiblingOrder(location.parent).remove(key);
       dirtyAncestors(location.parent);
       return location.node;
     };
 
     const insert = (node: FrameNode, parent: string, before?: SceneIdentity) => {
       const key = keyOf(node.binding.identity);
-      orderOf(parent).insert(key, before && keyOf(before));
+      getOrCreateSiblingOrder(parent).insert(key, before && keyOf(before));
       edits.set(key, { node, parent });
       dirtyAncestors(parent);
     };
@@ -347,7 +363,7 @@ export class RenderSceneFrame {
       };
     }
 
-    const snapshot = makeSnapshot(roots, scene, message.revision);
+    const snapshot = buildSnapshot(roots, scene, message.revision);
     let committed = false;
 
     return {
@@ -378,7 +394,7 @@ export class RenderSceneFrame {
       commit: () => {
         for (const [key, location] of edits) {
           if (!full) undo.set(key, index.get(key));
-          if (location && usesPaintContent(location.node.primitive)) paintUsers.add(key);
+          if (location && doesPrimitiveUsePaintContent(location.node.primitive)) paintUsers.add(key);
           else paintUsers.delete(key);
           if (location) index.set(key, location);
           else index.delete(key);
@@ -394,7 +410,7 @@ export class RenderSceneFrame {
         if (!committed) return;
 
         for (const [key, location] of undo) {
-          if (location && usesPaintContent(location.node.primitive)) paintUsers.add(key);
+          if (location && doesPrimitiveUsePaintContent(location.node.primitive)) paintUsers.add(key);
           else paintUsers.delete(key);
           if (location) index.set(key, location);
           else index.delete(key);

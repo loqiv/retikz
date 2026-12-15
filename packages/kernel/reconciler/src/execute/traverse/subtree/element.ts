@@ -30,8 +30,8 @@ import {
   enrichLayoutProbeError,
   orderCompileArtifacts,
 } from '../../shared';
-import { resolveStructuralAlignmentGuides, PATH_PLACEHOLDER } from '../_shared';
-import type { InternalScenePrimitive, PreparedChildSite, TreeExecutionHost, TreeOutputState } from '../_shared';
+import { filterUnambiguousAlignmentGuides, PATH_PLACEHOLDER, recordPrimitiveZIndex } from '../_shared';
+import type { InternalScenePrimitive, PreparedChildContext, TreeExecutionHost, TreeOutputState } from '../_shared';
 import type { CompositeMemoSlot } from '../composite';
 import { compileComposite } from '../composite';
 import { visitCoordinate, visitNode, queuePathChild, flushPendingPathEmissions } from '../leaf';
@@ -69,7 +69,7 @@ export type CompileChildOptions = {
 /** 共享元素执行与输出工作区；计算顺序由所属驱动选择 */
 export class CompileElementExecutor {
   /** 当前执行的输出记录 */
-  readonly output: TreeOutputState = { zIndexMap: new WeakMap(), pendingPathCount: 0 };
+  readonly output: TreeOutputState = { zIndexMap: new WeakMap(), hasZIndex: false, pendingPathCount: 0 };
 
   /** 复用于所有叶节点访问的宿主视图，避免在遍历热路径重复分配 */
   private readonly leafHost: TreeExecutionHost;
@@ -104,10 +104,11 @@ export class CompileElementExecutor {
     return {
       context: {
         skipGeometries: this.options.skipRootGeometries,
+        skipBounds: this.options.skipBounds,
         layout: {
           childProposal: this.options.proposal ?? naturalLayoutProposal,
           // ⚡默认跳过无人消费的父布局占位传播，测量和增量驱动按需显式开启
-          skipAllocation: this.options.skipAllocation ?? true,
+          shouldSkipAllocation: this.options.shouldSkipAllocation ?? true,
         },
         compositeInput: this.runtime.context.compositeInputs,
         subtreeContext: this.options.subtreeContext,
@@ -142,37 +143,61 @@ export class CompileElementExecutor {
       );
     }
 
-    // 延迟路径已回填，输出容器中不再包含占位项
-    return (state.primitives as Array<ScenePrimitive>).sort(
-      (a, b) => (this.output.zIndexMap.get(a) ?? 0) - (this.output.zIndexMap.get(b) ?? 0),
-    );
+    // 延迟路径已回填，输出容器中不再包含占位项；无显式 zIndex 时保持声明顺序跳过排序
+    const primitives = state.primitives as Array<ScenePrimitive>;
+    if (!this.output.hasZIndex || primitives.length <= 1) return primitives;
+    return primitives.sort((a, b) => (this.output.zIndexMap.get(a) ?? 0) - (this.output.zIndexMap.get(b) ?? 0));
   }
 
   /** 完成绘制输出；根 Scene 无需父布局测量与重放数据 */
   finishDrawing(state: SubtreeCompileState) {
     const primitives = this.finishPrimitives(state);
     let visualBounds: AxisAlignedBounds | undefined;
-    for (const contribution of state.bounds) {
-      visualBounds = mergeLayoutBounds(visualBounds, contribution.boundsPoints, contribution.shadow);
+    if (!this.options.skipBounds) {
+      for (const contribution of state.bounds) {
+        visualBounds = mergeLayoutBounds(visualBounds, contribution.boundsPoints, contribution.shadow);
+      }
     }
     return {
       primitives,
       visualBounds,
-      artifacts: this.runtime.context.captureArtifacts ? orderCompileArtifacts(state.artifacts) : [],
+      artifacts: this.runtime.context.shouldCaptureArtifacts ? orderCompileArtifacts(state.artifacts) : [],
     };
   }
 
   /** 子树同时交付父布局测量与重放所需的几何和顺序 */
   finish(state: SubtreeCompileState): SubtreeCompilation {
+    // ⚡尺寸测量只需根贡献或占位边界，跳过排序、视觉边界、产物与对齐线组装
+    if (this.options.measurementAxis !== undefined) {
+      if (this.rootContribution === undefined && state.paths.length > 0) {
+        flushPendingPathEmissions(this.runtime, this.output, state.paths);
+      }
+      return {
+        primitives: [],
+        primitiveZIndices: [],
+        visualBounds: undefined,
+        artifacts: [],
+        layout: {
+          ...(this.rootContribution === undefined ? {} : { contribution: this.rootContribution }),
+          allocations: state.allocations.filter(allocation => allocation.shouldSkipAllocation !== true),
+        },
+        geometries: [],
+        bounds: [],
+      };
+    }
+
     const drawing = this.finishDrawing(state);
-    const alignmentGuides = resolveStructuralAlignmentGuides(state.alignmentGuides);
+    const alignmentGuides =
+      state.alignmentGuides.length === 0 ? undefined : filterUnambiguousAlignmentGuides(state.alignmentGuides);
 
     return {
       ...drawing,
-      primitiveZIndices: drawing.primitives.map(primitive => this.output.zIndexMap.get(primitive)),
+      primitiveZIndices: this.output.hasZIndex
+        ? drawing.primitives.map(primitive => this.output.zIndexMap.get(primitive))
+        : [],
       layout: {
         ...(this.rootContribution === undefined ? {} : { contribution: this.rootContribution }),
-        allocations: state.allocations.filter(allocation => allocation.skipAllocation !== true),
+        allocations: state.allocations.filter(allocation => allocation.shouldSkipAllocation !== true),
         ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
       },
       geometries: state.geometries,
@@ -261,7 +286,7 @@ export class CompileElementExecutor {
   private compilePreparedChild(
     child: IRChild,
     frame: SubtreeCompileRuntime,
-    site: PreparedChildSite,
+    site: PreparedChildContext,
     memoSlot?: CompositeMemoSlot,
   ): void {
     try {
@@ -287,7 +312,7 @@ export class CompileElementExecutor {
   private compileElement(
     child: IRChild,
     frame: SubtreeCompileRuntime,
-    site: PreparedChildSite,
+    site: PreparedChildContext,
     memoSlot?: CompositeMemoSlot,
   ): void {
     if ('namespace' in child) {
@@ -363,15 +388,15 @@ export class CompileElementExecutor {
 
   /** 开发诊断：递归找出残留占位的 index 路径 */
   private collectPlaceholderLocators(
-    prims: ReadonlyArray<InternalScenePrimitive>,
+    primitives: ReadonlyArray<InternalScenePrimitive>,
     prefix = 'primitives',
   ): Array<string> {
     const locators: Array<string> = [];
-    prims.forEach((prim, idx) => {
-      if (prim.type === PATH_PLACEHOLDER) {
-        locators.push(`${prefix}[${idx}]`);
-      } else if (prim.type === 'group') {
-        locators.push(...this.collectPlaceholderLocators(prim.children, `${prefix}[${idx}].children`));
+    primitives.forEach((primitive, index) => {
+      if (primitive.type === PATH_PLACEHOLDER) {
+        locators.push(`${prefix}[${index}]`);
+      } else if (primitive.type === 'group') {
+        locators.push(...this.collectPlaceholderLocators(primitive.children, `${prefix}[${index}].children`));
       }
     });
 
@@ -380,19 +405,24 @@ export class CompileElementExecutor {
 
   /** 将已提交的子树输出合入当前收集状态 */
   private acceptContribution(runtime: SubtreeCompileRuntime, contribution: SubtreeOutputContribution): void {
+    const hasZIndices = contribution.primitiveZIndices.length > 0;
     for (const [index, primitive] of contribution.primitives.entries()) {
       runtime.state.primitives.push(primitive);
-      const zIndex = contribution.primitiveZIndices[index];
-      if (zIndex !== undefined) this.output.zIndexMap.set(primitive, zIndex);
+      if (hasZIndices) {
+        const zIndex = contribution.primitiveZIndices[index];
+        if (zIndex !== undefined) recordPrimitiveZIndex(this.output, primitive, zIndex);
+      }
     }
     if (!runtime.context.skipGeometries) runtime.state.geometries.push(...contribution.geometries);
     runtime.state.publications.push(...contribution.publications);
-    runtime.state.bounds.push(...contribution.bounds);
-    for (const allocation of contribution.allocations) {
-      runtime.state.allocations.push({
-        boundsPoints: allocation.boundsPoints,
-        skipAllocation: runtime.context.layout?.skipAllocation,
-      });
+    if (!runtime.context.skipBounds) runtime.state.bounds.push(...contribution.bounds);
+    if (runtime.context.layout?.shouldSkipAllocation !== true) {
+      for (const allocation of contribution.allocations) {
+        runtime.state.allocations.push({
+          boundsPoints: allocation.boundsPoints,
+          shouldSkipAllocation: runtime.context.layout?.shouldSkipAllocation,
+        });
+      }
     }
     runtime.state.artifacts.push(...contribution.artifacts);
   }

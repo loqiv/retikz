@@ -34,6 +34,18 @@
   }}
 />
 
+## LayoutSelfPointSchema
+
+<ZodSchema
+  name="LayoutSelfPointSchema"
+  description="定位槽位的自身参考支点，支持 9 宫格命名锚点、归一化比例或相对槽位左上角的局部坐标。"
+  descriptions={{
+    kind: '支点对象形式的判别字段（fraction 为归一化比例，position 为相对槽位左上角的局部坐标）。',
+    x: '水平分量（fraction 时须在 [0, 1]，position 时为任意有限坐标）。',
+    y: '垂直分量（fraction 时须在 [0, 1]，position 时为任意有限坐标）。',
+  }}
+/>
+
 ## LayoutTrackBreadthSchema
 
 <ZodSchema

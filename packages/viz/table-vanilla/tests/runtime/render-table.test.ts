@@ -23,7 +23,7 @@ const cleanTableTheme = defineTableTheme({
   name: 'clean',
   resolve: () => ({
     defaults: {
-      defaultAppearance: {
+      defaultCellStyle: {
         body: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
         columnHeader: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
       },
@@ -38,7 +38,7 @@ describe('renderTable', () => {
       rows: [['Ada']],
     });
     const detail = detailTable({
-      dataRef: 'people',
+      dataReference: 'people',
       header: false,
       columns: [{ id: 'name', field: 'name' }],
     });
@@ -264,7 +264,7 @@ describe('renderTable', () => {
           selector: { cellIds: ['ruled'], value: { kind: 'compare', operator: 'gt', value: 1 } },
           formatter: { name: 'number', options: { specifier: '.1f' } },
           presentation: { name: 'rule-inspect' },
-          appearance: {
+          style: {
             background: { fill: '#f3f4f6' },
             borders: { bottom: { kind: 'line', stroke: '#2563eb', width: 2 } },
           },

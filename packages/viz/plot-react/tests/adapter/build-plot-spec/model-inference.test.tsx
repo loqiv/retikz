@@ -33,7 +33,7 @@ describe('buildPlotIR model → type-driven 派生（alpha.6 ADR-03，评审 P1�
   it('无 model 时组件和 Source 工厂按同一字段语义派生比例尺', () => {
     const children = <PathMark encodings={{ position: { x: { field: 'month' }, y: { field: 'revenue' } } }} />;
     const spec = buildPlotIR(children, 'sales');
-    const runtime = resolvePlotAuthoring({ children, dataRef: 'sales', rows: [{ month: 'May', revenue: 10 }] });
+    const runtime = resolvePlotAuthoring({ children, dataReference: 'sales', rows: [{ month: 'May', revenue: 10 }] });
     expect(runtime.spec).toEqual(spec);
     expect(spec.coordinate).toEqual({ type: 'cartesian2D' });
     expect(spec.scales).toEqual([]);

@@ -28,7 +28,7 @@ const readPathSegments = (row: DataRecord, segments: Array<string>): unknown => 
  * @param path 字段名或点分路径（如 `'customer.city'`）
  * @returns 读取到的字段值；路径中任意一级缺失时返回 `undefined`
  */
-export const resolveFieldPath = (row: DataRecord, path: string): unknown =>
+export const readFieldPath = (row: DataRecord, path: string): unknown =>
   Object.prototype.hasOwnProperty.call(row, path) ? row[path] : readPathSegments(row, path.split('.'));
 
 /** ⚡为同一批行准备读取函数，保留带点字面键优先的路径语义 */
@@ -102,7 +102,7 @@ export const inferFieldType = (rows: Array<DataRecord>, path: string): FieldMeas
   const scanLimit = Math.min(rows.length, MAX_SCAN_ROWS);
 
   for (let index = 0; index < scanLimit && sampleCount < MAX_SAMPLE_VALUES; index++) {
-    const value = resolveFieldPath(rows[index], path);
+    const value = readFieldPath(rows[index], path);
     if (value === null || value === undefined) continue;
 
     const type = classifyFieldType(value);
@@ -140,20 +140,20 @@ export const resolveFieldTypes = (
 ): FieldMeasurementTypeMap => {
   const fieldTypeMap: FieldMeasurementTypeMap = new Map();
   if (model !== undefined) {
-    const declaredNameMap = new Set<string>();
+    const declaredNameSet = new Set<string>();
     const declaredTypeMap: FieldMeasurementTypeMap = new Map();
 
     for (const field of model) {
-      if (declaredNameMap.has(field.name)) {
+      if (declaredNameSet.has(field.name)) {
         throw new RetikzDataError(`data: duplicate field "${field.name}" in data.model`);
       }
 
-      declaredNameMap.add(field.name);
+      declaredNameSet.add(field.name);
       if (field.type !== undefined) declaredTypeMap.set(field.name, field.type);
     }
 
     for (const field of sourceFields) {
-      if (!declaredNameMap.has(field)) {
+      if (!declaredNameSet.has(field)) {
         throw new RetikzDataError(
           `data: unknown field "${field}" (data.model is declared; all referenced source fields must be listed)`,
         );

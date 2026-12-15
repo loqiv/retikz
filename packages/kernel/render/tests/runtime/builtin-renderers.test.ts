@@ -194,18 +194,21 @@ const createSession = (
     },
     dispose: () => handle.target.dispose?.(),
   };
-  const session = Object.assign(new SceneReconciler({ onWarn: () => undefined }, { captureProvenance: true, target }), {
-    updateConfig: (next: InputRenderRuntimeConfig) => {
-      const previous = config;
-      config = next;
-      try {
-        return session.updateTarget();
-      } catch (cause) {
-        config = previous;
-        throw cause;
-      }
+  const session = Object.assign(
+    new SceneReconciler({ onWarn: () => undefined }, { shouldCaptureProvenance: true, target }),
+    {
+      updateConfig: (next: InputRenderRuntimeConfig) => {
+        const previous = config;
+        config = next;
+        try {
+          return session.updateTarget();
+        } catch (cause) {
+          config = previous;
+          throw cause;
+        }
+      },
     },
-  });
+  );
   session.mount(options.ir ?? scene('#ef4444'));
 
   return { handle, session };
@@ -214,7 +217,7 @@ const createSession = (
 /** 编译一对固定 Runtime snapshot 与 canonical Patch，供内置 renderer 黑盒测试 */
 const createCorePair = (currentSource: IRScene, nextSource: IRScene) => {
   const [current, next] = [currentSource, nextSource].map((source, revision) => {
-    const compiled = compileTestSnapshot(source, {}, { captureProvenance: true });
+    const compiled = compileTestSnapshot(source, {}, { shouldCaptureProvenance: true });
     return { scene: compiled.result.scene, revision, ...resolveSceneTopology(compiled.provenance!, revision) };
   });
   // Renderer 的 entity patch 测试显式构造固定拓扑更新，不依赖编译器 diff 策略
@@ -777,7 +780,7 @@ describe('内置保留渲染器', () => {
 
     expect(svgHandler).toHaveBeenCalledTimes(1);
     expect(svgContext?.meta).toEqual({ source: 'anonymous' });
-    expect(svgContext?.geometry?.bbox).toEqual({ x: 0, y: 0, width: 100, height: 20 });
+    expect(svgContext?.geometry?.bounds).toEqual({ x: 0, y: 0, width: 100, height: 20 });
 
     svgAnimation?.restart();
 
@@ -864,7 +867,7 @@ describe('内置保留渲染器', () => {
     expect(canvasHandler).toHaveBeenCalledTimes(1);
     expect(requestFrame).toHaveBeenCalledTimes(1);
     expect(canvasContext?.meta).toEqual({ source: 'anonymous' });
-    expect(canvasContext?.geometry?.bbox).toEqual({ x: 0, y: 0, width: 100, height: 20 });
+    expect(canvasContext?.geometry?.bounds).toEqual({ x: 0, y: 0, width: 100, height: 20 });
 
     alphaValues.length = 0;
     canvasAnimation?.restart();

@@ -6,18 +6,15 @@ import {
   GraphicColorSchema,
   GraphicOpacitySchema,
   PaintValueSchema,
-  ScopePropsSchema,
+  ScopePropertiesSchema,
 } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { LayoutOverflow, LayoutOverflowSchema } from '@retikz/layout';
 import { literal, strictObject } from 'zod';
-import type { infer as ZodInfer, input as ZodInput } from 'zod';
+import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
-
-/** 承托面板复合节点的固定类型标识 */
-export const SURFACE_TYPE = 'surface' as const;
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 
 /** 承托面板背景填充校验 schema，定义覆盖整个分配区域的填充颜色或画笔与透明度 */
 export const SurfaceBackgroundSchema = strictObject({
@@ -37,9 +34,9 @@ export const SurfaceBorderSchema = strictObject({
 export const SurfaceSchema = CompositeBaseSchema.extend({
   /** 复合节点命名空间，固定为标准库命名空间 */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  /** 复合节点类型标识，固定为 `SURFACE_TYPE` */
-  type: literal(SURFACE_TYPE).describe('Composite type for a single arbitrary-child presentation surface.'),
-  ...ScopePropsSchema.shape,
+  /** 复合节点类型标识，固定为 `StandardType.Surface` */
+  type: literal(StandardType.Surface).describe('Composite type for a single arbitrary-child presentation surface.'),
+  ...ScopePropertiesSchema.shape,
   /** 被承托面板包裹的单个可序列化核心或高层子元素 */
   child: ChildSchema.describe('The one JSON-safe Core or Tier 2 child wrapped by this Surface.'),
   /**
@@ -66,6 +63,4 @@ export const SurfaceSchema = CompositeBaseSchema.extend({
 });
 
 /** 标准承托面板复合节点的可序列化 IR 类型，允许省略带有默认值的盒模型字段 */
-export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps | 'child'> &
-  IRScopeProps &
-  Pick<ZodInfer<typeof SurfaceSchema>, 'child'>;
+export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProperties> & IRScopeProperties;

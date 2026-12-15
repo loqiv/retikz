@@ -13,7 +13,7 @@ import { countSceneElements } from './_update-workload';
 /** 被测编译能力及来源配置，不包含宿主或 renderer */
 export type UpdateBenchmarkOptions = {
   compileOptions?: CompileOptions;
-  captureProvenance?: boolean;
+  shouldCaptureProvenance?: boolean;
   allowDiagnostics?: boolean;
 };
 
@@ -28,10 +28,10 @@ export const createUpdateBenchmark = (
   const execution = {
     mode: ReconcilerMode.Incremental,
     updateStrategy: strategy,
-    captureProvenance: options.captureProvenance,
+    shouldCaptureProvenance: options.shouldCaptureProvenance,
   };
   const expected = workload.states.map(scene =>
-    compileBenchmarkSnapshot(scene, compileOptions, options.captureProvenance, options.allowDiagnostics),
+    compileBenchmarkSnapshot(scene, compileOptions, options.shouldCaptureProvenance, options.allowDiagnostics),
   );
   if (workload.change === 'real') expect(expected[0].result).not.toEqual(expected[1].result);
   else expect(expected[0].result).toEqual(expected[1].result);

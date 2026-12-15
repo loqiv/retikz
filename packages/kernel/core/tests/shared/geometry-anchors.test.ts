@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Anchor, CenterAnchor, Side, isAnchor, isDirectionalAnchor } from '../../src/shared';
 import { edgeAngleDeg } from '../../src/shared/geometry/edge';
-import { ellipse } from '../../src/shared/geometry/ellipse';
+import { ellipseGeometry } from '../../src/shared/geometry/ellipse';
 import { rect } from '../../src/shared/geometry/rect';
 
 const r10x6: CenteredBox = { x: 0, y: 0, width: 10, height: 6 };
@@ -61,16 +61,16 @@ describe('rect.anchor', () => {
 
 const ellipseBounds: Ellipse = { x: 0, y: 0, rx: 10, ry: 5 };
 
-describe('ellipse.anchor', () => {
+describe('ellipseGeometry.anchor', () => {
   it('4 轴端点对应 N / S / E / W', () => {
-    expect(ellipse.anchor(ellipseBounds, Anchor.Right)).toEqual([10, 0]);
-    expect(ellipse.anchor(ellipseBounds, Anchor.Left)).toEqual([-10, 0]);
-    expect(ellipse.anchor(ellipseBounds, Anchor.Top)).toEqual([0, -5]);
-    expect(ellipse.anchor(ellipseBounds, Anchor.Bottom)).toEqual([0, 5]);
+    expect(ellipseGeometry.anchor(ellipseBounds, Anchor.Right)).toEqual([10, 0]);
+    expect(ellipseGeometry.anchor(ellipseBounds, Anchor.Left)).toEqual([-10, 0]);
+    expect(ellipseGeometry.anchor(ellipseBounds, Anchor.Top)).toEqual([0, -5]);
+    expect(ellipseGeometry.anchor(ellipseBounds, Anchor.Bottom)).toEqual([0, 5]);
   });
 
   it('对角 anchor 取参数 t=π/4 处：(rx/√2, ry/√2)', () => {
-    const ne = ellipse.anchor(ellipseBounds, Anchor.TopRight);
+    const ne = ellipseGeometry.anchor(ellipseBounds, Anchor.TopRight);
 
     expect(ne[0]).toBeCloseTo(10 * Math.SQRT1_2);
     expect(ne[1]).toBeCloseTo(-5 * Math.SQRT1_2);
@@ -132,18 +132,18 @@ describe('rect.edgePoint：矩形四直边', () => {
   });
 });
 
-describe('ellipse.edgePoint：周长弧段', () => {
+describe('ellipseGeometry.edgePoint：周长弧段', () => {
   const e = { x: 0, y: 0, rx: 30, ry: 20, rotate: 0 };
   const onEllipse = (p: readonly [number, number]): number => (p[0] / 30) ** 2 + (p[1] / 20) ** 2;
 
   it('右 t=0.5 = (rx, 0)', () => {
-    near(ellipse.edgePoint(e, Side.Right, 0.5), 30, 0);
+    near(ellipseGeometry.edgePoint(e, Side.Right, 0.5), 30, 0);
   });
 
   it('任意 t 的点都满足椭圆方程', () => {
     for (const t of [0, 0.3, 0.5, 0.7, 1]) {
-      expect(onEllipse(ellipse.edgePoint(e, Side.Bottom, t))).toBeCloseTo(1, 6);
-      expect(onEllipse(ellipse.edgePoint(e, Side.Left, t))).toBeCloseTo(1, 6);
+      expect(onEllipse(ellipseGeometry.edgePoint(e, Side.Bottom, t))).toBeCloseTo(1, 6);
+      expect(onEllipse(ellipseGeometry.edgePoint(e, Side.Left, t))).toBeCloseTo(1, 6);
     }
   });
 });

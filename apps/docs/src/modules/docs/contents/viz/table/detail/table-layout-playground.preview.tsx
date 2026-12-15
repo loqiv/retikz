@@ -60,7 +60,7 @@ export const TableLayoutPlaygroundPreview = (values: TableLayoutPlaygroundPrevie
     <Layout viewBox={{ x: -110, y: -32, width: 660, height: 340 }}>
       <DetailTable
         id="score-layout-playground"
-        dataRef="scores"
+        dataReference="scores"
         rows={tableLayoutPlaygroundRows}
         layout={{
           columnSize: { kind: 'fixed', value: 80 },

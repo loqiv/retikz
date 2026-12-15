@@ -1,11 +1,20 @@
-export type { PlotProviderParams } from './expand/composite';
-export { plotProviderKey, createPlotProvider, createPlotProviderContribution } from './expand/composite';
-export { createPlotCompositeDefinitions } from './expand/lower';
-export { preparePlotData } from './expand/preparation';
-export type { PlotsLoweringOptions, PlotDefinitions, PlotImplementations, PlotLayoutOverrides } from './expand/types';
+export type {
+  PlotCompileEnvironment,
+  PlotDefinitions,
+  PlotImplementations,
+  PlotLayoutOverrides,
+  PlotProviderParams,
+  PlotStandaloneOptions,
+  PlotsLoweringOptions,
+} from './expand';
+export {
+  createPlotCompositeDefinitions,
+  createPlotProvider,
+  createPlotProviderContribution,
+  plotProviderKey,
+  preparePlotData,
+  preparePlotLineageData,
+} from './expand';
 export type { PlotLineageLowerOptions } from './lineage';
 export { createPlotLineageLocator, lowerPlotWithLineage, readPreparedPlotLineage } from './lineage';
 export { createPlotLocator } from './locator';
-
-export type { PlotCompileEnvironment, PlotStandaloneOptions } from './expand/standalone';
-export { preparePlotLineageData } from './expand/data-scopes';

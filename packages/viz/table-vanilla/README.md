@@ -10,7 +10,7 @@ import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
 
 const spec = detailTable({
   id: 'scores',
-  dataRef: 'scores',
+  dataReference: 'scores',
   columns: [{ id: 'score', field: 'score', header: 'Score' }],
 });
 
