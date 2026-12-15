@@ -6,6 +6,18 @@ import { createCompileInvariantError } from '../_shared';
 import { emitTexPrimitive } from './tex';
 import type { CompiledTextBlockLayout, CompiledTextLineLayout, TextEmitContext, TextLinePaint } from './types';
 
+/** 文本块绘制所需的作者行外观与整体对齐配置 */
+type TextBlockPaint = Readonly<{
+  /** 当前作者行及片段外观 */
+  lines: ReadonlyArray<TextContentLine>;
+  /** 块文字主色 */
+  color?: string;
+  /** 已合成宿主因子的块透明度 */
+  opacity?: number;
+  /** 块内行对齐方式 */
+  textAlign: 'start' | 'middle' | 'end';
+}>;
+
 /** 用当前外观绘制既有布局，不调用测量或公式降解服务 */
 export const emitTextLine = (
   layout: CompiledTextLineLayout,
@@ -73,19 +85,17 @@ export const emitTextLine = (
   return [{ type: 'group', clipRef, children: primitives }];
 };
 
-/** 使用已完成的物理行布局和当前文本外观绘制文本块 */
+/**
+ * 使用已完成的物理行布局和当前文本外观绘制文本块
+ * @param layout 已测算完成的文本块物理行布局
+ * @param paint 文本块的行外观、主色、透明度与对齐方式
+ * @param origin 文本块左上角基准坐标
+ * @param context 坐标取整与裁剪路径注册上下文
+ * @returns 绘制出的文本与分组图元列表
+ */
 export const emitTextBlock = (
   layout: CompiledTextBlockLayout,
-  paint: {
-    /** 当前作者行及片段外观 */
-    lines: ReadonlyArray<TextContentLine>;
-    /** 块文字主色 */
-    color?: string;
-    /** 已合成宿主因子的块透明度 */
-    opacity?: number;
-    /** 块内行对齐方式 */
-    textAlign: 'start' | 'middle' | 'end';
-  },
+  paint: TextBlockPaint,
   origin: Position,
   context: TextEmitContext,
 ): Array<TextPrimitive | GroupPrimitive> => {

@@ -257,9 +257,6 @@ export const applyFractionTrackSizes = (
  * @param tracks 单轴上的完整轨道定义列表
  * @param constraints 来自子项测量的轨道内容尺寸约束列表
  * @param options 间距、可选可用空间与轨道组分布策略配置
- * @param options.gap 相邻轨道之间的固定间距
- * @param options.availableSize 容器内容区域在当前轴上的有限可用尺寸；省略时仅求解固有尺寸轮廓
- * @param options.distribution 存在剩余空间时轨道组的整体分布方式
  * @returns 包含最小轮廓、自然轮廓、最终轨道尺寸以及起始与轨道间间距的求解结果
  */
 export const calculateLayoutTracks = (

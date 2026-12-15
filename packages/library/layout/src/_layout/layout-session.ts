@@ -53,6 +53,27 @@ export type PlacedLayoutChild = Readonly<{
 }>;
 
 /**
+ * 统一收尾布局容器编译结果所需的输入参数
+ * @template TArtifact 对应布局容器的只读领域产物类型
+ */
+type FinalizeLayoutResultInput<TArtifact extends LayoutArtifact> = Readonly<{
+  /** 当前复合组件的编译上下文 */
+  context: CompositeCompileContext;
+  /** 已排布好的普通子项节点列表 */
+  children: ReadonlyArray<CompositeCompileChild>;
+  /** 容器自身的分配矩形 */
+  allocation: BoundsRect;
+  /** 容器的视觉溢出策略 */
+  overflow: LayoutOverflow;
+  /** 可选的容器对外对齐参考线列表 */
+  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
+  /** 可选的已解析调试辅助线配置 */
+  guides?: ResolvedLayoutGuides;
+  /** 与辅助线或产物收集同源的布局编译产物 */
+  artifact?: TArtifact;
+}>;
+
+/**
  * 根据槽位矩形的宽高构造水平与垂直双轴的精确尺寸提案
  * @param slot 提供目标宽高的槽位矩形
  * @returns 双轴均为精确尺寸模式的布局提案
@@ -212,15 +233,7 @@ export const createLayoutScope = (
  * @returns 符合 Core 协议的完整布局编译结果
  */
 export const finalizeLayoutResult = <TArtifact extends LayoutArtifact>(
-  input: Readonly<{
-    context: CompositeCompileContext;
-    children: ReadonlyArray<CompositeCompileChild>;
-    allocation: BoundsRect;
-    overflow: LayoutOverflow;
-    alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
-    guides?: ResolvedLayoutGuides;
-    artifact?: TArtifact;
-  }>,
+  input: FinalizeLayoutResultInput<TArtifact>,
 ): CompositeCompileResult<TArtifact> => {
   const scope = createLayoutScope(
     input.context,

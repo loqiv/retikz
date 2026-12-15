@@ -44,6 +44,18 @@ export type StrokeEndpointPlacements = {
   end?: StrokeEndpointPlacement | null;
 };
 
+/** 路径首尾接合截取所需的线宽、回缩系数与取整上下文 */
+type EndpointContactShortenContext = Readonly<{
+  /** 起点接合长度的线宽系数 */
+  shrinkStart: number;
+  /** 终点接合长度的线宽系数 */
+  shrinkEnd: number;
+  /** 路径线宽 */
+  strokeWidth: number;
+  /** 输出坐标精度 */
+  round: (value: number) => number;
+}>;
+
 /** 从端点向内查找与目标距离等于箭头接合长度的第一个位置 */
 const findContact = (
   occurrences: ReadonlyArray<StrokeCommandOccurrence>,
@@ -138,19 +150,15 @@ export const placeEndpointArrow = (
   };
 };
 
-/** 保形截取首尾路径，并将 marker 朝向对齐到接合点与目标之间 */
+/**
+ * 保形截取首尾路径，并将 marker 朝向对齐到接合点与目标之间
+ * @param commands 待原地截取首尾接合段的路径命令序列
+ * @param context 首尾回缩系数、路径线宽与输出坐标取整上下文
+ * @returns 首尾端点的角度与缩放接触补偿结果
+ */
 export const shortenEndpointContacts = (
   commands: Array<PathCommand>,
-  context: {
-    /** 起点接合长度的线宽系数 */
-    shrinkStart: number;
-    /** 终点接合长度的线宽系数 */
-    shrinkEnd: number;
-    /** 路径线宽 */
-    strokeWidth: number;
-    /** 输出坐标精度 */
-    round: (value: number) => number;
-  },
+  context: EndpointContactShortenContext,
 ): StrokeEndpointPlacements => {
   const { round, strokeWidth, shrinkStart, shrinkEnd } = context;
   if (shrinkStart === 0 && shrinkEnd === 0) {

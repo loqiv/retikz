@@ -21,6 +21,33 @@ import type { CompositeOutputList, Declaration } from './output-list';
 
 const eligiblePages = new WeakMap<Array<Declaration>, boolean>();
 
+/** 物化复合组件声明页所需的宿主操作集合 */
+type CompositeMaterializeOps = Readonly<{
+  /** 记录或清除当前出现位置的子项稳定键 */
+  identify?: (occurrence: CompileOccurrenceLocator, key: string | null) => void;
+  /** 构造不分页的复合作用域输出节点 */
+  scope: (props: CompositeCompileScopeProps, children: ReadonlyArray<CompositeOutputChild>) => CompositeOutputChild;
+  /** 构造携带分页子项列表的复合作用域输出节点 */
+  pagedScope: (
+    props: CompositeCompileScopeProps,
+    children: CompositeOutputList,
+    occurrence: CompileOccurrenceLocator,
+  ) => CompositeOutputChild;
+  /** 构造带出现位置与可选上下文供给的 IR 作用域节点 */
+  irScope: (
+    props: IRScopeProps,
+    children: CompositeOutputList,
+    occurrence: CompileOccurrenceLocator,
+    provided?: ReadonlyMap<object, unknown>,
+  ) => IRScope;
+  /** 将提供的上下文输入绑定为可执行的输出子节点 */
+  bind: (inputs: ProvidedInputs) => CompositeOutputChild;
+  /** 重放试算阶段保留的子节点结果并应用可选包装 */
+  replay: (probe: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => CompositeOutputChild;
+  /** 当前轮次新建的重放声明到输出子节点的映射表 */
+  freshReplays: WeakMap<Declaration, CompositeOutputChild>;
+}>;
+
 /** 只跨轮复用封闭的基本图元页；延迟 Path、嵌套作者及试算仍走原依赖通路 */
 export const cacheablePage = (page: Array<Declaration>): boolean => {
   const prior = eligiblePages.get(page);
@@ -177,28 +204,18 @@ export const createCompositeDeclarations = (
   };
 };
 
-/** 仅物化当前执行页；替换地址与本轮诊断位置分别传递 */
+/**
+ * 仅物化当前执行页；替换地址与本轮诊断位置分别传递
+ * @param item 待物化的声明项
+ * @param occurrence 当前声明对应的编译出现位置
+ * @param ops 构造作用域、绑定上下文、重放试算结果及记录身份的操作集合
+ * @param duplicates 同级中发生冲突的重复键集合
+ * @returns 物化后的复合输出子节点
+ */
 export const materializeCompositeDeclaration = (
   item: Declaration,
   occurrence: CompileOccurrenceLocator,
-  ops: {
-    identify?: (occurrence: CompileOccurrenceLocator, key: string | null) => void;
-    scope: (props: CompositeCompileScopeProps, children: ReadonlyArray<CompositeOutputChild>) => CompositeOutputChild;
-    pagedScope: (
-      props: CompositeCompileScopeProps,
-      children: CompositeOutputList,
-      occurrence: CompileOccurrenceLocator,
-    ) => CompositeOutputChild;
-    irScope: (
-      props: IRScopeProps,
-      children: CompositeOutputList,
-      occurrence: CompileOccurrenceLocator,
-      provided?: ReadonlyMap<object, unknown>,
-    ) => IRScope;
-    bind: (inputs: ProvidedInputs) => CompositeOutputChild;
-    replay: (probe: CompositeReplayDeclaration, wrapper?: CompositeReplayWrapper) => CompositeOutputChild;
-    freshReplays: WeakMap<Declaration, CompositeOutputChild>;
-  },
+  ops: CompositeMaterializeOps,
   duplicates?: ReadonlySet<string>,
 ): CompositeOutputChild => {
   const index = occurrence.expansionPath.at(-1)?.index;

@@ -96,6 +96,20 @@ type PositionableFlexLine = {
   lastTarget?: number;
 };
 
+/** 交叉轴多行排布的配置选项 */
+type FlexLinePositionOptions = Readonly<{
+  /** 多行在交叉轴上的空间分布方式 */
+  alignContent: LayoutDistribution;
+  /** 换行策略与交叉轴行排列方向 */
+  wrap: FlexLayoutWrap;
+  /** 容器内容区在交叉轴上的起始位置与可用长度 */
+  crossContent: LayoutAxisSpan;
+  /** 相邻行之间的固定交叉轴间距 */
+  crossGap: number;
+  /** 所有行初始交叉轴尺寸与行间距之和 */
+  initialLineCrossTotal: number;
+}>;
+
 /**
  * 计算子项受最小和最大尺寸约束后的初始主轴槽位尺寸
  * @param item 子项的主轴尺寸与约束参数
@@ -311,16 +325,14 @@ export const resolveFlexLineDistribution = (
   return { ...resolveSpaceDistribution(nonStretch, remaining, lineCount), stretch: 0 };
 };
 
-/** 沿交叉轴执行单行填满、多行 `alignContent` 拉伸分布、末基线修正及正向/反向行起点排布 */
+/**
+ * 沿交叉轴执行单行填满、多行 `alignContent` 拉伸分布、末基线修正及正向/反向行起点排布
+ * @param lines 待原地更新交叉轴尺寸与起始坐标的行状态列表
+ * @param options 交叉轴内容范围、行间距、分布方式与换行方向配置
+ */
 export const positionFlexLines = (
   lines: ReadonlyArray<PositionableFlexLine>,
-  options: Readonly<{
-    alignContent: LayoutDistribution;
-    wrap: FlexLayoutWrap;
-    crossContent: LayoutAxisSpan;
-    crossGap: number;
-    initialLineCrossTotal: number;
-  }>,
+  options: FlexLinePositionOptions,
 ): void => {
   const { alignContent, wrap, crossContent, crossGap, initialLineCrossTotal } = options;
   if (lines.length === 1) {

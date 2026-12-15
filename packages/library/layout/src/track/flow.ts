@@ -161,6 +161,24 @@ export type TrackFlowPlan = Readonly<{
   naturalCrossSize: number;
 }>;
 
+/** 计算单个非空槽位最终矩形所需的轨道与对齐参数 */
+type TrackSlotRectInput = Readonly<{
+  /** 目标轨道的水平起始坐标 */
+  trackStart: number;
+  /** 目标轨道的分配宽度 */
+  trackWidth: number;
+  /** 所属条目的垂直起始坐标 */
+  itemY: number;
+  /** 所属条目的最终行高 */
+  rowHeight: number;
+  /** 当前槽位的测量尺寸信息 */
+  slot: TrackFlowMeasuredSlot;
+  /** 槽位在轨道宽度内的水平对齐方式 */
+  justify: LayoutAlignment;
+  /** 槽位在条目行高内的垂直对齐方式 */
+  align: LayoutAlignment;
+}>;
+
 /** 按迭代方式求序列中的最大值，避免大数组展开触发参数数量上限 */
 const maxOf = <TItem>(items: ReadonlyArray<TItem>, getValue: (item: TItem) => number, fallback = 0): number => {
   let result = fallback;
@@ -388,16 +406,12 @@ const solveMultiGroupFractions = (
   }
 };
 
-/** 根据轨道配置与单条测量信息计算单个非空槽位在目标轨道中的最终矩形 */
-const slotRectOf = (input: {
-  trackStart: number;
-  trackWidth: number;
-  itemY: number;
-  rowHeight: number;
-  slot: TrackFlowMeasuredSlot;
-  justify: LayoutAlignment;
-  align: LayoutAlignment;
-}): BoundsRect => {
+/**
+ * 根据轨道配置与单条测量信息计算单个非空槽位在目标轨道中的最终矩形
+ * @param input 轨道范围、条目行高、槽位测量尺寸及水平与垂直对齐方式
+ * @returns 对齐后的槽位最终边界矩形
+ */
+const slotRectOf = (input: TrackSlotRectInput): BoundsRect => {
   const width = input.justify === LayoutAlignment.Stretch ? input.trackWidth : input.slot.natural.width;
   const height = input.align === LayoutAlignment.Stretch ? input.rowHeight : input.slot.natural.height;
   return {

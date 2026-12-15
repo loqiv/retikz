@@ -46,6 +46,24 @@ interface CommandIO {
   stderr: (text: string) => void;
 }
 
+/** CLI 参数解析后的可选标志与选项值 */
+type ParsedCliValues = Readonly<{
+  /** 是否在校验或渲染前按需加载 TeX 公式支持 */
+  tex?: boolean;
+  /** 渲染命令的目标输出文件路径 */
+  output?: string;
+  /** 渲染使用的主题名称（如 `light` 或 `dark`） */
+  theme?: string;
+  /** PNG 导出时的设备像素比字符串 */
+  dpr?: string;
+  /** PNG 导出时的背景色字符串 */
+  bg?: string;
+  /** `schema` 子命令定位特定字段的路径表达式 */
+  path?: string;
+  /** `schema` 子命令展开嵌套结构的深度字符串 */
+  depth?: string;
+}>;
+
 const createArgumentError = (message: string, cause?: unknown): RetikzCliError =>
   new RetikzCliError({
     code: RetikzCliErrorCode.Argument,
@@ -120,10 +138,18 @@ const writeArtifact = async (output: string, content: string | Uint8Array): Prom
   }
 };
 
+/**
+ * 按已解析的子命令与选项执行 CLI 核心逻辑并返回命令结果
+ * @param command 规范化后的子命令名称
+ * @param positionals 子命令后的位置参数列表
+ * @param values 解析得到的命令行选项值对象
+ * @param stdin 标准输入流，用于读取 `-` 指定的输入源
+ * @returns 包含结构化输出数据、警告或产物列表的命令执行结果
+ */
 const executeParsed = async (
   command: string,
   positionals: ReadonlyArray<string>,
-  values: { tex?: boolean; output?: string; theme?: string; dpr?: string; bg?: string; path?: string; depth?: string },
+  values: ParsedCliValues,
   stdin: Readable,
 ): Promise<CommandResult> => {
   const source = positionals.at(0);
