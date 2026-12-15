@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { convertReactToInputScene, Layout, Node } from '@retikz/react';
-import { Axes, Frame, FrameTitle, Grid, Legend, LegendItem } from '@retikz/standard-react/presentation';
+import { Axes, Grid, Legend, LegendItem, Surface } from '@retikz/standard-react/presentation';
 import {
   createGrid,
   gridDefinition,
@@ -33,10 +33,9 @@ describe('Standard React 定义加载', () => {
         <Layout width={120} height={80}>
           <Grid bounds={{ start: [0, 0], end: [20, 20] }} line={{ spacing: 10 }} />
           <Axes x={{ extent: 20 }} y={{ extent: 20 }} />
-          <Frame id="contract">
-            <FrameTitle text="Contract" />
+          <Surface id="contract" padding={8}>
             <Node position={[0, 0]} text="Body" />
-          </Frame>
+          </Surface>
           <Legend kind={LegendContentKind.Items}>
             <LegendItem itemKey="node" sample={<Node position={[0, 0]} text="N" />} />
           </Legend>

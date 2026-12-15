@@ -1314,26 +1314,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'TrackLayoutArtifact',
     url: '/library/layout/track-layout/reference#tracklayoutartifact',
   },
-  FrameSchema: {
-    schema: StandardPresentationIR.FrameSchema,
-    label: 'Frame',
-    url: '/library/standard/presentation/frame#frameschema',
-  },
-  FrameTitleSchema: {
-    schema: StandardPresentationIR.FrameTitleSchema,
-    label: 'FrameTitle',
-    url: '/library/standard/presentation/frame#irframetitle--frametitleschema',
-  },
-  FrameDescriptionSchema: {
-    schema: StandardPresentationIR.FrameDescriptionSchema,
-    label: 'FrameDescription',
-    url: '/library/standard/presentation/frame#irframedescription--framedescriptionschema',
-  },
-  FrameBorderSchema: {
-    schema: StandardPresentationIR.FrameBorderSchema,
-    label: 'FrameBorder',
-    url: '/library/standard/presentation/frame#frameborderschema',
-  },
   AxesSchema: {
     schema: StandardPresentationIR.AxesSchema,
     label: 'Axes',

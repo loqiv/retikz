@@ -82,7 +82,7 @@ import { renderPlot } from '@retikz/plot-vanilla';
 import * as blocks from '@retikz/standard-vanilla/block';
 import { tree, queue, stack, chain, matrix, array, map } from '@retikz/standard-vanilla/collection';
 import type { InputChainItem } from '@retikz/standard-vanilla/collection';
-import { axes, frame, grid, legend, surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
+import { axes, grid, legend, surface, surfaceChild } from '@retikz/standard-vanilla/presentation';
 import { shape } from '@retikz/standard-vanilla/shape';
 import { isBlockPart, mapBlockChildren, CodeEntitySchema } from '@retikz/standard/block';
 import type { FunctionBodyItem } from '@retikz/standard/block';
@@ -109,8 +109,6 @@ import {
 import {
   axesDefinition,
   AxesSchema,
-  frameDefinition,
-  FrameSchema,
   gridDefinition,
   GridSchema,
   legendDefinition,
@@ -251,7 +249,6 @@ type StandardKind =
   | 'sector'
   | 'grid'
   | 'axes'
-  | 'frame'
   | 'surface'
   | 'legend'
   | 'queue'
@@ -398,13 +395,6 @@ const convertStandardChild = (
       void _type;
 
       return axes(input);
-    }
-    case 'frame': {
-      const { namespace: _namespace, type: _type, ...input } = FrameSchema.parse(child);
-      void _namespace;
-      void _type;
-
-      return frame(input);
     }
     case 'legend': {
       const { namespace: _namespace, type: _type, title, content, ...input } = LegendSchema.parse(child);
@@ -775,7 +765,6 @@ const standardDefinitionByName = {
 
   gridDefinition,
   axesDefinition,
-  frameDefinition,
   treeDefinition,
   queueDefinition,
   stackDefinition,

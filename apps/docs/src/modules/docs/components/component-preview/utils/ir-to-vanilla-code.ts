@@ -348,7 +348,6 @@ const BLOCK_HELPERS = new Set<string>([
 const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [
   'grid',
   'axes',
-  'frame',
   'surface',
   'surfaceChild',
   ...BLOCK_HELPERS,
@@ -385,7 +384,6 @@ export type StandardPreviewDefinitionName =
   | 'sectorDefinition'
   | 'gridDefinition'
   | 'axesDefinition'
-  | 'frameDefinition'
   | 'queueDefinition'
   | 'treeDefinition'
   | 'stackDefinition'
@@ -420,7 +418,6 @@ const STANDARD_DEFINITION_BY_KIND: Readonly<Record<string, StandardPreviewDefini
   sector: 'sectorDefinition',
   grid: 'gridDefinition',
   axes: 'axesDefinition',
-  frame: 'frameDefinition',
   queue: 'queueDefinition',
   tree: 'treeDefinition',
   stack: 'stackDefinition',

@@ -389,11 +389,6 @@ export const librarySection: Array<Section> = [
             difficulty: 'beginner',
           },
           {
-            id: 'frame',
-            label: 'library.standardFrame',
-            difficulty: 'beginner',
-          },
-          {
             id: 'surface',
             label: 'library.standardSurface',
             difficulty: 'beginner',

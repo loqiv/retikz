@@ -3,7 +3,7 @@ title: presentation · 展示
 description: 为图补充参考线、坐标、分组边界和符号说明。
 ---
 
-展示组件为图补充参考、边界和说明：Grid 与 Axes 帮助读者判断位置，Frame 与 Surface 组织内容的外观，Legend 解释符号。根据图中缺少的信息选择组件，不必一次用齐。
+展示组件为图补充参考、边界和说明：Grid 与 Axes 帮助读者判断位置，Surface 组织内容的外观，Legend 解释符号。根据图中缺少的信息选择组件，不必一次用齐。
 
 ## 职责一览
 
@@ -11,7 +11,6 @@ description: 为图补充参考线、坐标、分组边界和符号说明。
 | -------------- | -------------------------------- | ---------------------- |
 | Grid · 网格    | 绘制规则参考线、主线与边框       | 需要观察间距或对齐     |
 | Axes · 坐标轴  | 绘制坐标轴、刻度与标签           | 需要读取位置或数值     |
-| Frame · 分组框 | 围合内容并附加标题、说明         | 需要表达一组内容的归属 |
 | Surface · 表面 | 根据内容范围添加背景、边框与留白 | 需要为已有内容添加外观 |
 | Legend · 图例  | 组合符号样本与说明               | 颜色或线型需要解释     |
 
@@ -21,9 +20,9 @@ description: 为图补充参考线、坐标、分组边界和符号说明。
 
 <ComponentPreview files="presentation-composition" mode="simple" />
 
-坐标轴是主体，较细的灰色网格只辅助读取位置。网格间距与轴范围可以独立设置；需要背景与边框时再加入 Surface，需要分组标题时选择 Frame，需要解释颜色或线型时添加 Legend。
+坐标轴是主体，较细的灰色网格只辅助读取位置。网格间距与轴范围可以独立设置；需要背景与边框时再加入 Surface，需要解释颜色或线型时添加 Legend。
 
-Axes 的 y 正向在视觉上向上，普通 Node 与 Path 仍使用屏幕坐标的 y 向下；Grid 不负责转换其它图元的坐标。Frame 只围合直接 Node，Surface 则装饰任意单个 child；这一内容边界决定二者的选择。
+Axes 的 y 正向在视觉上向上，普通 Node 与 Path 仍使用屏幕坐标的 y 向下；Grid 不负责转换其它图元的坐标。Surface 装饰任意单个 child，可与 Scope 或布局容器组合使用。
 
 ## 选择与边界
 
@@ -35,7 +34,6 @@ Axes 的 y 正向在视觉上向上，普通 Node 与 Path 仍使用屏幕坐标
   items={[
     { title: 'Grid · 网格', description: '绘制规则参考线、主线与边框', url: '/library/standard/presentation/grid' },
     { title: 'Axes · 坐标轴', description: '绘制坐标轴、刻度与标签', url: '/library/standard/presentation/axes' },
-    { title: 'Frame · 分组框', description: '围合内容并附加标题、说明', url: '/library/standard/presentation/frame' },
     {
       title: 'Surface · 表面',
       description: '根据内容范围添加背景、边框与留白',

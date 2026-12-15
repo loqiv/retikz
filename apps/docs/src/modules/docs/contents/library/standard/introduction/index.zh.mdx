@@ -24,13 +24,13 @@ Standard 将高频绘图对象沉淀为四组独立语义组件，编译时全�
 | 形状   | 已知中心、尺寸或角度，绘制独立轮廓 | `Circle`、`Ellipse`、`Rectangle`、`Polygon`、`Star`、`Arc`、`Sector` |
 | 结构块 | 组织带标题、分区与字段连线的卡片   | 基础 `Block` 家族及 8 种代码实体预设（`TypeBlock`、`ClassBlock` 等） |
 | 集合   | 展示顺序、键值、二维、进出或树结构 | `Array`、`Map`、`Matrix`、`Stack`、`Queue`、`Chain`、`Tree`          |
-| 展示   | 为已有图形补充参考线、外观与说明   | `Grid`、`Axes`、`Frame`、`Surface`、`Legend`                         |
+| 展示   | 为已有图形补充参考线、外观与说明   | `Grid`、`Axes`、`Surface`、`Legend`                                  |
 
 下面的 `Array` 用单元格表达顺序，其中一个单元格直接嵌入 `Map` 表达键值记录。作者只需声明嵌套关系，由各组件自行计算排布与边界。
 
 <ComponentPreview files="/library/standard/collection/array/array-composition" mode="simple" />
 
-同样，`Block` 允许直接给分区或字段指定 `id` 供外部连线，`Frame` 按内容节点边界自动围合外框，`Surface` 为任意子图叠加留白、背景与裁剪，形状组件（`Circle`、`Rectangle` 等）按几何参数直接生成轮廓。
+同样，`Block` 允许直接给分区或字段指定 `id` 供外部连线，`Surface` 为任意子图叠加留白、背景与裁剪，形状组件（`Circle`、`Rectangle` 等）按几何参数直接生成轮廓。
 
 ## 分层边界与能力选择
 

@@ -46,19 +46,6 @@ const pages = {
     vanilla: ['surface', 'InputSurface', 'surfaceChild', 'InputSurfaceChild', 'surfaceInputEmbedAdapter'],
     core: ['IRSurface', 'createSurface', 'surfaceDefinition', 'surfaceProvider'],
   },
-  Frame: {
-    react: ['Frame', 'FrameProps', 'FrameTitle', 'FrameTitleProps', 'FrameDescription', 'FrameDescriptionProps'],
-    vanilla: ['frame', 'InputFrame', 'frameTitle', 'frameDescription', 'frameInputEmbedAdapter'],
-    core: [
-      'InputFrameConfig',
-      'IRFrameTitle',
-      'IRFrameDescription',
-      'IRFrame',
-      'createFrame',
-      'frameDefinition',
-      'frameProvider',
-    ],
-  },
   Axes: {
     react: ['Axes', 'AxesProps'],
     vanilla: ['axes', 'axesInputEmbedAdapter'],
@@ -81,7 +68,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '通过组件产物 schema 校验的领域结果': 'Domain result validated by the component artifact schema',
   选择离散项列表或连续样本刻度的互斥内容分支: 'Select either discrete entries or a continuous sample with ticks',
   按作者顺序排列的样本与标签项: 'Samples and labels in authored order',
-  'Frame 正文使用 Core Node Source，保留可省略的位置': 'Frame body uses Core Node Source with optional positions',
   'Standard Legend 的 React Tier 2 无头 authoring 组件':
     'React Tier 2 headless authoring component for Standard Legend',
   'React Legend 的两个显式无头 authoring form': 'Two explicit headless React Legend authoring forms',
@@ -133,31 +119,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   'Surface 的公开 authoring 输入': 'Public Surface authoring input',
   '稀疏持久化 Standard Surface composite': 'Sparse persistent Standard Surface composite',
   '创建稀疏 Standard Surface composite': 'Create a sparse Standard Surface composite',
-  'FrameTitle、FrameDescription 与参与 body bounds 的 Core Node children':
-    'FrameTitle, FrameDescription, and Core Node children contributing to the body bounds',
-  'Frame 主标题接受的 JSON-safe Node authoring 字段': 'JSON-safe Node authoring fields for the Frame title',
-  'Frame 辅助说明接受的 JSON-safe Node authoring 字段': 'JSON-safe Node authoring fields for the Frame description',
-  '声明 Frame 的 Node-like 主标题，只能作为 Frame 的直接 child':
-    'Declare a Node-like Frame title as a direct Frame child',
-  '声明 Frame 的 Node-like 辅助说明，只能作为 Frame 的直接 child':
-    'Declare a Node-like Frame description as a direct Frame child',
-  'Vanilla Frame 输入可显式指定持久化 Scope id': 'Vanilla Frame input with an optional persistent Scope id',
-  '要持久化到 Frame IR 的显式身份': 'Explicit identity to persist in Frame IR',
-  '在根 Scene traversal 中归一化的 Frame body children': 'Frame body children normalized during root Scene traversal',
-  'React marker 提供、等待同次 traversal 归一化的 header 输入':
-    'Header input supplied by React markers and normalized in the same traversal',
-  '创建 JSON-safe 的 Frame 主标题输入': 'Create JSON-safe Frame title input',
-  '创建 JSON-safe 的 Frame 辅助说明输入': 'Create JSON-safe Frame description input',
-  '创建 Frame 时允许省略固定 discriminator 与 schema 默认字段的输入':
-    'Frame input allowing fixed discriminators and schema defaults to be omitted',
-  'Frame 主标题的持久化 Node-like 输入': 'Persistent Node-like input for a Frame title',
-  'Frame 辅助说明的持久化 Node-like 输入': 'Persistent Node-like input for a Frame description',
   '持久化的单个 Grid 方向线条配置': 'Persistent line configuration for one Grid direction',
-  '每个 header 只有一个来源，可独立选择稀疏配置或待归一化的 Node':
-    'Each header has a single source and can independently use sparse config or a Node to be normalized',
-  '创建 Frame 主标题时接受的输入': 'Input for creating a Frame title',
-  '创建 Frame 辅助说明时接受的输入': 'Input for creating a Frame description',
-  '创建稀疏持久化的 Standard Frame composite': 'Create a sparse persistent Standard Frame composite',
   产生该产物的最终编译位置定位符: 'Final compilation occurrence locator that produced this artifact',
   组件产出的领域数据: 'Domain payload emitted by the composite',
 };

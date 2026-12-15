@@ -1,11 +1,11 @@
 import { pathClipProvider } from '@retikz/extension';
 import { convertReactToInputScene, Node } from '@retikz/react';
-import { createSurface, frameProvider, surfaceProvider } from '@retikz/standard/presentation';
+import { createSurface, gridProvider, surfaceProvider } from '@retikz/standard/presentation';
 import { normalizeScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
 import type { SurfaceProps } from '../../src/presentation';
-import { Frame, Surface } from '../../src/presentation';
+import { Grid, Surface } from '../../src/presentation';
 
 /** 以 React 真实 authoring 路径归一化一个 Surface */
 const contribute = ({ children, ...props }: SurfaceProps) => {
@@ -44,22 +44,20 @@ describe('<Surface>', () => {
   it('按编写顺序保留 Surface 之后的嵌套 Tier-2 根和提供者', () => {
     const input = convertReactToInputScene(
       <Surface id="panel">
-        <Frame id="card">
-          <Node position={[0, 0]} text="A" />
-        </Frame>
+        <Grid id="card" bounds={{ start: [0, 0], end: [20, 20] }} line={{ spacing: 10 }} />
       </Surface>,
     );
     const result = normalizeScene(input);
 
     expect(result.ir.children).toHaveLength(1);
     expect(result.contributions).toHaveLength(1);
-    expect(result.contributions[0]?.roots).toEqual([surfaceProvider.key, frameProvider.key]);
-    expect(result.contributions[0]?.providers).toEqual([surfaceProvider, pathClipProvider, frameProvider]);
+    expect(result.contributions[0]?.roots).toEqual([surfaceProvider.key, gridProvider.key]);
+    expect(result.contributions[0]?.providers).toEqual([surfaceProvider, pathClipProvider, gridProvider]);
     expect(result.ir.children[0]).toMatchObject({
       namespace: 'standard',
       type: 'surface',
       id: 'panel',
-      child: { namespace: 'standard', type: 'frame', id: 'card' },
+      child: { namespace: 'standard', type: 'grid', id: 'card' },
     });
   });
 

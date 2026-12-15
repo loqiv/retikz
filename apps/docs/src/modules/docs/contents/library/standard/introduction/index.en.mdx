@@ -24,13 +24,13 @@ Standard organizes reusable drawing objects into four semantic families. Every c
 | Shapes       | Independent outlines from center, size, or angles    | `Circle`, `Ellipse`, `Rectangle`, `Polygon`, `Star`, `Arc`, `Sector` |
 | Blocks       | Addressable cards with headers, sections, and fields | Base `Block` family and 8 code entity presets (`TypeBlock`, etc.)    |
 | Collections  | Sequential, keyed, 2D, LIFO/FIFO, or tree structures | `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, `Tree`          |
-| Presentation | Reference lines, borders, backgrounds, and legends   | `Grid`, `Axes`, `Frame`, `Surface`, `Legend`                         |
+| Presentation | Reference lines, borders, backgrounds, and legends   | `Grid`, `Axes`, `Surface`, `Legend`                                  |
 
 This `Array` arranges sequential cells while embedding a `Map` inside one cell to represent a record. You declare the nesting relationship; each component computes its own layout and boundaries.
 
 <ComponentPreview files="/library/standard/collection/array/array-composition" mode="simple" />
 
-Likewise, `Block` exposes explicit `id` targets on sections and fields for external edges, `Frame` wraps content nodes automatically, `Surface` adds padding, appearance, and clipping around one child drawing, and shape components generate outlines directly from geometry parameters.
+Likewise, `Block` exposes explicit `id` targets on sections and fields for external edges, `Surface` adds padding, appearance, and clipping around one child drawing, and shape components generate outlines directly from geometry parameters.
 
 ## Layer boundaries and choosing the right tool
 

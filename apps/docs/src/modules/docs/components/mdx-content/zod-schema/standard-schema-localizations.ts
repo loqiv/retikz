@@ -38,22 +38,6 @@ const pageLocalizations = {
       'y.label': '轴名、样式化文字或 false',
     },
   },
-  FrameSchema: {
-    descriptions: {
-      namespace: 'Standard 复合组件命名空间',
-      type: '围合 Core Node 的语义分组类型',
-      id: '外层 Scope 的可选稳定身份',
-      localNamespace: '为子节点启用局部命名空间',
-      boundingShape: '外层 Scope 的合成引用边界',
-      border: '独立于根 Scope 级联的边框样式与圆角',
-      padding: '内容与标题区的整体边界到外框的间距',
-      gap: '相邻标题组成部分及标题区与内容区的间距',
-      headerDirection: '标题与说明的横向或纵向排列',
-      title: '内容区上方的可选主标题',
-      description: '内容区上方的可选辅助说明',
-      children: '贡献内容边界的非空直接 Core Node 列表',
-    },
-  },
   SurfaceSchema: {
     descriptions: {
       namespace: 'Standard 复合组件命名空间',
@@ -810,7 +794,7 @@ export const standardSchemaLocalizations: Record<
   LegendSchema: LegendSchemaZhLocalization,
   LegendArtifactSchema: LegendArtifactSchemaZhLocalization,
 };
-for (const name of ['AxesSchema', 'FrameSchema', 'SurfaceSchema']) {
+for (const name of ['AxesSchema', 'SurfaceSchema']) {
   standardSchemaLocalizations[name] = {
     descriptions: { ...scopeDescriptions, ...standardSchemaLocalizations[name].descriptions },
   };
@@ -836,33 +820,6 @@ standardSchemaLocalizations.SectorSchema = shapeLocalization(
 standardSchemaLocalizations.StarSchema = shapeLocalization(
   'id key meta animations zIndex cornerRadius rotate scale label arrow marks style namespace type center points outerRadius innerRadius innerRatio',
 );
-
-const frameHeaderDescriptions = {
-  key: '同级子项的协调身份',
-  id: '标题或说明节点的可选引用身份',
-  shape: '节点外形，可使用内置或已注册形状',
-  boundary: '路径连接此节点时使用的默认边界',
-  meta: '透传至 Scene 的 JSON 元数据',
-  animations: '节点动画轨道，不参与布局或跨作用域继承',
-  rotate: '绕节点中心旋转的角度，正值在视觉上顺时针',
-  cornerRadius: '矩形节点的圆角半径',
-  scale: '节点的均匀或分轴缩放',
-  label: '附着于节点边界的标签',
-  zIndex: '同级图元的绘制层级',
-  style: '节点视觉覆盖',
-  layout: '节点尺寸、间距与文字排布',
-  text: '作为标题或辅助说明呈现的必填节点文字',
-  paintOnly: '绘制此子树，但在布局测量中忽略它',
-  pointerEvents: '设为 none 可禁用该图元及其子树的指针命中；省略时保持正常命中',
-};
-standardSchemaLocalizations.FrameTitleSchema = { descriptions: frameHeaderDescriptions };
-standardSchemaLocalizations.FrameDescriptionSchema = { descriptions: frameHeaderDescriptions };
-standardSchemaLocalizations.FrameBorderSchema = {
-  descriptions: {
-    style: '独立的边框描边样式',
-    cornerRadius: '边框的非负圆角半径',
-  },
-};
 
 standardSchemaLocalizations.SurfaceSchema = {
   descriptions: {
@@ -904,8 +861,6 @@ const summaries: Record<string, string> = {
   StarSchema: '使用外顶点数量及内外半径描述星形',
   ArcSchema: '使用中心、半径与角度描述圆弧或椭圆弧',
   SectorSchema: '使用角度与内外半径描述扇形或环形扇区',
-  FrameTitleSchema: '无须显式位置的主标题节点输入',
-  FrameDescriptionSchema: '无须显式位置的辅助说明节点输入',
 };
 for (const [name, description] of Object.entries(summaries)) {
   standardSchemaLocalizations[name] = { ...standardSchemaLocalizations[name], description };

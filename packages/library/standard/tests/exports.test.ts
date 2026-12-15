@@ -7,11 +7,11 @@ import * as presentationExports from '../src/presentation';
 import {
   axesDefinition,
   createGrid,
-  frameDefinition,
   gridDefinition,
   LegendArtifactSchema,
   legendDefinition,
   LegendSchema,
+  surfaceDefinition,
 } from '../src/presentation';
 import * as shapeExports from '../src/shape';
 
@@ -24,7 +24,7 @@ describe('@retikz/standard 系列出口', () => {
 
   it('公开其家族条目中的演示复合组件', () => {
     expect(axesDefinition).toBe(presentationExports.axesDefinition);
-    expect(frameDefinition).toBe(presentationExports.frameDefinition);
+    expect(surfaceDefinition).toBe(presentationExports.surfaceDefinition);
     expect(gridDefinition).toBe(presentationExports.gridDefinition);
     expect(legendDefinition).toBe(presentationExports.legendDefinition);
     expect(legendDefinition.schema).toBe(LegendSchema);
