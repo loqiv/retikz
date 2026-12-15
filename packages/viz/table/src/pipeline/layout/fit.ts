@@ -2,10 +2,10 @@ import type { BoundsRect } from '@retikz/math';
 import { isFiniteBoundsRect } from '@retikz/math';
 
 import { RetikzTableError } from '../../error';
+import type { TableCellFit } from '../../schemas';
 import type { TableCellTranslation } from './cell';
 
-/** 单元格内容缩放计算支持的策略 */
-export type TableCellFit = 'none' | 'contain' | 'cover' | 'stretch';
+export type { TableCellFit };
 
 /** 重放根节点局部坐标系使用的非负轴向缩放比例 */
 export type TableCellFitScale = Readonly<{

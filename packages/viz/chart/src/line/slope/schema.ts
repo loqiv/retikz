@@ -4,8 +4,9 @@ import { MarkNodeLabelSchema, PathPropertiesSchema, PointPropertiesSchema } from
 import { array, boolean, literal, strictObject, tuple, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
+import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
-import { LineChartFamily, SlopeChartType } from '../constants';
+import { LineChartType } from '../constants';
 import { SlopeChartEncodingsSchema } from './encoding-schema';
 
 /** 坡度图端点的常量样式 */
@@ -68,7 +69,7 @@ export const SlopeMarkEncodingsSchema = strictObject({
 
 /** 一个坡度图语义组的作者声明 */
 export const SlopeChartMarkSchema = strictObject({
-  kind: literal(SlopeChartType),
+  kind: literal(LineChartType.Slope),
   override: boolean().optional(),
   encodings: SlopeMarkEncodingsSchema.optional(),
   properties: SlopeMarkPropertiesSchema.optional(),
@@ -76,7 +77,7 @@ export const SlopeChartMarkSchema = strictObject({
 
 /** 坡度图精确配方 */
 export const SlopeChartRecipeSchema = strictObject({
-  chartType: literal(SlopeChartType),
+  chartType: literal(LineChartType.Slope),
   encodings: SlopeChartEncodingsSchema,
   properties: SlopeChartPropertiesSchema.optional(),
   guides: ChartRecipeGuidesSchema.optional(),
@@ -92,7 +93,7 @@ export const SlopeChartRecipeSchema = strictObject({
 );
 
 /** 坡度图 Source IR */
-export const SlopeChartSchema = createChartSourceSchema(LineChartFamily, SlopeChartRecipeSchema).describe(
+export const SlopeChartSchema = createChartSourceSchema(ChartType.Line, SlopeChartRecipeSchema).describe(
   'Slope Chart Source IR',
 );
 

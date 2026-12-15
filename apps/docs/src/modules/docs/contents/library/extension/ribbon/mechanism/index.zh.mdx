@@ -86,7 +86,7 @@ Scene Output
 
 物化后的直线、贝塞尔曲线和圆弧由 <ApiSourceLink label="segmentsFromCommands" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={185}>`segmentsFromCommands`</ApiSourceLink> 转换为可求位置与单位切线的曲线段并累计总长 $L$。归一化位置 `offset` 始终表示沿整条路径走过的弧长比例（例如 `offset = 0.5` 位于半程，而非曲线参数中点）；直线与圆弧采用解析长度，贝塞尔曲线与椭圆弧复用 Math 的数值长度与距离反解模型（见 <ApiSourceLink label="sampleAtDistance" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={151}>`sampleAtDistance`</ApiSourceLink>）。
 
-基础采样数 $N$ 由 <ApiSourceLink label="resolveSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={128}>`resolveSampleCount`</ApiSourceLink> 决定：
+基础采样数 $N$ 由 <ApiSourceLink label="calculateSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={127}>`calculateSampleCount`</ApiSourceLink> 决定：
 
 - `fixed` 直接使用 `samples`（省略 `sampling` 时默认 64）
 - `adaptive` 根据总长 $L$ 和目标间距 `tolerance` 估算，并受 `maxSamples` 上限约束：

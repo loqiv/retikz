@@ -98,10 +98,13 @@ export type InputStep =
   | InputRectangleStep
   | InputSmoothStep;
 
+/** 作者侧端点箭头输入（支持完整配置或方向字符串简写） */
+export type InputPathArrow = IRPathArrow | '->' | '<-' | '<->';
+
 /** 具名路径构造函数的配置，必须选择一种步骤来源 */
 export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
   /** 端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头 */
-  arrow?: IRPathArrow | '->' | '<-' | '<->';
+  arrow?: InputPathArrow;
   /** 归一化时保留的作者元数据，不进入 Core IR */
   authoring?: unknown;
 } & RequireExactlyOne<{
@@ -115,7 +118,7 @@ export type PathOptions = Omit<IRPath, 'type' | 'children' | 'arrow'> & {
 export type InputPath = Pick<IRPath, 'type'> & PathOptions;
 
 /** 将方向简写转换为端点箭头对象，供 Kernel 与领域路径作者入口复用 */
-export const normalizePathArrow = (arrow: InputPath['arrow']): IRPathArrow | undefined =>
+export const normalizePathArrow = (arrow: InputPathArrow | undefined): IRPathArrow | undefined =>
   typeof arrow === 'string'
     ? {
         ...(arrow === '<-' || arrow === '<->' ? { start: {} } : {}),

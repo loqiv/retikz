@@ -12,13 +12,13 @@ import type {
  * 图例绑定的非位置通道名
  * @description 需为非空字符串；该通道是否存在以及是否产出图例描述符由通道注册表在编译阶段解析
  */
-export type LegendChannelValue = string;
+export type LegendChannelName = string;
 
 /**
  * 坐标轴绑定的坐标系定位维度名
  * @description 需为非空字符串；该维度是否受当前坐标系支持由 `CoordinateDefinition.roles` 校验
  */
-export type GuideDimensionValue = string;
+export type GuideDimensionName = string;
 
 /** 引导组件 IR，可为坐标轴或图例 */
 export type IRPlotGuide = ZodInfer<typeof GuideSchema>;

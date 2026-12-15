@@ -6,7 +6,7 @@ import { TableCellPayloadKind, TableValueCompareOperator, TableValuePredicateKin
 import { TableCellSourceKind } from '../../shared';
 
 /** 判断单元格原始标量值是否满足值谓词条件 */
-const matchesTableValuePredicate = (value: IRDataScalarValue, predicate: IRTableValuePredicate): boolean => {
+const doesTableValueMatchPredicate = (value: IRDataScalarValue, predicate: IRTableValuePredicate): boolean => {
   switch (predicate.kind) {
     case TableValuePredicateKind.Equal:
       return value === predicate.value;
@@ -50,7 +50,7 @@ const matchesTableValuePredicate = (value: IRDataScalarValue, predicate: IRTable
  * @param selector 单元格元数据与原始值选择条件
  * @returns 命中返回 `true`，否则返回 `false`
  */
-export const matchesTableCellSelector = (cell: SemanticTableCell, selector: IRTableCellSelector): boolean => {
+export const doesTableCellMatchSelector = (cell: SemanticTableCell, selector: IRTableCellSelector): boolean => {
   if (selector.value !== undefined && cell.payload.kind !== TableCellPayloadKind.Value) return false;
 
   const matches =
@@ -69,7 +69,7 @@ export const matchesTableCellSelector = (cell: SemanticTableCell, selector: IRTa
     (selector.payloadKinds === undefined || selector.payloadKinds.includes(cell.payload.kind)) &&
     (selector.value === undefined ||
       (cell.payload.kind === TableCellPayloadKind.Value &&
-        matchesTableValuePredicate(cell.payload.value, selector.value)));
+        doesTableValueMatchPredicate(cell.payload.value, selector.value)));
 
   return selector.negate === true ? !matches : matches;
 };

@@ -1,6 +1,5 @@
 import type { PathCommand } from '@retikz/core';
 import type { AffineMatrix } from '@retikz/math';
-import { applyAffine } from '@retikz/math';
 
 import { RetikzTexError, RetikzTexErrorCode } from '../error';
 
@@ -25,14 +24,18 @@ const tokenizePathData = (source: string): Array<string> => {
   let match: RegExpExecArray | null;
 
   while ((match = tokenPattern.exec(source)) !== null) {
-    const separator = source.slice(cursor, match.index);
-    if (!/^[\s,]*$/.test(separator)) throwMalformedPathError(`Malformed path d near: ${separator.trim()}`);
+    if (match.index > cursor) {
+      const separator = source.slice(cursor, match.index);
+      if (!/^[\s,]*$/.test(separator)) throwMalformedPathError(`Malformed path d near: ${separator.trim()}`);
+    }
     tokens.push(match[0]);
     cursor = tokenPattern.lastIndex;
   }
 
-  const trailing = source.slice(cursor);
-  if (!/^\s*$/.test(trailing)) throwMalformedPathError(`Malformed path d near: ${trailing.trim()}`);
+  if (cursor < source.length) {
+    const trailing = source.slice(cursor);
+    if (!/^\s*$/.test(trailing)) throwMalformedPathError(`Malformed path d near: ${trailing.trim()}`);
+  }
 
   return tokens;
 };
@@ -64,7 +67,8 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
 
   while (tokenIndex < tokens.length) {
     const token = tokens[tokenIndex];
-    if (/[a-zA-Z]/.test(token)) {
+    const firstCode = token.charCodeAt(0);
+    if ((firstCode >= 65 && firstCode <= 90) || (firstCode >= 97 && firstCode <= 122)) {
       currentCommand = token;
       tokenIndex++;
     } else if (currentCommand === '') {
@@ -72,9 +76,11 @@ export const parsePathD = (d: string): Array<SvgPathCommand> => {
     }
 
     const activeCommand = currentCommand;
-    const isRelative = activeCommand === activeCommand.toLowerCase();
+    const commandCode = activeCommand.charCodeAt(0);
+    const isRelative = commandCode >= 97 && commandCode <= 122;
+    const upperCommand = isRelative ? String.fromCharCode(commandCode - 32) : activeCommand;
 
-    switch (activeCommand.toUpperCase()) {
+    switch (upperCommand) {
       case 'M': {
         let x = readNumber();
         let y = readNumber();
@@ -223,10 +229,8 @@ export const transformSvgPathCommands = (
   matrix: AffineMatrix,
   pointMapper: PointMapper,
 ): Array<SvgPathCommand> => {
-  const mapPoint = (x: number, y: number): [number, number] => {
-    const [worldX, worldY] = applyAffine(matrix, [x, y]);
-    return pointMapper(worldX, worldY);
-  };
+  const [m0, m1, m2, m3, m4, m5] = matrix;
+  const mapPoint = (x: number, y: number): [number, number] => pointMapper(m0 * x + m2 * y + m4, m1 * x + m3 * y + m5);
 
   return commands.map(command => {
     switch (command.kind) {

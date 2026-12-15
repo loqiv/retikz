@@ -1,5 +1,5 @@
 import type { ClipDefinition, ClipRegistry, IRClip, SceneClipPath } from '@retikz/core';
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 /** 单次工作区内的裁剪降解结果及其复用依据 */
 type ClipCacheEntry = {
@@ -30,7 +30,7 @@ export const createWorkspaceClipRegistry = (registry: ClipRegistry): ClipRegistr
       entries.set(clip.definition, definitions);
     }
     const cached = definitions.get(key);
-    if (cached && jsonStructuralEquals(cached.params, clip.params)) {
+    if (cached && isJsonStructurallyEqual(cached.params, clip.params)) {
       return cached.path;
     }
     const path = registry.lower(clip);

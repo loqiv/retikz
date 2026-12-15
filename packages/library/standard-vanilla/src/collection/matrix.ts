@@ -1,12 +1,13 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRMatrix } from '@retikz/standard/collection';
 import { createMatrix, matrixProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardMatrixEmbedKind } from '../constants';
+import { STANDARD_MATRIX_EMBED_KIND } from '../constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, createCellCollector } from './cell';
+import { createCellCollector, resolveDataCellDependencies } from './cell';
 
 /**
  * 矩阵（Matrix）组件的 Vanilla 输入类型，沿用 `IRMatrix` 的全部配置并省略由适配器补齐的 `namespace` 与 `type`
@@ -50,31 +51,32 @@ export type InputMatrix = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
  * 当 `items` 分支缺少 `context.normalizeChildren` 或单元格绘制内容未恰好生成一个子节点时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix> = {
-  kind: standardMatrixEmbedKind,
+  kind: STANDARD_MATRIX_EMBED_KIND,
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createMatrix({ namespace: 'standard', type: 'matrix', ...props }),
+        node: createMatrix({ namespace: STANDARD_NAMESPACE, type: StandardType.Matrix, ...props }),
         providerDependencies: { roots: [matrixProvider.key], providers: [matrixProvider, pathClipProvider] },
       };
 
     if (props.data !== undefined)
       return {
-        node: createMatrix({ namespace: 'standard', type: 'matrix', ...props }),
-        providerDependencies: {
-          roots: [matrixProvider.key, ...dataCellDependencies.roots],
-          providers: [matrixProvider, ...dataCellDependencies.providers],
-        },
+        node: createMatrix({ namespace: STANDARD_NAMESPACE, type: StandardType.Matrix, ...props }),
+        providerDependencies: resolveDataCellDependencies(matrixProvider, props.dataExpand),
       };
 
     const { items, ...input } = props;
     const normalized = createCellCollector(context, matrixProvider);
+    const normalizedItems = items.map((row, r) =>
+      row.map((cell, c) => normalized.normalize(cell, () => ['items', r, c])),
+    );
+    normalized.flush();
     return {
       node: createMatrix({
-        namespace: 'standard',
-        type: 'matrix',
+        namespace: STANDARD_NAMESPACE,
+        type: StandardType.Matrix,
         ...input,
-        items: items.map((row, r) => row.map((cell, c) => normalized.normalize(cell, ['items', r, c]))),
+        items: normalizedItems,
       }),
       providerDependencies: normalized.providerDependencies,
       ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),

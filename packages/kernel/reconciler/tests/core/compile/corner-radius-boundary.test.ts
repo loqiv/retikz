@@ -22,7 +22,7 @@ const layoutSquare = (node: IRNode) => {
   const resolution = resolveNode(node, {
     nodeDistance: 24,
     rootFontSize: 16,
-    gatingOn: false,
+    isInlineMathEnabled: false,
     scopeDefaults: {},
     mode: 'light',
     shapeRegistry: BUILTIN_SHAPES,

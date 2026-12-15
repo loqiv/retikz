@@ -14,10 +14,10 @@ describe('中立轮廓几何', () => {
   it('直线接圆弧的圆角切点同时落在原轮廓与圆角圆上', () => {
     const segments: Array<ContourSegment> = [
       { kind: 'line', from: [0, -20], to: [0, -10] },
-      { kind: 'arc', center: [0, 0], radius: 10, startAngle: -90, endAngle: 0 },
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: -90, endAngleDeg: 0 },
     ];
     const fillet = solveContourFillets(segments, 1, false)![0];
-    expect(fillet.clampedToZero).toBe(false);
+    expect(fillet.isClampedToZero).toBe(false);
     expect(fillet.radius).toBeCloseTo(1);
     expect(fillet.tangentInPoint[0]).toBeCloseTo(0);
     expect(fillet.tangentInPoint[1]).toBeGreaterThanOrEqual(-20);
@@ -46,7 +46,7 @@ describe('中立轮廓几何', () => {
   it('开放轮廓保留首尾，不产生闭合圆角', () => {
     const segments = square.slice(0, 2);
     const fillets = solveContourFillets(segments, 2, false)!;
-    expect(fillets.at(-1)?.clampedToZero).toBe(true);
+    expect(fillets.at(-1)?.isClampedToZero).toBe(true);
     const commands = buildContourCommands(segments, fillets, false);
     expect(commands[0]).toEqual({ kind: 'move', to: [-10, -10] });
     expect(commands.at(-1)).toEqual({ kind: 'line', to: [10, 10] });
@@ -62,8 +62,8 @@ describe('中立轮廓几何', () => {
 
   it('弧弧倒角返回无解，零半径仍可构造原始轮廓', () => {
     const arcs: Array<ContourSegment> = [
-      { kind: 'arc', center: [0, 0], radius: 10, startAngle: 0, endAngle: 180 },
-      { kind: 'arc', center: [0, 0], radius: 10, startAngle: 180, endAngle: 360 },
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 180 },
+      { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 180, endAngleDeg: 360 },
     ];
     expect(solveContourFillets(arcs, 2)).toBeUndefined();
     expect(solveContourFillets(arcs, 0)).toEqual([]);
@@ -93,7 +93,7 @@ describe('solveContourFillets 大坐标相对容差（G6）', () => {
     const fillets = solveContourFillets(diamond, 4)!;
 
     expect(fillets.length).toBe(4);
-    expect(fillets.every(f => !f.clampedToZero)).toBe(true);
+    expect(fillets.every(f => !f.isClampedToZero)).toBe(true);
     expect(fillets.every(f => f.radius > 0)).toBe(true);
   });
 });
@@ -105,7 +105,7 @@ describe('solveContourFillets line-line：正方形倒角', () => {
     expect(fillets.length).toBe(4);
 
     for (const f of fillets) {
-      expect(f.clampedToZero).toBe(false);
+      expect(f.isClampedToZero).toBe(false);
       expect(f.radius).toBeCloseTo(4);
 
       // fillet 圆心到两切点距离 = r
@@ -146,7 +146,7 @@ describe('solveContourFillets 逐角夹紧（窄角 / 短边）', () => {
     const fillets = solveContourFillets(triangle, 100)!;
     expect(fillets).toHaveLength(3);
     for (const fillet of fillets) {
-      expect(fillet.clampedToZero).toBe(false);
+      expect(fillet.isClampedToZero).toBe(false);
       expect(fillet.radius).toBeGreaterThan(0);
       expect(fillet.radius).toBeLessThan(100);
     }
@@ -177,7 +177,7 @@ describe('solveContourFillets 逐角夹紧（窄角 / 短边）', () => {
     const fillets = solveContourFillets(rectSeg, 10)!; // 高仅 4 → r 夹到 ≤2
 
     for (const f of fillets) {
-      if (!f.clampedToZero) expect(f.radius).toBeLessThanOrEqual(2 + 1e-6);
+      if (!f.isClampedToZero) expect(f.radius).toBeLessThanOrEqual(2 + 1e-6);
     }
   });
 
@@ -186,7 +186,7 @@ describe('solveContourFillets 逐角夹紧（窄角 / 短边）', () => {
     const fillets = solveContourFillets(squareContour, 8)!;
 
     for (const f of fillets) {
-      expect(f.clampedToZero).toBe(false);
+      expect(f.isClampedToZero).toBe(false);
       expect(f.radius).toBeCloseTo(8);
     }
   });
@@ -198,7 +198,7 @@ describe('solveContourFillets line-arc：直边↔圆弧接缝', () => {
     // 构造 sector 风格：line(径向) → arc(外弧)。用闭合四段简化为可解。
     const segs: Array<ContourSegment> = [
       { kind: 'line', from: [0, 0], to: [20, 0] }, // 沿 +x
-      { kind: 'arc', center: [0, 0], radius: 20, startAngle: 0, endAngle: 90 }, // CW 外弧 +x→+y
+      { kind: 'arc', center: [0, 0], radius: 20, startAngleDeg: 0, endAngleDeg: 90 }, // CW 外弧 +x→+y
       { kind: 'line', from: [0, 20], to: [0, 0] }, // 沿 -y 回原点
     ];
     const fillets = solveContourFillets(segs, 5)!;
@@ -208,7 +208,7 @@ describe('solveContourFillets line-arc：直边↔圆弧接缝', () => {
     // 接缝 0：line[0]→arc[1]，接缝点 [20,0]
     const seam0 = fillets[0];
 
-    expect(seam0.clampedToZero).toBe(false);
+    expect(seam0.isClampedToZero).toBe(false);
     expect(seam0.radius).toBeCloseTo(5);
 
     // line 上切点 y=0、x<20；arc 上切点在半径 20 圆周上
@@ -250,7 +250,7 @@ describe('solveContourFillets 凹角', () => {
     // 凹角接缝 = segment[3]([0,10]->[0,0]) 终点 [0,0] 接 segment[4]([0,0]->[-10,0])
     const concave = fillets[3];
 
-    expect(concave.clampedToZero).toBe(false);
+    expect(concave.isClampedToZero).toBe(false);
 
     // 凹角（reflex）fillet 圆心在「凸侧 / 轮廓外」，弧嵌入凹槽；sweep 与凸角相反。
     const convex = fillets[0]; // [10,-10] 凸角
@@ -307,10 +307,10 @@ describe('buildContourCommands passthrough（r=0 / 省略 / 负）', () => {
 describe('intersectContourRay', () => {
   it('整圆弧在非起点方向仍可命中', () => {
     const hit = intersectContourRay(
-      [{ kind: 'arc', center: [0, 0], radius: 10, startAngle: 0, endAngle: 360 }],
+      [{ kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 360 }],
       [0, 0],
       [0, -20],
-      solveContourFillets([{ kind: 'arc', center: [0, 0], radius: 10, startAngle: 0, endAngle: 360 }], undefined),
+      solveContourFillets([{ kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 360 }], undefined),
     );
 
     expect(hit).toBeDefined();
@@ -320,11 +320,11 @@ describe('intersectContourRay', () => {
 
   it('巨大弧角度不会在 sweep 对齐时挂死', () => {
     const hit = intersectContourRay(
-      [{ kind: 'arc', center: [0, 0], radius: 10, startAngle: 1e308, endAngle: 1e308 + 720 }],
+      [{ kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 1e308, endAngleDeg: 1e308 + 720 }],
       [0, 0],
       [20, 0],
       solveContourFillets(
-        [{ kind: 'arc', center: [0, 0], radius: 10, startAngle: 1e308, endAngle: 1e308 + 720 }],
+        [{ kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 1e308, endAngleDeg: 1e308 + 720 }],
         undefined,
       ),
     );
@@ -374,7 +374,7 @@ describe('intersectContourRay', () => {
   it('命中 fillet 弧落在弧上（line-arc 轮廓）', () => {
     const segs: Array<ContourSegment> = [
       { kind: 'line', from: [0, 0], to: [20, 0] },
-      { kind: 'arc', center: [0, 0], radius: 20, startAngle: 0, endAngle: 90 },
+      { kind: 'arc', center: [0, 0], radius: 20, startAngleDeg: 0, endAngleDeg: 90 },
       { kind: 'line', from: [0, 20], to: [0, 0] },
     ];
 

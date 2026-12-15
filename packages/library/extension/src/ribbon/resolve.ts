@@ -2,12 +2,12 @@ import type { JsonObject } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../errors';
-import type { RibbonPathSchema as CompleteRibbonPathSchema } from './path-schema';
+import type { RibbonPathSchema } from './path-schema';
 import type { RibbonWidthProfileDefinition } from './profile-contract';
 import type { RibbonEndpointSchema, RibbonPathOptionsSchema, RibbonSamplingSchema, RibbonWidthSchema } from './schema';
 
 /** 经 `RibbonPathSchema` 校验并补齐默认值后的完整流带路径类型，供编译阶段使用 */
-export type CanonicalRibbonPath = ZodInfer<typeof CompleteRibbonPathSchema>;
+export type CanonicalRibbonPath = ZodInfer<typeof RibbonPathSchema>;
 
 /** 经 `RibbonEndpointSchema` 校验并补齐默认值后的流带端点配置类型 */
 export type CanonicalRibbonEndpoint = ZodInfer<typeof RibbonEndpointSchema>;

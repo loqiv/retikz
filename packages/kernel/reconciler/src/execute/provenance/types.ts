@@ -33,7 +33,7 @@ export type CompileProvenanceOwner = Readonly<{
   /** 同层输入出现位置，根为 0 */
   index: number;
   /** 是否来自编译生成内容 */
-  generated: boolean;
+  isGenerated: boolean;
   /** 该实体直接产生的最终图元记录 */
   emissions: ReadonlyArray<CompileProvenanceEmission>;
 }>;

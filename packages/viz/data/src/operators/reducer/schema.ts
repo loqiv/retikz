@@ -6,7 +6,7 @@ import {
   NonNegativeNumberSchema,
   NormalizedFractionSchema,
 } from '@retikz/foundation';
-import type { infer as ZodInfer, RefinementCtx } from 'zod';
+import type { infer as ZodInfer } from 'zod';
 import { array, discriminatedUnion, literal, looseObject, strictObject, union } from 'zod';
 
 /** 内置统计 reducer operation kind 关键字 */
@@ -31,19 +31,11 @@ export const BuiltinReducerOperationKind = {
   QuantileBand: 'quantile-band',
 } as const;
 
-/** 统计 reducer operation 保留 kind 集合；供 external 开放配置排除内置判别串 */
-const RESERVED_REDUCER_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinReducerOperationKind));
-
 /** 内置统计 reducer operation kind 取值 */
 export type BuiltinReducerOperationKind = ValueOf<typeof BuiltinReducerOperationKind>;
 
-/** reducer 输出字段及其在 operation 内的 schema path */
-type ReducerOutputField = {
-  /** 输出字段名 */
-  field: string;
-  /** 字段名在 reducer operation 内的路径 */
-  path: Array<string | number>;
-};
+/** 统计 reducer operation 保留 kind 集合；供 external 开放配置排除内置判别串 */
+const RESERVED_REDUCER_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinReducerOperationKind));
 
 /** 把 unknown 值收窄为可读取字段的普通对象 */
 const recordOf = (value: unknown): Record<string, unknown> | undefined =>
@@ -104,12 +96,6 @@ export const reducerOutputFieldsOf = (operation: unknown): Array<ReducerOutputFi
   return fields;
 };
 
-/** count reducer operation schema；只输出组内行数，不读取字段 */
-const CountReducerOperationSchema = strictObject({
-  kind: literal(BuiltinReducerOperationKind.Count).describe('Discriminator: count reducer'),
-  as: NonBlankStringSchema.describe('Output field'),
-}).describe('Count reducer operation');
-
 /** 创建一个按字段读取数值的 reducer operation schema */
 const createFieldReducerOperationSchema = <TKind extends string>(kind: TKind) =>
   strictObject({
@@ -117,6 +103,12 @@ const createFieldReducerOperationSchema = <TKind extends string>(kind: TKind) =>
     field: NonBlankStringSchema.describe('Numeric source field'),
     as: NonBlankStringSchema.describe('Output field'),
   }).describe('Field reducer operation');
+
+/** count reducer operation schema；只输出组内行数，不读取字段 */
+const CountReducerOperationSchema = strictObject({
+  kind: literal(BuiltinReducerOperationKind.Count).describe('Discriminator: count reducer'),
+  as: NonBlankStringSchema.describe('Output field'),
+}).describe('Count reducer operation');
 
 /** extent reducer 输出字段映射；最小值和最大值字段名不得相同 */
 const ExtentReducerOutputsSchema = strictObject({
@@ -163,7 +155,8 @@ export const QuantileBandWhiskerSchema = discriminatedUnion('kind', [
   'How to compute whisker endpoints. To emit them as columns, name the two outputs in outputs.whiskerMin and outputs.whiskerMax.',
 );
 
-const QuantileBandOutputsBaseSchema = strictObject({
+/** quantile-band reducer 输出字段映射 schema；所有输出字段名必须唯一 */
+export const QuantileBandOutputsSchema = strictObject({
   lower: NonBlankStringSchema.describe('Lower boundary output field'),
   upper: NonBlankStringSchema.describe('Upper boundary output field'),
   points: array(QuantileBandPointOutputSchema).min(1).optional().describe('Additional quantile point outputs'),
@@ -175,50 +168,41 @@ const QuantileBandOutputsBaseSchema = strictObject({
   min: NonBlankStringSchema.optional().describe('Minimum output field'),
   max: NonBlankStringSchema.optional().describe('Maximum output field'),
   count: NonBlankStringSchema.optional().describe('Count output field'),
-});
+})
+  .superRefine((outputs, ctx) => {
+    const seen = new Set<string>();
 
-/** 按输出声明顺序检查分位带字段名冲突 */
-const refineQuantileBandOutputs = (
-  outputs: ZodInfer<typeof QuantileBandOutputsBaseSchema>,
-  ctx: RefinementCtx,
-): void => {
-  const seen = new Set<string>();
+    const addField = (field: string, path: Array<string | number>): void => {
+      if (seen.has(field)) {
+        ctx.addIssue({
+          code: 'custom',
+          path,
+          message: `duplicate quantile-band output field "${field}"`,
+        });
+      }
 
-  const addField = (field: string, path: Array<string | number>): void => {
-    if (seen.has(field)) {
-      ctx.addIssue({
-        code: 'custom',
-        path,
-        message: `duplicate quantile-band output field "${field}"`,
-      });
+      seen.add(field);
+    };
+
+    addField(outputs.lower, ['lower']);
+    addField(outputs.upper, ['upper']);
+    outputs.points?.forEach((point, index) => addField(point.as, ['points', index, 'as']));
+
+    for (const key of [
+      'spread',
+      'lowerFence',
+      'upperFence',
+      'whiskerMin',
+      'whiskerMax',
+      'min',
+      'max',
+      'count',
+    ] as const) {
+      const field = outputs[key];
+      if (field !== undefined) addField(field, [key]);
     }
-
-    seen.add(field);
-  };
-
-  addField(outputs.lower, ['lower']);
-  addField(outputs.upper, ['upper']);
-  outputs.points?.forEach((point, index) => addField(point.as, ['points', index, 'as']));
-
-  for (const key of [
-    'spread',
-    'lowerFence',
-    'upperFence',
-    'whiskerMin',
-    'whiskerMax',
-    'min',
-    'max',
-    'count',
-  ] as const) {
-    const field = outputs[key];
-    if (field !== undefined) addField(field, [key]);
-  }
-};
-
-/** quantile-band reducer 输出字段映射 schema；所有输出字段名必须唯一 */
-export const QuantileBandOutputsSchema = QuantileBandOutputsBaseSchema.superRefine(refineQuantileBandOutputs).describe(
-  'Quantile-band output field mapping',
-);
+  })
+  .describe('Quantile-band output field mapping');
 
 /** quantile-band reducer operation schema；用于一次计算区间、分位点、spread 与 whisker 派生字段 */
 export const QuantileBandReducerOperationSchema = strictObject({
@@ -313,6 +297,14 @@ export const ReducerMetricsSchema = array(ReducerOperationSchema)
     }
   })
   .describe('Reducer metrics with unique output fields');
+
+/** reducer 输出字段及其在 operation 内的 schema path */
+type ReducerOutputField = {
+  /** 输出字段名 */
+  field: string;
+  /** 字段名在 reducer operation 内的路径 */
+  path: Array<string | number>;
+};
 
 /** reducer operation（统计规约子算子） */
 export type IRDataReducerOperation = ZodInfer<typeof ReducerOperationSchema>;

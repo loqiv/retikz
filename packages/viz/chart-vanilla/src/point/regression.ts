@@ -1,5 +1,6 @@
+import { CHART_NAMESPACE, ChartType } from '@retikz/chart';
 import type { IRRegressionChart } from '@retikz/chart/point';
-import { createRegressionChartProviderContribution } from '@retikz/chart/point';
+import { createRegressionChartProviderContribution, PointChartType } from '@retikz/chart/point';
 import type { InputEmbed } from '@retikz/vanilla';
 
 import type { InputChartCommon, InputTypedChart } from '../_authoring';
@@ -23,11 +24,11 @@ export type RegressionChartOptions = InputChartCommon<IRRegressionChart> &
  * @returns 归一化后的回归图 Source IR
  */
 export const normalizeRegressionChart = (input: InputRegressionChart): IRRegressionChart =>
-  chartSourceOf(input, 'point', 'regression', normalizeChartPartitionEncodings(input.encodings));
+  chartSourceOf(input, ChartType.Point, PointChartType.Regression, normalizeChartPartitionEncodings(input.encodings));
 
 /** 回归图的同步 `InputEmbed` 适配器 */
 export const regressionChartInputEmbedAdapter = createChartInputEmbedAdapter<RegressionChartOptions>(
-  'chart.regression',
+  `${CHART_NAMESPACE}.${PointChartType.Regression}`,
   normalizeRegressionChart,
   createRegressionChartProviderContribution,
 );

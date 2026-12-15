@@ -25,7 +25,7 @@ export const createPreviewControlContract = (lang: Lang) => {
   return {
     controls,
     canonicalValues: { width: 460, factor: 1, gap: 12, padding: 12 },
-    relatedApis: ['GridLayout.columns', 'GridLayout.size', 'GridLayout.columnGap', 'GridLayout.padding'],
+    relatedApis: ['GridLayout.columns', 'GridLayout.size', 'GridLayout.gap', 'GridLayout.padding'],
   } satisfies PreviewControlContract;
 };
 

@@ -35,14 +35,14 @@ export const NumericNormalizePreview: FC<NumericNormalizePreviewProps> = props =
       context={groupFieldsOf(values.group).join(' + ') || i18n.global}
       emptyLabel={i18n.empty}
       source={{
-        dataRef: 'numeric-normalize-source',
+        dataReference: 'numeric-normalize-source',
         rows,
         columns: columnsOf(sourceFields),
         caption: i18n.source,
         highlight: { columnIds: ['value'], rowIndices: rows.map((_, index) => index + 1) },
       }}
       result={{
-        dataRef: 'numeric-normalize-result',
+        dataReference: 'numeric-normalize-result',
         rows: result,
         columns: columnsOf(resultFields),
         caption: i18n.result,

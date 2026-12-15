@@ -6,7 +6,7 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { CompileNamespaceKey } from '../provenance';
 
 /** 同一 namespace frame 内重复 id 的诊断载荷 */
-export type DuplicateRegisterInfo = {
+export type DuplicateRegistration = {
   /** 同 frame 内重复出现的 id */
   id: string;
   /** 当前 frame 在栈中的深度（0 = 根 frame；每层 pushFrame 自增 1） */
@@ -26,11 +26,11 @@ const duplicateWarningContext = Symbol('duplicateWarningContext');
 /** 保留分组信息的内部重名诊断 */
 type DuplicateCompileWarning = CompileWarning & {
   [compileWarningOccurrence]?: CompileOccurrenceLocator;
-  [duplicateWarningContext]?: Pick<DuplicateRegisterInfo, 'namespace' | 'id'>;
+  [duplicateWarningContext]?: Pick<DuplicateRegistration, 'namespace' | 'id'>;
 };
 
 /** 格式化重复 id warning */
-export const createDuplicateWarning = (info: DuplicateRegisterInfo): CompileWarning => {
+export const createDuplicateWarning = (info: DuplicateRegistration): CompileWarning => {
   const frameNote =
     info.frameDepth === 0
       ? 'frame depth: 0 (root namespace)'

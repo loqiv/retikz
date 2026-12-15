@@ -3,7 +3,7 @@ import type { AssertEqual } from '@retikz/foundation';
 import type { IRGraphRelationRouteStep } from '@retikz/graph';
 import type { EntityOptions, GroupOptions, RelationOptions } from '@retikz/graph-vanilla';
 import type { LayoutProps } from '@retikz/react';
-import { convertReactToInputScene, isEmbeddableMarked, Node, Path, Step, Text } from '@retikz/react';
+import { convertReactToInputScene, isEmbeddableMarked, mapReactItemKey, Node, Path, Step, Text } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
 import type { InputChild } from '@retikz/vanilla';
 import { normalizePath } from '@retikz/vanilla';
@@ -97,12 +97,6 @@ export const graphLayoutHostPropsOf = (props: GraphLayoutHostProps): GraphLayout
   return output;
 };
 
-/** 收集 Graph JSX 子元素后的 Vanilla 输入列表 */
-type GraphChildCollection = Readonly<{
-  /** 按声明顺序收集得到的 Vanilla 子元素输入 */
-  children: ReadonlyArray<InputChild>;
-}>;
-
 /** 递归展开 `Fragment` 并忽略空值与布尔值，逐一访问实际子节点 */
 const visitTransparentChildren = (children: ReactNode, visit: (child: ReactNode) => void): void => {
   Children.forEach(children, child => {
@@ -182,8 +176,22 @@ const collectEntityTextNodes = (children: ReactNode): Array<ReactNode> => {
 };
 
 /** 复用 Core React `<Node>` 的文本收集逻辑，将 `<Entity>` 子节点转换为 `IRTextBlock` */
-const entityTextOf = (children: ReactNode, embedIdPrefix: string): IRTextBlock | undefined => {
+const convertEntityText = (children: ReactNode, embedIdPrefix: string): IRTextBlock | undefined => {
   const textNodes = collectEntityTextNodes(children);
+  if (textNodes.length === 0) return undefined;
+
+  let allPrimitive = true;
+  let plainText = '';
+  for (const node of textNodes) {
+    if (typeof node === 'string' || typeof node === 'number') {
+      plainText += node;
+    } else {
+      allPrimitive = false;
+      break;
+    }
+  }
+  if (allPrimitive && !plainText.includes('\n') && !plainText.includes('\r')) return plainText;
+
   const input = convertReactToInputScene(createElement(Node, { position: [0, 0] }, textNodes), {
     embedIdPrefix,
   });
@@ -207,8 +215,8 @@ const entityTextOf = (children: ReactNode, embedIdPrefix: string): IRTextBlock |
  * @throws {RetikzGraphReactError} 子节点非合法文本时抛出 `GRAPH_REACT_ENTITY_CHILD_INVALID`；同时传入 `text` 与 JSX 文本子节点时抛出 `GRAPH_REACT_ENTITY_INPUT_INVALID`
  */
 export const collectEntityInput = (props: EntityProps, embedIdPrefix: string): EntityOptions => {
-  const { children, text, ...input } = props;
-  const authoredText = children === undefined ? undefined : entityTextOf(children, embedIdPrefix);
+  const { children, text, ...input } = mapReactItemKey(props);
+  const authoredText = children === undefined ? undefined : convertEntityText(children, embedIdPrefix);
   if (authoredText !== undefined && text !== undefined) {
     throw new RetikzGraphReactError({
       code: RetikzGraphReactErrorCode.EntityInputInvalid,
@@ -254,8 +262,12 @@ const collectRelationStepNodes = (children: ReactNode): Array<ReactNode> => {
 };
 
 /** 复用 Core React `<Path>` 与 Vanilla 归一化逻辑，将 `<Step>` 子节点转换为关系 `route` 步骤序列 */
-const relationRouteOf = (children: ReactNode, embedIdPrefix: string): Array<IRGraphRelationRouteStep> | undefined => {
+const convertRelationRoute = (
+  children: ReactNode,
+  embedIdPrefix: string,
+): Array<IRGraphRelationRouteStep> | undefined => {
   const stepNodes = collectRelationStepNodes(children);
+  if (stepNodes.length === 0) return undefined;
   const input = convertReactToInputScene(createElement(Path, null, stepNodes), { embedIdPrefix });
   const child = input.children.at(0);
   if (child === undefined || 'namespace' in child || child.type !== 'path') {
@@ -288,8 +300,8 @@ const relationRouteOf = (children: ReactNode, embedIdPrefix: string): Array<IRGr
  * @throws {RetikzGraphReactError} 子节点非 `<Step>`、步骤内携带标签或与 `route`/`way` 混用时抛出 `GRAPH_REACT_RELATION_INPUT_INVALID`
  */
 export const collectRelationInput = (props: RelationProps, embedIdPrefix: string): RelationOptions => {
-  const { children, route, way, ...input } = props;
-  const authoredRoute = children === undefined ? undefined : relationRouteOf(children, embedIdPrefix);
+  const { children, route, way, ...input } = mapReactItemKey(props);
+  const authoredRoute = children === undefined ? undefined : convertRelationRoute(children, embedIdPrefix);
   if (authoredRoute !== undefined && (route !== undefined || way !== undefined)) {
     throw new RetikzGraphReactError({
       code: RetikzGraphReactErrorCode.RelationInputInvalid,
@@ -314,29 +326,25 @@ export const collectRelationInput = (props: RelationProps, embedIdPrefix: string
  * 复用 `@retikz/react` 通用收集器遍历 Graph 或 Group 下的混合 JSX 子元素
  * @param children React 子元素树
  * @param embedIdPrefix 为嵌套嵌入节点分配的标识前缀
- * @returns 包含有序 Vanilla 子元素列表的收集结果
+ * @returns 按声明顺序收集得到的 Vanilla 子元素列表
  */
-export const collectGraphChildren = (children: ReactNode, embedIdPrefix: string): GraphChildCollection => {
-  const input = convertReactToInputScene(children, { embedIdPrefix });
-  return {
-    children: input.children,
-  };
-};
+export const collectGraphChildren = (children: ReactNode, embedIdPrefix: string): ReadonlyArray<InputChild> =>
+  children === undefined || children === null || typeof children === 'boolean'
+    ? []
+    : convertReactToInputScene(children, { embedIdPrefix }).children;
 
 /**
  * 将 `<Group>` 的 JSX 属性与子节点收集为 Vanilla `GroupOptions`
  * @param props `<Group>` 组件属性
  * @param embedIdPrefix 为嵌套嵌入节点分配的标识前缀
- * @returns 包含组装后 `GroupOptions` 的包装对象
+ * @returns 组装后的 Vanilla `GroupOptions` 对象
  */
-export const collectGroupInput = (props: GroupProps, embedIdPrefix: string): Readonly<{ input: GroupOptions }> => {
-  const { children, ...input } = props;
+export const collectGroupInput = (props: GroupProps, embedIdPrefix: string): GroupOptions => {
+  const { children, ...input } = mapReactItemKey(props);
   const collected = collectGraphChildren(children, embedIdPrefix);
 
   return {
-    input: {
-      ...input,
-      ...(collected.children.length === 0 ? {} : { children: collected.children }),
-    },
+    ...input,
+    ...(collected.length === 0 ? {} : { children: collected }),
   };
 };

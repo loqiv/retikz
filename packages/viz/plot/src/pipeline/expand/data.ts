@@ -1,12 +1,12 @@
-import type { ScaleDefinition } from '@retikz/data';
 import type {
   AnyTransformDefinition,
   ApplyTransformsOptions,
-  FieldMeasurementTypeMap,
+  DataRecord,
   DataView,
   ExternalDatasets,
-  DataRecord,
+  FieldMeasurementTypeMap,
   IRDataExecution,
+  ScaleDefinition,
   TransformContext,
 } from '@retikz/data';
 import {
@@ -18,7 +18,7 @@ import {
   createDataView,
   DEFAULT_TRANSFORM_CONTEXT,
   resolveDataRows,
-  resolveFieldPath,
+  readFieldPath,
   resolveFieldTypes,
   resolveFormatRegistry,
   resolveRowSelectorRegistry,
@@ -219,12 +219,12 @@ export const prepareRows = (
       positionFields.has(field) &&
       !spec.data.model?.some(declaration => declaration.name === field) &&
       !parsers.has(field) &&
-      !ingested.some(row => Object.hasOwn(row, field) || resolveFieldPath(row, field) !== undefined)
+      !ingested.some(row => Object.hasOwn(row, field) || readFieldPath(row, field) !== undefined)
     ) {
       throw new RetikzPlotError(`Plot references source field "${field}" absent from dataset "${spec.data.reference}"`);
     }
     const hasUsableObservation = normalized.some(row => {
-      const value = resolveFieldPath(row, field);
+      const value = readFieldPath(row, field);
       return typeof value === 'number' ? Number.isFinite(value) : value !== undefined && value !== null;
     });
     if (hasUsableObservation) fieldTypeEvidence.add(field);
@@ -251,7 +251,7 @@ export const prepareRows = (
 };
 
 /** 选择指定数据作用域的稀疏执行策略，保留 Data 执行器默认值及声明级覆盖 */
-export const resolvePlotDataExecution = (
+export const getPlotDataExecution = (
   execution: IRPlotDataExecution | undefined,
   scope: 'root' | 'marks',
 ): IRDataExecution | undefined => (execution !== undefined && 'root' in execution ? execution[scope] : execution);

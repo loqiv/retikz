@@ -21,7 +21,7 @@ export const distributionCases: Array<LayoutCase<input<typeof FlexLayoutSchema>>
     task: `为一组可换行标签显式设置横向正序、正常换行。每行里的项目${distributionIntent[main]}；多行在交叉轴上${distributionIntent[lines]}。各项默认${alignmentIntent[items]}，唯一示例标签（原点文字 A）单独${alignmentIntent[self]}。即使与默认值相同也写出要求的策略。`,
     expected: {
       namespace: 'layout',
-      type: 'flexLayout',
+      type: 'flex',
       direction: 'row',
       wrap: 'wrap',
       justifyContent: main,

@@ -13,6 +13,9 @@ export const TableVisualChannel = {
   ContentColor: 'contentColor',
 } as const;
 
+/** 单元格视觉编码颜色通道 */
+export type TableVisualChannel = ValueOf<typeof TableVisualChannel>;
+
 /** 内置单元格视觉比例尺名称枚举 */
 export const BuiltinTableCellVisualScale = {
   /** 离散分类颜色映射 */
@@ -23,8 +26,8 @@ export const BuiltinTableCellVisualScale = {
   ThresholdColor: 'threshold-color',
 } as const;
 
-/** 单元格视觉编码颜色通道 */
-export type TableVisualChannel = ValueOf<typeof TableVisualChannel>;
+/** 内置单元格视觉比例尺名称取值 */
+export type BuiltinTableCellVisualScale = ValueOf<typeof BuiltinTableCellVisualScale>;
 
 /** 校验内置与自定义注册的单元格视觉比例尺名称 */
 export const TableCellVisualScaleNameSchema = createOpenStringSchema(BuiltinTableCellVisualScale).describe(
@@ -32,7 +35,7 @@ export const TableCellVisualScaleNameSchema = createOpenStringSchema(BuiltinTabl
 );
 
 /** 校验表格视觉比例尺的注册名称与选项引用 */
-export const TableVisualScaleRefSchema = strictObject({
+export const TableVisualScaleReferenceSchema = strictObject({
   name: TableCellVisualScaleNameSchema,
   options: JsonObjectSchema.optional().describe('JSON-safe options parsed by the selected visual scale definition.'),
 }).describe('Reference to a registered Table Cell visual scale definition.');
@@ -42,7 +45,7 @@ export const TableCellVisualEncodingSchema = strictObject({
   id: NonBlankStringSchema.describe('Stable visual encoding id unique within one Table.'),
   selector: TableCellSelectorSchema.describe('Value Cell candidates selected from the canonical Table model.'),
   channel: zodEnum(TableVisualChannel).describe('Single Cell appearance color channel owned by this encoding.'),
-  scale: TableVisualScaleRefSchema.describe('Visual scale used to map selected raw scalar values to colors.'),
+  scale: TableVisualScaleReferenceSchema.describe('Visual scale used to map selected raw scalar values to colors.'),
   legend: union([
     literal(false),
     strictObject({
@@ -54,7 +57,7 @@ export const TableCellVisualEncodingSchema = strictObject({
 }).describe('Ordered Table Cell visual encoding over canonical raw scalar values.');
 
 /** 表格视觉比例尺引用 IR */
-export type IRTableVisualScaleRef = ZodInfer<typeof TableVisualScaleRefSchema>;
+export type IRTableVisualScaleReference = ZodInfer<typeof TableVisualScaleReferenceSchema>;
 
 /** 单元格视觉编码声明 IR */
 export type IRTableCellVisualEncoding = ZodInfer<typeof TableCellVisualEncodingSchema>;

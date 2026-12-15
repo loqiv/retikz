@@ -163,7 +163,7 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
     irPath: context.irPath,
   });
   const boundary = resolveNodeBoundary(node.boundary, {
-    visualDef: shape.definition,
+    visualDefinition: shape.definition,
     visualParams: shape.params,
     shapeRegistry: context.shapeRegistry,
     boundaryRegistry: context.boundaryRegistry,

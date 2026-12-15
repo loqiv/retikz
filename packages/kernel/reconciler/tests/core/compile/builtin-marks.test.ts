@@ -15,7 +15,7 @@ describe('内置路径标记', () => {
     const baseline = compileTestResult(pathIr(steps)).scene;
     const scene = compileTestResult(
       pathIr(steps, {
-        marks: [{ pos: 0.5, shape, rotate: 30, scale: 2, stroke: 'red', fill: 'blue', strokeWidth: 2 }],
+        marks: [{ position: 0.5, shape, rotate: 30, scale: 2, stroke: 'red', fill: 'blue', strokeWidth: 2 }],
       }),
     ).scene;
     const primitives = flattenPrims(scene.primitives);
@@ -50,8 +50,8 @@ describe('内置路径标记', () => {
       pathIr(steps, {
         style: { stroke: '#123456' },
         marks: [
-          { pos: 0.25, shape: 'times' },
-          { pos: 0.75, shape: 'star' },
+          { position: 0.25, shape: 'times' },
+          { position: 0.75, shape: 'star' },
         ],
       }),
     ).scene;

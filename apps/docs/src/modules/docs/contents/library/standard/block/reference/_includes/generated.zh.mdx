@@ -2,7 +2,9 @@
 
 ## 组件
 
-#### <ApiSourceLink label={"Block"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={59}>Block</ApiSourceLink>
+#### <ApiSourceLink label={"Block"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={107}>Block</ApiSourceLink>
+
+按声明顺序纵向堆叠 `BlockHeader`、`BlockContent`、`BlockFooter` 或其他绘图子元素，并可通过 `color` 与 `note` 为直接头部提供主题强调色与标题旁附注
 
 <DocTabs defaultValue="members">
 
@@ -29,7 +31,9 @@ export declare const Block: (props: BlockProps) => Element;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockHeader"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={60}>BlockHeader</ApiSourceLink>
+#### <ApiSourceLink label={"BlockHeader"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={113}>BlockHeader</ApiSourceLink>
+
+横向排布可选的 `prefix` 前置装饰、中间纵向堆叠的标题与说明 `children`，以及可选的 `suffix` 后置装饰；`prefix` 与 `suffix` 插槽各须解析为单个绘图元素
 
 <DocTabs defaultValue="members">
 
@@ -56,7 +60,9 @@ export declare const BlockHeader: (props: BlockHeaderProps) => Element;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockTitle"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={74}>BlockTitle</ApiSourceLink>
+#### <ApiSourceLink label={"BlockTitle"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={185}>BlockTitle</ApiSourceLink>
+
+默认采用加粗与单行省略样式；标题内容可通过 `text` 属性或字符串 `children` 提供，两者互斥
 
 <DocTabs defaultValue="members">
 
@@ -83,7 +89,9 @@ export declare const BlockTitle: (__namedParameters: BlockTextProps) => Element;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockDescription"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={76}>BlockDescription</ApiSourceLink>
+#### <ApiSourceLink label={"BlockDescription"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={192}>BlockDescription</ApiSourceLink>
+
+默认采用淡化小字号并支持自动换行，通常紧随 `BlockTitle` 之后；说明内容可通过 `text` 属性或字符串 `children` 提供，两者互斥
 
 <DocTabs defaultValue="members">
 
@@ -110,7 +118,9 @@ export declare const BlockDescription: (__namedParameters: BlockTextProps) => El
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockContent"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={61}>BlockContent</ApiSourceLink>
+#### <ApiSourceLink label={"BlockContent"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={119}>BlockContent</ApiSourceLink>
+
+按声明顺序纵向堆叠 `BlockSection`、`BlockField` 或其他嵌入式绘图子元素，支持 `BlockRegionOptions` 中的外观与弹性布局配置
 
 <DocTabs defaultValue="members">
 
@@ -137,7 +147,9 @@ export declare const BlockContent: (props: WithChildren<BlockRegionOptions<React
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockSection"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={65}>BlockSection</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSection"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={133}>BlockSection</ApiSourceLink>
+
+用于将一组字段或绘图归类并可选展示标题、行内摘要 `summary` 与底部附注 `footnote`；设置 `id` 后可作为连接线的起止目标
 
 <DocTabs defaultValue="members">
 
@@ -164,7 +176,9 @@ export declare const BlockSection: (props: BlockSectionProps) => Element;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockField"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={73}>BlockField</ApiSourceLink>
+#### <ApiSourceLink label={"BlockField"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={179}>BlockField</ApiSourceLink>
+
+按左右双列或上下堆叠方式展示可选 `label` 与必填 `value`；指定 `id` 时会在首行左右边界自动提供 `in` 与 `out` 连线锚点
 
 <DocTabs defaultValue="members">
 
@@ -191,7 +205,9 @@ export declare const BlockField: (props: BlockFieldOptions) => Element;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockFooter"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={63}>BlockFooter</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFooter"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={126}>BlockFooter</ApiSourceLink>
+
+默认横向排列并靠末端对齐放置操作项、状态标记或附加子图，支持 `BlockRegionOptions` 中的外观与弹性布局配置
 
 <DocTabs defaultValue="members">
 
@@ -218,7 +234,9 @@ export declare const BlockFooter: (props: WithChildren<BlockRegionOptions<ReactN
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ObjectBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={23}>ObjectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ObjectBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={106}>ObjectBlock</ApiSourceLink>
+
+对应 `@retikz/standard/block` 的 `objectBlock` 复合图元
 
 <DocTabs defaultValue="members">
 
@@ -244,7 +262,9 @@ export declare const ObjectBlock: StandardEmbeddableComponent<CodeEntityOptions<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"TypeBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={27}>TypeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"TypeBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={115}>TypeBlock</ApiSourceLink>
+
+支持通过 `definition` 展示类型表达式，或通过 `attributes` 与 `methods` 展示结构成员，两种形态互斥
 
 <DocTabs defaultValue="members">
 
@@ -270,7 +290,9 @@ export declare const TypeBlock: StandardEmbeddableComponent<CodeEntityOptions<'t
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ClassBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={31}>ClassBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ClassBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={124}>ClassBlock</ApiSourceLink>
+
+支持泛型参数、实例与静态成员、访问修饰符以及构造函数重载
 
 <DocTabs defaultValue="members">
 
@@ -296,7 +318,9 @@ export declare const ClassBlock: StandardEmbeddableComponent<CodeEntityOptions<'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InstanceBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={35}>InstanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"InstanceBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={133}>InstanceBlock</ApiSourceLink>
+
+支持呈现所属类名、实际属性值、构造调用记录及成员方法
 
 <DocTabs defaultValue="members">
 
@@ -322,7 +346,9 @@ export declare const InstanceBlock: StandardEmbeddableComponent<CodeEntityOption
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FunctionBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={75}>FunctionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"FunctionBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={160}>FunctionBlock</ApiSourceLink>
+
+支持呈现泛型参数、形参列表、返回值与 `body` 逻辑区；`body` 可为纯文本、混合行项数组或分组子区，并允许直接嵌入 React 绘图元素
 
 <DocTabs defaultValue="members">
 
@@ -348,7 +374,9 @@ export declare const FunctionBlock: StandardEmbeddableComponent<FunctionBlockPro
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PackageBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={39}>PackageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"PackageBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={142}>PackageBlock</ApiSourceLink>
+
+支持呈现上游依赖、子路径入口、内部子模块以及包级公开导出
 
 <DocTabs defaultValue="members">
 
@@ -374,7 +402,9 @@ export declare const PackageBlock: StandardEmbeddableComponent<CodeEntityOptions
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ModuleBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={43}>ModuleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"ModuleBlock"} path={"packages/library/standard-react/src/block/code-entities.ts"} startLine={151}>ModuleBlock</ApiSourceLink>
+
+支持呈现外部导入、嵌套子模块、公开导出以及内部实现成员
 
 <DocTabs defaultValue="members">
 
@@ -400,7 +430,9 @@ export declare const ModuleBlock: StandardEmbeddableComponent<CodeEntityOptions<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={38}>BlockProps</ApiSourceLink>
+#### <ApiSourceLink label={"BlockProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={28}>BlockProps</ApiSourceLink>
+
+继承 `@retikz/standard/block` 的 `BlockOptions`，支持通过 `color` 指定头部主题强调色、通过 `note` 在直接头部标题旁显示附注，并将子项槽位映射为支持 `Fragment` 展开的 React `children`
 
 <DocTabs defaultValue="members">
 
@@ -408,34 +440,34 @@ export declare const ModuleBlock: StandardEmbeddableComponent<CodeEntityOptions<
 
 <ApiTable>
 
-| 成员              | 类型                                                                                                                                                                                                               | 默认值 | 说明                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------- |
-| `alignItems?`     | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | —                                            |
-| `animations?`     | `BlockProps["animations"]`                                                                                                                                                                                         | —      | —                                            |
-| `background?`     | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —      | —                                            |
-| `border?`         | `BlockProps["border"]`                                                                                                                                                                                             | —      | —                                            |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —      | —                                            |
-| `children?`       | `ReactNode`                                                                                                                                                                                                        | —      | —                                            |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —      | —                                            |
-| `color?`          | `string`                                                                                                                                                                                                           | —      | —                                            |
-| `cornerRadius?`   | `number`                                                                                                                                                                                                           | —      | —                                            |
-| `defaults?`       | `BlockProps["defaults"]`                                                                                                                                                                                           | —      | —                                            |
-| `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —      | —                                            |
-| `id?`             | `string`                                                                                                                                                                                                           | —      | —                                            |
-| `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —      | —                                            |
-| `key?`            | `string`                                                                                                                                                                                                           | —      | —                                            |
-| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —      | —                                            |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —      | —                                            |
-| `note?`           | `string`                                                                                                                                                                                                           | —      | —                                            |
-| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —      | —                                            |
-| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —      | —                                            |
-| `paintOnly?`      | `true`                                                                                                                                                                                                             | —      | —                                            |
-| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —      | —                                            |
-| `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点 |
-| `size?`           | `BlockProps["size"]`                                                                                                                                                                                               | —      | —                                            |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —      | —                                            |
-| `transforms?`     | `BlockProps["transforms"]`                                                                                                                                                                                         | —      | —                                            |
-| `zIndex?`         | `number`                                                                                                                                                                                                           | —      | —                                            |
+| 成员              | 类型                                                                                                                                                                                                               | 默认值                   | 说明                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `alignItems?`     | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —                        | —                                                                                          |
+| `animations?`     | `BlockProps["animations"]`                                                                                                                                                                                         | —                        | —                                                                                          |
+| `background?`     | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —                        | 可选的背景填充配置，绘制在内容层之下                                                       |
+| `border?`         | `BlockProps["border"]`                                                                                                                                                                                             | —                        | 可选的边框描边配置，绘制在内容层之上                                                       |
+| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                                                                                          | —                        | —                                                                                          |
+| `children?`       | `ReactNode`                                                                                                                                                                                                        | —                        | —                                                                                          |
+| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —                        | —                                                                                          |
+| `color?`          | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `cornerRadius?`   | `number`                                                                                                                                                                                                           | `0`                      | 面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半 |
+| `defaults?`       | `BlockProps["defaults"]`                                                                                                                                                                                           | —                        | —                                                                                          |
+| `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —                        | —                                                                                          |
+| `id?`             | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —                        | —                                                                                          |
+| `key?`            | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —                        | —                                                                                          |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —                        | —                                                                                          |
+| `note?`           | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | `LayoutOverflow.Visible` | 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪                       |
+| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                      | 面板外边界与内部子元素之间的内边距                                                         |
+| `paintOnly?`      | `true`                                                                                                                                                                                                             | —                        | —                                                                                          |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `position?`       | `BlockProps["position"]`                                                                                                                                                                                           | —                        | —                                                                                          |
+| `size?`           | `BlockProps["size"]`                                                                                                                                                                                               | —                        | —                                                                                          |
+| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —                        | —                                                                                          |
+| `transforms?`     | `BlockProps["transforms"]`                                                                                                                                                                                         | —                        | —                                                                                          |
+| `zIndex?`         | `number`                                                                                                                                                                                                           | —                        | —                                                                                          |
 
 </ApiTable>
 
@@ -453,44 +485,46 @@ export type BlockProps = WithChildren<BlockOptions<ReactNode>>;
 
 #### <ApiSourceLink label={"BlockSectionProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={40}>BlockSectionProps</ApiSourceLink>
 
+继承 `@retikz/standard/block` 的 `BlockSectionOptions`，支持配置分区标题、行内摘要 `summary`、底部附注 `footnote`、直接子字段默认排版以及 React `children`
+
 <DocTabs defaultValue="members">
 
 <DocTab value="members" label="属性">
 
 <ApiTable>
 
-| 成员              | 类型                                                                                                                                                                                                               | 默认值 | 说明                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------- |
-| `alignItems?`     | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | —                                            |
-| `animations?`     | `BlockSectionProps["animations"]`                                                                                                                                                                                  | —      | —                                            |
-| `background?`     | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —      | —                                            |
-| `border?`         | `BlockSectionProps["border"]`                                                                                                                                                                                      | —      | —                                            |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —      | —                                            |
-| `children?`       | `ReactNode`                                                                                                                                                                                                        | —      | —                                            |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —      | —                                            |
-| `columnRatio?`    | `[number, number]`                                                                                                                                                                                                 | —      | —                                            |
-| `cornerRadius?`   | `number`                                                                                                                                                                                                           | —      | —                                            |
-| `defaults?`       | `BlockSectionProps["defaults"]`                                                                                                                                                                                    | —      | —                                            |
-| `fieldDirection?` | `"row" \| "column"`                                                                                                                                                                                                | —      | —                                            |
-| `footnote?`       | `string`                                                                                                                                                                                                           | —      | —                                            |
-| `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —      | —                                            |
-| `hideTitle?`      | `false \| true`                                                                                                                                                                                                    | —      | —                                            |
-| `id?`             | `string`                                                                                                                                                                                                           | —      | —                                            |
-| `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —      | —                                            |
-| `key?`            | `string`                                                                                                                                                                                                           | —      | —                                            |
-| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —      | —                                            |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —      | —                                            |
-| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —      | —                                            |
-| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —      | —                                            |
-| `paintOnly?`      | `true`                                                                                                                                                                                                             | —      | —                                            |
-| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —      | —                                            |
-| `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点 |
-| `size?`           | `BlockSectionProps["size"]`                                                                                                                                                                                        | —      | —                                            |
-| `summary?`        | `null \| string \| number \| false \| true \| React.ReactElement<any, string \| React.JSXElementConstructor<any>> \| Iterable<React.ReactNode> \| React.ReactPortal`                                               | —      | —                                            |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —      | —                                            |
-| `title?`          | `string`                                                                                                                                                                                                           | —      | —                                            |
-| `transforms?`     | `BlockSectionProps["transforms"]`                                                                                                                                                                                  | —      | —                                            |
-| `zIndex?`         | `number`                                                                                                                                                                                                           | —      | —                                            |
+| 成员              | 类型                                                                                                                                                                                                               | 默认值                   | 说明                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `alignItems?`     | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —                        | —                                                                                          |
+| `animations?`     | `BlockSectionProps["animations"]`                                                                                                                                                                                  | —                        | —                                                                                          |
+| `background?`     | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —                        | 可选的背景填充配置，绘制在内容层之下                                                       |
+| `border?`         | `BlockSectionProps["border"]`                                                                                                                                                                                      | —                        | 可选的边框描边配置，绘制在内容层之上                                                       |
+| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                                                                                          | —                        | —                                                                                          |
+| `children?`       | `ReactNode`                                                                                                                                                                                                        | —                        | —                                                                                          |
+| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —                        | —                                                                                          |
+| `columnRatio?`    | `[number, number]`                                                                                                                                                                                                 | —                        | —                                                                                          |
+| `cornerRadius?`   | `number`                                                                                                                                                                                                           | `0`                      | 面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半 |
+| `defaults?`       | `BlockSectionProps["defaults"]`                                                                                                                                                                                    | —                        | —                                                                                          |
+| `fieldDirection?` | `"row" \| "column"`                                                                                                                                                                                                | —                        | —                                                                                          |
+| `footnote?`       | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —                        | —                                                                                          |
+| `hideTitle?`      | `false \| true`                                                                                                                                                                                                    | —                        | —                                                                                          |
+| `id?`             | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —                        | —                                                                                          |
+| `key?`            | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —                        | —                                                                                          |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —                        | —                                                                                          |
+| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | `LayoutOverflow.Visible` | 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪                       |
+| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                      | 面板外边界与内部子元素之间的内边距                                                         |
+| `paintOnly?`      | `true`                                                                                                                                                                                                             | —                        | —                                                                                          |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `position?`       | `BlockSectionProps["position"]`                                                                                                                                                                                    | —                        | —                                                                                          |
+| `size?`           | `BlockSectionProps["size"]`                                                                                                                                                                                        | —                        | —                                                                                          |
+| `summary?`        | `null \| string \| number \| false \| true \| React.ReactElement<any, string \| React.JSXElementConstructor<any>> \| Iterable<React.ReactNode> \| React.ReactPortal`                                               | —                        | 显示在分区标题行末端的行内摘要，可传入纯文本或自定义子节点                                 |
+| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —                        | —                                                                                          |
+| `title?`          | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `transforms?`     | `BlockSectionProps["transforms"]`                                                                                                                                                                                  | —                        | —                                                                                          |
+| `zIndex?`         | `number`                                                                                                                                                                                                           | —                        | —                                                                                          |
 
 </ApiTable>
 
@@ -506,7 +540,9 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockFieldProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={41}>BlockFieldProps</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFieldProps"} path={"packages/library/standard-react/src/block/Block.tsx"} startLine={46}>BlockFieldProps</ApiSourceLink>
+
+直接对应 `@retikz/standard/block` 的 `BlockFieldOptions`，用于配置必填 `value`、可选 `label`、双列比例、排列方向与首行连线锚点外延距离
 
 <DocTabs defaultValue="members">
 
@@ -514,36 +550,36 @@ export type BlockSectionProps = WithChildren<BlockSectionOptions<ReactNode>>;
 
 <ApiTable>
 
-| 成员              | 类型                                                                                                                                                                                                               | 默认值 | 说明                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------- |
-| `alignItems?`     | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | —                                            |
-| `anchorOutset?`   | `{ left: number; right: number; }`                                                                                                                                                                                 | —      | —                                            |
-| `animations?`     | `BlockFieldOptions['animations']`                                                                                                                                                                                  | —      | —                                            |
-| `background?`     | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —      | —                                            |
-| `border?`         | `BlockFieldOptions['border']`                                                                                                                                                                                      | —      | —                                            |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —      | —                                            |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —      | —                                            |
-| `columnRatio?`    | `[number, number]`                                                                                                                                                                                                 | —      | —                                            |
-| `cornerRadius?`   | `number`                                                                                                                                                                                                           | —      | —                                            |
-| `defaults?`       | `BlockFieldOptions['defaults']`                                                                                                                                                                                    | —      | —                                            |
-| `direction?`      | `"row" \| "column"`                                                                                                                                                                                                | —      | —                                            |
-| `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —      | —                                            |
-| `id?`             | `string`                                                                                                                                                                                                           | —      | —                                            |
-| `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —      | —                                            |
-| `key?`            | `string`                                                                                                                                                                                                           | —      | —                                            |
-| `label?`          | `string \| BlockTextOptions`                                                                                                                                                                                       | —      | —                                            |
-| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —      | —                                            |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —      | —                                            |
-| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —      | —                                            |
-| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —      | —                                            |
-| `paintOnly?`      | `true`                                                                                                                                                                                                             | —      | —                                            |
-| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —      | —                                            |
-| `position?`       | `IRScopePosition`                                                                                                                                                                                                  | —      | 父坐标系原点位置或最终锚点对齐，省略时为原点 |
-| `size?`           | `BlockFieldOptions['size']`                                                                                                                                                                                        | —      | —                                            |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —      | —                                            |
-| `transforms?`     | `BlockFieldOptions['transforms']`                                                                                                                                                                                  | —      | —                                            |
-| `value`           | `string \| BlockTextOptions`                                                                                                                                                                                       | —      | —                                            |
-| `zIndex?`         | `number`                                                                                                                                                                                                           | —      | —                                            |
+| 成员              | 类型                                                                                                                                                                                                               | 默认值                   | 说明                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------ |
+| `alignItems?`     | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —                        | —                                                                                          |
+| `anchorOutset?`   | `{ left: number; right: number; }`                                                                                                                                                                                 | —                        | —                                                                                          |
+| `animations?`     | `BlockFieldOptions['animations']`                                                                                                                                                                                  | —                        | —                                                                                          |
+| `background?`     | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —                        | 可选的背景填充配置，绘制在内容层之下                                                       |
+| `border?`         | `BlockFieldOptions['border']`                                                                                                                                                                                      | —                        | 可选的边框描边配置，绘制在内容层之上                                                       |
+| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                                                                                          | —                        | —                                                                                          |
+| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —                        | —                                                                                          |
+| `columnRatio?`    | `[number, number]`                                                                                                                                                                                                 | —                        | —                                                                                          |
+| `cornerRadius?`   | `number`                                                                                                                                                                                                           | `0`                      | 面板背景、边框与溢出裁剪共用的圆角半径（用户坐标单位），实际绘制时自动限制不超过宽高的一半 |
+| `defaults?`       | `BlockFieldOptions['defaults']`                                                                                                                                                                                    | —                        | —                                                                                          |
+| `direction?`      | `"row" \| "column"`                                                                                                                                                                                                | —                        | —                                                                                          |
+| `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —                        | —                                                                                          |
+| `id?`             | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —                        | —                                                                                          |
+| `key?`            | `string`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `label?`          | `string \| BlockTextOptions`                                                                                                                                                                                       | —                        | 可选字段标签（纯文本或完整文本节点配置）；省略时仅渲染单列值文本                           |
+| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —                        | —                                                                                          |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —                        | —                                                                                          |
+| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | `LayoutOverflow.Visible` | 子元素视觉内容超出面板圆角边界时的处理方式，可选保持可见或按边界裁剪                       |
+| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                      | 面板外边界与内部子元素之间的内边距                                                         |
+| `paintOnly?`      | `true`                                                                                                                                                                                                             | —                        | —                                                                                          |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —                        | —                                                                                          |
+| `position?`       | `BlockFieldOptions['position']`                                                                                                                                                                                    | —                        | —                                                                                          |
+| `size?`           | `BlockFieldOptions['size']`                                                                                                                                                                                        | —                        | —                                                                                          |
+| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —                        | —                                                                                          |
+| `transforms?`     | `BlockFieldOptions['transforms']`                                                                                                                                                                                  | —                        | —                                                                                          |
+| `value`           | `string \| BlockTextOptions`                                                                                                                                                                                       | —                        | 必填字段值（纯文本或完整文本节点配置）                                                     |
+| `zIndex?`         | `number`                                                                                                                                                                                                           | —                        | —                                                                                          |
 
 </ApiTable>
 
@@ -561,7 +597,7 @@ export type BlockFieldProps = BlockFieldOptions;
 
 ## 编写函数
 
-#### <ApiSourceLink label={"block"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={59}>block</ApiSourceLink>
+#### <ApiSourceLink label={"block"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={72}>block</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -581,14 +617,16 @@ export type BlockFieldProps = BlockFieldOptions;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-(options?: BlockOptions<InputChild>) => InputEmbed<BlockPart<InputChild>>;
+export declare const block: {
+  (options?: BlockOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+};
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockHeader"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={62}>blockHeader</ApiSourceLink>
+#### <ApiSourceLink label={"blockHeader"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={75}>blockHeader</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -608,14 +646,16 @@ export type BlockFieldProps = BlockFieldOptions;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-(options?: BlockHeaderOptions<InputChild>) => InputEmbed<BlockPart<InputChild>>;
+export declare const blockHeader: {
+  (options?: BlockHeaderOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+};
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockTitle"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={71}>blockTitle</ApiSourceLink>
+#### <ApiSourceLink label={"blockTitle"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={84}>blockTitle</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -635,14 +675,16 @@ export type BlockFieldProps = BlockFieldOptions;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-(options: BlockTextOptions) => InputEmbed<BlockPart<InputChild>>;
+export declare const blockTitle: {
+  (options: BlockTextOptions): InputEmbed<BlockPart<InputChild>>;
+};
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockDescription"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={74}>blockDescription</ApiSourceLink>
+#### <ApiSourceLink label={"blockDescription"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={87}>blockDescription</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -662,14 +704,16 @@ export type BlockFieldProps = BlockFieldOptions;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-(options: BlockTextOptions) => InputEmbed<BlockPart<InputChild>>;
+export declare const blockDescription: {
+  (options: BlockTextOptions): InputEmbed<BlockPart<InputChild>>;
+};
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockContent"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={65}>blockContent</ApiSourceLink>
+#### <ApiSourceLink label={"blockContent"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={78}>blockContent</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -689,14 +733,16 @@ export type BlockFieldProps = BlockFieldOptions;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-(options?: BlockRegionOptions<InputChild>) => InputEmbed<BlockPart<InputChild>>;
+export declare const blockContent: {
+  (options?: BlockRegionOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+};
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockSection"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={77}>blockSection</ApiSourceLink>
+#### <ApiSourceLink label={"blockSection"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={90}>blockSection</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -716,14 +762,16 @@ export type BlockFieldProps = BlockFieldOptions;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-(options?: BlockSectionOptions<InputChild>) => InputEmbed<BlockPart<InputChild>>;
+export declare const blockSection: {
+  (options?: BlockSectionOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+};
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockField"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={80}>blockField</ApiSourceLink>
+#### <ApiSourceLink label={"blockField"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={93}>blockField</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -743,14 +791,16 @@ export type BlockFieldProps = BlockFieldOptions;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-(options: BlockFieldOptions) => InputEmbed<BlockPart<InputChild>>;
+export declare const blockField: {
+  (options: BlockFieldOptions): InputEmbed<BlockPart<InputChild>>;
+};
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"blockFooter"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={68}>blockFooter</ApiSourceLink>
+#### <ApiSourceLink label={"blockFooter"} path={"packages/library/standard-vanilla/src/block/block.ts"} startLine={81}>blockFooter</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -770,14 +820,16 @@ export type BlockFieldProps = BlockFieldOptions;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-(options?: BlockRegionOptions<InputChild>) => InputEmbed<BlockPart<InputChild>>;
+export declare const blockFooter: {
+  (options?: BlockRegionOptions<InputChild>): InputEmbed<BlockPart<InputChild>>;
+};
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"objectBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={121}>objectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"objectBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={219}>objectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -785,10 +837,10 @@ export type BlockFieldProps = BlockFieldOptions;
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                    | 说明 |
-| ------ | ------- | ---------------------------------------------- | ---- |
-| 参数   | `props` | `CodeEntityOptions<'objectBlock'>`             | —    |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'objectBlock'>>` | —    |
+| 类别   | 名称    | 类型 / 签名                                    | 说明                                                                          |
+| ------ | ------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'objectBlock'>`             | 对象结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识              |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'objectBlock'>>` | 绑定 `objectBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `objectBlock` IR |
 
 </ApiTable>
 
@@ -806,7 +858,7 @@ export declare const objectBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={123}>typeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"typeBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={227}>typeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -814,10 +866,10 @@ export declare const objectBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                  | 说明 |
-| ------ | ------- | -------------------------------------------- | ---- |
-| 参数   | `props` | `CodeEntityOptions<'typeBlock'>`             | —    |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'typeBlock'>>` | —    |
+| 类别   | 名称    | 类型 / 签名                                  | 说明                                                                      |
+| ------ | ------- | -------------------------------------------- | ------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'typeBlock'>`             | 类型结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识          |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'typeBlock'>>` | 绑定 `typeBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `typeBlock` IR |
 
 </ApiTable>
 
@@ -833,7 +885,7 @@ export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => Input
 
 </DocTabs>
 
-#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={125}>classBlock</ApiSourceLink>
+#### <ApiSourceLink label={"classBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={235}>classBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -841,10 +893,10 @@ export declare const typeBlock: (props: CodeEntityOptions<'typeBlock'>) => Input
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                   | 说明 |
-| ------ | ------- | --------------------------------------------- | ---- |
-| 参数   | `props` | `CodeEntityOptions<'classBlock'>`             | —    |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'classBlock'>>` | —    |
+| 类别   | 名称    | 类型 / 签名                                   | 说明                                                                        |
+| ------ | ------- | --------------------------------------------- | --------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'classBlock'>`             | 类结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识              |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'classBlock'>>` | 绑定 `classBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `classBlock` IR |
 
 </ApiTable>
 
@@ -862,7 +914,7 @@ export declare const classBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={127}>instanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"instanceBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={243}>instanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -870,10 +922,10 @@ export declare const classBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                      | 说明 |
-| ------ | ------- | ------------------------------------------------ | ---- |
-| 参数   | `props` | `CodeEntityOptions<'instanceBlock'>`             | —    |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'instanceBlock'>>` | —    |
+| 类别   | 名称    | 类型 / 签名                                      | 说明                                                                              |
+| ------ | ------- | ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'instanceBlock'>`             | 实例结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识                  |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'instanceBlock'>>` | 绑定 `instanceBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `instanceBlock` IR |
 
 </ApiTable>
 
@@ -891,7 +943,7 @@ export declare const instanceBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={130}>functionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"functionBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={252}>functionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -899,10 +951,10 @@ export declare const instanceBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                        | 说明 |
-| ------ | ------- | ---------------------------------- | ---- |
-| 参数   | `props` | `FunctionBlockOptions`             | —    |
-| 返回值 | —       | `InputEmbed<FunctionBlockOptions>` | —    |
+| 类别   | 名称    | 类型 / 签名                        | 说明                                                                                                       |
+| ------ | ------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 参数   | `props` | `FunctionBlockOptions`             | 函数结构块配置，其中 `body` 可混排纯文本、结构化字段与 Vanilla 子图元；指定 `id` 时同时作为嵌入与节点标识  |
+| 返回值 | —       | `InputEmbed<FunctionBlockOptions>` | 绑定 `functionBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `functionBlock` IR 并归一化逻辑区内的子图元 |
 
 </ApiTable>
 
@@ -918,7 +970,7 @@ export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"packageBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={134}>packageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"packageBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={268}>packageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -926,10 +978,10 @@ export declare const functionBlock: (props: FunctionBlockOptions) => InputEmbed<
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                     | 说明 |
-| ------ | ------- | ----------------------------------------------- | ---- |
-| 参数   | `props` | `CodeEntityOptions<'packageBlock'>`             | —    |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'packageBlock'>>` | —    |
+| 类别   | 名称    | 类型 / 签名                                     | 说明                                                                            |
+| ------ | ------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'packageBlock'>`             | 分发包结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识              |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'packageBlock'>>` | 绑定 `packageBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `packageBlock` IR |
 
 </ApiTable>
 
@@ -947,7 +999,7 @@ export declare const packageBlock: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"moduleBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={136}>moduleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"moduleBlock"} path={"packages/library/standard-vanilla/src/block/code-entities.ts"} startLine={276}>moduleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -955,10 +1007,10 @@ export declare const packageBlock: (
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称    | 类型 / 签名                                    | 说明 |
-| ------ | ------- | ---------------------------------------------- | ---- |
-| 参数   | `props` | `CodeEntityOptions<'moduleBlock'>`             | —    |
-| 返回值 | —       | `InputEmbed<CodeEntityOptions<'moduleBlock'>>` | —    |
+| 类别   | 名称    | 类型 / 签名                                    | 说明                                                                          |
+| ------ | ------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| 参数   | `props` | `CodeEntityOptions<'moduleBlock'>`             | 模块结构块配置，指定 `id` 时会同时作为嵌入节点与编译后节点的标识              |
+| 返回值 | —       | `InputEmbed<CodeEntityOptions<'moduleBlock'>>` | 绑定 `moduleBlockAdapter` 的嵌入节点，在场景归一化阶段展开为 `moduleBlock` IR |
 
 </ApiTable>
 
@@ -978,15 +1030,15 @@ export declare const moduleBlock: (
 
 ## 持久化契约
 
-#### <ApiSourceLink label={"IRBlock"} path={"packages/library/standard/src/block/schema.ts"} startLine={167}>IRBlock</ApiSourceLink>
+#### <ApiSourceLink label={"IRBlock"} path={"packages/library/standard/src/block/schema.ts"} startLine={229}>IRBlock</ApiSourceLink>
 
 ```ts
 export type IRBlock = {
-  namespace: 'standard';
+  namespace: typeof STANDARD_NAMESPACE;
 } & BlockPart<IRChild>;
 ```
 
-#### <ApiSourceLink label={"BlockOptions"} path={"packages/library/standard/src/block/schema.ts"} startLine={143}>BlockOptions</ApiSourceLink>
+#### <ApiSourceLink label={"BlockOptions"} path={"packages/library/standard/src/block/schema.ts"} startLine={182}>BlockOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -994,9 +1046,9 @@ export type IRBlock = {
 
 <ApiTable>
 
-| 成员            | 类型        | 默认值 | 说明 |
-| --------------- | ----------- | ------ | ---- |
-| `TChild` (泛型) | `= IRChild` | —      | —    |
+| 成员            | 类型        | 默认值 | 说明                                      |
+| --------------- | ----------- | ------ | ----------------------------------------- |
+| `TChild` (泛型) | `= IRChild` | —      | 外壳内子节点类型，默认使用 Core `IRChild` |
 
 </ApiTable>
 
@@ -1013,7 +1065,7 @@ export type BlockOptions<TChild = IRChild> = BlockRegionOptions<TChild> &
 
 </DocTabs>
 
-#### <ApiSourceLink label={"BlockPartSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={122}>BlockPartSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockPartSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={145}>BlockPartSchema</ApiSourceLink>
 
 ```ts
 export const BlockPartSchema = discriminatedUnion('type', [
@@ -1028,90 +1080,84 @@ export const BlockPartSchema = discriminatedUnion('type', [
 ]);
 ```
 
-#### <ApiSourceLink label={"BlockSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={54}>BlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={66}>BlockSchema</ApiSourceLink>
 
 ```ts
-export const BlockSchema = region
-  .extend({
-    type: literal('block'),
-    color: CssColorSchema.optional(),
-    note: string()
-      .optional()
-      .describe('Secondary text shown beside the title of a direct header, aligned at the bottom.'),
-  })
-  .describe('Card shell that stacks its children in order and sets the theme color for header accents.');
+export const BlockSchema = BlockRegionSchema.extend({
+  type: literal(StandardType.Block),
+  color: CssColorSchema.optional(),
+  note: string()
+    .optional()
+    .describe('Secondary text shown beside the title of a direct header, aligned at the bottom.'),
+}).describe('Card shell that stacks its children in order and sets the theme color for header accents.');
 ```
 
-#### <ApiSourceLink label={"BlockHeaderSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={63}>BlockHeaderSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockHeaderSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={75}>BlockHeaderSchema</ApiSourceLink>
 
 ```ts
-export const BlockHeaderSchema = region
-  .extend({
-    type: literal('blockHeader'),
-    prefix: drawing.optional(),
-    suffix: drawing.optional(),
-    contentGap: flex.gap.unwrap().optional(),
-  })
-  .describe('Header row with optional prefix and suffix drawings around a vertical stack of children.');
+export const BlockHeaderSchema = BlockRegionSchema.extend({
+  type: literal(StandardType.BlockHeader),
+  prefix: BlockDrawingSchema.optional(),
+  suffix: BlockDrawingSchema.optional(),
+  contentGap: flexShape.gap.unwrap().optional(),
+}).describe('Header row with optional prefix and suffix drawings around a vertical stack of children.');
 ```
 
-#### <ApiSourceLink label={"BlockTitleSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={115}>BlockTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockTitleSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={134}>BlockTitleSchema</ApiSourceLink>
 
 ```ts
-export const BlockTitleSchema = strictObject({ ...text, type: literal('blockTitle') }).describe(
+export const BlockTitleSchema = strictObject({ ...BlockTextShape, type: literal(StandardType.BlockTitle) }).describe(
   'Primary title text for a card, styled with a default font weight of 600.',
 );
 ```
 
-#### <ApiSourceLink label={"BlockDescriptionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={118}>BlockDescriptionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockDescriptionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={139}>BlockDescriptionSchema</ApiSourceLink>
 
 ```ts
-export const BlockDescriptionSchema = strictObject({ ...text, type: literal('blockDescription') }).describe(
-  'Secondary text for a short description, typically placed after the card title.',
+export const BlockDescriptionSchema = strictObject({
+  ...BlockTextShape,
+  type: literal(StandardType.BlockDescription),
+}).describe('Secondary text for a short description, typically placed after the card title.');
+```
+
+#### <ApiSourceLink label={"BlockContentSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={83}>BlockContentSchema</ApiSourceLink>
+
+```ts
+export const BlockContentSchema = BlockRegionSchema.extend({ type: literal(StandardType.BlockContent) }).describe(
+  'Body of a card that stacks sections and other drawings in declaration order.',
 );
 ```
 
-#### <ApiSourceLink label={"BlockContentSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={71}>BlockContentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockSectionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={93}>BlockSectionSchema</ApiSourceLink>
 
 ```ts
-export const BlockContentSchema = region
-  .extend({ type: literal('blockContent') })
-  .describe('Body of a card that stacks sections and other drawings in declaration order.');
+export const BlockSectionSchema = BlockRegionSchema.extend({
+  type: literal(StandardType.BlockSection),
+  columnRatio: BlockColumnRatioSchema.describe('Default label and value weights for direct field children.'),
+  fieldDirection: BlockFieldDirectionSchema.describe(
+    "Default label and value layout direction for direct field children ('row' or 'column').",
+  ),
+  title: string().optional(),
+  hideTitle: boolean()
+    .optional()
+    .describe('Hide the heading text while retaining the titled section surface and padding.'),
+  summary: union([string(), BlockDrawingSchema]).optional(),
+  footnote: string().optional().describe('Secondary gray 12px note shown at the bottom of the section.'),
+}).describe(
+  'Group of drawings with an optional heading and inline summary. Give it an explicit id to target it with a connector.',
+);
 ```
 
-#### <ApiSourceLink label={"BlockSectionSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={77}>BlockSectionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFieldSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={110}>BlockFieldSchema</ApiSourceLink>
 
 ```ts
-export const BlockSectionSchema = region
+export const BlockFieldSchema = BlockRegionSchema.omit({ children: true })
   .extend({
-    type: literal('blockSection'),
-    columnRatio: columnRatio.describe('Default label and value weights for direct field children.'),
-    fieldDirection: fieldDirection.describe(
-      "Default label and value layout direction for direct field children ('row' or 'column').",
-    ),
-    title: string().optional(),
-    hideTitle: boolean()
-      .optional()
-      .describe('Hide the heading text while retaining the titled section surface and padding.'),
-    summary: union([string(), drawing]).optional(),
-    footnote: string().optional().describe('Secondary gray 12px note shown at the bottom of the section.'),
-  })
-  .describe(
-    'Group of drawings with an optional heading and inline summary. Give it an explicit id to target it with a connector.',
-  );
-```
-
-#### <ApiSourceLink label={"BlockFieldSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={94}>BlockFieldSchema</ApiSourceLink>
-
-```ts
-export const BlockFieldSchema = region
-  .omit({ children: true })
-  .extend({
-    type: literal('blockField'),
-    columnRatio: columnRatio.describe(
+    type: literal(StandardType.BlockField),
+    columnRatio: BlockColumnRatioSchema.describe(
       'Positive label and value weights after the gap. Defaults to the section ratio or [1, 2].',
     ),
-    direction: fieldDirection.describe(
+    direction: BlockFieldDirectionSchema.describe(
       "Label and value layout direction ('row' or 'column'). Defaults to the section fieldDirection or 'row'.",
     ),
     anchorOutset: strictObject({ left: NonNegativeNumberSchema, right: NonNegativeNumberSchema })
@@ -1119,119 +1165,118 @@ export const BlockFieldSchema = region
       .describe(
         'Horizontal distances beyond the field edges for in/out. Defaults to the direct section padding, otherwise zero.',
       ),
-    label: fieldText.optional().describe('Optional label string or text node options without a type discriminator.'),
-    value: fieldText.describe('Required value string or text node options without a type discriminator.'),
+    label: BlockFieldTextSchema.optional().describe(
+      'Optional label string or text node options without a type discriminator.',
+    ),
+    value: BlockFieldTextSchema.describe('Required value string or text node options without a type discriminator.'),
   })
   .describe(
     'Two-column text row. A named field exposes in and out relative to its left and right edges at the first line centers. If the label is absent both follow the value.',
   );
 ```
 
-#### <ApiSourceLink label={"BlockFooterSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={74}>BlockFooterSchema</ApiSourceLink>
+#### <ApiSourceLink label={"BlockFooterSchema"} path={"packages/library/standard/src/block/schema.ts"} startLine={88}>BlockFooterSchema</ApiSourceLink>
 
 ```ts
-export const BlockFooterSchema = region
-  .extend({ type: literal('blockFooter') })
-  .describe('Footer row for actions or other drawings, aligned to the end by default.');
-```
-
-#### <ApiSourceLink label={"ObjectBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={87}>ObjectBlockSchema</ApiSourceLink>
-
-```ts
-export const ObjectBlockSchema = base
-  .extend({ type: literal('objectBlock'), attributes, methods, ...sections('templates', 'attributes', 'methods') })
-  .describe('Concrete object: properties and their current values, with optional methods.');
-```
-
-#### <ApiSourceLink label={"TypeBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={98}>TypeBlockSchema</ApiSourceLink>
-
-```ts
-export const TypeBlockSchema = union([
-  typeShell.extend({ definition: name }),
-  typeShell.extend(typeStructure.shape),
-]).describe('Type declaration: either a definition expression or any combination of structural fields, never both.');
-```
-
-#### <ApiSourceLink label={"ClassBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={131}>ClassBlockSchema</ApiSourceLink>
-
-```ts
-export const ClassBlockSchema = union([classShell, classShell.extend({ constructor: constructorRows })]).describe(
-  'Class definition with access-controlled members and constructors.',
+export const BlockFooterSchema = BlockRegionSchema.extend({ type: literal(StandardType.BlockFooter) }).describe(
+  'Footer row for actions or other drawings, aligned to the end by default.',
 );
 ```
 
-#### <ApiSourceLink label={"InstanceBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={134}>InstanceBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ObjectBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={230}>ObjectBlockSchema</ApiSourceLink>
 
 ```ts
-export const InstanceBlockSchema = base
-  .extend({
-    type: literal('instanceBlock'),
-    className: name.optional(),
-    ...members,
-    constructors: constructorRows.optional(),
-    ...sections('templates', 'attributes', 'constructors', 'methods'),
-  })
-  .describe('Concrete instance with actual state and optional class name and construction details.');
+export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
+  type: literal(StandardType.ObjectBlock),
+  attributes: AttributesSchema,
+  methods: MethodsSchema,
+  ...createSectionFields('templates', 'attributes', 'methods'),
+}).describe('Concrete object: properties and their current values, with optional methods.');
 ```
 
-#### <ApiSourceLink label={"FunctionBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={191}>FunctionBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TypeBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={238}>TypeBlockSchema</ApiSourceLink>
 
 ```ts
-export const FunctionBlockSchema = base
-  .extend({
-    type: literal('functionBlock'),
-    params,
-    returns: union([textRow, strictObject({ fields: array(attribute.omit({ value: true })) })])
-      .optional()
-      .describe('Return text, or an ordered list of named object fields with optional types and IDs.'),
-    body: functionBody
-      .optional()
-      .describe('Function body text, mixed items of text/key-value fields/drawings, or grouped body sections.'),
-    ...sections('templates', 'params', 'body', 'returns'),
-  })
+export const TypeBlockSchema = union([
+  TypeShellSchema.extend({ definition: EntityNameSchema }),
+  TypeShellSchema.extend(TypeStructureSchema.shape),
+]).describe('Type declaration: either a definition expression or any combination of structural fields, never both.');
+```
+
+#### <ApiSourceLink label={"ClassBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={244}>ClassBlockSchema</ApiSourceLink>
+
+```ts
+export const ClassBlockSchema = union([
+  ClassShellSchema,
+  ClassShellSchema.extend({ constructor: ConstructorRowsSchema }),
+]).describe('Class definition with access-controlled members and constructors.');
+```
+
+#### <ApiSourceLink label={"InstanceBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={250}>InstanceBlockSchema</ApiSourceLink>
+
+```ts
+export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
+  type: literal(StandardType.InstanceBlock),
+  className: EntityNameSchema.optional(),
+  ...ClassMembersShape,
+  constructors: ConstructorRowsSchema.optional(),
+  ...createSectionFields('templates', 'attributes', 'constructors', 'methods'),
+}).describe('Concrete instance with actual state and optional class name and construction details.');
+```
+
+#### <ApiSourceLink label={"FunctionBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={259}>FunctionBlockSchema</ApiSourceLink>
+
+```ts
+export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
+  type: literal(StandardType.FunctionBlock),
+  params: ParamsSchema,
+  returns: union([TextRowSchema, strictObject({ fields: array(AttributeSchema.omit({ value: true })) })])
+    .optional()
+    .describe('Return text, or an ordered list of named object fields with optional types and IDs.'),
+  body: FunctionBodySchema.optional().describe(
+    'Function body text, mixed items of text/key-value fields/drawings, or grouped body sections.',
+  ),
+  ...createSectionFields('templates', 'params', 'body', 'returns'),
+})
   .superRefine(refineBodySections)
   .describe(
     'Callable with parameters, return description, generic parameters, and a non-executable body of text, structured fields, drawings, or sections.',
   );
 ```
 
-#### <ApiSourceLink label={"PackageBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={220}>PackageBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PackageBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={290}>PackageBlockSchema</ApiSourceLink>
 
 ```ts
-export const PackageBlockSchema = entityBase
-  .extend({
-    type: literal('packageBlock'),
-    dependencies: moduleEntries.describe('Upstream packages this package depends on.'),
-    entries: moduleEntries.describe('Subpath entry points or concrete entry modules exposed by the package.'),
-    modules: moduleEntries.describe(
-      'Exportable sub-modules inside the package whose exports can be expanded in dedicated ModuleBlocks.',
-    ),
-    exports: moduleEntries.describe('Package-level public exports.'),
-    ...sections('dependencies', 'entries', 'modules', 'exports'),
-  })
-  .describe('Distribution package with optional dependencies, subpath entries, sub-modules, and package exports.');
+export const PackageBlockSchema = EntityBaseSchema.extend({
+  type: literal(StandardType.PackageBlock),
+  dependencies: ModuleEntriesSchema.describe('Upstream packages this package depends on.'),
+  entries: ModuleEntriesSchema.describe('Subpath entry points or concrete entry modules exposed by the package.'),
+  modules: ModuleEntriesSchema.describe(
+    'Exportable sub-modules inside the package whose exports can be expanded in dedicated ModuleBlocks.',
+  ),
+  exports: ModuleEntriesSchema.describe('Package-level public exports.'),
+  ...createSectionFields('dependencies', 'entries', 'modules', 'exports'),
+}).describe('Distribution package with optional dependencies, subpath entries, sub-modules, and package exports.');
 ```
 
-#### <ApiSourceLink label={"ModuleBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={232}>ModuleBlockSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ModuleBlockSchema"} path={"packages/library/standard/src/block/entities/schema.ts"} startLine={302}>ModuleBlockSchema</ApiSourceLink>
 
 ```ts
-export const ModuleBlockSchema = entityBase
-  .extend({
-    type: literal('moduleBlock'),
-    imports: moduleEntries.describe('External packages or sibling modules imported by this module.'),
-    modules: moduleEntries.describe('Nested child modules or folders.'),
-    exports: moduleEntries.describe('Public members exported by this module (functions, types, classes, values).'),
-    internals: moduleEntries.describe('Internal or private members and helpers inside this module.'),
-    ...sections('imports', 'modules', 'exports', 'internals'),
-  })
-  .describe('Exportable module, folder, or sub-entry with optional imports, child modules, exports, and internals.');
+export const ModuleBlockSchema = EntityBaseSchema.extend({
+  type: literal(StandardType.ModuleBlock),
+  imports: ModuleEntriesSchema.describe('External packages or sibling modules imported by this module.'),
+  modules: ModuleEntriesSchema.describe('Nested child modules or folders.'),
+  exports: ModuleEntriesSchema.describe('Public members exported by this module (functions, types, classes, values).'),
+  internals: ModuleEntriesSchema.describe('Internal or private members and helpers inside this module.'),
+  ...createSectionFields('imports', 'modules', 'exports', 'internals'),
+}).describe('Exportable module, folder, or sub-entry with optional imports, child modules, exports, and internals.');
 ```
 
-#### <ApiSourceLink label={"CodeBlockPropsSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={10}>CodeBlockPropsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeBlockFieldsSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={9}>CodeBlockFieldsSchema</ApiSourceLink>
 
 ```ts
-export const CodeBlockPropsSchema = strictObject({
-  ...blockFields,
+export const CodeBlockFieldsSchema = strictObject({
+  ...BlockSurfaceSchema.shape,
   name: string().min(1).describe('Code entity name.'),
   description: string().optional().describe('Optional entity description.'),
   icon: ChildSchema.nullable().optional().describe('Header icon; omitted uses the entity marker, null hides it.'),
@@ -1239,7 +1284,7 @@ export const CodeBlockPropsSchema = strictObject({
 }).describe('Code entity Block surface without discriminator or authored children.');
 ```
 
-#### <ApiSourceLink label={"CodeParameterSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={19}>CodeParameterSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeParameterSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={18}>CodeParameterSchema</ApiSourceLink>
 
 ```ts
 export const CodeParameterSchema = strictObject({
@@ -1250,7 +1295,7 @@ export const CodeParameterSchema = strictObject({
 }).describe('Descriptive parameter contract, without executable default values.');
 ```
 
-#### <ApiSourceLink label={"CodeMethodSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={65}>CodeMethodSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeMethodSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={64}>CodeMethodSchema</ApiSourceLink>
 
 ```ts
 export const CodeMethodSchema = strictObject({
@@ -1261,7 +1306,7 @@ export const CodeMethodSchema = strictObject({
 }).describe('Callable member contract.');
 ```
 
-#### <ApiSourceLink label={"CodeLogicSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={56}>CodeLogicSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeLogicSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={55}>CodeLogicSchema</ApiSourceLink>
 
 ```ts
 export const CodeLogicSchema = strictObject({
@@ -1273,7 +1318,7 @@ export const CodeLogicSchema = strictObject({
 }).describe('A named or anonymous descriptive logic region.');
 ```
 
-#### <ApiSourceLink label={"CodePropertySchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={36}>CodePropertySchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodePropertySchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={35}>CodePropertySchema</ApiSourceLink>
 
 ```ts
 export const CodePropertySchema = strictObject({
@@ -1286,7 +1331,7 @@ export const CodePropertySchema = strictObject({
 }).describe('Property declaration without an actual or initial value.');
 ```
 
-#### <ApiSourceLink label={"CodeSignatureSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={27}>CodeSignatureSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CodeSignatureSchema"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={26}>CodeSignatureSchema</ApiSourceLink>
 
 ```ts
 export const CodeSignatureSchema = strictObject({
@@ -1298,7 +1343,7 @@ export const CodeSignatureSchema = strictObject({
 }).describe('Descriptive callable signature.');
 ```
 
-#### <ApiSourceLink label={"IRCodeBlock"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={86}>IRCodeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"IRCodeBlock"} path={"packages/library/standard/src/block/code/schema.ts"} startLine={91}>IRCodeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1306,39 +1351,39 @@ export const CodeSignatureSchema = strictObject({
 
 <ApiTable>
 
-| 成员              | 类型                                                                                                                                                                                                               | 默认值 | 说明                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------- |
-| `alignItems?`     | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | —                            |
-| `animations?`     | `IRCodeBlockProps['animations']`                                                                                                                                                                                   | —      | —                            |
-| `background?`     | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —      | —                            |
-| `border?`         | `IRCodeBlockProps['border']`                                                                                                                                                                                       | —      | —                            |
-| `boundingShape?`  | `"rectangle" \| "circle"`                                                                                                                                                                                          | —      | —                            |
-| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —      | —                            |
-| `color?`          | `string`                                                                                                                                                                                                           | —      | —                            |
-| `cornerRadius?`   | `number`                                                                                                                                                                                                           | —      | —                            |
-| `defaults?`       | `IRCodeBlockProps['defaults']`                                                                                                                                                                                     | —      | —                            |
-| `description?`    | `string`                                                                                                                                                                                                           | —      | —                            |
-| `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —      | —                            |
-| `icon?`           | `IRCodeBlockProps['icon']`                                                                                                                                                                                         | —      | —                            |
-| `id?`             | `string`                                                                                                                                                                                                           | —      | —                            |
-| `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —      | —                            |
-| `key?`            | `string`                                                                                                                                                                                                           | —      | —                            |
-| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —      | —                            |
-| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —      | —                            |
-| `name`            | `string`                                                                                                                                                                                                           | —      | —                            |
-| `namespace`       | `string`                                                                                                                                                                                                           | —      | 代码块组件定义的注册命名空间 |
-| `note?`           | `string`                                                                                                                                                                                                           | —      | —                            |
-| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —      | —                            |
-| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —      | —                            |
-| `paintOnly?`      | `true`                                                                                                                                                                                                             | —      | —                            |
-| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —      | —                            |
-| `position?`       | `IRCodeBlockProps['position']`                                                                                                                                                                                     | —      | —                            |
-| `size?`           | `IRCodeBlockProps['size']`                                                                                                                                                                                         | —      | —                            |
-| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —      | —                            |
-| `trail?`          | `IRCodeBlockProps['trail']`                                                                                                                                                                                        | —      | —                            |
-| `transforms?`     | `IRCodeBlockProps['transforms']`                                                                                                                                                                                   | —      | —                            |
-| `type`            | `string`                                                                                                                                                                                                           | —      | 代码块组件定义的注册类型     |
-| `zIndex?`         | `number`                                                                                                                                                                                                           | —      | —                            |
+| 成员              | 类型                                                                                                                                                                                                               | 默认值 | 说明                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------- |
+| `alignItems?`     | `"center" \| "start" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | —      | —                                      |
+| `animations?`     | `IRCodeBlockFields['animations']`                                                                                                                                                                                  | —      | —                                      |
+| `background?`     | `{ fill: IRPaintValue; opacity?: number \| { overall?: number \| undefined; fill?: number \| undefined; stroke?: number \| undefined; } \| undefined; }`                                                           | —      | 可选的背景填充配置，绘制在内容层之下   |
+| `border?`         | `IRCodeBlockFields['border']`                                                                                                                                                                                      | —      | 可选的边框描边配置，绘制在内容层之上   |
+| `boundingShape?`  | `"circle" \| "rectangle"`                                                                                                                                                                                          | —      | —                                      |
+| `clip?`           | `{ kind: string; params: Record<string, JsonValue>; } \| { kind: "rect"; params: { x: number; y: number; width: number; height: number; }; }`                                                                      | —      | —                                      |
+| `color?`          | `string`                                                                                                                                                                                                           | —      | —                                      |
+| `cornerRadius?`   | `number`                                                                                                                                                                                                           | —      | —                                      |
+| `defaults?`       | `IRCodeBlockFields['defaults']`                                                                                                                                                                                    | —      | —                                      |
+| `description?`    | `string`                                                                                                                                                                                                           | —      | —                                      |
+| `gap?`            | `number \| { row: number; column: number; }`                                                                                                                                                                       | —      | —                                      |
+| `icon?`           | `IRCodeBlockFields['icon']`                                                                                                                                                                                        | —      | —                                      |
+| `id?`             | `string`                                                                                                                                                                                                           | —      | —                                      |
+| `justifyContent?` | `"center" \| "start" \| "end" \| "space-between" \| "space-around" \| "space-evenly"`                                                                                                                              | —      | —                                      |
+| `key?`            | `string`                                                                                                                                                                                                           | —      | —                                      |
+| `localNamespace?` | `false \| true`                                                                                                                                                                                                    | —      | —                                      |
+| `meta?`           | `Record<string, JsonValue>`                                                                                                                                                                                        | —      | —                                      |
+| `name`            | `string`                                                                                                                                                                                                           | —      | —                                      |
+| `namespace`       | `string`                                                                                                                                                                                                           | —      | 自定义代码块注册时使用的命名空间       |
+| `note?`           | `string`                                                                                                                                                                                                           | —      | —                                      |
+| `overflow?`       | `"clip" \| "visible"`                                                                                                                                                                                              | —      | —                                      |
+| `padding?`        | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | —      | —                                      |
+| `paintOnly?`      | `true`                                                                                                                                                                                                             | —      | —                                      |
+| `pointerEvents?`  | `"none"`                                                                                                                                                                                                           | —      | —                                      |
+| `position?`       | `IRCodeBlockFields['position']`                                                                                                                                                                                    | —      | —                                      |
+| `size?`           | `IRCodeBlockFields['size']`                                                                                                                                                                                        | —      | —                                      |
+| `theme?`          | `{ name?: string \| undefined; mode?: "light" \| "dark" \| undefined; }`                                                                                                                                           | —      | —                                      |
+| `trail?`          | `IRCodeBlockFields['trail']`                                                                                                                                                                                       | —      | —                                      |
+| `transforms?`     | `IRCodeBlockFields['transforms']`                                                                                                                                                                                  | —      | —                                      |
+| `type`            | `string`                                                                                                                                                                                                           | —      | 命名空间内区分具体代码块的实体类型标识 |
+| `zIndex?`         | `number`                                                                                                                                                                                                           | —      | —                                      |
 
 </ApiTable>
 
@@ -1347,7 +1392,7 @@ export const CodeSignatureSchema = strictObject({
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRCodeBlock = IRCodeBlockProps & {
+export type IRCodeBlock = IRCodeBlockFields & {
   namespace: string;
   type: string;
 };
@@ -1359,7 +1404,7 @@ export type IRCodeBlock = IRCodeBlockProps & {
 
 ## 代码卡片
 
-#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={361}>createObjectBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createObjectBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={442}>createObjectBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1367,10 +1412,10 @@ export type IRCodeBlock = IRCodeBlockProps & {
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                      | 说明 |
-| ------ | --------- | ------------------------------------------------ | ---- |
-| 参数   | `options` | `CodeEntityOptions<'objectBlock'>`               | —    |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: 'objectBlock' }>` | —    |
+| 类别   | 名称      | 类型 / 签名                                                        | 说明                                       |
+| ------ | --------- | ------------------------------------------------------------------ | ------------------------------------------ |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardType.ObjectBlock>`               | 对象结构块的名称、属性、方法及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.ObjectBlock }>` | 完整的 `objectBlock` IR 节点               |
 
 </ApiTable>
 
@@ -1379,10 +1424,10 @@ export type IRCodeBlock = IRCodeBlockProps & {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createObjectBlock: (options: CodeEntityOptions<'objectBlock'>) => Extract<
+export declare const createObjectBlock: (options: CodeEntityOptions<typeof StandardType.ObjectBlock>) => Extract<
   IRCodeEntity,
   {
-    type: 'objectBlock';
+    type: typeof StandardType.ObjectBlock;
   }
 >;
 ```
@@ -1391,7 +1436,7 @@ export declare const createObjectBlock: (options: CodeEntityOptions<'objectBlock
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={364}>createTypeBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createTypeBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={455}>createTypeBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1399,10 +1444,10 @@ export declare const createObjectBlock: (options: CodeEntityOptions<'objectBlock
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                    | 说明 |
-| ------ | --------- | ---------------------------------------------- | ---- |
-| 参数   | `options` | `CodeEntityOptions<'typeBlock'>`               | —    |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: 'typeBlock' }>` | —    |
+| 类别   | 名称      | 类型 / 签名                                                      | 说明                                                 |
+| ------ | --------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardType.TypeBlock>`               | 类型结构块的名称、表达式定义或结构成员及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.TypeBlock }>` | 完整的 `typeBlock` IR 节点                           |
 
 </ApiTable>
 
@@ -1411,10 +1456,10 @@ export declare const createObjectBlock: (options: CodeEntityOptions<'objectBlock
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createTypeBlock: (options: CodeEntityOptions<'typeBlock'>) => Extract<
+export declare const createTypeBlock: (options: CodeEntityOptions<typeof StandardType.TypeBlock>) => Extract<
   IRCodeEntity,
   {
-    type: 'typeBlock';
+    type: typeof StandardType.TypeBlock;
   }
 >;
 ```
@@ -1423,7 +1468,7 @@ export declare const createTypeBlock: (options: CodeEntityOptions<'typeBlock'>) 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={367}>createClassBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createClassBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={468}>createClassBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1431,10 +1476,10 @@ export declare const createTypeBlock: (options: CodeEntityOptions<'typeBlock'>) 
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                     | 说明 |
-| ------ | --------- | ----------------------------------------------- | ---- |
-| 参数   | `options` | `CodeEntityOptions<'classBlock'>`               | —    |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: 'classBlock' }>` | —    |
+| 类别   | 名称      | 类型 / 签名                                                       | 说明                                                   |
+| ------ | --------- | ----------------------------------------------------------------- | ------------------------------------------------------ |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardType.ClassBlock>`               | 类结构块的名称、实例与静态成员、构造函数及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.ClassBlock }>` | 完整的 `classBlock` IR 节点                            |
 
 </ApiTable>
 
@@ -1443,10 +1488,10 @@ export declare const createTypeBlock: (options: CodeEntityOptions<'typeBlock'>) 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createClassBlock: (options: CodeEntityOptions<'classBlock'>) => Extract<
+export declare const createClassBlock: (options: CodeEntityOptions<typeof StandardType.ClassBlock>) => Extract<
   IRCodeEntity,
   {
-    type: 'classBlock';
+    type: typeof StandardType.ClassBlock;
   }
 >;
 ```
@@ -1455,7 +1500,7 @@ export declare const createClassBlock: (options: CodeEntityOptions<'classBlock'>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={370}>createInstanceBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createInstanceBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={481}>createInstanceBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1463,10 +1508,10 @@ export declare const createClassBlock: (options: CodeEntityOptions<'classBlock'>
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                        | 说明 |
-| ------ | --------- | -------------------------------------------------- | ---- |
-| 参数   | `options` | `CodeEntityOptions<'instanceBlock'>`               | —    |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: 'instanceBlock' }>` | —    |
+| 类别   | 名称      | 类型 / 签名                                                          | 说明                                                         |
+| ------ | --------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardType.InstanceBlock>`               | 实例结构块的名称、所属类名、状态属性、构造信息及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.InstanceBlock }>` | 完整的 `instanceBlock` IR 节点                               |
 
 </ApiTable>
 
@@ -1475,10 +1520,10 @@ export declare const createClassBlock: (options: CodeEntityOptions<'classBlock'>
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createInstanceBlock: (options: CodeEntityOptions<'instanceBlock'>) => Extract<
+export declare const createInstanceBlock: (options: CodeEntityOptions<typeof StandardType.InstanceBlock>) => Extract<
   IRCodeEntity,
   {
-    type: 'instanceBlock';
+    type: typeof StandardType.InstanceBlock;
   }
 >;
 ```
@@ -1487,7 +1532,7 @@ export declare const createInstanceBlock: (options: CodeEntityOptions<'instanceB
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={373}>createFunctionBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createFunctionBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={494}>createFunctionBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1495,10 +1540,10 @@ export declare const createInstanceBlock: (options: CodeEntityOptions<'instanceB
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                        | 说明 |
-| ------ | --------- | -------------------------------------------------- | ---- |
-| 参数   | `options` | `CodeEntityOptions<'functionBlock'>`               | —    |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: 'functionBlock' }>` | —    |
+| 类别   | 名称      | 类型 / 签名                                                          | 说明                                                       |
+| ------ | --------- | -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardType.FunctionBlock>`               | 函数结构块的名称、泛型、形参、逻辑区、返回值及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.FunctionBlock }>` | 完整的 `functionBlock` IR 节点                             |
 
 </ApiTable>
 
@@ -1507,10 +1552,10 @@ export declare const createInstanceBlock: (options: CodeEntityOptions<'instanceB
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createFunctionBlock: (options: CodeEntityOptions<'functionBlock'>) => Extract<
+export declare const createFunctionBlock: (options: CodeEntityOptions<typeof StandardType.FunctionBlock>) => Extract<
   IRCodeEntity,
   {
-    type: 'functionBlock';
+    type: typeof StandardType.FunctionBlock;
   }
 >;
 ```
@@ -1519,7 +1564,7 @@ export declare const createFunctionBlock: (options: CodeEntityOptions<'functionB
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createPackageBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={379}>createPackageBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createPackageBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={520}>createPackageBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1527,10 +1572,10 @@ export declare const createFunctionBlock: (options: CodeEntityOptions<'functionB
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                       | 说明 |
-| ------ | --------- | ------------------------------------------------- | ---- |
-| 参数   | `options` | `CodeEntityOptions<'packageBlock'>`               | —    |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: 'packageBlock' }>` | —    |
+| 类别   | 名称      | 类型 / 签名                                                         | 说明                                                   |
+| ------ | --------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardType.PackageBlock>`               | 包结构块的名称、依赖、入口、子模块、导出及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.PackageBlock }>` | 完整的 `packageBlock` IR 节点                          |
 
 </ApiTable>
 
@@ -1539,10 +1584,10 @@ export declare const createFunctionBlock: (options: CodeEntityOptions<'functionB
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createPackageBlock: (options: CodeEntityOptions<'packageBlock'>) => Extract<
+export declare const createPackageBlock: (options: CodeEntityOptions<typeof StandardType.PackageBlock>) => Extract<
   IRCodeEntity,
   {
-    type: 'packageBlock';
+    type: typeof StandardType.PackageBlock;
   }
 >;
 ```
@@ -1551,7 +1596,7 @@ export declare const createPackageBlock: (options: CodeEntityOptions<'packageBlo
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createModuleBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={382}>createModuleBlock</ApiSourceLink>
+#### <ApiSourceLink label={"createModuleBlock"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={533}>createModuleBlock</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1559,10 +1604,10 @@ export declare const createPackageBlock: (options: CodeEntityOptions<'packageBlo
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称      | 类型 / 签名                                      | 说明 |
-| ------ | --------- | ------------------------------------------------ | ---- |
-| 参数   | `options` | `CodeEntityOptions<'moduleBlock'>`               | —    |
-| 返回值 | —         | `Extract<IRCodeEntity, { type: 'moduleBlock' }>` | —    |
+| 类别   | 名称      | 类型 / 签名                                                        | 说明                                                         |
+| ------ | --------- | ------------------------------------------------------------------ | ------------------------------------------------------------ |
+| 参数   | `options` | `CodeEntityOptions<typeof StandardType.ModuleBlock>`               | 模块结构块的名称、导入、子模块、导出、内部成员及分区外观配置 |
+| 返回值 | —         | `Extract<IRCodeEntity, { type: typeof StandardType.ModuleBlock }>` | 完整的 `moduleBlock` IR 节点                                 |
 
 </ApiTable>
 
@@ -1571,10 +1616,10 @@ export declare const createPackageBlock: (options: CodeEntityOptions<'packageBlo
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const createModuleBlock: (options: CodeEntityOptions<'moduleBlock'>) => Extract<
+export declare const createModuleBlock: (options: CodeEntityOptions<typeof StandardType.ModuleBlock>) => Extract<
   IRCodeEntity,
   {
-    type: 'moduleBlock';
+    type: typeof StandardType.ModuleBlock;
   }
 >;
 ```
@@ -1583,7 +1628,10 @@ export declare const createModuleBlock: (options: CodeEntityOptions<'moduleBlock
 
 </DocTabs>
 
-#### <ApiSourceLink label={"codeEntityContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={350}>codeEntityContribution</ApiSourceLink>
+#### <ApiSourceLink label={"codeEntityContribution"} path={"packages/library/standard/src/block/entities/composite.ts"} startLine={426}>codeEntityContribution</ApiSourceLink>
+
+打包全部 8 种内置代码实体（对象、类型、类、实例、函数、逻辑、包、模块）的复合组件提供者，
+以及它们依赖的 Block 部件、网格布局、弹性布局、表面与路径裁剪提供者
 
 ```ts
 export declare const codeEntityContribution: CoreProviderContribution;
@@ -1597,14 +1645,14 @@ export declare const codeEntityContribution: CoreProviderContribution;
 
 <ApiTable>
 
-| 成员                      | 类型                                                                            | 默认值 | 说明                                                       |
-| ------------------------- | ------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
-| `TSource` (泛型)          | `extends IRCodeBlock`                                                           | —      | schema 校验且传入 compose 的领域 Source                    |
-| `readonly compose`        | `(source: TSource, context: CodeBlockComposeContext) => ReadonlyArray<IRChild>` | —      | 生成 Header 与内容区，不生成根 Block 或第二份实体 identity |
-| `readonly namespace`      | `TSource['namespace']`                                                          | —      | 自定义实体的公开命名空间                                   |
-| `readonly resolveTokens?` | `(theme: CanonicalTheme) => Partial<CodeBlockTokens>`                           | —      | 由有效 Core 主题自定义视觉角色；省略的字段继承默认值。     |
-| `readonly schema`         | `ZodType<TSource>`                                                              | —      | 组合完整公共 Block surface 的严格 Source schema            |
-| `readonly type`           | `TSource['type']`                                                               | —      | 命名空间内的实体判别值                                     |
+| 成员                      | 类型                                                                            | 默认值 | 说明                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------- |
+| `TSource` (泛型)          | `extends IRCodeBlock`                                                           | —      | 经 `schema` 校验通过并传入 `compose` 的领域输入类型                                                      |
+| `readonly compose`        | `(source: TSource, context: CodeBlockComposeContext) => ReadonlyArray<IRChild>` | —      | 将校验通过的领域输入展开为根 Block 内部的子节点列表（如头部与内容分区），外层根 Block 容器由框架统一包裹 |
+| `readonly namespace`      | `TSource['namespace']`                                                          | —      | 自定义代码块实体的公开命名空间                                                                           |
+| `readonly resolveTokens?` | `(theme: CanonicalTheme) => Partial<CodeBlockTokens>`                           | —      | 基于当前生效的 Core 主题覆盖默认视觉配置；省略的字段自动继承框架默认值                                   |
+| `readonly schema`         | `ZodType<TSource>`                                                              | —      | 用于校验该实体完整输入的严格 Zod schema，应包含公共块外框字段与领域专有字段                              |
+| `readonly type`           | `TSource['type']`                                                               | —      | 命名空间内用于区分该代码块的实体类型标识                                                                 |
 
 </ApiTable>
 
@@ -1634,10 +1682,10 @@ export type CodeBlockDefinition<TSource extends IRCodeBlock> = Readonly<{
 
 <ApiTable>
 
-| 成员                       | 类型              | 默认值 | 说明                        |
-| -------------------------- | ----------------- | ------ | --------------------------- |
-| `readonly codeBlockTokens` | `CodeBlockTokens` | —      | 当前 Block 的有限视觉 token |
-| `readonly theme`           | `CanonicalTheme`  | —      | 当前 Core Scope 的有效主题  |
+| 成员                       | 类型              | 默认值 | 说明                                         |
+| -------------------------- | ----------------- | ------ | -------------------------------------------- |
+| `readonly codeBlockTokens` | `CodeBlockTokens` | —      | 结合当前主题与实体自定义覆盖解析出的视觉配置 |
+| `readonly theme`           | `CanonicalTheme`  | —      | 当前 Core 作用域下已经生效的规范化主题       |
 
 </ApiTable>
 
@@ -1664,13 +1712,13 @@ export type CodeBlockComposeContext = Readonly<{
 
 <ApiTable>
 
-| 成员                          | 类型                      | 默认值 | 说明                                    |
-| ----------------------------- | ------------------------- | ------ | --------------------------------------- |
-| `readonly accentColor`        | `IRContextualColor`       | —      | 默认 icon 颜色                          |
-| `readonly codeFontFamily`     | `string`                  | —      | 签名与方法名称字体                      |
-| `readonly mutedTextColor`     | `IRContextualColor`       | —      | 说明、类型与默认 trail 颜色             |
-| `readonly sectionBackground?` | `IRSurface['background']` | —      | 内容分区背景；省略使用基础 Section 默认 |
-| `readonly textColor`          | `IRContextualColor`       | —      | 标题、成员名称与逻辑正文颜色            |
+| 成员                          | 类型                      | 默认值 | 说明                                                                                           |
+| ----------------------------- | ------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| `readonly accentColor`        | `IRContextualColor`       | —      | 默认图标与强调装饰使用的颜色；未自定义时取当前主题的 `colors.categorical[0]`                   |
+| `readonly codeFontFamily`     | `string`                  | —      | 签名与方法名称等代码片段使用的字体族；未自定义时回退为 `'monospace'`                           |
+| `readonly mutedTextColor`     | `IRContextualColor`       | —      | 辅助说明、类型文本与默认尾部装饰使用的弱化颜色；未自定义时取当前主题的 `colors.semantic.guide` |
+| `readonly sectionBackground?` | `IRSurface['background']` | —      | 内容分区使用的背景样式；省略时沿用 `blockSection` 默认背景                                     |
+| `readonly textColor`          | `IRContextualColor`       | —      | 标题、成员名称与逻辑正文使用的文字颜色；未自定义时回退为 `'currentColor'`                      |
 
 </ApiTable>
 
@@ -1700,11 +1748,11 @@ export type CodeBlockTokens = Readonly<{
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                    | 说明                                                                    |
-| ------ | ------------ | ------------------------------ | ----------------------------------------------------------------------- |
-| 泛型   | `TSource`    | `extends IRCodeBlock`          | 严格 schema 校验的领域 Source，包含公共外框和稳定判别字段               |
-| 参数   | `definition` | `CodeBlockDefinition<TSource>` | 领域 schema 与内容组合回调                                              |
-| 返回值 | —            | `CodeBlockDefinition<TSource>` | 冻结后的同一个 Definition 对象；注册由 createCodeBlockContribution 完成 |
+| 类别   | 名称         | 类型 / 签名                    | 说明                                                                                          |
+| ------ | ------------ | ------------------------------ | --------------------------------------------------------------------------------------------- |
+| 泛型   | `TSource`    | `extends IRCodeBlock`          | 实体校验通过后的完整输入类型，须包含公共块外框字段以及固定的 `namespace` 与 `type`            |
+| 参数   | `definition` | `CodeBlockDefinition<TSource>` | 自定义代码块的标识、校验 schema、可选视觉角色解析与内容组合定义                               |
+| 返回值 | —            | `CodeBlockDefinition<TSource>` | 经 `Object.freeze` 冻结后的同一定义对象；重复传入同一实例可在多个贡献中保持 provider 身份一致 |
 
 </ApiTable>
 
@@ -1722,7 +1770,10 @@ export declare const defineCodeBlock: <TSource extends IRCodeBlock>(
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCodeBlockContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={73}>createCodeBlockContribution</ApiSourceLink>
+#### <ApiSourceLink label={"createCodeBlockContribution"} path={"packages/library/standard/src/block/code/composite.ts"} startLine={77}>createCodeBlockContribution</ApiSourceLink>
+
+返回的贡献中会一并声明该实体根组件以及其依赖的 Block 部件、表面、弹性布局、网格布局和路径裁剪提供者，
+供宿主装配管线按需注册并检测注册冲突
 
 <DocTabs defaultValue="members">
 
@@ -1730,11 +1781,11 @@ export declare const defineCodeBlock: <TSource extends IRCodeBlock>(
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                    | 说明                                                       |
-| ------ | ------------ | ------------------------------ | ---------------------------------------------------------- |
-| 泛型   | `TSource`    | `extends IRCodeBlock`          | Definition 拥有的领域 Source                               |
-| 参数   | `definition` | `CodeBlockDefinition<TSource>` | 已定义的代码实体，重复使用同一个对象保持 provider identity |
-| 返回值 | —            | `CoreProviderContribution`     | 包含实体根与 Block 下层依赖的贡献；宿主装配时检测冲突      |
+| 类别   | 名称         | 类型 / 签名                    | 说明                                                                                  |
+| ------ | ------------ | ------------------------------ | ------------------------------------------------------------------------------------- |
+| 泛型   | `TSource`    | `extends IRCodeBlock`          | 代码块定义接受的领域输入类型                                                          |
+| 参数   | `definition` | `CodeBlockDefinition<TSource>` | 通过 `defineCodeBlock` 创建的代码块定义；重复传入同一对象实例可保持 provider 身份一致 |
+| 返回值 | —            | `CoreProviderContribution`     | 可直接注册到 Core 编译器的能力贡献对象                                                |
 
 </ApiTable>
 

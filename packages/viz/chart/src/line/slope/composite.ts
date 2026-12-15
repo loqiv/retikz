@@ -1,9 +1,9 @@
 import type { PlotsLoweringOptions } from '@retikz/plot';
 
+import { ChartType } from '../../_chart';
 import type { ChartThemeDefinition } from '../../_chart/contract';
 import type { ChartProviderContribution } from '../../_chart/providers';
 import { createChartProviderContribution } from '../../_chart/providers';
-import { LineChartFamily } from '../constants';
 import { slopeChartDefinition } from './recipe';
 
 /**
@@ -17,7 +17,7 @@ export const createSlopeChartProviderContribution = (
   lowerOptions: PlotsLoweringOptions = {},
 ): ChartProviderContribution =>
   createChartProviderContribution({
-    family: LineChartFamily,
+    family: ChartType.Line,
     recipe: slopeChartDefinition,
     chartThemeDefinitions,
     lowerOptions,

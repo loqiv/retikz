@@ -116,10 +116,10 @@ describe('<Legend>', () => {
               <Step kind="line" to={[80, 0]} />
             </Path>
           </LegendRamp>
-          <LegendTick tickKey="low" offset={0}>
+          <LegendTick itemKey="low" offset={0}>
             <Node position={[0, 0]} text="Low" />
           </LegendTick>
-          <LegendTick tickKey="high" offset={1}>
+          <LegendTick itemKey="high" offset={1}>
             <Node position={[0, 0]} text="High" />
           </LegendTick>
         </>
@@ -224,7 +224,7 @@ describe('<Legend>', () => {
             children: (
               <>
                 <LegendRamp>{itemSample}</LegendRamp>
-                <LegendTick tickKey="invalid" offset={offset} />
+                <LegendTick itemKey="invalid" offset={offset} />
               </>
             ),
           }).node,
@@ -239,8 +239,8 @@ describe('<Legend>', () => {
           children: (
             <>
               <LegendRamp>{itemSample}</LegendRamp>
-              <LegendTick tickKey="high" offset={0.8} />
-              <LegendTick tickKey="low" offset={0.2} />
+              <LegendTick itemKey="high" offset={0.8} />
+              <LegendTick itemKey="low" offset={0.2} />
             </>
           ),
         }).node,
@@ -259,7 +259,7 @@ describe('<Legend>', () => {
       <Unknown key="function" />,
       <MemoizedItem key="memo" />,
       <ForwardedItem key="forward" />,
-      <LegendTick key="tick" tickKey="tick" offset={0} />,
+      <LegendTick key="tick" itemKey="tick" offset={0} />,
     ];
 
     for (const children of invalidChildren) {
@@ -302,7 +302,7 @@ describe('<Legend>', () => {
     expect(() => normalizeScene(convertReactToInputScene(<LegendRamp>{itemSample}</LegendRamp>))).toThrow(
       /direct child of Legend/i,
     );
-    expect(() => normalizeScene(convertReactToInputScene(<LegendTick tickKey="tick" offset={0} />))).toThrow(
+    expect(() => normalizeScene(convertReactToInputScene(<LegendTick itemKey="tick" offset={0} />))).toThrow(
       /direct child of Legend/i,
     );
   });

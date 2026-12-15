@@ -94,7 +94,7 @@ type IRGraphRelation = Readonly<{
   target: IRNodeTarget;
   role: string;
   kind?: string;
-  predicate?: IRGraphPredicateRef;
+  predicate?: IRGraphPredicateReference;
   direction?: RelationDirection;
   status?: GraphStatus;
   group?: string;

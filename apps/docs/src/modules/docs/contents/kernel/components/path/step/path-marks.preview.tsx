@@ -11,8 +11,8 @@ export const PathMarksPreview = (values: PathMarksPreviewValues) => (
   <Layout viewBox={{ x: -180, y: -80, width: 360, height: 160 }}>
     <Path
       marks={[
-        { pos: values.firstPosition, shape: 'stealth' },
-        { pos: values.secondPosition, shape: 'stealth' },
+        { position: values.firstPosition, shape: 'stealth' },
+        { position: values.secondPosition, shape: 'stealth' },
       ]}
       style={{ stroke: 'currentColor', strokeWidth: 1.5 }}
     >

@@ -1,5 +1,5 @@
 import type { CanonicalTheme } from '@retikz/core';
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { definePlotTheme, resolvePlotTheme } from '../../src';
@@ -39,7 +39,7 @@ describe('Plot 主题定义关闭', () => {
   it('未知样式失败，并且不接受隐式基继承', () => {
     const theme = {
       mode: ThemeMode.Light,
-      colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
+      colors: getDefaultCoreThemeColors(ThemeMode.Light),
     };
 
     expect(() => resolvePlotTheme({ ...theme, name: 'missing' })).toThrow(/not registered/);

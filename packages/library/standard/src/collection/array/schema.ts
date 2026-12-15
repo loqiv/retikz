@@ -1,10 +1,11 @@
-import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
-import type { IRChild, IRScopeProps } from '@retikz/core';
+import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema } from '@retikz/core';
+import type { IRChild, IRScopeProperties } from '@retikz/core';
 import { JsonValueSchema, NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
-import type { ZodType, input, output, RefinementCtx } from 'zod';
+import type { ZodType, input, output } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { DataExpandSchema } from '../_cell/data';
 import { CellSchema, CellStyleSchema, CellLayoutSchema, LinearCellSkeletonSchema } from '../_cell/schema';
 import { CollectionIndexOptionsSchema, CollectionIndexStyleSchema } from '../_index';
@@ -12,17 +13,17 @@ import { CollectionIndexOptionsSchema, CollectionIndexStyleSchema } from '../_in
 /** 数组单元格的主轴排列方向枚举，支持按行水平排列或按列垂直排列 */
 export const ArrayDirection = { Row: 'row', Column: 'column' } as const;
 
+export type ArrayDirection = ValueOf<typeof ArrayDirection>;
+
 /** 数组外置索引带相对于单元格排列轴的放置位置枚举；行排列时对应上方或下方，列排列时对应左侧或右侧 */
 export const ArrayIndexPosition = { Before: 'before', After: 'after' } as const;
+
+export type ArrayIndexPosition = ValueOf<typeof ArrayIndexPosition>;
 
 /** 数组直属单元格的标识生成模式枚举，分别对应仅用显式标识、将字符串项兼作标识，以及按父数组标识与零基下标自动派生 */
 export const ArrayCellIdMode = { Explicit: 'explicit', String: 'string', Index: 'index' } as const;
 
 export type ArrayCellIdMode = ValueOf<typeof ArrayCellIdMode>;
-
-export type ArrayDirection = ValueOf<typeof ArrayDirection>;
-
-export type ArrayIndexPosition = ValueOf<typeof ArrayIndexPosition>;
 
 /** 数组外置索引文本的样式 schema，复用集合通用索引文本样式约束且不继承单元格样式 */
 export const ArrayIndexStyleSchema = CollectionIndexStyleSchema;
@@ -58,9 +59,9 @@ export const ArrayLayoutSchema = strictObject({
 }).describe('Array cell allocation and ordering.');
 
 const ArrayBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal('array').describe('Composite type for the array presentation.'),
-  ...ScopePropsSchema.shape,
+  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
+  type: literal(StandardType.Array).describe('Composite type for the array presentation.'),
+  ...ScopePropertiesSchema.shape,
   skeleton: ArraySkeletonSchema.optional().describe(
     'Schematic structure without real data; excludes other content inputs.',
   ),
@@ -90,51 +91,48 @@ const StructuredCellIdModeWithDefaultSchema = ArrayStructuredCellIdModeSchema.de
   ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
 ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? '');
 
-const ArrayItemsSchema = ArrayBaseSchema.required({ items: true }).extend({
-  skeleton: never().optional().describe('Not accepted in this input branch.'),
-  data: never().optional().describe('Not accepted in this input branch.'),
-  dataExpand: never().optional().describe('Not accepted in this input branch.'),
-});
-
-/** 检查显式单元格和按模式派生的标识是否为空或重复 */
-const refineArrayCellIds = (node: output<typeof ArrayItemsSchema>, context: RefinementCtx): void => {
-  const seen = new Set<string>();
-  node.items.forEach((cell, index) => {
-    if (
-      typeof cell === 'string' &&
-      node.cellIdMode === ArrayCellIdMode.String &&
-      !NonBlankStringSchema.safeParse(cell).success
-    ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['items', index],
-        message: 'String used as cell id must contain a non-whitespace character.',
-      });
-      return;
-    }
-
-    const explicitId =
-      typeof cell === 'string' ? (node.cellIdMode === ArrayCellIdMode.String ? cell : undefined) : cell.id;
-    const ids = new Set<string>();
-    if (node.cellIdMode === ArrayCellIdMode.Index) ids.add(`${node.id}-${index}`);
-    if (explicitId !== undefined) ids.add(explicitId);
-
-    for (const id of ids) {
-      if (seen.has(id))
-        context.addIssue({
-          code: 'custom',
-          path: typeof cell === 'string' ? ['items', index] : ['items', index, 'id'],
-          message: `Duplicate cell id '${id}'.`,
-        });
-
-      seen.add(id);
-    }
-  });
-};
-
 /** 数组三种互斥内容入口（`items`、`data`、`skeleton`）的联合校验 schema，并校验单元格标识唯一性与非空字符串规则 */
 const arraySources = union([
-  ArrayItemsSchema.superRefine(refineArrayCellIds),
+  ArrayBaseSchema.required({ items: true })
+    .extend({
+      skeleton: never().optional().describe('Not accepted in this input branch.'),
+      data: never().optional().describe('Not accepted in this input branch.'),
+      dataExpand: never().optional().describe('Not accepted in this input branch.'),
+    })
+    .superRefine((node, context) => {
+      const seen = new Set<string>();
+      node.items.forEach((cell, index) => {
+        if (
+          typeof cell === 'string' &&
+          node.cellIdMode === ArrayCellIdMode.String &&
+          !NonBlankStringSchema.safeParse(cell).success
+        ) {
+          context.addIssue({
+            code: 'custom',
+            path: ['items', index],
+            message: 'String used as cell id must contain a non-whitespace character.',
+          });
+          return;
+        }
+
+        const explicitId =
+          typeof cell === 'string' ? (node.cellIdMode === ArrayCellIdMode.String ? cell : undefined) : cell.id;
+        const ids = new Set<string>();
+        if (node.cellIdMode === ArrayCellIdMode.Index) ids.add(`${node.id}-${index}`);
+        if (explicitId !== undefined) ids.add(explicitId);
+
+        for (const id of ids) {
+          if (seen.has(id))
+            context.addIssue({
+              code: 'custom',
+              path: typeof cell === 'string' ? ['items', index] : ['items', index, 'id'],
+              message: `Duplicate cell id '${id}'.`,
+            });
+
+          seen.add(id);
+        }
+      });
+    }),
   ArrayBaseSchema.required({ data: true }).extend({
     skeleton: never().optional().describe('Not accepted in this input branch.'),
     items: never().optional().describe('Not accepted in this input branch.'),
@@ -148,9 +146,6 @@ const arraySources = union([
     dataExpand: never().optional().describe('Not accepted in this input branch.'),
   }),
 ]);
-
-/** 当 `cellIdMode` 为 `'index'` 时收窄要求父级数组必须提供 `id` 的辅助交叉类型 */
-type ArrayIdentity = { cellIdMode: 'index'; id: string } | { cellIdMode: 'string' | 'explicit' };
 
 /**
  * 数组复合组件完整 IR 的校验 schema
@@ -172,6 +167,9 @@ export const ArraySchema: typeof arraySources &
   )
   .describe('One-dimensional presentation from items, JSON data, or a schematic skeleton.');
 
+/** 当 `cellIdMode` 为 `'index'` 时收窄要求父级数组必须提供 `id` 的辅助交叉类型 */
+type ArrayIdentity = { cellIdMode: 'index'; id: string } | { cellIdMode: 'string' | 'explicit' };
+
 /** 启用数组外置索引带时的配置类型，包含放置位置、文本样式及自动编号或显式标签设置 */
 export type IRArrayIndexOptions = input<typeof ArrayIndexOptionsSchema>;
 
@@ -187,9 +185,9 @@ export type IRArrayCell = Omit<input<typeof ArrayCellSchema>, 'content'> & {
 /** 数组复合组件的输入 IR 类型，支持通过 `items`、`data` 或 `skeleton` 三种互斥方式声明一维单元格序列 */
 export type IRArray = Omit<
   input<typeof ArraySchema>,
-  keyof IRScopeProps | 'items' | 'data' | 'cellIdMode' | 'dataExpand' | 'skeleton'
+  keyof IRScopeProperties | 'items' | 'data' | 'cellIdMode' | 'dataExpand' | 'skeleton'
 > &
-  IRScopeProps &
+  IRScopeProperties &
   (
     | {
         /**

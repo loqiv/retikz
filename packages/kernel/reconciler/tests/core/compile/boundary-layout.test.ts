@@ -24,7 +24,7 @@ const layoutOf = (
   const resolution = resolveNode(source, {
     nodeDistance: 24,
     rootFontSize: 16,
-    gatingOn: false,
+    isInlineMathEnabled: false,
     scopeDefaults: {},
     mode: 'light',
     shapeRegistry: shapes,

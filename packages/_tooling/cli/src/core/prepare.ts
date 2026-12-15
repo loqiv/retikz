@@ -104,8 +104,14 @@ const assertSceneInputSize = (input: unknown): void => {
     if (++count > 500_000 || depth > 128) {
       throw createInputError([{ code: 'IR_LIMIT', message: 'IR exceeds 500000 values or 128 nesting levels.' }]);
     }
-    if (value !== null && typeof value === 'object') {
-      for (const child of Object.values(value)) visit(child, depth + 1);
+    if (value === null || typeof value !== 'object') return;
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, depth + 1);
+      return;
+    }
+    const record = value as Record<string, unknown>;
+    for (const key in record) {
+      if (Object.hasOwn(record, key)) visit(record[key], depth + 1);
     }
   };
   visit(input, 0);
@@ -154,15 +160,19 @@ const compileIR = (ir: IRScene, lowerTex?: TexLowerer): PreparedDiagram => {
   }
 };
 
-/** 两种命令共用一次校验与编译；显式要求公式时拒绝包含公式降级的结果。 */
-export const prepareWithLowerer = (input: unknown, theme?: ThemeMode, lowerTex?: TexLowerer): PreparedDiagram => {
+/** 先校验原始输入大小与 Scene Schema，供 CLI 在按需加载 TeX 前快速失败 */
+export const parseSceneInput = (input: unknown): IRScene => {
   assertSceneInputSize(input);
   const parsed = SceneSchema.safeParse(input);
   if (!parsed.success) {
     const diagnostics = parsed.error.issues.flatMap(issue => locateIssues(issue));
     throw createInputError(diagnostics, parsed.error);
   }
-  const ir = parsed.data;
+  return parsed.data;
+};
+
+/** 对已通过 Schema 校验的 Scene IR 执行编译，并在启用 TeX 时拒绝公式降级告警 */
+export const compileValidatedScene = (ir: IRScene, theme?: ThemeMode, lowerTex?: TexLowerer): PreparedDiagram => {
   const prepared = compileIR(theme ? { ...ir, theme: { ...ir.theme, mode: theme } } : ir, lowerTex);
   if (lowerTex) {
     const invalid = prepared.warnings.filter(({ code }) => code === 'TEX_INVALID' || code === 'TEXT_TEX_PARSE_ERROR');
@@ -170,6 +180,10 @@ export const prepareWithLowerer = (input: unknown, theme?: ThemeMode, lowerTex?:
   }
   return prepared;
 };
+
+/** 两种命令共用一次校验与编译；显式要求公式时拒绝包含公式降级的结果 */
+export const prepareWithLowerer = (input: unknown, theme?: ThemeMode, lowerTex?: TexLowerer): PreparedDiagram =>
+  compileValidatedScene(parseSceneInput(input), theme, lowerTex);
 
 /** 校验原始 kernel IR 并试编译一次；显式主题优先于 IR 的根主题 */
 export const prepareDiagram = (input: unknown, theme?: ThemeMode): PreparedDiagram => prepareWithLowerer(input, theme);

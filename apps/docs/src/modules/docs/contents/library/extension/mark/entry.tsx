@@ -14,9 +14,9 @@ const Entry: FC = () => (
         [95, 0],
       ]}
       marks={[
-        { pos: 0.22, shape: 'oplus', scale: 1.5, color: '#2563eb' },
-        { pos: 0.5, shape: 'ticks', scale: 1.5, color: '#0f766e', params: { count: 2 } },
-        { pos: 0.78, shape: 'chevrons', scale: 1.5, color: '#ea580c', params: { count: 2 } },
+        { position: 0.22, shape: 'oplus', scale: 1.5, color: '#2563eb' },
+        { position: 0.5, shape: 'ticks', scale: 1.5, color: '#0f766e', params: { count: 2 } },
+        { position: 0.78, shape: 'chevrons', scale: 1.5, color: '#ea580c', params: { count: 2 } },
       ]}
       style={{ stroke: '#64748b', strokeWidth: 1.75 }}
     />

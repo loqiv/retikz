@@ -2,7 +2,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"OverlayLayout"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={43}>OverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutProps"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={12}>OverlayLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayout"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={45}>OverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutProps"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={13}>OverlayLayoutProps</ApiSourceLink>
 
 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `OverlayLayoutItem` 包裹
 
@@ -10,7 +10,7 @@
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `OverlayLayoutOptions`，并移除 `'children'`。完整组合关系见“类型定义”
+其余属性继承自 `OverlayLayoutOptions`，并移除 `'children'`、`'key'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
@@ -30,7 +30,8 @@ export declare const OverlayLayout: {
   (props: OverlayLayoutProps, context?: any): ReactNode;
 };
 
-export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children'> &
+export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children' | 'key'> &
+  ReactItemKeyProps &
   Readonly<{
     authoring?: unknown;
     children?: ReactNode;
@@ -100,12 +101,12 @@ export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children'> &
 
 <ApiTable>
 
-| 成员                | 类型                                                                                                                                                                                             | 默认值 | 说明                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------- |
-| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —      | 覆盖垂直对齐。`positioned` 子项只支持基础对齐，容器按基线对齐时需为这类子项显式设置此字段。 |
-| `readonly children` | `ReactNode`                                                                                                                                                                                      | —      | 放入当前布局槽位的单个可绘制 JSX 子元素（如 `<Node>`、`<Scope>` 或嵌套布局），与 `ir` 互斥  |
-| `readonly ir?`      | `never`                                                                                                                                                                                          | —      | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥                                     |
-| `placement`         | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —      | 对齐或内容区域局部定位                                                                      |
+| 成员                | 类型                                        | 默认值 | 说明                                                                                        |
+| ------------------- | ------------------------------------------- | ------ | ------------------------------------------------------------------------------------------- |
+| `alignSelf?`        | `"start" \| "center" \| "end" \| "stretch"` | —      | 覆盖垂直对齐。`positioned` 子项只支持基础对齐，容器按基线对齐时需为这类子项显式设置此字段。 |
+| `readonly children` | `ReactNode`                                 | —      | 放入当前布局槽位的单个可绘制 JSX 子元素（如 `<Node>`、`<Scope>` 或嵌套布局），与 `ir` 互斥  |
+| `readonly ir?`      | `never`                                     | —      | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥                                     |
+| `placement`         | `OverlayLayoutItemProps["placement"]`       | —      | 对齐或内容区域局部定位                                                                      |
 
 </ApiTable>
 
@@ -115,12 +116,12 @@ export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children'> &
 
 <ApiTable>
 
-| 成员                 | 类型                                                                                                                                                                                             | 默认值 | 说明                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------- |
-| `alignSelf?`         | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —      | 覆盖垂直对齐。`positioned` 子项只支持基础对齐，容器按基线对齐时需为这类子项显式设置此字段。 |
-| `readonly children?` | `never`                                                                                                                                                                                          | —      | 放入当前布局槽位的单个可绘制 JSX 子元素（如 `<Node>`、`<Scope>` 或嵌套布局），与 `ir` 互斥  |
-| `readonly ir`        | `InputEmbedContribution['node']`                                                                                                                                                                 | —      | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥                                     |
-| `placement`          | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —      | 对齐或内容区域局部定位                                                                      |
+| 成员                 | 类型                                        | 默认值 | 说明                                                                                        |
+| -------------------- | ------------------------------------------- | ------ | ------------------------------------------------------------------------------------------- |
+| `alignSelf?`         | `"start" \| "center" \| "end" \| "stretch"` | —      | 覆盖垂直对齐。`positioned` 子项只支持基础对齐，容器按基线对齐时需为这类子项显式设置此字段。 |
+| `readonly children?` | `never`                                     | —      | 放入当前布局槽位的单个可绘制 JSX 子元素（如 `<Node>`、`<Scope>` 或嵌套布局），与 `ir` 互斥  |
+| `readonly ir`        | `InputEmbedContribution['node']`            | —      | 直接传入已构建的 Core IR 子图形节点，与 `children` 互斥                                     |
+| `placement`          | `OverlayLayoutItemProps["placement"]`       | —      | 对齐或内容区域局部定位                                                                      |
 
 </ApiTable>
 
@@ -157,7 +158,7 @@ export type OverlayLayoutItemProps = OverlayLayoutItemAuthoringProps<IROverlayLa
 | 成员                | 类型                                    | 默认值 | 说明                                                                                                                    |
 | ------------------- | --------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `children?`         | `ReadonlyArray<InputOverlayLayoutItem>` | `[]`   | 按声明顺序排列的叠放布局直属子项列表                                                                                    |
-| `guides?`           | `LayoutGuideInput`                      | —      | 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） |
+| `guides?`           | `InputLayoutGuides`                     | —      | 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） |
 | `options` (参数)    | `OverlayLayoutOptions`                  | —      | 容器箱体、默认对齐、辅助参考线及直属子项配置                                                                            |
 | `authoring?` (参数) | `unknown`                               | —      | 可选的自定义来源元数据，会在场景归一化时原样保留供上层消费，不进入持久化 IR                                             |
 | 返回值              | `InputEmbed<OverlayLayoutOptions>`      | —      | 可直接加入场景或父级布局的 `InputEmbed` 对象                                                                            |
@@ -175,7 +176,7 @@ export declare const overlayLayout: (
 ) => InputEmbed<OverlayLayoutOptions>;
 
 export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & {
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   children?: ReadonlyArray<InputOverlayLayoutItem>;
 };
 ```
@@ -224,10 +225,10 @@ export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & 
 
 <ApiTable>
 
-| 成员         | 类型                                                                                                                                                                                             | 默认值 | 说明                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —      | 覆盖垂直对齐。`positioned` 子项只支持基础对齐，容器按基线对齐时需为这类子项显式设置此字段。 |
-| `placement`  | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —      | 对齐或内容区域局部定位                                                                      |
+| 成员         | 类型                                        | 默认值 | 说明                                                                                        |
+| ------------ | ------------------------------------------- | ------ | ------------------------------------------------------------------------------------------- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch"` | —      | 覆盖垂直对齐。`positioned` 子项只支持基础对齐，容器按基线对齐时需为这类子项显式设置此字段。 |
+| `placement`  | `InputOverlayLayoutItem["placement"]`       | —      | 对齐或内容区域局部定位                                                                      |
 
 </ApiTable>
 
@@ -262,20 +263,20 @@ export declare const overlayLayoutInputEmbedAdapter: InputEmbedAdapter<OverlayLa
 
 <ApiTable>
 
-| 成员             | 类型                                                                                                                                                                                                               | 默认值                                            | 说明                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------------- |
-| `alignItems?`    | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | 对齐或定位子项默认继承的垂直对齐方式。                        |
-| `children?`      | `Array<IROverlayLayoutItem>`                                                                                                                                                                                       | `[]`                                              | 作者声明的直属叠放子项，按稳定标识顺序排列                    |
-| `id?`            | `string`                                                                                                                                                                                                           | —                                                 | 场景中的声明地址，不发布组件几何。                            |
-| `justifyItems?`  | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | 对齐或定位子项默认继承的水平对齐方式。                        |
-| `key?`           | `string`                                                                                                                                                                                                           | —                                                 | 同级子项的协调身份，省略时使用字符串索引。                    |
-| `overflow?`      | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | 视觉溢出保持可见或裁切到容器分配区域的策略。                  |
-| `padding?`       | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | 从容器分配区域到内容区域的内边距。                            |
-| `paintOnly?`     | `true`                                                                                                                                                                                                             | —                                                 | 绘制容器但不向外发布名称或布局贡献。                          |
-| `pointerEvents?` | `"none"`                                                                                                                                                                                                           | —                                                 | 禁用容器的指针命中，不改变布局。                              |
-| `size?`          | `IROverlayLayout['size']`                                                                                                                                                                                          | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | 包含内边距的容器双轴分配尺寸策略。                            |
-| `input` (参数)   | `InputOverlayLayoutConfig`                                                                                                                                                                                         | —                                                 | 叠放容器及子项配置                                            |
-| 返回值           | `IROverlayLayout`                                                                                                                                                                                                  | —                                                 | 附带布局命名空间与 `overlayLayout` 类型标识的叠放布局输入对象 |
+| 成员             | 类型                                                                                                                                                                                                               | 默认值                                            | 说明                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ------------------------------------------------------- |
+| `alignItems?`    | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | 对齐或定位子项默认继承的垂直对齐方式。                  |
+| `children?`      | `IROverlayLayout['children']`                                                                                                                                                                                      | `[]`                                              | 按稳定标识顺序排列、由作者声明的叠加子项。              |
+| `id?`            | `string`                                                                                                                                                                                                           | —                                                 | 场景中的声明地址，不发布组件几何。                      |
+| `justifyItems?`  | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | 对齐或定位子项默认继承的水平对齐方式。                  |
+| `key?`           | `string`                                                                                                                                                                                                           | —                                                 | 同级子项的协调身份，省略时使用字符串索引。              |
+| `overflow?`      | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | 视觉溢出保持可见或裁切到容器分配区域的策略。            |
+| `padding?`       | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | 从容器分配区域到内容区域的内边距。                      |
+| `paintOnly?`     | `true`                                                                                                                                                                                                             | —                                                 | 绘制容器但不向外发布名称或布局贡献。                    |
+| `pointerEvents?` | `"none"`                                                                                                                                                                                                           | —                                                 | 禁用容器的指针命中，不改变布局。                        |
+| `size?`          | `IROverlayLayout['size']`                                                                                                                                                                                          | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | 包含内边距的容器双轴分配尺寸策略。                      |
+| `input` (参数)   | `InputOverlayLayoutConfig`                                                                                                                                                                                         | —                                                 | 叠放容器及子项配置                                      |
+| 返回值           | `IROverlayLayout`                                                                                                                                                                                                  | —                                                 | 附带布局命名空间与 `overlay` 类型标识的叠放布局输入对象 |
 
 </ApiTable>
 
@@ -295,19 +296,28 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 
 ## 持久化配置
 
-#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={203}>IROverlayLayout</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayout"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={187}>IROverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={110}>OverlayLayoutSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
-<DocTab value="members" label="直接属性">
-
-其余属性继承自 `ZodInput<typeof OverlayLayoutSchema>`，并移除 `'children'`。完整组合关系见“类型定义”
+<DocTab value="members" label="属性">
 
 <ApiTable>
 
-| 成员        | 类型                         | 默认值 | 说明                                       |
-| ----------- | ---------------------------- | ------ | ------------------------------------------ |
-| `children?` | `Array<IROverlayLayoutItem>` | `[]`   | 作者声明的直属叠放子项，按稳定标识顺序排列 |
+| 成员             | 类型                                                                                                                                                                                                               | 默认值                                            | 说明                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------- |
+| `alignItems?`    | `"start" \| "center" \| "end" \| "stretch" \| "first-baseline" \| "last-baseline"`                                                                                                                                 | `"center"`                                        | 对齐或定位子项默认继承的垂直对齐方式。       |
+| `children?`      | `ZodInput<typeof OverlayLayoutSchema.shape["children"]>`                                                                                                                                                           | `[]`                                              | 按稳定标识顺序排列、由作者声明的叠加子项。   |
+| `id?`            | `string`                                                                                                                                                                                                           | —                                                 | 场景中的声明地址，不发布组件几何。           |
+| `justifyItems?`  | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | `"center"`                                        | 对齐或定位子项默认继承的水平对齐方式。       |
+| `key?`           | `string`                                                                                                                                                                                                           | —                                                 | 同级子项的协调身份，省略时使用字符串索引。   |
+| `namespace`      | `"layout"`                                                                                                                                                                                                         | —                                                 | Layout 排版能力的复合组件命名空间。          |
+| `overflow?`      | `"visible" \| "clip"`                                                                                                                                                                                              | `"visible"`                                       | 视觉溢出保持可见或裁切到容器分配区域的策略。 |
+| `padding?`       | `number \| { default?: number \| undefined; x?: number \| undefined; y?: number \| undefined; left?: number \| undefined; right?: number \| undefined; top?: number \| undefined; bottom?: number \| undefined; }` | `0`                                               | 从容器分配区域到内容区域的内边距。           |
+| `paintOnly?`     | `true`                                                                                                                                                                                                             | —                                                 | 绘制容器但不向外发布名称或布局贡献。         |
+| `pointerEvents?` | `"none"`                                                                                                                                                                                                           | —                                                 | 禁用容器的指针命中，不改变布局。             |
+| `size?`          | `ZodInput<typeof OverlayLayoutSchema.shape["size"]>`                                                                                                                                                               | `{"x":{"kind":"content"},"y":{"kind":"content"}}` | 包含内边距的容器双轴分配尺寸策略。           |
+| `type`           | `"overlay"`                                                                                                                                                                                                        | —                                                 | 确定性叠加布局的复合组件类型。               |
 
 </ApiTable>
 
@@ -316,16 +326,35 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'children'> & {
-  children?: Array<IROverlayLayoutItem>;
-};
+export type IROverlayLayout = ZodInput<typeof OverlayLayoutSchema>;
 ```
+
+</DocTab>
+
+<DocTab value="schema" label="Schema">
+
+<ZodSchema
+  name="OverlayLayoutSchema"
+  description="在共享内容区域内对齐或定位子项的规范输入。"
+  descriptions={{
+    size: '包含内边距的容器双轴分配尺寸策略。',
+    padding: '从容器分配区域到内容区域的内边距。',
+    overflow: '视觉溢出保持可见或裁切到容器分配区域的策略。',
+    namespace: 'Layout 排版能力的复合组件命名空间。',
+    type: '确定性叠加布局的复合组件类型。',
+    justifyItems: '对齐或定位子项默认继承的水平对齐方式。',
+    alignItems: '对齐或定位子项默认继承的垂直对齐方式。',
+    children: '按稳定标识顺序排列、由作者声明的叠加子项。',
+  }}
+/>
+
+子项共用 `kind`、`key`、`child` 与 `margin`。完整联合见 [LayoutItemSchema](/library/layout/mechanics/reference#layoutitemschema)，本容器的子项字段见[使用指南](/library/layout/overlay-layout/usage)。
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={200}>IROverlayLayoutItem</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayLayoutItem"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={184}>IROverlayLayoutItem</ApiSourceLink>
 
 **公共属性**
 
@@ -333,7 +362,7 @@ export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'childr
 
 | 成员                 | 类型                                                                                                                                                                                                               | 默认值          | 说明                                     |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ---------------------------------------- |
-| `child`              | `IRChild`                                                                                                                                                                                                          | —               | —                                        |
+| `child`              | `IRChild`                                                                                                                                                                                                          | —               | 任意可 JSON 序列化的 Core 子图形         |
 | `justifySelf?`       | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                                        | —               | 覆盖水平对齐                             |
 | `key?`               | `string`                                                                                                                                                                                                           | —               | 可选稳定身份；省略时按 source index 生成 |
 | `kind`               | `"overlay"`                                                                                                                                                                                                        | —               | 叠加布局子项判别字段                     |
@@ -365,10 +394,10 @@ export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'childr
 
 <ApiTable>
 
-| 成员         | 类型                                                                                                                                                                                             | 默认值 | 说明                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------- |
-| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch"`                                                                                                                                                      | —      | 覆盖垂直对齐。`positioned` 子项只支持基础对齐，容器按基线对齐时需为这类子项显式设置此字段。 |
-| `placement`  | `{ kind: "positioned"; at: { x: number; y: number; }; anchor?: { x?: number \| undefined; y?: number \| undefined; } \| undefined; width?: number \| undefined; height?: number \| undefined; }` | —      | 对齐或内容区域局部定位                                                                      |
+| 成员         | 类型                                                          | 默认值 | 说明                                                                                        |
+| ------------ | ------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------- |
+| `alignSelf?` | `"start" \| "center" \| "end" \| "stretch"`                   | —      | 覆盖垂直对齐。`positioned` 子项只支持基础对齐，容器按基线对齐时需为这类子项显式设置此字段。 |
+| `placement`  | `ZodInput<typeof OverlayLayoutItemSchema.shape["placement"]>` | —      | 对齐或内容区域局部定位                                                                      |
 
 </ApiTable>
 
@@ -377,35 +406,16 @@ export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'childr
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayoutItemSchema>>;
+export type IROverlayLayoutItem = ZodInput<typeof OverlayLayoutItemSchema>;
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"OverlayLayoutSchema"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={159}>OverlayLayoutSchema</ApiSourceLink>
-
-<ZodSchema
-  name="OverlayLayoutSchema"
-  description="在共享内容区域内对齐或定位子项的规范输入。"
-  descriptions={{
-    size: '包含内边距的容器双轴分配尺寸策略。',
-    padding: '从容器分配区域到内容区域的内边距。',
-    overflow: '视觉溢出保持可见或裁切到容器分配区域的策略。',
-    namespace: 'Layout 排版能力的复合组件命名空间。',
-    type: '确定性叠加布局的复合组件类型。',
-    justifyItems: '对齐或定位子项默认继承的水平对齐方式。',
-    alignItems: '对齐或定位子项默认继承的垂直对齐方式。',
-    children: '按稳定标识顺序排列、由作者声明的叠加子项。',
-  }}
-/>
-
-子项共用 `kind`、`key`、`child` 与 `margin`。完整联合见 [LayoutItemSchema](/library/layout/mechanics/reference#layoutitemschema)，本容器的子项字段见[使用指南](/library/layout/overlay-layout/usage)。
-
 ## 执行与辅助契约
 
-#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={212}>OverlayLayoutArtifact</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayoutArtifact"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={190}>OverlayLayoutArtifact</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -433,7 +443,7 @@ export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={197}>IROverlayPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"IROverlayPlacement"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={181}>IROverlayPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="expanded">
 
@@ -448,7 +458,19 @@ export type IROverlayPlacement =
   | {
       kind: 'positioned';
       at: { x: number; y: number };
-      anchor?: { x?: number | undefined; y?: number | undefined } | undefined;
+      self?:
+        | 'left'
+        | 'right'
+        | 'top'
+        | 'bottom'
+        | 'center'
+        | 'top-right'
+        | 'top-left'
+        | 'bottom-right'
+        | 'bottom-left'
+        | { kind: 'fraction'; x: number; y: number }
+        | { kind: 'position'; x: number; y: number }
+        | undefined;
       width?: number | undefined;
       height?: number | undefined;
     };
@@ -466,7 +488,7 @@ export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"LayoutSizeParticipation"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={34}>LayoutSizeParticipation</ApiSourceLink>
+#### <ApiSourceLink label={"LayoutSizeParticipation"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={35}>LayoutSizeParticipation</ApiSourceLink>
 
 ```ts
 export const LayoutSizeParticipation = {
@@ -477,7 +499,7 @@ export const LayoutSizeParticipation = {
 export type LayoutSizeParticipation = ValueOf<typeof LayoutSizeParticipation>;
 ```
 
-#### <ApiSourceLink label={"OverlayPlacementKind"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={23}>OverlayPlacementKind</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayPlacementKind"} path={"packages/library/layout/src/overlay/schema.ts"} startLine={24}>OverlayPlacementKind</ApiSourceLink>
 
 ```ts
 export const OverlayPlacementKind = {
@@ -496,11 +518,11 @@ export type OverlayPlacementKind = ValueOf<typeof OverlayPlacementKind>;
 export const overlayLayoutDefinition: CompositeDefinition<
   IROverlayLayout,
   typeof LAYOUT_NAMESPACE,
-  'overlayLayout',
+  typeof LayoutType.Overlay,
   OverlayLayoutArtifact
 > = defineComposite({
   namespace: LAYOUT_NAMESPACE,
-  type: 'overlayLayout',
+  type: LayoutType.Overlay,
   schema: OverlayLayoutSchema,
   compile: compileOverlayLayout,
   artifactSchema: OverlayLayoutArtifactSchema,

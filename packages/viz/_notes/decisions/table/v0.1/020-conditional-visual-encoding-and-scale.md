@@ -31,11 +31,11 @@ type IRTableCellVisualEncoding = {
   id: string;
   selector: IRTableCellSelector;
   channel: TableVisualChannel;
-  scale: IRTableVisualScaleRef;
+  scale: IRTableVisualScaleReference;
   legend?: false | { title?: string };
 };
 
-type IRTableVisualScaleRef = {
+type IRTableVisualScaleReference = {
   name: string;
   options?: IRJsonObject;
 };

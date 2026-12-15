@@ -60,7 +60,7 @@ describe('<Layout onCompileResult>', () => {
           ir={scene(10)}
           compile={{ composites: [card] }}
           onCompileResult={onCompileResult}
-          reconciler={{ mode, captureArtifacts: true }}
+          reconciler={{ mode, shouldCaptureArtifacts: true }}
         />,
       ),
     );
@@ -73,7 +73,7 @@ describe('<Layout onCompileResult>', () => {
 
   it('保留直接编译的Scene 和领域产物', async () => {
     const compile = { composites: [card], padding: 36, precision: 1 };
-    const direct = compileTestResult(scene(10), compile, { captureArtifacts: true });
+    const direct = compileTestResult(scene(10), compile, { shouldCaptureArtifacts: true });
     const onCompileResult = vi.fn();
     const container = document.createElement('div');
     const root = createRoot(container);
@@ -83,7 +83,7 @@ describe('<Layout onCompileResult>', () => {
         <Layout
           ir={scene(10)}
           compile={compile}
-          reconciler={{ captureArtifacts: true }}
+          reconciler={{ shouldCaptureArtifacts: true }}
           onCompileResult={onCompileResult}
         />,
       ),
@@ -107,7 +107,7 @@ describe('<Layout onCompileResult>', () => {
 
   it('将每个成功的保留模式更新发布一次', async () => {
     const onCompileResult = vi.fn();
-    const reconciler = { captureArtifacts: true } as const;
+    const reconciler = { shouldCaptureArtifacts: true } as const;
     const container = document.createElement('div');
     const root = createRoot(container);
 
@@ -156,7 +156,7 @@ describe('<Layout onCompileResult>', () => {
         <Layout
           ir={scene(10)}
           compile={{ composites: [card] }}
-          reconciler={{ captureArtifacts: true }}
+          reconciler={{ shouldCaptureArtifacts: true }}
           onCompileResult={onCompileResult}
         />,
       ),

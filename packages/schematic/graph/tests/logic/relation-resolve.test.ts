@@ -1,4 +1,4 @@
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { strictObject } from 'zod';
 
@@ -6,7 +6,7 @@ import * as Graph from '../../src';
 
 const theme = {
   mode: ThemeMode.Light,
-  colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
+  colors: getDefaultCoreThemeColors(ThemeMode.Light),
 } as const;
 
 const relation = (input: Record<string, unknown> = {}) =>
@@ -69,8 +69,8 @@ describe('Relation 数据解析结果', () => {
   it('默认关联到正向导航，同时保留明确的方向', () => {
     const context = Graph.resolveGraphDefinitionOptions();
 
-    expect(Graph.resolveRelation(relation(), context).effectiveDirection).toBe('forward');
-    expect(Graph.resolveRelation(relation({ direction: 'none' }), context).effectiveDirection).toBe('none');
+    expect(Graph.resolveRelation(relation(), context).direction).toBe('forward');
+    expect(Graph.resolveRelation(relation({ direction: 'none' }), context).direction).toBe('none');
   });
 
   it('通过其角色解析显式注册的类型，无需端点投影', () => {
@@ -80,7 +80,7 @@ describe('Relation 数据解析结果', () => {
     );
 
     expect(canonical).toMatchObject({
-      effectiveDirection: 'forward',
+      direction: 'forward',
       kindDefinition: { kind: 'uml.realization', role: 'dependency' },
       source: { source: { id: 'source' }, target: { id: 'target' } },
     });

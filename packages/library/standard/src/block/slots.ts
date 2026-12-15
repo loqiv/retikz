@@ -1,5 +1,6 @@
 import type { PropertyPath } from '@retikz/foundation';
 
+import { StandardType } from '../_shared';
 import type { BlockPart } from './schema';
 
 /**
@@ -20,11 +21,11 @@ export const mapBlockChildren = <TChild, TResult>(
     children === undefined ? {} : { children: children.map((child, index) => map(child, ['children', index])) };
 
   switch (part.type) {
-    case 'blockTitle':
-    case 'blockDescription':
-    case 'blockField':
+    case StandardType.BlockTitle:
+    case StandardType.BlockDescription:
+    case StandardType.BlockField:
       return part;
-    case 'blockSection': {
+    case StandardType.BlockSection: {
       const { children, summary, ...props } = part;
       return {
         ...props,
@@ -34,7 +35,7 @@ export const mapBlockChildren = <TChild, TResult>(
         ...mapChildrenList(children),
       };
     }
-    case 'blockHeader': {
+    case StandardType.BlockHeader: {
       const { children, prefix, suffix, ...props } = part;
       return {
         ...props,

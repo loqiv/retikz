@@ -5,8 +5,8 @@ import { createIdAllocator } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileNamespaceKey } from '../../provenance';
-import type { DuplicateRegisterInfo } from '../../shared';
-import { createExecutionInvariantError } from '../../shared/errors';
+import type { DuplicateRegistration } from '../../shared';
+import { createExecutionInvariantError } from '../../shared';
 
 /** namespace 栈当前写入/解析阶段 */
 type NamespacePhase = 'registering' | 'resolving';
@@ -29,7 +29,7 @@ export type NamespaceEntry = {
 };
 
 /** namespace 单次 register 的内部观测信息 */
-type NamespaceRegisterInfo = {
+type NamespaceRegistration = {
   /** 本次注册的 id */
   id: string;
   /** 当前 frame 深度 */
@@ -47,9 +47,9 @@ type NamespaceStackOptions = {
   /** 根 frame 身份，可与调用方的来源根共享 */
   rootIdentity?: CompileNamespaceKey;
   /** 同 frame 重复 register 时的回调 */
-  onDuplicate?: (info: DuplicateRegisterInfo) => void;
+  onDuplicate?: (info: DuplicateRegistration) => void;
   /** 每次 register 完成后的内部观测回调 */
-  onRegister?: (info: NamespaceRegisterInfo) => void;
+  onRegister?: (info: NamespaceRegistration) => void;
 };
 
 /** probe 相对父 namespace 当前 frame 的可提交变更 */
@@ -94,9 +94,9 @@ export class NamespaceStack {
   /** 栈式 frame 容器；栈底为根 frame，栈顶为当前 frame */
   private readonly frameStack: Array<NamespaceFrame>;
 
-  private readonly onDuplicate?: (info: DuplicateRegisterInfo) => void;
+  private readonly onDuplicate?: (info: DuplicateRegistration) => void;
 
-  private readonly onRegister?: (info: NamespaceRegisterInfo) => void;
+  private readonly onRegister?: (info: NamespaceRegistration) => void;
 
   private readonly lookupExternal?: NamespaceStackOptions['lookupExternal'];
 
@@ -395,6 +395,21 @@ export class NamespaceStack {
       const frame = namespaceFrame.entryMap;
       for (const [id, entry] of frame) {
         if (entry.geometry !== previous) continue;
+        this.recordFrameChange(namespaceFrame, id);
+        frame.set(id, { ...entry, geometry: next });
+        this.snapshotIdentity = {};
+      }
+    }
+  }
+
+  /** 批量用新的投影替换本次名称绑定，单次扫描所有 frame 避免 O(K*M) */
+  replacePublishedGeometries(replacements: ReadonlyMap<CompiledReferenceGeometry, CompiledReferenceGeometry>): void {
+    if (replacements.size === 0) return;
+    for (const namespaceFrame of this.frameStack) {
+      const frame = namespaceFrame.entryMap;
+      for (const [id, entry] of frame) {
+        const next = replacements.get(entry.geometry);
+        if (next === undefined || next === entry.geometry) continue;
         this.recordFrameChange(namespaceFrame, id);
         frame.set(id, { ...entry, geometry: next });
         this.snapshotIdentity = {};

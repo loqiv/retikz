@@ -5,7 +5,10 @@
 ```ts
 import { compileToScene } from '@retikz/vanilla';
 
-const result = compileToScene({ type: 'scene', version: 1, children: [] }, { reconciler: { captureArtifacts: true } });
+const result = compileToScene(
+  { type: 'scene', version: 1, children: [] },
+  { reconciler: { shouldCaptureArtifacts: true } },
+);
 console.log(result.scene, result.artifacts);
 ```
 

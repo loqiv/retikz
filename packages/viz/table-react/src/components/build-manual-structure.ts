@@ -5,10 +5,8 @@ import { isValidElement } from 'react';
 
 import { RetikzTableReactError } from '../error';
 import { visitTableChildren } from './child-traversal';
-import type { CellProps } from './manual-markers';
-import { Cell } from './manual-markers';
-import type { RowProps } from './manual-markers';
-import { Row } from './manual-markers';
+import type { CellProps, RowProps } from './manual-markers';
+import { Cell, Row } from './manual-markers';
 
 /** 收集 `<ManualTable>` 子节点后交给手工表格构造器的矩形结构输入 */
 type InputManualStructure = Pick<InputManualTableConfig, 'rows' | 'rowKinds'>;
@@ -58,28 +56,34 @@ export const buildManualStructure = (children: ReactNode): InputManualStructure 
     throw new RetikzTableReactError('table react: ManualTable children require at least one Row');
 
   const hasExplicitRowKind = rowElements.some(rowElement => rowElement.props.kind !== undefined);
-  const rowKinds: Array<TableRowKind> = rowElements.map(rowElement => rowElement.props.kind ?? TableRowKind.Body);
+  const rowKinds: Array<TableRowKind> | undefined = hasExplicitRowKind
+    ? rowElements.map(rowElement => rowElement.props.kind ?? TableRowKind.Body)
+    : undefined;
   const occupancy = Array.from({ length: rowElements.length }, () => [] as Array<boolean>);
   const entries: Array<{ row: number; column: number; cell: IRManualTableCell }> = [];
   let columnCount = 0;
   rowElements.forEach((rowElement, rowIndex) => {
     const { children: rowChildren } = rowElement.props;
+    const rowOccupancy = occupancy[rowIndex];
+    let columnIndex = 0;
 
-    const rowCells: Array<ReactElement<CellProps, typeof Cell>> = [];
     visitTableChildren(rowChildren, child => {
       if (!isCellElement(child)) {
         throw new RetikzTableReactError('table react: Row children only accept Cell');
       }
 
-      rowCells.push(child);
-    });
+      while (rowOccupancy[columnIndex]) columnIndex += 1;
+      const span = child.props.span;
+      const rowSpan = span?.rows ?? 1;
+      const columnSpan = span?.columns ?? 1;
+      if (rowSpan === 1 && columnSpan === 1) {
+        rowOccupancy[columnIndex] = true;
+        entries.push({ row: rowIndex, column: columnIndex, cell: buildCell(child) });
+        columnIndex += 1;
+        if (columnIndex > columnCount) columnCount = columnIndex;
+        return;
+      }
 
-    rowCells.forEach(cell => {
-      let columnIndex = 0;
-
-      while (occupancy[rowIndex][columnIndex]) columnIndex += 1;
-      const rowSpan = cell.props.span?.rows ?? 1;
-      const columnSpan = cell.props.span?.columns ?? 1;
       if (!Number.isInteger(rowSpan) || rowSpan <= 0 || !Number.isInteger(columnSpan) || columnSpan <= 0) {
         throw new RetikzTableReactError(
           `table react: Cell at row ${rowIndex}, column ${columnIndex} span must be positive integers`,
@@ -93,14 +97,15 @@ export const buildManualStructure = (children: ReactNode): InputManualStructure 
       }
 
       for (let occupiedRow = rowIndex; occupiedRow < rowIndex + rowSpan; occupiedRow += 1) {
-        if (rowKinds[occupiedRow] !== rowKinds[rowIndex]) {
+        if (rowKinds !== undefined && rowKinds[occupiedRow] !== rowKinds[rowIndex]) {
           throw new RetikzTableReactError(
             `table react: Cell at row ${rowIndex}, column ${columnIndex} span crosses row kind`,
           );
         }
 
+        const targetRowOccupancy = occupancy[occupiedRow];
         for (let occupiedColumn = columnIndex; occupiedColumn < columnIndex + columnSpan; occupiedColumn += 1) {
-          if (occupancy[occupiedRow][occupiedColumn]) {
+          if (targetRowOccupancy[occupiedColumn]) {
             throw new RetikzTableReactError(
               `table react: Cell at row ${rowIndex}, column ${columnIndex} span overlaps an occupied slot`,
             );
@@ -109,13 +114,15 @@ export const buildManualStructure = (children: ReactNode): InputManualStructure 
       }
 
       for (let occupiedRow = rowIndex; occupiedRow < rowIndex + rowSpan; occupiedRow += 1) {
+        const targetRowOccupancy = occupancy[occupiedRow];
         for (let occupiedColumn = columnIndex; occupiedColumn < columnIndex + columnSpan; occupiedColumn += 1) {
-          occupancy[occupiedRow][occupiedColumn] = true;
+          targetRowOccupancy[occupiedColumn] = true;
         }
       }
 
-      entries.push({ row: rowIndex, column: columnIndex, cell: buildCell(cell) });
-      columnCount = Math.max(columnCount, columnIndex + columnSpan);
+      entries.push({ row: rowIndex, column: columnIndex, cell: buildCell(child) });
+      columnIndex += columnSpan;
+      if (columnIndex > columnCount) columnCount = columnIndex;
     });
   });
 
@@ -133,6 +140,6 @@ export const buildManualStructure = (children: ReactNode): InputManualStructure 
 
   return {
     rows,
-    ...(hasExplicitRowKind ? { rowKinds } : {}),
+    ...(rowKinds === undefined ? {} : { rowKinds }),
   };
 };

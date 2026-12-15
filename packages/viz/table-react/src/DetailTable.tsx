@@ -1,14 +1,18 @@
 import type { RequireExactlyOne } from '@retikz/foundation';
+import type { ReactItemKeyProps } from '@retikz/react';
 import type { InputDetailTableConfig, InputTableDetailColumn } from '@retikz/table';
 import { tableInputEmbedAdapter } from '@retikz/table-vanilla';
 import type { FC, ReactNode } from 'react';
 
 import { TableDisplayName } from './display-name';
 import type { InputEmbeddableTableComponent, TableCommonProps, DetailTableDatasetProps } from './Table';
-import { createReactTableInput, ReactTableRuntimeKind, resolveReactTableRuntime } from './table-runtime';
+import { createReactTableInput, ReactTableRuntimeKind, buildReactTableRuntime } from './table-runtime';
 import { TableRuntimeView } from './table-view';
 
-type DetailTableRootProps = TableCommonProps & DetailTableDatasetProps & Omit<InputDetailTableConfig, 'columns'>;
+type DetailTableRootProps = TableCommonProps &
+  DetailTableDatasetProps &
+  Omit<InputDetailTableConfig, 'columns' | 'key'> &
+  ReactItemKeyProps;
 
 /** `<DetailTable>` 明细表格组件的属性 */
 export type DetailTableProps = DetailTableRootProps &
@@ -20,7 +24,7 @@ export type DetailTableProps = DetailTableRootProps &
   }>;
 
 const DetailTableComponent: FC<DetailTableProps> = props => (
-  <TableRuntimeView runtime={resolveReactTableRuntime(ReactTableRuntimeKind.Detail, props)} />
+  <TableRuntimeView runtime={buildReactTableRuntime(ReactTableRuntimeKind.Detail, props)} />
 );
 
 /** 根据记录数据与列配置构造并渲染明细表格，既可独立使用也可嵌入 Core `<Layout>` */

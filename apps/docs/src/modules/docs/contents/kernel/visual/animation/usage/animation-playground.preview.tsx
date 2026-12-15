@@ -28,11 +28,9 @@ export const AnimationPlaygroundPreview = (values: AnimationPlaygroundPreviewVal
         position={[0, 0]}
         shape="rectangle"
         animations={[animation]}
-        style={{ fill: '#f97316', textColor: 'white' }}
-        layout={{ padding: { x: 28, y: 18 } }}
-      >
-        scaleIn
-      </Node>
+        style={{ fill: '#f97316' }}
+        layout={{ minimumSize: { width: 100, height: 52 } }}
+      />
     </Layout>
   );
 };

@@ -9,7 +9,7 @@ description: 从 @retikz/extension 按需引入可选节点形状，并分别在
 
 从 `@retikz/extension` 按需导入单个 Definition（例如 `crossShapeDefinition`），或使用包含本页全部 9 种形状的 `extensionShapeDefinitions`；需要通过 Core 依赖解析器（provider graph，见[复合组件实现原理](/kernel/packages/core/composite)）汇总装配时，对应使用 `extensionShapeProviders`。React 传入 `Layout.compile.shapes`，Vanilla 传入 `compile.shapes`。
 
-<ComponentPreview files="entry" size="xs" hideCode />
+<ComponentPreview files="entry" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">

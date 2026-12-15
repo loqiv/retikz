@@ -2,11 +2,11 @@ import { FieldMeasurementType } from '../../model';
 import type { DataRecord } from '../../shared';
 import { freezeDefinitions } from '../../shared';
 import {
-  finiteExtentOf,
+  calculateFiniteExtent,
   finiteFieldValuesOf,
-  meanOf,
+  calculateMean,
   calculateMedian,
-  quantileBandStatsOf,
+  calculateQuantileBandStats,
   calculateQuantile,
   calculateSortedQuantile,
   spreadFactorOf,
@@ -55,7 +55,7 @@ const meanReducerImplementation = defineStatisticsReducerImplementation({
   definition: meanReducerDefinition,
   reduce: (rows, operation) => {
     const values = finiteFieldValuesOf(rows, operation.field);
-    return { [operation.as]: meanOf(values) };
+    return { [operation.as]: calculateMean(values) };
   },
 });
 
@@ -84,7 +84,7 @@ const minReducerImplementation = defineStatisticsReducerImplementation({
   definition: minReducerDefinition,
   reduce: (rows, operation) => {
     const values = finiteFieldValuesOf(rows, operation.field);
-    return { [operation.as]: finiteExtentOf(values).min };
+    return { [operation.as]: calculateFiniteExtent(values).min };
   },
 });
 
@@ -100,7 +100,7 @@ const maxReducerImplementation = defineStatisticsReducerImplementation({
   definition: maxReducerDefinition,
   reduce: (rows, operation) => {
     const values = finiteFieldValuesOf(rows, operation.field);
-    return { [operation.as]: finiteExtentOf(values).max };
+    return { [operation.as]: calculateFiniteExtent(values).max };
   },
 });
 
@@ -119,7 +119,7 @@ const extentReducerImplementation = defineStatisticsReducerImplementation({
   definition: extentReducerDefinition,
   reduce: (rows, operation) => {
     const values = finiteFieldValuesOf(rows, operation.field);
-    const { min, max } = finiteExtentOf(values);
+    const { min, max } = calculateFiniteExtent(values);
     return { [operation.as.min]: min, [operation.as.max]: max };
   },
 });
@@ -172,7 +172,7 @@ const quantileBandReducerDefinition = defineStatisticsReducer({
 const quantileBandReducerImplementation = defineStatisticsReducerImplementation({
   definition: quantileBandReducerDefinition,
   reduce: (rows, operation) => {
-    const stats = quantileBandStatsOf(rows, operation.field, operation.lowerP, operation.upperP);
+    const stats = calculateQuantileBandStats(rows, operation.field, operation.lowerP, operation.upperP);
     const out: DataRecord = {
       [operation.outputs.lower]: stats.lower,
       [operation.outputs.upper]: stats.upper,
@@ -198,7 +198,7 @@ const quantileBandReducerImplementation = defineStatisticsReducerImplementation(
       if (operation.outputs.upperFence !== undefined) out[operation.outputs.upperFence] = upperFence;
       if (operation.outputs.whiskerMin !== undefined || operation.outputs.whiskerMax !== undefined) {
         const insideFence = valuesWithin(stats.sortedValues, lowerFence, upperFence);
-        const whiskerExtent = finiteExtentOf(insideFence);
+        const whiskerExtent = calculateFiniteExtent(insideFence);
         if (operation.outputs.whiskerMin !== undefined) out[operation.outputs.whiskerMin] = whiskerExtent.min;
         if (operation.outputs.whiskerMax !== undefined) out[operation.outputs.whiskerMax] = whiskerExtent.max;
       }

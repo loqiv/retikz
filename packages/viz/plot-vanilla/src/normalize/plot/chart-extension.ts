@@ -27,6 +27,10 @@ import {
 } from './scale-coordinate';
 import { assembledTransformsOf } from './topology';
 
+const GUIDE_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['axis', 'legend']);
+const COMPOSITION_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['facet', 'scaffold']);
+const MARK_DECLARATION_KINDS: ReadonlySet<PlotDeclarationKind> = new Set(['path-mark', 'point-mark', 'interval-mark']);
+
 /** 创建携带稳定来源路径的 Plot declaration 错误 */
 const plotDeclarationError = (
   code:
@@ -84,31 +88,29 @@ export const assertChartExtensionCollection = (
     }
   }
 
-  const scaleDeclaration = firstScaleDeclarationOf(collection);
-  if (context.scales !== undefined && scaleDeclaration !== undefined) {
-    throwDuplicateDeclarationSource(scaleDeclaration, context.scales.path);
+  if (context.scales !== undefined) {
+    const scaleDeclaration = firstScaleDeclarationOf(collection);
+    if (scaleDeclaration !== undefined) throwDuplicateDeclarationSource(scaleDeclaration, context.scales.path);
   }
 
-  const guideDeclaration = firstDeclarationOf(collection, new Set<PlotDeclarationKind>(['axis', 'legend']));
-  if (context.guides !== undefined && guideDeclaration !== undefined) {
-    throwDuplicateDeclarationSource(guideDeclaration, context.guides.path);
+  if (context.guides !== undefined) {
+    const guideDeclaration = firstDeclarationOf(collection, GUIDE_DECLARATION_KINDS);
+    if (guideDeclaration !== undefined) throwDuplicateDeclarationSource(guideDeclaration, context.guides.path);
   }
 
-  const compositionDeclaration = firstDeclarationOf(collection, new Set<PlotDeclarationKind>(['facet', 'scaffold']));
-  if (context.composition !== undefined && compositionDeclaration !== undefined) {
-    throwDuplicateDeclarationSource(compositionDeclaration, context.composition.path);
+  if (context.composition !== undefined || context.coordinate !== undefined) {
+    const compositionDeclaration = firstDeclarationOf(collection, COMPOSITION_DECLARATION_KINDS);
+    if (context.composition !== undefined && compositionDeclaration !== undefined) {
+      throwDuplicateDeclarationSource(compositionDeclaration, context.composition.path);
+    }
+    if (context.coordinate !== undefined && compositionDeclaration !== undefined) {
+      throwDuplicateDeclarationSource(compositionDeclaration, context.coordinate.path);
+    }
   }
 
-  if (context.coordinate !== undefined && compositionDeclaration !== undefined) {
-    throwDuplicateDeclarationSource(compositionDeclaration, context.coordinate.path);
-  }
-
-  const markDeclaration = firstDeclarationOf(
-    collection,
-    new Set<PlotDeclarationKind>(['path-mark', 'point-mark', 'interval-mark']),
-  );
-  if (context.marks !== undefined && markDeclaration !== undefined) {
-    throwDuplicateDeclarationSource(markDeclaration, context.marks.path);
+  if (context.marks !== undefined) {
+    const markDeclaration = firstDeclarationOf(collection, MARK_DECLARATION_KINDS);
+    if (markDeclaration !== undefined) throwDuplicateDeclarationSource(markDeclaration, context.marks.path);
   }
 
   if (context.coordinate !== undefined && context.composition !== undefined) {

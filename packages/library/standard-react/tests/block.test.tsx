@@ -83,3 +83,16 @@ it('作者 Scope 不截断父级颜色，嵌套 Block 则拥有自己的颜色',
   for (const color of ['#178164', '#2563eb'])
     expect(svg.match(new RegExp('fill="' + color + '"', 'g'))).toHaveLength(2);
 });
+
+it('Block 及其子部件通过 itemKey 透传到 IR key，不读取 React key', () => {
+  const jsx = convertReactToInputScene(
+    <Block key="rk-block" itemKey="blk-1">
+      <BlockHeader key="rk-hdr" itemKey="hdr-1" />
+    </Block>,
+  );
+  const blockNode = normalizeScene(jsx).ir.children[0] as Record<string, unknown>;
+  const headerNode = (blockNode.children as Array<Record<string, unknown>>)[0];
+
+  expect(blockNode.key).toBe('blk-1');
+  expect(headerNode.key).toBe('hdr-1');
+});

@@ -17,6 +17,7 @@ import type {
   IRStepRadius,
   IRTarget,
 } from '@retikz/core';
+import type { ValueOf } from '@retikz/foundation';
 
 import { RetikzVanillaError, RetikzVanillaErrorCode } from '../../../error';
 import { parseAxisLineTarget, parseTargetSugar } from './target';
@@ -42,11 +43,14 @@ export const DrawWay = {
   Accumulate: 'retikz-keyword_accumulate',
 } as const;
 
+/** 路径 `way` 简写关键字取值 */
+export type DrawWay = ValueOf<typeof DrawWay>;
+
 /** way 折角算子字面量类型 */
 export type WayVia = typeof DrawWay.Hv | typeof DrawWay.Vh | typeof DrawWay.Hvh | typeof DrawWay.Vhv;
 
 /** 可配置的三段折角 Way 算子 */
-export type WayFoldOp = {
+export type WayFoldOperator = {
   /** 三段折角走向 */
   via: typeof DrawWay.Hvh | typeof DrawWay.Vhv;
   /** 中间腿的归一化位置 */
@@ -71,7 +75,7 @@ export type WayRelativeItem = {
  * 二次贝塞尔中缀算子，将前后两项之间的连接转为二次贝塞尔曲线
  * @template TControl 控制点类型，默认为 `IRPosition`
  */
-export type WayCurveOp<TControl = IRPosition> = {
+export type WayCurveOperator<TControl = IRPosition> = {
   /** 上一目标与下一目标之间的二次贝塞尔控制点 */
   curve: TControl;
 };
@@ -80,13 +84,13 @@ export type WayCurveOp<TControl = IRPosition> = {
  * 三次贝塞尔中缀算子，将前后两项之间的连接转为三次贝塞尔曲线
  * @template TControl 控制点类型，默认为 `IRPosition`
  */
-export type WayCubicOp<TControl = IRPosition> = {
+export type WayCubicOperator<TControl = IRPosition> = {
   /** 从上一目标到下一目标依次使用的两个三次贝塞尔控制点 */
   cubic: [TControl, TControl];
 };
 
 /** 弯曲连接中缀算子，按给定方向和角度生成平滑弧线连接 */
-export type WayBendOp = {
+export type WayBendOperator = {
   /** 相对行进方向选择左弯或右弯 */
   bend: 'left' | 'right';
   /**
@@ -100,7 +104,7 @@ export type WayBendOp = {
  * 圆弧算子，以上一项为圆心按起止角度与半径绘制弧段
  * @description 仅消费前一项作为圆心，不与下一项合并
  */
-export type WayArcOp = {
+export type WayArcOperator = {
   /** 以上一目标为圆心的圆弧参数 */
   arc: {
     /** 圆弧起始角，单位为度 */
@@ -113,7 +117,7 @@ export type WayArcOp = {
 };
 
 /** 整圆算子，以上一项为圆心按给定半径绘制闭合圆，绘制后当前位置仍停留在圆心 */
-export type WayCircleOp = {
+export type WayCircleOperator = {
   /** 以上一目标为圆心绘制整圆的参数 */
   circle: {
     /** 整圆半径，使用绘图坐标单位 */
@@ -122,7 +126,7 @@ export type WayCircleOp = {
 };
 
 /** 整椭圆算子，以上一项为中心按水平与垂直半径绘制闭合椭圆，绘制后当前位置仍停留在中心 */
-export type WayEllipseOp = {
+export type WayEllipseOperator = {
   /** 以上一目标为中心绘制整椭圆的参数 */
   ellipse: {
     /** 椭圆沿水平轴与垂直轴的半径 */
@@ -137,7 +141,7 @@ export type WayLabel = IRPathLabel | string;
  * 路径段标注前缀算子，为紧随其后的绘制段附加标注
  * @description 可作用于直线、折线、贝塞尔曲线、弯曲、圆弧、整圆和整椭圆；不能修饰 `DrawWay.Cycle`，连续使用或置于末尾未消费时会抛出异常
  */
-export type WayLabelOp = {
+export type WayLabelOperator = {
   /** 应用于后续绘制段的标签文字或配置 */
   label: WayLabel;
 };
@@ -146,7 +150,7 @@ export type WayLabelOp = {
  * 单轴连接算子，将目标投影到当前局部坐标系的水平或垂直轴
  * @template TAxisTarget 单轴目标类型，默认为 `IRAxisLineTarget`
  */
-export type WayAxisLineOp<TAxisTarget = IRAxisLineTarget> =
+export type WayAxisLineOperator<TAxisTarget = IRAxisLineTarget> =
   | {
       /** 提供水平连接终点横坐标的目标 */
       horizontalTo: TAxisTarget | string;
@@ -169,16 +173,16 @@ export type WayItem<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRA
   | string
   | WayRelativeItem
   | WayVia
-  | WayFoldOp
+  | WayFoldOperator
   | WayCycle
-  | WayCurveOp<TControl>
-  | WayCubicOp<TControl>
-  | WayBendOp
-  | WayArcOp
-  | WayCircleOp
-  | WayEllipseOp
-  | WayLabelOp
-  | WayAxisLineOp<TAxisTarget>;
+  | WayCurveOperator<TControl>
+  | WayCubicOperator<TControl>
+  | WayBendOperator
+  | WayArcOperator
+  | WayCircleOperator
+  | WayEllipseOperator
+  | WayLabelOperator
+  | WayAxisLineOperator<TAxisTarget>;
 
 /**
  * 路径 `way` 简写数组，作为路径步骤序列的紧凑输入形态
@@ -284,7 +288,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
     if (operation === 'label') {
       if (pendingLabel !== undefined)
         fail(`label operator at index ${index} cannot directly follow another label operator`);
-      pendingLabel = normalizeLabel((item as WayLabelOp).label);
+      pendingLabel = normalizeLabel((item as WayLabelOperator).label);
       continue;
     }
     const label = pendingLabel === undefined ? {} : { label: pendingLabel };
@@ -296,7 +300,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
       if (atEnd || operator(way[index + 1]) !== undefined) {
         const name =
           operation === 'via'
-            ? `via operator '${typeof item === 'string' ? item : (item as WayFoldOp).via}'`
+            ? `via operator '${typeof item === 'string' ? item : (item as WayFoldOperator).via}'`
             : `${operation} operator`;
         fail(
           atEnd
@@ -310,7 +314,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
           if (typeof item === 'string') {
             output.push({ type: 'step', kind: 'fold', via: item as WayVia, to, ...label });
           } else {
-            const { via, fraction } = item as WayFoldOp;
+            const { via, fraction } = item as WayFoldOperator;
             output.push({
               type: 'step',
               kind: 'fold',
@@ -326,12 +330,12 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
             type: 'step',
             kind: 'curve',
             to,
-            control: adapter.control((item as WayCurveOp<TControl>).curve),
+            control: adapter.control((item as WayCurveOperator<TControl>).curve),
             ...label,
           });
           break;
         case 'cubic': {
-          const controls = (item as WayCubicOp<TControl>).cubic;
+          const controls = (item as WayCubicOperator<TControl>).cubic;
           output.push({
             type: 'step',
             kind: 'cubic',
@@ -343,7 +347,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
           break;
         }
         default: {
-          const bend = item as WayBendOp;
+          const bend = item as WayBendOperator;
           output.push({
             type: 'step',
             kind: 'bend',
@@ -356,7 +360,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
         }
       }
     } else if (operation === 'horizontalTo' || operation === 'verticalTo') {
-      const axis = item as WayAxisLineOp<TAxisTarget>;
+      const axis = item as WayAxisLineOperator<TAxisTarget>;
       output.push({
         type: 'step',
         kind: 'axis-line',
@@ -365,11 +369,11 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
         ...label,
       });
     } else if (operation === 'arc') {
-      output.push({ type: 'step', kind: 'arc', ...(item as WayArcOp).arc, ...label });
+      output.push({ type: 'step', kind: 'arc', ...(item as WayArcOperator).arc, ...label });
     } else if (operation === 'circle') {
-      output.push({ type: 'step', kind: 'circlePath', ...(item as WayCircleOp).circle, ...label });
+      output.push({ type: 'step', kind: 'circlePath', ...(item as WayCircleOperator).circle, ...label });
     } else if (operation === 'ellipse') {
-      output.push({ type: 'step', kind: 'ellipsePath', ...(item as WayEllipseOp).ellipse, ...label });
+      output.push({ type: 'step', kind: 'ellipsePath', ...(item as WayEllipseOperator).ellipse, ...label });
     } else {
       output.push({ type: 'step', kind: 'line', to: target(item), ...label });
     }

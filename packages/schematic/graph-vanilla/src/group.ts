@@ -1,7 +1,7 @@
 import { groupProviderKey } from '@retikz/graph';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 
-import { groupEmbedKind } from './constants';
+import { GROUP_EMBED_KIND } from './constants';
 import { createGraphInputEmbed } from './input-embed';
 import type { InputGroup, WithoutInputType } from './normalize';
 import { createGraphProviderDependencies } from './providers';
@@ -14,18 +14,22 @@ const inputOf = (props: GroupOptions): InputGroup => ({ type: 'group', ...props 
 
 /** 将 Vanilla 分组嵌入节点转换为 Graph 分组 IR 并收集依赖提供者的适配器 */
 export const groupInputEmbedAdapter: InputEmbedAdapter<GroupOptions> = {
-  kind: groupEmbedKind,
+  kind: GROUP_EMBED_KIND,
   lower: (props, context) => {
     const input = inputOf(props);
     const normalized = normalizeGraphAuthoringChildren(input.children ?? [], context, 'Group.children');
-    const dependencies = createGraphProviderDependencies(groupProviderKey, {}, normalized.providerRoots);
+    const dependencies = createGraphProviderDependencies(groupProviderKey, undefined, normalized.providerRoots);
+    const nestedDeps = normalized.nested?.providerDependencies;
+    const hasNestedDeps = nestedDeps !== undefined && (nestedDeps.roots.length > 0 || nestedDeps.providers.length > 0);
 
     return {
       node: normalized.normalizers.normalizeGroup(input),
-      providerDependencies: {
-        roots: [...dependencies.roots, ...(normalized.nested?.providerDependencies.roots ?? [])],
-        providers: [...dependencies.providers, ...(normalized.nested?.providerDependencies.providers ?? [])],
-      },
+      providerDependencies: hasNestedDeps
+        ? {
+            roots: [...dependencies.roots, ...nestedDeps.roots],
+            providers: [...dependencies.providers, ...nestedDeps.providers],
+          }
+        : dependencies,
       ...(normalized.runtimeInputs === undefined ? {} : { runtimeInputs: normalized.runtimeInputs }),
       ...(normalized.nested === undefined ? {} : { authoringSites: normalized.nested.authoringSites }),
     };

@@ -47,14 +47,18 @@ describe('路径比例与几何独立选择', () => {
           type: 'scene',
           version: 1,
           children: [
-            { type: 'path', children, marks: [{ shape: 'star', pos: 0.5, positionMode: 'length', positionGeometry }] },
+            {
+              type: 'path',
+              children,
+              marks: [{ shape: 'star', position: 0.5, positionMode: 'length', positionGeometry }],
+            },
           ],
         },
         { precision: 0 },
       );
     expect(compile('rounded')).toEqual(compile('original'));
     const session = new WeaveManager(
-      { type: 'scene', version: 1, children: [{ type: 'path', children, marks: [{ shape: 'star', pos: 0.5 }] }] },
+      { type: 'scene', version: 1, children: [{ type: 'path', children, marks: [{ shape: 'star', position: 0.5 }] }] },
       { precision: 0 },
     );
     session.mount();
@@ -73,7 +77,7 @@ describe('路径比例与几何独立选择', () => {
           { type: 'step', kind: 'line', to: [1e308, 0] },
           { type: 'step', kind: 'line', to: [0, 0] },
         ],
-        marks: [{ shape: 'star', pos: 0.5 }],
+        marks: [{ shape: 'star', position: 0.5 }],
       }),
     ).toThrow('Path cumulative length is not finite');
   });
@@ -88,8 +92,11 @@ describe('路径比例与几何独立选择', () => {
         { type: 'step', kind: 'line', to: [200, 10] },
       ],
     };
-    const sample = (pos: number) =>
-      markPosition({ ...path, marks: [{ shape: 'star', pos, positionMode: 'step', positionGeometry: 'rounded' }] });
+    const sample = (position: number) =>
+      markPosition({
+        ...path,
+        marks: [{ shape: 'star', position, positionMode: 'step', positionGeometry: 'rounded' }],
+      });
     expect(sample(0.5)).toEqual([100, 5]);
     for (const pos of [1 / 3, 0.5, 2 / 3]) {
       const before = sample(pos - 1e-6);
@@ -140,7 +147,7 @@ describe('路径比例与几何独立选择', () => {
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'cubic', control1: [0, 0], control2: [0, 0], to: [0, 100] },
           ],
-          marks: [{ shape: 'star', pos, positionMode: 'step' }],
+          marks: [{ shape: 'star', position: pos, positionMode: 'step' }],
         },
       ],
     });
@@ -193,23 +200,25 @@ describe('路径比例与几何独立选择', () => {
         { type: 'step', kind: 'line', to: [1000, 50] },
         { type: 'step', kind: 'cycle' },
       ],
-      marks: [{ shape: 'star', pos: 1 / 3, positionMode: 'step' }],
+      marks: [{ shape: 'star', position: 1 / 3, positionMode: 'step' }],
     };
     expect(markPosition(path)).toEqual([1000, 0]);
-    expect(markPosition({ ...path, marks: [{ shape: 'star', pos: 1, positionMode: 'length' }] })).toEqual([1000, 0]);
+    expect(markPosition({ ...path, marks: [{ shape: 'star', position: 1, positionMode: 'length' }] })).toEqual([
+      1000, 0,
+    ]);
   });
   it('默认步骤定位保留原拐点，显式圆角定位映射到圆弧中点', () => {
-    expect(markPosition(cornerPath({ pos: 0.5, positionMode: 'step' }))).toEqual([80, 0]);
-    const rounded = markPosition(cornerPath({ pos: 0.5, positionMode: 'step', positionGeometry: 'rounded' }));
+    expect(markPosition(cornerPath({ position: 0.5, positionMode: 'step' }))).toEqual([80, 0]);
+    const rounded = markPosition(cornerPath({ position: 0.5, positionMode: 'step', positionGeometry: 'rounded' }));
     expect(rounded[0]).toBeCloseTo(70 + Math.SQRT1_2 * 10, 2);
     expect(rounded[1]).toBeCloseTo(10 - Math.SQRT1_2 * 10, 2);
   });
 
   it('长度定位分别使用原始与圆角后的累计长度', () => {
-    expect(markPosition(cornerPath({ pos: 0.5, positionMode: 'length', positionGeometry: 'original' }))).toEqual([
+    expect(markPosition(cornerPath({ position: 0.5, positionMode: 'length', positionGeometry: 'original' }))).toEqual([
       60, 0,
     ]);
-    const rounded = markPosition(cornerPath({ pos: 0.5 }));
+    const rounded = markPosition(cornerPath({ position: 0.5 }));
     expect(rounded[0]).toBeCloseTo((100 + Math.PI * 5) / 2, 2);
     expect(rounded[1]).toBe(0);
   });
@@ -221,9 +230,11 @@ describe('路径比例与几何独立选择', () => {
         { type: 'step', kind: 'move', to: [0, 0] },
         { type: 'step', kind: 'cubic', control1: [0, 0], control2: [0, 0], to: [100, 0] },
       ],
-      marks: [{ pos: 0.5, shape: 'star', positionMode: 'step' }],
+      marks: [{ position: 0.5, shape: 'star', positionMode: 'step' }],
     };
     expect(markPosition(path)).toEqual([12.5, 0]);
-    expect(markPosition({ ...path, marks: [{ pos: 0.5, shape: 'star', positionMode: 'length' }] })).toEqual([50, 0]);
+    expect(markPosition({ ...path, marks: [{ position: 0.5, shape: 'star', positionMode: 'length' }] })).toEqual([
+      50, 0,
+    ]);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { SceneSchema } from '../../../../core/src';
-import { resolveScopeDefaults } from '../../../../core/src/resolve/style/defaults';
+import { mergeScopeDefaults } from '../../../../core/src/resolve/style/defaults';
 import { mergeNodeStyle } from '../../../../core/src/resolve/style/node';
 import { NodeSchema, ScopeSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
@@ -27,7 +27,7 @@ describe('分组 Source 解析与编译', () => {
   });
 
   it('实例单字段覆盖保留其它继承字段，节点字体按字段继承', () => {
-    const frame = resolveScopeDefaults(
+    const frame = mergeScopeDefaults(
       ScopeSchema.parse({
         type: 'scope',
         children: [],
@@ -77,7 +77,7 @@ describe('分组 Source 解析与编译', () => {
 
     expect(compileTestResult(SceneSchema.parse(JSON.parse(JSON.stringify(source)))).scene).toEqual(output);
 
-    const frame = resolveScopeDefaults(
+    const frame = mergeScopeDefaults(
       ScopeSchema.parse({ type: 'scope', children: [], defaults: { style: { fill: 'red' } } }).defaults,
     );
 

@@ -1,4 +1,30 @@
-export * from './components';
+export { Coordinate, Draw, Node, NodeLabel, Path, PathLabel, Scope, Step, StepLabel, Text } from './components';
+export type {
+  ArcStepProps,
+  AxisLineStepProps,
+  BendStepProps,
+  CirclePathStepProps,
+  CoordinateProps,
+  CubicStepProps,
+  CurveStepProps,
+  CycleStepProps,
+  DrawProps,
+  EllipsePathStepProps,
+  FoldStepProps,
+  LineStepProps,
+  MoveStepProps,
+  NodeLabelProps,
+  NodeProps,
+  PathLabelProps,
+  PathProps,
+  RectangleStepProps,
+  ScopeProps,
+  ScopeStyleProps,
+  SmoothStepProps,
+  StepLabelProps,
+  StepProps,
+  TextProps,
+} from './components';
 export {
   AnimationModeContext,
   AnimationModeProvider,
@@ -27,6 +53,14 @@ export {
   KernelDisplayName,
   createInputEmbedProps,
   isEmbeddableMarked,
-  resolveInputEmbedAdapter,
+  mapReactItemKey,
+  readInputEmbedAdapter,
 } from './shared';
-export type { HydrationEventPropName, HydrationEventProps, ReactInputEmbedContext } from './shared';
+export type {
+  HydrationEventPropName,
+  HydrationEventProps,
+  MappedReactItemKey,
+  ReactInputEmbedContext,
+  ReactItemKeyProps,
+  WithReactItemKey,
+} from './shared';

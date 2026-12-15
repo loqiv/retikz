@@ -61,19 +61,19 @@ export const commandArcStart = (command: ArcCommand): Position => commandArcPoin
 /**
  * 获取单条路径命令的几何终点坐标
  * @description `move`、`line`、`quad`、`cubic` 返回 `to` 的副本；`arc` 与 `ellipseArc` 返回终止角处的弧上坐标；`close` 无独立终点返回 `null`
- * @param cmd 路径命令
+ * @param command 路径命令
  * @returns 终点坐标；`close` 命令返回 `null`
  */
-export const commandEndpoint = (cmd: PathCommand): Position | null => {
-  switch (cmd.kind) {
+export const commandEndpoint = (command: PathCommand): Position | null => {
+  switch (command.kind) {
     case 'move':
     case 'line':
     case 'quad':
     case 'cubic':
-      return [cmd.to[0], cmd.to[1]];
+      return [command.to[0], command.to[1]];
     case 'arc':
     case 'ellipseArc':
-      return commandArcPointAt(cmd, cmd.endAngle);
+      return commandArcPointAt(command, command.endAngle);
     case 'close':
       return null;
   }

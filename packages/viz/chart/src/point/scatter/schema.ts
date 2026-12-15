@@ -2,32 +2,33 @@ import { PointAutoPaddingSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, literal, strictObject } from 'zod';
 
+import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
 import {
   createPointChartMarkSchema,
   PointMarkEncodingSchema,
   PointPositionDomainPaddingSchema,
-  PointPropertiesSchema,
+  ChartPointPropertiesSchema,
 } from '../_shared';
-import { ChartFamily, ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import { ScatterChartEncodingsSchema } from './encoding-schema';
 
 /** 散点图配方的常量属性 schema */
-export const ScatterChartPropertiesSchema = PointPropertiesSchema.extend({
+export const ScatterChartPropertiesSchema = ChartPointPropertiesSchema.extend({
   autoPadding: PointAutoPaddingSchema.optional(),
   domainPadding: PointPositionDomainPaddingSchema.optional(),
 }).describe('Scatter Chart constant properties');
 
 /** 散点图作者侧图元载荷 schema */
 export const ScatterChartMarkSchema = createPointChartMarkSchema(
-  ChartType.Scatter,
+  PointChartType.Scatter,
   PointMarkEncodingSchema,
-  PointPropertiesSchema,
+  ChartPointPropertiesSchema,
 ).describe('Scatter Chart mark payload');
 
 /** 散点图配方载荷 schema */
 export const ScatterChartRecipeSchema = strictObject({
-  chartType: literal(ChartType.Scatter).describe('Globally unique Scatter recipe key'),
+  chartType: literal(PointChartType.Scatter).describe('Globally unique Scatter recipe key'),
   encodings: ScatterChartEncodingsSchema,
   properties: ScatterChartPropertiesSchema.optional(),
   guides: ChartRecipeGuidesSchema.optional(),
@@ -35,7 +36,7 @@ export const ScatterChartRecipeSchema = strictObject({
 }).describe('Scatter Chart recipe payload');
 
 /** 散点图完整 Source IR 的精确校验 schema */
-export const ScatterChartSchema = createChartSourceSchema(ChartFamily.Point, ScatterChartRecipeSchema).describe(
+export const ScatterChartSchema = createChartSourceSchema(ChartType.Point, ScatterChartRecipeSchema).describe(
   'Scatter Chart Source IR',
 );
 

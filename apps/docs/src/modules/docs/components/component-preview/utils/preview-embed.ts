@@ -16,7 +16,7 @@ import type { AssertEqual } from '@retikz/foundation';
 import type { PlotLineageProps } from '@retikz/plot-react';
 import { Plot } from '@retikz/plot-react';
 import type { LayoutProps } from '@retikz/react';
-import { resolveInputEmbedAdapter } from '@retikz/react';
+import { readInputEmbedAdapter } from '@retikz/react';
 import type { CompileOptions } from '@retikz/reconciler';
 import type { ReactElement, ReactNode } from 'react';
 import { createElement, Fragment, isValidElement } from 'react';
@@ -124,7 +124,7 @@ export const previewEmbedPropsOf = (
   component: ReactElement['type'],
   props: Readonly<Record<string, unknown>>,
 ): Readonly<Record<string, unknown>> => {
-  const adapter = resolveInputEmbedAdapter(component);
+  const adapter = readInputEmbedAdapter(component);
   if (adapter === Plot.inputEmbedAdapter) return omitPreviewHostProps(props, plotStandalonePropKeys);
   if (
     [
@@ -151,7 +151,7 @@ export const previewHostDimensionsOf = (
   component: ReactElement['type'],
   props: Readonly<Record<string, unknown>> & PreviewHostDimensions,
 ): PreviewHostDimensions => {
-  const adapter = resolveInputEmbedAdapter(component);
+  const adapter = readInputEmbedAdapter(component);
   if (
     [
       SlopeChart,

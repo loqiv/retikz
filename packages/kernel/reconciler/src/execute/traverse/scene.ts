@@ -12,12 +12,18 @@ import { assembleCompileSubtree, CompileElementExecutor } from './subtree';
 /** Scene 自动边界的默认留白 */
 const DEFAULT_LAYOUT_PADDING = 10;
 
+/** 场景编译收尾阶段的来源捕获回调 */
+export type SceneProvenanceCapture = (
+  scene: Scene,
+  tracker: CompileProvenanceTracker,
+) => CompileSceneProvenance | undefined;
+
 /** 将已完成的元素贡献与本批资源、来源及诊断合并为快照，不执行元素编译 */
 export const finalizeSceneCompilation = <TComposite extends AnyCompositeDefinition>(
   root: IRScene,
   runtime: CompileRuntime,
   subtree: Pick<SubtreeCompilation, 'primitives' | 'visualBounds' | 'artifacts'>,
-  capture?: (scene: Scene, tracker: CompileProvenanceTracker) => CompileSceneProvenance | undefined,
+  capture?: SceneProvenanceCapture,
 ): SceneCompilationSnapshot<TComposite> => {
   const { paintRegistry, clipRegistry, diagnosticCollector } = runtime.state.workspace;
   const primitives = subtree.primitives;
@@ -51,7 +57,7 @@ export const finalizeSceneCompilation = <TComposite extends AnyCompositeDefiniti
   const tracker = runtime.state.execution.provenanceTracker;
   const provenance = tracker && (capture ? capture(scene, tracker) : tracker.captureScene(primitives));
 
-  const result: CompileResult<CompositeArtifactOf<TComposite>> = runtime.context.captureArtifacts
+  const result: CompileResult<CompositeArtifactOf<TComposite>> = runtime.context.shouldCaptureArtifacts
     ? Object.freeze({
         scene,
         // 产物归属由注册定义保证，在聚合输出边界恢复调用方的精确产物类型
@@ -73,6 +79,7 @@ export const compileScene = <TComposite extends AnyCompositeDefinition>(
 ): SceneCompilationSnapshot<TComposite> => {
   const executor = new CompileElementExecutor(root.children, runtime, {
     skipRootGeometries: true,
+    skipBounds: root.viewBox !== undefined,
     compileSubtree: assembleCompileSubtree,
   });
   return finalizeSceneCompilation<TComposite>(root, runtime, executor.finishDrawing(executor.compileRootChildren()));

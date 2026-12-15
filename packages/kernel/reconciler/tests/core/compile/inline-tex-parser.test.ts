@@ -6,7 +6,7 @@ describe('行内 TeX 的 parseInlineSegments', () => {
   it('当门控关闭时保留整个字符串字面量（无 lowerTex）', () => {
     const r = parseInlineSegments('$5.00 and $3.00', false);
 
-    expect(r).toEqual({ segments: [{ text: '$5.00 and $3.00' }], hasMath: false, warn: false });
+    expect(r).toEqual({ segments: [{ text: '$5.00 and $3.00' }], hasMath: false, hasUnbalancedDelimiter: false });
   });
 
   it('在 `$...$` 上分割文本和行内公式', () => {
@@ -14,7 +14,7 @@ describe('行内 TeX 的 parseInlineSegments', () => {
 
     expect(r.segments).toEqual([{ text: '当 ' }, { tex: 'v=d/t' }, { text: ' 时' }]);
     expect(r.hasMath).toBe(true);
-    expect(r.warn).toBe(false);
+    expect(r.hasUnbalancedDelimiter).toBe(false);
   });
 
   it('读取 `$$...$$` 作为独立行公式段', () => {
@@ -33,7 +33,7 @@ f'(x) &= 2ax + b
 
     expect(r.segments).toEqual([{ tex, displayMode: true }]);
     expect(r.hasMath).toBe(true);
-    expect(r.warn).toBe(false);
+    expect(r.hasUnbalancedDelimiter).toBe(false);
   });
 
   it('在文本片段中将转义的 `\\$` 还原为美元符号字面量', () => {
@@ -62,7 +62,7 @@ f'(x) &= 2ax + b
 
     expect(r.segments).toEqual([{ text: 'a $b c' }]);
     expect(r.hasMath).toBe(false);
-    expect(r.warn).toBe(true);
+    expect(r.hasUnbalancedDelimiter).toBe(true);
   });
 
   it('在一行上处理多个内联公式', () => {

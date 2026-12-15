@@ -1,5 +1,5 @@
 import type { IRFlexLayoutItem } from '@retikz/layout';
-import { createFlexLayout, flexLayoutProvider } from '@retikz/layout';
+import { LAYOUT_NAMESPACE, LayoutType, createFlexLayout, flexLayoutProvider } from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -7,7 +7,7 @@ import type { FlexLayoutOptions } from './normalize';
 import { lowerLayout } from './normalize';
 
 /** 弹性布局嵌入项在场景归一化中使用的稳定类型标识 */
-const flexLayoutEmbedKind = 'layout.flexLayout';
+const flexLayoutEmbedKind = `${LAYOUT_NAMESPACE}.${LayoutType.Flex}`;
 
 /**
  * 弹性布局的 Vanilla 嵌入适配器

@@ -45,10 +45,7 @@ export const ellipsePrimitiveStyle = (style: CompiledShapeStyle): EllipsePrimiti
 };
 
 /** 将 shape style 落到 rect primitive；用调用方圆角覆盖 style.cornerRadius */
-export const rectPrimitiveStyle = (
-  style: CompiledShapeStyle,
-  cornerRadius: RectPrimitive['cornerRadius'],
-): RectPrimitiveStyle => {
+export const rectPrimitiveStyle = (style: CompiledShapeStyle, cornerRadius: number | undefined): RectPrimitiveStyle => {
   const { fill, stroke, strokeWidth, fillRule: _fillRule, ...passthroughStyle } = style;
   return {
     ...passthroughStyle,

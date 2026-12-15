@@ -46,7 +46,7 @@ export const createCompositeScene = (count: number, replay: boolean): IRScene =>
   ],
 });
 
-/** 独立非增量输出校验所有实例和显式产物 */
+/** 独立非增量输出校验所有实例与默认不收集产物契约 */
 export const createCompositeWorkload = (count: number, replay: boolean) => {
   const ir = createCompositeScene(count, replay);
   const expected = compileBenchmarkSnapshot(ir, compositeCompileOptions);
@@ -55,7 +55,7 @@ export const createCompositeWorkload = (count: number, replay: boolean) => {
     ir,
     verify: (result: typeof expected.result) => {
       expect(result).toEqual(expected.result);
-      expect(result.artifacts).toHaveLength(count);
+      expect(result.artifacts).toBeUndefined();
       expect(JSON.stringify(ir)).toBe(before);
     },
   };

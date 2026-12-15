@@ -1,12 +1,13 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRQueue, IRCell } from '@retikz/standard/collection';
 import { createQueue, queueProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardQueueEmbedKind } from '../constants';
+import { STANDARD_QUEUE_EMBED_KIND } from '../constants';
 import type { InputCell } from './cell';
-import { dataCellDependencies, createCellCollector } from './cell';
+import { createCellCollector, resolveDataCellDependencies } from './cell';
 
 /**
  * 队列（Queue）组件的 Vanilla 输入类型，沿用 `IRQueue` 的全部配置并省略由适配器补齐的 `namespace` 与 `type`
@@ -49,32 +50,31 @@ export type InputQueue = Omit<IRQueue, 'namespace' | 'type' | 'items' | 'data' |
  * 当 `items` 分支缺少 `context.normalizeChildren` 或单元格绘制内容未恰好生成一个子节点时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const queueInputEmbedAdapter: InputEmbedAdapter<InputQueue> = {
-  kind: standardQueueEmbedKind,
+  kind: STANDARD_QUEUE_EMBED_KIND,
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {
-        node: createQueue({ namespace: 'standard', type: 'queue', ...props }),
+        node: createQueue({ namespace: STANDARD_NAMESPACE, type: StandardType.Queue, ...props }),
         providerDependencies: { roots: [queueProvider.key], providers: [queueProvider, pathClipProvider] },
       };
 
     if (props.data !== undefined)
       return {
-        node: createQueue({ namespace: 'standard', type: 'queue', ...props }),
-        providerDependencies: {
-          roots: [queueProvider.key, ...dataCellDependencies.roots],
-          providers: [queueProvider, ...dataCellDependencies.providers],
-        },
+        node: createQueue({ namespace: STANDARD_NAMESPACE, type: StandardType.Queue, ...props }),
+        providerDependencies: resolveDataCellDependencies(queueProvider, props.dataExpand),
       };
 
     const { items, ...input } = props;
     const normalized = createCellCollector(context, queueProvider);
+    const normalizedItems = items.map((cell, index) => normalized.normalize(cell, () => ['items', index]));
+    normalized.flush();
 
     return {
       node: createQueue({
-        namespace: 'standard',
-        type: 'queue',
+        namespace: STANDARD_NAMESPACE,
+        type: StandardType.Queue,
         ...input,
-        items: items.map((cell, index) => normalized.normalize(cell, ['items', index])),
+        items: normalizedItems,
       }),
       providerDependencies: normalized.providerDependencies,
       ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),

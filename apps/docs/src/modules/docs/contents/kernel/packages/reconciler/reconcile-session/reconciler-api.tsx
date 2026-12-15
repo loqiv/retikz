@@ -30,8 +30,8 @@ const ReconcilerApi: FC<ReconcilerApiProps> = props => {
               { name: 'mode?', type: "'full' | 'incremental'" },
               { name: 'updateStrategy?', type: "'auto' | 'full' (incremental)" },
               { name: 'target?', type: 'ReconcilerCommitTarget' },
-              { name: 'captureArtifacts?', type: 'boolean' },
-              { name: 'captureProvenance?', type: 'boolean' },
+              { name: 'shouldCaptureArtifacts?', type: 'boolean' },
+              { name: 'shouldCaptureProvenance?', type: 'boolean' },
               { name: 'trace?', type: 'PerformanceTraceSink' },
             ]}
           />

@@ -101,7 +101,7 @@ type DetailTableInput = Omit<
   IRDetailTable,
   'namespace' | 'type' | 'data' | 'structure'
 > & {
-  dataRef: string;
+  dataReference: string;
   model?: IRDataModel;
   columns: Array<TableDetailColumnInput>;
   header?: boolean;

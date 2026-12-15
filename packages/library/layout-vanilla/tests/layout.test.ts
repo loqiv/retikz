@@ -47,11 +47,11 @@ describe('Layout Vanilla 系列', () => {
     const normalized = normalizeScene(input);
 
     expect(input.children).toMatchObject([
-      { adapter: { kind: 'layout.flexLayout' } },
-      { adapter: { kind: 'layout.gridLayout' } },
-      { adapter: { kind: 'layout.overlayLayout' } },
+      { adapter: { kind: 'layout.flex' } },
+      { adapter: { kind: 'layout.grid' } },
+      { adapter: { kind: 'layout.overlay' } },
     ]);
-    expect(normalized.ir.children.map(child => child.type)).toEqual(['flexLayout', 'gridLayout', 'overlayLayout']);
+    expect(normalized.ir.children.map(child => child.type)).toEqual(['flex', 'grid', 'overlay']);
     expect(normalized.ir.children[0]).toMatchObject({ gap: { column: 4, row: 8 } });
     expect(normalized.contributions.flatMap(contribution => contribution.providers)).toEqual([
       flexLayoutProvider,
@@ -82,7 +82,7 @@ describe('Layout Vanilla 系列', () => {
     expect(() =>
       GridLayoutSchema.parse({
         namespace: 'layout',
-        type: 'gridLayout',
+        type: 'grid',
         columns: [{ kind: 'fixed', value: 10 }],
         children: [
           {
@@ -113,12 +113,12 @@ describe('Layout Vanilla 系列', () => {
 
     expect(normalized.ir.children[0]).toMatchObject({
       namespace: 'layout',
-      type: 'flexLayout',
+      type: 'flex',
       children: [
         {
           kind: 'flex',
           key: 'grid',
-          child: { namespace: 'layout', type: 'gridLayout' },
+          child: { namespace: 'layout', type: 'grid' },
         },
       ],
     });
@@ -148,8 +148,8 @@ describe('Layout Vanilla 系列', () => {
 
     expect(normalized.ir.children[0]).toMatchObject({
       namespace: 'layout',
-      type: 'flexLayout',
-      children: [{ kind: LayoutItemKind.Flex, key: 'grid', child: { namespace: 'layout', type: 'gridLayout' } }],
+      type: 'flex',
+      children: [{ kind: LayoutItemKind.Flex, key: 'grid', child: { namespace: 'layout', type: 'grid' } }],
     });
     expect(normalized.contributions[0]).toEqual({
       roots: [flexLayoutProvider.key, gridLayoutProvider.key],

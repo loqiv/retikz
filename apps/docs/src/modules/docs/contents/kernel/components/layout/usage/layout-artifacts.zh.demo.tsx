@@ -8,7 +8,7 @@ import type { PreviewSourceConfig } from '@/modules/docs/components/component-pr
 
 export const previewSource = { deriveIR: false } satisfies PreviewSourceConfig;
 const compile = { composites: [flexLayoutDefinition] };
-const reconciler = { captureArtifacts: true } as const;
+const reconciler = { shouldCaptureArtifacts: true } as const;
 const scene: IRScene = {
   version: 1,
   type: 'scene',
@@ -25,7 +25,7 @@ const scene: IRScene = {
 /** 展示 React commit 后收到的 Composite 领域产物 */
 const Demo: FC = () => {
   const [artifacts, setArtifacts] = useState<ReadonlyArray<CompositeArtifact>>([]);
-  const layout = artifacts.find(artifact => artifact.namespace === 'layout' && artifact.type === 'flexLayout');
+  const layout = artifacts.find(artifact => artifact.namespace === 'layout' && artifact.type === 'flex');
   return (
     <div className="grid gap-3">
       <Layout ir={scene} compile={compile} reconciler={reconciler} onArtifacts={setArtifacts} />

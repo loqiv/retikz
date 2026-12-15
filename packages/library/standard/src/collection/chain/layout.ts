@@ -103,14 +103,14 @@ const layoutChainParallel = (
   parentHeight: number,
 ): ChainBlock => {
   // 根据短支路对齐策略计算当前分支在共享步骤轨道中的起始轨道下标
-  const computeTrackOffset = (count: number, total: number, justify: CanonicalChainLayout['justify']) =>
+  const calculateTrackOffset = (count: number, total: number, justify: CanonicalChainLayout['justify']) =>
     justify === 'end' ? total - count : justify === 'center' ? Math.floor((total - count) / 2) : 0;
 
   const count = branches.reduce((maximum, branch) => Math.max(maximum, branch.length), 0);
   const tracks = layout.spacing === 'steps' ? Array<number>(count).fill(0) : undefined;
   if (tracks)
     for (const branch of branches) {
-      const offset = computeTrackOffset(branch.length, count, layout.justify);
+      const offset = calculateTrackOffset(branch.length, count, layout.justify);
       branch.forEach((block, i) => {
         tracks[offset + i] = Math.max(tracks[offset + i], block.width);
       });
@@ -119,7 +119,7 @@ const layoutChainParallel = (
   const trackGaps = Array<number>(Math.max(0, count - 1)).fill(0);
   if (tracks)
     for (const branch of branches) {
-      const offset = computeTrackOffset(branch.length, count, layout.justify);
+      const offset = calculateTrackOffset(branch.length, count, layout.justify);
 
       for (let i = 1; i < branch.length; i++)
         trackGaps[offset + i - 1] = Math.max(
@@ -134,7 +134,7 @@ const layoutChainParallel = (
       layout,
       connection,
       tracks,
-      computeTrackOffset(branch.length, count, layout.justify),
+      calculateTrackOffset(branch.length, count, layout.justify),
       tracks ? trackGaps : undefined,
     ),
   );

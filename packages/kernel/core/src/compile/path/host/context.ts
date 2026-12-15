@@ -3,14 +3,14 @@ import type { PropertyPath } from '@retikz/foundation';
 import type { ScenePrimitive, CompiledPathAppearance, PathDefinitionCompileContext } from '../../../contract';
 import { visitSceneContent } from '../../../contract';
 import type { StrokePathResolution } from '../../../resolve';
-import { guardProviderOutput, resolvePath as resolvePathValue, resolveStrokePathProviders } from '../../../resolve';
+import { guardProviderOutput, resolvePath, resolveStrokePathProviders } from '../../../resolve';
 import type { IRPathBase, IRStep } from '../../../schemas';
 import { snapshotProviderOutputJson } from '../../_shared';
 import type { RegisterPaint } from '../../resource';
 import { createPathLabelCallbacks } from '../label';
 import { compileStrokePath, lowerStrokePathGeometry, wrapPathPrimitiveOutput } from '../stroke';
 import type { CompiledStrokePath, PreparedStrokePathCompilation } from '../stroke';
-import { bindPathTargets, pathTargetViewOf } from '../target';
+import { bindPathTargets, createPathTargetView } from '../target';
 import type { BoundPathResolution, PathCompileContext, PathEmitOutput } from '../types';
 
 /** 判断路径是否已经绑定标准描边的装饰定义 */
@@ -79,10 +79,10 @@ export const createPathDefinitionContext = (
     round,
     measureText,
   } = context;
-  const { irPath, definition, targets, canon: canonicalPath } = resolution;
+  const { irPath, definition, targetMap, canonicalPath } = resolution;
   const targetWarn = (code: string, message: string, node?: { irPath?: PropertyPath }): void =>
     onWarn({ code, message, path: node?.irPath ?? irPath });
-  const targetView = pathTargetViewOf(targets, targetWarn, boundaryStore, resolveTransform);
+  const targetView = createPathTargetView(targetMap, targetWarn, boundaryStore, resolveTransform);
 
   const kind = definition.name;
   const registerPaint: RegisterPaint = paint => {
@@ -100,12 +100,12 @@ export const createPathDefinitionContext = (
     targetView,
     lowerTex,
   };
-  const resolutionOf = (nextPath: IRPathBase): BoundPathResolution =>
+  const resolveAndBindPath = (nextPath: IRPathBase): BoundPathResolution =>
     bindPathTargets(
-      resolvePathValue(nextPath, {
+      resolvePath(nextPath, {
         scopeDefaults,
         rootFontSize,
-        gatingOn: lowerTex !== undefined,
+        isInlineMathEnabled: lowerTex !== undefined,
         warn: targetWarn,
         mode: theme.mode,
         pathRegistry: registries.pathRegistry,
@@ -120,12 +120,12 @@ export const createPathDefinitionContext = (
 
   /** ⚡同次标准描边只准备一次 provider 和目标视图，派生路径仍独立解析 */
   const compileStroke = (nextPath?: IRPathBase): CompiledStrokePath => {
-    const sourceResolution = nextPath === undefined ? resolution : resolutionOf(nextPath);
+    const sourceResolution = nextPath === undefined ? resolution : resolveAndBindPath(nextPath);
     const strokeResolution = hasStrokeBindings(sourceResolution)
       ? sourceResolution
       : resolveStrokePathProviders(sourceResolution, {
           rootFontSize,
-          gatingOn: lowerTex !== undefined,
+          isInlineMathEnabled: lowerTex !== undefined,
           warn: targetWarn,
           mode: theme.mode,
           pathRegistry: registries.pathRegistry,
@@ -138,7 +138,7 @@ export const createPathDefinitionContext = (
     const emittedTargetView =
       sourceResolution === resolution
         ? targetView
-        : pathTargetViewOf(strokeResolution.targets, targetWarn, boundaryStore, resolveTransform);
+        : createPathTargetView(strokeResolution.targetMap, targetWarn, boundaryStore, resolveTransform);
     return compileStrokePath(
       strokeResolution,
       { targetView: emittedTargetView, round, measureText, options: emitOptions },
@@ -162,6 +162,8 @@ export const createPathDefinitionContext = (
     const emitted = nextPath === undefined ? (compiledStroke ??= compileStroke()) : compileStroke(nextPath);
     const output = emitted.emit.overall;
     if (output === null) return null;
+    // ⚡内置描边输出由宿主直接产生且跳过快照校验，无需资源白名单扫描、深克隆或裁剪快照
+    if (reuseStrokeOutput) return output;
     // 只许可本次宿主实际取得的可信缓存内容；配套资源由调用方恢复
     const strokeResources = resources();
     visitSceneContent({ primitives: output.primitives, resources: strokeResources }, primitive => {
@@ -171,8 +173,8 @@ export const createPathDefinitionContext = (
         if (typeof paint === 'object' && paint.kind === 'resourceRef') allowedResourceIds.add(paint.id);
       }
     });
-    // ⚡内置描边只转交宿主结果；自定义 Definition 每次调用仍得到独立副本
-    const result = reuseStrokeOutput ? output : cloneStrokeOutput(output);
+    // 自定义 Definition 每次调用仍得到独立副本
+    const result = cloneStrokeOutput(output);
     if (strokeResources.clips.length > 0) recordHostClips(result.primitives);
     return result;
   };
@@ -181,16 +183,16 @@ export const createPathDefinitionContext = (
     const base =
       input?.children === undefined
         ? resolution
-        : resolutionOf({
+        : resolveAndBindPath({
             type: 'path',
             kind: 'stroke',
             children: input.children.map(step => ('label' in step ? { ...step, label: undefined } : step)),
           });
     const emittedResolution = {
       ...base,
-      canon: {
-        ...base.canon,
-        children: base.canon.children?.map(step => ('label' in step ? { ...step, label: undefined } : step)),
+      canonicalPath: {
+        ...base.canonicalPath,
+        children: base.canonicalPath.children?.map(step => ('label' in step ? { ...step, label: undefined } : step)),
         label: undefined,
         marks: undefined,
         fill: undefined,
@@ -201,7 +203,7 @@ export const createPathDefinitionContext = (
       },
     };
     const geometry = lowerStrokePathGeometry(emittedResolution, {
-      targetView: pathTargetViewOf(emittedResolution.targets, targetWarn, boundaryStore, resolveTransform),
+      targetView: createPathTargetView(emittedResolution.targetMap, targetWarn, boundaryStore, resolveTransform),
       round,
       measureText,
       options: emitOptions,
@@ -212,13 +214,13 @@ export const createPathDefinitionContext = (
 
   let appearance: CompiledPathAppearance | undefined;
   /** 只有 Definition 实际读取外观时才登记对应 paint，描边缓存命中不触发重复登记 */
-  const appearanceOf = (): CompiledPathAppearance => {
+  const getOrCreateAppearance = (): CompiledPathAppearance => {
     if (appearance !== undefined) return appearance;
     const resolvedFill = canonicalPath.fill === undefined ? undefined : emitOptions.registerPaint(canonicalPath.fill);
     const resolvedStroke =
       canonicalPath.stroke === undefined ? undefined : emitOptions.registerPaint(canonicalPath.stroke);
     appearance = Object.freeze({
-      strokeEnabled: canonicalPath.strokeEnabled,
+      isStrokeEnabled: canonicalPath.isStrokeEnabled,
       ...(canonicalPath.color === undefined ? {} : { color: canonicalPath.color }),
       ...(resolvedFill === undefined ? {} : { fill: resolvedFill }),
       ...(resolvedStroke === undefined ? {} : { stroke: resolvedStroke }),
@@ -260,13 +262,13 @@ export const createPathDefinitionContext = (
         return wrapPathPrimitiveOutput({
           path: canonicalPath,
           primitive,
-          bodyPrims: primitives,
+          bodyPrimitives: primitives,
           boundsPoints,
           round,
         });
       }),
     get appearance() {
-      return appearanceOf();
+      return getOrCreateAppearance();
     },
     round,
   };

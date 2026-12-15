@@ -1,7 +1,6 @@
 import type { IRDataModel, IRDataTransform } from '@retikz/data';
 import { FieldMeasurementType } from '@retikz/data';
-import type { IRPlotMark } from '@retikz/plot';
-import type { IRPlotScale } from '@retikz/plot';
+import type { IRPlotMark, IRPlotScale } from '@retikz/plot';
 import { BuiltinPlotScale } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
@@ -41,18 +40,18 @@ export const buildColorScale = (colorFields: Array<string>, model: IRDataModel |
   return { type: BuiltinPlotScale.Ordinal, name: AUTO_COLOR };
 };
 
-type ContinuousScaleProps = Extract<InputPlotScale, { type: Exclude<InputPlotPositionScaleType, 'band' | 'point'> }>;
+type InputContinuousScale = Extract<InputPlotScale, { type: Exclude<InputPlotPositionScaleType, 'band' | 'point'> }>;
 
-type BandScaleProps = Extract<InputPlotScale, { type: 'band' }>;
+type InputBandScale = Extract<InputPlotScale, { type: 'band' }>;
 
-type PointScaleProps = Extract<InputPlotScale, { type: 'point' }>;
+type InputPointScale = Extract<InputPlotScale, { type: 'point' }>;
 
 type PositionScaleOptions = Pick<
-  ContinuousScaleProps,
+  InputContinuousScale,
   'base' | 'constant' | 'domain' | 'domainPadding' | 'singleValueSpan'
 >;
 
-const isContinuousScaleProps = (options: InputPlotScale | undefined): options is ContinuousScaleProps =>
+const isContinuousScaleProps = (options: InputPlotScale | undefined): options is InputContinuousScale =>
   options !== undefined && options.type !== 'band' && options.type !== 'point';
 
 const continuousPositionScaleOptions = (options: PositionScaleOptions | undefined): PositionScaleOptions => ({
@@ -64,8 +63,8 @@ const continuousPositionScaleOptions = (options: PositionScaleOptions | undefine
 });
 
 const pointPositionScaleOptions = (
-  options: PointScaleProps | undefined,
-): Pick<PointScaleProps, 'align' | 'domain' | 'domainPadding' | 'padding'> => ({
+  options: InputPointScale | undefined,
+): Pick<InputPointScale, 'align' | 'domain' | 'domainPadding' | 'padding'> => ({
   ...(options?.domain !== undefined ? { domain: options.domain } : {}),
   ...(options?.domainPadding !== undefined ? { domainPadding: options.domainPadding } : {}),
   ...(options?.padding !== undefined ? { padding: options.padding } : {}),
@@ -73,8 +72,8 @@ const pointPositionScaleOptions = (
 });
 
 const bandPositionScaleOptions = (
-  options: BandScaleProps | undefined,
-): Pick<BandScaleProps, 'align' | 'domain' | 'domainPadding' | 'paddingInner' | 'paddingOuter'> => ({
+  options: InputBandScale | undefined,
+): Pick<InputBandScale, 'align' | 'domain' | 'domainPadding' | 'paddingInner' | 'paddingOuter'> => ({
   ...(options?.domain !== undefined ? { domain: options.domain } : {}),
   ...(options?.domainPadding !== undefined ? { domainPadding: options.domainPadding } : {}),
   ...(options?.paddingInner !== undefined ? { paddingInner: options.paddingInner } : {}),
@@ -174,7 +173,7 @@ type ScaleRole = 'x' | 'y' | 'angle' | 'radius';
 type ExplicitScaleMap = Partial<Record<ScaleRole, InputPlotScale>>;
 
 /** coordinate 入口判别串（缺省 cartesian2D）；字符串简写与对象 .type 统一取值 */
-export const BUILTIN_COORDINATE_INPUT_TYPES = new Set(['cartesian2D', 'polar2D', 'cartesian1D', 'polar1D']);
+export const BUILTIN_COORDINATE_INPUT_TYPE_SET = new Set(['cartesian2D', 'polar2D', 'cartesian1D', 'polar1D']);
 
 /** 把坐标入口归类为内置坐标类型或自定义坐标 */
 export const coordinateTypeOf = (
@@ -184,7 +183,7 @@ export const coordinateTypeOf = (
 
   const type = typeof input === 'string' ? input : input.type;
 
-  return BUILTIN_COORDINATE_INPUT_TYPES.has(type)
+  return BUILTIN_COORDINATE_INPUT_TYPE_SET.has(type)
     ? (type as 'cartesian2D' | 'polar2D' | 'cartesian1D' | 'polar1D')
     : 'custom';
 };

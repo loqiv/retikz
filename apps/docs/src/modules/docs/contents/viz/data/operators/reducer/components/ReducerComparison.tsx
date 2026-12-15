@@ -38,14 +38,14 @@ export const ReducerComparison: FC<ReducerComparisonProps> = props => {
       host="summarize"
       context={grouped ? 'groupBy: team' : labels.allOrders}
       source={{
-        dataRef: 'orders',
+        dataReference: 'orders',
         rows,
         columns: ['team', 'value'].map(field => ({ id: field, field, header: field })),
         caption: labels.sourceOrders,
         highlight: { columnIds: ['value'], rowIndices: highlightedRows.map(index => index + 1) },
       }}
       result={{
-        dataRef: 'summary',
+        dataReference: 'summary',
         rows: result,
         columns: fields.map(field => ({
           id: field,

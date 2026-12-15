@@ -12,7 +12,7 @@ All four basic elements (and generated leaves that fall back from composite bloc
 <ComponentPreview files="weave-reuse-flow" mode="simple" type="flow" />
 
 1. **Layer 1: Resolve short-circuit (`resolve`)**: Compares only the **narrow resolve context** actually consumed by this element kind (for example, Nodes inspect `nodeDefaults` and `theme.mode`, ignoring Path defaults) alongside `origin.own`. On a match, the cached `Canonical*` output is reused directly; on a miss, Core's `resolve*` runs and `retain*` helpers (`retainCanonicalNode`, `retainPathResolution`) preserve unchanged object references so downstream checks remain fast.
-2. **Layer 2: Full compile short-circuit (`compile`)**: Verifies canonical equality, compile context (`scopeChain` and `proposal`), and all recorded reference reads (`matchWeaveReferences`). If everything matches, `restoreWeaveResources` re-imports cached paint/clip resources into the active workspace and returns `reused: true` with zero Core compile work.
+2. **Layer 2: Full compile short-circuit (`compile`)**: Verifies canonical equality, compile context (`scopeChain` and `proposal`), and all recorded reference reads (`doWeaveReferencesMatch`). If everything matches, `restoreWeaveResources` re-imports cached paint/clip resources into the active workspace and returns `reused: true` with zero Core compile work.
 3. **Layer 3: Partial reuse via prepare cache (`Prepared*`)**: When full reuse misses, Weave compares old and new `canon` along finer measurement, layout, and style axes, passes surviving slices into Core's `Prepared*` parameter, restores only resources referenced by reused primitives, and runs Core inside `observeReferences` to record fresh reads.
 
 <ComponentAlert
@@ -68,8 +68,8 @@ Once `canon` is ready (reused or freshly resolved), `executeWeaveNode` checks fo
 
 1. **Diagnostic guard**: Zero prior diagnostics and no new diagnostics emitted during this pass's `resolve` (`!observation?.diagnostics.length`).
 2. **Compile context match (`canRetain`)**: Structurally equal `proposal`, plus structurally equal `scopeChain`—with transform tolerance for nodes using literal numeric coordinates and zero external reference reads (world projection is applied during assembly and publication).
-3. **Reference validity (`referencesValid`)**: `matchWeaveReferences` confirms every previously recorded name read still resolves to equivalent geometry.
-4. **Canonical equality (<ApiSourceLink label="compareCanonicalNodes" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={38}>`compareCanonicalNodes`</ApiSourceLink>)**: Domain-aware comparison across shape, boundary, layout, style (`fill`/`stroke` via `comparePaintResolutions`), text, labels, and metadata.
+3. **Reference validity (`referencesValid`)**: `doWeaveReferencesMatch` confirms every previously recorded name read still resolves to equivalent geometry.
+4. **Canonical equality (<ApiSourceLink label="isCanonicalNodeEqual" path="packages/kernel/reconciler/src/weave/element/node/compare.ts" startLine={38}>`isCanonicalNodeEqual`</ApiSourceLink>)**: Domain-aware comparison across shape, boundary, layout, style (`fill`/`stroke` via `isPaintResolutionEqual`), text, labels, and metadata.
 
 When all four hold, `restoreWeaveResources` re-imports cached paints and clips into the active workspace and returns the cached `CompiledNode` with `reused: true`, bypassing `compileNode` completely.
 

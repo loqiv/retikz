@@ -1,15 +1,16 @@
 import type { ReconcilerPreparedCommit, SceneCommit } from '@retikz/reconciler';
 
-import { sceneHasAnimations } from '../../animation';
+import { hasSceneAnimations } from '../../animation';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { HydrationController } from '../../hydration';
 import { recoverHydrationSetupFailure } from '../../hydration/_runtime';
 import type { InputRenderRuntimeConfig } from '../config';
 import type { CanvasRenderer, CanvasRendererImmutableOptions } from '../renderer';
 import { defineBuiltinRenderer } from '../renderer';
-import { resolveCommitAnimationDiff } from '../runtime-options';
-import type { RenderSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
-import { createHydrationCleanupQueue, runBestEffortCleanup, runtimeStructuralEquals } from '../shared';
+import { diffCommitAnimations } from '../runtime-options';
+import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
+import { prepareCanvasScene } from '../scene-frame';
+import { createHydrationCleanupQueue, runBestEffortCleanup, isRuntimeStructurallyEqual } from '../shared';
 import type { CanvasAnimationState } from './animation';
 import {
   recoverCanvasAnimationCommitFailure,
@@ -24,15 +25,14 @@ import {
   paintBitmap,
   paintBitmapRegion,
   readCanvasHostStyle,
-  resolveCanvasBitmapSize,
-  resolvedDevicePixelRatio,
+  calculateCanvasBitmapSize,
+  getDevicePixelRatio,
 } from './bitmap';
 import type { CanvasHostStyle } from './bitmap';
 import type { CanvasDisplayItem } from './display-list';
 import { buildDisplayList, prepareDisplayListUpdate } from './display-list';
 import { createCanvasHydration } from './hydration';
 import { collectCanvasImageHrefs, createCanvasImageLoader } from './images';
-import { prepareCanvasScene } from '../scene-frame';
 
 /** 创建内置 Canvas renderer */
 export const createBuiltinCanvasRenderer = (
@@ -41,7 +41,7 @@ export const createBuiltinCanvasRenderer = (
 ): CanvasRenderer => {
   const immutableOptions = Object.freeze({
     ...options,
-    devicePixelRatio: resolvedDevicePixelRatio(options),
+    devicePixelRatio: getDevicePixelRatio(options),
   });
   let currentSnapshot: SceneRuntimeSnapshot | undefined;
   let currentBitmap: HTMLCanvasElement | undefined;
@@ -57,14 +57,17 @@ export const createBuiltinCanvasRenderer = (
   const redraw = (): void => {
     if (currentSnapshot === undefined || currentConfig === undefined) return;
 
-    const time =
-      currentAnimation?.controls.time ??
-      currentConfig.animation?.snapshotAt ??
-      (currentConfig.animation?.enabled === false ? undefined : 0);
     const hostStyle = readCanvasHostStyle(host);
+    currentHostStyle = hostStyle;
+    if (currentAnimation !== undefined) {
+      currentAnimation.renderFrame();
+      return;
+    }
+
+    const time = currentConfig.animation?.snapshotAt ?? (currentConfig.animation?.enabled === false ? undefined : 0);
     const bitmap = createBitmap(
       host,
-      resolveCanvasBitmapSize(currentSnapshot, currentConfig, immutableOptions),
+      calculateCanvasBitmapSize(currentSnapshot, currentConfig, immutableOptions),
       currentSnapshot,
       currentConfig,
       immutableOptions,
@@ -74,11 +77,9 @@ export const createBuiltinCanvasRenderer = (
       imageLoader.getImage,
     );
     currentBitmap = bitmap;
-    currentHostStyle = hostStyle;
-    host.width = bitmap.width;
-    host.height = bitmap.height;
+    if (host.width !== bitmap.width) host.width = bitmap.width;
+    if (host.height !== bitmap.height) host.height = bitmap.height;
     paintBitmap(host, bitmap);
-    currentAnimation?.renderFrame();
   };
   const imageLoader = createCanvasImageLoader(redraw);
   const themeObserver = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(redraw);
@@ -91,7 +92,7 @@ export const createBuiltinCanvasRenderer = (
     patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
     snapshot: SceneRuntimeSnapshot,
     config: InputRenderRuntimeConfig,
-    frame: Pick<ReturnType<RenderSceneFrame['prepare']>, 'rootOf' | 'visitChanges'>,
+    frame: Pick<PreparedSceneFrame, 'rootOf' | 'visitChanges'>,
   ): ReconcilerPreparedCommit => {
     if (
       patch &&
@@ -99,13 +100,13 @@ export const createBuiltinCanvasRenderer = (
       !patch.root &&
       currentSnapshot &&
       currentBitmap &&
-      runtimeStructuralEquals(currentConfig, config)
+      isRuntimeStructurallyEqual(currentConfig, config)
     ) {
-      const size = resolveCanvasBitmapSize(snapshot, config, immutableOptions);
+      const size = calculateCanvasBitmapSize(snapshot, config, immutableOptions);
       if (
         host.width === size.width &&
         host.height === size.height &&
-        runtimeStructuralEquals(currentHostStyle, readCanvasHostStyle(host))
+        isRuntimeStructurallyEqual(currentHostStyle, readCanvasHostStyle(host))
       ) {
         const before = currentSnapshot;
         return {
@@ -122,21 +123,22 @@ export const createBuiltinCanvasRenderer = (
     const imageStage = imageLoader.stage(collectCanvasImageHrefs(snapshot));
 
     try {
-      const animationDiff = resolveCommitAnimationDiff(currentSnapshot, snapshot, patch, frame);
       const replaceScene = patch === undefined;
       const reuseAnimation =
         currentAnimation !== undefined &&
         config.animation?.enabled !== false &&
         config.animation?.snapshotAt === undefined &&
-        sceneHasAnimations(prepareCanvasScene(snapshot)) &&
+        hasSceneAnimations(prepareCanvasScene(snapshot)) &&
         !replaceScene &&
-        runtimeStructuralEquals(currentPaintConfig, config.animation);
+        isRuntimeStructurallyEqual(currentPaintConfig, config.animation);
       const candidateTime = reuseAnimation
         ? currentAnimation?.controls.time
         : (config.animation?.snapshotAt ?? (config.animation?.enabled === false ? undefined : 0));
-      const animationCandidate = reuseAnimation ? currentAnimation?.stage(snapshot, config, animationDiff) : undefined;
+      const animationCandidate = reuseAnimation
+        ? currentAnimation?.stage(snapshot, config, diffCommitAnimations(currentSnapshot, snapshot, patch, frame))
+        : undefined;
 
-      const targetSize = resolveCanvasBitmapSize(snapshot, config, immutableOptions);
+      const targetSize = calculateCanvasBitmapSize(snapshot, config, immutableOptions);
       const bitmapSizeStable =
         currentBitmap?.width === targetSize.width &&
         currentBitmap.height === targetSize.height &&
@@ -149,8 +151,8 @@ export const createBuiltinCanvasRenderer = (
         currentBitmap !== undefined &&
         bitmapSizeStable &&
         currentSnapshot?.scene === snapshot.scene &&
-        runtimeStructuralEquals(currentPaintConfig, config.animation) &&
-        runtimeStructuralEquals(currentHostStyle, hostStyle);
+        isRuntimeStructurallyEqual(currentPaintConfig, config.animation) &&
+        isRuntimeStructurallyEqual(currentHostStyle, hostStyle);
 
       const displayUpdate =
         reuseBitmap || !bitmapSizeStable
@@ -256,7 +258,7 @@ export const createBuiltinCanvasRenderer = (
           }
 
           if (reuseAnimation) animation = previousAnimation;
-          else {
+          else if (incrementalBitmap === undefined) {
             try {
               animation = createCanvasAnimation(host, snapshot, config, immutableOptions, imageLoader.getImage);
             } catch (cause) {

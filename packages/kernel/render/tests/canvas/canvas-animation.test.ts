@@ -476,8 +476,8 @@ describe('交互', () => {
   });
 });
 
-describe('per-id 虚拟时钟（registry + resolvePrimAnimation）', () => {
-  it('resolvePrimAnimation skip → 跳过全部 track（渲染 base，无 translate）', () => {
+describe('per-id 虚拟时钟（registry + resolvePrimitiveAnimation）', () => {
+  it('resolvePrimitiveAnimation skip → 跳过全部 track（渲染 base，无 translate）', () => {
     const t: IRAnimationTrack = {
       property: 'translateX',
       keyframes: [
@@ -489,7 +489,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimAnimation）', () => {
     const ctx = createCtx();
     drawScene(ctx, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
-      resolvePrimAnimation: () => ({ mode: 'skip' }),
+      resolvePrimitiveAnimation: () => ({ mode: 'skip' }),
     });
 
     expect(argsOf(ctx, 'translate')).not.toContainEqual([50, 0]);
@@ -508,7 +508,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimAnimation）', () => {
     const off = createCtx();
     drawScene(off, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
-      resolvePrimAnimation: () => ({ mode: 'at', time: 200, includeNonAutoplay: false }),
+      resolvePrimitiveAnimation: () => ({ mode: 'at', time: 200, includeNonAutoplay: false }),
     });
 
     expect(argsOf(off, 'translate')).not.toContainEqual([50, 0]);
@@ -516,7 +516,7 @@ describe('per-id 虚拟时钟（registry + resolvePrimAnimation）', () => {
     const on = createCtx();
     drawScene(on, scene([rect({ id: 'a', animations: [t] })]), {
       time: 200,
-      resolvePrimAnimation: () => ({ mode: 'at', time: 200, includeNonAutoplay: true }),
+      resolvePrimitiveAnimation: () => ({ mode: 'at', time: 200, includeNonAutoplay: true }),
     });
 
     expect(argsOf(on, 'translate')).toContainEqual([50, 0]);
@@ -633,7 +633,7 @@ it('资源动画使用每个宿主而不是本地 id 来解析播放', () => {
         arrowEnd: spec,
       })),
     ),
-    { resolvePrimAnimation: resolve },
+    { resolvePrimitiveAnimation: resolve },
   );
   expect(resolve.mock.calls.map(call => call[0])).toEqual(['A', 'B']);
   expect(ctx.calls.filter(call => call.name === 'fill').map(call => call.globalAlpha)).toEqual([0.25, 0.75]);

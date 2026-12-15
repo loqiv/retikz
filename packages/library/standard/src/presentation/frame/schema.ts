@@ -3,15 +3,15 @@ import {
   CompositeBaseSchema,
   NodeSchema,
   RectangleStepSchema,
-  ScopePropsSchema,
+  ScopePropertiesSchema,
 } from '@retikz/core';
-import type { IRNode, IRScopeProps } from '@retikz/core';
+import type { IRNode, IRScopeProperties } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, strictObject } from 'zod';
-import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { StandardPathBorderStyleSchema } from '../_shared/path-style';
 
 /** 画框标题区中主标题与辅助说明的排列方向 */
@@ -55,15 +55,19 @@ export const FrameBorderSchema = strictObject({
   cornerRadius: RectangleStepSchema.shape.cornerRadius,
 });
 
-const FrameBaseSchema = CompositeBaseSchema.extend({
+/**
+ * 校验带边框与可选标题区的内容画框复合图元
+ * @description 支持配置外框样式、内边距、标题间距、标题排列方向及至少一个正文 `Node`，并确保子节点及标题标识不与画框自身 `id` 重名
+ */
+export const FrameSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal('frame').describe('Composite type for a bordered semantic group of Core nodes.'),
-  ...ScopePropsSchema.shape,
+  type: literal(StandardType.Frame).describe('Composite type for a bordered semantic group of Core nodes.'),
+  ...ScopePropertiesSchema.shape,
   id: NonBlankStringSchema.optional().describe('Optional stable identity for the compiled outer Scope.'),
-  localNamespace: ScopePropsSchema.shape.localNamespace
+  localNamespace: ScopePropertiesSchema.shape.localNamespace
     .default(false)
     .describe('Whether child identities are local to this frame; the frame identity remains in the parent namespace.'),
-  boundingShape: ScopePropsSchema.shape.boundingShape
+  boundingShape: ScopePropertiesSchema.shape.boundingShape
     .default('rectangle')
     .describe('Synthetic reference boundary of the outer frame scope.'),
   border: FrameBorderSchema.default(() => FrameBorderSchema.parse({})).describe(
@@ -81,12 +85,7 @@ const FrameBaseSchema = CompositeBaseSchema.extend({
     'Optional Node-like supporting description arranged above the Frame body.',
   ),
   children: array(NodeSchema).min(1).describe('Non-empty direct Core Node body contributing to Frame bounds.'),
-});
-
-type InputFrameRefinement = ZodInfer<typeof FrameBaseSchema>;
-
-/** 检查正文子节点、主标题与辅助说明的标识是否与画框自身的 `id` 冲突 */
-const refineReservedIds = (frame: InputFrameRefinement, ctx: RefinementCtx): void => {
+}).superRefine((frame, ctx) => {
   if (frame.id === undefined) return;
 
   const reservedIds = new Set([frame.id]);
@@ -112,13 +111,7 @@ const refineReservedIds = (frame: InputFrameRefinement, ctx: RefinementCtx): voi
       });
     }
   });
-};
-
-/**
- * 校验带边框与可选标题区的内容画框复合图元
- * @description 支持配置外框样式、内边距、标题间距、标题排列方向及至少一个正文 `Node`，并确保子节点及标题标识不与画框自身 `id` 重名
- */
-export const FrameSchema = FrameBaseSchema.superRefine(refineReservedIds);
+});
 
 /** 画框主标题的持久化节点输入类型 */
 export type IRFrameTitle = ZodInfer<typeof FrameTitleSchema>;
@@ -127,8 +120,11 @@ export type IRFrameTitle = ZodInfer<typeof FrameTitleSchema>;
 export type IRFrameDescription = ZodInfer<typeof FrameDescriptionSchema>;
 
 /** 带边框与可选标题区的内容画框持久化复合图元类型 */
-export type IRFrame = Omit<ZodInput<typeof FrameSchema>, keyof IRScopeProps | 'children' | 'title' | 'description'> &
-  IRScopeProps &
+export type IRFrame = Omit<
+  ZodInput<typeof FrameSchema>,
+  keyof IRScopeProperties | 'children' | 'title' | 'description'
+> &
+  IRScopeProperties &
   Pick<ZodInfer<typeof FrameSchema>, 'title' | 'description'> & {
     /** 画框正文包含的核心节点列表，保留节点可选位置的输入语义 */
     children: Array<IRNode>;

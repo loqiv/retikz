@@ -15,7 +15,7 @@ For programmatic column construction, pass the complete `columns` prop:
 
 ```tsx
 <DetailTable
-  dataRef="scores"
+  dataReference="scores"
   rows={rows}
   columns={[
     { id: 'name', field: 'name', header: 'Name' },
@@ -24,12 +24,12 @@ For programmatic column construction, pass the complete `columns` prop:
 />
 ```
 
-`dataRef` is the stable reference stored in IRTable. `rows` contains current runtime records and never enters the persistable spec. `columns` controls field access, display order, headers, and optional Cell presentations.
+`dataReference` is the stable reference stored in IRTable. `rows` contains current runtime records and never enters the persistable spec. `columns` controls field access, display order, headers, and optional Cell presentations.
 
 For JSX-local column declarations, use `DetailColumn` children:
 
 ```tsx
-<DetailTable id="scores" dataRef="scores" rows={rows}>
+<DetailTable id="scores" dataReference="scores" rows={rows}>
   <DetailColumn id="name" field="name" header="Name" />
   <DetailColumn id="score" field="score" header="Score" />
 </DetailTable>
@@ -37,7 +37,7 @@ For JSX-local column declarations, use `DetailColumn` children:
 
 Choose either `columns` or `DetailColumn` children. Both forms produce the same detail-table spec, and every `DetailTable` root prop other than `columns` is available in both forms.
 
-Table first resolves the final plan for each Cell. The host `theme.mode` establishes the Table owner-local default preset; an explicit `theme.name` then applies the injected sparse Table defaults with the same name. Shared `colors.categorical` supplies the common categorical palette, and Source `defaultTable`, `defaultAppearance`, `defaultCellLayout`, `defaultVisual`, and explicit `layout.borders` override those defaults in order. Column configuration supplies formatter/presentation references and local appearance; `encodings` map raw data to color; and declaration-ordered `rules` apply the final matching overrides, including formatter or presentation winners. Only then does the winning formatter turn a raw field value into its display value. These defaults and layout fields enter the JSON-safe IRTable; the host `theme` propagates through the Core Scene / Scope.
+Table first resolves the final plan for each Cell. The host `theme.mode` establishes the Table owner-local default preset; an explicit `theme.name` then applies the injected sparse Table defaults with the same name. Shared `colors.categorical` supplies the common categorical palette, and Source `defaultTable`, `defaultCellStyle`, `defaultCellLayout`, `defaultVisual`, and explicit `layout.borders` override those defaults in order. Column configuration supplies formatter/presentation references and local appearance; `encodings` map raw data to color; and declaration-ordered `rules` apply the final matching overrides, including formatter or presentation winners. Only then does the winning formatter turn a raw field value into its display value. These defaults and layout fields enter the JSON-safe IRTable; the host `theme` propagates through the Core Scene / Scope.
 
 ## Examples
 
@@ -47,7 +47,7 @@ Header strings become value Cells automatically. The three external records belo
 
 <ComponentPreview files={['table-detail', 'table-detail.data.ts']} size="sm" />
 
-The site's preview Provider injects same-named Core and Table Academic definitions. The example then selects the `academic/light` environment through a standalone root `theme` or an outer `<Layout theme>` in embedded mode, while `defaultAppearance` remains a spec-local Cell appearance overlay and `containerStyle` remains standalone host CSS. `legend: false` means the encoding changes Cell appearance without requesting a Legend descriptor.
+The site's preview Provider injects same-named Core and Table Academic definitions. The example then selects the `academic/light` environment through a standalone root `theme` or an outer `<Layout theme>` in embedded mode, while `defaultCellStyle` remains a spec-local Cell appearance overlay and `containerStyle` remains standalone host CSS. `legend: false` means the encoding changes Cell appearance without requesting a Legend descriptor.
 
 The example gives body and header Cells separate string content masters, then derives their backgrounds with `0.08` and `0.12`. Numeric strokes on the outer and horizontal borders follow the body Cell master. These numbers are master-color weights and do not alter the independent background or border opacity.
 
@@ -94,7 +94,7 @@ import { detailTable, renderTable } from '@retikz/table-vanilla';
 
 const spec = detailTable({
   id: 'scores',
-  dataRef: 'scores',
+  dataReference: 'scores',
   columns: [
     { id: 'name', field: 'name', header: 'Name' },
     { id: 'score', field: 'score', header: 'Score' },
@@ -126,11 +126,11 @@ A Table compile performs these stages in a fixed order. They share one canonical
 
 ### Read the same-compile manifest
 
-When `onManifest` is passed, the standalone React entry explicitly enables `captureArtifacts: true`, selects the exact root Table artifact from `<Layout onArtifacts>`, and deduplicates `onManifest` notifications by manifest content. When embedded in an outer `<Layout>`, local `onManifest` is unsupported; read the host's `onArtifacts` with `reconciler={{ captureArtifacts: true }}` instead.
+When `onManifest` is passed, the standalone React entry explicitly enables `shouldCaptureArtifacts: true`, selects the exact root Table artifact from `<Layout onArtifacts>`, and deduplicates `onManifest` notifications by manifest content. When embedded in an outer `<Layout>`, local `onManifest` is unsupported; read the host's `onArtifacts` with `reconciler={{ shouldCaptureArtifacts: true }}` instead.
 
 ```tsx
 <DetailTable
-  dataRef="scores"
+  dataReference="scores"
   rows={rows}
   columns={columns}
   onManifest={manifest => console.log(manifest.allocationBounds)}
@@ -155,7 +155,7 @@ result.manifest;
 
 | Prop                             | Type                                                                      | Default        | Description                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------- |
-| `dataRef`                        | `DetailTableProps['dataRef']`                                             | —              | External dataset reference stored in the spec                                     |
+| `dataReference`                  | `DetailTableProps['dataReference']`                                       | —              | External dataset reference stored in the spec                                     |
 | `rows`                           | `DetailTableProps['rows']`                                                | —              | Current detail records; excluded from the spec                                    |
 | `columns?`                       | `DetailTableProps['columns']`                                             | —              | Programmatic fields, headers, and presentations; exclusive with children          |
 | `children?`                      | `DetailTableProps['children']`                                            | —              | `DetailColumn` declarations in order; exclusive with `columns`                    |
@@ -166,7 +166,7 @@ result.manifest;
 | `rules?`                         | `DetailTableProps['rules']`                                               | `[]`           | Declaration-ordered formatter, presentation, or appearance overrides              |
 | `encodings?`                     | `DetailTableProps['encodings']`                                           | `[]`           | Maps selected value-Cell raw values to background or content colors               |
 | `theme?`                         | `DetailTableProps['theme']`                                               | —              | Standalone root Core Theme; embedded mode uses the outer `<Layout>`               |
-| `defaultAppearance?`             | `DetailTableProps['defaultAppearance']`                                   | `{}`           | Sparse appearance defaults for existing body / header Cells                       |
+| `defaultCellStyle?`              | `DetailTableProps['defaultCellStyle']`                                    | `{}`           | Sparse appearance defaults for existing body / header Cells                       |
 | `defaultCellLayout?`             | `DetailTableProps['defaultCellLayout']`                                   | `{}`           | Padding defaults by body / columnHeader; explicit Cell padding wins               |
 | `defaultVisual?`                 | `DetailTableProps['defaultVisual']`                                       | `{}`           | Default categorical and sequential ranges for existing encodings                  |
 | `defaultTable?`                  | `DetailTableProps['defaultTable']`                                        | `{}`           | Sparse Table defaults fragment below explicit Source fields                       |

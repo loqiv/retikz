@@ -8,7 +8,7 @@ import type {
   InputOverlayLayoutConfig,
   InputTrackLayoutConfig,
   LayoutAlignment,
-  LayoutGuideInput,
+  InputLayoutGuides,
 } from '@retikz/layout';
 import type { InputChild } from '@retikz/vanilla';
 
@@ -49,7 +49,7 @@ export type InputTrackLayoutItem = Omit<IRTrackLayoutItem, 'slots'> & {
 /** 传给 `flexLayout` 的弹性布局容器配置，继承 `@retikz/layout` 的容器箱体、主轴方向、换行、间距与对齐选项，并支持辅助参考线与 Vanilla 子项输入 */
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
   /** 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） */
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   /**
    * 按声明顺序排列的弹性布局直属子项列表
    * @default []
@@ -60,7 +60,7 @@ export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
 /** 传给 `gridLayout` 的网格布局容器配置，继承 `@retikz/layout` 的轨道定义、自动放置、重叠策略、间距与对齐选项，并支持辅助参考线与 Vanilla 子项输入 */
 export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
   /** 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） */
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   /**
    * 按声明顺序排列的网格布局直属子项列表
    * @default []
@@ -71,7 +71,7 @@ export type GridLayoutOptions = Omit<InputGridLayoutConfig, 'children'> & {
 /** 传给 `overlayLayout` 的叠放布局容器配置，继承 `@retikz/layout` 的容器箱体与默认对齐选项，并支持辅助参考线与 Vanilla 子项输入 */
 export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & {
   /** 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） */
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   /**
    * 按声明顺序排列的叠放布局直属子项列表
    * @default []
@@ -82,7 +82,7 @@ export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & 
 /** 传给 `trackLayout` 的多槽轨道流布局容器配置，继承 `@retikz/layout` 的方向、折列、轨道作用域、轨道定义与间距对齐选项，并支持辅助参考线与 Vanilla 条目输入 */
 export type TrackLayoutOptions = Omit<InputTrackLayoutConfig, 'children'> & {
   /** 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） */
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   /**
    * 按声明顺序排列的轨道流布局直属条目列表
    * @default []

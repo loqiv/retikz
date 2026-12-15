@@ -49,7 +49,7 @@ export const createPreviewControlContract = (lang: Lang) =>
   ({
     controls: createControls(lang),
     canonicalValues: { direction: '-|', fraction: 0.5 },
-    relatedApis: ['Draw.way', 'WayFoldOp.fraction'],
+    relatedApis: ['Draw.way', 'WayFoldOperator.fraction'],
   }) satisfies PreviewControlContract;
 
 /** 默认中文预览契约 */

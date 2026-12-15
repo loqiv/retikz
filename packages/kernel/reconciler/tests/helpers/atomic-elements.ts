@@ -62,7 +62,7 @@ export const compileWeaveNode = (input: IRNode, runtime: WeaveElementRuntime): W
   const resolution = resolveNode(input, {
     ...shared.registries,
     ...shared.layout,
-    gatingOn: shared.host.lowerTex !== undefined,
+    isInlineMathEnabled: shared.host.lowerTex !== undefined,
     scopeDefaults: style.defaults,
     mode: style.theme.mode,
     irPath,
@@ -114,7 +114,7 @@ export const compileWeavePath = (input: IRPathBase, runtime: WeaveElementRuntime
   const { shared, style, irPath, transforms } = options;
   const path = resolvePathAnimations(input, irPath, workspace.diagnosticCollector.collect);
   const canon = resolvePath(path, {
-    gatingOn: shared.host.lowerTex !== undefined,
+    isInlineMathEnabled: shared.host.lowerTex !== undefined,
     ...shared.registries,
     ...shared.layout,
     scopeDefaults: style.defaults,

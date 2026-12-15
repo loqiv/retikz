@@ -102,7 +102,7 @@ export const resolveRegisteredDefaults = <TDefaults>(
   }
 };
 
-const completeFrame = (frame: DiagramDefaultsFrame | undefined): CanonicalDiagramThemeFrame => ({
+const resolveDiagramThemeFrame = (frame: DiagramDefaultsFrame | undefined): CanonicalDiagramThemeFrame => ({
   padding: resolveBoxSpacing(frame?.padding ?? 16, 0),
   titleDescriptionGap: frame?.titleDescriptionGap ?? 6,
   headingMainGap: frame?.headingMainGap ?? 16,
@@ -112,7 +112,9 @@ const completeFrame = (frame: DiagramDefaultsFrame | undefined): CanonicalDiagra
   ...(frame?.border === undefined ? {} : { border: frame.border }),
 });
 
-const completeText = (slice: IRDiagramDefaultsPresentationText | undefined): CanonicalDiagramTextAppearance => ({
+const resolveDiagramThemeText = (
+  slice: IRDiagramDefaultsPresentationText | undefined,
+): CanonicalDiagramTextAppearance => ({
   textColor: slice?.style?.textColor ?? '#000000',
   opacity: slice?.style?.opacity ?? 1,
   font: slice?.style?.font ?? {},
@@ -139,10 +141,10 @@ export const resolveDiagramTheme = (
   const defaults = mergeDiagramDefaults(mergeDiagramDefaults(neutral, registered), inline);
 
   return Object.freeze({
-    frame: completeFrame(defaults.frame),
+    frame: resolveDiagramThemeFrame(defaults.frame),
     presentation: {
-      title: completeText(defaults.presentation?.title),
-      description: completeText(defaults.presentation?.description),
+      title: resolveDiagramThemeText(defaults.presentation?.title),
+      description: resolveDiagramThemeText(defaults.presentation?.description),
     },
   });
 };
@@ -172,7 +174,7 @@ const mergePresentationTextOverride = (
  * @param appearance 主题解析得到的基线文字外观
  * @returns 最终用于渲染该文本区的文字外观
  */
-export const resolveDiagramPresentationTextAppearance = (
+export const mergeDiagramPresentationTextAppearance = (
   text: IRDiagramPresentationText,
   appearance: CanonicalDiagramTextAppearance,
 ): CanonicalDiagramTextAppearance => mergePresentationTextOverride(appearance, text);

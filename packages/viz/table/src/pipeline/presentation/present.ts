@@ -5,7 +5,7 @@ import { assertPlainDataContainers } from '@retikz/foundation';
 import type { AnyCellPresentationDefinition, InputCellPresentation } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { requireCellPresentationDefinition } from '../../providers';
-import type { IRTableCellContentStyle, IRTablePresentationRef } from '../../schemas';
+import type { IRTableCellContentStyle, IRTablePresentationReference } from '../../schemas';
 import { BuiltinTableCellPresentation } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 
@@ -60,18 +60,22 @@ const assertJsonSafeLeaves = (value: unknown, path: string): void => {
   throw new RetikzTableError(`table: presentation output at ${path} must be JSON-serializable`);
 };
 
+const EMPTY_PRESENTATION_OPTIONS = Object.freeze({});
+
 /**
  * 通过单元格呈现器注册表将格式化后的标量值转换为 Core 内容子节点
  * @param input 标量值、单元格上下文与最终外观
  * @param presentation 目标呈现器引用及选项
  * @param registry 已解析的呈现器注册表
+ * @param optionsCache 可选的单次表格呈现选项解析缓存
  * @returns Core 内容子节点
  * @throws {RetikzTableError} 当呈现器未注册、选项校验失败或呈现器执行抛错时抛出
  */
 export const presentCellValue = (
   input: InputCellPresentation,
-  presentation: DeepReadonly<IRTablePresentationRef>,
+  presentation: DeepReadonly<IRTablePresentationReference>,
   registry: ReadonlyMap<string, AnyCellPresentationDefinition>,
+  optionsCache?: Map<string, WeakMap<object, unknown>>,
 ): IRChild => {
   const name = presentation.name;
   const cellLabel =
@@ -82,7 +86,23 @@ export const presentCellValue = (
 
   try {
     const definition = requireCellPresentationDefinition(name, registry);
-    const parsedOptions = definition.optionsSchema.parse(presentation.options ?? {});
+    const rawOptions = presentation.options ?? EMPTY_PRESENTATION_OPTIONS;
+    let parsedOptions: unknown;
+    if (optionsCache !== undefined) {
+      let byOptions = optionsCache.get(name);
+      if (byOptions === undefined) {
+        byOptions = new WeakMap();
+        optionsCache.set(name, byOptions);
+      }
+      if (byOptions.has(rawOptions)) {
+        parsedOptions = byOptions.get(rawOptions);
+      } else {
+        parsedOptions = definition.optionsSchema.parse(rawOptions);
+        byOptions.set(rawOptions, parsedOptions);
+      }
+    } else {
+      parsedOptions = definition.optionsSchema.parse(rawOptions);
+    }
     const output = definition.present(input, parsedOptions as never);
     if (name === BuiltinTableCellPresentation.Text) return output;
 

@@ -17,7 +17,7 @@ sharing structure normalization, presentation, layout, and lowering.
 
 Table first resolves one deterministic Cell plan: the Core host Theme selects a same-named style definition,
 shared categorical colors project into the Table data channel, and sparse Source fragments provide
-Table defaults. `defaultAppearance`, `defaultVisual`, and `defaultTable` follow the Table Source
+Table defaults. `defaultCellStyle`, `defaultVisual`, and `defaultTable` follow the Table Source
 shape, while `layout.borders.outer` keeps the four physical sides. Cell-local
 formatter/presentation/appearance, ordered visual encodings, and ordered root rules then contribute
 in increasing priority. Value Cells run the winning formatter and presentation with that final appearance.

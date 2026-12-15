@@ -1,12 +1,12 @@
 import { mergeGraphicStyle, NodeLabelPosition } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
-import { BuiltinPlotMark } from '@retikz/plot';
+import { PlotMark } from '@retikz/plot';
 import type { IRPlotMark, IRPlotPosition2DEncoding } from '@retikz/plot';
 
-import type { ChartMarkDefinition, ChartResolvedFieldMapping } from '../../_chart/contract';
+import type { ChartMarkDefinition, CanonicalChartFieldMapping } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
-import { SlopeChartType } from '../constants';
+import { LineChartType } from '../constants';
 import { SlopeChartMarkSchema, SlopeChartPropertiesSchema, SlopePathPropertiesSchema } from './schema';
 import type { IRSlopeChartProperties, IRSlopeMark } from './schema';
 
@@ -22,7 +22,7 @@ const DEFAULT_LABEL = SlopeChartPropertiesSchema.shape.label.unwrap().parse(unde
  */
 const slopeFieldOf = (encodings: JsonObject, slot: string): string => {
   const mapping = encodings[slot];
-  return typeof mapping === 'string' ? mapping : (mapping as ChartResolvedFieldMapping).field;
+  return typeof mapping === 'string' ? mapping : (mapping as CanonicalChartFieldMapping).field;
 };
 
 /**
@@ -58,13 +58,13 @@ export const resolveSlopeMarkGroup = (
     field: slopeFieldOf(encodings, Object.hasOwn(encodings, 'color') ? 'color' : 'entity'),
     scale:
       typeof colorMapping === 'object'
-        ? ((colorMapping as ChartResolvedFieldMapping).scale ?? chartRecipeId(SlopeChartType, 'scale.color'))
-        : chartRecipeId(SlopeChartType, 'scale.color'),
+        ? ((colorMapping as CanonicalChartFieldMapping).scale ?? chartRecipeId(LineChartType.Slope, 'scale.color'))
+        : chartRecipeId(LineChartType.Slope, 'scale.color'),
   };
   const path = properties.path ?? {};
   const marks: [IRPlotMark, ...Array<IRPlotMark>] = [
     {
-      type: BuiltinPlotMark.Path,
+      type: PlotMark.Path,
       encodings: {
         from: positions[0],
         to: positions[1],
@@ -90,7 +90,7 @@ export const resolveSlopeMarkGroup = (
       position: labelStyle.position ?? (index === 0 ? NodeLabelPosition.Left : NodeLabelPosition.Right),
     };
     marks.push({
-      type: BuiltinPlotMark.Point,
+      type: PlotMark.Point,
       encodings: {
         position: positions[index],
         ...(pointStyle.fill === undefined ? { color } : {}),
@@ -109,7 +109,7 @@ export const resolveSlopeMarkGroup = (
 
 /** 坡度图作者标记继承和整体语义组替换 */
 export const slopeMarkDefinition: ChartMarkDefinition = defineChartMark({
-  kind: SlopeChartType,
+  kind: LineChartType.Slope,
   schema: SlopeChartMarkSchema,
   resolve: context => {
     const source = context.source as IRSlopeMark;

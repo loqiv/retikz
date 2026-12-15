@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
-import { inferCategoryDomain, resolveFieldPath } from '../model';
+import { inferCategoryDomain, readFieldPath } from '../model';
 import { sortRowsByField } from '../order';
 import type { DataRecord } from '../shared';
 import { JitterAxis, NormalizeBasis, StackOffset } from './constants';
@@ -46,25 +46,33 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
   const startField = operation.params.startField ?? DEFAULT_START_FIELD;
   const endField = operation.params.endField ?? DEFAULT_END_FIELD;
   const offset: StackOffset = operation.params.offset ?? StackOffset.Zero;
+
+  if (offset === StackOffset.Overlap) {
+    return rows.map(row => {
+      const value = readFieldPath(row, operation.params.y);
+      return { ...row, [startField]: 0, [endField]: isFiniteNumber(value) ? value : 0 };
+    });
+  }
+
   const groupByField = operation.params.groupBy;
-  const seriesOrder =
-    groupByField === undefined ? [] : inferCategoryDomain(rows.map(row => resolveFieldPath(row, groupByField)));
-  const seriesRank = new Map(seriesOrder.map((series, index) => [series, index] as const));
-
-  const rankOf = (row: DataRecord): number => {
-    if (groupByField === undefined) return 0;
-
-    const series = resolveFieldPath(row, groupByField);
-    if (typeof series !== 'string' && typeof series !== 'number') return seriesOrder.length;
-
-    return seriesRank.get(series) ?? seriesOrder.length;
-  };
+  let ranks: Array<number> | undefined;
+  if (groupByField !== undefined) {
+    const seriesValues = rows.map(row => readFieldPath(row, groupByField));
+    const seriesOrder = inferCategoryDomain(seriesValues);
+    const seriesRank = new Map(seriesOrder.map((series, index) => [series, index] as const));
+    ranks = seriesValues.map(series =>
+      typeof series === 'string' || typeof series === 'number'
+        ? (seriesRank.get(series) ?? seriesOrder.length)
+        : seriesOrder.length,
+    );
+  }
 
   const groups = new Map<unknown, Array<number>>();
   const SINGLE_CHAIN_KEY = Symbol('single-chain');
 
-  for (const [rowIndex, row] of rows.entries()) {
-    const key = operation.params.x === undefined ? SINGLE_CHAIN_KEY : resolveFieldPath(row, operation.params.x);
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+    const row = rows[rowIndex];
+    const key = operation.params.x === undefined ? SINGLE_CHAIN_KEY : readFieldPath(row, operation.params.x);
     const bucket = groups.get(key);
     if (bucket) bucket.push(rowIndex);
     else groups.set(key, [rowIndex]);
@@ -72,9 +80,12 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
 
   const output = new Array<DataRecord>(rows.length);
   for (const positions of groups.values()) {
-    positions.sort((a, b) => rankOf(rows[a]) - rankOf(rows[b]));
+    if (ranks !== undefined && positions.length > 1) {
+      const rankTable = ranks;
+      positions.sort((a, b) => rankTable[a] - rankTable[b]);
+    }
     const values = positions.map(index => {
-      const value = resolveFieldPath(rows[index], operation.params.y);
+      const value = readFieldPath(rows[index], operation.params.y);
       return isFiniteNumber(value) ? value : 0;
     });
     const writeBounds = (position: number, start: number, end: number): void => {
@@ -85,11 +96,6 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
       throw new RetikzDataError(
         `data: stack transform offset "normalize" does not support negative values in field "${operation.params.y}"; use offset "diverging" for signed data`,
       );
-    }
-
-    if (offset === StackOffset.Overlap) {
-      positions.forEach((position, index) => writeBounds(position, 0, values[index]));
-      continue;
     }
 
     if (offset === StackOffset.Diverging) {
@@ -109,7 +115,10 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
       continue;
     }
 
-    const total = values.reduce((sum, value) => sum + value, 0);
+    const total =
+      offset === StackOffset.Normalize || offset === StackOffset.Center
+        ? values.reduce((sum, value) => sum + value, 0)
+        : 0;
     const scale = offset === StackOffset.Normalize ? (total === 0 ? 0 : 1 / total) : 1;
     let cumulative = offset === StackOffset.Center ? (-total * scale) / 2 : 0;
     positions.forEach((position, index) => {
@@ -131,14 +140,34 @@ export const applyStack = (rows: Array<DataRecord>, operation: IRDataStackTransf
 export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormalizeTransform): Array<DataRecord> => {
   const outField = operation.params.as ?? operation.params.field;
   const scale = operation.params.basis === NormalizeBasis.Percent ? 100 : 1;
-  const sums = new Map<string, number>();
-  const keyOf = (row: DataRecord): string =>
-    operation.params.groupBy === undefined
-      ? ''
-      : JSON.stringify(operation.params.groupBy.map(field => resolveFieldPath(row, field) ?? null));
+  const groupBy = operation.params.groupBy;
+  const segments = new Array<number>(rows.length);
 
-  for (const row of rows) {
-    const value = resolveFieldPath(row, operation.params.field);
+  if (groupBy === undefined) {
+    let sum = 0;
+    for (let index = 0; index < rows.length; index++) {
+      const value = readFieldPath(rows[index], operation.params.field);
+      if (isFiniteNumber(value) && value < 0) {
+        throw new RetikzDataError(
+          `data: normalize transform does not support negative values in field "${operation.params.field}"; handle signed data before normalization`,
+        );
+      }
+      const segment = isFiniteNumber(value) ? value : 0;
+      segments[index] = segment;
+      sum += segment;
+    }
+    return rows.map((row, index) => ({
+      ...row,
+      [outField]: sum === 0 ? 0 : (segments[index] / sum) * scale,
+    }));
+  }
+
+  const sums = new Map<string, number>();
+  const keys = new Array<string>(rows.length);
+
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
+    const value = readFieldPath(row, operation.params.field);
     if (isFiniteNumber(value) && value < 0) {
       throw new RetikzDataError(
         `data: normalize transform does not support negative values in field "${operation.params.field}"; handle signed data before normalization`,
@@ -146,15 +175,15 @@ export const applyNormalize = (rows: Array<DataRecord>, operation: IRDataNormali
     }
 
     const segment = isFiniteNumber(value) ? value : 0;
-    const key = keyOf(row);
+    const key = JSON.stringify(groupBy.map(field => readFieldPath(row, field) ?? null));
+    segments[index] = segment;
+    keys[index] = key;
     sums.set(key, (sums.get(key) ?? 0) + segment);
   }
 
-  return rows.map(row => {
-    const value = resolveFieldPath(row, operation.params.field);
-    const segment = isFiniteNumber(value) ? value : 0;
-    const sum = sums.get(keyOf(row)) ?? 0;
-    const share = sum === 0 ? 0 : (segment / sum) * scale;
+  return rows.map((row, index) => {
+    const sum = sums.get(keys[index]) ?? 0;
+    const share = sum === 0 ? 0 : (segments[index] / sum) * scale;
 
     return { ...row, [outField]: share };
   });
@@ -182,12 +211,12 @@ export const applyDeriveInterval = (
 
   return rows.map(row => {
     if (twoField) {
-      const start = finiteOr(resolveFieldPath(row, operation.params.startFrom as string), baseline);
-      const end = finiteOr(resolveFieldPath(row, operation.params.endFrom as string), baseline);
+      const start = finiteOr(readFieldPath(row, operation.params.startFrom as string), baseline);
+      const end = finiteOr(readFieldPath(row, operation.params.endFrom as string), baseline);
       return { ...row, [startField]: start, [endField]: end };
     }
 
-    const end = finiteOr(resolveFieldPath(row, operation.params.from as string), baseline);
+    const end = finiteOr(readFieldPath(row, operation.params.from as string), baseline);
 
     return { ...row, [startField]: baseline, [endField]: end };
   });
@@ -224,7 +253,7 @@ export const applyJitter = (rows: Array<DataRecord>, operation: IRDataJitterTran
 
   const perturb = (row: DataRecord, field: string): unknown => {
     const delta = offset();
-    const value = resolveFieldPath(row, field);
+    const value = readFieldPath(row, field);
     return isFiniteNumber(value) ? value + delta : value;
   };
 

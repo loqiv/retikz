@@ -14,6 +14,9 @@ export const PlotThemeLayerKind = {
   Source: 'source',
 } as const;
 
+/** Plot 主题默认值来源分类取值 */
+export type PlotThemeLayerKind = ValueOf<typeof PlotThemeLayerKind>;
+
 /** 校验参与 Plot 默认值级联的单个来源层记录 */
 export const PlotDefaultsSourceRecordSchema = strictObject({
   kind: zodEnum(PlotThemeLayerKind).describe('Kind of Plot defaults source'),
@@ -71,6 +74,3 @@ export const PlotThemeResolutionSchema = strictObject({
     });
   })
   .describe('Stable JSON-safe Plot defaults resolution and inspection result');
-
-/** Plot 主题默认值来源分类取值 */
-export type PlotThemeLayerKind = ValueOf<typeof PlotThemeLayerKind>;

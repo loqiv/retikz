@@ -9,8 +9,8 @@ import {
   TrackLayoutDirection,
   TrackLayoutTrackScope,
   TrackLayoutWrap,
-  resolveTrackFlowIntrinsicMainProfile,
-  resolveTrackFlowPlan,
+  calculateTrackFlowIntrinsicMainProfile,
+  solveTrackFlowPlan,
   translateTrackFlowPlan,
 } from '../../src';
 
@@ -33,7 +33,7 @@ const item = (
 
 describe('TrackFlow 纯几何多槽轨道流求解', () => {
   it('水平 per-line 模式下各条目按自身槽宽独立排布，并在条目高度内按 alignItems 对齐', () => {
-    const plan = resolveTrackFlowPlan({
+    const plan = solveTrackFlowPlan({
       direction: TrackLayoutDirection.Horizontal,
       wrap: TrackLayoutWrap.NoWrap,
       trackScope: TrackLayoutTrackScope.PerLine,
@@ -60,7 +60,7 @@ describe('TrackFlow 纯几何多槽轨道流求解', () => {
   });
 
   it('垂直每列共享轨道宽度并在有限主轴预算下正确折列', () => {
-    const plan = resolveTrackFlowPlan({
+    const plan = solveTrackFlowPlan({
       direction: TrackLayoutDirection.Vertical,
       wrap: TrackLayoutWrap.Wrap,
       trackScope: TrackLayoutTrackScope.PerLine,
@@ -81,7 +81,7 @@ describe('TrackFlow 纯几何多槽轨道流求解', () => {
   });
 
   it('全员缺失后续槽时不产生多余 slotGap', () => {
-    const plan = resolveTrackFlowPlan({
+    const plan = solveTrackFlowPlan({
       direction: TrackLayoutDirection.Horizontal,
       wrap: TrackLayoutWrap.NoWrap,
       trackScope: TrackLayoutTrackScope.PerLine,
@@ -97,7 +97,7 @@ describe('TrackFlow 纯几何多槽轨道流求解', () => {
   });
 
   it('origin 作为绝对起点，translateTrackFlowPlan 执行增量平移并同步移动 lines[].tracks[].start', () => {
-    const base = resolveTrackFlowPlan({
+    const base = solveTrackFlowPlan({
       direction: TrackLayoutDirection.Vertical,
       wrap: TrackLayoutWrap.NoWrap,
       tracks: [
@@ -127,16 +127,16 @@ describe('TrackFlow 纯几何多槽轨道流求解', () => {
     expect(shifted.slots[0]?.slots[1]).toEqual({ x: 36, y: 17, width: 40, height: 10 });
   });
 
-  it('resolveTrackFlowIntrinsicMainProfile 在折行与不折行下返回正确主轴最小/自然轮廓', () => {
+  it('calculateTrackFlowIntrinsicMainProfile 在折行与不折行下返回正确主轴最小/自然轮廓', () => {
     const items = [item('a', 0, [slot(20, 10)]), item('b', 1, [slot(30, 14)])];
-    const nowrap = resolveTrackFlowIntrinsicMainProfile({
+    const nowrap = calculateTrackFlowIntrinsicMainProfile({
       direction: TrackLayoutDirection.Vertical,
       wrap: TrackLayoutWrap.NoWrap,
       gap: { row: 6, column: 0 },
       slotGap: 0,
       items,
     });
-    const wrap = resolveTrackFlowIntrinsicMainProfile({
+    const wrap = calculateTrackFlowIntrinsicMainProfile({
       direction: TrackLayoutDirection.Vertical,
       wrap: TrackLayoutWrap.Wrap,
       gap: { row: 6, column: 0 },
@@ -160,7 +160,7 @@ describe('TrackFlow 纯几何多槽轨道流求解', () => {
     };
 
     callInvalid(() =>
-      resolveTrackFlowPlan({
+      solveTrackFlowPlan({
         direction: TrackLayoutDirection.Vertical,
         wrap: TrackLayoutWrap.NoWrap,
         gap: { row: 0, column: 0 },
@@ -169,7 +169,7 @@ describe('TrackFlow 纯几何多槽轨道流求解', () => {
       }),
     );
     callInvalid(() =>
-      resolveTrackFlowPlan({
+      solveTrackFlowPlan({
         direction: TrackLayoutDirection.Vertical,
         wrap: TrackLayoutWrap.NoWrap,
         gap: { row: 0, column: 0 },
@@ -178,7 +178,7 @@ describe('TrackFlow 纯几何多槽轨道流求解', () => {
       }),
     );
 
-    const valid = resolveTrackFlowPlan({
+    const valid = solveTrackFlowPlan({
       direction: TrackLayoutDirection.Vertical,
       wrap: TrackLayoutWrap.NoWrap,
       gap: { row: 0, column: 0 },
@@ -188,7 +188,7 @@ describe('TrackFlow 纯几何多槽轨道流求解', () => {
     callInvalid(() => translateTrackFlowPlan(valid, { x: Number.POSITIVE_INFINITY, y: 0 }));
 
     // 有限大坐标相加溢出为 Infinity 时同样抛出 GeometryInvalid
-    const huge = resolveTrackFlowPlan({
+    const huge = solveTrackFlowPlan({
       direction: TrackLayoutDirection.Horizontal,
       wrap: TrackLayoutWrap.NoWrap,
       gap: { row: 0, column: 0 },
@@ -200,7 +200,7 @@ describe('TrackFlow 纯几何多槽轨道流求解', () => {
   });
 
   it('起点侧负向溢出时 plan.bounds 保留完整负向偏移与实际宽度', () => {
-    const plan = resolveTrackFlowPlan({
+    const plan = solveTrackFlowPlan({
       direction: TrackLayoutDirection.Horizontal,
       wrap: TrackLayoutWrap.NoWrap,
       tracks: [{ kind: 'fixed', value: 100 }],

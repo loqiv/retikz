@@ -1,7 +1,11 @@
 import type { DataRecord } from '@retikz/data';
 
-import type { IRPlot, IRPlotCoordinateOperation } from '../../schemas';
-import type { CoordinateArrangementKind, CoordinateViewPlacementKind } from '../../schemas';
+import type {
+  CoordinateArrangementKind,
+  CoordinateViewPlacementKind,
+  IRPlot,
+  IRPlotCoordinateOperation,
+} from '../../schemas';
 import type { AxisGridConfig } from '../../shared';
 
 /** Plot composition schema 的消费态 */

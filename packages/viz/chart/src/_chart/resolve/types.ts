@@ -1,10 +1,8 @@
 import type { CanonicalTheme } from '@retikz/core';
-import type { PropertyPath } from '@retikz/foundation';
-import type { JsonObject } from '@retikz/foundation';
+import type { JsonObject, PropertyPath } from '@retikz/foundation';
 import type { IRSurface } from '@retikz/standard/presentation';
 
-import type { ChartEncodingRuntime, ChartRecipeDefinition } from '../contract/recipe';
-import type { ChartThemeDefinition } from '../contract/theme';
+import type { ChartEncodingRuntime, ChartRecipeDefinition, ChartThemeDefinition } from '../contract';
 import type { IRChartSource } from '../schemas';
 
 /** Chart 外部 border-box 的最终有效尺寸 */

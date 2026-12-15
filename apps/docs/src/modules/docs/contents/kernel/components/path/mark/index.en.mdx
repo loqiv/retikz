@@ -3,7 +3,7 @@ title: Marks
 description: Place a cross, plus, check, star, or registered arrow by path length or step progress
 ---
 
-Declare shapes and positions in `Draw` or `Path` through `marks` to add status, emphasis, or direction to a connection. Each entry directly contains `pos`, `shape`, and appearance fields; custom parameters go in `params`. Start with [Usage](/kernel/components/path/usage) if this is your first drawing.
+Declare shapes and positions in `Draw` or `Path` through `marks` to add status, emphasis, or direction to a connection. Each entry directly contains `position`, `shape`, and appearance fields; custom parameters go in `params`. Start with [Usage](/kernel/components/path/usage) if this is your first drawing.
 
 <ComponentAlert
   type="tip"
@@ -34,7 +34,7 @@ Declare shapes and positions in `Draw` or `Path` through `marks` to add status, 
 
 The four ordinary marks are built in and need no registration. From left to right, this example shows times, plus, check, and star (`scale: 1.5`). React, Vanilla, and JSON IR share the same `marks` placement list; Vanilla requires an existing `<div id="diagram"></div>`.
 
-<ComponentPreview files="mark-basic" size="xs" hideCode />
+<ComponentPreview files="mark-basic" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
@@ -50,10 +50,10 @@ export default () => (
         [200, 0],
       ]}
       marks={[
-        { pos: 0.2, shape: 'times', scale: 1.5 },
-        { pos: 0.4, shape: 'plus', scale: 1.5 },
-        { pos: 0.6, shape: 'check', scale: 1.5 },
-        { pos: 0.8, shape: 'star', scale: 1.5 },
+        { position: 0.2, shape: 'times', scale: 1.5 },
+        { position: 0.4, shape: 'plus', scale: 1.5 },
+        { position: 0.6, shape: 'check', scale: 1.5 },
+        { position: 0.8, shape: 'star', scale: 1.5 },
       ]}
     />
   </Layout>
@@ -78,10 +78,10 @@ const ir: IRScene = {
         { type: 'step', kind: 'line', to: [200, 0] },
       ],
       marks: [
-        { pos: 0.2, shape: 'times', scale: 1.5 },
-        { pos: 0.4, shape: 'plus', scale: 1.5 },
-        { pos: 0.6, shape: 'check', scale: 1.5 },
-        { pos: 0.8, shape: 'star', scale: 1.5 },
+        { position: 0.2, shape: 'times', scale: 1.5 },
+        { position: 0.4, shape: 'plus', scale: 1.5 },
+        { position: 0.6, shape: 'check', scale: 1.5 },
+        { position: 0.8, shape: 'star', scale: 1.5 },
       ],
     },
   ],
@@ -104,10 +104,10 @@ const input = scene({
         [200, 0],
       ],
       marks: [
-        { pos: 0.2, shape: 'times', scale: 1.5 },
-        { pos: 0.4, shape: 'plus', scale: 1.5 },
-        { pos: 0.6, shape: 'check', scale: 1.5 },
-        { pos: 0.8, shape: 'star', scale: 1.5 },
+        { position: 0.2, shape: 'times', scale: 1.5 },
+        { position: 0.4, shape: 'plus', scale: 1.5 },
+        { position: 0.6, shape: 'check', scale: 1.5 },
+        { position: 0.8, shape: 'star', scale: 1.5 },
       ],
     }),
   ],
@@ -133,10 +133,10 @@ const ir: IRScene = {
         { type: 'step', kind: 'line', to: [200, 0] },
       ],
       marks: [
-        { pos: 0.2, shape: 'times', scale: 1.5 },
-        { pos: 0.4, shape: 'plus', scale: 1.5 },
-        { pos: 0.6, shape: 'check', scale: 1.5 },
-        { pos: 0.8, shape: 'star', scale: 1.5 },
+        { position: 0.2, shape: 'times', scale: 1.5 },
+        { position: 0.4, shape: 'plus', scale: 1.5 },
+        { position: 0.6, shape: 'check', scale: 1.5 },
+        { position: 0.8, shape: 'star', scale: 1.5 },
       ],
     },
   ],
@@ -160,9 +160,9 @@ Call `view.dispose()` before removing the Vanilla mount container.
 
 Names identify shapes without assigning a status or color. The four ordinary marks anchor at the center of their local reference square. Registered arrows also work as `shape`, including `stealth`; they anchor at their tip.
 
-`pos` ranges from 0 to 1, with 0 at the start and 1 at the end. `positionMode` determines how that fraction is interpreted:
+`position` ranges from 0 to 1, with 0 at the start and 1 at the end. `positionMode` determines how that fraction is interpreted:
 
-| Mode                      | Meaning of `pos: 0.5`                                                    |
+| Mode                      | Meaning of `position: 0.5`                                               |
 | ------------------------- | ------------------------------------------------------------------------ |
 | `'length'` (mark default) | Half the accumulated length of the selected geometry                     |
 | `'step'`                  | Equal shares for drawable segments, then each segment's native parameter |
@@ -183,7 +183,7 @@ Omit `rotate`, or use `'auto'`, to follow the path tangent. A number sets a fixe
 
 Shared appearance in `defaults.path.arrow` also applies to explicitly declared marks. Its `start` / `end` branches apply only to endpoint arrows. Defaults never create marks.
 
-Marks overlay primitives without shortening the path, cutting a gap, or avoiding labels. This also applies at `pos: 0` and `pos: 1`. Use [Arrows](/kernel/components/path/arrow) for endpoint contact and shortening. The playground above keeps an end arrow so you can move the mark to either endpoint and compare.
+Marks overlay primitives without shortening the path, cutting a gap, or avoiding labels. This also applies at `position: 0` and `position: 1`. Use [Arrows](/kernel/components/path/arrow) for endpoint contact and shortening. The playground above keeps an end arrow so you can move the mark to either endpoint and compare.
 
 The main stroke and endpoint arrows render first, marks render in list order, and path labels render last. Mark content contributes to visual bounds and hits belong to its host path. A `move` jump adds no length; a closing segment does. A nonempty mark list on a path with no nonzero length produces an error.
 

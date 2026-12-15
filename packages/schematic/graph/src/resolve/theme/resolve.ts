@@ -122,7 +122,7 @@ export const mergeGraphDefaults = (
  * @param target 外框目标类型（`group` 或 `block`）
  * @returns 合并后的外框默认外观；所有层均未配置时返回 `undefined`
  */
-export const resolveGraphAuthorSurfaceDefaults = (
+export const mergeGraphAuthorSurfaceDefaults = (
   layers: ReadonlyArray<GraphAuthorLayer>,
   target: 'group' | 'block',
 ): IRGraphSurfaceDefaults | undefined =>
@@ -136,20 +136,20 @@ const mergeRules = (defaults: ReadonlyArray<IRGraphRule>, overrides: ReadonlyArr
   ...(overrides ?? []),
 ];
 
-const jsonEqual = (left: JsonValue, right: JsonValue): boolean => {
+const isJsonEqual = (left: JsonValue, right: JsonValue): boolean => {
   if (Array.isArray(left) || Array.isArray(right)) {
     return (
       Array.isArray(left) &&
       Array.isArray(right) &&
       left.length === right.length &&
-      left.every((value, index) => jsonEqual(value, right[index]))
+      left.every((value, index) => isJsonEqual(value, right[index]))
     );
   }
 
   if (isJsonObject(left) && isJsonObject(right)) {
     const keys = Object.keys(left);
 
-    return keys.length === Object.keys(right).length && keys.every(key => jsonEqual(left[key], right[key]));
+    return keys.length === Object.keys(right).length && keys.every(key => isJsonEqual(left[key], right[key]));
   }
 
   return left === right;
@@ -173,10 +173,13 @@ export const doGraphPredicateParamsMatchSelector = (selector: JsonObject, params
       return doGraphPredicateParamsMatchSelector(expected, actual);
     }
 
-    return jsonEqual(expected, actual);
+    return isJsonEqual(expected, actual);
   });
 
-const selectorIncludes = (selector: string | ReadonlyArray<string> | undefined, value: string | undefined): boolean =>
+const doesSelectorInclude = (
+  selector: string | ReadonlyArray<string> | undefined,
+  value: string | undefined,
+): boolean =>
   selector === undefined ||
   (value !== undefined && (typeof selector === 'string' ? selector === value : selector.includes(value)));
 
@@ -210,12 +213,12 @@ export const doesGraphSubjectMatchThemeSelector = (
   subject: CanonicalSelectorSubject,
 ): boolean => {
   if (selector === undefined) return true;
-  if (!selectorIncludes(selector.role, subject.role)) return false;
-  if (!selectorIncludes(selector.kind, subject.kind)) return false;
-  if (!selectorIncludes(selector.status, subject.status)) return false;
-  if ('direction' in selector && !selectorIncludes(selector.direction, subject.direction)) return false;
+  if (!doesSelectorInclude(selector.role, subject.role)) return false;
+  if (!doesSelectorInclude(selector.kind, subject.kind)) return false;
+  if (!doesSelectorInclude(selector.status, subject.status)) return false;
+  if ('direction' in selector && !doesSelectorInclude(selector.direction, subject.direction)) return false;
   if (selector.predicate === undefined) return true;
-  if (subject.predicate === undefined || !selectorIncludes(selector.predicate.name, subject.predicate.name))
+  if (subject.predicate === undefined || !doesSelectorInclude(selector.predicate.name, subject.predicate.name))
     return false;
 
   return (

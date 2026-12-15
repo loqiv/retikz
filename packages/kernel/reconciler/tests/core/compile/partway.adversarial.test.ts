@@ -190,7 +190,7 @@ describe('between 在带 scale / 复合 transform 的 scope 内投影到正确�
 
   it('端点引用 scope 外节点：between 在 scope 内但端点是全局节点，投影正确', () => {
     // 顶层 A=[0,0] B=[200,0]（全局）。scope scale(2) 内 between({id:A},{id:B}) t=0.5。
-    // refPointOfTarget 拿到全局中点 [100,0]；resolveBetweenGlobal 返回全局 [100,0]；
+    // referencePointOfTarget 拿到全局中点 [100,0]；resolveBetweenGlobal 返回全局 [100,0]；
     // evaluatePosition 反投影回局部 [50,0]；caller applyTransformChain(scale2) → [100,0]。
     // 即结果应为全局中点 [100,0]，不受 scope scale 二次缩放。
     const ir = scene([
@@ -661,12 +661,12 @@ describe('between 端点为 relative（手搓绕过 schema）应被拒绝，不�
 
     expect(allNumbersFinite(scn.primitives)).toBe(true);
 
-    // relative 端点 → refPointOfTarget 守卫返回 null → between 失败 → 应 warn
+    // relative 端点 → referencePointOfTarget 守卫返回 null → between 失败 → 应 warn
     expect(warnings.length).toBeGreaterThan(0);
   });
 
   it('Node.position between 端点 {relative} → 干净抛错，不产错坐标', () => {
-    // relative 端点在 between 内无意义 → refPointOfTarget 守卫返回 null → between 失败 →
+    // relative 端点在 between 内无意义 → referencePointOfTarget 守卫返回 null → between 失败 →
     // Node 位置未解析 → 干净抛错（与 bogus 端点同口径），绝不产错坐标进 Scene。
     const ir = {
       version: 1,

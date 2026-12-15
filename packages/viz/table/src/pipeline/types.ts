@@ -12,7 +12,7 @@ import type {
   TableLayoutManifestSchema,
   TableThemeDefinition,
 } from '../contract';
-import type { TABLE_NAMESPACE } from '../schemas';
+import type { TABLE_NAMESPACE, TableType } from '../schemas';
 
 /** 表格编译与下沉阶段的运行时扩展选项 */
 export type TablesLoweringOptions = TableDataOptions &
@@ -32,7 +32,7 @@ export type TablesLoweringOptions = TableDataOptions &
 /** 表格组合节点产出的带类型编译产物 */
 export type TableCompileArtifact = CompositeArtifact<
   typeof TABLE_NAMESPACE,
-  'table',
+  typeof TableType.Table,
   ZodOutput<typeof TableLayoutManifestSchema>
 >;
 

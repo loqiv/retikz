@@ -27,7 +27,7 @@ Group 是闭合结构能力，不建立 role、kind、predicate 或新的 Defini
 
 ### Scope、identity 与 Graph context
 
-Group 组合完整 `IRScopeProps`。id、localNamespace、Core `theme`、transform、placement、defaults 默认通道与 defaults.reset、zIndex、clip、boundingShape、meta 与 animations 保持 Core 名称、默认、继承和诊断
+Group 组合完整 `IRScopeProperties`。id、localNamespace、Core `theme`、transform、placement、defaults 默认通道与 defaults.reset、zIndex、clip、boundingShape、meta 与 animations 保持 Core 名称、默认、继承和诊断
 
 显式 Group id 对应最终 Surface 外框，并在父 namespace 中发布可引用几何；省略 id 时不生成任何 identity。Relation 连接 Group 时复用 Core NodeTarget，不建立 Group 专属 endpoint
 
@@ -83,7 +83,7 @@ type IRGroupCaption = Readonly<{
   description?: IRGroupCaptionText;
 }>;
 
-type IRGroup = IRScopeProps &
+type IRGroup = IRScopeProperties &
   Readonly<{
     namespace: 'graph';
     type: 'group';

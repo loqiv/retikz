@@ -22,7 +22,7 @@ Data field format 负责把外部输入解析成规范数据值，Table formatte
 value Cell、manual rich value Cell 与 detail column 共享同一 formatter ref：
 
 ```ts
-type IRTableFormatterRef = {
+type IRTableFormatterReference = {
   name: string;
   options?: IRJsonObject;
 };
@@ -30,13 +30,13 @@ type IRTableFormatterRef = {
 type IRTableCellValuePayload = {
   kind: 'value';
   value: IRDataScalarValue;
-  formatter?: IRTableFormatterRef;
-  presentation?: IRTablePresentationRef;
+  formatter?: IRTableFormatterReference;
+  presentation?: IRTablePresentationReference;
 };
 
 type IRTableDetailColumn = {
-  formatter?: IRTableFormatterRef;
-  presentation?: IRTablePresentationRef;
+  formatter?: IRTableFormatterReference;
+  presentation?: IRTablePresentationReference;
 };
 ```
 

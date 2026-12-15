@@ -9,7 +9,7 @@ import { prepareRuntimeConfig } from './config';
 import type { InputRenderRuntimeConfig } from './config';
 import { getRendererExecutor, isRenderer, isSvgHost, isCanvasHost } from './renderer';
 import type { Renderer, RendererFactory, RendererRead, InputRendererFactory } from './renderer';
-import { runtimeStructuralEquals } from './shared';
+import { isRuntimeStructurallyEqual } from './shared';
 import { createBuiltinSvgRenderer } from './svg';
 
 /** 根据宿主后端创建对应的内置渲染器 */
@@ -230,7 +230,7 @@ export const createRenderTarget = (input: RenderTargetOptions): RenderTarget => 
           first &&
           options.backend === 'svg' &&
           options.expectedInitialScene !== undefined &&
-          (incoming.kind !== 'snapshot' || !runtimeStructuralEquals(options.expectedInitialScene, incoming.scene))
+          (incoming.kind !== 'snapshot' || !isRuntimeStructurallyEqual(options.expectedInitialScene, incoming.scene))
         ) {
           throw new RetikzRenderError({ code: RetikzRenderErrorCode.RuntimeRendererInitialFrameMismatch });
         }

@@ -134,6 +134,19 @@ const lerpOklch = (a: Oklch, b: Oklch, t: number): Oklch => ({
   alpha: a.alpha + (b.alpha - a.alpha) * t,
 });
 
+/** 创建复用的 OKLCH 颜色插值器，预解析两端点避免在采样循环中重复解析 */
+export const createColorOklchInterpolator = (from: string, to: string): ((t: number) => string) => {
+  const a = colorToOklch(from);
+  const b = colorToOklch(to);
+  if (!a || !b) return t => (t < 0.5 ? from : to);
+
+  const dL = b.L - a.L;
+  const dC = b.C - a.C;
+  const dH = hueDelta(a.H, b.H);
+  const dAlpha = b.alpha - a.alpha;
+  return t => oklchToHex({ L: a.L + dL * t, C: a.C + dC * t, H: a.H + dH * t, alpha: a.alpha + dAlpha * t });
+};
+
 /**
  * 在 OKLCH 颜色空间内插值两个颜色，返回十六进制 sRGB 颜色（含透明度时输出 `#rrggbbaa`）
  * @description 若任一端点无法解析为 OKLCH（如命名色或 HSL），则回退为离散切换：`t < 0.5` 返回 `from`，否则返回 `to`

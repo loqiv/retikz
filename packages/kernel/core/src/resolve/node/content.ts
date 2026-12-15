@@ -26,7 +26,7 @@ type InputNodeContent = IRTextFlow & {
 /** 解析节点正文与标签的字体和分段，在单位求值后统一应用宿主缩放 */
 export const resolveNodeContent = (
   input: InputNodeContent,
-  context: Pick<NodeResolveContext, 'rootFontSize' | 'gatingOn' | 'warn'>,
+  context: Pick<NodeResolveContext, 'rootFontSize' | 'isInlineMathEnabled' | 'warn'>,
 ) => {
   const {
     font: sourceFont,
@@ -40,9 +40,9 @@ export const resolveNodeContent = (
     label,
     textColor,
   } = input;
-  const { rootFontSize, gatingOn, warn } = context;
+  const { rootFontSize, isInlineMathEnabled, warn } = context;
   const baseFont = resolveFont(sourceFont, { rootFontSize, inheritedFont: { size: rootFontSize } });
-  const textContext = { rootFontSize, gatingOn, warn, inheritedFont: baseFont, scale };
+  const textContext = { rootFontSize, isInlineMathEnabled, warn, inheritedFont: baseFont, scale };
   return {
     text:
       text === undefined

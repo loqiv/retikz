@@ -3,7 +3,7 @@ import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { literal, strictObject, union } from 'zod';
 import type { input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { ShapePathSchema } from '../_shared';
 
 const properties = {
@@ -11,7 +11,7 @@ const properties = {
   /** 所属标准图形命名空间，固定为 `'standard'` */
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合图形类型标记，固定为 `'rectangle'` */
-  type: literal('rectangle').describe('Composite type for the rectangle shape.'),
+  type: literal(StandardType.Rectangle).describe('Composite type for the rectangle shape.'),
   /**
    * 矩形四个角的圆角半径（用户单位），非负数；渲染时会被限制为不超过短边的一半
    * @default 0

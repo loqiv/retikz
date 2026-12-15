@@ -1,15 +1,15 @@
 import { compileCoordinate, resolveCoordinate } from '@retikz/core';
 import type { CanonicalCoordinate, IRCoordinate } from '@retikz/core';
-import { compareProperties } from '@retikz/foundation';
+import { isObjectPropertiesEqual } from '@retikz/foundation';
 
 import type { CompileRuntime, SubtreeCompileContext } from '../../../execute';
 import { createTreePositionContext } from '../../../execute';
-import { createWeaveObservation, matchWeaveReferences, restoreWeaveResources } from '../../shared';
+import { createWeaveObservation, doWeaveReferencesMatch, restoreWeaveResources } from '../../shared';
 import type { WeaveStages, WeaveCoordinateState } from '../../shared';
 
 /** ⚡只展开坐标字段与位置顶层属性；嵌套位置引用变化时保守重算 */
-export const compareCanonicalCoordinates = (left: CanonicalCoordinate, right: CanonicalCoordinate): boolean =>
-  compareProperties(left, right, { depth: 2 });
+export const isCanonicalCoordinateEqual = (left: CanonicalCoordinate, right: CanonicalCoordinate): boolean =>
+  isObjectPropertiesEqual(left, right, { depth: 2 });
 
 /** 按输入、编译上下文与引用依赖复用或重新计算坐标产物 */
 export const executeWeaveCoordinate = (
@@ -29,7 +29,9 @@ export const executeWeaveCoordinate = (
   const canon =
     before != null &&
     previousCompile?.diagnostics.length === 0 &&
-    compareProperties({ child: previous!.resolve!.input, ...previous!.resolve!.context }, resolveInputs, { depth: 2 })
+    isObjectPropertiesEqual({ child: previous!.resolve!.input, ...previous!.resolve!.context }, resolveInputs, {
+      depth: 2,
+    })
       ? before
       : resolveCoordinate(child, runtime.context.layout);
 
@@ -38,9 +40,9 @@ export const executeWeaveCoordinate = (
     before != null &&
     previous?.compile?.value != null &&
     previousCompile?.diagnostics.length === 0 &&
-    compareCanonicalCoordinates(before, canon) &&
-    compareProperties(previousCompile.context, compileInputs, { depth: 3 }) &&
-    matchWeaveReferences(previousReads, runtime.state.execution.namespaceStack)
+    isCanonicalCoordinateEqual(before, canon) &&
+    isObjectPropertiesEqual(previousCompile.context, compileInputs, { depth: 3 }) &&
+    doWeaveReferencesMatch(previousReads, runtime.state.execution.namespaceStack)
   ) {
     restoreWeaveResources(runtime, previousCompile.resources);
     return {

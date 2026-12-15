@@ -21,7 +21,7 @@ export type PolarAngularLabelLayout = {
   align: 'start' | 'middle' | 'end';
 };
 
-/** computePolarCoordinate 输入：角向刻度的实际角度与标签文本 */
+/** layoutPolarCoordinate 输入：角向刻度的实际角度与标签文本 */
 export type PolarLayoutContext = {
   /** 本次分配的局部尺寸 */
   size: { width: number; height: number };
@@ -40,7 +40,7 @@ export type PolarLayoutContext = {
   angularLabels: ReadonlyArray<PolarAngularLabel>;
 };
 
-/** computePolarCoordinate 结果：圆心（屏幕坐标）+ 外半径（user units） */
+/** layoutPolarCoordinate 结果：圆心（屏幕坐标）+ 外半径（user units） */
 export type PolarLayout = {
   /** 圆心（显式留白后的可用区域中心，屏幕坐标） */
   center: [number, number];

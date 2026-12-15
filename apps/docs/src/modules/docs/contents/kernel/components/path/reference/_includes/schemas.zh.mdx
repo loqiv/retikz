@@ -318,7 +318,7 @@
   name="PathMarkPlacementSchema"
   description="沿路径放置的标记，直接组合位置、形状、尺寸与外观字段。"
   descriptions={{
-    pos: '整条路径的比例位置 0..1，由 positionMode 和 positionGeometry 解释，在箭头截断和标签断线之前采样',
+    position: '整条路径的比例位置 0..1，由 positionMode 和 positionGeometry 解释，在箭头截断和标签断线之前采样',
     positionMode: '比例解释方式：step 按有效绘制段等分并使用段内参数，length 按累计长度；标记默认 length',
     positionGeometry: '定位几何：original 为圆角前，rounded 为圆角后；省略时，step 使用 original，length 使用 rounded',
     rotate: '缺省或 auto 沿切线定向；数字为路径局部坐标中的固定角度',

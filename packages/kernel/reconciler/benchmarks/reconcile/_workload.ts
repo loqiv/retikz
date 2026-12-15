@@ -1,4 +1,4 @@
-﻿import type { IRNode, IRPath, IRScene, ScenePrimitive } from '@retikz/core';
+import type { IRNode, IRPath, IRScene, ScenePrimitive } from '@retikz/core';
 import type { CompileResult } from '@retikz/reconciler';
 import { expect } from 'vitest';
 
@@ -156,7 +156,7 @@ export const createCompileWorkload = (nodeCount: number) => {
       for (const value of Object.values(result.scene.layout)) expect(Number.isFinite(value)).toBe(true);
       expect(result.scene.layout.width).toBeGreaterThan((Math.min(groupCount, 10) - 1) * 1000 + 700);
       expect(result.scene.layout.height).toBeGreaterThan((Math.ceil(groupCount / 10) - 1) * 400 + 160);
-      expect(result.artifacts).toEqual([]);
+      expect(result.artifacts).toBeUndefined();
       expect(JSON.stringify(ir)).toBe(before);
     },
   };

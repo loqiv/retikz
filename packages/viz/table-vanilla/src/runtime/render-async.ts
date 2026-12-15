@@ -38,7 +38,7 @@ export async function renderTableAsync<TSource = never>(
     scene({ ...(options.theme === undefined ? {} : { theme: options.theme }), children: [input] }),
     {
       compile: options.compile,
-      ...(options.artifacts === true ? { reconciler: { captureArtifacts: true } } : {}),
+      ...(options.artifacts === true ? { reconciler: { shouldCaptureArtifacts: true } } : {}),
     },
   );
   return renderTableOutput(result, options);

@@ -33,7 +33,7 @@ React and Vanilla share the same `SceneRuntime` and `@retikz/reconciler` foundat
 <DocTab value="react" label="React (<Layout>)">
 
 - **Full mode by default, incremental opt-in**: when `reconciler.mode` is omitted, `<Layout>` matches Vanilla by running in `full` mode (`runtime.replace()` on input changes). Pass `reconciler={{ mode: 'incremental' }}` to enable incremental sessions.
-- **Automatic element batching when enabled**: in `incremental` mode, when authored input changes while root scene config, compile options, and embedded contributions stay equal, `<Layout>` diffs the previous and next normalized IR by sibling `key` / `id` (or index for anonymous elements) and submits an element batch via `runtime.update(batch)`.
+- **Automatic element batching when enabled**: in `incremental` mode, when authored input changes while root scene config, compile options, and embedded contributions stay equal, `<Layout>` diffs the previous and next normalized IR by sibling `key` (authored as `itemKey` in React) / `id` (or index for anonymous elements) and submits an element batch via `runtime.update(batch)`.
 - **Automatic fallback**: even in `incremental` mode, root config changes, inserting / removing / reordering composite nodes, explicit `compile.compositeInputs`, duplicate sibling identities, or compile option changes fall back transparently to `runtime.replace()`. When only render config changes, either mode calls `runtime.updateTarget()`.
 
 </DocTab>
@@ -53,7 +53,7 @@ Once an update enters an element batch, reuse depends on whether a change alters
 
 - **Pure visual changes stay local**: changing only `Node A`'s fill or stroke leaves its bounding box and anchors untouched, so `Path A → B` and independent `Node B` reuse their cached output.
 - **Geometry changes propagate along dependencies**: moving `Node A` or changing its text dimensions shifts its boundary intersections, so Reconciler invalidates and recomputes `Path A → B` while still reusing unrelated `Node B`.
-- **Stable sibling identity preserves cache hits**: giving dynamic list items stable `key` or `id` values avoids positional shifts that would force unnecessary recompiles.
+- **Stable sibling identity preserves cache hits**: giving dynamic list items stable `key` (`itemKey` in React) or `id` values avoids positional shifts that would force unnecessary recompiles.
 - **Failures never corrupt the screen**: across all three paths, compilation and render-target preparation finish before commit. If validation, anchor lookup, or target preparation throws, the pass rolls back, records diagnostics, and leaves the last committed frame intact.
 
 ## Further reading

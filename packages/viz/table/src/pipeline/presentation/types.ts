@@ -1,5 +1,5 @@
 import type { AnyCellPresentationDefinition } from '../../contract';
-import type { IRTableCellAppearance, IRTablePresentationRef } from '../../schemas';
+import type { IRTableCellStyle, IRTablePresentationReference } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
 
 /** 呈现阶段消费的单个单元格呈现载体 */
@@ -10,9 +10,9 @@ export type InputTableCellPresentation =
       /** 对应单元格的可选标识 */
       cellId?: string;
       /** 实际执行的呈现器引用 */
-      presentation: IRTablePresentationRef;
+      presentation: IRTablePresentationReference;
       /** 级联解析完成的最终单元格外观 */
-      appearance: DeepReadonly<IRTableCellAppearance>;
+      appearance: DeepReadonly<IRTableCellStyle>;
     }>
   | Readonly<{
       /** 直接内容单元格判别字段 */
@@ -20,7 +20,7 @@ export type InputTableCellPresentation =
       /** 对应单元格的可选标识 */
       cellId?: string;
       /** 级联解析完成的最终单元格外观 */
-      appearance: DeepReadonly<IRTableCellAppearance>;
+      appearance: DeepReadonly<IRTableCellStyle>;
     }>;
 
 /** 表格呈现阶段的对齐载体与自定义呈现器选项 */

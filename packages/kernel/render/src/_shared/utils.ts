@@ -1,7 +1,7 @@
 import type { TextPrimitive } from '@retikz/core';
 
 /** 补齐宿主的默认数值尺寸；省略一轴时保留场景的固有宽高比 */
-export const computeDisplaySize = (
+export const calculateDisplaySize = (
   layout: Readonly<{ width: number; height: number }>,
   width?: number,
   height?: number,

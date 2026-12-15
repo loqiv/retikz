@@ -316,7 +316,7 @@ describe('TrackLayout 编译与几何行为契约', () => {
 
     const uniform = compileTrack(makeNode(TrackLayoutTrackScope.Uniform)).artifact;
     // 初测高 20+10+20=50 -> 列 0 收 [0,1]，列 1 收 [2]；重测项 0 增高至 45 后仍保持 [0,1] 在列 0 不回退
-    expect(uniform.lines.map(line => line.itemIndexes)).toEqual([[0, 1], [2]]);
+    expect(uniform.lines.map(line => line.itemKeys)).toEqual([['item:0', 'item:1'], ['item:2']]);
     // uniform: 两列槽 0 均为 60，余量 260 - 20(colGap) - 60*2 - 10*2(slotGap) = 100 -> 两列槽 1 各 50
     expect(uniform.lines[0]?.tracks).toEqual([
       { start: 0, size: 60 },
@@ -332,7 +332,7 @@ describe('TrackLayout 编译与几何行为契约', () => {
     expect(uniform.lines[0]?.bounds.height).toBe(75);
 
     const perLine = compileTrack(makeNode(TrackLayoutTrackScope.PerLine)).artifact;
-    expect(perLine.lines.map(line => line.itemIndexes)).toEqual([[0, 1], [2]]);
+    expect(perLine.lines.map(line => line.itemKeys)).toEqual([['item:0', 'item:1'], ['item:2']]);
     // per-line: 列 0 槽 0 仅 40，列 1 槽 0 为 60；余量 260 - 20 - 40 - 60 - 20 = 120 -> 两列槽 1 各 60
     expect(perLine.lines[0]?.tracks).toEqual([
       { start: 0, size: 40 },

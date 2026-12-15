@@ -29,7 +29,7 @@ description: 理解 SceneReconciler 的五态会话状态机、全量与增量�
 
 ## 编译模式与更新策略
 
-通过 `new SceneReconciler(compileOptions, executionOptions)` 构造会话：第一个参数传入 `CompileOptions`（跨次复用的布局、宿主与注册表配置），第二个参数传入 <ApiSourceLink label="SceneReconcilerOptions" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={73}>`SceneReconcilerOptions`</ApiSourceLink> 决定执行模式、单一输出目标、是否收集复合产物（`captureArtifacts`，默认 `false`）、是否公开来源（`captureProvenance`，默认 `false`）以及可选性能观测回调（`trace: PerformanceTraceSink`，记录每次挂载/更新的编译工作量与卸载生命周期事件）：
+通过 `new SceneReconciler(compileOptions, executionOptions)` 构造会话：第一个参数传入 `CompileOptions`（跨次复用的布局、宿主与注册表配置），第二个参数传入 <ApiSourceLink label="SceneReconcilerOptions" path="packages/kernel/reconciler/src/reconcile/types.ts" startLine={73}>`SceneReconcilerOptions`</ApiSourceLink> 决定执行模式、单一输出目标、是否收集复合产物（`shouldCaptureArtifacts`，默认 `false`）、是否公开来源（`shouldCaptureProvenance`，默认 `false`）以及可选性能观测回调（`trace: PerformanceTraceSink`，记录每次挂载/更新的编译工作量与卸载生命周期事件）：
 
 <ComponentPreview files="reconciler-api" mode="simple" type="code" />
 
@@ -79,7 +79,7 @@ description: 理解 SceneReconciler 的五态会话状态机、全量与增量�
 
 - **无目标模式**（`target === undefined`）：会话只管理编译快照与 Weave 状态，不生成 `SceneCommit`，也不会强制打开图元来源追踪，适合纯数据计算或按需导出的场景；此时调用 `updateTarget()` 仍会安全地复用当前快照并递增 `revision`。
 - **单目标模式**（传入 `target`）：会话把每次提交封装为标准 `SceneCommit` 交给 `target.prepare(message)`：
-  - **`Full` 模式**：虽然没有 `WeaveManager`，但 `replace()` 会在内部临时开启来源捕获，通过来源身份解析器（`createSceneBindingResolver`）为图元绑定单调基线身份并构造 `{ kind: 'snapshot', revision, scene, identities }` 交付给目标；如果调用方本身未要求 `captureProvenance: true`，还会从对外返回的 `compilation` 中剥离 `provenance`，不暴露多余内部字段。
+  - **`Full` 模式**：虽然没有 `WeaveManager`，但 `replace()` 会在内部临时开启来源捕获，通过来源身份解析器（`createSceneBindingResolver`）为图元绑定单调基线身份并构造 `{ kind: 'snapshot', revision, scene, identities }` 交付给目标；如果调用方本身未要求 `shouldCaptureProvenance: true`，还会从对外返回的 `compilation` 中剥离 `provenance`，不暴露多余内部字段。
   - **`Incremental` 模式**：首次 `mount` 与每次 `replace` 发送 `snapshot`；`update` 发送相对 `baseRevision` 的 `patch`。
   - **`updateTarget()`**（两种模式通用）：不重算任何元素，复用当前 `compilation` 递增 `revision`，并直接向目标发送空补丁 `{ kind: 'patch', baseRevision, revision, patches: [] }` 触发宿主重同步。
 

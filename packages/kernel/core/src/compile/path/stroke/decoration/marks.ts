@@ -10,7 +10,7 @@ import {
   isFatalProbeError,
   safeThrownDetail,
 } from '../../../../resolve';
-import { materializeScenePrimitives } from '../../../_shared';
+import { snapshotScenePrimitives } from '../../../_shared';
 import type { RegisterPaint } from '../../../resource';
 import { materializeMarkerPrimitive } from '../../../scene';
 import type { MarkerPlacementContext } from '../../../scene';
@@ -58,7 +58,7 @@ export const emitMarkPrimitives = (
       providerKey: owner.providerKey,
     });
   }
-  return materializeScenePrimitives(owner.label, emitted, allowedResourceIds);
+  return snapshotScenePrimitives(owner.label, emitted, allowedResourceIds);
 };
 
 /** 依据路径切线、尺寸与局部锚点计算标记变换 */

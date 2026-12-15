@@ -28,7 +28,7 @@ describe('C7：cycle 闭合段可承载 mark', () => {
       children: [
         {
           type: 'path',
-          marks: [{ pos: (10 + 1.5 * Math.hypot(5, 8)) / (10 + 2 * Math.hypot(5, 8)), shape: 'stealth' }],
+          marks: [{ position: (10 + 1.5 * Math.hypot(5, 8)) / (10 + 2 * Math.hypot(5, 8)), shape: 'stealth' }],
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'line', to: [10, 0] },
@@ -50,13 +50,13 @@ describe('C7：cycle 闭合段可承载 mark', () => {
 });
 
 describe('C7：rectangle 段计入段数并可承载 mark', () => {
-  const rectPath = (pos: number): IRScene => ({
+  const rectPath = (position: number): IRScene => ({
     version: 1,
     type: 'scene',
     children: [
       {
         type: 'path',
-        marks: [{ pos, shape: 'stealth' }],
+        marks: [{ position, shape: 'stealth' }],
         children: [{ type: 'step', kind: 'rectangle', from: [0, 0], to: [40, 20] }],
       },
     ],

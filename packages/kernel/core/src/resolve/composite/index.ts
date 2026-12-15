@@ -1,2 +1,2 @@
 export * from './resolve';
-export type { CompositeRegistry } from './types';
+export type { CompositeRegistry, CompositeResolution } from './types';

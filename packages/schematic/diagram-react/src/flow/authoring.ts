@@ -5,13 +5,14 @@ import type {
   InputFlowLayout,
   InputFlowRelation,
 } from '@retikz/diagram-vanilla/flow';
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type { FC, ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
-import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '..';
-import type { DiagramLayoutHostProps } from '../_diagram/authoring';
-import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram/authoring';
+import type { DiagramLayoutHostProps } from '../_diagram';
+import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram';
+import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '../errors';
 import type { FlowEntitiesProps, FlowEntityItem } from './FlowEntities';
 import type { FlowGroupProps } from './FlowGroup';
 import type { FlowLayoutProps } from './FlowLayout';
@@ -133,7 +134,7 @@ const collectFlowElements = (
         return;
       }
       case 'group': {
-        const { children: groupChildren, ...group } = child.props as FlowGroupProps;
+        const { children: groupChildren, ...group } = mapReactItemKey(child.props as FlowGroupProps);
         const collected = collectFlowElements(groupChildren, 'FlowGroup', false);
         groups.push({ ...group, children: collected.children }, ...collected.groups);
         layouts.push(...collected.layouts);
@@ -172,7 +173,11 @@ const collectFlowElements = (
 };
 
 /** `<FlowDiagram>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义扩展定义 */
-export type FlowDiagramProps = Omit<FlowDiagramOptions, 'entities' | 'groups' | 'layouts' | 'children' | 'relations'> &
+export type FlowDiagramProps = Omit<
+  FlowDiagramOptions,
+  'entities' | 'groups' | 'layouts' | 'children' | 'relations' | 'key'
+> &
+  ReactItemKeyProps &
   DiagramLayoutHostProps &
   Readonly<{
     /** 流程图根级声明节点（`<FlowEntity>`、`<FlowEntities>`、`<FlowGroup>`、`<FlowLayout>`、`<FlowRelation>`、`<FlowRelations>` 及 `Fragment`） */
@@ -196,7 +201,7 @@ export const collectFlowDiagramInput = (props: FlowDiagramProps, rejectHostProps
     });
   }
 
-  const { children, authoring: _authoring, ...input } = props;
+  const { children, authoring: _authoring, ...input } = mapReactItemKey(props);
   void _authoring;
   for (const key of diagramLayoutHostPropKeys) Reflect.deleteProperty(input, key);
 

@@ -1,5 +1,5 @@
-import type { IRGrid, IRGridLine } from '..';
 import type { GridNumericBounds } from '../bounds';
+import type { IRGrid, IRGridLine } from '../schema';
 
 /** 补齐默认值与对齐基准后的单方向网格线配置 */
 export type CanonicalGridLine = Omit<IRGridLine, 'spacing' | 'origin' | 'includeBoundary' | 'major'> & {

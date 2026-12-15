@@ -129,8 +129,8 @@ export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: St
           commandEmitter.emitArc({
             center: operation.center,
             radius: operation.radius,
-            startAngle: operation.startAngle,
-            endAngle: operation.endAngle,
+            startAngle: operation.startAngleDeg,
+            endAngle: operation.endAngleDeg,
           });
           break;
         }

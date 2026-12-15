@@ -1,8 +1,10 @@
-import { CompositeBaseSchema, FoldStepSchema, NodeSchema, PathSchema, ScopePropsSchema } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import { CompositeBaseSchema, FoldStepSchema, NodeSchema, PathSchema, ScopePropertiesSchema } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { array, literal, never, strictObject, string, union, enum as zodEnum } from 'zod';
 import type { ZodType, input as ZodInput } from 'zod';
+
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 
 /** 校验树节点的稀疏外观覆盖，允许覆盖节点形状（`shape`）、描边填充样式（`style`）与文字排布布局（`layout`） */
 export const TreeNodeSchema = strictObject({
@@ -103,9 +105,9 @@ export const TreeItemSchema: ZodType<IRTreeItem, IRTreeItem> = union([
  * @description 支持全局 `defaultNode` 与 `defaultConnection` 覆盖，并校验整棵树中显式节点 `id` 互不重复
  */
 export const TreeSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Standard composite namespace.'),
-  type: literal('tree').describe('Tree composite discriminator.'),
-  ...ScopePropsSchema.shape,
+  namespace: literal(STANDARD_NAMESPACE).describe('Standard composite namespace.'),
+  type: literal(StandardType.Tree).describe('Tree composite discriminator.'),
+  ...ScopePropertiesSchema.shape,
   defaultNode: TreeNodeSchema.optional().describe('Sparse node shape, style, and layout overrides.'),
   defaultConnection: union([literal(false), TreeConnectionSchema])
     .optional()
@@ -153,4 +155,4 @@ export type IRTreeConnection = ZodInput<typeof TreeConnectionSchema>;
 export type IRTreeLayout = ZodInput<typeof TreeLayoutSchema>;
 
 /** 树（Tree）组件的声明式输入类型，以 `root` 描述整棵有序树并继承容器作用域属性 */
-export type IRTree = Omit<ZodInput<typeof TreeSchema>, keyof IRScopeProps> & IRScopeProps;
+export type IRTree = Omit<ZodInput<typeof TreeSchema>, keyof IRScopeProperties> & IRScopeProperties;

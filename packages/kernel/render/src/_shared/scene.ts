@@ -77,8 +77,9 @@ export const prepareRuntimeSceneContent = (scene: Scene): Scene => {
 };
 
 /** 同一稳定 Scene 跨提交复用图元动画索引 */
-export const readOccurrenceAnimationIndex = (scene: Scene): ReadonlyMap<ScenePrimitive, Array<IRAnimationTrack>> =>
-  preparedSceneContent(scene).tracksByPrimitive;
+export const getOrCreateOccurrenceAnimationIndex = (
+  scene: Scene,
+): ReadonlyMap<ScenePrimitive, Array<IRAnimationTrack>> => preparedSceneContent(scene).tracksByPrimitive;
 
 /** 访问动画使用处，Runtime 内容复用已校验的归属，直接 Scene 保持实时读取 */
 export const visitSceneAnimations = (
@@ -96,7 +97,7 @@ export const visitSceneAnimations = (
 };
 
 /** 取得当前场景的有效资源索引，普通可变输入每次重新检查 */
-export const resolveSceneResourceMap = (scene: Scene): ReadonlyMap<string, SceneResource> =>
+export const getSceneResourceMap = (scene: Scene): ReadonlyMap<string, SceneResource> =>
   runtimeContentCache.get(scene)?.resourceMap ?? readSceneResources(scene);
 
 /** 递归统计 Scene primitive occurrence，Group 本身与每个 child 都计一次 */

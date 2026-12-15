@@ -33,7 +33,7 @@ const rulesOf = (): Array<IRTableCellRule> => [
   {
     selector: { cellIds: ['value'] },
     formatter: { name: 'identity' },
-    appearance: {
+    style: {
       background: { fill: '#ff0000', fillOpacity: 0.5 },
       content: {
         defaults: {
@@ -54,7 +54,7 @@ const rulesOf = (): Array<IRTableCellRule> => [
   {
     selector: { rowIndices: [0], payloadKinds: ['value'] },
     presentation: { name: 'text' },
-    appearance: {
+    style: {
       background: { fill: '#0000ff' },
       content: {
         defaults: {
@@ -129,7 +129,7 @@ describe('解决了 Table Cell 计划', () => {
   it('不为明确 undefined 的原子外观字段创建获胜者跟踪', () => {
     const rule = TableCellRuleSchema.parse({
       selector: { cellIds: ['value'] },
-      appearance: { content: { defaults: { style: { fill: undefined } } } },
+      style: { content: { defaults: { style: { fill: undefined } } } },
     });
     const value = resolvePlans(modelOf(), [rule])[0];
 
@@ -145,7 +145,7 @@ describe('解决了 Table Cell 计划', () => {
     };
     const rule = TableCellRuleSchema.parse({
       selector: { cellIds: ['value'] },
-      appearance: { content: { defaults } },
+      style: { content: { defaults } },
     });
     const value = resolvePlans(modelOf(), [rule])[0];
     const paths = [
@@ -170,7 +170,7 @@ describe('解决了 Table Cell 计划', () => {
   it('将明确 undefined 的结构化外观字段视为省略', () => {
     const rule = TableCellRuleSchema.parse({
       selector: { cellIds: ['value'] },
-      appearance: {
+      style: {
         content: {
           defaults: {
             node: {
@@ -188,11 +188,11 @@ describe('解决了 Table Cell 计划', () => {
     const rules = [
       {
         selector: { cellIds: ['value'] },
-        appearance: { background: { fill: '#ff0000', fillOpacity: 0.25 } },
+        style: { background: { fill: '#ff0000', fillOpacity: 0.25 } },
       },
       TableCellRuleSchema.parse({
         selector: { cellIds: ['value'] },
-        appearance: { background: { fill: '#0000ff', fillOpacity: undefined } },
+        style: { background: { fill: '#0000ff', fillOpacity: undefined } },
       }),
     ] satisfies Array<IRTableCellRule>;
     const value = resolvePlans(modelOf(), rules)[0];
@@ -206,9 +206,9 @@ describe('解决了 Table Cell 计划', () => {
     const value = resolvePlans(modelOf(), [
       {
         selector: { cellIds: ['value'] },
-        appearance: { borders: { top: { kind: 'line', stroke: '#ff0000', width: 2 } } },
+        style: { borders: { top: { kind: 'line', stroke: '#ff0000', width: 2 } } },
       },
-      { selector: { cellIds: ['value'] }, appearance: { borders: { top: { kind: 'none' } } } },
+      { selector: { cellIds: ['value'] }, style: { borders: { top: { kind: 'none' } } } },
     ])[0];
 
     expect(value.appearance.borders?.top).toEqual({ kind: 'none' });
@@ -219,7 +219,7 @@ describe('解决了 Table Cell 计划', () => {
     const direct = resolvePlans(modelOf(), [
       {
         selector: { cellIds: ['direct'] },
-        appearance: { background: { fill: '#fff000' } },
+        style: { background: { fill: '#fff000' } },
       },
     ])[1];
 

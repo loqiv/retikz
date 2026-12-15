@@ -3,18 +3,19 @@ import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import type { output as ZodOutput } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { compileMap } from './pipeline';
 import { MapSchema } from './schema';
 import type { IRMap } from './schema';
 
 /** 键值映射复合组件的定义对象，用于向核心编译器注册 `standard:map` 的 schema 校验与编译逻辑 */
-export const mapDefinition: CompositeDefinition<ZodOutput<typeof MapSchema>, 'standard', 'map'> = defineComposite<
-  'standard',
-  'map',
-  ZodOutput<typeof MapSchema>
->({
-  namespace: 'standard',
-  type: 'map',
+export const mapDefinition: CompositeDefinition<
+  ZodOutput<typeof MapSchema>,
+  typeof STANDARD_NAMESPACE,
+  typeof StandardType.Map
+> = defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Map, ZodOutput<typeof MapSchema>>({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Map,
   schema: MapSchema,
   compile: compileMap,
 });
@@ -28,7 +29,7 @@ export const createMap = (input: IRMap): IRMap => ({ ...input });
 
 /** 键值映射复合组件的按需依赖提供者，供能力解析器自动注册 `standard:map` 及其单元格裁剪所需的路径裁剪扩展 */
 export const mapProvider: CoreDependencyProvider = {
-  key: { capability: 'composite', namespace: 'standard', type: 'map' },
+  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Map },
   dependencies: [pathClipProvider.key],
   makeDefinition: () => mapDefinition,
 };

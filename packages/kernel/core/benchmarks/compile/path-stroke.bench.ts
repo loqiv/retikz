@@ -23,11 +23,11 @@ for (const scale of [16, 1024] as const) {
       return {
         run: () => bindPathTargets(fixture.resolution, fixture.freshContext()),
         verify: result => {
-          expect(result.targets).toEqual(fixture.expected.targets);
-          expect(result.targets.size).toBe(scale);
-          expect([...result.targets.values()][0].point).toEqual([0, 0]);
-          expect([...result.targets.values()].at(-1)?.point).toEqual([(scale - 1) * 10, 0]);
-          expect(result.canon.children).toEqual(fixture.resolution.canon.children);
+          expect(result.targetMap).toEqual(fixture.expected.targetMap);
+          expect(result.targetMap.size).toBe(scale);
+          expect([...result.targetMap.values()][0].point).toEqual([0, 0]);
+          expect([...result.targetMap.values()].at(-1)?.point).toEqual([(scale - 1) * 10, 0]);
+          expect(result.canonicalPath.children).toEqual(fixture.resolution.canonicalPath.children);
           verifyPathBenchmarkResult(fixture, fixture.expected);
         },
       };
@@ -43,7 +43,7 @@ defineBenchmark(
   () => {
     const { fixture, resolution, context } = createPathBenchmarkStroke();
     verifyPathBenchmarkFixture(fixture);
-    const before = JSON.stringify({ canon: resolution.canon, targets: [...resolution.targets] });
+    const before = JSON.stringify({ canon: resolution.canonicalPath, targets: [...resolution.targetMap] });
     return {
       run: () => layoutStrokePath(resolution, context),
       verify: result => {
@@ -51,7 +51,7 @@ defineBenchmark(
         expect(result.overall?.body.kind).toBe('interrupted');
         expect(result.overall?.labels.host).toHaveLength(16);
         expect(result.overall?.marks).toHaveLength(16);
-        expect(JSON.stringify({ canon: resolution.canon, targets: [...resolution.targets] })).toBe(before);
+        expect(JSON.stringify({ canon: resolution.canonicalPath, targets: [...resolution.targetMap] })).toBe(before);
         verifyPathBenchmarkResult(fixture, fixture.expected);
       },
     };

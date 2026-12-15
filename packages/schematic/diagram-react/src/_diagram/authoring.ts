@@ -45,15 +45,6 @@ export type DiagramEmbeddableComponent<TProps> = FC<TProps> & {
 /** 两种独立渲染入口共用的宿主属性 */
 export type DiagramLayoutHostProps = Pick<LayoutProps & CompileOptions, (typeof diagramLayoutHostPropKeys)[number]>;
 
-/** 保留显式 undefined，嵌入模式同样按自有键识别宿主属性 */
-export const diagramLayoutHostPropsOf = (props: DiagramLayoutHostProps): DiagramLayoutHostProps => {
-  const output: DiagramLayoutHostProps = {};
-  for (const key of diagramLayoutHostPropKeys) {
-    if (Object.hasOwn(props, key)) Object.assign(output, { [key]: props[key] });
-  }
-  return output;
-};
-
 /** 按声明顺序展开 Fragment，非空叶子交由具体图类型校验 */
 export const visitDiagramChildren = (children: ReactNode, visit: (child: ReactNode) => void): void => {
   Children.forEach(children, child => {

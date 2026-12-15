@@ -1,11 +1,11 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
 import { lowerPlotWithDataArtifact } from '../../src/pipeline/expand/lower';
 import {
-  resolveAxisGuideTokens,
+  mergeAxisGuideDefaults,
   resolveLegendGuideTokens,
   resolvePlotAxisGuideTheme,
   resolvePlotGuideTheme,
@@ -109,12 +109,12 @@ const primitiveFillsOf = (primitives: ReadonlyArray<unknown>): Array<unknown> =>
 const resolveAxis = (
   input: Pick<IRPlot, 'defaultPlot' | 'plotRules'>,
   guide: IRPlotAxisGuide,
-): ReturnType<typeof resolveAxisGuideTokens> => {
+): ReturnType<typeof mergeAxisGuideDefaults> => {
   const resolution = resolvePlotTheme(
-    { mode: ThemeMode.Light, colors: resolveDefaultCoreThemeColors(ThemeMode.Light) },
+    { mode: ThemeMode.Light, colors: getDefaultCoreThemeColors(ThemeMode.Light) },
     input,
   );
-  return resolveAxisGuideTokens(resolvePlotAxisGuideTheme(resolution, guide.dimension), guide);
+  return mergeAxisGuideDefaults(resolvePlotAxisGuideTheme(resolution, guide.dimension), guide);
 };
 
 describe('Plot Source 默认并引导下降', () => {
@@ -238,8 +238,8 @@ describe('Plot Source 默认并引导下降', () => {
     ).scene;
     const fills = primitiveFillsOf(scene.primitives);
 
-    expect(fills).toContain(resolveDefaultCoreThemeColors(ThemeMode.Dark).categorical[0]);
-    expect(fills).toContain(resolveDefaultCoreThemeColors(ThemeMode.Light).categorical[0]);
+    expect(fills).toContain(getDefaultCoreThemeColors(ThemeMode.Dark).categorical[0]);
+    expect(fills).toContain(getDefaultCoreThemeColors(ThemeMode.Light).categorical[0]);
   });
 
   it('小平面面板独立接收绘图区域默认值', () => {
@@ -479,7 +479,7 @@ describe('Plot Source 默认并引导下降', () => {
 
   it('图例本地样式覆盖 Plot 图例默认值', () => {
     const resolution = resolvePlotTheme(
-      { mode: ThemeMode.Light, colors: resolveDefaultCoreThemeColors(ThemeMode.Light) },
+      { mode: ThemeMode.Light, colors: getDefaultCoreThemeColors(ThemeMode.Light) },
       { defaultPlot: { legend: { swatchSize: 20, label: { textColor: '#475569' } } } },
     );
     const theme = resolvePlotGuideTheme(resolution);

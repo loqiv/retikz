@@ -22,14 +22,14 @@ type IRTableCellPayload =
   | {
       kind: 'value';
       value: IRDataScalarValue;
-      presentation?: IRTablePresentationRef;
+      presentation?: IRTablePresentationReference;
     }
   | {
       kind: 'content';
       content: IRChild;
     };
 
-type IRTablePresentationRef = {
+type IRTablePresentationReference = {
   name: string;
   options?: IRJsonObject;
 };

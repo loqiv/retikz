@@ -7,7 +7,7 @@ import { createSurface } from '@retikz/standard/presentation';
 
 import type { DiagramFoundationResolution } from '../../resolve';
 import type { CanonicalDiagramTextAppearance } from '../../resolve/theme';
-import { resolveDiagramPresentationTextAppearance } from '../../resolve/theme';
+import { mergeDiagramPresentationTextAppearance } from '../../resolve/theme';
 import type { IRDiagramPresentationText } from '../../schemas';
 
 const flexItem = (key: string, child: IRChild, alignSelf?: LayoutAlignment): IRFlexLayoutItem => ({
@@ -61,21 +61,21 @@ const headingContent = (resolution: DiagramFoundationResolution): IRScope | unde
 
     child = createDiagramPresentationTextNode(
       description,
-      resolveDiagramPresentationTextAppearance(description, resolution.presentationAppearance.description),
+      mergeDiagramPresentationTextAppearance(description, resolution.presentationAppearance.description),
     );
   } else if (description === undefined) {
     child = createDiagramPresentationTextNode(
       title,
-      resolveDiagramPresentationTextAppearance(title, resolution.presentationAppearance.title),
+      mergeDiagramPresentationTextAppearance(title, resolution.presentationAppearance.title),
     );
   } else {
     const titleNode = createDiagramPresentationTextNode(
       title,
-      resolveDiagramPresentationTextAppearance(title, resolution.presentationAppearance.title),
+      mergeDiagramPresentationTextAppearance(title, resolution.presentationAppearance.title),
     );
     const descriptionNode = createDiagramPresentationTextNode(
       description,
-      resolveDiagramPresentationTextAppearance(description, resolution.presentationAppearance.description),
+      mergeDiagramPresentationTextAppearance(description, resolution.presentationAppearance.description),
     );
     child = createFlexLayout({
       direction: FlexLayoutDirection.Column,

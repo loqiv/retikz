@@ -1,5 +1,6 @@
+import { CHART_NAMESPACE, ChartType } from '@retikz/chart';
 import type { IRSlopeChart, IRSlopeMark } from '@retikz/chart/line';
-import { createSlopeChartProviderContribution } from '@retikz/chart/line';
+import { createSlopeChartProviderContribution, LineChartType } from '@retikz/chart/line';
 import type { InputEmbed } from '@retikz/vanilla';
 
 import type { InputChartCommon, InputTypedChart } from '../_authoring';
@@ -23,18 +24,21 @@ export type SlopeChartOptions = InputChartCommon<IRSlopeChart> &
  * @returns 归一化后的坡度图 Source IR
  */
 export const normalizeSlopeChart = (input: InputSlopeChart): IRSlopeChart =>
-  chartSourceOf(input, 'line', 'slope', normalizeChartPartitionEncodings(input.encodings));
+  chartSourceOf(input, ChartType.Line, LineChartType.Slope, normalizeChartPartitionEncodings(input.encodings));
 
 /**
  * 创建坡度图作者侧图元对象（自动填充 `kind: 'slope'`）
  * @param input 可选的覆盖开关、字段映射覆盖与样式属性，默认为空对象
  * @returns 完整的 `IRSlopeMark` 对象
  */
-export const slopeMark = (input: Omit<IRSlopeMark, 'kind'> = {}): IRSlopeMark => ({ ...input, kind: 'slope' });
+export const slopeMark = (input: Omit<IRSlopeMark, 'kind'> = {}): IRSlopeMark => ({
+  ...input,
+  kind: LineChartType.Slope,
+});
 
 /** 坡度图的同步 `InputEmbed` 适配器 */
 export const slopeChartInputEmbedAdapter = createChartInputEmbedAdapter<SlopeChartOptions>(
-  'chart.slope',
+  `${CHART_NAMESPACE}.${LineChartType.Slope}`,
   normalizeSlopeChart,
   createSlopeChartProviderContribution,
 );

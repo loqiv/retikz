@@ -1,7 +1,14 @@
 import type { IRChild } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
-import type { IRManualTableCell, IRTableFormatterRef, IRTablePresentationRef, TableRowKind } from '@retikz/table';
+import type {
+  IRManualTableCell,
+  IRTableFormatterReference,
+  IRTablePresentationReference,
+  TableRowKind,
+} from '@retikz/table';
 import type { FC, ReactNode } from 'react';
+
+import { TableDisplayName } from '../display-name';
 
 type ManualTableCellObject = Extract<IRManualTableCell, object>;
 
@@ -11,9 +18,9 @@ type CellValueProps = {
   /** 作为标量值载荷写入单元格的 JSON 标量 */
   value: IRDataScalarValue;
   /** 标量值载荷使用的可选格式化器引用 */
-  formatter?: IRTableFormatterRef;
+  formatter?: IRTableFormatterReference;
   /** 标量值载荷使用的可选呈现器引用 */
-  presentation?: IRTablePresentationRef;
+  presentation?: IRTablePresentationReference;
   /** 使用 `value` 时与 `content` 互斥 */
   content?: never;
   /** 使用 `value` 时与 `children` 互斥 */
@@ -37,9 +44,9 @@ type CellChildrenProps = {
   /** 作为标量值载荷写入单元格的 JSON 标量文本或数值子节点 */
   children: IRDataScalarValue;
   /** 标量值载荷使用的可选呈现器引用 */
-  presentation?: IRTablePresentationRef;
+  presentation?: IRTablePresentationReference;
   /** 标量值载荷使用的可选格式化器引用 */
-  formatter?: IRTableFormatterRef;
+  formatter?: IRTableFormatterReference;
   /** 使用 `children` 时与 `value` 互斥 */
   value?: never;
   /** 使用 `children` 时与 `content` 互斥 */
@@ -51,6 +58,7 @@ export type CellProps = CellSharedProps & (CellValueProps | CellContentProps | C
 
 /** 在 `<ManualTable>` 的 `<Row>` 内声明单个单元格 */
 export const Cell: FC<CellProps> = () => null;
+Cell.displayName = TableDisplayName.Cell;
 
 /** `<Row>` 行声明组件的属性 */
 export type RowProps = {
@@ -62,3 +70,4 @@ export type RowProps = {
 
 /** 在 `<ManualTable>` 内声明单行单元格容器 */
 export const Row: FC<RowProps> = () => null;
+Row.displayName = TableDisplayName.Row;

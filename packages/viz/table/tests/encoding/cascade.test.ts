@@ -98,7 +98,7 @@ describe('Table 视觉编码级联', () => {
       rules: [
         {
           selector: { locations: ['body'] },
-          appearance: { background: { fill: 'green' } },
+          style: { background: { fill: 'green' } },
         },
       ],
     });

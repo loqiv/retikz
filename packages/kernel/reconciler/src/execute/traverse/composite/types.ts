@@ -16,7 +16,7 @@ import type {
   CompositeReplayTransaction,
   CompositeRuntimeOutputChild,
 } from '../../runtime';
-import type { PreparedChildSite, TreeOutputState } from '../_shared';
+import type { PreparedChildContext, TreeOutputState } from '../_shared';
 import type { ScopeExecutionOptions } from '../scope';
 import type { SubtreeCompileRuntime, SubtreeOutputContribution, SubtreeCompileHost } from '../subtree';
 import type { CompositeOutputList } from './output-list';
@@ -53,7 +53,7 @@ export type CompositeCompileHost = SubtreeCompileHost & {
   /** 接受已选择的子树贡献，输出容器由宿主维护 */
   acceptContribution: (frame: SubtreeCompileRuntime, contribution: SubtreeOutputContribution) => void;
   /** 编译一个已绑定输入或生成的子项 */
-  compilePreparedChild: (child: IRChild, frame: SubtreeCompileRuntime, site: PreparedChildSite) => void;
+  compilePreparedChild: (child: IRChild, frame: SubtreeCompileRuntime, site: PreparedChildContext) => void;
   /** 编译生成的 Scope，允许其内容使用已预检的输出句柄 */
   compileScopeChild: (
     child: IRScope,

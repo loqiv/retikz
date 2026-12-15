@@ -35,14 +35,14 @@ export const GroupAnnotatePreview: FC<GroupAnnotatePreviewProps> = props => {
       context={groupFieldsOf(values.group).join(' + ') || i18n.global}
       emptyLabel={i18n.empty}
       source={{
-        dataRef: 'group-annotate-source',
+        dataReference: 'group-annotate-source',
         rows,
         columns: columnsOf(sourceFields),
         caption: i18n.source,
         highlight: { columnIds: ['value'], rowIndices: rows.map((_, index) => index + 1) },
       }}
       result={{
-        dataRef: 'group-annotate-result',
+        dataReference: 'group-annotate-result',
         rows: result,
         columns: columnsOf(resultFields),
         caption: i18n.result,

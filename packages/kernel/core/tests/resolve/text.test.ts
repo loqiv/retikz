@@ -29,7 +29,7 @@ describe('解析文本', () => {
     const result = resolveTextBlock(source, {
       rootFontSize: 16,
       inheritedFont: { size: 20, family: 'serif' },
-      gatingOn: true,
+      isInlineMathEnabled: true,
       scale: expected.scale,
     });
     expect(result).toMatchObject({
@@ -86,23 +86,23 @@ describe('解析文本', () => {
       resolveTestLine('a $x$ b', {
         rootFontSize: 16,
         inheritedFont,
-        gatingOn: false,
+        isInlineMathEnabled: false,
       }),
     ).toMatchObject({
       segments: [{ text: 'a $x$ b', font: inheritedFont }],
       plainText: 'a $x$ b',
-      mixed: false,
+      isMixed: false,
     });
     expect(
       resolveTestLine('a $x$ b', {
         rootFontSize: 16,
         inheritedFont,
-        gatingOn: true,
+        isInlineMathEnabled: true,
       }),
     ).toMatchObject({
       segments: [{ text: 'a ', font: inheritedFont }, { tex: 'x' }, { text: ' b', font: inheritedFont }],
       plainText: 'a  b',
-      mixed: true,
+      isMixed: true,
     });
   });
 
@@ -112,7 +112,7 @@ describe('解析文本', () => {
       {
         rootFontSize: 16,
         inheritedFont: { size: 20, family: 'Inter', style: 'italic' },
-        gatingOn: true,
+        isInlineMathEnabled: true,
       },
     );
 
@@ -129,11 +129,11 @@ describe('解析文本', () => {
       opacity: 0.5,
       font: { size: 10, weight: 700 },
     });
-    expect(resolved.mixed).toBe(false);
+    expect(resolved.isMixed).toBe(false);
   });
 
   it('行级字体省略时不物化继承值，仅覆盖字重时不补入字号', () => {
-    const context = { rootFontSize: 16, inheritedFont: { size: 20, family: 'Inter' }, gatingOn: false };
+    const context = { rootFontSize: 16, inheritedFont: { size: 20, family: 'Inter' }, isInlineMathEnabled: false };
     const omitted = resolveTestLine({ text: 'plain' }, context);
     expect(omitted.style?.font).toBeUndefined();
     const overridden = resolveTestLine({ text: 'bold', font: { weight: 'bold' } }, context);
@@ -141,7 +141,7 @@ describe('解析文本', () => {
     expect(overridden.segments).toMatchObject([{ text: 'bold', font: { size: 20, family: 'Inter', weight: 700 } }]);
   });
 
-  it.each([false, true])('显式混排共享行级相对字体并保留片段覆盖，公式简写开关=%s', gatingOn => {
+  it.each([false, true])('显式混排共享行级相对字体并保留片段覆盖，公式简写开关=%s', isInlineMathEnabled => {
     const resolved = resolveTestLine(
       {
         segments: [
@@ -155,7 +155,7 @@ describe('解析文本', () => {
       {
         rootFontSize: 16,
         inheritedFont: { size: 18, family: 'serif', weight: 400 },
-        gatingOn,
+        isInlineMathEnabled,
       },
     );
 
@@ -163,18 +163,18 @@ describe('解析文本', () => {
       { text: 'a', fill: 'red', opacity: 0, font: { size: 18, family: 'mono', weight: 400 } },
       { tex: 'x', fill: 'blue', opacity: 0, fontSize: 9 },
     ]);
-    expect(resolved.mixed).toBe(true);
+    expect(resolved.isMixed).toBe(true);
   });
 
   it('保留空的显式片段列表及行级样式', () => {
     const resolved = resolveTestLine(
       { segments: [], font: { size: '0.5em' } },
-      { rootFontSize: 16, inheritedFont: { size: 20 }, gatingOn: false },
+      { rootFontSize: 16, inheritedFont: { size: 20 }, isInlineMathEnabled: false },
     );
     expect(resolved).toMatchObject({
       segments: [],
       plainText: '',
-      mixed: true,
+      isMixed: true,
       style: { font: { size: 10 } },
     });
   });
@@ -184,7 +184,7 @@ describe('解析文本', () => {
     const resolved = resolveTestLine('a $b', {
       rootFontSize: 16,
       inheritedFont: { size: 16 },
-      gatingOn: true,
+      isInlineMathEnabled: true,
       warn,
       warningMessage: 'unbalanced',
     });

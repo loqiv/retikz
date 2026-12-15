@@ -1,6 +1,6 @@
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import {
-  CodeBlockPropsSchema,
+  CodeBlockFieldsSchema,
   blockHeader,
   blockTitle,
   createCodeBlockContribution,
@@ -11,7 +11,7 @@ import { embed, normalizeScene, compileToScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
-const schema = CodeBlockPropsSchema.safeExtend({ namespace: literal('test'), type: literal('service') });
+const schema = CodeBlockFieldsSchema.safeExtend({ namespace: literal('test'), type: literal('service') });
 
 const definition = defineCodeBlock({
   namespace: 'test',

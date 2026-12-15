@@ -1,16 +1,15 @@
 import type {
   CompositeCompileChild,
   CompositeCompileContext,
-  CompositeCompileResult,
-  CompositeCompileScopeProps,
+  CompositeCompileScopeProperties,
+  CompositeEvaluationResult,
   IRChild,
   IRNode,
   LayoutChildResult,
 } from '@retikz/core';
-import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
+import { intrinsicLayoutProposal, requireLayoutProbe, calculateLayoutAxisSize } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
-import { roundedRectClip, roundedRectPath } from '../../_shared/geometry';
+import { RetikzStandardError, RetikzStandardErrorCode, roundedRectClip, roundedRectPath } from '../../_shared';
 import type { CanonicalCell } from './resolve';
 
 /** 单元格经过自然尺寸测量后的中间结果，记录规范化单元格、内容探测结果及含内边距的所需宽高 */
@@ -49,7 +48,7 @@ export type CellPlacement = {
  * @param cell 已规范化的单元格
  * @returns 供单元格内容作用域使用的 `defaults` 配置
  */
-const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileScopeProps['defaults']> => {
+const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileScopeProperties['defaults']> => {
   const { font, textColor, color } = cell.style;
   const textStyle = { ...(font === undefined ? {} : { font }), ...(textColor === undefined ? {} : { textColor }) };
   return {
@@ -69,23 +68,48 @@ const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileS
 export const measureCell = (
   cell: CanonicalCell,
   context: CompositeCompileContext,
-  scope: CompositeCompileScopeProps,
+  scope: CompositeCompileScopeProperties,
 ): MeasuredCell => {
+  const { padding, width, height } = cell.layout;
+  const fixedWidth = typeof width === 'number';
+  const fixedHeight = typeof height === 'number';
+  if (context.evaluation.kind === 'contribution') {
+    if (cell.content === undefined || (fixedWidth && fixedHeight)) {
+      return {
+        cell,
+        width: fixedWidth ? width : padding.left + padding.right,
+        height: fixedHeight ? height : padding.top + padding.bottom,
+      };
+    }
+    const axis = fixedWidth ? 'y' : fixedHeight ? 'x' : 'both';
+    const child = cell.contentPath === undefined ? cell.content : context.selectSourceChild(cell.contentPath);
+    const probe = context
+      .withScope(scope)
+      .withScope({ defaults: cellContentDefaults(cell) })
+      .measureChild(child, intrinsicLayoutProposal('natural'), axis);
+    if (probe.kind === 'failed') return context.raise(probe.failure);
+    const measuredWidth = probe.result.axis === 'y' ? 0 : probe.result.width;
+    const measuredHeight = probe.result.axis === 'x' ? 0 : probe.result.height;
+    return {
+      cell,
+      width: fixedWidth ? width : measuredWidth + padding.left + padding.right,
+      height: fixedHeight ? height : measuredHeight + padding.top + padding.bottom,
+    };
+  }
   const result =
     cell.content === undefined
       ? undefined
-      : requiredLayoutProbe(
+      : requireLayoutProbe(
           context.withScope(scope).withScope({ defaults: cellContentDefaults(cell) }),
           cell.contentPath === undefined ? cell.content : context.selectSourceChild(cell.contentPath),
           intrinsicLayoutProposal('natural'),
         );
-  const { padding, width, height } = cell.layout;
 
   return {
     cell,
     result,
-    width: typeof width === 'number' ? width : (result?.slotSize.width ?? 0) + padding.left + padding.right,
-    height: typeof height === 'number' ? height : (result?.slotSize.height ?? 0) + padding.top + padding.bottom,
+    width: fixedWidth ? width : (result?.slotSize.width ?? 0) + padding.left + padding.right,
+    height: fixedHeight ? height : (result?.slotSize.height ?? 0) + padding.top + padding.bottom,
   };
 };
 
@@ -182,7 +206,7 @@ type CompileCellsOptions = {
   /** 集合排布内容所需的自然高度 */
   height: number;
   /** 包裹整个集合输出的作用域配置 */
-  scope: CompositeCompileScopeProps;
+  scope: CompositeCompileScopeProperties;
   /**
    * 除单元格之外一并输出的额外编译子项（如开口边框、索引标签、操作箭头）
    * @default []
@@ -207,10 +231,10 @@ export const compileCells = (
   cells: Array<CellPlacement>,
   options: CompileCellsOptions,
   context: CompositeCompileContext,
-): CompositeCompileResult => {
+): CompositeEvaluationResult => {
   const { width, height, scope, extra = [], decoration = {} } = options;
   const axisSize = (axis: 'x' | 'y', natural: number) =>
-    resolveLayoutAxisSize({
+    calculateLayoutAxisSize({
       axis,
       policy: { kind: 'content' },
       proposal: context.proposal[axis],
@@ -224,6 +248,19 @@ export const compileCells = (
       message: 'Collection allocation cannot fit its cells and gaps.',
       details: { width, height, allocation: allocationBounds },
     });
+
+  if (context.evaluation.kind === 'contribution') {
+    const { axis } = context.evaluation;
+    return {
+      kind: 'contribution',
+      contribution:
+        axis === 'x'
+          ? { axis: 'x', width: allocationBounds.width }
+          : axis === 'y'
+            ? { axis: 'y', height: allocationBounds.height }
+            : { axis: 'both', width: allocationBounds.width, height: allocationBounds.height },
+    };
+  }
 
   const children: Array<IRChild | CompositeCompileChild> = cells.map(cell => emitCell(cell, context));
   children.push(...extra);

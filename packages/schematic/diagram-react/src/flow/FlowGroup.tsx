@@ -1,11 +1,12 @@
 import type { InputFlowGroup } from '@retikz/diagram-vanilla/flow';
+import type { WithReactItemKey } from '@retikz/react';
 import type { FC, ReactNode } from 'react';
 
 import { DiagramDisplayName } from '../display-name';
 import type { FlowMarkerComponent } from './authoring';
 
 type FlowGroupMarkerProps<TGroup extends InputFlowGroup = InputFlowGroup> = TGroup extends InputFlowGroup
-  ? Omit<TGroup, 'children'>
+  ? WithReactItemKey<Omit<TGroup, 'children'>>
   : never;
 
 /** `<FlowGroup>` 声明组件属性 */

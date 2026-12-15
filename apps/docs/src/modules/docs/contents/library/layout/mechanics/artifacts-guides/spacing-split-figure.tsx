@@ -63,7 +63,7 @@ const SpacingSplitFigure: FC<SpacingSplitFigureProps> = props => {
       {/* 4 段 distributed 片段（蓝色虚线框） */}
       {[X0, X_A1, X_G1, X_B1].map(x => (
         <Rectangle
-          key={x}
+          key={String(x)}
           corner1={[x, BOX_Y]}
           width={W_DIST}
           height={BOX_H}

@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './flex-allocation.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineFlexPreview(previewControlContract, values => (
-  <Layout>
+  <Layout viewBox={{ x: -16, y: -16, width: values.width + 32, height: 128 }}>
     <FlexLayout
       guides={layoutGuides}
       size={{ x: { kind: 'fixed', value: values.width }, y: { kind: 'content' } }}

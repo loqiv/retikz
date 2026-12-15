@@ -38,15 +38,19 @@ export const emitDefinedPath = (
   const hostClips = new WeakMap<object, ScenePrimitive>();
   const allowedResourceIds = new Set<string>();
   const compileDefinition = definition.compile as (context: PathDefinitionCompileContext) => PathCompileResult | null;
+  const isBuiltinStroke = compileDefinition === compileBuiltinStroke;
   const { definitionContext, getCompiledStroke } = createPathDefinitionContext(resolution, context, {
     allowedResourceIds,
     hostClips,
-    reuseStrokeOutput: compileDefinition === compileBuiltinStroke,
+    reuseStrokeOutput: isBuiltinStroke,
     prepared,
   });
   const produced = compileDefinition(definitionContext);
+  const stroke = getCompiledStroke();
   return {
-    emit: snapshotPathCompileResult(definition.name, produced, allowedResourceIds, hostClips),
-    stroke: getCompiledStroke(),
+    emit: isBuiltinStroke
+      ? (stroke?.emit.overall ?? null)
+      : snapshotPathCompileResult(definition.name, produced, allowedResourceIds, hostClips),
+    stroke,
   };
 };

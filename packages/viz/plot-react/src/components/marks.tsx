@@ -7,6 +7,8 @@ import type {
 } from '@retikz/plot-vanilla';
 import type { FC, ReactNode } from 'react';
 
+import { PlotDisplayName } from '../display-name';
+
 type ReactPathChildren<TMark> = TMark extends { children: Array<IRPlotPathStep> }
   ? Omit<TMark, 'children'> & { children: ReactNode }
   : TMark;
@@ -28,12 +30,16 @@ export type DatumLabelProps = InputPlotDatumLabel;
 
 /** 声明数据绑定路径步骤，供 `PathMark` 收集组装 */
 export const PlotPathStep: FC<PlotPathStepProps> = () => null;
+PlotPathStep.displayName = PlotDisplayName.PlotPathStep;
 
 /** 路径图层声明组件 */
 export const PathMark: FC<PathMarkProps> = () => null;
+PathMark.displayName = PlotDisplayName.PathMark;
 
 /** 散点或文本图层声明组件 */
 export const PointMark: FC<PointMarkProps> = () => null;
+PointMark.displayName = PlotDisplayName.PointMark;
 
 /** 区间图层声明组件 */
 export const IntervalMark: FC<IntervalMarkProps> = () => null;
+IntervalMark.displayName = PlotDisplayName.IntervalMark;

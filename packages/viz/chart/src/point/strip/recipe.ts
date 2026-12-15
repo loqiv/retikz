@@ -15,8 +15,8 @@ import {
 } from '../../_chart/resolve';
 import type { IRChartRecipeGuides } from '../../_chart/schemas';
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
-import { pointFieldConsumersOf, pointPropertySlots, resolvePointScaleDefaults, sizeGuideOf } from '../_shared';
-import { ChartType } from '../constants';
+import { pointFieldConsumersOf, pointPropertySlots, resolvePointScaleDefaults, buildSizeGuide } from '../_shared';
+import { PointChartType } from '../constants';
 import { resolveStripPointMark, stripMarkDefinition } from './mark';
 import type { IRStripChart, IRStripChartProperties } from './schema';
 import { StripChartSchema } from './schema';
@@ -33,7 +33,7 @@ const invalidStripTopology = (message: string, path: ReadonlyArray<string | numb
     details: { path },
   });
 
-const scaleContinuityOf = (
+const resolveScaleContinuity = (
   scale: IRPlotScaleOperation,
   role: string,
   context: ChartGuideDefaultsResolveContext,
@@ -58,7 +58,7 @@ const scaleContinuityOf = (
   return policy.continuity;
 };
 
-const stripContinuityByRole = (
+const resolveStripContinuityByRole = (
   context: ChartGuideDefaultsResolveContext,
 ): Readonly<Record<'x' | 'y', 'continuous' | 'discrete'>> => {
   if (context.spatial.coordinate === undefined) {
@@ -90,7 +90,7 @@ const stripContinuityByRole = (
       ]);
     }
 
-    continuityByRole[role] = scaleContinuityOf(scale, role, context);
+    continuityByRole[role] = resolveScaleContinuity(scale, role, context);
   }
 
   return continuityByRole as Readonly<Record<'x' | 'y', 'continuous' | 'discrete'>>;
@@ -98,7 +98,7 @@ const stripContinuityByRole = (
 
 /** 验证 Strip scale topology，并让默认 grid 只跟随 continuous role */
 const resolveStripGuideDefaults = (context: ChartGuideDefaultsResolveContext): ReadonlyArray<IRPlotGuide> => {
-  const continuityByRole = stripContinuityByRole(context);
+  const continuityByRole = resolveStripContinuityByRole(context);
   const continuousRoles = (['x', 'y'] as const).filter(
     role => continuityByRole[role] === PositionScaleContinuity.Continuous,
   );
@@ -132,7 +132,7 @@ const resolveStripGuideDefaults = (context: ChartGuideDefaultsResolveContext): R
 
 /** Strip Chart 的内建 semantic recipe Definition */
 export const stripChartDefinition: ChartRecipeDefinition<IRStripChart> = defineChartRecipe({
-  chartType: ChartType.Strip,
+  chartType: PointChartType.Strip,
   encodingSlots: stripChartEncodingSlots,
   schema: StripChartSchema,
   consumes: {
@@ -149,14 +149,14 @@ export const stripChartDefinition: ChartRecipeDefinition<IRStripChart> = defineC
     },
   ],
   resolveEncodings: context =>
-    resolveChartEncodingMappings(context, stripChartEncodingSlots, pointFieldConsumersOf(ChartType.Strip)),
+    resolveChartEncodingMappings(context, stripChartEncodingSlots, pointFieldConsumersOf(PointChartType.Strip)),
   resolve: (context: ChartRecipeResolveContext) => {
     const slots = chartSlotsOf(context);
     const properties = slots.properties as IRStripChartProperties;
     const mark = resolveStripPointMark(slots.encodings, properties);
-    const sizeGuide = sizeGuideOf(slots.encodings);
+    const sizeGuide = buildSizeGuide(slots.encodings);
 
-    return chartResolutionOf(ChartType.Strip, [{ kind: ChartType.Strip, plotMarks: [mark] }], {
+    return chartResolutionOf(PointChartType.Strip, [{ kind: PointChartType.Strip, plotMarks: [mark] }], {
       guides: sizeGuide === undefined ? [] : [sizeGuide],
     });
   },

@@ -3,7 +3,7 @@ import { literal, strictObject, string } from 'zod';
 
 import { definePath, PathSchema, resolveArrowRegistry, resolvePathRegistry } from '../../src';
 import { resolvePathAnimations } from '../../src/resolve/path';
-import { resolveScopeDefaults } from '../../src/resolve/style';
+import { mergeScopeDefaults } from '../../src/resolve/style';
 import type { IRPathBase } from '../../src/schemas';
 import { resolvePathWithBuiltinProviders, resolveStrokePathWithBuiltinProviders } from './path-helper';
 
@@ -20,7 +20,8 @@ const path = (overrides: Partial<IRPathBase> = {}): IRPathBase => ({
 
 describe('解析/路径提供者绑定', () => {
   it('同一路径的普通标签继承相同字号，但块与片段拥有独立字体', () => {
-    const labels = resolvePathWithBuiltinProviders(path({ label: [{ text: 'A' }, { text: 'B' }] })).canon.label!;
+    const labels = resolvePathWithBuiltinProviders(path({ label: [{ text: 'A' }, { text: 'B' }] })).canonicalPath
+      .label!;
     const [first, second] = labels.map(label => label.text);
     const segment = first.lines[0].segments[0];
     expect(first.font).toEqual(second.font);
@@ -56,20 +57,20 @@ describe('解析/路径提供者绑定', () => {
   });
 
   it('先合并标签模式与显式几何，再补依赖模式的几何默认值', () => {
-    const inherited = resolveScopeDefaults({ path: { label: { positionMode: 'length' } } });
+    const inherited = mergeScopeDefaults({ path: { label: { positionMode: 'length' } } });
     const byLength = resolvePathWithBuiltinProviders(path({ label: { text: 'label' } }), { scopeDefaults: inherited });
-    expect(byLength.canon.label?.[0]).toMatchObject({ positionMode: 'length', positionGeometry: 'rounded' });
+    expect(byLength.canonicalPath.label?.[0]).toMatchObject({ positionMode: 'length', positionGeometry: 'rounded' });
     const byStep = resolvePathWithBuiltinProviders(path({ label: { text: 'label', positionMode: 'step' } }), {
       scopeDefaults: inherited,
     });
-    expect(byStep.canon.label?.[0]).toMatchObject({ positionMode: 'step', positionGeometry: 'original' });
-    const explicitGeometry = resolveScopeDefaults({
+    expect(byStep.canonicalPath.label?.[0]).toMatchObject({ positionMode: 'step', positionGeometry: 'original' });
+    const explicitGeometry = mergeScopeDefaults({
       path: { label: { positionMode: 'length', positionGeometry: 'rounded' } },
     });
     const overridden = resolvePathWithBuiltinProviders(path({ label: { text: 'label', positionMode: 'step' } }), {
       scopeDefaults: explicitGeometry,
     });
-    expect(overridden.canon.label?.[0]).toMatchObject({ positionMode: 'step', positionGeometry: 'rounded' });
+    expect(overridden.canonicalPath.label?.[0]).toMatchObject({ positionMode: 'step', positionGeometry: 'rounded' });
   });
   it('绑定内置和自定义路径定义并解析一次选项', () => {
     const custom = definePath({
@@ -86,7 +87,7 @@ describe('解析/路径提供者绑定', () => {
 
     expect(resolution.definition.name).toBe('highlight');
     expect(resolution.definition).toBe(custom);
-    expect(resolution.canon.kindOptions).toEqual({ stroke: 'gold' });
+    expect(resolution.canonicalPath.kindOptions).toEqual({ stroke: 'gold' });
     expect(resolvePathWithBuiltinProviders(path()).definition.name).toBe('stroke');
   });
 
@@ -132,7 +133,7 @@ describe('解析/路径提供者绑定', () => {
           label: { text: 'continuous', interrupt: false },
           style: { fill: 'gold' },
         }),
-      ).canon.label,
+      ).canonicalPath.label,
     ).toMatchObject([{ text: { lines: [{ plainText: 'continuous' }] }, interrupt: false }]);
   });
 
@@ -153,7 +154,7 @@ describe('解析/路径提供者绑定', () => {
   it('在标记发出之前绑定箭头空心视觉默认值和几何形状', () => {
     const arrow = {
       name: 'hollowProbe',
-      hollow: true,
+      isHollow: true,
       backX: 1,
       lineContactX: 2,
       emit: () => [],
@@ -162,9 +163,9 @@ describe('解析/路径提供者绑定', () => {
     const resolution = resolveStrokePathWithBuiltinProviders(path({ arrow: { end: mark } }), {
       arrowRegistry: resolveArrowRegistry([arrow]),
     });
-    const resolvedMark = resolution.canon.arrow?.end;
+    const resolvedMark = resolution.canonicalPath.arrow?.end;
     if (resolvedMark === undefined) throw new Error('Expected endpoint arrow');
-    const arrowResolution = resolution.stroke.arrows.get(resolvedMark);
+    const arrowResolution = resolution.stroke.arrowMap.get(resolvedMark);
 
     expect(arrowResolution?.definition).toBe(arrow);
     expect(arrowResolution?.mark.fill).toBe('none');
@@ -207,7 +208,7 @@ describe('继承样式后的路径中断', () => {
           ],
         },
         {
-          scopeDefaults: resolveScopeDefaults({ path: { style: { fill: 'red' } } }),
+          scopeDefaults: mergeScopeDefaults({ path: { style: { fill: 'red' } } }),
         },
       ),
     ).toThrow(/label\.interrupt.*filled stroke path/i);

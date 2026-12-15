@@ -9,7 +9,7 @@ export {
   describeDataTransformInput,
   executeDataTransforms,
   ingestDataTransformResult,
-  resolveDataExecution,
+  mergeDataExecution,
 } from './execution';
 export type {
   ApplyTransformsOptions,
@@ -50,7 +50,7 @@ export {
   inferFieldType,
   isIsoDateString,
   resolveDataRows,
-  resolveFieldPath,
+  readFieldPath,
   resolveFieldTypes,
   assertBoundData,
 } from './model';

@@ -7,17 +7,17 @@ import {
 } from '@retikz/core';
 import type { IRScope, CompileWarning } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
-import { jsonStructuralEquals, formatPropertyPath } from '@retikz/foundation';
+import { isJsonStructurallyEqual, formatPropertyPath } from '@retikz/foundation';
 
 import type { CompileRuntime, ScopeExecutionSteps, SubtreeCompileContext } from '../../../execute';
-import { createWeaveObservation, matchWeaveReferences, restoreWeaveResources } from '../../shared';
+import { createWeaveObservation, doWeaveReferencesMatch, restoreWeaveResources } from '../../shared';
 import type { WeaveStages, WeaveScopeState, WeaveReferenceRead } from '../../shared';
 import {
-  compareInheritance,
-  compareScopeClip,
-  compareScopeCompileInputs,
-  compareScopeCompileProperties,
-  compareScopeLayoutInputs,
+  isInheritanceEqual,
+  isScopeClipEqual,
+  isScopeCompileInputsEqual,
+  isScopeCompilePropertiesEqual,
+  isScopeLayoutInputsEqual,
   retainCanonicalScope,
 } from './compare';
 import { updateWeaveScopeEnvelope } from './envelope';
@@ -35,8 +35,8 @@ export const resolveWeaveScope = (
   if (
     previous?.resolve?.value !== undefined &&
     previous.compile?.diagnostics.length === 0 &&
-    jsonStructuralEquals(previous.resolve.input, child) &&
-    compareInheritance(previous.resolve.context.inheritedStyle, context.inheritance)
+    isJsonStructurallyEqual(previous.resolve.input, child) &&
+    isInheritanceEqual(previous.resolve.context.inheritedStyle, context.inheritance)
   )
     return previous.resolve.value;
 
@@ -53,6 +53,14 @@ export const resolveWeaveScope = (
   );
 };
 
+/** 单次 Scope 增量执行返回的阶段状态与复用标记 */
+export type WeaveScopeExecutionResult = {
+  resolve: NonNullable<WeaveScopeState['resolve']>;
+  compile: NonNullable<WeaveScopeState['compile']>;
+  referenceReads: ReadonlyArray<WeaveReferenceRead>;
+  reused: boolean;
+};
+
 /** 子布局就绪后，按 Scope 配置、编译上下文与引用依赖复用或重新计算包络 */
 export const executeWeaveScope = (
   runtime: CompileRuntime,
@@ -62,7 +70,7 @@ export const executeWeaveScope = (
   preparedDiagnostics: ReadonlyArray<CompileWarning>,
   preparedReads: ReadonlyArray<WeaveReferenceRead>,
   previous?: WeaveStages<WeaveScopeState>,
-) => {
+): WeaveScopeExecutionResult => {
   // 1. 以已完成的准备结果、子布局和变换等通道作为编译复用依据
   const compileInputs = {
     preparation: steps.preparation,
@@ -81,9 +89,9 @@ export const executeWeaveScope = (
     previousCompile !== undefined &&
     previousCompile.diagnostics.length === 0 &&
     preparedDiagnostics.length === 0 &&
-    compareScopeCompileProperties(previous.resolve.value, canon) &&
-    compareScopeCompileInputs(previousCompile.context, compileInputs) &&
-    matchWeaveReferences(previousReads, runtime.state.execution.namespaceStack)
+    isScopeCompilePropertiesEqual(previous.resolve.value, canon) &&
+    isScopeCompileInputsEqual(previousCompile.context, compileInputs) &&
+    doWeaveReferencesMatch(previousReads, runtime.state.execution.namespaceStack)
   ) {
     restoreWeaveResources(runtime, previousCompile.resources);
     return {
@@ -109,13 +117,13 @@ export const executeWeaveScope = (
     before.value.transform === canon.transform &&
     before.input.id === child.id &&
     before.input.boundingShape === child.boundingShape &&
-    compareScopeLayoutInputs(previousCompile.context, compileInputs)
+    isScopeLayoutInputsEqual(previousCompile.context, compileInputs)
       ? previousCompile.value.layout
       : undefined;
   const clip =
     reusable &&
-    compareScopeClip(before.value, canon) &&
-    jsonStructuralEquals(previousCompile.context.preResolvedClipPath, compileInputs.preResolvedClipPath)
+    isScopeClipEqual(before.value, canon) &&
+    isJsonStructurallyEqual(previousCompile.context.preResolvedClipPath, compileInputs.preResolvedClipPath)
       ? previousCompile.value.emit.clip
       : undefined;
   const envelopeBounds = layout

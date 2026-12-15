@@ -22,14 +22,14 @@ export const ProvenanceRowsPreview: FC<ProvenanceRowsPreviewProps> = props => {
         host={operation === 'sort' ? '' : 'sort →'}
         context={operation === 'sort' ? 'revenue ↑' : 'groupBy: region'}
         source={{
-          dataRef: 'source',
+          dataReference: 'source',
           rows: sourceRows.map((row, index) => ({ ...row, index })),
           columns: ['index', 'region', 'period', 'revenue'].map(field => ({ id: field, field, header: field })),
           caption: i18n.source,
           highlight: { columnIds: ['index'] },
         }}
         result={{
-          dataRef: 'result',
+          dataReference: 'result',
           rows,
           columns: fields.map(field => ({
             id: field,

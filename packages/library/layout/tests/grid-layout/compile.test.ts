@@ -184,7 +184,7 @@ const translationOf = (primitives: ReadonlyArray<ScenePrimitive>, id: string): R
 };
 
 const gridArtifactOf = (output: ReturnType<typeof compileTestResultWithArtifacts>): GridLayoutCompileArtifact => {
-  const artifact = output.artifacts.find(value => value.type === 'gridLayout');
+  const artifact = output.artifacts.find(value => value.type === 'grid');
   if (artifact === undefined) throw new Error('Expected GridLayout compile artifact');
   return artifact as GridLayoutCompileArtifact;
 };
@@ -505,8 +505,7 @@ describe('GridLayout 编译契约', () => {
           { kind: 'fixed', value: 10 },
           { kind: 'fixed', value: 10 },
         ],
-        columnGap: 10,
-        rowGap: 10,
+        gap: 10,
         justifyContent: LayoutDistribution.SpaceBetween,
         alignContent: LayoutDistribution.SpaceBetween,
       }),
@@ -549,7 +548,7 @@ describe('GridLayout 编译契约', () => {
           { kind: 'fixed', value: 20 },
         ],
         rows: [{ kind: 'fixed', value: 10 }],
-        columnGap: 10,
+        gap: { column: 10, row: 0 },
         justifyContent: LayoutDistribution.End,
       }),
       exactProposal(30, 10),

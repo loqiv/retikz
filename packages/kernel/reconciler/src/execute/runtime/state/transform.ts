@@ -16,7 +16,7 @@ export class ScopeTransformComposer {
   >();
 
   /** 获取变换链的合成结果；空链复用单位变换，非空链仅在首次访问时计算 */
-  resolve(chain: ReadonlyArray<Transform>): ComposedScopeTransform {
+  compose(chain: ReadonlyArray<Transform>): ComposedScopeTransform {
     if (chain.length === 0) return composeScopeTransform(chain);
     let value = this.transformCache.get(chain);
     if (value === undefined) {
@@ -60,7 +60,7 @@ export class ScopeTransformComposer {
     // 尾部追加可复用原链合成结果；中间插入改变组合顺序，需要重新合成完整链
     const value =
       index === chain.length
-        ? composeScopeTransform(transforms, this.resolve(chain), next)
+        ? composeScopeTransform(transforms, this.compose(chain), next)
         : composeScopeTransform(next);
     this.transformCache.set(next, value);
     byIndex.set(index, next);
@@ -74,11 +74,11 @@ export class ScopeTransformComposer {
 
   /** 将局部点按给定链投影到全局坐标，复用合成结果 */
   apply(point: IRPosition, chain: ReadonlyArray<Transform>) {
-    return applyScopeTransform(point, this.resolve(chain));
+    return applyScopeTransform(point, this.compose(chain));
   }
 
   /** 将全局点反投影到给定链的局部坐标；链包含零缩放轴时抛出不可逆错误 */
   inverse(point: IRPosition, chain: ReadonlyArray<Transform>) {
-    return inverseScopeTransform(point, this.resolve(chain));
+    return inverseScopeTransform(point, this.compose(chain));
   }
 }

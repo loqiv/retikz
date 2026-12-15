@@ -46,6 +46,24 @@ interface CommandIO {
   stderr: (text: string) => void;
 }
 
+/** CLI 参数解析后的可选标志与选项值 */
+type ParsedCliValues = Readonly<{
+  /** 是否在校验或渲染前按需加载 TeX 公式支持 */
+  tex?: boolean;
+  /** 渲染命令的目标输出文件路径 */
+  output?: string;
+  /** 渲染使用的主题名称（如 `light` 或 `dark`） */
+  theme?: string;
+  /** PNG 导出时的设备像素比字符串 */
+  dpr?: string;
+  /** PNG 导出时的背景色字符串 */
+  bg?: string;
+  /** `schema` 子命令定位特定字段的路径表达式 */
+  path?: string;
+  /** `schema` 子命令展开嵌套结构的深度字符串 */
+  depth?: string;
+}>;
+
 const createArgumentError = (message: string, cause?: unknown): RetikzCliError =>
   new RetikzCliError({
     code: RetikzCliErrorCode.Argument,
@@ -55,7 +73,7 @@ const createArgumentError = (message: string, cause?: unknown): RetikzCliError =
   });
 
 /** 在参数解析失败时按选项语法预扫 `--json` 与首个子命令，避免选项值误触发回执模式 */
-const inspectRawArgs = (argv: ReadonlyArray<string>): { json: boolean; command: string } => {
+const inspectRawArguments = (argv: ReadonlyArray<string>): { json: boolean; command: string } => {
   let json = false;
   let command = '';
 
@@ -120,10 +138,18 @@ const writeArtifact = async (output: string, content: string | Uint8Array): Prom
   }
 };
 
+/**
+ * 按已解析的子命令与选项执行 CLI 核心逻辑并返回命令结果
+ * @param command 规范化后的子命令名称
+ * @param positionals 子命令后的位置参数列表
+ * @param values 解析得到的命令行选项值对象
+ * @param stdin 标准输入流，用于读取 `-` 指定的输入源
+ * @returns 包含结构化输出数据、警告或产物列表的命令执行结果
+ */
 const executeParsed = async (
   command: string,
   positionals: ReadonlyArray<string>,
-  values: { tex?: boolean; output?: string; theme?: string; dpr?: string; bg?: string; path?: string; depth?: string },
+  values: ParsedCliValues,
   stdin: Readable,
 ): Promise<CommandResult> => {
   const source = positionals.at(0);
@@ -175,11 +201,18 @@ const executeParsed = async (
       if (theme !== undefined && theme !== 'light' && theme !== 'dark') {
         throw createArgumentError('Expected --theme light|dark.');
       }
+      if (bg !== undefined && !bg.trim()) {
+        throw new RetikzCliError({
+          code: RetikzCliErrorCode.PngOption,
+          message: 'PNG background cannot be empty.',
+          details: { exitCode: 2, receiptCode: 'ARGUMENT' },
+        });
+      }
 
       const input = await readInput(source === '-' ? stdin : createReadStream(source));
-      const { prepareWithLowerer } = await import('./core/prepare.js');
-      const { renderPng, renderPrepared } = await import('./core/render.js');
-      const prepared = prepareWithLowerer(input, theme, values.tex ? await loadTex() : undefined);
+      const { compileValidatedScene, parseSceneInput } = await import('./core/prepare.js');
+      const ir = parseSceneInput(input);
+      const prepared = compileValidatedScene(ir, theme, values.tex ? await loadTex() : undefined);
       const warnings = [...prepared.warnings];
       const result: CommandResult = {
         warnings,
@@ -189,8 +222,10 @@ const executeParsed = async (
       if (output) {
         let content: string | Uint8Array;
         if (format === 'png') {
+          const { renderPng } = await import('./core/render-png.js');
           ({ content } = await renderPng(prepared, { dpr: pixelRatio, background: bg }));
         } else {
+          const { renderPrepared } = await import('./core/render.js');
           const svg = renderPrepared(prepared);
           content = svg.content;
           warnings.push(...svg.warnings);
@@ -208,7 +243,7 @@ const executeParsed = async (
 
 /** 执行一次命令并写入调用方提供的流；只有 bin 设置进程退出码 */
 export const run = async (argv: Array<string>, io: CommandIO): Promise<number> => {
-  const raw = inspectRawArgs(argv);
+  const raw = inspectRawArguments(argv);
   let json = raw.json;
   let command = raw.command;
   let exitCode = 0;

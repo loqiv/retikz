@@ -1,9 +1,10 @@
+import { DIAGRAM_NAMESPACE, DiagramType } from '@retikz/diagram';
 import type { BranchDiagramDefinitionOptions } from '@retikz/diagram/branch';
 import { createBranchDiagramProviderContribution } from '@retikz/diagram/branch';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { createDiagramInputAdapter, sharedDiagramDefinitionKeys } from '../_diagram/adapter';
+import { createDiagramInputAdapter, sharedDiagramDefinitionKeys } from '../_diagram';
 import type { InputBranchDiagram } from './normalize';
 import { normalizeBranchDiagram } from './normalize';
 
@@ -15,7 +16,7 @@ const branchDiagramDefinitionKeys = {
 } as const;
 
 /** Branch 分支图嵌入节点的稳定标识 */
-export const branchDiagramEmbedKind = 'diagram.branch';
+export const BRANCH_DIAGRAM_EMBED_KIND = `${DIAGRAM_NAMESPACE}.${DiagramType.Branch}` as const;
 
 /** `branchDiagram()` 接收的分支图配置项，包含分支图数据与自定义扩展定义 */
 export type BranchDiagramOptions = InputBranchDiagram & BranchDiagramDefinitionOptions;
@@ -24,7 +25,12 @@ export type BranchDiagramOptions = InputBranchDiagram & BranchDiagramDefinitionO
 export const branchDiagramInputEmbedAdapter: InputEmbedAdapter<BranchDiagramOptions> = createDiagramInputAdapter<
   InputBranchDiagram,
   BranchDiagramDefinitionOptions
->(branchDiagramEmbedKind, branchDiagramDefinitionKeys, normalizeBranchDiagram, createBranchDiagramProviderContribution);
+>(
+  BRANCH_DIAGRAM_EMBED_KIND,
+  branchDiagramDefinitionKeys,
+  normalizeBranchDiagram,
+  createBranchDiagramProviderContribution,
+);
 
 /**
  * 创建 Branch 分支图嵌入节点，用于嵌入 Vanilla 场景中

@@ -3,7 +3,7 @@ import {
   compensatedLayoutSum,
   distributeWeightedLayoutSizes,
   layoutEpsilon,
-  resolveSpaceDistribution,
+  calculateSpaceDistribution,
 } from './distribution';
 import type { IRLayoutTrackSize } from './schema';
 
@@ -232,21 +232,23 @@ export const applyFractionTrackSizes = (
   const fractionIndexes = tracks
     .map((track, index) => (isFractionGrowth(track) ? index : -1))
     .filter(index => index >= 0);
-  const active = new Set(fractionIndexes);
+  const activeTrackIndexSet = new Set(fractionIndexes);
 
-  while (active.size > 0) {
-    const fixedTotal = compensatedLayoutSum(sizes.filter((_, index) => !active.has(index)));
-    const factorTotal = compensatedLayoutSum([...active].map(index => fractionFactor(tracks[index])));
+  while (activeTrackIndexSet.size > 0) {
+    const fixedTotal = compensatedLayoutSum(sizes.filter((_, index) => !activeTrackIndexSet.has(index)));
+    const factorTotal = compensatedLayoutSum([...activeTrackIndexSet].map(index => fractionFactor(tracks[index])));
     const unit = (contentAvailable - fixedTotal) / factorTotal;
-    const frozen = [...active].filter(
+    const frozen = [...activeTrackIndexSet].filter(
       index => sizes[index] > fractionFactor(tracks[index]) * unit + layoutEpsilon(sizes[index], unit),
     );
     if (frozen.length > 0) {
-      frozen.forEach(index => active.delete(index));
+      frozen.forEach(index => activeTrackIndexSet.delete(index));
       continue;
     }
 
-    [...active].forEach(index => (sizes[index] = Math.max(sizes[index], fractionFactor(tracks[index]) * unit)));
+    [...activeTrackIndexSet].forEach(
+      index => (sizes[index] = Math.max(sizes[index], fractionFactor(tracks[index]) * unit)),
+    );
     break;
   }
 };
@@ -257,9 +259,6 @@ export const applyFractionTrackSizes = (
  * @param tracks 单轴上的完整轨道定义列表
  * @param constraints 来自子项测量的轨道内容尺寸约束列表
  * @param options 间距、可选可用空间与轨道组分布策略配置
- * @param options.gap 相邻轨道之间的固定间距
- * @param options.availableSize 容器内容区域在当前轴上的有限可用尺寸；省略时仅求解固有尺寸轮廓
- * @param options.distribution 存在剩余空间时轨道组的整体分布方式
  * @returns 包含最小轮廓、自然轮廓、最终轨道尺寸以及起始与轨道间间距的求解结果
  */
 export const calculateLayoutTracks = (
@@ -291,7 +290,7 @@ export const calculateLayoutTracks = (
       }
     }
 
-    const offsets = resolveSpaceDistribution(options.distribution, free, tracks.length);
+    const offsets = calculateSpaceDistribution(options.distribution, free, tracks.length);
     leading = offsets.leading;
     between = options.gap + offsets.between;
   }

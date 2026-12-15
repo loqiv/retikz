@@ -11,25 +11,25 @@ import type {
   PreparedStrokeLabelLayout,
   PreparedStrokeLabelEmit,
 } from '@retikz/core';
-import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
+import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
 import { canDrawLiteralPath, createPathCompileContext, createPathResolveContext } from '../../../execute';
 import type { CompileRuntime, PendingPathEmission } from '../../../execute';
 import {
-  comparePaintResolutions,
-  compareTextBlocks,
+  isPaintResolutionEqual,
+  isTextBlockEqual,
   createWeaveObservation,
-  matchWeaveReferences,
+  doWeaveReferencesMatch,
   restoreWeaveResources,
   retainWeaveReads,
 } from '../../shared';
-import type { WeaveStages, WeavePathState, WeaveReferenceRead } from '../../shared';
+import type { WeaveObservation, WeaveStages, WeavePathState, WeaveReferenceRead } from '../../shared';
 import {
-  comparePathResolutions,
-  compareStrokeBindings,
-  compareCanonicalPaths,
-  comparePathStepGeometry,
-  comparePathMarkContent,
+  isPathResolutionEqual,
+  isStrokeBindingsEqual,
+  isCanonicalPathEqual,
+  isPathStepGeometryEqual,
+  isPathMarkContentEqual,
   retainPathResolution,
 } from './compare';
 
@@ -42,12 +42,12 @@ const withDeferredTargets = (
   compiled: CompiledPath,
   enqueue: (prepare: () => void) => void,
 ): CompiledPath => {
-  let targets: CompiledPath['targets'];
-  const prepare = () => (targets ??= bindPathTargets(canon, { targetResolver: literalResolver }).targets);
+  let targetMap: CompiledPath['targetMap'];
+  const prepare = () => (targetMap ??= bindPathTargets(canon, { targetResolver: literalResolver }).targetMap);
   enqueue(prepare);
   return {
     ...compiled,
-    get targets() {
+    get targetMap() {
       return prepare();
     },
   };
@@ -56,10 +56,10 @@ const withDeferredTargets = (
 /** 不含引用、装饰或自定义定义的局部折线；整组复用可额外限定坐标精度 */
 export const isLocalPolyline = (path: PathResolution, component?: (value: number) => boolean): boolean =>
   !!path.stroke &&
-  !path.canon.arrow &&
-  !path.canon.label?.length &&
-  !path.canon.marks?.length &&
-  !!path.canon.children?.every(
+  !path.canonicalPath.arrow &&
+  !path.canonicalPath.label?.length &&
+  !path.canonicalPath.marks?.length &&
+  !!path.canonicalPath.children?.every(
     step =>
       (step.kind === 'line' || step.kind === 'move') &&
       !('label' in step && step.label) &&
@@ -78,9 +78,10 @@ export const preparePathCompilation = (
   const old = previous.canon;
   const cached = previous.compiled.stroke;
   if (old.definition !== current.definition || cached === undefined) return { prepared, primitives };
-  const targetsEqual = referencesValid && comparePathStepGeometry(old.canon.children, current.canon.children);
-  if (targetsEqual) prepared.targets = previous.compiled.targets;
-  const geometryEqual = targetsEqual && old.canon.cornerRadius === current.canon.cornerRadius;
+  const targetsEqual =
+    referencesValid && isPathStepGeometryEqual(old.canonicalPath.children, current.canonicalPath.children);
+  if (targetsEqual) prepared.targetMap = previous.compiled.targetMap;
+  const geometryEqual = targetsEqual && old.canonicalPath.cornerRadius === current.canonicalPath.cornerRadius;
   const layout = cached.layout;
   const emit = cached.emit;
   const nextLayout: PreparedStrokePathLayout = {};
@@ -91,7 +92,7 @@ export const preparePathCompilation = (
     nextLayout.metrics = layout?.metrics;
     nextLayout.positions = layout?.positions;
   }
-  const opacityEqual = old.canon.opacity === current.canon.opacity;
+  const opacityEqual = old.canonicalPath.opacity === current.canonicalPath.opacity;
   const labelSlots = (
     kind: 'host' | 'steps',
     before: Array<CanonicalPathLabel | undefined>,
@@ -106,10 +107,10 @@ export const preparePathCompilation = (
       const nextLabelLayout: PreparedStrokeLabelLayout = {};
       const nextLabelEmit: PreparedStrokeLabelEmit = {};
       if (prior !== undefined && label !== undefined) {
-        const textEqual = compareTextBlocks(prior.text, label.text);
+        const textEqual = isTextBlockEqual(prior.text, label.text);
         if (textEqual) nextLabelLayout.measurement = oldLayout?.measurement;
         if (textEqual && opacityEqual && prior.opacity === label.opacity) nextLabelEmit.content = oldEmit?.content;
-        if (geometryEqual && jsonStructuralEquals(prior, label)) {
+        if (geometryEqual && isJsonStructurallyEqual(prior, label)) {
           nextLabelLayout.placement = oldLayout?.placement;
           if (opacityEqual) nextLabelEmit.overall = oldEmit?.overall;
         }
@@ -122,28 +123,28 @@ export const preparePathCompilation = (
     return { layouts, emits };
   };
   const stepLabels = (path: PathResolution) =>
-    (path.canon.children ?? []).map(step => ('label' in step ? step.label : undefined));
-  const hosts = labelSlots('host', old.canon.label ?? [], current.canon.label ?? []);
+    (path.canonicalPath.children ?? []).map(step => ('label' in step ? step.label : undefined));
+  const hosts = labelSlots('host', old.canonicalPath.label ?? [], current.canonicalPath.label ?? []);
   const steps = labelSlots('steps', stepLabels(old), stepLabels(current));
   nextLayout.labels = { host: hosts.layouts, steps: steps.layouts };
   nextEmit.labels = { host: hosts.emits, steps: steps.emits };
-  const oldMarks = old.canon.marks ?? [];
+  const oldMarks = old.canonicalPath.marks ?? [];
   nextLayout.marks = [];
-  nextEmit.marks = (current.canon.marks ?? []).map((mark, index) => {
+  nextEmit.marks = (current.canonicalPath.marks ?? []).map((mark, index) => {
     const prior = oldMarks.at(index);
-    const priorBinding = prior === undefined ? undefined : old.stroke?.marks.get(prior);
-    const binding = current.stroke?.marks.get(mark);
+    const priorBinding = prior === undefined ? undefined : old.stroke?.markMap.get(prior);
+    const binding = current.stroke?.markMap.get(mark);
     const contentEqual =
-      priorBinding !== undefined && binding !== undefined && comparePathMarkContent(priorBinding, binding);
+      priorBinding !== undefined && binding !== undefined && isPathMarkContentEqual(priorBinding, binding);
     const content = contentEqual ? emit?.marks?.[index]?.content : undefined;
     if (content !== undefined) primitives.push(...content);
     // 放置只依赖当前位置与几何，局部内容不保存位置历史
     nextLayout.marks!.push(
       geometryEqual &&
         prior !== undefined &&
-        jsonStructuralEquals(prior, mark) &&
-        old.canon.strokeWidth === current.canon.strokeWidth &&
-        compareProperties(priorBinding?.geometry, binding?.geometry, { depth: 2 })
+        isJsonStructurallyEqual(prior, mark) &&
+        old.canonicalPath.strokeWidth === current.canonicalPath.strokeWidth &&
+        isObjectPropertiesEqual(priorBinding?.geometry, binding?.geometry, { depth: 2 })
         ? (layout?.marks?.[index] ?? {})
         : {},
     );
@@ -152,13 +153,13 @@ export const preparePathCompilation = (
   // 填色和描边色只影响绘制；保留箭头绑定与打断标签等主体布局依赖
   const bodyLayoutEqual =
     geometryEqual &&
-    compareCanonicalPaths(old.canon, current.canon, false, false) &&
-    compareStrokeBindings(old.stroke, current.stroke, false);
+    isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, false, false) &&
+    isStrokeBindingsEqual(old.stroke, current.stroke, false);
   if (bodyLayoutEqual) nextLayout.body = layout?.body;
   if (
     bodyLayoutEqual &&
-    comparePaintResolutions(old.canon.stroke, current.canon.stroke) &&
-    comparePaintResolutions(old.canon.fill, current.canon.fill)
+    isPaintResolutionEqual(old.canonicalPath.stroke, current.canonicalPath.stroke) &&
+    isPaintResolutionEqual(old.canonicalPath.fill, current.canonicalPath.fill)
   ) {
     nextEmit.body = emit?.body;
     nextEmit.arrows = emit?.arrows;
@@ -191,7 +192,7 @@ export const executeWeavePath = (
   const previousReads = previous?.referenceReads ?? [];
   const priorResolve = previous?.resolve;
   const before = priorResolve?.value;
-  let observation: ReturnType<typeof createWeaveObservation> | undefined;
+  let observation: WeaveObservation | undefined;
   let canon = before;
 
   // 1. 未命中解析阶段时才创建资源与诊断收集器
@@ -199,8 +200,8 @@ export const executeWeavePath = (
     priorResolve?.value == null ||
     previousCompile?.diagnostics.length !== 0 ||
     priorResolve.context.mode !== resolveInputs.mode ||
-    !jsonStructuralEquals(priorResolve.context.pathDefaults, resolveInputs.pathDefaults) ||
-    !jsonStructuralEquals(priorResolve.input, resolveInputs.path)
+    !isJsonStructurallyEqual(priorResolve.context.pathDefaults, resolveInputs.pathDefaults) ||
+    !isJsonStructurallyEqual(priorResolve.input, resolveInputs.path)
   ) {
     observation = createWeaveObservation(runtime, 'output');
     canon = retainPathResolution(
@@ -213,10 +214,10 @@ export const executeWeavePath = (
 
   // 2. 核对引用、编译上下文与解析结果，并要求新旧诊断均允许整体复用
   const referencesValid =
-    previousCompile !== undefined && matchWeaveReferences(previousReads, runtime.state.execution.namespaceStack);
+    previousCompile !== undefined && doWeaveReferencesMatch(previousReads, runtime.state.execution.namespaceStack);
   const canRetain =
     previousCompile?.diagnostics.length === 0 &&
-    jsonStructuralEquals(previousCompile.context.scopeChain, compileInputs.scopeChain);
+    isJsonStructurallyEqual(previousCompile.context.scopeChain, compileInputs.scopeChain);
   // 刷新世界参考点；只有本轮反投影后的局部点仍相等，才复用已有描边
   let placed: CompiledPath | undefined;
   if (
@@ -224,21 +225,21 @@ export const executeWeavePath = (
     before === canon &&
     previousCompile?.diagnostics.length === 0 &&
     !previousReads.length &&
-    previousCompile.value.targets &&
+    previousCompile.value.targetMap &&
     isLocalPolyline(canon)
   ) {
     const { targetResolver } = createPathCompileContext(runtime, pending);
-    const targets = new Map(previousCompile.value.targets);
+    const targetMap = new Map(previousCompile.value.targetMap);
     let same = true;
-    for (const [key, prior] of targets) {
+    for (const [key, prior] of targetMap) {
       const bound = targetResolver.bindTarget?.(prior.target, pending.scopeChain);
-      if (!bound || !jsonStructuralEquals(bound.point, prior.point)) {
+      if (!bound || !isJsonStructurallyEqual(bound.point, prior.point)) {
         same = false;
         break;
       }
-      targets.set(key, bound);
+      targetMap.set(key, bound);
     }
-    if (same) placed = { ...previousCompile.value, targets };
+    if (same) placed = { ...previousCompile.value, targetMap };
   }
   if (
     before != null &&
@@ -246,7 +247,7 @@ export const executeWeavePath = (
     (canRetain || placed !== undefined) &&
     referencesValid &&
     !observation?.diagnostics.length &&
-    comparePathResolutions(before, canon)
+    isPathResolutionEqual(before, canon)
   ) {
     restoreWeaveResources(runtime, previousCompile.resources);
     return {
@@ -275,7 +276,7 @@ export const executeWeavePath = (
     compilePath(
       canon,
       createPathCompileContext(observation.runtime, pending),
-      deferred ? { targets: new Map() } : selected?.prepared,
+      deferred ? { targetMap: new Map() } : selected?.prepared,
     ),
   );
   // 局部复用可能跳过原有读取，保留仍有效的依赖事实

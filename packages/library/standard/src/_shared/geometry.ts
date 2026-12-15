@@ -47,6 +47,16 @@ export const roundedRectPath = (
 export const roundedRectClip = (width: number, height: number, cornerRadius: number): IRClip => ({
   kind: 'path',
   params: {
-    commands: rectOutline([0, 0], [width, height], cornerRadius),
+    commands: rectOutline([0, 0], [width, height], cornerRadius).map(command =>
+      command.kind === 'arc'
+        ? {
+            kind: 'arc',
+            center: command.center,
+            radius: command.radius,
+            startAngle: command.startAngleDeg,
+            endAngle: command.endAngleDeg,
+          }
+        : command,
+    ),
   },
 });

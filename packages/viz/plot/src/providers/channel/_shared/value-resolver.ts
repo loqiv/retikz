@@ -1,6 +1,6 @@
 import { BlendMode, GraphicEffectsSchema } from '@retikz/core';
 import type { FieldModel, FieldMeasurementType } from '@retikz/data';
-import { resolveFieldPath } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelResolution } from '../../../contract';
@@ -80,7 +80,7 @@ export const createMarkValueResolver = <T>(
   return {
     field,
     fieldType,
-    resolver: row => options.parse(resolveFieldPath(row, field)),
+    resolver: row => options.parse(readFieldPath(row, field)),
   };
 };
 

@@ -33,7 +33,7 @@ Only two minimal contracts bridge the packages:
 
 Before layout, string shorthand and structured segments take two paths that converge in `lowerTexSegment()`:
 
-- **String shorthand (gated by `gatingOn`)**: `parseInlineSegments(raw, gatingOn)` scans `$...$` (inline) and `$$...$$` (display) only when the host has injected `lowerTex` (`gatingOn === true`). Without a lowerer, strings such as `$100` remain literal text. When enabled, `\$` unescapes to a literal dollar sign, an unclosed delimiter leaves the rest of the string as literal text with a warning, and empty delimiters emit no math segment.
+- **String shorthand (gated by `isInlineMathEnabled`)**: `parseInlineSegments(raw, isInlineMathEnabled)` scans `$...$` (inline) and `$$...$$` (display) only when the host has injected `lowerTex` (`isInlineMathEnabled === true`). Without a lowerer, strings such as `$100` remain literal text. When enabled, `\$` unescapes to a literal dollar sign, an unclosed delimiter leaves the rest of the string as literal text with a warning, and empty delimiters emit no math segment.
 - **Explicit `IRMathSegment`**: declares `{ tex, displayMode? }` directly in structured text and skips delimiter scanning. Because formula layout was explicitly requested, omitting `lowerTex` skips the segment and emits `TEX_LOWERER_MISSING` instead of falling back to plain text.
 
 Both inline and display segments then enter `lowerTexSegment()`, invoking synchronous `lowerTex(content, { fontSize })`.

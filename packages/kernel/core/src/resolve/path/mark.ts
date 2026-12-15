@@ -18,17 +18,17 @@ export const resolveMarkStyle = (
     scale: source.scale ?? 1,
     length: source.length ?? definition.defaultLength ?? ARROW_MARKER_DEFAULT_SIZE,
     width: source.width ?? definition.defaultWidth ?? ARROW_MARKER_DEFAULT_SIZE,
-    fill: resolvePaint(source.fill ?? (definition.hollow ? 'none' : source.color), context),
+    fill: resolvePaint(source.fill ?? (definition.isHollow ? 'none' : source.color), context),
     ...resolveGraphicOpacity(source.opacity),
     fillRule: source.fillRule,
     shadow: resolveDropShadow(source.shadow),
     blendMode: source.blendMode,
-    stroke: resolvePaint(source.stroke ?? (definition.hollow ? source.color : 'none'), context),
+    stroke: resolvePaint(source.stroke ?? (definition.isHollow ? source.color : 'none'), context),
     dashPattern: source.dashPattern,
     dashOffset: source.dashOffset,
     lineCap: source.lineCap,
     lineJoin: source.lineJoin,
-    strokeWidth: source.strokeWidth ?? (definition.hollow ? ARROW_MARKER_HOLLOW_DEFAULT_LINE_WIDTH : 1),
+    strokeWidth: source.strokeWidth ?? (definition.isHollow ? ARROW_MARKER_HOLLOW_DEFAULT_LINE_WIDTH : 1),
   };
   const baseSize = definition.baseSize ?? 10;
   const resolvedLength = mark.length * mark.scale;

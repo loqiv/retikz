@@ -83,7 +83,7 @@ describe('Path 全标的契约', () => {
             type: 'path',
             kind: 'service-probe',
             label: { text: 'host label' },
-            marks: [{ pos: 0.5, shape: 'missing-for-materialization' }],
+            marks: [{ position: 0.5, shape: 'missing-for-materialization' }],
             children: steps,
             style: { color: 'red', fill: 'blue', blendMode: 'multiply', dashPattern: [2, 1] },
           },

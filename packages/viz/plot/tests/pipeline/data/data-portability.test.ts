@@ -4,7 +4,7 @@ import {
   coerceValue,
   defineTransform,
   resolveDataRows,
-  resolveFieldPath,
+  readFieldPath,
   FieldMeasurementType,
   readSourceIndex,
   tagSourceIndex,
@@ -173,11 +173,11 @@ describe('resolveDataRows — ingest 归一化（contract）', () => {
   });
 
   it('嵌套逻辑路径强制', () => {
-    // 点路径逻辑名归一化写扁平 key，下游 resolveFieldPath exact-first 命中 coerced 值（不再读回原始嵌套字符串）
+    // 点路径逻辑名归一化写扁平 key，下游 readFieldPath exact-first 命中 coerced 值（不再读回原始嵌套字符串）
     const out = resolveDataRows([{ user: { age: '42' } }], new Map([['user.age', FieldMeasurementType.Continuous]]));
 
     expect(out[0]['user.age']).toBe(42);
-    expect(resolveFieldPath(out[0], 'user.age')).toBe(42);
+    expect(readFieldPath(out[0], 'user.age')).toBe(42);
   });
 
   it('保留源索引', () => {

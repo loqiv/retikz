@@ -1,7 +1,7 @@
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { isEmbeddableMarked, resolveInputEmbedAdapter } from '../../../src';
+import { isEmbeddableMarked, readInputEmbedAdapter } from '../../../src';
 
 const makeAdapter = (kind: string): InputEmbedAdapter => ({
   kind,
@@ -20,28 +20,28 @@ const markedComponent = (displayName: string, adapter?: InputEmbedAdapter) => {
   return fn;
 };
 
-describe('resolveInputEmbedAdapter', () => {
+describe('readInputEmbedAdapter', () => {
   it('标记组件返回静态 Vanilla InputEmbedAdapter', () => {
     const adapter = makeAdapter('demo.adapter');
     const fn = markedComponent('dn', adapter);
 
-    expect(resolveInputEmbedAdapter(fn)).toBe(adapter);
+    expect(readInputEmbedAdapter(fn)).toBe(adapter);
   });
 
   it('已标记但缺 inputEmbedAdapter → fail-loud throw（含组件名）', () => {
     const fn = markedComponent('MyChart', undefined);
 
-    expect(() => resolveInputEmbedAdapter(fn)).toThrow(/MyChart/);
+    expect(() => readInputEmbedAdapter(fn)).toThrow(/MyChart/);
   });
 
   it('未标记普通函数 → 返回 null', () => {
     const fn = () => null;
 
-    expect(resolveInputEmbedAdapter(fn)).toBeNull();
+    expect(readInputEmbedAdapter(fn)).toBeNull();
   });
 
   it('宿主元素 type→ 返回 null', () => {
-    expect(resolveInputEmbedAdapter('div')).toBeNull();
+    expect(readInputEmbedAdapter('div')).toBeNull();
   });
 });
 

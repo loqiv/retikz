@@ -2,8 +2,7 @@ import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import type { IRDataScalarValue } from '@retikz/data';
 import type { BoundsRect } from '@retikz/math';
 
-import type { PositionScale, TickSet } from '../../contract';
-import type { GuideContext, LoweredGuide, ProvenanceContext } from '../../contract';
+import type { GuideContext, LoweredGuide, PositionScale, ProvenanceContext, TickSet } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { defaultOriginAxisTickSideOf } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
@@ -17,7 +16,7 @@ import {
   AxisTickEndpointAffect,
 } from '../../schemas';
 import { DEFAULT_AXIS_LABEL_GAP, guideTextSourceProps } from '../../shared';
-import type { Segment, AxisLineToken, AxisTicksToken, TickShapePlacement } from './axis-shared';
+import type { Segment, AxisLineToken, AxisTicksToken } from './axis-shared';
 import {
   axisLineStyleOf,
   axisLineTokenOf,
@@ -28,6 +27,7 @@ import {
   shiftedAxisTitlePosition,
   axisTitleTextStyleOf,
   axisTickShapeNodesOf,
+  hasAxisTickShape,
   axisTickLabelStyleOf,
   axisTickLabelGapOf,
   axisTitleOf,
@@ -35,7 +35,7 @@ import {
   axisMinorGridTokenOf,
   axisGridStyleOf,
   gridCoordinateOf,
-  resolveAxisGridCoordinates,
+  calculateAxisGridCoordinates,
   filterOverlappingGridCoordinates,
   segmentsToPath,
   guideScopeProps,
@@ -68,12 +68,12 @@ const axisCrossingValueOf = (guide: IRPlotAxisGuide): AxisGuideValue | undefined
   return crossing === undefined ? undefined : (crossing.value ?? 0);
 };
 
-const axisGuideValuesEqual = (a: AxisGuideValue, b: AxisGuideValue): boolean =>
+const isAxisGuideValueEqual = (a: AxisGuideValue, b: AxisGuideValue): boolean =>
   typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-6 : String(a) === String(b);
 
 const isCrossingTickValue = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean => {
   const crossingValue = axisCrossingValueOf(guide);
-  return crossingValue !== undefined && axisGuideValuesEqual(crossingValue, value);
+  return crossingValue !== undefined && isAxisGuideValueEqual(crossingValue, value);
 };
 
 const shouldHideCrossingTickMark = (guide: IRPlotAxisGuide, value: AxisGuideValue): boolean =>
@@ -208,19 +208,22 @@ const axisPlacementOffsetOf = (guide: IRPlotAxisGuide): number =>
 /** y 轴标题默认旋转：让文字局部顶部朝向轴线 */
 const cartesianYAxisTitleRotateOf = (side: CartesianAxisSide): number => (side === AxisCardinalSide.Right ? -90 : 90);
 
+type LowerCartesianGridInput = Readonly<{
+  guide: IRPlotAxisGuide;
+  plotArea: BoundsRect;
+  isX: boolean;
+  project: PositionScale;
+  ticks: TickSet;
+  context?: ProvenanceContext;
+}>;
+
 /** 由轴投影与最终绘图区生成网格，与标签和标题的布局无关 */
-const lowerCartesianGrid = (
-  guide: IRPlotAxisGuide,
-  plotArea: BoundsRect,
-  isX: boolean,
-  project: PositionScale,
-  ticks: TickSet,
-  context?: ProvenanceContext,
-): IRScope | null => {
+export const lowerCartesianGrid = (input: LowerCartesianGridInput): IRScope | null => {
+  const { guide, plotArea, isX, project, ticks, context } = input;
   if (!guide.grid) return null;
   const grid = axisGridTokenOf(guide);
   const majorBandPosition = grid?.bandPosition;
-  const majorCoordinates = resolveAxisGridCoordinates(project, ticks, grid, value =>
+  const majorCoordinates = calculateAxisGridCoordinates(project, ticks, grid, value =>
     gridCoordinateOf(project, value, majorBandPosition),
   );
   const segmentAt = (position: number): Segment =>
@@ -242,7 +245,7 @@ const lowerCartesianGrid = (
     minorGrid === undefined
       ? null
       : filterOverlappingGridCoordinates(
-          resolveAxisGridCoordinates(project, ticks, minorGrid, value =>
+          calculateAxisGridCoordinates(project, ticks, minorGrid, value =>
             gridCoordinateOf(project, value, minorBandPosition),
           ),
           majorCoordinates,
@@ -334,36 +337,24 @@ export const lowerCartesianGuide = (
     ? [axisLine[0][0], axisLine[1][0]]
     : [axisLine[0][1], axisLine[1][1]];
 
-  const tickEntries = ticks.values.map((value, index) => ({
-    value,
-    label: ticks.labels[index],
-    projected: project.coordinate(value),
-  }));
-  const visibleTickMarkEntries = tickEntries.filter(entry => {
-    if (shouldHideCrossingTickMark(guide, entry.value)) return false;
-    return !shouldHideEndpointTickMark(guide, entry.projected, axisRange, tickLength);
-  });
-  const tickSegments: Array<Segment> = visibleTickMarkEntries.map(entry => {
-    const p = entry.projected;
-    return isX
-      ? [
-          [p, axisY],
-          [p, axisY + tickDirection * tickLength],
-        ]
-      : [
-          [axisX, p],
-          [axisX + tickDirection * tickLength, p],
-        ];
-  });
-  const tickShapePlacements: Array<TickShapePlacement> = visibleTickMarkEntries.map(entry => {
-    const p = entry.projected;
-    return isX
-      ? { point: [p, axisY], normal: [0, tickDirection], tangent: [1, 0] }
-      : { point: [axisX, p], normal: [tickDirection, 0], tangent: [0, -1] };
-  });
-
   const axisLineStyle = axisLineStyleOf(guide);
   const tickLineStyle = axisTickLineStyleOf(guide);
+  const shapeTickEnabled = hasAxisTickShape(guide);
+  const needTickEntries = tickLineStyle !== false || shapeTickEnabled || showLabels;
+  const tickEntries = needTickEntries
+    ? ticks.values.map((value, index) => ({
+        value,
+        label: ticks.labels[index],
+        projected: project.coordinate(value),
+      }))
+    : [];
+  const visibleTickMarkEntries =
+    tickLineStyle !== false || shapeTickEnabled
+      ? tickEntries.filter(entry => {
+          if (shouldHideCrossingTickMark(guide, entry.value)) return false;
+          return !shouldHideEndpointTickMark(guide, entry.projected, axisRange, tickLength);
+        })
+      : [];
   const axisLinePath =
     axisLineStyle === false
       ? null
@@ -372,8 +363,35 @@ export const lowerCartesianGuide = (
           const arrow = axisLineArrowsOf(guide);
           return path !== null && arrow !== undefined ? { ...path, arrow } : path;
         })();
-  const tickPath = tickLineStyle === false ? null : segmentsToPath(tickSegments, tickLineStyle);
-  const tickShapeNodes = axisTickShapeNodesOf(guide, tickShapePlacements);
+  const tickPath =
+    tickLineStyle === false
+      ? null
+      : segmentsToPath(
+          visibleTickMarkEntries.map(entry => {
+            const p = entry.projected;
+            return isX
+              ? [
+                  [p, axisY],
+                  [p, axisY + tickDirection * tickLength],
+                ]
+              : [
+                  [axisX, p],
+                  [axisX + tickDirection * tickLength, p],
+                ];
+          }),
+          tickLineStyle,
+        );
+  const tickShapeNodes = shapeTickEnabled
+    ? axisTickShapeNodesOf(
+        guide,
+        visibleTickMarkEntries.map(entry => {
+          const p = entry.projected;
+          return isX
+            ? { point: [p, axisY], normal: [0, tickDirection], tangent: [1, 0] }
+            : { point: [axisX, p], normal: [tickDirection, 0], tangent: [0, -1] };
+        }),
+      )
+    : [];
 
   const labels: Array<IRNode> = showLabels
     ? (() => {
@@ -505,6 +523,6 @@ export const lowerCartesianGuide = (
         }))()
       : null;
 
-  const gridLayer = lowerCartesianGrid(guide, plotArea, isX, project, ticks, context);
+  const gridLayer = lowerCartesianGrid({ guide, plotArea, isX, project, ticks, context });
   return { gridLayer, axisLayer };
 };

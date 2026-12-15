@@ -3,6 +3,7 @@ import type {
   CompiledPath,
   PathCompileContext,
   PathResolution,
+  PathResolveContext,
   IRPathBase,
   IRTarget,
   InputPathCompilation,
@@ -18,13 +19,18 @@ import { createExecutionInvariantError } from '../../runtime';
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
 import type {
-  ChildCompileSite,
+  ChildCompileContext,
   CompositeElementDispatcher,
   TreeExecutionHost,
   TreeOutputState,
   InternalScenePrimitive,
 } from '../_shared';
-import { PATH_PLACEHOLDER, applyPrimitiveParticipation, createTreePositionContext } from '../_shared';
+import {
+  PATH_PLACEHOLDER,
+  applyPrimitiveParticipation,
+  createTreePositionContext,
+  recordPrimitiveZIndex,
+} from '../_shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 
 /** 等待命名引用完成注册后再 emit 的 path 任务 */
@@ -36,7 +42,9 @@ export type PendingPathEmission = InputPathCompilation & {
   /** path allocation 几何贡献 */
   allocations: Array<LayoutBoundsContribution>;
   /** 延续入队时的占位跳过标记，路径完成后不单独参与父布局占位汇总 */
-  skipAllocation?: boolean;
+  shouldSkipAllocation?: boolean;
+  /** 延续入队时的边界跳过标记，路径完成后不向视觉边界汇总 */
+  skipBounds?: boolean;
   paintOnly?: SubtreeCompileRuntime['context']['paintOnly'];
   pointerEvents?: 'none';
   /** path 在所属图元数组中的原位回填槽 */
@@ -55,7 +63,7 @@ export const queuePathChild = (
   { runtime, output }: TreeExecutionHost,
   ir: IRPathBase,
   frame: SubtreeCompileRuntime,
-  site: ChildCompileSite,
+  site: ChildCompileContext,
 ): void => {
   const { index, occurrence, semanticOwner } = site;
   const {
@@ -76,7 +84,8 @@ export const queuePathChild = (
     scopeChain: transformChains,
     bounds,
     allocations,
-    ...(layout?.skipAllocation === undefined ? {} : { skipAllocation: layout.skipAllocation }),
+    ...(layout?.shouldSkipAllocation === undefined ? {} : { shouldSkipAllocation: layout.shouldSkipAllocation }),
+    ...(frame.context.skipBounds === undefined ? {} : { skipBounds: frame.context.skipBounds }),
     paintOnly: frame.context.paintOnly || ir.paintOnly,
     pointerEvents: ir.pointerEvents ?? frame.context.pointerEvents,
     placeholderSlot: { primitives, placeholder },
@@ -100,10 +109,10 @@ export const canDrawLiteralPath = (canon: PathResolution, chain: ReadonlyArray<T
   return (
     chain.length === 0 &&
     canon.stroke !== undefined &&
-    !canon.canon.arrow &&
-    !canon.canon.marks?.length &&
-    !canon.canon.label?.length &&
-    !!canon.canon.children?.every(step =>
+    !canon.canonicalPath.arrow &&
+    !canon.canonicalPath.marks?.length &&
+    !canon.canonicalPath.label?.length &&
+    !!canon.canonicalPath.children?.every(step =>
       step.kind === 'line' || step.kind === 'move'
         ? (!('label' in step) || step.label === undefined) && literal(step.to)
         : step.kind === 'smooth' && step.label === undefined && step.points.every(literal),
@@ -115,10 +124,10 @@ export const canDrawLiteralPath = (canon: PathResolution, chain: ReadonlyArray<T
 export const createPathResolveContext = (
   runtime: CompileRuntime,
   pending: Pick<InputPathCompilation, 'irPath' | 'scopeDefaults' | 'theme'>,
-): Parameters<typeof resolvePath>[1] => ({
+): PathResolveContext => ({
   ...runtime.context.registries,
   ...runtime.context.layout,
-  gatingOn: runtime.context.host.lowerTex !== undefined,
+  isInlineMathEnabled: runtime.context.host.lowerTex !== undefined,
   warn: (code, message) => runtime.state.workspace.diagnosticCollector.collect({ code, message, path: pending.irPath }),
   scopeDefaults: pending.scopeDefaults,
   mode: pending.theme.mode,
@@ -154,7 +163,7 @@ export const createPathCompileContext = (
       clips: runtime.state.workspace.clipRegistry.getResources(),
     }),
     onWarn: runtime.state.workspace.diagnosticCollector.collect,
-    resolveTransform: chain => runtime.state.execution.scopeTransformComposer.resolve(chain),
+    resolveTransform: chain => runtime.state.execution.scopeTransformComposer.compose(chain),
   };
 };
 
@@ -167,7 +176,7 @@ const compilePendingPath = (runtime: CompileRuntime, pending: PendingPathEmissio
     return compilePath(
       canon,
       createPathCompileContext(runtime, pending),
-      canDrawLiteralPath(canon, pending.scopeChain) ? { targets: new Map() } : undefined,
+      canDrawLiteralPath(canon, pending.scopeChain) ? { targetMap: new Map() } : undefined,
     );
   } finally {
     namespace.setPhase('registering');
@@ -209,18 +218,22 @@ export const assemblePaths = (
 
     const { zIndex } = pendingPath.path;
     if (zIndex !== undefined) {
-      for (const prim of primitives) output.zIndexMap.set(prim, zIndex);
+      for (const prim of primitives) recordPrimitiveZIndex(output, prim, zIndex);
     }
     if (result !== null && !pendingPath.paintOnly) {
-      // ⚡两种内部边界汇总只读同一份已物化点集
-      pendingPath.bounds.push({
-        boundsPoints: result.boundsPoints,
-        shadow: compiled.style.shadow,
-      });
-      pendingPath.allocations.push({
-        boundsPoints: result.boundsPoints,
-        skipAllocation: pendingPath.skipAllocation,
-      });
+      // ⚡两种内部边界汇总只读同一份已物化点集，并在关闭收集时直接跳过
+      if (pendingPath.skipBounds !== true) {
+        pendingPath.bounds.push({
+          boundsPoints: result.boundsPoints,
+          shadow: compiled.style.shadow,
+        });
+      }
+      if (pendingPath.shouldSkipAllocation !== true) {
+        pendingPath.allocations.push({
+          boundsPoints: result.boundsPoints,
+          shouldSkipAllocation: pendingPath.shouldSkipAllocation,
+        });
+      }
     }
   }
   for (const [sink, replacements] of replacementsBySink) {

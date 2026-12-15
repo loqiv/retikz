@@ -3,7 +3,7 @@ import type { JsonObject } from '@retikz/foundation';
 
 import type { GraphThemeResolution, RelationPredicateDefinition } from '../../contract';
 import { RetikzGraphError, RetikzGraphErrorCode } from '../../errors';
-import { requiredDefinition } from '../../providers/definition';
+import { requireDefinition } from '../../providers';
 import type {
   IRGraphRelation,
   IRGraphRelationDefaults,
@@ -57,11 +57,11 @@ const resolvePredicate = (
  * @throws {RetikzGraphError} 角色、子类型或谓词未注册时抛出 `GRAPH_PROVIDER_DEFINITION_NOT_REGISTERED`；子类型归属不符、谓词范围不匹配、方向越界或谓词参数校验失败时抛出 `GRAPH_RESOLVE_INVALID`
  */
 export const resolveRelation = (source: IRGraphRelation, context: RelationResolveContext): CanonicalRelation => {
-  const roleDefinition = requiredDefinition(context.relationRoles, source.role, `Relation '${source.id}' role`);
+  const roleDefinition = requireDefinition(context.relationRoles, source.role, `Relation '${source.id}' role`);
   const kindDefinition =
     source.kind === undefined
       ? undefined
-      : requiredDefinition(context.relationKinds, source.kind, `Relation '${source.id}' kind`);
+      : requireDefinition(context.relationKinds, source.kind, `Relation '${source.id}' kind`);
   if (kindDefinition !== undefined && kindDefinition.role !== source.role) {
     throw new RetikzGraphError({
       code: RetikzGraphErrorCode.ResolveInvalid,
@@ -73,7 +73,7 @@ export const resolveRelation = (source: IRGraphRelation, context: RelationResolv
   const predicateDefinition =
     source.predicate === undefined
       ? undefined
-      : requiredDefinition(context.relationPredicates, source.predicate.name, `Relation '${source.id}' predicate`);
+      : requireDefinition(context.relationPredicates, source.predicate.name, `Relation '${source.id}' predicate`);
   if (predicateDefinition !== undefined) {
     const kindAllowed =
       predicateDefinition.kinds === undefined ||
@@ -89,12 +89,12 @@ export const resolveRelation = (source: IRGraphRelation, context: RelationResolv
   }
 
   const allowedDirections = kindDefinition?.allowedDirections ?? roleDefinition.allowedDirections;
-  const effectiveDirection = source.direction ?? kindDefinition?.defaultDirection ?? roleDefinition.defaultDirection;
-  if (!allowedDirections.includes(effectiveDirection)) {
+  const direction = source.direction ?? kindDefinition?.defaultDirection ?? roleDefinition.defaultDirection;
+  if (!allowedDirections.includes(direction)) {
     throw new RetikzGraphError({
       code: RetikzGraphErrorCode.ResolveInvalid,
-      message: `Relation '${source.id}' direction '${effectiveDirection}' is not allowed by its role and kind.`,
-      details: { capability: 'relation-direction', key: effectiveDirection, nodeId: source.id },
+      message: `Relation '${source.id}' direction '${direction}' is not allowed by its role and kind.`,
+      details: { capability: 'relation-direction', key: direction, nodeId: source.id },
     });
   }
 
@@ -103,7 +103,7 @@ export const resolveRelation = (source: IRGraphRelation, context: RelationResolv
     roleDefinition,
     kindDefinition,
     ...(predicateDefinition === undefined ? {} : { predicate: resolvePredicate(source, predicateDefinition) }),
-    effectiveDirection,
+    direction,
   };
 };
 
@@ -157,7 +157,7 @@ const relationSubject = (relation: CanonicalRelation) => ({
   ...(relation.predicate === undefined
     ? {}
     : { predicate: { name: relation.predicate.definition.name, params: relation.predicate.params } }),
-  direction: relation.effectiveDirection,
+  direction: relation.direction,
 });
 
 const selectorContextOf = (context: RelationResolveContext) => ({
@@ -194,16 +194,16 @@ const relationStructure = (
   context: RelationStructureResolveContext,
   graphTheme: GraphThemeResolution,
 ): MergedRelationStructure => {
-  const roleStructure = relation.roleDefinition.directions[relation.effectiveDirection];
+  const roleStructure = relation.roleDefinition.directions[relation.direction];
   if (roleStructure === undefined) {
     throw new RetikzGraphError({
       code: RetikzGraphErrorCode.ResolveInvalid,
-      message: `Relation '${relation.source.id}' role has no structure for direction '${relation.effectiveDirection}'.`,
-      details: { capability: 'relation-role-structure', key: relation.effectiveDirection, nodeId: relation.source.id },
+      message: `Relation '${relation.source.id}' role has no structure for direction '${relation.direction}'.`,
+      details: { capability: 'relation-role-structure', key: relation.direction, nodeId: relation.source.id },
     });
   }
 
-  const kindStructure = relation.kindDefinition?.directions?.[relation.effectiveDirection];
+  const kindStructure = relation.kindDefinition?.directions?.[relation.direction];
 
   return applyStructure(
     applyStructure(applyStructure(roleStructure, kindStructure), resolvePredicateStructure(relation)),
@@ -214,65 +214,74 @@ const relationStructure = (
 const mergeRelationAppearance = (
   current: MergedRelationAppearance | undefined,
   override: IRGraphRelationDefaults | undefined,
-): MergedRelationAppearance =>
-  mergeGraphDefaults(
-    current === undefined ? undefined : { relation: current },
-    override === undefined ? undefined : { relation: override },
-  )?.relation ?? {};
-
-const relationRuleAppearance = (rule: IRGraphRelationRule): IRGraphRelationDefaults => ({
-  ...(rule.style === undefined ? {} : { style: rule.style }),
-  ...(rule.sourceMarker === undefined ? {} : { sourceMarker: rule.sourceMarker }),
-  ...(rule.targetMarker === undefined ? {} : { targetMarker: rule.targetMarker }),
-  ...(rule.labelTextForeground === undefined ? {} : { labelTextForeground: rule.labelTextForeground }),
-  ...(rule.labelFont === undefined ? {} : { labelFont: rule.labelFont }),
-  ...(rule.labelOpacity === undefined ? {} : { labelOpacity: rule.labelOpacity }),
-});
-
-const resolveRelationAuthorAppearance = (
-  relation: CanonicalRelation,
-  context: RelationGraphLayerResolveContext,
 ): MergedRelationAppearance => {
-  const selectorContext = selectorContextOf(context);
-  const subject = relationSubject(relation);
-  let appearance: MergedRelationAppearance = {};
-
-  for (const layer of context.layers) {
-    appearance = mergeRelationAppearance(appearance, layer.defaults?.relation);
-
-    for (const rule of layer.rules ?? []) {
-      if (rule.type !== 'relation') continue;
-
-      assertGraphThemeSelector(rule.selector, selectorContext);
-      if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
-        appearance = mergeRelationAppearance(appearance, relationRuleAppearance(rule));
-      }
-    }
-  }
-
-  return appearance;
+  if (override === undefined) return current ?? {};
+  return (
+    mergeGraphDefaults(current === undefined ? undefined : { relation: current }, { relation: override })?.relation ??
+    {}
+  );
 };
 
-const resolveRelationAuthorStructure = (
+const relationRuleAppearance = (rule: IRGraphRelationRule): IRGraphRelationDefaults | undefined => {
+  if (
+    rule.style === undefined &&
+    rule.sourceMarker === undefined &&
+    rule.targetMarker === undefined &&
+    rule.labelTextForeground === undefined &&
+    rule.labelFont === undefined &&
+    rule.labelOpacity === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    ...(rule.style === undefined ? {} : { style: rule.style }),
+    ...(rule.sourceMarker === undefined ? {} : { sourceMarker: rule.sourceMarker }),
+    ...(rule.targetMarker === undefined ? {} : { targetMarker: rule.targetMarker }),
+    ...(rule.labelTextForeground === undefined ? {} : { labelTextForeground: rule.labelTextForeground }),
+    ...(rule.labelFont === undefined ? {} : { labelFont: rule.labelFont }),
+    ...(rule.labelOpacity === undefined ? {} : { labelOpacity: rule.labelOpacity }),
+  };
+};
+
+const resolveRelationAuthorProjection = (
   relation: CanonicalRelation,
   context: RelationGraphLayerResolveContext,
-): IRGraphRelationRuleStructure | undefined => {
-  const selectorContext = selectorContextOf(context);
-  const subject = relationSubject(relation);
+): Readonly<{
+  appearance: MergedRelationAppearance;
+  structure: IRGraphRelationRuleStructure | undefined;
+}> => {
+  let selectorContext: ReturnType<typeof selectorContextOf> | undefined;
+  let subject: ReturnType<typeof relationSubject> | undefined;
+  let appearance: MergedRelationAppearance | undefined;
   let structure: IRGraphRelationRuleStructure | undefined;
 
   for (const layer of context.layers) {
-    for (const rule of layer.rules ?? []) {
+    if (layer.defaults?.relation !== undefined) {
+      appearance = mergeRelationAppearance(appearance, layer.defaults.relation);
+    }
+
+    const rules = layer.rules;
+    if (rules === undefined || rules.length === 0) continue;
+
+    for (const rule of rules) {
       if (rule.type !== 'relation') continue;
 
+      selectorContext ??= selectorContextOf(context);
       assertGraphThemeSelector(rule.selector, selectorContext);
-      if (doesGraphSubjectMatchThemeSelector(rule.selector, subject) && rule.structure !== undefined) {
-        structure = rule.structure;
+      subject ??= relationSubject(relation);
+      if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
+        const ruleAppearance = relationRuleAppearance(rule);
+        if (ruleAppearance !== undefined) {
+          appearance = mergeRelationAppearance(appearance, ruleAppearance);
+        }
+        if (rule.structure !== undefined) {
+          structure = rule.structure;
+        }
       }
     }
   }
 
-  return structure;
+  return { appearance: appearance ?? {}, structure };
 };
 
 const relationSourceAppearanceOf = (source: IRGraphRelation): IRGraphRelationDefaults => {
@@ -313,8 +322,11 @@ export const projectRelationGraphLayers = (
   relation: CanonicalRelation,
   context: RelationGraphLayerResolveContext,
 ): IRGraphRelation => {
-  const authorAppearance = resolveRelationAuthorAppearance(relation, context);
-  const authorStructure = resolveRelationAuthorStructure(relation, context);
+  if (context.layers.length === 0) return relation.source;
+  const { appearance: authorAppearance, structure: authorStructure } = resolveRelationAuthorProjection(
+    relation,
+    context,
+  );
   if (Object.keys(authorAppearance).length === 0 && authorStructure === undefined) return relation.source;
 
   const projected = mergeRelationAppearance(authorAppearance, relationSourceAppearanceOf(relation.source));
@@ -349,25 +361,51 @@ const resolveRelationStroke = (
   return { ...appearance, style: { ...appearance.style, stroke: color } };
 };
 
+/** 在单次规则遍历中同步提取关系主题结构与外观覆盖 */
+const resolveRelationThemeOverrides = (
+  relation: CanonicalRelation,
+  context: RelationAppearanceResolveContext,
+  graphTheme: GraphThemeResolution,
+  includeStructure: boolean,
+  includeAppearance: boolean,
+): Readonly<{
+  structure: IRGraphRelationRuleStructure | undefined;
+  appearance: MergedRelationAppearance;
+}> => {
+  let selectorContext: ReturnType<typeof selectorContextOf> | undefined;
+  let subject: ReturnType<typeof relationSubject> | undefined;
+  let structure: IRGraphRelationRuleStructure | undefined;
+  let appearance: MergedRelationAppearance = includeAppearance ? (graphTheme.defaults.relation ?? {}) : {};
+
+  for (const rule of graphTheme.rules) {
+    if (rule.type !== 'relation') continue;
+
+    selectorContext ??= selectorContextOf(context);
+    assertGraphThemeSelector(rule.selector, selectorContext);
+    subject ??= relationSubject(relation);
+    if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
+      if (includeStructure && rule.structure !== undefined) {
+        structure = rule.structure;
+      }
+      if (includeAppearance) {
+        const ruleAppearance = relationRuleAppearance(rule);
+        if (ruleAppearance !== undefined) {
+          appearance = mergeRelationAppearance(appearance, ruleAppearance);
+        }
+      }
+    }
+  }
+
+  return { structure, appearance };
+};
+
 /** 按当前主题规则与关系自身显式覆盖计算最终有效外观 */
 const relationAppearance = (
   relation: CanonicalRelation,
   context: RelationAppearanceResolveContext,
   graphTheme: GraphThemeResolution,
 ): MergedRelationAppearance => {
-  const selectorContext = selectorContextOf(context);
-  const subject = relationSubject(relation);
-  let appearance: MergedRelationAppearance = graphTheme.defaults.relation ?? {};
-
-  for (const rule of graphTheme.rules) {
-    if (rule.type !== 'relation') continue;
-
-    assertGraphThemeSelector(rule.selector, selectorContext);
-    if (doesGraphSubjectMatchThemeSelector(rule.selector, subject)) {
-      appearance = mergeRelationAppearance(appearance, relationRuleAppearance(rule));
-    }
-  }
-
+  const { appearance } = resolveRelationThemeOverrides(relation, context, graphTheme, false, true);
   const sourceAppearance = relationSourceAppearanceOf(relation.source);
 
   return resolveRelationStroke(mergeRelationAppearance(appearance, sourceAppearance), sourceAppearance);
@@ -394,7 +432,7 @@ export const resolveRelationAppearance = (relation: CanonicalRelation, context: 
   relationAppearance(relation, context, resolveGraphTheme(context.theme, context.graphThemeDefinitions));
 
 /**
- * 在单次主题解析中同时计算关系绘制所需的完整结构与有效外观
+ * 在单次主题解析与规则遍历中同时计算关系绘制所需的完整结构与有效外观
  * @param relation 已解析的规范关系
  * @param context 包含当前主题、主题定义与语义注册表的上下文
  * @returns 包含 `structure` 与 `appearance` 的绘制配置对象
@@ -402,8 +440,31 @@ export const resolveRelationAppearance = (relation: CanonicalRelation, context: 
  */
 export const resolveRelationDrawing = (relation: CanonicalRelation, context: RelationAppearanceResolveContext) => {
   const theme = resolveGraphTheme(context.theme, context.graphThemeDefinitions);
+  const roleStructure = relation.roleDefinition.directions[relation.direction];
+  if (roleStructure === undefined) {
+    throw new RetikzGraphError({
+      code: RetikzGraphErrorCode.ResolveInvalid,
+      message: `Relation '${relation.source.id}' role has no structure for direction '${relation.direction}'.`,
+      details: { capability: 'relation-role-structure', key: relation.direction, nodeId: relation.source.id },
+    });
+  }
+
+  const kindStructure = relation.kindDefinition?.directions?.[relation.direction];
+  const predicateStructure = resolvePredicateStructure(relation);
+  const { structure: themeStructure, appearance: themeAppearance } = resolveRelationThemeOverrides(
+    relation,
+    context,
+    theme,
+    true,
+    true,
+  );
+  const sourceAppearance = relationSourceAppearanceOf(relation.source);
+
   return {
-    structure: relationStructure(relation, context, theme),
-    appearance: relationAppearance(relation, context, theme),
+    structure: applyStructure(
+      applyStructure(applyStructure(roleStructure, kindStructure), predicateStructure),
+      themeStructure,
+    ),
+    appearance: resolveRelationStroke(mergeRelationAppearance(themeAppearance, sourceAppearance), sourceAppearance),
   };
 };

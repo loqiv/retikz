@@ -72,7 +72,7 @@ export const cloneLayoutProposal = (
 };
 
 /** 按真实单轴 allocation 贡献解析提案槽位 */
-export const resolveLayoutAxisSlotSize = (actual: number, axis: LayoutAxisProposal): number => {
+export const calculateLayoutAxisSlotSize = (actual: number, axis: LayoutAxisProposal): number => {
   if (axis.kind === LayoutAxisProposalKind.Exact) return axis.value;
   if (axis.kind === LayoutAxisProposalKind.Range) {
     const upperBounded = axis.max === undefined ? actual : Math.min(axis.max, actual);
@@ -83,11 +83,11 @@ export const resolveLayoutAxisSlotSize = (actual: number, axis: LayoutAxisPropos
 };
 
 /** 按真实 allocation contribution 与 proposal 解析无原点 slot */
-export const resolveLayoutSlotSize = (
+export const calculateLayoutSlotSize = (
   allocationBounds: Readonly<BoundsRect>,
   proposal: LayoutProposal,
 ): Readonly<{ width: number; height: number }> =>
   Object.freeze({
-    width: resolveLayoutAxisSlotSize(allocationBounds.width, proposal.x),
-    height: resolveLayoutAxisSlotSize(allocationBounds.height, proposal.y),
+    width: calculateLayoutAxisSlotSize(allocationBounds.width, proposal.x),
+    height: calculateLayoutAxisSlotSize(allocationBounds.height, proposal.y),
   });

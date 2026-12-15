@@ -1,11 +1,20 @@
 import { createCompositeContextKey, createContractViolationError } from '@retikz/core';
 import type { CompositeCompileContext, CompositeContextKey, CompositeBoundChild } from '@retikz/core';
+import type { PropertyPath } from '@retikz/foundation';
 
-import type { LayoutGuideInput, LayoutGuides } from './contract';
+import type { InputLayoutGuides, LayoutGuides } from './contract';
 
 /** 用于在子树范围内向后代布局容器传递辅助线绘制函数的复合组件上下文键 */
 export const layoutGuideKey: CompositeContextKey<LayoutGuides> =
   createCompositeContextKey<LayoutGuides>('layout/guides');
+
+/** 已解析的当前布局容器可视辅助线绘制器与配色索引 */
+export type MergedLayoutGuides = Readonly<{
+  /** 生效的辅助线绘制函数 */
+  draw: LayoutGuides;
+  /** 生效的分类配色索引 */
+  colorIndex: number;
+}>;
 
 /**
  * 读取并校验当前布局容器实例上的运行时辅助框输入配置
@@ -16,7 +25,7 @@ export const layoutGuideKey: CompositeContextKey<LayoutGuides> =
 export const localLayoutGuides = (context: CompositeCompileContext) => {
   const raw = context.runtimeInput;
   const input =
-    typeof raw === 'object' && raw !== null ? (raw as { guides?: LayoutGuideInput; colorIndex?: number }) : undefined;
+    typeof raw === 'object' && raw !== null ? (raw as { guides?: InputLayoutGuides; colorIndex?: number }) : undefined;
   const guides: unknown = input?.guides;
   if (
     guides !== undefined &&
@@ -33,38 +42,28 @@ export const localLayoutGuides = (context: CompositeCompileContext) => {
 };
 
 /**
- * 绑定布局容器指定索引处的直属子项，并在子树模式开启时向下透传辅助线绘制函数
- * @description 在测量前完成上下文绑定，确保试测、正式布局与重放阶段使用一致的辅助线画法
+ * 解析当前布局容器生效的可视辅助线绘制配置
+ * @description 优先使用当前容器显式配置的 `guides`，缺省时回退到通过子树上下文继承的绘制函数；非法运行时输入仍立即抛出契约违例错误
  * @param context 当前复合组件的编译上下文
- * @param index 子项在容器 `children` 列表中的零基索引
- * @returns 已绑定源路径及可选辅助线上下文的子项句柄
- * @throws 当当前容器的运行时 `guides` 配置不合法时抛出契约违例错误
+ * @returns 生效的辅助线绘制器与配色索引；未启用辅助线时返回 `undefined`
+ * @throws 当 `guides` 运行时输入不合法时抛出契约违例错误
  */
-export const selectLayoutChild = (context: CompositeCompileContext, index: number): CompositeBoundChild => {
-  const child = context.selectSourceChild(['children', index, 'child']);
-  const guides = localLayoutGuides(context)?.guides;
-  return typeof guides === 'object' && guides.scope === 'subtree'
-    ? context.provideContext(child, layoutGuideKey, guides.draw)
-    : child;
+export const resolveLayoutGuides = (context: CompositeCompileContext): MergedLayoutGuides | undefined => {
+  const input = localLayoutGuides(context);
+  const local = input?.guides;
+  const draw = typeof local === 'function' ? local : (local?.draw ?? context.readContext(layoutGuideKey));
+  return draw === undefined ? undefined : { draw, colorIndex: input?.colorIndex ?? 0 };
 };
 
 /**
- * 绑定轨道流布局指定条目与槽位处的非空子项，并在子树模式开启时向下透传辅助线绘制函数
+ * 按源数据属性路径绑定布局容器子项，并在子树模式开启时向下透传辅助线绘制函数
+ * @description 在测量前完成上下文绑定，确保试测、正式布局与重放阶段使用一致的辅助线画法
  * @param context 当前复合组件的编译上下文
- * @param itemIndex 条目在容器 `children` 列表中的零基索引
- * @param slotIndex 槽位在条目 `slots` 列表中的零基索引
- * @param wrapped 槽位在源 IR 中是否为带 `child` 字段的包装对象
+ * @param path 相对当前布局容器源数据的子项属性路径
  * @returns 已绑定源路径及可选辅助线上下文的子项句柄
+ * @throws 当当前容器的运行时 `guides` 配置不合法时抛出契约违例错误
  */
-export const selectTrackLayoutSlotChild = (
-  context: CompositeCompileContext,
-  itemIndex: number,
-  slotIndex: number,
-  wrapped: boolean,
-): CompositeBoundChild => {
-  const path = wrapped
-    ? ['children', itemIndex, 'slots', slotIndex, 'child']
-    : ['children', itemIndex, 'slots', slotIndex];
+export const selectLayoutChild = (context: CompositeCompileContext, path: PropertyPath): CompositeBoundChild => {
   const child = context.selectSourceChild(path);
   const guides = localLayoutGuides(context)?.guides;
   return typeof guides === 'object' && guides.scope === 'subtree'

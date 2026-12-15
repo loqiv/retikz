@@ -7,7 +7,7 @@ import {
   DetailTableSchema,
   ManualTableSchema,
   TABLE_NAMESPACE,
-  TableComposite,
+  TableType,
   TableSchema,
 } from '../../src';
 
@@ -125,7 +125,7 @@ describe('Table 根规范 schema', () => {
   it('使用匹配的字面量键扩展 Core 复合契约', () => {
     const definition = defineComposite({
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       schema: TableSchema,
       compile: () => ({ children: [{ type: 'scope', children: [] }] }),
     });

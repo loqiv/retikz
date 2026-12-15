@@ -21,6 +21,8 @@ type AdaptorModule = { liteAdaptor: () => LiteAdaptor };
 
 type HandlerModule = { RegisterHTMLHandler: (adaptor: LiteAdaptor) => void };
 
+let sharedLiteAdaptor: LiteAdaptor | undefined;
+
 /**
  * 基于可选依赖 `mathjax-full` 创建同步 TeX 转 SVG 引擎
  * @description 异步加载并配置 `mathjax-full`，返回可供 `createLowerTex` 反复同步调用的引擎；仅负责将 TeX 转为 SVG，不含路径展开或结果缓存
@@ -67,8 +69,8 @@ export const createMathJaxEngine = async (options?: MathJaxEngineOptions): Promi
       import('mathjax-full/js/output/svg.js') as Promise<SvgModule>,
       import('mathjax-full/js/adaptors/liteAdaptor.js') as Promise<AdaptorModule>,
       import('mathjax-full/js/handlers/html.js') as unknown as Promise<HandlerModule>,
+      loadMathJaxConfigurations(extensions),
     ]);
-    await loadMathJaxConfigurations(extensions);
     modules = { mathJaxModule, tex, svg, adaptorModule, handlerModule };
   } catch (error) {
     throw new RetikzTexError(
@@ -78,8 +80,12 @@ export const createMathJaxEngine = async (options?: MathJaxEngineOptions): Promi
     );
   }
 
-  const adaptor = modules.adaptorModule.liteAdaptor();
-  modules.handlerModule.RegisterHTMLHandler(adaptor);
+  let adaptor = sharedLiteAdaptor;
+  if (adaptor === undefined) {
+    adaptor = modules.adaptorModule.liteAdaptor();
+    modules.handlerModule.RegisterHTMLHandler(adaptor);
+    sharedLiteAdaptor = adaptor;
+  }
   const texInput = new modules.tex.TeX({ packages: getMathJaxPackages(extensions) });
   const svgOutput = new modules.svg.SVG({ fontCache: 'none' });
   const mathDocument = modules.mathJaxModule.mathjax.document('', { InputJax: texInput, OutputJax: svgOutput });

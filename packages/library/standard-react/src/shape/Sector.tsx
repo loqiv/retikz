@@ -1,4 +1,4 @@
-import type { HydrationEventProps } from '@retikz/react';
+import type { HydrationEventProps, WithReactItemKey } from '@retikz/react';
 import type { InputSector } from '@retikz/standard-vanilla/shape';
 import { sectorInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
@@ -11,7 +11,7 @@ import { shapeEmbedProps } from './shared';
  * 扇形与环形扇区组件 `Sector` 的属性配置
  * @description 合并 `@retikz/standard-vanilla/shape` 的 `InputSector` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；须在 `startAngle`、`endAngle` 与 `sweepAngle` 中恰好提供两项
  */
-export type SectorProps = InputSector &
+export type SectorProps = WithReactItemKey<InputSector> &
   HydrationEventProps & {
     /** 显式指定的图形路径标识，用于锚点引用、连线定位或事件关联 */
     id?: string;

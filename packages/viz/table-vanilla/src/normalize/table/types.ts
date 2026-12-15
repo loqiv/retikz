@@ -1,13 +1,13 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
-import type { PreparedTableData } from '@retikz/table';
 import type {
-  InputDetailTableConfig,
   IRCustomTable,
   IRTable,
-  TablesLoweringOptions,
+  InputDetailTableConfig,
   InputManualTableConfig,
+  PreparedTableData,
+  TablesLoweringOptions,
 } from '@retikz/table';
 
 /** 无框架表格作者输入变体枚举 */

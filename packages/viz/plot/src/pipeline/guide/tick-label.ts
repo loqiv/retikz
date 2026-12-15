@@ -86,7 +86,7 @@ const tickLabelBoxesOf = (
   measure: PlotLabelMeasure,
 ): Array<TickLabelBox> => nodes.map((node, index) => tickLabelBoxOf(node, index, fontSize, rotate, measure));
 
-const tickLabelBoxesOverlap = (
+const doTickLabelBoxesOverlap = (
   a: TickLabelBox,
   b: TickLabelBox,
   axis: TickLabelLayoutAxis,
@@ -102,19 +102,16 @@ const tickLabelBoxesOverlap = (
 
 const hasTickLabelOverlap = (boxes: ReadonlyArray<TickLabelBox>, axis: TickLabelLayoutAxis, separation = 0): boolean =>
   boxes.some((box, index) =>
-    boxes.slice(0, index).some(previous => tickLabelBoxesOverlap(previous, box, axis, separation)),
+    boxes.slice(0, index).some(previous => doTickLabelBoxesOverlap(previous, box, axis, separation)),
   );
 
-const sampleTickLabelBoxes = (
-  boxes: ReadonlyArray<TickLabelBox>,
-  sampleSize: number | undefined,
-): Array<TickLabelBox> => {
-  if (sampleSize === undefined || boxes.length <= sampleSize) return [...boxes];
-  if (sampleSize === 1) return [boxes[0]];
+const sampleTickLabelItems = <TItem>(items: ReadonlyArray<TItem>, sampleSize: number | undefined): Array<TItem> => {
+  if (sampleSize === undefined || items.length <= sampleSize) return [...items];
+  if (sampleSize === 1) return [items[0]];
 
-  const last = boxes.length - 1;
+  const last = items.length - 1;
 
-  return Array.from({ length: sampleSize }, (_unused, index) => boxes[Math.round((index * last) / (sampleSize - 1))]);
+  return Array.from({ length: sampleSize }, (_unused, index) => items[Math.round((index * last) / (sampleSize - 1))]);
 };
 
 const defaultTickLabelAutoAnglesOf = (mode: TickLabelLayoutMode): Array<number> =>
@@ -133,12 +130,32 @@ const tickLabelAutoRotateOf = (
   const rotate = layout?.rotate;
   const angles = rotate?.angles ?? defaultTickLabelAutoAnglesOf(options.mode);
   const recoverWhenFailed = rotate?.recoverWhenFailed ?? true;
+  if (angles.length === 0) return 0;
+  if (angles.length === 1 && (angles[0] === 0 || !recoverWhenFailed)) return angles[0];
+
+  const sampled = sampleTickLabelItems(nodes, layout?.sampleSize).map((node, index) => ({
+    index,
+    node,
+    point: nodePointOf(node),
+    size: options.textMeasurer(node, options.fontSize),
+  }));
 
   for (const angle of angles) {
-    const boxes = sampleTickLabelBoxes(
-      tickLabelBoxesOf(nodes, options.fontSize, angle, options.textMeasurer),
-      layout?.sampleSize,
-    );
+    const radians = Math.abs(angle) * DEG_TO_RAD;
+    const cos = Math.abs(Math.cos(radians));
+    const sin = Math.abs(Math.sin(radians));
+    const boxes: Array<TickLabelBox> = sampled.map(item => {
+      const halfWidth = (item.size.width * cos + item.size.height * sin) / 2;
+      const halfHeight = (item.size.width * sin + item.size.height * cos) / 2;
+      return {
+        index: item.index,
+        node: item.node,
+        x0: item.point[0] - halfWidth,
+        x1: item.point[0] + halfWidth,
+        y0: item.point[1] - halfHeight,
+        y1: item.point[1] + halfHeight,
+      };
+    });
     if (!hasTickLabelOverlap(boxes, options.axis)) return angle;
   }
 
@@ -207,8 +224,8 @@ const hideGreedyTickLabels = (
 
   for (const box of boxes.slice(preserveEnds ? 1 : 0, preserveEnds ? -1 : undefined)) {
     const conflicts =
-      kept.some(keptBox => tickLabelBoxesOverlap(keptBox, box, axis, separation)) ||
-      (last !== undefined && tickLabelBoxesOverlap(last, box, axis, separation));
+      kept.some(keptBox => doTickLabelBoxesOverlap(keptBox, box, axis, separation)) ||
+      (last !== undefined && doTickLabelBoxesOverlap(last, box, axis, separation));
     if (!conflicts) kept.push(box);
   }
 
@@ -300,6 +317,16 @@ export const layoutTickLabelNodes = (
   if (nodes.length === 1) return rotated;
 
   const visible = applyTickLabelHide(rotated, layoutObject, options, rotate);
+  const boundsOverflow =
+    layoutObject?.bounds === false ? undefined : (layoutObject?.bounds?.overflow ?? AxisTickLabelOverflow.Flush);
+  if (
+    options.axisRange === undefined ||
+    options.axis === 'both' ||
+    layoutObject?.bounds === false ||
+    boundsOverflow === AxisTickLabelOverflow.Allow
+  ) {
+    return visible;
+  }
 
   return applyTickLabelBounds(
     tickLabelBoxesOf(visible, options.fontSize, rotate, options.textMeasurer),

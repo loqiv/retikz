@@ -9,7 +9,7 @@ description: Declare FlexLayout containers and items to control direction, sizin
 
 The container's `children` are layout items, each carrying a graphic through `child`. React expresses items with `FlexLayoutItem`; Vanilla and IR use `{ kind: 'flex', child: ... }`. The preview shows space allocation in action; the four integration examples start with two content-sized items to explain the minimal composition.
 
-<ComponentPreview files="/library/layout/flex-layout/entry" hideCode size="sm" />
+<ComponentPreview files="/library/layout/flex-layout/entry" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
@@ -56,7 +56,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'flexLayout',
+      type: 'flex',
       gap: 12,
       children: [
         { kind: 'flex', child: { type: 'node', text: 'A' } },
@@ -106,7 +106,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'flexLayout',
+      type: 'flex',
       gap: 12,
       children: [
         { kind: 'flex', child: { type: 'node', text: 'A' } },
@@ -439,7 +439,7 @@ Container props:
     {
       name: 'guides',
       kind: 'property',
-      type: 'LayoutGuideInput',
+      type: 'InputLayoutGuides',
       description:
         'Host-only (React / Vanilla) diagnostic guide overlay accepting `layoutGuides`, `createLayoutGuides(...)`, a custom function, or `{ draw, scope }`; never written into Source IR.',
     },

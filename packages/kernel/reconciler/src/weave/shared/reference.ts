@@ -1,6 +1,6 @@
 import { referencePositionOf, evaluateAnchorReference } from '@retikz/core';
 import type { CompiledReferenceGeometry, ReferenceReadKind } from '@retikz/core';
-import { compareProperties, isPropertyPathEqual, jsonStructuralEquals } from '@retikz/foundation';
+import { isObjectPropertiesEqual, isPropertyPathEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { NamespaceEntry, NamespaceStack } from '../../execute';
 
@@ -17,15 +17,17 @@ export type WeaveReferenceRead = Readonly<{
 }>;
 
 /** 按实际引用能力比较结果；Definition 使用绑定身份，正文及绘制属性不参与连接比较 */
-export const compareReferenceGeometry = (
+export const isReferenceGeometryEqual = (
   previous: CompiledReferenceGeometry,
   current: CompiledReferenceGeometry,
   kind: ReferenceReadKind,
 ): boolean => {
   if (previous === current) return true;
-  if (kind === 'position') return compareProperties(referencePositionOf(previous), referencePositionOf(current));
+  if (kind === 'position') return isObjectPropertiesEqual(referencePositionOf(previous), referencePositionOf(current));
   if ('position' in previous || 'position' in current)
-    return 'position' in previous && 'position' in current && compareProperties(previous.position, current.position);
+    return (
+      'position' in previous && 'position' in current && isObjectPropertiesEqual(previous.position, current.position)
+    );
   if (typeof kind === 'object') {
     // 查询失败或需要诊断时交还正常编译路径，比较本身不发布诊断
     const warnings: Array<true> = [];
@@ -35,7 +37,7 @@ export const compareReferenceGeometry = (
     try {
       const before = evaluateAnchorReference(previous, kind.anchor, kind.boundary, undefined, { warn });
       const after = evaluateAnchorReference(current, kind.anchor, kind.boundary, undefined, { warn });
-      return warnings.length === 0 && compareProperties(before, after);
+      return warnings.length === 0 && isObjectPropertiesEqual(before, after);
     } catch {
       return false;
     }
@@ -44,15 +46,15 @@ export const compareReferenceGeometry = (
     previous.shape.definition === current.shape.definition &&
     previous.boundary.definition === current.boundary.definition &&
     previous.boundary.isShape === current.boundary.isShape &&
-    jsonStructuralEquals(previous.geometry.rect, current.geometry.rect) &&
-    jsonStructuralEquals(previous.geometry.margin, current.geometry.margin) &&
-    jsonStructuralEquals(previous.shape.params, current.shape.params) &&
-    jsonStructuralEquals(previous.boundary.params, current.boundary.params)
+    isJsonStructurallyEqual(previous.geometry.rect, current.geometry.rect) &&
+    isJsonStructurallyEqual(previous.geometry.margin, current.geometry.margin) &&
+    isJsonStructurallyEqual(previous.shape.params, current.shape.params) &&
+    isJsonStructurallyEqual(previous.boundary.params, current.boundary.params)
   );
 };
 
 /** 在当前查询环境核对已消费的绑定与结果，不把生产者外观变化当作几何失效 */
-export const matchWeaveReferences = (
+export const doWeaveReferencesMatch = (
   reads: ReadonlyArray<WeaveReferenceRead>,
   namespace: Pick<NamespaceStack, 'lookupReference'>,
 ): boolean =>
@@ -63,6 +65,6 @@ export const matchWeaveReferences = (
       current.state === read.entry.state &&
       current.producer === read.entry.producer &&
       isPropertyPathEqual(current.irPath, read.entry.irPath) &&
-      compareReferenceGeometry(read.entry.geometry, current.geometry, read.kind)
+      isReferenceGeometryEqual(read.entry.geometry, current.geometry, read.kind)
     );
   });

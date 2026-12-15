@@ -13,8 +13,8 @@ import type { IRPlotCoordinate, IRPlotPolar1DCoordinate, BuiltinPlotCoordinate }
 import { BuiltinPlotScale, Polar1DSchema, Polar2DSchema, PolarInterpolation } from '../../../../schemas';
 import { guideTextSourceProps } from '../../../../shared';
 import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
-import { createPolarCoordinate, samePolarDirection, createPolar1DCoordinate } from './frame';
-import { computePolarCoordinate } from './layout';
+import { createPolarCoordinate, isPolarDirectionEqual, createPolar1DCoordinate } from './frame';
+import { layoutPolarCoordinate } from './layout';
 
 const EMPTY_TICKS = createEmptyTicks();
 
@@ -51,7 +51,7 @@ const angularSkeleton = (scale: PositionScale, ticks: TickSet): Array<number> =>
 
   for (const value of ticks.values) {
     const angle = scale.coordinate(value);
-    if (!isFiniteNumber(angle) || angles.some(existing => samePolarDirection(existing, angle))) continue;
+    if (!isFiniteNumber(angle) || angles.some(existing => isPolarDirectionEqual(existing, angle))) continue;
     angles.push(angle);
   }
 
@@ -141,12 +141,12 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
         ctx.resolveGuideTicks(angleScale, angularAxis.ticks, angularAxis.tickLabels || undefined))
       : undefined;
     const layoutAngularTicks = angularAxis
-      ? ctx.resolveVisibleGuideTicks(angularTicks ?? EMPTY_TICKS, angularAxis.ticks, value =>
+      ? ctx.sampleVisibleGuideTicks(angularTicks ?? EMPTY_TICKS, angularAxis.ticks, value =>
           angleScale.coordinate(value),
         )
       : undefined;
 
-    const layout = computePolarCoordinate({
+    const layout = layoutPolarCoordinate({
       size: { width: ctx.width, height: ctx.height },
       angularLabels:
         angularAxis && angularAxis.tickLabels !== false
@@ -170,12 +170,12 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
       : undefined;
 
     const visibleAngularTicks = angularAxis
-      ? ctx.resolveVisibleGuideTicks(angularTicks ?? EMPTY_TICKS, angularAxis.ticks, value =>
+      ? ctx.sampleVisibleGuideTicks(angularTicks ?? EMPTY_TICKS, angularAxis.ticks, value =>
           angleScale.coordinate(value),
         )
       : undefined;
     const visibleRadialTicks = radialAxis
-      ? ctx.resolveVisibleGuideTicks(radialTicks ?? EMPTY_TICKS, radialAxis.ticks, value =>
+      ? ctx.sampleVisibleGuideTicks(radialTicks ?? EMPTY_TICKS, radialAxis.ticks, value =>
           radiusScale.coordinate(value),
         )
       : undefined;
@@ -251,12 +251,12 @@ const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate>
         ctx.resolveGuideTicks(angleScale, angularAxis.ticks, angularAxis.tickLabels || undefined))
       : undefined;
     const visibleAngularTicks = angularAxis
-      ? ctx.resolveVisibleGuideTicks(angularTicks ?? EMPTY_TICKS, angularAxis.ticks, value =>
+      ? ctx.sampleVisibleGuideTicks(angularTicks ?? EMPTY_TICKS, angularAxis.ticks, value =>
           angleScale.coordinate(value),
         )
       : undefined;
 
-    const layout = computePolarCoordinate({
+    const layout = layoutPolarCoordinate({
       size: { width: ctx.width, height: ctx.height },
       angularLabels:
         angularAxis && angularAxis.tickLabels !== false

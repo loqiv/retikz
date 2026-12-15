@@ -1,11 +1,11 @@
+// @vitest-environment jsdom
+
 import type { ExternalDatasets } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { IntervalMark, Plot, PointMark } from '../src';
-
-// @vitest-environment jsdom
 import { renderMountedSvg } from './helpers/mounted-svg';
 
 /**

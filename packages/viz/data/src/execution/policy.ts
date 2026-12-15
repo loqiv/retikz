@@ -8,7 +8,7 @@ import type { IRDataExecution } from '../transform';
  * @param declaration 单条变换声明的执行配置，优先于 `root`
  * @returns 合并后的执行配置，`mode` 最终缺省为 `'builtin'`
  */
-export const resolveDataExecution = (
+export const mergeDataExecution = (
   defaults?: IRDataExecution,
   root?: IRDataExecution,
   declaration?: IRDataExecution,

@@ -4,7 +4,7 @@ import {
   DEFAULT_CANONICAL_THEME,
   defineTheme,
   resolveCoreProviderDependencies,
-  resolveDefaultCoreThemeColors,
+  getDefaultCoreThemeColors,
   RetikzCoreErrorCode,
   ThemeMode,
 } from '@retikz/core';
@@ -41,7 +41,7 @@ describe('Graph Scope 和 Theme 编译语义', () => {
     const theme: CanonicalTheme = {
       ...DEFAULT_CANONICAL_THEME,
       mode,
-      colors: resolveDefaultCoreThemeColors(mode),
+      colors: getDefaultCoreThemeColors(mode),
     };
 
     expect(Graph.getDefaultGraphThemePreset(theme).defaults.entity?.style).toEqual({

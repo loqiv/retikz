@@ -34,14 +34,14 @@ export const DistributionDensityPreview: FC<DistributionDensityPreviewProps> = p
       context={values.grouped ? 'groupBy: team' : i18n.global}
       emptyLabel={i18n.empty}
       source={{
-        dataRef: 'distribution-density-source',
+        dataReference: 'distribution-density-source',
         rows,
         columns: columnsOf(sourceFields),
         caption: i18n.source,
         highlight: { columnIds: ['value'], rowIndices: rows.map((_, index) => index + 1) },
       }}
       result={{
-        dataRef: 'distribution-density-result',
+        dataReference: 'distribution-density-result',
         rows: result,
         columns: columnsOf(resultFields),
         caption: i18n.result,

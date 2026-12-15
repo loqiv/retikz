@@ -15,7 +15,7 @@ it('编译后的中段mark在SVG和Canvas中保留透明度乘积', () => {
         {
           type: 'path',
           style: { opacity: 0.5, stroke: 'none' },
-          marks: [{ pos: 0.5, shape: 'square', opacity: 0.4 }],
+          marks: [{ position: 0.5, shape: 'square', opacity: 0.4 }],
           children: [
             { type: 'step', kind: 'move', to: [0, 20] },
             { type: 'step', kind: 'line', to: [40, 20] },

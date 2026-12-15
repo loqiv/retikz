@@ -1,9 +1,10 @@
-import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { JsonValueSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 import type { ZodUnion, input } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { SurfaceSchema } from '../../presentation/surface';
 import { DataExpandSchema } from '../_cell/data';
 import {
@@ -30,9 +31,9 @@ export const StackBorderSchema = OpenBorderSchema;
 export const StackSkeletonSchema = LinearCellSkeletonSchema;
 
 const StackBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal('standard').describe('Standard collection namespace.'),
-  type: literal('stack').describe('Static stack discriminator.'),
-  ...ScopePropsSchema.shape,
+  namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
+  type: literal(StandardType.Stack).describe('Static stack discriminator.'),
+  ...ScopePropertiesSchema.shape,
   label: NodeSchema.shape.label,
   arrow: CollectionArrowSchema,
   border: union([boolean(), StackBorderSchema])
@@ -92,9 +93,9 @@ export type IRStackSkeleton = input<typeof StackSkeletonSchema>;
 /** 栈（Stack）组件的声明式输入类型，单元格按栈底到栈顶顺序排列（最后一项位于开放端），支持 `items`、`data`、`skeleton` 三种互斥数据源并继承容器作用域属性 */
 export type IRStack = Omit<
   input<typeof StackSchema>,
-  keyof IRScopeProps | 'items' | 'data' | 'skeleton' | 'dataExpand'
+  keyof IRScopeProperties | 'items' | 'data' | 'skeleton' | 'dataExpand'
 > &
-  IRScopeProps &
+  IRScopeProperties &
   (
     | {
         /** 显式声明的单元格数组，按栈底到栈顶排列，最后一项为栈顶 */

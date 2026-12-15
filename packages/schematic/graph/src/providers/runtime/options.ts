@@ -17,18 +17,62 @@ import {
 } from '../relation';
 import { resolveGraphThemeRegistry } from '../theme';
 
-/** 按注册键合并多组定义，相同对象引用自动去重，不同引用视为冲突 */
+/** 单次 Graph 编译装配共享的全部已解析注册表 */
+export type GraphDefinitionRegistries = Readonly<{
+  /** 按角色标识索引的实体角色注册表 */
+  entityRoles: ReadonlyMap<string, EntityRoleDefinition>;
+  /** 按角色与子类型二级索引的实体子类型注册表 */
+  entityKinds: EntityKindRegistry;
+  /** 按名称索引的实体谓词注册表 */
+  entityPredicates: ReadonlyMap<string, EntityPredicateDefinition>;
+  /** 按角色标识索引的关系角色注册表 */
+  relationRoles: ReadonlyMap<string, RelationRoleDefinition>;
+  /** 按子类型标识索引的关系子类型注册表 */
+  relationKinds: ReadonlyMap<string, RelationKindDefinition>;
+  /** 按名称索引的关系谓词注册表 */
+  relationPredicates: ReadonlyMap<string, RelationPredicateDefinition>;
+  /** 按名称索引的 Graph 主题定义注册表 */
+  graphThemeDefinitions: ReadonlyMap<string, GraphThemeDefinition>;
+}>;
+
+/**
+ * 合并单类 Graph 扩展定义时的能力标识与键提取配置
+ * @template TDefinition 待合并的扩展定义类型
+ */
+type MergeDefinitionOptions<TDefinition> = Readonly<{
+  /** 当前合并的扩展能力字段名 */
+  capability: keyof GraphDefinitionOptions;
+  /** 报错信息中使用的能力显示名 */
+  label: string;
+  /** 提取定义稳定注册键的回调 */
+  keyOf: (definition: TDefinition) => string;
+}>;
+
+let defaultGraphRegistries: GraphDefinitionRegistries | undefined;
+
+const hasCustomGraphDefinitions = (options: GraphDefinitionOptions): boolean =>
+  Boolean(
+    options.entityRoles?.length ||
+    options.entityKinds?.length ||
+    options.entityPredicates?.length ||
+    options.relationRoles?.length ||
+    options.relationKinds?.length ||
+    options.relationPredicates?.length ||
+    options.graphThemeDefinitions?.length,
+  );
+
+/**
+ * 按注册键合并多组定义，相同对象引用自动去重，不同引用视为冲突
+ * @template TDefinition 待合并的扩展定义类型
+ * @param optionSets 来自各层作用域或宿主的扩展定义集合
+ * @param selectDefinitions 从单个配置对象中选取当前类别定义列表的回调
+ * @param options 能力标识、报错显示名与注册键提取配置
+ * @returns 冻结后的去重定义列表
+ */
 const mergeDefinitionCollection = <TDefinition>(
   optionSets: ReadonlyArray<GraphDefinitionOptions>,
   selectDefinitions: (options: GraphDefinitionOptions) => ReadonlyArray<TDefinition> | undefined,
-  options: {
-    /** 当前合并的扩展能力字段名 */
-    capability: keyof GraphDefinitionOptions;
-    /** 报错信息中使用的能力显示名 */
-    label: string;
-    /** 提取定义稳定注册键的回调 */
-    keyOf: (definition: TDefinition) => string;
-  },
+  options: MergeDefinitionOptions<TDefinition>,
 ): ReadonlyArray<TDefinition> => {
   const definitions = new Map<string, TDefinition>();
   const { capability, label, keyOf } = options;
@@ -54,24 +98,6 @@ const mergeDefinitionCollection = <TDefinition>(
 
   return Object.freeze([...definitions.values()]);
 };
-
-/** 单次 Graph 编译装配共享的全部已解析注册表 */
-export type GraphDefinitionRegistries = Readonly<{
-  /** 按角色标识索引的实体角色注册表 */
-  entityRoles: ReadonlyMap<string, EntityRoleDefinition>;
-  /** 按角色与子类型二级索引的实体子类型注册表 */
-  entityKinds: EntityKindRegistry;
-  /** 按名称索引的实体谓词注册表 */
-  entityPredicates: ReadonlyMap<string, EntityPredicateDefinition>;
-  /** 按角色标识索引的关系角色注册表 */
-  relationRoles: ReadonlyMap<string, RelationRoleDefinition>;
-  /** 按子类型标识索引的关系子类型注册表 */
-  relationKinds: ReadonlyMap<string, RelationKindDefinition>;
-  /** 按名称索引的关系谓词注册表 */
-  relationPredicates: ReadonlyMap<string, RelationPredicateDefinition>;
-  /** 按名称索引的 Graph 主题定义注册表 */
-  graphThemeDefinitions: ReadonlyMap<string, GraphThemeDefinition>;
-}>;
 
 /**
  * 合并多处来源贡献的 Graph 扩展定义，并按对象引用去重
@@ -126,6 +152,26 @@ export const mergeGraphDefinitionOptions = (
  * @throws {RetikzGraphError} 存在重复注册、缺失引用或冲突方向定义时抛出对应错误码
  */
 export const resolveGraphDefinitionOptions = (options: GraphDefinitionOptions = {}): GraphDefinitionRegistries => {
+  if (!hasCustomGraphDefinitions(options)) {
+    if (defaultGraphRegistries !== undefined) return defaultGraphRegistries;
+    const entityRoles = resolveEntityRoleRegistry();
+    const entityKinds = resolveEntityKindRegistry(undefined, entityRoles);
+    const entityPredicates = resolveEntityPredicateRegistry(undefined, entityRoles, entityKinds);
+    const relationRoles = resolveRelationRoleRegistry();
+    const relationKinds = resolveRelationKindRegistry(undefined, relationRoles);
+    const relationPredicates = resolveRelationPredicateRegistry(undefined, relationRoles, relationKinds);
+    defaultGraphRegistries = {
+      entityRoles,
+      entityKinds,
+      entityPredicates,
+      relationRoles,
+      relationKinds,
+      relationPredicates,
+      graphThemeDefinitions: resolveGraphThemeRegistry(),
+    };
+    return defaultGraphRegistries;
+  }
+
   const entityRoles = resolveEntityRoleRegistry(options.entityRoles);
   const entityKinds = resolveEntityKindRegistry(options.entityKinds, entityRoles);
   const entityPredicates = resolveEntityPredicateRegistry(options.entityPredicates, entityRoles, entityKinds);

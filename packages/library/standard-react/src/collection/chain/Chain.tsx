@@ -1,4 +1,5 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
 import type { InputChain, InputChainItem } from '@retikz/standard-vanilla/collection';
 import { chainInputEmbedAdapter } from '@retikz/standard-vanilla/collection';
 import type { FC, ReactNode, ReactElement } from 'react';
@@ -36,7 +37,8 @@ export type ChainItemProps =
  * 串并联链式容器 `Chain` 的组件属性，用于配置单元格样式、默认连线、布局方向及链式结构来源
  * @description 内容来源在 `items`、`data`、`skeleton` 与由 `ChainCell`、`ChainParallel`、`ChainBranch` 组成的 `children` 四者间互斥；四者全部省略时生成空链，且 `dataExpand` 仅在使用 `data` 入口时生效
  */
-export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataExpand'> &
+export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataExpand' | 'key'> &
+  ReactItemKeyProps &
   (
     | {
         /** 显式声明的串行单元与嵌套并行分支列表，与 `data`、`skeleton`、`children` 互斥 */
@@ -85,7 +87,7 @@ export type ChainProps = Omit<InputChain, 'items' | 'data' | 'skeleton' | 'dataE
  * @throws {RetikzStandardError} JSX 中出现非法子节点，或某个单元格未生成恰好一个图形节点时抛出 `RetikzStandardErrorCode.AuthoringInvalid`
  */
 const createChainInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const { children, items, data, skeleton, dataExpand, ...rest } = props as ChainProps;
+  const { children, items, data, skeleton, dataExpand, ...rest } = mapReactItemKey(props as ChainProps);
   if (skeleton !== undefined) return { ...rest, skeleton } satisfies InputChain;
   if (data !== undefined)
     return { ...rest, data, ...(dataExpand === undefined ? {} : { dataExpand }) } satisfies InputChain;

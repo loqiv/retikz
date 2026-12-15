@@ -1,6 +1,6 @@
 ---
 description: 所有元素可独立控制纯绘制和指针命中。纯绘制不参与布局测量、节点注册或领域结果发布，不成为路径寻址目标。
-keywords: paintOnly、pointerEvents、createScope、CompositeCompileScopeProps、纯绘制、节点注册、路径寻址
+keywords: paintOnly、pointerEvents、createScope、CompositeCompileScopeProperties、纯绘制、节点注册、路径寻址
 ---
 
 # ADR-096：独立控制元素的纯绘制与指针命中

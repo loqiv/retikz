@@ -65,7 +65,7 @@ const hollowPath = (context: MarkEmitContext, points: ReadonlyArray<[number, num
 /** Core 内置空心三角箭头，描边继承当前路径的颜色与宽度 */
 const openArrow = defineArrow({
   name: BuiltinArrowShape.Open,
-  hollow: true,
+  isHollow: true,
   backX: 1,
   lineContactX: 1,
   tipX: 9,
@@ -96,7 +96,7 @@ const stealthArrow = defineArrow({
 /** Core 内置空心 stealth 箭头，保留实心 stealth 的倒钩轮廓 */
 const openStealthArrow = defineArrow({
   name: BuiltinArrowShape.OpenStealth,
-  hollow: true,
+  isHollow: true,
   backX: 1,
   lineContactX: 3,
   tipX: 9,
@@ -140,7 +140,7 @@ const circleArrow = defineArrow({
 /** Core 内置空心圆点箭头，描边继承当前路径颜色与宽度 */
 const openCircleArrow = defineArrow({
   name: BuiltinArrowShape.OpenCircle,
-  hollow: true,
+  isHollow: true,
   backX: 0.75,
   lineContactX: 0.75,
   emit: context => [

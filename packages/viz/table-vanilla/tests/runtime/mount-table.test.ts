@@ -40,7 +40,7 @@ afterEach(() => {
 describe('Table Vanilla 安装运行时', () => {
   it('更新 SVG 数据，同时保留根身份并支持 Canvas 宿主', () => {
     const spec = detailTable({
-      dataRef: 'people',
+      dataReference: 'people',
       header: false,
       columns: [{ id: 'name', field: 'name' }],
     });

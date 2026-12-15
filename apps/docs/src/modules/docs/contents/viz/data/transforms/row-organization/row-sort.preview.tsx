@@ -20,7 +20,7 @@ export const RowSortPreview: FC<RowSortPreviewProps> = props => {
   return (
     <DataTransformComparison
       source={{
-        dataRef: 'row-sort-source',
+        dataReference: 'row-sort-source',
         rows,
         columns,
         caption: i18n.source,
@@ -30,7 +30,7 @@ export const RowSortPreview: FC<RowSortPreviewProps> = props => {
         },
       }}
       result={{
-        dataRef: 'row-sort-result',
+        dataReference: 'row-sort-result',
         rows: result,
         columns,
         caption: i18n.sorted,

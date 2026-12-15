@@ -1,4 +1,4 @@
-﻿import { PathMark, Plot, PlotAxis, PlotPathStep, PlotScale, IntervalMark } from '@retikz/plot-react';
+import { PathMark, Plot, PlotAxis, PlotPathStep, PlotScale, IntervalMark } from '@retikz/plot-react';
 import { Layout } from '@retikz/react';
 import type { FC } from 'react';
 
@@ -48,7 +48,7 @@ export const PathConstructionPreview: FC<PathConstructionValues> = props => {
                   source: { selector: { kind: 'min', by: 'order' }, fields: { id: 'slot' } },
                   target: { selector: { kind: 'max', by: 'order' }, fields: { id: 'slot' } },
                   measures: [
-                    { op: 'difference', field: 'value', as: 'delta', labelAs: 'deltaLabel', labelPrefix: '+' },
+                    { kind: 'difference', field: 'value', as: 'delta', labelAs: 'deltaLabel', labelPrefix: '+' },
                   ],
                 },
               },

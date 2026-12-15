@@ -48,7 +48,7 @@ it('连接线仅在省略箭头和标记时继承标记，显式空数组或单�
   expect(normalize({})).not.toHaveProperty('defaultConnection.path.marks');
   expect(normalize({ marks: [] })).toHaveProperty('defaultConnection.path.marks', []);
   expect(normalize({ arrow: {} })).toHaveProperty('defaultConnection.path', { arrow: {}, marks: [] });
-  const marks = [{ pos: 1, shape: 'circle' }];
+  const marks = [{ position: 1, shape: 'circle' }];
   expect(normalize({ marks, arrow: '->' })).toHaveProperty('defaultConnection.path', { arrow: { end: {} }, marks });
 });
 

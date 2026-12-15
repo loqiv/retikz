@@ -30,7 +30,7 @@ export const MarkPlacementPreview: FC<MarkPlacementPreviewProps> = props => {
         style={{ stroke: 'currentColor', strokeWidth: 2 }}
         marks={[
           {
-            pos: position,
+            position,
             positionMode,
             positionGeometry: positionGeometry === 'default' ? undefined : positionGeometry,
             shape,

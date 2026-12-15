@@ -3,7 +3,7 @@ import type { IRDataScalarValue } from '@retikz/data';
 import type { BoundsInsets } from '@retikz/math';
 
 import type {
-  IRTableCellAppearance,
+  IRTableCellStyle,
   IRTableCellBorders,
   IRTableCellPayload,
   TableCellFit,
@@ -168,7 +168,7 @@ export type PresentedTableCell =
       /** 实际执行的呈现器名称 */
       presentationName: string;
       /** 独立且递归冻结的最终单元格外观 */
-      appearance: DeepReadonly<IRTableCellAppearance>;
+      appearance: DeepReadonly<IRTableCellStyle>;
       /** 独立且递归冻结的 Core 子节点内容 */
       content: IRChild;
     }>
@@ -178,7 +178,7 @@ export type PresentedTableCell =
       /** 对应语义单元格的可选标识 */
       cellId?: string;
       /** 独立且递归冻结的最终单元格外观 */
-      appearance: DeepReadonly<IRTableCellAppearance>;
+      appearance: DeepReadonly<IRTableCellStyle>;
       /** 独立且递归冻结的 Core 子节点内容 */
       content: IRChild;
     }>;

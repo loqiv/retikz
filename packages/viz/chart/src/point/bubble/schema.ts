@@ -2,18 +2,19 @@ import { PointAutoPaddingSchema } from '@retikz/plot';
 import type { infer as ZodInfer } from 'zod';
 import { array, literal, strictObject } from 'zod';
 
+import { ChartType } from '../../_chart';
 import { ChartRecipeGuidesSchema, createChartSourceSchema } from '../../_chart/schemas';
 import {
   createPointChartMarkSchema,
   PointMarkEncodingWithoutSizeSchema,
   PointPositionDomainPaddingSchema,
-  PointPropertiesWithoutSizeSchema,
+  ChartPointPropertiesWithoutSizeSchema,
 } from '../_shared';
-import { ChartFamily, ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import { BubbleChartEncodingsSchema } from './encoding-schema';
 
 /** 气泡图配方的常量属性 schema（不含常量 `size`，`autoPadding` 默认为 `'point-aware'`） */
-export const BubbleChartPropertiesSchema = PointPropertiesWithoutSizeSchema.extend({
+export const BubbleChartPropertiesSchema = ChartPointPropertiesWithoutSizeSchema.extend({
   autoPadding: PointAutoPaddingSchema.default('point-aware')
     .optional()
     .describe('Automatic padding strategy; Bubble defaults to point-aware because glyph radii vary'),
@@ -22,14 +23,14 @@ export const BubbleChartPropertiesSchema = PointPropertiesWithoutSizeSchema.exte
 
 /** 气泡图作者侧图元载荷 schema */
 export const BubbleChartMarkSchema = createPointChartMarkSchema(
-  ChartType.Bubble,
+  PointChartType.Bubble,
   PointMarkEncodingWithoutSizeSchema,
-  PointPropertiesWithoutSizeSchema,
+  ChartPointPropertiesWithoutSizeSchema,
 ).describe('Bubble Chart mark payload');
 
 /** 气泡图配方载荷 schema */
 export const BubbleChartRecipeSchema = strictObject({
-  chartType: literal(ChartType.Bubble).describe('Globally unique Bubble recipe key'),
+  chartType: literal(PointChartType.Bubble).describe('Globally unique Bubble recipe key'),
   encodings: BubbleChartEncodingsSchema,
   properties: BubbleChartPropertiesSchema.prefault({}).optional(),
   guides: ChartRecipeGuidesSchema.optional(),
@@ -37,7 +38,7 @@ export const BubbleChartRecipeSchema = strictObject({
 }).describe('Bubble Chart recipe payload');
 
 /** 气泡图完整 Source IR 的精确校验 schema */
-export const BubbleChartSchema = createChartSourceSchema(ChartFamily.Point, BubbleChartRecipeSchema).describe(
+export const BubbleChartSchema = createChartSourceSchema(ChartType.Point, BubbleChartRecipeSchema).describe(
   'Bubble Chart Source IR',
 );
 

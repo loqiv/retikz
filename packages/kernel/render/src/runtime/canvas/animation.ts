@@ -1,18 +1,18 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
-import { sceneIdentityEquals } from '@retikz/reconciler';
+import { isSceneIdentityEqual } from '@retikz/reconciler';
 
 import { prepareRuntimeSceneContent } from '../../_shared';
 import {
   createClock,
   createIdClockRegistry,
   sceneAnimationDurationMs,
-  sceneHasAnimations,
-  sceneHasAutoplayTrigger,
+  hasSceneAnimations,
+  hasSceneAutoplayTrigger,
 } from '../../animation';
 import type { AnimationControls, IdClockRegistry } from '../../animation';
-import type { PrimAnimationResolution } from '../../canvas';
+import type { PrimitiveAnimationResolution } from '../../canvas';
 import { renderToCanvas } from '../../canvas/dom';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import {
@@ -39,7 +39,7 @@ export type CanvasAnimationFrame = Readonly<{
   /** 把 coarse clock 折算为独立 Scene root timeline 时刻 */
   resolveRootAnimationTime: (time: number) => number;
   /** 按 occurrence token 解析本帧动画状态 */
-  resolvePrimAnimation: (id: string | undefined, time: number) => PrimAnimationResolution;
+  resolvePrimitiveAnimation: (id: string | undefined, time: number) => PrimitiveAnimationResolution;
 }>;
 
 /** Canvas 动画 candidate 在 bitmap staging 与 commit 间共享的状态 */
@@ -56,7 +56,7 @@ export type CanvasAnimationState = Readonly<{
   /** 创建绑定命中 SceneIdentity 的 hydration 控制器 */
   createHydrationControls: (target: HydrationTarget) => HydrationAnimationControls;
   /** 按已确定的 public id 创建控制器，供合成 enter/leave context 保持 previous target 语义 */
-  makeHydrationControlsForPublicId: (publicId: string) => HydrationAnimationControls;
+  createHydrationControlsForPublicId: (publicId: string) => HydrationAnimationControls;
   /** 构造不触碰 committed state 的 candidate Scene/registry */
   stage: (
     snapshot: SceneRuntimeSnapshot,
@@ -95,7 +95,7 @@ type CanvasAnimationCleanupQueue = Readonly<{
 
 type ListenerRegistration = { state: 'idle' | 'registering' | 'registered'; cleanupRequested: boolean };
 
-type VisibilityBindingDeps = {
+type VisibilityBindingDependencies = {
   host: HTMLCanvasElement;
   scene: Scene;
   registry: IdClockRegistry;
@@ -147,7 +147,7 @@ const resolveWithRegistry = (
   candidate: IdClockRegistry,
   id: string | undefined,
   time: number,
-): PrimAnimationResolution =>
+): PrimitiveAnimationResolution =>
   id !== undefined && candidate.isStopped(id)
     ? { mode: 'skip' }
     : {
@@ -255,7 +255,7 @@ const createCanvasAnimationOccurrenceIndex = (
 };
 
 /** 绑定可见性监听与 rAF 节流激活循环，支持注册期间同步重入 cleanup 的原子回收 */
-const bindCanvasVisibilityListeners = (deps: VisibilityBindingDeps): void => {
+const bindCanvasVisibilityListeners = (deps: VisibilityBindingDependencies): void => {
   const visibleIds = collectCanvasVisibleAnimationIds(deps.scene);
   if (!deps.canSchedule() || visibleIds.size === 0 || typeof window === 'undefined') return;
 
@@ -436,7 +436,7 @@ export const createCanvasAnimation = (
   if (
     config.animation?.enabled === false ||
     config.animation?.snapshotAt !== undefined ||
-    !sceneHasAnimations(prepareCanvasScene(snapshot))
+    !hasSceneAnimations(prepareCanvasScene(snapshot))
   ) {
     return undefined;
   }
@@ -476,7 +476,7 @@ export const createCanvasAnimation = (
       devicePixelRatio: options.devicePixelRatio,
       time,
       rootAnimationTime: Math.max(0, time - committed.rootTimelineStart),
-      resolvePrimAnimation: id => resolveWithRegistry(committed.registry, id, time),
+      resolvePrimitiveAnimation: id => resolveWithRegistry(committed.registry, id, time),
       getImage,
     });
   };
@@ -654,7 +654,7 @@ export const createCanvasAnimation = (
 
       return createHydrationControls(target.publicId ?? defaultToken);
     },
-    makeHydrationControlsForPublicId: publicId => {
+    createHydrationControlsForPublicId: publicId => {
       if (!enabled || cleanupStarted) return createClockAnimationControls(undefined);
       const defaultToken = committed.occurrenceIndex.tokensByPublicId.get(publicId)?.[0];
       return defaultToken === undefined ? createClockAnimationControls(undefined) : createHydrationControls(publicId);
@@ -689,7 +689,7 @@ export const createCanvasAnimation = (
           nextToken !== undefined
         ) {
           candidateRegistry.restartTimeline(nextToken, candidateTime);
-          const node = nextSnapshot.topology.find(item => sceneIdentityEquals(item.identity, change.identity));
+          const node = nextSnapshot.topology.find(item => isSceneIdentityEqual(item.identity, change.identity));
           const primitive = node === undefined ? undefined : primitiveAtPath(nextSnapshot, node.primitivePath);
           if (primitive === undefined) {
             throw new RetikzRenderError(
@@ -707,7 +707,7 @@ export const createCanvasAnimation = (
       const candidateFrame: CanvasAnimationFrame = Object.freeze({
         scene: nextOccurrenceIndex.scene,
         resolveRootAnimationTime: time => Math.max(0, time - candidateRootTimelineStart),
-        resolvePrimAnimation: (id, time) => resolveWithRegistry(candidateRegistry, id, time),
+        resolvePrimitiveAnimation: (id, time) => resolveWithRegistry(candidateRegistry, id, time),
       });
 
       return Object.freeze({
@@ -716,7 +716,7 @@ export const createCanvasAnimation = (
           const previousSnapshot: CommittedAnimationSnapshot = { ...committed };
           const previousTime = clock.time;
           const previousRunning = clock.running;
-          const previousAutoplay = sceneHasAutoplayTrigger(committed.scene);
+          const previousAutoplay = hasSceneAutoplayTrigger(committed.scene);
 
           Object.assign(committed, {
             occurrenceIndex: nextOccurrenceIndex,
@@ -728,7 +728,7 @@ export const createCanvasAnimation = (
             rootTimelineStart: candidateRootTimelineStart,
           });
 
-          const nextAutoplay = sceneHasAutoplayTrigger(committed.scene);
+          const nextAutoplay = hasSceneAutoplayTrigger(committed.scene);
           const shouldPlay =
             coarsePlayRequested ||
             committed.registry.hasActive() ||
@@ -790,7 +790,7 @@ export const createCanvasAnimation = (
 
   try {
     bindVisibility();
-    if (sceneHasAutoplayTrigger(committed.scene)) clock.play();
+    if (hasSceneAutoplayTrigger(committed.scene)) clock.play();
   } catch (cause) {
     const setupCause =
       cause instanceof RetikzRenderError ? (canvasVisibilitySetupFailures.get(cause)?.cause ?? cause) : cause;

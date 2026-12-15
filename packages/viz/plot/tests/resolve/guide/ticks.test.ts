@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PositionScale } from '../../../src/contract';
-import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../../src/resolve/guide';
+import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../../src/resolve/guide';
 
 const scaleOf = (
   tickKind: PositionScale['tickKind'],
@@ -67,10 +67,8 @@ describe('resolveGuideTicks 间隔和密度', () => {
   it('按密度的最大数量和最小间距采样可见刻度', () => {
     const ticks = { values: [0, 5, 10, 15, 20, 25], labels: ['0', '5', '10', '15', '20', '25'] };
 
-    expect(resolveVisibleGuideTicks(ticks, { density: { kind: 'sample', maxCount: 3 } }, Number).values).toHaveLength(
-      3,
-    );
-    expect(resolveVisibleGuideTicks(ticks, { density: { kind: 'sample', minGap: 12 } }, Number).values).toEqual([
+    expect(sampleVisibleGuideTicks(ticks, { density: { kind: 'sample', maxCount: 3 } }, Number).values).toHaveLength(3);
+    expect(sampleVisibleGuideTicks(ticks, { density: { kind: 'sample', minGap: 12 } }, Number).values).toEqual([
       0, 15, 25,
     ]);
   });

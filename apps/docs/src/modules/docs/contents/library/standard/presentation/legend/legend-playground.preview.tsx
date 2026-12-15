@@ -126,13 +126,13 @@ export const LegendPlaygroundPreview = (values: LegendPlaygroundValues) => (
       >
         {title(values)}
         <LegendRamp>{rampSample(values.direction)}</LegendRamp>
-        <LegendTick tickKey="start" offset={0}>
+        <LegendTick itemKey="start" offset={0}>
           {label('tick-start', '0')}
         </LegendTick>
-        <LegendTick tickKey="middle" offset={0.5}>
+        <LegendTick itemKey="middle" offset={0.5}>
           {label('tick-middle', '50')}
         </LegendTick>
-        <LegendTick tickKey="end" offset={1}>
+        <LegendTick itemKey="end" offset={1}>
           {label('tick-end', '100')}
         </LegendTick>
       </Legend>

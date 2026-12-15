@@ -13,7 +13,7 @@ type BuiltinProviderContext = Partial<Pick<PathCompileContext, 'scopeChain' | 't
 const contextWithBuiltinProviders = (context: BuiltinProviderContext): PathResolveContext => ({
   mode: 'light',
   rootFontSize: 16,
-  gatingOn: false,
+  isInlineMathEnabled: false,
   pathRegistry: resolvePathRegistry(),
   arrowRegistry: resolveArrowRegistry(),
   patternRegistry: resolvePatternRegistry(),

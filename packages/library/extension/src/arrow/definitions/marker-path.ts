@@ -2,12 +2,6 @@ import type { MarkEmitContext, PathPrimitive, ScenePrimitive } from '@retikz/cor
 
 import { markerStyleOf } from '../../marker-style';
 
-/** 闭合标记路径的可选描边配置 */
-type ClosedPathOptions = {
-  /** 上下文未指定线连接样式时使用的默认拐点样式 */
-  lineJoin?: PathPrimitive['lineJoin'];
-};
-
 /** 单条开放标记线段的起止坐标 */
 type OpenMarkerSubpath = Readonly<{
   /** 线段在箭头局部坐标系中的起点 */
@@ -18,16 +12,16 @@ type OpenMarkerSubpath = Readonly<{
 
 /**
  * 根据有序顶点列表构造闭合标记路径图元
- * @description 上下文显式提供的 `lineJoin` 优先于 `options.lineJoin`
+ * @description 上下文显式提供的 `lineJoin` 优先于传入的 `lineJoin`
  * @param context 箭头发射上下文，提供填充、描边、透明度与阴影等样式属性
  * @param points 按绘制顺序排列的箭头局部坐标顶点列表，至少包含一个顶点
- * @param options 可选描边配置，默认为空对象
+ * @param lineJoin 上下文未指定线连接样式时使用的默认拐点样式
  * @returns 继承上下文样式的闭合路径图元
  */
 export const buildClosedPath = (
   context: MarkEmitContext,
   points: ReadonlyArray<[number, number]>,
-  options: ClosedPathOptions = {},
+  lineJoin?: PathPrimitive['lineJoin'],
 ): ScenePrimitive => ({
   type: 'path',
   commands: [
@@ -37,7 +31,7 @@ export const buildClosedPath = (
   ],
   ...markerStyleOf(context),
   fillRule: context.fillRule,
-  lineJoin: context.lineJoin ?? options.lineJoin,
+  lineJoin: context.lineJoin ?? lineJoin,
 });
 
 /**

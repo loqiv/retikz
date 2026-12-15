@@ -7,7 +7,7 @@ import type {
   IRClip,
   IRComposite,
   IRPosition,
-  IRScopeProps,
+  IRScopeProperties,
   IRTarget,
   IRTheme,
   IRTransform,
@@ -177,8 +177,8 @@ export type CompositeCompileChild = Readonly<{
 }>;
 
 /** 复合组件创建作用域子项时传入的完整作用域属性 */
-export type CompositeCompileScopeProps = Readonly<
-  Omit<IRScopeProps, 'transforms' | 'animations'> & {
+export type CompositeCompileScopeProperties = Readonly<
+  Omit<IRScopeProperties, 'transforms' | 'animations'> & {
     /** 作用域变换列表，按普通作用域流水线在编译阶段展开 */
     transforms?: ReadonlyArray<IRTransform>;
     /** 作用域分组的声明式动画轨道 */
@@ -301,6 +301,8 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
   Readonly<{
     /** 本轮允许相对已提交输出返回 patches */
     canPatch: boolean;
+    /** 当前编译是否会收集本组件返回的领域产物（`ExecuteOptions.shouldCaptureArtifacts` 开启且不在 `paintOnly` 作用域内时为 `true`） */
+    shouldCaptureArtifacts: boolean;
     /** 指定同父字符串 key；省略标记时使用 String(index)，同父重复时告警并按最后声明定位，但同一作者输出树内重复的显式 Scope key 会报错 */
     keyed: (key: string, child: IRComposite | CompositeBoundChild | CompositeCompileChild) => CompositeCompileChild;
     /** 当前复合组件位置完整、只读的有效主题 */
@@ -331,7 +333,7 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
     /** 读取当前分支最近的绑定，未命中时返回 undefined */
     readContext: <TValue>(key: CompositeContextKey<TValue>) => TValue | undefined;
     /** 按普通作用域规则叠加 `defaults` 与 `theme` 以便探测；最终输出端须声明相同的作用域 */
-    withScope: (scope: Pick<IRScopeProps, 'defaults' | 'theme'>) => CompositeCompileContext;
+    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'theme'>) => CompositeCompileContext;
     /**
      * 在当前复合组件实例位置发出一条非致命编译警告
      * @param code 机器可读的警告码
@@ -369,7 +371,7 @@ export type CompositeCompileContext = CompositeRuntimeInputContext &
      * @returns 可放入输出 `children` 的作用域子项句柄
      */
     createScope: (
-      props: CompositeCompileScopeProps,
+      props: CompositeCompileScopeProperties,
       children: ReadonlyArray<CompositeOutputChild>,
     ) => CompositeCompileChild;
   }>;
