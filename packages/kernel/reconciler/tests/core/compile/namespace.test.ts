@@ -4,7 +4,7 @@ import type { CompiledBoundaryGeometry } from '../../../../core/src';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { NamespaceStack } from '../../../src/execute/runtime';
-import type { DuplicateRegisterInfo } from '../../../src/execute/shared';
+import type { DuplicateRegistration } from '../../../src/execute/shared';
 
 const makeLayout = (_id: string, x = 0, y = 0): CompiledBoundaryGeometry & Pick<CompiledNodeLayout, 'geometry'> => ({
   shape: { name: 'rectangle', definition: BUILTIN_SHAPES.get('rectangle')!, params: {} },
@@ -27,7 +27,7 @@ describe('NamespaceStack 基本 register / lookup', () => {
     const stack = new NamespaceStack();
     stack.register('a', { geometry: makeLayout('a'), irPath: ['children', 0] });
     stack.register('b', { geometry: makeLayout('b'), irPath: ['children', 1] });
-    const duplicates: Array<DuplicateRegisterInfo> = [];
+    const duplicates: Array<DuplicateRegistration> = [];
     const replay = stack.fork({ onDuplicate: info => duplicates.push(info) });
     const changes = stack.captureFrameChanges(() => {
       stack.register('new', { geometry: makeLayout('new', 5), irPath: ['children', 2] });
@@ -248,7 +248,7 @@ describe('NamespaceStack register 返回 overwritten flag', () => {
 
 describe('NamespaceStack onDuplicate 回调', () => {
   it('同 frame 第二次 register 触发回调，包含 id、frameDepth 和完整声明路径', () => {
-    const events: Array<DuplicateRegisterInfo> = [];
+    const events: Array<DuplicateRegistration> = [];
     const stack = new NamespaceStack({
       onDuplicate: info => events.push(info),
     });
@@ -273,7 +273,7 @@ describe('NamespaceStack onDuplicate 回调', () => {
   });
 
   it('同 frame 多次注册提供完整独立路径快照', () => {
-    const events: Array<DuplicateRegisterInfo> = [];
+    const events: Array<DuplicateRegistration> = [];
     const stack = new NamespaceStack({ onDuplicate: info => events.push(info) });
     stack.register('A', { geometry: makeLayout('A', 0), irPath: ['p1'] });
     stack.register('A', { geometry: makeLayout('A', 1), irPath: ['p2'] });
@@ -286,7 +286,7 @@ describe('NamespaceStack onDuplicate 回调', () => {
   });
 
   it('fork 隔离声明历史，提交时结合目标命名空间完整历史', () => {
-    const events: Array<DuplicateRegisterInfo> = [];
+    const events: Array<DuplicateRegistration> = [];
     const stack = new NamespaceStack({ onDuplicate: info => events.push(info) });
     stack.register('A', { geometry: makeLayout('A'), irPath: ['original'] });
     const baseline = stack.fork();
@@ -310,7 +310,7 @@ describe('NamespaceStack onDuplicate 回调', () => {
   });
 
   it('frameDepth 反映栈中所处深度（push 后内层 duplicate = 1）', () => {
-    const events: Array<DuplicateRegisterInfo> = [];
+    const events: Array<DuplicateRegistration> = [];
     const stack = new NamespaceStack({ onDuplicate: info => events.push(info) });
     stack.pushFrame();
     stack.register('A', { geometry: makeLayout('A'), irPath: ['p1'] });

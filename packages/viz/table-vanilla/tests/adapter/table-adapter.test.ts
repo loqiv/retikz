@@ -40,7 +40,7 @@ describe('Table Vanilla 适配器', () => {
       rules: [
         {
           selector: { cellIds: ['cell.r0.c0'] },
-          appearance: {
+          style: {
             content: {
               defaults: { style: { color: '#b91c1c' } },
             },
@@ -56,7 +56,7 @@ describe('Table Vanilla 适配器', () => {
           legend: false,
         },
       ],
-      defaultAppearance: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
+      defaultCellStyle: { body: { content: { defaults: { style: { color: '#fafafa' } } } } },
     });
 
     const lowered = TableSchema.parse(tableInputEmbedAdapter.lower({ table: spec }, contextOf('panel')).node);
@@ -64,7 +64,7 @@ describe('Table Vanilla 适配器', () => {
     expect(lowered).toEqual(spec);
     expect(lowered.rules).toEqual(spec.rules);
     expect(lowered.encodings).toEqual(spec.encodings);
-    expect(lowered.defaultAppearance).toEqual(spec.defaultAppearance);
+    expect(lowered.defaultCellStyle).toEqual(spec.defaultCellStyle);
   });
 
   it('返回 table.table 根和每个下沉调用的共享稳定提供者工厂', () => {

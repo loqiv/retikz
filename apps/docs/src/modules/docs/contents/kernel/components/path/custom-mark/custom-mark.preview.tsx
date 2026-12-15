@@ -18,7 +18,7 @@ export const CustomMarkPreview: FC<CustomMarkPreviewProps> = props => {
         ]}
         arrow="->"
         style={{ stroke: 'currentColor', strokeWidth: 2 }}
-        marks={[{ pos: position, shape: 'ring', params: { radius }, scale, stroke: color }]}
+        marks={[{ position, shape: 'ring', params: { radius }, scale, stroke: color }]}
       />
     </Layout>
   );

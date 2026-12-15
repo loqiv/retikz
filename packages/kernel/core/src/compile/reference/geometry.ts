@@ -14,9 +14,11 @@ export const projectReferenceGeometry = (
   geometry: CompiledReferenceGeometry,
   transform: ComposedScopeTransform,
 ): CompiledReferenceGeometry =>
-  'position' in geometry
-    ? { position: applyScopeTransform(geometry.position, transform) }
-    : projectLayoutWithTransform(geometry, transform);
+  transform.chain.length === 0
+    ? geometry
+    : 'position' in geometry
+      ? { position: applyScopeTransform(geometry.position, transform) }
+      : projectLayoutWithTransform(geometry, transform);
 
 /** 将已发布的世界空间引用经过当前 Scope 自身变换重新投影 */
 export const projectPublishedReference = (

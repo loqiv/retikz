@@ -13,7 +13,7 @@ import type {
 } from '../element';
 import { normalizeNode, normalizePath } from '../element';
 import type { SceneNormalizeContext } from './context';
-import { childSourcePath, embedSlotSourcePath, inputEmbedIdentityOf, scopeContextOf } from './context';
+import { embedSlotSourcePath, formatSourcePath, inputEmbedIdentityOf } from './context';
 import type { InputAuthoringSite, InputChild } from './types';
 
 /** 只有作者侧 target 简写需要转换，纯 Core 步骤保持原样 */
@@ -34,24 +34,28 @@ const isInputPath = (child: Exclude<InputChild, { namespace: string }>): child i
 /** 将嵌入 slot 的 Input child 在当前 Scene traversal 中归一化 */
 const normalizeEmbeddedChildren = (
   children: ReadonlyArray<InputChild>,
-  context: SceneNormalizeContext,
+  path: Array<string>,
+  sourcePrefix: string,
 ): EmbedChildrenNormalizationResult => {
   const contributions: Array<CoreProviderContribution> = [];
   const runtimeInputs: Array<CompositeInputBinding> = [];
   const authoringSites: Array<InputAuthoringSite> = [];
   const nestedContext: SceneNormalizeContext = {
-    ...context,
+    path,
     contributions,
     runtimeInputs,
+    runtimePath: [0],
+    sourcePrefix,
+    sourceSegments: [0],
     authoringSites,
   };
-  const normalizedChildren = children.map((child, index) =>
-    normalizeChild(child, {
-      ...nestedContext,
-      sourcePath: `${context.sourcePath}.children[${index}]`,
-      runtimePath: [index],
-    }),
-  );
+  const count = children.length;
+  const normalizedChildren = new Array<IRChild>(count);
+  for (let index = 0; index < count; index++) {
+    nestedContext.runtimePath[0] = index;
+    nestedContext.sourceSegments[0] = index;
+    normalizedChildren[index] = normalizeChild(children[index], nestedContext);
+  }
   const sites: Array<InputEmbedAuthoringSite> = [];
 
   for (const site of authoringSites) {
@@ -76,7 +80,9 @@ const normalizeEmbeddedChildren = (
 };
 
 /** 将一个 InputEmbed 下沉为 Core child 并收集 dependency contribution */
-const normalizeEmbed = (input: AnyInputEmbed, embedId: string, ctx: SceneNormalizeContext): IRChild => {
+const normalizeEmbed = (input: AnyInputEmbed, ctx: SceneNormalizeContext): IRChild => {
+  const sourcePath = formatSourcePath(ctx);
+  const embedId = inputEmbedIdentityOf(input, sourcePath);
   const adapter = input.adapter;
   let contribution: InputEmbedContribution;
   try {
@@ -87,18 +93,14 @@ const normalizeEmbed = (input: AnyInputEmbed, embedId: string, ctx: SceneNormali
       kind: input.adapter.kind,
       identityPath,
       normalizeChildren: children =>
-        normalizeEmbeddedChildren(children, {
-          ...ctx,
-          path: identityPath,
-          sourcePath: embedSlotSourcePath(ctx.sourcePath, slotIndex++),
-        }),
+        normalizeEmbeddedChildren(children, identityPath, embedSlotSourcePath(sourcePath, slotIndex++)),
     };
     contribution = adapter.lower(input.props as never, context);
   } catch (cause) {
     if (cause instanceof RetikzError) throw cause;
     throw new RetikzVanillaError(
       RetikzVanillaErrorCode.Normalize,
-      `normalizeScene: adapter "${input.adapter.kind}" failed to lower embed "${embedId}" at ${ctx.sourcePath}`,
+      `normalizeScene: adapter "${input.adapter.kind}" failed to lower embed "${embedId}" at ${sourcePath}`,
       { cause },
     );
   }
@@ -111,7 +113,7 @@ const normalizeEmbed = (input: AnyInputEmbed, embedId: string, ctx: SceneNormali
   if (input.authoring !== undefined)
     ctx.authoringSites.push({
       kind: 'embeddable',
-      sourcePath: ctx.sourcePath,
+      sourcePath,
       type: input.adapter.kind,
       authoring: input.authoring,
     });
@@ -119,7 +121,7 @@ const normalizeEmbed = (input: AnyInputEmbed, embedId: string, ctx: SceneNormali
   contribution.authoringSites?.forEach(site =>
     ctx.authoringSites.push({
       ...site,
-      sourcePath: ctx.sourcePath,
+      sourcePath,
     }),
   );
 
@@ -132,42 +134,59 @@ const normalizeEmbed = (input: AnyInputEmbed, embedId: string, ctx: SceneNormali
   return contribution.node;
 };
 
+/** 记录内置子项显式提供的作者来源 */
+const recordAuthoringSite = (
+  ctx: SceneNormalizeContext,
+  kind: 'path' | 'scope' | 'node' | 'coordinate',
+  authoring: unknown,
+): void => {
+  if (authoring === undefined) return;
+  ctx.authoringSites.push({ kind, type: kind, sourcePath: `${formatSourcePath(ctx)}.${kind}`, authoring });
+};
+
 /** 归一化单个作者子项并收集来源信息 */
 export const normalizeChild = (input: InputChild, ctx: SceneNormalizeContext): IRChild => {
-  // 记录内置子项显式提供的作者来源
-  const recordAuthoringSite = (kind: 'path' | 'scope' | 'node' | 'coordinate', authoring: unknown): void => {
-    if (authoring === undefined) return;
-    ctx.authoringSites.push({ kind, type: kind, sourcePath: `${ctx.sourcePath}.${kind}`, authoring });
-  };
-
   // 带命名空间的复合节点已经是 Core IR，不按内置图元的 type 分派
   if ('namespace' in input) return input;
 
   // 嵌入项按作者位置确定身份，调用绑定的 adapter 下沉
-  if (input.type === 'embed') return normalizeEmbed(input, inputEmbedIdentityOf(input, ctx), ctx);
+  if (input.type === 'embed') return normalizeEmbed(input, ctx);
 
   // 含作者简写或来源信息的路径需要归一化，纯 IR 路径可直接保留
   if (isInputPath(input)) {
     const path = normalizePath(input);
-    recordAuthoringSite('path', input.authoring);
+    if (input.authoring !== undefined) recordAuthoringSite(ctx, 'path', input.authoring);
 
     return path;
   }
 
   // 单次遍历作用域；仅当子项或作者字段发生转换时重建容器
   if (input.type === 'scope') {
-    const nestedContext = scopeContextOf(input, ctx);
-    if ('authoring' in input) recordAuthoringSite('scope', input.authoring);
+    const hasId = input.id !== undefined;
+    if ('authoring' in input && input.authoring !== undefined) recordAuthoringSite(ctx, 'scope', input.authoring);
+    const childCount = input.children.length;
     let changed: Array<IRChild> | undefined;
-    for (const [index, child] of input.children.entries()) {
-      const normalized = normalizeChild(child, {
-        ...nestedContext,
-        sourcePath: childSourcePath(nestedContext, index),
-        runtimePath: [...ctx.runtimePath, 'children', index],
-      });
-      // 此前的子项均原样返回，已经是 IR
-      if (!changed && normalized !== child) changed = input.children.slice(0, index) as Array<IRChild>;
-      changed?.push(normalized);
+    if (childCount > 0) {
+      if (hasId) ctx.path.push(input.id!);
+      ctx.sourceSegments.push('.scope', 0);
+      ctx.runtimePath.push('children', 0);
+      const sourceIndexSlot = ctx.sourceSegments.length - 1;
+      const runtimeIndexSlot = ctx.runtimePath.length - 1;
+      try {
+        for (let index = 0; index < childCount; index++) {
+          const child = input.children[index];
+          ctx.sourceSegments[sourceIndexSlot] = index;
+          ctx.runtimePath[runtimeIndexSlot] = index;
+          const normalized = normalizeChild(child, ctx);
+          // 此前的子项均原样返回，已经是 IR
+          if (!changed && normalized !== child) changed = input.children.slice(0, index) as Array<IRChild>;
+          changed?.push(normalized);
+        }
+      } finally {
+        ctx.runtimePath.length -= 2;
+        ctx.sourceSegments.length -= 2;
+        if (hasId) ctx.path.pop();
+      }
     }
     // 未替换的 children 已逐项归一；只在作用域本身带作者字段时剔除它
     if ('authoring' in input) {
@@ -179,14 +198,14 @@ export const normalizeChild = (input: InputChild, ctx: SceneNormalizeContext): I
 
   // 节点的作者来源单独记录，绘图字段交给节点归一化逻辑
   if (input.type === 'node') {
-    recordAuthoringSite('node', 'authoring' in input ? input.authoring : undefined);
+    if ('authoring' in input && input.authoring !== undefined) recordAuthoringSite(ctx, 'node', input.authoring);
     return normalizeNode(input);
   }
 
   // 坐标无需转换绘图字段，只分离不进入 IR 的作者来源
   if (input.type === 'coordinate' && 'authoring' in input) {
     const { authoring, ...coordinate } = input;
-    recordAuthoringSite('coordinate', authoring);
+    if (authoring !== undefined) recordAuthoringSite(ctx, 'coordinate', authoring);
 
     return coordinate;
   }

@@ -1,10 +1,10 @@
+// @vitest-environment jsdom
+
 import type { IRPlot } from '@retikz/plot';
 import { Layout } from '@retikz/react';
 import { describe, expect, it } from 'vitest';
 
 import { IntervalMark, PathMark, Plot, PlotAxis, PlotScale, PointMark } from '../../src';
-
-// @vitest-environment jsdom
 import { renderMountedSvg } from '../helpers/mounted-svg';
 
 const rows = [

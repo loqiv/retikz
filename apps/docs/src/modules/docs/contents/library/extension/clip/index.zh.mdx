@@ -9,7 +9,7 @@ description: 按需装配圆形、椭圆、多边形、路径和组合裁剪，�
 
 从 `@retikz/extension` 按需导入单个 Definition（例如 `circleClipDefinition`），或使用包含本页全部类型的 `extensionClipDefinitions`；需要通过 Core 依赖解析器（provider graph，见[复合组件实现原理](/kernel/packages/core/composite)）汇总装配时，对应使用 `extensionClipProviders`。React 传入 `Layout.compile.clips`，Vanilla 传入 `compile.clips`。
 
-<ComponentPreview files="entry" size="sm" hideCode />
+<ComponentPreview files="entry" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">

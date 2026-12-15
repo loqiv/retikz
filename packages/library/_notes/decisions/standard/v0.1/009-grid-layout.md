@@ -177,7 +177,7 @@ constraints按span长度、start升序执行；同一range相同target只处理�
 
 所有water-fill、求和、epsilon、freeze、index tie-break与residual receiver复用ADR-006/007的Neumaier与稳定规则。每轮至少冻结一条track或消除deficit。
 
-axis `minimumContribution` 是minimumProfile sizes、gaps与padding的补偿和；`naturalContribution`同理来自naturalProfile。每次`resolveLayoutAxisSize()`都同时接收两者：父`intrinsic.minimum`选择minimum，父`intrinsic.natural`选择natural，content在range/exact下先以natural为候选再按ADR-007 clamp。fixed/fill仍计算两套profile，但只用于artifact/overflow诊断，不改写authored/resolved allocation。
+axis `minimumContribution` 是minimumProfile sizes、gaps与padding的补偿和；`naturalContribution`同理来自naturalProfile。每次`calculateLayoutAxisSize()`都同时接收两者：父`intrinsic.minimum`选择minimum，父`intrinsic.natural`选择natural，content在range/exact下先以natural为候选再按ADR-007 clamp。fixed/fill仍计算两套profile，但只用于artifact/overflow诊断，不改写authored/resolved allocation。
 
 #### 3. finite free space 与 fraction
 

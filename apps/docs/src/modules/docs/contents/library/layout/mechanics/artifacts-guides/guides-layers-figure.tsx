@@ -28,7 +28,7 @@ const GuidesLayersFigure: FC<GuidesLayersFigureProps> = props => {
   const t = guidesLayersFigureI18n[lang];
 
   return (
-    <Layout style={{ maxWidth: '100%', height: 'auto' }}>
+    <Layout viewBox={{ x: -16, y: -16, width: 452, height: 100 }} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlexLayout
         size={{ x: { kind: 'fixed', value: 420 } }}
         padding={16}

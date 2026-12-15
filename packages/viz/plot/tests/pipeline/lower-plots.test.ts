@@ -1,5 +1,5 @@
 import type { IRNode, IRPaint, IRPath, IRScope } from '@retikz/core';
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotsLoweringOptions } from '../../src/pipeline/expand';
@@ -112,7 +112,7 @@ const nodeHeight = (node: IRNode): number => {
 
 const opts: PlotsLoweringOptions = { layout: { width: 480, height: 300 } };
 
-const sharedCategorical = resolveDefaultCoreThemeColors(ThemeMode.Light).categorical;
+const sharedCategorical = getDefaultCoreThemeColors(ThemeMode.Light).categorical;
 
 describe('createPlotCompositeDefinitions（契约）', () => {
   it('自动旋转的 x 刻度标签保留在绘图分配内', () => {

@@ -145,9 +145,9 @@ const readStepLabel = (children: ReactNode): IRPathLabel | undefined => {
 };
 
 /** 把一个 <Step> props 组装为 Vanilla InputStep，不解析 target */
-export const convertStepProps = (props: StepProps, first: boolean): InputStep => {
+export const convertStepProps = (props: StepProps, isFirst: boolean): InputStep => {
   // 首步省略 kind 时只移动游标，不读取边标签
-  if (props.kind === undefined && first) return { type: 'step', kind: 'move', to: props.to };
+  if (props.kind === undefined && isFirst) return { type: 'step', kind: 'move', to: props.to };
 
   let label = 'label' in props ? props.label : undefined;
   if (label === undefined && 'children' in props) label = readStepLabel(props.children);

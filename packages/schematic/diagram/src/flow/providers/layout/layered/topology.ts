@@ -78,7 +78,7 @@ const calculateStrongComponentIds = (
  * @returns 按元素 `id` 索引的最终层级映射
  * @throws {RetikzDiagramError} 有向边要求的目标层级超过其显式 `rank` 约束时抛出 `DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE`
  */
-export const resolveLayeredRanks = (
+export const calculateLayeredRanks = (
   elements: ReadonlyArray<LayeredRankElement>,
   edges: ReadonlyArray<LayeredRankEdge>,
 ): ReadonlyMap<string, number> => {

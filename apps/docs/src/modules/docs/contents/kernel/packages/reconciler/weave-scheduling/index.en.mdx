@@ -122,7 +122,7 @@ When `A`'s `compile` stage completes (geometry and name bindings are ready), the
 
 <ComponentPreview files="cutoff-propagation-flow" mode="simple" type="flow" />
 
-For standard consumers, `notifyConsumers` iterates `A.consumers`, inspects each consumer's recorded channels in `dependencies`, and runs <ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> between `A`'s previously committed geometry and the new candidate geometry:
+For standard consumers, `notifyConsumers` iterates `A.consumers`, inspects each consumer's recorded channels in `dependencies`, and runs <ApiSourceLink label="isReferenceGeometryEqual" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`isReferenceGeometryEqual`</ApiSourceLink> between `A`'s previously committed geometry and the new candidate geometry:
 
 - **`'position'` read** (e.g. relative placement or point-only coordinate reference): Compares only the reference center coordinate.
 - **Explicit anchor read (`{ anchor, boundary }`)**: Evaluates old and new anchor coordinates (without emitting diagnostics; errors conservatively mark changed).
@@ -131,10 +131,10 @@ For standard consumers, `notifyConsumers` iterates `A.consumers`, inspects each 
 
 Using the two paths above, when node `A` keeps its center fixed while its minimum size grows from `40` to `80`:
 
-| Consumer Path       | Read Granularity       | Comparison Result | Scheduling Action                                                                                                                                                                                                |
-| ------------------- | ---------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Center-start path   | `{ anchor: 'center' }` | Center unchanged  | **Cut off**: not enqueued, not recompiled, keeps prior output                                                                                                                                                    |
-| Boundary-start path | `'boundary'`           | Rect changed      | Enqueued; <ApiSourceLink label="matchWeaveReferences" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={55}>`matchWeaveReferences`</ApiSourceLink> confirms invalidation and recompiles |
+| Consumer Path       | Read Granularity       | Comparison Result | Scheduling Action                                                                                                                                                                                                    |
+| ------------------- | ---------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Center-start path   | `{ anchor: 'center' }` | Center unchanged  | **Cut off**: not enqueued, not recompiled, keeps prior output                                                                                                                                                        |
+| Boundary-start path | `'boundary'`           | Rect changed      | Enqueued; <ApiSourceLink label="doWeaveReferencesMatch" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={55}>`doWeaveReferencesMatch`</ApiSourceLink> confirms invalidation and recompiles |
 
 Two additional early-cutoff optimizations curb broad fan-out:
 
@@ -145,13 +145,13 @@ Two additional early-cutoff optimizations curb broad fan-out:
 
 ### Local Contribution Capture & 32-Entry Root Output Blocks
 
-Every compiled entry captures its primitives, `zIndex` values, name bindings, domain `artifacts`, primitive-referenced resources, source-indexed diagnostics, and optional provenance snapshot (when `captureProvenance` is enabled) via <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={46}>`captureWeaveContribution`</ApiSourceLink>. When reassembling an ancestor Scope or root scene, untouched siblings reuse their materialized primitives and resources directly through <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={94}>`materializeWeaveOutput`</ApiSourceLink>.
+Every compiled entry captures its primitives, `zIndex` values, name bindings, domain `artifacts`, primitive-referenced resources, source-indexed diagnostics, and optional provenance snapshot (when `shouldCaptureProvenance` is enabled) via <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={46}>`captureWeaveContribution`</ApiSourceLink>. When reassembling an ancestor Scope or root scene, untouched siblings reuse their materialized primitives and resources directly through <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={94}>`materializeWeaveOutput`</ApiSourceLink>.
 
 For large flat scenes, <ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> partitions root `children` into **32-entry** cached `outputBlocks` (dashed edges reuse clean blocks directly; solid edges rebuild only dirty blocks):
 
 <ComponentPreview files="root-blocks-flow" mode="simple" type="flow" />
 
-- When `captureProvenance` is off and root has at least `32` children, local edits rebuild only the dirty 32-entry chunks while clean chunks append pre-merged `primitives` and `bounds`.
+- When `shouldCaptureProvenance` is off and root has at least `32` children, local edits rebuild only the dirty 32-entry chunks while clean chunks append pre-merged `primitives` and `bounds`.
 - Any block whose entries carry zero non-zero `zIndex`, no artifacts, no resources, and no diagnostics stays cached; if all blocks hit, root assembly skips `zIndex` sorting and bounds merging altogether.
 
 ### DeferredPreparation: Post-Commit 4 ms Warmup Slices

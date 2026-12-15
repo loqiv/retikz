@@ -1,6 +1,6 @@
 import { isFiniteNumber } from '@retikz/math';
 
-import { resolveFieldPath } from '../model';
+import { readFieldPath } from '../model';
 import { DataSortOrder } from '../order';
 import type { DataRecord } from '../shared';
 
@@ -12,7 +12,7 @@ const finiteValueEntriesOf = (rows: Array<DataRecord>, field: string): Array<{ r
   const entries: Array<{ row: DataRecord; value: number }> = [];
 
   for (const row of rows) {
-    const value = resolveFieldPath(row, field);
+    const value = readFieldPath(row, field);
     if (isFiniteNumber(value)) entries.push({ row, value });
   }
 
@@ -34,7 +34,7 @@ export const calculateMedian = (values: Array<number>): number => {
 };
 
 /** 计算有限数值平均数；直接求和溢出时按最大绝对值缩放 */
-export const meanOf = (values: Array<number>): number => {
+export const calculateMean = (values: Array<number>): number => {
   if (values.length === 0) return NaN;
 
   let sum = 0;
@@ -75,7 +75,7 @@ export const calculateQuantile = (values: Array<number>, p: number): number =>
   );
 
 /** 计算有限数值范围；空集合的端点返回 NaN invalid sentinel */
-export const finiteExtentOf = (values: Array<number>): { min: number; max: number; count: number } => {
+export const calculateFiniteExtent = (values: Array<number>): { min: number; max: number; count: number } => {
   if (values.length === 0) return { min: NaN, max: NaN, count: 0 };
 
   let min = values[0];
@@ -94,7 +94,7 @@ export const finiteExtentOf = (values: Array<number>): { min: number; max: numbe
 export const spreadFactorOf = (factor: number | undefined): number => factor ?? DEFAULT_QUANTILE_BAND_SPREAD_FACTOR;
 
 /** 计算参数化分位区间及其复用统计量 */
-export const quantileBandStatsOf = (
+export const calculateQuantileBandStats = (
   rows: Array<DataRecord>,
   field: string,
   lowerP: number,
@@ -113,7 +113,7 @@ export const quantileBandStatsOf = (
   const sortedValues = entries.map(entry => entry.value).sort((a, b) => a - b);
   const lower = calculateSortedQuantile(sortedValues, lowerP);
   const upper = calculateSortedQuantile(sortedValues, upperP);
-  const extent = finiteExtentOf(sortedValues);
+  const extent = calculateFiniteExtent(sortedValues);
 
   return {
     entries,
@@ -137,7 +137,7 @@ export const rankedByNumericField = (
 ): Array<DataRecord> => {
   const entries: Array<{ row: DataRecord; value: number }> = [];
   for (const row of rows) {
-    const value = resolveFieldPath(row, field);
+    const value = readFieldPath(row, field);
     if (isFiniteNumber(value)) entries.push({ row, value });
   }
   const sign = direction === DataSortOrder.Ascending ? 1 : -1;
@@ -149,7 +149,7 @@ export const finiteFieldValuesOf = (rows: Array<DataRecord>, field: string): Arr
   const values: Array<number> = [];
 
   for (const row of rows) {
-    const value = resolveFieldPath(row, field);
+    const value = readFieldPath(row, field);
     if (isFiniteNumber(value)) values.push(value);
   }
 

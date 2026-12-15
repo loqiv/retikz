@@ -181,7 +181,7 @@ export type InputTransformDefinition<
  * 组装数据变换语义定义，自动构建 `{ kind, params }` schema 并保留参数类型关联
  * @template TKind 变换操作的固定注册名称
  * @template TParamsSchema 参数对象的输入与解析契约，决定回调中 `params` 的类型
- * @param def 名称、参数 schema 与字段语义回调；不会自动注册
+ * @param definition 名称、参数 schema 与字段语义回调；不会自动注册
  * @returns 带完整操作 schema 的 `TransformDefinition`
  * @example
  * ```ts
@@ -203,9 +203,9 @@ export const defineTransform = <
   const TKind extends string,
   TParamsSchema extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>,
 >(
-  def: InputTransformDefinition<TKind, TParamsSchema>,
+  definition: InputTransformDefinition<TKind, TParamsSchema>,
 ) => {
-  const { kind, paramsSchema, ...semantics } = def;
+  const { kind, paramsSchema, ...semantics } = definition;
   return { ...semantics, schema: createTransformSchema(kind, paramsSchema) };
 };
 

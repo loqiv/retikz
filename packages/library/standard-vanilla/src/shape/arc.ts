@@ -1,3 +1,4 @@
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRArc } from '@retikz/standard/shape';
 import { arcProvider, createArc } from '@retikz/standard/shape';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
@@ -16,7 +17,7 @@ export type InputArc = InputShape<IRArc>;
  * @description 在场景归一化阶段展开目标坐标与箭头简写，将输入转为标准圆弧复合节点并自动附带圆弧编译所需的依赖提供器
  */
 export const arcInputEmbedAdapter: InputEmbedAdapter<InputArc & { id?: string }> = {
-  kind: 'standard.arc',
+  kind: `${STANDARD_NAMESPACE}.${StandardType.Arc}`,
   lower: props => ({
     node: createArc(normalizeShapeInput<IRArc>(props)),
     providerDependencies: { roots: [arcProvider.key], providers: [arcProvider] },

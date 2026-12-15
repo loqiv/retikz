@@ -8,7 +8,11 @@ import type {
   IRTableTrackSize,
 } from '../../src';
 import { TableTrackSizeKind } from '../../src';
-import { computeTableSpanContributions, resolveTableTrackSizes, computeTableTracks } from '../../src/pipeline/layout';
+import {
+  calculateTableSpanContributions,
+  resolveTableTrackSizes,
+  calculateTableTracks,
+} from '../../src/pipeline/layout';
 
 const fixed = (value: number): IRTableFixedTrackSize => ({ kind: TableTrackSizeKind.Fixed, value });
 
@@ -23,8 +27,8 @@ const minmax = (
 
 const inputOf = (
   tracks: ReadonlyArray<IRTableTrackSize>,
-  override: Partial<Parameters<typeof computeTableSpanContributions>[0]> = {},
-): Parameters<typeof computeTableSpanContributions>[0] => ({
+  override: Partial<Parameters<typeof calculateTableSpanContributions>[0]> = {},
+): Parameters<typeof calculateTableSpanContributions>[0] => ({
   tracks: resolveTableTrackSizes(tracks),
   contributions: [],
   constraints: [],
@@ -42,7 +46,7 @@ describe('Table 跨度贡献传播', () => {
       ],
     });
     const snapshot = structuredClone(input);
-    const result = computeTableSpanContributions(input);
+    const result = calculateTableSpanContributions(input);
 
     expect(result).toEqual({
       contributions: [
@@ -60,7 +64,7 @@ describe('Table 跨度贡献传播', () => {
       constraints: [{ cellId: 'wide', startIndex: 0, length: 2, requiredOuterSize: 130 }],
       gap: 10,
     });
-    const result = computeTableSpanContributions(input);
+    const result = calculateTableSpanContributions(input);
 
     expect(result).toEqual({
       contributions: [
@@ -69,7 +73,7 @@ describe('Table 跨度贡献传播', () => {
       ],
       unmet: [{ cellId: 'wide', size: 0 }],
     });
-    expect(computeTableTracks({ ...input, contributions: result.contributions })).toEqual([100, 20]);
+    expect(calculateTableTracks({ ...input, contributions: result.contributions })).toEqual([100, 20]);
   });
 
   it('在固定最小值平台上按水位填充分配自然尺寸且不受上限顺序影响', () => {
@@ -86,8 +90,8 @@ describe('Table 跨度贡献传播', () => {
           constraints: [{ cellId: 'capped', startIndex: 0, length: 3, requiredOuterSize: 120 }],
         },
       );
-      const result = computeTableSpanContributions(input);
-      const sizes = computeTableTracks({ ...input, contributions: result.contributions });
+      const result = calculateTableSpanContributions(input);
+      const sizes = calculateTableTracks({ ...input, contributions: result.contributions });
       const cappedIndex = maximums.indexOf(10);
 
       expect(sizes[cappedIndex]).toBe(10);
@@ -100,13 +104,13 @@ describe('Table 跨度贡献传播', () => {
     const input = inputOf([auto(), minmax(fixed(20), fixed(60))], {
       constraints: [{ cellId: 'plateau', startIndex: 0, length: 2, requiredOuterSize: 100 }],
     });
-    const result = computeTableSpanContributions(input);
+    const result = calculateTableSpanContributions(input);
 
     expect(result.contributions).toEqual([
       { trackIndex: 0, size: 40 },
       { trackIndex: 1, size: 60 },
     ]);
-    expect(computeTableTracks({ ...input, contributions: result.contributions })).toEqual([40, 60]);
+    expect(calculateTableTracks({ ...input, contributions: result.contributions })).toEqual([40, 60]);
     expect(result.unmet).toEqual([{ cellId: 'plateau', size: 0 }]);
   });
 
@@ -116,8 +120,8 @@ describe('Table 跨度贡献传播', () => {
       { cellId: 'single', startIndex: 0, length: 1, requiredOuterSize: 100 },
     ];
     const input = inputOf([auto(), auto()], { constraints });
-    const first = computeTableSpanContributions(input);
-    const second = computeTableSpanContributions({ ...input, constraints: [...constraints].reverse() });
+    const first = calculateTableSpanContributions(input);
+    const second = calculateTableSpanContributions({ ...input, constraints: [...constraints].reverse() });
 
     expect(first).toEqual(second);
     expect(first.contributions).toEqual([
@@ -134,13 +138,13 @@ describe('Table 跨度贡献传播', () => {
     const input = inputOf([minmax(fixed(20), fixed(60)), fraction(2)], {
       constraints: [{ cellId: 'mixed', startIndex: 0, length: 2, requiredOuterSize: 160 }],
     });
-    const result = computeTableSpanContributions(input);
+    const result = calculateTableSpanContributions(input);
 
     expect(result.contributions).toEqual([
       { trackIndex: 0, size: 60 },
       { trackIndex: 1, size: 100 },
     ]);
-    expect(computeTableTracks({ ...input, contributions: result.contributions })).toEqual([60, 100]);
+    expect(calculateTableTracks({ ...input, contributions: result.contributions })).toEqual([60, 100]);
     expect(result.unmet).toEqual([{ cellId: 'mixed', size: 0 }]);
   });
 
@@ -149,10 +153,10 @@ describe('Table 跨度贡献传播', () => {
       contributions: [{ trackIndex: 0, size: 20 }],
       constraints: [{ cellId: 'auto-min', startIndex: 0, length: 1, requiredOuterSize: 80 }],
     });
-    const result = computeTableSpanContributions(input);
+    const result = calculateTableSpanContributions(input);
 
     expect(result.contributions).toEqual([{ trackIndex: 0, size: 80 }]);
-    expect(computeTableTracks({ ...input, contributions: result.contributions })).toEqual([80]);
+    expect(calculateTableTracks({ ...input, contributions: result.contributions })).toEqual([80]);
     expect(result.unmet).toEqual([{ cellId: 'auto-min', size: 0 }]);
   });
 
@@ -161,7 +165,7 @@ describe('Table 跨度贡献传播', () => {
       constraints: [{ cellId: 'flex', startIndex: 0, length: 2, requiredOuterSize: 90 }],
     });
 
-    expect(computeTableSpanContributions(input)).toEqual({
+    expect(calculateTableSpanContributions(input)).toEqual({
       contributions: [
         { trackIndex: 0, size: 30 },
         { trackIndex: 1, size: 60 },
@@ -177,8 +181,8 @@ describe('Table 跨度贡献传播', () => {
       { cellId: 'a', startIndex: 0, length: 1, requiredOuterSize: 20 },
     ];
     const input = inputOf([fixed(5), fixed(5)], { constraints });
-    const first = computeTableSpanContributions(input);
-    const second = computeTableSpanContributions({ ...input, constraints: [...constraints].reverse() });
+    const first = calculateTableSpanContributions(input);
+    const second = calculateTableSpanContributions({ ...input, constraints: [...constraints].reverse() });
 
     expect(first).toEqual(second);
     expect(first.unmet).toEqual([
@@ -193,7 +197,7 @@ describe('Table 跨度贡献传播', () => {
       constraints: [{ cellId: 'tiny', startIndex: 0, length: 2, requiredOuterSize: Number.MIN_VALUE }],
     });
 
-    expect(computeTableSpanContributions(input)).toEqual({
+    expect(calculateTableSpanContributions(input)).toEqual({
       contributions: [
         { trackIndex: 0, size: 0 },
         { trackIndex: 1, size: Number.MIN_VALUE },
@@ -217,6 +221,6 @@ describe('Table 跨度贡献传播', () => {
     ],
     [{ constraints: [{ cellId: 'bad', startIndex: 0, length: 1, requiredOuterSize: -1 }] }, /requiredOuterSize/i],
   ])('拒绝无效的跨度传播输入 %#', (override, message) => {
-    expect(() => computeTableSpanContributions(inputOf([auto(), auto()], override))).toThrow(message);
+    expect(() => calculateTableSpanContributions(inputOf([auto(), auto()], override))).toThrow(message);
   });
 });

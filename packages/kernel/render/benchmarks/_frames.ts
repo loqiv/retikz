@@ -14,7 +14,7 @@ export const compileFrame = (ir: IRScene) => {
         descent: font.size * 0.2,
       }),
     },
-    { captureProvenance: true },
+    { shouldCaptureProvenance: true },
   );
   try {
     const frame = session.mount(ir);

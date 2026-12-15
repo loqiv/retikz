@@ -21,7 +21,7 @@ Transforms take canonical rows from the [Data Model](/viz/data/model), run order
 
 Take `summarize` as an example: 4 product-level detail rows enter, and after grouping by `region`, 2 region-level summary rows come out—replacing `product` and `revenue` with `total` and `orders`.
 
-<ComponentPreview files="data-transform-shape" size="md" type="illustration" previewClassName="!p-3" hideCode />
+<ComponentPreview files="data-transform-shape" type="illustration" mode="simple" />
 
 Not every transform reshapes columns: `sort` reorders rows in place, `select` filters original rows, `annotate` appends summary fields to detail rows, while `summarize` and `bin` rebuild a new row granularity.
 

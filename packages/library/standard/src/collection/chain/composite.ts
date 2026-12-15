@@ -3,18 +3,19 @@ import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 import type { output as ZodOutput } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { compileChain } from './pipeline';
 import { ChainSchema } from './schema';
 import type { IRChain } from './schema';
 
 /** 链式复合组件的定义对象，用于向核心编译器注册 `standard:chain` 的 schema 校验与编译逻辑 */
-export const chainDefinition: CompositeDefinition<ZodOutput<typeof ChainSchema>, 'standard', 'chain'> = defineComposite<
-  'standard',
-  'chain',
-  ZodOutput<typeof ChainSchema>
->({
-  namespace: 'standard',
-  type: 'chain',
+export const chainDefinition: CompositeDefinition<
+  ZodOutput<typeof ChainSchema>,
+  typeof STANDARD_NAMESPACE,
+  typeof StandardType.Chain
+> = defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Chain, ZodOutput<typeof ChainSchema>>({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Chain,
   schema: ChainSchema,
   compile: compileChain,
 });
@@ -28,7 +29,7 @@ export const createChain = (input: IRChain): IRChain => ({ ...input });
 
 /** 链式复合组件的按需依赖提供者，供能力解析器自动注册 `standard:chain` 及其单元格裁剪所需的路径裁剪扩展 */
 export const chainProvider: CoreDependencyProvider = {
-  key: { capability: 'composite', namespace: 'standard', type: 'chain' },
+  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: StandardType.Chain },
   dependencies: [pathClipProvider.key],
   makeDefinition: () => chainDefinition,
 };

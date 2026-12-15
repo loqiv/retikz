@@ -25,7 +25,7 @@ style 只表示所属实例自身的外观。没有整体自身外观的组件�
 - Tree 通过 defaultNode 和 defaultConnection 提供节点与连接默认值，逐项 node / connection 表达单个节点及入边的覆盖。默认连接 false 隐藏未显式覆盖的连接。
 - Chain 根及并行块通过 defaultConnection 为内部自动连接提供默认值，嵌套并行块覆盖外层对应字段。
 - Graph、Diagram、Flow、Plot、Table、Chart 的领域入口分别使用 defaultGraph、defaultDiagram、defaultFlow、defaultPlot、defaultTable、defaultChart。
-- Table 原有 Cell layout、appearance 和 visual 默认入口分别命名 defaultCellLayout、defaultAppearance、defaultVisual。它们与 defaultTable 保持不同来源层，不合并作者层与主题层。
+- Table 原有 Cell layout、appearance 和 visual 默认入口分别命名 defaultCellLayout、defaultCellStyle、defaultVisual。它们与 defaultTable 保持不同来源层，不合并作者层与主题层。
 
 例如 Array 使用 `defaultCell: { style: { fill: 'blue' }, layout: { width: 80 } }`，其中一个单格仍可用 `style: { fill: 'red' }` 覆盖。Tree 使用 `defaultNode: { style: { fill: 'blue' } }`，节点仍使用 `node: { style: { fill: 'red' } }`。
 

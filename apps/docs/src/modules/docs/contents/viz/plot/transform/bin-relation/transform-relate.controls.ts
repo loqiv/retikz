@@ -22,7 +22,7 @@ export const relateOperationOf = (values: {
     ...(values.pairingScope === 'series' ? { groupBy: ['series'] } : {}),
     source: { selector: endpointSelectors[values.sourceSelector], fields: { id: 'id' } },
     target: { selector: endpointSelectors[values.targetSelector], fields: { id: 'id' } },
-    measures: [{ op: 'difference', field: 'value', as: 'delta', labelAs: 'deltaLabel', labelPrefix: '+' }],
+    measures: [{ kind: 'difference', field: 'value', as: 'delta', labelAs: 'deltaLabel', labelPrefix: '+' }],
   },
 });
 

@@ -5,7 +5,7 @@ import {
   TableCellVisualEncodingSchema,
   TableSchema,
   TableVisualChannel,
-  TableVisualScaleRefSchema,
+  TableVisualScaleReferenceSchema,
 } from '../../src';
 
 const selector = { fields: ['score'], locations: ['body'] } as const;
@@ -27,13 +27,15 @@ describe('Table 视觉编码 schema', () => {
   });
 
   it('仅接受带有 JSON 对象选项的非空提供者名称', () => {
-    expect(TableVisualScaleRefSchema.parse({ name: 'company-scale', options: { nested: [1, true, null] } })).toEqual({
+    expect(
+      TableVisualScaleReferenceSchema.parse({ name: 'company-scale', options: { nested: [1, true, null] } }),
+    ).toEqual({
       name: 'company-scale',
       options: { nested: [1, true, null] },
     });
-    expect(() => TableVisualScaleRefSchema.parse({ name: '' })).toThrow(/name/i);
-    expect(() => TableVisualScaleRefSchema.parse({ name: 'x', options: [] })).toThrow(/options/i);
-    expect(() => TableVisualScaleRefSchema.parse({ name: 'x', options: { callback: () => '#fff' } })).toThrow();
+    expect(() => TableVisualScaleReferenceSchema.parse({ name: '' })).toThrow(/name/i);
+    expect(() => TableVisualScaleReferenceSchema.parse({ name: 'x', options: [] })).toThrow(/options/i);
+    expect(() => TableVisualScaleReferenceSchema.parse({ name: 'x', options: { callback: () => '#fff' } })).toThrow();
   });
 
   it('保持编码顺序，同时拒绝重复的 id', () => {

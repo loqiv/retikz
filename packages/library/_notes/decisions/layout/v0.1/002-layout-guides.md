@@ -39,11 +39,11 @@ gridLayout({ guides: layoutGuides });
 
 `LayoutGuides` 的形态为 `(artifact: LayoutArtifact, appearance: Readonly<{ color: CssColorValue }>) => ReadonlyArray<IRChild>`：同步只读地消费当前容器的产物，返回本地辅助图元；空数组表示不绘制。颜色来自实例有效主题的分类色板，未覆写颜色的层在同一容器共用一个颜色；固定 gap / margin 和 padding 使用相反方向的线纹，分配空间只画虚线框。内置值与调用方提供的投影走同一路径，不注册、不接收编译上下文。通过 Core 直接编译时，同一容器可绑定运行时输入 `{ guides: layoutGuides }`；该对象与函数均不写入持久化 Layout IR。
 
-根入口新增以下 API；React、Vanilla 和实例运行时输入统一将 `guides?: LayoutGuides` 扩为 `guides?: LayoutGuideInput`。
+根入口新增以下 API；React、Vanilla 和实例运行时输入统一将 `guides?: LayoutGuides` 扩为 `guides?: InputLayoutGuides`。
 
 ```ts
 /** 默认只覆盖当前实例，subtree 向后代布局提供同一绘制函数 */
-export type LayoutGuideInput = LayoutGuides | Readonly<{ draw: LayoutGuides; scope?: 'self' | 'subtree' }>;
+export type InputLayoutGuides = LayoutGuides | Readonly<{ draw: LayoutGuides; scope?: 'self' | 'subtree' }>;
 
 /** 可独立开启和着色的默认绘制层 */
 export type LayoutGuideLayer =

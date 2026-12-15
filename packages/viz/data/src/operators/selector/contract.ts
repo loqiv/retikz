@@ -31,15 +31,15 @@ export type RowSelectorDefinition<
  * 定义一个行选择器，保留 schema 与输入字段声明之间的类型关联
  * @template TSelectorSource 选择器 schema 接受的原始声明类型
  * @template TSelectorOperation schema 解析后用于字段分析与选择的参数类型
- * @param def 选择器定义对象；不会自动注册
+ * @param definition 选择器定义对象；不会自动注册
  * @returns 原样返回传入的定义对象
  */
 export const defineRowSelector = <
   TSelectorSource extends IRDataSelectorOperation,
   TSelectorOperation = TSelectorSource,
 >(
-  def: RowSelectorDefinition<TSelectorSource, TSelectorOperation>,
-): RowSelectorDefinition<TSelectorSource, TSelectorOperation> => def;
+  definition: RowSelectorDefinition<TSelectorSource, TSelectorOperation>,
+): RowSelectorDefinition<TSelectorSource, TSelectorOperation> => definition;
 
 /**
  * 注册表存放异构行选择器定义时使用的擦除类型

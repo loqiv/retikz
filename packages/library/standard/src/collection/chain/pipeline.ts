@@ -1,4 +1,4 @@
-import type { IRPath, IRStep, CompositeCompileContext, CompositeCompileResult } from '@retikz/core';
+import type { IRPath, IRStep, CompositeCompileContext, CompositeEvaluationResult } from '@retikz/core';
 
 import { cellReferenceNode, compileCells, measureCell } from '../_cell';
 import type { CellPlacement } from '../_cell';
@@ -15,7 +15,7 @@ import type { MeasuredChainItem } from './types';
  * @param context 核心复合组件编译上下文，用于测量内容、创建局部作用域与构建下沉图元
  * @returns 包含全部单元格、连接路径、外框装饰与整体占用尺寸的编译结果
  */
-export const compileChain = (source: IRChain, context: CompositeCompileContext): CompositeCompileResult => {
+export const compileChain = (source: IRChain, context: CompositeCompileContext): CompositeEvaluationResult => {
   const resolved = resolveChain(source);
   const {
     items: _items,
@@ -49,6 +49,12 @@ export const compileChain = (source: IRChain, context: CompositeCompileContext):
     );
   const measured = measureItems(resolved.items);
   const block = layoutChainItems(measured, resolved.layout, resolved.connection, down);
+  if (context.evaluation.kind === 'contribution')
+    return compileCells(
+      [],
+      { width: down ? block.height : block.width, height: down ? block.width : block.height, scope },
+      context,
+    );
 
   // 布局完成后将主轴坐标映射回画布坐标，并为每个单元格生成共享同一分配边界的引用节点供连线寻址
   const targets = new Map(block.cells.map((cell, index) => [cell, { id: `cell-${index}` }]));

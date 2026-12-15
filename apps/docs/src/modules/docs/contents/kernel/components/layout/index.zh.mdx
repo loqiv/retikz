@@ -17,7 +17,7 @@ description: 整张图的顶层绘图容器，组织图形输入、注入扩展�
 
 下面从一张最小的节点连线图开始：Node 描述节点，Draw 描述连接，Layout 负责把这些内容作为一张图显示出来。调整节点位置时，图元决定几何变化，容器更新显示结果。
 
-<ComponentPreview files="/kernel/components/layout/usage/layout-basic" size="sm" />
+<ComponentPreview files="/kernel/components/layout/usage/layout-basic" mode="simple" />
 
 容器既可以接收组件树，也可以直接显示已保存的 IR（可序列化的图形描述）；形状、箭头、公式等扩展能力也从这里注入。组件属性、Vanilla 场景输入与可持久化 Scene Schema 统一收录在[API 参考](/kernel/components/layout/reference)中。
 

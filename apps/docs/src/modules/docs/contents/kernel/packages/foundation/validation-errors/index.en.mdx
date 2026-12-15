@@ -61,13 +61,13 @@ The <ApiSourceLink label="RetikzFoundationError" path="packages/kernel/foundatio
 
 The <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/foundation/src/error.ts" startLine={68}>`RetikzFoundationErrorCode`</ApiSourceLink> constant map defines all 5 stable Foundation codes. Match against the exported constants rather than raw strings:
 
-| Constant                 | String value                             | Emitted by                                                                                                                                 |
-| ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Default`                | `'FOUNDATION_ERROR'`                     | String shorthand constructor, plus generic failures in `compareProperties`, `mergeProperties`, `mergeDefinedProperties`, and `pickDefined` |
-| `NonEmptyStringRequired` | `'FOUNDATION_NON_EMPTY_STRING_REQUIRED'` | `assertNonEmptyString` when failing without a custom error factory                                                                         |
-| `PositiveNumberRequired` | `'FOUNDATION_POSITIVE_NUMBER_REQUIRED'`  | `assertPositiveNumber` when failing without a custom error factory                                                                         |
-| `Json`                   | `'FOUNDATION_JSON_ERROR'`                | Container or JSON safety violations in `cloneAndFreezeJson` and `assertPlainDataContainers`                                                |
-| `Color`                  | `'FOUNDATION_COLOR_ERROR'`               | Unsupported colors, translucent backdrop, or out-of-range weight in `compositeOpaqueColor`                                                 |
+| Constant                 | String value                             | Emitted by                                                                                                                                       |
+| ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Default`                | `'FOUNDATION_ERROR'`                     | String shorthand constructor, plus generic failures in `isObjectPropertiesEqual`, `mergeProperties`, `mergeDefinedProperties`, and `pickDefined` |
+| `NonEmptyStringRequired` | `'FOUNDATION_NON_EMPTY_STRING_REQUIRED'` | `assertNonEmptyString` when failing without a custom error factory                                                                               |
+| `PositiveNumberRequired` | `'FOUNDATION_POSITIVE_NUMBER_REQUIRED'`  | `assertPositiveNumber` when failing without a custom error factory                                                                               |
+| `Json`                   | `'FOUNDATION_JSON_ERROR'`                | Container or JSON safety violations in `cloneAndFreezeJson` and `assertPlainDataContainers`                                                      |
+| `Color`                  | `'FOUNDATION_COLOR_ERROR'`               | Unsupported colors, translucent backdrop, or out-of-range weight in `compositeOpaqueColor`                                                       |
 
 ## Scalar assertions and error factories
 

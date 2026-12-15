@@ -25,7 +25,7 @@ React 通过 JSX 组合、Vanilla 通过函数与对象编写这些声明，也�
 
 下面三个子项的基础宽度 `basis` 都是 100。第一项不伸展，其余两项的 `grow` 分别为 1 和 2。容器扣除内边距、项间距和基础宽度后，把剩余空间按这两个权重分配。
 
-<ComponentPreview files="entry" hideCode size="sm" />
+<ComponentPreview files="entry" mode="simple" />
 
 槽位是父容器分给子项的矩形区域。三个子项各自从槽位起点放置，观察它们之间的空隙与横向位置，就能看出固定项与两种弹性项的分配差异。
 
@@ -39,7 +39,7 @@ React 通过 JSX 组合、Vanilla 通过函数与对象编写这些声明，也�
 
 | CSS Flexbox                                | FlexLayout IR                      | 对应语义                                          |
 | ------------------------------------------ | ---------------------------------- | ------------------------------------------------- |
-| `display: flex`                            | `type: 'flexLayout'`               | 采用一维弹性布局；IR 同时需要布局包的 `namespace` |
+| `display: flex`                            | `type: 'flex'`                     | 采用一维弹性布局；IR 同时需要布局包的 `namespace` |
 | `flex-direction` / `flex-wrap`             | `direction` / `wrap`               | 主轴方向、顺序与换行                              |
 | `justify-content`                          | `justifyContent`                   | 主轴上的剩余空间分布                              |
 | `align-items` / `align-self`               | `alignItems` / 子项的 `alignSelf`  | 默认与单项交叉轴对齐                              |

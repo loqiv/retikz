@@ -4,7 +4,7 @@ import {
   registerFatalProbeError,
   selectCompositeInputScope,
 } from '@retikz/core';
-import { compareProperties } from '@retikz/foundation';
+import { isObjectPropertiesEqual } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
 import type {
@@ -22,7 +22,7 @@ import {
   NamespaceStack,
 } from '../../execute';
 import type { WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
-import { ancestorsOf, ensureWeaveEntry, requireWeaveProjection } from './dependency';
+import { ancestorsOf, prepareWeaveEntry, prepareWeaveProjection } from './dependency';
 import { prepareTaskAddress } from './task';
 import type { WeaveElementExecution, WeaveExecutionRuntime } from './types';
 
@@ -38,7 +38,7 @@ const projectBinding = (
   const consumerAncestors = ancestorsOf(run, consumer);
   for (const scope of ancestorsOf(run, producer)) {
     if (consumerAncestors.includes(scope) && !(closed && consumerAncestors[0] === scope)) continue;
-    requireWeaveProjection(run, scope);
+    prepareWeaveProjection(run, scope);
     const steps = scopeFacts(run, scope);
     const preliminary = steps.preparation.preliminaryTransforms;
     const post =
@@ -63,7 +63,7 @@ const previousCandidate = (run: WeaveExecutionRuntime, index: number, entry: Wea
 };
 
 /** ⚡仅在真实读取点反查尚可能变化的上游，不预遍历消费者闭包 */
-export const namespaceOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): CompileNamespaceKey => {
+export const getOrCreateNamespace = (run: WeaveExecutionRuntime, entry: WeaveEntry): CompileNamespaceKey => {
   const owner = run.context.names.namespaceOf(entry);
   let identity = run.namespaces.get(owner);
   if (identity === undefined) {
@@ -74,19 +74,19 @@ export const namespaceOf = (run: WeaveExecutionRuntime, entry: WeaveEntry): Comp
 };
 
 /** 获取或创建 Scope 在本批中的编译溯源归属 */
-export const ownerOf = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry): CompileOwnerKey | undefined => {
+export const getOrCreateOwner = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry): CompileOwnerKey | undefined => {
   const tracker = run.context.runtime.state.execution.provenanceTracker;
   if (tracker === undefined) return;
   let owner = run.owners.get(entry);
   if (owner === undefined) {
     const state = run.context.transaction.readState(entry);
-    const parent = state.parent.type === 'root' ? tracker.root : ownerOf(run, state.parent)!;
+    const parent = state.parent.type === 'root' ? tracker.root : getOrCreateOwner(run, state.parent)!;
     owner = tracker.createOwner(
       { ...state.origin.own, children: [] },
       run.context.paths.get(entry)!.at(-1) as number,
       parent,
       false,
-      namespaceOf(run, entry),
+      getOrCreateNamespace(run, entry),
     );
     run.owners.set(entry, owner);
   }
@@ -94,14 +94,17 @@ export const ownerOf = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry): Com
 };
 
 /** 从父级稳定事实取得环境，只为计算或必要 Scope 输出建立上下文 */
-export const contextOf = (run: WeaveExecutionRuntime, parent: WeaveRoot | WeaveScopeEntry): SubtreeCompileContext => {
+export const buildParentContext = (
+  run: WeaveExecutionRuntime,
+  parent: WeaveRoot | WeaveScopeEntry,
+): SubtreeCompileContext => {
   if (parent.type === 'root') return run.rootFrame.context;
   const execution = run.executions.get(parent);
   if (execution?.scope !== undefined) return execution.scope.childFrame.context;
   const { transaction, paths, runtime } = run.context;
   const composer = runtime.state.execution.scopeTransformComposer;
   const state = transaction.readState(parent);
-  const outer = contextOf(run, state.parent);
+  const outer = buildParentContext(run, state.parent);
   const transforms = state.compile?.context.preparation.preliminaryTransforms;
   const needsEnvelope = needsScopeEnvelope(state.origin.own, state.compile!.context.preparation, outer);
   return {
@@ -113,7 +116,7 @@ export const contextOf = (run: WeaveExecutionRuntime, parent: WeaveRoot | WeaveS
     skipGeometries: outer.skipGeometries === true && !needsEnvelope,
     inheritance: state.resolve!.value.inheritance,
     pathPrefix: paths.get(parent)!,
-    compileOwner: ownerOf(run, parent),
+    compileOwner: getOrCreateOwner(run, parent),
     compositeInput:
       outer.compositeInput === undefined
         ? undefined
@@ -131,12 +134,12 @@ export const scopeFacts = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry) =
     compiled: (scope?.compiled ?? current.compile?.value)!,
     preparation: (scope?.preparation ?? current.compile?.context.preparation)!,
     transforms: (scope?.transforms ?? current.compile?.value.layout.overall.transforms)!,
-    context: run.executions.get(entry)?.frame.context ?? contextOf(run, current.parent),
+    context: run.executions.get(entry)?.frame.context ?? buildParentContext(run, current.parent),
   };
 };
 
 /** 贡献携带局部输出，作用域输入变化时交回阶段级 prepared 比较；⚡数值变换链只展开到标量字段 */
-export const contextMatches = (
+export const doesContextMatch = (
   run: WeaveExecutionRuntime,
   entry: WeaveEntry,
   finalParent = false,
@@ -145,7 +148,7 @@ export const contextMatches = (
   const { transaction } = run.context;
   if (
     inheritance &&
-    !compareProperties(entry.current?.origin.context, run.executions.get(entry)!.frame.context.inheritance, {
+    !isObjectPropertiesEqual(entry.current?.origin.context, run.executions.get(entry)!.frame.context.inheritance, {
       depth: 2,
     })
   )
@@ -153,7 +156,7 @@ export const contextMatches = (
   const ancestors = ancestorsOf(run, entry);
   for (const [index, ancestor] of ancestors.entries()) {
     if (ancestor.current?.origin.own.paintOnly !== transaction.readState(ancestor).origin.own.paintOnly) return false;
-    ensureWeaveEntry(run, ancestor);
+    prepareWeaveEntry(run, ancestor);
     const facts = scopeFacts(run, ancestor);
     if (
       (facts.context.paintOnly || transaction.readState(ancestor).origin.own.paintOnly) &&
@@ -161,7 +164,7 @@ export const contextMatches = (
     )
       return false;
     if (
-      !compareProperties(
+      !isObjectPropertiesEqual(
         ancestor.current?.compile?.context.preparation.preliminaryTransforms,
         facts.preparation.preliminaryTransforms,
         { depth: 2 },
@@ -169,9 +172,9 @@ export const contextMatches = (
     )
       return false;
     if (finalParent && index === 0) {
-      requireWeaveProjection(run, ancestor);
+      prepareWeaveProjection(run, ancestor);
       if (
-        !compareProperties(
+        !isObjectPropertiesEqual(
           ancestor.current?.compile?.value.layout.overall.transforms,
           scopeFacts(run, ancestor).transforms,
           {
@@ -202,8 +205,8 @@ export const lookupWeaveReference = (
     { consumer, name, visibility: closed ? 'closed' : 'declaration' },
     entry => {
       if (entry === consumer) return executions.get(entry)?.bindings ?? [];
-      ensureWeaveEntry(run, entry);
-      if (executions.has(entry) && !executions.get(entry)!.bindingsReady) queue.require(prepareTaskAddress(entry));
+      prepareWeaveEntry(run, entry);
+      if (executions.has(entry) && !executions.get(entry)!.bindingsReady) queue.executeTask(prepareTaskAddress(entry));
       return executions.get(entry)?.bindings ?? entry.current?.contribution?.bindings ?? [];
     },
     false,
@@ -220,7 +223,7 @@ export const lookupWeaveReference = (
     throw error;
   }
   if (producer.type === 'scope') {
-    requireWeaveProjection(run, producer);
+    prepareWeaveProjection(run, producer);
     const facts = scopeFacts(run, producer);
     const compiled = facts.compiled;
     const intrinsic = {
@@ -230,7 +233,7 @@ export const lookupWeaveReference = (
     };
     const geometry = projectLayoutWithTransform(
       intrinsic,
-      composer.resolve(composer.append(facts.context.transformChains, compiled.layout.overall.transforms)),
+      composer.compose(composer.append(facts.context.transformChains, compiled.layout.overall.transforms)),
     );
     return projectBinding(
       run,
@@ -240,8 +243,9 @@ export const lookupWeaveReference = (
       closed,
     );
   }
-  ensureWeaveEntry(run, producer);
-  if (executions.has(producer) && !executions.get(producer)!.bindingsReady) queue.require(prepareTaskAddress(producer));
+  prepareWeaveEntry(run, producer);
+  if (executions.has(producer) && !executions.get(producer)!.bindingsReady)
+    queue.executeTask(prepareTaskAddress(producer));
   const published =
     binding.generated ??
     (executions.get(producer)?.bindings ?? producer.current?.contribution?.bindings ?? []).find(
@@ -263,8 +267,8 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
   } = run;
   const composer = runtime.state.execution.scopeTransformComposer;
   const parent = transaction.readState(entry).parent;
-  if (parent.type !== 'root' && pending.has(parent)) queue.require(prepareTaskAddress(parent));
-  const parentContext = contextOf(run, parent);
+  if (parent.type !== 'root' && pending.has(parent)) queue.executeTask(prepareTaskAddress(parent));
+  const parentContext = buildParentContext(run, parent);
   const state = transaction.editState(entry);
   state.origin = { ...state.origin, context: parentContext.inheritance };
   const namespaceOwner = names.namespaceOf(entry);
@@ -297,7 +301,7 @@ export const initializeWeaveExecution = (run: WeaveExecutionRuntime, entry: Weav
   const executor = new CompileElementExecutor([], candidate, { compileSubtree: assembleCompileSubtree });
   let chains = parentContext.transformChains;
   if (entry.type === 'path' && parent.type !== 'root') {
-    requireWeaveProjection(run, parent);
+    prepareWeaveProjection(run, parent);
     const facts = scopeFacts(run, parent);
     chains = composer.append(facts.context.transformChains, facts.transforms);
   }

@@ -1,3 +1,4 @@
+import type { LayoutAxisSpan } from '../_layout';
 import {
   LayoutAlignment,
   LayoutAlignmentWithBaseline,
@@ -5,9 +6,9 @@ import {
   compensatedLayoutSum,
   distributeWeightedLayoutSizes,
   layoutEpsilon,
-  resolveSpaceDistribution,
+  calculateSpaceDistribution,
 } from '../_layout';
-import type { FlexLayoutWrap } from './schema';
+import { FlexLayoutWrap } from './schema';
 
 /** 参与 Flex 主轴尺寸计算的子项输入参数 */
 export type FlexMainItem = Readonly<{
@@ -83,6 +84,32 @@ type FlexCrossLine = Omit<FlexLineCrossMetrics, 'size'> & {
   finalCrossSize: number;
 };
 
+/** 参与交叉轴行排布的可变行状态子集 */
+type PositionableFlexLine = {
+  /** 按行内子项与基线求得的初始交叉轴尺寸 */
+  initialCrossSize: number;
+  /** 行槽位最终分配到的交叉轴尺寸 */
+  finalCrossSize: number;
+  /** 行槽位在交叉轴上的起始坐标 */
+  crossStart: number;
+  /** 末基线对齐目标线相对于行起始边的偏移量 */
+  lastTarget?: number;
+};
+
+/** 交叉轴多行排布的配置选项 */
+type FlexLinePositionOptions = Readonly<{
+  /** 多行在交叉轴上的空间分布方式 */
+  alignContent: LayoutDistribution;
+  /** 换行策略与交叉轴行排列方向 */
+  wrap: FlexLayoutWrap;
+  /** 容器内容区在交叉轴上的起始位置与可用长度 */
+  crossContent: LayoutAxisSpan;
+  /** 相邻行之间的固定交叉轴间距 */
+  crossGap: number;
+  /** 所有行初始交叉轴尺寸与行间距之和 */
+  initialLineCrossTotal: number;
+}>;
+
 /**
  * 计算子项受最小和最大尺寸约束后的初始主轴槽位尺寸
  * @param item 子项的主轴尺寸与约束参数
@@ -108,7 +135,7 @@ const hypotheticalOuterMainSizeOf = (item: FlexMainItem): number =>
  * @param gap 同一行相邻子项之间的固定间距
  * @returns 包含子项外边距与行内间距的最小及自然主轴尺寸
  */
-export const resolveFlexLineMainProfile = (
+export const calculateFlexLineMainProfile = (
   items: ReadonlyArray<FlexMainItem>,
   itemIndexes: ReadonlyArray<number>,
   gap: number,
@@ -134,7 +161,7 @@ export const resolveFlexLineMainProfile = (
  * @param lines 各条 Flex 行的主轴尺寸汇总列表
  * @returns 各行最小主轴尺寸的最大值与自然主轴尺寸的最大值；列表为空时均为 `0`
  */
-export const resolveFlexLinesMainProfile = (lines: ReadonlyArray<FlexLineMainProfile>): FlexLineMainProfile => ({
+export const calculateFlexLinesMainProfile = (lines: ReadonlyArray<FlexLineMainProfile>): FlexLineMainProfile => ({
   minimum: lines.length === 0 ? 0 : Math.max(...lines.map(line => line.minimum)),
   natural: lines.length === 0 ? 0 : Math.max(...lines.map(line => line.natural)),
 });
@@ -145,7 +172,7 @@ export const resolveFlexLinesMainProfile = (lines: ReadonlyArray<FlexLineMainPro
  * @param gap 相邻行之间的固定交叉轴间距
  * @returns 包含全部行尺寸与行间距的交叉轴最小及自然总尺寸
  */
-export const resolveFlexLinesCrossProfile = (
+export const calculateFlexLinesCrossProfile = (
   lines: ReadonlyArray<FlexLineMainProfile>,
   gap: number,
 ): FlexLineMainProfile => {
@@ -207,7 +234,7 @@ export const formFlexLines = (
  * @param gap 同一行相邻子项之间的固定间距
  * @returns 包含各子项最终主轴槽位尺寸 `values` 及分配后主轴剩余空间 `remaining` 的结果对象
  */
-export const resolveFlexLineMainSizes = (
+export const calculateFlexLineMainSizes = (
   items: ReadonlyArray<FlexMainItem>,
   availableMainSize: number,
   gap: number,
@@ -241,7 +268,7 @@ export const resolveFlexLineMainSizes = (
  * @param items 当前行内各子项的交叉轴尺寸、外边距与对齐参数列表
  * @returns 行交叉轴需求尺寸及按需计算的首、末基线对齐偏移
  */
-export const resolveFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem>): FlexLineCrossMetrics => {
+export const calculateFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem>): FlexLineCrossMetrics => {
   let ordinary = 0;
   let firstAscent = 0;
   let firstDescent = 0;
@@ -284,7 +311,7 @@ export const resolveFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem>)
  * @param lineCount Flex 行总数
  * @returns 包含首行前偏移 `leading`、相邻行间附加间距 `between` 与每行额外拉伸量 `stretch` 的分配结果
  */
-export const resolveFlexLineDistribution = (
+export const calculateFlexLineDistribution = (
   distribution: LayoutDistribution,
   remaining: number,
   lineCount: number,
@@ -295,7 +322,53 @@ export const resolveFlexLineDistribution = (
 
   const nonStretch = distribution === LayoutDistribution.Stretch ? LayoutDistribution.Start : distribution;
 
-  return { ...resolveSpaceDistribution(nonStretch, remaining, lineCount), stretch: 0 };
+  return { ...calculateSpaceDistribution(nonStretch, remaining, lineCount), stretch: 0 };
+};
+
+/**
+ * 沿交叉轴执行单行填满、多行 `alignContent` 拉伸分布、末基线修正及正向/反向行起点排布
+ * @param lines 待原地更新交叉轴尺寸与起始坐标的行状态列表
+ * @param options 交叉轴内容范围、行间距、分布方式与换行方向配置
+ */
+export const positionFlexLines = (
+  lines: ReadonlyArray<PositionableFlexLine>,
+  options: FlexLinePositionOptions,
+): void => {
+  const { alignContent, wrap, crossContent, crossGap, initialLineCrossTotal } = options;
+  if (lines.length === 1) {
+    lines[0].finalCrossSize = crossContent.size;
+  }
+
+  const crossRemaining = crossContent.size - initialLineCrossTotal;
+  const lineDistribution =
+    lines.length > 1
+      ? calculateFlexLineDistribution(alignContent, crossRemaining, lines.length)
+      : { leading: 0, between: 0, stretch: 0 };
+  if (lines.length > 1 && lineDistribution.stretch !== 0) {
+    lines.forEach(line => (line.finalCrossSize += lineDistribution.stretch));
+  }
+
+  lines.forEach(line => {
+    if (line.lastTarget !== undefined) {
+      line.lastTarget += line.finalCrossSize - line.initialCrossSize;
+    }
+  });
+
+  const crossReverse = wrap === FlexLayoutWrap.WrapReverse;
+  let crossCursor = crossReverse
+    ? crossContent.start + crossContent.size - lineDistribution.leading
+    : crossContent.start + lineDistribution.leading;
+
+  for (const line of lines) {
+    if (crossReverse) {
+      crossCursor -= line.finalCrossSize;
+      line.crossStart = crossCursor;
+      crossCursor -= crossGap + lineDistribution.between;
+    } else {
+      line.crossStart = crossCursor;
+      crossCursor += line.finalCrossSize + crossGap + lineDistribution.between;
+    }
+  }
 };
 
 /**
@@ -307,7 +380,7 @@ export const resolveFlexLineDistribution = (
  * @param guideOffset 子项自身首基线或末基线相对于槽位起始边的偏移量，基线对齐时使用
  * @returns 子项槽位在容器坐标系中的交叉轴起始位置
  */
-export const resolveFlexItemCrossSlotStart = (
+export const calculateFlexItemCrossSlotStart = (
   line: FlexCrossLine,
   slotSize: number,
   margins: { start: number; end: number },

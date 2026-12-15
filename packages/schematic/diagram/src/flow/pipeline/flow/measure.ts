@@ -7,14 +7,14 @@ import {
   resolveRelation,
   resolveRelationAppearance,
 } from '@retikz/graph';
-import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
+import { intrinsicLayoutProposal, requireLayoutProbe } from '@retikz/layout';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
-import type { CanonicalFlowLayoutOptions } from '../../contract';
 import type {
+  CanonicalFlowLayoutOptions,
   FlowLayoutDefinition,
-  InputFlowLayoutLeaf,
   InputFlowLayoutElement,
+  InputFlowLayoutLeaf,
   InputFlowLayoutRelation,
 } from '../../contract';
 import type {
@@ -23,10 +23,9 @@ import type {
   CanonicalFlowEntity,
   CanonicalFlowRelation,
 } from '../../resolve';
-import { mergeFlowLayoutIntent, resolveEffectiveFlowLayout, resolveEffectiveFlowPlacement } from '../../resolve';
-import type { IRFlowLayout } from '../../schemas';
-import type { IRFlowLayoutIntent } from '../../schemas';
-import { findCommonFlowScope } from '../../shared/geometry';
+import { mergeFlowLayoutIntent, resolveFlowLayout, resolveFlowPlacement } from '../../resolve';
+import type { IRFlowLayout, IRFlowLayoutIntent } from '../../schemas';
+import { findCommonFlowScope } from '../../shared';
 import { allocateFlowGroupHeights } from './container-height';
 import { allocateFlowContainerWidths } from './container-width';
 import type { FlowElementMeasurement, FlowMeasurement } from './types';
@@ -34,7 +33,7 @@ import type { FlowElementMeasurement, FlowMeasurement } from './types';
 type MeasurementState = {
   entityContexts: Map<string, CompositeCompileContext>;
   elementMeasurements: Map<string, FlowElementMeasurement>;
-  effectiveLayouts: Map<string, CanonicalFlowLayoutOptions>;
+  resolvedLayoutMap: Map<string, CanonicalFlowLayoutOptions>;
   scopePaths: Map<string, ReadonlyArray<string>>;
 };
 
@@ -46,7 +45,7 @@ const measureEntity = (
   state: MeasurementState,
 ): InputFlowLayoutLeaf => {
   const child = { ...graph, position: [0, 0] as const };
-  const probe = requiredLayoutProbe(context, child, intrinsicLayoutProposal('natural'));
+  const probe = requireLayoutProbe(context, child, intrinsicLayoutProposal('natural'));
   const margin = resolveBoxSpacing(graph.layout?.margin, 0);
   state.elementMeasurements.set(element.id, { graph, probe });
   state.entityContexts.set(element.id, context);
@@ -150,7 +149,7 @@ const measureRelationLabel = (
       },
     };
 
-    return requiredLayoutProbe(context, labelNode, intrinsicLayoutProposal('natural')).slotSize;
+    return requireLayoutProbe(context, labelNode, intrinsicLayoutProposal('natural')).slotSize;
   } catch (cause) {
     return measureFailure(relation, cause);
   }
@@ -172,7 +171,7 @@ const measureElements = (
     if (element.type !== 'entity') {
       try {
         const layoutIntent = mergeFlowLayoutIntent(inheritedLayoutIntent, element.layout);
-        const effectiveLayout = resolveEffectiveFlowLayout(
+        const resolvedLayout = resolveFlowLayout(
           definition,
           element.layout,
           inheritedLayout,
@@ -185,7 +184,7 @@ const measureElements = (
                 minimumSize: { width: 0, height: 0 },
                 contentInsets: { top: 0, right: 0, bottom: 0, left: 0 },
               };
-        state.effectiveLayouts.set(element.id, effectiveLayout);
+        state.resolvedLayoutMap.set(element.id, resolvedLayout);
         state.elementMeasurements.set(element.id, { contentInsets: shell.contentInsets });
 
         const measuredElements = measureElements(
@@ -193,7 +192,7 @@ const measureElements = (
           element.type === 'group' ? context.withScope(element.graph) : context,
           definition,
           graphOptions,
-          effectiveLayout,
+          resolvedLayout,
           layoutIntent,
           [...ancestorScopeIds, element.id],
           state,
@@ -213,8 +212,8 @@ const measureElements = (
             kind: 'layout',
             id: element.id,
             ...(element.rank === undefined ? {} : { rank: element.rank }),
-            layout: effectiveLayout,
-            placement: resolveEffectiveFlowPlacement(element.source, layoutIntent, definition),
+            layout: resolvedLayout,
+            placement: resolveFlowPlacement(element.source, layoutIntent, definition),
             elements: finalElements,
           };
         }
@@ -225,7 +224,7 @@ const measureElements = (
           ...(element.rank === undefined ? {} : { rank: element.rank }),
           minimumSize: shell.minimumSize,
           contentInsets: shell.contentInsets,
-          layout: effectiveLayout,
+          layout: resolvedLayout,
           elements: measuredElements,
         };
       } catch (cause) {
@@ -259,8 +258,8 @@ const relationInputs = (
     const sourceScopes = state.scopePaths.get(relation.source.source.id) ?? [];
     const targetScopes = state.scopePaths.get(relation.source.target.id) ?? [];
     const scopeId = findCommonFlowScope(sourceScopes, targetScopes);
-    const scopeLayout = scopeId === undefined ? rootLayout : (state.effectiveLayouts.get(scopeId) ?? rootLayout);
-    const routing = resolveEffectiveFlowLayout(definition, {}, scopeLayout, relation.routing).routing;
+    const scopeLayout = scopeId === undefined ? rootLayout : (state.resolvedLayoutMap.get(scopeId) ?? rootLayout);
+    const routing = resolveFlowLayout(definition, {}, scopeLayout, relation.routing).routing;
     const labelSize = measureRelationLabel(relation, context, graphOptions);
     const label = relation.source.label;
     const labelPlacement =
@@ -294,10 +293,10 @@ export const measureFlowDiagram = (
   options: GraphDefinitionOptions,
 ): FlowMeasurement => {
   const graphOptions = resolveGraphDefinitionOptions(options);
-  const rootLayout = resolveEffectiveFlowLayout(definition, diagram.layout, undefined, diagram.routing);
+  const rootLayout = resolveFlowLayout(definition, diagram.layout, undefined, diagram.routing);
   const state: MeasurementState = {
     elementMeasurements: new Map(),
-    effectiveLayouts: new Map(),
+    resolvedLayoutMap: new Map(),
     scopePaths: new Map(),
     entityContexts: new Map(),
   };

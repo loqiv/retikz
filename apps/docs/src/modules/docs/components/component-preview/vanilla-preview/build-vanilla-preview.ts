@@ -47,6 +47,7 @@ import type { IRBranchDiagram } from '@retikz/diagram/branch';
 import { BranchDiagramSchema } from '@retikz/diagram/branch';
 import type { IRFlowDiagram } from '@retikz/diagram/flow';
 import { FlowDiagramSchema } from '@retikz/diagram/flow';
+import type { PropertyPath } from '@retikz/foundation';
 import {
   createGraphProviders,
   entityDefinition,
@@ -61,11 +62,14 @@ import {
 } from '@retikz/graph';
 import type { InputGraphChild, InputGroupChild } from '@retikz/graph-vanilla';
 import { entity, graph, group, relation } from '@retikz/graph-vanilla';
+import type { InputLayoutGuides } from '@retikz/layout';
 import {
   flexLayoutDefinition,
   FlexLayoutSchema,
   gridLayoutDefinition,
   GridLayoutSchema,
+  LAYOUT_NAMESPACE,
+  LayoutType,
   overlayLayoutDefinition,
   OverlayLayoutSchema,
   trackLayoutDefinition,
@@ -258,14 +262,22 @@ type StandardKind =
   | 'array'
   | 'map';
 
-type LayoutKind = 'flexLayout' | 'gridLayout' | 'overlayLayout' | 'trackLayout';
-
-type LibraryKind = StandardKind | LayoutKind;
+type LayoutKind = LayoutType;
 
 type GraphKind = 'graph' | 'group' | 'entity' | 'relation';
 
 type LibraryConversionState = {
-  kinds: Set<LibraryKind>;
+  standardKinds: Set<StandardKind>;
+  layoutKinds: Set<LayoutKind>;
+  runtimeInputsByPath: ReadonlyMap<string, unknown>;
+};
+
+const layoutGuidesAt = (state: LibraryConversionState, path: PropertyPath): InputLayoutGuides | undefined => {
+  const input = state.runtimeInputsByPath.get(path.join('.'));
+  if (typeof input === 'object' && input !== null && 'guides' in input) {
+    return (input as { guides?: InputLayoutGuides }).guides;
+  }
+  return undefined;
 };
 
 type GraphConversionState = {
@@ -321,7 +333,7 @@ const convertStandardChild = (
       }
     }
   }
-  state.kinds.add(child.type as StandardKind);
+  state.standardKinds.add(child.type as StandardKind);
 
   switch (child.type) {
     case 'circle': {
@@ -580,65 +592,84 @@ const convertLayoutChild = (
   child: CompositeChild,
   state: LibraryConversionState,
   graphState: GraphConversionState,
+  path: PropertyPath,
 ): InputChild => {
-  state.kinds.add(child.type as LayoutKind);
+  state.layoutKinds.add(child.type as LayoutKind);
+  const guides = layoutGuidesAt(state, path);
+  const guidesProps = guides === undefined ? {} : { guides };
 
   switch (child.type) {
-    case 'flexLayout': {
+    case LayoutType.Flex: {
       const { namespace: _namespace, type: _type, children, ...input } = FlexLayoutSchema.parse(child);
       void _namespace;
       void _type;
 
       return flexLayout({
         ...input,
-        children: children.map(item => ({
+        ...guidesProps,
+        children: children.map((item, index) => ({
           ...item,
-          child: convertPreviewChild(item.child, state, graphState),
+          child: convertPreviewChild(item.child, state, graphState, [...path, 'children', index, 'child']),
         })),
       });
     }
-    case 'gridLayout': {
+    case LayoutType.Grid: {
       const { namespace: _namespace, type: _type, children, ...input } = GridLayoutSchema.parse(child);
       void _namespace;
       void _type;
 
       return gridLayout({
         ...input,
-        children: children.map(item => ({
+        ...guidesProps,
+        children: children.map((item, index) => ({
           ...item,
-          child: convertPreviewChild(item.child, state, graphState),
+          child: convertPreviewChild(item.child, state, graphState, [...path, 'children', index, 'child']),
         })),
       });
     }
-    case 'overlayLayout': {
+    case LayoutType.Overlay: {
       const { namespace: _namespace, type: _type, children, ...input } = OverlayLayoutSchema.parse(child);
       void _namespace;
       void _type;
 
       return overlayLayout({
         ...input,
-        children: children.map(item => ({
+        ...guidesProps,
+        children: children.map((item, index) => ({
           ...item,
-          child: convertPreviewChild(item.child, state, graphState),
+          child: convertPreviewChild(item.child, state, graphState, [...path, 'children', index, 'child']),
         })),
       });
     }
-    case 'trackLayout': {
+    case LayoutType.Track: {
       const { namespace: _namespace, type: _type, children, ...input } = TrackLayoutSchema.parse(child);
       void _namespace;
       void _type;
 
       return trackLayout({
         ...input,
-        children: children.map(item => ({
+        ...guidesProps,
+        children: children.map((item, itemIndex) => ({
           ...item,
-          slots: item.slots.map(slot => {
+          slots: item.slots.map((slot, slotIndex) => {
             if (slot === null) return null;
-            if ('type' in slot) return convertPreviewChild(slot, state, graphState);
+            if ('type' in slot) {
+              return convertPreviewChild(slot, state, graphState, [...path, 'children', itemIndex, 'slots', slotIndex]);
+            }
 
             return {
               ...slot,
-              child: slot.child === null ? null : convertPreviewChild(slot.child, state, graphState),
+              child:
+                slot.child === null
+                  ? null
+                  : convertPreviewChild(slot.child, state, graphState, [
+                      ...path,
+                      'children',
+                      itemIndex,
+                      'slots',
+                      slotIndex,
+                      'child',
+                    ]),
             };
           }),
         })),
@@ -710,10 +741,11 @@ const convertPreviewChild = (
   child: IRChild,
   libraryState: LibraryConversionState,
   graphState: GraphConversionState,
+  path: PropertyPath = [],
 ): InputChild => {
   if (isComposite(child)) {
     if (child.namespace === 'standard') return convertStandardChild(child, libraryState, graphState);
-    if (child.namespace === 'layout') return convertLayoutChild(child, libraryState, graphState);
+    if (child.namespace === LAYOUT_NAMESPACE) return convertLayoutChild(child, libraryState, graphState, path);
     if (child.namespace === 'graph') return convertGraphChild(child, graphState, libraryState);
 
     throw new Error(`Unsupported composite "${child.namespace}.${child.type}".`);
@@ -726,7 +758,9 @@ const convertPreviewChild = (
 
   return scope(
     config,
-    children.map(nested => convertPreviewChild(nested, libraryState, graphState)),
+    children.map((nested, index) =>
+      convertPreviewChild(nested, libraryState, graphState, [...path, 'children', index]),
+    ),
   );
 };
 
@@ -769,7 +803,9 @@ const graphDefinitionByName = {
 
 const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOptions): VanillaPreviewArtifact => {
   const libraryState: LibraryConversionState = {
-    kinds: new Set(),
+    standardKinds: new Set(),
+    layoutKinds: new Set(),
+    runtimeInputsByPath: new Map((preview.runtimeInputs ?? []).map(binding => [binding.path.join('.'), binding.input])),
   };
   const graphState: GraphConversionState = {
     kinds: new Set(),
@@ -778,41 +814,15 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
     ...(options.theme === undefined ? {} : { theme: options.theme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
     ...(preview.ir.animations !== undefined ? { animations: preview.ir.animations } : {}),
-    children: preview.ir.children.map(child => convertPreviewChild(child, libraryState, graphState)),
+    children: preview.ir.children.map((child, index) =>
+      convertPreviewChild(child, libraryState, graphState, ['children', index]),
+    ),
   });
 
   const definitionNames = collectPreviewDefinitions(
     preview.ir.children,
-    new Set(
-      Array.from(libraryState.kinds).filter((kind): kind is StandardKind =>
-        [
-          'grid',
-          'axes',
-          'frame',
-          'surface',
-          'legend',
-          'queue',
-          'tree',
-          'stack',
-          'chain',
-          'matrix',
-          'array',
-          'map',
-          'circle',
-          'ellipse',
-          'rectangle',
-          'polygon',
-          'star',
-          'arc',
-          'sector',
-        ].includes(kind),
-      ),
-    ),
-    new Set(
-      Array.from(libraryState.kinds).filter((kind): kind is LayoutKind =>
-        ['flexLayout', 'gridLayout', 'overlayLayout', 'trackLayout'].includes(kind),
-      ),
-    ),
+    libraryState.standardKinds,
+    libraryState.layoutKinds,
     new Set(graphState.kinds),
   );
 
@@ -850,7 +860,10 @@ const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOpt
 
   const compileResult = compileToScene(renderInput, { compile });
   return {
-    code: irToVanillaCode(preview.sourceIr, { theme: options.theme }),
+    code: irToVanillaCode(preview.sourceIr, {
+      theme: options.theme,
+      ...(preview.runtimeInputs === undefined ? {} : { runtimeInputs: preview.runtimeInputs }),
+    }),
     svg: renderToSvg(compileResult.scene, { output: outputSize(preview) }),
   };
 };
@@ -1014,7 +1027,7 @@ const typedChartAuthoringInput = (chart: TypedChartSource, datasets: ExternalDat
   const shared = {
     ...root,
     rows,
-    dataRef: data.reference,
+    dataReference: data.reference,
     ...(data.model === undefined ? {} : { dataModel: data.model }),
     ...(presentation?.title === undefined ? {} : { title: presentation.title }),
     ...(presentation?.subtitle === undefined ? {} : { subtitle: presentation.subtitle }),

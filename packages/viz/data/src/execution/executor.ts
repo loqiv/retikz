@@ -14,7 +14,7 @@ import type {
   DataTransformImplementationProvider,
 } from './contract';
 import { createLocalTransformPreparation } from './local';
-import { resolveDataExecution } from './policy';
+import { mergeDataExecution } from './policy';
 import { PreparedTransformPlan } from './prepared-plan';
 import { assertDataTransformModel, assertDataExecutionActive, hasDataProvenance } from './result';
 
@@ -74,7 +74,7 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
     let inputDescriptor = descriptor;
     for (const [operationIndex, stage] of resolution.stages.entries()) {
       assertDataExecutionActive(request.signal);
-      const policy = resolveDataExecution(options.dataExecution, request.dataExecution, stage.dataExecution);
+      const policy = mergeDataExecution(options.dataExecution, request.dataExecution, stage.dataExecution);
       let support: DataTransformStageSupport<TSource> | undefined;
       if (policy.mode !== 'builtin') {
         const provider = policy.external === undefined ? undefined : this.providers.get(policy.external);

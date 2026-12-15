@@ -5,7 +5,7 @@ import type { FC, ReactElement, ReactNode } from 'react';
 import { Fragment, isValidElement } from 'react';
 
 import { RetikzReactError, RetikzReactErrorCode } from '../../error';
-import type { HydrationEventProps } from '../../shared';
+import type { HydrationEventProps, ReactItemKeyProps } from '../../shared';
 import { KernelDisplayName, getDisplayName, mergeLabels } from '../../shared';
 import type { NodeLabelProps } from './NodeLabel';
 import { convertTextProps } from './Text';
@@ -13,6 +13,7 @@ import type { TextProps } from './Text';
 
 /** 可定位、可连接的节点输入，组合文字、视觉形状和连接面 */
 export type NodeProps = Omit<NodeOptions, 'text' | 'key'> &
+  ReactItemKeyProps &
   HydrationEventProps &
   (
     | { text: IRTextBlock; children?: ReactElement | ReadonlyArray<ReactElement> }
@@ -125,6 +126,7 @@ export const convertNodeProps = (props: NodeProps): InputNode => {
   const label = content ? mergeLabels(props.label, content.labels) : props.label;
   return {
     type: 'node',
+    ...(props.itemKey === undefined ? {} : { key: props.itemKey }),
     ...pickDefined(props, [
       'paintOnly',
       'pointerEvents',

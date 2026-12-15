@@ -1,34 +1,36 @@
 import type { CompositeInputBinding, CoreProviderContribution } from '@retikz/core';
-import type { PropertyPath } from '@retikz/foundation';
 
-import type { AnyInputEmbed, InputScope } from '../element';
+import type { AnyInputEmbed } from '../element';
 import type { InputAuthoringSite } from './types';
 
-/** 规范化过程共享的上下文 */
+/** 规范化过程共享的上下文；路径栈原地推进，只在 embed 或 authoring 命中时格式化 */
 export type SceneNormalizeContext = {
-  runtimePath: PropertyPath;
+  runtimePath: Array<string | number>;
   runtimeInputs: Array<CompositeInputBinding>;
   path: Array<string>;
   contributions: Array<CoreProviderContribution>;
-  sourcePath: string;
+  sourcePrefix: string;
+  sourceSegments: Array<string | number>;
   authoringSites: Array<InputAuthoringSite>;
 };
 
-/** 读取或为匿名 InputEmbed 确定仅运行时可见的稳定身份 */
-export const inputEmbedIdentityOf = (input: AnyInputEmbed, context: SceneNormalizeContext): string =>
-  input.id ?? `__retikz-embed:${context.sourcePath}:${input.adapter.kind}`;
+/** 仅在 embed 或 authoring 需要路径时将当前栈段拼成源路径字符串 */
+export const formatSourcePath = (context: SceneNormalizeContext): string => {
+  let result = context.sourcePrefix;
+  for (const segment of context.sourceSegments) {
+    if (typeof segment === 'number') {
+      result = result.length === 0 ? `children[${segment}]` : `${result}.children[${segment}]`;
+    } else {
+      result += segment;
+    }
+  }
+  return result;
+};
 
-/** 当前父容器中一个 child 的 authoring 路径 */
-export const childSourcePath = (context: SceneNormalizeContext, index: number): string =>
-  context.sourcePath.length === 0 ? `children[${index}]` : `${context.sourcePath}.children[${index}]`;
+/** 读取或为匿名 InputEmbed 确定仅运行时可见的稳定身份 */
+export const inputEmbedIdentityOf = (input: AnyInputEmbed, sourcePath: string): string =>
+  input.id ?? `__retikz-embed:${sourcePath}:${input.adapter.kind}`;
 
 /** 同一嵌入的多个作者 slot 按调用顺序区分；首个 slot 保留正常单槽路径 */
 export const embedSlotSourcePath = (sourcePath: string, slotIndex: number): string =>
   slotIndex === 0 ? `${sourcePath}.embed` : `${sourcePath}.embed.slots[${slotIndex}]`;
-
-/** 进入 Scope 时更新身份路径与作者来源路径 */
-export const scopeContextOf = (input: InputScope, ctx: SceneNormalizeContext): SceneNormalizeContext => ({
-  ...ctx,
-  path: input.id === undefined ? ctx.path : [...ctx.path, input.id],
-  sourcePath: `${ctx.sourcePath}.scope`,
-});

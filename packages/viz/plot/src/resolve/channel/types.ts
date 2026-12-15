@@ -1,10 +1,12 @@
 import type { FieldModel, DataRecord, IRDataFieldDefinition } from '@retikz/data';
 
-import type { ChannelDefinitionResolveContext } from '../../contract';
-import type { ChannelPaletteContext, ChannelScaleResolution } from '../../contract';
-import type { ChannelScaleResolveContext } from '../../contract';
-import type { AnyMarkDefinition } from '../../providers';
-import type { ChannelRegistry } from '../../providers';
+import type {
+  ChannelDefinitionResolveContext,
+  ChannelPaletteContext,
+  ChannelScaleResolution,
+  ChannelScaleResolveContext,
+} from '../../contract';
+import type { AnyMarkDefinition, ChannelRegistry } from '../../providers';
 import type { IRPlot, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
 
 /** 通道解析器的窄上下文 */

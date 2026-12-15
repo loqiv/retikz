@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
 import { CompositeBaseSchema, defineComposite } from '@retikz/core';
 import type { SceneCommit, ReconcilerPreparedCommit } from '@retikz/reconciler';
@@ -10,8 +12,6 @@ import type { InputEmbedAdapter, InputScene } from '../../src';
 import { embed } from '../../src';
 import type { MountOptions } from '../../src/dom';
 import { mountSceneView } from '../../src/dom';
-
-// @vitest-environment jsdom
 
 const source = (fill: string): IRScene => ({
   version: 1,

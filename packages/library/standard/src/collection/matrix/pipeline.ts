@@ -2,12 +2,12 @@ import type {
   CompositeCompileChild,
   LayoutChildResult,
   CompositeCompileContext,
-  CompositeCompileResult,
+  CompositeEvaluationResult,
 } from '@retikz/core';
 
 import { compileCells, measureCell } from '../_cell';
 import type { CellPlacement, MeasuredCell } from '../_cell';
-import { measureCollectionIndex } from '../_index';
+import { measureCollectionIndex, measureCollectionIndexSize } from '../_index';
 import { resolveMatrix } from './resolve';
 import type { IRMatrix } from './schema';
 
@@ -17,7 +17,7 @@ import type { IRMatrix } from './schema';
  * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
  * @returns 包含矩阵整体边界尺寸与编译后子图元的复合编译结果
  */
-export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext): CompositeCompileResult => {
+export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext): CompositeEvaluationResult => {
   const {
     namespace: _namespace,
     type: _type,
@@ -51,6 +51,31 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     }
 
     measured.push(row);
+  }
+
+  if (context.evaluation.kind === 'contribution') {
+    const contributionStrips = { row: 0, column: 0 };
+    for (const axis of ['row', 'column'] as const) {
+      const options = index[axis];
+      if (!options) continue;
+      let visible = false;
+      const count = axis === 'row' ? rows : columns;
+      const measureAxis = axis === 'row' ? 'x' : 'y';
+      for (let i = 0; i < count; i++) {
+        const size = measureCollectionIndexSize(options, i, measureAxis, scope, context);
+        if (size === undefined) continue;
+        visible = true;
+        contributionStrips[axis] = Math.max(contributionStrips[axis], size);
+      }
+      if (visible) contributionStrips[axis] += axis === 'row' ? layout.gap.column : layout.gap.row;
+    }
+    const gridWidth = widths.reduce((sum, value) => sum + value, 0) + (columns - 1) * layout.gap.column;
+    const gridHeight = heights.reduce((sum, value) => sum + value, 0) + (rows - 1) * layout.gap.row;
+    return compileCells(
+      [],
+      { width: gridWidth + contributionStrips.row, height: gridHeight + contributionStrips.column, scope },
+      context,
+    );
   }
 
   // 测量行列索引并计算侧边预留宽度或高度；空标签保留占位，仅存在可见标签时追加索引与网格的间距

@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './grid-item.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineGridPreview(previewControlContract, values => (
-  <Layout>
+  <Layout viewBox={{ x: -16, y: -16, width: 382, height: 238 }}>
     <GridLayout
       guides={layoutGuides}
       columns={[
@@ -19,8 +19,7 @@ const preview = defineGridPreview(previewControlContract, values => (
       ]}
       size={{ x: { kind: 'fixed', value: 350 } }}
       padding={12}
-      columnGap={12}
-      rowGap={12}
+      gap={12}
       justifyItems="center"
       alignItems="center"
       rows={[

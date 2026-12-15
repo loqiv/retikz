@@ -11,7 +11,7 @@ import type {
 
 import type {
   CoordinateFrame,
-  FieldCollector,
+  PlotFieldCollector,
   MarkChannels,
   InputMarkInstance,
   MarkLoweringContext,
@@ -19,7 +19,7 @@ import type {
 import { markProperty, unencodedMarkProperties, markInstances, markInstanceKey } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import type { IRPlotMark, IRPlotPointMark } from '../../../schemas';
-import { BuiltinPlotMark, PointMarkSchema } from '../../../schemas';
+import { PlotMark, PointMarkSchema } from '../../../schemas';
 import {
   attachMarkAnchor,
   attachDatumLabel,
@@ -37,7 +37,7 @@ import {
   mapMarkRoles,
   roleValue,
   fixedRoleValue,
-  resolveNodeMarkLabels,
+  buildNodeMarkLabels,
 } from '../_shared';
 import type { MarkDefinition } from '../types';
 import { pointGlyphStyle, POINT_DEFAULT_RADIUS } from './point-glyph';
@@ -87,7 +87,7 @@ export const lowerPoint = (
   channels: MarkChannels,
   ctx: MarkLoweringContext | undefined,
 ): IRChild | null => {
-  if (mark.type !== BuiltinPlotMark.Point) return null;
+  if (mark.type !== PlotMark.Point) return null;
 
   const markProvenance = ctx?.provenance;
   const orientation = mark.properties?.orientation;
@@ -121,13 +121,13 @@ export const lowerPoint = (
     const row = instance.kind === 'row' ? instance.row : undefined;
     const transformedIndex = instance.kind === 'row' ? instance.transformedIndex : undefined;
     const key = markInstanceKey(instance);
-    const resolveChannelDeliveries = () =>
+    const evaluateChannelDeliveries = () =>
       (channels.nodeDeliveries ?? []).map(entry => ({ entry, value: entry.resolver(row) }));
 
     const applyChannelDeliveries = (
       node: IRNode,
       nodeKind: 'pointGlyph' | 'pointText',
-      deliveries: ReturnType<typeof resolveChannelDeliveries>,
+      deliveries: ReturnType<typeof evaluateChannelDeliveries>,
     ): void => {
       if (mark.properties?.textWrap !== undefined || mark.properties?.textOverflow !== undefined)
         node.layout = {
@@ -172,16 +172,10 @@ export const lowerPoint = (
       }
 
       const text = row === undefined ? mark.properties?.text : textOf?.(row);
-      const attachedLabel = resolveNodeMarkLabels(
-        mark.properties?.label,
-        row,
-        undefined,
-        mark.encodings.label,
-        channels,
-      );
+      const attachedLabel = buildNodeMarkLabels(mark.properties?.label, row, undefined, mark.encodings.label, channels);
       if (text === undefined && attachedLabel === undefined) continue;
 
-      const deliveries = resolveChannelDeliveries();
+      const deliveries = evaluateChannelDeliveries();
       const position: [number, number] = dx === 0 && dy === 0 ? point : [point[0] + dx, point[1] + dy];
       const base: IRNode = {
         type: 'node',
@@ -212,7 +206,7 @@ export const lowerPoint = (
       continue;
     }
 
-    const deliveries = resolveChannelDeliveries();
+    const deliveries = evaluateChannelDeliveries();
     if (deliveries.some(({ entry, value }) => entry.channel === 'size' && value === undefined)) continue;
 
     const base: IRNode = { type: 'node', position: point };
@@ -222,7 +216,7 @@ export const lowerPoint = (
     if (stroke !== undefined) base.style = { ...base.style, stroke };
     applyChannelDeliveries(base, 'pointGlyph', deliveries);
     const fixedLabels =
-      row === undefined ? resolveNodeMarkLabels(mark.properties?.label, undefined, undefined) : undefined;
+      row === undefined ? buildNodeMarkLabels(mark.properties?.label, undefined, undefined) : undefined;
     const node =
       row === undefined || transformedIndex === undefined
         ? attachMarkAnchor(
@@ -269,7 +263,7 @@ export const lowerPoint = (
 };
 
 /** 收集 point mark 独有的 mark-level 通道字段 */
-const collectPointChannelFields = (mark: IRPlotPointMark, fields: FieldCollector): void => {
+const collectPointChannelFields = (mark: IRPlotPointMark, fields: PlotFieldCollector): void => {
   fields.addChannel(mark.encodings.color);
   fields.addChannel(mark.encodings.fill);
   fields.addChannel(mark.encodings.stroke);
@@ -323,7 +317,7 @@ export const pointMarkDefinition: MarkDefinition<IRPlotPointMark> = {
   },
   labelHost: 'node',
   channelKinds: nodeChannelKinds,
-  collectFields: (mark, fields: FieldCollector) => {
+  collectFields: (mark, fields: PlotFieldCollector) => {
     collectCommonEncodingFields(mark, fields);
     collectNodeChannelFields(mark, fields);
     collectPointChannelFields(mark, fields);

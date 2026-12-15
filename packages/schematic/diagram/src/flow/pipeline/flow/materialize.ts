@@ -22,14 +22,14 @@ const materializationFailure = (
   });
 };
 
-const boundsOf = (
+const requireElementBounds = (
   id: string,
   path: ReadonlyArray<string | number>,
   boundsById: ReadonlyMap<string, Readonly<BoundsRect>>,
 ): Readonly<BoundsRect> =>
   boundsById.get(id) ?? materializationFailure(id, path, 'layout output omitted element bounds.');
 
-const measurementOf = (
+const requireElementMeasurement = (
   element: CanonicalFlowElement,
   measurements: ReadonlyMap<string, FlowElementMeasurement>,
 ): FlowElementMeasurement =>
@@ -53,8 +53,8 @@ const materializeElements = (
   measurements: ReadonlyMap<string, FlowElementMeasurement>,
 ): Array<IRChild> =>
   elements.map(element => {
-    const bounds = boundsOf(element.id, element.path, boundsById);
-    const measurement = measurementOf(element, measurements);
+    const bounds = requireElementBounds(element.id, element.path, boundsById);
+    const measurement = requireElementMeasurement(element, measurements);
     if (element.type === 'entity') {
       if ('probe' in measurement) return translatedElement(element, parentOrigin, bounds, measurement);
       return materializationFailure(element.id, element.path, 'leaf received Flow scope measurement.');

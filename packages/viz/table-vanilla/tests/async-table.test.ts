@@ -7,7 +7,7 @@ import { detailTable, embedTable, renderTable, renderTableAsync } from '../src';
 
 const table = () =>
   detailTable({
-    dataRef: 'rows',
+    dataReference: 'rows',
     header: false,
     columns: [{ id: 'ratio', field: 'ratio' }],
     transform: [{ operation: { kind: 'normalize', params: { field: 'value', as: 'ratio' } } }],
@@ -64,7 +64,7 @@ describe('异步 Table 编写', () => {
       return embedTable(spec, { preparedData: await task.execute() });
     };
     const result = compileToScene(scene({ children: await Promise.all([input([2, 6]), input([4])]) }), {
-      reconciler: { captureArtifacts: true },
+      reconciler: { shouldCaptureArtifacts: true },
     });
     const svg = renderToSvg(result.scene);
 

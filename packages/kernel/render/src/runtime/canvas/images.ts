@@ -28,7 +28,7 @@ type CanvasImageLoader = Readonly<{
 /** 创建 renderer-lifetime image resource cache，并在资源 ready 后请求重绘 */
 export const createCanvasImageLoader = (onReady: () => void): CanvasImageLoader => {
   const entries = new Map<string, Readonly<{ image: HTMLImageElement; loaded: () => boolean }>>();
-  let active = true;
+  let isActive = true;
   let committed = new Set<string>();
 
   const loadImageIfAbsent = (href: string): void => {
@@ -38,7 +38,7 @@ export const createCanvasImageLoader = (onReady: () => void): CanvasImageLoader 
     let loaded = false;
     image.onload = () => {
       loaded = true;
-      if (active && committed.has(href)) onReady();
+      if (isActive && committed.has(href)) onReady();
     };
     image.onerror = () => undefined;
     entries.set(href, Object.freeze({ image, loaded: () => loaded }));
@@ -95,7 +95,7 @@ export const createCanvasImageLoader = (onReady: () => void): CanvasImageLoader 
           didCommit = true;
           committed = new Set(hrefs);
           if (
-            active &&
+            isActive &&
             [...requestedBeforeReady].some(href => committed.has(href) && entries.get(href)?.loaded() === true)
           ) {
             onReady();
@@ -116,9 +116,9 @@ export const createCanvasImageLoader = (onReady: () => void): CanvasImageLoader 
       });
     },
     dispose: () => {
-      if (!active) return;
+      if (!isActive) return;
 
-      active = false;
+      isActive = false;
 
       for (const { image } of entries.values()) {
         image.onload = null;

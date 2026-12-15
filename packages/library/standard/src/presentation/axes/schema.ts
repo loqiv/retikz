@@ -3,19 +3,130 @@ import {
   CompositeBaseSchema,
   LabelVisualStyleSchema,
   PositionSchema,
-  ScopePropsSchema,
+  ScopePropertiesSchema,
   TextBlockSchema,
 } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { getLatticeRangeError } from '../_shared/lattice';
 import { StandardPathStrokeStyleSchema } from '../_shared/path-style';
 import { AxesArrowMode, AxesLabelEnd, AxesTickExtent, AxesTickSide, AxesTickSourceKind } from './constants';
 import { axesTickRangeOf, enumerateAxesTickValues, resolveAxesExtent } from './ticks';
+
+/** 按相对浮点容差比较两个刻度值是否相等 */
+const isTickValueEqual = (left: number, right: number): boolean =>
+  Math.abs(left - right) <= Number.EPSILON * Math.max(1, Math.abs(left), Math.abs(right)) * 8;
+
+/** 校验单轴刻度来源的合法性以及刻度标签与实际生成刻度的唯一对应关系 */
+const refineAxisTicks = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx): void => {
+  if (axis.ticks === undefined || axis.ticks === false) return;
+
+  const extent = resolveAxesExtent(axis.extent);
+  const ticks = axis.ticks;
+  const source = ticks.source;
+  if (source.kind === AxesTickSourceKind.Spacing) {
+    const range = axesTickRangeOf(extent, source.extent);
+    const error = getLatticeRangeError({ ...range, spacing: source.spacing, origin: 0, includeBoundary: false });
+    if (error !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [axisKey, 'ticks', 'source', 'spacing'],
+        message: error,
+      });
+      return;
+    }
+  } else {
+    source.values.forEach((value, index) => {
+      if (value === 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [axisKey, 'ticks', 'source', 'values', index],
+          message: 'Explicit tick values must exclude the origin.',
+        });
+        return;
+      }
+
+      if (value < -extent.negative || value > extent.positive) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [axisKey, 'ticks', 'source', 'values', index],
+          message: 'Explicit tick values must be inside the axis extent.',
+        });
+        return;
+      }
+
+      if (index > 0 && value <= source.values[index - 1]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [axisKey, 'ticks', 'source', 'values', index],
+          message: 'Explicit tick values must be strictly increasing.',
+        });
+      }
+    });
+  }
+
+  if (ticks.labels === undefined || ticks.labels === false) return;
+
+  const tickValues = enumerateAxesTickValues(source, extent, ticks.endpointGap);
+  const labels = ticks.labels;
+  labels.entries.forEach((entry, index) => {
+    if (!tickValues.some(value => isTickValueEqual(value, entry.value))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [axisKey, 'ticks', 'labels', 'entries', index, 'value'],
+        message: 'Tick label values must refer to an emitted tick.',
+      });
+    }
+
+    for (let previous = 0; previous < index; previous++) {
+      if (!isTickValueEqual(labels.entries[previous].value, entry.value)) continue;
+      ctx.addIssue({
+        code: 'custom',
+        path: [axisKey, 'ticks', 'labels', 'entries', index, 'value'],
+        message: 'Tick label values must be unique.',
+      });
+      break;
+    }
+  });
+};
+
+/** 判断单条坐标轴是否至少启用了一项可见元素（基线、刻度、网格或轴名称） */
+const hasAxisOutput = (axis: InputAxesAxis): boolean =>
+  axis.line !== false ||
+  (axis.ticks !== undefined && axis.ticks !== false) ||
+  (axis.grid !== undefined && axis.grid !== false) ||
+  axis.label !== false;
+
+/** 校验单条坐标轴的正向长度、辅助网格格点上限及刻度配置 */
+const refineAxis = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx): void => {
+  const extent = resolveAxesExtent(axis.extent);
+  if (extent.negative === 0 && extent.positive === 0) {
+    ctx.addIssue({
+      code: 'custom',
+      path: [axisKey, 'extent'],
+      message: `${axisKey}.extent requires a positive direction length.`,
+    });
+  }
+
+  if (axis.grid !== undefined && axis.grid !== false) {
+    const error = getLatticeRangeError({
+      min: -extent.negative,
+      max: extent.positive,
+      spacing: axis.grid.spacing,
+      origin: axis.grid.offset,
+      includeBoundary: false,
+    });
+    if (error !== undefined) {
+      ctx.addIssue({ code: 'custom', path: [axisKey, 'grid', 'spacing'], message: error });
+    }
+  }
+
+  refineAxisTicks(axis, axisKey, ctx);
+};
 
 const AxesDirectionalExtentSchema = strictObject({
   negative: NonNegativeNumberSchema.describe('Drawing length in the negative axis direction.'),
@@ -125,148 +236,30 @@ const AxesOriginSchema = strictObject({
   label: AxesOriginLabelSchema.default(false).describe('Optional single static label at the shared origin.'),
 });
 
-const AxesBaseSchema = CompositeBaseSchema.extend({
-  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
-  type: literal('axes').describe('Composite type for static Cartesian reference axes.'),
-  ...ScopePropsSchema.shape,
-  origin: AxesOriginSchema.default(() => AxesOriginSchema.parse({})).describe(
-    'Shared screen-space origin and optional static origin label for both axes.',
-  ),
-  x: AxesAxisSchema.describe('Horizontal axis configuration and its perpendicular grid projection.'),
-  y: AxesAxisSchema.describe('Vertical axis configuration and its perpendicular grid projection.'),
-});
-
-type InputAxesRefinement = ZodInfer<typeof AxesBaseSchema>;
-
-type InputAxesAxis = InputAxesRefinement['x'];
-
-/** 按相对浮点容差比较两个刻度值是否相等 */
-const valuesEqual = (left: number, right: number): boolean =>
-  Math.abs(left - right) <= Number.EPSILON * Math.max(1, Math.abs(left), Math.abs(right)) * 8;
-
-/** 校验单轴刻度来源的合法性以及刻度标签与实际生成刻度的唯一对应关系 */
-const refineAxisTicks = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx): void => {
-  if (axis.ticks === undefined || axis.ticks === false) return;
-
-  const extent = resolveAxesExtent(axis.extent);
-  const ticks = axis.ticks;
-  const source = ticks.source;
-  if (source.kind === AxesTickSourceKind.Spacing) {
-    const range = axesTickRangeOf(extent, source.extent);
-    const error = getLatticeRangeError({ ...range, spacing: source.spacing, origin: 0, includeBoundary: false });
-    if (error !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [axisKey, 'ticks', 'source', 'spacing'],
-        message: error,
-      });
-      return;
-    }
-  } else {
-    source.values.forEach((value, index) => {
-      if (value === 0) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [axisKey, 'ticks', 'source', 'values', index],
-          message: 'Explicit tick values must exclude the origin.',
-        });
-        return;
-      }
-
-      if (value < -extent.negative || value > extent.positive) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [axisKey, 'ticks', 'source', 'values', index],
-          message: 'Explicit tick values must be inside the axis extent.',
-        });
-        return;
-      }
-
-      if (index > 0 && value <= source.values[index - 1]) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [axisKey, 'ticks', 'source', 'values', index],
-          message: 'Explicit tick values must be strictly increasing.',
-        });
-      }
-    });
-  }
-
-  if (ticks.labels === undefined || ticks.labels === false) return;
-
-  const tickValues = enumerateAxesTickValues(source, extent, ticks.endpointGap);
-  const labels = ticks.labels;
-  labels.entries.forEach((entry, index) => {
-    if (!tickValues.some(value => valuesEqual(value, entry.value))) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [axisKey, 'ticks', 'labels', 'entries', index, 'value'],
-        message: 'Tick label values must refer to an emitted tick.',
-      });
-    }
-
-    for (let previous = 0; previous < index; previous++) {
-      if (!valuesEqual(labels.entries[previous].value, entry.value)) continue;
-      ctx.addIssue({
-        code: 'custom',
-        path: [axisKey, 'ticks', 'labels', 'entries', index, 'value'],
-        message: 'Tick label values must be unique.',
-      });
-      break;
-    }
-  });
-};
-
-/** 判断单条坐标轴是否至少启用了一项可见元素（基线、刻度、网格或轴名称） */
-const axisHasOutput = (axis: InputAxesAxis): boolean =>
-  axis.line !== false ||
-  (axis.ticks !== undefined && axis.ticks !== false) ||
-  (axis.grid !== undefined && axis.grid !== false) ||
-  axis.label !== false;
-
-/** 校验单条坐标轴的正向长度、辅助网格格点上限及刻度配置 */
-const refineAxis = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: RefinementCtx): void => {
-  const extent = resolveAxesExtent(axis.extent);
-  if (extent.negative === 0 && extent.positive === 0) {
-    ctx.addIssue({
-      code: 'custom',
-      path: [axisKey, 'extent'],
-      message: `${axisKey}.extent requires a positive direction length.`,
-    });
-  }
-
-  if (axis.grid !== undefined && axis.grid !== false) {
-    const error = getLatticeRangeError({
-      min: -extent.negative,
-      max: extent.positive,
-      spacing: axis.grid.spacing,
-      origin: axis.grid.offset,
-      includeBoundary: false,
-    });
-    if (error !== undefined) {
-      ctx.addIssue({ code: 'custom', path: [axisKey, 'grid', 'spacing'], message: error });
-    }
-  }
-
-  refineAxisTicks(axis, axisKey, ctx);
-};
-
-/** 校验坐标轴整体至少产生一个可见元素，并分别执行横纵双轴的跨字段检查 */
-const refineAxes = (axes: InputAxesRefinement, ctx: RefinementCtx): void => {
-  if (!axisHasOutput(axes.x) && !axisHasOutput(axes.y) && axes.origin.label === false) {
-    ctx.addIssue({ code: 'custom', path: ['x'], message: 'Axes requires at least one visible axis artifact.' });
-  }
-
-  refineAxis(axes.x, 'x', ctx);
-  refineAxis(axes.y, 'y', ctx);
-};
-
 /**
  * 校验静态笛卡尔参考坐标轴的完整输入结构与跨字段约束
  * @description 除基础字段校验外，还会确保至少存在一个可见元素、各轴至少有一个方向长度大于零、
  * 网格与规则刻度不超过单轴安全格点数上限，且显式刻度值及刻度标签条目均合法无重复
  */
-export const AxesSchema = AxesBaseSchema.superRefine(refineAxes);
+export const AxesSchema = CompositeBaseSchema.extend({
+  namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
+  type: literal(StandardType.Axes).describe('Composite type for static Cartesian reference axes.'),
+  ...ScopePropertiesSchema.shape,
+  origin: AxesOriginSchema.default(() => AxesOriginSchema.parse({})).describe(
+    'Shared screen-space origin and optional static origin label for both axes.',
+  ),
+  x: AxesAxisSchema.describe('Horizontal axis configuration and its perpendicular grid projection.'),
+  y: AxesAxisSchema.describe('Vertical axis configuration and its perpendicular grid projection.'),
+}).superRefine((axes, ctx) => {
+  if (!hasAxisOutput(axes.x) && !hasAxisOutput(axes.y) && axes.origin.label === false) {
+    ctx.addIssue({ code: 'custom', path: ['x'], message: 'Axes requires at least one visible axis artifact.' });
+  }
+
+  refineAxis(axes.x, 'x', ctx);
+  refineAxis(axes.y, 'y', ctx);
+});
+
+type InputAxesAxis = ZodInfer<typeof AxesAxisSchema>;
 
 /** 静态笛卡尔参考坐标轴的持久化复合图元输入类型 */
-export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProps> & IRScopeProps;
+export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProperties> & IRScopeProperties;

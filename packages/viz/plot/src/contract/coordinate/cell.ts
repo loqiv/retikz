@@ -61,7 +61,7 @@ export type CellGeometry =
  * @returns 该角色对应的 `[start, end]` 输出区间
  * @throws {RetikzPlotError} 当 `cell.intervals` 缺少指定角色区间时抛出
  */
-export const cellInterval = (cell: Cell, role: DimensionRole): [number, number] => {
+export const requireCellInterval = (cell: Cell, role: DimensionRole): [number, number] => {
   const interval = cell.intervals[role];
   if (interval === undefined) throw new RetikzPlotError(`plot: cell is missing "${role}" interval`);
   return interval;
@@ -137,14 +137,14 @@ export const densifyCellContour = (
   projectFn: (primary: number, secondary: number) => Position | null,
   options?: DensifyCellContourOptions,
 ): Array<Position> => {
-  const [p0, p1] = cellInterval(cell, options?.primaryRole ?? 'x');
-  const [s0, s1] = cellInterval(cell, options?.secondaryRole ?? 'y');
+  const [p0, p1] = requireCellInterval(cell, options?.primaryRole ?? 'x');
+  const [s0, s1] = requireCellInterval(cell, options?.secondaryRole ?? 'y');
   const primarySegments = options?.curvedPrimary ? RETIKZ_POLAR_SEGMENT_SAMPLES + 1 : 1;
   const secondarySegments = options?.curvedSecondary ? RETIKZ_POLAR_SEGMENT_SAMPLES + 1 : 1;
   const points: Array<Position> = [];
 
   // 沿某条边在 (primary, secondary) 输出空间线性走，逐点投影；只推「不含起点」的中间点 + 终点
-  const walk = (from: [number, number], to: [number, number], segments: number): void => {
+  const sampleCellEdge = (from: [number, number], to: [number, number], segments: number): void => {
     for (let step = 1; step <= segments; step += 1) {
       const t = step / segments;
       const primary = from[0] + (to[0] - from[0]) * t;
@@ -155,10 +155,10 @@ export const densifyCellContour = (
   };
 
   // 底边（s0，primary p0→p1）→ 右边（p1，secondary s0→s1）→ 顶边（s1，primary p1→p0）→ 左边（p0，secondary s1→s0）
-  walk([p0, s0], [p1, s0], primarySegments);
-  walk([p1, s0], [p1, s1], secondarySegments);
-  walk([p1, s1], [p0, s1], primarySegments);
-  walk([p0, s1], [p0, s0], secondarySegments);
+  sampleCellEdge([p0, s0], [p1, s0], primarySegments);
+  sampleCellEdge([p1, s0], [p1, s1], secondarySegments);
+  sampleCellEdge([p1, s1], [p0, s1], primarySegments);
+  sampleCellEdge([p0, s1], [p0, s0], secondarySegments);
 
   return points;
 };

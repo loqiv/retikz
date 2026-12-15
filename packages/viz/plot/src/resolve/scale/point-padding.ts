@@ -3,8 +3,7 @@ import { resolveBoxSpacing } from '@retikz/core';
 import { channelScale } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { POINT_DEFAULT_RADIUS, SIZE_MAX_RADIUS } from '../../providers';
-import type { IRPlotChannel } from '../../schemas';
-import type { IRPlotPointAutoPadding, IRPlotScaleOperation } from '../../schemas';
+import type { IRPlotChannel, IRPlotPointAutoPadding, IRPlotScaleOperation } from '../../schemas';
 import { PointPropertiesSchema } from '../../schemas';
 import type { MarkDataView } from '../coordinate';
 

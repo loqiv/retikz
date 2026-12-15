@@ -6,7 +6,7 @@ import {
   BendOutAngleSchema,
   SmoothTensionSchema,
 } from '@retikz/core';
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
@@ -25,15 +25,14 @@ import type {
   FlowLayoutRoute,
 } from '../../contract';
 import {
-  coincidentFlowEndpoints,
+  areFlowEndpointsCoincident,
   resolveFlowEndpointPosition,
   createFlowOrthogonalCandidates,
   flowBendGeometryFailure,
   flowRouteLabelBounds,
 } from '../../providers';
 import type { FlowEndpointTarget } from '../../schemas';
-import { FlowRoutingKind } from '../../shared';
-import { collapseFlowPoints, FLOW_BEND_ANGLES } from '../../shared/geometry';
+import { FLOW_BEND_ANGLES, FlowRoutingKind, collapseFlowPoints } from '../../shared';
 
 /**
  * 抛出可定位至布局输出字段路径的 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID` 错误
@@ -63,23 +62,23 @@ export const invalidOutput = (
   });
 };
 
-const resolveFiniteNumber = (
+const requireFiniteNumber = (
   value: number,
   definition: FlowLayoutDefinition,
   path: ReadonlyArray<string | number>,
 ): number => (!Number.isFinite(value) ? invalidOutput(definition, path, 'expected a finite number.') : value);
 
 /** 校验矩形坐标与尺寸均为有限数值且宽高非负 */
-const resolveBounds = (
+const parseLayoutBounds = (
   value: Readonly<BoundsRect>,
   definition: FlowLayoutDefinition,
   path: ReadonlyArray<string | number>,
 ): Readonly<BoundsRect> => {
   const bounds = {
-    x: resolveFiniteNumber(value.x, definition, [...path, 'x']),
-    y: resolveFiniteNumber(value.y, definition, [...path, 'y']),
-    width: resolveFiniteNumber(value.width, definition, [...path, 'width']),
-    height: resolveFiniteNumber(value.height, definition, [...path, 'height']),
+    x: requireFiniteNumber(value.x, definition, [...path, 'x']),
+    y: requireFiniteNumber(value.y, definition, [...path, 'y']),
+    width: requireFiniteNumber(value.width, definition, [...path, 'width']),
+    height: requireFiniteNumber(value.height, definition, [...path, 'height']),
   };
   if (bounds.width < 0 || bounds.height < 0) invalidOutput(definition, path, 'bounds size must be non-negative.');
 
@@ -97,14 +96,14 @@ export const flattenElements = (
   elements.flatMap(element => [element, ...(element.kind === 'leaf' ? [] : flattenElements(element.elements))]);
 
 /** 按带尺度的浮点容差判断 `left <= right` */
-const layoutLessThanOrEqual = (left: number, right: number): boolean =>
+const isLayoutLessThanOrEqual = (left: number, right: number): boolean =>
   left <= right + Math.max(1, Math.abs(left), Math.abs(right)) * Number.EPSILON * 64;
 
-const containsBounds = (container: Readonly<BoundsRect>, child: Readonly<BoundsRect>): boolean =>
-  layoutLessThanOrEqual(container.x, child.x) &&
-  layoutLessThanOrEqual(container.y, child.y) &&
-  layoutLessThanOrEqual(child.x + child.width, container.x + container.width) &&
-  layoutLessThanOrEqual(child.y + child.height, container.y + container.height);
+const doesBoundsContain = (container: Readonly<BoundsRect>, child: Readonly<BoundsRect>): boolean =>
+  isLayoutLessThanOrEqual(container.x, child.x) &&
+  isLayoutLessThanOrEqual(container.y, child.y) &&
+  isLayoutLessThanOrEqual(child.x + child.width, container.x + container.width) &&
+  isLayoutLessThanOrEqual(child.y + child.height, container.y + container.height);
 
 const insetBounds = (bounds: Readonly<BoundsRect>, insets: Readonly<BoundsInsets>): Readonly<BoundsRect> => ({
   x: bounds.x + insets.left,
@@ -120,7 +119,7 @@ const marginBounds = (bounds: Readonly<BoundsRect>, insets: Readonly<BoundsInset
   height: bounds.height + insets.top + insets.bottom,
 });
 
-const overlaps = (left: Readonly<BoundsRect>, right: Readonly<BoundsRect>): boolean =>
+const doBoundsOverlap = (left: Readonly<BoundsRect>, right: Readonly<BoundsRect>): boolean =>
   left.x < right.x + right.width &&
   left.x + left.width > right.x &&
   left.y < right.y + right.height &&
@@ -179,7 +178,7 @@ const assertElementGeometry = (
       if (element.kind === 'layout' && element.placement.excludeFromBounds?.includes(child.id)) continue;
 
       const childBounds = boundsById.get(child.id);
-      if (childBounds === undefined || !containsBounds(contentBounds, childBounds)) {
+      if (childBounds === undefined || !doesBoundsContain(contentBounds, childBounds)) {
         invalidOutput(definition, ['elements'], 'Flow scope content bounds must contain every direct child.', [
           element.id,
           child.id,
@@ -202,7 +201,7 @@ const assertElementGeometry = (
         if (rightBounds === undefined) continue;
 
         const rightCollisionBounds = right.kind === 'leaf' ? marginBounds(rightBounds, right.margin) : rightBounds;
-        if (overlaps(leftCollisionBounds, rightCollisionBounds)) {
+        if (doBoundsOverlap(leftCollisionBounds, rightCollisionBounds)) {
           invalidOutput(definition, ['elements'], 'non-ancestor sibling collision bounds must not overlap.', [
             left.id,
             right.id,
@@ -261,7 +260,7 @@ export const assertPlacementInput = (
         placement.kind === 'grid' &&
         actual.gap.row === placement.gap.row &&
         actual.gap.column === placement.gap.column &&
-        jsonStructuralEquals(actual.placements, placement.placements);
+        isJsonStructurallyEqual(actual.placements, placement.placements);
   if (!matches)
     invalidOutput(definition, ['layouts', expected.id, 'layout'], 'Layout placement configuration must match input.', [
       expected.id,
@@ -288,7 +287,7 @@ export const assertPlacementInput = (
  * @returns 校验通过的规范排列输出
  * @throws {RetikzDiagramError} 覆盖数量、子项标识、数值有限性或尺寸不匹配时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
  */
-export const resolvePlacementOutput = (
+export const parsePlacementOutput = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutPlacement,
   value: FlowLayoutPlacementOutput,
@@ -309,7 +308,7 @@ export const resolvePlacementOutput = (
       ]);
     }
 
-    const bounds = resolveBounds(element.bounds, definition, [...elementPath, 'bounds']);
+    const bounds = parseLayoutBounds(element.bounds, definition, [...elementPath, 'bounds']);
     if (bounds.width !== expected.size.width || bounds.height !== expected.size.height) {
       invalidOutput(definition, [...elementPath, 'bounds'], 'Layout placement must preserve measured child size.', [
         expected.id,
@@ -319,7 +318,7 @@ export const resolvePlacementOutput = (
     return { id: expected.id, bounds };
   });
 
-  return { bounds: resolveBounds(value.bounds, definition, [...path, 'bounds']), elements };
+  return { bounds: parseLayoutBounds(value.bounds, definition, [...path, 'bounds']), elements };
 };
 
 /**
@@ -455,21 +454,21 @@ const assertRoute = (
   const source = resolveFlowEndpointPosition(endpoints.source, elements, context, { relationIndex, end: 'source' });
   const target = resolveFlowEndpointPosition(endpoints.target, elements, context, { relationIndex, end: 'target' });
   const curve = route.kind === 'bend' || route.kind === 'curve' || route.kind === 'cubic';
-  const matches = (
+  const doesEndpointMatch = (
     endpoint: FlowEndpointTarget,
     expected: Readonly<Position>,
     point: Readonly<Position>,
     bounds: Readonly<BoundsRect>,
   ): boolean =>
     endpoint.anchor !== undefined || curve
-      ? coincidentFlowEndpoints(expected, point)
-      : layoutLessThanOrEqual(bounds.x, point[0]) &&
-        layoutLessThanOrEqual(point[0], bounds.x + bounds.width) &&
-        layoutLessThanOrEqual(bounds.y, point[1]) &&
-        layoutLessThanOrEqual(point[1], bounds.y + bounds.height);
+      ? areFlowEndpointsCoincident(expected, point)
+      : isLayoutLessThanOrEqual(bounds.x, point[0]) &&
+        isLayoutLessThanOrEqual(point[0], bounds.x + bounds.width) &&
+        isLayoutLessThanOrEqual(bounds.y, point[1]) &&
+        isLayoutLessThanOrEqual(point[1], bounds.y + bounds.height);
   if (
-    !matches(endpoints.source, source, points[0], sourceBounds) ||
-    !matches(endpoints.target, target, points.at(-1)!, targetBounds)
+    !doesEndpointMatch(endpoints.source, source, points[0], sourceBounds) ||
+    !doesEndpointMatch(endpoints.target, target, points.at(-1)!, targetBounds)
   ) {
     invalidOutput(
       definition,
@@ -525,10 +524,10 @@ const assertRoute = (
     }
 
     if (
-      !layoutLessThanOrEqual(labelBounds.width, expectedSize.width) ||
-      !layoutLessThanOrEqual(expectedSize.width, labelBounds.width) ||
-      !layoutLessThanOrEqual(labelBounds.height, expectedSize.height) ||
-      !layoutLessThanOrEqual(expectedSize.height, labelBounds.height)
+      !isLayoutLessThanOrEqual(labelBounds.width, expectedSize.width) ||
+      !isLayoutLessThanOrEqual(expectedSize.width, labelBounds.width) ||
+      !isLayoutLessThanOrEqual(labelBounds.height, expectedSize.height) ||
+      !isLayoutLessThanOrEqual(expectedSize.height, labelBounds.height)
     ) {
       invalidOutput(definition, [...path, 'labelBounds'], 'label bounds must preserve measured size.', relatedIds);
     }
@@ -544,7 +543,7 @@ const assertRoute = (
  * @returns 通过全部契约校验并归一化的布局输出
  * @throws {RetikzDiagramError} 任意元素、端点、路由或标签违反布局契约时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
  */
-export const resolveFlowLayoutOutput = (
+export const parseFlowLayoutOutput = (
   definition: FlowLayoutDefinition,
   input: InputFlowLayoutComputation,
   value: FlowLayoutOutput,
@@ -564,7 +563,7 @@ export const resolveFlowLayoutOutput = (
       ]);
     }
 
-    return { id: expected.id, bounds: resolveBounds(elementValue.bounds, definition, [...path, 'bounds']) };
+    return { id: expected.id, bounds: parseLayoutBounds(elementValue.bounds, definition, [...path, 'bounds']) };
   });
   const boundsById = new Map(elements.map(element => [element.id, element.bounds]));
   assertElementGeometry(input.elements, boundsById, definition);
@@ -577,7 +576,7 @@ export const resolveFlowLayoutOutput = (
     const path = ['relations', index] as const;
     const expected = input.relations[index];
 
-    const resolveEndpoint = (end: 'source' | 'target'): FlowEndpointTarget => {
+    const parseFlowEndpointOutput = (end: 'source' | 'target'): FlowEndpointTarget => {
       const requested = expected[end];
       const actual = relationValue[end];
       if (actual.anchor !== undefined) {
@@ -610,7 +609,7 @@ export const resolveFlowLayoutOutput = (
       return actual;
     };
 
-    const endpoints = { source: resolveEndpoint('source'), target: resolveEndpoint('target') };
+    const endpoints = { source: parseFlowEndpointOutput('source'), target: parseFlowEndpointOutput('target') };
     const resolvedRoute = relationValue.route;
     // 直接复用 Core 标量 Schema 检查数值值域，避免重复解析整条路由对象
     const assertNumericParameter = (parameter: number, schema: ZodType<number>, key: string): void => {
@@ -649,7 +648,7 @@ export const resolveFlowLayoutOutput = (
           : [];
     [...resolvedRoute.points, ...controlPoints].forEach((point, pointIndex) => {
       point.forEach((coordinate, axis) =>
-        resolveFiniteNumber(coordinate, definition, [...path, 'route', 'points', pointIndex, axis]),
+        requireFiniteNumber(coordinate, definition, [...path, 'route', 'points', pointIndex, axis]),
       );
     });
     const roundLayoutPoint = (point: Readonly<Position>): Position => [
@@ -673,7 +672,7 @@ export const resolveFlowLayoutOutput = (
     const labelBounds =
       relationValue.labelBounds === undefined
         ? undefined
-        : resolveBounds(relationValue.labelBounds, definition, [...path, 'labelBounds']);
+        : parseLayoutBounds(relationValue.labelBounds, definition, [...path, 'labelBounds']);
     assertRoute(expected, route, labelBounds, boundsById, definition, index, endpoints, elements, context);
     if (
       route.kind === 'orthogonal' &&
@@ -701,46 +700,54 @@ export const resolveFlowLayoutOutput = (
     return { ...endpoints, route, ...(labelBounds === undefined ? {} : { labelBounds }) };
   });
 
-  const endpoints = relations.flatMap((relation, index) =>
-    (['source', 'target'] as const).map(end => ({
-      target: relation[end],
-      input: input.relations[index][end],
-      index,
-      end,
-    })),
+  const hasSeparateEndpoint = input.relations.some(
+    relation => relation.source.overlap === 'separate' || relation.target.overlap === 'separate',
   );
-  endpoints.forEach((endpoint, index) => {
-    for (const other of endpoints.slice(0, index)) {
-      if (
-        endpoint.target.id !== other.target.id ||
-        (endpoint.input.overlap !== 'separate' && other.input.overlap !== 'separate')
-      )
-        continue;
-
-      if (endpoint.target.anchor === undefined || other.target.anchor === undefined)
-        invalidOutput(
-          definition,
-          ['relations', endpoint.index, endpoint.end],
-          'separation requires all incident endpoints to be resolved.',
-        );
-
-      if (
-        coincidentFlowEndpoints(
-          resolveFlowEndpointPosition(endpoint.target, elements, context, {
-            relationIndex: endpoint.index,
-            end: endpoint.end,
-          }),
-          resolveFlowEndpointPosition(other.target, elements, context, { relationIndex: other.index, end: other.end }),
+  if (hasSeparateEndpoint) {
+    const endpoints = relations.flatMap((relation, index) =>
+      (['source', 'target'] as const).map(end => ({
+        target: relation[end],
+        input: input.relations[index][end],
+        index,
+        end,
+      })),
+    );
+    endpoints.forEach((endpoint, index) => {
+      for (const other of endpoints.slice(0, index)) {
+        if (
+          endpoint.target.id !== other.target.id ||
+          (endpoint.input.overlap !== 'separate' && other.input.overlap !== 'separate')
         )
-      )
-        invalidOutput(
-          definition,
-          ['relations', endpoint.index, endpoint.end],
-          'separate endpoints must not coincide.',
-          [endpoint.target.id],
-        );
-    }
-  });
+          continue;
+
+        if (endpoint.target.anchor === undefined || other.target.anchor === undefined)
+          invalidOutput(
+            definition,
+            ['relations', endpoint.index, endpoint.end],
+            'separation requires all incident endpoints to be resolved.',
+          );
+
+        if (
+          areFlowEndpointsCoincident(
+            resolveFlowEndpointPosition(endpoint.target, elements, context, {
+              relationIndex: endpoint.index,
+              end: endpoint.end,
+            }),
+            resolveFlowEndpointPosition(other.target, elements, context, {
+              relationIndex: other.index,
+              end: other.end,
+            }),
+          )
+        )
+          invalidOutput(
+            definition,
+            ['relations', endpoint.index, endpoint.end],
+            'separate endpoints must not coincide.',
+            [endpoint.target.id],
+          );
+      }
+    });
+  }
 
   return { elements, relations };
 };

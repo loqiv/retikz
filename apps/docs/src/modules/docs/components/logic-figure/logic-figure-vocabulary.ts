@@ -125,7 +125,7 @@ export const logicFigureTableTheme = defineTableTheme({
   resolve: () => ({
     defaults: {
       defaultCellLayout: { body: { padding: 4 }, columnHeader: { padding: 4 } },
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           content: {
             defaults: {

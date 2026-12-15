@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TableCellPayloadKind, TableCellPayloadSchema, TablePresentationRefSchema } from '../../src';
+import { TableCellPayloadKind, TableCellPayloadSchema, TablePresentationReferenceSchema } from '../../src';
 
 describe('Table Cell 有效负载 schema', () => {
   it('输出稳定的有效负载判别字段值', () => {
@@ -34,10 +34,13 @@ describe('Table Cell 有效负载 schema', () => {
   });
 
   it('需要非空表示名称和 JSON 对象选项', () => {
-    expect(TablePresentationRefSchema.parse({ name: 'text', options: {} })).toEqual({ name: 'text', options: {} });
-    expect(TablePresentationRefSchema.parse({ name: ' text ' })).toEqual({ name: ' text ' });
-    expect(() => TablePresentationRefSchema.parse({ name: '' })).toThrow();
-    expect(() => TablePresentationRefSchema.parse({ name: '   ' })).toThrow();
-    expect(() => TablePresentationRefSchema.parse({ name: 'text', options: { format: () => 'x' } })).toThrow();
+    expect(TablePresentationReferenceSchema.parse({ name: 'text', options: {} })).toEqual({
+      name: 'text',
+      options: {},
+    });
+    expect(TablePresentationReferenceSchema.parse({ name: ' text ' })).toEqual({ name: ' text ' });
+    expect(() => TablePresentationReferenceSchema.parse({ name: '' })).toThrow();
+    expect(() => TablePresentationReferenceSchema.parse({ name: '   ' })).toThrow();
+    expect(() => TablePresentationReferenceSchema.parse({ name: 'text', options: { format: () => 'x' } })).toThrow();
   });
 });

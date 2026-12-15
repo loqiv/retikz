@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './grid-overlap.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineGridPreview(previewControlContract, values => (
-  <Layout>
+  <Layout viewBox={{ x: -16, y: -16, width: 380, height: 126 }}>
     <GridLayout
       guides={layoutGuides}
       columns={[
@@ -20,7 +20,7 @@ const preview = defineGridPreview(previewControlContract, values => (
       rows={[{ kind: 'fixed', value: 70 }]}
       size={{ x: { kind: 'fixed', value: 250 } }}
       padding={12}
-      columnGap={12}
+      gap={12}
       overlap={values.overlap ? 'allow' : 'reject'}
       overflow={values.overflow}
       justifyItems="center"

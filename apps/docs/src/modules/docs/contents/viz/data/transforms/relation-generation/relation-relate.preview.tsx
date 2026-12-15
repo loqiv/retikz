@@ -39,7 +39,7 @@ export const RelationRelatePreview: FC<RelationRelatePreviewProps> = props => {
       context={values.grouped ? 'groupBy: team' : i18n.global}
       emptyLabel={i18n.empty}
       source={{
-        dataRef: 'relation-relate-source',
+        dataReference: 'relation-relate-source',
         rows,
         columns: columnsOf(sourceFields),
         caption: i18n.source,
@@ -53,7 +53,7 @@ export const RelationRelatePreview: FC<RelationRelatePreviewProps> = props => {
         },
       }}
       result={{
-        dataRef: 'relation-relate-result',
+        dataReference: 'relation-relate-result',
         rows: result,
         columns: columnsOf(resultFields),
         caption: i18n.result,

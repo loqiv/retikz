@@ -75,7 +75,7 @@ React 根配置到既有 Vanilla Input 的映射固定为：
 | React 根配置            | Vanilla Input / Source 结果                  |
 | ----------------------- | -------------------------------------------- |
 | `rows`                  | runtime `data`                               |
-| `data.reference`        | `dataRef` → `source.data.reference`          |
+| `data.reference`        | `dataReference` → `source.data.reference`    |
 | `data.model`            | `dataModel` → `source.data.model`            |
 | `layout`                | `layout`                                     |
 | `coordinate`            | `coordinate`                                 |

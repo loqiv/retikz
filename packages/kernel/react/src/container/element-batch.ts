@@ -1,11 +1,9 @@
 import type { CompositeInputBinding, IRChild, IRScene } from '@retikz/core';
-import { isPropertyPathEqual, jsonStructuralEquals } from '@retikz/foundation';
-import type { WeaveBatch, WeaveElementPatch } from '@retikz/reconciler';
+import { isPropertyPathEqual, isJsonStructurallyEqual } from '@retikz/foundation';
+import type { InputWeaveElement, WeaveBatch, WeaveElementPatch } from '@retikz/reconciler';
 import type { SceneRuntime } from '@retikz/vanilla';
 
-type Insertable = Extract<WeaveElementPatch, { kind: 'insert' }>['elements'][number];
-
-const canInsert = (child: IRChild): child is Insertable =>
+const canInsert = (child: IRChild): child is InputWeaveElement =>
   !('namespace' in child) && (child.type !== 'scope' || child.children.every(canInsert));
 
 /** ⚡基础元素的类型是固定枚举；只有 Composite 的两个开放名称需要结构化编码。 */
@@ -91,7 +89,7 @@ export const buildElementBatch = (
 ): WeaveBatch | undefined => {
   const { children: oldChildren, ...oldRoot } = before;
   const { children: newChildren, ...newRoot } = after;
-  if (!jsonStructuralEquals(oldRoot, newRoot)) return undefined;
+  if (!isJsonStructurallyEqual(oldRoot, newRoot)) return undefined;
   const expected = runtime.current;
   const patched: Array<WeaveElementPatch> = [];
 
@@ -148,7 +146,7 @@ export const buildElementBatch = (
         const bindings = nextInputs?.get(i) ?? [];
         const old = previousInputs?.get(oldIndex) ?? [];
         if (
-          !jsonStructuralEquals(prior, child) ||
+          !isJsonStructurallyEqual(prior, child) ||
           bindings.length !== old.length ||
           bindings.some((value, j) => value.input !== old[j].input || !isPropertyPathEqual(value.path, old[j].path))
         ) {
@@ -157,7 +155,7 @@ export const buildElementBatch = (
       } else if (child.type === 'scope' && !('namespace' in prior) && prior.type === 'scope') {
         const { children: priorChildren, ...priorOwn } = prior;
         const { children, ...own } = child;
-        if (!jsonStructuralEquals(priorOwn, own))
+        if (!isJsonStructurallyEqual(priorOwn, own))
           patched.push({ kind: 'update', target: childTarget(parentId, i), input: own });
         if (
           (children !== priorChildren || previousInputs?.has(oldIndex) || nextInputs?.has(i)) &&
@@ -170,7 +168,7 @@ export const buildElementBatch = (
           )
         )
           return false;
-      } else if (!jsonStructuralEquals(prior, child))
+      } else if (!isJsonStructurallyEqual(prior, child))
         patched.push({ kind: 'update', target: childTarget(parentId, i), input: child });
     }
     return true;

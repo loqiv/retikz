@@ -164,7 +164,7 @@ const growFlexibleTracks = (sizes: Array<number>, states: ReadonlyArray<TrackSta
  * @returns 已冻结的逐轨道最终尺寸数组
  * @throws {RetikzTableError} 当可用空间或贡献参数非有限非负值时抛出
  */
-export const computeTableTracks = (input: InputTableTrackSizing): ReadonlyArray<number> => {
+export const calculateTableTracks = (input: InputTableTrackSizing): ReadonlyArray<number> => {
   if (input.availableSize !== undefined) {
     assertFiniteNonnegative(input.availableSize, 'availableSize');
   }

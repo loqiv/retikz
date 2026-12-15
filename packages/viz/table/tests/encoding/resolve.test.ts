@@ -12,7 +12,7 @@ const context = { categoricalColors: ['red', 'blue'], sequentialColors: ['white'
 
 const runCustom = (definition: AnyCellVisualScaleDefinition, values: ReadonlyArray<string | number> = [1]) =>
   resolveCellVisualScale({
-    ref: { name: definition.name },
+    scaleReference: { name: definition.name },
     values,
     context,
     registry: resolveCellVisualScaleRegistry([definition]),
@@ -31,7 +31,7 @@ describe('Cell 视觉秤运行时防护', () => {
       },
     });
     const scale = resolveCellVisualScale({
-      ref: { name: inspect.name, options: input },
+      scaleReference: { name: inspect.name, options: input },
       values: [1],
       context,
       registry: resolveCellVisualScaleRegistry([inspect]),

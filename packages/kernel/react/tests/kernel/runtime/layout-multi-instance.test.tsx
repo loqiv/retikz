@@ -7,7 +7,7 @@ import { mountedMarkup } from '../../helpers/mounted-markup';
 
 const TestOpenArrowDefinition = defineArrow({
   name: 'testOpen',
-  hollow: true,
+  isHollow: true,
   backX: 1,
   lineContactX: 1,
   tipX: 9,

@@ -6,7 +6,6 @@ import { FlexLayoutItemSchema, FlexLayoutSchema } from './schema';
 import type { IRFlexLayout, IRFlexLayoutItem } from './schema';
 
 const DEFAULT_FLEX_CHILDREN = FlexLayoutSchema.shape.children.parse(undefined);
-
 const DEFAULT_FLEX_DIRECTION = FlexLayoutSchema.shape.direction.parse(undefined);
 const DEFAULT_FLEX_WRAP = FlexLayoutSchema.shape.wrap.parse(undefined);
 const DEFAULT_FLEX_GAP = FlexLayoutSchema.shape.gap.parse(undefined);

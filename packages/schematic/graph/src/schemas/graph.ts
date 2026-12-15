@@ -1,4 +1,4 @@
-import { ScopePropsSchema } from '@retikz/core';
+import { ScopePropertiesSchema } from '@retikz/core';
 import { array, literal, strictObject } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
@@ -10,7 +10,7 @@ import { GraphDefaultsSchema, GraphRuleSchema } from './theme';
 export const GraphSchema = strictObject({
   namespace: literal(GRAPH_NAMESPACE).describe('Graph semantic element namespace.'),
   type: literal(GraphType.Graph).describe('Graph Source assembly discriminator.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   defaultGraph: GraphDefaultsSchema.optional().describe('Optional sparse Graph defaults for visible descendants.'),
   graphRules: array(GraphRuleSchema).optional().describe('Optional ordered Graph rules for visible descendants.'),
   children: array(GraphProjectableChildSchema)

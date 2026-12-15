@@ -5,10 +5,24 @@ import { array, boolean, discriminatedUnion, enum as zodEnum, literal, number, s
 import type { ZodType, infer as ZodInfer } from 'zod';
 
 import { TableCellSourceKind } from '../shared';
-import { TableCellAppearanceSchema } from './appearance';
+import { TableCellStyleSchema } from './appearance';
 import { TableCellLocationSchema, TableCellPayloadKind, TableCellRoleSchema } from './cell';
-import { TableFormatterRefSchema } from './formatter';
-import { TablePresentationRefSchema } from './presentation';
+import { TableFormatterReferenceSchema } from './formatter';
+import { TablePresentationReferenceSchema } from './presentation';
+
+const SELECTOR_CONDITION_FIELDS = [
+  'cellIds',
+  'rowIds',
+  'columnIds',
+  'rowIndices',
+  'columnIndices',
+  'locations',
+  'roles',
+  'sourceKinds',
+  'fields',
+  'payloadKinds',
+  'value',
+] as const;
 
 /** 单元格原始值谓词类型枚举 */
 export const TableValuePredicateKind = {
@@ -24,6 +38,9 @@ export const TableValuePredicateKind = {
   Null: 'null',
 } as const;
 
+/** 单元格原始值谓词类型 */
+export type TableValuePredicateKind = ValueOf<typeof TableValuePredicateKind>;
+
 /** 单元格原始值关系比较运算符枚举 */
 export const TableValueCompareOperator = {
   /** 小于 */
@@ -35,9 +52,6 @@ export const TableValueCompareOperator = {
   /** 大于或等于 */
   GreaterThanOrEqual: 'gte',
 } as const;
-
-/** 单元格原始值谓词类型 */
-export type TableValuePredicateKind = ValueOf<typeof TableValuePredicateKind>;
 
 /** 单元格原始值关系比较运算符 */
 export type TableValueCompareOperator = ValueOf<typeof TableValueCompareOperator>;
@@ -152,20 +166,6 @@ const selectorShape = {
   negate: boolean().optional().describe('Whether to negate the combined conditions inside their evaluation domain.'),
 };
 
-const SELECTOR_CONDITION_FIELDS = [
-  'cellIds',
-  'rowIds',
-  'columnIds',
-  'rowIndices',
-  'columnIndices',
-  'locations',
-  'roles',
-  'sourceKinds',
-  'fields',
-  'payloadKinds',
-  'value',
-] as const;
-
 /** 校验基于单元格元数据与原始值的扁平选择条件 */
 export const TableCellSelectorSchema = strictObject(selectorShape)
   .superRefine((selector, context) => {
@@ -185,17 +185,17 @@ export const TableCellSelectorSchema = strictObject(selectorShape)
   })
   .describe('Flat JSON-safe selector over canonical Table Cell metadata and raw values.');
 
-/** 校验匹配单元格后按顺序覆盖格式化、呈现或外观的规则 */
+/** 校验匹配单元格后按顺序覆盖格式化、呈现或样式的规则 */
 export const TableCellRuleSchema = strictObject({
   selector: TableCellSelectorSchema.describe('Canonical Table Cell selection conditions.'),
-  formatter: TableFormatterRefSchema.optional().describe('Formatter override for matching value Cells.'),
-  presentation: TablePresentationRefSchema.optional().describe('Presentation override for matching value Cells.'),
-  appearance: TableCellAppearanceSchema.optional().describe('Appearance patch for matching Cells.'),
+  formatter: TableFormatterReferenceSchema.optional().describe('Formatter override for matching value Cells.'),
+  presentation: TablePresentationReferenceSchema.optional().describe('Presentation override for matching value Cells.'),
+  style: TableCellStyleSchema.optional().describe('Style patch for matching Cells.'),
 })
-  .refine(rule => rule.formatter !== undefined || rule.presentation !== undefined || rule.appearance !== undefined, {
-    message: 'rule must declare formatter, presentation, or appearance',
+  .refine(rule => rule.formatter !== undefined || rule.presentation !== undefined || rule.style !== undefined, {
+    message: 'rule must declare formatter, presentation, or style',
   })
-  .describe('Ordered formatter, presentation, and appearance override for matching Cells.');
+  .describe('Ordered formatter, presentation, and style override for matching Cells.');
 
 /** 表格单元格选择器 IR */
 export type IRTableCellSelector = ZodInfer<typeof TableCellSelectorSchema>;

@@ -1,4 +1,4 @@
-import { allocationPointsOf, calculatePathBounds, computeSceneTextBounds } from '@retikz/core';
+import { allocationPointsOf, calculatePathBounds, calculateSceneTextBounds } from '@retikz/core';
 import type { Scene, ScenePrimitive } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { JsonObject, PropertyPath } from '@retikz/foundation';
@@ -38,7 +38,7 @@ export type HydrationAnimationControls = {
 /** 语义元素的聚合几何信息（场景坐标系） */
 export type HydrationGeometry = {
   /** 同 ID 全部图元的并集轴对齐包围盒 */
-  bbox: {
+  bounds: {
     /** 聚合包围盒左边界的场景横坐标 */
     x: number;
     /** 聚合包围盒上边界的场景纵坐标 */
@@ -86,7 +86,7 @@ export type HydrationContext = {
 export type HydrationContextBuilder = (event: Event, id: string) => HydrationContext;
 
 /** createCanvasIdAnimationControls 的 runtime 依赖（registry + 时钟 + 重绘） */
-export type CanvasIdControlsDeps = {
+export type CanvasIdControlsDependencies = {
   /** 按 id 的虚拟时钟登记表 */
   registry: IdClockRegistry;
   /** 当前全局时钟时刻（毫秒）；缺时钟时返回 0 */
@@ -207,7 +207,7 @@ const leafCorners = (prim: ScenePrimitive): Array<[number, number]> => {
       });
     }
     case 'text':
-      return allocationPointsOf(computeSceneTextBounds(prim));
+      return allocationPointsOf(calculateSceneTextBounds(prim));
     case 'path': {
       const bounds = calculatePathBounds(prim.commands);
       return bounds ? allocationPointsOf(bounds) : [];
@@ -241,7 +241,7 @@ const toHydrationGeometry = (bbox: BBox | undefined): HydrationGeometry | undefi
   const height = bbox.maxY - bbox.minY;
 
   return {
-    bbox: { x: bbox.minX, y: bbox.minY, width, height },
+    bounds: { x: bbox.minX, y: bbox.minY, width, height },
     center: [bbox.minX + width / 2, bbox.minY + height / 2],
   };
 };
@@ -431,10 +431,10 @@ export const createClockAnimationControls = (clock: ClockHandle): HydrationAnima
 /**
  * Canvas per-id 动画控制：在 scene 级单 rAF 时钟之上经 IdClockRegistry 给每个 id 叠加独立虚拟时钟
  * @description `ctx.animation.restart(id)` 等作用于该 public id 聚合的全部 occurrence（缺省命中 owner）：登记表记
- *   offset / pause / active / stop，`drawScene` 经 `resolvePrimAnimation` 折算各 occurrence 有效时刻。play / restart /
+ *   offset / pause / active / stop，`drawScene` 经 `resolvePrimitiveAnimation` 折算各 occurrence 有效时刻。play / restart /
  *   seek 后确保时钟在跑；每次操作后重绘一帧
  */
-export const createCanvasIdAnimationControls = (deps: CanvasIdControlsDeps): HydrationAnimationControls => {
+export const createCanvasIdAnimationControls = (deps: CanvasIdControlsDependencies): HydrationAnimationControls => {
   const { registry, clockTime, ensurePlaying, renderFrame, defaultId, resolveIds } = deps;
 
   const targets = (id: string | undefined): ReadonlyArray<string> => {
@@ -474,7 +474,7 @@ export const createCanvasIdAnimationControls = (deps: CanvasIdControlsDeps): Hyd
  * @description 读 `root.getBoundingClientRect()` 降到局部 CSS 像素，去 letterbox offset、除 scale、加 layout origin
  *   （镜像 canvas `clientToScene` / `preserveAspectRatio=meet`）。非指针事件（无 clientX）/ 退化尺寸 → null
  */
-export const resolvePointViaLayout =
+export const createLayoutPointProjector =
   (root: Element, layout: BoundsRect) =>
   (event: Event): HydrationContext['point'] => {
     const mouse = event as MouseEvent;
@@ -498,7 +498,7 @@ export const resolvePointViaLayout =
  * @description scene 缺省时无 layout 可逆 meet-fit，改用浏览器原生 CTM（同时含 camera `<g>` 之外的根映射）。
  *   缺 `getScreenCTM` / `createSVGPoint`（jsdom / 非 svg）或非指针事件 → null
  */
-export const resolveSvgPointViaCtm =
+export const createSvgCtmPointProjector =
   (root: Element) =>
   (event: Event): HydrationContext['point'] => {
     const mouse = event as MouseEvent;
@@ -519,7 +519,7 @@ export const resolveSvgPointViaCtm =
   };
 
 /** SVG 命中元素定位：从事件 target 上溯最近 `data-retikz-id` 图元（多图元 Node 时是被点中那片） */
-export const resolveSvgElement = (event: Event): Element | null => {
+export const findSvgElement = (event: Event): Element | null => {
   const target = event.target;
   return !(target instanceof Element) ? null : target.closest('[data-retikz-id]');
 };

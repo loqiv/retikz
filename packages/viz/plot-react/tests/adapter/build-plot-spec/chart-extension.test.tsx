@@ -7,7 +7,7 @@ import { RetikzPlotVanillaError, RetikzPlotVanillaErrorCode } from '@retikz/plot
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { collectPlotExtensionAuthoring } from '../../../src';
+import { buildPlotExtensionAuthoring } from '../../../src';
 import { PlotAxis, PlotFacet, PlotLegend, PlotScale, PlotTransform, PointMark } from '../../../src/components';
 import { Plot } from '../../../src/Plot';
 
@@ -20,8 +20,7 @@ const extensionContext = (overrides: Partial<PlotAuthoringContext> = {}): PlotAu
 const normalizeExtension = (
   children: ReactNode,
   overrides: Partial<PlotAuthoringContext> = {},
-): ReturnType<typeof collectPlotExtensionAuthoring> =>
-  collectPlotExtensionAuthoring(children, extensionContext(overrides));
+): ReturnType<typeof buildPlotExtensionAuthoring> => buildPlotExtensionAuthoring(children, extensionContext(overrides));
 
 const expectDeclarationError = (
   run: () => unknown,

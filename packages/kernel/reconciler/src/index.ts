@@ -7,7 +7,7 @@ export {
   formatCompileOccurrence,
   formatCompileWarning,
   resolveSceneTopology,
-  sceneIdentityEquals,
+  isSceneIdentityEqual,
 } from './execute';
 export type {
   CompileCompositeOptions,
@@ -38,6 +38,7 @@ export * from './error';
 export * from './reconcile';
 export { WeaveElementPatchKind } from './weave';
 export type {
+  InputWeaveElement,
   SceneBinding,
   SceneCommit,
   SceneOutputPatch,

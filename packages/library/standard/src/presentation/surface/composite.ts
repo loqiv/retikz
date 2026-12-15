@@ -2,17 +2,16 @@ import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
 
-import { STANDARD_NAMESPACE } from '../../_shared';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { evaluateSurface } from './pipeline';
-import { SURFACE_TYPE } from './schema';
 import { SurfaceSchema } from './schema';
 import type { IRSurface } from './schema';
 
 /** 承托面板复合节点的标准定义，声明其输入校验规则与测量编译入口 */
-export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_NAMESPACE, typeof SURFACE_TYPE> =
-  defineComposite<typeof STANDARD_NAMESPACE, 'surface', IRSurface>({
+export const surfaceDefinition: CompositeDefinition<IRSurface, typeof STANDARD_NAMESPACE, typeof StandardType.Surface> =
+  defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Surface, IRSurface>({
     namespace: STANDARD_NAMESPACE,
-    type: SURFACE_TYPE,
+    type: StandardType.Surface,
     schema: SurfaceSchema,
     compile: evaluateSurface,
   });

@@ -129,7 +129,7 @@ export const rowShapeCases: Array<DataEvalCase<input<typeof TransformSchema>>> =
         },
         measures: [
           {
-            op: 'difference',
+            kind: 'difference',
             field: 'sales',
             as: 'delta',
             labelAs: 'caption',

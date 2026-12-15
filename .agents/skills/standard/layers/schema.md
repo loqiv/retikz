@@ -2,7 +2,7 @@
 
 ## IR 与 Canonical
 
-- 只有可持久化 Source IR 定义 Zod。允许省略默认字段的 `IRXxx` 从 `z.input` 派生，解析结果从 `z.output` / `z.infer` 派生；递归或 preprocess 的宽输入复用已有精确字段类型。`XxxSchema` 不加 IR 前缀，Canonical、Input 和 compile 消费态不设平行 schema
+- 只有可持久化 Source IR 定义 Zod。允许省略默认字段的 `IRXxx` 从 `z.input` 派生，解析结果从 `z.output` / `z.infer` 派生；显式标注 `ZodType`（如 `lazy` 递归 schema）须声明双泛型 `ZodType<Output, Input>`（同型写 `ZodType<T, T>`），禁止单参 `ZodType<T>` 令 Zod 4 `z.input` 退化为 `unknown`；确有 `preprocess` 等宽输入时再复用已有精确字段类型。`XxxSchema` 不加 IR 前缀，Canonical、Input 和 compile 消费态不设平行 schema
 - `CanonicalXxx` 是由 `IRXxx` 用 `Omit`、`Pick`、交叉或字段替换派生的本领域确定形态，定义在纵向领域 `resolve/<domain>/types.ts`。`InputXxx` 表示 TypeScript 输入契约，由实际 owner 持有；其中 authoring 输入归 Vanilla API 包。Input 不设平行 schema，也不作为持久化格式
 - unknown JSON 在 owner schema / parse 边界校验；直接 parse 产出默认已物化的快照。类型化 factory 保留作者输入；resolve 在继承合并后应用同一 schema 的默认值，不将已变换输出再次作为原始输入解析
 
@@ -29,7 +29,7 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 ## 文件分层
 
 默认按语义单文件组织，将同一概念的常量、Schema 与派生类型就近放置；单一消费领域或职责强相关的概念归入同一领域目录。目录归属看 owner 内的语义职责，上层通过公共入口复用不决定内部归组。只有内容较多且职责或依赖确需独立维护时才拆 `constants.ts` / `schema.ts` / `types.ts`，不套固定模板、不设机械行数阈值、不保留转发文件。目录聚合不自动扩大公共导出。
-同文件内 Schema 与派生 `IR*` 类型采用一致摆放策略（默认依赖序 Schema 块 → 底部集中 `IR*` 块，或全文件统一紧邻配对），不混用；私有 Schema 统一 `PascalCase*Schema` 命名，Zod 导入别名统一用 `enum as zodEnum`、`infer as ZodInfer`、`input as ZodInput`、`RefinementCtx`；不在纯 `schema.ts` 中混入运行时 parse/assert/业务守卫函数。
+同文件内顶层声明统一按五段顺序组织，不穿插混排：① **常量与词汇块**（普通常量在前，`const` 枚举与其 `ValueOf` / `OpenString` 伴生类型**逐个紧邻**，不拆成先全常量后全枚举类型）；② **Schema 前置 helper 块**（按需：仅放被本文件 Schema 顶层求值直接引用的复用 `refine*` 或工厂函数）；③ **Schema 块**（按运行时值依赖序：私有子 Schema → 导出 Schema → 依赖前面 Schema 的聚合常量表，中间不穿插任何 `type`，递归 `lazy()` 与显式类型标注直接引用底部类型）；④ **类型块**（统一收底：所有 Schema 衍生 `IR*` / 产物类型及标注/helper 辅助类型，取消 `Schema + IR*` 紧邻配对）；⑤ **后置导出函数**（按需：消费本文件 Schema 的对外工厂）。私有 Schema 统一 `PascalCase*Schema` 命名，Zod 导入别名统一用 `enum as zodEnum`、`infer as ZodInfer`、`input as ZodInput`、`RefinementCtx`；不在纯 `schema.ts` 中混入运行时 parse/assert/业务守卫函数。
 不要把 IR schema 放到 `contract` / `providers` / `compile`。新增 shared 内容先读 [shared](shared.md)。
 
 ## 命名
@@ -86,8 +86,8 @@ retikz schema 是 IR 契约的单一真源：字段、默认语义、JSON 可序
 
 - 字段差异很大且判别闭合时，优先 `z.discriminatedUnion(...)`。
 - 能等价表达时优先用 Zod 原生约束。单条 `custom` 错误且路径固定（含根路径）时优先用 `.refine()`；需一次报告多条错误、动态路径、特定错误码或自定义错误输入时用 `.superRefine()`。
-- 复杂或超过 ~25 行的 `.superRefine` 拆为具名私有 `refine*` 函数，避免淹没 Schema 声明结构。
-- `BaseSchema` 只有在确实复用或需要分层 refinement 时才命名。
+- 未被复用的 `.refine()` / `.superRefine()` 默认直接内联在目标 Schema 上，不为单次校验额外引入 `*BaseSchema`、`Input*Refinement` 或 `RefinementCtx` 导入；仅被 ≥ 2 个 Schema 复用，或受 TS 类型标注 / 递归限制、超长（> ~60 行）多段校验时才拆用具名私有 `refine*` / `*BaseSchema`（长校验优先抽分子规则 helper，外层尽量保持内联）。
+- `*BaseSchema` / `*FieldsSchema` 仅在被 ≥ 2 处复用、自引用默认解析（`.default(() => Base.parse({}))`）或显式类型边界需要时命名。
 
 ## Union 拆分
 

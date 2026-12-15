@@ -20,14 +20,14 @@ Custom code entities use the same registration and compilation path as built-in 
 <DocSteps>
 <DocStep title="Extend the serializable schema">
 
-Import `CodeBlockPropsSchema` from `@retikz/standard/block` (providing shared `id`, `position`, `size`, `theme`, `name`, `description`, plus Header prefix/suffix `icon` and `trail` slots) and call `safeExtend` to add your `namespace`, `type`, and JSON-safe domain fields. `CodeLogicSchema` supports both `{ kind: 'text', text }` and `{ kind: 'steps', steps }` bodies. Derive `ServiceSource` from the schema so host wrappers stay type-safe:
+Import `CodeBlockFieldsSchema` from `@retikz/standard/block` (providing shared `id`, `position`, `size`, `theme`, `name`, `description`, plus Header prefix/suffix `icon` and `trail` slots) and call `safeExtend` to add your `namespace`, `type`, and JSON-safe domain fields. `CodeLogicSchema` supports both `{ kind: 'text', text }` and `{ kind: 'steps', steps }` bodies. Derive `ServiceSource` from the schema so host wrappers stay type-safe:
 
 ```ts
-import { CodeBlockPropsSchema, CodeLogicSchema } from '@retikz/standard/block';
+import { CodeBlockFieldsSchema, CodeLogicSchema } from '@retikz/standard/block';
 import { literal } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-export const ServiceSchema = CodeBlockPropsSchema.safeExtend({
+export const ServiceSchema = CodeBlockFieldsSchema.safeExtend({
   namespace: literal('example'),
   type: literal('serviceBlock'),
   logic: CodeLogicSchema,
@@ -193,7 +193,7 @@ See the [Block API Reference](/library/standard/block/reference) for full declar
 <ComponentProps
   items={[
     {
-      name: 'CodeBlockPropsSchema',
+      name: 'CodeBlockFieldsSchema',
       kind: 'constant',
       type: 'ZodObject',
       description: 'Shared base schema for custom code entities; extend with safeExtend.',

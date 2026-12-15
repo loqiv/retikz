@@ -3,11 +3,11 @@ import type { input } from 'zod';
 import type { OverlayLayoutSchema } from '../../../src';
 import type { LayoutCase } from '../../create-suite';
 
-const base = { namespace: 'layout', type: 'overlayLayout' } as const;
+const base = { namespace: 'layout', type: 'overlay' } as const;
 const badge = { kind: 'overlay', child: { type: 'node', text: 'B', position: [0, 0] } } as const satisfies NonNullable<
   input<typeof OverlayLayoutSchema>['children']
 >[number];
-const placement = { kind: 'positioned', at: { x: 40, y: 10 }, anchor: { x: 1, y: 0 }, width: 16, height: 8 } as const;
+const placement = { kind: 'positioned', at: { x: 40, y: 10 }, self: 'top-right', width: 16, height: 8 } as const;
 const pinned = { ...badge, placement, offset: { x: -2, y: 3 } };
 export const cases: Array<LayoutCase<input<typeof OverlayLayoutSchema>>> = [
   {
@@ -91,14 +91,14 @@ export const cases: Array<LayoutCase<input<typeof OverlayLayoutSchema>>> = [
   },
   {
     id: 'O06',
-    task: '叠层中放入给定的子图元 {"namespace":"layout","type":"flexLayout","size":{"x":{"kind":"fixed","value":24}}}，原样保留，不展开默认值。四周外距属于叠层子项：上下 3、左右 2，用两个轴分别指定；不要改容器内距或把子图元宽度移到外层。',
+    task: '叠层中放入给定的子图元 {"namespace":"layout","type":"flex","size":{"x":{"kind":"fixed","value":24}}}，原样保留，不展开默认值。四周外距属于叠层子项：上下 3、左右 2，用两个轴分别指定；不要改容器内距或把子图元宽度移到外层。',
     expected: {
       ...base,
       children: [
         {
           kind: 'overlay',
           margin: { x: 2, y: 3 },
-          child: { namespace: 'layout', type: 'flexLayout', size: { x: { kind: 'fixed', value: 24 } } },
+          child: { namespace: 'layout', type: 'flex', size: { x: { kind: 'fixed', value: 24 } } },
         },
       ],
     },

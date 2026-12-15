@@ -581,7 +581,7 @@ export declare const cloneAndFreezeJson: <T>(value: T, path?: string) => T;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"jsonStructuralEquals"} path={"packages/kernel/foundation/src/json.ts"} startLine={239}>jsonStructuralEquals</ApiSourceLink>
+#### <ApiSourceLink label={"isJsonStructurallyEqual"} path={"packages/kernel/foundation/src/json.ts"} startLine={239}>isJsonStructurallyEqual</ApiSourceLink>
 
 Ignores object property order, compares arrays in order, and uses Object.is for scalars, so 0 and -0 differ; does not mutate inputs
 
@@ -606,7 +606,7 @@ Ignores object property order, compares arrays in order, and uses Object.is for 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const jsonStructuralEquals: (left: unknown, right: unknown) => boolean;
+export declare const isJsonStructurallyEqual: (left: unknown, right: unknown) => boolean;
 ```
 
 </DocTab>
@@ -889,7 +889,7 @@ export type MergePropertiesOptions<T extends object> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ComparePropertiesOptions"} path={"packages/kernel/foundation/src/objects.ts"} startLine={4}>ComparePropertiesOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ObjectPropertiesEqualOptions"} path={"packages/kernel/foundation/src/objects.ts"} startLine={4}>ObjectPropertiesEqualOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -908,7 +908,7 @@ export type MergePropertiesOptions<T extends object> = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type ComparePropertiesOptions = Readonly<{
+export type ObjectPropertiesEqualOptions = Readonly<{
   depth?: number;
 }>;
 ```
@@ -946,7 +946,7 @@ export declare const isRecord: (value: unknown) => value is Record<string, unkno
 
 </DocTabs>
 
-#### <ApiSourceLink label={"compareProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={18}>compareProperties</ApiSourceLink>
+#### <ApiSourceLink label={"isObjectPropertiesEqual"} path={"packages/kernel/foundation/src/objects.ts"} startLine={18}>isObjectPropertiesEqual</ApiSourceLink>
 
 Expands one level when options are omitted. Uses Object.is at the depth limit and for other object types. Includes string and symbol keys, array length and holes; ignores the difference between Object.prototype and null prototypes on plain objects. Does not mutate inputs.
 
@@ -956,13 +956,13 @@ Expands one level when options are omitted. Uses Object.is at the depth limit an
 
 <ApiTable variant="parameters">
 
-| Category   | Name       | Type / signature           | Description                                                                                                               |
-| ---------- | ---------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Parameters | `previous` | `unknown`                  | —                                                                                                                         |
-|            | `current`  | `unknown`                  | —                                                                                                                         |
-|            | `options?` | `ComparePropertiesOptions` | —                                                                                                                         |
-| Returns    | —          | `boolean`                  | —                                                                                                                         |
-| Throws     | —          | —                          | Throws RetikzFoundationError for invalid depth or failed property inspection or access, preserving access errors as cause |
+| Category   | Name       | Type / signature               | Description                                                                                                               |
+| ---------- | ---------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Parameters | `previous` | `unknown`                      | —                                                                                                                         |
+|            | `current`  | `unknown`                      | —                                                                                                                         |
+|            | `options?` | `ObjectPropertiesEqualOptions` | —                                                                                                                         |
+| Returns    | —          | `boolean`                      | —                                                                                                                         |
+| Throws     | —          | —                              | Throws RetikzFoundationError for invalid depth or failed property inspection or access, preserving access errors as cause |
 
 </ApiTable>
 
@@ -973,10 +973,10 @@ Expands one level when options are omitted. Uses Object.is at the depth limit an
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const compareProperties: (
+export declare const isObjectPropertiesEqual: (
   previous: unknown,
   current: unknown,
-  options?: ComparePropertiesOptions,
+  options?: ObjectPropertiesEqualOptions,
 ) => boolean;
 ```
 

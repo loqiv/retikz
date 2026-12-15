@@ -1,5 +1,5 @@
 import type { DataRecord } from '@retikz/data';
-import { resolveFieldPath } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 
 import type { DatumIdRegistrar } from '../contract';
 import { slug } from '../contract';
@@ -12,7 +12,7 @@ import { RetikzPlotError } from '../error';
 export const createDatumIdRegistrar = (datumIdField: string, plotId: string): DatumIdRegistrar => {
   const seenIds = new Map<string, unknown>();
   return (row: DataRecord): string => {
-    const raw = resolveFieldPath(row, datumIdField);
+    const raw = readFieldPath(row, datumIdField);
     if (raw === undefined) {
       throw new RetikzPlotError(
         `plot: datumIdField "${datumIdField}" missing on a row; every row must carry the id field (cannot synthesize a stable anchor)`,

@@ -3,13 +3,13 @@ title: 使用指南
 description: 声明 OverlayLayout 容器与子项，控制共享内容区、对齐、偏移、局部定位、尺寸参与、绘制层级、视觉裁切与辅助框
 ---
 
-`OverlayLayout` 让多个子图形共享同一内容区域。对齐子项跟随容器对齐，可按需追加偏移；定位子项用局部目标点 `at` 与槽位锚点 `anchor` 放置徽标、标注框等浮层。`sizeParticipation` 控制子项是否贡献容器尺寸，`zIndex` 控制绘制先后，`overflow` 决定视觉溢出是否裁切。
+`OverlayLayout` 让多个子图形共享同一内容区域。对齐子项跟随容器对齐，可按需追加偏移；定位子项用局部目标点 `at` 与自身参考支点 `self` 放置徽标、标注框等浮层。`sizeParticipation` 控制子项是否贡献容器尺寸，`zIndex` 控制绘制先后，`overflow` 决定视觉溢出是否裁切。
 
 ## 接入方式
 
 下面的预览展示卡片与右上角徽标 `"3"` 的典型叠放效果；紧随其后的四种接入代码则从两个简单节点 `A`、`B` 开始，展示最小接入骨架：
 
-<ComponentPreview files="/library/layout/overlay-layout/entry" hideCode size="sm" />
+<ComponentPreview files="/library/layout/overlay-layout/entry" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
@@ -56,7 +56,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'overlayLayout',
+      type: 'overlay',
       size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 60 } },
       children: [
         { kind: 'overlay', child: { type: 'node', text: 'A' } },
@@ -106,7 +106,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'overlayLayout',
+      type: 'overlay',
       size: { x: { kind: 'fixed', value: 100 }, y: { kind: 'fixed', value: 60 } },
       children: [
         { kind: 'overlay', child: { type: 'node', text: 'A' } },
@@ -141,7 +141,7 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [overlayLayo
 
 ## 对齐、局部定位与偏移
 
-`OverlayLayoutItem` 的 `placement` 决定子项相对共享内容区的放置模式：默认 `{ kind: 'aligned' }` 跟随容器或单项对齐，适合居中主体与角落贴边；`{ kind: 'positioned', at, anchor, width?, height? }` 把子项槽位锚点放到指定局部坐标，适合角标和定位浮层。`offset` 则在放置结果之上追加平移。
+`OverlayLayoutItem` 的 `placement` 决定子项相对共享内容区的放置模式：默认 `{ kind: 'aligned' }` 跟随容器或单项对齐，适合居中主体与角落贴边；`{ kind: 'positioned', at, self?, width?, height? }` 把子项自身参考支点放到指定局部坐标，适合角标和定位浮层。`offset` 则在放置结果之上追加平移。
 
 ### 默认对齐与单项覆盖
 
@@ -179,24 +179,24 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [overlayLayo
   caption="先切换第二项的垂直对齐，再拖动水平与垂直偏移，观察偏移如何叠加在对齐结果之上。"
 />
 
-### 用局部点与槽位锚点定位
+### 用局部点与自身支点定位
 
-将 `placement.kind` 设为 `'positioned'` 时，子项以内容区左上角为原点，把自身槽位的归一化锚点精确落到目标点 `at`。
+将 `placement.kind` 设为 `'positioned'` 时，子项以内容区左上角为原点，把自身槽位上的参考支点 `self` 精确落到目标点 `at`。
 
-| 属性               | 可用值                         | 说明                                                                                              |
-| ------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `placement.kind`   | `'positioned'`                 | 启用局部坐标定位（默认分支为 `'aligned'`）                                                        |
-| `placement.at`     | `x: number`<br />`y: number`   | 相对内容区起点的有限目标坐标                                                                      |
-| `placement.anchor` | `x?: number`<br />`y?: number` | 槽位归一化锚点，各轴须在 `[0, 1]` 内，默认 `{ x: 0.5, y: 0.5 }`（如左上 `(0, 0)`、右上 `(1, 0)`） |
-| `placement.width`  | 可省略的有限非负数             | 指定定位槽位的精确宽度；省略时按子项自然宽度求解                                                  |
-| `placement.height` | 可省略的有限非负数             | 指定定位槽位的精确高度；省略时按子项自然高度求解                                                  |
+| 属性               | 可用值                                                                             | 说明                                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `placement.kind`   | `'positioned'`                                                                     | 启用局部坐标定位（默认分支为 `'aligned'`）                                                                     |
+| `placement.at`     | `x: number`<br />`y: number`                                                       | 相对内容区起点的有限目标坐标                                                                                   |
+| `placement.self`   | 9 宫格命名锚点<br />`{ kind: 'fraction', x, y }`<br />`{ kind: 'position', x, y }` | 子项槽位自身参考支点，默认 `'center'`；支持 Core 9 宫格枚举、`[0, 1]` 归一化比例或相对槽位左上角的有限局部坐标 |
+| `placement.width`  | 可省略的有限非负数                                                                 | 指定定位槽位的精确宽度；省略时按子项自然宽度求解                                                               |
+| `placement.height` | 可省略的有限非负数                                                                 | 指定定位槽位的精确高度；省略时按子项自然高度求解                                                               |
 
-锚点参照子项槽位矩形，不包含描边外扩或阴影。下面保持目标点不变，先切换槽位锚点（左上角、中心、右上角），再调整定位槽位宽度，观察槽位如何围绕当前锚点伸缩；最后拖动目标横纵坐标整体移动。定位子项不能使用基线对齐；当容器设置了 `first-baseline` 或 `last-baseline` 时，必须在定位子项上显式覆盖 `alignSelf` 为边缘对齐。
+自身支点参照子项槽位矩形，不包含描边外扩或阴影。下面保持目标点不变，先切换自身支点（`'top-left'`、`'center'`、`'top-right'`），再调整定位槽位宽度，观察槽位如何围绕当前支点伸缩；最后拖动目标横纵坐标整体移动。定位子项不能使用基线对齐；当容器设置了 `first-baseline` 或 `last-baseline` 时，必须在定位子项上显式覆盖 `alignSelf` 为边缘对齐。
 
 <ComponentPreview
   files="overlay-position"
   size="md"
-  caption="蓝色节点固定在内容区左下角作参照；切换槽位锚点与槽位宽度时，橙色节点围绕目标点重新贴合。"
+  caption="蓝色节点固定在内容区左下角作参照；切换自身支点与槽位宽度时，橙色节点围绕目标点重新贴合。"
 />
 
 ## 尺寸参与、绘制层级与裁切
@@ -262,7 +262,7 @@ export const OverlayGuidesExample = () => (
         <Node text="Card" layout={{ minimumSize: { width: 160, height: 64 } }} />
       </OverlayLayoutItem>
       <OverlayLayoutItem
-        placement={{ kind: 'positioned', at: { x: 210, y: 18 }, anchor: { x: 0.5, y: 0.5 } }}
+        placement={{ kind: 'positioned', at: { x: 210, y: 18 }, self: 'center' }}
         sizeParticipation="exclude"
       >
         <Node text="3" shape="circle" layout={{ minimumSize: 28 }} />
@@ -290,7 +290,7 @@ const input = scene({
         { kind: 'overlay', child: node({ text: 'Card', layout: { minimumSize: { width: 160, height: 64 } } }) },
         {
           kind: 'overlay',
-          placement: { kind: 'positioned', at: { x: 210, y: 18 }, anchor: { x: 0.5, y: 0.5 } },
+          placement: { kind: 'positioned', at: { x: 210, y: 18 }, self: 'center' },
           sizeParticipation: 'exclude',
           child: node({ text: '3', shape: 'circle', layout: { minimumSize: 28 } }),
         },
@@ -311,13 +311,13 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 `OverlayLayout` 在输入校验阶段由 `OverlayLayoutSchema` 检查结构与跨字段约束，在装配与求解阶段通过 `RetikzLayoutError`（错误码定义在 `RetikzLayoutErrorCode`）报告可观察错误：
 
-| 场景                                          | 报错阶段 / 错误码                                 | 约束说明                                                                                                                                                           |
-| --------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `positioned` 子项生效基线对齐                 | Schema 校验失败                                   | 定位子项禁止 `first-baseline` / `last-baseline`；容器启用基线对齐时须用 `alignSelf` 覆盖为边缘对齐                                                                 |
-| 基线对齐的 `aligned` 子项设置非零 `offset.y`  | Schema 校验失败                                   | 生效垂直对齐为 `first-baseline` 或 `last-baseline` 时，`offset.y` 必须为 `0`                                                                                       |
-| `anchor`、`zIndex`、尺寸或 `key` 超出合法范围 | Schema 校验失败                                   | `anchor` 各轴须在 `[0, 1]`；`zIndex` 须为安全整数；`width` / `height` / `padding` / `margin` / `size` 非负且 `min <= max`；同容器显式 `key`（`itemKey`）非空且唯一 |
-| `size` 使用 `fill` 但父级未提供有限空间       | `RetikzLayoutError`（`LAYOUT_GEOMETRY_INVALID`）  | `fill` 依赖父布局或宿主传入有限分配尺寸；求解输入出现非有限或负值几何量也会抛出该错误码                                                                            |
-| React / Vanilla 子项嵌套或规范化不合法        | `RetikzLayoutError`（`LAYOUT_AUTHORING_INVALID`） | React 中 `OverlayLayoutItem` 必须作为 `OverlayLayout` 直属子元素且恰好包裹一个可绘制子内容（或 `ir`）；Vanilla 中单个子项 `child` 须归一化为恰好一个 Core 子图元   |
+| 场景                                         | 报错阶段 / 错误码                                 | 约束说明                                                                                                                                                                                                |
+| -------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `positioned` 子项生效基线对齐                | Schema 校验失败                                   | 定位子项禁止 `first-baseline` / `last-baseline`；容器启用基线对齐时须用 `alignSelf` 覆盖为边缘对齐                                                                                                      |
+| 基线对齐的 `aligned` 子项设置非零 `offset.y` | Schema 校验失败                                   | 生效垂直对齐为 `first-baseline` 或 `last-baseline` 时，`offset.y` 必须为 `0`                                                                                                                            |
+| `self`、`zIndex`、尺寸或 `key` 超出合法范围  | Schema 校验失败                                   | `self` 须为合法 9 宫格锚点、`[0, 1]` 比例对象或有限局部坐标对象；`zIndex` 须为安全整数；`width` / `height` / `padding` / `margin` / `size` 非负且 `min <= max`；同容器显式 `key`（`itemKey`）非空且唯一 |
+| `size` 使用 `fill` 但父级未提供有限空间      | `RetikzLayoutError`（`LAYOUT_GEOMETRY_INVALID`）  | `fill` 依赖父布局或宿主传入有限分配尺寸；求解输入出现非有限或负值几何量也会抛出该错误码                                                                                                                 |
+| React / Vanilla 子项嵌套或规范化不合法       | `RetikzLayoutError`（`LAYOUT_AUTHORING_INVALID`） | React 中 `OverlayLayoutItem` 必须作为 `OverlayLayout` 直属子元素且恰好包裹一个可绘制子内容（或 `ir`）；Vanilla 中单个子项 `child` 须归一化为恰好一个 Core 子图元                                        |
 
 除上述报错外，设计上还有三点行为边界需要注意：
 
@@ -372,7 +372,7 @@ const svg = renderToSvg(compileToScene(input).scene);
     {
       name: 'guides',
       kind: 'property',
-      type: 'LayoutGuideInput',
+      type: 'InputLayoutGuides',
       description:
         '运行时调试辅助框绘制函数或作用域配置；不进入持久化 IR，Overlay 的 `position` 层仅标出 `positioned` 子项。',
     },
@@ -394,7 +394,7 @@ const svg = renderToSvg(compileToScene(input).scene);
       kind: 'property',
       type: 'IROverlayPlacement',
       description:
-        '子项相对共享内容区的放置策略：`{ kind: "aligned" }` 遵循对齐规则；`{ kind: "positioned", at: { x, y }, anchor?: { x?, y? }, width?, height? }` 将归一化槽位锚点贴到局部目标坐标。',
+        '子项相对共享内容区的放置策略：`{ kind: "aligned" }` 遵循对齐规则；`{ kind: "positioned", at: { x, y }, self?, width?, height? }` 将自身参考支点（9 宫格锚点、归一化比例或槽位局部坐标，默认 `"center"`）贴到局部目标坐标。',
       defaultValue: '{ kind: "aligned" }',
     },
     {

@@ -63,6 +63,8 @@ export type SubtreeCompileOptions = {
   captureScopeTargets?: (child: IRScope, namespace: NamespaceStack, chain: ReadonlyArray<Transform>) => void;
   /** Scene 根不消费向上的局部几何 */
   skipRootGeometries?: boolean;
+  /** 调用方已确定不需要视觉边界（如显式 viewBox 或纯尺寸贡献测量）时跳过边界收集与投影 */
+  skipBounds?: boolean;
   /** 当前执行是否为 layoutChild 隔离 probe */
   probe?: boolean;
   /** probe 继承的当前 scope chain */
@@ -81,7 +83,7 @@ export type SubtreeCompileOptions = {
    * 当前子树不向父布局贡献占位，真实几何与可见边界仍正常计算；布局测量和增量编译显式传 false
    * @default true
    */
-  skipAllocation?: boolean;
+  shouldSkipAllocation?: boolean;
 };
 
 /** 选中隔离子树后交给宿主接受的局部输出，不包含可写工作区或递归调度器 */
@@ -128,6 +130,8 @@ export type SubtreeCompileContext = {
   collectPaintGeometry?: boolean;
   /** 父通道无人消费局部几何，命名发布与视觉边界仍独立处理 */
   skipGeometries?: boolean;
+  /** 当前子树不消费视觉边界，跳过边界收集、投影与裁剪计算 */
+  skipBounds?: boolean;
   /** 当前原始 Source 子树及其组件运行时输入绑定，生成的普通 child 不继承 */
   compositeInput?: CompositeInputScope;
   /** 子树的布局约束与父布局占位策略，省略时使用默认行为 */
@@ -135,7 +139,7 @@ export type SubtreeCompileContext = {
     /** 当前子树接收的父布局约束，普通 Scope 会继续透传 */
     childProposal?: LayoutProposal;
     /** 跳过当前子树向父布局贡献的占位汇总，不影响真实几何与可见边界 */
-    skipAllocation?: boolean;
+    shouldSkipAllocation?: boolean;
   };
   /** 当前 scope 累计变换 */
   transformChains: ReadonlyArray<Transform>;

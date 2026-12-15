@@ -1,4 +1,4 @@
-export { buildPlotIR, buildPlotAuthoring, collectPlotExtensionAuthoring } from './adapter';
+export { buildPlotIR, buildPlotAuthoring, buildPlotExtensionAuthoring } from './adapter';
 export type {
   DatumLabelProps,
   IntervalMarkProps,

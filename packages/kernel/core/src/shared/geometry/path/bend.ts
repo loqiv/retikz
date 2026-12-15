@@ -55,10 +55,10 @@ export const bendControlPoints = (
   const ny = (-dx / chord) * sign;
 
   const apexOffset = (chord / 2) * Math.tan((bendAngle * DEG_TO_RAD) / 2);
-  const ctlOffset = (4 / 3) * apexOffset;
+  const controlOffset = (4 / 3) * apexOffset;
 
-  const c1: Position = [from[0] + dx / 3 + ctlOffset * nx, from[1] + dy / 3 + ctlOffset * ny];
-  const c2: Position = [from[0] + (2 * dx) / 3 + ctlOffset * nx, from[1] + (2 * dy) / 3 + ctlOffset * ny];
+  const c1: Position = [from[0] + dx / 3 + controlOffset * nx, from[1] + dy / 3 + controlOffset * ny];
+  const c2: Position = [from[0] + (2 * dx) / 3 + controlOffset * nx, from[1] + (2 * dy) / 3 + controlOffset * ny];
   assertFiniteBendControls(c1, c2);
 
   return [c1, c2];
@@ -86,10 +86,10 @@ export const outInControlPoints = (
   const chord = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const distance = chord === 0 ? 1 : chord / 3;
   const d = k * distance;
-  const outDir = vector2.fromAngleDegrees(outAngle);
-  const inDir = vector2.fromAngleDegrees(inAngle);
-  const c1: Position = [from[0] + d * outDir[0], from[1] + d * outDir[1]];
-  const c2: Position = [to[0] + d * inDir[0], to[1] + d * inDir[1]];
+  const outDirection = vector2.fromAngleDegrees(outAngle);
+  const inDirection = vector2.fromAngleDegrees(inAngle);
+  const c1: Position = [from[0] + d * outDirection[0], from[1] + d * outDirection[1]];
+  const c2: Position = [to[0] + d * inDirection[0], to[1] + d * inDirection[1]];
   assertFiniteBendControls(c1, c2);
 
   return [c1, c2];

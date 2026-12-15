@@ -1,10 +1,10 @@
 import { calculateScopeEnvelopeBounds } from '@retikz/core';
 import type { CompiledReferenceGeometry } from '@retikz/core';
-import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
+import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 import type { AxisAlignedBounds } from '@retikz/math';
 
 import { shouldEmitScopeGroup } from '../../execute';
-import { compareReferenceGeometry } from '../shared';
+import { isReferenceGeometryEqual } from '../shared';
 import type { WeaveDependencyKind, WeaveEntry, WeaveScopeEntry } from '../shared';
 import { outputTaskAddress, prepareTaskAddress } from './task';
 import type { WeaveTaskAddress } from './task';
@@ -91,7 +91,7 @@ export const notifyWeaveEntry = (run: WeaveExecutionRuntime, entry: WeaveEntry):
 };
 
 /** 推进条目的父级及非布局上游依赖到就绪态 */
-export const ensureWeaveDependencies = (run: WeaveExecutionRuntime, entry: WeaveEntry): void => {
+export const prepareWeaveDependencies = (run: WeaveExecutionRuntime, entry: WeaveEntry): void => {
   const {
     context: { transaction },
     checking,
@@ -100,38 +100,38 @@ export const ensureWeaveDependencies = (run: WeaveExecutionRuntime, entry: Weave
   if (checking.has(entry) || checked.has(entry)) return;
   checking.add(entry);
   const parent = transaction.readState(entry).parent;
-  if (parent.type !== 'root' && !checking.has(parent)) ensureWeaveEntry(run, parent);
+  if (parent.type !== 'root' && !checking.has(parent)) prepareWeaveEntry(run, parent);
   for (const [producer, kinds] of transaction.readState(entry).dependencies) {
     if (kinds.every(kind => kind === 'layout') || checking.has(producer)) continue;
-    ensureWeaveEntry(run, producer);
+    prepareWeaveEntry(run, producer);
   }
   checking.delete(entry);
   checked.add(entry);
 };
 
 /** 在读取点确保可能变化的条目完成准备阶段 */
-export const ensureWeaveEntry = (run: WeaveExecutionRuntime, entry: WeaveEntry): void => {
+export const prepareWeaveEntry = (run: WeaveExecutionRuntime, entry: WeaveEntry): void => {
   if (!mayChange(run, entry)) return;
-  ensureWeaveDependencies(run, entry);
-  if (run.selection.pending.has(entry)) run.queue.require(prepareTaskAddress(entry));
+  prepareWeaveDependencies(run, entry);
+  if (run.selection.pending.has(entry)) run.queue.executeTask(prepareTaskAddress(entry));
 };
 
 /** 在读取点确保 Scope 的子布局与世界投影均已就绪 */
-export const requireWeaveProjection = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry): void => {
+export const prepareWeaveProjection = (run: WeaveExecutionRuntime, entry: WeaveScopeEntry): void => {
   const {
     context: { transaction },
     executions,
     queue,
   } = run;
-  ensureWeaveEntry(run, entry);
+  prepareWeaveEntry(run, entry);
   if (!executions.has(entry) && mayChange(run, entry)) {
     for (const child of transaction.readState(entry).children) {
-      if (child.type === 'scope') requireWeaveProjection(run, child);
-      else if (child.type !== 'path') ensureWeaveEntry(run, child);
+      if (child.type === 'scope') prepareWeaveProjection(run, child);
+      else if (child.type !== 'path') prepareWeaveEntry(run, child);
     }
-    ensureWeaveEntry(run, entry);
+    prepareWeaveEntry(run, entry);
   }
-  if (executions.has(entry)) queue.require({ entry, phase: 'project' });
+  if (executions.has(entry)) queue.executeTask({ entry, phase: 'project' });
 };
 
 /** 阶段完成后按实际输出通道比较结果，并通知受影响的直接消费者 */
@@ -201,14 +201,14 @@ export const notifyWeaveConsumers = (run: WeaveExecutionRuntime, task: WeaveTask
     previousKind = kind;
     previousChanged =
       kind === 'layout'
-        ? !jsonStructuralEquals(previousContribution?.output.geometries, publishedOutput(run, producer).geometries)
+        ? !isJsonStructurallyEqual(previousContribution?.output.geometries, publishedOutput(run, producer).geometries)
         : previousBindings.length !== bindings.length ||
           bindings.some((binding, index) => {
             const previous = previousBindings[index];
             return (
               previous.id !== binding.id ||
-              !jsonStructuralEquals(previous.entry.irPath, binding.entry.irPath) ||
-              !compareReferenceGeometry(previous.entry.geometry, binding.entry.geometry, kind)
+              !isJsonStructurallyEqual(previous.entry.irPath, binding.entry.irPath) ||
+              !isReferenceGeometryEqual(previous.entry.geometry, binding.entry.geometry, kind)
             );
           });
     return previousChanged;
@@ -219,7 +219,7 @@ export const notifyWeaveConsumers = (run: WeaveExecutionRuntime, task: WeaveTask
       state.consumers.size > 0 &&
       task.phase === 'project' &&
       (transaction.readState(producer).origin.own.id === undefined ||
-        !jsonStructuralEquals(
+        !isJsonStructurallyEqual(
           producer.current?.compile?.value.layout.overall,
           executions.get(producer)!.scope!.compiled.layout.overall,
         ))
@@ -261,7 +261,7 @@ export const notifyWeaveConsumers = (run: WeaveExecutionRuntime, task: WeaveTask
     producer.type === 'scope' &&
     task.phase === 'project' &&
     !executions.get(producer)?.retainedChildren &&
-    !compareProperties(
+    !isObjectPropertiesEqual(
       producer.current?.compile?.value.layout.overall.transforms,
       executions.get(producer)!.scope!.transforms,
       { depth: 2 },

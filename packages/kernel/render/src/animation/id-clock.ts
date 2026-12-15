@@ -5,9 +5,9 @@ type IdEntry = {
   /** 暂停时定格的有效时刻；null 表示未暂停 */
   pausedAt: number | null;
   /** 是否播放该 id 的非自动播（manual / visible / onEvent）track */
-  active: boolean;
+  isActive: boolean;
   /** true 时该 id 渲染 base 静止态，跳过全部 track */
-  stopped: boolean;
+  isStopped: boolean;
 };
 
 /** 按元素 ID 维护的虚拟时钟登记表 */
@@ -49,7 +49,7 @@ export const createIdClockRegistry = (): IdClockRegistry => {
   const getOrCreateClockEntry = (id: string): IdEntry => {
     let entry = clockEntries.get(id);
     if (!entry) {
-      entry = { offset: 0, pausedAt: null, active: false, stopped: false };
+      entry = { offset: 0, pausedAt: null, isActive: false, isStopped: false };
       clockEntries.set(id, entry);
     }
 
@@ -63,11 +63,11 @@ export const createIdClockRegistry = (): IdClockRegistry => {
       const entry = clockEntries.get(id);
       return !entry ? globalTime : (entry.pausedAt ?? globalTime - entry.offset);
     },
-    isActive: id => (id === undefined ? false : (clockEntries.get(id)?.active ?? false)),
-    isStopped: id => (id === undefined ? false : (clockEntries.get(id)?.stopped ?? false)),
+    isActive: id => (id === undefined ? false : (clockEntries.get(id)?.isActive ?? false)),
+    isStopped: id => (id === undefined ? false : (clockEntries.get(id)?.isStopped ?? false)),
     hasActive: () => {
       for (const entry of clockEntries.values()) {
-        if (entry.active && !entry.stopped) return true;
+        if (entry.isActive && !entry.isStopped) return true;
       }
       return false;
     },
@@ -78,31 +78,31 @@ export const createIdClockRegistry = (): IdClockRegistry => {
         entry.pausedAt = null;
       }
 
-      entry.active = true;
-      entry.stopped = false;
+      entry.isActive = true;
+      entry.isStopped = false;
     },
     pause: (id, globalTime) => {
       const entry = getOrCreateClockEntry(id);
       if (entry.pausedAt === null) entry.pausedAt = globalTime - entry.offset;
-      entry.stopped = false;
+      entry.isStopped = false;
     },
     restart: (id, globalTime) => {
       const entry = getOrCreateClockEntry(id);
       entry.offset = globalTime;
       entry.pausedAt = null;
-      entry.active = true;
-      entry.stopped = false;
+      entry.isActive = true;
+      entry.isStopped = false;
     },
     stop: id => {
       const entry = getOrCreateClockEntry(id);
-      entry.stopped = true;
-      entry.active = false;
+      entry.isStopped = true;
+      entry.isActive = false;
       entry.pausedAt = null;
     },
     seek: (id, timeMs, globalTime) => {
       const entry = getOrCreateClockEntry(id);
-      entry.stopped = false;
-      entry.active = true;
+      entry.isStopped = false;
+      entry.isActive = true;
       if (entry.pausedAt !== null) entry.pausedAt = timeMs;
       else entry.offset = globalTime - timeMs;
     },
@@ -117,7 +117,7 @@ export const createIdClockRegistry = (): IdClockRegistry => {
       const entry = getOrCreateClockEntry(id);
       entry.offset = globalTime;
       if (entry.pausedAt !== null) entry.pausedAt = 0;
-      entry.stopped = false;
+      entry.isStopped = false;
     },
     remove: id => {
       clockEntries.delete(id);

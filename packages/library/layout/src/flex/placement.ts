@@ -10,34 +10,19 @@ import {
   exactAxisProposal,
   findAlignmentGuidePosition,
   rectAxis,
-  requiredSourceChildProbe,
-  resolveSpaceDistribution,
+  requireSourceChildProbe,
+  calculateSpaceDistribution,
   structuralGuideOffsetOf,
 } from '../_layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import { resolveFlexItemCrossSlotStart } from './engine';
+import { calculateFlexItemCrossSlotStart } from './engine';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
 import type { CanonicalFlexLayout } from './resolve';
 import { FlexLayoutDirection } from './schema';
 
-/**
- * 依据已确定的行分布与槽位尺寸完成所有 Flex 子项的最终测量与坐标定位
- * @description 逐行按 `justifyContent` 与主轴排布方向计算各子项的主轴位置，并结合交叉轴对齐或基线参考线求得最终平移量
- * @returns 按原始输入顺序排列的已定位子项列表
- * @throws {RetikzLayoutError} 当存在未落入任何行的子项导致管线不变量被破坏时抛出 `RetikzLayoutErrorCode.PipelineInvariant`
- */
-export const placeFlexItems = ({
-  context,
-  node,
-  measured,
-  lineStates,
-  axes,
-  mainContent,
-  mainGap,
-  crossResults,
-  crossProposalFor,
-}: {
+/** 执行 Flex 子项最终测量与定位所需的上下文、行状态与测量缓存 */
+type FlexItemPlacementParams = Readonly<{
   /** 当前复合组件的编译上下文 */
   context: CompositeCompileContext;
   /** 已补全默认值的 Flex 容器配置 */
@@ -56,13 +41,36 @@ export const placeFlexItems = ({
   crossResults: ReadonlyArray<{ full?: LayoutChildResult }>;
   /** 为指定原始索引子项生成交叉轴测量提案的工厂函数 */
   crossProposalFor: (sourceIndex: number) => LayoutProposal;
-}): Array<PlacedFlexItem> => {
+}>;
+
+/**
+ * 依据已确定的行分布与槽位尺寸完成所有 Flex 子项的最终测量与坐标定位
+ * @description 逐行按 `justifyContent` 与主轴排布方向计算各子项的主轴位置，并结合交叉轴对齐或基线参考线求得最终平移量
+ * @param params 执行最终测量与定位所需的上下文、容器配置、行状态与测量缓存
+ * @returns 按原始输入顺序排列的已定位子项列表
+ * @throws {RetikzLayoutError} 当存在未落入任何行的子项导致管线不变量被破坏时抛出 `RetikzLayoutErrorCode.PipelineInvariant`
+ */
+export const placeFlexItems = ({
+  context,
+  node,
+  measured,
+  lineStates,
+  axes,
+  mainContent,
+  mainGap,
+  crossResults,
+  crossProposalFor,
+}: FlexItemPlacementParams): Array<PlacedFlexItem> => {
   const placedSlots: Array<PlacedFlexItem | undefined> = Array.from({ length: measured.length });
   const mainReverse =
     node.direction === FlexLayoutDirection.RowReverse || node.direction === FlexLayoutDirection.ColumnReverse;
 
   for (const line of lineStates) {
-    const mainDistribution = resolveSpaceDistribution(node.justifyContent, line.mainRemaining, line.itemIndexes.length);
+    const mainDistribution = calculateSpaceDistribution(
+      node.justifyContent,
+      line.mainRemaining,
+      line.itemIndexes.length,
+    );
     let mainCursor = mainReverse
       ? mainContent.start + mainContent.size - mainDistribution.leading
       : mainContent.start + mainDistribution.leading;
@@ -89,7 +97,7 @@ export const placeFlexItems = ({
       let finalResult: LayoutChildResult;
       if (alignment === LayoutAlignment.Stretch) {
         const itemCrossSlot = Math.max(0, line.finalCrossSize - crossMargins.start - crossMargins.end);
-        finalResult = requiredSourceChildProbe(
+        finalResult = requireSourceChildProbe(
           context,
           item.sourceIndex,
           physicalProposal(axes.main, exactAxisProposal(mainSlot), exactAxisProposal(itemCrossSlot)),
@@ -97,16 +105,23 @@ export const placeFlexItems = ({
       } else {
         finalResult =
           crossResults[sourceIndex].full ??
-          requiredSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
+          requireSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
       }
 
       const crossSlotSize = slotSizeOn(finalResult, axes.cross);
-      const guideName =
-        alignment === LayoutAlignmentWithBaseline.LastBaseline
-          ? BuiltinLayoutAlignmentGuideName.LastBaseline
-          : BuiltinLayoutAlignmentGuideName.FirstBaseline;
-      const guideOffset = structuralGuideOffsetOf(finalResult, axes.cross, guideName).offset;
-      const crossSlotStart = resolveFlexItemCrossSlotStart(line, crossSlotSize, crossMargins, alignment, guideOffset);
+      const isBaseline =
+        alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+        alignment === LayoutAlignmentWithBaseline.LastBaseline;
+      const guideOffset = isBaseline
+        ? structuralGuideOffsetOf(
+            finalResult,
+            axes.cross,
+            alignment === LayoutAlignmentWithBaseline.LastBaseline
+              ? BuiltinLayoutAlignmentGuideName.LastBaseline
+              : BuiltinLayoutAlignmentGuideName.FirstBaseline,
+          ).offset
+        : 0;
+      const crossSlotStart = calculateFlexItemCrossSlotStart(line, crossSlotSize, crossMargins, alignment, guideOffset);
 
       const physicalSlot: BoundsRect =
         axes.main === 'x'

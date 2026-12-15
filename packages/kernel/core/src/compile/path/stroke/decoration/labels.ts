@@ -27,7 +27,7 @@ export const layoutStrokeLabels = (
   interruptions: Array<StrokeInterruptionLabel> | undefined,
   prepared?: StrokeLabelSlots<PreparedStrokeLabelLayout>,
 ): Required<StrokeLabelSlots<PreparedStrokeLabelLayout>> => {
-  const { canon: path, irPath } = resolution;
+  const { canonicalPath: path, irPath } = resolution;
   const labelContext = {
     round: context.round,
     measureText: context.measureText ?? fallbackMeasurer,
@@ -86,7 +86,7 @@ const visitStrokeLabels = <TLabel>(
   visit: (label: PathDefinitionLabel, slot: TLabel | undefined, kind: 'steps' | 'host', index: number) => void,
 ): void => {
   // ⚡只扫描一次步骤，延迟派发断线标签，保持原槽位与绘制顺序
-  const children = resolution.canon.children ?? [];
+  const children = resolution.canonicalPath.children ?? [];
   let interrupted: Array<{ label: PathDefinitionLabel; index: number }> | undefined;
   for (let index = 0; index < children.length; index++) {
     const label = stepLabelOf(children[index]);
@@ -96,7 +96,7 @@ const visitStrokeLabels = <TLabel>(
   }
   if (interrupted !== undefined)
     for (const { label, index } of interrupted) visit(label, slots.steps?.[index], 'steps', index);
-  for (const [index, label] of (resolution.canon.label ?? []).entries())
+  for (const [index, label] of (resolution.canonicalPath.label ?? []).entries())
     visit(label, slots.host?.[index], 'host', index);
 };
 
@@ -125,7 +125,7 @@ export const emitStrokeLabels = (
         ? emitPathLabelContent(
             label,
             layout.measurement!,
-            resolution.canon.opacity,
+            resolution.canonicalPath.opacity,
             context.options?.registerClipPath,
             context.round,
           )

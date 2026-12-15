@@ -7,9 +7,6 @@ import { OpacitySchema } from '../style/primitives';
 import { FontSchema } from './font';
 import { TextBlockSchema, TextAlignSchema, TextLayoutSchema } from './text';
 
-/** 允许调用方替换的标签字段说明 */
-type LabelVisualStyleDescriptionOverrides = Partial<Record<'textColor' | 'opacity' | 'font', string>>;
-
 /** 创建标签共用的视觉字段校验器，并允许调用方覆盖字段的英文契约描述 */
 export const createLabelVisualStyleShape = (descriptions: LabelVisualStyleDescriptionOverrides = {}) => ({
   ...TextLayoutSchema.shape,
@@ -42,5 +39,8 @@ export const BoundaryLabelSchema = strictObject({
     .describe('Text rotation: none, outward radial, radial plus 90 degrees, or an explicit angle.'),
   keepUpright: boolean().default(false).describe('Flip upside-down text in host-local coordinates.'),
 }).describe('Shared label attached to a host-provided boundary frame.');
+
+/** 允许调用方替换的标签字段说明 */
+type LabelVisualStyleDescriptionOverrides = Partial<Record<'textColor' | 'opacity' | 'font', string>>;
 
 export type IRBoundaryLabel = ZodInput<typeof BoundaryLabelSchema>;

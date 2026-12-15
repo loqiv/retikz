@@ -1,4 +1,4 @@
-import type { IRScopeProps } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 
 /** 覆盖 Core Scope 全部 authored surface 的测试输入，供各 presentation composite 复用 */
 export const fullScopeProps = {
@@ -37,4 +37,4 @@ export const fullScopeProps = {
       arrow: { shape: 'stealth', scale: 1.2 },
     },
   },
-} satisfies IRScopeProps;
+} satisfies IRScopeProperties;

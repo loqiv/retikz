@@ -29,13 +29,13 @@ export const rectOutline = (from: Position, to: Position, cornerRadius?: number)
   return [
     { kind: 'move', to: [x0 + r, y0] },
     { kind: 'line', to: [x1 - r, y0] },
-    { kind: 'arc', center: [x1 - r, y0 + r], radius: r, startAngle: 270, endAngle: 360 },
+    { kind: 'arc', center: [x1 - r, y0 + r], radius: r, startAngleDeg: 270, endAngleDeg: 360 },
     { kind: 'line', to: [x1, y1 - r] },
-    { kind: 'arc', center: [x1 - r, y1 - r], radius: r, startAngle: 0, endAngle: 90 },
+    { kind: 'arc', center: [x1 - r, y1 - r], radius: r, startAngleDeg: 0, endAngleDeg: 90 },
     { kind: 'line', to: [x0 + r, y1] },
-    { kind: 'arc', center: [x0 + r, y1 - r], radius: r, startAngle: 90, endAngle: 180 },
+    { kind: 'arc', center: [x0 + r, y1 - r], radius: r, startAngleDeg: 90, endAngleDeg: 180 },
     { kind: 'line', to: [x0, y0 + r] },
-    { kind: 'arc', center: [x0 + r, y0 + r], radius: r, startAngle: 180, endAngle: 270 },
+    { kind: 'arc', center: [x0 + r, y0 + r], radius: r, startAngleDeg: 180, endAngleDeg: 270 },
     { kind: 'close' },
   ];
 };

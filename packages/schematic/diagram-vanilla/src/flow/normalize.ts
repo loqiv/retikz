@@ -1,3 +1,4 @@
+import { DIAGRAM_NAMESPACE, DiagramType } from '@retikz/diagram';
 import type { IRFlowDiagram, IRFlowEntity, IRFlowGroup, IRFlowLayout, IRFlowRelation } from '@retikz/diagram/flow';
 
 /** Flow 实体的 Vanilla 编写输入 */
@@ -21,17 +22,11 @@ export type InputFlowDiagram = Omit<IRFlowDiagram, 'namespace' | 'type'>;
  * @returns 带 `namespace: 'diagram'` 与 `type: 'flow'` 的流程图 IR
  */
 export const normalizeFlowDiagram = (input: InputFlowDiagram): IRFlowDiagram => {
-  const { entities, groups, layouts, relations, children, ...root } = input;
+  const { children, ...root } = input;
   return {
-    namespace: 'diagram',
-    type: 'flow',
+    namespace: DIAGRAM_NAMESPACE,
+    type: DiagramType.Flow,
     ...root,
-    entities: [...entities],
-    ...(groups !== undefined ? { groups: groups.map(group => ({ ...group, children: [...group.children] })) } : {}),
-    ...(layouts !== undefined
-      ? { layouts: layouts.map(layout => ({ ...layout, children: [...layout.children] })) }
-      : {}),
-    ...(relations === undefined ? {} : { relations: [...relations] }),
-    children: [...children],
+    children,
   };
 };

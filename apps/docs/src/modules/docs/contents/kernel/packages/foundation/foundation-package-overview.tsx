@@ -59,7 +59,7 @@ const FoundationPackageOverview: FC<FoundationPackageOverviewProps> = props => {
                 hiddenSectionTitles={true}
                 sectionFieldDirections={{ exports: 'column' }}
                 exports={[
-                  { name: 'Snapshots', value: 'cloneAndFreezeJson, jsonStructuralEquals' },
+                  { name: 'Snapshots', value: 'cloneAndFreezeJson, isJsonStructurallyEqual' },
                   { name: 'Paths', value: 'PropertyPath, readPropertyPath, ...' },
                   { name: 'Schemas', value: 'JsonValueSchema, createOpenStringSchema' },
                 ]}

@@ -10,8 +10,8 @@ const markSchema = discriminatedUnion('type', [PointMarkSchema, PathMarkSchema, 
   'Mark union: point, path, and interval marks',
 );
 
-/** Plot 图元声明 */
-export type IRPlotMark = ZodInfer<typeof markSchema>;
-
 /** 图元的公开解析契约，避免将内部 schema 组合展开到整个 Plot 声明 */
 export const MarkSchema: ZodType<IRPlotMark, ZodInput<typeof markSchema>> = markSchema;
+
+/** Plot 图元声明 */
+export type IRPlotMark = ZodInfer<typeof markSchema>;

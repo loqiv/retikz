@@ -106,7 +106,7 @@ export const lowerScopeTransforms = (
   let lastPivot: IRScopeSelfPoint | undefined;
   let lastPivotPosition: IRPosition | undefined;
   /** ⚡同次降解共用连续相同pivot的求值，不跨调用缓存或绕过shape锚点语义 */
-  const resolvePivot = (pivot: IRScopeSelfPoint): IRPosition => {
+  const evaluatePivot = (pivot: IRScopeSelfPoint): IRPosition => {
     if (pivot === lastPivot && lastPivotPosition !== undefined) return lastPivotPosition;
     lastPivot = pivot;
     lastPivotPosition = evaluateScopeSelfPoint(pivot, intrinsicContext);
@@ -132,7 +132,7 @@ export const lowerScopeTransforms = (
       case 'rotate': {
         const r: Transform = { kind: 'rotate', degrees: t.degrees };
         if (t.pivot !== undefined && t.pivot !== 'origin') {
-          const [cx, cy] = resolvePivot(t.pivot);
+          const [cx, cy] = evaluatePivot(t.pivot);
           r.cx = cx;
           r.cy = cy;
         }
@@ -148,7 +148,7 @@ export const lowerScopeTransforms = (
           break;
         }
 
-        const [px, py] = resolvePivot(t.pivot);
+        const [px, py] = evaluatePivot(t.pivot);
         if (px === 0 && py === 0) {
           out.push(s);
           break;

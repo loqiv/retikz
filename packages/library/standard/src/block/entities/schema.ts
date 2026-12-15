@@ -15,8 +15,40 @@ import {
 } from 'zod';
 import type { RefinementCtx, input as ZodInput } from 'zod';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { BlockSchema } from '../schema';
 import { BlockSurfaceSchema } from '../surface';
+
+const CLASS_SECTION_KEYS = [
+  'templates',
+  'attributes',
+  'staticAttributes',
+  'constructor',
+  'methods',
+  'staticMethods',
+] as const;
+
+const refineBodySections = (
+  value: {
+    body?: ZodInput<typeof FunctionBodySchema>;
+    sectionIds?: { body?: string };
+    sectionTitles?: { body?: string };
+    sectionFootnotes?: { body?: string };
+  },
+  ctx: RefinementCtx,
+): void => {
+  if (value.body === undefined || typeof value.body === 'string' || Array.isArray(value.body)) return;
+
+  for (const key of ['sectionIds', 'sectionTitles', 'sectionFootnotes'] as const) {
+    if (value[key]?.body !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key, 'body'],
+        message: `${key}.body cannot be used with body.sections; set the property on individual body sections instead.`,
+      });
+    }
+  }
+};
 
 const EntityNameSchema = string().min(1);
 
@@ -72,7 +104,7 @@ const ClassMembersShape = {
 const TextRowSchema = union([EntityNameSchema, strictObject({ id: EntityIdSchema, text: EntityNameSchema })]);
 
 const EntityBaseSchema = BlockSurfaceSchema.extend({
-  namespace: literal('standard'),
+  namespace: literal(STANDARD_NAMESPACE),
   name: EntityNameSchema,
   description: string().optional(),
 });
@@ -158,7 +190,7 @@ const createSectionFields = <const TSectionKeys extends readonly [string, ...Arr
 };
 
 const TypeShellSchema = EntityTemplateBaseSchema.extend({
-  type: literal('typeBlock'),
+  type: literal(StandardType.TypeBlock),
   ...createSectionFields('templates', 'definition', 'attributes', 'methods'),
 });
 
@@ -167,19 +199,10 @@ const TypeStructureSchema = strictObject({
   methods: MethodsSchema,
 });
 
-const CLASS_SECTION_KEYS = [
-  'templates',
-  'attributes',
-  'staticAttributes',
-  'constructor',
-  'methods',
-  'staticMethods',
-] as const;
-
 const ClassSectionKeySchema = zodEnum(CLASS_SECTION_KEYS);
 
 const ClassShellSchema = EntityTemplateBaseSchema.extend({
-  type: literal('classBlock'),
+  type: literal(StandardType.ClassBlock),
   ...ClassMembersShape,
   staticAttributes: ClassMembersShape.attributes,
   staticMethods: ClassMembersShape.methods,
@@ -203,31 +226,9 @@ const ClassShellSchema = EntityTemplateBaseSchema.extend({
   ]).optional(),
 });
 
-const refineBodySections = (
-  value: {
-    body?: ZodInput<typeof FunctionBodySchema>;
-    sectionIds?: { body?: string };
-    sectionTitles?: { body?: string };
-    sectionFootnotes?: { body?: string };
-  },
-  ctx: RefinementCtx,
-): void => {
-  if (value.body === undefined || typeof value.body === 'string' || Array.isArray(value.body)) return;
-
-  for (const key of ['sectionIds', 'sectionTitles', 'sectionFootnotes'] as const) {
-    if (value[key]?.body !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [key, 'body'],
-        message: `${key}.body cannot be used with body.sections; set the property on individual body sections instead.`,
-      });
-    }
-  }
-};
-
 /** 具体对象结构块 Schema，用于展示实例属性、当前值以及可选方法与泛型参数 */
 export const ObjectBlockSchema = EntityTemplateBaseSchema.extend({
-  type: literal('objectBlock'),
+  type: literal(StandardType.ObjectBlock),
   attributes: AttributesSchema,
   methods: MethodsSchema,
   ...createSectionFields('templates', 'attributes', 'methods'),
@@ -247,7 +248,7 @@ export const ClassBlockSchema = union([
 
 /** 类实例结构块 Schema，用于展示运行时属性值、所属类名、构造调用及成员方法 */
 export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
-  type: literal('instanceBlock'),
+  type: literal(StandardType.InstanceBlock),
   className: EntityNameSchema.optional(),
   ...ClassMembersShape,
   constructors: ConstructorRowsSchema.optional(),
@@ -256,7 +257,7 @@ export const InstanceBlockSchema = EntityTemplateBaseSchema.extend({
 
 /** 函数结构块 Schema，用于展示泛型参数、形参列表、返回值与支持文本、字段或嵌套绘图的逻辑区 */
 export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
-  type: literal('functionBlock'),
+  type: literal(StandardType.FunctionBlock),
   params: ParamsSchema,
   returns: union([TextRowSchema, strictObject({ fields: array(AttributeSchema.omit({ value: true })) })])
     .optional()
@@ -274,7 +275,7 @@ export const FunctionBlockSchema = EntityTemplateBaseSchema.extend({
 /** 独立逻辑结构块 Schema，用于展示规则、阶段或状态流转，内容支持纯文本、结构化字段、嵌入式绘图或分组子区 */
 export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true })
   .extend({
-    type: literal('logicBlock'),
+    type: literal(StandardType.LogicBlock),
     body: FunctionBodySchema.optional().describe(
       'Logic body text, mixed items of text/key-value fields/drawings, or grouped body sections.',
     ),
@@ -287,7 +288,7 @@ export const LogicBlockSchema = EntityTemplateBaseSchema.omit({ templates: true 
 
 /** 分发包结构块 Schema，用于展示上游依赖、子路径入口、内部子模块与包级公开导出 */
 export const PackageBlockSchema = EntityBaseSchema.extend({
-  type: literal('packageBlock'),
+  type: literal(StandardType.PackageBlock),
   dependencies: ModuleEntriesSchema.describe('Upstream packages this package depends on.'),
   entries: ModuleEntriesSchema.describe('Subpath entry points or concrete entry modules exposed by the package.'),
   modules: ModuleEntriesSchema.describe(
@@ -299,7 +300,7 @@ export const PackageBlockSchema = EntityBaseSchema.extend({
 
 /** 模块结构块 Schema，用于展示外部导入、子模块、公开导出与内部实现成员 */
 export const ModuleBlockSchema = EntityBaseSchema.extend({
-  type: literal('moduleBlock'),
+  type: literal(StandardType.ModuleBlock),
   imports: ModuleEntriesSchema.describe('External packages or sibling modules imported by this module.'),
   modules: ModuleEntriesSchema.describe('Nested child modules or folders.'),
   exports: ModuleEntriesSchema.describe('Public members exported by this module (functions, types, classes, values).'),

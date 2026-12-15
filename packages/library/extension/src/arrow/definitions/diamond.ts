@@ -36,7 +36,7 @@ export const diamondArrowProvider: CoreDependencyProvider = Object.freeze({
  */
 export const openDiamondArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.OpenDiamond,
-  hollow: true,
+  isHollow: true,
   backX: 1,
   lineContactX: 1,
   tipX: 9,
@@ -51,7 +51,7 @@ export const openDiamondArrowDefinition = defineArrow({
         [9, 5],
         [5, 9],
       ],
-      { lineJoin: 'round' },
+      'round',
     ),
   ],
 });

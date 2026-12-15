@@ -32,7 +32,7 @@ describe('Table React InputEmbed 路由', () => {
     const generic = inputOf(Table, { spec });
     const detail = inputOf(DetailTable, {
       id: 'detail',
-      dataRef: 'people',
+      dataReference: 'people',
       rows: [{ name: 'Grace' }],
       columns: [{ id: 'name', field: 'name' }],
     });
@@ -45,11 +45,28 @@ describe('Table React InputEmbed 路由', () => {
     expect(detail).toMatchObject({
       table: {
         kind: 'detail',
-        input: { id: 'detail', dataRef: 'people', columns: [{ id: 'name', field: 'name' }] },
+        input: { id: 'detail', dataReference: 'people', columns: [{ id: 'name', field: 'name' }] },
       },
     });
     expect(manual).toMatchObject({
       table: { kind: 'manual', input: { id: 'manual', rows: [[98]] } },
+    });
+  });
+
+  it('DetailTable 与 ManualTable 通过 itemKey 透传到 IR key', () => {
+    const detail = inputOf(DetailTable, {
+      itemKey: 'detail-key',
+      dataReference: 'people',
+      rows: [{ name: 'Grace' }],
+      columns: [{ id: 'name', field: 'name' }],
+    });
+    const manual = inputOf(ManualTable, { itemKey: 'manual-key', rows: [[98]] });
+
+    expect(detail).toMatchObject({
+      table: { kind: 'detail', input: { key: 'detail-key' } },
+    });
+    expect(manual).toMatchObject({
+      table: { kind: 'manual', input: { key: 'manual-key' } },
     });
   });
 });

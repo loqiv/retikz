@@ -1,9 +1,8 @@
-import { CompositeBaseSchema } from '@retikz/core';
-import type { IRChild } from '@retikz/core';
-import { NonNegativeNumberSchema, NormalizedFractionSchema } from '@retikz/foundation';
+import { CenterAnchor, CompositeBaseSchema } from '@retikz/core';
+import { NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
-import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import {
   LAYOUT_NAMESPACE,
@@ -16,6 +15,8 @@ import {
   LayoutContainerBoxSchema,
   LayoutItemBaseSchema,
   LayoutItemKind,
+  LayoutSelfPointSchema,
+  LayoutType,
   refineUniqueLayoutItemKeys,
 } from '../_layout';
 
@@ -23,7 +24,7 @@ import {
 export const OverlayPlacementKind = {
   /** 在容器内容区域内按水平与垂直对齐规则放置 */
   Aligned: 'aligned',
-  /** 按相对内容区域起点的局部坐标与归一化锚点定位 */
+  /** 按相对内容区域起点的局部坐标与子项自身参考支点定位 */
   Positioned: 'positioned',
 } as const;
 
@@ -46,11 +47,6 @@ const OverlayAtPointSchema = strictObject({
   y: number().describe('Finite vertical position relative to the content-box start.'),
 });
 
-const OverlayAnchorPointSchema = strictObject({
-  x: NormalizedFractionSchema.default(0.5).describe('Normalized horizontal slot anchor.'),
-  y: NormalizedFractionSchema.default(0.5).describe('Normalized vertical slot anchor.'),
-});
-
 const OverlayOffsetPointSchema = strictObject({
   x: number().default(0).describe('Finite horizontal post-placement offset.'),
   y: number().default(0).describe('Finite vertical post-placement offset.'),
@@ -65,14 +61,14 @@ const OverlayDefaultPlacementSchema = OverlayAlignedPlacementSchema.default({ ki
 const OverlayPositionedPlacementSchema = strictObject({
   kind: literal(OverlayPlacementKind.Positioned).describe('Discriminator for local point positioning.'),
   at: OverlayAtPointSchema.describe('Finite local point relative to the content-box start.'),
-  anchor: OverlayAnchorPointSchema.default(() => OverlayAnchorPointSchema.parse({})).describe(
-    'Normalized child slot anchor.',
+  self: LayoutSelfPointSchema.default(CenterAnchor.Center).describe(
+    'Child slot reference point aligned to the target position.',
   ),
   width: NonNegativeNumberSchema.optional().describe('Optional exact child slot width.'),
   height: NonNegativeNumberSchema.optional().describe('Optional exact child slot height.'),
 }).describe('Positioned OverlayLayout placement.');
 
-/** 校验叠放子项的放置配置，支持对齐模式与坐标锚点定位模式，省略时默认采用对齐模式 */
+/** 校验叠放子项的放置配置，支持对齐模式与坐标支点定位模式，省略时默认采用对齐模式 */
 export const OverlayPlacementSchema = discriminatedUnion('kind', [
   OverlayAlignedPlacementSchema,
   OverlayPositionedPlacementSchema,
@@ -110,10 +106,11 @@ export const OverlayLayoutItemSchema = union([
   OverlayPositionedLayoutItemSchema,
 ]).describe('Sparse JSON-safe item owned by OverlayLayout.');
 
-const OverlayLayoutBaseSchema = CompositeBaseSchema.extend({
+/** 校验叠放布局容器的完整输入配置，包括默认对齐策略、子项配置与基线跨字段约束 */
+export const OverlayLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
-  type: literal('overlayLayout').describe('Composite type for deterministic overlay layout.'),
+  type: literal(LayoutType.Overlay).describe('Composite type for deterministic overlay layout.'),
   justifyItems: LayoutAlignmentSchema.default(LayoutAlignment.Center).describe(
     'Default horizontal alignment inherited by aligned and positioned items.',
   ),
@@ -121,44 +118,33 @@ const OverlayLayoutBaseSchema = CompositeBaseSchema.extend({
     'Default vertical alignment inherited by aligned and positioned items.',
   ),
   children: array(OverlayLayoutItemSchema).default([]).describe('Authored overlay items in stable identity order.'),
-});
+})
+  .superRefine((layout, context) => {
+    refineUniqueLayoutItemKeys(layout.children, context, 'OverlayLayout');
+    layout.children.forEach((item, index) => {
+      const alignment = item.alignSelf ?? layout.alignItems;
+      const isBaseline =
+        alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
+        alignment === LayoutAlignmentWithBaseline.LastBaseline;
+      if (item.placement.kind === OverlayPlacementKind.Positioned && isBaseline) {
+        context.addIssue({
+          code: 'custom',
+          path: ['children', index, 'alignSelf'],
+          message:
+            'Positioned OverlayLayout items require an explicit edge alignment when baseline would be effective.',
+        });
+      }
 
-type InputOverlayLayoutRefinement = ZodInfer<typeof OverlayLayoutBaseSchema>;
-
-/**
- * 校验叠放容器子项标识唯一性，以及基线对齐相关的跨字段约束
- * @description 坐标定位子项在生效垂直对齐为基线时必须显式指定非基线对齐；基线对齐的对齐模式子项垂直偏移必须为 0
- * @param layout 已通过基础字段校验的叠放容器输入
- * @param context Zod 附加校验上下文，用于上报跨字段错误
- */
-const refineOverlayLayout = (layout: InputOverlayLayoutRefinement, context: RefinementCtx): void => {
-  refineUniqueLayoutItemKeys(layout.children, context, 'OverlayLayout');
-  layout.children.forEach((item, index) => {
-    const alignment = item.alignSelf ?? layout.alignItems;
-    const isBaseline =
-      alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline;
-    if (item.placement.kind === OverlayPlacementKind.Positioned && isBaseline) {
-      context.addIssue({
-        code: 'custom',
-        path: ['children', index, 'alignSelf'],
-        message: 'Positioned OverlayLayout items require an explicit edge alignment when baseline would be effective.',
-      });
-    }
-
-    if (item.placement.kind !== OverlayPlacementKind.Positioned && isBaseline && item.offset.y !== 0) {
-      context.addIssue({
-        code: 'custom',
-        path: ['children', index, 'offset', 'y'],
-        message: 'Baseline-aligned OverlayLayout items require zero vertical offset.',
-      });
-    }
-  });
-};
-
-/** 校验叠放布局容器的完整输入配置，包括默认对齐策略、子项配置与基线跨字段约束 */
-export const OverlayLayoutSchema = OverlayLayoutBaseSchema.superRefine(refineOverlayLayout).describe(
-  'Sparse JSON-safe Layout OverlayLayout composite.',
-);
+      if (item.placement.kind !== OverlayPlacementKind.Positioned && isBaseline && item.offset.y !== 0) {
+        context.addIssue({
+          code: 'custom',
+          path: ['children', index, 'offset', 'y'],
+          message: 'Baseline-aligned OverlayLayout items require zero vertical offset.',
+        });
+      }
+    });
+  })
+  .describe('Sparse JSON-safe Layout OverlayLayout composite.');
 
 const OverlayResolvedPointSchema = strictObject({
   x: number().describe('Finite container-local horizontal coordinate.'),
@@ -191,22 +177,14 @@ export const OverlayLayoutArtifactSchema = strictObject({
   items: array(OverlayLayoutArtifactItemSchema).describe('Items in authored source order.'),
 }).describe('Canonical JSON-safe OverlayLayout compile artifact payload.');
 
-type DistributiveItemIR<TInput> = TInput extends unknown ? Omit<TInput, 'child'> & { child: IRChild } : never;
-
 /** 叠放子项放置配置的输入类型 */
 export type IROverlayPlacement = ZodInput<typeof OverlayPlacementSchema>;
 
 /** 叠放布局子项的输入类型 */
-export type IROverlayLayoutItem = DistributiveItemIR<ZodInput<typeof OverlayLayoutItemSchema>>;
+export type IROverlayLayoutItem = ZodInput<typeof OverlayLayoutItemSchema>;
 
 /** 叠放布局容器的完整输入类型 */
-export type IROverlayLayout = Omit<ZodInput<typeof OverlayLayoutSchema>, 'children'> & {
-  /**
-   * 作者声明的直属叠放子项，按稳定标识顺序排列
-   * @default []
-   */
-  children?: Array<IROverlayLayoutItem>;
-};
+export type IROverlayLayout = ZodInput<typeof OverlayLayoutSchema>;
 
 /** 叠放布局编译产物的数据结构，记录容器边界与各子项的定位和锚点解析结果 */
 export type OverlayLayoutArtifact = ZodInfer<typeof OverlayLayoutArtifactSchema>;

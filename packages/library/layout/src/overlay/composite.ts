@@ -1,7 +1,7 @@
 import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../_layout';
+import { LAYOUT_NAMESPACE, LayoutType, createLayoutCompositeProvider } from '../_layout';
 import { compileOverlayLayout } from './pipeline';
 import { OverlayLayoutArtifactSchema, OverlayLayoutSchema } from './schema';
 import type { IROverlayLayout, OverlayLayoutArtifact } from './schema';
@@ -13,11 +13,11 @@ export type InputOverlayLayoutConfig = Omit<IROverlayLayout, 'namespace' | 'type
 export const overlayLayoutDefinition: CompositeDefinition<
   IROverlayLayout,
   typeof LAYOUT_NAMESPACE,
-  'overlayLayout',
+  typeof LayoutType.Overlay,
   OverlayLayoutArtifact
 > = defineComposite({
   namespace: LAYOUT_NAMESPACE,
-  type: 'overlayLayout',
+  type: LayoutType.Overlay,
   schema: OverlayLayoutSchema,
   compile: compileOverlayLayout,
   artifactSchema: OverlayLayoutArtifactSchema,
@@ -30,11 +30,11 @@ export type OverlayLayoutCompileArtifact = CompositeArtifactOf<typeof overlayLay
  * 创建叠放布局的可持久化输入节点，保留作者省略的字段与简写形式
  * @description 未填写的可选字段会在后续校验与解析阶段补齐默认值
  * @param input 叠放容器及子项配置
- * @returns 附带布局命名空间与 `overlayLayout` 类型标识的叠放布局输入对象
+ * @returns 附带布局命名空间与 `overlay` 类型标识的叠放布局输入对象
  */
 export const createOverlayLayout = (input: InputOverlayLayoutConfig): IROverlayLayout => ({
   namespace: LAYOUT_NAMESPACE,
-  type: 'overlayLayout',
+  type: LayoutType.Overlay,
   ...input,
 });
 

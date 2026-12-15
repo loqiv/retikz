@@ -1,9 +1,9 @@
 import type { ClipResource } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildClipDef } from '../../../src/svg/builders/clip-defs';
+import { buildClipDefinition } from '../../../src/svg/builders/clip-defs';
 
-describe('buildClipDef', () => {
+describe('buildClipDefinition', () => {
   it('把 canonical clip path 物化为一个遵循 fillRule 的 SVG path', () => {
     const resource: ClipResource = {
       kind: 'clip',
@@ -21,7 +21,7 @@ describe('buildClipDef', () => {
       },
     };
 
-    const definition = buildClipDef(resource, 'scene-clip-1');
+    const definition = buildClipDefinition(resource, 'scene-clip-1');
 
     expect(definition.children).toEqual([
       {
@@ -49,7 +49,7 @@ describe('buildClipDef', () => {
       },
     };
 
-    const definition = buildClipDef(resource, 'scene-clip-1');
+    const definition = buildClipDefinition(resource, 'scene-clip-1');
 
     expect(definition.children?.[0]).toEqual({
       tag: 'path',

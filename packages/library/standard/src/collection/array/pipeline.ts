@@ -2,12 +2,12 @@ import type {
   CompositeCompileChild,
   LayoutChildResult,
   CompositeCompileContext,
-  CompositeCompileResult,
+  CompositeEvaluationResult,
 } from '@retikz/core';
 
 import { compileCells, measureCell } from '../_cell';
 import type { CellPlacement, MeasuredCell } from '../_cell';
-import { measureCollectionIndex } from '../_index';
+import { measureCollectionIndex, measureCollectionIndexSize } from '../_index';
 import { resolveArray } from './resolve';
 import { ArrayDirection, ArrayIndexPosition } from './schema';
 import type { IRArray } from './schema';
@@ -19,7 +19,7 @@ import type { IRArray } from './schema';
  * @param context 核心复合组件编译上下文，用于测量内容、回放子结果与构建下沉图元
  * @returns 包含单元格、索引标签、外框装饰与整体占用尺寸的编译结果
  */
-export const compileArray = (node: IRArray, context: CompositeCompileContext): CompositeCompileResult => {
+export const compileArray = (node: IRArray, context: CompositeCompileContext): CompositeEvaluationResult => {
   const {
     namespace: _namespace,
     type: _type,
@@ -46,6 +46,37 @@ export const compileArray = (node: IRArray, context: CompositeCompileContext): C
     measured.push(cell);
     width = Math.max(width, cell.width);
     height = Math.max(height, cell.height);
+  }
+
+  if (context.evaluation.kind === 'contribution') {
+    let hasIndices = false;
+    let indexStripSize = 0;
+    if (indexOptions) {
+      const indexAxis = horizontal ? 'y' : 'x';
+      for (let index = 0; index < items.length; index++) {
+        const size = measureCollectionIndexSize(indexOptions, index, indexAxis, scope, context);
+        if (size === undefined) continue;
+        hasIndices = true;
+        indexStripSize = Math.max(indexStripSize, size);
+      }
+    }
+    const offset = hasIndices ? indexStripSize + gap : 0;
+    let cursor = 0;
+    for (const value of measured) {
+      const cellWidth =
+        typeof value.cell.layout.width === 'number' || value.cell.layout.width === 'content' ? value.width : width;
+      const cellHeight = typeof value.cell.layout.height === 'number' ? value.height : height;
+      cursor += (horizontal ? cellWidth : cellHeight) + gap;
+    }
+    return compileCells(
+      [],
+      {
+        width: horizontal ? cursor - gap : width + offset,
+        height: horizontal ? height + offset : cursor - gap,
+        scope,
+      },
+      context,
+    );
   }
 
   const indices: Array<LayoutChildResult | undefined> = [];

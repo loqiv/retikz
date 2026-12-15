@@ -19,7 +19,7 @@ export type CanvasWarning = {
  * @description `skip` 渲染 base 静止态（跳过全部 track）；`at` 按 `time` 求值，`includeNonAutoplay` 控制是否
  *   施加 manual / visible / onEvent 等非自动播 track（被 per-id play / restart 激活时为 true）
  */
-export type PrimAnimationResolution =
+export type PrimitiveAnimationResolution =
   | {
       /** 跳过动画或在指定时刻采样的判别方式 */
       mode: 'skip';
@@ -78,5 +78,5 @@ export type DrawOptions = {
    * 按元素 ID 解析单个图元的动画时刻与播放模式（用于按元素独立控制虚拟时钟）
    * @description 返回 `skip` 时跳过该元素全部轨道并渲染静态原貌；返回 `at` 时按指定时刻与是否包含非自动播轨道求值；省略时统一使用 `time` 且仅播放自动触发轨道
    */
-  resolvePrimAnimation?: (id: string | undefined) => PrimAnimationResolution;
+  resolvePrimitiveAnimation?: (id: string | undefined) => PrimitiveAnimationResolution;
 };

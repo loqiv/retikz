@@ -5,7 +5,7 @@ import {
   NonBlankStringSchema,
   JsonObjectSchema,
 } from '@retikz/foundation';
-import { strictObject, union, preprocess, NEVER, boolean, literal, array, number, string } from 'zod';
+import { strictObject, union, boolean, literal, array, number, string } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { AtPositionSchema, OffsetPositionSchema, PolarPositionSchema, PositionSchema } from '../position/position';
@@ -64,35 +64,15 @@ export const BoxSizeSchema = strictObject({
   height: NonNegativeNumberSchema.optional(),
 }).describe('Width and height each fall back to default when omitted.');
 
-/** 校验节点可使用的坐标与相对定位方式 */
-const SharedNodePositionSchema = union([
+/** 校验节点可使用的坐标、相对定位及锚点对锚点定位方式 */
+const NodePositionSchema = union([
   PositionSchema,
   PolarPositionSchema,
   AtPositionSchema,
   OffsetPositionSchema,
   BetweenPositionSchema,
+  AnchorPositionSchema,
 ]);
-
-/**
- * Node position 分支选择
- * @description 原始对象一旦带 `kind` 就只按 AnchorPosition 解析，避免宽松旧分支剥离 discriminator 后静默改写语义
- */
-const NodePositionSchema = preprocess(
-  (value, ctx) => {
-    if (typeof value !== 'object' || value === null || Array.isArray(value) || !('kind' in value)) return value;
-
-    const result = AnchorPositionSchema.safeParse(value);
-    if (result.success) return result.data;
-
-    ctx.addIssue({
-      code: 'custom',
-      message: `Node position objects with 'kind' must match AnchorPositionSchema: ${result.error.issues[0]?.message ?? 'invalid anchor position'}`,
-    });
-
-    return NEVER;
-  },
-  union([SharedNodePositionSchema, AnchorPositionSchema]),
-);
 
 /** 校验节点描边及虚线快捷设置 */
 export const NodeStrokeSchema = strictObject({
@@ -133,8 +113,8 @@ export const NodeLayoutSchema = strictObject({
   margin: BoxSpacingValueSchema.optional().describe('Outer offset around the connection boundary.'),
 });
 
-/** 组合节点自身字段与共用样式，供最终节点校验复用 */
-const NodeBaseSchema = strictObject({
+/** 校验可定位的节点，并要求别名依附主标识且在节点内不重复 */
+export const NodeSchema = strictObject({
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   type: literal('node'),
   id: NonBlankStringSchema.optional().describe('Unique ID for referencing this node.'),
@@ -167,23 +147,22 @@ const NodeBaseSchema = strictObject({
   style: NodeStyleSchema.optional(),
   layout: NodeLayoutSchema.optional(),
   ...ElementParticipationSchema.shape,
-});
+})
+  .superRefine((node, context) => {
+    if (node.aliasIds === undefined) return;
+    if (node.id === undefined) {
+      context.addIssue({ code: 'custom', path: ['aliasIds'], message: 'Node aliases require a primary id.' });
+      return;
+    }
 
-/** 校验可定位的节点，并要求别名依附主标识且在节点内不重复 */
-export const NodeSchema = NodeBaseSchema.superRefine((node, context) => {
-  if (node.aliasIds === undefined) return;
-  if (node.id === undefined) {
-    context.addIssue({ code: 'custom', path: ['aliasIds'], message: 'Node aliases require a primary id.' });
-    return;
-  }
-
-  const ids = new Set([node.id]);
-  node.aliasIds.forEach((id, index) => {
-    if (ids.has(id))
-      context.addIssue({ code: 'custom', path: ['aliasIds', index], message: `Duplicate Node id '${id}'.` });
-    ids.add(id);
-  });
-}).describe('A positioned shape with optional interior text; paths can connect to its boundary.');
+    const ids = new Set([node.id]);
+    node.aliasIds.forEach((id, index) => {
+      if (ids.has(id))
+        context.addIssue({ code: 'custom', path: ['aliasIds', index], message: `Duplicate Node id '${id}'.` });
+      ids.add(id);
+    });
+  })
+  .describe('A positioned shape with optional interior text; paths can connect to its boundary.');
 
 /** CSS-like 四边 spacing 对象，供 Node padding / margin 复用 */
 export type IRBoxSpacing = ZodInfer<typeof BoxSpacingSchema>;
@@ -195,13 +174,7 @@ export type IRAxisScale = ZodInfer<typeof AxisScaleSchema>;
 export type IRBoxSize = ZodInfer<typeof BoxSizeSchema>;
 
 /** 节点：可定位的形状容器（矩形/圆/椭圆/菱形）+ 可选文本标签 */
-export type IRNode = Omit<ZodInput<typeof NodeSchema>, 'position'> & {
-  /**
-   * 节点中心位置；省略时在 Core 解析为当前局部坐标系的原点
-   * @default [0, 0]
-   */
-  position?: ZodInfer<typeof NodeSchema>['position'];
-};
+export type IRNode = ZodInput<typeof NodeSchema>;
 
 export type IRNodeStyle = ZodInfer<typeof NodeStyleSchema>;
 

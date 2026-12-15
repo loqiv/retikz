@@ -208,7 +208,7 @@ describe('保留端点几何形状', () => {
           type: 'path',
           style: { strokeWidth: 2 },
           arrow: { end: {} },
-          marks: [...(both ? [{ pos: 0 }] : [])],
+          marks: [...(both ? [{ position: 0 }] : [])],
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'line', to: [2, 0] },

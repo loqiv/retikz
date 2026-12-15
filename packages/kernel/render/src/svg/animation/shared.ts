@@ -1,7 +1,7 @@
-import type { IRKeyframe, IRAnimationTrack, ScenePrimitive } from '@retikz/core';
+import type { IRAnimationTrack, ScenePrimitive } from '@retikz/core';
 import { AnimationProperty } from '@retikz/core';
 
-import { animationSkipReason, classifyProperty, resolveTransformOrigin, sampleAnimationTrack } from '../../animation';
+import { animationSkipReason, classifyProperty, calculateTransformOrigin, sampleAnimationTrack } from '../../animation';
 
 /** CSS 直属通道 → SVG/CSS 属性名（opacity / fill / stroke / stroke-width） */
 const cssPropertyName = (property: IRAnimationTrack['property']): string => {
@@ -88,11 +88,6 @@ export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): Expa
   const reason = animationSkipReason(prim, track);
   if (reason !== undefined) return { skip: reason };
 
-  // 变换通道把有效缓动交给每个关键帧区间；采样通道已应用缓动，只在线性区间内播放
-  const ease = (kf: IRKeyframe): { easing?: string } => ({
-    easing: easingToCss(kf.easing ?? track.easing),
-  });
-
   if (cls === 'css') {
     return {
       cssProperty: cssPropertyName(track.property),
@@ -105,13 +100,14 @@ export const expandTrack = (track: IRAnimationTrack, prim: ScenePrimitive): Expa
   }
 
   if (cls === 'transform') {
-    const origin = resolveTransformOrigin(prim, track.origin);
+    const origin = calculateTransformOrigin(prim, track.origin);
     return {
       cssProperty: 'transform',
       frames: track.keyframes.map(kf => ({
         offset: kf.at,
         value: transformValue(track.property, asNumber(kf.value)),
-        ...ease(kf),
+        // 变换通道把有效缓动交给每个关键帧区间；采样通道已应用缓动，只在线性区间内播放
+        easing: easingToCss(kf.easing ?? track.easing),
       })),
       ...(origin ? { transformOrigin: `${origin[0]}px ${origin[1]}px` } : {}),
     };

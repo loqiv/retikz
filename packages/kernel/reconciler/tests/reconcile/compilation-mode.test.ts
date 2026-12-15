@@ -23,7 +23,7 @@ describe('统一编译模式', () => {
       children: [{ type: 'node', id: 'old', aliasIds: ['alias'], position: [12, 24] }],
     };
     const inserted = { type: 'node' as const, id: 'first' };
-    const execution = { captureProvenance: true };
+    const execution = { shouldCaptureProvenance: true };
     let computed = 0;
     const session = new SceneReconciler(
       {},
@@ -94,7 +94,7 @@ describe('统一编译模式', () => {
       children: [...input.children, { namespace: 'mode-test', type: 'marker' }],
     };
     const options = { composites: [definition] };
-    const execution = { captureArtifacts: true };
+    const execution = { shouldCaptureArtifacts: true };
     const session = new SceneReconciler(options, { mode: ReconcilerMode.Incremental, ...execution });
     const first = session.mount(source);
     expect(first.compilation.result).toEqual(compileTestResult(source, options, execution));
@@ -138,7 +138,7 @@ describe('统一编译模式', () => {
       const session = new SceneReconciler(options, {
         mode: ReconcilerMode.Incremental,
         updateStrategy,
-        captureProvenance: true,
+        shouldCaptureProvenance: true,
       });
       const first = session.mount(source);
       const scopeId = session.getScopeId();
@@ -160,7 +160,7 @@ describe('统一编译模式', () => {
       });
       expect(next.compilation).toEqual(
         compileTestSnapshot({ ...source, children: [replacement, source.children[1]] }, options, {
-          captureProvenance: true,
+          shouldCaptureProvenance: true,
         }),
       );
       session.dispose();

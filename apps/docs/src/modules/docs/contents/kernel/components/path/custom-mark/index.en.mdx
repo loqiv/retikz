@@ -24,11 +24,11 @@ The example below defines and registers a `ring` mark whose radius comes from `p
 
 ## Define the capability
 
-In the `ring` definition, `baseSize: 10` sets the side length of the local reference square and `anchor: [5, 5]` aligns its center with the sampled path position (also the defaults). `hollow: true` requests the resolved stroke color and outline width, and `emit(context)` returns `Iterable<ScenePrimitive>`.
+In the `ring` definition, `baseSize: 10` sets the side length of the local reference square and `anchor: [5, 5]` aligns its center with the sampled path position (also the defaults). `isHollow: true` requests the resolved stroke color and outline width, and `emit(context)` returns `Iterable<ScenePrimitive>`.
 
 Names must be unique across the combined mark registry. `params` is a JSON object and defaults to an empty object in the context. The definition owns its field meanings and constraints. This example accepts only a finite radius greater than 0 and at most 5; other values produce a domain error.
 
-The context also provides resolved `stroke`, `fill`, `strokeWidth`, line caps, joins, dash settings, and the coordinate precision function `round`. Copy the styles you need into the emitted primitives; fixed colors are also allowed. The mark container applies opacity, so do not multiply it into each child again. Solid marks typically use `fill`; line marks use `hollow: true` and emit `fill: 'none'`.
+The context also provides resolved `stroke`, `fill`, `strokeWidth`, line caps, joins, dash settings, and the coordinate precision function `round`. Copy the styles you need into the emitted primitives; fixed colors are also allowed. The mark container applies opacity, so do not multiply it into each child again. Solid marks typically use `fill`; line marks use `isHollow: true` and emit `fill: 'none'`.
 
 ## Inject and use
 
@@ -49,7 +49,7 @@ import { ringMark } from './ring-mark';
       [0, 0],
       [120, 0],
     ]}
-    marks={[{ pos: 0.5, shape: 'ring', params: { radius: 4 } }]}
+    marks={[{ position: 0.5, shape: 'ring', params: { radius: 4 } }]}
   />
 </Layout>;
 ```
@@ -71,7 +71,7 @@ const input = scene({
         [0, 0],
         [120, 0],
       ],
-      marks: [{ pos: 0.5, shape: 'ring', params: { radius: 4 } }],
+      marks: [{ position: 0.5, shape: 'ring', params: { radius: 4 } }],
     }),
   ],
 });
@@ -102,7 +102,7 @@ const { scene } = compileToScene(
           { type: 'step', kind: 'move', to: [0, 0] },
           { type: 'step', kind: 'line', to: [120, 0] },
         ],
-        marks: [{ pos: 0.5, shape: 'ring', params: { radius: 4 } }],
+        marks: [{ position: 0.5, shape: 'ring', params: { radius: 4 } }],
       },
     ],
   },

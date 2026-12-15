@@ -21,15 +21,6 @@ import {
   BuiltinRibbonWidthProfile,
 } from './constants';
 
-/** 仅允许向量或嵌套极坐标作为原点的极坐标方向表示 */
-type RibbonPolarDirection = Omit<IRPolarPosition, 'origin'> & { origin?: Vector2 | RibbonPolarDirection };
-
-/**
- * 流带端面截面轴向的作者输入类型
- * @description 支持三种写法：以度数表示的角度（`0` 指向 x 轴正方向）、非零二维方向向量 `[x, y]`，或不引用命名原点的极坐标对象
- */
-export type IRRibbonDirection = number | Vector2 | RibbonPolarDirection;
-
 /** 流带宽度函数名称校验 schema，允许内置名称（见 `BuiltinRibbonWidthProfile`）及任意自定义注册名称 */
 export const RibbonWidthProfileNameSchema = createOpenStringSchema(BuiltinRibbonWidthProfile).describe(
   'Ribbon width profile name assembled from Extension profile definitions and provider contributions.',
@@ -211,6 +202,8 @@ export const RibbonLabelSchema = PathLabelSchema.omit({ interrupt: true, gap: tr
     ),
 });
 
+const DEFAULT_RIBBON_ENDPOINT = RibbonEndpointSchema.parse({});
+
 /** 中心线模式（`centerline`）流带选项的校验 schema，根据中心线与宽度、对齐、采样和端面规则生成流带轮廓 */
 export const CenterlineRibbonPathOptionsSchema = strictObject({
   /** 沿流带中心线放置的单个或多个标签；端帽标签需配置在 `start.label` 或 `end.label` 中 */
@@ -230,12 +223,18 @@ export const CenterlineRibbonPathOptionsSchema = strictObject({
    * 起点截面与端帽配置，省略时使用 `RibbonEndpointSchema` 默认值
    * @default RibbonEndpointSchema.parse({})
    */
-  start: RibbonEndpointSchema.default(() => RibbonEndpointSchema.parse({})).describe('Start section and cap.'),
+  start: RibbonEndpointSchema.default(() => ({
+    ...DEFAULT_RIBBON_ENDPOINT,
+    cap: { ...DEFAULT_RIBBON_ENDPOINT.cap },
+  })).describe('Start section and cap.'),
   /**
    * 终点截面与端帽配置，省略时使用 `RibbonEndpointSchema` 默认值
    * @default RibbonEndpointSchema.parse({})
    */
-  end: RibbonEndpointSchema.default(() => RibbonEndpointSchema.parse({})).describe('End section and cap.'),
+  end: RibbonEndpointSchema.default(() => ({
+    ...DEFAULT_RIBBON_ENDPOINT,
+    cap: { ...DEFAULT_RIBBON_ENDPOINT.cap },
+  })).describe('End section and cap.'),
   /**
    * 中心线基础采样策略，几何特征点会单独保留
    * @default { kind: 'fixed', samples: 64 }
@@ -268,6 +267,15 @@ export const RibbonPathOptionsSchema = discriminatedUnion('mode', [
   CenterlineRibbonPathOptionsSchema,
   BoundaryRibbonPathOptionsSchema,
 ]);
+
+/** 仅允许向量或嵌套极坐标作为原点的极坐标方向表示 */
+type RibbonPolarDirection = Omit<IRPolarPosition, 'origin'> & { origin?: Vector2 | RibbonPolarDirection };
+
+/**
+ * 流带端面截面轴向的作者输入类型
+ * @description 支持三种写法：以度数表示的角度（`0` 指向 x 轴正方向）、非零二维方向向量 `[x, y]`，或不引用命名原点的极坐标对象
+ */
+export type IRRibbonDirection = number | Vector2 | RibbonPolarDirection;
 
 /** 多控制点宽度规则中的单个宽度控制点，包含归一化位置 `offset` 与该处宽度 `value` */
 export type IRRibbonWidthStop = ZodInfer<typeof RibbonWidthStopSchema>;

@@ -1,5 +1,5 @@
 import type { IRPlotCoordinateOperation, IRPlotScale } from '@retikz/plot';
-import { BuiltinPlotCoordinate, PlotGuide, BuiltinPlotMark } from '@retikz/plot';
+import { BuiltinPlotCoordinate, PlotGuide, PlotMark } from '@retikz/plot';
 
 import { RetikzPlotVanillaError } from '../../error';
 import { normalizePlotBindings } from './bindings';
@@ -16,7 +16,7 @@ import {
   buildCartesianYScale,
   buildColorScale,
   buildPositionScale,
-  BUILTIN_COORDINATE_INPUT_TYPES,
+  BUILTIN_COORDINATE_INPUT_TYPE_SET,
   collectExplicitScales,
   coordinateTypeOf,
   toPolarConfig,
@@ -64,7 +64,7 @@ export const normalizePlotRoot = (
 
   if (
     coordKind === 'polar2D' &&
-    collected.marks.some(mark => mark.type === BuiltinPlotMark.Path && mark.properties?.closed !== false)
+    collected.marks.some(mark => mark.type === PlotMark.Path && mark.properties?.closed !== false)
   ) {
     collected.hasClosedLine = true;
   }
@@ -138,7 +138,7 @@ export const normalizePlotRoot = (
     // 自定义坐标系：IR 直接存 { type:<customType>, ...config }；roles / 投影函数来自运行时 CoordinateDefinition
     if (
       typeof coordinateInput !== 'object' ||
-      BUILTIN_COORDINATE_INPUT_TYPES.has(coordinateInput.type) ||
+      BUILTIN_COORDINATE_INPUT_TYPE_SET.has(coordinateInput.type) ||
       coordinateInput.type === 'custom'
     ) {
       throw new RetikzPlotVanillaError(

@@ -1,4 +1,5 @@
 import { createOpenStringSchema, JsonValueSchema } from '@retikz/foundation';
+import type { ValueOf } from '@retikz/foundation';
 import type { input } from 'zod';
 import { array, literal, looseObject, number, strictObject, string, union } from 'zod';
 
@@ -19,6 +20,9 @@ export const BuiltinRegressionMethod = {
   /** 幂函数拟合 */
   Power: 'power',
 } as const;
+
+/** 内置回归拟合方法取值 */
+export type BuiltinRegressionMethod = ValueOf<typeof BuiltinRegressionMethod>;
 
 /** 校验可序列化的回归方法声明，具体参数由命中的方法定义进一步校验 */
 export const RegressionMethodSchema = looseObject({

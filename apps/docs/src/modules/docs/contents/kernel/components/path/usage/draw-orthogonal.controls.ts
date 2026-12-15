@@ -69,10 +69,10 @@ export const createPreviewControlContract = (lang: Lang) =>
     canonicalValues: { connection: 'horizontal', via: '-|', fraction: 0.5 },
     relatedApis: [
       'Draw.way',
-      'WayAxisLineOp.horizontalTo',
-      'WayAxisLineOp.verticalTo',
-      'WayFoldOp.via',
-      'WayFoldOp.fraction',
+      'WayAxisLineOperator.horizontalTo',
+      'WayAxisLineOperator.verticalTo',
+      'WayFoldOperator.via',
+      'WayFoldOperator.fraction',
     ],
   }) satisfies PreviewControlContract;
 

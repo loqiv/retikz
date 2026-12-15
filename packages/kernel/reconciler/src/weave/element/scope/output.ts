@@ -1,7 +1,7 @@
 import type { IRScope, CompiledScope } from '@retikz/core';
 import { projectScopeCompileLayouts, projectScopeOutputBounds } from '@retikz/core';
 
-import { emitScopeGroup, resolveStructuralAlignmentGuides, transformAlignmentGuides } from '../../../execute';
+import { emitScopeGroup, filterUnambiguousAlignmentGuides, transformAlignmentGuides } from '../../../execute';
 import type {
   CompileOwnerKey,
   CompileRuntime,
@@ -35,24 +35,36 @@ export const assembleWeaveScopeOutput = (
     frame.state.geometries.push(...projectScopeCompileLayouts(own, intrinsic, children.geometries, transforms));
   if (paintOnly) return;
   frame.state.artifacts.push(...children.artifacts);
-  for (const allocation of children.allocations) {
-    if (allocation.skipAllocation) continue;
-    frame.state.allocations.push({
-      boundsPoints: allocation.boundsPoints.map(point => composer.apply(point, transforms)),
-      skipAllocation: frame.context.layout?.skipAllocation,
-    });
+  if (frame.context.layout?.shouldSkipAllocation !== true && children.allocations.length > 0) {
+    const hasTransforms = transforms.length > 0;
+    for (const allocation of children.allocations) {
+      if (allocation.shouldSkipAllocation) continue;
+      frame.state.allocations.push({
+        boundsPoints: hasTransforms
+          ? allocation.boundsPoints.map(point => composer.apply(point, transforms))
+          : allocation.boundsPoints,
+        shouldSkipAllocation: frame.context.layout?.shouldSkipAllocation,
+      });
+    }
   }
-  const guides = transformAlignmentGuides(
-    resolveStructuralAlignmentGuides(children.alignmentGuides),
-    transforms,
-    chain => composer.resolve(chain),
-  );
-  if (guides !== undefined) frame.state.alignmentGuides.push(...guides);
+  if (children.alignmentGuides.length > 0) {
+    const guides = transformAlignmentGuides(
+      filterUnambiguousAlignmentGuides(children.alignmentGuides),
+      transforms,
+      chain => composer.compose(chain),
+    );
+    if (guides !== undefined) frame.state.alignmentGuides.push(...guides);
+  }
+  if (frame.context.skipBounds || children.bounds.length === 0) return;
+  if (clipRef === undefined && transforms.length === 0 && !children.bounds.some(item => item.isDecoration)) {
+    frame.state.bounds.push(...children.bounds);
+    return;
+  }
   frame.state.bounds.push(
     ...projectScopeOutputBounds(
       children.bounds,
       { type: 'group', transforms, ...(clipRef === undefined ? {} : { clipRef }) },
-      { paints: [], clips: runtime.state.workspace.clipRegistry.getResources() },
+      { paints: [], clips: clipRef === undefined ? [] : runtime.state.workspace.clipRegistry.getResources() },
     ),
   );
 };

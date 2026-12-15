@@ -1,5 +1,5 @@
-import type { ReactInputEmbedContext } from '@retikz/react';
-import { convertReactToInputScene } from '@retikz/react';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { convertReactToInputScene, mapReactItemKey } from '@retikz/react';
 import type { InputSurface } from '@retikz/standard-vanilla/presentation';
 import { surfaceInputEmbedAdapter } from '@retikz/standard-vanilla/presentation';
 import type { IRSurface } from '@retikz/standard/presentation';
@@ -13,10 +13,11 @@ import type { StandardEmbeddableComponent } from '../../embeddable-component';
  * 承托面板组件 `Surface` 的属性配置
  * @description 继承 `@retikz/standard/presentation` 的 `IRSurface`（内边距、背景填充、边框描边、圆角半径、溢出裁剪与作用域属性），并将底层 `child` 槽位映射为必须包含单个合法绘图元素的 React `children`
  */
-export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child'> & {
-  /** 被承托面板包裹的单个绘图子元素，支持核心图元、语法糖或高层复合组件 */
-  children: ReactNode;
-};
+export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child' | 'key'> &
+  ReactItemKeyProps & {
+    /** 被承托面板包裹的单个绘图子元素，支持核心图元、语法糖或高层复合组件 */
+    children: ReactNode;
+  };
 
 /**
  * 收集 `Surface` 的唯一子元素并组装为标准库承托面板输入结构
@@ -26,7 +27,7 @@ export type SurfaceProps = Omit<IRSurface, 'namespace' | 'type' | 'child'> & {
  * @throws `RetikzStandardError` 当 `children` 转换结果不恰好包含一个绘图子节点时抛出
  */
 const createSurfaceInput = (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => {
-  const { children, ...input } = props as SurfaceProps;
+  const { children, ...input } = mapReactItemKey(props as SurfaceProps);
   const childInput = convertReactToInputScene(children, { embedIdPrefix: `${context.id}:child` });
   const childrenInput = childInput.children;
   if (childrenInput.length !== 1) {

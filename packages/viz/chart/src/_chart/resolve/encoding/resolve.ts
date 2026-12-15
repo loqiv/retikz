@@ -1,4 +1,4 @@
-import type { ChartEncodingResolution, ChartEncodingResolveContext } from '../../contract/recipe';
+import type { ChartEncodingResolution, ChartEncodingResolveContext } from '../../contract';
 import type { IRChartSource } from '../../schemas';
 import { resolveChartEncodingScales } from './scale';
 import { resolveChartEncodingTransforms } from './transform';

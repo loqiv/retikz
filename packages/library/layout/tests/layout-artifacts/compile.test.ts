@@ -3,17 +3,24 @@ import {
   BuiltinLayoutAlignmentGuideName,
   ChildSchema,
   CompositeBaseSchema,
+  createCompositeInputBindings,
   defineComposite,
   LayoutAlignmentGuideDimension,
 } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 import { literal, number, string } from 'zod';
 
-import type { FlexLayoutCompileArtifact, GridLayoutCompileArtifact, OverlayLayoutCompileArtifact } from '../../src';
+import type {
+  FlexLayoutCompileArtifact,
+  GridLayoutCompileArtifact,
+  OverlayLayoutCompileArtifact,
+  compileOverlayLayout,
+} from '../../src';
 import {
   createFlexLayout,
   createGridLayout,
   createOverlayLayout,
+  createTrackLayout,
   flexLayoutDefinition,
   FlexLayoutDirection,
   FlexLayoutWrap,
@@ -26,9 +33,11 @@ import {
   LayoutSizeParticipation,
   overlayLayoutDefinition,
   OverlayPlacementKind,
+  placeLayoutChild,
+  trackLayoutDefinition,
 } from '../../src';
 import { sortLayoutSpacing } from '../../src/_layout/artifact';
-import { compileTestResultWithArtifacts } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const ArtifactLeafSchema = CompositeBaseSchema.extend({
   namespace: literal('layout-artifact-test'),
@@ -248,7 +257,7 @@ describe('布局编译产物', () => {
       createGridLayout({
         columns: [fixed(10), fixed(20), fixed(30)],
         rows: [fixed(8)],
-        columnGap: 2,
+        gap: { column: 2, row: 0 },
         children: [{ kind: 'grid', column: { start: 0, span: 2 }, child: leaf('span', 32, 8) }],
       }),
       createFlexLayout({
@@ -309,8 +318,8 @@ describe('布局编译产物', () => {
     for (const line of flex.lines)
       expect(flexPaths).toContainEqual(
         rectangle(
-          [line.mainStart, line.crossStart],
-          [line.mainStart + line.mainSize, line.crossStart + line.crossSize],
+          [line.bounds.x, line.bounds.y],
+          [line.bounds.x + line.bounds.width, line.bounds.y + line.bounds.height],
         ),
       );
     expect(flexPaths).toEqual(
@@ -354,11 +363,9 @@ describe('布局编译产物', () => {
     const artifact = compositeArtifacts(output)[0] as FlexLayoutCompileArtifact;
 
     expect(artifact.value.kind).toBe('flex');
-    expect(
-      artifact.value.items.map(item => ({ key: item.key, sourceIndex: item.sourceIndex, line: item.line })),
-    ).toEqual([
-      { key: 'a', sourceIndex: 0, line: 0 },
-      { key: 'b', sourceIndex: 1, line: 1 },
+    expect(artifact.value.items.map(item => ({ key: item.key, sourceIndex: item.sourceIndex }))).toEqual([
+      { key: 'a', sourceIndex: 0 },
+      { key: 'b', sourceIndex: 1 },
     ]);
     expect(artifact.value.lines.map(line => line.itemKeys)).toEqual([['a'], ['b']]);
     expect(artifact.value.items[0].slotBounds).not.toEqual(artifact.value.items[0].allocationBounds);
@@ -383,13 +390,13 @@ describe('布局编译产物', () => {
     ]);
     const artifact = compositeArtifacts(output)[0] as FlexLayoutCompileArtifact;
 
-    expect(artifact.value.items.map(item => ({ key: item.key, line: item.line }))).toEqual([
-      { key: 'a', line: 2 },
-      { key: 'b', line: 1 },
-      { key: 'c', line: 0 },
-    ]);
+    expect(artifact.value.items.map(item => item.key)).toEqual(['a', 'b', 'c']);
     expect(artifact.value.lines.map(line => line.itemKeys)).toEqual([['c'], ['b'], ['a']]);
-    expect(artifact.value.lines.map(line => line.crossStart)).toEqual([10, 25, 40]);
+    expect(artifact.value.lines.map(line => line.bounds)).toEqual([
+      { x: 0, y: 10, width: 60, height: 10 },
+      { x: 0, y: 25, width: 60, height: 10 },
+      { x: 0, y: 40, width: 60, height: 10 },
+    ]);
   });
 
   it('记录 Grid 显式和隐式轨道几何以及已解析的项目跨度', () => {
@@ -498,7 +505,7 @@ describe('布局编译产物', () => {
             placement: {
               kind: OverlayPlacementKind.Positioned,
               at: { x: 0, y: 0 },
-              anchor: { x: 0, y: 0 },
+              self: 'top-left',
               width: 40,
               height: 20,
             },
@@ -507,7 +514,7 @@ describe('布局编译产物', () => {
         ],
       }),
     ]);
-    const artifact = compositeArtifacts(output).find(value => value.type === 'gridLayout') as GridLayoutCompileArtifact;
+    const artifact = compositeArtifacts(output).find(value => value.type === 'grid') as GridLayoutCompileArtifact;
 
     expect(artifact.value).toEqual({
       kind: 'grid',
@@ -537,12 +544,342 @@ describe('布局编译产物', () => {
       }),
     ]);
     const artifacts = compositeArtifacts(output);
-    const flex = artifacts.find(artifact => artifact.type === 'flexLayout') as FlexLayoutCompileArtifact;
-    const overlay = artifacts.find(artifact => artifact.type === 'overlayLayout') as OverlayLayoutCompileArtifact;
+    const flex = artifacts.find(artifact => artifact.type === 'flex') as FlexLayoutCompileArtifact;
+    const overlay = artifacts.find(artifact => artifact.type === 'overlay') as OverlayLayoutCompileArtifact;
 
     expect(flex.value.items[0].key).toBe('local');
     expect(overlay.value.items[0].key).toBe('local');
     expect(flex.occurrence).not.toEqual(overlay.occurrence);
     expect(overlay.occurrence.expansionPath.some(segment => segment.kind === 'replay')).toBe(true);
+  });
+
+  it('OverlayLayout 对命名锚点、比例与局部坐标三类 self 支点均生成精确重合的 slotAnchor 产物', () => {
+    const output = compile([
+      createOverlayLayout({
+        size: { x: { kind: 'fixed', value: 120 }, y: { kind: 'fixed', value: 80 } },
+        padding: { top: 5, left: 10 },
+        children: [
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'anchor-self',
+            child: leaf('anchor-self', 20, 10),
+            placement: { kind: OverlayPlacementKind.Positioned, at: { x: 40, y: 20 }, self: 'bottom-right' },
+          },
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'fraction-self',
+            child: leaf('fraction-self', 20, 10),
+            placement: {
+              kind: OverlayPlacementKind.Positioned,
+              at: { x: 40, y: 20 },
+              self: { kind: 'fraction', x: 0.25, y: 0.5 },
+            },
+          },
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'position-self',
+            child: leaf('position-self', 20, 10),
+            placement: {
+              kind: OverlayPlacementKind.Positioned,
+              at: { x: 40, y: 20 },
+              self: { kind: 'position', x: 6, y: -2 },
+            },
+            offset: { x: 3, y: 1 },
+          },
+        ],
+      }),
+    ]);
+    const overlay = compositeArtifacts(output).find(
+      artifact => artifact.type === 'overlay',
+    ) as OverlayLayoutCompileArtifact;
+
+    expect(overlay.value.items.map(item => (item.placement === 'positioned' ? item.slotBounds : null))).toEqual([
+      { x: 30, y: 15, width: 20, height: 10 },
+      { x: 45, y: 20, width: 20, height: 10 },
+      { x: 47, y: 28, width: 20, height: 10 },
+    ]);
+    expect(overlay.value.items.map(item => (item.placement === 'positioned' ? item.position : null))).toEqual([
+      { target: { x: 50, y: 25 }, slotAnchor: { x: 50, y: 25 } },
+      { target: { x: 50, y: 25 }, slotAnchor: { x: 50, y: 25 } },
+      { target: { x: 53, y: 26 }, slotAnchor: { x: 53, y: 26 } },
+    ]);
+  });
+
+  it('OverlayLayout 对齐子项的 offset 同步反映在 slotBounds 与 marginBounds 中', () => {
+    const output = compile([
+      createOverlayLayout({
+        padding: 10,
+        children: [
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'card',
+            child: leaf('card', 100, 40),
+          },
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'badge',
+            child: leaf('badge', 20, 20),
+            justifySelf: LayoutAlignment.End,
+            alignSelf: LayoutAlignment.Start,
+            margin: 2,
+            offset: { x: 10, y: -10 },
+            sizeParticipation: LayoutSizeParticipation.Exclude,
+          },
+        ],
+      }),
+    ]);
+    const overlay = compositeArtifacts(output).find(
+      artifact => artifact.type === 'overlay',
+    ) as OverlayLayoutCompileArtifact;
+    const badge = overlay.value.items.find(item => item.key === 'badge');
+
+    expect(overlay.value.container).toEqual({
+      allocationBounds: { x: 0, y: 0, width: 120, height: 60 },
+      contentBounds: { x: 10, y: 10, width: 100, height: 40 },
+    });
+    expect(badge).toMatchObject({
+      placement: 'aligned',
+      slotBounds: { x: 98, y: 2, width: 20, height: 20 },
+      marginBounds: { x: 96, y: 0, width: 24, height: 24 },
+      allocationBounds: { x: 98, y: 2, width: 20, height: 20 },
+      translation: { x: 98, y: 2 },
+    });
+  });
+
+  it('关闭 shouldCaptureArtifacts 且无 guides 时四个布局省略 artifact 且场景与基线保持一致', () => {
+    const samples = [
+      {
+        definition: overlayLayoutDefinition,
+        ir: createOverlayLayout({
+          size: { x: { kind: 'fixed', value: 80 }, y: { kind: 'fixed', value: 40 } },
+          children: [
+            {
+              kind: LayoutItemKind.Overlay,
+              key: 'a',
+              child: leaf('a', 20, 10, { x: 0, y: 0 }, { firstBaseline: 8, lastBaseline: 8 }),
+            },
+          ],
+        }),
+      },
+      {
+        definition: flexLayoutDefinition,
+        ir: createFlexLayout({
+          gap: 6,
+          children: [
+            {
+              kind: LayoutItemKind.Flex,
+              key: 'a',
+              child: leaf('a', 20, 10, { x: 0, y: 0 }, { firstBaseline: 7, lastBaseline: 7 }),
+            },
+            { kind: LayoutItemKind.Flex, key: 'b', child: leaf('b', 16, 12) },
+          ],
+        }),
+      },
+      {
+        definition: gridLayoutDefinition,
+        ir: createGridLayout({
+          columns: [{ kind: 'fixed', value: 24 }],
+          children: [
+            {
+              kind: LayoutItemKind.Grid,
+              key: 'a',
+              child: leaf('a', 20, 10, { x: 0, y: 0 }, { firstBaseline: 6, lastBaseline: 6 }),
+            },
+          ],
+        }),
+      },
+      {
+        definition: trackLayoutDefinition,
+        ir: createTrackLayout({
+          tracks: [{ size: { kind: 'content', mode: 'natural' } }],
+          children: [
+            {
+              kind: LayoutItemKind.Track,
+              key: 'a',
+              slots: [leaf('a', 20, 10, { x: 0, y: 0 }, { firstBaseline: 7, lastBaseline: 7 })],
+            },
+          ],
+        }),
+      },
+    ] as const;
+
+    for (const sample of samples) {
+      const observedArtifacts: Array<unknown> = [];
+      const observedHasArtifactKey: Array<boolean> = [];
+      const observedBounds: Array<unknown> = [];
+      const observedGuides: Array<unknown> = [];
+      const wrapped = {
+        ...sample.definition,
+        compile: (node: never, context: Parameters<typeof compileOverlayLayout>[1]) => {
+          const result = (sample.definition.compile as typeof compileOverlayLayout)(node, context);
+          if (!('kind' in result)) {
+            observedArtifacts.push(result.artifact);
+            observedHasArtifactKey.push('artifact' in result);
+            observedBounds.push(result.allocationBounds);
+            observedGuides.push(result.alignmentGuides);
+          }
+          return result;
+        },
+      };
+      const scene: IRScene = {
+        type: 'scene',
+        version: 1,
+        children: [sample.ir],
+      };
+      const options = { composites: [ArtifactLeafDefinition, wrapped] };
+
+      const off = compileTestResult(scene, options);
+      expect(off.artifacts).toBeUndefined();
+      expect(observedArtifacts).toEqual([undefined]);
+      expect(observedHasArtifactKey).toEqual([false]);
+      const offBounds = observedBounds[0];
+      const offGuides = observedGuides[0];
+      expect(offGuides).toBeDefined();
+
+      observedArtifacts.length = 0;
+      observedHasArtifactKey.length = 0;
+      observedBounds.length = 0;
+      observedGuides.length = 0;
+      const on = compileTestResultWithArtifacts(scene, options);
+      expect(observedArtifacts[0]).toBeDefined();
+      expect(observedHasArtifactKey).toEqual([true]);
+      expect(observedBounds[0]).toEqual(offBounds);
+      expect(observedGuides[0]).toEqual(offGuides);
+      expect(off.scene).toEqual(on.scene);
+    }
+  });
+
+  it('关闭 shouldCaptureArtifacts 但开启本地或子树 guides 时四个布局均正常绘制辅助线且非法配置仍报错', () => {
+    const cases = [
+      {
+        definition: overlayLayoutDefinition,
+        ir: createOverlayLayout({
+          size: { x: { kind: 'fixed', value: 80 }, y: { kind: 'fixed', value: 40 } },
+          children: [{ kind: LayoutItemKind.Overlay, key: 'a', child: leaf('a', 20, 10) }],
+        }),
+      },
+      {
+        definition: flexLayoutDefinition,
+        ir: createFlexLayout({
+          gap: 6,
+          children: [
+            { kind: LayoutItemKind.Flex, key: 'a', child: leaf('a', 20, 10) },
+            { kind: LayoutItemKind.Flex, key: 'b', child: leaf('b', 16, 12) },
+          ],
+        }),
+      },
+      {
+        definition: gridLayoutDefinition,
+        ir: createGridLayout({
+          columns: [{ kind: 'fixed', value: 24 }],
+          children: [{ kind: LayoutItemKind.Grid, key: 'a', child: leaf('a', 20, 10) }],
+        }),
+      },
+      {
+        definition: trackLayoutDefinition,
+        ir: createTrackLayout({
+          tracks: [{ size: { kind: 'content', mode: 'natural' } }],
+          children: [{ kind: LayoutItemKind.Track, key: 'a', slots: [leaf('a', 20, 10)] }],
+        }),
+      },
+    ] as const;
+
+    for (const entry of cases) {
+      const scene: IRScene = { type: 'scene', version: 1, children: [entry.ir] };
+      const options = {
+        composites: [ArtifactLeafDefinition, entry.definition],
+        compositeInputs: createCompositeInputBindings(scene, [
+          { path: ['children', 0], input: { guides: layoutGuides } },
+        ]),
+      };
+
+      const disabled = compileTestResult(scene, options);
+      const enabled = compileTestResultWithArtifacts(scene, options);
+      const withoutGuides = compileTestResult(scene, { composites: [ArtifactLeafDefinition, entry.definition] });
+      expect(disabled.artifacts).toBeUndefined();
+      expect(enabled.artifacts).toHaveLength(1);
+      expect(disabled.scene).toEqual(enabled.scene);
+      expect(disabled.scene).not.toEqual(withoutGuides.scene);
+    }
+
+    const nestedScene: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [
+        createFlexLayout({
+          children: [
+            {
+              kind: LayoutItemKind.Flex,
+              key: 'inner',
+              child: createOverlayLayout({
+                size: { x: { kind: 'fixed', value: 40 }, y: { kind: 'fixed', value: 20 } },
+                children: [{ kind: LayoutItemKind.Overlay, key: 'a', child: leaf('a', 10, 10) }],
+              }),
+            },
+          ],
+        }),
+      ],
+    };
+    const nestedComposites = [ArtifactLeafDefinition, flexLayoutDefinition, overlayLayoutDefinition];
+    const subtreeDisabled = compileTestResult(nestedScene, {
+      composites: nestedComposites,
+      compositeInputs: createCompositeInputBindings(nestedScene, [
+        { path: ['children', 0], input: { guides: { draw: layoutGuides, scope: 'subtree' } } },
+      ]),
+    });
+    const subtreeEnabled = compileTestResultWithArtifacts(nestedScene, {
+      composites: nestedComposites,
+      compositeInputs: createCompositeInputBindings(nestedScene, [
+        { path: ['children', 0], input: { guides: { draw: layoutGuides, scope: 'subtree' } } },
+      ]),
+    });
+    const subtreePlain = compileTestResult(nestedScene, { composites: nestedComposites });
+    expect(subtreeDisabled.artifacts).toBeUndefined();
+    expect(subtreeEnabled.artifacts).toHaveLength(2);
+    expect(subtreeDisabled.scene).toEqual(subtreeEnabled.scene);
+    expect(subtreeDisabled.scene).not.toEqual(subtreePlain.scene);
+
+    expect(() =>
+      compileTestResult(nestedScene, {
+        composites: nestedComposites,
+        compositeInputs: createCompositeInputBindings(nestedScene, [
+          { path: ['children', 0], input: { guides: 'invalid' } },
+        ]),
+      }),
+    ).toThrow(/Layout guides/);
+  });
+
+  it('placeLayoutChild 仅在 shouldCaptureArtifacts 开启时构造 baseArtifact', () => {
+    const seen: Array<boolean> = [];
+    const probe = defineComposite({
+      namespace: 'layout-place-test',
+      type: 'host',
+      schema: CompositeBaseSchema.extend({
+        namespace: literal('layout-place-test'),
+        type: literal('host'),
+        child: ChildSchema,
+      }),
+      compile: (_node, context) => {
+        const placed = placeLayoutChild({
+          context,
+          handle: context.selectSourceChild(['child']),
+          slotBounds: { x: 4, y: 6, width: 20, height: 10 },
+          key: 'item',
+          sourceIndex: 0,
+        });
+        seen.push(placed.baseArtifact !== undefined);
+        return { children: [context.replay(placed.result)] };
+      },
+    });
+    const scene: IRScene = {
+      type: 'scene',
+      version: 1,
+      children: [{ namespace: 'layout-place-test', type: 'host', child: leaf('a', 20, 10) }],
+    };
+    const options = { composites: [ArtifactLeafDefinition, probe] };
+
+    compileTestResult(scene, options);
+    compileTestResultWithArtifacts(scene, options);
+    expect(seen).toEqual([false, true]);
   });
 });

@@ -17,7 +17,7 @@ import type {
   AnchorOwner,
   MarkInstance,
   ChannelValueResolver,
-  FieldCollector,
+  PlotFieldCollector,
   MarkChannels,
   MarkLoweringContext,
   MarkProvenance,
@@ -214,7 +214,7 @@ const collapseResolvedLabels = <T>(labels: Array<T>): T | Array<T> | undefined =
  * @returns 单个 Core 节点标签、标签数组或 `undefined`
  * @throws {RetikzPlotError} 当标签配置为 `placement: 'inside'` 且同时启用 `pin` 时抛出
  */
-export const resolveNodeMarkLabels = (
+export const buildNodeMarkLabels = (
   labels: string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
   row: DataRecord | undefined,
   labelResolver: ChannelValueResolver<LabelText> | undefined,
@@ -248,7 +248,7 @@ export const resolveNodeMarkLabels = (
  * @param channels 已解析的图元通道集合（含标签叶子样式投递）
  * @returns 单个 Core 路径标签、标签数组或 `undefined`
  */
-export const resolveGeometryMarkLabels = (
+export const buildGeometryMarkLabels = (
   labels: string | IRPlotMarkPathLabel | ReadonlyArray<string | IRPlotMarkPathLabel> | undefined,
   row: DataRecord | undefined,
   labelResolver: ChannelValueResolver<LabelText> | undefined,
@@ -292,7 +292,7 @@ export const attachDatumLabel = (
 ): IRNode => {
   if (mark.properties?.label === undefined && mark.encodings?.label === undefined) return node;
 
-  const label = resolveNodeMarkLabels(
+  const label = buildNodeMarkLabels(
     mark.properties?.label as string | IRPlotMarkNodeLabel | ReadonlyArray<string | IRPlotMarkNodeLabel> | undefined,
     row,
     labelResolver,
@@ -441,7 +441,7 @@ export const attachMarkAnchor = <T extends IRNode | IRPath>(
  * @param mark 位置类图元声明
  * @param fields 字段收集器
  */
-export const collectPositionRoleFields = (mark: PositionEncodedMark, fields: FieldCollector): void => {
+export const collectPositionRoleFields = (mark: PositionEncodedMark, fields: PlotFieldCollector): void => {
   for (const position of markPositionInputs(mark))
     for (const input of Object.values(position)) fields.addField(positionField(input));
 };
@@ -451,7 +451,7 @@ export const collectPositionRoleFields = (mark: PositionEncodedMark, fields: Fie
  * @param mark 位置类图元声明
  * @param fields 字段收集器
  */
-export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: FieldCollector): void => {
+export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: PlotFieldCollector): void => {
   for (const [target, binding] of Object.entries(mark.encodings ?? {})) {
     if (target === 'ribbon') {
       if (mark.type === 'path') {
@@ -470,7 +470,7 @@ export const collectEncodingChannelFields = (mark: PositionEncodedMark, fields: 
  * @param label 标签字段编码来源（字符串简写、单对象或数组）
  * @param fields 字段收集器
  */
-export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: FieldCollector): void => {
+export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: PlotFieldCollector): void => {
   for (const entry of labelEntries(label)) {
     fields.addField(entry.text);
     for (const [, binding] of labelEncodingBindings(entry)) fields.addChannel(binding);
@@ -482,7 +482,7 @@ export const collectMarkLabelFields = (label: MarkLabelFieldSource, fields: Fiel
  * @param mark 位置类图元声明
  * @param fields 字段收集器
  */
-export const collectDatumLabelFields = (mark: PositionEncodedMark, fields: FieldCollector): void => {
+export const collectDatumLabelFields = (mark: PositionEncodedMark, fields: PlotFieldCollector): void => {
   collectMarkLabelFields(mark.encodings?.label, fields);
 };
 
@@ -491,7 +491,7 @@ export const collectDatumLabelFields = (mark: PositionEncodedMark, fields: Field
  * @param anchorId 图元锚点标识配置
  * @param fields 字段收集器
  */
-export const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fields: FieldCollector): void => {
+export const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fields: PlotFieldCollector): void => {
   if (anchorId === undefined) return;
 
   if (anchorId.template === undefined) return;
@@ -504,7 +504,7 @@ export const collectAnchorIdFields = (anchorId: IRPlotAnchorId | undefined, fiel
  * @param mark 位置类图元声明
  * @param fields 字段收集器
  */
-export const collectCommonEncodingFields = (mark: PositionEncodedMark, fields: FieldCollector): void => {
+export const collectCommonEncodingFields = (mark: PositionEncodedMark, fields: PlotFieldCollector): void => {
   if (mark.type === 'path' && mark.encodings.steps !== undefined)
     for (const step of mark.encodings.steps)
       for (const { target } of pathStepTargets(step))
@@ -524,7 +524,7 @@ type ChannelDefinitionMap = Readonly<Record<string, { channel: string }>>;
 /** 根据通道定义表收集图元中对应通道的字段引用 */
 const collectChannelDefinitionFields = (
   mark: IRPlotMark,
-  fields: FieldCollector,
+  fields: PlotFieldCollector,
   definitions: ChannelDefinitionMap,
 ): void => {
   for (const def of Object.values(definitions)) fields.addChannel(markChannelEncoding(mark, def.channel));
@@ -535,7 +535,7 @@ const collectChannelDefinitionFields = (
  * @param mark 图元声明
  * @param fields 字段收集器
  */
-export const collectNodeChannelFields = (mark: IRPlotMark, fields: FieldCollector): void =>
+export const collectNodeChannelFields = (mark: IRPlotMark, fields: PlotFieldCollector): void =>
   collectChannelDefinitionFields(mark, fields, BUILTIN_NODE_CHANNELS);
 
 /**
@@ -543,7 +543,7 @@ export const collectNodeChannelFields = (mark: IRPlotMark, fields: FieldCollecto
  * @param mark 图元声明
  * @param fields 字段收集器
  */
-export const collectPathChannelFields = (mark: IRPlotMark, fields: FieldCollector): void =>
+export const collectPathChannelFields = (mark: IRPlotMark, fields: PlotFieldCollector): void =>
   collectChannelDefinitionFields(mark, fields, BUILTIN_PATH_CHANNELS);
 
 /**

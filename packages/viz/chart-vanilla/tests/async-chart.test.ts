@@ -44,7 +44,7 @@ describe('Chart 异步数据准备', () => {
     );
     const prepared = await task.execute();
     const run = (mode: ThemeMode) => {
-      const child = scatterChart({ ...props, dataRef: 'rows', preparedData: prepared, panel: {} });
+      const child = scatterChart({ ...props, dataReference: 'rows', preparedData: prepared, panel: {} });
       const result = compileToScene(scene({ children: [scope({ theme: { mode } }, [child])] }));
       return renderToSvg(result.scene).toLowerCase();
     };

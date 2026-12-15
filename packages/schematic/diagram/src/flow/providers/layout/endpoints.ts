@@ -25,7 +25,7 @@ export type FlowRelationEndpoints = Readonly<{
  * @param b 第二个端点坐标
  * @returns 两坐标在容差内重合时返回 `true`
  */
-export const coincidentFlowEndpoints = (a: Readonly<Position>, b: Readonly<Position>): boolean =>
+export const areFlowEndpointsCoincident = (a: Readonly<Position>, b: Readonly<Position>): boolean =>
   a.every(
     (value, axis) => Math.abs(value - b[axis]) <= Number.EPSILON * 64 * Math.max(1, Math.abs(value), Math.abs(b[axis])),
   );
@@ -98,22 +98,46 @@ export const allocateFlowEndpoints = (
   elements: ReadonlyArray<FlowLayoutElementOutput>,
   context?: FlowLayoutExecutionContext,
 ): ReadonlyArray<FlowRelationEndpoints> => {
-  const active = new Set(
-    input.relations
-      .flatMap(relation => [relation.source, relation.target])
-      .filter(
-        endpoint => endpoint.side !== undefined || endpoint.anchor !== undefined || endpoint.overlap === 'separate',
-      )
-      .map(endpoint => endpoint.id),
-  );
+  const constrainedElementIdSet = new Set<string>();
+  for (const relation of input.relations) {
+    for (const endpoint of [relation.source, relation.target]) {
+      if (endpoint.side !== undefined || endpoint.anchor !== undefined || endpoint.overlap === 'separate') {
+        constrainedElementIdSet.add(endpoint.id);
+      }
+    }
+  }
+  if (constrainedElementIdSet.size === 0) {
+    return input.relations.map(relation => ({
+      source: { id: relation.source.id },
+      target: { id: relation.target.id },
+    }));
+  }
+
+  const boundsById = new Map(elements.map(element => [element.id, element.bounds] as const));
   const records: Array<EndpointRecord> = [];
 
   for (const [relationIndex, relation] of input.relations.entries()) {
     for (const end of ['source', 'target'] as const) {
       const endpoint = relation[end];
+      if (!constrainedElementIdSet.has(endpoint.id)) {
+        records.push({
+          input: endpoint,
+          relationIndex,
+          end,
+          side: 'right',
+          order: 0,
+          output: { id: endpoint.id },
+        });
+        continue;
+      }
+
       const other = relation[end === 'source' ? 'target' : 'source'];
-      const bounds = elements.find(element => element.id === endpoint.id)!.bounds;
-      const opposite = resolveFlowEndpointPosition({ id: other.id }, elements);
+      const bounds = boundsById.get(endpoint.id)!;
+      const otherBounds = boundsById.get(other.id);
+      const opposite =
+        otherBounds === undefined
+          ? resolveFlowEndpointPosition({ id: other.id }, elements)
+          : ([otherBounds.x + otherBounds.width / 2, otherBounds.y + otherBounds.height / 2] as const);
       const dx = (opposite[0] - bounds.x - bounds.width / 2) / (bounds.width || 1);
       const dy = (opposite[1] - bounds.y - bounds.height / 2) / (bounds.height || 1);
       const side =
@@ -129,7 +153,7 @@ export const allocateFlowEndpoints = (
     }
   }
 
-  for (const id of active) {
+  for (const id of constrainedElementIdSet) {
     const nodeRecords = records.filter(record => record.input.id === id);
     const placed = nodeRecords.filter(record => record.input.anchor !== undefined);
     const position = (record: EndpointRecord) =>
@@ -141,7 +165,7 @@ export const allocateFlowEndpoints = (
       others.some(
         other =>
           (record.input.overlap === 'separate' || other.input.overlap === 'separate') &&
-          coincidentFlowEndpoints(position(record), position(other)),
+          areFlowEndpointsCoincident(position(record), position(other)),
       );
     placed.forEach((record, index) => {
       if (conflict(record, placed.slice(0, index))) allocationFailure(record, 'fixed-endpoint-conflict');

@@ -1,6 +1,6 @@
 ---
 description: Layout-aware Composite 的完整 Scope 输出契约；背景：这会使 Tier 2 在 lower 到 Scope 时出现接受但未消费、把根属性复制到每个 child、或在 adapter 中自行合并 style / transform / clip 的风险
-keywords: 'Layout-aware、Composite、Scope、IRScopeProps、transforms、clip、meta'
+keywords: 'Layout-aware、Composite、Scope、IRScopeProperties、transforms、clip、meta'
 ---
 
 # ADR-020：Layout-aware Composite 的完整 Scope 输出契约
@@ -21,11 +21,11 @@ ADR-017 为 layout-aware Composite 建立了双轴 proposal、probe、一次性 
 
 ## 决策：把 authored Scope 与 replay submission 分成两个稳定的 Core 契约
 
-Core 提供可独立复用的 `ScopePropsSchema` / `IRScopeProps`，表达 `IRScope` 除固定 `type` 和生成的 `children` 以外的完整 Scope surface。layout-aware Composite 的 `context.scope()` 消费完整 `IRScopeProps`；`context.replay()` 只消费 compile-local 的数值 `transforms` 和 allocation-coordinate 的 `clip`。普通 Scope 与 layout-aware 输出不再维护两套字段语义。
+Core 提供可独立复用的 `ScopePropertiesSchema` / `IRScopeProperties`，表达 `IRScope` 除固定 `type` 和生成的 `children` 以外的完整 Scope surface。layout-aware Composite 的 `context.scope()` 消费完整 `IRScopeProperties`；`context.replay()` 只消费 compile-local 的数值 `transforms` 和 allocation-coordinate 的 `clip`。普通 Scope 与 layout-aware 输出不再维护两套字段语义。
 
 ### Authored Scope surface
 
-`ScopePropsSchema` 与 `ScopeSchema` 共享同一字段约束、默认值、描述和 strict unknown-field 行为。它包含以下语义组：
+`ScopePropertiesSchema` 与 `ScopeSchema` 共享同一字段约束、默认值、描述和 strict unknown-field 行为。它包含以下语义组：
 
 - `theme`、`id`、`localNamespace`、`boundingShape`、`meta`、`animations` 与 `zIndex`
 - 完整 authored `transforms` 与最终 `placement`
@@ -36,7 +36,7 @@ Core 提供可独立复用的 `ScopePropsSchema` / `IRScopeProps`，表达 `IRSc
 公开契约的最小形态为：
 
 ```ts
-type IRScopeProps = {
+type IRScopeProperties = {
   theme?: IRTheme;
   id?: string;
   localNamespace?: boolean;
@@ -61,10 +61,10 @@ type IRScopeProps = {
   animations?: Array<IRAnimationTrack>;
 };
 
-type CompositeCompileScopeProps = Readonly<IRScopeProps>;
+type CompositeCompileScopeProperties = Readonly<IRScopeProperties>;
 ```
 
-`IRScopeProps` 是 schema 派生的公共类型；上层不得声明同义的 Scope fragment。`ScopeSchema` 继续负责把该 fragment 与固定 `type: 'scope'`、递归 `children` 组成完整 `IRScope`。Scope props 本身不接受 `type` 或 `children`，也不成为新的顶层 IR 类型。
+`IRScopeProperties` 是 schema 派生的公共类型；上层不得声明同义的 Scope fragment。`ScopeSchema` 继续负责把该 fragment 与固定 `type: 'scope'`、递归 `children` 组成完整 `IRScope`。Scope props 本身不接受 `type` 或 `children`，也不成为新的顶层 IR 类型。
 
 ### Replay wrapper 的窄职责
 
@@ -101,7 +101,7 @@ authored Scope 的 graphic cascade、四个 default channel、`resetStyle` 和 `
 
 - 默认行为：省略 authored Scope props 时与普通无属性 Scope 等价；省略 replay wrapper 时不附加提交变换和 allocation clip。Scope 的默认值、继承、placement、bounds、z-order、namespace 和 Scene group 语义与现有 Core Scope 保持一致
 - 失败与诊断：Scope props 与 replay wrapper 均为 strict contract。未知字段、错误类型、非法 transform / placement / clip、伪造或跨 callback 的 replay result 由 Core contract 诊断；未解析 placement target、重复 identity 与 nested definition 缺失沿用 Core 的现有错误或 warning 级别，不由上层静默修正
-- 兼容性 / breaking：新增 `ScopePropsSchema` / `IRScopeProps` 是 additive export；完整 `ScopeSchema` 的既有合法输入、JSON 形态和 compile 结果保持等价。layout-aware Composite 的 `context.scope()` 从部分结构 surface 扩展为完整 authored surface，alpha.2 未发布前允许移除把 authored transform 当作 replay transform 的旧解释；不保留把 style、placement 或 identity 塞入 replay wrapper 的兼容别名
+- 兼容性 / breaking：新增 `ScopePropertiesSchema` / `IRScopeProperties` 是 additive export；完整 `ScopeSchema` 的既有合法输入、JSON 形态和 compile 结果保持等价。layout-aware Composite 的 `context.scope()` 从部分结构 surface 扩展为完整 authored surface，alpha.2 未发布前允许移除把 authored transform 当作 replay transform 的旧解释；不保留把 style、placement 或 identity 塞入 replay wrapper 的兼容别名
 - React / Vanilla 等价性：本 ADR 不新增宿主语义。两个 adapter 若暴露 Scope-backed layout-aware Composite，必须把相同字段写入同一 JSON-safe authored Scope contract；宿主 occurrence 只能作为 adapter / compile locator，不能代替 authored `id`
 
 ## 功能与包边界

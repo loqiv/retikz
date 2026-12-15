@@ -33,7 +33,7 @@ for (const axis of ['路径线段', '路径标记', '打断标签'] as const) {
         ];
         const path: IRPathBase = { type: 'path', style: { stroke: 'red' }, children: steps };
         if (axis === '路径标记')
-          path.marks = Array.from({ length: n }, (_, i) => ({ shape: 'star', pos: (i + 0.5) / n }));
+          path.marks = Array.from({ length: n }, (_, i) => ({ shape: 'star', position: (i + 0.5) / n }));
         const labels =
           axis === '打断标签'
             ? Array.from({ length: n }, (_, i) => ({ text: 'L', position: (i + 0.5) / n, interrupt: true }))
@@ -46,7 +46,7 @@ for (const axis of ['路径线段', '路径标记', '打断标签'] as const) {
             : op === '移动端点'
               ? { ...path, children: [...steps.slice(0, -1), { type: 'step', kind: 'line', to: [10000, 20] }] }
               : op === '移动标记'
-                ? { ...path, marks: path.marks!.map((m, i) => (i === mid ? { ...m, pos: (i + 0.75) / n } : m)) }
+                ? { ...path, marks: path.marks!.map((m, i) => (i === mid ? { ...m, position: (i + 0.75) / n } : m)) }
                 : { ...path, label: labels!.map((l, i) => (i === mid ? { ...l, text: 'longer' } : l)) };
         return {
           workload: replaceRoot({ type: 'scene', version: 1, children: [path] }, 0, next),

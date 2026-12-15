@@ -25,7 +25,7 @@ React expresses these declarations through JSX composition; Vanilla uses functio
 
 All three items below have a `basis` of 100. The first does not grow; the others have `grow` weights of 1 and 2. After subtracting padding, gaps, and base widths, the container distributes the remaining space according to those weights.
 
-<ComponentPreview files="entry" hideCode size="sm" />
+<ComponentPreview files="entry" mode="simple" />
 
 A slot is the rectangular region assigned to an item by its parent. Each item starts at the leading edge of its slot, so comparing their horizontal positions and trailing space shows how allocation differs between the fixed item and the two flexible items.
 
@@ -39,7 +39,7 @@ If you know CSS Flexbox, use this table to read FlexLayout IR fields. Container 
 
 | CSS Flexbox                                | FlexLayout IR                      | Corresponding meaning                                                                          |
 | ------------------------------------------ | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `display: flex`                            | `type: 'flexLayout'`               | Selects one-dimensional flexible layout; the IR also requires the layout package's `namespace` |
+| `display: flex`                            | `type: 'flex'`                     | Selects one-dimensional flexible layout; the IR also requires the layout package's `namespace` |
 | `flex-direction` / `flex-wrap`             | `direction` / `wrap`               | Main-axis direction, order, and wrapping                                                       |
 | `justify-content`                          | `justifyContent`                   | Distribution of remaining main-axis space                                                      |
 | `align-items` / `align-self`               | `alignItems` / item `alignSelf`    | Default and per-item cross-axis alignment                                                      |

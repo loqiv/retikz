@@ -3,14 +3,14 @@ import type { PropertyPath } from '@retikz/foundation';
 import type {
   AnyPathDefinition,
   ArrowDefinition,
+  CanonicalDropShadow,
   MarkDefinition,
   PatternDefinition,
-  TextMeasurer,
-  SceneResources,
   ScenePrimitive,
+  SceneResources,
+  TextMeasurer,
   Transform,
 } from '../../contract';
-import type { CanonicalDropShadow } from '../../contract';
 import type { CanonicalNodeBoundary, MergedScopeDefaults, PathResolution } from '../../resolve';
 import type { IRPathBase, IRPosition, IRTarget } from '../../schemas';
 import type { CanonicalTheme } from '../../shared';
@@ -77,7 +77,7 @@ export type PathTargetResolver = {
   /** 查询目标在当前作用域中的局部坐标，无法定位时返回 null */
   pointOfTarget: (target: IRTarget, scopeChain: ReadonlyArray<Transform>) => IRPosition | null;
   /** 查询目标的世界参考点；未提供或返回空值时，解析器沿用局部坐标 */
-  refPointOfTarget?: (target: IRTarget, scopeChain: ReadonlyArray<Transform>) => IRPosition | null;
+  referencePointOfTarget?: (target: IRTarget, scopeChain: ReadonlyArray<Transform>) => IRPosition | null;
   /** 查询目标坐标及所引用的节点与连接面，返回空值时改用坐标查询 */
   bindTarget?: (target: IRTarget, scopeChain: ReadonlyArray<Transform>) => TargetResolution | null;
 };
@@ -136,13 +136,13 @@ export type PathEmitOutput = {
 /** 完成声明解析和目标几何绑定的路径 */
 export type BoundPathResolution = PathResolution & {
   /** 按目标来源路径索引的绑定 */
-  targets: ReadonlyMap<string, TargetResolution>;
+  targetMap: ReadonlyMap<string, TargetResolution>;
 };
 
 /** 调用方确认有效的 Path 原子阶段产物，Core 不判断跨次有效性 */
 export type PreparedPathCompilation = {
   /** 与当前步骤及字段路径对应的目标绑定，空 Map 也是有效结果 */
-  targets?: ReadonlyMap<string, TargetResolution>;
+  targetMap?: ReadonlyMap<string, TargetResolution>;
   /** 完整 Definition 输出，undefined 为未计算，null 为合法空结果；调用方恢复配套资源 */
   emit?: PathEmitOutput | null;
   /** 当前源路径标准描边能力的局部或完整产物 */
@@ -150,7 +150,7 @@ export type PreparedPathCompilation = {
 };
 
 /** Path 宿主阶段产物，自定义路径不要求具有单一中心线 */
-export type CompiledPath = Pick<PreparedPathCompilation, 'targets'> & {
+export type CompiledPath = Pick<PreparedPathCompilation, 'targetMap'> & {
   /** 完整 Definition 输出；null 表示合法空结果 */
   emit: PathEmitOutput | null;
   /** 本次 Definition 实际使用的当前源路径标准描边产物 */

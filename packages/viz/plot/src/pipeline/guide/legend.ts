@@ -3,7 +3,7 @@ import type { BoundsRect } from '@retikz/math';
 import { createLegend } from '@retikz/standard/presentation';
 
 import type { CanonicalLegendGuideTokens } from '../../resolve/theme';
-import type { LegendChannelValue, LegendOrient, LegendPosition } from '../../schemas';
+import type { LegendChannelName, LegendOrient, LegendPosition } from '../../schemas';
 import { PlotLayerZIndex } from '../../schemas';
 import { guideTextSourceProps } from '../../shared';
 
@@ -54,7 +54,7 @@ export type LegendLoweringOptions = {
   /** 图例形态：`swatch` 表示离散、分箱、尺寸或透明度条目，`ramp` 表示连续色带 */
   form: 'swatch' | 'ramp';
   /** 绑定通道，决定条目使用的视觉量 */
-  channel: LegendChannelValue;
+  channel: LegendChannelName;
   /** 图例标题；省略时不绘制标题 */
   title?: IRNode['text'];
   /** 离散条目列表（`form === 'swatch'` 时使用） */

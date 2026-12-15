@@ -1124,7 +1124,7 @@ Internal lowering type, outside IR. Resolvers and legends share the same descrip
 
 | Member          | Type                               | Default | Description                                                                                                                      |
 | --------------- | ---------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `channel`       | `LegendChannelValue`               | —       | Non-position channel described: color, size, opacity, shape, or a custom channel                                                 |
+| `channel`       | `LegendChannelName`                | —       | Non-position channel described: color, size, opacity, shape, or a custom channel                                                 |
 | `colorScale?`   | `ChannelScaleResolution`           | —       | Resolved color-scale legend; required only by color-like mark channels                                                           |
 | `defaultColor?` | `string`                           | —       | Effective default color used by a mark without a categorical color binding                                                       |
 | `domain`        | `ReadonlyArray<IRDataScalarValue>` | —       | Domain: [min, max] for continuous data, ordered categories for categorical data, or boundaries and categories for discretization |
@@ -1144,7 +1144,7 @@ Internal lowering type, outside IR. Resolvers and legends share the same descrip
 ```ts
 export type ScaleDescriptor = {
   mapping?: ScaleResolution;
-  channel: LegendChannelValue;
+  channel: LegendChannelName;
   scaleType: string;
   domain: ReadonlyArray<IRDataScalarValue>;
   range: ReadonlyArray<JsonValue>;
@@ -1515,7 +1515,7 @@ export type ColorChannelDefinitionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"makeColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={48}>makeColorChannelDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"createColorChannelDefinition"} path={"packages/viz/plot/src/providers/channel/features/paint.ts"} startLine={48}>createColorChannelDefinition</ApiSourceLink>
 
 Constants are returned directly; fields obtain colors through the channel scale registry. Continuous and temporal fields must explicitly reference a color scale.
 
@@ -1537,7 +1537,7 @@ Constants are returned directly; fields obtain colors through the channel scale 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const makeColorChannelDefinition: (
+export declare const createColorChannelDefinition: (
   options: ColorChannelDefinitionOptions,
 ) => MarkChannelDefinition<IRPaintValue>;
 ```
@@ -1630,7 +1630,7 @@ export declare const markChannelEncoding: (mark: IRPlotMark, target: string) => 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"FieldCollector"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={203}>FieldCollector</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFieldCollector"} path={"packages/viz/plot/src/contract/channel.ts"} startLine={203}>PlotFieldCollector</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1651,9 +1651,8 @@ export declare const markChannelEncoding: (mark: IRPlotMark, target: string) => 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type FieldCollector = {
+export type PlotFieldCollector = Pick<FieldCollector, 'addFields'> & {
   addField: (field?: string) => void;
-  addFields: (...fields: Array<string | undefined>) => void;
   addChannel: (channel?: IRPlotChannel) => void;
 };
 ```

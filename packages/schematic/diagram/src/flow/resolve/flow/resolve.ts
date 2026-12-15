@@ -199,7 +199,7 @@ const assertCompleteContainment = (source: FlowCatalogSource, state: FlowResolve
   }
 };
 
-const entityDefaultsOf = (defaults: IRFlowDefaultsEntity | undefined, source: IRFlowEntity) => {
+const mergeFlowEntityDefaults = (defaults: IRFlowDefaultsEntity | undefined, source: IRFlowEntity) => {
   const sourceOverride =
     source.style === undefined && source.layout === undefined
       ? undefined
@@ -217,7 +217,7 @@ const resolveEntityRecord = (
   path: PropertyPath,
   state: FlowResolveState,
 ): CanonicalFlowEntity => {
-  const defaults = entityDefaultsOf(state.defaults.entity, source);
+  const defaults = mergeFlowEntityDefaults(state.defaults.entity, source);
   const style = defaults?.style ?? {};
   const layout = defaults?.layout ?? {};
   const graph: IRGraphEntity = {
@@ -356,7 +356,7 @@ const resolveElementRecord = (id: string, state: FlowResolveState): CanonicalFlo
   return resolveGroupRecord(state.groups.get(id)!, path, state);
 };
 
-const relationDefaultsOf = (defaults: IRFlowDefaultsRelation | undefined, source: IRFlowRelation) => {
+const mergeFlowRelationDefaults = (defaults: IRFlowDefaultsRelation | undefined, source: IRFlowRelation) => {
   const sourceOverride = {
     relation: {
       ...(source.style === undefined ? {} : { style: source.style }),
@@ -433,7 +433,7 @@ const resolveRelationRecord = (
     }
   }
 
-  const defaults = relationDefaultsOf(state.defaults.relation, authored);
+  const defaults = mergeFlowRelationDefaults(state.defaults.relation, authored);
   const graph: IRGraphRelation = {
     namespace: 'graph',
     type: GraphType.Relation,
@@ -462,7 +462,7 @@ const resolveRelationRecord = (
 
   return {
     source,
-    graph: { ...graph, direction: canonical.effectiveDirection },
+    graph: { ...graph, direction: canonical.direction },
     ...(source.routing === undefined ? {} : { routing: source.routing }),
     path,
   };

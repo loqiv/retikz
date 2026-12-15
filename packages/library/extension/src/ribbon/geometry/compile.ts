@@ -1,5 +1,4 @@
-import type { PathDefinitionConfig } from '@retikz/core';
-import type { PathCommand, PathCompileResult, PathLabel, ScenePrimitive } from '@retikz/core';
+import type { PathCommand, PathCompileResult, PathDefinitionConfig, PathLabel, ScenePrimitive } from '@retikz/core';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { RibbonCapDefinition } from '../cap-contract';
@@ -11,7 +10,7 @@ import { segmentsFromCommands, directionToSectionAxis, sampleAtDistance } from '
 import { endpointLabelInput } from './endpoint-label';
 import { boundaryOutlineCommands, outlineCommands, ribbonCrossSection, styledPrimitiveFromOutline } from './outline';
 import type { RibbonEmitOptions, RibbonLike, RibbonSegment } from './types';
-import { widthFunction, resolveSampleCount } from './width';
+import { widthFunction, calculateSampleCount } from './width';
 
 /** 已合并宿主默认配置并保留带状路径内外放置方式的标签配置 */
 type CompiledRibbonLabel = PathLabel & Pick<IRRibbonLabel, 'placement'>;
@@ -23,7 +22,7 @@ type CompiledRibbonLabel = PathLabel & Pick<IRRibbonLabel, 'placement'>;
  * @param context 提供宿主标签解析服务的编译上下文
  * @returns 解析完成后的标签配置数组
  */
-const labelsOf = (
+const resolveRibbonLabels = (
   label: IRRibbonLabel | Array<IRRibbonLabel> | undefined,
   context: RibbonEmitOptions,
 ): Array<CompiledRibbonLabel> => {
@@ -100,7 +99,7 @@ const materializedSamples = (
  * @param samples 与标签一一对应的中心线采样结果列表，默认空数组
  * @returns 包含轮廓图元、标签图元及包围点集的编译结果
  */
-const resultOf = (
+const buildRibbonCompileResult = (
   ribbon: RibbonLike,
   outline: { commands: Array<PathCommand>; points: Array<[number, number]> },
   context: RibbonEmitOptions,
@@ -141,7 +140,7 @@ export const compileRibbonPath = (
       lower: context.materializePath({ children: ribbon.lower }),
     });
 
-    return resultOf(ribbon, outline, context);
+    return buildRibbonCompileResult(ribbon, outline, context);
   }
 
   if (ribbon.children === undefined) {
@@ -159,7 +158,7 @@ export const compileRibbonPath = (
   };
   const widthResolution = resolveRibbonWidth(ribbon.width, profileRegistry, 'path.kindOptions.width');
   const widthAt = widthFunction(widthResolution, totalLength);
-  const sampleCount = resolveSampleCount(ribbon.sampling, totalLength);
+  const sampleCount = calculateSampleCount(ribbon.sampling, totalLength);
   const stops = ribbon.width.kind === 'stops' ? ribbon.width.stops : [];
   const outline = outlineCommands({
     segments,
@@ -181,20 +180,16 @@ export const compileRibbonPath = (
     round: context.round,
   });
 
-  const labels = labelsOf(ribbon.label, context);
-  const samples = materializedSamples(
-    segments,
-    totalLength,
-    labels,
-    widthAt,
-    endpointAxes,
-    ribbon.align,
-    context.round,
-  );
-  const result = resultOf(ribbon, outline, context, labels, samples);
+  const labels = ribbon.label === undefined ? [] : resolveRibbonLabels(ribbon.label, context);
+  const samples =
+    labels.length === 0
+      ? []
+      : materializedSamples(segments, totalLength, labels, widthAt, endpointAxes, ribbon.align, context.round);
+  const result = buildRibbonCompileResult(ribbon, outline, context, labels, samples);
+  if (ribbon.start.label === undefined && ribbon.end.label === undefined) return result;
   const endpointLabels = context.emitBoundaryLabels([
-    ...endpointLabelInput('start', ribbon.start, outline.start),
-    ...endpointLabelInput('end', ribbon.end, outline.end),
+    ...(ribbon.start.label === undefined ? [] : endpointLabelInput('start', ribbon.start, outline.start)),
+    ...(ribbon.end.label === undefined ? [] : endpointLabelInput('end', ribbon.end, outline.end)),
   ]);
 
   return { ...result, primitives: [...result.primitives, ...endpointLabels] };

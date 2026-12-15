@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './flex-baseline.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineFlexPreview(previewControlContract, values => (
-  <Layout>
+  <Layout viewBox={{ x: -16, y: -16, width: 342, height: 182 }}>
     <FlexLayout
       guides={layoutGuides}
       size={{ x: { kind: 'fixed', value: 310 }, y: { kind: 'fixed', value: 150 } }}

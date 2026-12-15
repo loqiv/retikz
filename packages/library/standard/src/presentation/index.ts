@@ -1,9 +1,7 @@
+export { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE, StandardType } from '../_shared';
+export type { RetikzStandardErrorOptions } from '../_shared';
 export * from './axes';
 export * from './frame';
 export * from './grid';
 export * from './legend';
 export * from './surface';
-export * from '../_shared/constants';
-export * from '../_shared/errors';
-export type { CanonicalSurface } from './surface/resolve';
-export { resolveSurface } from './surface/resolve';

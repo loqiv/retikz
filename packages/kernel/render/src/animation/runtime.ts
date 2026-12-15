@@ -257,14 +257,14 @@ export const subscribeReducedMotion = (notify: () => void): (() => void) => {
  * 把作者动画开关与系统减少动态效果偏好解析为最终播放状态
  * @description 未显式配置时跟随系统偏好；显式 `true` / `false` 始终覆盖系统偏好
  */
-export const resolveAnimationEnabled = (explicit: boolean | undefined, reducedMotion: boolean): boolean =>
+export const shouldEnableAnimation = (explicit: boolean | undefined, reducedMotion: boolean): boolean =>
   explicit ?? !reducedMotion;
 
 /** 判断场景及箭头、Pattern 内容是否包含动画 */
-export const sceneHasAnimations = (scene: Scene): boolean => collectTracks(scene).length > 0;
+export const hasSceneAnimations = (scene: Scene): boolean => collectTracks(scene).length > 0;
 
 /** 检查完整内容闭包中的自动播放轨道 */
-export const sceneHasAutoplayTrigger = (scene: Scene): boolean => collectTracks(scene).some(isAutoplayTrigger);
+export const hasSceneAutoplayTrigger = (scene: Scene): boolean => collectTracks(scene).some(isAutoplayTrigger);
 
 /**
  * 计算场景全部动画的总时长（毫秒）

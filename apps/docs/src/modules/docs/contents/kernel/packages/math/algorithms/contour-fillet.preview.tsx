@@ -38,7 +38,14 @@ const ContourShapes = {
   arcCap: [
     { kind: 'line', from: [-92, 54], to: [-92, -54] },
     { kind: 'line', from: [-92, -54], to: ARC_START },
-    { kind: 'arc', center: ARC_CENTER, radius: ARC_RADIUS, startAngle: -44, endAngle: 44, counterClockwise: false },
+    {
+      kind: 'arc',
+      center: ARC_CENTER,
+      radius: ARC_RADIUS,
+      startAngleDeg: -44,
+      endAngleDeg: 44,
+      counterClockwise: false,
+    },
     { kind: 'line', from: ARC_END, to: [-92, 54] },
   ],
 } satisfies Record<ContourFilletPreviewValues['shape'], Array<ContourSegment>>;
@@ -48,7 +55,7 @@ const renderContourSteps = (commands: Array<ContourCommand>) =>
     if (command.kind === 'move') return <Step key={index} kind="move" to={command.to} />;
     if (command.kind === 'line') return <Step key={index} kind="line" to={command.to} />;
     if (command.kind === 'close') return <Step key={index} kind="cycle" />;
-    const aligned = alignAngleSweep(command.startAngle, command.endAngle, command.counterClockwise ?? false);
+    const aligned = alignAngleSweep(command.startAngleDeg, command.endAngleDeg, command.counterClockwise ?? false);
     return (
       <Step
         key={index}

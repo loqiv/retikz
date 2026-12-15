@@ -17,7 +17,7 @@ description: 在无框架环境中使用 compileToScene、SceneRuntime、LayerSt
 
 ## 一次性编译与 SSR 导出
 
-只需要把单个 `InputScene` 或 Core `IRScene` 编译为 `Scene`（渲染器无关的场景树）时，直接调用 `compileToScene()`，无需手动释放会话；编译与协调器配置分别放在 `options.compile` 与 `options.reconciler`（协调器默认全量编译模式 `{ mode: 'full' }`，产物默认不收集，需要读取 `artifacts` 时显式传 `captureArtifacts: true`）：
+只需要把单个 `InputScene` 或 Core `IRScene` 编译为 `Scene`（渲染器无关的场景树）时，直接调用 `compileToScene()`，无需手动释放会话；编译与协调器配置分别放在 `options.compile` 与 `options.reconciler`（协调器默认全量编译模式 `{ mode: 'full' }`，产物默认不收集，需要读取 `artifacts` 时显式传 `shouldCaptureArtifacts: true`）：
 
 ```ts
 import { compileToScene, node, path, renderToSvg, scene } from '@retikz/vanilla';
@@ -30,10 +30,10 @@ const input = scene([
 
 const { scene: compiled, artifacts } = compileToScene(input, {
   compile: { padding: 12 },
-  reconciler: { captureArtifacts: true },
+  reconciler: { shouldCaptureArtifacts: true },
 });
 
-console.log(artifacts); // 开启 captureArtifacts 后返回的只读复合产物列表（无产物时为 []）
+console.log(artifacts); // 开启 shouldCaptureArtifacts 后返回的只读复合产物列表（无产物时为 []）
 
 const svg = renderToSvg(compiled, {
   output: { idPrefix: 'doc-fig-1', width: 420 },

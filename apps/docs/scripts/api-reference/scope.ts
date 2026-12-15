@@ -105,7 +105,7 @@ export const scopeApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> 
     translate: translateScopeApiReference,
     schemaLocalizations: {
       ...scopeSchemaLocalizations,
-      ScopePropsSchema: {
+      ScopePropertiesSchema: {
         descriptions: Object.fromEntries(
           Object.entries(scopeSchemaLocalizations.ScopeSchema.descriptions).filter(
             ([key]) => key !== 'type' && key !== 'children',
@@ -124,7 +124,7 @@ export const scopeApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> 
         title: { zh: '`@retikz/core`', en: '`@retikz/core`' },
         symbols: [
           'IRScope',
-          'IRScopeProps',
+          'IRScopeProperties',
           'IRScopePosition',
           'IRScopeAnchorPosition',
           'IRScopePositionTarget',
@@ -135,7 +135,7 @@ export const scopeApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> 
     translate: translateScopeApiReference,
     schemaLocalizations: {
       ...scopeSchemaLocalizations,
-      ScopePropsSchema: {
+      ScopePropertiesSchema: {
         descriptions: Object.fromEntries(
           Object.entries(scopeSchemaLocalizations.ScopeSchema.descriptions).filter(
             ([key]) => key !== 'type' && key !== 'children',

@@ -11,10 +11,10 @@ import type {
   InputFlowLayoutRelation,
 } from '../../../contract';
 import type { FlowDirection } from '../../../shared';
-import { findCommonFlowScope } from '../../../shared/geometry';
+import { findCommonFlowScope } from '../../../shared';
 import { routeFlowRelations } from '../routing';
 import type { LayeredRankEdge } from './topology';
-import { resolveLayeredRanks } from './topology';
+import { calculateLayeredRanks } from './topology';
 
 type LayeredInputIndex = Readonly<{
   scopes: ReadonlyMap<string, ReadonlyArray<string>>;
@@ -357,7 +357,7 @@ const layoutScope = (
   const sized = inputs.map(input =>
     projectSizedElementToCanonicalAxes(sizeElement(input, relations, index, placeLayout), layout.direction),
   );
-  const ranks = resolveLayeredRanks(
+  const ranks = calculateLayeredRanks(
     sized.map(element => ({
       id: element.input.id,
       ...(element.input.rank === undefined ? {} : { rank: element.input.rank }),

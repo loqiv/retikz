@@ -34,7 +34,7 @@ export const NumericIntervalPreview: FC<NumericIntervalPreviewProps> = props => 
       context={values.mode === 'fields' ? i18n.fieldsMode : i18n.baselineMode}
       emptyLabel={i18n.empty}
       source={{
-        dataRef: 'numeric-interval-source',
+        dataReference: 'numeric-interval-source',
         rows,
         columns: columnsOf(sourceFields),
         caption: i18n.source,
@@ -44,7 +44,7 @@ export const NumericIntervalPreview: FC<NumericIntervalPreviewProps> = props => 
         },
       }}
       result={{
-        dataRef: 'numeric-interval-result',
+        dataReference: 'numeric-interval-result',
         rows: result,
         columns: columnsOf(resultFields),
         caption: i18n.result,

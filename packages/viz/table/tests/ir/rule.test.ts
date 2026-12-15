@@ -16,7 +16,7 @@ describe('Table Cell 规则 schema', () => {
     const rule = TableCellRuleSchema.parse({
       selector,
       formatter: { name: 'number', options: { specifier: '.1f' } },
-      appearance: { background: { fill: '#ffffff' } },
+      style: { background: { fill: '#ffffff' } },
     });
     const spec = TableSchema.parse({
       namespace: 'table',
@@ -74,8 +74,8 @@ describe('Table Cell 规则 schema', () => {
 
   it.each([
     { selector: { cellIds: ['a'] } },
-    { selector: { cellIds: ['a'] }, unknown: true, appearance: {} },
-    { selector: { cellIds: ['a'] }, appearance: {}, callback: () => true },
+    { selector: { cellIds: ['a'] }, unknown: true, style: {} },
+    { selector: { cellIds: ['a'] }, style: {}, callback: () => true },
   ])('拒绝空或开放的规则补丁：%j', rule => {
     expect(() => TableCellRuleSchema.parse(rule)).toThrow();
   });

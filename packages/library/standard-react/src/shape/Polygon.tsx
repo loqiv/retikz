@@ -1,4 +1,4 @@
-import type { HydrationEventProps } from '@retikz/react';
+import type { HydrationEventProps, WithReactItemKey } from '@retikz/react';
 import type { InputPolygon } from '@retikz/standard-vanilla/shape';
 import { polygonInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
@@ -11,7 +11,7 @@ import { shapeEmbedProps } from './shared';
  * 正多边形组件 `Polygon` 的属性配置
  * @description 合并 `@retikz/standard-vanilla/shape` 的 `InputPolygon` 几何样式输入与 `@retikz/react` 的宿主交互事件，并允许指定路径 `id`；尺寸通过外接圆半径 `radius` 或边长 `sideLength` 两种互斥方式指定
  */
-export type PolygonProps = InputPolygon &
+export type PolygonProps = WithReactItemKey<InputPolygon> &
   HydrationEventProps & {
     /** 显式指定的图形路径标识，用于锚点引用、连线定位或事件关联 */
     id?: string;

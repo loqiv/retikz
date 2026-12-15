@@ -61,7 +61,7 @@ export const PathMarkPlacementSchema = MarkStyleSchema.extend({
   positionGeometry: PathPositionGeometrySchema.optional().describe(
     'Geometry before or after corner rounding. Defaults to original for step and rounded for length.',
   ),
-  pos: NormalizedFractionSchema.describe(
+  position: NormalizedFractionSchema.describe(
     'Position before arrow shortening and label interruptions, using positionMode and positionGeometry.',
   ),
   rotate: union([literal('auto'), number()])
@@ -71,5 +71,6 @@ export const PathMarkPlacementSchema = MarkStyleSchema.extend({
 
 /** 标记的形状、尺寸与视觉样式配置 */
 export type IRMarkStyle = ZodInfer<typeof MarkStyleSchema>;
+
 /** 沿路径放置的标记，包含比例位置、朝向与视觉样式 */
 export type IRPathMark = ZodInfer<typeof PathMarkPlacementSchema>;

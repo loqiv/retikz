@@ -88,8 +88,8 @@ export type IRPolygon = (Pick<Extract<PolygonSource, { radius: number }>, 'radiu
       translate: (text: string) => text,
       schemaLocalizations: {
         GridSchema: GridSchemaZhLocalization,
-        GridLineInputSchema: GridLineSchemaZhLocalization,
-        ScopePropsSchema: {
+        GridLineDirectionSchema: GridLineSchemaZhLocalization,
+        ScopePropertiesSchema: {
           descriptions: Object.fromEntries(
             Object.entries(scopeSchemaLocalizations.ScopeSchema.descriptions).filter(
               ([key]) => key !== 'type' && key !== 'children',

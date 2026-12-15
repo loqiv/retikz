@@ -72,9 +72,9 @@ Predicate 是闭合正确性合同，不建立 runtime predicate registry。
 ```ts
 type IRTableCellRule = {
   selector: IRTableCellSelector;
-  formatter?: IRTableFormatterRef;
-  presentation?: IRTablePresentationRef;
-  appearance?: IRTableCellAppearance;
+  formatter?: IRTableFormatterReference;
+  presentation?: IRTablePresentationReference;
+  appearance?: IRTableCellStyle;
 };
 
 type IRTable = {

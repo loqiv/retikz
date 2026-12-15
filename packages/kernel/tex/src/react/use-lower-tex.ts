@@ -40,11 +40,11 @@ type TexLoweringStateEntry = {
   state: MathJaxLowerTexState;
 };
 
-const engineEntries = new Map<string, EngineEntry>();
+const engineEntryMap = new Map<string, EngineEntry>();
 
 /** 获取或创建按有效 extension 集合分桶的共享 MathJax 引擎条目 */
 const getOrCreateEngineEntry = (extensions: Array<MathJaxExtension>, engineKey: string): EngineEntry => {
-  const cachedEntry = engineEntries.get(engineKey);
+  const cachedEntry = engineEntryMap.get(engineKey);
   if (cachedEntry) return cachedEntry;
 
   const engineEntry: EngineEntry = {
@@ -54,10 +54,10 @@ const getOrCreateEngineEntry = (extensions: Array<MathJaxExtension>, engineKey: 
     diagnosticReported: false,
   };
   engineEntry.promise = engineEntry.promise.catch(error => {
-    if (engineEntries.get(engineKey) === engineEntry) engineEntries.delete(engineKey);
+    if (engineEntryMap.get(engineKey) === engineEntry) engineEntryMap.delete(engineKey);
     throw error;
   });
-  engineEntries.set(engineKey, engineEntry);
+  engineEntryMap.set(engineKey, engineEntry);
 
   return engineEntry;
 };
@@ -101,7 +101,11 @@ export const useLowerTex = (options?: MathJaxLowerTexOptions): MathJaxLowerTexSt
 
   useEffect(() => {
     let isEffectActive = true;
-    setStateEntry({ key: engineKey, state: { status: 'loading' } });
+    setStateEntry(previous =>
+      previous.key === engineKey && previous.state.status === 'loading'
+        ? previous
+        : { key: engineKey, state: { status: 'loading' } },
+    );
 
     const engineEntry = getOrCreateEngineEntry(extensions, engineKey);
     void engineEntry.promise

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TableDefaultsSchema, TableSchema, TableVisualDefaultsSchema } from '../../src';
 
 const validDefaults = {
-  defaultAppearance: {
+  defaultCellStyle: {
     body: {
       background: { fill: 0.2, fillOpacity: 0.5 },
       content: { defaults: { style: { color: '#334155' } } },
@@ -32,7 +32,7 @@ describe('Table Source 默认 schema', () => {
     expect(() => TableDefaultsSchema.parse({ unknown: true })).toThrow(/unknown/i);
     expect(() => TableDefaultsSchema.parse({ defaultVisual: { categorical: [] } })).toThrow(/categorical/i);
     expect(() => TableDefaultsSchema.parse({ defaultVisual: { sequential: ['#fff'] } })).toThrow(/sequential/i);
-    expect(() => TableDefaultsSchema.parse({ defaultAppearance: { body: { content: { children: [] } } } })).toThrow(
+    expect(() => TableDefaultsSchema.parse({ defaultCellStyle: { body: { content: { children: [] } } } })).toThrow(
       /children|unrecognized/i,
     );
     expect(() => TableDefaultsSchema.parse({ layout: { borders: { outer: { kind: 'line' } } } })).toThrow(
@@ -47,7 +47,7 @@ describe('Table Source 默认 schema', () => {
 
     const styled = TableSchema.parse({
       ...base,
-      defaultAppearance: validDefaults.defaultAppearance,
+      defaultCellStyle: validDefaults.defaultCellStyle,
       layout: validDefaults.layout,
       defaultVisual: validDefaults.defaultVisual,
       defaultTable: { defaultVisual: validDefaults.defaultVisual },

@@ -70,7 +70,7 @@ describe('扩展可选路径标记定义', () => {
     const compiled = compileTestResult(
       markScene(
         extensionMarkDefinitions.map((definition, index) => ({
-          pos: (index + 1) / (extensionMarkDefinitions.length + 1),
+          position: (index + 1) / (extensionMarkDefinitions.length + 1),
           shape: definition.name,
         })),
       ),
@@ -89,7 +89,9 @@ describe('扩展可选路径标记定义', () => {
   });
 
   it('未显式注入 mark 定义时编译失败，通过 provider graph 装配可解析', () => {
-    expect(() => compileTestResult(markScene([{ pos: 0.5, shape: 'oplus' }]))).toThrow(/Unknown provider 'oplus'/i);
+    expect(() => compileTestResult(markScene([{ position: 0.5, shape: 'oplus' }]))).toThrow(
+      /Unknown provider 'oplus'/i,
+    );
 
     const resolved = resolveCoreProviderDependencies({
       contributions: [
@@ -169,8 +171,8 @@ describe('扩展可选路径标记定义', () => {
   it('halfCircle 与 bullseye 经 Core 仅传 color 编译时外环描边可见（不退化为 none）', () => {
     const compiled = compileTestResult(
       markScene([
-        { pos: 0.3, shape: 'halfCircle', color: '#0891b2' },
-        { pos: 0.7, shape: 'bullseye', color: '#dc2626' },
+        { position: 0.3, shape: 'halfCircle', color: '#0891b2' },
+        { position: 0.7, shape: 'bullseye', color: '#dc2626' },
       ]),
       { marks: [halfCircleMarkDefinition, bullseyeMarkDefinition] },
     );

@@ -2,12 +2,13 @@ import type { IRDataTransform } from '@retikz/data';
 import { BuiltinDataTransform } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotMark } from '@retikz/plot';
-import { BuiltinPlotMark } from '@retikz/plot';
+import { PlotMark } from '@retikz/plot';
 
 import type { ChartMarkDefinition, ChartMarkResolveContext } from '../../_chart/contract';
 import { defineChartMark } from '../../_chart/contract';
 import { chartRecipeId } from '../../_chart/resolve';
-import { markOpacityOf, mergeMarkProperties, requiredFieldOf, resolvePointMark } from '../_shared';
+import { markOpacityOf, mergeMarkProperties, requireChartField, resolvePointMark } from '../_shared';
+import { PointChartType } from '../constants';
 import type { IRRegressionChartProperties, IRRegressionMark } from './schema';
 import { RegressionChartMarkSchema, RegressionTrendCurveSchema } from './schema';
 
@@ -15,9 +16,9 @@ const DEFAULT_SHOW_POINTS = RegressionChartMarkSchema.shape.showPoints.unwrap().
 
 const DEFAULT_TREND_CURVE = RegressionTrendCurveSchema.parse(undefined);
 
-const trendXField = chartRecipeId('regression', 'trend.x');
+const trendXField = chartRecipeId(PointChartType.Regression, 'trend.x');
 
-const trendYField = chartRecipeId('regression', 'trend.y');
+const trendYField = chartRecipeId(PointChartType.Regression, 'trend.y');
 
 type RegressionSeriesMapping = Readonly<{
   field: string;
@@ -28,7 +29,7 @@ const seriesMappingOf = (encodings: JsonObject): RegressionSeriesMapping | undef
   if (!Object.hasOwn(encodings, 'series')) return undefined;
 
   const value = encodings.series;
-  const fallbackScale = chartRecipeId('regression', 'scale.series');
+  const fallbackScale = chartRecipeId(PointChartType.Regression, 'scale.series');
   if (typeof value === 'string') return { field: value, scale: fallbackScale };
 
   const mapping = value as JsonObject;
@@ -82,8 +83,8 @@ export const resolveRegressionMarkGroup = (
   properties: IRRegressionChartProperties,
   showPoints: boolean | undefined,
 ): readonly [IRPlotMark, ...Array<IRPlotMark>] => {
-  const x = requiredFieldOf(encodings, 'x', ['recipe', 'encodings', 'x']);
-  const y = requiredFieldOf(encodings, 'y', ['recipe', 'encodings', 'y']);
+  const x = requireChartField(encodings, 'x', ['recipe', 'encodings', 'x']);
+  const y = requireChartField(encodings, 'y', ['recipe', 'encodings', 'y']);
   const series = seriesMappingOf(encodings);
   const pointProperties: JsonObject = {
     ...(properties.autoPadding === undefined ? {} : { autoPadding: properties.autoPadding }),
@@ -114,7 +115,7 @@ export const resolveRegressionMarkGroup = (
     };
     const trend = settings.trend ?? {};
     const path: IRPlotMark = {
-      type: BuiltinPlotMark.Path,
+      type: PlotMark.Path,
       transforms: [{ operation: smooth }],
       encodings: {
         position: { x: { field: trendXField }, y: { field: trendYField } },
@@ -155,7 +156,7 @@ export const resolveRegressionMarkGroup = (
 
 /** 回归标记的作者定义 */
 export const regressionMarkDefinition: ChartMarkDefinition = defineChartMark({
-  kind: 'regression',
+  kind: PointChartType.Regression,
   schema: RegressionChartMarkSchema,
   resolve: context => {
     const source = context.source as IRRegressionMark;

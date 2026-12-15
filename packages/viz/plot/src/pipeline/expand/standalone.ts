@@ -6,7 +6,7 @@ import type { CompileOptions } from '@retikz/reconciler';
 
 import type { PreparedPlotData } from '../../contract';
 import type { IRPlot } from '../../schemas';
-import { PLOT_NAMESPACE, PlotSchema } from '../../schemas';
+import { PLOT_NAMESPACE, PlotSchema, PlotType } from '../../schemas';
 import { createPlotTextMeasurer } from '../../shared';
 import type { PlotDataArtifactLowerResult } from './lower';
 import { lowerPlotWithDataArtifact } from './lower';
@@ -39,7 +39,7 @@ export const lowerStandalonePlot = (
   let lowered!: PlotDataArtifactLowerResult;
   const definition = defineComposite({
     namespace: PLOT_NAMESPACE,
-    type: 'plot',
+    type: PlotType.Plot,
     schema: PlotSchema,
     compile: (node: IRPlot, context) => {
       lowered = lowerPlotWithDataArtifact(

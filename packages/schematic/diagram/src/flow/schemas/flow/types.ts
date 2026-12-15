@@ -1,6 +1,5 @@
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
-import type { FlowEndpointSchema, FlowEndpointTargetSchema } from './schema';
 import type {
   FlowDefaultsEntitySchema,
   FlowDefaultsGroupCaptionSchema,
@@ -10,6 +9,8 @@ import type {
   FlowDefaultsRelationSchema,
   FlowDefaultsSchema,
   FlowDiagramSchema,
+  FlowEndpointSchema,
+  FlowEndpointTargetSchema,
   FlowEntityLayoutSchema,
   FlowEntitySchema,
   FlowEntityStyleSchema,

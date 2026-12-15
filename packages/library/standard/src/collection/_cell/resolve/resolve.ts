@@ -1,5 +1,6 @@
 import { resolveBoxSpacing, resolveGraphicOpacity } from '@retikz/core';
 
+import { STANDARD_NAMESPACE, StandardType } from '../../../_shared';
 import { mergeCollectionStyle } from '../../style';
 import {
   CellDefaultsSchema,
@@ -37,14 +38,14 @@ export const resolveCell = (source: string | CellResolveSource, context: CellRes
     content !== undefined &&
     typeof content !== 'string' &&
     'namespace' in content &&
-    content.namespace === 'standard' &&
-    (content.type === 'array' ||
-      content.type === 'map' ||
-      content.type === 'matrix' ||
-      content.type === 'chain' ||
-      content.type === 'stack' ||
-      content.type === 'queue' ||
-      content.type === 'tree');
+    content.namespace === STANDARD_NAMESPACE &&
+    (content.type === StandardType.Array ||
+      content.type === StandardType.Map ||
+      content.type === StandardType.Matrix ||
+      content.type === StandardType.Chain ||
+      content.type === StandardType.Stack ||
+      content.type === StandardType.Queue ||
+      content.type === StandardType.Tree);
   const defaultVisual = nestedCollection ? DEFAULT_NESTED_STYLE : DEFAULT_STYLE;
   const layoutDefaults = nestedCollection ? DEFAULT_NESTED_LAYOUT : DEFAULT_LAYOUT;
   const style = mergeCollectionStyle(overallStyle, roleStyle, cell.style);

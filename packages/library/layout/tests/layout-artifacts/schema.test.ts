@@ -64,13 +64,10 @@ describe('布局产物 schema', () => {
     const value = {
       kind: 'flex',
       container,
-      items: [
-        { ...item('a', 0), line: 0 },
-        { ...item('b', 1), line: 1 },
-      ],
+      items: [item('a', 0), item('b', 1)],
       lines: [
-        { index: 0, itemKeys: ['a'], mainAxis: 'x', mainStart: 5, mainSize: 90, crossStart: 5, crossSize: 20 },
-        { index: 1, itemKeys: ['b'], mainAxis: 'x', mainStart: 5, mainSize: 90, crossStart: 25, crossSize: 30 },
+        { bounds: rect(5, 5, 90, 20), itemKeys: ['a'] },
+        { bounds: rect(5, 25, 90, 30), itemKeys: ['b'] },
       ],
       spacing: [{ kind: 'gap', axis: 'x', bounds: rect(48, 5, 4, 20) }],
     } satisfies FlexLayoutArtifact;
@@ -137,13 +134,10 @@ describe('布局产物 schema', () => {
         {
           key: 'row-0',
           sourceIndex: 0,
-          lineIndex: 0,
           marginBounds: rect(5, 5, 90, 20),
           itemBounds: rect(5, 5, 90, 20),
           slots: [
             {
-              slotIndex: 0,
-              trackIndex: 0,
               slotBounds: rect(5, 5, 30, 20),
               allocationBounds: rect(5, 5, 30, 20),
               visualBounds: rect(5, 5, 30, 20),
@@ -155,9 +149,8 @@ describe('布局产物 schema', () => {
       ],
       lines: [
         {
-          index: 0,
           bounds: rect(5, 5, 90, 20),
-          itemIndexes: [0],
+          itemKeys: ['row-0'],
           tracks: [
             { start: 5, size: 30 },
             { start: 45, size: 50 },

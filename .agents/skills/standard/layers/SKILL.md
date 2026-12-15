@@ -8,6 +8,7 @@
 - schema 声明默认值；resolve 处理继承优先级、上下文 lookup 与默认应用时机；pipeline/compile 管理上下文及调度。
 - 同一领域的 context、prepared 和阶段产物优先维护一份主类型；内部输入与返回值按需通过 `Pick` / `Omit` 及必填性工具派生。字段已有具名类型时按[类型引用规范](../naming/types.md#类型引用与参数形态)直接引用（如 `CompileOptions`，而非 `LayoutProps['compile']`），不因运行细节重复定义同构类型或为传参构造字段副本。保留字段的必填、可选与只读语义；具有独立语义的能力契约或不同生命周期的数据不强行合并。
 - 依赖沿 shared → schemas → contract → providers → resolve → pipeline/compile，不反向导入。
+- 承接上层上下文、配置或属性并向下层转发时，默认完整保留并透传上游契约，不靠手工白名单重拼导致静默丢字段；仅显式覆写或重置当前边界语义确实改变的实例级 / 调用级字段（如 `evaluation`、`proposal`、`selectSourceChild`、`runtimeInput`、`canPatch`、`captureArtifacts` 等）。上游共享契约新增字段时，同步排查所有截断重拼或手工合成上下文的转发点，并在默认选项下验证回归。
 - 命名读 [命名规范](../naming/SKILL.md)；公共 JSDoc 读 [JSDoc](../../docs/standard/jsdoc.md)。
 
 ## 按改动加载

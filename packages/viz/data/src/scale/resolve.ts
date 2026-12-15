@@ -37,7 +37,14 @@ const protectScaleResolution = (resolution: ScaleResolution, type: string): Scal
   const { ticks, invert, rebuild } = resolution;
 
   return {
-    map: value => invoke(() => resolution.map(value)),
+    map: value => {
+      try {
+        return resolution.map(value);
+      } catch (cause) {
+        if (cause instanceof RetikzDataError) throw cause;
+        throw new RetikzDataError(`scale evaluation failed: ${type}`, { cause });
+      }
+    },
     get domain() {
       return invoke(() => resolution.domain);
     },

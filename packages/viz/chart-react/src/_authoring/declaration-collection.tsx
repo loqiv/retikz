@@ -31,6 +31,8 @@ type ChartDeclarationCollectionOptions<TEncodings, TProperties, TMarkProps, TMar
   createMark: (props: TMarkProps) => TMark;
 }>;
 
+const EMPTY_TYPED_DECLARATIONS = Object.freeze({ presentation: Object.freeze({}) });
+
 /**
  * 收集具体图表组件下的公共子声明、展示文本标记与图表专属的 encodings / properties / mark 子声明
  * @template TEncodings 当前图表的精确字段映射结构类型
@@ -46,6 +48,10 @@ export const collectTypedChartDeclarations = <TEncodings, TProperties, TMarkProp
   children: ReactNode,
   options: ChartDeclarationCollectionOptions<TEncodings, TProperties, TMarkProps, TMark>,
 ): CollectedTypedChartDeclarations<TEncodings, TProperties, TMark> => {
+  if (children === null || children === undefined || typeof children === 'boolean') {
+    return EMPTY_TYPED_DECLARATIONS;
+  }
+
   const presentationSplit = splitPresentationMarkers(children);
   let encodings: CollectedChartDeclaration<TEncodings> | undefined;
   let properties: CollectedChartDeclaration<TProperties> | undefined;

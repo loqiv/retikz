@@ -1,4 +1,4 @@
-import { prefersReducedMotion, resolveAnimationEnabled, subscribeReducedMotion } from '@retikz/render/animation';
+import { prefersReducedMotion, shouldEnableAnimation, subscribeReducedMotion } from '@retikz/render/animation';
 import type { Context, FC, ReactNode } from 'react';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 
@@ -16,11 +16,19 @@ export const useAnimationMode = (): AnimationMode | undefined => useContext(Anim
 /** SSR 没有用户媒体偏好，固定返回 false，保证服务端输出与 hydration 首帧一致 */
 const getServerSnapshot = (): boolean => false;
 
-/** 解析容器的默认动画开关；未注入模式时跟随系统偏好 */
-export const useDefaultAnimationEnabled = (): boolean => {
+const noopSubscribe = (): (() => void) => () => {};
+
+/** 解析容器的默认动画开关；显式指定或非 system 模式时不订阅系统媒体偏好 */
+export const useDefaultAnimationEnabled = (explicit?: boolean): boolean => {
   const mode = useAnimationMode() ?? 'system';
-  const reducedMotion = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, getServerSnapshot);
-  return resolveAnimationEnabled(mode === 'system' ? undefined : mode === 'enabled', reducedMotion);
+  const needsSystemPreference = explicit === undefined && mode === 'system';
+  const reducedMotion = useSyncExternalStore(
+    needsSystemPreference ? subscribeReducedMotion : noopSubscribe,
+    needsSystemPreference ? prefersReducedMotion : getServerSnapshot,
+    getServerSnapshot,
+  );
+  if (explicit !== undefined) return explicit;
+  return shouldEnableAnimation(mode === 'system' ? undefined : mode === 'enabled', reducedMotion);
 };
 
 /** 动画模式 Provider 属性 */

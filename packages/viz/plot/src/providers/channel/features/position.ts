@@ -1,7 +1,7 @@
 import type { AnyChannelDefinition, PositionChannelDefinition, PositionScalePolicy } from '../../../contract';
 import { ChannelDefinitionKind, positionField } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotPositionInput } from '../../../schemas';
+import type { IRPlotPositionBinding } from '../../../schemas';
 
 /** 内置位置通道对数学映射的消费策略 */
 export const POSITION_SCALE_POLICIES: Readonly<Partial<Record<string, PositionScalePolicy>>> = {
@@ -22,8 +22,8 @@ type BuiltinPositionChannelDefinition = PositionChannelDefinition & {
   pickWithOptions: () => PositionChannelDefinition['pick'];
 };
 
-const markEncoding = (mark: unknown): Record<string, IRPlotPositionInput | undefined> | undefined =>
-  (mark as { encodings?: { position?: Record<string, IRPlotPositionInput | undefined> } }).encodings?.position;
+const markEncoding = (mark: unknown): Record<string, IRPlotPositionBinding | undefined> | undefined =>
+  (mark as { encodings?: { position?: Record<string, IRPlotPositionBinding | undefined> } }).encodings?.position;
 
 const positionChannelDefinitionOf = (role: string): BuiltinPositionChannelDefinition => ({
   channel: role,

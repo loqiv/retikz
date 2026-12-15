@@ -2,7 +2,7 @@ import type { Position } from '@retikz/math';
 
 import type { TextContentLine } from '../../contract';
 import { resolveTextMetrics } from '../../resolve';
-import { ASCENT_FACTOR, DESCENT_FACTOR } from './metrics';
+import { ASCENT_FACTOR, DESCENT_FACTOR, getOrCreateGraphemeSegmenter, getOrCreateWordSegmenter } from './metrics';
 import { applyTextOverflow } from './overflow';
 import { lowerTexSegment } from './tex';
 import type {
@@ -91,8 +91,6 @@ export const layoutTextBlock = (
   const lines: Array<CompiledTextBlockLine> = [];
   let width = 0;
   let height = 0;
-  let words: Intl.Segmenter | undefined;
-  let graphemes: Intl.Segmenter | undefined;
 
   for (const [sourceLineIndex, source] of sourceLines.entries()) {
     let pieces: Array<InlinePiece> = [];
@@ -225,14 +223,12 @@ export const layoutTextBlock = (
         appendRange(start, start + 1);
         continue;
       }
-      if (words === undefined) words = new Intl.Segmenter(undefined, { granularity: 'word' });
-      const tokens = words.segment(text);
+      const tokens = getOrCreateWordSegmenter().segment(text);
       for (const token of tokens) {
         const offset = start + token.index;
         const lineLayout = measureRange(offset, offset + token.segment.length);
         if (lineLayout.width > maxTextWidth) {
-          if (graphemes === undefined) graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-          for (const grapheme of graphemes.segment(token.segment)) {
+          for (const grapheme of getOrCreateGraphemeSegmenter().segment(token.segment)) {
             appendRange(offset + grapheme.index, offset + grapheme.index + grapheme.segment.length);
           }
         } else appendRange(offset, offset + token.segment.length, lineLayout);

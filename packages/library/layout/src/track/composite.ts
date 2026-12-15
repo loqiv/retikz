@@ -1,7 +1,7 @@
 import type { CompositeArtifactOf, CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
-import { LAYOUT_NAMESPACE, createLayoutCompositeProvider } from '../_layout';
+import { LAYOUT_NAMESPACE, LayoutType, createLayoutCompositeProvider } from '../_layout';
 import { compileTrackLayout } from './pipeline';
 import type { IRTrackLayout, TrackLayoutArtifact } from './schema';
 import { TrackLayoutArtifactSchema, TrackLayoutSchema } from './schema';
@@ -13,11 +13,11 @@ export type InputTrackLayoutConfig = Omit<IRTrackLayout, 'namespace' | 'type'>;
 export const trackLayoutDefinition: CompositeDefinition<
   IRTrackLayout,
   typeof LAYOUT_NAMESPACE,
-  'trackLayout',
+  typeof LayoutType.Track,
   TrackLayoutArtifact
 > = defineComposite({
   namespace: LAYOUT_NAMESPACE,
-  type: 'trackLayout',
+  type: LayoutType.Track,
   schema: TrackLayoutSchema,
   compile: compileTrackLayout,
   artifactSchema: TrackLayoutArtifactSchema,
@@ -29,11 +29,11 @@ export type TrackLayoutCompileArtifact = CompositeArtifactOf<typeof trackLayoutD
 /**
  * 创建轨道流布局的持久化源 IR 对象，保留调用方省略的可选字段与简写形式
  * @param input 轨道流容器及多槽条目配置
- * @returns 包含布局命名空间与 `trackLayout` 类型标识的 `IRTrackLayout` 对象
+ * @returns 包含布局命名空间与 `track` 类型标识的 `IRTrackLayout` 对象
  */
 export const createTrackLayout = (input: InputTrackLayoutConfig): IRTrackLayout => ({
   namespace: LAYOUT_NAMESPACE,
-  type: 'trackLayout',
+  type: LayoutType.Track,
   ...input,
 });
 

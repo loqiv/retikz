@@ -19,6 +19,21 @@ export const allocateFlowGroupHeights = (
   input: InputFlowLayoutComputation,
   context: CompositeCompileContext,
 ): InputFlowLayoutComputation => {
+  const hasHeightConstraint = (elements: ReadonlyArray<CanonicalFlowElement>): boolean => {
+    for (const element of elements) {
+      if (
+        element.type === 'layout' &&
+        element.source.kind === 'linear' &&
+        element.source.containerHeight !== undefined
+      ) {
+        return true;
+      }
+      if (element.type !== 'entity' && hasHeightConstraint(element.elements)) return true;
+    }
+    return false;
+  };
+  if (!hasHeightConstraint(diagram.elements)) return input;
+
   const placement = createFlowLayoutExecutionContext(context, input);
   // 沿单子项线性容器向下传递目标高度，仅在多子项纵向线性容器处扩展间距
   const distributeHeight = (element: InputFlowLayoutElement, height: number): InputFlowLayoutElement => {

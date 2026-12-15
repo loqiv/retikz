@@ -1,12 +1,12 @@
 import { pathClipProvider } from '@retikz/extension';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import type { IRChain, IRChainConnection, IRChainParallel, IRChainItem } from '@retikz/standard/collection';
 import { chainProvider, createChain } from '@retikz/standard/collection';
-import { embed } from '@retikz/vanilla';
-import type { InputPath, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
-import { normalizePathArrow } from '@retikz/vanilla';
+import type { InputEmbed, InputEmbedAdapter, InputPath } from '@retikz/vanilla';
+import { embed, normalizePathArrow } from '@retikz/vanilla';
 
-import { standardChainEmbedKind } from '../constants';
-import { createCellCollector, dataCellDependencies } from './cell';
+import { STANDARD_CHAIN_EMBED_KIND } from '../constants';
+import { createCellCollector, resolveDataCellDependencies } from './cell';
 import type { InputCell } from './cell';
 
 /** 链（Chain）连接线的 Vanilla 输入配置，在 `IRChainConnection` 基础上为 `path` 增加 Vanilla 箭头方向简写（`arrow`）支持 */
@@ -101,7 +101,7 @@ const normalizeConnection = (defaultConnection: InputChainConnection): IRChainCo
  * 会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
-  kind: standardChainEmbedKind,
+  kind: STANDARD_CHAIN_EMBED_KIND,
   lower: (props, context) => {
     const {
       defaultConnection,
@@ -112,8 +112,8 @@ export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
       ...input
     } = props;
     const common = {
-      namespace: 'standard',
-      type: 'chain',
+      namespace: STANDARD_NAMESPACE,
+      type: StandardType.Chain,
       ...input,
       ...(defaultConnection === undefined ? {} : { defaultConnection: normalizeConnection(defaultConnection) }),
     } as const;
@@ -125,21 +125,17 @@ export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
             ? { data: sourceData, ...(dataExpand === undefined ? {} : { dataExpand }) }
             : { skeleton: sourceSkeleton }),
         }),
-        providerDependencies: {
-          roots: [chainProvider.key, ...(sourceData !== undefined ? dataCellDependencies.roots : [])],
-          providers: [
-            chainProvider,
-            pathClipProvider,
-            ...(sourceData !== undefined ? dataCellDependencies.providers : []),
-          ],
-        },
+        providerDependencies:
+          sourceData !== undefined
+            ? resolveDataCellDependencies(chainProvider, dataExpand)
+            : { roots: [chainProvider.key], providers: [chainProvider, pathClipProvider] },
       };
 
     const normalized = createCellCollector(context, chainProvider);
-    const rebuild = (items: Array<InputChainItem>, path: Array<string | number>): Array<IRChainItem> =>
+    const rebuild = (items: Array<InputChainItem>, path: ReadonlyArray<string | number>): Array<IRChainItem> =>
       items.map((item, index) => {
         if (typeof item === 'string') return item;
-        if (item.kind === 'cell') return normalized.normalizeObject(item, [...path, index]);
+        if (item.kind === 'cell') return normalized.normalizeObject(item, () => [...path, index]);
         const { defaultConnection: blockConnection, ...block } = item;
         const { branches } = block;
 
@@ -152,8 +148,11 @@ export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
         };
       });
 
+    const normalizedItems = rebuild(sourceItems, ['items']);
+    normalized.flush();
+
     return {
-      node: createChain({ ...common, items: rebuild(sourceItems, ['items']) }),
+      node: createChain({ ...common, items: normalizedItems }),
       providerDependencies: normalized.providerDependencies,
       ...(normalized.runtimeInputs.length ? { runtimeInputs: normalized.runtimeInputs } : {}),
       ...(normalized.authoringSites.length ? { authoringSites: normalized.authoringSites } : {}),

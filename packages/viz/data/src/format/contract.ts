@@ -15,7 +15,7 @@ export type FieldFormatDefinition = {
 
 /**
  * 定义一个字段值解析格式
- * @param def 格式名称、蕴含类型与解析函数；注册时校验名称冲突
+ * @param definition 格式名称、蕴含类型与解析函数；注册时校验名称冲突
  * @returns 原样返回传入的定义对象，不会自动注册
  * @example
  * ```ts
@@ -29,4 +29,4 @@ export type FieldFormatDefinition = {
  * const registry = resolveFormatRegistry([yuanFormat]);
  * ```
  */
-export const defineFieldFormat = (def: FieldFormatDefinition): FieldFormatDefinition => def;
+export const defineFieldFormat = (definition: FieldFormatDefinition): FieldFormatDefinition => definition;

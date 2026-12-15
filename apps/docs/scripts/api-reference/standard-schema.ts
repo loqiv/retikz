@@ -64,7 +64,7 @@ const addDescription = (
 
 const shared = {
   ...scopeSchemaLocalizations,
-  ScopePropsSchema: {
+  ScopePropertiesSchema: {
     descriptions: Object.fromEntries(
       Object.entries(scopeSchemaLocalizations.ScopeSchema.descriptions).filter(
         ([key]) => key !== 'type' && key !== 'children',

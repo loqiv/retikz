@@ -66,7 +66,7 @@ When configuration or IR must outlive the caller or sit in a cache, a shallow co
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------- | ------------------------------------------------------------------ |
 | <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
 | <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
-| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={238}>`jsonStructuralEquals`</ApiSourceLink>           | No                  | No               | Compare two valid JSON trees by structure and value                |
+| <ApiSourceLink label="isJsonStructurallyEqual" path="packages/kernel/foundation/src/json.ts" startLine={238}>`isJsonStructurallyEqual`</ApiSourceLink>     | No                  | No               | Compare two valid JSON trees by structure and value                |
 
 ### Deep freeze and container assertion
 
@@ -87,14 +87,14 @@ When you do not want to copy data and only need to reject unsafe containers befo
 
 ### Structural equality
 
-`jsonStructuralEquals(left, right)` recursively compares two valid JSON trees: object property order is ignored, array order matters, and scalars use `Object.is` (so `NaN` equals `NaN`, while `0` and `-0` differ). Callers are responsible for passing valid JSON trees—this helper skips validation and does not support cycles, `Date`, `Map`, or class instances.
+`isJsonStructurallyEqual(left, right)` recursively compares two valid JSON trees: object property order is ignored, array order matters, and scalars use `Object.is` (so `NaN` equals `NaN`, while `0` and `-0` differ). Callers are responsible for passing valid JSON trees—this helper skips validation and does not support cycles, `Date`, `Map`, or class instances.
 
 ```ts
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
-jsonStructuralEquals({ field: 'age', value: 18 }, { value: 18, field: 'age' }); // true
-jsonStructuralEquals({ values: [1, 2] }, { values: [2, 1] }); // false
-jsonStructuralEquals({ value: 0 }, { value: -0 }); // false
+isJsonStructurallyEqual({ field: 'age', value: 18 }, { value: 18, field: 'age' }); // true
+isJsonStructurallyEqual({ values: [1, 2] }, { values: [2, 1] }); // false
+isJsonStructurallyEqual({ value: 0 }, { value: -0 }); // false
 ```
 
 ## Property path utilities
@@ -143,19 +143,19 @@ These helpers operate on runtime JavaScript objects (which may hold symbol keys,
 
 ### Bounded-depth comparison
 
-When checking whether shallow props changed during incremental compilation, full-tree `jsonStructuralEquals` cannot accept functions or instances and cannot cap traversal depth. Use <ApiSourceLink label="compareProperties" path="packages/kernel/foundation/src/objects.ts" startLine={22}>`compareProperties(previous, current, options?)`</ApiSourceLink> instead:
+When checking whether shallow props changed during incremental compilation, full-tree `isJsonStructurallyEqual` cannot accept functions or instances and cannot cap traversal depth. Use <ApiSourceLink label="isObjectPropertiesEqual" path="packages/kernel/foundation/src/objects.ts" startLine={22}>`isObjectPropertiesEqual(previous, current, options?)`</ApiSourceLink> instead:
 
 - Defaults to `depth: 1` (expands one level of plain objects or native arrays). At the depth limit, or for `Date`, `Map`, `Set`, functions, and class instances, comparison falls back to `Object.is`.
 - Inspects own enumerable string and symbol keys, ignores insertion order and the difference between `Object.prototype` and `null`-prototype plain objects, and compares array length and holes (a hole does not equal explicit `undefined`).
 - Passing a negative or non-safe integer `depth` throws `RetikzFoundationError`; cyclic references naturally stop at the depth boundary.
 
 ```ts
-import { compareProperties } from '@retikz/foundation';
+import { isObjectPropertiesEqual } from '@retikz/foundation';
 
-compareProperties({ value: 1 }, { value: 1 }); // true (default depth: 1)
-compareProperties({ child: { value: 1 } }, { child: { value: 1 } }); // false
-compareProperties({ child: { value: 1 } }, { child: { value: 1 } }, { depth: 2 }); // true
-compareProperties({ value: 1 }, { value: 1 }, { depth: 0 }); // false (Object.is only)
+isObjectPropertiesEqual({ value: 1 }, { value: 1 }); // true (default depth: 1)
+isObjectPropertiesEqual({ child: { value: 1 } }, { child: { value: 1 } }); // false
+isObjectPropertiesEqual({ child: { value: 1 } }, { child: { value: 1 } }, { depth: 2 }); // true
+isObjectPropertiesEqual({ value: 1 }, { value: 1 }, { depth: 0 }); // false (Object.is only)
 ```
 
 ### Shallow merging and field picking
@@ -273,7 +273,7 @@ This section summarizes the public utility members covered on this page. See the
         'Validates plain object/array containers, descriptors, and cycles without cloning or invoking getters.',
     },
     {
-      name: 'jsonStructuralEquals',
+      name: 'isJsonStructurallyEqual',
       kind: 'function',
       type: '(left: unknown, right: unknown) => boolean',
       description:
@@ -318,9 +318,9 @@ This section summarizes the public utility members covered on this page. See the
         'Reads an own property along the path, returning `undefined` on type mismatch or missing properties.',
     },
     {
-      name: 'compareProperties',
+      name: 'isObjectPropertiesEqual',
       kind: 'function',
-      type: '(previous: unknown, current: unknown, options?: ComparePropertiesOptions) => boolean',
+      type: '(previous: unknown, current: unknown, options?: ObjectPropertiesEqualOptions) => boolean',
       defaultValue: '{ depth: 1 }',
       description:
         'Compares own enumerable properties (including symbol keys) of plain objects and arrays up to `depth`; falls back to `Object.is`.',

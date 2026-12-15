@@ -14,18 +14,18 @@ description: 自由组合卡片分区与字段，或直接用代码实体预设�
 | [Class / Instance · 类与实例](/library/standard/block/class-instance)   | `ClassBlock`、`InstanceBlock`                                                                  | 绘制类定义、可见性、静态成员与运行期实例 |
 | [Function / Logic · 函数与逻辑](/library/standard/block/function-logic) | `FunctionBlock`、`LogicBlock`                                                                  | 绘制函数签名、逻辑体或独立规则流转       |
 | [Package / Module · 包与模块](/library/standard/block/package-module)   | `PackageBlock`、`ModuleBlock`                                                                  | 绘制发布包依赖、子入口、导出与子模块结构 |
-| [自定义用法](/library/standard/block/custom)                            | `defineCodeBlock`、`CodeBlockPropsSchema`、`createCodeBlockContribution`                       | 封装领域专用卡片并复用主题与三种宿主入口 |
+| [自定义用法](/library/standard/block/custom)                            | `defineCodeBlock`、`CodeBlockFieldsSchema`、`createCodeBlockContribution`                      | 封装领域专用卡片并复用主题与三种宿主入口 |
 | [API 参考](/library/standard/block/reference)                           | React / Vanilla / IR 公开声明                                                                  | 查阅完整属性类型、工厂与扩展契约         |
 
 ## 从基础结构块到抽象代码实体
 
 下面并排展示 `TypeBlock`、`ClassBlock` 与 `FunctionBlock`。这些抽象结构块各自拥有独立的可序列化 Schema，编译时展开为基础 `Block`、分区与字段行，因此共享同一套排版、主题色和 `in`/`out` 字段连线能力。
 
-<ComponentPreview files="code-entities" size="xl" />
+<ComponentPreview files="code-entities" mode="simple" />
 
 所有结构块都可以直接放进普通 `Layout` 或 `Graph` 中连线：下图中左侧调用方连向整张 `User` 卡片的左缘，右侧校验方则直接连向内部 `email` 字段的 `out` 出口：
 
-<ComponentPreview files={['block-connection', 'block-connection.i18n.ts']} size="md" />
+<ComponentPreview files={['block-connection', 'block-connection.i18n.ts']} mode="simple" />
 
 卡片外框、分区边界和具名字段均通过普通 `id` 寻址，无需额外端口声明。
 

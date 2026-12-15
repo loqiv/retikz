@@ -1,7 +1,6 @@
 import type { IRTarget } from '@retikz/core';
-import { parseTargetSugar } from '@retikz/vanilla';
 import type { InputPath, InputTarget } from '@retikz/vanilla';
-import { normalizePathArrow } from '@retikz/vanilla';
+import { normalizePathArrow, parseTargetSugar } from '@retikz/vanilla';
 
 /** 支持 Vanilla 路径简写语法的形状属性子集，目前包含 `arrow` 箭头配置 */
 type InputShapeProperties = Pick<InputPath, 'arrow'>;
@@ -36,13 +35,16 @@ type ShapeProperties<TSource> = TSource extends object ? Omit<TSource, 'namespac
 export const normalizeShapeInput = <TSource>(
   input: InputShape<TSource> & { id?: string },
 ): ShapeProperties<TSource> => {
-  const properties = { ...input, arrow: normalizePathArrow(input.arrow) };
-  return Object.fromEntries(
-    Object.entries(properties)
-      .filter(([, value]) => value !== undefined)
-      .map(([key, value]) => [
-        key,
-        key === 'center' || key === 'corner1' || key === 'corner2' ? parseTargetSugar(value as InputTarget) : value,
-      ]),
-  ) as ShapeProperties<TSource>;
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
+    if (value === undefined) continue;
+    if (key === 'arrow') {
+      const arrow = normalizePathArrow(value as InputPath['arrow']);
+      if (arrow !== undefined) result.arrow = arrow;
+      continue;
+    }
+    result[key] =
+      key === 'center' || key === 'corner1' || key === 'corner2' ? parseTargetSugar(value as InputTarget) : value;
+  }
+  return result as ShapeProperties<TSource>;
 };

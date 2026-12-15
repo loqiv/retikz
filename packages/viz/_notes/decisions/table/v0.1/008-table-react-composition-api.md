@@ -68,7 +68,7 @@ type DetailColumnProps = TableDetailColumnInput;
 type DetailTableProps = DetailTableRootProps & (DetailTableColumnPropsMode | DetailTableColumnChildrenMode);
 ```
 
-`id`、`dataRef`、`data`、`model`、`header`、`layout`、`meta`、definitions、renderer 和 manifest props 都继续挂在 `<DetailTable>` 根上；children 只优化 columns 的书写方式。`columns` 与 `<DetailColumn>` 不允许混用，避免出现两套列顺序或覆盖规则。
+`id`、`dataReference`、`data`、`model`、`header`、`layout`、`meta`、definitions、renderer 和 manifest props 都继续挂在 `<DetailTable>` 根上；children 只优化 columns 的书写方式。`columns` 与 `<DetailColumn>` 不允许混用，避免出现两套列顺序或覆盖规则。
 
 builder 按 JSX 声明顺序生成 columns，递归穿透 Fragment、数组以及条件渲染产生的 `null` / `undefined` / boolean 空节点；任何其它有效 React element、文本节点或缺少 `<DetailColumn>` 的 children 模式都 fail-loud。最终 column 非空与重复 id 仍由 `@retikz/table` 的现有 schema 统一校验。
 
@@ -114,14 +114,14 @@ type CellProps = CellSharedProps &
   (
     | {
         value: IRDataScalarValue;
-        presentation?: IRTablePresentationRef;
+        presentation?: IRTablePresentationReference;
         content?: never;
         children?: never;
       }
     | { content: IRChild; value?: never; presentation?: never; children?: never }
     | {
         children: IRDataScalarValue;
-        presentation?: IRTablePresentationRef;
+        presentation?: IRTablePresentationReference;
         value?: never;
         content?: never;
       }
@@ -153,7 +153,7 @@ type CellProps = CellSharedProps &
 ```tsx
 <DetailTable
   id="scores"
-  dataRef="scores"
+  dataReference="scores"
   data={rows}
   columns={[
     { id: 'name', field: 'name', header: '姓名' },
@@ -172,7 +172,7 @@ type CellProps = CellSharedProps &
 组合式 authoring 生成等价 spec：
 
 ```tsx
-<DetailTable id="scores" dataRef="scores" data={rows}>
+<DetailTable id="scores" dataReference="scores" data={rows}>
   <DetailColumn id="name" field="name" header="姓名" />
   <DetailColumn id="score" field="score" header="分数" />
 </DetailTable>
@@ -205,7 +205,7 @@ type CellProps = CellSharedProps &
 
 ## 最终结果
 
-`@retikz/table-react` 已公开 `DetailColumn`、`Row` 与 `Cell` marker。`DetailTable` 支持完整 `columns` props 或 `DetailColumn` children，`ManualTable` 支持完整 `cells` / `rowKinds` props 或 `Row` / `Cell` children；两组来源均互斥，并通过 `resolveReactTableRuntime()` 进入同一 spec、standalone 与 embedded runtime。
+`@retikz/table-react` 已公开 `DetailColumn`、`Row` 与 `Cell` marker。`DetailTable` 支持完整 `columns` props 或 `DetailColumn` children，`ManualTable` 支持完整 `cells` / `rowKinds` props 或 `Row` / `Cell` children；两组来源均互斥，并通过 `buildReactTableRuntime()` 进入同一 spec、standalone 与 embedded runtime。
 
 marker traversal 保留 Fragment、数组与条件空节点中的有效声明顺序；Cell scalar children、显式 value 和 content 归一为既有 JSON-safe payload。未知 element、双来源、维度越界和非法 ReactNode 均 fail-loud，ReactNode 本身不进入 Table IR。
 

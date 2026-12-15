@@ -1,22 +1,22 @@
 import { compileNode, evaluatePosition, evaluatePositionTargetWorld, NodeTextColor, resolveNode } from '@retikz/core';
 import type { CanonicalNode, NodeCompileContext, CompiledNode, IRNode, ScenePrimitive } from '@retikz/core';
-import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
+import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { CompileRuntime, SubtreeCompileContext } from '../../../execute';
 import { createNodeCompileContext, createNodeResolveContext } from '../../../execute';
 import {
-  compareTextBlocks,
+  isTextBlockEqual,
   createWeaveObservation,
-  matchWeaveReferences,
+  doWeaveReferencesMatch,
   restoreWeaveResources,
   retainWeaveReads,
 } from '../../shared';
-import type { WeaveStages, WeaveNodeState, WeaveReferenceRead } from '../../shared';
+import type { WeaveObservation, WeaveStages, WeaveNodeState, WeaveReferenceRead } from '../../shared';
 import {
-  compareCanonicalNodes,
-  compareNodeLayoutInputs,
-  compareNodeMeasurementInputs,
+  isCanonicalNodeEqual,
+  isNodeLayoutInputEqual,
+  isNodeMeasurementInputEqual,
   retainCanonicalNode,
 } from './compare';
 
@@ -29,13 +29,13 @@ export const compileWeaveNode = (
   restoreDrawing?: (primitives: Array<ScenePrimitive>) => void,
 ) => {
   if (previous === undefined) return compileNode(canon, context);
-  if (!referencesValid || !compareNodeLayoutInputs(previous.canon, canon)) {
-    const measured = compareNodeMeasurementInputs(previous.canon, canon);
+  if (!referencesValid || !isNodeLayoutInputEqual(previous.canon, canon)) {
+    const measured = isNodeMeasurementInputEqual(previous.canon, canon);
     return compileNode(canon, context, {
       layout: {
         ...(measured ? { content: previous.compiled.layout.content, frame: previous.compiled.layout.frame } : {}),
         labels: canon.labels.map((label, index) => ({
-          measurement: compareTextBlocks(previous.canon.labels[index]?.text, label.text)
+          measurement: isTextBlockEqual(previous.canon.labels[index]?.text, label.text)
             ? previous.compiled.layout.labels?.[index]?.measurement
             : undefined,
         })),
@@ -51,7 +51,7 @@ export const compileWeaveNode = (
   // 锚点放置可读取标签布局；标签变化时不沿用依赖旧标签的最终位置
   const stablePlacement = sameLabels || Array.isArray(position);
   const sameLabel = canon.labels.map(
-    (label, index) => sameLabels || jsonStructuralEquals(previous.canon.labels[index], label),
+    (label, index) => sameLabels || isJsonStructurallyEqual(previous.canon.labels[index], label),
   );
   const layout = sameLabels
     ? old.layout
@@ -63,7 +63,7 @@ export const compileWeaveNode = (
           sameLabel[index]
             ? (old.layout.labels?.[index] ?? {})
             : {
-                measurement: compareTextBlocks(previous.canon.labels[index]?.text, label.text)
+                measurement: isTextBlockEqual(previous.canon.labels[index]?.text, label.text)
                   ? old.layout.labels?.[index]?.measurement
                   : undefined,
               },
@@ -110,16 +110,16 @@ export const executeWeaveNode = (
   const previousReads = previous?.referenceReads ?? [];
   const priorResolve = previous?.resolve;
   const before = priorResolve?.value;
-  let observation: ReturnType<typeof createWeaveObservation> | undefined;
+  let observation: WeaveObservation | undefined;
   let canon = before;
 
   const sameResolveContext =
     priorResolve?.value != null &&
     previousCompile?.diagnostics.length === 0 &&
     priorResolve.context.mode === resolveInputs.mode &&
-    jsonStructuralEquals(priorResolve.context.nodeDefaults, resolveInputs.nodeDefaults);
+    isJsonStructurallyEqual(priorResolve.context.nodeDefaults, resolveInputs.nodeDefaults);
   // 1. 未命中解析阶段时才创建资源与诊断收集器
-  if (!sameResolveContext || !jsonStructuralEquals(priorResolve.input, resolveInputs.child)) {
+  if (!sameResolveContext || !isJsonStructurallyEqual(priorResolve.input, resolveInputs.child)) {
     observation = createWeaveObservation(runtime);
     const resolveContext = createNodeResolveContext(observation.runtime, path, context);
     const defaults = resolveInputs.nodeDefaults?.style;
@@ -132,8 +132,8 @@ export const executeWeaveNode = (
       child.style?.fill !== priorResolve.input.style?.fill &&
       (child.style?.textColor ?? defaults?.textColor ?? child.style?.color ?? defaults?.color) !==
         NodeTextColor.Contrast &&
-      compareProperties({ ...child, style: priorResolve.input.style }, priorResolve.input) &&
-      compareProperties({ ...child.style, fill: undefined }, { ...priorResolve.input.style, fill: undefined });
+      isObjectPropertiesEqual({ ...child, style: priorResolve.input.style }, priorResolve.input) &&
+      isObjectPropertiesEqual({ ...child.style, fill: undefined }, { ...priorResolve.input.style, fill: undefined });
     const resolved = resolveNode(keepLabels ? { ...child, label: undefined } : child, resolveContext);
     canon = retainCanonicalNode(before, keepLabels ? { ...resolved, labels: before.labels } : resolved);
   } else {
@@ -142,13 +142,13 @@ export const executeWeaveNode = (
 
   // 2. 核对引用、编译上下文与解析结果，并要求新旧诊断均允许整体复用
   const referencesValid =
-    previousCompile !== undefined && matchWeaveReferences(previousReads, runtime.state.execution.namespaceStack);
+    previousCompile !== undefined && doWeaveReferencesMatch(previousReads, runtime.state.execution.namespaceStack);
   const sameProposal =
-    previousCompile !== undefined && jsonStructuralEquals(previousCompile.context.proposal, compileInputs.proposal);
+    previousCompile !== undefined && isJsonStructurallyEqual(previousCompile.context.proposal, compileInputs.proposal);
   const canRetain =
     previousCompile !== undefined &&
     previousCompile.diagnostics.length === 0 &&
-    (jsonStructuralEquals(previousCompile.context.scopeChain, compileInputs.scopeChain) ||
+    (isJsonStructurallyEqual(previousCompile.context.scopeChain, compileInputs.scopeChain) ||
       (Array.isArray(before?.layout.position) && Array.isArray(canon.layout.position) && !previousReads.length)) &&
     sameProposal;
   if (
@@ -157,7 +157,7 @@ export const executeWeaveNode = (
     canRetain &&
     referencesValid &&
     !observation?.diagnostics.length &&
-    compareCanonicalNodes(before, canon)
+    isCanonicalNodeEqual(before, canon)
   ) {
     restoreWeaveResources(runtime, previousCompile.resources);
     return {

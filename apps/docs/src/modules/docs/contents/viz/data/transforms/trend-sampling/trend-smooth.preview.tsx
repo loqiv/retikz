@@ -34,14 +34,14 @@ export const TrendSmoothPreview: FC<TrendSmoothPreviewProps> = props => {
       context={values.grouped ? 'groupBy: team' : i18n.global}
       emptyLabel={i18n.empty}
       source={{
-        dataRef: 'trend-smooth-source',
+        dataReference: 'trend-smooth-source',
         rows,
         columns: columnsOf(sourceFields),
         caption: i18n.source,
         highlight: { columnIds: ['x', 'y'], rowIndices: rows.map((_, index) => index + 1) },
       }}
       result={{
-        dataRef: 'trend-smooth-result',
+        dataReference: 'trend-smooth-result',
         rows: result,
         columns: columnsOf(resultFields),
         caption: i18n.result,

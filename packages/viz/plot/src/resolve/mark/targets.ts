@@ -1,5 +1,5 @@
 import type { IRNodeTarget } from '@retikz/core';
-import { resolveFieldPath } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 
 import type { AnchorOwner, MarkTargetResolution } from '../../contract';
 import { pathStepTargets } from '../../contract';
@@ -7,7 +7,7 @@ import { RetikzPlotError } from '../../error';
 import type { IRPlotMark } from '../../schemas';
 
 /** 解析身份数据值，数值与同形字符串共享身份 */
-const resolveTargetKey = (value: unknown, context: string): string => {
+const parseTargetKey = (value: unknown, context: string): string => {
   if ((typeof value === 'string' && value.trim().length > 0) || (typeof value === 'number' && Number.isFinite(value)))
     return String(value);
   throw new RetikzPlotError(`Invalid mark target key ${String(value)}: ${context}`);
@@ -59,7 +59,7 @@ export const resolveMarkTargets = (
   return {
     register: (identity, owner, kind) => {
       if (owner.markId === undefined) return;
-      const key = resolveTargetKey(identity.key, ownerText(owner));
+      const key = parseTargetKey(identity.key, ownerText(owner));
       let entries = targets.get(owner.markId);
       if (entries === undefined) {
         entries = new Map();
@@ -70,11 +70,11 @@ export const resolveMarkTargets = (
     },
     reference: (reference, instance, owner) => {
       const context = `${ownerText(owner)} -> mark "${reference.mark}"`;
-      const key = resolveTargetKey(
+      const key = parseTargetKey(
         'value' in reference.key
           ? reference.key.value
           : instance.kind === 'row'
-            ? resolveFieldPath(instance.row, reference.key.field)
+            ? readFieldPath(instance.row, reference.key.field)
             : undefined,
         context,
       );

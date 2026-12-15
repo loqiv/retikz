@@ -1,5 +1,6 @@
+import { CHART_NAMESPACE, ChartType } from '@retikz/chart';
 import type { IRScatterChart } from '@retikz/chart/point';
-import { createScatterChartProviderContribution } from '@retikz/chart/point';
+import { createScatterChartProviderContribution, PointChartType } from '@retikz/chart/point';
 import type { InputEmbed } from '@retikz/vanilla';
 
 import type { InputChartCommon, InputTypedChart } from '../_authoring';
@@ -23,11 +24,11 @@ export type ScatterChartOptions = InputChartCommon<IRScatterChart> &
  * @returns 归一化后的散点图 Source IR
  */
 export const normalizeScatterChart = (input: InputScatterChart): IRScatterChart =>
-  chartSourceOf(input, 'point', 'scatter', normalizeChartPartitionEncodings(input.encodings));
+  chartSourceOf(input, ChartType.Point, PointChartType.Scatter, normalizeChartPartitionEncodings(input.encodings));
 
 /** 散点图的同步 `InputEmbed` 适配器 */
 export const scatterChartInputEmbedAdapter = createChartInputEmbedAdapter<ScatterChartOptions>(
-  'chart.scatter',
+  `${CHART_NAMESPACE}.${PointChartType.Scatter}`,
   normalizeScatterChart,
   createScatterChartProviderContribution,
 );

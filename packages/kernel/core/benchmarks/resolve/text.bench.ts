@@ -7,18 +7,18 @@ import type { TextLineColorSource } from '../../src/resolve/text';
 import type { TextBlockResolveContext } from '../../src/resolve/text/types';
 
 for (const count of [32, 1_024, 16_384]) {
-  for (const gatingOn of [false, true]) {
+  for (const isInlineMathEnabled of [false, true]) {
     defineBenchmark(
       {
-        id: `resolve/text-block/plain/${gatingOn}/${count}`,
-        dimensions: ['Text 块解析', gatingOn ? '纯文本，公式开启' : '纯文本，公式关闭', `${count} 字符`],
+        id: `resolve/text-block/plain/${isInlineMathEnabled}/${count}`,
+        dimensions: ['Text 块解析', isInlineMathEnabled ? '纯文本，公式开启' : '纯文本，公式关闭', `${count} 字符`],
       },
       () => {
         const source = '文'.repeat(count);
         const context: TextBlockResolveContext = {
           rootFontSize: 16,
           inheritedFont: { size: 20, family: 'serif' },
-          gatingOn,
+          isInlineMathEnabled,
         };
         return {
           run: () => resolveTextBlock({ text: [source] }, context),
@@ -54,7 +54,7 @@ for (const count of [8, 128, 1_024]) {
         const context: TextBlockResolveContext = {
           rootFontSize: 16,
           inheritedFont: { size: 20, family: 'serif' },
-          gatingOn: true,
+          isInlineMathEnabled: true,
         };
         const original = JSON.stringify(source);
         return {
@@ -62,7 +62,7 @@ for (const count of [8, 128, 1_024]) {
           verify: block => {
             const result = block.lines[0];
             expect(result.plainText).toBe('a'.repeat(count));
-            expect(result.mixed).toBe(true);
+            expect(result.isMixed).toBe(true);
             expect(result.segments).toHaveLength(count * 2);
             expect(result.segments[0]).toMatchObject({ text: 'a', font: { size: 20, family: 'serif' } });
             expect(result.segments.at(-1)).toMatchObject({ tex: 'x', fontSize: explicit ? 10 : 20 });

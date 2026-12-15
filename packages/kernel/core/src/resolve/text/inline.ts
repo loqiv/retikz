@@ -36,12 +36,12 @@ const findClose = (raw: string, from: number, display: boolean): number => {
  * 将字符串中的 $...$ 和 $$...$$ 拆成文字与公式片段
  * @description 未开启公式解析时保留原文本；开启后将转义美元符还原为文字，未闭合分隔符及其后内容保留为文字并标记 warn
  */
-export const parseInlineSegments = (raw: string, gatingOn: boolean): ParsedInlineSegments => {
-  if (!gatingOn) return { segments: [{ text: raw }], hasMath: false, warn: false };
+export const parseInlineSegments = (raw: string, isInlineMathEnabled: boolean): ParsedInlineSegments => {
+  if (!isInlineMathEnabled) return { segments: [{ text: raw }], hasMath: false, hasUnbalancedDelimiter: false };
 
   const segments: Array<InlineSegmentColorSource> = [];
   let buffer = '';
-  let warn = false;
+  let hasUnbalancedDelimiter = false;
   let hasMath = false;
 
   const flushText = (): void => {
@@ -67,7 +67,7 @@ export const parseInlineSegments = (raw: string, gatingOn: boolean): ParsedInlin
       const close = findClose(raw, index + delimiterLength, display);
       if (close === -1) {
         buffer += raw.slice(index);
-        warn = true;
+        hasUnbalancedDelimiter = true;
         break;
       }
 
@@ -89,5 +89,5 @@ export const parseInlineSegments = (raw: string, gatingOn: boolean): ParsedInlin
   flushText();
   if (segments.length === 0) segments.push({ text: '' });
 
-  return { segments, hasMath, warn };
+  return { segments, hasMath, hasUnbalancedDelimiter };
 };

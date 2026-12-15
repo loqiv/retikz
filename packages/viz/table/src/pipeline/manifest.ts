@@ -12,6 +12,9 @@ import { RetikzTableError } from '../error';
 import type { TableBorderEdge, CompiledTableLayout } from './layout';
 import type { TableCellPlanResolution, TableDefaultsResolution, TableEncodingResolution } from './rule';
 
+/** `TableLayoutManifestSchema` 解析后的布局清单结构输出类型 */
+export type TableLayoutManifestOutput = ZodOutput<typeof TableLayoutManifestSchema>;
+
 /** 构造布局清单时所需的样式、计划与视觉编码溯源上下文 */
 type TableManifestBuildContext = Readonly<{
   /** 当前生效的 Core 主题名称 */
@@ -50,7 +53,7 @@ export const buildTableLayoutManifest = (
   layout: CompiledTableLayout,
   borderEdges: ReadonlyArray<TableBorderEdge>,
   manifestContext: TableManifestBuildContext,
-): ZodOutput<typeof TableLayoutManifestSchema> =>
+): TableLayoutManifestOutput =>
   ({
     ...(tableId === undefined ? {} : { tableId }),
     allocationBounds: { ...layout.allocationBounds },

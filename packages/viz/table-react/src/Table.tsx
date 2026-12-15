@@ -10,7 +10,7 @@ import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { CSSProperties, FC } from 'react';
 
 import { TableDisplayName } from './display-name';
-import { createReactTableInput, ReactTableRuntimeKind, resolveReactTableRuntime } from './table-runtime';
+import { createReactTableInput, ReactTableRuntimeKind, buildReactTableRuntime } from './table-runtime';
 import { TableRuntimeView } from './table-view';
 
 /** 独立渲染表格时透传给 `<Layout>` 的宿主展示与编译属性 */
@@ -93,7 +93,7 @@ export type InputEmbeddableTableComponent<TProps> = FC<TProps> & {
 };
 
 const TableComponent: FC<TableProps> = props => (
-  <TableRuntimeView runtime={resolveReactTableRuntime(ReactTableRuntimeKind.Table, props)} />
+  <TableRuntimeView runtime={buildReactTableRuntime(ReactTableRuntimeKind.Table, props)} />
 );
 
 /** 渲染任意合法顶层表格 IR 的通用 React 组件，既可独立使用也可嵌入 Core `<Layout>` */

@@ -148,7 +148,7 @@ describe('@retikz/diagram-vanilla/flow', () => {
           }),
         ],
       },
-      { compile: { measureText }, reconciler: { captureArtifacts: true } },
+      { compile: { measureText }, reconciler: { shouldCaptureArtifacts: true } },
     );
 
     expect(artifactValueOf(result)).toMatchObject({ relations: [{ route: { kind, cornerRadius: 0 } }] });
@@ -253,7 +253,7 @@ describe('@retikz/diagram-vanilla/flow', () => {
 
     const vanillaResult = compileToScene(
       { type: 'scene', children: [flowDiagram(sourceInput)] },
-      { compile: { padding: 0, measureText }, reconciler: { captureArtifacts: true } },
+      { compile: { padding: 0, measureText }, reconciler: { shouldCaptureArtifacts: true } },
     );
 
     expect(artifactValueOf(vanillaResult)).toMatchObject({

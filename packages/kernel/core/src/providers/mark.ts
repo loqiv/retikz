@@ -25,7 +25,7 @@ const strokeMarkPath = (context: MarkEmitContext, commands: Array<PathCommand>):
 /** 叉号标记 */
 const timesMark = defineMark({
   name: BuiltinMarkShape.Times,
-  hollow: true,
+  isHollow: true,
   emit: context => [
     strokeMarkPath(context, [
       { kind: 'move', to: [1, 1] },
@@ -39,7 +39,7 @@ const timesMark = defineMark({
 /** 加号标记 */
 const plusMark = defineMark({
   name: BuiltinMarkShape.Plus,
-  hollow: true,
+  isHollow: true,
   emit: context => [
     strokeMarkPath(context, [
       { kind: 'move', to: [1, 5] },
@@ -53,7 +53,7 @@ const plusMark = defineMark({
 /** 对勾标记 */
 const checkMark = defineMark({
   name: BuiltinMarkShape.Check,
-  hollow: true,
+  isHollow: true,
   emit: context => [
     strokeMarkPath(context, [
       { kind: 'move', to: [1, 5] },

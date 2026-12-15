@@ -1,15 +1,15 @@
 import type {
   CompositeCompileContext,
-  CompositeCompileResult,
+  CompositeEvaluationResult,
   IRChild,
   IRPath,
   IRStep,
   LayoutChildResult,
 } from '@retikz/core';
 import { resolveUniqueId } from '@retikz/foundation';
-import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
+import { intrinsicLayoutProposal, requireLayoutProbe, calculateLayoutAxisSize } from '@retikz/layout';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared/errors';
+import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 import type { CanonicalTreeItem } from './resolve';
 import { resolveTree } from './resolve';
 import type { IRTree } from './schema';
@@ -18,8 +18,8 @@ import type { IRTree } from './schema';
 type MeasuredTreeItem = {
   /** 对应的规范化树节点；为 `null` 时表示用于维持兄弟对齐的空占位槽 */
   item: CanonicalTreeItem | null;
-  /** 核心布局引擎对该节点的自然尺寸测量结果 */
-  result: LayoutChildResult;
+  /** 核心布局引擎对该节点的自然尺寸测量结果（空占位槽或 contribution 模式下为空） */
+  result?: LayoutChildResult;
   /** 测量后的有序子节点列表 */
   children: Array<MeasuredTreeItem>;
   /** 当前节点所在层级深度，根节点为 `0` */
@@ -41,10 +41,18 @@ type MeasuredTreeItem = {
  * @returns 包含树整体边界尺寸与编译后子图元的复合编译结果
  * @throws 当外部给定的布局分配空间小于树节点与间距所需的自然尺寸时抛出 `RetikzStandardError`
  */
-export const compileTree = (source: IRTree, context: CompositeCompileContext): CompositeCompileResult => {
+export const compileTree = (source: IRTree, context: CompositeCompileContext): CompositeEvaluationResult => {
   const { root, emptyNode, scope, label, layout } = resolveTree(source);
   const horizontal = layout.direction === 'right' || layout.direction === 'left';
   const reverse = layout.direction === 'up' || layout.direction === 'left';
+  const isContribution = context.evaluation.kind === 'contribution';
+  const scopedContext =
+    scope.theme === undefined && scope.defaults === undefined
+      ? context
+      : context.withScope({
+          ...(scope.theme === undefined ? {} : { theme: scope.theme }),
+          ...(scope.defaults === undefined ? {} : { defaults: scope.defaults }),
+        });
   const levels: Array<number> = [];
   const placed: Array<{ measured: MeasuredTreeItem; x: number; y: number }> = [];
   const explicitIds = new Set<string>();
@@ -53,27 +61,55 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
     if (item.node.id !== undefined) explicitIds.add(item.node.id);
     item.children.forEach(collectIds);
   };
-  collectIds(root);
+  if (!isContribution) collectIds(root);
   let nodeOrdinal = 0;
+  let emptySlotSize: Readonly<{ width: number; height: number }> | undefined;
+  const measureEmptySlotSize = (): Readonly<{ width: number; height: number }> => {
+    if (emptySlotSize !== undefined) return emptySlotSize;
+    const probe = scopedContext.measureChild(emptyNode, intrinsicLayoutProposal('natural'), 'both');
+    if (probe.kind === 'failed') return scopedContext.raise(probe.failure);
+    emptySlotSize =
+      probe.result.axis === 'both'
+        ? { width: probe.result.width, height: probe.result.height }
+        : { width: 0, height: 0 };
+    return emptySlotSize;
+  };
   const measure = (item: CanonicalTreeItem | null, depth: number): MeasuredTreeItem => {
-    const targetId = item?.node.id ?? resolveUniqueId(`tree-node-${nodeOrdinal}`, explicitIds);
-    nodeOrdinal++;
-    const result = requiredLayoutProbe(
-      context,
-      {
-        type: 'scope',
-        ...(scope.theme === undefined ? {} : { theme: scope.theme }),
-        ...(scope.defaults === undefined ? {} : { defaults: scope.defaults }),
-        children: [item === null ? emptyNode : { ...item.node, id: targetId }],
-      },
-      intrinsicLayoutProposal('natural'),
-    );
-    const main = horizontal ? result.slotSize.width : result.slotSize.height;
-    const cross = horizontal ? result.slotSize.height : result.slotSize.width;
+    let targetId = '';
+    let result: LayoutChildResult | undefined;
+    let slotWidth: number;
+    let slotHeight: number;
+    if (item === null) {
+      const size = measureEmptySlotSize();
+      slotWidth = size.width;
+      slotHeight = size.height;
+    } else if (isContribution) {
+      const probe = scopedContext.measureChild(item.node, intrinsicLayoutProposal('natural'), 'both');
+      if (probe.kind === 'failed') return scopedContext.raise(probe.failure);
+      slotWidth = probe.result.axis === 'y' ? 0 : probe.result.width;
+      slotHeight = probe.result.axis === 'x' ? 0 : probe.result.height;
+    } else {
+      targetId = item.node.id ?? resolveUniqueId(`tree-node-${nodeOrdinal}`, explicitIds);
+      nodeOrdinal++;
+      result = requireLayoutProbe(
+        context,
+        {
+          type: 'scope',
+          ...(scope.theme === undefined ? {} : { theme: scope.theme }),
+          ...(scope.defaults === undefined ? {} : { defaults: scope.defaults }),
+          children: [{ ...item.node, id: targetId }],
+        },
+        intrinsicLayoutProposal('natural'),
+      );
+      slotWidth = result.slotSize.width;
+      slotHeight = result.slotSize.height;
+    }
+    const main = horizontal ? slotWidth : slotHeight;
+    const cross = horizontal ? slotHeight : slotWidth;
     levels[depth] = Math.max(levels[depth] ?? 0, main);
     const measured: MeasuredTreeItem = {
       item,
-      result,
+      ...(result === undefined ? {} : { result }),
       children: [],
       depth,
       targetId,
@@ -98,6 +134,35 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
   };
   const tree = root === null ? undefined : measure(root, 0);
   const mainSize = levels.reduce((sum, size) => sum + size, 0) + Math.max(0, levels.length - 1) * layout.levelGap;
+  const width = horizontal ? mainSize : (tree?.span ?? 0);
+  const height = horizontal ? (tree?.span ?? 0) : mainSize;
+  const axis = (name: 'x' | 'y', natural: number) =>
+    calculateLayoutAxisSize({
+      axis: name,
+      policy: { kind: 'content' },
+      proposal: context.proposal[name],
+      minimumContribution: natural,
+      naturalContribution: natural,
+    }).allocationSize;
+  const allocationBounds = { x: 0, y: 0, width: axis('x', width), height: axis('y', height) };
+  if (allocationBounds.width + 1e-8 < width || allocationBounds.height + 1e-8 < height)
+    throw new RetikzStandardError({
+      code: RetikzStandardErrorCode.PipelineInvariant,
+      message: 'Tree allocation cannot fit its nodes and gaps.',
+      details: { allocationBounds, width, height },
+    });
+  if (context.evaluation.kind === 'contribution') {
+    const evalAxis = context.evaluation.axis;
+    return {
+      kind: 'contribution',
+      contribution:
+        evalAxis === 'x'
+          ? { axis: 'x', width: allocationBounds.width }
+          : evalAxis === 'y'
+            ? { axis: 'y', height: allocationBounds.height }
+            : { axis: 'both', width: allocationBounds.width, height: allocationBounds.height },
+    };
+  }
   const centers: Array<number> = [];
   let cursor = 0;
   for (const size of levels) {
@@ -115,28 +180,11 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
     }
   };
   if (tree !== undefined) place(tree, 0);
-  const width = horizontal ? mainSize : (tree?.span ?? 0);
-  const height = horizontal ? (tree?.span ?? 0) : mainSize;
-  const axis = (name: 'x' | 'y', natural: number) =>
-    resolveLayoutAxisSize({
-      axis: name,
-      policy: { kind: 'content' },
-      proposal: context.proposal[name],
-      minimumContribution: natural,
-      naturalContribution: natural,
-    }).allocationSize;
-  const allocationBounds = { x: 0, y: 0, width: axis('x', width), height: axis('y', height) };
-  if (allocationBounds.width + 1e-8 < width || allocationBounds.height + 1e-8 < height)
-    throw new RetikzStandardError({
-      code: RetikzStandardErrorCode.PipelineInvariant,
-      message: 'Tree allocation cannot fit its nodes and gaps.',
-      details: { allocationBounds, width, height },
-    });
   const nodes: Array<IRChild | ReturnType<typeof context.replay>> = [];
   const anonymousNodes: Array<ReturnType<typeof context.replay>> = [];
   const paths: Array<IRPath> = [];
   for (const { measured: item, x, y } of placed) {
-    if (item.item === null) continue;
+    if (item.item === null || item.result === undefined) continue;
     const { result, item: treeItem } = item;
     const output = treeItem.node.id === undefined ? anonymousNodes : nodes;
     output.push(

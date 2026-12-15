@@ -11,7 +11,7 @@ const context = {
 
 const resolve = (name: string, options: JsonObject, values: ReadonlyArray<string | number | boolean>) =>
   resolveCellVisualScale({
-    ref: { name, options },
+    scaleReference: { name, options },
     values,
     context,
     registry: resolveCellVisualScaleRegistry(),

@@ -1,5 +1,5 @@
 import { RetikzDataError } from '../error';
-import { resolveFieldPath } from '../model';
+import { readFieldPath } from '../model';
 import type { DataRecord } from '../shared';
 import type {
   DataLineageEvent,
@@ -41,7 +41,7 @@ type CanonicalDataLineageOptions = {
 };
 
 /** 校验 sample 类开关，避免省略字段后记录整行 */
-const resolveDataSampleOptions = (
+const parseDataSampleOptions = (
   value: false | DataValueSampleOptions | undefined,
   label: string,
 ): false | DataValueSampleOptions => {
@@ -82,14 +82,14 @@ const resolveSourceIdentityOptions = (
 };
 
 /** 归一化 lineage 开关默认值 */
-const normalizeDataLineageOptions = (options: DataLineageOptions = {}): CanonicalDataLineageOptions => ({
+const resolveCanonicalDataLineageOptions = (options: DataLineageOptions = {}): CanonicalDataLineageOptions => ({
   sourceIdentity: resolveSourceIdentityOptions(options.sourceIdentity),
   transformSteps: options.transformSteps ?? true,
   fieldFlow: options.fieldFlow ?? false,
   reducerOperations: options.reducerOperations ?? false,
   selectorOperations: options.selectorOperations ?? false,
-  rowSamples: resolveDataSampleOptions(options.rowSamples, 'rowSamples'),
-  calculationDetails: resolveDataSampleOptions(options.calculationDetails, 'calculationDetails'),
+  rowSamples: parseDataSampleOptions(options.rowSamples, 'rowSamples'),
+  calculationDetails: parseDataSampleOptions(options.calculationDetails, 'calculationDetails'),
   ...(options.sink !== undefined ? { sink: options.sink } : {}),
   retainEvents: options.sink === undefined || options.retainEvents === true,
 });
@@ -98,7 +98,7 @@ const normalizeDataLineageOptions = (options: DataLineageOptions = {}): Canonica
 const sampleRows = (rows: Array<DataRecord>, options: DataValueSampleOptions): Array<DataRecord> =>
   rows.slice(0, options.maxRows).map(row => {
     const out: DataRecord = {};
-    for (const field of options.fields) out[field] = resolveFieldPath(row, field);
+    for (const field of options.fields) out[field] = readFieldPath(row, field);
     return out;
   });
 
@@ -122,7 +122,7 @@ const sourceIdentityOf = (
 };
 
 /** 将请求级事件开关转换为共享记录配置；具体默认值仍由 recorder 应用 */
-export const resolveDataLineageOptions = (options?: boolean | DataLineageOptions): DataLineageOptions | undefined =>
+export const toDataLineageOptions = (options?: boolean | DataLineageOptions): DataLineageOptions | undefined =>
   options === true ? {} : options === false ? undefined : options;
 
 /**
@@ -132,7 +132,7 @@ export const resolveDataLineageOptions = (options?: boolean | DataLineageOptions
  * @throws {RetikzDataError} 采样行数或字段白名单配置不合法
  */
 export const createDataLineageRecorder = (options: DataLineageOptions = {}): DataLineageRecorder & DataLineageRun => {
-  const resolved = normalizeDataLineageOptions(options);
+  const resolved = resolveCanonicalDataLineageOptions(options);
   const events: Array<DataLineageEvent> = [];
 
   const record = (event: DataLineageEvent): void => {
@@ -248,7 +248,7 @@ export const importDataLineageEvents = (
   options: DataLineageOptions,
   operationIndex?: number,
 ): Array<DataLineageEvent> => {
-  const resolved = normalizeDataLineageOptions(options);
+  const resolved = resolveCanonicalDataLineageOptions(options);
   const retained: Array<DataLineageEvent> = [];
 
   const identity = (value?: DataSourceIdentity): DataSourceIdentity | undefined => {

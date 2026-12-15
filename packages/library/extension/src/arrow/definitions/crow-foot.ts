@@ -10,7 +10,7 @@ import { buildOpenStrokePath } from './marker-path';
  */
 export const crowFootArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.CrowFoot,
-  hollow: true,
+  isHollow: true,
   backX: 1,
   lineContactX: 1,
   tipX: 9,

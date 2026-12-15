@@ -15,9 +15,10 @@ import {
   sceneOutputCapture,
   compileWarningOccurrenceOf,
   importSceneResources,
+  recordPrimitiveZIndex,
 } from '../execute';
 import { collectContributionResources } from './shared';
-import type { WeaveContribution } from './shared';
+import type { WeaveContribution, WeaveContributionOutput } from './shared';
 
 // ⚡工作区诊断只通过 collect 追加；同一候选中每条警告只按来源分组一次
 const indexedWarnings = new WeakMap<
@@ -55,7 +56,7 @@ export const captureWeaveContribution = (
 ): WeaveContribution => {
   const primitives = state.primitives as Array<ScenePrimitive>;
   const workspace = runtime.state.workspace;
-  const captureProvenance = () => {
+  const shouldCaptureProvenance = () => {
     const tracker = runtime.state.execution.provenanceTracker;
     const capture = tracker?.[sceneOutputCapture]?.capture;
     if (capture) {
@@ -81,12 +82,12 @@ export const captureWeaveContribution = (
       alignmentGuides: state.alignmentGuides,
       artifacts: state.artifacts,
     },
-    zIndices: primitives.map(primitive => output.zIndexMap.get(primitive)),
+    zIndices: output.hasZIndex ? primitives.map(primitive => output.zIndexMap.get(primitive)) : [],
     bindings,
     // ⚡基础元素只扫描已记录的局部资源，避免逐元素重建全局资源索引
     resources: collectContributionResources(primitives, resources),
     diagnostics: warningsForOccurrence(workspace.diagnosticCollector.warnings, occurrence),
-    provenance: captureProvenance(),
+    provenance: shouldCaptureProvenance(),
   };
 };
 
@@ -97,15 +98,17 @@ export const materializeWeaveOutput = (
   contribution: WeaveContribution,
   semanticOwner?: CompileOwnerKey,
   namespace: CompileNamespaceKey = runtime.state.execution.namespaceStack.identity,
-): WeaveContribution['output'] => {
+): WeaveContributionOutput => {
   const { provenanceTracker } = runtime.state.execution;
   const { paintRegistry, clipRegistry } = runtime.state.workspace;
   importSceneResources(contribution.resources, paintRegistry, clipRegistry);
   // 已为本次或先前贡献登记身份，保留原有图元对象，无需克隆后再导入来源
   if (provenanceTracker?.[sceneOutputCapture]?.capture && !contribution.provenance) {
-    for (const [i, primitive] of contribution.output.primitives.entries()) {
-      const z = contribution.zIndices[i];
-      if (z !== undefined) output.zIndexMap.set(primitive, z);
+    if (contribution.zIndices.length > 0) {
+      for (const [i, primitive] of contribution.output.primitives.entries()) {
+        const z = contribution.zIndices[i];
+        if (z !== undefined) recordPrimitiveZIndex(output, primitive, z);
+      }
     }
     return contribution.output;
   }
@@ -113,9 +116,11 @@ export const materializeWeaveOutput = (
     provenanceTracker?.materializePrimitives(contribution.output.primitives) ?? contribution.output.primitives;
   if (semanticOwner !== undefined && contribution.provenance !== undefined)
     provenanceTracker?.importProvenance(contribution.provenance, primitives, semanticOwner, 0, namespace, true);
-  for (const [index, primitive] of primitives.entries()) {
-    const zIndex = contribution.zIndices[index];
-    if (zIndex !== undefined) output.zIndexMap.set(primitive, zIndex);
+  if (contribution.zIndices.length > 0) {
+    for (const [index, primitive] of primitives.entries()) {
+      const zIndex = contribution.zIndices[index];
+      if (zIndex !== undefined) recordPrimitiveZIndex(output, primitive, zIndex);
+    }
   }
   // ⚡父容器只读取并追加这些数组；来源重绑仅替换图元，不复制其余只读贡献
   return primitives === contribution.output.primitives ? contribution.output : { ...contribution.output, primitives };
@@ -127,7 +132,7 @@ export const materializeWeaveContribution = (
   output: TreeOutputState,
   contribution: WeaveContribution,
   semanticOwner?: CompileOwnerKey,
-): WeaveContribution['output'] => {
+): WeaveContributionOutput => {
   const state = materializeWeaveOutput(runtime, output, contribution, semanticOwner);
   const namespaceStack = runtime.state.execution.namespaceStack;
   const scopeIds = new Map<string, string>();

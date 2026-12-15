@@ -1,5 +1,5 @@
 import type { IRPaintValue } from '@retikz/core';
-import { coerceTimestamp, resolveFieldPath, FieldMeasurementType, BuiltinCategoryOrderMode } from '@retikz/data';
+import { coerceTimestamp, readFieldPath, FieldMeasurementType, BuiltinCategoryOrderMode } from '@retikz/data';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { ChannelScaleResolveContext, MarkChannelDefinition, ChannelPaletteContext } from '../../../contract';
@@ -45,7 +45,7 @@ const colorResolveContext = (
  * @param options 通道名称、绑定读取函数与固定 paint 属性读取函数
  * @returns 使用颜色比例尺解析字段的图元通道定义
  */
-export const makeColorChannelDefinition = (
+export const createColorChannelDefinition = (
   options: ColorChannelDefinitionOptions,
 ): MarkChannelDefinition<IRPaintValue> => ({
   channel: options.channel,
@@ -80,7 +80,7 @@ export const makeColorChannelDefinition = (
       scaleOperation = { type: BuiltinPlotScale.Ordinal, name: `__${options.channel}_${field}` };
     }
 
-    const rawValues = ctx.rows.map(row => resolveFieldPath(row, field));
+    const rawValues = ctx.rows.map(row => readFieldPath(row, field));
     if (
       isBuiltinScaleOperation(scaleOperation) &&
       scaleOperation.type === BuiltinPlotScale.Ordinal &&
@@ -99,7 +99,7 @@ export const makeColorChannelDefinition = (
     );
 
     return {
-      resolver: row => resolution.of(resolveFieldPath(row, field)),
+      resolver: row => resolution.of(readFieldPath(row, field)),
       descriptor: {
         channel: options.channel,
         scaleType: resolution.scaleType,
@@ -129,17 +129,17 @@ type BuiltinPaintChannels = {
  * @returns 新建的 color、fill、stroke 通道定义集合
  */
 export const createBuiltinPaintChannels = (): BuiltinPaintChannels => ({
-  color: makeColorChannelDefinition({
+  color: createColorChannelDefinition({
     channel: 'color',
     pick: mark => markChannelEncoding(mark, 'color'),
     property: mark => markProperty<IRPaintValue>(mark, 'color'),
   }),
-  fill: makeColorChannelDefinition({
+  fill: createColorChannelDefinition({
     channel: 'fill',
     pick: mark => markChannelEncoding(mark, 'fill'),
     property: mark => markProperty<IRPaintValue>(mark, 'fill'),
   }),
-  stroke: makeColorChannelDefinition({
+  stroke: createColorChannelDefinition({
     channel: 'stroke',
     pick: mark => markChannelEncoding(mark, 'stroke'),
     property: mark => markProperty<IRPaintValue>(mark, 'stroke'),

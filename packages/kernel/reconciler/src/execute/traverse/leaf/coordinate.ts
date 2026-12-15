@@ -3,7 +3,7 @@ import type { IRCoordinate, CompiledCoordinate } from '@retikz/core';
 
 import type { CompileRuntime } from '../../runtime';
 import { createCompileChildPath } from '../../shared';
-import type { ChildCompileSite, TreeExecutionHost } from '../_shared';
+import type { ChildCompileContext, TreeExecutionHost } from '../_shared';
 import { createTreePositionContext } from '../_shared';
 import type { SubtreeCompileRuntime } from '../subtree';
 
@@ -36,7 +36,9 @@ export const assembleCoordinate = (
     irPath: [...coordinateIrPath, 'id'],
   });
   publications.push(coordinateLayout);
-  allocations.push({ boundsPoints: [localCenter], skipAllocation: layout?.skipAllocation });
+  if (layout?.shouldSkipAllocation !== true) {
+    allocations.push({ boundsPoints: [localCenter], shouldSkipAllocation: layout?.shouldSkipAllocation });
+  }
   if (!frame.context.skipGeometries) geometries.push(compiled);
 };
 
@@ -45,7 +47,7 @@ export const visitCoordinate = (
   { runtime, output }: TreeExecutionHost,
   ir: IRCoordinate,
   frame: SubtreeCompileRuntime,
-  site: Pick<ChildCompileSite, 'index' | 'occurrence'>,
+  site: Pick<ChildCompileContext, 'index' | 'occurrence'>,
 ): void => {
   const { index, occurrence } = site;
   // 生成坐标可复用编译结果，但仍须在当前作用域注册名称并汇总几何

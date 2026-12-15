@@ -71,10 +71,10 @@ import {
   TableBorderMode,
   TableCellFit,
   TableCellOverflow,
-  TableComposite,
   TableHorizontalAlignment,
   TableStructureKind,
   TableTrackSizeKind,
+  TableType,
   TableVerticalAlignment,
 } from '@retikz/table';
 import { MathJaxExtension, MathJaxProfile } from '@retikz/tex';
@@ -269,8 +269,8 @@ export const API_VALUE_REGISTRY = {
   StackOffset: {
     values: Object.values(StackOffset),
   },
-  TableComposite: {
-    values: Object.values(TableComposite),
+  TableType: {
+    values: Object.values(TableType),
   },
   TableBorderKind: {
     values: Object.values(TableBorderKind),

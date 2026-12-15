@@ -1,11 +1,12 @@
 import type { ScenePrimitive } from '@retikz/core';
-import { calculatePathBounds, computeSceneTextBounds } from '@retikz/core';
+import { calculatePathBounds, calculateSceneTextBounds } from '@retikz/core';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 import type { SceneCommit, SceneIdentity } from '@retikz/reconciler';
 
 import { getLocalEllipseBounds } from '../../_shared';
-import type { RenderSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
+import type { PreparedSceneFrame, SceneRuntimeSnapshot } from '../scene-frame';
+import type { SceneIdentityMap } from '../shared';
 import { createSceneIdentityMap } from '../shared';
 
 /** Canvas 局部重绘使用的 Scene 坐标包围盒 */
@@ -20,6 +21,9 @@ export type CanvasDisplayItem = Readonly<{
   /** 覆盖 stroke、shadow 与 transform 的保守失效范围 */
   bounds: CanvasBounds;
 }>;
+
+/** 纯 update patch 不改变顶层项身份与顺序，按 display list 数组复用身份索引避免每次 O(N) 重建 */
+const displayListIndexCache = new WeakMap<ReadonlyArray<CanvasDisplayItem>, SceneIdentityMap<number>>();
 
 const expandBounds = (bounds: CanvasBounds, amount: number): CanvasBounds => ({
   x: bounds.x - amount,
@@ -66,7 +70,7 @@ const primitiveBounds = (primitive: ScenePrimitive): CanvasBounds | undefined =>
       bounds = getLocalEllipseBounds(primitive);
       break;
     case 'text':
-      bounds = expandBounds(computeSceneTextBounds(primitive), primitive.fontSize);
+      bounds = expandBounds(calculateSceneTextBounds(primitive), primitive.fontSize);
       break;
     case 'path': {
       const path = calculatePathBounds(primitive.commands);
@@ -117,7 +121,7 @@ export const buildDisplayList = (snapshot: SceneRuntimeSnapshot): ReadonlyArray<
   return Object.freeze(items);
 };
 
-export const boundsIntersect = (left: CanvasBounds, right: CanvasBounds): boolean =>
+export const doBoundsIntersect = (left: CanvasBounds, right: CanvasBounds): boolean =>
   left.x <= right.x + right.width &&
   left.x + left.width >= right.x &&
   left.y <= right.y + right.height &&
@@ -127,13 +131,17 @@ export const boundsIntersect = (left: CanvasBounds, right: CanvasBounds): boolea
 export const prepareDisplayListUpdate = (
   current: ReadonlyArray<CanvasDisplayItem> | undefined,
   patch: Extract<SceneCommit, { kind: 'patch' }> | undefined,
-  rootOf: ReturnType<RenderSceneFrame['prepare']>['rootOf'],
+  rootOf: PreparedSceneFrame['rootOf'],
 ): Readonly<{ items: ReadonlyArray<CanvasDisplayItem>; dirty: CanvasBounds }> | undefined => {
   if (current === undefined || patch === undefined || patch.root !== undefined || patch.patches.length === 0)
     return undefined;
   if (!patch.patches.every(outputPatch => outputPatch.kind === 'update')) return undefined;
 
-  const byIdentity = createSceneIdentityMap(current.map((item, index) => [item.identity, index] as const));
+  let byIdentity = displayListIndexCache.get(current);
+  if (byIdentity === undefined) {
+    byIdentity = createSceneIdentityMap(current.map((item, index) => [item.identity, index] as const));
+    displayListIndexCache.set(current, byIdentity);
+  }
   const candidate = [...current];
   let dirty: CanvasBounds | undefined;
 
@@ -152,5 +160,8 @@ export const prepareDisplayListUpdate = (
     dirty = mergeBoundsRects(dirty, previous.bounds, bounds);
   }
 
-  return dirty === undefined ? undefined : Object.freeze({ items: Object.freeze(candidate), dirty });
+  if (dirty === undefined) return undefined;
+  const frozenCandidate = Object.freeze(candidate);
+  displayListIndexCache.set(frozenCandidate, byIdentity);
+  return Object.freeze({ items: frozenCandidate, dirty });
 };

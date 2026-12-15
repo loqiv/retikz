@@ -115,13 +115,13 @@ for (const count of [4, 16, 128, 1024]) {
   );
 }
 const arcLine: Array<ContourSegment> = [
-  { kind: 'arc', center: [0, 0], radius: 10, startAngle: 0, endAngle: 180 },
+  { kind: 'arc', center: [0, 0], radius: 10, startAngleDeg: 0, endAngleDeg: 180 },
   { kind: 'line', from: [-10, 0], to: [10, 0] },
 ];
 defineBenchmark({ id: 'solveContourFillets/line-arc', dimensions: ['轮廓圆角', '半圆接直线', '2 段'] }, () => ({
   run: () => solveContourFillets(arcLine, 1),
   verify: result => {
     expect(result).toHaveLength(2);
-    expect(result!.every(fillet => !fillet.clampedToZero)).toBe(true);
+    expect(result!.every(fillet => !fillet.isClampedToZero)).toBe(true);
   },
 }));

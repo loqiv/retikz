@@ -1,11 +1,11 @@
 import type { CanonicalTextBlock, InputPaintResolution } from '@retikz/core';
-import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
+import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
 type PatternStyleResolution = Extract<InputPaintResolution, { pattern: unknown }>['pattern']['style'];
 type PatternLineResolution = PatternStyleResolution['base'];
 
 /** 比较图案单组线型解析结果；嵌套描边 paint 继续按 Definition 身份递归比较 */
-const comparePatternLineResolution = (
+const isPatternLineResolutionEqual = (
   left: PatternLineResolution | undefined,
   right: PatternLineResolution | undefined,
 ): boolean => {
@@ -20,29 +20,29 @@ const comparePatternLineResolution = (
     left.lineCap === right.lineCap &&
     left.lineJoin === right.lineJoin &&
     left.blendMode === right.blendMode &&
-    jsonStructuralEquals(left.shadow, right.shadow) &&
-    compareProperties(left.dashPattern, right.dashPattern) &&
-    comparePaintResolutions(left.stroke, right.stroke)
+    isJsonStructurallyEqual(left.shadow, right.shadow) &&
+    isObjectPropertiesEqual(left.dashPattern, right.dashPattern) &&
+    isPaintResolutionEqual(left.stroke, right.stroke)
   );
 };
 
 /** 比较图案基础、方向及周期线型解析结果 */
-const comparePatternStyleResolution = (left: PatternStyleResolution, right: PatternStyleResolution): boolean =>
+const isPatternStyleResolutionEqual = (left: PatternStyleResolution, right: PatternStyleResolution): boolean =>
   left === right ||
-  (comparePatternLineResolution(left.base, right.base) &&
-    comparePatternLineResolution(left.horizontalStyle, right.horizontalStyle) &&
-    comparePatternLineResolution(left.verticalStyle, right.verticalStyle) &&
+  (isPatternLineResolutionEqual(left.base, right.base) &&
+    isPatternLineResolutionEqual(left.horizontalStyle, right.horizontalStyle) &&
+    isPatternLineResolutionEqual(left.verticalStyle, right.verticalStyle) &&
     (left.lineStyleCycle === right.lineStyleCycle ||
       (left.lineStyleCycle !== undefined &&
         right.lineStyleCycle !== undefined &&
         left.lineStyleCycle.period === right.lineStyleCycle.period &&
         left.lineStyleCycle.styles.length === right.lineStyleCycle.styles.length &&
         left.lineStyleCycle.styles.every((style, index) =>
-          comparePatternLineResolution(style, right.lineStyleCycle!.styles[index]),
+          isPatternLineResolutionEqual(style, right.lineStyleCycle!.styles[index]),
         ))));
 
 /** 比较有效绘制资源，图案能力按 Definition 身份判断 */
-export const comparePaintResolutions = (
+export const isPaintResolutionEqual = (
   left: InputPaintResolution | undefined,
   right: InputPaintResolution | undefined,
 ): boolean => {
@@ -54,16 +54,16 @@ export const comparePaintResolutions = (
       left.pattern.definition === right.pattern.definition &&
       left.pattern.mode === right.pattern.mode &&
       left.pattern.size === right.pattern.size &&
-      jsonStructuralEquals(left.spec, right.spec) &&
-      comparePatternStyleResolution(left.pattern.style, right.pattern.style) &&
-      comparePaintResolutions(left.pattern.fill, right.pattern.fill)
+      isJsonStructurallyEqual(left.spec, right.spec) &&
+      isPatternStyleResolutionEqual(left.pattern.style, right.pattern.style) &&
+      isPaintResolutionEqual(left.pattern.fill, right.pattern.fill)
     );
   }
-  return jsonStructuralEquals(left, right);
+  return isJsonStructurallyEqual(left, right);
 };
 
 /** 比较解析后的固定文本层级；测量模式忽略颜色和透明度，不构造投影文本树 */
-export const compareTextBlocks = (
+export const isTextBlockEqual = (
   previous: CanonicalTextBlock | undefined,
   current: CanonicalTextBlock | undefined,
   appearance = true,
@@ -73,7 +73,7 @@ export const compareTextBlocks = (
   // 省略标记与末尾文字能否作为同一样式一起测量也取决于外观。
   appearance ||= previous.textOverflow?.mode === 'ellipsis';
   if (
-    !compareProperties(previous.font, current.font) ||
+    !isObjectPropertiesEqual(previous.font, current.font) ||
     previous.textAlign !== current.textAlign ||
     previous.textWrap !== current.textWrap ||
     previous.textOverflow?.mode !== current.textOverflow?.mode ||
@@ -88,9 +88,9 @@ export const compareTextBlocks = (
     const next = current.lines[index];
     if (line === next) return true;
     if (
-      line.mixed !== next.mixed ||
+      line.isMixed !== next.isMixed ||
       line.plainText !== next.plainText ||
-      !compareProperties(line.style?.font, next.style?.font) ||
+      !isObjectPropertiesEqual(line.style?.font, next.style?.font) ||
       (appearance && (line.style?.fill !== next.style?.fill || line.style?.opacity !== next.style?.opacity)) ||
       line.segments.length !== next.segments.length
     )
@@ -101,12 +101,12 @@ export const compareTextBlocks = (
       // 已类型化片段的字体是唯一对象字段；公式及文字字段直接比较，不展开任意深度
       for (const key of Object.keys(segment)) {
         if (!appearance && (key === 'fill' || key === 'opacity')) continue;
-        if (!compareProperties(Reflect.get(segment, key), Reflect.get(after, key))) return false;
+        if (!isObjectPropertiesEqual(Reflect.get(segment, key), Reflect.get(after, key))) return false;
       }
       for (const key of Object.keys(after)) {
         if (Object.hasOwn(segment, key)) continue;
         if (!appearance && (key === 'fill' || key === 'opacity')) continue;
-        if (!compareProperties(undefined, Reflect.get(after, key))) return false;
+        if (!isObjectPropertiesEqual(undefined, Reflect.get(after, key))) return false;
       }
       return true;
     });

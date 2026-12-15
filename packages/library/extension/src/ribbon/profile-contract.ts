@@ -25,7 +25,7 @@ export type InputRibbonWidthProfileDefinition<TParams extends JsonObject = JsonO
   /** 在采样前校验并解析 `width.params` 的参数 schema；省略时仅校验参数为合法 JSON 对象 */
   paramsSchema?: ZodType<TParams>;
   /** 计算指定采样点处的完整流带宽度（user units），返回值必须为有限非负数；编译过程中会按采样点多次调用 */
-  widthAt: (ctx: RibbonWidthProfileContext<TParams>) => number;
+  widthAt: (context: RibbonWidthProfileContext<TParams>) => number;
 } & (JsonObject extends TParams ? unknown : { paramsSchema: ZodType<TParams> });
 
 /** 注册表与编译期统一持有的流带宽度函数定义（参数类型收拢为 `JsonObject`） */
@@ -35,7 +35,7 @@ export type RibbonWidthProfileDefinition = {
   /** 在采样前校验并解析 `width.params` 的参数 schema；省略时仅校验参数为合法 JSON 对象 */
   paramsSchema?: ZodType<JsonObject>;
   /** 计算指定采样点处的完整流带宽度（user units），返回值必须为有限非负数；编译过程中会按采样点多次调用 */
-  widthAt: (ctx: RibbonWidthProfileContext<JsonObject>) => number;
+  widthAt: (context: RibbonWidthProfileContext<JsonObject>) => number;
 };
 
 /**

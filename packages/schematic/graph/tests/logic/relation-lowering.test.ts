@@ -1,5 +1,5 @@
 import type { CompileWarning } from '@retikz/core';
-import { resolveCoreProviderDependencies, resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { resolveCoreProviderDependencies, getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import * as Graph from '../../src';
@@ -8,7 +8,7 @@ import { pathPrimitivesOf, primitivesOf } from './test-utils';
 
 const theme = {
   mode: ThemeMode.Light,
-  colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
+  colors: getDefaultCoreThemeColors(ThemeMode.Light),
 } as const;
 
 const relation = (input: Record<string, unknown> = {}) =>

@@ -806,7 +806,7 @@ export const standardSchemaLocalizations: Record<
 > = {
   ...pageLocalizations,
   GridSchema: GridSchemaZhLocalization,
-  GridLineInputSchema: GridLineSchemaZhLocalization,
+  GridLineDirectionSchema: GridLineSchemaZhLocalization,
   LegendSchema: LegendSchemaZhLocalization,
   LegendArtifactSchema: LegendArtifactSchemaZhLocalization,
 };
