@@ -9,9 +9,8 @@ import { pathClipProvider } from '@retikz/extension';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
-import { blockPresentationProviders, blockProviders } from '../composite';
-import { block } from '../factories';
-import { resolveBlockSurface } from '../surface';
+import { block, blockPresentationProviders, blockProviders } from '../composite';
+import { pickBlockSurface } from '../surface';
 import type { CodeBlockDefinition } from './contract';
 import type { IRCodeBlock } from './schema';
 
@@ -43,7 +42,7 @@ const createCodeBlockDefinition = <TSource extends IRCodeBlock>(
         return {
           children: [
             block({
-              ...resolveBlockSurface(source),
+              ...pickBlockSurface(source),
               children: [...definition.compose(source, { theme, codeBlockTokens })],
             }),
           ],

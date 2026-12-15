@@ -36,7 +36,7 @@ export const kiteArrowProvider: CoreDependencyProvider = Object.freeze({
  */
 export const openKiteArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.OpenKite,
-  hollow: true,
+  isHollow: true,
   backX: 1,
   lineContactX: 1,
   tipX: 9,

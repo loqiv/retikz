@@ -62,7 +62,7 @@ describe('Layout React 布局系列', () => {
         </FlexLayout>,
       );
     expect(normalizeScene(source(true)).ir).toEqual(normalizeScene(source(false)).ir);
-    const enabled = compileToScene(source(true), { reconciler: { captureArtifacts: true } });
+    const enabled = compileToScene(source(true), { reconciler: { shouldCaptureArtifacts: true } });
     const vanilla = compileToScene(
       {
         type: 'scene',
@@ -74,7 +74,7 @@ describe('Layout React 布局系列', () => {
           }),
         ],
       },
-      { reconciler: { captureArtifacts: true } },
+      { reconciler: { shouldCaptureArtifacts: true } },
     );
     expect(enabled.scene).toEqual(vanilla.scene);
     expect(enabled.artifacts).toEqual(vanilla.artifacts);

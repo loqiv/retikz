@@ -3,7 +3,7 @@ import {
   compensatedLayoutSum,
   distributeWeightedLayoutSizes,
   layoutEpsilon,
-  resolveSpaceDistribution,
+  calculateSpaceDistribution,
 } from './distribution';
 import type { IRLayoutTrackSize } from './schema';
 
@@ -232,21 +232,23 @@ export const applyFractionTrackSizes = (
   const fractionIndexes = tracks
     .map((track, index) => (isFractionGrowth(track) ? index : -1))
     .filter(index => index >= 0);
-  const active = new Set(fractionIndexes);
+  const activeTrackIndexSet = new Set(fractionIndexes);
 
-  while (active.size > 0) {
-    const fixedTotal = compensatedLayoutSum(sizes.filter((_, index) => !active.has(index)));
-    const factorTotal = compensatedLayoutSum([...active].map(index => fractionFactor(tracks[index])));
+  while (activeTrackIndexSet.size > 0) {
+    const fixedTotal = compensatedLayoutSum(sizes.filter((_, index) => !activeTrackIndexSet.has(index)));
+    const factorTotal = compensatedLayoutSum([...activeTrackIndexSet].map(index => fractionFactor(tracks[index])));
     const unit = (contentAvailable - fixedTotal) / factorTotal;
-    const frozen = [...active].filter(
+    const frozen = [...activeTrackIndexSet].filter(
       index => sizes[index] > fractionFactor(tracks[index]) * unit + layoutEpsilon(sizes[index], unit),
     );
     if (frozen.length > 0) {
-      frozen.forEach(index => active.delete(index));
+      frozen.forEach(index => activeTrackIndexSet.delete(index));
       continue;
     }
 
-    [...active].forEach(index => (sizes[index] = Math.max(sizes[index], fractionFactor(tracks[index]) * unit)));
+    [...activeTrackIndexSet].forEach(
+      index => (sizes[index] = Math.max(sizes[index], fractionFactor(tracks[index]) * unit)),
+    );
     break;
   }
 };
@@ -288,7 +290,7 @@ export const calculateLayoutTracks = (
       }
     }
 
-    const offsets = resolveSpaceDistribution(options.distribution, free, tracks.length);
+    const offsets = calculateSpaceDistribution(options.distribution, free, tracks.length);
     leading = offsets.leading;
     between = options.gap + offsets.between;
   }

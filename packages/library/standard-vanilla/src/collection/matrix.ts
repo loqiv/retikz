@@ -5,7 +5,7 @@ import { createMatrix, matrixProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardMatrixEmbedKind } from '../constants';
+import { STANDARD_MATRIX_EMBED_KIND } from '../constants';
 import type { InputCell } from './cell';
 import { createCellCollector, resolveDataCellDependencies } from './cell';
 
@@ -51,7 +51,7 @@ export type InputMatrix = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data'
  * 当 `items` 分支缺少 `context.normalizeChildren` 或单元格绘制内容未恰好生成一个子节点时，会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const matrixInputEmbedAdapter: InputEmbedAdapter<InputMatrix> = {
-  kind: standardMatrixEmbedKind,
+  kind: STANDARD_MATRIX_EMBED_KIND,
   lower: (props, context) => {
     if (props.skeleton !== undefined)
       return {

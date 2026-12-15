@@ -126,7 +126,7 @@ export const hostCases: Array<Task> = [
     expected: {
       ...band,
       arrow: { start: { shape: 'diamond', fillRule: 'evenodd' } },
-      marks: [{ shape: 'diamond', pos: 0.5, fillRule: 'nonzero' }],
+      marks: [{ shape: 'diamond', position: 0.5, fillRule: 'nonzero' }],
     },
   },
   {

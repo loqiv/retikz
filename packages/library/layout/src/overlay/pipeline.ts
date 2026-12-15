@@ -31,17 +31,17 @@ import {
   intrinsicAxisProposal,
   measureLayoutAxis,
   placedGuideCoordinate,
-  requiredSourceChildProbe,
-  resolveKnownLayoutAxisSize,
-  resolveKnownLayoutContribution,
-  resolveLayoutAxisSize,
+  requireSourceChildProbe,
+  tryCalculateKnownLayoutAxisSize,
+  tryCalculateKnownLayoutContribution,
+  calculateLayoutAxisSize,
   structuralGuideOffsetOf,
   translateLayoutRect,
 } from '../_layout';
 import type { OverlayArtifactPlacedItem } from './artifact';
 import { createOverlayLayoutArtifact } from './artifact';
 import type { OverlayHeightProfileItem, OverlayWidthProfileItem } from './layout';
-import { placeOverlayItem, resolveOverlayHeight, resolveOverlayWidth, sortOverlayPaintOrder } from './layout';
+import { placeOverlayItem, calculateOverlayHeight, calculateOverlayWidth, sortOverlayPaintOrder } from './layout';
 import type { CanonicalOverlayLayout } from './resolve';
 import { resolveOverlayLayout } from './resolve';
 import { LayoutSizeParticipation, OverlayPlacementKind } from './schema';
@@ -172,7 +172,7 @@ const measureOverlayY = (
   const alignment = item.authored.alignSelf ?? state.node.alignItems;
   const probed: OverlayYResult =
     alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline
-      ? requiredSourceChildProbe(state.context, item.sourceIndex, { x: contextualX, y: yProposal })
+      ? requireSourceChildProbe(state.context, item.sourceIndex, { x: contextualX, y: yProposal })
       : measureLayoutAxis(state.context, item.sourceIndex, { x: contextualX, y: yProposal }, 'y');
   state.yCache.set(cacheKey, probed);
   return probed;
@@ -184,7 +184,7 @@ const measureOverlayWidthDemand = (
   includedMeasured: ReadonlyArray<MeasuredOverlayItem>,
   mode: LayoutIntrinsicMode,
 ): number =>
-  resolveOverlayWidth(
+  calculateOverlayWidth(
     includedMeasured.map((item): OverlayWidthProfileItem => ({
       placement: item.authored.placement,
       margin: item.authored.margin,
@@ -200,7 +200,7 @@ const measureOverlayHeightDemand = (
   includedMeasured: ReadonlyArray<MeasuredOverlayItem>,
   mode: LayoutIntrinsicMode,
 ): number =>
-  resolveOverlayHeight(
+  calculateOverlayHeight(
     includedMeasured.map((item): OverlayHeightProfileItem => {
       const alignment = item.authored.alignSelf ?? state.node.alignItems;
       const base = {
@@ -237,7 +237,7 @@ const measureOverlayHeightDemand = (
  * @param axis 目标求解坐标轴
  * @returns 容器在该坐标轴上的最终分配尺寸
  */
-const resolveOverlayAxisSize = (
+const calculateOverlayAxisSize = (
   state: OverlayMeasureState,
   includedMeasured: ReadonlyArray<MeasuredOverlayItem>,
   axis: 'x' | 'y',
@@ -245,7 +245,7 @@ const resolveOverlayAxisSize = (
   const { context, node } = state;
   const policy = node.size[axis];
   const proposal = context.proposal[axis];
-  const knownSize = resolveKnownLayoutAxisSize({ axis, policy, proposal });
+  const knownSize = tryCalculateKnownLayoutAxisSize({ axis, policy, proposal });
   if (knownSize !== undefined) return knownSize;
 
   const startPadding = axis === 'x' ? node.padding.left : node.padding.top;
@@ -254,7 +254,7 @@ const resolveOverlayAxisSize = (
   const needsMinimum =
     proposal.kind === LayoutAxisProposalKind.Intrinsic && proposal.mode === LayoutIntrinsicMode.Minimum;
 
-  return resolveLayoutAxisSize({
+  return calculateLayoutAxisSize({
     axis,
     policy,
     proposal,
@@ -298,7 +298,7 @@ const probeFinalOverlayItems = (
           const measuredY = measureOverlayY(state, item, LayoutIntrinsicMode.Natural);
           return typeof measuredY === 'number' ? measuredY : measuredY.slotSize.height;
         })();
-      return requiredSourceChildProbe(state.context, item.sourceIndex, {
+      return requireSourceChildProbe(state.context, item.sourceIndex, {
         x: exactAxisProposal(targetWidth),
         y: exactAxisProposal(targetHeight),
       });
@@ -309,7 +309,7 @@ const probeFinalOverlayItems = (
     const justify = item.authored.justifySelf ?? state.node.justifyItems;
     const align = item.authored.alignSelf ?? state.node.alignItems;
 
-    return requiredSourceChildProbe(state.context, item.sourceIndex, {
+    return requireSourceChildProbe(state.context, item.sourceIndex, {
       x: justify === LayoutAlignment.Stretch ? exactAxisProposal(availableWidth) : boundedAxisProposal(availableWidth),
       y: align === LayoutAlignment.Stretch ? exactAxisProposal(availableHeight) : boundedAxisProposal(availableHeight),
     });
@@ -322,7 +322,7 @@ const probeFinalOverlayItems = (
  * @param input 测量子项、最终探测结果、内容区矩形与默认垂直对齐配置
  * @returns 相对叠放容器坐标系的共享基线纵坐标；无匹配参与者时为 `undefined`
  */
-const resolveOverlayBaselineTarget = (
+const calculateOverlayBaselineTarget = (
   name: BuiltinLayoutAlignmentGuideName,
   input: InputOverlayBaselineTarget,
 ): number | undefined => {
@@ -500,7 +500,7 @@ export function compileOverlayLayout(
 ): CompositeEvaluationResult<OverlayLayoutArtifact> {
   // 1. 规范化配置，并在尺寸不依赖子内容时直接返回已知贡献
   const node = resolveOverlayLayout(sourceLayout);
-  const knownContribution = resolveKnownLayoutContribution(context, node.size);
+  const knownContribution = tryCalculateKnownLayoutContribution(context, node.size);
   if (knownContribution !== undefined) return knownContribution;
 
   // 2. 准备测量上下文与缓存，按需依次求解水平与垂直分配尺寸
@@ -518,11 +518,11 @@ export function compileOverlayLayout(
     yCache: new Map(),
   };
 
-  const width = resolveOverlayAxisSize(state, includedMeasured, 'x');
+  const width = calculateOverlayAxisSize(state, includedMeasured, 'x');
   if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x')
     return { kind: 'contribution', contribution: { axis: 'x', width } };
 
-  const height = resolveOverlayAxisSize(state, includedMeasured, 'y');
+  const height = calculateOverlayAxisSize(state, includedMeasured, 'y');
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
 
   // 3. 确定容器内容区，执行最终探测、共享基线求解与逐项定位
@@ -530,8 +530,8 @@ export function compileOverlayLayout(
   const content = contentRectOf(allocation, padding);
   const finalResults = probeFinalOverlayItems(state, measured, content);
   const baselineInput: InputOverlayBaselineTarget = { measured, finalResults, content, alignItems: node.alignItems };
-  const firstTarget = resolveOverlayBaselineTarget(BuiltinLayoutAlignmentGuideName.FirstBaseline, baselineInput);
-  const lastTarget = resolveOverlayBaselineTarget(BuiltinLayoutAlignmentGuideName.LastBaseline, baselineInput);
+  const firstTarget = calculateOverlayBaselineTarget(BuiltinLayoutAlignmentGuideName.FirstBaseline, baselineInput);
+  const lastTarget = calculateOverlayBaselineTarget(BuiltinLayoutAlignmentGuideName.LastBaseline, baselineInput);
   const placedBySource = placeFinalOverlayItems({ node, measured, finalResults, content, firstTarget, lastTarget });
 
   // 4. 按 zIndex 升序重放子项，导出基线并装配产物与容器作用域
@@ -549,7 +549,7 @@ export function compileOverlayLayout(
   const alignmentGuides = buildOutgoingAlignmentGuides(placedBySource, firstTarget, lastTarget);
   const guides = resolveLayoutGuides(context);
   const artifact =
-    context.captureArtifacts || guides !== undefined
+    context.shouldCaptureArtifacts || guides !== undefined
       ? createOverlayLayoutArtifact({ placedBySource, allocation, content })
       : undefined;
   return finalizeLayoutResult({

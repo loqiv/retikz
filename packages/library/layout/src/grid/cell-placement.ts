@@ -1,7 +1,7 @@
 import type { KeyedLayoutItem } from '../_layout';
 import { LAYOUT_MAX_TRACKS_PER_AXIS } from '../_layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import type { MeasuredGridItem } from './layout-state';
+import type { MeasuredGridItem } from './layout';
 import type { CanonicalGridLayoutItem } from './resolve';
 import { GridAutoFlow, GridOverlap } from './schema';
 
@@ -158,14 +158,17 @@ export const solveGridPlacements = (
         resolvedColumnStart = collision.columnEnd;
       }
 
-      register({
-        key: item.key,
-        sourceIndex: item.sourceIndex,
-        columnStart: resolvedColumnStart,
-        columnSpan,
-        rowStart,
-        rowSpan,
-      });
+      register(
+        {
+          key: item.key,
+          sourceIndex: item.sourceIndex,
+          columnStart: resolvedColumnStart,
+          columnSpan,
+          rowStart,
+          rowSpan,
+        },
+        true,
+      );
     } else if (columnStart !== undefined) {
       const columnEnd = guardedEnd(columnStart, columnSpan, 'column', item.key);
       columnCount = Math.max(columnCount, columnEnd);
@@ -178,14 +181,17 @@ export const solveGridPlacements = (
         resolvedRowStart = collision.rowEnd;
       }
 
-      register({
-        key: item.key,
-        sourceIndex: item.sourceIndex,
-        columnStart,
-        columnSpan,
-        rowStart: resolvedRowStart,
-        rowSpan,
-      });
+      register(
+        {
+          key: item.key,
+          sourceIndex: item.sourceIndex,
+          columnStart,
+          columnSpan,
+          rowStart: resolvedRowStart,
+          rowSpan,
+        },
+        true,
+      );
     }
   }
 
@@ -232,7 +238,7 @@ export const solveGridPlacements = (
       rowStart: cursorRow,
       rowSpan,
     };
-    register(placement);
+    register(placement, true);
     if (options.autoFlow === GridAutoFlow.Row) cursorColumn += columnSpan;
     else cursorRow += rowSpan;
   }

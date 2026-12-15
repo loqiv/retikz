@@ -7,7 +7,7 @@ Read [Usage](/library/layout/overlay-layout/usage) first. `OverlayLayout` regist
 
 ## Size participation and placement are separate rules
 
-All items require measurement, but only `include` items contribute to the container minimum and natural profiles via <ApiSourceLink label="resolveOverlayWidth" path="packages/library/layout/src/overlay/layout.ts" startLine={84}>`resolveOverlayWidth`</ApiSourceLink> and <ApiSourceLink label="resolveOverlayHeight" path="packages/library/layout/src/overlay/layout.ts" startLine={108}>`resolveOverlayHeight`</ApiSourceLink>, before <ApiSourceLink label="resolveLayoutAxisSize" path="packages/library/layout/src/_layout/geometry.ts" startLine={186}>`resolveLayoutAxisSize`</ApiSourceLink> combines those contributions with the container `size` policy and parent proposal. The flow below separates the `include` sizing path from the `exclude` bypass:
+All items require measurement, but only `include` items contribute to the container minimum and natural profiles via <ApiSourceLink label="calculateOverlayWidth" path="packages/library/layout/src/overlay/layout.ts" startLine={84}>`calculateOverlayWidth`</ApiSourceLink> and <ApiSourceLink label="calculateOverlayHeight" path="packages/library/layout/src/overlay/layout.ts" startLine={108}>`calculateOverlayHeight`</ApiSourceLink>, before <ApiSourceLink label="calculateLayoutAxisSize" path="packages/library/layout/src/_layout/geometry.ts" startLine={186}>`calculateLayoutAxisSize`</ApiSourceLink> combines those contributions with the container `size` policy and parent proposal. The flow below separates the `include` sizing path from the `exclude` bypass:
 
 <ComponentPreview files="participation-flow" mode="simple" type="flow" />
 

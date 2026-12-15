@@ -35,19 +35,19 @@ import {
   intrinsicLayoutProposal,
   outsetLayoutRect,
   replayPlacedChildren,
-  requiredLayoutProbe,
-  resolveKnownLayoutAxisSize,
-  resolveKnownLayoutContribution,
-  resolveLayoutAxisSize,
-  resolveOutgoingPlacedGuide,
-  resolveSpaceDistribution,
+  requireLayoutProbe,
+  tryCalculateKnownLayoutAxisSize,
+  tryCalculateKnownLayoutContribution,
+  calculateLayoutAxisSize,
+  calculateOutgoingPlacedGuide,
+  calculateSpaceDistribution,
   structuralGuideOffsetOf,
   translateLayoutRect,
 } from '../_layout';
-import type { TrackLayoutResolvedArtifactLine } from './artifact';
+import type { CompiledTrackLayoutLine } from './artifact';
 import { createTrackLayoutArtifact } from './artifact';
 import type { TrackFlowItem, TrackFlowMeasuredSlot } from './flow';
-import { lastNonNullSlotIndex, resolveTrackFlowFrozenX } from './flow';
+import { lastNonNullSlotIndex, solveTrackFlowFrozenX } from './flow';
 import type { CanonicalTrackLayoutTrack } from './resolve';
 import { materializeTrackLayoutTracks, resolveTrackLayout } from './resolve';
 import type { IRTrackLayout, TrackLayoutArtifact, TrackLayoutArtifactItem, TrackLayoutArtifactSlot } from './schema';
@@ -131,7 +131,7 @@ const realSlotBaselineOffset = (result: LayoutChildResult, align: LayoutAlignmen
 };
 
 /** 计算单条条目在给定对齐策略下的行高与基线目标（缺真实基线的槽位统一回退 `start`） */
-const resolveItemRowMetrics = (
+const calculateItemRowMetrics = (
   slotResults: ReadonlyArray<LayoutChildResult | null>,
   align: LayoutAlignmentWithBaseline,
 ): TrackItemRowMetrics => {
@@ -182,7 +182,7 @@ export const compileTrackLayout = (
   context: CompositeCompileContext,
 ): CompositeEvaluationResult<TrackLayoutArtifact> | CompositeCompileResult<TrackLayoutArtifact> => {
   const node = resolveTrackLayout(source);
-  const early = resolveKnownLayoutContribution(context, node.size);
+  const early = tryCalculateKnownLayoutContribution(context, node.size);
   if (early !== undefined) return early;
 
   const keyedItems = createEffectiveLayoutItems(node.children);
@@ -287,11 +287,11 @@ export const compileTrackLayout = (
   };
 
   // 第二阶段：单向确定水平容器尺寸并冻结每条行/列的槽轨道宽度（已知宽度时直接按约束求解避免二次求解）
-  const knownWidth = resolveKnownLayoutAxisSize({ axis: 'x', policy: node.size.x, proposal: context.proposal.x });
+  const knownWidth = tryCalculateKnownLayoutAxisSize({ axis: 'x', policy: node.size.x, proposal: context.proposal.x });
   const intrinsicX =
     knownWidth !== undefined && !isHorizontal
       ? undefined
-      : resolveTrackFlowFrozenX({
+      : solveTrackFlowFrozenX({
           ...flowBaseOptions,
           ...(isHorizontal
             ? finiteContentX === undefined
@@ -304,7 +304,7 @@ export const compileTrackLayout = (
 
   const width =
     knownWidth ??
-    resolveLayoutAxisSize({
+    calculateLayoutAxisSize({
       axis: 'x',
       policy: node.size.x,
       proposal: context.proposal.x,
@@ -316,7 +316,11 @@ export const compileTrackLayout = (
     if (context.evaluation.axis === 'x') {
       return { kind: 'contribution', contribution: { axis: 'x', width } };
     }
-    const knownHeight = resolveKnownLayoutAxisSize({ axis: 'y', policy: node.size.y, proposal: context.proposal.y });
+    const knownHeight = tryCalculateKnownLayoutAxisSize({
+      axis: 'y',
+      policy: node.size.y,
+      proposal: context.proposal.y,
+    });
     if (knownHeight !== undefined) {
       return createLayoutContributionResult(context, width, knownHeight);
     }
@@ -327,7 +331,7 @@ export const compileTrackLayout = (
   const frozenX =
     intrinsicX !== undefined && (!hasFiniteXBudget || (isHorizontal && preliminaryContentX === finiteContentX))
       ? intrinsicX
-      : resolveTrackFlowFrozenX({
+      : solveTrackFlowFrozenX({
           ...flowBaseOptions,
           ...(isHorizontal
             ? { availableMainSize: preliminaryContentX }
@@ -371,10 +375,10 @@ export const compileTrackLayout = (
     const slotResults: Array<LayoutChildResult | null> = slots.map((bound, slotIndex) => {
       if (bound === null) return null;
       const trackWidth = trackWidthsByItem[itemIndex][slotIndex];
-      return requiredLayoutProbe(context, bound.handle, remeasureSlotProposal(bound.justify, trackWidth));
+      return requireLayoutProbe(context, bound.handle, remeasureSlotProposal(bound.justify, trackWidth));
     });
     remeasuredResults.push(slotResults);
-    const metrics = resolveItemRowMetrics(slotResults, align);
+    const metrics = calculateItemRowMetrics(slotResults, align);
     rowMetrics.push(metrics);
     const slotMinimumHeight = maxOf(slots, (bound, slotIndex) => {
       if (bound === null) return 0;
@@ -437,7 +441,7 @@ export const compileTrackLayout = (
           ? compensatedLayoutSum([...minLineHeights, Math.max(0, minLineHeights.length - 1) * node.gap.row])
           : maxOf(minLineHeights, value => value);
 
-  const height = resolveLayoutAxisSize({
+  const height = calculateLayoutAxisSize({
     axis: 'y',
     policy: node.size.y,
     proposal: context.proposal.y,
@@ -453,14 +457,14 @@ export const compileTrackLayout = (
   const allocation: BoundsRect = { x: 0, y: 0, width, height };
   const content = contentRectOf(allocation, padding);
   const guides = resolveLayoutGuides(context);
-  const needsArtifact = context.captureArtifacts || guides !== undefined;
+  const needsArtifact = context.shouldCaptureArtifacts || guides !== undefined;
   const artifactItems: Array<TrackLayoutArtifactItem> | undefined = needsArtifact
     ? Array.from({ length: keyedItems.length })
     : undefined;
   const itemTracks: Array<Array<LayoutTrackArtifact>> | undefined = needsArtifact
     ? Array.from({ length: keyedItems.length }, () => [])
     : undefined;
-  const artifactLines: Array<TrackLayoutResolvedArtifactLine> | undefined = needsArtifact ? [] : undefined;
+  const artifactLines: Array<CompiledTrackLayoutLine> | undefined = needsArtifact ? [] : undefined;
   const placedForReplay: Array<{
     sourceIndex: number;
     alignment: LayoutAlignmentWithBaseline;
@@ -503,14 +507,14 @@ export const compileTrackLayout = (
         const slotHeight = align === LayoutAlignmentWithBaseline.Stretch ? input.rowHeight : measured.slotSize.height;
         const slotX = alignedSlotStart(trackX, trackWidth, slotWidth, bound.justify);
         let slotY: number;
-        let effectiveAlign: LayoutAlignmentWithBaseline = align;
+        let resolvedAlignment: LayoutAlignmentWithBaseline = align;
         if (isBaselineAlignment(align)) {
           const baselineOffset = realSlotBaselineOffset(measured, align);
           const target = align === LayoutAlignmentWithBaseline.FirstBaseline ? metrics.firstTarget : metrics.lastTarget;
           if (baselineOffset !== undefined && target !== undefined) {
             slotY = input.itemY + target - baselineOffset;
           } else {
-            effectiveAlign = LayoutAlignment.Start;
+            resolvedAlignment = LayoutAlignment.Start;
             slotY = input.itemY;
           }
         } else {
@@ -521,7 +525,7 @@ export const compileTrackLayout = (
         const finalResult =
           measured.slotSize.width === slotBounds.width && measured.slotSize.height === slotBounds.height
             ? measured
-            : requiredLayoutProbe(context, bound.handle, exactLayoutProposal(slotBounds));
+            : requireLayoutProbe(context, bound.handle, exactLayoutProposal(slotBounds));
         const translation = {
           x: alignAllocationInSlot(
             slotBounds,
@@ -529,16 +533,21 @@ export const compileTrackLayout = (
             LayoutAlignmentGuideDimension.X,
             bound.justify,
           ),
-          y: isBaselineAlignment(effectiveAlign)
+          y: isBaselineAlignment(resolvedAlignment)
             ? slotBounds.y - finalResult.allocationBounds.y
             : alignAllocationInSlot(
                 slotBounds,
                 finalResult.allocationBounds,
                 LayoutAlignmentGuideDimension.Y,
-                effectiveAlign,
+                resolvedAlignment,
               ),
         };
-        const placedEntry = { sourceIndex: slotIndex, alignment: effectiveAlign, result: finalResult, translation };
+        const placedEntry = {
+          sourceIndex: slotIndex,
+          alignment: resolvedAlignment,
+          result: finalResult,
+          translation,
+        };
         placedForReplay.push(placedEntry);
         placedSlotsByItem[input.itemIndex].push(placedEntry);
         if (slotArtifacts !== undefined) {
@@ -576,32 +585,32 @@ export const compileTrackLayout = (
   };
 
   if (isHorizontal) {
-    const yDist = resolveSpaceDistribution(
+    const yDistribution = calculateSpaceDistribution(
       node.alignContent,
       content.height - naturalContentHeight,
       frozenX.lines.length,
     );
-    let rowY = content.y + yDist.leading;
+    let rowY = content.y + yDistribution.leading;
 
     for (const [lineIndex, line] of frozenX.lines.entries()) {
       const lineHeight = lineHeights[lineIndex];
       if (line.itemIndexes.length === 0) {
         if (artifactLines !== undefined) {
           const lineWidth = line.width;
-          const xDist = resolveSpaceDistribution(node.justifyContent, content.width - lineWidth, 1);
-          let trackStart = content.x + xDist.leading;
+          const xDistribution = calculateSpaceDistribution(node.justifyContent, content.width - lineWidth, 1);
+          let trackStart = content.x + xDistribution.leading;
           const tracks: Array<LayoutTrackArtifact> = line.tracks.map(size => {
             const entry = { start: trackStart, size };
             trackStart += size + node.slotGap;
             return entry;
           });
           artifactLines.push({
-            bounds: { x: content.x + xDist.leading, y: rowY, width: lineWidth, height: lineHeight },
+            bounds: { x: content.x + xDistribution.leading, y: rowY, width: lineWidth, height: lineHeight },
             itemIndexes: [],
             tracks,
           });
         }
-        rowY += lineHeight + node.gap.row + yDist.between;
+        rowY += lineHeight + node.gap.row + yDistribution.between;
         continue;
       }
 
@@ -616,8 +625,12 @@ export const compileTrackLayout = (
           ]);
         }),
       ]);
-      const xDist = resolveSpaceDistribution(node.justifyContent, content.width - rowWidth, line.itemIndexes.length);
-      let cursorX = content.x + xDist.leading;
+      const xDistribution = calculateSpaceDistribution(
+        node.justifyContent,
+        content.width - rowWidth,
+        line.itemIndexes.length,
+      );
+      let cursorX = content.x + xDistribution.leading;
       const lineTracks: Array<LayoutTrackArtifact> | undefined = artifactLines !== undefined ? [] : undefined;
 
       for (const itemIndex of line.itemIndexes) {
@@ -632,25 +645,29 @@ export const compileTrackLayout = (
           trackWidths,
         });
         if (lineTracks !== undefined && resolvedTracks !== undefined) lineTracks.push(...resolvedTracks);
-        cursorX += marginBounds.width + node.gap.column + xDist.between;
+        cursorX += marginBounds.width + node.gap.column + xDistribution.between;
       }
 
       if (artifactLines !== undefined && lineTracks !== undefined) {
-        const lineStartX = content.x + xDist.leading;
-        const resolvedLineWidth = Math.max(0, cursorX - node.gap.column - xDist.between - lineStartX);
+        const lineStartX = content.x + xDistribution.leading;
+        const resolvedLineWidth = Math.max(0, cursorX - node.gap.column - xDistribution.between - lineStartX);
         artifactLines.push({
           bounds: { x: lineStartX, y: rowY, width: resolvedLineWidth, height: lineHeight },
           itemIndexes: [...line.itemIndexes],
           tracks: lineTracks,
         });
       }
-      rowY += lineHeight + node.gap.row + yDist.between;
+      rowY += lineHeight + node.gap.row + yDistribution.between;
     }
   } else {
     const colWidths = frozenX.lines.map(line => line.width);
     const totalColsWidth = compensatedLayoutSum([...colWidths, Math.max(0, colWidths.length - 1) * node.gap.column]);
-    const xDist = resolveSpaceDistribution(node.justifyContent, content.width - totalColsWidth, frozenX.lines.length);
-    let columnX = content.x + xDist.leading;
+    const xDistribution = calculateSpaceDistribution(
+      node.justifyContent,
+      content.width - totalColsWidth,
+      frozenX.lines.length,
+    );
+    let columnX = content.x + xDistribution.leading;
 
     for (const [lineIndex, line] of frozenX.lines.entries()) {
       const colWidth = colWidths[lineIndex];
@@ -674,12 +691,16 @@ export const compileTrackLayout = (
             tracks: colTracks,
           });
         }
-        columnX += colWidth + node.gap.column + xDist.between;
+        columnX += colWidth + node.gap.column + xDistribution.between;
         continue;
       }
 
-      const yDist = resolveSpaceDistribution(node.alignContent, content.height - colHeight, line.itemIndexes.length);
-      let cursorY = content.y + yDist.leading;
+      const yDistribution = calculateSpaceDistribution(
+        node.alignContent,
+        content.height - colHeight,
+        line.itemIndexes.length,
+      );
+      let cursorY = content.y + yDistribution.leading;
       for (const itemIndex of line.itemIndexes) {
         const item = keyedItems[itemIndex];
         const { marginBounds } = placeItemSlots({
@@ -689,19 +710,19 @@ export const compileTrackLayout = (
           rowHeight: rowMetrics[itemIndex].height,
           trackWidths: trackWidthsByItem[itemIndex],
         });
-        cursorY += marginBounds.height + node.gap.row + yDist.between;
+        cursorY += marginBounds.height + node.gap.row + yDistribution.between;
       }
 
       if (artifactLines !== undefined && colTracks !== undefined) {
-        const lineStartY = content.y + yDist.leading;
-        const resolvedColHeight = Math.max(0, cursorY - node.gap.row - yDist.between - lineStartY);
+        const lineStartY = content.y + yDistribution.leading;
+        const resolvedColHeight = Math.max(0, cursorY - node.gap.row - yDistribution.between - lineStartY);
         artifactLines.push({
           bounds: { x: columnX, y: lineStartY, width: colWidth, height: resolvedColHeight },
           itemIndexes: [...line.itemIndexes],
           tracks: colTracks,
         });
       }
-      columnX += colWidth + node.gap.column + xDist.between;
+      columnX += colWidth + node.gap.column + xDistribution.between;
     }
   }
 
@@ -712,12 +733,16 @@ export const compileTrackLayout = (
       {
         dimension: LayoutAlignmentGuideDimension.Y,
         name: BuiltinLayoutAlignmentGuideName.FirstBaseline,
-        position: resolveOutgoingPlacedGuide(nonEmptyItems[0], BuiltinLayoutAlignmentGuideName.FirstBaseline, 'track'),
+        position: calculateOutgoingPlacedGuide(
+          nonEmptyItems[0],
+          BuiltinLayoutAlignmentGuideName.FirstBaseline,
+          'track',
+        ),
       },
       {
         dimension: LayoutAlignmentGuideDimension.Y,
         name: BuiltinLayoutAlignmentGuideName.LastBaseline,
-        position: resolveOutgoingPlacedGuide(
+        position: calculateOutgoingPlacedGuide(
           nonEmptyItems[nonEmptyItems.length - 1],
           BuiltinLayoutAlignmentGuideName.LastBaseline,
           'track',

@@ -1,5 +1,5 @@
-import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
-import type { IRChild, IRScopeProps } from '@retikz/core';
+import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema } from '@retikz/core';
+import type { IRChild, IRScopeProperties } from '@retikz/core';
 import { JsonValueSchema, NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
@@ -61,7 +61,7 @@ export const ArrayLayoutSchema = strictObject({
 const ArrayBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   type: literal(StandardType.Array).describe('Composite type for the array presentation.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   skeleton: ArraySkeletonSchema.optional().describe(
     'Schematic structure without real data; excludes other content inputs.',
   ),
@@ -185,9 +185,9 @@ export type IRArrayCell = Omit<input<typeof ArrayCellSchema>, 'content'> & {
 /** 数组复合组件的输入 IR 类型，支持通过 `items`、`data` 或 `skeleton` 三种互斥方式声明一维单元格序列 */
 export type IRArray = Omit<
   input<typeof ArraySchema>,
-  keyof IRScopeProps | 'items' | 'data' | 'cellIdMode' | 'dataExpand' | 'skeleton'
+  keyof IRScopeProperties | 'items' | 'data' | 'cellIdMode' | 'dataExpand' | 'skeleton'
 > &
-  IRScopeProps &
+  IRScopeProperties &
   (
     | {
         /**

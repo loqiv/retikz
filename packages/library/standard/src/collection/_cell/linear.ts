@@ -1,4 +1,4 @@
-import type { CompositeCompileScopeProps, CompositeCompileContext, resolveBoxSpacing } from '@retikz/core';
+import type { CompositeCompileScopeProperties, CompositeCompileContext, resolveBoxSpacing } from '@retikz/core';
 
 import { measureCell } from './pipeline';
 import type { CellPlacement } from './pipeline';
@@ -29,7 +29,7 @@ type LinearCellLayoutOptions = {
 export const layoutLinearCells = (
   items: Array<CanonicalCell>,
   options: LinearCellLayoutOptions,
-  scope: CompositeCompileScopeProps,
+  scope: CompositeCompileScopeProperties,
   context: CompositeCompileContext,
 ) => {
   const { direction, gap, padding, role } = options;

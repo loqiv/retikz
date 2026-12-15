@@ -5,7 +5,7 @@ import { chainProvider, createChain } from '@retikz/standard/collection';
 import type { InputEmbed, InputEmbedAdapter, InputPath } from '@retikz/vanilla';
 import { embed, normalizePathArrow } from '@retikz/vanilla';
 
-import { standardChainEmbedKind } from '../constants';
+import { STANDARD_CHAIN_EMBED_KIND } from '../constants';
 import { createCellCollector, resolveDataCellDependencies } from './cell';
 import type { InputCell } from './cell';
 
@@ -101,7 +101,7 @@ const normalizeConnection = (defaultConnection: InputChainConnection): IRChainCo
  * 会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const chainInputEmbedAdapter: InputEmbedAdapter<InputChain> = {
-  kind: standardChainEmbedKind,
+  kind: STANDARD_CHAIN_EMBED_KIND,
   lower: (props, context) => {
     const {
       defaultConnection,

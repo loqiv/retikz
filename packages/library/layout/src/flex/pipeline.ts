@@ -30,20 +30,20 @@ import {
   measureLayoutAxis,
   rectAxis,
   replayPlacedChildren,
-  requiredSourceChildProbe,
-  resolveKnownLayoutAxisSize,
-  resolveKnownLayoutContribution,
-  resolveLayoutAxisSize,
-  resolveOutgoingPlacedGuide,
+  requireSourceChildProbe,
+  tryCalculateKnownLayoutAxisSize,
+  tryCalculateKnownLayoutContribution,
+  calculateLayoutAxisSize,
+  calculateOutgoingPlacedGuide,
   structuralGuideOffsetOf,
 } from '../_layout';
 import { createFlexLayoutArtifact } from './artifact';
 import {
   formFlexLines,
   positionFlexLines,
-  resolveFlexLineCrossMetrics,
-  resolveFlexLineMainProfile,
-  resolveFlexLineMainSizes,
+  calculateFlexLineCrossMetrics,
+  calculateFlexLineMainProfile,
+  calculateFlexLineMainSizes,
 } from './engine';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
@@ -79,7 +79,7 @@ const buildOutgoingAlignmentGuides = (
   const lineGuide = (name: BuiltinLayoutAlignmentGuideName, line: FlexLineState): number => {
     const indexes =
       name === BuiltinLayoutAlignmentGuideName.FirstBaseline ? line.itemIndexes : [...line.itemIndexes].reverse();
-    return resolveOutgoingPlacedGuide(
+    return calculateOutgoingPlacedGuide(
       indexes.map(index => placedBySource[index]),
       name,
       'flex',
@@ -126,7 +126,7 @@ export function compileFlexLayout(
 ): CompositeEvaluationResult<FlexLayoutArtifact> {
   // 1. 规范化配置，并在尺寸不依赖子内容时直接返回已知贡献
   const node = resolveFlexLayout(sourceLayout);
-  const knownContribution = resolveKnownLayoutContribution(context, node.size);
+  const knownContribution = tryCalculateKnownLayoutContribution(context, node.size);
   if (knownContribution !== undefined) return knownContribution;
 
   // 2. 映射主轴/交叉轴上下文，测量子项主轴基准并裁决主轴分配尺寸
@@ -186,10 +186,10 @@ export function compileFlexLayout(
               axes.main,
             )
         : authored.basis;
-    const effectiveMin =
+    const minimumMainSlot =
       authored.min ?? (authored.max !== undefined && childMinimum > authored.max ? authored.max : childMinimum);
 
-    return { authored, sourceIndex, flexBaseSlot, effectiveMin };
+    return { authored, sourceIndex, flexBaseSlot, minimumMainSlot };
   });
 
   const mainItems = measured.map(item => {
@@ -198,7 +198,7 @@ export function compileFlexLayout(
       key: item.authored.key,
       sourceIndex: item.sourceIndex,
       flexBaseSlot: item.flexBaseSlot,
-      min: item.effectiveMin,
+      min: item.minimumMainSlot,
       ...(item.authored.max === undefined ? {} : { max: item.authored.max }),
       grow: item.authored.grow,
       shrink: item.authored.shrink,
@@ -214,7 +214,7 @@ export function compileFlexLayout(
     axes.cross === 'x' ? { start: padding.left, end: padding.right } : { start: padding.top, end: padding.bottom };
 
   const allIndexes = mainItems.map((_, index) => index);
-  const unwrappedProfile = resolveFlexLineMainProfile(mainItems, allIndexes, mainGap);
+  const unwrappedProfile = calculateFlexLineMainProfile(mainItems, allIndexes, mainGap);
   const mainMinimumContent =
     node.wrap === FlexLayoutWrap.NoWrap
       ? compensatedLayoutSum([mainPadding.start, unwrappedProfile.minimum, mainPadding.end])
@@ -226,7 +226,7 @@ export function compileFlexLayout(
             : Math.max(...mainItems.map(item => compensatedLayoutSum([item.marginStart, item.min, item.marginEnd]))),
         ]);
   const mainNaturalContent = compensatedLayoutSum([mainPadding.start, unwrappedProfile.natural, mainPadding.end]);
-  const mainAllocation = resolveLayoutAxisSize({
+  const mainAllocation = calculateLayoutAxisSize({
     axis: axes.main,
     policy: node.size[axes.main],
     proposal: mainProposal,
@@ -234,7 +234,7 @@ export function compileFlexLayout(
     naturalContribution: mainNaturalContent,
   }).allocationSize;
 
-  const knownCrossAllocation = resolveKnownLayoutAxisSize({
+  const knownCrossAllocation = tryCalculateKnownLayoutAxisSize({
     axis: axes.cross,
     policy: crossPolicy,
     proposal: crossProposal,
@@ -277,7 +277,7 @@ export function compileFlexLayout(
   });
   const lineStates: Array<FlexLineState> = lineIndexes.map(itemIndexes => {
     const items = itemIndexes.map(index => mainItems[index]);
-    const distribution = resolveFlexLineMainSizes(items, mainContent.size, mainGap);
+    const distribution = calculateFlexLineMainSizes(items, mainContent.size, mainGap);
     return {
       itemIndexes,
       mainSlots: distribution.values,
@@ -318,7 +318,7 @@ export function compileFlexLayout(
           alignment === LayoutAlignmentWithBaseline.FirstBaseline ||
           alignment === LayoutAlignmentWithBaseline.LastBaseline;
         if (isBaseline || (isLayoutEvaluation && alignment !== LayoutAlignment.Stretch)) {
-          const full = requiredSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
+          const full = requireSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
           return { size: slotSizeOn(full, axes.cross), full };
         }
         return {
@@ -329,7 +329,7 @@ export function compileFlexLayout(
 
   if (!skipCrossMeasurement) {
     lineStates.forEach(line => {
-      const metrics = resolveFlexLineCrossMetrics(
+      const metrics = calculateFlexLineCrossMetrics(
         line.itemIndexes.map(index => {
           const item = measured[index];
           const result = crossResults[index];
@@ -369,7 +369,7 @@ export function compileFlexLayout(
     knownCrossAllocation ??
     (() => {
       const crossContribution = compensatedLayoutSum([crossPadding.start, initialLineCrossTotal, crossPadding.end]);
-      return resolveLayoutAxisSize({
+      return calculateLayoutAxisSize({
         axis: axes.cross,
         policy: node.size[axes.cross],
         proposal: crossProposal,
@@ -414,7 +414,7 @@ export function compileFlexLayout(
   const outputChildren = replayPlacedChildren(context, placedBySource);
 
   const guides = resolveLayoutGuides(context);
-  const needsArtifact = context.captureArtifacts || guides !== undefined;
+  const needsArtifact = context.shouldCaptureArtifacts || guides !== undefined;
   const physicalLines = needsArtifact
     ? lineStates.length <= 1
       ? lineStates

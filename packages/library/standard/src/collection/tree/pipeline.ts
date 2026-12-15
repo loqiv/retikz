@@ -7,7 +7,7 @@ import type {
   LayoutChildResult,
 } from '@retikz/core';
 import { resolveUniqueId } from '@retikz/foundation';
-import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
+import { intrinsicLayoutProposal, requireLayoutProbe, calculateLayoutAxisSize } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 import type { CanonicalTreeItem } from './resolve';
@@ -91,7 +91,7 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
     } else {
       targetId = item.node.id ?? resolveUniqueId(`tree-node-${nodeOrdinal}`, explicitIds);
       nodeOrdinal++;
-      result = requiredLayoutProbe(
+      result = requireLayoutProbe(
         context,
         {
           type: 'scope',
@@ -137,7 +137,7 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
   const width = horizontal ? mainSize : (tree?.span ?? 0);
   const height = horizontal ? (tree?.span ?? 0) : mainSize;
   const axis = (name: 'x' | 'y', natural: number) =>
-    resolveLayoutAxisSize({
+    calculateLayoutAxisSize({
       axis: name,
       policy: { kind: 'content' },
       proposal: context.proposal[name],

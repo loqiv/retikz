@@ -1,5 +1,5 @@
-import { CompositeBaseSchema, NodeSchema, ScopePropsSchema } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { JsonValueSchema, NonNegativeIntegerSchema } from '@retikz/foundation';
 import { LayoutRowColumnGapSchema } from '@retikz/layout';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
@@ -58,7 +58,7 @@ export const MatrixSkeletonSchema = union([
 const MatrixBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard composite namespace.'),
   type: literal(StandardType.Matrix).describe('Rectangular cell presentation.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   label: NodeSchema.shape.label,
   index: MatrixIndexSchema,
   cellIdMode: zodEnum(['explicit', 'index'])
@@ -155,9 +155,9 @@ export type IRMatrixAxisIndex = input<typeof MatrixAxisIndexSchema>;
 /** 矩阵（Matrix）组件的声明式输入类型，支持 `items`、`data`、`skeleton` 三种互斥数据源并继承容器作用域属性 */
 export type IRMatrix = Omit<
   input<typeof MatrixSchema>,
-  keyof IRScopeProps | 'items' | 'data' | 'skeleton' | 'dataExpand'
+  keyof IRScopeProperties | 'items' | 'data' | 'skeleton' | 'dataExpand'
 > &
-  IRScopeProps &
+  IRScopeProperties &
   (
     | {
         /** 显式声明的二维单元格数组，按行优先排列，每项可为纯文本或单元格配置对象 */

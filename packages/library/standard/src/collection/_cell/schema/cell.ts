@@ -5,7 +5,7 @@ import {
   GraphicOpacitySchema,
   GraphicFillSchema,
   TextVisualSchema,
-  ScopePropsSchema,
+  ScopePropertiesSchema,
 } from '@retikz/core';
 import type { IRChild } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
@@ -38,7 +38,7 @@ export const CellLayoutSchema = strictObject({
 
 /** 校验集合中单个单元格的声明结构，支持可选引用标识、纯文本或单个绘图子项及样式布局覆写；省略内容时保留空格 */
 export const CellSchema = strictObject({
-  id: ScopePropsSchema.shape.id,
+  id: ScopePropertiesSchema.shape.id,
   content: union([string(), ChildSchema])
     .optional()
     .describe('Optional text or one drawable child; omitted content leaves an empty cell.'),

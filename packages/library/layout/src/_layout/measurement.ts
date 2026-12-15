@@ -20,7 +20,7 @@ import type { LayoutAlignmentWithBaseline } from './constants';
 import { LayoutAxisSizeKind } from './constants';
 import { compensatedLayoutSum, layoutEpsilon } from './distribution';
 import type { InputLayoutAxisSizeResolution } from './geometry';
-import { resolveLayoutAxisSize } from './geometry';
+import { calculateLayoutAxisSize } from './geometry';
 import type { PlacedLayoutChild } from './layout-session';
 import type { IRLayoutAxisSize } from './schema';
 
@@ -62,7 +62,7 @@ export const boundedAxisProposal = (max: number): LayoutAxisProposal => ({
  * @param proposal 传递给子项的双轴布局提案
  * @returns 子项在给定提案下的布局结果
  */
-export const requiredSourceChildProbe = (
+export const requireSourceChildProbe = (
   context: CompositeCompileContext,
   sourceIndex: number,
   proposal: LayoutProposal,
@@ -91,7 +91,7 @@ export const finiteAxisContentLimitOf = (
   if (policy.kind === LayoutAxisSizeKind.Fixed) {
     allocation = policy.value;
   } else if (policy.kind === LayoutAxisSizeKind.Fill || proposal.kind === LayoutAxisProposalKind.Exact) {
-    allocation = resolveLayoutAxisSize({
+    allocation = calculateLayoutAxisSize({
       axis,
       policy,
       proposal,
@@ -99,7 +99,7 @@ export const finiteAxisContentLimitOf = (
       naturalContribution: 0,
     }).allocationSize;
   } else if (proposal.kind === LayoutAxisProposalKind.Range && proposal.max !== undefined) {
-    allocation = resolveLayoutAxisSize({
+    allocation = calculateLayoutAxisSize({
       axis,
       policy,
       proposal: exactAxisProposal(proposal.max),
@@ -199,7 +199,7 @@ export const placedGuideCoordinate = (
  * @returns 容器坐标系下对外暴露的纵轴基线坐标
  * @throws {RetikzLayoutError} 当显式参与该基线对齐的子项未对齐到同一坐标时抛出 `RetikzLayoutErrorCode.PipelineInvariant`
  */
-export const resolveOutgoingPlacedGuide = (
+export const calculateOutgoingPlacedGuide = (
   traversal: ReadonlyArray<PlacedGuideTarget & { sourceIndex: number; alignment: LayoutAlignmentWithBaseline }>,
   name: BuiltinLayoutAlignmentGuideName,
   layout: 'flex' | 'grid' | 'track',
@@ -264,11 +264,11 @@ export const measureLayoutAxis = (
  * @param input 轴方向、作者尺寸策略与父布局提案
  * @returns 可提前确定的单轴分配尺寸，需要依赖子内容测量时返回 `undefined`
  */
-export const resolveKnownLayoutAxisSize = (
+export const tryCalculateKnownLayoutAxisSize = (
   input: Omit<InputLayoutAxisSizeResolution, 'minimumContribution' | 'naturalContribution'>,
 ): number | undefined => {
   if (input.policy.kind === 'content' && input.proposal.kind !== 'exact') return undefined;
-  return resolveLayoutAxisSize({ ...input, minimumContribution: 0, naturalContribution: 0 }).allocationSize;
+  return calculateLayoutAxisSize({ ...input, minimumContribution: 0, naturalContribution: 0 }).allocationSize;
 };
 
 /**
@@ -298,16 +298,20 @@ export const createLayoutContributionResult = (
  * @param size 容器在水平与垂直双轴上的尺寸策略
  * @returns 可提前确定的尺寸贡献结果；若当前不是贡献求值阶段或仍需测量子内容，则返回 `undefined`
  */
-export const resolveKnownLayoutContribution = (
+export const tryCalculateKnownLayoutContribution = (
   context: CompositeCompileContext,
   size: { x: IRLayoutAxisSize; y: IRLayoutAxisSize },
 ): CompositeContributionResult | undefined => {
   if (context.evaluation.kind !== 'contribution') return undefined;
   const axis = context.evaluation.axis;
   const width =
-    axis === 'y' ? undefined : resolveKnownLayoutAxisSize({ axis: 'x', policy: size.x, proposal: context.proposal.x });
+    axis === 'y'
+      ? undefined
+      : tryCalculateKnownLayoutAxisSize({ axis: 'x', policy: size.x, proposal: context.proposal.x });
   const height =
-    axis === 'x' ? undefined : resolveKnownLayoutAxisSize({ axis: 'y', policy: size.y, proposal: context.proposal.y });
+    axis === 'x'
+      ? undefined
+      : tryCalculateKnownLayoutAxisSize({ axis: 'y', policy: size.y, proposal: context.proposal.y });
   if (axis === 'x' && width !== undefined) return { kind: 'contribution', contribution: { axis, width } };
   if (axis === 'y' && height !== undefined) return { kind: 'contribution', contribution: { axis, height } };
   if (axis === 'both' && width !== undefined && height !== undefined)

@@ -26,7 +26,7 @@ export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children' | 'key'> &
   }>;
 
 /** 将单个槽位对应的 JSX 子节点解析为恰好一个 Vanilla 输入节点 */
-const resolveSingleSlotChild = (node: ReactNode, embedIdPrefix: string, itemIndex: number, slotIndex: number) => {
+const convertSingleSlotChild = (node: ReactNode, embedIdPrefix: string, itemIndex: number, slotIndex: number) => {
   const input = convertReactToInputScene(node, { embedIdPrefix });
   if (input.children.length !== 1) {
     throw new RetikzLayoutError({
@@ -68,7 +68,7 @@ const collectTrackItemSlots = (
       nonNullCount += 1;
       const childInput = hasIr
         ? slotProps.ir
-        : resolveSingleSlotChild(
+        : convertSingleSlotChild(
             slotProps.children,
             `${context.id}:items:${itemIndex}:slots:${slotIndex}`,
             itemIndex,
@@ -80,7 +80,7 @@ const collectTrackItemSlots = (
 
     nonNullCount += 1;
     slots.push(
-      resolveSingleSlotChild(slotNode, `${context.id}:items:${itemIndex}:slots:${slotIndex}`, itemIndex, slotIndex),
+      convertSingleSlotChild(slotNode, `${context.id}:items:${itemIndex}:slots:${slotIndex}`, itemIndex, slotIndex),
     );
   });
 

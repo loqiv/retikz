@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { LayoutAlignment, LayoutAlignmentWithBaseline, LayoutSizeParticipation, OverlayPlacementKind } from '../../src';
 import {
   placeOverlayItem,
-  resolveOverlayWidth,
-  resolveOverlayHeight,
+  calculateOverlayWidth,
+  calculateOverlayHeight,
   sortOverlayPaintOrder,
 } from '../../src/overlay/layout';
 
@@ -59,11 +59,11 @@ const margin = (value = 0) => ({ top: value, right: value, bottom: value, left: 
 
 const resolveOverlayProfile = (
   items: ReadonlyArray<
-    Parameters<typeof resolveOverlayHeight>[0][number] & Parameters<typeof resolveOverlayWidth>[0][number]
+    Parameters<typeof calculateOverlayHeight>[0][number] & Parameters<typeof calculateOverlayWidth>[0][number]
   >,
 ) => {
-  const { height, ...baselines } = resolveOverlayHeight(items);
-  return { contentSize: { width: resolveOverlayWidth(items), height }, ...baselines };
+  const { height, ...baselines } = calculateOverlayHeight(items);
+  return { contentSize: { width: calculateOverlayWidth(items), height }, ...baselines };
 };
 
 describe('OverlayLayout 纯求解器', () => {

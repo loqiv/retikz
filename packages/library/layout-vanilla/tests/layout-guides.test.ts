@@ -1,5 +1,5 @@
 import { layoutGuides } from '@retikz/layout';
-import type { LayoutGuideInput, LayoutGuides } from '@retikz/layout';
+import type { InputLayoutGuides, LayoutGuides } from '@retikz/layout';
 import { compileToScene, node, normalizeScene, scope } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
@@ -36,8 +36,8 @@ it('只为嵌套 Grid 绘制辅助框，不改变源 IR、父布局或产物', (
   expect(defaultGuided.artifacts).toBeUndefined();
   expect(JSON.stringify(defaultGuided.scene.primitives)).toContain('"paintOnly":true');
 
-  const baseline = compileToScene(off, { reconciler: { captureArtifacts: true } });
-  const enabled = compileToScene(on, { reconciler: { captureArtifacts: true } });
+  const baseline = compileToScene(off, { reconciler: { shouldCaptureArtifacts: true } });
+  const enabled = compileToScene(on, { reconciler: { shouldCaptureArtifacts: true } });
   expect(enabled.artifacts).toEqual(baseline.artifacts);
   expect(enabled.scene.layout).toEqual(baseline.scene.layout);
   expect(enabled.scene).toEqual(defaultGuided.scene);
@@ -89,7 +89,7 @@ it('本地覆盖不截断祖先绑定；子树覆盖仅影响自己的分支', (
     artifact => [{ type: 'node', position: [0, 0], layout: { textWrap: 'nowrap' }, text: id + '-' + artifact.kind }];
   const outer = marker('outer');
   const inner = marker('inner');
-  const render = (guides: LayoutGuideInput) =>
+  const render = (guides: InputLayoutGuides) =>
     JSON.stringify(
       compileToScene({
         type: 'scene',

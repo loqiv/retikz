@@ -9,9 +9,9 @@ import {
   contentRectOf,
   placeLayoutChild,
   replayLayoutChildren,
-  resolveLayoutAxisSize,
-  resolveTrackFlowIntrinsicMainProfile,
-  resolveTrackFlowPlan,
+  calculateLayoutAxisSize,
+  calculateTrackFlowIntrinsicMainProfile,
+  solveTrackFlowPlan,
   translateTrackFlowPlan,
 } from '../../src';
 
@@ -19,11 +19,11 @@ describe('Layout 公共布局组合契约', () => {
   it('公开规范编译器、轨道流几何 API 与原子布局助手，并移除旧 PairedFlow 导出', () => {
     expect(compileFlexLayout).toBeTypeOf('function');
     expect(compileTrackLayout).toBeTypeOf('function');
-    expect(resolveTrackFlowIntrinsicMainProfile).toBeTypeOf('function');
-    expect(resolveTrackFlowPlan).toBeTypeOf('function');
+    expect(calculateTrackFlowIntrinsicMainProfile).toBeTypeOf('function');
+    expect(solveTrackFlowPlan).toBeTypeOf('function');
     expect(translateTrackFlowPlan).toBeTypeOf('function');
     expect(contentRectOf).toBeTypeOf('function');
-    expect(resolveLayoutAxisSize).toBeTypeOf('function');
+    expect(calculateLayoutAxisSize).toBeTypeOf('function');
     expect(placeLayoutChild).toBeTypeOf('function');
     expect(replayLayoutChildren).toBeTypeOf('function');
     expect(LAYOUT_MAX_TRACKS_PER_AXIS).toBe(10_000);
@@ -43,7 +43,7 @@ describe('Layout 公共布局组合契约', () => {
       height: 0,
     });
     expect(() =>
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         axis: 'x',
         policy: { kind: 'fill' },
         proposal: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },

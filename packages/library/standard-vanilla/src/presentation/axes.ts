@@ -3,14 +3,14 @@ import { axesProvider, createAxes } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardAxesEmbedKind } from '../constants';
+import { STANDARD_AXES_EMBED_KIND } from '../constants';
 
 /**
  * 坐标轴在 Vanilla 场景中的嵌入适配器
  * @description 在场景归一化阶段将 `InputAxes` 转为坐标轴复合节点，并自动附带坐标轴编译能力所需的依赖提供器
  */
 export const axesInputEmbedAdapter: InputEmbedAdapter<InputAxes> = {
-  kind: standardAxesEmbedKind,
+  kind: STANDARD_AXES_EMBED_KIND,
   lower: props => ({
     node: createAxes(props),
     providerDependencies: { roots: [axesProvider.key], providers: [axesProvider] },

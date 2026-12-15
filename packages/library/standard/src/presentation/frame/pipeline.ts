@@ -1,7 +1,7 @@
 import type {
   IRChild,
   CompositeCompileChild,
-  CompositeCompileScopeProps,
+  CompositeCompileScopeProperties,
   CompositeEvaluationResult,
   IRNode,
   IRPath,
@@ -10,7 +10,7 @@ import type {
 } from '@retikz/core';
 import { naturalLayoutProposal } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
-import { requiredLayoutProbe } from '@retikz/layout';
+import { requireLayoutProbe } from '@retikz/layout';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
 
@@ -93,7 +93,7 @@ const placeChild = (
  * @param frame 规范化后的画框配置
  * @returns 仅包含核心作用域属性的对象
  */
-const authoredScopePropsOf = (frame: CanonicalFrame): CompositeCompileScopeProps => {
+const authoredScopePropsOf = (frame: CanonicalFrame): CompositeCompileScopeProperties => {
   const {
     namespace: _namespace,
     type: _type,
@@ -130,7 +130,7 @@ const authoredScopePropsOf = (frame: CanonicalFrame): CompositeCompileScopeProps
 export const compileFrame = (sourceFrame: IRFrame, context: CompositeCompileContext): CompositeEvaluationResult => {
   const frame = resolveFrame(sourceFrame);
   const scoped = context.withScope(frame);
-  const measure = (child: IRChild) => requiredLayoutProbe(scoped, child, naturalLayoutProposal);
+  const measure = (child: IRChild) => requireLayoutProbe(scoped, child, naturalLayoutProposal);
   const bodyResult = measure({
     type: 'scope',
     localNamespace: false,

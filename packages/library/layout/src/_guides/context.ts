@@ -2,14 +2,14 @@ import { createCompositeContextKey, createContractViolationError } from '@retikz
 import type { CompositeCompileContext, CompositeContextKey, CompositeBoundChild } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { LayoutGuideInput, LayoutGuides } from './contract';
+import type { InputLayoutGuides, LayoutGuides } from './contract';
 
 /** 用于在子树范围内向后代布局容器传递辅助线绘制函数的复合组件上下文键 */
 export const layoutGuideKey: CompositeContextKey<LayoutGuides> =
   createCompositeContextKey<LayoutGuides>('layout/guides');
 
 /** 已解析的当前布局容器可视辅助线绘制器与配色索引 */
-export type ResolvedLayoutGuides = Readonly<{
+export type MergedLayoutGuides = Readonly<{
   /** 生效的辅助线绘制函数 */
   draw: LayoutGuides;
   /** 生效的分类配色索引 */
@@ -25,7 +25,7 @@ export type ResolvedLayoutGuides = Readonly<{
 export const localLayoutGuides = (context: CompositeCompileContext) => {
   const raw = context.runtimeInput;
   const input =
-    typeof raw === 'object' && raw !== null ? (raw as { guides?: LayoutGuideInput; colorIndex?: number }) : undefined;
+    typeof raw === 'object' && raw !== null ? (raw as { guides?: InputLayoutGuides; colorIndex?: number }) : undefined;
   const guides: unknown = input?.guides;
   if (
     guides !== undefined &&
@@ -48,7 +48,7 @@ export const localLayoutGuides = (context: CompositeCompileContext) => {
  * @returns 生效的辅助线绘制器与配色索引；未启用辅助线时返回 `undefined`
  * @throws 当 `guides` 运行时输入不合法时抛出契约违例错误
  */
-export const resolveLayoutGuides = (context: CompositeCompileContext): ResolvedLayoutGuides | undefined => {
+export const resolveLayoutGuides = (context: CompositeCompileContext): MergedLayoutGuides | undefined => {
   const input = localLayoutGuides(context);
   const local = input?.guides;
   const draw = typeof local === 'function' ? local : (local?.draw ?? context.readContext(layoutGuideKey));

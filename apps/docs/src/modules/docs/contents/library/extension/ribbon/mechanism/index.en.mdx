@@ -86,7 +86,7 @@ From left to right, Ribbon samples the centerline by arc length, offsets each sa
 
 Materialized lines, Bézier curves, and arcs are converted by <ApiSourceLink label="segmentsFromCommands" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={185}>`segmentsFromCommands`</ApiSourceLink> into queryable curve segments with accumulated total length $L$. Normalized `offset` always means arc-length fraction along the whole path (`offset = 0.5` is half the total length, not a per-segment parameter midpoint); lines and circular arcs use analytic lengths while Béziers and elliptical arcs reuse Math's numeric length and distance inversion (see <ApiSourceLink label="sampleAtDistance" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={151}>`sampleAtDistance`</ApiSourceLink>).
 
-Base sample count $N$ is calculated by <ApiSourceLink label="resolveSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={128}>`resolveSampleCount`</ApiSourceLink>:
+Base sample count $N$ is calculated by <ApiSourceLink label="calculateSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={127}>`calculateSampleCount`</ApiSourceLink>:
 
 - `fixed` uses `samples` directly (defaulting to 64 when `sampling` is omitted)
 - `adaptive` estimates sample count from total length $L$ and target spacing `tolerance`, capped by `maxSamples`:

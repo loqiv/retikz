@@ -41,7 +41,7 @@ describe('Layout API 公开范围', () => {
     expect(layoutProps).toMatch(
       /```ts\n(?:(?!```)[\s\S])*export declare const Layout: FC<LayoutProps>;(?:(?!```)[\s\S])*export type LayoutProps = Omit<SceneOptions,/,
     );
-    expect(layoutProps).toContain('`computeDisplaySize`');
+    expect(layoutProps).toContain('`calculateDisplaySize`');
 
     expect(layoutProps).toContain('SceneViewOptions');
     expect(layoutProps).toContain('readonly compile?');

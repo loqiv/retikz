@@ -1,5 +1,5 @@
-import { ChildSchema, CompositeBaseSchema, ScopePropsSchema } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import { ChildSchema, CompositeBaseSchema, ScopePropertiesSchema } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeIntegerSchema, NormalizedFractionSchema } from '@retikz/foundation';
 import {
   LayoutAlignment,
@@ -162,7 +162,7 @@ export const LegendSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合节点类型标识，固定为 `'legend'` */
   type: literal(StandardType.Legend).describe('Composite type for an already-resolved visual legend.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   /** 显示在图例正文上方的可选标题子元素 */
   title: ChildSchema.optional().describe('Optional JSON-safe Core child displayed above the legend body.'),
   /**
@@ -310,7 +310,7 @@ export type IRLegendTick = ZodInput<typeof LegendTickSchema>;
 export type IRLegendRampContent = ZodInput<typeof LegendRampContentSchema>;
 
 /** 标准图例复合节点的可序列化 IR 类型 */
-export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProps> & IRScopeProps;
+export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProperties> & IRScopeProperties;
 
 /** 图例单个呈现区域的分配边界与视觉边界汇总类型 */
 export type LegendArtifactGeometry = ZodInfer<typeof LegendArtifactGeometrySchema>;

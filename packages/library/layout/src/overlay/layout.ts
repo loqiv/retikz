@@ -8,7 +8,7 @@ import {
   compensatedLayoutSum,
   contentRectOf,
   positionedLayoutSlotOf,
-  resolveLayoutSelfAxisOffset,
+  calculateLayoutSelfAxisOffset,
   structuralGuideOffsetOf,
 } from '../_layout';
 import type { CanonicalOverlayLayoutItem } from './resolve';
@@ -81,7 +81,7 @@ const baselineMetricOf = (
  * @param items 待参与水平宽度计算的叠放子项测量记录
  * @returns 叠放容器的非负水平内容宽度
  */
-export const resolveOverlayWidth = (items: ReadonlyArray<OverlayWidthProfileItem>): number => {
+export const calculateOverlayWidth = (items: ReadonlyArray<OverlayWidthProfileItem>): number => {
   let width = 0;
   for (const item of items) {
     if (item.sizeParticipation !== LayoutSizeParticipation.Include) continue;
@@ -91,7 +91,7 @@ export const resolveOverlayWidth = (items: ReadonlyArray<OverlayWidthProfileItem
         ? compensatedLayoutSum([item.margin.left, slotWidth, item.margin.right])
         : item.placement.at.x +
           item.offset.x -
-          resolveLayoutSelfAxisOffset(item.placement.self, 'x', slotWidth) +
+          calculateLayoutSelfAxisOffset(item.placement.self, 'x', slotWidth) +
           slotWidth +
           item.margin.right;
     width = Math.max(width, extent, 0);
@@ -105,7 +105,7 @@ export const resolveOverlayWidth = (items: ReadonlyArray<OverlayWidthProfileItem
  * @param items 待参与垂直高度计算的叠放子项测量记录
  * @returns 包含非负垂直内容高度及可选首末基线上伸、下伸度量的结果对象
  */
-export const resolveOverlayHeight = (items: ReadonlyArray<OverlayHeightProfileItem>) => {
+export const calculateOverlayHeight = (items: ReadonlyArray<OverlayHeightProfileItem>) => {
   const included = items.filter(item => item.sizeParticipation === LayoutSizeParticipation.Include);
   let height = 0;
 
@@ -117,7 +117,7 @@ export const resolveOverlayHeight = (items: ReadonlyArray<OverlayHeightProfileIt
     }
 
     const slotY =
-      item.placement.at.y + item.offset.y - resolveLayoutSelfAxisOffset(item.placement.self, 'y', slotHeight);
+      item.placement.at.y + item.offset.y - calculateLayoutSelfAxisOffset(item.placement.self, 'y', slotHeight);
     height = Math.max(height, slotY + slotHeight + item.margin.bottom, 0);
   }
 

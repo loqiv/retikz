@@ -8,7 +8,7 @@ import type {
   LayoutAxisProposal,
   LayoutProposal,
 } from '@retikz/core';
-import { LayoutOverflow, requiredLayoutProbe } from '@retikz/layout';
+import { LayoutOverflow, requireLayoutProbe } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode, roundedRectClip, roundedRectPath } from '../../_shared';
 import { resolveSurface } from './resolve';
@@ -203,7 +203,7 @@ export const compileSurfaceContent = (
  */
 export const compileSurface = (sourceSurface: IRSurface, context: CompositeCompileContext): CompositeCompileResult =>
   compileSurfaceContent(sourceSurface, context, (next, proposal) => {
-    const result = requiredLayoutProbe(next, next.selectSourceChild(['child']), proposal);
+    const result = requireLayoutProbe(next, next.selectSourceChild(['child']), proposal);
     return { bounds: result.allocationBounds, size: result.slotSize, children: [next.replay(result)] };
   });
 

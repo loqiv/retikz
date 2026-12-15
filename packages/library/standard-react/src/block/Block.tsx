@@ -96,7 +96,7 @@ const collectDrawings = (children: ReactNode): Array<ReactNode> => {
  * @param props 区域组件接收到的原始属性对象
  * @returns 替换 `children` 为有序元素数组后的属性对象；未传入 `children` 时省略该字段
  */
-const normalizeRegionProps = <TProps extends BlockProps>(props: TProps) => {
+const convertRegionProps = <TProps extends BlockProps>(props: TProps) => {
   const { children, ...rest } = mapReactItemKey(props);
   return children === undefined ? rest : { ...rest, children: collectDrawings(children) };
 };
@@ -105,73 +105,71 @@ const normalizeRegionProps = <TProps extends BlockProps>(props: TProps) => {
  * 卡片式结构块外壳组件，对应 `@retikz/standard/block` 的 `block` 部件
  * @description 按声明顺序纵向堆叠 `BlockHeader`、`BlockContent`、`BlockFooter` 或其他绘图子元素，并可通过 `color` 与 `note` 为直接头部提供主题强调色与标题旁附注
  */
-export const Block = (props: BlockProps) => builders.block(normalizeRegionProps(props));
+export const Block = (props: BlockProps) => builders.block(convertRegionProps(props));
 
 /**
  * 卡片头部区域组件，对应 `@retikz/standard/block` 的 `blockHeader` 部件
  * @description 横向排布可选的 `prefix` 前置装饰、中间纵向堆叠的标题与说明 `children`，以及可选的 `suffix` 后置装饰；`prefix` 与 `suffix` 插槽各须解析为单个绘图元素
  */
-export const BlockHeader = (props: BlockHeaderProps) => builders.blockHeader(normalizeRegionProps(props));
+export const BlockHeader = (props: BlockHeaderProps) => builders.blockHeader(convertRegionProps(props));
 
 /**
  * 卡片主体内容区域组件，对应 `@retikz/standard/block` 的 `blockContent` 部件
  * @description 按声明顺序纵向堆叠 `BlockSection`、`BlockField` 或其他嵌入式绘图子元素，支持 `BlockRegionOptions` 中的外观与弹性布局配置
  */
 export const BlockContent = (props: WithChildren<BlockRegionOptions<ReactNode>>) =>
-  builders.blockContent(normalizeRegionProps(props));
+  builders.blockContent(convertRegionProps(props));
 
 /**
  * 卡片底部区域组件，对应 `@retikz/standard/block` 的 `blockFooter` 部件
  * @description 默认横向排列并靠末端对齐放置操作项、状态标记或附加子图，支持 `BlockRegionOptions` 中的外观与弹性布局配置
  */
 export const BlockFooter = (props: WithChildren<BlockRegionOptions<ReactNode>>) =>
-  builders.blockFooter(normalizeRegionProps(props));
+  builders.blockFooter(convertRegionProps(props));
 
 /**
  * 卡片内容分区组件，对应 `@retikz/standard/block` 的 `blockSection` 部件
  * @description 用于将一组字段或绘图归类并可选展示标题、行内摘要 `summary` 与底部附注 `footnote`；设置 `id` 后可作为连接线的起止目标
  */
-export const BlockSection = (props: BlockSectionProps) => builders.blockSection(normalizeRegionProps(props));
+export const BlockSection = (props: BlockSectionProps) => builders.blockSection(convertRegionProps(props));
 
 /**
  * 预设标题为 `'Input'` 的卡片内容分区组件，底层对应 `blockInputSection`
  * @description 适合展示输入参数或入口数据，传入 `title` 可覆盖默认标题
  */
-export const BlockInputSection = (props: BlockSectionProps) => builders.blockInputSection(normalizeRegionProps(props));
+export const BlockInputSection = (props: BlockSectionProps) => builders.blockInputSection(convertRegionProps(props));
 
 /**
  * 预设标题为 `'Output'` 的卡片内容分区组件，底层对应 `blockOutputSection`
  * @description 适合展示输出结果或返回值，传入 `title` 可覆盖默认标题
  */
-export const BlockOutputSection = (props: BlockSectionProps) =>
-  builders.blockOutputSection(normalizeRegionProps(props));
+export const BlockOutputSection = (props: BlockSectionProps) => builders.blockOutputSection(convertRegionProps(props));
 
 /**
  * 预设标题为 `'Logic'` 的卡片内容分区组件，底层对应 `blockLogicSection`
  * @description 适合展示核心逻辑步骤、规则说明或嵌套流程子图，传入 `title` 可覆盖默认标题
  */
-export const BlockLogicSection = (props: BlockSectionProps) => builders.blockLogicSection(normalizeRegionProps(props));
+export const BlockLogicSection = (props: BlockSectionProps) => builders.blockLogicSection(convertRegionProps(props));
 
 /**
  * 预设标题为 `'Method'` 且直接子字段默认采用上下堆叠排布（`fieldDirection: 'column'`）的卡片内容分区组件，底层对应 `blockMethodSection`
  * @description 适合展示方法签名与说明列表，传入 `title` 或 `fieldDirection` 可覆盖默认配置
  */
-export const BlockMethodSection = (props: BlockSectionProps) =>
-  builders.blockMethodSection(normalizeRegionProps(props));
+export const BlockMethodSection = (props: BlockSectionProps) => builders.blockMethodSection(convertRegionProps(props));
 
 /**
  * 预设标题为 `'Constructor'` 且直接子字段默认采用上下堆叠排布（`fieldDirection: 'column'`）的卡片内容分区组件，底层对应 `blockConstructorSection`
  * @description 适合展示构造函数重载列表，传入 `title` 或 `fieldDirection` 可覆盖默认配置
  */
 export const BlockConstructorSection = (props: BlockSectionProps) =>
-  builders.blockConstructorSection(normalizeRegionProps(props));
+  builders.blockConstructorSection(convertRegionProps(props));
 
 /**
  * 预设标题为 `'Property'` 的卡片内容分区组件，底层对应 `blockPropertySection`
  * @description 适合展示对象或类的属性键值对，传入 `title` 可覆盖默认标题
  */
 export const BlockPropertySection = (props: BlockSectionProps) =>
-  builders.blockPropertySection(normalizeRegionProps(props));
+  builders.blockPropertySection(convertRegionProps(props));
 
 /**
  * 卡片键值字段行组件，对应 `@retikz/standard/block` 的 `blockField` 部件

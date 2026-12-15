@@ -2,7 +2,7 @@
 
 ## Component declarations
 
-#### <ApiSourceLink label={"OverlayLayout"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={43}>OverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutProps"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={12}>OverlayLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"OverlayLayout"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={45}>OverlayLayout</ApiSourceLink> / <ApiSourceLink label={"OverlayLayoutProps"} path={"packages/library/layout-react/src/overlay-layout/OverlayLayout.tsx"} startLine={13}>OverlayLayoutProps</ApiSourceLink>
 
 Place it inside `<Layout>` from `@retikz/react` or inside another layout item. Wrap each direct child in `OverlayLayoutItem`
 
@@ -10,7 +10,7 @@ Place it inside `<Layout>` from `@retikz/react` or inside another layout item. W
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `OverlayLayoutOptions`, with `'children'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `OverlayLayoutOptions`, with `'children'`, `'key'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
@@ -30,7 +30,8 @@ export declare const OverlayLayout: {
   (props: OverlayLayoutProps, context?: any): ReactNode;
 };
 
-export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children'> &
+export type OverlayLayoutProps = Omit<OverlayLayoutOptions, 'children' | 'key'> &
+  ReactItemKeyProps &
   Readonly<{
     authoring?: unknown;
     children?: ReactNode;
@@ -156,7 +157,7 @@ The remaining members are inherited from `InputOverlayLayoutConfig`, with `'chil
 | Member                   | Type                                    | Default | Description                                                                                                                                                     |
 | ------------------------ | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children?`              | `ReadonlyArray<InputOverlayLayoutItem>` | `[]`    | Direct overlay items in declaration order                                                                                                                       |
-| `guides?`                | `LayoutGuideInput`                      | —       | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
+| `guides?`                | `InputLayoutGuides`                     | —       | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
 | `options` (Parameter)    | `OverlayLayoutOptions`                  | —       | Container box, default alignment, guides and direct items                                                                                                       |
 | `authoring?` (Parameter) | `unknown`                               | —       | Optional source metadata preserved during scene normalization for downstream consumers and excluded from persistent IR                                          |
 | Returns                  | `InputEmbed<OverlayLayoutOptions>`      | —       | An `InputEmbed` that can be added to a scene or parent layout                                                                                                   |
@@ -174,7 +175,7 @@ export declare const overlayLayout: (
 ) => InputEmbed<OverlayLayoutOptions>;
 
 export type OverlayLayoutOptions = Omit<InputOverlayLayoutConfig, 'children'> & {
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   children?: ReadonlyArray<InputOverlayLayoutItem>;
 };
 ```

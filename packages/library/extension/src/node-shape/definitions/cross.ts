@@ -79,7 +79,7 @@ type CrossGeometry = {
  * @param fallback 未命中任何显式配置时使用的兜底臂长
  * @returns 解析后的单侧臂长
  */
-const resolveCrossSideValue = (
+const getCrossSideValue = (
   value: number | CrossHeight | undefined,
   side: 'top' | 'right' | 'bottom' | 'left',
   axis: 'horizontal' | 'vertical',
@@ -87,7 +87,7 @@ const resolveCrossSideValue = (
 ): number => (typeof value === 'number' ? value : (value?.[side] ?? value?.[axis] ?? value?.default ?? fallback));
 
 /** 按轴向覆写、配置默认值与兜底值的顺序解析臂宽 */
-const resolveCrossAxisValue = (
+const getCrossAxisValue = (
   value: number | CrossDimension | CrossHeight | undefined,
   axis: 'horizontal' | 'vertical',
   fallback: number,
@@ -99,12 +99,12 @@ const crossMetrics = (
   fallbackHalfWidth: number,
   fallbackHalfHeight: number,
 ): { halfWidth: number; halfHeight: number; offset: Position } => {
-  const horizontalWidth = resolveCrossAxisValue(params.width, 'horizontal', (fallbackHalfHeight * 2) / 3);
-  const verticalWidth = resolveCrossAxisValue(params.width, 'vertical', (fallbackHalfWidth * 2) / 3);
-  const topHeight = resolveCrossSideValue(params.height, 'top', 'vertical', fallbackHalfHeight);
-  const rightHeight = resolveCrossSideValue(params.height, 'right', 'horizontal', fallbackHalfWidth);
-  const bottomHeight = resolveCrossSideValue(params.height, 'bottom', 'vertical', fallbackHalfHeight);
-  const leftHeight = resolveCrossSideValue(params.height, 'left', 'horizontal', fallbackHalfWidth);
+  const horizontalWidth = getCrossAxisValue(params.width, 'horizontal', (fallbackHalfHeight * 2) / 3);
+  const verticalWidth = getCrossAxisValue(params.width, 'vertical', (fallbackHalfWidth * 2) / 3);
+  const topHeight = getCrossSideValue(params.height, 'top', 'vertical', fallbackHalfHeight);
+  const rightHeight = getCrossSideValue(params.height, 'right', 'horizontal', fallbackHalfWidth);
+  const bottomHeight = getCrossSideValue(params.height, 'bottom', 'vertical', fallbackHalfHeight);
+  const leftHeight = getCrossSideValue(params.height, 'left', 'horizontal', fallbackHalfWidth);
   return {
     halfWidth: Math.max((leftHeight + rightHeight) / 2, verticalWidth / 2),
     halfHeight: Math.max((topHeight + bottomHeight) / 2, horizontalWidth / 2),
@@ -124,12 +124,12 @@ const crossGeometry = (
   fallbackHalfWidth: number,
   fallbackHalfHeight: number,
 ): CrossGeometry => {
-  const horizontalWidth = resolveCrossAxisValue(params.width, 'horizontal', (fallbackHalfHeight * 2) / 3);
-  const verticalWidth = resolveCrossAxisValue(params.width, 'vertical', (fallbackHalfWidth * 2) / 3);
-  const topHeight = resolveCrossSideValue(params.height, 'top', 'vertical', fallbackHalfHeight);
-  const rightHeight = resolveCrossSideValue(params.height, 'right', 'horizontal', fallbackHalfWidth);
-  const bottomHeight = resolveCrossSideValue(params.height, 'bottom', 'vertical', fallbackHalfHeight);
-  const leftHeight = resolveCrossSideValue(params.height, 'left', 'horizontal', fallbackHalfWidth);
+  const horizontalWidth = getCrossAxisValue(params.width, 'horizontal', (fallbackHalfHeight * 2) / 3);
+  const verticalWidth = getCrossAxisValue(params.width, 'vertical', (fallbackHalfWidth * 2) / 3);
+  const topHeight = getCrossSideValue(params.height, 'top', 'vertical', fallbackHalfHeight);
+  const rightHeight = getCrossSideValue(params.height, 'right', 'horizontal', fallbackHalfWidth);
+  const bottomHeight = getCrossSideValue(params.height, 'bottom', 'vertical', fallbackHalfHeight);
+  const leftHeight = getCrossSideValue(params.height, 'left', 'horizontal', fallbackHalfWidth);
   const halfHorizontalWidth = horizontalWidth / 2;
   const halfVerticalWidth = verticalWidth / 2;
   const halfWidth = Math.max((leftHeight + rightHeight) / 2, halfVerticalWidth);

@@ -4,14 +4,14 @@ import { createTree, treeProvider } from '@retikz/standard/collection';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardTreeEmbedKind } from '../constants';
+import { STANDARD_TREE_EMBED_KIND } from '../constants';
 
 /** 树（Tree）组件的 Vanilla 输入类型，沿用 `IRTree` 的全部配置（包括 `root`、全局节点与连线覆盖及容器作用域属性），并省略由适配器补齐的 `namespace` 与 `type` */
 export type InputTree = Omit<IRTree, 'namespace' | 'type'>;
 
 /** 将树（`InputTree`）输入下沉为 Standard `tree` 复合节点并装配树布局 provider 依赖的 Vanilla 嵌入适配器 */
 export const treeInputEmbedAdapter: InputEmbedAdapter<InputTree> = {
-  kind: standardTreeEmbedKind,
+  kind: STANDARD_TREE_EMBED_KIND,
   lower: props => ({
     node: createTree({ namespace: STANDARD_NAMESPACE, type: StandardType.Tree, ...props }),
     providerDependencies: { roots: [treeProvider.key], providers: [treeProvider] },

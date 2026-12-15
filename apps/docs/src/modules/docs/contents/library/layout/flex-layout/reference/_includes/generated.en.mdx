@@ -2,7 +2,7 @@
 
 ## Component declarations
 
-#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={43}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={12}>FlexLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={45}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={13}>FlexLayoutProps</ApiSourceLink>
 
 Place it inside `<Layout>` from `@retikz/react` or inside another layout item. Wrap each direct child in `FlexLayoutItem`
 
@@ -10,7 +10,7 @@ Place it inside `<Layout>` from `@retikz/react` or inside another layout item. W
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `FlexLayoutOptions`, with `'children'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `FlexLayoutOptions`, with `'children'`, `'key'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
@@ -30,7 +30,8 @@ export declare const FlexLayout: {
   (props: FlexLayoutProps, context?: any): ReactNode;
 };
 
-export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children'> &
+export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
+  ReactItemKeyProps &
   Readonly<{
     authoring?: unknown;
     children?: ReactNode;
@@ -124,7 +125,7 @@ The remaining members are inherited from `InputFlexLayoutConfig`, with `'childre
 | Member                   | Type                                 | Default | Description                                                                                                                                                     |
 | ------------------------ | ------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children?`              | `ReadonlyArray<InputFlexLayoutItem>` | `[]`    | Direct flex items in declaration order                                                                                                                          |
-| `guides?`                | `LayoutGuideInput`                   | —       | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
+| `guides?`                | `InputLayoutGuides`                  | —       | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
 | `options` (Parameter)    | `FlexLayoutOptions`                  | —       | Container box, main-axis direction, wrapping, gaps, alignment, guides and direct items                                                                          |
 | `authoring?` (Parameter) | `unknown`                            | —       | Optional source metadata preserved during scene normalization for downstream consumers and excluded from persistent IR                                          |
 | Returns                  | `InputEmbed<FlexLayoutOptions>`      | —       | An `InputEmbed` that can be added to a scene or parent layout                                                                                                   |
@@ -139,7 +140,7 @@ The remaining members are inherited from `InputFlexLayoutConfig`, with `'childre
 export declare const flexLayout: (options: FlexLayoutOptions, authoring?: unknown) => InputEmbed<FlexLayoutOptions>;
 
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   children?: ReadonlyArray<InputFlexLayoutItem>;
 };
 ```

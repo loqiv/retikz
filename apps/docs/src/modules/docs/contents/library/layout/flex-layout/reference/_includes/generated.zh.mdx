@@ -2,7 +2,7 @@
 
 ## 组件声明
 
-#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={43}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={12}>FlexLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"FlexLayout"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={45}>FlexLayout</ApiSourceLink> / <ApiSourceLink label={"FlexLayoutProps"} path={"packages/library/layout-react/src/flex-layout/FlexLayout.tsx"} startLine={13}>FlexLayoutProps</ApiSourceLink>
 
 可直接放入 `@retikz/react` 的 `<Layout>` 或其他布局子项中；直属子元素须使用 `FlexLayoutItem` 包裹
 
@@ -10,7 +10,7 @@
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `FlexLayoutOptions`，并移除 `'children'`。完整组合关系见“类型定义”
+其余属性继承自 `FlexLayoutOptions`，并移除 `'children'`、`'key'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
@@ -30,7 +30,8 @@ export declare const FlexLayout: {
   (props: FlexLayoutProps, context?: any): ReactNode;
 };
 
-export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children'> &
+export type FlexLayoutProps = Omit<FlexLayoutOptions, 'children' | 'key'> &
+  ReactItemKeyProps &
   Readonly<{
     authoring?: unknown;
     children?: ReactNode;
@@ -125,7 +126,7 @@ export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind
 | 成员                | 类型                                 | 默认值 | 说明                                                                                                                    |
 | ------------------- | ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------- |
 | `children?`         | `ReadonlyArray<InputFlexLayoutItem>` | `[]`   | 按声明顺序排列的弹性布局直属子项列表                                                                                    |
-| `guides?`           | `LayoutGuideInput`                   | —      | 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） |
+| `guides?`           | `InputLayoutGuides`                  | —      | 布局辅助参考线绘制配置；可直接传入绘制函数，或指定作用范围（默认仅作用于当前容器，设为 `'subtree'` 时同时覆盖后代布局） |
 | `options` (参数)    | `FlexLayoutOptions`                  | —      | 容器箱体、主轴方向、换行、间距、对齐、辅助参考线及直属子项配置                                                          |
 | `authoring?` (参数) | `unknown`                            | —      | 可选的自定义来源元数据，会在场景归一化时原样保留供上层消费，不进入持久化 IR                                             |
 | 返回值              | `InputEmbed<FlexLayoutOptions>`      | —      | 可直接加入场景或父级布局的 `InputEmbed` 对象                                                                            |
@@ -140,7 +141,7 @@ export type FlexLayoutItemProps = Omit<IRFlexLayoutItem, 'child' | 'key' | 'kind
 export declare const flexLayout: (options: FlexLayoutOptions, authoring?: unknown) => InputEmbed<FlexLayoutOptions>;
 
 export type FlexLayoutOptions = Omit<InputFlexLayoutConfig, 'children'> & {
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   children?: ReadonlyArray<InputFlexLayoutItem>;
 };
 ```

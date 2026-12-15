@@ -15,7 +15,7 @@ import type {
   InputNode,
 } from '@retikz/vanilla';
 
-import { standardFrameEmbedKind } from '../constants';
+import { STANDARD_FRAME_EMBED_KIND } from '../constants';
 
 /**
  * 以 Vanilla 节点形式提供的画框主标题或辅助说明输入
@@ -68,7 +68,7 @@ export const frameDescription = (input: IRFrameDescription): IRFrameDescription 
  * @description 在 `normalizeScene` 阶段归一化正文子项以及节点形式的主标题与辅助说明，生成画框复合节点并汇总画框与子内容所需的编译依赖提供器和作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`、正文包含非核心节点子项，或节点形式的标题与说明未能归一化为单个含文本的核心节点，下沉时会抛出 `RetikzStandardError`
  */
 export const frameInputEmbedAdapter: InputEmbedAdapter<InputFrame> = {
-  kind: standardFrameEmbedKind,
+  kind: STANDARD_FRAME_EMBED_KIND,
   lower: (props, context) => {
     const { children, title: sourceTitle, description: sourceDescription, id, ...input } = props;
     const normalizeChildren = context.normalizeChildren;

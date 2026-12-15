@@ -3,7 +3,7 @@ import type { BoundsRect } from '@retikz/math';
 
 import type { LayoutAxisSpan, LayoutSpacingArtifact } from '../_layout';
 import { appendAxisSpacingSegments, createLayoutArtifactItem, sortLayoutSpacing } from '../_layout';
-import type { MeasuredGridItem, PlacedGridItem } from './layout-state';
+import type { MeasuredGridItem, PlacedGridItem } from './layout';
 import type { CanonicalGridLayout } from './resolve';
 import type { GridLayoutArtifact } from './schema';
 

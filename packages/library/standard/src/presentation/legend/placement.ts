@@ -1,7 +1,7 @@
 import type {
   CompositeCompileChild,
   CompositeCompileContext,
-  CompositeCompileScopeProps,
+  CompositeCompileScopeProperties,
   LayoutChildResult,
 } from '@retikz/core';
 import { LayoutAxisProposalKind } from '@retikz/core';
@@ -18,10 +18,10 @@ import {
   intrinsicLayoutProposal,
   placeLayoutChild,
   replayLayoutChildren,
-  requiredLayoutProbe,
-  resolveFlexLineCrossMetrics,
-  resolveFlexLineMainProfile,
-  resolveLayoutAxisSize,
+  requireLayoutProbe,
+  calculateFlexLineCrossMetrics,
+  calculateFlexLineMainProfile,
+  calculateLayoutAxisSize,
 } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
 import { mergeBoundsRects } from '@retikz/math';
@@ -32,12 +32,12 @@ import type { LegendArtifactGeometry, LegendPlacedChildArtifact } from './schema
 /** 已完成最终放置并按需附带图例对外子元素几何产物的布局子项 */
 type FinalPlacedChild = PlacedLayoutChild &
   Readonly<{
-    /** 面向外部公开的图例子元素放置几何产物；仅在 `context.captureArtifacts` 开启时生成 */
+    /** 面向外部公开的图例子元素放置几何产物；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
     artifact?: LegendPlacedChildArtifact;
   }>;
 
 /** 从规范化图例配置中剥离图例专属布局字段，保留透传给根作用域的通用属性 */
-const authoredScopePropsOf = (node: CanonicalLegend): CompositeCompileScopeProps => {
+const authoredScopePropsOf = (node: CanonicalLegend): CompositeCompileScopeProperties => {
   const {
     namespace: _namespace,
     type: _type,
@@ -121,11 +121,11 @@ const flexCrossProfileOf = (
   first: Readonly<{ minimum: number; natural: number }>,
   second: Readonly<{ minimum: number; natural: number }>,
 ): Readonly<{ minimum: number; natural: number }> => ({
-  minimum: resolveFlexLineCrossMetrics([
+  minimum: calculateFlexLineCrossMetrics([
     { slotSize: first.minimum, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
     { slotSize: second.minimum, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
   ]).size,
-  natural: resolveFlexLineCrossMetrics([
+  natural: calculateFlexLineCrossMetrics([
     { slotSize: first.natural, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
     { slotSize: second.natural, marginStart: 0, marginEnd: 0, alignment: LayoutAlignment.Start },
   ]).size,
@@ -149,7 +149,7 @@ export const rootProfile = (
 ): Readonly<{ minimum: number; natural: number }> => {
   const profileItems = [profileFlexItemOf('title', 0, title), profileFlexItemOf('body', 1, body)];
   const profile = stackTitle
-    ? resolveFlexLineMainProfile(profileItems, [0, 1], titleGap)
+    ? calculateFlexLineMainProfile(profileItems, [0, 1], titleGap)
     : flexCrossProfileOf(title, body);
 
   return {
@@ -166,13 +166,13 @@ export const rootProfile = (
  * @param profile 图例根容器在该轴上的最小与自然尺寸
  * @returns 解析得到的该轴最终分配尺寸
  */
-export const resolveAxis = (
+export const calculateLegendAxisSize = (
   node: CanonicalLegend,
   context: CompositeCompileContext,
   axis: 'x' | 'y',
   profile: Readonly<{ minimum: number; natural: number }>,
 ): number =>
-  resolveLayoutAxisSize({
+  calculateLayoutAxisSize({
     axis,
     policy: node.size[axis],
     proposal: context.proposal[axis],
@@ -194,7 +194,7 @@ export const finalTitleProbe = (
 ): LayoutChildResult | undefined =>
   handle === undefined
     ? undefined
-    : requiredLayoutProbe(context, handle, {
+    : requireLayoutProbe(context, handle, {
         x: { kind: LayoutAxisProposalKind.Range, min: 0, max: contentWidth },
         y: intrinsicLayoutProposal('natural').y,
       });
@@ -336,7 +336,7 @@ export const finishLegendLayout = (
   const children: Array<CompositeCompileChild> = [
     context.createScope(authoredScopePropsOf(node), [replayLayoutChildren(context, placed, allocation, node.overflow)]),
   ];
-  if (!context.captureArtifacts) return { children };
+  if (!context.shouldCaptureArtifacts) return { children };
   const container = Object.freeze({ allocationBounds: allocation, contentBounds });
   return { children, container, title: title?.artifact ?? null };
 };

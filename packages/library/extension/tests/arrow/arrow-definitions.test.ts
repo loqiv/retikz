@@ -184,9 +184,9 @@ describe('扩展可选箭头定义', () => {
       },
     ]);
     expect(diamondArrowDefinition).toMatchObject({ backX: 0, lineContactX: 0 });
-    expect(openDiamondArrowDefinition).toMatchObject({ backX: 1, hollow: true, lineContactX: 1, tipX: 9 });
+    expect(openDiamondArrowDefinition).toMatchObject({ backX: 1, isHollow: true, lineContactX: 1, tipX: 9 });
     expect(kiteArrowDefinition).toMatchObject({ backX: 0, lineContactX: 0 });
-    expect(openKiteArrowDefinition).toMatchObject({ backX: 1, hollow: true, lineContactX: 1, tipX: 9 });
+    expect(openKiteArrowDefinition).toMatchObject({ backX: 1, isHollow: true, lineContactX: 1, tipX: 9 });
   });
 
   it('发出 TikZ 方形实体和开放几何形状，具有独立的长度和宽度缩放', () => {
@@ -253,7 +253,7 @@ describe('扩展可选箭头定义', () => {
     // 半线宽接缝换算到 marker 局部坐标，保持箭头尖端位置
     expect(customized?.arrowEnd?.refX).toBeCloseTo((0.5 * 10) / 12);
     expect(squareArrowDefinition).toMatchObject({ backX: 0, lineContactX: 0 });
-    expect(openSquareArrowDefinition).toMatchObject({ backX: 1, hollow: true, lineContactX: 1, tipX: 9 });
+    expect(openSquareArrowDefinition).toMatchObject({ backX: 1, isHollow: true, lineContactX: 1, tipX: 9 });
   });
 
   it('将新的实体和开放族放置在反向路线的两端', () => {
@@ -322,8 +322,8 @@ describe('扩展可选箭头定义', () => {
         strokeWidth: 2,
       },
     ]);
-    expect(barArrowDefinition).toMatchObject({ backX: 9, hollow: true, lineContactX: 9, tipX: 9 });
-    expect(crowFootArrowDefinition).toMatchObject({ backX: 1, hollow: true, lineContactX: 1, tipX: 9 });
+    expect(barArrowDefinition).toMatchObject({ backX: 9, isHollow: true, lineContactX: 9, tipX: 9 });
+    expect(crowFootArrowDefinition).toMatchObject({ backX: 1, isHollow: true, lineContactX: 1, tipX: 9 });
   });
 
   it('将 straightBarb 作为一个连续的开放行程路径发出', () => {
@@ -354,7 +354,7 @@ describe('扩展可选箭头定义', () => {
         strokeWidth: 2,
       },
     ]);
-    expect(definition).toMatchObject({ hollow: true, lineContactX: 9, tipX: 9 });
+    expect(definition).toMatchObject({ isHollow: true, lineContactX: 9, tipX: 9 });
   });
 
   it('通过 Core 标记几何体将 straightBarb 放置在正向、反向和双端点处', () => {

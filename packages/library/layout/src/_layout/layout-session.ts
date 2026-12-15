@@ -18,7 +18,7 @@ import {
 } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
-import type { ResolvedLayoutGuides } from '../_guides';
+import type { MergedLayoutGuides } from '../_guides';
 import type { LayoutArtifact } from '../schema';
 import { createLayoutArtifactItem } from './artifact';
 import { LayoutOverflow } from './constants';
@@ -48,7 +48,7 @@ export type PlacedLayoutChild = Readonly<{
     /** 垂直平移量 */
     y: number;
   }>;
-  /** 包含身份、槽位、边界与平移的基础布局产物；仅在 `context.captureArtifacts` 开启时生成 */
+  /** 包含身份、槽位、边界与平移的基础布局产物；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
   baseArtifact?: LayoutArtifactItemBase;
 }>;
 
@@ -68,7 +68,7 @@ type FinalizeLayoutResultInput<TArtifact extends LayoutArtifact> = Readonly<{
   /** 可选的容器对外对齐参考线列表 */
   alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
   /** 可选的已解析调试辅助线配置 */
-  guides?: ResolvedLayoutGuides;
+  guides?: MergedLayoutGuides;
   /** 与辅助线或产物收集同源的布局编译产物 */
   artifact?: TArtifact;
 }>;
@@ -103,7 +103,7 @@ export const intrinsicLayoutProposal = (mode: LayoutIntrinsicMode): LayoutPropos
  * @param proposal 传递给子项的双轴布局提案
  * @returns 子项在给定提案下的布局结果
  */
-export const requiredLayoutProbe = (
+export const requireLayoutProbe = (
   context: CompositeCompileContext,
   handle: LayoutProbeChild,
   proposal: LayoutProposal,
@@ -122,13 +122,13 @@ export const measureLayoutChild = (
   context: CompositeCompileContext,
   handle: LayoutProbeChild,
 ): MeasuredLayoutChild => ({
-  minimum: requiredLayoutProbe(context, handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Minimum)),
-  natural: requiredLayoutProbe(context, handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Natural)),
+  minimum: requireLayoutProbe(context, handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Minimum)),
+  natural: requireLayoutProbe(context, handle, intrinsicLayoutProposal(LayoutIntrinsicMode.Natural)),
 });
 
 /**
  * 按最终槽位完成子项布局探测、平移量计算与按需通用子项产物构造
- * @description 若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量，仅在 `input.context.captureArtifacts` 开启时生成 `baseArtifact`
+ * @description 若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量，仅在 `input.context.shouldCaptureArtifacts` 开启时生成 `baseArtifact`
  * @param input 编译上下文、子项句柄、最终槽位矩形、有效键、来源索引及可选的已缓存布局结果
  * @returns 包含布局结果、槽位边界、平移量与按需生成的基础布局产物的放置结果
  */
@@ -143,12 +143,12 @@ export const placeLayoutChild = (
   }>,
 ): PlacedLayoutChild => {
   const result =
-    input.existingResult ?? requiredLayoutProbe(input.context, input.handle, exactLayoutProposal(input.slotBounds));
+    input.existingResult ?? requireLayoutProbe(input.context, input.handle, exactLayoutProposal(input.slotBounds));
   const translation = {
     x: input.slotBounds.x - result.allocationBounds.x,
     y: input.slotBounds.y - result.allocationBounds.y,
   };
-  if (!input.context.captureArtifacts) {
+  if (!input.context.shouldCaptureArtifacts) {
     return {
       result,
       slotBounds: input.slotBounds,
@@ -203,7 +203,7 @@ export const createLayoutScope = (
   children: ReadonlyArray<CompositeCompileChild>,
   allocation: BoundsRect,
   overflow: LayoutOverflow,
-  guideRender?: Readonly<{ guides: ResolvedLayoutGuides; artifact: LayoutArtifact }>,
+  guideRender?: Readonly<{ guides: MergedLayoutGuides; artifact: LayoutArtifact }>,
 ): CompositeCompileChild => {
   let scopeChildren = children;
   if (guideRender !== undefined) {
@@ -248,7 +248,7 @@ export const finalizeLayoutResult = <TArtifact extends LayoutArtifact>(
     children: [scope],
     allocationBounds: input.allocation,
     ...(input.alignmentGuides === undefined ? {} : { alignmentGuides: input.alignmentGuides }),
-    ...(input.context.captureArtifacts && input.artifact !== undefined ? { artifact: input.artifact } : {}),
+    ...(input.context.shouldCaptureArtifacts && input.artifact !== undefined ? { artifact: input.artifact } : {}),
   };
 };
 

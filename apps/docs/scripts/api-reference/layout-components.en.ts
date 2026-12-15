@@ -311,8 +311,8 @@ const translations: Readonly<Record<string, string>> = {
   将真实分配边界定位到父槽位的平移量: 'Translation that positions the child’s allocation bounds into the parent slot',
   水平平移量: 'Horizontal translation',
   垂直平移量: 'Vertical translation',
-  '包含身份、槽位、边界与平移的基础布局产物；仅在 `context.captureArtifacts` 开启时生成':
-    'Base layout artifact carrying identity, slot, bounds, and translation; generated only when `context.captureArtifacts` is enabled',
+  '包含身份、槽位、边界与平移的基础布局产物；仅在 `context.shouldCaptureArtifacts` 开启时生成':
+    'Base layout artifact carrying identity, slot, bounds, and translation; generated only when `context.shouldCaptureArtifacts` is enabled',
   构造水平与垂直双轴一致的固有尺寸提案: 'Builds a two-axis intrinsic layout proposal with the same mode on both axes',
   '固有尺寸测量模式，指定请求最小尺寸或自然尺寸':
     'Intrinsic measurement mode requesting either minimum or natural size',
@@ -333,8 +333,8 @@ const translations: Readonly<Record<string, string>> = {
   包含最小尺寸与自然尺寸两组布局结果的对象: 'Object containing both minimum and natural layout results',
   '按最终槽位完成子项布局探测、平移量计算与按需通用子项产物构造':
     'Finalizes a child’s placement by probing its slot when needed, computing its translation, and building the base item artifact on demand',
-  '若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量，仅在 `input.context.captureArtifacts` 开启时生成 `baseArtifact`':
-    'If `input.existingResult` is omitted, probes the child with an exact proposal matching `slotBounds`, then computes the translation from the child’s allocation origin to the slot origin and builds `baseArtifact` only when `input.context.captureArtifacts` is enabled',
+  '若未提供 `input.existingResult`，会以槽位宽高发起一次精确尺寸探测；随后计算将子项分配边界起点对齐到槽位起点所需的平移量，仅在 `input.context.shouldCaptureArtifacts` 开启时生成 `baseArtifact`':
+    'If `input.existingResult` is omitted, probes the child with an exact proposal matching `slotBounds`, then computes the translation from the child’s allocation origin to the slot origin and builds `baseArtifact` only when `input.context.shouldCaptureArtifacts` is enabled',
   '编译上下文、子项句柄、最终槽位矩形、有效键、来源索引及可选的已缓存布局结果':
     'Compile context, child handle, final slot rectangle, effective key, source index, and optional cached layout result',
   '包含布局结果、槽位边界、平移量与按需生成的基础布局产物的放置结果':

@@ -7,7 +7,7 @@ import {
   contentRectOf,
   outsetLayoutRect,
   positionedLayoutSlotOf,
-  resolveLayoutAxisSize,
+  calculateLayoutAxisSize,
 } from '../../src/_layout/geometry';
 
 describe('共享布局尺寸解析结果', () => {
@@ -20,25 +20,25 @@ describe('共享布局尺寸解析结果', () => {
     };
 
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         proposal: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Minimum },
       }),
     ).toEqual({ allocationSize: 20 });
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         proposal: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
       }),
     ).toEqual({ allocationSize: 80 });
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         proposal: { kind: LayoutAxisProposalKind.Range, min: 30, max: 60 },
       }),
     ).toEqual({ allocationSize: 60, finiteAvailable: 60 });
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         proposal: { kind: LayoutAxisProposalKind.Exact, value: 40 },
       }),
@@ -47,7 +47,7 @@ describe('共享布局尺寸解析结果', () => {
 
   it('当不存在编写的最大值时，保留编写的最小值', () => {
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         axis: 'x',
         policy: { kind: LayoutAxisSizeKind.Content, min: 20 },
         proposal: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },
@@ -56,7 +56,7 @@ describe('共享布局尺寸解析结果', () => {
       }),
     ).toEqual({ allocationSize: 20 });
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         axis: 'y',
         policy: { kind: LayoutAxisSizeKind.Fill, min: 20 },
         proposal: { kind: LayoutAxisProposalKind.Exact, value: 10 },
@@ -68,7 +68,7 @@ describe('共享布局尺寸解析结果', () => {
 
   it('当父槽冲突时保留编写的固定分配', () => {
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         axis: 'y',
         policy: { kind: LayoutAxisSizeKind.Fixed, value: 50 },
         proposal: { kind: LayoutAxisProposalKind.Exact, value: 10 },
@@ -86,21 +86,21 @@ describe('共享布局尺寸解析结果', () => {
     };
 
     expect(
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         axis: 'x',
         proposal: { kind: LayoutAxisProposalKind.Range, min: 0, max: 100 },
       }),
     ).toEqual({ allocationSize: 80, finiteAvailable: 100 });
     expect(() =>
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         axis: 'y',
         proposal: { kind: LayoutAxisProposalKind.Range, min: 0 },
       }),
     ).toThrow('Layout fill requires a finite parent allocation on y');
     expect(() =>
-      resolveLayoutAxisSize({
+      calculateLayoutAxisSize({
         ...common,
         axis: 'x',
         proposal: { kind: LayoutAxisProposalKind.Intrinsic, mode: LayoutIntrinsicMode.Natural },

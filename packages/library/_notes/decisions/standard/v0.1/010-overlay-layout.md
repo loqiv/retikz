@@ -103,7 +103,7 @@ Overlay固定采用物理x→y feedback。`finiteX/YLimit`来源与ADR-008/009�
 
 ### Container content contribution
 
-Overlay同时形成minimum与natural两套content contribution，并把两个有限非负结果一并传给`resolveLayoutAxisSize()`：父`intrinsic.minimum`消费minimum profile，父`intrinsic.natural`消费natural profile，range/exact下由ADR-007从natural候选开始clamp。每个profile只消费proposal矩阵中同名probe解析出的outer slot：
+Overlay同时形成minimum与natural两套content contribution，并把两个有限非负结果一并传给`calculateLayoutAxisSize()`：父`intrinsic.minimum`消费minimum profile，父`intrinsic.natural`消费natural profile，range/exact下由ADR-007从natural候选开始clamp。每个profile只消费proposal矩阵中同名probe解析出的outer slot：
 
 - aligned include item：minimum/natural profile的x/y contribution分别取对应outer minimum/natural slot的最大值
 - aligned baseline items：每个profile用对应probe的slot与guide/fallback分别计算first/last ascent、descent和group metric，不跨profile复用自然allocation或guide

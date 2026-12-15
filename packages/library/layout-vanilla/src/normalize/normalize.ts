@@ -5,7 +5,7 @@ import type {
   IRTrackLayoutItem,
   IRTrackLayoutSlot,
   LayoutAlignment,
-  LayoutGuideInput,
+  InputLayoutGuides,
 } from '@retikz/layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '@retikz/layout';
 import type { InputChild, InputEmbedAuthoringSite, InputEmbedContext, InputEmbedContribution } from '@retikz/vanilla';
@@ -20,16 +20,16 @@ type CoreProviderContribution = InputEmbedContribution['providerDependencies'];
 
 type SingleChildLayoutItem = IRFlexLayoutItem | IRGridLayoutItem | IROverlayLayoutItem;
 
-type LayoutInput<TItem extends SingleChildLayoutItem> = {
+type InputLayoutLower<TItem extends SingleChildLayoutItem> = {
   children?: ReadonlyArray<Omit<TItem, 'child'> & { child: InputChild }>;
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   provider: CoreProviderContribution['providers'][number];
   createNode: (items: Array<TItem>) => InputEmbedContribution['node'];
 };
 
-type TrackLayoutInput = {
+type InputTrackLayoutLower = {
   children?: ReadonlyArray<InputTrackLayoutItem>;
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   provider: CoreProviderContribution['providers'][number];
   createNode: (items: Array<IRTrackLayoutItem>) => InputEmbedContribution['node'];
 };
@@ -48,7 +48,7 @@ const isWrappedTrackSlot = (
  */
 export const lowerLayout = <TItem extends SingleChildLayoutItem>(
   context: InputEmbedContext,
-  input: LayoutInput<TItem>,
+  input: InputLayoutLower<TItem>,
 ): InputEmbedContribution => {
   const { children, guides, provider, createNode } = input;
   const normalizeChildren = context.normalizeChildren;
@@ -112,7 +112,7 @@ export const lowerLayout = <TItem extends SingleChildLayoutItem>(
  * @param input 多槽条目列表、辅助线及对应的节点工厂与提供者
  * @returns 带有精确多槽相对运行时输入路径的布局贡献
  */
-export const lowerTrackLayout = (context: InputEmbedContext, input: TrackLayoutInput): InputEmbedContribution => {
+export const lowerTrackLayout = (context: InputEmbedContext, input: InputTrackLayoutLower): InputEmbedContribution => {
   const { children, guides, provider, createNode } = input;
   const normalizeChildren = context.normalizeChildren;
   if (normalizeChildren === undefined) {

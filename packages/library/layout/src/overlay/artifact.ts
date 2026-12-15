@@ -2,7 +2,7 @@ import type { LayoutChildResult } from '@retikz/core';
 import type { BoundsRect } from '@retikz/math';
 
 import type { KeyedLayoutItem } from '../_layout';
-import { createLayoutArtifactItem, resolveLayoutSelfAxisOffset } from '../_layout';
+import { createLayoutArtifactItem, calculateLayoutSelfAxisOffset } from '../_layout';
 import type { CanonicalOverlayLayoutItem } from './resolve';
 import { OverlayPlacementKind } from './schema';
 import type { OverlayLayoutArtifact } from './schema';
@@ -58,10 +58,10 @@ export const createOverlayLayoutArtifact = ({
           slotAnchor: {
             x:
               placed.slotBounds.x +
-              resolveLayoutSelfAxisOffset(placed.authored.placement.self, 'x', placed.slotBounds.width),
+              calculateLayoutSelfAxisOffset(placed.authored.placement.self, 'x', placed.slotBounds.width),
             y:
               placed.slotBounds.y +
-              resolveLayoutSelfAxisOffset(placed.authored.placement.self, 'y', placed.slotBounds.height),
+              calculateLayoutSelfAxisOffset(placed.authored.placement.self, 'y', placed.slotBounds.height),
           },
         },
       };

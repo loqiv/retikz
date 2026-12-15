@@ -6,7 +6,7 @@ import {
   compensatedLayoutSum,
   distributeWeightedLayoutSizes,
   layoutEpsilon,
-  resolveSpaceDistribution,
+  calculateSpaceDistribution,
 } from '../_layout';
 import { FlexLayoutWrap } from './schema';
 
@@ -135,7 +135,7 @@ const hypotheticalOuterMainSizeOf = (item: FlexMainItem): number =>
  * @param gap 同一行相邻子项之间的固定间距
  * @returns 包含子项外边距与行内间距的最小及自然主轴尺寸
  */
-export const resolveFlexLineMainProfile = (
+export const calculateFlexLineMainProfile = (
   items: ReadonlyArray<FlexMainItem>,
   itemIndexes: ReadonlyArray<number>,
   gap: number,
@@ -161,7 +161,7 @@ export const resolveFlexLineMainProfile = (
  * @param lines 各条 Flex 行的主轴尺寸汇总列表
  * @returns 各行最小主轴尺寸的最大值与自然主轴尺寸的最大值；列表为空时均为 `0`
  */
-export const resolveFlexLinesMainProfile = (lines: ReadonlyArray<FlexLineMainProfile>): FlexLineMainProfile => ({
+export const calculateFlexLinesMainProfile = (lines: ReadonlyArray<FlexLineMainProfile>): FlexLineMainProfile => ({
   minimum: lines.length === 0 ? 0 : Math.max(...lines.map(line => line.minimum)),
   natural: lines.length === 0 ? 0 : Math.max(...lines.map(line => line.natural)),
 });
@@ -172,7 +172,7 @@ export const resolveFlexLinesMainProfile = (lines: ReadonlyArray<FlexLineMainPro
  * @param gap 相邻行之间的固定交叉轴间距
  * @returns 包含全部行尺寸与行间距的交叉轴最小及自然总尺寸
  */
-export const resolveFlexLinesCrossProfile = (
+export const calculateFlexLinesCrossProfile = (
   lines: ReadonlyArray<FlexLineMainProfile>,
   gap: number,
 ): FlexLineMainProfile => {
@@ -234,7 +234,7 @@ export const formFlexLines = (
  * @param gap 同一行相邻子项之间的固定间距
  * @returns 包含各子项最终主轴槽位尺寸 `values` 及分配后主轴剩余空间 `remaining` 的结果对象
  */
-export const resolveFlexLineMainSizes = (
+export const calculateFlexLineMainSizes = (
   items: ReadonlyArray<FlexMainItem>,
   availableMainSize: number,
   gap: number,
@@ -268,7 +268,7 @@ export const resolveFlexLineMainSizes = (
  * @param items 当前行内各子项的交叉轴尺寸、外边距与对齐参数列表
  * @returns 行交叉轴需求尺寸及按需计算的首、末基线对齐偏移
  */
-export const resolveFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem>): FlexLineCrossMetrics => {
+export const calculateFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem>): FlexLineCrossMetrics => {
   let ordinary = 0;
   let firstAscent = 0;
   let firstDescent = 0;
@@ -311,7 +311,7 @@ export const resolveFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem>)
  * @param lineCount Flex 行总数
  * @returns 包含首行前偏移 `leading`、相邻行间附加间距 `between` 与每行额外拉伸量 `stretch` 的分配结果
  */
-export const resolveFlexLineDistribution = (
+export const calculateFlexLineDistribution = (
   distribution: LayoutDistribution,
   remaining: number,
   lineCount: number,
@@ -322,7 +322,7 @@ export const resolveFlexLineDistribution = (
 
   const nonStretch = distribution === LayoutDistribution.Stretch ? LayoutDistribution.Start : distribution;
 
-  return { ...resolveSpaceDistribution(nonStretch, remaining, lineCount), stretch: 0 };
+  return { ...calculateSpaceDistribution(nonStretch, remaining, lineCount), stretch: 0 };
 };
 
 /**
@@ -342,7 +342,7 @@ export const positionFlexLines = (
   const crossRemaining = crossContent.size - initialLineCrossTotal;
   const lineDistribution =
     lines.length > 1
-      ? resolveFlexLineDistribution(alignContent, crossRemaining, lines.length)
+      ? calculateFlexLineDistribution(alignContent, crossRemaining, lines.length)
       : { leading: 0, between: 0, stretch: 0 };
   if (lines.length > 1 && lineDistribution.stretch !== 0) {
     lines.forEach(line => (line.finalCrossSize += lineDistribution.stretch));
@@ -380,7 +380,7 @@ export const positionFlexLines = (
  * @param guideOffset 子项自身首基线或末基线相对于槽位起始边的偏移量，基线对齐时使用
  * @returns 子项槽位在容器坐标系中的交叉轴起始位置
  */
-export const resolveFlexItemCrossSlotStart = (
+export const calculateFlexItemCrossSlotStart = (
   line: FlexCrossLine,
   slotSize: number,
   margins: { start: number; end: number },

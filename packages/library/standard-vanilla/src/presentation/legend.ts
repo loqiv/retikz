@@ -9,7 +9,7 @@ import {
 import { embed } from '@retikz/vanilla';
 import type { InputChild, InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardLegendEmbedKind } from '../constants';
+import { STANDARD_LEGEND_EMBED_KIND } from '../constants';
 
 type InputLegendChild = InputChild;
 
@@ -60,7 +60,7 @@ const STATIC_LEGEND_PROVIDER_DEPENDENCIES = {
  * @description 在 `normalizeScene` 阶段批量归一化标题与主体各内容插槽（离散项的样本与标签，或连续色带的样本与刻度标签），构造图例复合节点并汇总图例及各插槽的编译依赖提供器、路径重映射后的运行时输入绑定与作者定位信息。若未通过 `normalizeScene` 提供 `normalizeChildren`，或任一插槽未能归一化为恰好一个子节点，下沉时会抛出 `RetikzStandardError`
  */
 export const legendInputEmbedAdapter: InputEmbedAdapter<InputLegend> = {
-  kind: standardLegendEmbedKind,
+  kind: STANDARD_LEGEND_EMBED_KIND,
   lower: (props, context) => {
     const { title: sourceTitle, content: sourceContent, ...sourceProps } = props;
     const slotInputs: Array<InputLegendChild> = [];

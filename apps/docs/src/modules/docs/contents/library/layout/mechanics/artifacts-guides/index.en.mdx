@@ -3,7 +3,7 @@ title: Artifacts and guides
 description: Understand the unified LayoutArtifact payload structure, occurrence isolation, spacing segments, and how built-in or custom debug guides are wired internally.
 ---
 
-When a layout looks slightly off, inspecting raw coordinates in the final Scene rarely tells you whether an empty strip came from `padding`, a fixed `gap`, or free space distributed by `space-between`. `@retikz/layout` publishes a read-only <ApiSourceLink label="LayoutArtifact" path="packages/library/layout/src/schema.ts" startLine={30}>`LayoutArtifact`</ApiSourceLink> for every container and uses that payload to render optional on-canvas debug guides through the runtime `guides` option. To read these artifacts from `result.artifacts` or `<Layout onArtifacts>`, explicitly opt in with `reconciler={{ captureArtifacts: true }}`; internal on-canvas `guides` rendering is unaffected and continues to work even when artifact capture is left off.
+When a layout looks slightly off, inspecting raw coordinates in the final Scene rarely tells you whether an empty strip came from `padding`, a fixed `gap`, or free space distributed by `space-between`. `@retikz/layout` publishes a read-only <ApiSourceLink label="LayoutArtifact" path="packages/library/layout/src/schema.ts" startLine={30}>`LayoutArtifact`</ApiSourceLink> for every container and uses that payload to render optional on-canvas debug guides through the runtime `guides` option. To read these artifacts from `result.artifacts` or `<Layout onArtifacts>`, explicitly opt in with `reconciler={{ shouldCaptureArtifacts: true }}`; internal on-canvas `guides` rendering is unaffected and continues to work even when artifact capture is left off.
 
 ## Unified LayoutArtifact structure
 
@@ -61,7 +61,7 @@ Inspectors consuming artifacts across nested containers should index by occurren
 
 ## Enabling and customizing debug guides
 
-`guides` is a **runtime-only** container option excluded from persistent IR. Its input contract is defined by <ApiSourceLink label="LayoutGuides" path="packages/library/layout/src/_guides/contract.ts" startLine={12}>`LayoutGuides`</ApiSourceLink>, <ApiSourceLink label="LayoutGuideConfig" path="packages/library/layout/src/_guides/contract.ts" startLine={21}>`LayoutGuideConfig`</ApiSourceLink>, and <ApiSourceLink label="LayoutGuideInput" path="packages/library/layout/src/_guides/contract.ts" startLine={35}>`LayoutGuideInput`</ApiSourceLink>:
+`guides` is a **runtime-only** container option excluded from persistent IR. Its input contract is defined by <ApiSourceLink label="LayoutGuides" path="packages/library/layout/src/_guides/contract.ts" startLine={12}>`LayoutGuides`</ApiSourceLink>, <ApiSourceLink label="LayoutGuideConfig" path="packages/library/layout/src/_guides/contract.ts" startLine={21}>`LayoutGuideConfig`</ApiSourceLink>, and <ApiSourceLink label="InputLayoutGuides" path="packages/library/layout/src/_guides/contract.ts" startLine={35}>`InputLayoutGuides`</ApiSourceLink>:
 
 ```ts
 type LayoutGuides = (
@@ -74,7 +74,7 @@ type LayoutGuideConfig = Readonly<{
   scope?: 'self' | 'subtree';
 }>;
 
-type LayoutGuideInput = LayoutGuides | LayoutGuideConfig;
+type InputLayoutGuides = LayoutGuides | LayoutGuideConfig;
 ```
 
 - A plain drawing function (such as preset <ApiSourceLink label="layoutGuides" path="packages/library/layout/src/_guides/builtin.ts" startLine={98}>`layoutGuides`</ApiSourceLink>): applies only to the current container.
@@ -175,11 +175,11 @@ const svg = renderToSvg(compileToScene(input).scene);
 
 ## Runtime assembly guarantees
 
-Guide resolution, contract validation, and overlay wrapping are handled jointly by <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={51}>`resolveLayoutGuides`</ApiSourceLink>, <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={25}>`localLayoutGuides`</ApiSourceLink>, and <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={180}>`createLayoutScope`</ApiSourceLink>. Each container builds its layout artifact once on demand—only when `context.captureArtifacts` is enabled or an active guide drawer is resolved:
+Guide resolution, contract validation, and overlay wrapping are handled jointly by <ApiSourceLink label="resolveLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={51}>`resolveLayoutGuides`</ApiSourceLink>, <ApiSourceLink label="localLayoutGuides" path="packages/library/layout/src/_guides/context.ts" startLine={25}>`localLayoutGuides`</ApiSourceLink>, and <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={180}>`createLayoutScope`</ApiSourceLink>. Each container builds its layout artifact once on demand—only when `context.shouldCaptureArtifacts` is enabled or an active guide drawer is resolved:
 
 ```ts
 const guides = resolveLayoutGuides(context);
-const artifact = context.captureArtifacts || guides !== undefined ? buildLayoutArtifact(...) : undefined;
+const artifact = context.shouldCaptureArtifacts || guides !== undefined ? buildLayoutArtifact(...) : undefined;
 // Inside createLayoutScope, append the underlay guide scope only when guideRender is provided
 if (guideRender !== undefined) {
   const guides = guideRender.guides.draw(guideRender.artifact, {

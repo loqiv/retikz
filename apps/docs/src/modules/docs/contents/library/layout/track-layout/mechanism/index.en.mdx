@@ -17,7 +17,7 @@ During resolution, <ApiSourceLink label="resolveTrackLayout" path="packages/libr
 
 ## One-way solving pipeline: `group → freeze x → remeasure y`
 
-The pure geometry core <ApiSourceLink label="resolveTrackFlowPlan" path="packages/library/layout/src/track/flow.ts" startLine={797}>`resolveTrackFlowPlan`</ApiSourceLink> and the compiler pipeline <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={149}>`compileTrackLayout`</ApiSourceLink> execute strictly in one direction:
+The pure geometry core <ApiSourceLink label="solveTrackFlowPlan" path="packages/library/layout/src/track/flow.ts" startLine={797}>`solveTrackFlowPlan`</ApiSourceLink> and the compiler pipeline <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={149}>`compileTrackLayout`</ApiSourceLink> execute strictly in one direction:
 
 1. **Probe non-empty slots**: only non-`null` slots query Core for `minimum` and `natural` intrinsic bounds; empty slots neither probe nor contribute width.
 2. **Group whole items and freeze horizontal tracks**:

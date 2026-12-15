@@ -1,5 +1,5 @@
-import { CompositeBaseSchema, NodeSchema, ScopePropsSchema, PathSchema, FoldStepSchema } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema, PathSchema, FoldStepSchema } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { JsonValueSchema, NonNegativeIntegerSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { strictObject, enum as zodEnum, union, literal, string, array, never } from 'zod';
 import type { ZodArray, ZodObject, ZodUnion, ZodString, input } from 'zod';
@@ -105,7 +105,7 @@ export const ChainSkeletonSchema = union([
 const ChainBaseSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Standard collection namespace.'),
   type: literal(StandardType.Chain).describe('Series-parallel chain discriminator.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   defaultConnection: ChainConnectionSchema.optional().describe('Connection routing and path presentation.'),
   label: NodeSchema.shape.label,
   layout: ChainLayoutSchema.optional().describe('Chain direction, branch placement and spacing.'),
@@ -213,8 +213,8 @@ export type IRChainLayout = input<typeof ChainLayoutSchema>;
 export type IRChainSkeleton = input<typeof ChainSkeletonSchema>;
 
 /** 链式复合组件的输入 IR 类型，支持通过 `items`、`data` 或 `skeleton` 三种互斥方式声明串并联流程 */
-export type IRChain = Omit<input<typeof ChainSchema>, keyof IRScopeProps | 'items'> &
-  IRScopeProps &
+export type IRChain = Omit<input<typeof ChainSchema>, keyof IRScopeProperties | 'items'> &
+  IRScopeProperties &
   (
     | {
         /** 显式声明的串并联步骤序列，与 `data`、`skeleton` 互斥 */

@@ -6,9 +6,9 @@ import {
   GraphicColorSchema,
   GraphicOpacitySchema,
   PaintValueSchema,
-  ScopePropsSchema,
+  ScopePropertiesSchema,
 } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { NonNegativeNumberSchema } from '@retikz/foundation';
 import { LayoutOverflow, LayoutOverflowSchema } from '@retikz/layout';
 import { literal, strictObject } from 'zod';
@@ -36,7 +36,7 @@ export const SurfaceSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   /** 复合节点类型标识，固定为 `StandardType.Surface` */
   type: literal(StandardType.Surface).describe('Composite type for a single arbitrary-child presentation surface.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   /** 被承托面板包裹的单个可序列化核心或高层子元素 */
   child: ChildSchema.describe('The one JSON-safe Core or Tier 2 child wrapped by this Surface.'),
   /**
@@ -63,4 +63,4 @@ export const SurfaceSchema = CompositeBaseSchema.extend({
 });
 
 /** 标准承托面板复合节点的可序列化 IR 类型，允许省略带有默认值的盒模型字段 */
-export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps> & IRScopeProps;
+export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProperties> & IRScopeProperties;

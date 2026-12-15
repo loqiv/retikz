@@ -4,10 +4,19 @@ import { pathClipProvider } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { blockPresentationProviders, blockProviders } from '../composite';
+import {
+  block,
+  blockContent,
+  blockDescription,
+  blockField,
+  blockHeader,
+  blockPresentationProviders,
+  blockProviders,
+  blockSection,
+  blockTitle,
+} from '../composite';
 import { evaluateBlockChild } from '../evaluate';
-import { block, blockContent, blockDescription, blockField, blockHeader, blockSection, blockTitle } from '../factories';
-import { resolveBlockSurface } from '../surface';
+import { pickBlockSurface } from '../surface';
 import { CodeEntitySchema } from './schema';
 import type {
   CodeEntityKind,
@@ -388,7 +397,7 @@ const expandCodeEntity = (source: IRCodeEntity) => {
     );
   }
 
-  const surface = resolveBlockSurface(source);
+  const surface = pickBlockSurface(source);
 
   return {
     node: block({

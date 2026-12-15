@@ -1,5 +1,5 @@
-import { CompositeBaseSchema, PolarPositionSchema, PositionSchema, ScopePropsSchema } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import { CompositeBaseSchema, PolarPositionSchema, PositionSchema, ScopePropertiesSchema } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { NonNegativeNumberSchema, PositiveIntegerSchema, PositiveNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { boolean, enum as zodEnum, literal, number, strictObject, union } from 'zod';
@@ -8,7 +8,7 @@ import type { infer as ZodInfer, input as ZodInput } from 'zod';
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
 import { getLatticeRangeError } from '../_shared/lattice';
 import { StandardPathBorderStyleSchema, StandardPathStrokeStyleSchema } from '../_shared/path-style';
-import { computeGridBounds } from './bounds';
+import { calculateGridBounds } from './bounds';
 
 /** 网格线未显式指定间距时采用的默认相邻线距 */
 export const DEFAULT_GRID_LINE_SPACING = 10;
@@ -66,7 +66,7 @@ const GridLineMajorSchema = strictObject({
  * @description `spacing` 默认使用 `DEFAULT_GRID_LINE_SPACING`，`includeBoundary` 默认为 `false`；
  * 省略 `origin` 时会在规范化阶段自动对齐到对应方向的网格下界
  */
-export const GridLineInputSchema = strictObject({
+export const GridLineDirectionSchema = strictObject({
   spacing: PositiveNumberSchema.default(DEFAULT_GRID_LINE_SPACING).describe(
     'Positive distance between adjacent grid lines in this direction.',
   ),
@@ -77,15 +77,15 @@ export const GridLineInputSchema = strictObject({
 }).describe('Configuration shared by one grid-line direction.');
 
 const GridLinePairSchema = strictObject({
-  vertical: GridLineInputSchema.describe('Configuration for vertical grid lines.'),
-  horizontal: GridLineInputSchema.describe('Configuration for horizontal grid lines.'),
+  vertical: GridLineDirectionSchema.describe('Configuration for vertical grid lines.'),
+  horizontal: GridLineDirectionSchema.describe('Configuration for horizontal grid lines.'),
 });
 
 /**
  * 校验网格线的整体配置形式，支持布尔开关、双方向共用配置或分别配置竖直与水平方向
  * @description 省略或传入 `true` 时使用默认间距启用两个方向的网格线，传入 `false` 时隐藏全部网格线
  */
-export const GridLineSchema = union([boolean(), GridLineInputSchema, GridLinePairSchema])
+export const GridLineSchema = union([boolean(), GridLineDirectionSchema, GridLinePairSchema])
   .default(true)
   .describe('Disabled, shared, or direction-specific grid-line configuration.');
 
@@ -105,7 +105,7 @@ const GridBorderSchema = strictObject({
 export const GridSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   type: literal(StandardType.Grid).describe('Composite type for a regular Cartesian grid.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   bounds: GridBoundsSchema.describe('Unordered Cartesian corners or a center position with non-negative dimensions.'),
   line: GridLineSchema,
   border: GridBorderSchema.optional().describe('Optional padded border and its drawing order.'),
@@ -113,7 +113,7 @@ export const GridSchema = CompositeBaseSchema.extend({
   const line = getExplicitGridLines(grid.line);
   if (line === false) return;
 
-  const bounds = computeGridBounds(grid.bounds);
+  const bounds = calculateGridBounds(grid.bounds);
   const verticalError =
     line.vertical.origin === undefined
       ? undefined
@@ -152,16 +152,16 @@ export const GridSchema = CompositeBaseSchema.extend({
   }
 });
 
-type GridLineConfig = ZodInfer<typeof GridLineInputSchema>;
+type GridLineConfig = ZodInfer<typeof GridLineDirectionSchema>;
 
 type GridLineValue = ZodInfer<typeof GridLineSchema>;
 
 type GridLinePair = { vertical: GridLineConfig; horizontal: GridLineConfig };
 
 /** 单方向网格线配置的持久化输入类型 */
-export type IRGridLine = ZodInput<typeof GridLineInputSchema>;
+export type IRGridLine = ZodInput<typeof GridLineDirectionSchema>;
 
 /** 规则笛卡尔网格的持久化复合图元输入类型 */
-export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProps | 'bounds'> &
-  IRScopeProps &
+export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProperties | 'bounds'> &
+  IRScopeProperties &
   Pick<ZodInfer<typeof GridSchema>, 'bounds'>;

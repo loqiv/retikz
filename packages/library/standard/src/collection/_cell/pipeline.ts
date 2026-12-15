@@ -1,13 +1,13 @@
 import type {
   CompositeCompileChild,
   CompositeCompileContext,
-  CompositeCompileScopeProps,
+  CompositeCompileScopeProperties,
   CompositeEvaluationResult,
   IRChild,
   IRNode,
   LayoutChildResult,
 } from '@retikz/core';
-import { intrinsicLayoutProposal, requiredLayoutProbe, resolveLayoutAxisSize } from '@retikz/layout';
+import { intrinsicLayoutProposal, requireLayoutProbe, calculateLayoutAxisSize } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode, roundedRectClip, roundedRectPath } from '../../_shared';
 import type { CanonicalCell } from './resolve';
@@ -48,7 +48,7 @@ export type CellPlacement = {
  * @param cell 已规范化的单元格
  * @returns 供单元格内容作用域使用的 `defaults` 配置
  */
-const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileScopeProps['defaults']> => {
+const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileScopeProperties['defaults']> => {
   const { font, textColor, color } = cell.style;
   const textStyle = { ...(font === undefined ? {} : { font }), ...(textColor === undefined ? {} : { textColor }) };
   return {
@@ -68,7 +68,7 @@ const cellContentDefaults = (cell: CanonicalCell): NonNullable<CompositeCompileS
 export const measureCell = (
   cell: CanonicalCell,
   context: CompositeCompileContext,
-  scope: CompositeCompileScopeProps,
+  scope: CompositeCompileScopeProperties,
 ): MeasuredCell => {
   const { padding, width, height } = cell.layout;
   const fixedWidth = typeof width === 'number';
@@ -99,7 +99,7 @@ export const measureCell = (
   const result =
     cell.content === undefined
       ? undefined
-      : requiredLayoutProbe(
+      : requireLayoutProbe(
           context.withScope(scope).withScope({ defaults: cellContentDefaults(cell) }),
           cell.contentPath === undefined ? cell.content : context.selectSourceChild(cell.contentPath),
           intrinsicLayoutProposal('natural'),
@@ -206,7 +206,7 @@ type CompileCellsOptions = {
   /** 集合排布内容所需的自然高度 */
   height: number;
   /** 包裹整个集合输出的作用域配置 */
-  scope: CompositeCompileScopeProps;
+  scope: CompositeCompileScopeProperties;
   /**
    * 除单元格之外一并输出的额外编译子项（如开口边框、索引标签、操作箭头）
    * @default []
@@ -234,7 +234,7 @@ export const compileCells = (
 ): CompositeEvaluationResult => {
   const { width, height, scope, extra = [], decoration = {} } = options;
   const axisSize = (axis: 'x' | 'y', natural: number) =>
-    resolveLayoutAxisSize({
+    calculateLayoutAxisSize({
       axis,
       policy: { kind: 'content' },
       proposal: context.proposal[axis],

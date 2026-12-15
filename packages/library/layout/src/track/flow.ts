@@ -9,17 +9,17 @@ import {
   compensatedLayoutSum,
   outsetLayoutRect,
   applyFractionTrackSizes,
-  resolveSpaceDistribution,
+  calculateSpaceDistribution,
   calculateLayoutTrackProfiles,
   calculateLayoutTracks,
 } from '../_layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import { formFlexLines, resolveFlexLineMainProfile } from '../flex';
+import { formFlexLines, calculateFlexLineMainProfile } from '../flex';
 import type { FlexMainItem } from '../flex';
 import type { CanonicalTrackLayoutTrack } from './resolve';
 import { materializeTrackLayoutTracks } from './resolve';
-import type { IRTrackLayoutTrack, TrackLayoutDirection, TrackLayoutTrackScope, TrackLayoutWrap } from './schema';
-import { TrackLayoutDirection as Direction, TrackLayoutTrackScope as Scope } from './schema';
+import type { IRTrackLayoutTrack, TrackLayoutWrap } from './schema';
+import { TrackLayoutDirection, TrackLayoutTrackScope } from './schema';
 
 const ZERO_MARGIN: BoundsInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -208,7 +208,7 @@ const assertFiniteRect = (rect: BoundsRect, label: string): void => {
 };
 
 /** 校验最终规划中的所有坐标与尺寸均为有限有效值 */
-const assertFinitePlan = (plan: TrackFlowPlan): TrackFlowPlan => {
+const assertFinitePlan = (plan: TrackFlowPlan): void => {
   assertFiniteRect(plan.bounds, 'plan bounds');
   assertFiniteNonNegative(plan.minimumMainSize, 'minimum main size', 'TrackFlow ');
   assertFiniteNonNegative(plan.naturalMainSize, 'natural main size', 'TrackFlow ');
@@ -235,8 +235,6 @@ const assertFinitePlan = (plan: TrackFlowPlan): TrackFlowPlan => {
       if (rect !== null) assertFiniteRect(rect, `item ${itemIndex} slot ${slotIndex} bounds`);
     }
   }
-
-  return plan;
 };
 
 /** 计算覆盖全部物理行/列的实际外接矩形（保留起点侧负向溢出） */
@@ -437,7 +435,7 @@ const horizontalItemMetrics = (
   const trackDefs = canonicalTracks.map(track => track.size);
   const allIndexes = items.map((_, index) => index);
   const shared =
-    trackScope === Scope.Uniform && trackDefs.length > 0
+    trackScope === TrackLayoutTrackScope.Uniform && trackDefs.length > 0
       ? calculateLayoutTrackProfiles(trackDefs, constraintsForItems(items, allIndexes, trackDefs.length), finiteX)
       : undefined;
 
@@ -503,7 +501,7 @@ const verticalMainItems = (items: ReadonlyArray<TrackFlowItem>): Array<FlexMainI
  * @returns 主轴最小尺寸与自然尺寸轮廓
  * @throws {RetikzLayoutError} 当输入间距、尺寸或坐标非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
-export const resolveTrackFlowIntrinsicMainProfile = (
+export const calculateTrackFlowIntrinsicMainProfile = (
   options: TrackFlowOptions & Readonly<{ items: ReadonlyArray<TrackFlowItem> }>,
 ): Readonly<{ minimum: number; natural: number }> => {
   assertTrackFlowInputs(options);
@@ -512,7 +510,7 @@ export const resolveTrackFlowIntrinsicMainProfile = (
   const maxItemSlotCount = options.items.reduce((max, item) => Math.max(max, lastNonNullSlotIndex(item.slots) + 1), 0);
   const slotCount = Math.max(explicitTrackCount, maxItemSlotCount);
   if (options.items.length === 0) {
-    if (options.direction === Direction.Horizontal && slotCount > 0) {
+    if (options.direction === TrackLayoutDirection.Horizontal && slotCount > 0) {
       const tracks = materializeTrackLayoutTracks(options.tracks, slotCount).map(track => track.size);
       const solved = calculateLayoutTracks(tracks, [], {
         gap: options.slotGap,
@@ -526,19 +524,19 @@ export const resolveTrackFlowIntrinsicMainProfile = (
     return { minimum: 0, natural: 0 };
   }
 
-  const mainGap = options.direction === Direction.Horizontal ? options.gap.column : options.gap.row;
-  const trackScope = options.trackScope ?? Scope.Uniform;
+  const mainGap = options.direction === TrackLayoutDirection.Horizontal ? options.gap.column : options.gap.row;
+  const trackScope = options.trackScope ?? TrackLayoutTrackScope.Uniform;
   const canonicalTracks = materializeTrackLayoutTracks(options.tracks, slotCount);
   const mainItems =
-    options.direction === Direction.Horizontal
+    options.direction === TrackLayoutDirection.Horizontal
       ? horizontalItemMetrics(options.items, canonicalTracks, trackScope, options.slotGap, false).mainItems
       : verticalMainItems(options.items);
   const indexes = options.items.map((_, index) => index);
-  const unwrapped = resolveFlexLineMainProfile(mainItems, indexes, mainGap);
+  const unwrapped = calculateFlexLineMainProfile(mainItems, indexes, mainGap);
   if (options.wrap === 'nowrap') return unwrapped;
 
   return {
-    minimum: maxOf(indexes, index => resolveFlexLineMainProfile(mainItems, [index], 0).minimum),
+    minimum: maxOf(indexes, index => calculateFlexLineMainProfile(mainItems, [index], 0).minimum),
     natural: unwrapped.natural,
   };
 };
@@ -609,7 +607,7 @@ const solveHorizontalLineWork = (
   });
 
   const lineWork: Array<HorizontalLineWork> = lineGroups.map(itemIndexes => {
-    const mainProfile = resolveFlexLineMainProfile(mainItems, itemIndexes, gap.column);
+    const mainProfile = calculateFlexLineMainProfile(mainItems, itemIndexes, gap.column);
     const minCross = maxOf(
       itemIndexes,
       index => itemContentHeightOf(items[index], 'minimum') + marginYOf(items[index]),
@@ -671,12 +669,12 @@ const solveVerticalColumnWork = (
   const allIndexes = items.map((_, index) => index);
   const finiteX = options.availableCrossSize !== undefined;
   const shared =
-    trackScope === Scope.Uniform && slotCount > 0
+    trackScope === TrackLayoutTrackScope.Uniform && slotCount > 0
       ? calculateLayoutTrackProfiles(trackDefs, constraintsForItems(items, allIndexes, slotCount), finiteX)
       : undefined;
 
   const colWork: Array<VerticalColumnWork> = lineGroups.map(itemIndexes => {
-    const mainProfile = resolveFlexLineMainProfile(mainItems, itemIndexes, gap.row);
+    const mainProfile = calculateFlexLineMainProfile(mainItems, itemIndexes, gap.row);
     const maxColSlotCount = maxOf(itemIndexes, index => lastNonNullSlotIndex(items[index].slots) + 1);
     const colSlotCount = activeTrackCountOf(trackDefs, maxColSlotCount);
     const colDefs = trackDefs.slice(0, colSlotCount);
@@ -740,12 +738,12 @@ const solveVerticalColumnWork = (
 };
 
 /** 供编译管线使用的轻量级水平轨道宽冻结入口，直接返回逐条轨道宽度而不构造槽位矩形 */
-export const resolveTrackFlowFrozenX = (
+export const solveTrackFlowFrozenX = (
   options: TrackFlowOptions & Readonly<{ items: ReadonlyArray<TrackFlowItem> }>,
 ): TrackFlowFrozenX => {
   assertTrackFlowInputs(options);
 
-  const trackScope = options.trackScope ?? Scope.Uniform;
+  const trackScope = options.trackScope ?? TrackLayoutTrackScope.Uniform;
   const explicitTrackCount = options.tracks?.length ?? 0;
   const maxItemSlotCount = maxOf(options.items, item => lastNonNullSlotIndex(item.slots) + 1);
   const slotCount = Math.max(explicitTrackCount, maxItemSlotCount);
@@ -759,7 +757,7 @@ export const resolveTrackFlowFrozenX = (
     }
 
     const availableX =
-      options.direction === Direction.Horizontal ? options.availableMainSize : options.availableCrossSize;
+      options.direction === TrackLayoutDirection.Horizontal ? options.availableMainSize : options.availableCrossSize;
     const solved = calculateLayoutTracks(trackDefs.slice(0, activeEmptyTracks), [], {
       gap: options.slotGap,
       ...(availableX === undefined ? {} : { availableSize: availableX }),
@@ -775,7 +773,7 @@ export const resolveTrackFlowFrozenX = (
   }
 
   const trackWidthsByItem: Array<Array<number>> = Array.from({ length: options.items.length }, () => []);
-  if (options.direction === Direction.Horizontal) {
+  if (options.direction === TrackLayoutDirection.Horizontal) {
     const { lineWork, minimumX, naturalX } = solveHorizontalLineWork(options, canonicalTracks, trackScope);
     const lines = lineWork.map(line => {
       for (const [pos, itemIndex] of line.itemIndexes.entries()) {
@@ -808,13 +806,13 @@ export const resolveTrackFlowFrozenX = (
  * @returns 包含整体边界、各物理行/列轮廓与全部槽位定位结果的纯几何规划
  * @throws {RetikzLayoutError} 当输入间距、尺寸、坐标或算术结果非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
-export const resolveTrackFlowPlan = (
+export const solveTrackFlowPlan = (
   options: TrackFlowOptions & Readonly<{ items: ReadonlyArray<TrackFlowItem> }>,
 ): TrackFlowPlan => {
   assertTrackFlowInputs(options);
 
   const origin = options.origin ?? { x: 0, y: 0 };
-  const trackScope = options.trackScope ?? Scope.Uniform;
+  const trackScope = options.trackScope ?? TrackLayoutTrackScope.Uniform;
   const alignItems = options.alignItems ?? LayoutAlignment.Start;
   const justifyContent = options.justifyContent ?? LayoutDistribution.Start;
   const alignContent = options.alignContent ?? LayoutDistribution.Start;
@@ -839,18 +837,18 @@ export const resolveTrackFlowPlan = (
     }
 
     const availableX =
-      options.direction === Direction.Horizontal ? options.availableMainSize : options.availableCrossSize;
+      options.direction === TrackLayoutDirection.Horizontal ? options.availableMainSize : options.availableCrossSize;
     const solved = calculateLayoutTracks(trackDefs.slice(0, activeEmptyTracks), [], {
       gap: options.slotGap,
       ...(availableX === undefined ? {} : { availableSize: availableX }),
       distribution: LayoutDistribution.Start,
     });
     const totalWidth = spanWidthOf(solved.sizes, activeEmptyTracks, options.slotGap);
-    const xDist =
+    const xDistribution =
       availableX === undefined
         ? { leading: 0, between: 0 }
-        : resolveSpaceDistribution(justifyContent, availableX - totalWidth, 1);
-    let cursorX = origin.x + xDist.leading;
+        : calculateSpaceDistribution(justifyContent, availableX - totalWidth, 1);
+    let cursorX = origin.x + xDistribution.leading;
     const tracks: Array<LayoutTrackArtifact> = solved.sizes.map(size => {
       const artifact = { start: cursorX, size };
       cursorX += size + options.slotGap;
@@ -858,54 +856,56 @@ export const resolveTrackFlowPlan = (
     });
     const minW = spanWidthOf(solved.minimumProfile, activeEmptyTracks, options.slotGap);
     const natW = spanWidthOf(solved.naturalProfile, activeEmptyTracks, options.slotGap);
-    const lineBounds: BoundsRect = { x: origin.x + xDist.leading, y: origin.y, width: totalWidth, height: 0 };
-    return assertFinitePlan({
+    const lineBounds: BoundsRect = { x: origin.x + xDistribution.leading, y: origin.y, width: totalWidth, height: 0 };
+    const emptyPlan: TrackFlowPlan = {
       bounds: lineBounds,
       lines: [
         {
           itemIndexes: [],
           bounds: lineBounds,
           tracks,
-          minimumMainSize: options.direction === Direction.Horizontal ? minW : 0,
-          naturalMainSize: options.direction === Direction.Horizontal ? natW : 0,
-          minimumCrossSize: options.direction === Direction.Horizontal ? 0 : minW,
-          naturalCrossSize: options.direction === Direction.Horizontal ? 0 : natW,
+          minimumMainSize: options.direction === TrackLayoutDirection.Horizontal ? minW : 0,
+          naturalMainSize: options.direction === TrackLayoutDirection.Horizontal ? natW : 0,
+          minimumCrossSize: options.direction === TrackLayoutDirection.Horizontal ? 0 : minW,
+          naturalCrossSize: options.direction === TrackLayoutDirection.Horizontal ? 0 : natW,
         },
       ],
       slots: [],
-      minimumMainSize: options.direction === Direction.Horizontal ? minW : 0,
-      naturalMainSize: options.direction === Direction.Horizontal ? natW : 0,
-      minimumCrossSize: options.direction === Direction.Horizontal ? 0 : minW,
-      naturalCrossSize: options.direction === Direction.Horizontal ? 0 : natW,
-    });
+      minimumMainSize: options.direction === TrackLayoutDirection.Horizontal ? minW : 0,
+      naturalMainSize: options.direction === TrackLayoutDirection.Horizontal ? natW : 0,
+      minimumCrossSize: options.direction === TrackLayoutDirection.Horizontal ? 0 : minW,
+      naturalCrossSize: options.direction === TrackLayoutDirection.Horizontal ? 0 : natW,
+    };
+    assertFinitePlan(emptyPlan);
+    return emptyPlan;
   }
 
-  if (options.direction === Direction.Horizontal) {
-    return assertFinitePlan(
-      solveHorizontalTrackFlow({
-        options,
-        origin,
-        trackScope,
-        alignItems,
-        justifyContent,
-        alignContent,
-        canonicalTracks,
-      }),
-    );
-  }
-
-  return assertFinitePlan(
-    solveVerticalTrackFlow({
+  if (options.direction === TrackLayoutDirection.Horizontal) {
+    const horizontalPlan = solveHorizontalTrackFlow({
       options,
       origin,
       trackScope,
       alignItems,
       justifyContent,
       alignContent,
-      slotCount,
       canonicalTracks,
-    }),
-  );
+    });
+    assertFinitePlan(horizontalPlan);
+    return horizontalPlan;
+  }
+
+  const verticalPlan = solveVerticalTrackFlow({
+    options,
+    origin,
+    trackScope,
+    alignItems,
+    justifyContent,
+    alignContent,
+    slotCount,
+    canonicalTracks,
+  });
+  assertFinitePlan(verticalPlan);
+  return verticalPlan;
 };
 
 type FlowSolveContext = Readonly<{
@@ -932,21 +932,25 @@ const solveHorizontalTrackFlow = (context: FlowSolveContext): TrackFlowPlan => {
     ...lineWork.map(line => line.minCross),
     Math.max(0, lineWork.length - 1) * gap.row,
   ]);
-  const yDist =
+  const yDistribution =
     options.availableCrossSize === undefined
       ? { leading: 0, between: 0 }
-      : resolveSpaceDistribution(alignContent, options.availableCrossSize - totalNaturalHeight, lineWork.length);
+      : calculateSpaceDistribution(alignContent, options.availableCrossSize - totalNaturalHeight, lineWork.length);
 
   const lines: Array<TrackFlowLine> = [];
   const slots: Array<TrackFlowItemSlots> = Array.from({ length: items.length });
-  let rowY = origin.y + yDist.leading;
+  let rowY = origin.y + yDistribution.leading;
 
   for (const [lineIndex, line] of lineWork.entries()) {
-    const xDist =
+    const xDistribution =
       options.availableMainSize === undefined
         ? { leading: 0, between: 0 }
-        : resolveSpaceDistribution(justifyContent, options.availableMainSize - line.rowWidth, line.itemIndexes.length);
-    let cursorX = origin.x + xDist.leading;
+        : calculateSpaceDistribution(
+            justifyContent,
+            options.availableMainSize - line.rowWidth,
+            line.itemIndexes.length,
+          );
+    let cursorX = origin.x + xDistribution.leading;
     const lineTracks: Array<LayoutTrackArtifact> = [];
 
     for (const [pos, itemIndex] of line.itemIndexes.entries()) {
@@ -991,11 +995,11 @@ const solveHorizontalTrackFlow = (context: FlowSolveContext): TrackFlowPlan => {
         itemBounds,
         slots: itemSlotRects,
       };
-      cursorX += marginBounds.width + gap.column + xDist.between;
+      cursorX += marginBounds.width + gap.column + xDistribution.between;
     }
 
-    const lineStartX = origin.x + xDist.leading;
-    const lineWidth = line.itemIndexes.length === 0 ? 0 : cursorX - gap.column - xDist.between - lineStartX;
+    const lineStartX = origin.x + xDistribution.leading;
+    const lineWidth = line.itemIndexes.length === 0 ? 0 : cursorX - gap.column - xDistribution.between - lineStartX;
     lines.push({
       itemIndexes: line.itemIndexes,
       bounds: { x: lineStartX, y: rowY, width: Math.max(0, lineWidth), height: line.natCross },
@@ -1005,7 +1009,7 @@ const solveHorizontalTrackFlow = (context: FlowSolveContext): TrackFlowPlan => {
       minimumCrossSize: line.minCross,
       naturalCrossSize: line.natCross,
     });
-    rowY += line.natCross + gap.row + yDist.between;
+    rowY += line.natCross + gap.row + yDistribution.between;
   }
 
   return {
@@ -1030,20 +1034,20 @@ const solveVerticalTrackFlow = (context: FlowSolveContext & Readonly<{ slotCount
     slotCount,
   );
   const totalSolvedWidth = compensatedLayoutSum([...colWidths, Math.max(0, colWork.length - 1) * gap.column]);
-  const xDist =
+  const xDistribution =
     options.availableCrossSize === undefined
       ? { leading: 0, between: 0 }
-      : resolveSpaceDistribution(justifyContent, options.availableCrossSize - totalSolvedWidth, colWork.length);
+      : calculateSpaceDistribution(justifyContent, options.availableCrossSize - totalSolvedWidth, colWork.length);
 
   const lines: Array<TrackFlowLine> = [];
   const slots: Array<TrackFlowItemSlots> = Array.from({ length: items.length });
-  let columnX = origin.x + xDist.leading;
+  let columnX = origin.x + xDistribution.leading;
 
   for (const [lineIndex, col] of colWork.entries()) {
-    const yDist =
+    const yDistribution =
       options.availableMainSize === undefined
         ? { leading: 0, between: 0 }
-        : resolveSpaceDistribution(
+        : calculateSpaceDistribution(
             alignContent,
             options.availableMainSize - col.mainProfile.natural,
             col.itemIndexes.length,
@@ -1056,7 +1060,7 @@ const solveVerticalTrackFlow = (context: FlowSolveContext & Readonly<{ slotCount
       trackCursorX += size + slotGap;
     }
 
-    let itemY = origin.y + yDist.leading;
+    let itemY = origin.y + yDistribution.leading;
     for (const itemIndex of col.itemIndexes) {
       const item = items[itemIndex];
       const margin = item.margin ?? ZERO_MARGIN;
@@ -1096,11 +1100,11 @@ const solveVerticalTrackFlow = (context: FlowSolveContext & Readonly<{ slotCount
         itemBounds,
         slots: itemSlotRects,
       };
-      itemY += marginBounds.height + gap.row + yDist.between;
+      itemY += marginBounds.height + gap.row + yDistribution.between;
     }
 
-    const colStartY = origin.y + yDist.leading;
-    const colHeight = col.itemIndexes.length === 0 ? 0 : itemY - gap.row - yDist.between - colStartY;
+    const colStartY = origin.y + yDistribution.leading;
+    const colHeight = col.itemIndexes.length === 0 ? 0 : itemY - gap.row - yDistribution.between - colStartY;
     lines.push({
       itemIndexes: col.itemIndexes,
       bounds: { x: columnX, y: colStartY, width: colWidths[lineIndex], height: Math.max(0, colHeight) },
@@ -1110,7 +1114,7 @@ const solveVerticalTrackFlow = (context: FlowSolveContext & Readonly<{ slotCount
       minimumCrossSize: col.minCross,
       naturalCrossSize: col.natCross,
     });
-    columnX += colWidths[lineIndex] + gap.column + xDist.between;
+    columnX += colWidths[lineIndex] + gap.column + xDistribution.between;
   }
 
   return {
@@ -1151,7 +1155,7 @@ export const translateTrackFlowPlan = (
     });
   }
 
-  return assertFinitePlan({
+  const translated: TrackFlowPlan = {
     ...plan,
     bounds: shiftRect(plan.bounds, delta),
     lines: plan.lines.map(line => ({
@@ -1165,5 +1169,7 @@ export const translateTrackFlowPlan = (
       itemBounds: shiftRect(entry.itemBounds, delta),
       slots: entry.slots.map(slot => (slot === null ? null : shiftRect(slot, delta))),
     })),
-  });
+  };
+  assertFinitePlan(translated);
+  return translated;
 };

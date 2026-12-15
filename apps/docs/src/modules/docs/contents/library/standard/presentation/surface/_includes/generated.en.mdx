@@ -170,8 +170,8 @@ export declare const createSurface: (input: IRSurface) => IRSurface;
 #### <ApiSourceLink label={"IRSurface"} path={"packages/library/standard/src/presentation/surface/schema.ts"} startLine={69}>IRSurface</ApiSourceLink>
 
 ```ts
-export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProps | 'child'> &
-  IRScopeProps &
+export type IRSurface = Omit<ZodInput<typeof SurfaceSchema>, keyof IRScopeProperties | 'child'> &
+  IRScopeProperties &
   Pick<ZodInfer<typeof SurfaceSchema>, 'child'>;
 ```
 

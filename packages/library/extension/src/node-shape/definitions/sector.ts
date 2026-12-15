@@ -81,7 +81,7 @@ type InputSectorGeometry = Pick<SectorShapeParams, 'innerRadius' | 'outerRadius'
  * @returns 派生后的扇区几何信息
  * @throws {RetikzExtensionError} 当包围盒候选点集为空时抛出
  */
-const computeSectorGeometry = (params: InputSectorGeometry): SectorGeometry => {
+const calculateSectorGeometry = (params: InputSectorGeometry): SectorGeometry => {
   const { innerRadius, outerRadius, startAngle, endAngle } = params;
   const range = normalizeAngleRange(startAngle, endAngle);
   const apex: Position = [0, 0];
@@ -109,7 +109,7 @@ const computeSectorGeometry = (params: InputSectorGeometry): SectorGeometry => {
   if (bounds === undefined) {
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.GeometryInvalid,
-      message: 'computeSectorGeometry: bounding candidates must not be empty.',
+      message: 'calculateSectorGeometry: bounding candidates must not be empty.',
       details: { candidateCount: candidates.length, shape: 'sector' },
     });
   }
@@ -169,7 +169,7 @@ const toWorld = (rect: CenteredBox, apexOffset: Position, localFromApex: Positio
  * @returns 包含派生几何与闭合轮廓段列表的对象
  */
 const sectorSegments = (rect: CenteredBox, params: SectorShapeParams) => {
-  const geometry = computeSectorGeometry(params);
+  const geometry = calculateSectorGeometry(params);
   const { innerRadius, outerRadius } = params;
   const { start, end } = geometry.range;
   const apex = toWorld(rect, geometry.apexOffset, [0, 0]);
@@ -187,8 +187,8 @@ const sectorSegments = (rect: CenteredBox, params: SectorShapeParams) => {
           kind: 'arc' as const,
           center: apex,
           radius: outerRadius,
-          startAngle: start + rotationDegrees,
-          endAngle: end + rotationDegrees,
+          startAngleDeg: start + rotationDegrees,
+          endAngleDeg: end + rotationDegrees,
         },
         {
           kind: 'line' as const,
@@ -199,8 +199,8 @@ const sectorSegments = (rect: CenteredBox, params: SectorShapeParams) => {
           kind: 'arc' as const,
           center: apex,
           radius: innerRadius,
-          startAngle: end + rotationDegrees,
-          endAngle: start + rotationDegrees,
+          startAngleDeg: end + rotationDegrees,
+          endAngleDeg: start + rotationDegrees,
           counterClockwise: true,
         },
       ],
@@ -215,8 +215,8 @@ const sectorSegments = (rect: CenteredBox, params: SectorShapeParams) => {
         kind: 'arc' as const,
         center: apex,
         radius: outerRadius,
-        startAngle: start + rotationDegrees,
-        endAngle: end + rotationDegrees,
+        startAngleDeg: start + rotationDegrees,
+        endAngleDeg: end + rotationDegrees,
       },
       { kind: 'line' as const, from: toWorld(rect, geometry.apexOffset, sectorPolarPoint(outerRadius, end)), to: apex },
     ],
@@ -232,7 +232,7 @@ const sectorSegments = (rect: CenteredBox, params: SectorShapeParams) => {
  * @returns 开放圆弧上对应的世界坐标点
  */
 const openSectorBoundaryPoint = (rect: CenteredBox, toward: Position, params: SectorShapeParams): Position => {
-  const geometry = computeSectorGeometry(params);
+  const geometry = calculateSectorGeometry(params);
   const radius = params.outerRadius;
   const { start, end } = geometry.range;
   const local = worldToLocal(rect, toward);
@@ -257,7 +257,7 @@ export const sectorShapeDefinition = defineShape<SectorShapeParams>({
   name: BuiltinExtensionShapeName.Sector,
   paramsSchema: SectorShapeParamsSchema,
   computeCircumscribedGeometry: (_halfWidth, _halfHeight, params) => {
-    const { aabbHalfAxes, apexOffset } = computeSectorGeometry(params);
+    const { aabbHalfAxes, apexOffset } = calculateSectorGeometry(params);
     return { ...aabbHalfAxes, offset: [-apexOffset[0], -apexOffset[1]] };
   },
   computeBoundaryPoint: (rect, toward, params) => {
@@ -281,7 +281,7 @@ export const sectorShapeDefinition = defineShape<SectorShapeParams>({
     ) {
       return undefined;
     }
-    const geometry = computeSectorGeometry(params);
+    const geometry = calculateSectorGeometry(params);
     const { innerRadius, outerRadius } = params;
     const { start, end, mid } = geometry.range;
 
@@ -304,7 +304,7 @@ export const sectorShapeDefinition = defineShape<SectorShapeParams>({
   computeConnectionEnvelope: boundsConnectionEnvelope,
   *emit(rect, style, round, params): Iterable<ScenePrimitive> {
     if (params.innerRadius === params.outerRadius) {
-      const geometry = computeSectorGeometry(params);
+      const geometry = calculateSectorGeometry(params);
       const { start, end } = geometry.range;
       const rotationDegrees = (rect.rotate ?? 0) * RAD_TO_DEG;
       const center = toWorld(rect, geometry.apexOffset, [0, 0]);

@@ -1,5 +1,5 @@
-import type { IRScopeProps, CompositeCompileContext } from '@retikz/core';
-import { intrinsicLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
+import type { IRScopeProperties, CompositeCompileContext } from '@retikz/core';
+import { intrinsicLayoutProposal, requireLayoutProbe } from '@retikz/layout';
 
 import type { CanonicalCollectionIndex } from './resolve';
 
@@ -15,13 +15,13 @@ import type { CanonicalCollectionIndex } from './resolve';
 export const measureCollectionIndex = (
   options: Exclude<CanonicalCollectionIndex, false>,
   index: number,
-  scope: IRScopeProps,
+  scope: IRScopeProperties,
   context: CompositeCompileContext,
 ) => {
   const text = options.labels === undefined ? String(options.start + index) : options.labels[index];
   if (text === '') return undefined;
 
-  return requiredLayoutProbe(
+  return requireLayoutProbe(
     context.withScope(scope),
     {
       type: 'node',
@@ -47,7 +47,7 @@ export const measureCollectionIndexSize = (
   options: Exclude<CanonicalCollectionIndex, false>,
   index: number,
   axis: 'x' | 'y',
-  scope: IRScopeProps,
+  scope: IRScopeProperties,
   context: CompositeCompileContext,
 ): number | undefined => {
   const text = options.labels === undefined ? String(options.start + index) : options.labels[index];

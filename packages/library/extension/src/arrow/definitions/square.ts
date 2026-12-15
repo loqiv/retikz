@@ -34,7 +34,7 @@ export const squareArrowProvider: CoreDependencyProvider = Object.freeze({
  */
 export const openSquareArrowDefinition = defineArrow({
   name: BuiltinExtensionArrowName.OpenSquare,
-  hollow: true,
+  isHollow: true,
   backX: 1,
   lineContactX: 1,
   tipX: 9,

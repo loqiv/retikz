@@ -419,8 +419,8 @@ export declare const createLegend: (input: InputLegendConfig) => IRLegend;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProps | 'title' | 'content'> &
-  IRScopeProps &
+export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProperties | 'title' | 'content'> &
+  IRScopeProperties &
   Pick<ZodInfer<typeof LegendSchema>, 'title'> & {
     content: IRLegendItemsContent | IRLegendRampContent;
   };

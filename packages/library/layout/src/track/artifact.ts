@@ -3,11 +3,11 @@ import type { BoundsRect } from '@retikz/math';
 
 import type { LayoutSpacingArtifact, LayoutTrackArtifact } from '../_layout';
 import { LayoutItemKind, appendAxisSpacingSegments, sortLayoutSpacing } from '../_layout';
-import type { TrackLayoutArtifact, TrackLayoutArtifactItem, TrackLayoutDirection } from './schema';
-import { TrackLayoutDirection as Direction } from './schema';
+import type { TrackLayoutArtifact, TrackLayoutArtifactItem } from './schema';
+import { TrackLayoutDirection } from './schema';
 
 /** 构造轨道流产物时单条物理行或物理列的已求解内部状态 */
-export type TrackLayoutResolvedArtifactLine = Readonly<{
+export type CompiledTrackLayoutLine = Readonly<{
   /** 物理行或物理列在容器分配坐标系中的边界 */
   bounds: BoundsRect;
   /** 属于该物理行或物理列的作者条目零基索引列表 */
@@ -17,7 +17,7 @@ export type TrackLayoutResolvedArtifactLine = Readonly<{
 }>;
 
 /** 构造轨道流布局编译产物所需的全部已求解几何与间距参数 */
-type TrackLayoutArtifactInput = Readonly<{
+type InputTrackLayoutArtifact = Readonly<{
   /** 容器自身的最终分配矩形 */
   allocation: BoundsRect;
   /** 扣除内边距后的容器内容矩形 */
@@ -33,7 +33,7 @@ type TrackLayoutArtifactInput = Readonly<{
   /** 按作者顺序对应的每个条目已定位有效槽轨道区间 */
   itemTracks: ReadonlyArray<ReadonlyArray<LayoutTrackArtifact>>;
   /** 按物理排布顺序排列的已求解行或列数据 */
-  lines: ReadonlyArray<TrackLayoutResolvedArtifactLine>;
+  lines: ReadonlyArray<CompiledTrackLayoutLine>;
 }>;
 
 /**
@@ -41,9 +41,9 @@ type TrackLayoutArtifactInput = Readonly<{
  * @param input 已完成定位的容器、条目、物理行/列及间距配置
  * @returns 符合 `TrackLayoutArtifactSchema` 契约的轨道流布局产物
  */
-export const createTrackLayoutArtifact = (input: TrackLayoutArtifactInput): TrackLayoutArtifact => {
+export const createTrackLayoutArtifact = (input: InputTrackLayoutArtifact): TrackLayoutArtifact => {
   const spacing: Array<LayoutSpacingArtifact> = [];
-  const isHorizontal = input.direction === Direction.Horizontal;
+  const isHorizontal = input.direction === TrackLayoutDirection.Horizontal;
 
   if (input.lines.length > 0) {
     appendAxisSpacingSegments(spacing, {

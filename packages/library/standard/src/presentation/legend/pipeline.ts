@@ -7,8 +7,8 @@ import {
   TrackLayoutTrackScope,
   contentRectOf,
   measureLayoutChild,
-  resolveTrackFlowIntrinsicMainProfile,
-  resolveTrackFlowPlan,
+  calculateTrackFlowIntrinsicMainProfile,
+  solveTrackFlowPlan,
   translateTrackFlowPlan,
 } from '@retikz/layout';
 import { mergeBoundsRects } from '@retikz/math';
@@ -24,7 +24,7 @@ import {
   geometryOf,
   paddingAxisSize,
   placeFinalChild,
-  resolveAxis,
+  calculateLegendAxisSize,
   rootProfile,
   titleAxisProfile,
 } from './placement';
@@ -71,12 +71,12 @@ const trackFlowAxisProfileOf = (
 };
 
 /** 计算离散图例的轨道流布局方案，在提供主轴可用空间时按预算执行折行或折列 */
-const trackFlowPlanOf = (
+const solveLegendTrackFlowPlan = (
   content: CanonicalLegendItemsContent,
   items: ReadonlyArray<TrackFlowItem>,
   options: Readonly<{ availableMainSize?: number }> = {},
 ): TrackFlowPlan =>
-  resolveTrackFlowPlan({
+  solveTrackFlowPlan({
     ...trackFlowOptionsOf(content, items),
     ...(options.availableMainSize === undefined ? {} : { availableMainSize: options.availableMainSize }),
   });
@@ -144,20 +144,20 @@ const compileLegendRamp = (
 
   const titleX = titleAxisProfile(titleMeasured, 'x');
   const bodyX = { minimum: localStructure.bounds.width, natural: localStructure.bounds.width };
-  const allocationWidth = resolveAxis(node, context, 'x', rootProfile(titleX, bodyX, paddingX, 0, false));
+  const allocationWidth = calculateLegendAxisSize(node, context, 'x', rootProfile(titleX, bodyX, paddingX, 0, false));
   if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x') {
     return { kind: 'contribution', contribution: { axis: 'x', width: allocationWidth } };
   }
   const contentWidth = Math.max(0, allocationWidth - paddingX);
   const titleResult = finalTitleProbe(context, titleHandle, contentWidth);
   const titleHeight = titleResult?.slotSize.height ?? 0;
-  const effectiveTitleGap = titleResult === undefined ? 0 : node.titleGap;
+  const appliedTitleGap = titleResult === undefined ? 0 : node.titleGap;
   const bodyY = { minimum: localStructure.bounds.height, natural: localStructure.bounds.height };
-  const allocationHeight = resolveAxis(
+  const allocationHeight = calculateLegendAxisSize(
     node,
     context,
     'y',
-    rootProfile({ minimum: titleHeight, natural: titleHeight }, bodyY, paddingY, effectiveTitleGap, true),
+    rootProfile({ minimum: titleHeight, natural: titleHeight }, bodyY, paddingY, appliedTitleGap, true),
   );
   if (context.evaluation.kind === 'contribution') {
     return {
@@ -173,14 +173,14 @@ const compileLegendRamp = (
   const contentBounds = contentRectOf(allocation, padding);
   const structure = translateLegendRampStructure(localStructure, {
     x: alignedContentX(contentBounds, localStructure.bounds.width, node.contentAlign),
-    y: contentBounds.y + titleHeight + effectiveTitleGap,
+    y: contentBounds.y + titleHeight + appliedTitleGap,
   });
 
   const sample = placeFinalChild(context, sampleHandle, structure.sampleSlot, 'ramp-sample', 0);
   const bodyChildren = [sample];
   const finalTicks:
     | Array<Readonly<{ tick: (typeof structure.ticks)[number]; label: ReturnType<typeof placeFinalChild> | null }>>
-    | undefined = context.captureArtifacts ? [] : undefined;
+    | undefined = context.shouldCaptureArtifacts ? [] : undefined;
 
   for (const tick of structure.ticks) {
     const measured = measuredTicks[tick.sourceIndex];
@@ -191,7 +191,7 @@ const compileLegendRamp = (
             context,
             measured.labelHandle,
             tick.labelSlot,
-            context.captureArtifacts ? `tick-label:${tick.key}` : '',
+            context.shouldCaptureArtifacts ? `tick-label:${tick.key}` : '',
             tick.sourceIndex,
           );
     if (label !== null) bodyChildren.push(label);
@@ -200,7 +200,7 @@ const compileLegendRamp = (
 
   const root = finishLegendLayout(context, node, allocation, contentBounds, titleHandle, titleResult, bodyChildren);
 
-  if (!context.captureArtifacts) {
+  if (!context.shouldCaptureArtifacts) {
     return {
       children: root.children,
       allocationBounds: allocation,
@@ -209,7 +209,7 @@ const compileLegendRamp = (
   if (root.container === undefined || sample.artifact === undefined || finalTicks === undefined) {
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.PipelineInvariant,
-      message: 'Expected Legend ramp artifacts when captureArtifacts is enabled',
+      message: 'Expected Legend ramp artifacts when shouldCaptureArtifacts is enabled',
       details: { contentKind: node.content.kind },
     });
   }
@@ -278,12 +278,12 @@ export const compileLegend = (
   const paddingX = paddingAxisSize(padding, 'x');
   const paddingY = paddingAxisSize(padding, 'y');
   const hasBody = measured.length > 0;
-  const effectiveTitleGap = titleMeasured !== undefined && hasBody ? node.titleGap : 0;
+  const appliedTitleGap = titleMeasured !== undefined && hasBody ? node.titleGap : 0;
   const titleX = titleAxisProfile(titleMeasured, 'x');
 
   const flowItems = trackFlowItemsOf(measured);
   const flowOptions = trackFlowOptionsOf(node.content, flowItems);
-  const intrinsicMain = resolveTrackFlowIntrinsicMainProfile(flowOptions);
+  const intrinsicMain = calculateTrackFlowIntrinsicMainProfile(flowOptions);
 
   let allocationWidth: number;
   let allocationHeight: number;
@@ -292,12 +292,17 @@ export const compileLegend = (
 
   if (node.content.direction === LegendDirection.Horizontal) {
     const preliminaryX = rootProfile(titleX, intrinsicMain, paddingX, 0, false);
-    allocationWidth = resolveAxis(node, context, 'x', preliminaryX);
+    allocationWidth = calculateLegendAxisSize(node, context, 'x', preliminaryX);
     const preliminaryContentWidth = Math.max(0, allocationWidth - paddingX);
-    flowPlan = trackFlowPlanOf(node.content, flowItems, { availableMainSize: preliminaryContentWidth });
+    flowPlan = solveLegendTrackFlowPlan(node.content, flowItems, { availableMainSize: preliminaryContentWidth });
     if (node.size.x.kind === LayoutAxisSizeKind.Content && context.proposal.x.kind !== LayoutAxisProposalKind.Exact) {
       const formedMain = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'x');
-      allocationWidth = resolveAxis(node, context, 'x', rootProfile(titleX, formedMain, paddingX, 0, false));
+      allocationWidth = calculateLegendAxisSize(
+        node,
+        context,
+        'x',
+        rootProfile(titleX, formedMain, paddingX, 0, false),
+      );
     }
     if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x') {
       return { kind: 'contribution', contribution: { axis: 'x', width: allocationWidth } };
@@ -310,39 +315,49 @@ export const compileLegend = (
       natural: titleResult?.slotSize.height ?? 0,
     };
     const rowsCross = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'y');
-    allocationHeight = resolveAxis(
+    allocationHeight = calculateLegendAxisSize(
       node,
       context,
       'y',
-      rootProfile(finalTitleY, rowsCross, paddingY, effectiveTitleGap, true),
+      rootProfile(finalTitleY, rowsCross, paddingY, appliedTitleGap, true),
     );
   } else {
-    const unwrappedPlan = resolveTrackFlowPlan({ ...flowOptions, wrap: 'nowrap' });
+    const unwrappedPlan = solveTrackFlowPlan({ ...flowOptions, wrap: 'nowrap' });
     const preliminaryCross = trackFlowAxisProfileOf(unwrappedPlan, node.content.direction, 'x');
-    allocationWidth = resolveAxis(node, context, 'x', rootProfile(titleX, preliminaryCross, paddingX, 0, false));
+    allocationWidth = calculateLegendAxisSize(
+      node,
+      context,
+      'x',
+      rootProfile(titleX, preliminaryCross, paddingX, 0, false),
+    );
     const preliminaryContentWidth = Math.max(0, allocationWidth - paddingX);
     titleResult = finalTitleProbe(context, titleHandle, preliminaryContentWidth);
     const finalTitleY = {
       minimum: titleResult?.slotSize.height ?? 0,
       natural: titleResult?.slotSize.height ?? 0,
     };
-    const preliminaryY = rootProfile(finalTitleY, intrinsicMain, paddingY, effectiveTitleGap, true);
-    allocationHeight = resolveAxis(node, context, 'y', preliminaryY);
-    const preliminaryBodyHeight = Math.max(0, allocationHeight - paddingY - finalTitleY.natural - effectiveTitleGap);
-    flowPlan = trackFlowPlanOf(node.content, flowItems, { availableMainSize: preliminaryBodyHeight });
+    const preliminaryY = rootProfile(finalTitleY, intrinsicMain, paddingY, appliedTitleGap, true);
+    allocationHeight = calculateLegendAxisSize(node, context, 'y', preliminaryY);
+    const preliminaryBodyHeight = Math.max(0, allocationHeight - paddingY - finalTitleY.natural - appliedTitleGap);
+    flowPlan = solveLegendTrackFlowPlan(node.content, flowItems, { availableMainSize: preliminaryBodyHeight });
     if (node.size.y.kind === LayoutAxisSizeKind.Content && context.proposal.y.kind !== LayoutAxisProposalKind.Exact) {
       const formedMain = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'y');
-      allocationHeight = resolveAxis(
+      allocationHeight = calculateLegendAxisSize(
         node,
         context,
         'y',
-        rootProfile(finalTitleY, formedMain, paddingY, effectiveTitleGap, true),
+        rootProfile(finalTitleY, formedMain, paddingY, appliedTitleGap, true),
       );
     }
 
     if (node.size.x.kind === LayoutAxisSizeKind.Content && context.proposal.x.kind !== LayoutAxisProposalKind.Exact) {
       const reconciledCross = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'x');
-      const reconciled = resolveAxis(node, context, 'x', rootProfile(titleX, reconciledCross, paddingX, 0, false));
+      const reconciled = calculateLegendAxisSize(
+        node,
+        context,
+        'x',
+        rootProfile(titleX, reconciledCross, paddingX, 0, false),
+      );
       allocationWidth = Math.max(allocationWidth, reconciled);
     }
   }
@@ -365,7 +380,7 @@ export const compileLegend = (
   const structuralBodyWidth = flowPlan.bounds.width;
   const bodyOrigin = {
     x: alignedContentX(contentBounds, structuralBodyWidth, node.contentAlign),
-    y: contentBounds.y + titleHeight + effectiveTitleGap,
+    y: contentBounds.y + titleHeight + appliedTitleGap,
   };
   const structuralPlacement = translateTrackFlowPlan(flowPlan, bodyOrigin);
 
@@ -378,7 +393,7 @@ export const compileLegend = (
           label: ReturnType<typeof placeFinalChild> | null;
         }>
       >
-    | undefined = context.captureArtifacts ? [] : undefined;
+    | undefined = context.shouldCaptureArtifacts ? [] : undefined;
 
   for (const entry of structuralPlacement.slots) {
     const measuredItem = measured[entry.sourceIndex];
@@ -395,7 +410,7 @@ export const compileLegend = (
       context,
       measuredItem.sampleHandle,
       primarySlot,
-      context.captureArtifacts ? `sample:${measuredItem.authored.key}` : '',
+      context.shouldCaptureArtifacts ? `sample:${measuredItem.authored.key}` : '',
       measuredItem.sourceIndex,
     );
     const label =
@@ -405,7 +420,7 @@ export const compileLegend = (
             context,
             measuredItem.labelHandle,
             secondarySlot,
-            context.captureArtifacts ? `label:${measuredItem.authored.key}` : '',
+            context.shouldCaptureArtifacts ? `label:${measuredItem.authored.key}` : '',
             measuredItem.sourceIndex,
           );
     bodyChildren.push(sample);
@@ -415,7 +430,7 @@ export const compileLegend = (
 
   const root = finishLegendLayout(context, node, allocation, contentBounds, titleHandle, titleResult, bodyChildren);
 
-  if (!context.captureArtifacts) {
+  if (!context.shouldCaptureArtifacts) {
     return {
       children: root.children,
       allocationBounds: allocation,
@@ -424,7 +439,7 @@ export const compileLegend = (
   if (root.container === undefined || finalItems === undefined) {
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.PipelineInvariant,
-      message: 'Expected Legend item artifacts when captureArtifacts is enabled',
+      message: 'Expected Legend item artifacts when shouldCaptureArtifacts is enabled',
       details: { contentKind: node.content.kind },
     });
   }
@@ -434,7 +449,7 @@ export const compileLegend = (
     if (sampleArtifact === undefined) {
       throw new RetikzStandardError({
         code: RetikzStandardErrorCode.PipelineInvariant,
-        message: 'Expected Legend sample artifact when captureArtifacts is enabled',
+        message: 'Expected Legend sample artifact when shouldCaptureArtifacts is enabled',
         details: { key: item.measured.authored.key, sourceIndex: item.measured.sourceIndex },
       });
     }

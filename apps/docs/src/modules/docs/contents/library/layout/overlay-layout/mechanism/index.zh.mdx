@@ -7,7 +7,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 ## 尺寸参与和最终放置是两条规则
 
-所有子项都需要测量，但只有 `include` 子项经由 <ApiSourceLink label="resolveOverlayWidth" path="packages/library/layout/src/overlay/layout.ts" startLine={84}>`resolveOverlayWidth`</ApiSourceLink> 与 <ApiSourceLink label="resolveOverlayHeight" path="packages/library/layout/src/overlay/layout.ts" startLine={108}>`resolveOverlayHeight`</ApiSourceLink> 贡献容器的最小与自然尺寸轮廓，再由 <ApiSourceLink label="resolveLayoutAxisSize" path="packages/library/layout/src/_layout/geometry.ts" startLine={186}>`resolveLayoutAxisSize`</ApiSourceLink> 结合容器 `size` 策略与父级提案求得最终尺寸。下图区分了 `include` 主链与 `exclude` 旁路：
+所有子项都需要测量，但只有 `include` 子项经由 <ApiSourceLink label="calculateOverlayWidth" path="packages/library/layout/src/overlay/layout.ts" startLine={84}>`calculateOverlayWidth`</ApiSourceLink> 与 <ApiSourceLink label="calculateOverlayHeight" path="packages/library/layout/src/overlay/layout.ts" startLine={108}>`calculateOverlayHeight`</ApiSourceLink> 贡献容器的最小与自然尺寸轮廓，再由 <ApiSourceLink label="calculateLayoutAxisSize" path="packages/library/layout/src/_layout/geometry.ts" startLine={186}>`calculateLayoutAxisSize`</ApiSourceLink> 结合容器 `size` 策略与父级提案求得最终尺寸。下图区分了 `include` 主链与 `exclude` 旁路：
 
 <ComponentPreview files="participation-flow" mode="simple" type="flow" />
 

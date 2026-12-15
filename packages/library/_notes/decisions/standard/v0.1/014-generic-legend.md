@@ -59,7 +59,7 @@ Plot 继续拥有 channel / scale 绑定、domain、ticks、formatter、theme �
 Legend 顶层是 `standard.legend` composite，内容以 `kind` 区分离散条目和连续样本：
 
 ```ts
-type LegendInput = IRScopeProps & {
+type LegendInput = IRScopeProperties & {
   title?: IRChild;
   titleGap?: number;
   contentAlign?: 'start' | 'center' | 'end';
@@ -100,7 +100,7 @@ type LegendTickInput = {
 };
 ```
 
-以上是允许省略固定 discriminator 与默认字段的 author input 最小公开结构；`IRScopeProps` 的字段在 root 上扁平出现，不额外包一层 `scope` 对象。唯一 `LegendSchema` 声明静态默认，`IRLegend` 从其输入与已有 Core 字段契约派生。`createLegend()`、React 与 Vanilla 组装同一 Source 并注入 `namespace: 'standard'` / `type: 'legend'`，不补默认或执行外部输入校验。工厂 Source 保留省略与标量 `gap`；直接 parse 则产出已物化默认快照。领域 resolver 复用同一 schema 的默认，确定盒模型和内容上下文，并将 `gap` 展开为物理轴 `{ row, column }`。执行态只使用派生 TypeScript 类型，不建立平行 schema，也不回写作者配置；用户保存 parse 结果时，其默认值作为快照中的显式值保留。
+以上是允许省略固定 discriminator 与默认字段的 author input 最小公开结构；`IRScopeProperties` 的字段在 root 上扁平出现，不额外包一层 `scope` 对象。唯一 `LegendSchema` 声明静态默认，`IRLegend` 从其输入与已有 Core 字段契约派生。`createLegend()`、React 与 Vanilla 组装同一 Source 并注入 `namespace: 'standard'` / `type: 'legend'`，不补默认或执行外部输入校验。工厂 Source 保留省略与标量 `gap`；直接 parse 则产出已物化默认快照。领域 resolver 复用同一 schema 的默认，确定盒模型和内容上下文，并将 `gap` 展开为物理轴 `{ row, column }`。执行态只使用派生 TypeScript 类型，不建立平行 schema，也不回写作者配置；用户保存 parse 结果时，其默认值作为快照中的显式值保留。
 
 `sample` 可以是 Node、Path、Scope 或任意已注册 Composite。实线、虚线与点线直接使用具有对应 stroke 的 Path；色块或 symbol 使用 Node；连续颜色或透明度使用相应 Core child；未来 Stage、Decision、Connector 等能力可以直接提供自己的 composite sample。
 
@@ -163,12 +163,12 @@ root allocation 与内部布局按以下单向顺序求值，不做 child-result
 2. items main axis 先以未换行的 minimum / natural profile 调用共享 resolver 得到 preliminary allocation，再以每个 item 的 natural outer size 和真实 gap 对其 content-box main size执行一次 authored-order greedy line formation。每条已形成 line 同时保存 minimum / natural profile。`content` 在非 exact proposal 下以形成后的 line profile 再次调用同一 resolver 得到 final main allocation；`fixed`、`fill` 与任意 exact proposal 保持 preliminary allocation，不做 shrink-to-fit
 3. content 的第二次求值只替换 body main-axis profile，继续使用同一 title、padding、size policy 与父 proposal，不再次成行。intrinsic minimum 使用形成后最宽 line 的 minimum profile；intrinsic natural 与 range 使用最宽 line 的 natural profile。因而 natural/range shrink-to-fit 后仍容纳已形成 line，intrinsic minimum 可以小于 natural structural slot并显式形成 allocation overflow；父 `min` 可以扩张 final allocation。若作者边界与父 proposal 无交集，仍按共享 Box 合同保留作者硬边界并让 overflow 可见
 4. horizontal items 先完成 x 的 preliminary → rows → final 顺序，再在 final content width 下 probe title，并以 rows cross contribution、final title height、effective titleGap 与 padding 求 y allocation
-5. vertical items 先按单 column 与 title intrinsic width 求 preliminary x、在该 content width 下 probe title，再按 title + 单 column profile 求 preliminary y；以 `max(0, contentHeight - titleHeight - effectiveTitleGap)` 成 column，并按第 3 步得到 final y。全部 column 的 structural cross extent——各 column structural width 之和加真实相邻 `gap.column`——随后只用于 x 轴 reconciliation：`content` 在非 exact proposal 下以该 extent、既有 title width、padding、作者边界与同一父 proposal再次调用共享 resolver；`fixed`、`fill` 与任意 exact proposal保持 preliminary x。reconciled x 不触发 title re-probe 或 column reflow；若完整 columns extent 宽于保留的 allocation，只按 `contentAlign` 形成 structural overflow
+5. vertical items 先按单 column 与 title intrinsic width 求 preliminary x、在该 content width 下 probe title，再按 title + 单 column profile 求 preliminary y；以 `max(0, contentHeight - titleHeight - appliedTitleGap)` 成 column，并按第 3 步得到 final y。全部 column 的 structural cross extent——各 column structural width 之和加真实相邻 `gap.column`——随后只用于 x 轴 reconciliation：`content` 在非 exact proposal 下以该 extent、既有 title width、padding、作者边界与同一父 proposal再次调用共享 resolver；`fixed`、`fill` 与任意 exact proposal保持 preliminary x。reconciled x 不触发 title re-probe 或 column reflow；若完整 columns extent 宽于保留的 allocation，只按 `contentAlign` 形成 structural overflow
 6. ramp 不形成 line，也不从 container available 反推 sample slot；它先由 sample 与全部 tick label 的 intrinsic natural `slotSize` 建立并规范化 body structural bounds，再依次求 root x、title final probe 与 root y
 
 wrap 的唯一 main-axis budget 是 preliminary container allocation 减去 padding，并在 vertical 方向继续扣除 title 与 effective `titleGap` 后的非负 body size。content、fixed、fill 在 intrinsic / range / exact 下都使用这个规则：默认 natural content 的 preliminary allocation 本身可以容纳单 line，因此通常不换行；intrinsic minimum、authored `max`、fixed、finite range / fill 或 exact 产生更小 allocation 时可以换行；unbounded range 的 content 使用 natural contribution，fill 仍 fail-loud。作者 `max` 既限制 preliminary allocation，也因此形成 wrap budget，不存在“只 clamp allocation 但按更大父空间排版”的第二语义。content shrink-to-fit 发生在 line formation 后；fixed / fill / exact 不收缩，任何 final allocation 都不触发第二次换行。
 
-`effectiveTitleGap` 仅在 title 与非空 body 同时存在时等于完整 authored `titleGap`，否则为 0。即使 title 加 gap 已超过 content height，也不压缩或删除 gap：body budget 钳为 0，title 从 content top 放置，body 从 `title allocation bottom + titleGap` 开始。vertical items 中每个非空 item 都按超限规则独占一 column 并形成 allocation overflow；horizontal items 仍只按 width 形成 row。ramp sample 继续使用自身 intrinsic natural structural slot，不因零 body budget缩成零；只有 sample 自身的 intrinsic natural 主轴 slot 为 0 才触发零主轴 layout failure。以上不足空间都由 container overflow / clip 与 artifact 观察，不改变 resolved allocation。
+`appliedTitleGap` 仅在 title 与非空 body 同时存在时等于完整 authored `titleGap`，否则为 0。即使 title 加 gap 已超过 content height，也不压缩或删除 gap：body budget 钳为 0，title 从 content top 放置，body 从 `title allocation bottom + titleGap` 开始。vertical items 中每个非空 item 都按超限规则独占一 column 并形成 allocation overflow；horizontal items 仍只按 width 形成 row。ramp sample 继续使用自身 intrinsic natural structural slot，不因零 body budget缩成零；只有 sample 自身的 intrinsic natural 主轴 slot 为 0 才触发零主轴 layout failure。以上不足空间都由 container overflow / clip 与 artifact 观察，不改变 resolved allocation。
 
 最终 container content box 始终由 resolved allocation 减去 padding 得到；物理 y 轴的额外 allocation 保留在下侧，不做隐式 center、stretch 或 distribution。物理 x 轴只在 `contentAlign` 显式要求时分配 title / body structural block 两侧的剩余空间；当某个 structural block 宽于 content box 时，start 保持左边缘，center 产生对称负向 / 正向 overflow，end 保持右边缘并把 overflow 留在左侧。`nowrap` 永不换行；单个 child 或 body 超出 content box 时保留真实 allocation，并形成 container overflow。
 

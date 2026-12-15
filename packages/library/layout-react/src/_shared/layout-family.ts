@@ -24,7 +24,7 @@ type LayoutItemInputByKind = Readonly<{
 type SingleChildLayoutItemKind = Exclude<LayoutItemKind, 'track'>;
 
 /** 解析单个布局子项的绘制内容：优先使用现成的 ir，否则将 JSX 子树转换为恰好一个 Vanilla 输入节点 */
-const resolveLayoutItemChild = (props: LayoutItemAuthoringProps, contextId: string, index: number): InputChild => {
+const convertLayoutItemChild = (props: LayoutItemAuthoringProps, contextId: string, index: number): InputChild => {
   if (props.ir !== undefined) return props.ir;
 
   const input = convertReactToInputScene(props.children, { embedIdPrefix: `${contextId}:items:${index}` });
@@ -98,7 +98,7 @@ export const createInputLayoutItems = <TKind extends SingleChildLayoutItemKind>(
     const { children: itemChildren, ir, itemKey, ...item } = props;
     void itemChildren;
     void ir;
-    const childInput = resolveLayoutItemChild(props, context.id, index);
+    const childInput = convertLayoutItemChild(props, context.id, index);
 
     items.push({
       ...item,

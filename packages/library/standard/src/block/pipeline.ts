@@ -11,7 +11,7 @@ import type {
 } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 import type { PropertyPath } from '@retikz/foundation';
-import { compileGridLayout, createGridLayout, LAYOUT_NAMESPACE, LayoutType, requiredLayoutProbe } from '@retikz/layout';
+import { compileGridLayout, createGridLayout, LAYOUT_NAMESPACE, LayoutType, requireLayoutProbe } from '@retikz/layout';
 import type { IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout';
 
 import { STANDARD_NAMESPACE, StandardType } from '../_shared';
@@ -247,7 +247,7 @@ const firstHardLine = (text: IRTextBlock): IRTextBlock => {
 const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: number): number => {
   const proposal: LayoutProposal = { x: { kind: 'exact', value: width }, y: naturalLayoutProposal.y };
   const id = cell.id ?? 'cell';
-  const layout = requiredLayoutProbe(context, { ...cell, id }, proposal);
+  const layout = requireLayoutProbe(context, { ...cell, id }, proposal);
 
   const sample: IRNode = {
     type: 'node',
@@ -259,7 +259,7 @@ const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: 
     scale: cell.scale,
     layout: { padding: 0, margin: 0, minimumSize: 0, lineHeight: cell.layout?.lineHeight },
   };
-  const natural = requiredLayoutProbe(context, sample, naturalLayoutProposal);
+  const natural = requireLayoutProbe(context, sample, naturalLayoutProposal);
   const padding = resolveBoxSpacing(cell.layout?.padding, 0);
   const margin = resolveBoxSpacing(cell.layout?.margin, 0);
   const sx = typeof cell.scale === 'number' ? cell.scale : (cell.scale?.x ?? cell.scale?.default ?? 1);
@@ -272,7 +272,7 @@ const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: 
     // 以未折行样本的高度作为统一行槽，再在实际宽度下测量
     // 即使后面的字或公式更高，取到的也是第一条物理行的基线偏移
     const slot = natural.allocationBounds.height;
-    const wrapped = requiredLayoutProbe(
+    const wrapped = requireLayoutProbe(
       context,
       {
         ...sample,
@@ -297,7 +297,7 @@ const firstLineCenter = (context: CompositeCompileContext, cell: IRNode, width: 
   const dx = right[0] - left[0];
   const dy = right[1] - left[1];
   const angle = Math.atan2(dy, dx);
-  const unrotated = requiredLayoutProbe(
+  const unrotated = requireLayoutProbe(
     context,
     { ...cell, position: [0, 0], rotate: 0 },
     {
@@ -415,7 +415,7 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
 
   return compileSurfaceContent(surface, context, (next, proposal) => {
     if (!appearance.id) {
-      const result = requiredLayoutProbe(next, grid, proposal);
+      const result = requireLayoutProbe(next, grid, proposal);
       return { bounds: result.allocationBounds, size: result.slotSize, children: [next.replay(result)] };
     }
 
@@ -423,7 +423,7 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
     const handles = cells.map(node => next.bindChild(node, []));
     const result = compileGridLayout(grid, {
       ...next,
-      captureArtifacts: true,
+      shouldCaptureArtifacts: true,
       proposal,
       evaluation: { kind: 'layout' },
       selectSourceChild: path => handles[Number(path[1])],

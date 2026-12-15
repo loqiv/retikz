@@ -10,12 +10,12 @@ import {
   exactAxisProposal,
   findAlignmentGuidePosition,
   rectAxis,
-  requiredSourceChildProbe,
-  resolveSpaceDistribution,
+  requireSourceChildProbe,
+  calculateSpaceDistribution,
   structuralGuideOffsetOf,
 } from '../_layout';
 import { RetikzLayoutError, RetikzLayoutErrorCode } from '../errors';
-import { resolveFlexItemCrossSlotStart } from './engine';
+import { calculateFlexItemCrossSlotStart } from './engine';
 import type { FlexAxes, FlexLineState, MeasuredFlexItem, PlacedFlexItem } from './layout-state';
 import { crossMarginsOf, mainMarginsOf, physicalProposal, slotSizeOn } from './measurement';
 import type { CanonicalFlexLayout } from './resolve';
@@ -66,7 +66,11 @@ export const placeFlexItems = ({
     node.direction === FlexLayoutDirection.RowReverse || node.direction === FlexLayoutDirection.ColumnReverse;
 
   for (const line of lineStates) {
-    const mainDistribution = resolveSpaceDistribution(node.justifyContent, line.mainRemaining, line.itemIndexes.length);
+    const mainDistribution = calculateSpaceDistribution(
+      node.justifyContent,
+      line.mainRemaining,
+      line.itemIndexes.length,
+    );
     let mainCursor = mainReverse
       ? mainContent.start + mainContent.size - mainDistribution.leading
       : mainContent.start + mainDistribution.leading;
@@ -93,7 +97,7 @@ export const placeFlexItems = ({
       let finalResult: LayoutChildResult;
       if (alignment === LayoutAlignment.Stretch) {
         const itemCrossSlot = Math.max(0, line.finalCrossSize - crossMargins.start - crossMargins.end);
-        finalResult = requiredSourceChildProbe(
+        finalResult = requireSourceChildProbe(
           context,
           item.sourceIndex,
           physicalProposal(axes.main, exactAxisProposal(mainSlot), exactAxisProposal(itemCrossSlot)),
@@ -101,7 +105,7 @@ export const placeFlexItems = ({
       } else {
         finalResult =
           crossResults[sourceIndex].full ??
-          requiredSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
+          requireSourceChildProbe(context, item.sourceIndex, crossProposalFor(sourceIndex));
       }
 
       const crossSlotSize = slotSizeOn(finalResult, axes.cross);
@@ -117,7 +121,7 @@ export const placeFlexItems = ({
               : BuiltinLayoutAlignmentGuideName.FirstBaseline,
           ).offset
         : 0;
-      const crossSlotStart = resolveFlexItemCrossSlotStart(line, crossSlotSize, crossMargins, alignment, guideOffset);
+      const crossSlotStart = calculateFlexItemCrossSlotStart(line, crossSlotSize, crossMargins, alignment, guideOffset);
 
       const physicalSlot: BoundsRect =
         axes.main === 'x'

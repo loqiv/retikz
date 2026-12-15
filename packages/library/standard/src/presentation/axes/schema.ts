@@ -3,10 +3,10 @@ import {
   CompositeBaseSchema,
   LabelVisualStyleSchema,
   PositionSchema,
-  ScopePropsSchema,
+  ScopePropertiesSchema,
   TextBlockSchema,
 } from '@retikz/core';
-import type { IRScopeProps } from '@retikz/core';
+import type { IRScopeProperties } from '@retikz/core';
 import { NonNegativeNumberSchema, PositiveNumberSchema } from '@retikz/foundation';
 import { array, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
@@ -18,7 +18,7 @@ import { AxesArrowMode, AxesLabelEnd, AxesTickExtent, AxesTickSide, AxesTickSour
 import { axesTickRangeOf, enumerateAxesTickValues, resolveAxesExtent } from './ticks';
 
 /** 按相对浮点容差比较两个刻度值是否相等 */
-const valuesEqual = (left: number, right: number): boolean =>
+const isTickValueEqual = (left: number, right: number): boolean =>
   Math.abs(left - right) <= Number.EPSILON * Math.max(1, Math.abs(left), Math.abs(right)) * 8;
 
 /** 校验单轴刻度来源的合法性以及刻度标签与实际生成刻度的唯一对应关系 */
@@ -74,7 +74,7 @@ const refineAxisTicks = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: Refinemen
   const tickValues = enumerateAxesTickValues(source, extent, ticks.endpointGap);
   const labels = ticks.labels;
   labels.entries.forEach((entry, index) => {
-    if (!tickValues.some(value => valuesEqual(value, entry.value))) {
+    if (!tickValues.some(value => isTickValueEqual(value, entry.value))) {
       ctx.addIssue({
         code: 'custom',
         path: [axisKey, 'ticks', 'labels', 'entries', index, 'value'],
@@ -83,7 +83,7 @@ const refineAxisTicks = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: Refinemen
     }
 
     for (let previous = 0; previous < index; previous++) {
-      if (!valuesEqual(labels.entries[previous].value, entry.value)) continue;
+      if (!isTickValueEqual(labels.entries[previous].value, entry.value)) continue;
       ctx.addIssue({
         code: 'custom',
         path: [axisKey, 'ticks', 'labels', 'entries', index, 'value'],
@@ -95,7 +95,7 @@ const refineAxisTicks = (axis: InputAxesAxis, axisKey: 'x' | 'y', ctx: Refinemen
 };
 
 /** 判断单条坐标轴是否至少启用了一项可见元素（基线、刻度、网格或轴名称） */
-const axisHasOutput = (axis: InputAxesAxis): boolean =>
+const hasAxisOutput = (axis: InputAxesAxis): boolean =>
   axis.line !== false ||
   (axis.ticks !== undefined && axis.ticks !== false) ||
   (axis.grid !== undefined && axis.grid !== false) ||
@@ -244,14 +244,14 @@ const AxesOriginSchema = strictObject({
 export const AxesSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   type: literal(StandardType.Axes).describe('Composite type for static Cartesian reference axes.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   origin: AxesOriginSchema.default(() => AxesOriginSchema.parse({})).describe(
     'Shared screen-space origin and optional static origin label for both axes.',
   ),
   x: AxesAxisSchema.describe('Horizontal axis configuration and its perpendicular grid projection.'),
   y: AxesAxisSchema.describe('Vertical axis configuration and its perpendicular grid projection.'),
 }).superRefine((axes, ctx) => {
-  if (!axisHasOutput(axes.x) && !axisHasOutput(axes.y) && axes.origin.label === false) {
+  if (!hasAxisOutput(axes.x) && !hasAxisOutput(axes.y) && axes.origin.label === false) {
     ctx.addIssue({ code: 'custom', path: ['x'], message: 'Axes requires at least one visible axis artifact.' });
   }
 
@@ -262,4 +262,4 @@ export const AxesSchema = CompositeBaseSchema.extend({
 type InputAxesAxis = ZodInfer<typeof AxesAxisSchema>;
 
 /** 静态笛卡尔参考坐标轴的持久化复合图元输入类型 */
-export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProps> & IRScopeProps;
+export type IRAxes = Omit<ZodInput<typeof AxesSchema>, keyof IRScopeProperties> & IRScopeProperties;

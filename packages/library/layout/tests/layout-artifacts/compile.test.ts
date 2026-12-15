@@ -646,7 +646,7 @@ describe('布局编译产物', () => {
     });
   });
 
-  it('关闭 captureArtifacts 且无 guides 时四个布局省略 artifact 且场景与基线保持一致', () => {
+  it('关闭 shouldCaptureArtifacts 且无 guides 时四个布局省略 artifact 且场景与基线保持一致', () => {
     const samples = [
       {
         definition: overlayLayoutDefinition,
@@ -749,7 +749,7 @@ describe('布局编译产物', () => {
     }
   });
 
-  it('关闭 captureArtifacts 但开启本地或子树 guides 时四个布局均正常绘制辅助线且非法配置仍报错', () => {
+  it('关闭 shouldCaptureArtifacts 但开启本地或子树 guides 时四个布局均正常绘制辅助线且非法配置仍报错', () => {
     const cases = [
       {
         definition: overlayLayoutDefinition,
@@ -849,7 +849,7 @@ describe('布局编译产物', () => {
     ).toThrow(/Layout guides/);
   });
 
-  it('placeLayoutChild 仅在 captureArtifacts 开启时构造 baseArtifact', () => {
+  it('placeLayoutChild 仅在 shouldCaptureArtifacts 开启时构造 baseArtifact', () => {
     const seen: Array<boolean> = [];
     const probe = defineComposite({
       namespace: 'layout-place-test',

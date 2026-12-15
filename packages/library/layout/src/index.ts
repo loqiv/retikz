@@ -22,8 +22,8 @@ export {
   createFlexLayout,
   flexLayoutDefinition,
   flexLayoutProvider,
-  resolveFlexLineCrossMetrics,
-  resolveFlexLineMainProfile,
+  calculateFlexLineCrossMetrics,
+  calculateFlexLineMainProfile,
 } from './flex';
 export * from './grid';
 export * from './overlay';
@@ -31,7 +31,7 @@ export * from './schema';
 export * from './track';
 export type {
   LayoutGuideConfig,
-  LayoutGuideInput,
+  InputLayoutGuides,
   LayoutGuideLayer,
   LayoutGuideOptions,
   LayoutGuides,
@@ -96,7 +96,7 @@ export {
   placeLayoutChild,
   positionedLayoutSlotOf,
   replayLayoutChildren,
-  requiredLayoutProbe,
-  resolveLayoutAxisSize,
+  requireLayoutProbe,
+  calculateLayoutAxisSize,
   resolveLayoutContainerBox,
 } from './_layout';

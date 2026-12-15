@@ -2,7 +2,7 @@
 
 ## Component declarations
 
-#### <ApiSourceLink label={"TrackLayout"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={125}>TrackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutProps"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={16}>TrackLayoutProps</ApiSourceLink>
+#### <ApiSourceLink label={"TrackLayout"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={132}>TrackLayout</ApiSourceLink> / <ApiSourceLink label={"TrackLayoutProps"} path={"packages/library/layout-react/src/track-layout/TrackLayout.tsx"} startLine={16}>TrackLayoutProps</ApiSourceLink>
 
 Wrap each direct child in `TrackLayoutItem`; direct item children map sequentially to slots, and use `TrackLayoutSlot` for explicit empty slots or per-slot horizontal alignment overrides
 
@@ -10,7 +10,7 @@ Wrap each direct child in `TrackLayoutItem`; direct item children map sequential
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `TrackLayoutOptions`, with `'children'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `TrackLayoutOptions`, with `'children'`, `'key'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
@@ -30,7 +30,8 @@ export declare const TrackLayout: {
   (props: TrackLayoutProps, context?: any): ReactNode;
 };
 
-export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children'> &
+export type TrackLayoutProps = Omit<TrackLayoutOptions, 'children' | 'key'> &
+  ReactItemKeyProps &
   Readonly<{
     authoring?: unknown;
     children?: ReactNode;
@@ -178,7 +179,7 @@ The remaining members are inherited from `InputTrackLayoutConfig`, with `'childr
 | Member                   | Type                                  | Default | Description                                                                                                                                                     |
 | ------------------------ | ------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children?`              | `ReadonlyArray<InputTrackLayoutItem>` | `[]`    | Direct track items in declaration order                                                                                                                         |
-| `guides?`                | `LayoutGuideInput`                    | —       | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
+| `guides?`                | `InputLayoutGuides`                   | —       | Layout guides. Pass a drawing function or an options object; `scope` defaults to `'self'` (this container only), and `'subtree'` also covers descendant layouts |
 | `options` (Parameter)    | `TrackLayoutOptions`                  | —       | Container box, flow direction, wrapping, track scope, slot track definitions, gaps, alignment, guides and multi-slot items                                      |
 | `authoring?` (Parameter) | `unknown`                             | —       | Optional source metadata preserved during scene normalization for downstream consumers and excluded from persistent IR                                          |
 | Returns                  | `InputEmbed<TrackLayoutOptions>`      | —       | An `InputEmbed` that can be added to a scene or parent layout                                                                                                   |
@@ -193,7 +194,7 @@ The remaining members are inherited from `InputTrackLayoutConfig`, with `'childr
 export declare const trackLayout: (options: TrackLayoutOptions, authoring?: unknown) => InputEmbed<TrackLayoutOptions>;
 
 export type TrackLayoutOptions = Omit<InputTrackLayoutConfig, 'children'> & {
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   children?: ReadonlyArray<InputTrackLayoutItem>;
 };
 ```

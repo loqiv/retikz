@@ -112,7 +112,7 @@ const assertFiniteLayoutRect = (rect: BoundsRect, label: string): void => {
  * @returns 支点相对槽位起点的物理偏移量
  * @throws {RetikzLayoutError} 当传入未识别的锚点名或支点对象模式时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
-export const resolveLayoutSelfAxisOffset = (self: IRLayoutSelfPoint, axis: 'x' | 'y', slotSize: number): number => {
+export const calculateLayoutSelfAxisOffset = (self: IRLayoutSelfPoint, axis: 'x' | 'y', slotSize: number): number => {
   if (typeof self === 'string') {
     if (!Object.hasOwn(NAMED_SELF_ANCHOR_FRACTIONS, self)) {
       throw new RetikzLayoutError({
@@ -145,8 +145,8 @@ export const resolveLayoutSelfAxisOffset = (self: IRLayoutSelfPoint, axis: 'x' |
  * @throws {RetikzLayoutError} 当计算得到的原点坐标非有限或槽位宽高非有限非负时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
 export const positionedLayoutSlotOf = (input: InputPositionedLayoutSlot): BoundsRect => {
-  const selfOffsetX = resolveLayoutSelfAxisOffset(input.self, 'x', input.size.width);
-  const selfOffsetY = resolveLayoutSelfAxisOffset(input.self, 'y', input.size.height);
+  const selfOffsetX = calculateLayoutSelfAxisOffset(input.self, 'x', input.size.width);
+  const selfOffsetY = calculateLayoutSelfAxisOffset(input.self, 'y', input.size.height);
   const rect: BoundsRect = {
     x: input.content.x + input.at.x + input.offset.x - selfOffsetX,
     y: input.content.y + input.at.y + input.offset.y - selfOffsetY,
@@ -183,7 +183,7 @@ const finiteAvailableOf = (proposal: LayoutAxisProposal): number | undefined => 
  * @returns 容器在当前轴的最终分配尺寸，以及父提案提供的有限可用空间（若存在）
  * @throws {RetikzLayoutError} 当尺寸贡献非有限非负，或填充策略缺少有限父级空间时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
-export const resolveLayoutAxisSize = (input: InputLayoutAxisSizeResolution): LayoutAxisSizeResolution => {
+export const calculateLayoutAxisSize = (input: InputLayoutAxisSizeResolution): LayoutAxisSizeResolution => {
   assertFiniteNonNegative(input.minimumContribution, 'minimumContribution');
   assertFiniteNonNegative(input.naturalContribution, 'naturalContribution');
   const minimum = input.minimumContribution;

@@ -7,9 +7,7 @@ import { GridLayoutSchema, GridPlacementSchema } from './schema';
 import type { IRGridLayout, IRGridLayoutItem, IRGridPlacement } from './schema';
 
 const DEFAULT_GRID_ROWS = GridLayoutSchema.shape.rows.parse(undefined);
-
 const DEFAULT_GRID_CHILDREN = GridLayoutSchema.shape.children.parse(undefined);
-
 const DEFAULT_GRID_PLACEMENT_SPAN = GridPlacementSchema.shape.span.parse(undefined);
 const DEFAULT_GRID_IMPLICIT_COLUMN = GridLayoutSchema.shape.implicitColumn.parse(undefined);
 const DEFAULT_GRID_IMPLICIT_ROW = GridLayoutSchema.shape.implicitRow.parse(undefined);

@@ -3,9 +3,9 @@ import {
   CompositeBaseSchema,
   NodeSchema,
   RectangleStepSchema,
-  ScopePropsSchema,
+  ScopePropertiesSchema,
 } from '@retikz/core';
-import type { IRNode, IRScopeProps } from '@retikz/core';
+import type { IRNode, IRScopeProperties } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, enum as zodEnum, literal, strictObject } from 'zod';
@@ -62,12 +62,12 @@ export const FrameBorderSchema = strictObject({
 export const FrameSchema = CompositeBaseSchema.extend({
   namespace: literal(STANDARD_NAMESPACE).describe('Composite namespace for Standard drawing capabilities.'),
   type: literal(StandardType.Frame).describe('Composite type for a bordered semantic group of Core nodes.'),
-  ...ScopePropsSchema.shape,
+  ...ScopePropertiesSchema.shape,
   id: NonBlankStringSchema.optional().describe('Optional stable identity for the compiled outer Scope.'),
-  localNamespace: ScopePropsSchema.shape.localNamespace
+  localNamespace: ScopePropertiesSchema.shape.localNamespace
     .default(false)
     .describe('Whether child identities are local to this frame; the frame identity remains in the parent namespace.'),
-  boundingShape: ScopePropsSchema.shape.boundingShape
+  boundingShape: ScopePropertiesSchema.shape.boundingShape
     .default('rectangle')
     .describe('Synthetic reference boundary of the outer frame scope.'),
   border: FrameBorderSchema.default(() => FrameBorderSchema.parse({})).describe(
@@ -120,8 +120,11 @@ export type IRFrameTitle = ZodInfer<typeof FrameTitleSchema>;
 export type IRFrameDescription = ZodInfer<typeof FrameDescriptionSchema>;
 
 /** 带边框与可选标题区的内容画框持久化复合图元类型 */
-export type IRFrame = Omit<ZodInput<typeof FrameSchema>, keyof IRScopeProps | 'children' | 'title' | 'description'> &
-  IRScopeProps &
+export type IRFrame = Omit<
+  ZodInput<typeof FrameSchema>,
+  keyof IRScopeProperties | 'children' | 'title' | 'description'
+> &
+  IRScopeProperties &
   Pick<ZodInfer<typeof FrameSchema>, 'title' | 'description'> & {
     /** 画框正文包含的核心节点列表，保留节点可选位置的输入语义 */
     children: Array<IRNode>;

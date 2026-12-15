@@ -17,7 +17,7 @@ description: 理解多槽轨道流的单向求解顺序、轨道宽度同步与�
 
 ## 单向求解链：`分组 → 冻结 x → 重测 y`
 
-纯几何核心由 <ApiSourceLink label="resolveTrackFlowPlan" path="packages/library/layout/src/track/flow.ts" startLine={797}>`resolveTrackFlowPlan`</ApiSourceLink> 实现，与编译管线 <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={149}>`compileTrackLayout`</ApiSourceLink> 协同执行严格单向求解：
+纯几何核心由 <ApiSourceLink label="solveTrackFlowPlan" path="packages/library/layout/src/track/flow.ts" startLine={797}>`solveTrackFlowPlan`</ApiSourceLink> 实现，与编译管线 <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={149}>`compileTrackLayout`</ApiSourceLink> 协同执行严格单向求解：
 
 1. **初测非空槽位**：仅对非 `null` 槽位向 Core 请求 `minimum` 与 `natural` 轮廓；空槽不触发探测，也不贡献内容宽。
 2. **折流分组与冻结水平轨道宽**：

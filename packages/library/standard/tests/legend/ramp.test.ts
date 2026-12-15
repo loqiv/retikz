@@ -374,7 +374,7 @@ describe('Legend 斜坡编译契约', () => {
     expect(artifact.bodyBounds.width).toBe(200);
   });
 
-  it('关闭 captureArtifacts 时 items 与 ramp 图例均省略 artifact 且渲染场景一致', () => {
+  it('关闭 shouldCaptureArtifacts 时 items 与 ramp 图例均省略 artifact 且渲染场景一致', () => {
     const leafDefinition = defineComposite({
       namespace: 'legend-ramp-test',
       type: 'leaf',
