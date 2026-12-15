@@ -3,7 +3,7 @@ title: 实现原理
 description: 理解多槽轨道流的单向求解顺序、轨道宽度同步与产物投影
 ---
 
-先阅读[使用指南](/library/layout/track-layout/usage)。`TrackLayout` 通过 <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={149}>`compileTrackLayout`</ApiSourceLink> 完成轨道补全、初测、分组与水平冻结、受约束纵轴重测以及最终回放。本页解释为什么这些布局结果成立，日常使用时不需要直接调用内部步骤。
+先阅读[使用指南](/library/layout/track-layout/usage)。`TrackLayout` 通过 <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> 注册为布局感知复合组件，编译时进入 <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={199}>`compileTrackLayout`</ApiSourceLink> 完成轨道补全、初测、分组与水平冻结、受约束纵轴重测以及最终回放。本页解释为什么这些布局结果成立，日常使用时不需要直接调用内部步骤。
 
 ## 先补齐默认轨道，再统一消费共享求解器
 
@@ -17,21 +17,29 @@ description: 理解多槽轨道流的单向求解顺序、轨道宽度同步与�
 
 ## 单向求解链：`分组 → 冻结 x → 重测 y`
 
-纯几何核心由 <ApiSourceLink label="solveTrackFlowPlan" path="packages/library/layout/src/track/flow.ts" startLine={797}>`solveTrackFlowPlan`</ApiSourceLink> 实现，与编译管线 <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={149}>`compileTrackLayout`</ApiSourceLink> 协同执行严格单向求解：
+纯几何核心由 <ApiSourceLink label="solveTrackFlowPlan" path="packages/library/layout/src/track/flow.ts" startLine={809}>`solveTrackFlowPlan`</ApiSourceLink> 实现，与编译管线 <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={199}>`compileTrackLayout`</ApiSourceLink> 协同执行严格单向求解：
 
-1. **初测非空槽位**：仅对非 `null` 槽位向 Core 请求 `minimum` 与 `natural` 轮廓；空槽不触发探测，也不贡献内容宽。
+<ComponentPreview files="solving-flow" mode="simple" type="flow" />
+
+1. **初测非空槽位**：仅对非 `null` 槽位向 Core 请求 `minimum` 与 `natural` 轮廓（测最小纵轴高度时横向保持自然固有宽，避免文本按最窄断词折行抬高行高）；空槽不触发探测，也不贡献内容宽。
 2. **折流分组与冻结水平轨道宽**：
    - 在 `direction: 'vertical'` 下，先按初测自然高度（含条目 `margin`）将整个条目不可拆分地分组到各列，再依据 `trackScope`（`uniform` 全局同步或 `per-line` 各列独立）以及水平有限预算求解并冻结每条列的各槽轨道宽。
    - 在 `direction: 'horizontal'` 下，先按 `trackScope` 确定各条目的槽宽与条目内宽（`uniform` 全容器同步，`per-line` 按条独立），按外宽折行后再在有限预算下求解份额轨道。
 3. **按冻结轨道宽重测纵轴高度**：把每个非空槽位冻结后的水平宽度作为精确（`stretch`）或有界水平提案重测纵轴高度与基线。
 
+下图以同一组两栏条目同尺度对比 `uniform` 与 `per-line` 在冻结槽宽时的边界差异：
+
+<ComponentPreview files="track-scope-figure" mode="simple" type="illustration" />
+
 由于水平轨道宽度与折列分组在进入重测前已经冻结，若某个槽位因水平变窄导致文字折行增高，只会撑高该条目和所在列的实际高度，不会回头拆散或重排已经锁定的分组。这一设计避免了“折列 ↔ 宽度变化 ↔ 高度变化”循环震荡，保证求解确定且单调收敛。
 
 ## 多槽路径绑定、终测回放与产物投影
 
-在 Vanilla 与 React 适配层中，嵌套复合组件可能直接作为裸槽（`slots[j]`）或包装槽（`slots[j].child`）出现。编译管线在槽位侧按两种形态构造对称的源码路径，并经 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={44}>`selectLayoutChild`</ApiSourceLink> 完成绑定，确保匿名嵌套复合组件的 `runtimeInputs` 与 `guides: { scope: 'subtree' }` 都能准确命中对应槽位。
+在 Vanilla 与 React 适配层中，嵌套复合组件可能直接作为裸槽（`slots[j]`）或包装槽（`slots[j].child`）出现。编译管线在槽位侧按两种形态构造对称的源码路径，并经 <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={66}>`selectLayoutChild`</ApiSourceLink> 完成绑定，确保匿名嵌套复合组件的 `runtimeInputs` 与 `guides: { scope: 'subtree' }` 都能准确命中对应槽位。
 
-所有最终候选选定后，仅选中的非空槽位候选经 <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/_layout/layout-session.ts" startLine={160}>`replayPlacedChildren`</ApiSourceLink> 平移回放，并由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={180}>`createLayoutScope`</ApiSourceLink> 应用 `overflow` 裁切；随后由 <ApiSourceLink label="createTrackLayoutArtifact" path="packages/library/layout/src/track/artifact.ts" startLine={44}>`createTrackLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={217}>`TrackLayoutArtifact`</ApiSourceLink>，按作者声明顺序保存每个条目的 `marginBounds`、`itemBounds` 与 `slots`（空槽为 `null`），以及每条物理列/行的 `bounds`、`itemKeys` 与 `tracks`。
+所有最终候选选定后，仅选中的非空槽位候选经 <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/_layout/layout-session.ts" startLine={181}>`replayPlacedChildren`</ApiSourceLink> 平移回放，并由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={201}>`createLayoutScope`</ApiSourceLink> 应用 `overflow` 裁切；随后由 <ApiSourceLink label="createTrackLayoutArtifact" path="packages/library/layout/src/track/artifact.ts" startLine={44}>`createTrackLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={200}>`TrackLayoutArtifact`</ApiSourceLink>，按作者声明顺序保存每个条目的 `marginBounds`、`itemBounds` 与 `slots`（空槽为 `null`），以及每条物理列/行的 `bounds`、`itemKeys` 与 `tracks`。下图串联了从双形态路径绑定到终测回放与产物投影的完整链路：
+
+<ComponentPreview files="output-flow" mode="simple" type="flow" />
 
 共享的候选隔离与布局事务机制见[一次布局事务](/library/layout/mechanics/mechanism#一次布局事务)。
 
