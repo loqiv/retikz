@@ -7,7 +7,7 @@ import { embed } from '@retikz/vanilla';
 import { lowerChartInput } from '../_shared';
 import type { InputChartCommon, ChartRecipeFields } from './types';
 
-/** 未显式提供 dataRef 时使用的稳定数据引用 */
+/** 未显式提供 dataReference 时使用的稳定数据引用 */
 const DEFAULT_CHART_DATA_REFERENCE = 'chart.data';
 
 type ChartOptions = InputChartCommon<IRChartSource> & ChartRecipeFields;
@@ -45,7 +45,7 @@ export const createChartInputEmbedAdapter = <TOptions extends ChartOptions>(
 ): InputEmbedAdapter<TOptions> => ({
   kind,
   lower: input => {
-    const reference = input.dataRef ?? DEFAULT_CHART_DATA_REFERENCE;
+    const reference = input.dataReference ?? DEFAULT_CHART_DATA_REFERENCE;
     const source = normalize(chartInputOf(input, reference));
     return lowerChartInput({
       source,

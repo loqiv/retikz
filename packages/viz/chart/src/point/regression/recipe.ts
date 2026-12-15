@@ -13,7 +13,7 @@ import {
   resolveChartEncodingMappings,
 } from '../../_chart/resolve';
 import { pointPositionFieldConsumersOf, resolvePointScaleDefaults } from '../_shared';
-import { ChartType } from '../constants';
+import { PointChartType } from '../constants';
 import { regressionMarkDefinition, resolveRegressionMarkGroup } from './mark';
 import type { IRRegressionChart } from './schema';
 import { RegressionChartSchema } from './schema';
@@ -25,10 +25,10 @@ const regressionMarkPropertySlots = ['method', 'sampleCount', 'extent', 'point',
 
 const regressionPropertySlots = [...regressionMarkPropertySlots, 'domainPadding', 'autoPadding'] as const;
 
-const seriesScaleName = chartRecipeId(ChartType.Regression, 'scale.series');
+const seriesScaleName = chartRecipeId(PointChartType.Regression, 'scale.series');
 
 const regressionFieldConsumers = [
-  ...pointPositionFieldConsumersOf(ChartType.Regression),
+  ...pointPositionFieldConsumersOf(PointChartType.Regression),
   {
     slot: 'series',
     scale: {
@@ -54,7 +54,7 @@ const withSeriesFallback = (encodings: JsonObject): JsonObject => {
 
 /** Regression Chart 的内建 semantic recipe Definition */
 export const regressionChartDefinition: ChartRecipeDefinition<IRRegressionChart> = defineChartRecipe({
-  chartType: ChartType.Regression,
+  chartType: PointChartType.Regression,
   encodingSlots: regressionChartEncodingSlots,
   schema: RegressionChartSchema,
   consumes: {
@@ -69,7 +69,7 @@ export const regressionChartDefinition: ChartRecipeDefinition<IRRegressionChart>
   ],
   resolveEncodings: context => {
     const resolution = resolveChartEncodingMappings(context, regressionChartEncodingSlots, regressionFieldConsumers);
-    const spatial = chartSpatialResolutionOf(ChartType.Regression, context.encodings);
+    const spatial = chartSpatialResolutionOf(PointChartType.Regression, context.encodings);
 
     return {
       ...resolution,
@@ -83,8 +83,13 @@ export const regressionChartDefinition: ChartRecipeDefinition<IRRegressionChart>
     const guides: Array<IRPlotGuide> = hasSeries ? [{ type: PlotGuide.Legend, channel: 'stroke' }] : [];
 
     return chartResolutionOf(
-      ChartType.Regression,
-      [{ kind: ChartType.Regression, plotMarks: resolveRegressionMarkGroup(slots.encodings, slots.properties, true) }],
+      PointChartType.Regression,
+      [
+        {
+          kind: PointChartType.Regression,
+          plotMarks: resolveRegressionMarkGroup(slots.encodings, slots.properties, true),
+        },
+      ],
       {
         scales: hasSeries ? [{ type: BuiltinPlotScale.Ordinal, name: seriesScaleName }] : [],
         guides,

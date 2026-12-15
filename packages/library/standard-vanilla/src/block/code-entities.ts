@@ -1,4 +1,5 @@
 import type { PropertyPath } from '@retikz/foundation';
+import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 import {
   codeEntityContribution,
   createClassBlock,
@@ -153,22 +154,37 @@ const createBodyEntityAdapter = <TOptions extends { body?: FunctionBody<InputChi
 });
 
 /** 将具体对象结构块选项下沉为 `objectBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const objectBlockAdapter = createEntityAdapter('standard.objectBlock', createObjectBlock);
+export const objectBlockAdapter = createEntityAdapter(
+  `${STANDARD_NAMESPACE}.${StandardType.ObjectBlock}`,
+  createObjectBlock,
+);
 
 /** 将类型声明结构块选项下沉为 `typeBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const typeBlockAdapter = createEntityAdapter('standard.typeBlock', createTypeBlock);
+export const typeBlockAdapter = createEntityAdapter(`${STANDARD_NAMESPACE}.${StandardType.TypeBlock}`, createTypeBlock);
 
 /** 将类定义结构块选项下沉为 `classBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const classBlockAdapter = createEntityAdapter('standard.classBlock', createClassBlock);
+export const classBlockAdapter = createEntityAdapter(
+  `${STANDARD_NAMESPACE}.${StandardType.ClassBlock}`,
+  createClassBlock,
+);
 
 /** 将类实例结构块选项下沉为 `instanceBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const instanceBlockAdapter = createEntityAdapter('standard.instanceBlock', createInstanceBlock);
+export const instanceBlockAdapter = createEntityAdapter(
+  `${STANDARD_NAMESPACE}.${StandardType.InstanceBlock}`,
+  createInstanceBlock,
+);
 
 /** 将分发包结构块选项下沉为 `packageBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const packageBlockAdapter = createEntityAdapter('standard.packageBlock', createPackageBlock);
+export const packageBlockAdapter = createEntityAdapter(
+  `${STANDARD_NAMESPACE}.${StandardType.PackageBlock}`,
+  createPackageBlock,
+);
 
 /** 将模块结构块选项下沉为 `moduleBlock` IR 节点并附带代码实体 provider 依赖的 Vanilla 嵌入适配器 */
-export const moduleBlockAdapter = createEntityAdapter('standard.moduleBlock', createModuleBlock);
+export const moduleBlockAdapter = createEntityAdapter(
+  `${STANDARD_NAMESPACE}.${StandardType.ModuleBlock}`,
+  createModuleBlock,
+);
 
 /**
  * 将函数结构块选项下沉为 `functionBlock` IR 节点的 Vanilla 嵌入适配器
@@ -176,8 +192,8 @@ export const moduleBlockAdapter = createEntityAdapter('standard.moduleBlock', cr
  * 合并嵌套 provider 依赖并重映射运行时输入路径；若此时缺少 `normalizeChildren`，将抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const functionBlockAdapter = createBodyEntityAdapter<FunctionBlockOptions>(
-  'standard.functionBlock',
-  'functionBlock',
+  `${STANDARD_NAMESPACE}.${StandardType.FunctionBlock}`,
+  StandardType.FunctionBlock,
   createFunctionBlock,
 );
 
@@ -187,8 +203,8 @@ export const functionBlockAdapter = createBodyEntityAdapter<FunctionBlockOptions
  * 合并嵌套 provider 依赖并重映射运行时输入路径；若此时缺少 `normalizeChildren`，将抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
  */
 export const logicBlockAdapter = createBodyEntityAdapter<LogicBlockOptions>(
-  'standard.logicBlock',
-  'logicBlock',
+  `${STANDARD_NAMESPACE}.${StandardType.LogicBlock}`,
+  StandardType.LogicBlock,
   createLogicBlock,
 );
 

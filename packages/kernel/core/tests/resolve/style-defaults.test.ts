@@ -5,7 +5,7 @@ import {
   mergePathStyle,
   resolveDashPattern,
   resolveDropShadow,
-  resolveScopeDefaults,
+  mergeScopeDefaults,
 } from '../../src/resolve/style';
 import { SHADOW_PRESETS } from '../../src/resolve/style';
 import type { IRPathBase, IRScopeDefaults } from '../../src/schemas';
@@ -23,12 +23,12 @@ const pathOf = (properties: Partial<IRPathBase> = {}): IRPathBase =>
 
 describe('Scope 有效默认值', () => {
   it('按层合并共同样式与通道样式，实例主色在继承完成后展开', () => {
-    const parent = resolveScopeDefaults({
+    const parent = mergeScopeDefaults({
       style: { color: 'red' },
       node: { style: { stroke: 'blue', opacity: 0.8 } },
       path: { style: { stroke: 'blue' } },
     });
-    const child = resolveScopeDefaults(
+    const child = mergeScopeDefaults(
       {
         style: { stroke: 'green', opacity: 0 },
         node: { style: { stroke: undefined } },
@@ -46,12 +46,12 @@ describe('Scope 有效默认值', () => {
   });
 
   it('子层 reset 和元素箭头主色不污染兄弟使用的配置', () => {
-    const parent = resolveScopeDefaults({
+    const parent = mergeScopeDefaults({
       style: { color: 'red' },
       node: { style: { fill: 'blue' }, label: { textColor: 'orange' } },
       path: { label: { textColor: 'orange' }, arrow: { color: 'purple', end: { color: 'green', scale: 2 } } },
     });
-    const child = resolveScopeDefaults({ reset: ['node', 'path'], path: { arrow: {} } }, parent);
+    const child = mergeScopeDefaults({ reset: ['node', 'path'], path: { arrow: {} } }, parent);
     expect(mergeNodeStyle({ type: 'node', position: [0, 0] }, child).style).toEqual({});
     expect(child.node?.label).toBeUndefined();
     expect(child.path?.label).toEqual({});
@@ -74,15 +74,15 @@ describe('Scope 有效默认值', () => {
     { reset: false, keepNode: true, keepPath: true },
     { reset: undefined, keepNode: true, keepPath: true },
   ])('按 reset=$reset 决定节点和路径是否继承父级默认值', ({ reset, keepNode, keepPath }) => {
-    const parent = resolveScopeDefaults({ style: { color: 'red' } });
-    const child = resolveScopeDefaults({ reset }, parent);
+    const parent = mergeScopeDefaults({ style: { color: 'red' } });
+    const child = mergeScopeDefaults({ reset }, parent);
 
     expect(child.node).toEqual(keepNode ? parent.node : undefined);
     expect(child.path).toEqual(keepPath ? parent.path : undefined);
   });
 
   it('将范围主颜色传播到节点和路径通道', () => {
-    const frame = resolveScopeDefaults({ style: { color: 'red' } });
+    const frame = mergeScopeDefaults({ style: { color: 'red' } });
     const node = NodeSchema.parse({ type: 'node', position: [0, 0] });
 
     expect(mergeNodeStyle(node, frame)).toMatchObject({
@@ -94,7 +94,7 @@ describe('Scope 有效默认值', () => {
   });
 
   it('按每个字段优先级应用标签字体字段', () => {
-    const frame = resolveScopeDefaults({
+    const frame = mergeScopeDefaults({
       node: { label: { font: { family: 'default', size: 20, weight: 'bold' } } },
       path: { label: { font: { family: 'default', size: 20, weight: 'bold' } } },
     });
@@ -107,7 +107,7 @@ describe('Scope 有效默认值', () => {
   });
 
   it('在共享默认值后应用箭头开始和结束覆盖', () => {
-    const frame = resolveScopeDefaults({
+    const frame = mergeScopeDefaults({
       path: {
         arrow: {
           shape: 'stealth',
@@ -181,7 +181,7 @@ describe('路径主色的延迟消费', () => {
   ])('保持 %s 颜色有效，直到所选路径消费它', (_, style, defaults, color) => {
     const resolved = mergePathStyle(
       { type: 'path', kind: 'custom', children: [], style },
-      resolveScopeDefaults(defaults),
+      mergeScopeDefaults(defaults),
     );
     expect(resolved.style?.color).toBe(color);
     expect(resolved.style?.stroke).toBeUndefined();

@@ -1,3 +1,5 @@
+import type { ValueOf } from '@retikz/foundation';
+
 /** Graph React 组件及内部嵌入标记的 `displayName` 常量 */
 export const GraphDisplayName = {
   /** `Entity` 组件展示名 */
@@ -11,3 +13,6 @@ export const GraphDisplayName = {
   /** `Relation` 组件展示名 */
   Relation: 'RetikzGraphRelation',
 } as const;
+
+/** Graph React 组件显示名称取值 */
+export type GraphDisplayName = ValueOf<typeof GraphDisplayName>;

@@ -4,8 +4,8 @@ import { array, boolean, enum as zodEnum, literal, null as zodNull, object, stri
 import type { infer as ZodInfer } from 'zod';
 
 import { ManualTableCellSchema, TableCellLayoutSchema, TableCellPayloadSchema } from './cell';
-import { TableFormatterRefSchema } from './formatter';
-import { TablePresentationRefSchema } from './presentation';
+import { TableFormatterReferenceSchema } from './formatter';
+import { TablePresentationReferenceSchema } from './presentation';
 
 /** 表格结构内置与保留类型枚举 */
 export const TableStructureKind = {
@@ -21,6 +21,9 @@ export const TableStructureKind = {
   Custom: 'custom',
 } as const;
 
+/** 表格结构类型 */
+export type TableStructureKind = ValueOf<typeof TableStructureKind>;
+
 /** 内置与保留的表格结构类型列表 */
 export const RESERVED_TABLE_STRUCTURE_KINDS: ReadonlyArray<ValueOf<typeof TableStructureKind>> =
   Object.values(TableStructureKind);
@@ -32,9 +35,6 @@ export const TableRowKind = {
   /** 表体数据行 */
   Body: 'body',
 } as const;
-
-/** 表格结构类型 */
-export type TableStructureKind = ValueOf<typeof TableStructureKind>;
 
 /** 规范表格行语义类型 */
 export type TableRowKind = ValueOf<typeof TableRowKind>;
@@ -66,10 +66,10 @@ export const TableDetailColumnSchema = strictObject({
   header: TableCellPayloadSchema.optional().describe(
     'Optional column header payload. Omitted fields present the column id as text.',
   ),
-  formatter: TableFormatterRefSchema.optional().describe(
+  formatter: TableFormatterReferenceSchema.optional().describe(
     'Optional formatter applied to body values in this column. Omitted fields use identity.',
   ),
-  presentation: TablePresentationRefSchema.optional().describe(
+  presentation: TablePresentationReferenceSchema.optional().describe(
     'Optional presentation applied to body values in this column.',
   ),
   headerLayout: TableCellLayoutSchema.optional().describe('Optional layout applied to this column header Cell.'),

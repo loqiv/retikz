@@ -1,7 +1,7 @@
 import type { ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { buildPrim } from '../../../src/svg/builders/prim';
+import { buildPrimitive } from '../../../src/svg/builders/prim';
 
 /**
  * marker group 的 transforms 必须落到 SVG `<g>` 的 transform 属性——锁定 SVG 与 Canvas 后端
@@ -14,7 +14,7 @@ describe('标记组变换', () => {
       transforms: [{ kind: 'translate', x: 3, y: 4 }],
       children: [],
     };
-    const node = buildPrim(group);
+    const node = buildPrimitive(group);
 
     expect(node.tag).toBe('g');
     expect(node.attrs.transform).toBe('translate(3 4)');
@@ -22,7 +22,7 @@ describe('标记组变换', () => {
 
   it('无 transforms 时不写 transform 属性', () => {
     const group: ScenePrimitive = { type: 'group', children: [] };
-    const node = buildPrim(group);
+    const node = buildPrimitive(group);
 
     expect(node.attrs.transform).toBeUndefined();
   });

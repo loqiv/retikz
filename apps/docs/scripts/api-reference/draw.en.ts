@@ -107,7 +107,7 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '起末端箭头配置；start / end 分别声明外观与 endpointOverlap，并根据接触几何截断主线':
     'Endpoint arrows: start / end configure appearance and endpointOverlap, shortening the stroke according to contact geometry',
   '沿整条路径弧长放置内容；每项包含 pos、rotate、scale 和 mark，不改变宿主路径几何':
-    'Content placed by whole-path arc length, with pos, rotate, scale, and mark; does not change host geometry',
+    'Content placed by whole-path arc length, with position, rotate, scale, and mark; does not change host geometry',
   '起末端箭头配置，包含外观和端点重叠': 'Endpoint arrow appearance and overlap',
   沿路径按弧长比例放置图元标记: 'Place primitive marks by arc-length fraction along the path',
   '复用箭头外观或注册标记定义，任何位置均不截断路径':
@@ -410,8 +410,8 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   'arrow emit 的运行时上下文': 'Runtime context for arrow emission',
   '提供已解析的颜色、描边粗细和取整函数，供定义生成 marker 几何':
     'Resolved colors, stroke width, and rounding function used to generate marker geometry',
-  '填充颜色（实心箭头主导色；空心箭头会按 `hollow` 处理后传入）':
-    'Fill color, the main color for solid arrows; processed according to `hollow` for hollow arrows',
+  '填充颜色（实心箭头主导色；空心箭头会按 `isHollow` 处理后传入）':
+    'Fill color, the main color for solid arrows; processed according to `isHollow` for hollow arrows',
   '描边粗细（marker 局部坐标，user units）；空心箭头据此画外轮廓':
     'Stroke width in marker-local user units, used to draw hollow outlines',
   '精度取整函数（与 compile/render 同一 round，保几何一致）':

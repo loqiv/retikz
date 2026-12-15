@@ -4,11 +4,12 @@ import { strictObject, union } from 'zod';
 
 import {
   ChartPartitionEncodingSchema,
-  createChartPositionEncodingSchema,
   chartFacetError,
+  createChartDirectMappingSchema,
+  createChartPositionEncodingSchema,
+  createChartScaleBindingSchema,
   hasValidChartFacet,
 } from '../../_chart/schemas';
-import { createChartDirectMappingSchema, createChartScaleBindingSchema } from '../../_chart/schemas';
 
 const SeriesScaleBindingSchema = createChartScaleBindingSchema(OrdinalScaleSchema);
 

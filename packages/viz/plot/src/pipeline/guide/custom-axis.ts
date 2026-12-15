@@ -2,7 +2,7 @@ import type { IRNode, IRPath, IRScope, IRStep } from '@retikz/core';
 
 import type { CoordinateFrame, DimensionRole, LoweredGuide, ProvenanceContext } from '../../contract';
 import { RetikzPlotError } from '../../error';
-import { resolveGuideTicks, resolveVisibleGuideTicks } from '../../resolve/guide';
+import { resolveGuideTicks, sampleVisibleGuideTicks } from '../../resolve';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind } from '../../schemas';
 import type { PlotLabelMeasure } from '../../shared';
@@ -19,6 +19,7 @@ import {
   shiftedAxisTitlePosition,
   axisTitleTextStyleOf,
   axisTickShapeNodesOf,
+  hasAxisTickShape,
   axisTickLabelStyleOf,
   axisTickLabelGapOf,
   axisTitleOf,
@@ -64,7 +65,7 @@ export const lowerCustomAxis = (
   if (!scale) return { gridLayer: null, axisLayer: null };
 
   const candidateTicks = resolveGuideTicks(scale, guide.ticks, guide.tickLabels || undefined);
-  const ticks = resolveVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
+  const ticks = sampleVisibleGuideTicks(candidateTicks, guide.ticks, value => scale.coordinate(value));
   const numericTicks = ticks.values
     .map((value, index) => ({ value: Number(value), label: ticks.labels[index] }))
     .filter(tick => Number.isFinite(tick.value));
@@ -77,32 +78,41 @@ export const lowerCustomAxis = (
   const labelGap = DEFAULT_AXIS_LABEL_GAP;
 
   // 其它角色锚在各自 scale 首刻度（≈ domain 起点）；按 frame.roles 序拼 values 喂 projectRoles
-  const anchorFor = (role: DimensionRole): unknown => {
+  const anchorByRole = new Map<DimensionRole, unknown>();
+  for (const role of frame.roles) {
+    if (role === guide.dimension) continue;
     const roleScale = frame.roleScales?.[role];
-    return roleScale ? roleScale.ticks().values[0] : 0;
-  };
+    anchorByRole.set(role, roleScale ? roleScale.ticks().values[0] : 0);
+  }
 
-  const projectAt = (value: number): [number, number] | null =>
-    frame.projectRoles(frame.roles.map(role => (role === guide.dimension ? value : anchorFor(role))));
+  const valuesAt = (value: number): Array<unknown> =>
+    frame.roles.map(role => (role === guide.dimension ? value : anchorByRole.get(role)));
+
+  const projectAt = (value: number): [number, number] | null => frame.projectRoles(valuesAt(value));
 
   const lo = numericTicks[0].value;
   const hi = numericTicks[numericTicks.length - 1].value;
   const span = hi - lo;
 
-  // 轴线：在维度范围内密采样连折线（任意投影曲线）
-  const linePoints: Array<[number, number]> = [];
+  const axisLineStyle = axisLineStyleOf(guide);
+  const tickLineStyle = axisTickLineStyleOf(guide);
+  const shapeTickEnabled = hasAxisTickShape(guide);
 
-  for (let i = 0; i <= CUSTOM_AXIS_SAMPLES; i += 1) {
-    const point = projectAt(lo + (span * i) / CUSTOM_AXIS_SAMPLES);
-    if (point) linePoints.push(point);
-  }
-
-  const axisLinePath = polylinePath(linePoints);
+  // 轴线：仅在启用轴线时沿维度范围密采样连折线（任意投影曲线）
+  const axisLinePath =
+    axisLineStyle === false
+      ? null
+      : (() => {
+          const linePoints: Array<[number, number]> = [];
+          for (let i = 0; i <= CUSTOM_AXIS_SAMPLES; i += 1) {
+            const point = projectAt(lo + (span * i) / CUSTOM_AXIS_SAMPLES);
+            if (point) linePoints.push(point);
+          }
+          return polylinePath(linePoints);
+        })();
 
   // 刻度与标签优先使用映射后参数的解析切向，缺省使用邻近投影差分
   const epsilon = span === 0 ? 1 : span * 1e-3;
-  const valuesAt = (value: number): Array<unknown> =>
-    frame.roles.map(role => (role === guide.dimension ? value : anchorFor(role)));
 
   // 该刻度点的位置与切向共享映射后参数
   const pointAndTangent = (value: number): [[number, number], [number, number]] | null => {
@@ -130,29 +140,35 @@ export const lowerCustomAxis = (
   const tickShapePlacements: Array<TickShapePlacement> = [];
   const tickLabelNodes: Array<IRNode> = [];
 
-  for (const tick of numericTicks) {
-    const resolved = pointAndTangent(tick.value);
-    if (!resolved) continue;
+  if (tickLineStyle !== false || shapeTickEnabled || showLabels) {
+    for (const tick of numericTicks) {
+      const resolved = pointAndTangent(tick.value);
+      if (!resolved) continue;
 
-    const [point, tangent] = resolved;
-    const length = Math.hypot(tangent[0], tangent[1]) || 1;
-    const normal: [number, number] = [-tangent[1] / length, tangent[0] / length];
-    const unitTangent: [number, number] = [tangent[0] / length, tangent[1] / length];
-    tickSegments.push([point, [point[0] + normal[0] * tickLength, point[1] + normal[1] * tickLength]]);
-    tickShapePlacements.push({ point, normal, tangent: unitTangent });
-    if (showLabels) {
-      const size = measure(
-        { type: 'node', text: tick.label, ...guideTextSourceProps(tickLabelStyle, fontSize) },
-        fontSize,
-      );
-      const offset =
-        tickLength + tickLabelGap + (Math.abs(normal[0]) * size.width + Math.abs(normal[1]) * size.height) / 2;
-      tickLabelNodes.push({
-        type: 'node',
-        position: [point[0] + normal[0] * offset, point[1] + normal[1] * offset],
-        text: tick.label,
-        ...guideTextSourceProps(tickLabelStyle, fontSize),
-      });
+      const [point, tangent] = resolved;
+      const length = Math.hypot(tangent[0], tangent[1]) || 1;
+      const normal: [number, number] = [-tangent[1] / length, tangent[0] / length];
+      const unitTangent: [number, number] = [tangent[0] / length, tangent[1] / length];
+      if (tickLineStyle !== false) {
+        tickSegments.push([point, [point[0] + normal[0] * tickLength, point[1] + normal[1] * tickLength]]);
+      }
+      if (shapeTickEnabled) {
+        tickShapePlacements.push({ point, normal, tangent: unitTangent });
+      }
+      if (showLabels) {
+        const size = measure(
+          { type: 'node', text: tick.label, ...guideTextSourceProps(tickLabelStyle, fontSize) },
+          fontSize,
+        );
+        const offset =
+          tickLength + tickLabelGap + (Math.abs(normal[0]) * size.width + Math.abs(normal[1]) * size.height) / 2;
+        tickLabelNodes.push({
+          type: 'node',
+          position: [point[0] + normal[0] * offset, point[1] + normal[1] * offset],
+          text: tick.label,
+          ...guideTextSourceProps(tickLabelStyle, fontSize),
+        });
+      }
     }
   }
 
@@ -204,13 +220,11 @@ export const lowerCustomAxis = (
   }
 
   const lineChildren: Array<IRPath> = [];
-  const axisLineStyle = axisLineStyleOf(guide);
   if (axisLinePath && axisLineStyle !== false)
     lineChildren.push({ ...axisLinePath, style: { ...axisLinePath.style, ...lineStyleProps(axisLineStyle) } });
-  const tickLineStyle = axisTickLineStyleOf(guide);
   const tickPath = tickLineStyle === false ? null : segmentsToPath(tickSegments, tickLineStyle);
   if (tickPath) lineChildren.push(tickPath);
-  const tickShapeNodes = axisTickShapeNodesOf(guide, tickShapePlacements);
+  const tickShapeNodes = shapeTickEnabled ? axisTickShapeNodesOf(guide, tickShapePlacements) : [];
   const axisChildren: Array<IRPath | IRNode> = [...lineChildren, ...tickShapeNodes, ...labels];
   if (axisChildren.length === 0) return { gridLayer: null, axisLayer: null };
 

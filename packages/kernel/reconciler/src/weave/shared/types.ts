@@ -204,6 +204,19 @@ export type WeavePathState = WeaveElementStateBase & {
   contribution?: WeaveContribution;
 };
 
+export type WeaveScopeCompileContext = {
+  /** 后代计算前的放置准备 */
+  preparation: ScopePlacementPreparation;
+  /** 子布局构成的包络输入 */
+  layouts: ReadonlyArray<CompiledReferenceGeometry>;
+  /** 编译使用的祖先变换链 */
+  scopeChain: ReadonlyArray<Transform>;
+  /** 参与输出绑定的直接子图元数量 */
+  childCount: number;
+  /** 已在当前名称环境解析的裁剪路径 */
+  preResolvedClipPath: SceneClipPath | undefined;
+};
+
 /** Scope 状态，自身声明不重复保存 children */
 export type WeaveScopeState = WeaveElementStateBase & {
   /** 当前作者声明与有效继承上下文 */
@@ -218,21 +231,7 @@ export type WeaveScopeState = WeaveElementStateBase & {
     CanonicalScope
   >;
   /** 最近一次编译记录；准备和输出事实只属于 Scope */
-  compile?: WeaveCompile<
-    {
-      /** 后代计算前的放置准备 */
-      preparation: ScopePlacementPreparation;
-      /** 子布局构成的包络输入 */
-      layouts: ReadonlyArray<CompiledReferenceGeometry>;
-      /** 编译使用的祖先变换链 */
-      scopeChain: ReadonlyArray<Transform>;
-      /** 参与输出绑定的直接子图元数量 */
-      childCount: number;
-      /** 已在当前名称环境解析的裁剪路径 */
-      preResolvedClipPath: SceneClipPath | undefined;
-    },
-    CompiledScope
-  > & {
+  compile?: WeaveCompile<WeaveScopeCompileContext, CompiledScope> & {
     /** 矩形包络的原始极值，仅供后续几何变化判断，随编译事务替换 */
     envelopeBounds?: AxisAlignedBounds;
     /** 最终输出绑定后的诊断，与编译阶段诊断分开回放 */

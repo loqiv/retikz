@@ -10,5 +10,7 @@ export type {
   CanonicalPathStep,
   PathLabelGeometryOptions,
   PathResolution,
+  PathResolveContext,
   StrokePathResolution,
+  StrokeProviderBindings,
 } from './types';

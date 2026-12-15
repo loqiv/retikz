@@ -2,9 +2,9 @@ export * from './types';
 
 export {
   buildArrowMarker,
-  buildClipDef,
-  buildPaintDef,
-  buildPrim,
+  buildClipDefinition,
+  buildPaintDefinition,
+  buildPrimitive,
   buildSvgDocument,
   buildSvgFragment,
 } from './builders';
@@ -15,6 +15,6 @@ export * from './path-d-builder';
 export * from './transform-builder';
 export { formatViewBox } from './utils';
 
-export type { CubicBezier, EasingFn } from '../animation';
+export type { CubicBezier, EasingFunction } from '../animation';
 export { RenderTracePhase, RenderTraceUnit } from '../_shared';
 export * from './animation';

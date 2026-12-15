@@ -38,7 +38,7 @@ Render 的 session 能力消费 Reconciler 的公开输出契约，静态能力�
 
 Core 保留 `compileToScene`、`observeCompileToScene` 及现有结果语义，新增 `compileSceneSnapshot` 作为需要延后派发 warning、读取编译来源的静态能力。它同步完成一次编译，不创建持续实例，不接收 revision、Runtime Source 或事务对象。
 
-该入口接收 `IRScene`、不含 `onWarn` 的编译选项，以及包含 `observers` 与 `captureProvenance` 的快照收集选项；两者分别默认空列表和 `false`。返回 `SceneCompilationSnapshot`：
+该入口接收 `IRScene`、不含 `onWarn` 的编译选项，以及包含 `observers` 与 `shouldCaptureProvenance` 的快照收集选项；两者分别默认空列表和 `false`。返回 `SceneCompilationSnapshot`：
 
 | 字段              | 契约                                                                                        |
 | ----------------- | ------------------------------------------------------------------------------------------- |

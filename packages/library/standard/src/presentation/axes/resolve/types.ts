@@ -1,4 +1,4 @@
-import type { IRAxes } from '..';
+import type { IRAxes } from '../schema';
 
 type Axis = IRAxes['x'];
 

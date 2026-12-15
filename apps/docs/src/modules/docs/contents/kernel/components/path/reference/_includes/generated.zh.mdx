@@ -937,16 +937,16 @@ export type WayItem<TTarget = IRTarget, TControl = IRPosition, TAxisTarget = IRA
   | string
   | WayRelativeItem
   | WayVia
-  | WayFoldOp
+  | WayFoldOperator
   | WayCycle
-  | WayCurveOp<TControl>
-  | WayCubicOp<TControl>
-  | WayBendOp
-  | WayArcOp
-  | WayCircleOp
-  | WayEllipseOp
-  | WayLabelOp
-  | WayAxisLineOp<TAxisTarget>;
+  | WayCurveOperator<TControl>
+  | WayCubicOperator<TControl>
+  | WayBendOperator
+  | WayArcOperator
+  | WayCircleOperator
+  | WayEllipseOperator
+  | WayLabelOperator
+  | WayAxisLineOperator<TAxisTarget>;
 ```
 
 </DocTab>
@@ -1161,7 +1161,7 @@ export type InputStep =
 | `defaultLength?` | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定长度时使用的默认长度                                   |
 | `defaultWidth?`  | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定宽度时使用的默认宽度                                   |
 | `emit`           | `(context: MarkEmitContext) => Iterable<ScenePrimitive>` | —                           | 根据已解析的样式和参数生成局部基础图元                           |
-| `hollow?`        | `boolean`                                                | `false`                     | 是否通过描边表达空心轮廓                                         |
+| `isHollow?`      | `boolean`                                                | `false`                     | 是否通过描边表达空心轮廓                                         |
 | `lineContactX`   | `number`                                                 | —                           | 线接触点，决定路径截断与端点定位                                 |
 | `name`           | `string`                                                 | —                           | 注册名称                                                         |
 | `outerInset?`    | `number`                                                 | `resolveArrowMark`          | 外轮廓补偿量；省略时空心定义使用已解析线宽的一半，实心定义使用 0 |
@@ -1201,7 +1201,7 @@ export type ArrowDefinition = Omit<MarkDefinition, 'anchor'> & {
 | `defaultLength?` | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定长度时使用的默认长度         |
 | `defaultWidth?`  | `number`                                                 | `ARROW_MARKER_DEFAULT_SIZE` | 实例未指定宽度时使用的默认宽度         |
 | `emit`           | `(context: MarkEmitContext) => Iterable<ScenePrimitive>` | —                           | 根据已解析的样式和参数生成局部基础图元 |
-| `hollow?`        | `boolean`                                                | `false`                     | 是否通过描边表达空心轮廓               |
+| `isHollow?`      | `boolean`                                                | `false`                     | 是否通过描边表达空心轮廓               |
 | `name`           | `string`                                                 | —                           | 注册名称                               |
 
 </ApiTable>
@@ -1215,7 +1215,7 @@ export type MarkDefinition = {
   name: string;
   baseSize?: number;
   anchor?: IRPosition;
-  hollow?: boolean;
+  isHollow?: boolean;
   defaultLength?: number;
   defaultWidth?: number;
   emit: (context: MarkEmitContext) => Iterable<ScenePrimitive>;
@@ -1713,7 +1713,7 @@ export declare const defineMark: (definition: MarkDefinition) => MarkDefinition;
   name="PathMarkPlacementSchema"
   description="沿路径放置的标记，直接组合位置、形状、尺寸与外观字段。"
   descriptions={{
-    pos: '整条路径的比例位置 0..1，由 positionMode 和 positionGeometry 解释，在箭头截断和标签断线之前采样',
+    position: '整条路径的比例位置 0..1，由 positionMode 和 positionGeometry 解释，在箭头截断和标签断线之前采样',
     positionMode: '比例解释方式：step 按有效绘制段等分并使用段内参数，length 按累计长度；标记默认 length',
     positionGeometry: '定位几何：original 为圆角前，rounded 为圆角后；省略时，step 使用 original，length 使用 rounded',
     rotate: '缺省或 auto 沿切线定向；数字为路径局部坐标中的固定角度',

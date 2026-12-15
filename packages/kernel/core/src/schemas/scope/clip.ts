@@ -8,7 +8,7 @@ import { PathFillRule } from '../style';
 /** 裁切路径填充规则 */
 export const ClipFillRule = {
   /** 非零环绕数规则 */
-  NonZero: PathFillRule.Nonzero,
+  NonZero: PathFillRule.NonZero,
   /** 奇偶填充规则 */
   EvenOdd: PathFillRule.EvenOdd,
 } as const;

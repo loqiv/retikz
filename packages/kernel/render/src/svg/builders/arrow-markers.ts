@@ -2,7 +2,7 @@ import type { CompiledArrowEnd } from '@retikz/core';
 
 import type { SvgNode } from '../types';
 import { compact } from '../utils';
-import { buildPrim } from './prim';
+import { buildPrimitive } from './prim';
 import type { SvgPrimitiveBuildContext } from './prim';
 
 /**
@@ -30,5 +30,5 @@ export const buildArrowMarker = (
     overflow: 'visible',
     opacity: spec.opacity,
   }),
-  children: spec.marker.map(prim => buildPrim(prim, context)),
+  children: spec.marker.map(prim => buildPrimitive(prim, context)),
 });

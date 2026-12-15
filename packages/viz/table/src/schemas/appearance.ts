@@ -96,14 +96,14 @@ export const TableCellContentStyleSchema = ScopeSchema.pick({ defaults: true }).
 );
 
 /** 校验单元格呈现与布局共享的背景、内容和边框外观 */
-export const TableCellAppearanceSchema = strictObject({
+export const TableCellStyleSchema = strictObject({
   background: TableCellBackgroundSchema.optional().describe('Optional paint for the resolved Table Cell box.'),
   content: TableCellContentStyleSchema.optional().describe('Optional Core Scope defaults for Cell content.'),
   borders: TableCellBordersSchema.optional().describe('Optional final per-side Border Graph candidates.'),
 }).describe('Resolved visual appearance shared by Table Cell presentation and layout.');
 
 /** 校验既有单元格的稀疏外观默认值 */
-export const TableCellAppearanceDefaultsSchema = strictObject({
+export const TableCellStyleDefaultsSchema = strictObject({
   background: TableCellBackgroundDefaultsSchema.nullable().optional().describe('Sparse background defaults.'),
   content: TableCellContentStyleDefaultsSchema.nullable()
     .optional()
@@ -114,9 +114,9 @@ export const TableCellAppearanceDefaultsSchema = strictObject({
   .describe('Sparse appearance defaults for an existing Table Cell.');
 
 /** 校验分别作用于表体和列标题单元格的默认外观 */
-export const TableAppearanceDefaultsSchema = strictObject({
-  body: TableCellAppearanceDefaultsSchema.nullable().optional().describe('Sparse defaults for existing body Cells.'),
-  columnHeader: TableCellAppearanceDefaultsSchema.nullable()
+export const TableStyleDefaultsSchema = strictObject({
+  body: TableCellStyleDefaultsSchema.nullable().optional().describe('Sparse defaults for existing body Cells.'),
+  columnHeader: TableCellStyleDefaultsSchema.nullable()
     .optional()
     .describe('Sparse defaults for existing column-header Cells.'),
 })
@@ -133,10 +133,10 @@ export type IRTableCellBackgroundDefaults = ZodInfer<typeof TableCellBackgroundD
 export type IRTableCellContentStyle = ZodInfer<typeof TableCellContentStyleSchema>;
 
 /** 单元格最终视觉外观 IR */
-export type IRTableCellAppearance = ZodInfer<typeof TableCellAppearanceSchema>;
+export type IRTableCellStyle = ZodInfer<typeof TableCellStyleSchema>;
 
 /** 单元格稀疏外观默认值 IR */
-export type IRTableCellAppearanceDefaults = ZodInfer<typeof TableCellAppearanceDefaultsSchema>;
+export type IRTableCellStyleDefaults = ZodInfer<typeof TableCellStyleDefaultsSchema>;
 
 /** 按单元格语义区域分组的稀疏默认外观 IR */
-export type IRTableAppearanceDefaults = ZodInfer<typeof TableAppearanceDefaultsSchema>;
+export type IRTableStyleDefaults = ZodInfer<typeof TableStyleDefaultsSchema>;

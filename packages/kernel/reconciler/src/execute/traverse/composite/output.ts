@@ -1,6 +1,12 @@
-import type { CompileOccurrenceLocator, CompositeCompileScopeProps, CompositeOutputChild, IRScope } from '@retikz/core';
+import type {
+  CompileOccurrenceLocator,
+  CompositeCompileScopeProperties,
+  CompositeOutputChild,
+  IRScope,
+} from '@retikz/core';
 import { CompileExpansionKind, guardProviderOutput } from '@retikz/core';
 
+import { sceneOutputCapture } from '../../provenance';
 import { createExecutionInvariantError, enterContext } from '../../runtime';
 import type { CompositeRuntimeOutputChild } from '../../runtime';
 import { isCompositeOutputHandle } from './handle';
@@ -46,7 +52,7 @@ const describeOutputBlock = (
 };
 
 /** 将组件生成的 Scope 属性转换为普通作用域声明 */
-const runtimeScopeChildOf = (props: CompositeCompileScopeProps): IRScope => {
+const runtimeScopeChildOf = (props: CompositeCompileScopeProperties): IRScope => {
   const { transforms, animations, ...rest } = props;
   return {
     type: 'scope',
@@ -188,7 +194,8 @@ export const compileCompositeOutput = (
     blockStage:
       !retainedScope &&
       execution.host.compositeDispatcher?.block &&
-      !execution.runtime.state.execution.provenanceTracker
+      (!execution.runtime.state.execution.provenanceTracker ||
+        execution.runtime.state.execution.provenanceTracker[sceneOutputCapture]?.capture)
         ? describeOutputBlock(output, prepared)
         : undefined,
     compositeDepth,

@@ -1,5 +1,5 @@
 import type { IRScene, ThemeDefinition } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { DataLineageEvent, ExternalDatasets } from '@retikz/data';
 import type {
   IRPlot,
   PlotsLoweringOptions,
@@ -74,10 +74,19 @@ const renderPlotImpl = (
   data: ExternalDatasets,
   options: PlotRenderOptions | PlotRenderLineageOptions = {},
 ): string | PlotRenderLineageResult => {
-  // 流式 sink 仅在绘制成功后执行；未配置 sink 时同一份就绪数据同时供编译与血缘读取
-  const prepare = () =>
-    preparePlotLineageData(spec, data, options, isLineageOptions(options) ? (options.lineage.data ?? {}) : {});
-  const prepared = isLineageOptions(options) && options.lineage.data?.sink === undefined ? prepare() : undefined;
+  // 同一份就绪数据同时供编译与血缘读取；若配置了流式 sink，先暂存事件并在渲染成功后统一回放
+  const hasLineage = isLineageOptions(options);
+  const dataLineage = hasLineage ? (options.lineage.data ?? {}) : undefined;
+  const sink = dataLineage?.sink;
+  const pendingEvents: Array<DataLineageEvent> | undefined = sink === undefined ? undefined : [];
+  const prepared = hasLineage
+    ? preparePlotLineageData(
+        spec,
+        data,
+        options,
+        sink === undefined ? dataLineage! : { ...dataLineage, sink: event => pendingEvents!.push(event) },
+      )
+    : undefined;
   const result = compileToScene(
     scene({
       ...(options.theme === undefined ? {} : { theme: options.theme }),
@@ -95,8 +104,12 @@ const renderPlotImpl = (
     { compile: { themeDefinitions: options.themeDefinitions } },
   );
   const svg = renderToSvg(result.scene, { output: { width: options.layout?.width, height: options.layout?.height } });
-  if (!isLineageOptions(options)) return svg;
-  return { svg, lineage: readPreparedPlotLineage(spec, prepared ?? prepare(), options) };
+  if (!hasLineage) return svg;
+  const lineage = readPreparedPlotLineage(spec, prepared!, options);
+  if (sink !== undefined && pendingEvents !== undefined) {
+    for (const event of pendingEvents) sink(event);
+  }
+  return { svg, lineage };
 };
 
 /**

@@ -10,7 +10,14 @@ export { createPreviewControlContract } from './flex-geometry.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineFlexPreview(previewControlContract, values => (
-  <Layout>
+  <Layout
+    viewBox={{
+      x: -16,
+      y: -16,
+      width: (values.widthMode === 'fixed' ? values.width : 350) + 32,
+      height: (values.heightMode === 'fixed' ? values.height : values.direction === 'column' ? 230 : 100) + 32,
+    }}
+  >
     <FlexLayout
       guides={layoutGuides}
       direction={values.direction}

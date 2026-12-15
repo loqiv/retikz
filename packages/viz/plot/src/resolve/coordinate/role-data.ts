@@ -1,5 +1,5 @@
 import type { DataRecord, FieldMeasurementType, IRDataFieldDefinition } from '@retikz/data';
-import { BuiltinCategoryOrderMode, resolveFieldPath } from '@retikz/data';
+import { BuiltinCategoryOrderMode, readFieldPath } from '@retikz/data';
 
 import type { DimensionRole, TickSet } from '../../contract';
 import { markPositionInputs, positionField, positionValue } from '../../contract';
@@ -8,12 +8,12 @@ import {
   buildProportionalIntervals,
   requireIntervalWeightField,
   requireIntervalEndpoint,
-  pathBaselineField,
+  requirePathBaselineField,
   proportionalIntervalDomainValues,
   resolveIntervalBound,
 } from '../../providers';
-import type { IRPlot, IRPlotIntervalMark, IRPlotMark, IRPlotPositionInput } from '../../schemas';
-import { BuiltinPlotMark, IntervalBoundKind, PathClosureKind } from '../../schemas';
+import type { IRPlot, IRPlotIntervalMark, IRPlotMark, IRPlotPositionBinding } from '../../schemas';
+import { PlotMark, IntervalBoundKind, PathClosureKind } from '../../schemas';
 import { markBase } from '../../schemas/mark/base';
 import { isSingleMark } from '../mark';
 import type { CoordinateResolveContext, MarkDataView } from './types';
@@ -47,7 +47,7 @@ const intervalProportionalAxisTicks = (
   const bound = resolveIntervalBound(mark, role);
   if (bound.kind !== IntervalBoundKind.Proportional) return undefined;
 
-  const channel = (mark.encodings?.position as Partial<Record<string, IRPlotPositionInput>> | undefined)?.[role];
+  const channel = (mark.encodings?.position as Partial<Record<string, IRPlotPositionBinding>> | undefined)?.[role];
   if (channel === undefined) return undefined;
 
   const intervals = buildProportionalIntervals(requireIntervalWeightField(mark, role), rows);
@@ -70,7 +70,7 @@ const intervalProportionalAxisTicks = (
 };
 
 /** 读取内置图元的单点位置编码 */
-const markEncoding = (mark: IRPlotMark): Record<string, IRPlotPositionInput | undefined> | undefined =>
+const markEncoding = (mark: IRPlotMark): Record<string, IRPlotPositionBinding | undefined> | undefined =>
   mark.encodings?.position;
 
 /** 从当前角色的数据视图读取域、刻度与字段顺序；不依赖几何布局轮次 */
@@ -80,6 +80,10 @@ export const createRoleDataAccess = (
   markRegistry: CoordinateResolveContext['markRegistry'],
   markDataViewsForRole: (role: DimensionRole) => Array<MarkDataView>,
 ) => {
+  const valuesCache = new Map<string, Array<unknown>>();
+  const fieldTypesCache = new Map<DimensionRole, Array<FieldMeasurementType>>();
+  const roleOrderCache = new Map<DimensionRole, NonNullable<IRDataFieldDefinition['order']> | undefined>();
+
   // 收集指定角色下所有图元的通道原始值（不预过滤）：
   // 连续比例尺内部过滤为有限数求极值，分类比例尺按数据出现顺序去重推断定义域
   // 角色决定通道来源（如笛卡尔为 x/y，极坐标为 angle/radius）
@@ -88,6 +92,10 @@ export const createRoleDataAccess = (
     axis: 'primary' | 'secondary' | undefined,
     includeBaseline: boolean,
   ): Array<unknown> => {
+    const cacheKey = `${role}|${axis ?? ''}|${includeBaseline ? 1 : 0}`;
+    const cached = valuesCache.get(cacheKey);
+    if (cached !== undefined) return cached;
+
     const out: Array<unknown> = [];
     const sourceViews = markDataViewsForRole(role);
 
@@ -96,7 +104,7 @@ export const createRoleDataAccess = (
       const inputs: Array<DataRecord | undefined> = isSingleMark(mark, { registry: markRegistry })
         ? [undefined]
         : dataView.rows;
-      if (mark.type === BuiltinPlotMark.Interval) {
+      if (mark.type === PlotMark.Interval) {
         const bound = resolveIntervalBound(mark, role);
         if (bound.kind === IntervalBoundKind.Full) continue;
         if (bound.kind === IntervalBoundKind.Proportional) {
@@ -118,27 +126,25 @@ export const createRoleDataAccess = (
     if (
       axis !== undefined &&
       node.marks.some(
-        mark =>
-          contributesToDomain(mark) &&
-          mark.type === BuiltinPlotMark.Interval &&
-          intervalContributesBaseline(mark, axis),
+        mark => contributesToDomain(mark) && mark.type === PlotMark.Interval && intervalContributesBaseline(mark, axis),
       )
     )
       out.push(0);
 
     if (includeBaseline) {
       for (const mark of node.marks) {
-        if (contributesToDomain(mark) && mark.type === BuiltinPlotMark.Path) {
+        if (contributesToDomain(mark) && mark.type === PlotMark.Path) {
           if (mark.properties?.closure?.kind === PathClosureKind.Baseline) {
             out.push(mark.properties.closure.baseline ?? 0);
           } else if (mark.properties?.closure?.kind === PathClosureKind.Stack) {
             const markRows = sourceViews.find(view => view.mark === mark)?.dataView.rows ?? rows;
-            for (const row of markRows) out.push(resolveFieldPath(row, pathBaselineField(mark)));
+            for (const row of markRows) out.push(readFieldPath(row, requirePathBaselineField(mark)));
           }
         }
       }
     }
 
+    valuesCache.set(cacheKey, out);
     return out;
   };
 
@@ -146,7 +152,7 @@ export const createRoleDataAccess = (
     const hasRegularRoleTicks = node.marks.some(mark => {
       const channel = markEncoding(mark)?.[role];
       if (channel === undefined) return false;
-      return !(mark.type === BuiltinPlotMark.Interval && !intervalBoundConsumesRoleChannel(mark, role));
+      return !(mark.type === PlotMark.Interval && !intervalBoundConsumesRoleChannel(mark, role));
     });
     if (hasRegularRoleTicks) return undefined;
 
@@ -155,7 +161,7 @@ export const createRoleDataAccess = (
 
     for (const { mark, dataView } of markDataViewsForRole(role)) {
       const markRows = dataView.rows;
-      if (mark.type !== BuiltinPlotMark.Interval) continue;
+      if (mark.type !== PlotMark.Interval) continue;
 
       const ticks = intervalProportionalAxisTicks(mark, role, markRows);
       if (ticks === undefined) continue;
@@ -169,6 +175,9 @@ export const createRoleDataAccess = (
 
   // 某角色（跨所有 mark）绑定字段的全部类型——多 mark 共用一角色时须校验 / 派生全部，不能只看首个
   const roleFieldTypes = (role: DimensionRole): Array<FieldMeasurementType> => {
+    const cached = fieldTypesCache.get(role);
+    if (cached !== undefined) return cached;
+
     const types: Array<FieldMeasurementType> = [];
 
     for (const { mark, dataView } of markDataViewsForRole(role)) {
@@ -186,12 +195,15 @@ export const createRoleDataAccess = (
       }
     }
 
+    fieldTypesCache.set(role, types);
     return types;
   };
 
   // 解析某角色的有效排序并检查绑定字段之间的顺序冲突：
   // 收集该角色各绑定字段的非默认 order（非 'appearance'），多于 1 个不同排序时报错，恰好 1 个时返回，否则返回 undefined
   const resolveRoleOrder = (role: DimensionRole): NonNullable<IRDataFieldDefinition['order']> | undefined => {
+    if (roleOrderCache.has(role)) return roleOrderCache.get(role);
+
     const found: Array<NonNullable<IRDataFieldDefinition['order']>> = [];
 
     for (const { mark, dataView } of markDataViewsForRole(role)) {
@@ -204,7 +216,10 @@ export const createRoleDataAccess = (
       }
     }
 
-    if (found.length === 0) return undefined;
+    if (found.length === 0) {
+      roleOrderCache.set(role, undefined);
+      return undefined;
+    }
 
     const distinct = [...new Set(found.map(order => JSON.stringify(order)))];
     if (distinct.length > 1) {
@@ -213,6 +228,7 @@ export const createRoleDataAccess = (
       );
     }
 
+    roleOrderCache.set(role, found[0]);
     return found[0];
   };
 

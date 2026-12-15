@@ -14,6 +14,9 @@ export const TableBorderKind = {
   Line: 'line',
 } as const;
 
+/** 表格边框候选类型 */
+export type TableBorderKind = ValueOf<typeof TableBorderKind>;
+
 /** 表格边框拓扑模式枚举 */
 export const TableBorderMode = {
   /** 相邻单元格共享边合并并按优先级冲突解析 */
@@ -21,9 +24,6 @@ export const TableBorderMode = {
   /** 每个单元格的四条物理边独立绘制 */
   Separate: 'separate',
 } as const;
-
-/** 表格边框候选类型 */
-export type TableBorderKind = ValueOf<typeof TableBorderKind>;
 
 /** 表格边框拓扑模式 */
 export type TableBorderMode = ValueOf<typeof TableBorderMode>;

@@ -90,7 +90,7 @@ const assertBorderLine = (line: TableBorderLine): void => {
 };
 
 /** 校验并规范化单条边框候选的优先级、默认值溯源及完整线条样式 */
-const resolveBorderCandidate = (candidate: TableBorderCandidateResolution): TableBorderCandidateResolution => {
+const parseBorderCandidate = (candidate: TableBorderCandidateResolution): TableBorderCandidateResolution => {
   const kind = candidateKindOf(candidate);
   if (kind !== 'none' && kind !== 'line') {
     throw new RetikzTableError('table: Border candidate kind must be none or line');
@@ -300,47 +300,72 @@ const collapseContributors = (
 
 /** 构造合并模式下的全部逻辑原子边段 */
 const buildCollapseAtoms = (input: InputTableBorderGraph, occupancy: Occupancy): ReadonlyArray<TableBorderAtom> => {
+  let hasHorizontal =
+    input.defaults.horizontal !== undefined ||
+    input.defaults.outer?.top !== undefined ||
+    input.defaults.outer?.bottom !== undefined;
+  let hasVertical =
+    input.defaults.vertical !== undefined ||
+    input.defaults.outer?.left !== undefined ||
+    input.defaults.outer?.right !== undefined;
+
+  if (!hasHorizontal || !hasVertical) {
+    for (const cell of input.cells) {
+      const borders = cell.borders;
+      if (borders === undefined) continue;
+      if (!hasHorizontal && (borders.top !== undefined || borders.bottom !== undefined)) hasHorizontal = true;
+      if (!hasVertical && (borders.left !== undefined || borders.right !== undefined)) hasVertical = true;
+      if (hasHorizontal && hasVertical) break;
+    }
+  }
+
+  if (!hasHorizontal && !hasVertical) return [];
+
   const rowBoundaries = boundaryCoordinates(input.rows);
   const columnBoundaries = boundaryCoordinates(input.columns);
   const atoms: Array<TableBorderAtom> = [];
 
-  for (let boundary = 0; boundary <= input.rows.length; boundary += 1) {
-    for (let interval = 0; interval < input.columns.length; interval += 1) {
-      const before = boundary > 0 ? occupancy[boundary - 1][interval] : undefined;
-      const after = boundary < input.rows.length ? occupancy[boundary][interval] : undefined;
-      if (before !== undefined && before === after) continue;
+  if (hasHorizontal) {
+    for (let boundary = 0; boundary <= input.rows.length; boundary += 1) {
+      for (let interval = 0; interval < input.columns.length; interval += 1) {
+        const before = boundary > 0 ? occupancy[boundary - 1][interval] : undefined;
+        const after = boundary < input.rows.length ? occupancy[boundary][interval] : undefined;
+        if (before !== undefined && before === after) continue;
 
-      const key = `c:h:${boundary}:${interval}`;
-      const contributors = collapseContributors(input, key, 'horizontal', boundary, before, after);
-      if (contributors.length === 0) continue;
+        const key = `c:h:${boundary}:${interval}`;
+        const contributors = collapseContributors(input, key, 'horizontal', boundary, before, after);
+        if (contributors.length === 0) continue;
 
-      atoms.push({
-        key,
-        orientation: 'horizontal',
-        start: { x: columnBoundaries[interval], y: rowBoundaries[boundary] },
-        end: { x: columnBoundaries[interval + 1], y: rowBoundaries[boundary] },
-        contributors,
-      });
+        atoms.push({
+          key,
+          orientation: 'horizontal',
+          start: { x: columnBoundaries[interval], y: rowBoundaries[boundary] },
+          end: { x: columnBoundaries[interval + 1], y: rowBoundaries[boundary] },
+          contributors,
+        });
+      }
     }
   }
 
-  for (let boundary = 0; boundary <= input.columns.length; boundary += 1) {
-    for (let interval = 0; interval < input.rows.length; interval += 1) {
-      const before = boundary > 0 ? occupancy[interval][boundary - 1] : undefined;
-      const after = boundary < input.columns.length ? occupancy[interval][boundary] : undefined;
-      if (before !== undefined && before === after) continue;
+  if (hasVertical) {
+    for (let boundary = 0; boundary <= input.columns.length; boundary += 1) {
+      for (let interval = 0; interval < input.rows.length; interval += 1) {
+        const before = boundary > 0 ? occupancy[interval][boundary - 1] : undefined;
+        const after = boundary < input.columns.length ? occupancy[interval][boundary] : undefined;
+        if (before !== undefined && before === after) continue;
 
-      const key = `c:v:${boundary}:${interval}`;
-      const contributors = collapseContributors(input, key, 'vertical', boundary, before, after);
-      if (contributors.length === 0) continue;
+        const key = `c:v:${boundary}:${interval}`;
+        const contributors = collapseContributors(input, key, 'vertical', boundary, before, after);
+        if (contributors.length === 0) continue;
 
-      atoms.push({
-        key,
-        orientation: 'vertical',
-        start: { x: columnBoundaries[boundary], y: rowBoundaries[interval] },
-        end: { x: columnBoundaries[boundary], y: rowBoundaries[interval + 1] },
-        contributors,
-      });
+        atoms.push({
+          key,
+          orientation: 'vertical',
+          start: { x: columnBoundaries[boundary], y: rowBoundaries[interval] },
+          end: { x: columnBoundaries[boundary], y: rowBoundaries[interval + 1] },
+          contributors,
+        });
+      }
     }
   }
 
@@ -448,33 +473,28 @@ export const buildTableBorderGraph = (input: InputTableBorderGraph): TableBorder
     throw new RetikzTableError('table: Border Graph mode must be collapse or separate');
   }
 
-  const resolveCandidates = (candidates: Readonly<Partial<Record<TableBorderSide, TableBorderCandidateResolution>>>) =>
-    Object.fromEntries(
-      Object.entries(candidates).map(([side, candidate]) => [side, resolveBorderCandidate(candidate)]),
-    );
+  const parseBorderCandidates = (
+    candidates: Readonly<Partial<Record<TableBorderSide, TableBorderCandidateResolution>>>,
+  ) =>
+    Object.fromEntries(Object.entries(candidates).map(([side, candidate]) => [side, parseBorderCandidate(candidate)]));
+  const { outer, horizontal, vertical } = input.defaults;
   const resolvedInput: InputTableBorderGraph = {
     ...input,
     defaults: {
-      ...(input.defaults.outer === undefined ? {} : { outer: resolveCandidates(input.defaults.outer) }),
-      ...(input.defaults.horizontal === undefined
-        ? {}
-        : { horizontal: resolveBorderCandidate(input.defaults.horizontal) }),
-      ...(input.defaults.vertical === undefined ? {} : { vertical: resolveBorderCandidate(input.defaults.vertical) }),
+      ...(outer === undefined ? {} : { outer: parseBorderCandidates(outer) }),
+      ...(horizontal === undefined ? {} : { horizontal: parseBorderCandidate(horizontal) }),
+      ...(vertical === undefined ? {} : { vertical: parseBorderCandidate(vertical) }),
     },
-    cells: input.cells.map(cell => ({
-      ...cell,
-      ...(cell.borders === undefined ? {} : { borders: resolveCandidates(cell.borders) }),
-    })),
+    cells: input.cells.map(cell =>
+      cell.borders === undefined ? cell : { ...cell, borders: parseBorderCandidates(cell.borders) },
+    ),
   };
   const { cells, occupancy } = buildOccupancy(input.rows.length, input.columns.length, resolvedInput.cells);
-  if (input.rows.length === 0 || input.columns.length === 0 || input.cells.length === 0) {
+  if (input.rows.length === 0 || input.columns.length === 0 || input.cells.length === 0)
     return { atoms: [], edges: [] };
-  }
 
   const rawAtoms =
     input.mode === 'collapse' ? buildCollapseAtoms(resolvedInput, occupancy) : buildSeparateAtoms(resolvedInput, cells);
   const atoms = resolveCanonicalTableBorderAtoms(rawAtoms);
-  const edges = mergeTableBorderAtoms(atoms, input.mode);
-
-  return { atoms, edges };
+  return { atoms, edges: mergeTableBorderAtoms(atoms, input.mode) };
 };

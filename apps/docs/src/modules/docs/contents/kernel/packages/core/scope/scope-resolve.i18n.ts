@@ -27,7 +27,7 @@ export const scopeResolveI18n: Record<
     ],
     inhDesc: '引用相等快路径避免下游缓存失效',
     inhBody: [
-      'resolveScopeDefaults(scope.defaults, parent)',
+      'mergeScopeDefaults(scope.defaults, parent)',
       'resolveTheme(parent.theme, scope.theme)',
       '均未变化时直接返回 parent 原引用',
     ],
@@ -45,7 +45,7 @@ export const scopeResolveI18n: Record<
     ],
     inhDesc: 'Reference-equality fast path for downstream caches',
     inhBody: [
-      'resolveScopeDefaults(scope.defaults, parent)',
+      'mergeScopeDefaults(scope.defaults, parent)',
       'resolveTheme(parent.theme, scope.theme)',
       'Return original parent ref if both unchanged',
     ],

@@ -4,6 +4,20 @@ import { pickDefined } from '@retikz/foundation';
 import { SHAPE_PATH_KEYS } from './schema';
 import type { RequiredShapeAngles, ShapeAngles, ShapeBox, ShapePathProperties } from './schema';
 
+/** 计算图形轴对齐边界盒中心与有效尺寸的输入 */
+type ShapeBoxGeometryInput = Readonly<{
+  /** 显式指定的轴对齐边界盒，提供时优先于 `corner1` / `corner2` */
+  box?: ShapeBox;
+  /** 对角矩形的第一个角点坐标 */
+  corner1?: [number, number];
+  /** 对角矩形的第二个角点坐标 */
+  corner2?: [number, number];
+  /** 边界向内收缩的距离，使宽高各减少两倍该值 */
+  inset?: number;
+  /** 边界向外扩展的距离，使宽高各增加两倍该值 */
+  outset?: number;
+}>;
+
 /**
  * 将按轮廓顺序排列的顶点串联为闭合的 Core Path
  * @description 会从透传的路径属性中移除 `rotate`，因为顶点坐标已包含方向角，避免路径层再次施加旋转变换
@@ -57,13 +71,9 @@ export function shapeAngles(source: ShapeAngles): { startAngle: number; endAngle
  * @param input 边界盒或对角点坐标，以及可选的 `inset` 或 `outset` 调整量
  * @returns 调整后的中心坐标与有效宽度、高度
  */
-export const shapeBoxGeometry = (input: {
-  box?: ShapeBox;
-  corner1?: [number, number];
-  corner2?: [number, number];
-  inset?: number;
-  outset?: number;
-}): { center: [number, number]; width: number; height: number } => {
+export const shapeBoxGeometry = (
+  input: ShapeBoxGeometryInput,
+): { center: [number, number]; width: number; height: number } => {
   const { box, corner1 = [0, 0], corner2 = [0, 0], outset, inset } = input;
   const origin = box ? [box.x, box.y] : [Math.min(corner1[0], corner2[0]), Math.min(corner1[1], corner2[1])];
   const width = box?.width ?? Math.abs(corner2[0] - corner1[0]);

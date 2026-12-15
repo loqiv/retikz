@@ -81,10 +81,10 @@ export const isCanvasAnimationIdVisible = (canvas: HTMLCanvasElement, scene: Sce
 
   const offsetX = (rect.width - layout.width * scale) / 2;
   const offsetY = (rect.height - layout.height * scale) / 2;
-  const left = rect.left + offsetX + (geometry.bbox.x - layout.x) * scale;
-  const top = rect.top + offsetY + (geometry.bbox.y - layout.y) * scale;
-  const right = left + geometry.bbox.width * scale;
-  const bottom = top + geometry.bbox.height * scale;
+  const left = rect.left + offsetX + (geometry.bounds.x - layout.x) * scale;
+  const top = rect.top + offsetY + (geometry.bounds.y - layout.y) * scale;
+  const right = left + geometry.bounds.width * scale;
+  const bottom = top + geometry.bounds.height * scale;
   const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
   const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
 

@@ -46,13 +46,7 @@ export const createLayoutGuides =
     } else if (artifact.kind === 'flex') {
       const lines = layerColor('lines');
       if (lines !== undefined) {
-        for (const line of artifact.lines) {
-          const rect =
-            line.mainAxis === 'x'
-              ? { x: line.mainStart, y: line.crossStart, width: line.mainSize, height: line.crossSize }
-              : { y: line.mainStart, x: line.crossStart, height: line.mainSize, width: line.crossSize };
-          paths.push(guideFrame(rect, lines));
-        }
+        for (const line of artifact.lines) paths.push(guideFrame(line.bounds, lines));
       }
     } else if (artifact.kind === 'track') {
       const lines = layerColor('lines');

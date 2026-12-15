@@ -1,6 +1,6 @@
 import type { IRPaintValue, IRChild, IRNode, IRNodeLabel, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
-import { inferCategoryDomain, resolveFieldPath } from '@retikz/data';
+import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 
 import type {
@@ -9,7 +9,7 @@ import type {
   ChannelValueResolver,
   CoordinateFrame,
   DimensionRole,
-  FieldCollector,
+  PlotFieldCollector,
   IntervalContext,
   MarkChannels,
   InputMarkInstance,
@@ -26,8 +26,8 @@ import {
   positionField,
 } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import type { IRPlotPositionInput, IRPlotIntervalBound, IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
-import { IntervalBoundKind, IntervalMarkSchema, BuiltinPlotCoordinate, BuiltinPlotMark } from '../../../schemas';
+import type { IRPlotPositionBinding, IRPlotIntervalBound, IRPlotIntervalMark, IRPlotMark } from '../../../schemas';
+import { IntervalBoundKind, IntervalMarkSchema, BuiltinPlotCoordinate, PlotMark } from '../../../schemas';
 import type { CartesianCoordinateFrame } from '../../coordinate';
 import { isCartesianCoordinateFrame, isGenericCoordinateFrame, isPolarCoordinateFrame } from '../../coordinate';
 import {
@@ -43,7 +43,7 @@ import {
   decorateDatum,
   failLoudMessage,
   nodeChannelKinds,
-  resolveNodeMarkLabels,
+  buildNodeMarkLabels,
 } from '../_shared';
 import { cellGeometryNode, cellLayer } from '../private';
 import type { MarkDefinition } from '../types';
@@ -75,7 +75,7 @@ export const requireIntervalEndpoint = (
   mark: IRPlotIntervalMark,
   role: string,
   endpoint: 'from' | 'to',
-): IRPlotPositionInput => {
+): IRPlotPositionBinding => {
   const input = mark.encodings?.bounds?.[role as 'x' | 'y']?.[endpoint];
   if (input === undefined) throw new RetikzPlotError('Interval bound requires ' + endpoint + ' for role ' + role);
   return input;
@@ -91,7 +91,7 @@ const buildBandContext = (
   group: string | undefined,
   rows: Array<DataRecord>,
 ): IntervalRoleContext => {
-  const seriesValues = group ? inferCategoryDomain(rows.map(row => resolveFieldPath(row, group))) : [];
+  const seriesValues = group ? inferCategoryDomain(rows.map(row => readFieldPath(row, group))) : [];
   const seriesRank = new Map(seriesValues.map((series, index) => [series, index] as const));
   const subCount = seriesValues.length || 1;
   const subWidth = bandwidth / subCount;
@@ -123,7 +123,7 @@ export const buildProportionalIntervals = (
   const intervals = new Map<DataRecord, [number, number]>();
 
   for (const row of rows) {
-    const width = readProportionalWidth(field, resolveFieldPath(row, field));
+    const width = readProportionalWidth(field, readFieldPath(row, field));
     if (width === null) {
       intervals.set(row, [Number.NaN, Number.NaN]);
       continue;
@@ -155,7 +155,7 @@ export const proportionalIntervalDomainValues = (field: string, rows: Array<Data
   let cursor = 0;
 
   for (const row of rows) {
-    const width = readProportionalWidth(field, resolveFieldPath(row, field));
+    const width = readProportionalWidth(field, readFieldPath(row, field));
     if (width === null) continue;
 
     const next = cursor + width;
@@ -256,7 +256,7 @@ export const buildIntervalContext = (
 /** 取某行的 group 子带序号（值不在 rank 表 / 非标量 → 0，与 lowering 兜底一致） */
 const subBandIndexOf = (ctx: IntervalRoleContext, row: DataRecord | undefined): number => {
   if (ctx.group === undefined) return 0;
-  const series = resolveFieldPath(row!, ctx.group);
+  const series = readFieldPath(row!, ctx.group);
   return (typeof series === 'string' || typeof series === 'number' ? ctx.seriesRank.get(series) : undefined) ?? 0;
 };
 
@@ -462,7 +462,7 @@ export const markCell = (
   frame: CoordinateFrame,
   ctx?: IntervalContext,
 ): Cell | null => {
-  if (mark.type !== BuiltinPlotMark.Interval) return null;
+  if (mark.type !== PlotMark.Interval) return null;
   if (isCartesianCoordinateFrame(frame) || isPolarCoordinateFrame(frame))
     return ctx ? intervalCell(mark, row, frame, ctx) : null;
   if (isGenericCoordinateFrame(frame) && hasProjectCell(frame)) return genericIntervalCell(mark, row, frame, ctx);
@@ -472,13 +472,13 @@ export const markCell = (
 
 /** interval cell 类 mark 某行的 series 值（写进 datum meta；series 字段拆分） */
 const cellSeriesValue = (mark: IRPlotMark, row: DataRecord | undefined): unknown =>
-  mark.type === BuiltinPlotMark.Interval && mark.encodings?.series !== undefined
-    ? resolveFieldPath(row!, mark.encodings.series)
+  mark.type === PlotMark.Interval && mark.encodings?.series !== undefined
+    ? readFieldPath(row!, mark.encodings.series)
     : undefined;
 
-const resolvePolarCellPull = (mark: IRPlotIntervalMark, row: DataRecord | undefined): number => {
+const readPolarCellPull = (mark: IRPlotIntervalMark, row: DataRecord | undefined): number => {
   const binding = mark.encodings?.pull;
-  const value = binding === undefined ? (mark.properties?.pull ?? 0) : resolveFieldPath(row!, channelField(binding));
+  const value = binding === undefined ? (mark.properties?.pull ?? 0) : readFieldPath(row!, channelField(binding));
   if (!isFiniteNumber(value) || value < 0) {
     throw new RetikzPlotError(
       'plot: interval pull requires a finite non-negative numeric value for polar cell geometry',
@@ -537,7 +537,7 @@ export const intervalCellGeometry = (
     return frame.projectCell(paddedPolarCell(cell, mark), {
       connection: mark.properties?.connection,
       interpolation: mark.properties?.interpolation ?? frame.interpolation,
-      pull: pull ?? resolvePolarCellPull(mark, row),
+      pull: pull ?? readPolarCellPull(mark, row),
     });
   }
 
@@ -619,7 +619,7 @@ const lowerCells = (
     if (row !== undefined) applyNodeChannelDeliveries(cellNode, mark, row, channels, 'cell');
     moveSectorCornerRadiusToShapeParams(cellNode);
     const fixedLabels =
-      row === undefined ? resolveNodeMarkLabels(mark.properties?.label, undefined, undefined) : undefined;
+      row === undefined ? buildNodeMarkLabels(mark.properties?.label, undefined, undefined) : undefined;
     const node =
       row === undefined || transformedIndex === undefined
         ? attachMarkAnchor(
@@ -675,7 +675,7 @@ export const lowerIntervalLayer = (
   channels: MarkChannels,
   ctx: MarkLoweringContext | undefined,
 ): IRChild | null => {
-  if (mark.type !== BuiltinPlotMark.Interval) return null;
+  if (mark.type !== PlotMark.Interval) return null;
 
   // interval 需要坐标帧提供 cell 几何投影；内置和自定义帧都走同一 projectCell 契约
   if (!hasProjectCell(frame)) {
@@ -699,7 +699,7 @@ export const lowerIntervalLayer = (
 };
 
 /** 收集 interval mark 独有字段：series 分组与显式 extent bounds */
-const collectIntervalChannelFields = (mark: IRPlotIntervalMark, fields: FieldCollector): void => {
+const collectIntervalChannelFields = (mark: IRPlotIntervalMark, fields: PlotFieldCollector): void => {
   fields.addField(mark.encodings?.series);
   fields.addChannel(mark.encodings?.pull);
   for (const bound of Object.values(mark.encodings?.bounds ?? {}))
@@ -711,7 +711,7 @@ export const intervalMarkDefinition: MarkDefinition<IRPlotIntervalMark> = {
   schema: IntervalMarkSchema,
   labelHost: 'node',
   channelKinds: nodeChannelKinds,
-  collectFields: (mark, fields: FieldCollector) => {
+  collectFields: (mark, fields: PlotFieldCollector) => {
     collectCommonEncodingFields(mark, fields);
     collectNodeChannelFields(mark, fields);
     collectIntervalChannelFields(mark, fields);

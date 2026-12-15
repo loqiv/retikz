@@ -21,7 +21,6 @@ describe('转换共享助手', () => {
       { region: 'south', series: 'A' },
     ]);
     expect(groups.map(group => group.rows.map(row => row.value))).toEqual([[1, 3], [4], [2]]);
-    expect(groups.map(group => group.key)).toEqual(['["north","A"]', '["north","B"]', '["south","A"]']);
     expect(groupRowsByFields(rows, ['series', 'region']).map(group => group.rows.map(row => row.value))).toEqual([
       [1, 3],
       [2],
@@ -49,7 +48,7 @@ describe('转换共享助手', () => {
   it('省略字段时返回单个全局组', () => {
     const rows: Array<DataRecord> = [{ value: 1 }, { value: 2 }];
 
-    expect(groupRowsByFields(rows)).toEqual([{ key: '__all__', rows, values: {} }]);
+    expect(groupRowsByFields(rows)).toEqual([{ rows, values: {} }]);
   });
 
   it('仅提取有限的数字字段值', () => {

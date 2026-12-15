@@ -108,7 +108,7 @@ const CORE_COLOR_PRESETS: Readonly<Record<ThemeMode, CanonicalThemeColors>> = Ob
  * @param mode 明暗模式（`'light'` 或 `'dark'`）
  * @returns 冻结的默认主题颜色集合
  */
-export const resolveDefaultCoreThemeColors = (mode: ThemeMode): CanonicalThemeColors => CORE_COLOR_PRESETS[mode];
+export const getDefaultCoreThemeColors = (mode: ThemeMode): CanonicalThemeColors => CORE_COLOR_PRESETS[mode];
 
 /** 按当前明暗模式的默认颜色补全主题的稀疏颜色覆盖 */
 export const resolveCoreThemeColors = (mode: ThemeMode, overrides: ThemeColorOverrides): CanonicalThemeColors => {

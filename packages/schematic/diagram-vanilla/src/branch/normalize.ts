@@ -1,3 +1,4 @@
+import { DIAGRAM_NAMESPACE, DiagramType } from '@retikz/diagram';
 import type { IRBranch, IRBranchDiagram, IRBranchNode } from '@retikz/diagram/branch';
 
 /** 分支节点的 Vanilla 编写输入 */
@@ -15,7 +16,7 @@ export type InputBranchDiagram = Omit<IRBranchDiagram, 'namespace' | 'type'>;
  * @returns 带 `namespace: 'diagram'` 与 `type: 'branch'` 的分支图 IR
  */
 export const normalizeBranchDiagram = (input: InputBranchDiagram): IRBranchDiagram => ({
-  namespace: 'diagram',
-  type: 'branch',
+  namespace: DIAGRAM_NAMESPACE,
+  type: DiagramType.Branch,
   ...input,
 });

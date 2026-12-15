@@ -11,6 +11,9 @@ export const FontWeightKeyword = {
   Bold: 'bold',
 } as const;
 
+/** CSS font-weight 关键字取值 */
+export type FontWeightKeyword = ValueOf<typeof FontWeightKeyword>;
+
 /** CSS font-style 关键字 */
 export const FontStyle = {
   /** 常规字体样式 */
@@ -20,6 +23,9 @@ export const FontStyle = {
   /** 倾斜样式 */
   Oblique: 'oblique',
 } as const;
+
+/** CSS font-style 关键字取值 */
+export type FontStyle = ValueOf<typeof FontStyle>;
 
 /** Web 风格字号 preset */
 export const WebFontSizePreset = {
@@ -39,6 +45,9 @@ export const WebFontSizePreset = {
   Xl9: '9xl',
 } as const;
 
+/** 字号 preset 取值 */
+export type WebFontSizePreset = ValueOf<typeof WebFontSizePreset>;
+
 /** Web 风格字号 preset 到 root font size 的比例 */
 export const webFontSizeRatio = {
   [WebFontSizePreset.Xxs]: 0.625,
@@ -56,15 +65,6 @@ export const webFontSizeRatio = {
   [WebFontSizePreset.Xl8]: 6,
   [WebFontSizePreset.Xl9]: 8,
 } as const satisfies Record<ValueOf<typeof WebFontSizePreset>, number>;
-
-/** CSS font-weight 关键字取值 */
-export type FontWeightKeyword = ValueOf<typeof FontWeightKeyword>;
-
-/** CSS font-style 关键字取值 */
-export type FontStyle = ValueOf<typeof FontStyle>;
-
-/** 字号 preset 取值 */
-export type WebFontSizePreset = ValueOf<typeof WebFontSizePreset>;
 
 /** 校验正数 em 或 rem 字号 */
 const RelativeFontSizeSchema = string()

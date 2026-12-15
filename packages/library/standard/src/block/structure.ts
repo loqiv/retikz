@@ -67,7 +67,7 @@ export const composeText = (
   layoutDefaults: NonNullable<IRNode['layout']> = BLOCK_TEXT_LAYOUT,
 ): IRNode => {
   // 调用方显式切回自动折行且未指定溢出策略时，不再沿用默认的单行省略截断
-  const effectiveLayoutDefaults =
+  const activeLayoutDefaults =
     options.layout?.textWrap === 'wrap' && options.layout.textOverflow === undefined
       ? BLOCK_TEXT_LAYOUT
       : layoutDefaults;
@@ -78,7 +78,7 @@ export const composeText = (
       ...mergeDefinedProperties([defaults, options.style]),
       font: mergeDefinedProperties([defaults.font, options.style?.font]),
     },
-    layout: mergeDefinedProperties<NonNullable<IRNode['layout']>>([effectiveLayoutDefaults, options.layout]),
+    layout: mergeDefinedProperties<NonNullable<IRNode['layout']>>([activeLayoutDefaults, options.layout]),
   };
 };
 

@@ -15,7 +15,7 @@ import {
 } from '../../src/flow';
 import { executeFlowLayout } from '../../src/flow/pipeline';
 import { routeFlowRelations } from '../../src/flow/providers/layout/routing';
-import { resolveEffectiveFlowLayout } from '../../src/flow/resolve';
+import { resolveFlowLayout } from '../../src/flow/resolve';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const inputFor = (kind: '-|' | '|-'): InputFlowLayoutComputation => ({
@@ -406,19 +406,19 @@ describe('Flow 单弯头铣削', () => {
   });
 
   it('继承跨轴对齐模式的圆角并保留显式零', () => {
-    const parent = resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, {
+    const parent = resolveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, {
       kind: '-|',
       cornerRadius: 11,
     });
 
-    expect(resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, parent, { kind: '|-' }).routing).toEqual({
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, parent, { kind: '|-' }).routing).toEqual({
       kind: '|-',
       cornerRadius: 11,
     });
-    expect(
-      resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, parent, { kind: '|-', cornerRadius: 0 }).routing,
-    ).toEqual({ kind: '|-', cornerRadius: 0 });
-    expect(resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, { kind: '-|' }).routing).toEqual({
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, parent, { kind: '|-', cornerRadius: 0 }).routing).toEqual(
+      { kind: '|-', cornerRadius: 0 },
+    );
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, { kind: '-|' }).routing).toEqual({
       kind: '-|',
       cornerRadius: 8,
     });

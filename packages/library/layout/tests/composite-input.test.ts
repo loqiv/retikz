@@ -199,7 +199,7 @@ describe('Layout 准备子输入', () => {
 it('手写绑定按序号从实例主题取色，用正反斜纹分别画 padding 和 gap', () => {
   const grid = createGridLayout({
     padding: 4,
-    columnGap: 3,
+    gap: 3,
     columns: [
       { kind: 'fixed', value: 12 },
       { kind: 'fixed', value: 12 },

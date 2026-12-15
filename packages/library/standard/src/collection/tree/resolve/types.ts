@@ -1,4 +1,4 @@
-import type { IRNode, IRPath, CompositeCompileScopeProps } from '@retikz/core';
+import type { IRNode, IRPath, CompositeCompileScopeProperties } from '@retikz/core';
 import type { output } from 'zod';
 
 import type { TreeLayoutSchema } from '../schema';
@@ -30,7 +30,7 @@ export type CanonicalTree = {
   /** 用于测量 `null` 空占位槽尺寸的默认空节点 */
   emptyNode: IRNode;
   /** 透传给树外层容器的作用域属性 */
-  scope: CompositeCompileScopeProps;
+  scope: CompositeCompileScopeProperties;
   /** 树整体的外层装饰标签 */
   label: IRNode['label'];
   /** 补齐默认值后的生长方向、相邻层级间距与兄弟子树间距 */

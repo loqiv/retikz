@@ -7,15 +7,15 @@ import { updateWeaveScopeEnvelope } from '../../src/weave/element/scope/envelope
 import { compileTestSnapshot } from '../helpers/compilation';
 
 describe('Scope 子贡献事务', () => {
-  for (const captureProvenance of [false, true]) {
-    it(`极值扩张收缩删除、匿名旋转和失败恢复与全量等价，来源=${captureProvenance}`, () => {
+  for (const shouldCaptureProvenance of [false, true]) {
+    it(`极值扩张收缩删除、匿名旋转和失败恢复与全量等价，来源=${shouldCaptureProvenance}`, () => {
       let reject = false;
       const failure = new Error('host commit');
       const session = new SceneReconciler(
         {},
         {
           mode: ReconcilerMode.Incremental,
-          captureProvenance,
+          shouldCaptureProvenance,
           target: {
             prepare: () => ({
               commit: () => {
@@ -58,7 +58,7 @@ describe('Scope 子贡献事务', () => {
       const innerId = session.getScopeId([0, 0]);
       const outerId = session.getScopeId([0]);
       const verify = () =>
-        expect(session.read().compilation).toEqual(compileTestSnapshot(makeScene(), {}, { captureProvenance }));
+        expect(session.read().compilation).toEqual(compileTestSnapshot(makeScene(), {}, { shouldCaptureProvenance }));
       for (const width of [100, 20]) {
         node = { ...node, layout: { width } };
         inner = { ...inner, children: [...background, node] };

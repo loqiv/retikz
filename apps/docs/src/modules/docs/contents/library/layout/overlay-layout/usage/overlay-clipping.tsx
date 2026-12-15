@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './overlay-clipping.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineOverlayPreview(previewControlContract, values => (
-  <Layout>
+  <Layout viewBox={{ x: -16, y: -16, width: 380, height: 142 }}>
     <OverlayLayout
       guides={layoutGuides}
       size={{ x: { kind: 'fixed', value: 230 }, y: { kind: 'fixed', value: 110 } }}

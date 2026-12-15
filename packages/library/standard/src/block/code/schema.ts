@@ -6,7 +6,7 @@ import { BlockSchema } from '../schema';
 import { BlockSurfaceSchema } from '../surface';
 
 /** 校验代码块实体共用的块外框与基础元信息字段（名称、说明、头部图标与尾部装饰），不包含组件类型标识与直接子项 */
-export const CodeBlockPropsSchema = strictObject({
+export const CodeBlockFieldsSchema = strictObject({
   ...BlockSurfaceSchema.shape,
   name: string().min(1).describe('Code entity name.'),
   description: string().optional().describe('Optional entity description.'),
@@ -69,8 +69,8 @@ export const CodeMethodSchema = strictObject({
 }).describe('Callable member contract.');
 
 /** 代码块实体共用的外框与基础元信息输入类型，`position` 兼容未归一化前的输入形态 */
-export type IRCodeBlockProps = Omit<ZodInfer<typeof CodeBlockPropsSchema>, 'position'> &
-  Pick<ZodInput<typeof CodeBlockPropsSchema>, 'position'>;
+export type IRCodeBlockFields = Omit<ZodInfer<typeof CodeBlockFieldsSchema>, 'position'> &
+  Pick<ZodInput<typeof CodeBlockFieldsSchema>, 'position'>;
 
 /** 描述性参数声明 IR 类型 */
 export type IRCodeParameter = ZodInfer<typeof CodeParameterSchema>;
@@ -88,7 +88,7 @@ export type IRCodeLogic = ZodInfer<typeof CodeLogicSchema>;
 export type IRCodeMethod = ZodInfer<typeof CodeMethodSchema>;
 
 /** 自定义代码块实体的公共输入基类型，汇总块外框与通用元信息，并由具体实体补充固定的 `namespace` 与 `type` */
-export type IRCodeBlock = IRCodeBlockProps & {
+export type IRCodeBlock = IRCodeBlockFields & {
   /** 自定义代码块注册时使用的命名空间 */
   namespace: string;
   /** 命名空间内区分具体代码块的实体类型标识 */

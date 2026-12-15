@@ -1,5 +1,5 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { CompileOwnerKey, CompileProvenanceOwner, CompileProvenanceTracker, SceneIdentity } from '../../execute';
 import {
@@ -57,7 +57,7 @@ export class WeaveSceneOutput {
         const own = next.compile.value.emit.overall;
         if (row.own.type !== 'group') return;
         if (!this.tails.has(row.binding.identity) && !own.id && !own.clipRef && !own.transforms?.length) return;
-        if (!jsonStructuralEquals(row.own, own)) {
+        if (!isJsonStructurallyEqual(row.own, own)) {
           patches.push({ kind: 'update', ...row.binding, primitive: own });
           writes.push(() => rows.set(slot, { ...row, own }));
         }
@@ -86,7 +86,7 @@ export class WeaveSceneOutput {
       if (primitive.type === 'group' || row.own.type !== primitive.type) return;
 
       writes.push(() => this.captured.set(primitive, { author, slot, binding: row.binding }));
-      if (!jsonStructuralEquals(row.own, primitive)) {
+      if (!isJsonStructurallyEqual(row.own, primitive)) {
         patches.push({ kind: 'update', ...row.binding, primitive });
         writes.push(() => rows.set(slot, { ...row, own: primitive }));
       }
@@ -112,7 +112,7 @@ export class WeaveSceneOutput {
   /** 在编译已有的最终顺序遍历中接入候选收集；失败时直接丢弃候选 */
   begin(root: WeaveRoot, revision: number, changed: ReadonlySet<WeaveEntry>, previous?: Scene) {
     type Owner = { author: WeaveEntry | WeaveRoot; path: ReadonlyArray<string> };
-    const tokenOf = (value: object) => {
+    const getOrCreateToken = (value: object) => {
       let token = this.generated.get(value);
       if (token === undefined) this.generated.set(value, (token = ++this.nextIdentity));
       return String(token);
@@ -128,12 +128,12 @@ export class WeaveSceneOutput {
       if (!record.parent) return { author: root, path: [] };
       const parent = resolveOwner(record.parent, records);
       let result: Owner;
-      if (!record.generated && (parent.author.type === 'root' || parent.author.type === 'scope')) {
+      if (!record.isGenerated && (parent.author.type === 'root' || parent.author.type === 'scope')) {
         const author = readWeaveCandidate(parent.author).children[record.index];
         result = { author, path: [] };
       } else {
         const slot = generatedSceneSlot(key);
-        const segments = typeof slot === 'string' ? ['key', slot] : ['instance', tokenOf(slot)];
+        const segments = typeof slot === 'string' ? ['key', slot] : ['instance', getOrCreateToken(slot)];
         result = { author: parent.author, path: [...parent.path, record.kind, ...segments] };
       }
       owners.set(key, result);
@@ -158,7 +158,7 @@ export class WeaveSceneOutput {
       }
       const slot = JSON.stringify(
         repeatedRole
-          ? [...ownerPath, emission.role, tokenOf(emittedPrimitiveOrigin(primitive)), emission.ordinal]
+          ? [...ownerPath, emission.role, getOrCreateToken(emittedPrimitiveOrigin(primitive)), emission.ordinal]
           : [...ownerPath, emission.role],
       );
       const old = this.committed.get(author)?.get(slot);
@@ -183,12 +183,12 @@ export class WeaveSceneOutput {
       tracker: CompileProvenanceTracker,
       region?: { parent: SceneIdentity; before?: SceneIdentity },
     ) => {
-      const active = new Set<WeaveEntry>();
+      const activeEntrySet = new Set<WeaveEntry>();
       if (previous)
         for (const source of changed) {
           let entry: WeaveEntry | WeaveRoot | undefined = source;
-          while (entry && entry.type !== 'root' && !active.has(entry)) {
-            active.add(entry);
+          while (entry && entry.type !== 'root' && !activeEntrySet.has(entry)) {
+            activeEntrySet.add(entry);
             entry = (entry.pending ?? entry.current)?.parent;
           }
         }
@@ -208,7 +208,7 @@ export class WeaveSceneOutput {
           if (
             previous &&
             !relocated &&
-            !active.has(record.author) &&
+            !activeEntrySet.has(record.author) &&
             this.committed.get(record.author)?.has(record.slot)
           ) {
             tail = undefined;
@@ -296,7 +296,7 @@ export class WeaveSceneOutput {
             const old = this.committed.get(author)?.get(slot);
             place.push(row);
             const own = ownPrimitive(row.primitive);
-            if (old && !jsonStructuralEquals(old.own, own)) {
+            if (old && !isJsonStructurallyEqual(old.own, own)) {
               patches.push({ kind: 'update', ...row.binding, primitive: own });
             }
           }

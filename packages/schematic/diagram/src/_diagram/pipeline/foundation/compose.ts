@@ -1,14 +1,23 @@
-import type { IRChild, IRScope, LayoutChildResult, CompositeCompileContext, LayoutProposal } from '@retikz/core';
-import { LayoutChildProbeKind } from '@retikz/core';
+import type { CompositeCompileContext, CompositeOutputChild } from '@retikz/core';
 import type { IRFlexLayout, LayoutArtifactItemBase } from '@retikz/layout';
-import { compileFlexLayout, exactLayoutProposal, requiredLayoutProbe } from '@retikz/layout';
+import { exactLayoutProposal, LayoutOverflow, requireLayoutProbe } from '@retikz/layout';
 import type { BoundsRect, Position } from '@retikz/math';
+import { mergeBoundsRects } from '@retikz/math';
 import type { IRSurface } from '@retikz/standard/presentation';
-import { compileSurface, resolveSurface } from '@retikz/standard/presentation';
+import { compileSurfaceContent, resolveSurface } from '@retikz/standard/presentation';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { DiagramFoundationResolution } from '../../resolve';
+import type { CompiledFlexSubtree, PrecompiledFoundationDrawing } from './flex';
+import {
+  compileFoundationFlex,
+  DRAWING_PLACEHOLDER,
+  foundationCompositionFailure,
+  isFlexLayout,
+  isScope,
+} from './flex';
 import { lowerDiagramFoundation } from './lower';
+
+export type { PrecompiledFoundationDrawing } from './flex';
 
 /** Diagram 外框中单个具名区域的布局与可见几何范围 */
 type DiagramFoundationRegionGeometry = Readonly<{
@@ -18,14 +27,18 @@ type DiagramFoundationRegionGeometry = Readonly<{
   visualBounds: Readonly<BoundsRect>;
 }>;
 
-/** 单次 Diagram 外框装配探测产生的完整外框、各区域几何与绘图区偏移 */
-type DiagramFoundationComposition = Readonly<{
-  /** 完整外框的布局探测结果，供最终编译结果重放 */
-  frame: LayoutChildResult;
-  /** 将主绘图区局部坐标转换为外框坐标的平移量 */
-  drawingOffset: Readonly<Position>;
-  /** 实际参与排版的标题、说明、主绘图区与图例几何 */
-  regions: Readonly<{
+/** 单次 Diagram 外框装配产生的输出子节点、外框边界，以及开启产物收集时的各区域几何与绘图区偏移 */
+export type DiagramFoundationComposition = Readonly<{
+  /** 外框最终输出子节点列表；在 `contribution` 模式下为空 */
+  children: ReadonlyArray<CompositeOutputChild>;
+  /** 完整外框的布局分配边界 */
+  allocationBounds: Readonly<BoundsRect>;
+  /** 完整外框的可见几何边界；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
+  visualBounds?: Readonly<BoundsRect>;
+  /** 将主绘图区局部坐标转换为外框坐标的平移量；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
+  drawingOffset?: Readonly<Position>;
+  /** 实际参与排版的标题、说明、主绘图区与图例几何；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
+  regions?: Readonly<{
     /** 存在标题时的标题区域几何 */
     title?: DiagramFoundationRegionGeometry;
     /** 存在说明时的说明区域几何 */
@@ -44,88 +57,50 @@ type FoundationPlacementState = {
   drawingOffset?: Readonly<Position>;
 };
 
-type SurfaceContentPlacement = Readonly<{
-  proposal: LayoutProposal;
-  result: LayoutChildResult;
+type FrameVisualBoundsInput = Readonly<{
+  surface: IRSurface;
+  allocationBounds: BoundsRect;
+  contentVisualBounds: BoundsRect;
+  contentOffset: Readonly<Position>;
+  overflow: LayoutOverflow;
 }>;
 
-const isFlexLayout = (child: IRChild): child is IRFlexLayout =>
-  'namespace' in child && child.namespace === 'layout' && child.type === 'flexLayout';
+const translateRect = (rect: Readonly<BoundsRect>, offset: Readonly<Position>): BoundsRect => ({
+  x: rect.x + offset[0],
+  y: rect.y + offset[1],
+  width: rect.width,
+  height: rect.height,
+});
+
+const intersectRect = (left: Readonly<BoundsRect>, right: Readonly<BoundsRect>): BoundsRect | undefined => {
+  const x = Math.max(left.x, right.x);
+  const y = Math.max(left.y, right.y);
+  const maxX = Math.min(left.x + left.width, right.x + right.width);
+  const maxY = Math.min(left.y + left.height, right.y + right.height);
+  return maxX < x || maxY < y ? undefined : { x, y, width: maxX - x, height: maxY - y };
+};
 
 /** 将容器局部坐标系下的布局项几何平移至 Diagram 外框坐标系 */
 const translateFoundationRegion = (
   item: LayoutArtifactItemBase,
   containerOffset: Readonly<Position>,
 ): DiagramFoundationRegionGeometry => ({
-  allocationBounds: {
-    x: item.allocationBounds.x + containerOffset[0],
-    y: item.allocationBounds.y + containerOffset[1],
-    width: item.allocationBounds.width,
-    height: item.allocationBounds.height,
-  },
-  visualBounds: {
-    x: item.visualBounds.x + containerOffset[0],
-    y: item.visualBounds.y + containerOffset[1],
-    width: item.visualBounds.width,
-    height: item.visualBounds.height,
-  },
+  allocationBounds: translateRect(item.allocationBounds, containerOffset),
+  visualBounds: translateRect(item.visualBounds, containerOffset),
 });
 
-const foundationCompositionFailure = (reason: string): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FoundationCompositionFailed,
-    message: `Diagram Foundation could not expose its canonical Layout placement: ${reason}`,
-    details: { stage: 'assemble', path: [], reason },
-  });
-};
-
-/** 通过 `compileSurface` 捕获实际传递给内容子元素的布局提议与探测结果 */
-const captureSurfaceContentPlacement = (
-  surface: IRSurface,
-  context: CompositeCompileContext,
-): SurfaceContentPlacement => {
-  let placement: SurfaceContentPlacement | undefined;
-  const content = context.bindChild(surface.child, []);
-  const observe = (view: CompositeCompileContext): CompositeCompileContext => ({
-    ...view,
-    withScope: scope => observe(view.withScope(scope)),
-    withTheme: theme => observe(view.withTheme(theme)),
-    selectSourceChild: () => content,
-    layoutChild: (child, proposal) => {
-      const probe = view.layoutChild(child, proposal);
-      if (child === content && probe.kind === LayoutChildProbeKind.Resolved) {
-        placement = { proposal, result: probe.result };
-      }
-
-      return probe;
-    },
-  });
-  compileSurface(surface, observe(context));
-
-  return placement ?? foundationCompositionFailure('Surface content placement is missing.');
-};
-
-/** 递归解析 Flex 布局产物，收集标题、说明、绘图区与图例在外框坐标系中的几何范围 */
-const collectFoundationFlexRegions = (
+/** 从单次 Flex 编译产出的布局产物递归提取标题、说明、绘图区与图例的外框区域几何 */
+const collectFoundationRegionsFromTree = (
   flex: IRFlexLayout,
-  proposal: LayoutProposal,
-  context: CompositeCompileContext,
+  tree: CompiledFlexSubtree,
   containerOffset: Readonly<Position>,
   resolution: DiagramFoundationResolution,
   state: FoundationPlacementState,
 ): void => {
-  const isScope = (child: IRChild): child is IRScope => child.type === 'scope';
+  const items = tree.artifactItems;
+  if (items === undefined) return foundationCompositionFailure('FlexLayout returned no placement artifact.');
 
-  const children = flex.children?.map(item => context.bindChild(item.child, [])) ?? [];
-  const artifact = compileFlexLayout(flex, {
-    ...context,
-    evaluation: { kind: 'layout' },
-    proposal,
-    selectSourceChild: path => children[path[1] as number],
-  }).artifact;
-  if (artifact === undefined) return foundationCompositionFailure('FlexLayout returned no placement artifact.');
-
-  artifact.items.forEach(item => {
+  items.forEach(item => {
     const authoredItem = flex.children?.[item.sourceIndex];
     if (authoredItem === undefined) return foundationCompositionFailure('FlexLayout artifact has no authored child.');
 
@@ -146,19 +121,12 @@ const collectFoundationFlexRegions = (
       }
 
       const headingChild = isScope(authoredItem.child) ? authoredItem.child.children[0] : authoredItem.child;
-      if (!isFlexLayout(headingChild)) {
+      const nestedTree = tree.nestedBySourceIndex.get(item.sourceIndex);
+      if (!isFlexLayout(headingChild) || nestedTree === undefined) {
         return foundationCompositionFailure('Heading with title and description did not lower to FlexLayout.');
       }
 
-      collectFoundationFlexRegions(
-        headingChild,
-        exactLayoutProposal(item.slotBounds),
-        context,
-        childOffset,
-        resolution,
-        state,
-      );
-
+      collectFoundationRegionsFromTree(headingChild, nestedTree, childOffset, resolution, state);
       return;
     }
 
@@ -169,61 +137,149 @@ const collectFoundationFlexRegions = (
         return;
       }
 
-      if (!isFlexLayout(authoredItem.child)) {
+      const nestedTree = tree.nestedBySourceIndex.get(item.sourceIndex);
+      if (!isFlexLayout(authoredItem.child) || nestedTree === undefined) {
         return foundationCompositionFailure('Drawing and Legend did not lower to FlexLayout.');
       }
 
-      collectFoundationFlexRegions(
-        authoredItem.child,
-        exactLayoutProposal(item.slotBounds),
-        context,
-        childOffset,
-        resolution,
-        state,
-      );
+      collectFoundationRegionsFromTree(authoredItem.child, nestedTree, childOffset, resolution, state);
     }
   });
 };
 
+/** 计算带背景/边框外框的视觉包围盒（仅探测空壳 Surface，避免重编绘图区） */
+const resolveFrameVisualBounds = (context: CompositeCompileContext, input: FrameVisualBoundsInput): BoundsRect => {
+  const { surface, allocationBounds, contentVisualBounds, contentOffset, overflow } = input;
+  const translatedContent = translateRect(contentVisualBounds, contentOffset);
+  const clippedContent =
+    overflow === LayoutOverflow.Clip ? intersectRect(translatedContent, allocationBounds) : translatedContent;
+  let merged: BoundsRect | undefined = clippedContent;
+
+  if (surface.background !== undefined || surface.border !== undefined) {
+    const chromeSurface: IRSurface = { ...surface, child: DRAWING_PLACEHOLDER };
+    const chromeProbe = requireLayoutProbe(context, chromeSurface, exactLayoutProposal(allocationBounds));
+    if (chromeProbe.visualBounds.width > 0 || chromeProbe.visualBounds.height > 0) {
+      merged = mergeBoundsRects(merged, chromeProbe.visualBounds);
+    }
+  }
+
+  return merged ?? allocationBounds;
+};
+
 /**
- * 装配 Diagram 外框与主绘图区，在同一编译探测中返回可重放的外框结果及各具名区域几何
+ * 装配 Diagram 外框与已编译主绘图区，在单次编译中返回外框输出子节点、分配边界及按需采集的各具名区域几何
  * @param resolution 已解析的 Diagram 外框与展示区配置
- * @param drawingChild 具体图类型生成的主绘图区子元素
+ * @param drawing 已完成单次编译的主绘图区输入
  * @param context 当前复合组件编译上下文
- * @returns 外框探测结果、绘图区平移量及各区域几何
+ * @returns 外框输出子节点、边界、绘图区平移量及各区域几何
  * @throws {RetikzDiagramError} 外框或 Flex 布局未能返回有效放置产物时抛出 `DIAGRAM_FOUNDATION_COMPOSITION_FAILED`
  */
 export const composeDiagramFoundation = (
   resolution: DiagramFoundationResolution,
-  drawingChild: IRChild,
+  drawing: PrecompiledFoundationDrawing,
   context: CompositeCompileContext,
 ): DiagramFoundationComposition => {
-  const surface = lowerDiagramFoundation(resolution, drawingChild);
-  const { padding } = resolveSurface(surface);
-  const contentPlacement = captureSurfaceContentPlacement(surface, context);
-  const frameProbe = requiredLayoutProbe(context, surface, context.proposal);
+  const surface = lowerDiagramFoundation(resolution, DRAWING_PLACEHOLDER);
+  const resolvedSurface = resolveSurface(surface);
+  const isContribution = context.evaluation.kind === 'contribution';
+  const shouldCaptureArtifacts = !isContribution && context.shouldCaptureArtifacts;
+
+  if (shouldCaptureArtifacts && isFlexLayout(surface.child) && drawing.rawChild !== undefined) {
+    const frameProbe = requireLayoutProbe(
+      context,
+      lowerDiagramFoundation(resolution, drawing.rawChild),
+      context.proposal,
+    );
+    let contentAllocationBounds: BoundsRect = drawing.probe.allocationBounds;
+    let flexTree: CompiledFlexSubtree | undefined;
+    compileSurfaceContent(surface, context, (next, proposal) => {
+      const compiled = compileFoundationFlex(surface.child as IRFlexLayout, proposal, next, drawing, true);
+      flexTree = compiled;
+      contentAllocationBounds = compiled.allocationBounds;
+      return {
+        bounds: compiled.allocationBounds,
+        size: { width: compiled.allocationBounds.width, height: compiled.allocationBounds.height },
+        children: [],
+      };
+    });
+    const contentOffset: Position = [
+      frameProbe.allocationBounds.x + resolvedSurface.padding.left - contentAllocationBounds.x,
+      frameProbe.allocationBounds.y + resolvedSurface.padding.top - contentAllocationBounds.y,
+    ];
+    const state: FoundationPlacementState = { regions: {} };
+    if (flexTree === undefined) return foundationCompositionFailure('FlexLayout did not compile.');
+    collectFoundationRegionsFromTree(surface.child, flexTree, contentOffset, resolution, state);
+    if (state.regions.drawing === undefined || state.drawingOffset === undefined) {
+      return foundationCompositionFailure('Drawing placement is missing.');
+    }
+
+    return {
+      children: [context.replay(frameProbe)],
+      allocationBounds: frameProbe.allocationBounds,
+      visualBounds: frameProbe.visualBounds,
+      drawingOffset: state.drawingOffset,
+      regions: {
+        ...(state.regions.title === undefined ? {} : { title: state.regions.title }),
+        ...(state.regions.description === undefined ? {} : { description: state.regions.description }),
+        drawing: state.regions.drawing,
+        ...(state.regions.legend === undefined ? {} : { legend: state.regions.legend }),
+      },
+    };
+  }
+
+  let contentAllocationBounds: BoundsRect = drawing.probe.allocationBounds;
+  let contentVisualBounds: BoundsRect = drawing.probe.visualBounds;
+  let flexTree: CompiledFlexSubtree | undefined;
+
+  const surfaceResult = compileSurfaceContent(surface, context, (next, proposal) => {
+    if (isFlexLayout(surface.child)) {
+      const compiled = compileFoundationFlex(surface.child, proposal, next, drawing, shouldCaptureArtifacts);
+      flexTree = compiled;
+      contentAllocationBounds = compiled.allocationBounds;
+      contentVisualBounds = compiled.visualBounds;
+      return {
+        bounds: compiled.allocationBounds,
+        size: { width: compiled.allocationBounds.width, height: compiled.allocationBounds.height },
+        children: isContribution ? [] : compiled.children,
+      };
+    }
+
+    contentAllocationBounds = drawing.probe.allocationBounds;
+    contentVisualBounds = drawing.probe.visualBounds;
+    return {
+      bounds: drawing.probe.allocationBounds,
+      size: drawing.probe.slotSize,
+      children: isContribution
+        ? []
+        : [drawing.replayOutput === undefined ? next.replay(drawing.probe) : drawing.replayOutput(next)],
+    };
+  });
+
+  const allocationBounds = surfaceResult.allocationBounds ?? { x: 0, y: 0, width: 0, height: 0 };
+  if (isContribution) {
+    return { children: [], allocationBounds };
+  }
+
+  if (!shouldCaptureArtifacts) {
+    return {
+      children: surfaceResult.children,
+      allocationBounds,
+    };
+  }
+
   const contentOffset: Position = [
-    frameProbe.allocationBounds.x + padding.left - contentPlacement.result.allocationBounds.x,
-    frameProbe.allocationBounds.y + padding.top - contentPlacement.result.allocationBounds.y,
+    allocationBounds.x + resolvedSurface.padding.left - contentAllocationBounds.x,
+    allocationBounds.y + resolvedSurface.padding.top - contentAllocationBounds.y,
   ];
   const state: FoundationPlacementState = { regions: {} };
 
   if (isFlexLayout(surface.child)) {
-    collectFoundationFlexRegions(surface.child, contentPlacement.proposal, context, contentOffset, resolution, state);
+    if (flexTree === undefined) return foundationCompositionFailure('FlexLayout did not compile.');
+    collectFoundationRegionsFromTree(surface.child, flexTree, contentOffset, resolution, state);
   } else {
     state.regions.drawing = {
-      allocationBounds: {
-        x: contentPlacement.result.allocationBounds.x + contentOffset[0],
-        y: contentPlacement.result.allocationBounds.y + contentOffset[1],
-        width: contentPlacement.result.allocationBounds.width,
-        height: contentPlacement.result.allocationBounds.height,
-      },
-      visualBounds: {
-        x: contentPlacement.result.visualBounds.x + contentOffset[0],
-        y: contentPlacement.result.visualBounds.y + contentOffset[1],
-        width: contentPlacement.result.visualBounds.width,
-        height: contentPlacement.result.visualBounds.height,
-      },
+      allocationBounds: translateRect(drawing.probe.allocationBounds, contentOffset),
+      visualBounds: translateRect(drawing.probe.visualBounds, contentOffset),
     };
     state.drawingOffset = contentOffset;
   }
@@ -232,8 +288,18 @@ export const composeDiagramFoundation = (
     return foundationCompositionFailure('Drawing placement is missing.');
   }
 
+  const visualBounds = resolveFrameVisualBounds(context, {
+    surface,
+    allocationBounds,
+    contentVisualBounds,
+    contentOffset,
+    overflow: resolvedSurface.overflow,
+  });
+
   return {
-    frame: frameProbe,
+    children: surfaceResult.children,
+    allocationBounds,
+    visualBounds,
     drawingOffset: state.drawingOffset,
     regions: {
       ...(state.regions.title === undefined ? {} : { title: state.regions.title }),

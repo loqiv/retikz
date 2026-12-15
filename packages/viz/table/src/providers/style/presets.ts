@@ -7,7 +7,7 @@ const line = (stroke: string, width: number) => ({ kind: 'line' as const, stroke
 
 const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = {
   light: TableDefaultsSchema.parse({
-    defaultAppearance: {
+    defaultCellStyle: {
       body: {
         background: { fill: '#ffffff', fillOpacity: 1 },
         content: {
@@ -40,7 +40,7 @@ const presets: Readonly<Record<ThemeMode, IRTableDefaults>> = {
     defaultVisual: { sequential: ['#eff6ff', '#1d4ed8'] },
   }),
   dark: TableDefaultsSchema.parse({
-    defaultAppearance: {
+    defaultCellStyle: {
       body: {
         background: { fill: '#09090b', fillOpacity: 1 },
         content: {

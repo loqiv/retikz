@@ -171,7 +171,7 @@ const groupContent = (group: CanonicalGroup): IRChild => {
  * @param group 已解析的规范分组
  * @returns 分组外框内边距配置
  */
-export const groupPaddingOf = (group: CanonicalGroup) => group.source.padding ?? DEFAULT_GROUP_PADDING;
+export const groupPaddingOf = (group: Pick<CanonicalGroup, 'source'>) => group.source.padding ?? DEFAULT_GROUP_PADDING;
 
 /**
  * 将规范分组下沉为 Standard `Surface` 组合节点

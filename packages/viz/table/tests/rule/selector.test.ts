@@ -3,7 +3,7 @@ import { literal, strictObject } from 'zod';
 
 import type { IRTableCellSelector, SemanticTableCell } from '../../src';
 import { defineTableStructure } from '../../src';
-import { matchesTableCellSelector } from '../../src/pipeline/rule';
+import { doesTableCellMatchSelector } from '../../src/pipeline/rule';
 import { resolveTableStructure } from '../../src/pipeline/structure';
 
 const manualModel = () =>
@@ -24,7 +24,7 @@ describe('Table Cell 选择器匹配', () => {
     const span = manualModel().cells[0];
 
     expect(
-      matchesTableCellSelector(span, {
+      doesTableCellMatchSelector(span, {
         cellIds: ['missing', 'span'],
         rowIndices: [0, 2],
         columnIndices: [0],
@@ -34,16 +34,16 @@ describe('Table Cell 选择器匹配', () => {
         payloadKinds: ['value'],
       }),
     ).toBe(true);
-    expect(matchesTableCellSelector(span, { cellIds: ['span'], rowIndices: [1] })).toBe(false);
+    expect(doesTableCellMatchSelector(span, { cellIds: ['span'], rowIndices: [1] })).toBe(false);
   });
 
   it('仅通过其原始行和列来匹配跨越 Cell', () => {
     const span = manualModel().cells[0];
 
-    expect(matchesTableCellSelector(span, { columnIds: ['column.0'] })).toBe(false);
-    expect(matchesTableCellSelector(span, { columnIndices: [0] })).toBe(true);
-    expect(matchesTableCellSelector(span, { columnIds: ['column.1'] })).toBe(false);
-    expect(matchesTableCellSelector(span, { columnIndices: [1] })).toBe(false);
+    expect(doesTableCellMatchSelector(span, { columnIds: ['column.0'] })).toBe(false);
+    expect(doesTableCellMatchSelector(span, { columnIndices: [0] })).toBe(true);
+    expect(doesTableCellMatchSelector(span, { columnIds: ['column.1'] })).toBe(false);
+    expect(doesTableCellMatchSelector(span, { columnIndices: [1] })).toBe(false);
   });
 
   it('仅匹配规范字段源的字段', () => {
@@ -54,9 +54,9 @@ describe('Table Cell 选择器匹配', () => {
     const header = detail.cells[0];
     const body = detail.cells[1];
 
-    expect(matchesTableCellSelector(header, { fields: ['score'] })).toBe(false);
-    expect(matchesTableCellSelector(body, { fields: ['score'] })).toBe(true);
-    expect(matchesTableCellSelector(body, { fields: ['missing'] })).toBe(false);
+    expect(doesTableCellMatchSelector(header, { fields: ['score'] })).toBe(false);
+    expect(doesTableCellMatchSelector(body, { fields: ['score'] })).toBe(true);
+    expect(doesTableCellMatchSelector(body, { fields: ['missing'] })).toBe(false);
   });
 
   it('将内容单元保留在值谓词否定域之外', () => {
@@ -64,10 +64,10 @@ describe('Table Cell 选择器匹配', () => {
     const direct = cells.find(cell => cell.id === 'direct') as SemanticTableCell;
     const falseValue = cells.find(cell => cell.id === 'false-value') as SemanticTableCell;
 
-    expect(matchesTableCellSelector(direct, { payloadKinds: ['content'] })).toBe(true);
-    expect(matchesTableCellSelector(falseValue, { payloadKinds: ['value'] })).toBe(true);
-    expect(matchesTableCellSelector(direct, { value: { kind: 'equal', value: 0 }, negate: true })).toBe(false);
-    expect(matchesTableCellSelector(falseValue, { value: { kind: 'null', isNull: false } })).toBe(true);
+    expect(doesTableCellMatchSelector(direct, { payloadKinds: ['content'] })).toBe(true);
+    expect(doesTableCellMatchSelector(falseValue, { payloadKinds: ['value'] })).toBe(true);
+    expect(doesTableCellMatchSelector(direct, { value: { kind: 'equal', value: 0 }, negate: true })).toBe(false);
+    expect(doesTableCellMatchSelector(falseValue, { value: { kind: 'null', isNull: false } })).toBe(true);
   });
 
   it('在所有非值条件之后应用普通否定', () => {
@@ -75,17 +75,17 @@ describe('Table Cell 选择器匹配', () => {
     const span = cells.find(cell => cell.id === 'span') as SemanticTableCell;
     const direct = cells.find(cell => cell.id === 'direct') as SemanticTableCell;
 
-    expect(matchesTableCellSelector(span, { cellIds: ['span'], negate: true })).toBe(false);
-    expect(matchesTableCellSelector(direct, { cellIds: ['span'], negate: true })).toBe(true);
+    expect(doesTableCellMatchSelector(span, { cellIds: ['span'], negate: true })).toBe(false);
+    expect(doesTableCellMatchSelector(direct, { cellIds: ['span'], negate: true })).toBe(true);
   });
 
   it('区分任何成员资格的角色和所有包含的角色', () => {
     const span = manualModel().cells.find(cell => cell.id === 'span') as SemanticTableCell;
 
-    expect(matchesTableCellSelector(span, { roles: { any: ['data', 'columnHeader'] } })).toBe(true);
-    expect(matchesTableCellSelector(span, { roles: { any: ['data'] } })).toBe(false);
-    expect(matchesTableCellSelector(span, { roles: { all: ['columnHeader'] } })).toBe(true);
-    expect(matchesTableCellSelector(span, { roles: { all: ['columnHeader', 'data'] } })).toBe(false);
+    expect(doesTableCellMatchSelector(span, { roles: { any: ['data', 'columnHeader'] } })).toBe(true);
+    expect(doesTableCellMatchSelector(span, { roles: { any: ['data'] } })).toBe(false);
+    expect(doesTableCellMatchSelector(span, { roles: { all: ['columnHeader'] } })).toBe(true);
+    expect(doesTableCellMatchSelector(span, { roles: { all: ['columnHeader', 'data'] } })).toBe(false);
   });
 
   it('保持选择器语义独立于结构提供者', () => {
@@ -115,33 +115,33 @@ describe('Table Cell 选择器匹配', () => {
       { value: { kind: 'equal', value: 1 } },
     ];
 
-    expect(selectors.map(selector => matchesTableCellSelector(manual, selector))).toEqual(
-      selectors.map(selector => matchesTableCellSelector(generated, selector)),
+    expect(selectors.map(selector => doesTableCellMatchSelector(manual, selector))).toEqual(
+      selectors.map(selector => doesTableCellMatchSelector(generated, selector)),
     );
-    expect(matchesTableCellSelector(manual, { cellIds: ['cell.r0.c0'] })).toBe(false);
-    expect(matchesTableCellSelector(generated, { cellIds: ['cell.r0.c0'] })).toBe(true);
+    expect(doesTableCellMatchSelector(manual, { cellIds: ['cell.r0.c0'] })).toBe(false);
+    expect(doesTableCellMatchSelector(generated, { cellIds: ['cell.r0.c0'] })).toBe(true);
   });
 });
 
 describe('Table 原始值谓词匹配', () => {
   it('使用严格的 JSON 标量相等性和成员资格，无需强制', () => {
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 1 }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 1 }]] }).cells[0], {
         value: { kind: 'equal', value: 1 },
       }),
     ).toBe(true);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: '1' }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: '1' }]] }).cells[0], {
         value: { kind: 'equal', value: 1 },
       }),
     ).toBe(false);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: false }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: false }]] }).cells[0], {
         value: { kind: 'oneOf', values: [0, false, null] },
       }),
     ).toBe(true);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: '' }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: '' }]] }).cells[0], {
         value: { kind: 'oneOf', values: [false, 0] },
       }),
     ).toBe(false);
@@ -149,22 +149,22 @@ describe('Table 原始值谓词匹配', () => {
 
   it('仅比较具有确定性关系语义的相同类型字符串或数字', () => {
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 10 }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 10 }]] }).cells[0], {
         value: { kind: 'compare', operator: 'gt', value: 2 },
       }),
     ).toBe(true);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: '10' }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: '10' }]] }).cells[0], {
         value: { kind: 'compare', operator: 'gt', value: 2 },
       }),
     ).toBe(false);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 'ä' }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 'ä' }]] }).cells[0], {
         value: { kind: 'compare', operator: 'gt', value: 'z' },
       }),
     ).toBe(true);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: true }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: true }]] }).cells[0], {
         value: { kind: 'compare', operator: 'gt', value: 0 },
       }),
     ).toBe(false);
@@ -172,27 +172,27 @@ describe('Table 原始值谓词匹配', () => {
 
   it('尊重相等的端点和每个包含边界之间的端点', () => {
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 2 }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 2 }]] }).cells[0], {
         value: { kind: 'between', min: 2, max: 2 },
       }),
     ).toBe(true);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 2 }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 2 }]] }).cells[0], {
         value: { kind: 'between', min: 2, max: 3, includeMin: false },
       }),
     ).toBe(false);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 3 }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 3 }]] }).cells[0], {
         value: { kind: 'between', min: 2, max: 3, includeMax: false },
       }),
     ).toBe(false);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 'b' }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 'b' }]] }).cells[0], {
         value: { kind: 'between', min: 'a', max: 'c' },
       }),
     ).toBe(true);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 2 }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 2 }]] }).cells[0], {
         value: { kind: 'between', min: '1', max: '3' },
       }),
     ).toBe(false);
@@ -200,27 +200,27 @@ describe('Table 原始值谓词匹配', () => {
 
   it('区分 null 和每个虚假的非 null 标量', () => {
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: null }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: null }]] }).cells[0], {
         value: { kind: 'null' },
       }),
     ).toBe(true);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: null }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: null }]] }).cells[0], {
         value: { kind: 'null', isNull: false },
       }),
     ).toBe(false);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: false }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: false }]] }).cells[0], {
         value: { kind: 'null', isNull: false },
       }),
     ).toBe(true);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 0 }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: 0 }]] }).cells[0], {
         value: { kind: 'null', isNull: false },
       }),
     ).toBe(true);
     expect(
-      matchesTableCellSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: '' }]] }).cells[0], {
+      doesTableCellMatchSelector(resolveTableStructure({ kind: 'manual', rows: [[{ value: '' }]] }).cells[0], {
         value: { kind: 'null', isNull: false },
       }),
     ).toBe(true);

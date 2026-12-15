@@ -120,10 +120,10 @@ export type TrackFlowPlan = Readonly<{
   minimumCrossSize: number;
   naturalCrossSize: number;
 }>;
-export const resolveTrackFlowIntrinsicMainProfile: (
+export const calculateTrackFlowIntrinsicMainProfile: (
   options: TrackFlowOptions & Readonly<{ items: ReadonlyArray<TrackFlowItem> }>,
 ) => Readonly<{ minimum: number; natural: number }>;
-export const resolveTrackFlowPlan: (
+export const solveTrackFlowPlan: (
   options: TrackFlowOptions & Readonly<{ items: ReadonlyArray<TrackFlowItem> }>,
 ) => TrackFlowPlan;
 export const translateTrackFlowPlan: (plan: TrackFlowPlan, delta: Readonly<{ x: number; y: number }>) => TrackFlowPlan;
@@ -140,7 +140,7 @@ export type InputTrackLayoutSlot =
   InputChild | null | Readonly<{ child: InputChild | null; justify?: LayoutAlignment }>;
 export type InputTrackLayoutItem = Omit<IRTrackLayoutItem, 'slots'> & { slots: ReadonlyArray<InputTrackLayoutSlot> };
 export type TrackLayoutOptions = Omit<InputTrackLayoutConfig, 'children'> & {
-  guides?: LayoutGuideInput;
+  guides?: InputLayoutGuides;
   children?: ReadonlyArray<InputTrackLayoutItem>;
 };
 export const trackLayoutInputEmbedAdapter: InputEmbedAdapter<TrackLayoutOptions>;

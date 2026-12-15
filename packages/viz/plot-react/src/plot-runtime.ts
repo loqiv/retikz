@@ -1,7 +1,12 @@
 import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
-import type { PlotCompileEnvironment } from '@retikz/plot';
-import type { IRPlot, PreparedPlotData, PlotsLoweringOptions, PlotLineageRun } from '@retikz/plot';
+import type {
+  IRPlot,
+  PlotCompileEnvironment,
+  PlotLineageRun,
+  PlotsLoweringOptions,
+  PreparedPlotData,
+} from '@retikz/plot';
 import { lowerPlotWithLineage } from '@retikz/plot';
 import type { LabelResolverByField } from '@retikz/plot-vanilla';
 
@@ -33,19 +38,19 @@ export type PlotAuthoringResolveOptions = Readonly<{
 }>;
 
 /** 组合 DSL 内部固定的数据集名（用户不可见） */
-const DSL_DATA_REF = '__plot';
+const DSL_DATA_REFERENCE = '__plot';
 
-const embeddedDataRefs = new WeakMap<Array<DataRecord>, string>();
+const embeddedDataReferenceMap = new WeakMap<Array<DataRecord>, string>();
 
 let embeddedDataRefSeed = 0;
 
 const getOrCreateEmbeddedDataReference = (rows: Array<DataRecord>): string => {
-  const existing = embeddedDataRefs.get(rows);
+  const existing = embeddedDataReferenceMap.get(rows);
   if (existing !== undefined) return existing;
 
-  const next = `${DSL_DATA_REF}_${embeddedDataRefSeed}`;
+  const next = `${DSL_DATA_REFERENCE}_${embeddedDataRefSeed}`;
   embeddedDataRefSeed += 1;
-  embeddedDataRefs.set(rows, next);
+  embeddedDataReferenceMap.set(rows, next);
 
   return next;
 };
@@ -72,9 +77,11 @@ const lowerPlotOptionsOf = (
 
   // 显式 resolver 覆盖从 mark children 收集的同名 resolver
   const mergedResolveLabel =
-    collectedResolveLabel !== undefined || resolveLabel !== undefined
-      ? { ...collectedResolveLabel, ...resolveLabel }
-      : undefined;
+    collectedResolveLabel === undefined
+      ? resolveLabel
+      : resolveLabel === undefined
+        ? collectedResolveLabel
+        : { ...collectedResolveLabel, ...resolveLabel };
 
   return {
     layout,
@@ -134,15 +141,15 @@ export const resolvePlotAuthoring = (
   props: PlotProps,
   options: PlotAuthoringResolveOptions = {},
 ): PlotAuthoringResolution => {
-  const dataRef = !props.spec
-    ? (props.dataRef ??
+  const dataReference = !props.spec
+    ? (props.dataReference ??
       options.defaultDataReference ??
       (options.embedded && props.id !== undefined
         ? props.id
         : options.embedded
           ? getOrCreateEmbeddedDataReference(props.rows)
-          : DSL_DATA_REF))
-    : DSL_DATA_REF;
+          : DSL_DATA_REFERENCE))
+    : DSL_DATA_REFERENCE;
   let spec: IRPlot;
   let datasets: ExternalDatasets;
   let effectiveDatasetFieldMaps = props.datasetFieldMaps;
@@ -155,7 +162,7 @@ export const resolvePlotAuthoring = (
   } else {
     // DSL 入口：model 经 buildPlotAuthoring 注入 data.model 并改走按字段类型派生（省略自动位置比例尺绑定，
     // 否则 temporal/nominal 字段无法派生 time/band），同时将扁平 fieldMap 映射到当前数据集名
-    const authoring = buildPlotAuthoring(props.children, dataRef, {
+    const authoring = buildPlotAuthoring(props.children, dataReference, {
       id: props.id,
       width: props.width,
       height: props.height,
@@ -170,8 +177,8 @@ export const resolvePlotAuthoring = (
     });
     spec = authoring.spec;
     collectedResolveLabel = authoring.runtime.resolveLabel;
-    datasets = { [dataRef]: props.rows };
-    if (props.fieldMap) effectiveDatasetFieldMaps = { [dataRef]: props.fieldMap };
+    datasets = { [dataReference]: props.rows };
+    if (props.fieldMap) effectiveDatasetFieldMaps = { [dataReference]: props.fieldMap };
   }
 
   return {

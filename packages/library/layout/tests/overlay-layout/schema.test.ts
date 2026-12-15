@@ -18,7 +18,7 @@ const child: IRChild = { type: 'node', position: [0, 0], text: 'Overlay' };
 
 /** 外部 payload 的唯一 schema 入口 */
 const parseOverlayLayout = (input: Record<string, unknown>) =>
-  OverlayLayoutSchema.parse({ namespace: 'layout', type: 'overlayLayout', ...input });
+  OverlayLayoutSchema.parse({ namespace: 'layout', type: 'overlay', ...input });
 
 describe('OverlayLayout schema 和工厂', () => {
   it('根据作者输入默认值创建规范的 JSON IR', () => {
@@ -26,7 +26,7 @@ describe('OverlayLayout schema 和工厂', () => {
     const input = { children: [item] } satisfies InputOverlayLayoutConfig;
     const source = createOverlayLayout(input);
 
-    expect(source).toEqual({ namespace: 'layout', type: 'overlayLayout', ...input });
+    expect(source).toEqual({ namespace: 'layout', type: 'overlay', ...input });
     expect(parseOverlayLayout(input)).toMatchObject({ justifyItems: 'center', alignItems: 'center' });
     expect(resolveOverlayLayout(parseOverlayLayout(input))).toEqual(resolveOverlayLayout(source));
 
@@ -34,7 +34,7 @@ describe('OverlayLayout schema 和工厂', () => {
 
     expect(parsed).toEqual({
       namespace: 'layout',
-      type: 'overlayLayout',
+      type: 'overlay',
       size: { x: { kind: 'content' }, y: { kind: 'content' } },
       padding: { top: 0, right: 0, bottom: 0, left: 0 },
       overflow: 'visible',
@@ -56,7 +56,7 @@ describe('OverlayLayout schema 和工厂', () => {
     expect(ChildSchema.safeParse(parsed.children[0]?.child).success).toBe(true);
   });
 
-  it('使放置和项目输入与解析的 schema 输出保持一致', () => {
+  it('使放置和项目输入与解析的 schema 输出保持一致，并支持三类 self 支点 JSON 往返', () => {
     const placement = {
       kind: OverlayPlacementKind.Positioned,
       at: { x: 10, y: -5 },
@@ -70,9 +70,32 @@ describe('OverlayLayout schema 和工厂', () => {
     ).toEqual({
       kind: 'positioned',
       at: { x: 10, y: -5 },
-      anchor: { x: 0.5, y: 0.5 },
+      self: 'center',
       width: 20,
     });
+
+    for (const self of [
+      'top-right',
+      { kind: 'fraction', x: 0.25, y: 0.75 },
+      { kind: 'position', x: -4, y: 12 },
+    ] as const) {
+      const source = createOverlayLayout({
+        children: [
+          {
+            kind: LayoutItemKind.Overlay,
+            key: 'badge',
+            child,
+            placement: { kind: OverlayPlacementKind.Positioned, at: { x: 10, y: 20 }, self },
+          },
+        ],
+      });
+      const roundTripped = OverlayLayoutSchema.parse(JSON.parse(JSON.stringify(source)));
+      expect(roundTripped.children[0]?.placement).toEqual({
+        kind: 'positioned',
+        at: { x: 10, y: 20 },
+        self,
+      });
+    }
   });
 
   it('将省略的项目键保留在 Source IR 之外', () => {
@@ -84,9 +107,7 @@ describe('OverlayLayout schema 和工厂', () => {
   it('拒绝布局、项目、放置和嵌套点路径中的未知字段', () => {
     const base = { children: [{ kind: 'overlay', key: 'badge', child }] } satisfies InputOverlayLayoutConfig;
 
-    expect(() =>
-      OverlayLayoutSchema.parse({ namespace: 'layout', type: 'overlayLayout', ...base, extra: true }),
-    ).toThrow();
+    expect(() => OverlayLayoutSchema.parse({ namespace: 'layout', type: 'overlay', ...base, extra: true })).toThrow();
     expect(() => parseOverlayLayout({ children: [{ ...base.children[0], extra: true }] })).toThrow();
     expect(() =>
       parseOverlayLayout({
@@ -99,18 +120,36 @@ describe('OverlayLayout schema 和工厂', () => {
       }),
     ).toThrow();
 
-    for (const field of ['at', 'anchor'] as const) {
+    expect(() =>
+      parseOverlayLayout({
+        children: [
+          {
+            ...base.children[0],
+            placement: { kind: 'positioned', at: { x: 0, y: 0 }, anchor: { x: 0.5, y: 0.5 } },
+          },
+        ],
+      }),
+    ).toThrow();
+    expect(() =>
+      parseOverlayLayout({
+        children: [
+          {
+            ...base.children[0],
+            placement: { kind: 'positioned', at: { x: 0, y: 0, extra: true } },
+          },
+        ],
+      }),
+    ).toThrow();
+    for (const invalidSelf of [
+      { kind: 'fraction', x: 0.5, y: 0.5, extra: true },
+      { kind: 'position', x: 0, y: 0, extra: true },
+    ]) {
       expect(() =>
         parseOverlayLayout({
           children: [
             {
               ...base.children[0],
-              placement: {
-                kind: 'positioned',
-                at: { x: 0, y: 0 },
-                anchor: { x: 0.5, y: 0.5 },
-                [field]: { x: 0, y: 0, extra: true },
-              },
+              placement: { kind: 'positioned', at: { x: 0, y: 0 }, self: invalidSelf },
             },
           ],
         }),
@@ -130,8 +169,12 @@ describe('OverlayLayout schema 和工厂', () => {
     });
 
     for (const placement of [
-      positioned({ anchor: { x: -0.1, y: 0.5 } }),
-      positioned({ anchor: { x: 0.5, y: 1.1 } }),
+      positioned({ self: 'invalid-anchor' }),
+      positioned({ self: { kind: 'fraction', x: -0.1, y: 0.5 } }),
+      positioned({ self: { kind: 'fraction', x: 0.5, y: 1.1 } }),
+      positioned({ self: { kind: 'fraction', x: 0.5 } }),
+      positioned({ self: { kind: 'position', x: Number.NaN, y: 0 } }),
+      positioned({ self: { x: 0.5, y: 0.5 } }),
       positioned({ width: -1 }),
       positioned({ height: Number.POSITIVE_INFINITY }),
       positioned({ at: { x: Number.NaN, y: 0 } }),

@@ -108,10 +108,18 @@ export type CompositeElementDispatcher = {
 export type TreeOutputState = {
   /** 本次执行的图元排序旁路表 */
   zIndexMap: PrimitiveZIndexMap;
+  /** 本次执行是否写入过任意 zIndex；未写入时可跳过排序与复制 */
+  hasZIndex: boolean;
   /** 本次执行尚未回填的占位数量 */
   pendingPathCount: number;
   /** 仅增量作者实例及其试算子树携带 */
   compositeDispatcher?: CompositeElementDispatcher;
+};
+
+/** 写入图元排序层级并标记当前输出需要按 zIndex 排序 */
+export const recordPrimitiveZIndex = (output: TreeOutputState, primitive: ScenePrimitive, zIndex: number): void => {
+  output.hasZIndex = true;
+  output.zIndexMap.set(primitive, zIndex);
 };
 
 /** 单个子树执行器的运行环境与输出状态配对 */
@@ -123,7 +131,7 @@ export type TreeExecutionHost = {
 };
 
 /** 单个子元素在当前层的索引、出现位置与来源归属 */
-export type ChildCompileSite = {
+export type ChildCompileContext = {
   /** 当前层中的声明或输出下标 */
   index: number;
   /** 编译期出现位置 */
@@ -133,7 +141,7 @@ export type ChildCompileSite = {
 };
 
 /** 已准备出现位置、展开深度与生成标记的子元素编译位点 */
-export type PreparedChildSite = ChildCompileSite & {
+export type PreparedChildContext = ChildCompileContext & {
   /** 当前组件展开深度 */
   compositeDepth: number;
   /** 是否来自组件输出生成 */

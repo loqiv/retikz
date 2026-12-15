@@ -39,13 +39,22 @@ const isAxisGuide = (guide: IRPlotGuide): guide is IRPlotAxisGuide => guide.type
 
 /** 移除 mark 上的 authoring-only binding 字段 */
 const stripMarkBindings = (mark: InputPlotMark): IRPlotMark => {
-  const { xAxisId: _xAxisId, yAxisId: _yAxisId, facetId: _facetId, trackId: _trackId, ...rest } = mark;
-  void _xAxisId;
-  void _yAxisId;
-  void _facetId;
-  void _trackId;
+  const hasBindingKey = 'xAxisId' in mark || 'yAxisId' in mark || 'facetId' in mark || 'trackId' in mark;
+  let stripped: InputPlotMark;
+  if (!hasBindingKey) {
+    stripped = mark;
+  } else {
+    const { xAxisId: _xAxisId, yAxisId: _yAxisId, facetId: _facetId, trackId: _trackId, ...rest } = mark;
+    void _xAxisId;
+    void _yAxisId;
+    void _facetId;
+    void _trackId;
+    stripped = rest;
+  }
 
-  return rest.type === 'path' ? { ...normalizePlotPathMark(rest), type: 'path' } : rest;
+  if (stripped.type !== 'path') return stripped;
+  const normalized = normalizePlotPathMark(stripped);
+  return (normalized as unknown) === stripped ? (stripped as IRPlotMark) : { ...normalized, type: 'path' };
 };
 
 /** 移除 guide 上的 authoring-only binding 字段 */
@@ -180,7 +189,7 @@ const insertAxisBindingScales = (
 };
 
 /** 确保 cartesian2D 坐标系声明了它引用的 x/y scale */
-const ensureCartesianScales = (
+const appendMissingCartesianScales = (
   scales: ReadonlyArray<IRPlotScaleOperation>,
   coordinate: IRPlotCoordinateOperation,
 ): Array<IRPlotScaleOperation> => {
@@ -195,40 +204,61 @@ const ensureCartesianScales = (
   return out;
 };
 
+/** 判断默认坐标系是否携带可下沉填充的显式 scale 绑定 */
+const hasCoordinateScaleBindings = (coordinate: IRPlotCoordinateOperation): boolean => {
+  switch (coordinate.type) {
+    case BuiltinPlotCoordinate.Cartesian2D:
+      return coordinate.x !== undefined || coordinate.y !== undefined;
+    case BuiltinPlotCoordinate.Cartesian1D:
+      return coordinate.x !== undefined;
+    case BuiltinPlotCoordinate.Polar2D:
+      return coordinate.angle !== undefined || coordinate.radius !== undefined;
+    case BuiltinPlotCoordinate.Polar1D:
+      return coordinate.angle !== undefined;
+    default:
+      return false;
+  }
+};
+
 /** 用 Plot 默认坐标系补齐同类型 coordinate 的 scale 绑定，不改变显式绑定 */
 const fillCoordinateScaleBindings = (
   input: IRPlotCoordinateOperation,
   defaults: IRPlotCoordinateOperation,
 ): IRPlotCoordinateOperation => {
-  if (input.type !== defaults.type) return { ...input };
+  if (input === defaults || input.type !== defaults.type) return input;
   if (input.type === BuiltinPlotCoordinate.Cartesian2D && defaults.type === BuiltinPlotCoordinate.Cartesian2D) {
+    const fillX = input.x === undefined && defaults.x !== undefined;
+    const fillY = input.y === undefined && defaults.y !== undefined;
+    if (!fillX && !fillY) return input;
     return {
       ...input,
-      ...(input.x === undefined && defaults.x !== undefined ? { x: defaults.x } : {}),
-      ...(input.y === undefined && defaults.y !== undefined ? { y: defaults.y } : {}),
+      ...(fillX ? { x: defaults.x } : {}),
+      ...(fillY ? { y: defaults.y } : {}),
     };
   }
 
   if (input.type === BuiltinPlotCoordinate.Cartesian1D && defaults.type === BuiltinPlotCoordinate.Cartesian1D) {
-    return { ...input, ...(input.x === undefined && defaults.x !== undefined ? { x: defaults.x } : {}) };
+    if (input.x !== undefined || defaults.x === undefined) return input;
+    return { ...input, x: defaults.x };
   }
 
   if (input.type === BuiltinPlotCoordinate.Polar2D && defaults.type === BuiltinPlotCoordinate.Polar2D) {
+    const fillAngle = input.angle === undefined && defaults.angle !== undefined;
+    const fillRadius = input.radius === undefined && defaults.radius !== undefined;
+    if (!fillAngle && !fillRadius) return input;
     return {
       ...input,
-      ...(input.angle === undefined && defaults.angle !== undefined ? { angle: defaults.angle } : {}),
-      ...(input.radius === undefined && defaults.radius !== undefined ? { radius: defaults.radius } : {}),
+      ...(fillAngle ? { angle: defaults.angle } : {}),
+      ...(fillRadius ? { radius: defaults.radius } : {}),
     };
   }
 
   if (input.type === BuiltinPlotCoordinate.Polar1D && defaults.type === BuiltinPlotCoordinate.Polar1D) {
-    return {
-      ...input,
-      ...(input.angle === undefined && defaults.angle !== undefined ? { angle: defaults.angle } : {}),
-    };
+    if (input.angle !== undefined || defaults.angle === undefined) return input;
+    return { ...input, angle: defaults.angle };
   }
 
-  return { ...input };
+  return input;
 };
 
 /** 递归补齐显式 composition 中 view 与 track coordinate 的 scale 绑定 */
@@ -236,7 +266,7 @@ const fillCompositionScaleBindings = (
   composition: IRPlot['composition'],
   defaults: IRPlotCoordinateOperation,
 ): IRPlot['composition'] => {
-  if (composition === undefined) return undefined;
+  if (composition === undefined || !hasCoordinateScaleBindings(defaults)) return composition;
 
   return {
     ...composition,
@@ -262,7 +292,7 @@ const fillCompositionScaleBindings = (
                       : {}),
                   })),
                 }
-              : { ...arrangement },
+              : arrangement,
           ),
         }
       : {}),
@@ -347,7 +377,7 @@ const buildTopologyComposition = (
 
   for (const facetInput of facets) {
     const facetComposition = resolvePlotFacetComposition(normalizeFacetConfiguration(facetInput), {
-      coordinate: fillCoordinateScaleBindings(coordinate, coordinate),
+      coordinate,
       ...(facetInput.view !== undefined ? { templateViewId: facetInput.view } : {}),
       ...(facetInput.coordinate !== undefined
         ? { facetCoordinate: fillCoordinateScaleBindings(facetInput.coordinate, coordinate) }
@@ -444,7 +474,8 @@ const normalizeTopologyBindings = (
 
       return stripGuideBindings(guide);
     }),
-    scales: scaffolds.length > 0 ? ensureCartesianScales(scales, coordinate) : scales.map(scale => ({ ...scale })),
+    scales:
+      scaffolds.length > 0 ? appendMissingCartesianScales(scales, coordinate) : scales.map(scale => ({ ...scale })),
     composition,
   };
 };

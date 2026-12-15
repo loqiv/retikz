@@ -18,7 +18,7 @@ type InputNodeContentLayout = Pick<NodeCompileContext, 'measureText' | 'texLower
   /** 已按节点缩放处理的最大文本宽度 */
   maxTextWidth?: number;
   /** 是否查询 plain text 的最小可断宽度 */
-  minimumTextWidth?: boolean;
+  isMinimumTextWidth?: boolean;
 };
 
 /** 节点正文排版与完整作者行解析结果 */
@@ -42,8 +42,8 @@ export type NodeContentLayout = {
 
 /** 混排按实际片段度量确定行槽与基线 */
 const layoutInlineContent = (canon: CanonicalTextBlock, input: InputNodeContentLayout): NodeContentLayout => {
-  const { measureText, texLowering, lineHeight, maxTextWidth, minimumTextWidth = false } = input;
-  const overflowMinimum = minimumTextWidth && canon.textOverflow !== undefined;
+  const { measureText, texLowering, lineHeight, maxTextWidth, isMinimumTextWidth = false } = input;
+  const overflowMinimum = isMinimumTextWidth && canon.textOverflow !== undefined;
   const block = layoutTextBlock(
     canon.lines,
     {
@@ -70,11 +70,11 @@ const layoutInlineContent = (canon: CanonicalTextBlock, input: InputNodeContentL
 
 /** 普通正文按硬换行与宽度预算生成物理行 */
 const layoutPlainContent = (canon: CanonicalTextBlock, input: InputNodeContentLayout): NodeContentLayout => {
-  const { measureText, lineHeight, maxTextWidth, minimumTextWidth = false } = input;
-  const overflowMinimum = minimumTextWidth && canon.textOverflow !== undefined;
+  const { measureText, lineHeight, maxTextWidth, isMinimumTextWidth = false } = input;
+  const overflowMinimum = isMinimumTextWidth && canon.textOverflow !== undefined;
   const intrinsicWidth = overflowMinimum
     ? 0
-    : minimumTextWidth && canon.textWrap !== 'nowrap'
+    : isMinimumTextWidth && canon.textWrap !== 'nowrap'
       ? canon.lines.reduce((width, line) => {
           const font = { ...canon.font, ...line.style?.font };
           return Math.max(width, measureMaxTextTokenWidth(line.plainText, { font, measureText }));
@@ -127,7 +127,7 @@ const layoutPlainContent = (canon: CanonicalTextBlock, input: InputNodeContentLa
 export const layoutNodeContent = (input: InputNodeContentLayout): NodeContentLayout => {
   const { text } = input.canon;
   if (text === undefined) return { textWidth: 0, textHeight: 0, widthBudget: input.maxTextWidth };
-  const content = text.lines.some(line => line.mixed)
+  const content = text.lines.some(line => line.isMixed)
     ? layoutInlineContent(text, input)
     : layoutPlainContent(text, input);
   return { ...content, widthBudget: input.maxTextWidth };

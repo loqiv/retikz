@@ -1,5 +1,5 @@
 import { FontSchema, NodeLabelSchema, PathLabelSchema } from '@retikz/core';
-import { resolveFieldPath } from '@retikz/data';
+import { readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
@@ -7,7 +7,7 @@ import type { LabelChannelDefinition, LabelHost } from '../../../contract';
 import { channelField, channelScale, defineLabelChannel } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { booleanChannelValue, OPACITY_MIN, resolveNumericChannel } from '../_shared';
-import { makeColorChannelDefinition } from './paint';
+import { createColorChannelDefinition } from './paint';
 
 /** 创建复用 Core 值约束的标签叶子通道 */
 const labelChannel = (
@@ -33,11 +33,11 @@ const labelChannel = (
           : undefined;
       const color =
         mapping === 'color'
-          ? makeColorChannelDefinition({ channel: `label.${target}`, pick: () => binding }).resolve(context, mark)
+          ? createColorChannelDefinition({ channel: `label.${target}`, pick: () => binding }).resolve(context, mark)
           : undefined;
       return {
         resolver: row => {
-          const raw = resolveFieldPath(row, field);
+          const raw = readFieldPath(row, field);
           if (raw === undefined || raw === null)
             throw new RetikzPlotError(`Label ${target} field "${field}" is missing`);
           const value = color ? color.resolver(row) : numeric ? numeric.resolver(row) : raw;

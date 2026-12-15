@@ -62,7 +62,7 @@ Vanilla 入口允许调用方在三个不同抽象层次切入，避免不必要
 
 - **重入保护**：所有写操作（`replace`、`replaceLayer`、`setLayerOrder`、`removeLayer`）都经过 `edit()`，内部用 `this.editing` 标志拦截嵌套重入并把中间多步变化合并为一次 `publish()`；
 - **整栈候选替换**：`replace(layers)` 先对全部新层建立候选 `SceneRuntime` 映射；任一层编译失败都会立即释放已建好的候选会话并保留原层栈完整不动，只有全部成功才释放旧会话并切换；
-- **单层配置比较复用**：`replaceLayer(input)` 通过 `@retikz/foundation` 的 `compareProperties(previous.options, options, { depth: 2 })` 判断合并后的生效配置是否一致；一致时直接复用原 `SceneRuntime` 并调用其 `replace()`，否则先建新会话再释放旧会话；
+- **单层配置比较复用**：`replaceLayer(input)` 通过 `@retikz/foundation` 的 `isObjectPropertiesEqual(previous.options, options, { depth: 2 })` 判断合并后的生效配置是否一致；一致时直接复用原 `SceneRuntime` 并调用其 `replace()`，否则先建新会话再释放旧会话；
 - **子会话联动**：每个图层创建时都会把 `runtime.subscribe()` 桥接到层栈——当调用方通过 `stack.get(name)` 直接修改单层时，只要不在 `editing` 或 `disposed` 态，层栈会自动刷新对应条目快照并向整栈订阅者发布。
 
 ### `SceneView` 与 `RenderTarget` 衔接

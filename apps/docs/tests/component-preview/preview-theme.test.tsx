@@ -213,7 +213,7 @@ describe('ComponentPreview 全局主题', () => {
         <PreviewThemeProvider theme={{ name: PreviewTheme.Academic, mode: ThemeMode.Light }}>
           <PreviewDetailTable
             id="preview-table"
-            dataRef="people"
+            dataReference="people"
             rows={[{ name: 'Ada' }]}
             columns={[{ id: 'name', field: 'name' }]}
           />

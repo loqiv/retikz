@@ -1,5 +1,5 @@
 export * from './composite';
-export { resolveTrackFlowIntrinsicMainProfile, resolveTrackFlowPlan, translateTrackFlowPlan } from './flow';
+export { calculateTrackFlowIntrinsicMainProfile, solveTrackFlowPlan, translateTrackFlowPlan } from './flow';
 export type {
   TrackFlowItem,
   TrackFlowItemSlots,

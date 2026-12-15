@@ -1,52 +1,73 @@
-import type { SceneSchema } from '@retikz/core';
+/** JSON Schema 节点对象 */
+export type JsonSchemaObject = {
+  $ref?: string;
+  $defs?: Record<string, JsonSchemaObject>;
+  properties?: Record<string, boolean | JsonSchemaObject>;
+  required?: Array<string>;
+  additionalProperties?: boolean | JsonSchemaObject;
+  propertyNames?: boolean | JsonSchemaObject;
+  items?: boolean | JsonSchemaObject | Array<boolean | JsonSchemaObject>;
+  prefixItems?: Array<boolean | JsonSchemaObject>;
+  anyOf?: Array<JsonSchemaObject>;
+  oneOf?: Array<JsonSchemaObject>;
+  allOf?: Array<JsonSchemaObject>;
+  not?: boolean | JsonSchemaObject;
+  [key: string]: unknown;
+};
 
-type Schema = NonNullable<ReturnType<typeof SceneSchema.toJSONSchema>['$defs']>[string];
-
-const asObject = (schema: boolean | Schema): Schema =>
+const asObject = (schema: boolean | JsonSchemaObject): JsonSchemaObject =>
   typeof schema === 'boolean' ? (schema ? {} : { not: {} }) : schema;
 
-const unions = ['anyOf', 'oneOf', 'allOf'] as const;
+const UNION_KEYWORDS = ['anyOf', 'oneOf', 'allOf'] as const;
 
 /** Select an author property, following local references without charging a property level. */
-export function selectSchema(root: Schema, path: string | undefined, depth: number): Schema | undefined {
+export function selectSchema(
+  root: JsonSchemaObject,
+  path: string | undefined,
+  depth: number,
+): JsonSchemaObject | undefined {
   if (depth === 0 && path === undefined) return root;
   const { $defs: definitions = {}, ...body } = root;
-  function target(ref: string): Schema {
-    if (ref === '#') return body;
-    const key = ref.slice('#/$defs/'.length);
-    if (!ref.startsWith('#/$defs/') || !Object.hasOwn(definitions, key))
-      throw new Error(`Unresolved schema reference: ${ref}`);
+  function requireSchemaDefinition(reference: string): JsonSchemaObject {
+    if (reference === '#') return body;
+    const key = reference.slice('#/$defs/'.length);
+    if (!reference.startsWith('#/$defs/') || !Object.hasOwn(definitions, key))
+      throw new Error(`Unresolved schema reference: ${reference}`);
     return definitions[key];
   }
 
-  function resolve(schema: Schema): Schema {
-    const visited = new Set<string>();
+  function resolveSchemaRef(schema: JsonSchemaObject): JsonSchemaObject {
+    const visitedSet = new Set<string>();
     while (schema.$ref) {
       const { $ref, ...annotations } = schema;
-      if (visited.has($ref)) throw new Error(`Circular schema alias: ${$ref}`);
-      visited.add($ref);
-      schema = { ...target($ref), ...annotations };
+      if (visitedSet.has($ref)) throw new Error(`Circular schema alias: ${$ref}`);
+      visitedSet.add($ref);
+      schema = { ...requireSchemaDefinition($ref), ...annotations };
     }
     return schema;
   }
 
-  function property(schema: Schema, key: string, seen: Set<Schema>): Array<Schema> {
-    if (seen.has(schema)) return [];
-    seen.add(schema);
-    const node = resolve(schema);
+  function findPropertySchemas(
+    schema: JsonSchemaObject,
+    key: string,
+    seenSet: Set<JsonSchemaObject>,
+  ): Array<JsonSchemaObject> {
+    if (seenSet.has(schema)) return [];
+    seenSet.add(schema);
+    const node = resolveSchemaRef(schema);
     if (node.properties && Object.hasOwn(node.properties, key)) return [asObject(node.properties[key])];
-    const branches = unions.flatMap(kind => node[kind] ?? []);
+    const branches = UNION_KEYWORDS.flatMap(kind => node[kind] ?? []);
     if (Array.isArray(node.items)) branches.push(...node.items.map(asObject));
     else if (typeof node.items === 'object') branches.push(node.items);
     branches.push(...(node.prefixItems ?? []).map(asObject));
-    return branches.flatMap(branch => property(branch, key, seen));
+    return branches.flatMap(branch => findPropertySchemas(branch, key, seenSet));
   }
 
-  let selected: Schema = body;
+  let selected: JsonSchemaObject = body;
   if (path !== undefined) {
     for (const key of path.split('.')) {
       if (!key) return undefined;
-      const matches = property(selected, key, new Set());
+      const matches = findPropertySchemas(selected, key, new Set());
       if (!matches.length) return undefined;
       selected = matches.length === 1 ? matches[0] : { anyOf: matches };
     }
@@ -54,45 +75,46 @@ export function selectSchema(root: Schema, path: string | undefined, depth: numb
 
   if (depth === 0) {
     // Keep only reachable definitions. In a subtree, '#' still denotes the original component.
-    const reachable: Record<string, Schema> = Object.create(null);
-    function collect(value: unknown): unknown {
-      if (Array.isArray(value)) return value.map(collect);
+    const reachable: Record<string, JsonSchemaObject> = Object.create(null);
+    function rewriteReachableSchema(value: unknown): unknown {
+      if (Array.isArray(value)) return value.map(rewriteReachableSchema);
       if (!value || typeof value !== 'object') return value;
       return Object.fromEntries(
         Object.entries(value).map(([key, child]) => {
-          if (key !== '$ref' || typeof child !== 'string') return [key, collect(child)];
+          if (key !== '$ref' || typeof child !== 'string') return [key, rewriteReachableSchema(child)];
           const name = child === '#' ? '__root' : child.slice('#/$defs/'.length);
           if (!Object.hasOwn(reachable, name)) {
             reachable[name] = {};
-            reachable[name] = collect(target(child)) as Schema;
+            reachable[name] = rewriteReachableSchema(requireSchemaDefinition(child)) as JsonSchemaObject;
           }
           return [key, '#/$defs/' + name];
         }),
       );
     }
-    const result = collect(resolve(selected)) as Schema;
+    const result = rewriteReachableSchema(resolveSchemaRef(selected)) as JsonSchemaObject;
     if (Object.keys(reachable).length) result.$defs = reachable;
     return result;
   }
 
   // Back edges refer to the corresponding ancestor in the view, not the original $defs.
-  const ancestors = new Map<string, string>();
-  function view(schema: Schema, levels: number, pointer: string): Schema {
-    const ref = schema.$ref;
-    const ancestor = ref && ancestors.get(ref);
+  const ancestorMap = new Map<string, string>();
+  function buildSchemaView(schema: JsonSchemaObject, levels: number, pointer: string): JsonSchemaObject {
+    const reference = schema.$ref;
+    const ancestor = reference && ancestorMap.get(reference);
     if (ancestor) return { $ref: ancestor };
-    if (ref) ancestors.set(ref, pointer);
-    const node = resolve(schema);
+    if (reference) ancestorMap.set(reference, pointer);
+    const node = resolveSchemaRef(schema);
     const { properties, required, additionalProperties, propertyNames, items, prefixItems, ...result } = node;
-    for (const kind of unions) {
-      if (node[kind]) result[kind] = node[kind].map((part, i) => view(part, levels, pointer + '/' + kind + '/' + i));
+    for (const kind of UNION_KEYWORDS) {
+      if (node[kind])
+        result[kind] = node[kind].map((part, i) => buildSchemaView(part, levels, pointer + '/' + kind + '/' + i));
     }
     if (levels > 0) {
       if (properties)
         result.properties = Object.fromEntries(
           Object.entries(properties).map(([key, field]) => [
             key,
-            view(
+            buildSchemaView(
               asObject(field),
               levels - 1,
               pointer + '/properties/' + key.replaceAll('~', '~0').replaceAll('/', '~1'),
@@ -101,21 +123,23 @@ export function selectSchema(root: Schema, path: string | undefined, depth: numb
         );
       if (required) result.required = required;
       if (propertyNames !== undefined)
-        result.propertyNames = view(asObject(propertyNames), levels - 1, pointer + '/propertyNames');
+        result.propertyNames = buildSchemaView(asObject(propertyNames), levels - 1, pointer + '/propertyNames');
       if (additionalProperties !== undefined)
         result.additionalProperties =
           typeof additionalProperties === 'boolean'
             ? additionalProperties
-            : view(additionalProperties, levels - 1, pointer + '/additionalProperties');
+            : buildSchemaView(additionalProperties, levels - 1, pointer + '/additionalProperties');
       if (items !== undefined)
         result.items = Array.isArray(items)
-          ? items.map((part, i) => view(asObject(part), levels, pointer + '/items/' + i))
-          : view(asObject(items), levels, pointer + '/items');
+          ? items.map((part, i) => buildSchemaView(asObject(part), levels, pointer + '/items/' + i))
+          : buildSchemaView(asObject(items), levels, pointer + '/items');
       if (prefixItems)
-        result.prefixItems = prefixItems.map((part, i) => view(asObject(part), levels, pointer + '/prefixItems/' + i));
+        result.prefixItems = prefixItems.map((part, i) =>
+          buildSchemaView(asObject(part), levels, pointer + '/prefixItems/' + i),
+        );
     }
-    if (ref) ancestors.delete(ref);
+    if (reference) ancestorMap.delete(reference);
     return result;
   }
-  return view(selected, depth, '#');
+  return buildSchemaView(selected, depth, '#');
 }

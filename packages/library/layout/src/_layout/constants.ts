@@ -3,6 +3,18 @@ import type { ValueOf } from '@retikz/foundation';
 /** Layout 复合组件在 Core 中注册使用的命名空间 */
 export const LAYOUT_NAMESPACE = 'layout' as const;
 
+/** Layout 复合组件在 Core 中注册使用的类型标识 */
+export const LayoutType = {
+  /** 一维弹性布局容器 */
+  Flex: 'flex',
+  /** 二维网格轨道布局容器 */
+  Grid: 'grid',
+  /** 共享区域叠放布局容器 */
+  Overlay: 'overlay',
+  /** 多槽轨道流布局容器 */
+  Track: 'track',
+} as const;
+
 /** 布局单个坐标轴允许解析的显式与隐式轨道总数上限 */
 export const LAYOUT_MAX_TRACKS_PER_AXIS = 10_000;
 
@@ -76,6 +88,17 @@ export const LayoutSpacingKind = {
   Distributed: 'distributed',
 } as const;
 
+/** 定位槽位自身参考点对象形式的取值模式 */
+export const LayoutSelfPointKind = {
+  /** 相对槽位左上角的局部绝对坐标 */
+  Position: 'position',
+  /** 按槽位宽高归一化的比例坐标 */
+  Fraction: 'fraction',
+} as const;
+
+/** Layout 复合组件类型标识取值 */
+export type LayoutType = ValueOf<typeof LayoutType>;
+
 /** 单轴容器尺寸策略取值 */
 export type LayoutAxisSizeKind = ValueOf<typeof LayoutAxisSizeKind>;
 
@@ -96,3 +119,6 @@ export type LayoutOverflow = ValueOf<typeof LayoutOverflow>;
 
 /** 布局产物中间距区域的语义类型取值 */
 export type LayoutSpacingKind = ValueOf<typeof LayoutSpacingKind>;
+
+/** 定位槽位自身参考点对象形式的取值 */
+export type LayoutSelfPointKind = ValueOf<typeof LayoutSelfPointKind>;

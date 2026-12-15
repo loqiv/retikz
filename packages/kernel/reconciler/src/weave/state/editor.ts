@@ -1,7 +1,7 @@
 import { captureCompositeInputScope } from '@retikz/core';
 import type { CanonicalScopeInheritance, IRChild } from '@retikz/core';
 import type { IdAllocator } from '@retikz/foundation';
-import { compareProperties, jsonStructuralEquals } from '@retikz/foundation';
+import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../error';
 import { WeaveElementPatchKind } from '../shared';
@@ -63,7 +63,7 @@ export class WeaveEditor {
     };
     switch (patch.kind) {
       case WeaveElementPatchKind.Insert: {
-        const parent = this.findScope(patch.parentId);
+        const parent = this.requireScope(patch.parentId);
         const length = this.transaction.readState(parent).children.length;
         if (!Number.isInteger(patch.index) || patch.index < 0 || patch.index > length)
           throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Weave insertion index is out of bounds');
@@ -107,7 +107,7 @@ export class WeaveEditor {
         const before = this.transaction.readState(entry).origin.own;
         const after = patch.input;
         // ⚡保留新输入对象和候选事务；纯等值基础元素无需让未变输出重新进入调度
-        if (canReuseEqual && entry.type !== 'composite' && jsonStructuralEquals(before, after)) {
+        if (canReuseEqual && entry.type !== 'composite' && isJsonStructurallyEqual(before, after)) {
           this.replaceEntryInput(entry, after);
           return;
         }
@@ -123,7 +123,7 @@ export class WeaveEditor {
           paintOnlyChanged ||
           before.key !== after.key ||
           before.id !== after.id ||
-          !compareProperties(
+          !isObjectPropertiesEqual(
             'aliasIds' in before ? before.aliasIds : undefined,
             'aliasIds' in after ? after.aliasIds : undefined,
           ) ||
@@ -265,7 +265,7 @@ export class WeaveEditor {
   }
 
   /** 解析批次容器，地址仅在当前候选结构内有效 */
-  private findScope(scopeId: string): WeaveRoot | WeaveScopeEntry {
+  private requireScope(scopeId: string): WeaveRoot | WeaveScopeEntry {
     const scopeEntry = this.transaction.readState(this.root).scopeIds.get(scopeId);
     if (scopeEntry === undefined)
       throw new RetikzReconcilerError(RetikzReconcilerErrorCode.Contract, 'Unknown Weave scope', {
@@ -276,7 +276,7 @@ export class WeaveEditor {
 
   /** 解析元素地址，不允许把 Root 当成基础元素 */
   private requireTargetEntry(target: WeaveTarget): WeaveEntry {
-    let container = this.findScope(target.scopeId);
+    let container = this.requireScope(target.scopeId);
     switch (target.kind) {
       case 'scope':
         if (container.type !== 'root') return container;

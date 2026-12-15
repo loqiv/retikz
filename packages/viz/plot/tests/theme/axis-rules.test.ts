@@ -1,4 +1,4 @@
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { resolvePlotAxisDefaults, resolvePlotTheme } from '../../src/resolve/theme';
@@ -6,7 +6,7 @@ import { PlotAxisRuleSchema } from '../../src/schemas';
 
 const theme = {
   mode: ThemeMode.Light,
-  colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
+  colors: getDefaultCoreThemeColors(ThemeMode.Light),
 };
 
 describe('Plot 轴 Source 规则', () => {

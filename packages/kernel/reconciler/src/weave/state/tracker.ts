@@ -1,5 +1,5 @@
 import type { CompileWarning } from '@retikz/core';
-import { compareProperties } from '@retikz/foundation';
+import { isObjectPropertiesEqual } from '@retikz/foundation';
 
 import type { WeaveCompileRead, WeaveEntry, WeaveRoot, WeaveScopeEntry } from '../shared';
 import type { WeaveTransaction } from './transaction';
@@ -88,11 +88,11 @@ export class WeaveTracker {
           old.name === read.name &&
           old.binding === read.binding &&
           old.state === read.state &&
-          compareProperties(old.kind, read.kind, { depth: 2 })
+          isObjectPropertiesEqual(old.kind, read.kind, { depth: 2 })
         );
       });
     // ⚡诊断按条目身份浅比较，不递归遍历任意 details；新条目保守刷新记录
-    if (sameReads && compareProperties(oldRecord.diagnostics, diagnostics)) return;
+    if (sameReads && isObjectPropertiesEqual(oldRecord.diagnostics, diagnostics)) return;
     if (!sameReads) {
       const nextNames = new Set(reads.map(read => read.name));
       for (const read of oldRecord?.reads ?? [])

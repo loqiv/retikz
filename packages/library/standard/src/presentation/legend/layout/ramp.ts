@@ -1,12 +1,19 @@
-import type { LayoutChildResult } from '@retikz/core';
+import { Anchor } from '@retikz/core';
 import { positionedLayoutSlotOf } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
 import { mergeBoundsRects } from '@retikz/math';
 
-import { RetikzStandardError, RetikzStandardErrorCode } from '../../../_shared/errors';
-import { translateBounds } from '../../../_shared/geometry';
+import { RetikzStandardError, RetikzStandardErrorCode, translateBounds } from '../../../_shared';
 import { LegendDirection } from '../constants';
 import type { CanonicalLegendRampContent } from '../resolve';
+
+/** 单个子节点在自然尺寸提案下的槽位宽高 */
+type MeasuredSlotSize = Readonly<{
+  /** 槽位宽度 */
+  width: number;
+  /** 槽位高度 */
+  height: number;
+}>;
 
 /** 已完成自然尺寸测量的连续图例刻度 */
 type MeasuredLegendRampTick = Readonly<{
@@ -16,8 +23,8 @@ type MeasuredLegendRampTick = Readonly<{
   sourceIndex: number;
   /** 刻度沿连续样本主轴的归一化位置，范围在 0 到 1 之间 */
   offset: number;
-  /** 刻度标签在自然尺寸提案下的测量结果 */
-  label?: LayoutChildResult;
+  /** 刻度标签在自然尺寸提案下的槽位尺寸 */
+  label?: MeasuredSlotSize;
 }>;
 
 /** 连续图例单个刻度的局部锚点与标签槽位 */
@@ -52,7 +59,7 @@ const positionedSlot = (x: number, y: number, width: number, height: number): Bo
   positionedLayoutSlotOf({
     content: { x: 0, y: 0, width: 0, height: 0 },
     at: { x, y },
-    anchor: { x: 0, y: 0 },
+    self: Anchor.TopLeft,
     offset: { x: 0, y: 0 },
     size: { width, height },
   });
@@ -94,11 +101,11 @@ export const translateLegendRampStructure = (
  */
 export const createLegendRampStructure = (
   content: CanonicalLegendRampContent,
-  sample: LayoutChildResult,
+  sample: MeasuredSlotSize,
   ticks: ReadonlyArray<MeasuredLegendRampTick>,
 ): LegendRampStructure => {
-  const sampleWidth = sample.slotSize.width;
-  const sampleHeight = sample.slotSize.height;
+  const sampleWidth = sample.width;
+  const sampleHeight = sample.height;
   const mainSize = content.direction === LegendDirection.Horizontal ? sampleWidth : sampleHeight;
   if (mainSize <= 0) {
     throw new RetikzStandardError({
@@ -119,16 +126,16 @@ export const createLegendRampStructure = (
         ? null
         : content.direction === LegendDirection.Horizontal
           ? positionedSlot(
-              anchor.x - tick.label.slotSize.width / 2,
+              anchor.x - tick.label.width / 2,
               sampleHeight + content.sampleGap,
-              tick.label.slotSize.width,
-              tick.label.slotSize.height,
+              tick.label.width,
+              tick.label.height,
             )
           : positionedSlot(
               sampleWidth + content.sampleGap,
-              anchor.y - tick.label.slotSize.height / 2,
-              tick.label.slotSize.width,
-              tick.label.slotSize.height,
+              anchor.y - tick.label.height / 2,
+              tick.label.width,
+              tick.label.height,
             );
 
     return Object.freeze({ key: tick.key, sourceIndex: tick.sourceIndex, anchor, labelSlot });

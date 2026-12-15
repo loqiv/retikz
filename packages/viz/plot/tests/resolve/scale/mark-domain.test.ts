@@ -107,7 +107,7 @@ describe('共享标记填充', () => {
       ...rows.map(row => ({ ...row, y: row.y * 100000, group: 'B' })),
     ];
     const result = lowerPlotWithDataArtifact(spec, { rows: data }, { textMeasurer: measureLabel });
-    const frames = [...result.dataArtifact.frameByCoordinateScopeId.values()].slice(1);
+    const frames = [...result.dataArtifact.frameByCoordinateScopeId.values()];
 
     expect(frames.length).toBeGreaterThanOrEqual(2);
 

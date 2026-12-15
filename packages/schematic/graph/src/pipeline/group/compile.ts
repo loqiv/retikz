@@ -1,5 +1,5 @@
-import type { CompositeCompileContext, CompositeCompileResult } from '@retikz/core';
-import { requiredLayoutProbe } from '@retikz/layout';
+import type { CompositeCompileContext, CompositeEvaluationResult } from '@retikz/core';
+import { requireLayoutProbe } from '@retikz/layout';
 
 import type { GraphDefinitionRegistries } from '../../providers';
 import { resolveGroup } from '../../resolve';
@@ -13,7 +13,7 @@ import { groupScopeProps, lowerGroupLabelHost, lowerGroupSurface } from './lower
  */
 export const createCompileGroup =
   (options: GraphDefinitionRegistries) =>
-  (source: IRGroup, context: CompositeCompileContext): CompositeCompileResult => {
+  (source: IRGroup, context: CompositeCompileContext): CompositeEvaluationResult => {
     const group = resolveGroup(source, options, context.theme);
     context = context.withScope(source);
     const shellSurface = lowerGroupSurface(group);
@@ -28,7 +28,12 @@ export const createCompileGroup =
         to: [...bodyPath, 'children', index],
       })),
     );
-    const surface = requiredLayoutProbe(context, child, context.proposal);
+    if (context.evaluation.kind === 'contribution') {
+      const probe = context.measureChild(child, context.proposal, context.evaluation.axis);
+      if (probe.kind === 'failed') return context.raise(probe.failure);
+      return { kind: 'contribution', contribution: probe.result };
+    }
+    const surface = requireLayoutProbe(context, child, context.proposal);
     const { width, height } = surface.slotSize;
     const host = lowerGroupLabelHost(source, width, height);
 

@@ -13,14 +13,14 @@ While [JSX Authoring](/kernel/packages/react/authoring) covers how to declare pr
 - **Shared view options** (inherited from `@retikz/vanilla`'s `SceneViewOptions`): `renderer`, `width`, `height`, `idPrefix`, `animate`, `snapshotAt`, `handlers`, `compile`, and `reconciler`.
 - **React host-specific props**:
 
-| Prop              | Type                                                    | Purpose                                                                                                                                  |
-| ----------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `className`       | `string`                                                | Forwarded to the underlying `<svg>` or `<canvas>` root element                                                                           |
-| `style`           | `CSSProperties`                                         | Inline styles; in Canvas mode, merged after built-in `objectFit` / `contain` / `aspectRatio` styles                                      |
-| `animationRef`    | `Ref<AnimationControls \| null>`                        | Receives the active renderer's animation controller; reset to `null` on unmount or when unavailable                                      |
-| `onArtifacts`     | `(artifacts: ReadonlyArray<CompositeArtifact>) => void` | Fires after a client commit only when `reconciler={{ captureArtifacts: true }}` is set; never fires when disabled or during SSR          |
-| `onCompileResult` | `(result: CompileResult) => void`                       | Fires after a client commit with `CompileResult` (`scene`, plus `artifacts` only when `captureArtifacts: true`); never called during SSR |
-| `onDiagnostic`    | `(diagnostic: ReconcilerDiagnostic) => void`            | Drains and forwards each newly recorded structured diagnostic after client mount or update without repeating earlier ones                |
+| Prop              | Type                                                    | Purpose                                                                                                                                        |
+| ----------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `className`       | `string`                                                | Forwarded to the underlying `<svg>` or `<canvas>` root element                                                                                 |
+| `style`           | `CSSProperties`                                         | Inline styles; in Canvas mode, merged after built-in `objectFit` / `contain` / `aspectRatio` styles                                            |
+| `animationRef`    | `Ref<AnimationControls \| null>`                        | Receives the active renderer's animation controller; reset to `null` on unmount or when unavailable                                            |
+| `onArtifacts`     | `(artifacts: ReadonlyArray<CompositeArtifact>) => void` | Fires after a client commit only when `reconciler={{ shouldCaptureArtifacts: true }}` is set; never fires when disabled or during SSR          |
+| `onCompileResult` | `(result: CompileResult) => void`                       | Fires after a client commit with `CompileResult` (`scene`, plus `artifacts` only when `shouldCaptureArtifacts: true`); never called during SSR |
+| `onDiagnostic`    | `(diagnostic: ReconcilerDiagnostic) => void`            | Drains and forwards each newly recorded structured diagnostic after client mount or update without repeating earlier ones                      |
 
 ### Resource prefix (`idPrefix`)
 

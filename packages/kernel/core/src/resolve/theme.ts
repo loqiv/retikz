@@ -1,5 +1,5 @@
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
-import { resolveCoreThemeColors, resolveDefaultCoreThemeColors, resolveThemeRegistry } from '../providers';
+import { resolveCoreThemeColors, getDefaultCoreThemeColors, resolveThemeRegistry } from '../providers';
 import type { IRTheme } from '../schemas';
 import type { CanonicalTheme } from '../shared';
 import { ThemeMode } from '../shared';
@@ -7,7 +7,7 @@ import { ThemeMode } from '../shared';
 /** 未指定主题名称时使用的浅色主题与默认配色 */
 export const DEFAULT_CANONICAL_THEME: CanonicalTheme = Object.freeze({
   mode: ThemeMode.Light,
-  colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
+  colors: getDefaultCoreThemeColors(ThemeMode.Light),
 });
 
 /**
@@ -32,7 +32,7 @@ export const resolveTheme = (
   const mode = sparse.mode ?? parent.mode;
   if (name === parent.name && mode === parent.mode) return parent;
 
-  if (name === undefined) return Object.freeze({ mode, colors: resolveDefaultCoreThemeColors(mode) });
+  if (name === undefined) return Object.freeze({ mode, colors: getDefaultCoreThemeColors(mode) });
 
   const definition = definitions.get(name);
   if (definition === undefined)

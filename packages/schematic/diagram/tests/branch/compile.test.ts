@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BranchDiagramSchema, createBranchDiagramProviderContribution } from '../../src/branch';
 import { resolveBranchDiagram } from '../../src/branch/resolve';
-import { compileTestResultWithArtifacts } from '../helpers/compilation';
+import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const compile = (source: Record<string, unknown>) =>
   compileTestResultWithArtifacts(
@@ -129,4 +129,55 @@ it('Branch 自身和父 Scope 的相同标签默认值产生等价几何产物',
   const expected = run([{ type: 'scope', defaults, children: [source] }]);
   expect(expected).toBeDefined();
   expect(run([{ ...source, defaults }])).toEqual(expected);
+});
+
+it('关闭 shouldCaptureArtifacts 时 Branch 省略 artifact 且渲染场景与开启时一致', () => {
+  const deps = resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] });
+  const observedArtifacts: Array<unknown> = [];
+  const composites = (deps.composites ?? []).map(definition =>
+    definition.namespace === 'diagram' && definition.type === 'branch'
+      ? ({
+          ...definition,
+          compile: (node: never, context: Parameters<typeof definition.compile>[1], memo?: never) => {
+            const result = definition.compile(node, context, memo);
+            if (!('kind' in result)) observedArtifacts.push(result.artifact);
+            return result;
+          },
+        } as typeof definition)
+      : definition,
+  );
+  const scene: IRScene = {
+    version: 1,
+    type: 'scene',
+    children: [
+      BranchDiagramSchema.parse({
+        namespace: 'diagram',
+        type: 'branch',
+        nodes: ['a', 'b', 'c'].map(id => ({ id, labels: [{ text: `label-${id}` }] })),
+        branches: [
+          { id: 'main', nodes: ['a', 'c'] },
+          { id: 'feature', nodes: ['a', 'b', 'c'] },
+        ],
+        mainBranch: 'main',
+        presentation: { title: { text: 'Roadmap' } },
+      }),
+    ],
+  };
+  const options = {
+    ...deps,
+    composites,
+    padding: 0,
+    measureText: (text: string) => ({ width: text.length * 8, height: 10, ascent: 8, descent: 2 }),
+  };
+
+  const disabled = compileTestResult(scene, options);
+  const enabled = compileTestResultWithArtifacts(scene, options);
+
+  expect(disabled.artifacts).toBeUndefined();
+  expect(enabled.artifacts.some(item => item.namespace === 'diagram' && item.type === 'branch')).toBe(true);
+  expect(observedArtifacts).toEqual([
+    undefined,
+    expect.objectContaining({ layout: { definition: expect.any(String) } }),
+  ]);
+  expect(disabled.scene).toEqual(enabled.scene);
 });

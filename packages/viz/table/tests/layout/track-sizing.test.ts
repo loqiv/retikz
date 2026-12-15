@@ -9,7 +9,7 @@ import type {
 } from '../../src';
 import { TableTrackSizeKind } from '../../src';
 import type { CanonicalTableTrackSize } from '../../src/pipeline/layout';
-import { resolveTableLayout, resolveTableTrackSizes, computeTableTracks } from '../../src/pipeline/layout';
+import { resolveTableLayout, resolveTableTrackSizes, calculateTableTracks } from '../../src/pipeline/layout';
 
 const fixed = (value: number): IRTableFixedTrackSize => ({ kind: TableTrackSizeKind.Fixed, value });
 
@@ -116,7 +116,7 @@ describe('Table 轨道尺寸', () => {
       { trackIndex: 8, size: 13 },
     ];
 
-    expect(computeTableTracks({ tracks, contributions, gap: 4 })).toEqual([10, 12, 14, 15, 5, 8, 9, 11, 13]);
+    expect(calculateTableTracks({ tracks, contributions, gap: 4 })).toEqual([10, 12, 14, 15, 5, 8, 9, 11, 13]);
   });
 
   it('使用每个轨道的最大贡献，与输入顺序无关', () => {
@@ -127,13 +127,13 @@ describe('Table 轨道尺寸', () => {
       { trackIndex: 1, size: 8 },
     ];
 
-    expect(computeTableTracks({ tracks, contributions: first, gap: 0 })).toEqual([30, 8]);
-    expect(computeTableTracks({ tracks, contributions: [...first].reverse(), gap: 0 })).toEqual([30, 8]);
+    expect(calculateTableTracks({ tracks, contributions: first, gap: 0 })).toEqual([30, 8]);
+    expect(calculateTableTracks({ tracks, contributions: [...first].reverse(), gap: 0 })).toEqual([30, 8]);
   });
 
   it('在弹性分配之前恰好减去一次间隙', () => {
     expect(
-      computeTableTracks({
+      calculateTableTracks({
         tracks: resolve([fraction(), fraction()]),
         contributions: [],
         gap: 10,
@@ -157,7 +157,7 @@ describe('Table 轨道尺寸', () => {
     ],
   ])('有界 minmax 轨道按水位填充分配且不受上限顺序影响：%#', (maximums, expected) => {
     expect(
-      computeTableTracks({
+      calculateTableTracks({
         tracks: resolve(maximums.map(maximum => minmax(fixed(0), fixed(maximum)))),
         contributions: [],
         gap: 0,
@@ -168,7 +168,7 @@ describe('Table 轨道尺寸', () => {
 
   it('在加权分数增长之前运行有界增长', () => {
     expect(
-      computeTableTracks({
+      calculateTableTracks({
         tracks: resolve([minmax(fixed(20), fixed(60)), fraction(), fraction(2)]),
         contributions: [],
         gap: 0,
@@ -179,13 +179,13 @@ describe('Table 轨道尺寸', () => {
 
   it('通过确定性残差分配保留最小正约束空间', () => {
     const availableSize = Number.MIN_VALUE;
-    const bounded = computeTableTracks({
+    const bounded = calculateTableTracks({
       tracks: resolve([minmax(fixed(0), fixed(1)), minmax(fixed(0), fixed(1))]),
       contributions: [],
       gap: 0,
       availableSize,
     });
-    const flexible = computeTableTracks({
+    const flexible = calculateTableTracks({
       tracks: resolve([fraction(), fraction()]),
       contributions: [],
       gap: 0,
@@ -200,7 +200,7 @@ describe('Table 轨道尺寸', () => {
 
   it('使用自动贡献作为有界限制，而不增长普通自动轨道', () => {
     expect(
-      computeTableTracks({
+      calculateTableTracks({
         tracks: resolve([minmax(fixed(20), auto()), auto()]),
         contributions: [
           { trackIndex: 0, size: 80 },
@@ -211,7 +211,7 @@ describe('Table 轨道尺寸', () => {
       }),
     ).toEqual([80, 10]);
     expect(
-      computeTableTracks({
+      calculateTableTracks({
         tracks: resolve([minmax(fixed(20), auto())]),
         contributions: [{ trackIndex: 0, size: 80 }],
         gap: 0,
@@ -222,7 +222,7 @@ describe('Table 轨道尺寸', () => {
 
   it('保持自动最小值高于较小的固定最大值', () => {
     expect(
-      computeTableTracks({
+      calculateTableTracks({
         tracks: resolve([minmax(auto(), fixed(50))]),
         contributions: [{ trackIndex: 0, size: 80 }],
         gap: 0,
@@ -233,7 +233,7 @@ describe('Table 轨道尺寸', () => {
 
   it('当可用空间不足时，保留固定和最小碱基', () => {
     expect(
-      computeTableTracks({
+      calculateTableTracks({
         tracks: resolve([fixed(80), minmax(fixed(40), fixed(100))]),
         contributions: [],
         gap: 5,
@@ -252,7 +252,7 @@ describe('Table 轨道尺寸', () => {
     [{ availableSize: Number.NaN }, /availableSize/i],
   ])('拒绝无效的数值解算器输入 %#', (override, message) => {
     expect(() =>
-      computeTableTracks({
+      calculateTableTracks({
         tracks: resolve([auto()]),
         contributions: [],
         gap: 0,
@@ -266,8 +266,8 @@ describe('Table 轨道尺寸', () => {
     const contributions = [{ trackIndex: 1, size: 999 }];
     const input = { tracks, contributions, gap: 4, availableSize: 104 };
     const snapshot = structuredClone(input);
-    const first = computeTableTracks(input);
-    const second = computeTableTracks({ ...input, contributions: [...contributions].reverse() });
+    const first = calculateTableTracks(input);
+    const second = calculateTableTracks({ ...input, contributions: [...contributions].reverse() });
 
     expect(first).toEqual([60, 40]);
     expect(second).toEqual(first);

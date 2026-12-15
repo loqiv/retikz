@@ -58,7 +58,7 @@ const resolveSegment = (
     };
 
   const sourceFont = segment.font;
-  const resolved: Omit<TextSegmentColorSource, 'font'> & { font: ReturnType<typeof resolveFont> } = {
+  const resolved: Omit<TextSegmentColorSource, 'font'> & { font: TextFont } = {
     ...segment,
     font: resolveFont(sourceFont, { ...context, inheritedFont }),
   };
@@ -70,12 +70,12 @@ const resolveSegment = (
 const resolveTextLine = (source: TextLineColorSource, context: TextLineResolveContext): CanonicalTextLine => {
   const parsed =
     typeof source === 'string'
-      ? parseInlineSegments(source, context.gatingOn)
+      ? parseInlineSegments(source, context.isInlineMathEnabled)
       : 'segments' in source
-        ? { segments: source.segments, hasMath: source.segments.some(isMathSegment), warn: false }
-        : parseInlineSegments(source.text, context.gatingOn);
+        ? { segments: source.segments, hasMath: source.segments.some(isMathSegment), hasUnbalancedDelimiter: false }
+        : parseInlineSegments(source.text, context.isInlineMathEnabled);
   const styled = typeof source === 'object' ? source : undefined;
-  if (parsed.warn && context.warn !== undefined) {
+  if (parsed.hasUnbalancedDelimiter && context.warn !== undefined) {
     context.warn(TEXT_TEX_PARSE_ERROR, context.warningMessage ?? 'Unbalanced `$` in text.');
   }
 
@@ -97,7 +97,7 @@ const resolveTextLine = (source: TextLineColorSource, context: TextLineResolveCo
   return {
     segments,
     plainText,
-    mixed: parsed.hasMath || (typeof source === 'object' && 'segments' in source),
+    isMixed: parsed.hasMath || (typeof source === 'object' && 'segments' in source),
     ...(styled === undefined ? {} : { style: resolveExplicitStyle(styled, context) }),
   };
 };
@@ -115,7 +115,7 @@ const resolveBlockWithFont = (
   // ⚡单行正文直接写入最终行数组，不为 map 构造单元素输入数组
   const resolveLine = (line: TextLineColorSource): CanonicalTextLine => {
     // 普通字符串直接构造单个片段，片段字体仍独立于块字体
-    if (typeof line === 'string' && fontScale === 1 && (!context.gatingOn || !line.includes('$'))) {
+    if (typeof line === 'string' && fontScale === 1 && (!context.isInlineMathEnabled || !line.includes('$'))) {
       return {
         segments: [
           {
@@ -136,7 +136,7 @@ const resolveBlockWithFont = (
           },
         ],
         plainText: line,
-        mixed: false,
+        isMixed: false,
       };
     }
     const resolved = resolveTextLine(line, { ...context, inheritedFont });

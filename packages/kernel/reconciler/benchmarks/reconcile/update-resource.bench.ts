@@ -66,20 +66,20 @@ const cases: ReadonlyArray<UpdateBenchmarkCase> = [
 ];
 for (const entry of cases)
   for (const count of [100, 1000])
-    for (const captureProvenance of [false, true])
+    for (const shouldCaptureProvenance of [false, true])
       for (const strategy of ['auto', 'full'] as const)
         defineBenchmark(
           {
-            id: `reconciler/update/scope/${entry.kind}-provenance-${captureProvenance}/${count}/${strategy}`,
+            id: `reconciler/update/scope/${entry.kind}-provenance-${shouldCaptureProvenance}/${count}/${strategy}`,
             dimensions: [
               '增量更新',
               'scope',
-              `${entry.label}；provenance=${captureProvenance}`,
+              `${entry.label}；provenance=${shouldCaptureProvenance}`,
               `${count}背景节点`,
               strategy,
             ],
           },
-          () => createUpdateBenchmark(entry.create(count), strategy, { captureProvenance }),
+          () => createUpdateBenchmark(entry.create(count), strategy, { shouldCaptureProvenance }),
           false,
           600_000,
         );

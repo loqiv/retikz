@@ -5,7 +5,7 @@ import type {
   MarkLoweringContext,
   LabelHost,
   ChannelDefinitionKind,
-  FieldCollector,
+  PlotFieldCollector,
   MarkChannels,
   Cell,
   CoordinateFrame,
@@ -26,7 +26,7 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
   /** 完整 mark operation schema；对应内置图元的静态 schema */
   schema: ZodType<T>;
   /** 收集该 mark 额外引用的用户源字段；通用 encoding / label 字段由 data 层统一处理 */
-  collectFields?: (mark: T, fields: FieldCollector) => void;
+  collectFields?: (mark: T, fields: PlotFieldCollector) => void;
   /** 附属标签的 Core 宿主；有标签样式编码时必须声明 */
   labelHost?: LabelHost;
   /**
@@ -71,7 +71,7 @@ export type AnyMarkDefinition = {
   /** 不同 definition 的 schema 泛型不同，内部行为表只消费运行时 parse */
   schema: ZodType;
   /** 内部宽类型占位；按 type 取出后调用方已知具体 mark */
-  collectFields?: (mark: never, fields: FieldCollector) => void;
+  collectFields?: (mark: never, fields: PlotFieldCollector) => void;
   /** 附属标签的 Core 宿主；有标签样式编码时必须声明 */
   labelHost?: LabelHost;
   /** 内部宽类型占位；语义同 MarkDefinition.channelKinds，供 registry 按 type 分发后调用 */

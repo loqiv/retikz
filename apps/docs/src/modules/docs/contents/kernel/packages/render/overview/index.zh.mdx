@@ -44,7 +44,7 @@ description: 把渲染目标无关的 Scene 落到 SVG / Canvas，并以 session
 
 自定义后端实现 `prepare(message, config, mode?)`，并在 `read()` 中返回 `RendererReceipt`：`{ revision, animation? }`。只回报已成功应用的版本，不要回传完整 Scene。若提交后仍返回旧版本，本次更新会回滚。
 
-宿主可从 `@retikz/render/runtime` 导入 `computeDisplaySize(scene.layout, width?, height?)` 计算显示尺寸。只指定宽或高时，另一轴按场景比例补齐；这不会改变场景的取景范围。
+宿主可从 `@retikz/render/runtime` 导入 `calculateDisplaySize(scene.layout, width?, height?)` 计算显示尺寸。只指定宽或高时，另一轴按场景比例补齐；这不会改变场景的取景范围。
 
 ### 静态 Scene API
 

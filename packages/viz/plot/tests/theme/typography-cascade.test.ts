@@ -1,9 +1,9 @@
-import { resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { definePlotTheme } from '../../src/contract';
 import {
-  resolveAxisGuideTokens,
+  mergeAxisGuideDefaults,
   resolveLegendGuideTokens,
   resolvePlotAxisGuideTheme,
   resolvePlotGuideTheme,
@@ -12,7 +12,7 @@ import {
 
 const theme = {
   mode: ThemeMode.Light,
-  colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
+  colors: getDefaultCoreThemeColors(ThemeMode.Light),
 };
 
 describe('Plot 排版级联', () => {
@@ -46,7 +46,7 @@ describe('Plot 排版级联', () => {
     expect(legendTheme.legend.title).toMatchObject({ textColor: '#source-global' });
     expect(legendTheme.legend.label).toMatchObject({ textColor: '#source-global' });
 
-    const axis = resolveAxisGuideTokens(axisTheme, {
+    const axis = mergeAxisGuideDefaults(axisTheme, {
       type: 'axis',
       dimension: 'x',
       tickLabels: { textColor: '#guide-label' },

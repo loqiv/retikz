@@ -178,8 +178,7 @@ export const createFlowLayoutExecutionContext = (
             kind: 'content' as const,
             mode: 'natural' as const,
           })),
-          rowGap: layout.gap.row,
-          columnGap: layout.gap.column,
+          gap: layout.gap,
           justifyItems: LayoutAlignment.Center,
           alignItems: LayoutAlignment.Center,
           children: input.elements.map(element => {
@@ -201,6 +200,7 @@ export const createFlowLayoutExecutionContext = (
         const children = grid.children?.map(item => context.bindChild(item.child, [])) ?? [];
         const compileContext: CompositeCompileContext = {
           ...context,
+          shouldCaptureArtifacts: true,
           proposal: intrinsicLayoutProposal('natural'),
           selectSourceChild: path => children[path[1] as number],
         };
@@ -208,40 +208,42 @@ export const createFlowLayoutExecutionContext = (
         // 所有 relation 基于同一输入取最大标签尺寸，避免遍历顺序影响结果
         let rowGap = layout.gap.row;
         let columnGap = layout.gap.column;
-        const ownerById = new Map<string, string>();
+        if (layout.reserveLabelSpace && flow.relations.some(relation => relation.labelSize !== undefined)) {
+          const ownerById = new Map<string, string>();
 
-        const visit = (elements: ReadonlyArray<InputFlowLayoutElement>, owner?: string): void => {
-          for (const element of elements) {
-            const directOwner = cellsById.has(element.id) ? element.id : owner;
-            if (directOwner !== undefined) ownerById.set(element.id, directOwner);
-            if (element.kind !== 'leaf') visit(element.elements, directOwner);
-          }
-        };
+          const visit = (elements: ReadonlyArray<InputFlowLayoutElement>, owner?: string): void => {
+            for (const element of elements) {
+              const directOwner = cellsById.has(element.id) ? element.id : owner;
+              if (directOwner !== undefined) ownerById.set(element.id, directOwner);
+              if (element.kind !== 'leaf') visit(element.elements, directOwner);
+            }
+          };
 
-        visit(flow.elements);
+          visit(flow.elements);
 
-        for (const relation of flow.relations) {
-          if (!layout.reserveLabelSpace || relation.labelSize === undefined) continue;
+          for (const relation of flow.relations) {
+            if (relation.labelSize === undefined) continue;
 
-          const sourceId = ownerById.get(relation.source.id);
-          const targetId = ownerById.get(relation.target.id);
-          if (sourceId === undefined || targetId === undefined || sourceId === targetId) continue;
+            const sourceId = ownerById.get(relation.source.id);
+            const targetId = ownerById.get(relation.target.id);
+            if (sourceId === undefined || targetId === undefined || sourceId === targetId) continue;
 
-          const sourceCell = cellsById.get(sourceId)!;
-          const targetCell = cellsById.get(targetId)!;
-          const columns = Math.abs(sourceCell.column - targetCell.column);
-          const rows = Math.abs(sourceCell.row - targetCell.row);
-          if (columns > 0) {
-            columnGap = Math.max(columnGap, layout.gap.column + relation.labelSize.width);
-          }
+            const sourceCell = cellsById.get(sourceId)!;
+            const targetCell = cellsById.get(targetId)!;
+            const columns = Math.abs(sourceCell.column - targetCell.column);
+            const rows = Math.abs(sourceCell.row - targetCell.row);
+            if (columns > 0) {
+              columnGap = Math.max(columnGap, layout.gap.column + relation.labelSize.width);
+            }
 
-          if (rows > 0) {
-            rowGap = Math.max(rowGap, layout.gap.row + relation.labelSize.height);
+            if (rows > 0) {
+              rowGap = Math.max(rowGap, layout.gap.row + relation.labelSize.height);
+            }
           }
         }
 
         const artifact = compileGridLayout(
-          { ...grid, rowGap, columnGap },
+          { ...grid, gap: { row: rowGap, column: columnGap } },
           { ...compileContext, evaluation: { kind: 'layout' } },
         ).artifact;
         if (artifact === undefined) return placementFailure(input, 'GridLayout returned no placement artifact.');
@@ -271,6 +273,7 @@ export const createFlowLayoutExecutionContext = (
       const children = flex.children?.map(item => context.bindChild(item.child, [])) ?? [];
       const artifact = compileFlexLayout(flex, {
         ...context,
+        shouldCaptureArtifacts: true,
         evaluation: { kind: 'layout' },
         proposal: intrinsicLayoutProposal('natural'),
         selectSourceChild: path => children[path[1] as number],

@@ -1,8 +1,7 @@
 import type { FieldMeasurementTypeMap, ExternalDatasets, IRDataReference, IRDataScalarValue } from '@retikz/data';
-import { createDataView, resolveFieldPath, resolveFieldTypes, ScalarValueSchema } from '@retikz/data';
+import { createDataView, readFieldPath, resolveFieldTypes, ScalarValueSchema } from '@retikz/data';
 
-import type { PreparedTableData } from '../../contract';
-import type { TableStructureContext } from '../../contract';
+import type { PreparedTableData, TableStructureContext } from '../../contract';
 import { RetikzTableError } from '../../error';
 
 /**
@@ -36,13 +35,21 @@ export const createTableStructureContext = (
   const preparedView =
     preparedData === undefined || hasOpenFields ? undefined : createDataView(preparedData.rows, preparedData.model);
 
-  const resolveScalarField = (sourceIndex: number, field: string): IRDataScalarValue | undefined => {
+  const readScalarField = (sourceIndex: number, field: string): IRDataScalarValue | undefined => {
     if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= rows.length) {
       throw new RetikzTableError(`sourceIndex ${sourceIndex} is outside dataset "${data.reference}"`);
     }
 
-    const value = resolveFieldPath(rows[sourceIndex], field);
+    const value = readFieldPath(rows[sourceIndex], field);
     if (value === undefined) return undefined;
+    if (
+      value === null ||
+      typeof value === 'string' ||
+      typeof value === 'boolean' ||
+      (typeof value === 'number' && Number.isFinite(value))
+    ) {
+      return value;
+    }
 
     const scalar = ScalarValueSchema.safeParse(value);
     if (!scalar.success) {
@@ -75,6 +82,6 @@ export const createTableStructureContext = (
 
       return types;
     },
-    resolveField: resolveScalarField,
+    resolveField: readScalarField,
   };
 };

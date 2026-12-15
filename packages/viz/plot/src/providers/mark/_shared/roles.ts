@@ -2,11 +2,11 @@ import type { DataRecord } from '@retikz/data';
 
 import type { CoordinateFrame, DimensionRole, PositionScale } from '../../../contract';
 import { mapPositionInput, positionValue } from '../../../contract';
-import type { IRPlotMark, IRPlotPositionInput } from '../../../schemas';
+import type { IRPlotMark, IRPlotPositionBinding } from '../../../schemas';
 
 /** 读取已声明的角色位置输入 */
-const positionForRole = (mark: IRPlotMark, role: string): IRPlotPositionInput | undefined =>
-  (mark.encodings?.position as Partial<Record<string, IRPlotPositionInput>> | undefined)?.[role];
+const positionForRole = (mark: IRPlotMark, role: string): IRPlotPositionBinding | undefined =>
+  (mark.encodings?.position as Partial<Record<string, IRPlotPositionBinding>> | undefined)?.[role];
 
 /** 读取位置角色的有效固定值；字段绑定存在时不回退 */
 export const fixedRoleValue = (mark: IRPlotMark, role: DimensionRole) => {

@@ -1,6 +1,12 @@
 import type { IRScope } from '@retikz/core';
-import type { ScaleDefinition } from '@retikz/data';
-import type { FieldModel, DataView, FieldOrderDefinition, DataRecord, IRDataScalarValue } from '@retikz/data';
+import type {
+  DataRecord,
+  DataView,
+  FieldModel,
+  FieldOrderDefinition,
+  IRDataScalarValue,
+  ScaleDefinition,
+} from '@retikz/data';
 import type { BoundsInsets, BoundsRect } from '@retikz/math';
 
 import type {
@@ -103,7 +109,7 @@ export type CoordinateResolveContext = {
     labelFormat?: Exclude<IRPlotAxisGuide['tickLabels'], false | undefined>,
   ) => TickSet;
   /** 按 guide density 从候选刻度中筛出可见刻度 */
-  resolveVisibleGuideTicks: (
+  sampleVisibleGuideTicks: (
     ticks: TickSet,
     source: NonNullable<IRPlotAxisGuide['ticks']> | undefined,
     coordinate: (value: IRDataScalarValue) => number,

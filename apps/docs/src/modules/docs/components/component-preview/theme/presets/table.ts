@@ -12,7 +12,7 @@ const line = (stroke: string, width: number) => ({ kind: 'line' as const, stroke
 const styles = {
   academic: {
     light: {
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           content: {
             defaults: {
@@ -43,7 +43,7 @@ const styles = {
       defaultVisual: { sequential: ['#f7fbff', '#08306b'] },
     },
     dark: {
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           background: { fill: '#111111' },
           content: {
@@ -78,7 +78,7 @@ const styles = {
   },
   vibrant: {
     light: {
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           background: { fill: '#e5ecf6' },
           content: { defaults: { style: { color: '#2a3f5f' } } },
@@ -98,7 +98,7 @@ const styles = {
       defaultVisual: { sequential: ['#dbeafe', '#2563eb'] },
     },
     dark: {
-      defaultAppearance: {
+      defaultCellStyle: {
         body: {
           background: { fill: '#111827' },
           content: { defaults: { style: { color: '#f0f6fc' } } },
@@ -119,14 +119,14 @@ const styles = {
   },
   clean: {
     light: {
-      defaultAppearance: {
+      defaultCellStyle: {
         body: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
         columnHeader: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
       },
       layout: { borders: { horizontal: { kind: 'none' } } },
     },
     dark: {
-      defaultAppearance: {
+      defaultCellStyle: {
         body: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
         columnHeader: { background: { fill: 'none' }, content: { defaults: { style: { color: 'currentColor' } } } },
       },

@@ -384,26 +384,34 @@ describe('irToVanillaCode 回退', () => {
     );
   });
 
-  it('为三种 Layout composite 生成对应 Vanilla builder 与 adapter', () => {
+  it('为四种 Layout composite 生成对应 Vanilla builder 与 adapter', () => {
     const code = irToVanillaCode(
       ir([
-        { namespace: 'layout', type: 'flexLayout', children: [] },
+        { namespace: 'layout', type: 'flex', children: [] },
         {
           namespace: 'layout',
-          type: 'gridLayout',
+          type: 'grid',
           columns: [{ kind: 'fixed', value: 10 }],
           children: [],
         },
-        { namespace: 'layout', type: 'overlayLayout', children: [] },
+        { namespace: 'layout', type: 'overlay', children: [] },
+        {
+          namespace: 'layout',
+          type: 'track',
+          slotTracks: [{ kind: 'fixed', value: 10 }],
+          children: [],
+        },
       ]),
     );
 
     expect(code).toContain('flexLayout(');
     expect(code).toContain('gridLayout(');
     expect(code).toContain('overlayLayout(');
+    expect(code).toContain('trackLayout(');
     expect(code).not.toContain('flexLayoutInputEmbedAdapter');
     expect(code).not.toContain('gridLayoutInputEmbedAdapter');
     expect(code).not.toContain('overlayLayoutInputEmbedAdapter');
+    expect(code).not.toContain('trackLayoutInputEmbedAdapter');
   });
 
   it('为 Legend 生成 authoring builder、adapter 与嵌套 Standard / Layout definitions', () => {
@@ -429,7 +437,7 @@ describe('irToVanillaCode 回退', () => {
                 key: 'nested',
                 sample: {
                   namespace: 'layout',
-                  type: 'flexLayout',
+                  type: 'flex',
                   size: { x: { kind: 'content' }, y: { kind: 'content' } },
                   padding: 0,
                   overflow: 'visible',

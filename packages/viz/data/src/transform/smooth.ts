@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
-import { resolveFieldPath } from '../model';
+import { readFieldPath } from '../model';
 import type {
   AnySynchronousRegressionImplementation,
   IRRegressionMethod,
@@ -32,15 +32,15 @@ const finitePairsOf = (rows: Array<DataRecord>, xField: string, yField: string):
   const pairs: Array<SmoothPair> = [];
 
   for (const row of rows) {
-    const x = resolveFieldPath(row, xField);
-    const y = resolveFieldPath(row, yField);
+    const x = readFieldPath(row, xField);
+    const y = readFieldPath(row, yField);
     if (isFiniteNumber(x) && isFiniteNumber(y)) pairs.push({ x, y });
   }
 
   return pairs;
 };
 
-const sampleExtentOf = (operation: IRDataSmoothTransform, pairs: Array<SmoothPair>): [number, number] => {
+const calculateSampleExtent = (operation: IRDataSmoothTransform, pairs: Array<SmoothPair>): [number, number] => {
   if (operation.params.extent !== undefined) return operation.params.extent;
 
   let min = Number.POSITIVE_INFINITY;
@@ -89,7 +89,7 @@ export function* computeSmooth(
   for (const group of groupRowsByFields(rows, operation.params.groupBy)) {
     try {
       const pairs = finitePairsOf(group.rows, operation.params.x, operation.params.y);
-      const extent = sampleExtentOf(operation, pairs);
+      const extent = calculateSampleExtent(operation, pairs);
       const model = yield* computeDataValue(() => regression.fit(pairs, { extent }));
       const sampleCount = operation.params.sampleCount ?? DEFAULT_SMOOTH_SAMPLE_COUNT;
       const attachSource = prepareSampleProvenance(group.rows, context);

@@ -17,7 +17,7 @@ describe('Graph 提供者关闭', () => {
         'standard.blockDescription',
         'standard.blockFooter',
         'standard.blockContent',
-        'layout.gridLayout',
+        'layout.grid',
         'standard.blockHeader',
         'standard.blockField',
         'standard.blockSection',
@@ -26,7 +26,7 @@ describe('Graph 提供者关闭', () => {
         'graph.group',
         'graph.group-body-allocation',
         'graph.relation',
-        'layout.flexLayout',
+        'layout.flex',
         'standard.surface',
       ].sort(),
     );

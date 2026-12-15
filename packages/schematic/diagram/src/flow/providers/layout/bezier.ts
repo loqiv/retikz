@@ -10,7 +10,7 @@ import type {
   FlowLayoutRelationOutput,
   FlowLayoutRouting,
 } from '../../contract';
-import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals } from '../../shared/geometry';
+import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals } from '../../shared';
 import type { flowRelationObstacles } from './geometry';
 import { createFlowBezierCurve, flowRouteLabelBounds } from './geometry';
 

@@ -68,7 +68,7 @@ for (const count of [16, 128])
               placement: {
                 kind: 'positioned',
                 at: { x: expected[i].x, y: 0 },
-                anchor: { x: 0, y: 0 },
+                self: 'top-left',
                 width,
                 ...(id === 'O1/known' ? { height } : {}),
               },

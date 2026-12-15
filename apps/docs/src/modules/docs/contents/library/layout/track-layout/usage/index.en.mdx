@@ -9,7 +9,7 @@ description: Declare multi-slot track items, track sizing policies, empty slots,
 
 See [Quick start](/library/layout/get-start) for installation. The preview below demonstrates the default widest-label + flexible-value tracks, followed by four minimal entry examples:
 
-<ComponentPreview files="/library/layout/track-layout/entry" hideCode size="sm" />
+<ComponentPreview files="/library/layout/track-layout/entry" mode="simple" />
 
 <DocTabs defaultValue="react-jsx">
 <DocTab value="react-jsx" label="React + JSX">
@@ -60,7 +60,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'trackLayout',
+      type: 'track',
       size: { x: { kind: 'fixed', value: 320 } },
       slotGap: 12,
       gap: { row: 8, column: 0 },
@@ -128,7 +128,7 @@ const ir: IRScene = {
   children: [
     {
       namespace: 'layout',
-      type: 'trackLayout',
+      type: 'track',
       size: { x: { kind: 'fixed', value: 320 } },
       slotGap: 12,
       gap: { row: 8, column: 0 },
@@ -303,7 +303,7 @@ See [API Reference](/library/layout/track-layout/reference) for full signatures,
     {
       name: 'guides',
       kind: 'property',
-      type: 'LayoutGuideInput',
+      type: 'InputLayoutGuides',
       description:
         'Runtime compile-time debug guide projection (such as `layoutGuides` or `{ draw, scope }`), excluded from persistent IR.',
     },

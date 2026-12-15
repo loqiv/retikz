@@ -1,7 +1,7 @@
 import type { AnyCompositeDefinition, IRScene } from '@retikz/core';
 import type { IdAllocator, PropertyPath } from '@retikz/foundation';
 
-import type { CompileOptions, ExecuteOptions, SceneCompilationSnapshot, SharedCompileContext } from '../../execute';
+import type { ExecuteOptions, SceneCompilationSnapshot, SharedCompileContext } from '../../execute';
 import type { WeaveEntry, WeaveRoot } from '../shared';
 import type { WeaveAddressIndex } from './address';
 import { WeaveEditor } from './editor';
@@ -21,7 +21,7 @@ export type WeaveCompileContext = {
   /** 与 Core 共用的定义、配置与宿主能力 */
   shared: SharedCompileContext;
   /** 最终 Scene 组装选项 */
-  output: { padding?: CompileOptions['padding'] };
+  output: { padding?: number };
   /** 调用方注入的执行选项 */
   execution: ExecuteOptions;
 };

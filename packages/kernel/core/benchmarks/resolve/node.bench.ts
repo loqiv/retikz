@@ -4,7 +4,7 @@ import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import { resolveBoundaryRegistry, resolvePatternRegistry, resolveShapeRegistry } from '../../src/providers';
 import type { NodeResolveContext } from '../../src/resolve/node';
 import { resolveNode } from '../../src/resolve/node';
-import { resolveScopeDefaults } from '../../src/resolve/style';
+import { mergeScopeDefaults } from '../../src/resolve/style';
 import type { IRNode } from '../../src/schemas';
 
 for (const kind of ['simple', 'inherited', 'contrast', 'pattern', 'labels'] as const) {
@@ -14,11 +14,11 @@ for (const kind of ['simple', 'inherited', 'contrast', 'pattern', 'labels'] as c
       const context: NodeResolveContext = {
         nodeDistance: 24,
         rootFontSize: 16,
-        gatingOn: false,
+        isInlineMathEnabled: false,
         mode: 'light',
         scopeDefaults:
           kind === 'inherited'
-            ? resolveScopeDefaults({
+            ? mergeScopeDefaults({
                 style: { stroke: 'blue' },
                 node: { style: { font: { family: 'serif', size: 20 } }, layout: { padding: 3 } },
               })

@@ -7,7 +7,7 @@ import {
 import { createReadonlyMap } from '@retikz/foundation';
 import { resolveCoordinateRegistry, resolveScaleRegistry } from '@retikz/plot';
 import type { ZodType } from 'zod';
-import { union, ZodLiteral, ZodObject } from 'zod';
+import { NEVER, union, unknown, ZodLiteral, ZodObject } from 'zod';
 
 import { RetikzChartError, RetikzChartErrorCode } from '../../error';
 import { CHART_NAMESPACE } from '../constants';
@@ -35,7 +35,11 @@ const assertRecipeSchemaIdentity = (
   family: string,
   path: ReadonlyArray<string | number>,
 ): void => {
-  const literalStringOf = (schema: ZodObject, field: string, schemaPath: ReadonlyArray<string | number>): string => {
+  const requireLiteralString = (
+    schema: ZodObject,
+    field: string,
+    schemaPath: ReadonlyArray<string | number>,
+  ): string => {
     const fieldSchema = schema.shape[field];
     if (!(fieldSchema instanceof ZodLiteral) || typeof fieldSchema.value !== 'string') {
       throw invalidRegistry(`Chart recipe schema field "${field}" must be a string literal`, [...schemaPath, field]);
@@ -49,7 +53,7 @@ const assertRecipeSchemaIdentity = (
     throw invalidRegistry('Chart recipe schema must be a strict Source object schema', path);
   }
 
-  const namespace = literalStringOf(sourceSchema, 'namespace', path);
+  const namespace = requireLiteralString(sourceSchema, 'namespace', path);
   if (namespace !== CHART_NAMESPACE) {
     throw invalidRegistry(`Chart recipe "${recipe.chartType}" schema namespace must be "${CHART_NAMESPACE}"`, [
       ...path,
@@ -57,7 +61,7 @@ const assertRecipeSchemaIdentity = (
     ]);
   }
 
-  const schemaFamily = literalStringOf(sourceSchema, 'type', path);
+  const schemaFamily = requireLiteralString(sourceSchema, 'type', path);
   if (schemaFamily !== family) {
     throw invalidRegistry(`Chart recipe "${recipe.chartType}" schema family must match "${family}"`, [...path, 'type']);
   }
@@ -67,7 +71,7 @@ const assertRecipeSchemaIdentity = (
     throw invalidRegistry('Chart recipe schema field "recipe" must be an object schema', [...path, 'recipe']);
   }
 
-  const schemaChartType = literalStringOf(recipeSchema, 'chartType', [...path, 'recipe']);
+  const schemaChartType = requireLiteralString(recipeSchema, 'chartType', [...path, 'recipe']);
   if (schemaChartType !== recipe.chartType) {
     throw invalidRegistry(`Chart recipe schema chartType must match "${recipe.chartType}"`, [
       ...path,
@@ -185,7 +189,7 @@ const runtimeDefinitionKeys = [
 ] as const satisfies ReadonlyArray<keyof ChartRuntimeDefinitionOptions>;
 
 /** 校验同一 Chart provider 中的配方共享同一组 Plot lowering 运行期定义 */
-const sharedRuntimeDefinitionsOf = (
+const requireSharedRuntimeDefinitions = (
   contributions: ReadonlyArray<Pick<ChartRecipeProviderContribution, 'runtimeDefinitions'>>,
 ): ChartRuntimeDefinitionOptions => {
   const shared: Partial<ChartRuntimeDefinitionOptions> = {};
@@ -206,10 +210,22 @@ const sharedRuntimeDefinitionsOf = (
   return shared;
 };
 
+let defaultEncodingRuntime: ChartEncodingRuntime | undefined;
+
 /** 复用 Data 与 Plot 注册表解析器建立 Chart 编码运行期定义映射 */
 const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): ChartEncodingRuntime => {
+  const isDefault =
+    definitions.transforms === undefined &&
+    definitions.regressions === undefined &&
+    definitions.statisticsReducers === undefined &&
+    definitions.rowSelectors === undefined &&
+    definitions.scales === undefined &&
+    definitions.channels === undefined &&
+    definitions.coordinates === undefined;
+  if (isDefault && defaultEncodingRuntime !== undefined) return defaultEncodingRuntime;
+
   try {
-    return Object.freeze({
+    const runtime = Object.freeze({
       transforms: createReadonlyMap(resolveTransformRegistry(definitions.transforms)),
       regressions: createReadonlyMap(resolveRegressionRegistry(definitions.regressions)),
       reducers: createReadonlyMap(resolveStatisticsReducerRegistry(definitions.statisticsReducers)),
@@ -218,6 +234,8 @@ const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): Cha
       channels: definitions.channels,
       coordinates: createReadonlyMap(resolveCoordinateRegistry(definitions.coordinates)),
     });
+    if (isDefault) defaultEncodingRuntime = runtime;
+    return runtime;
   } catch (error) {
     throw invalidRegistry('Chart provider contains invalid runtime Definitions', ['runtimeDefinitions'], error);
   }
@@ -277,13 +295,33 @@ export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
 
   const recipeMap = createReadonlyMap(recipes);
 
-  const runtime = resolveEncodingRuntime(sharedRuntimeDefinitionsOf([...seenContributions]));
+  const runtime = resolveEncodingRuntime(requireSharedRuntimeDefinitions([...seenContributions]));
 
   const schemas = [...recipes.values()].map(recipe => recipe.schema);
+  const fallbackUnion =
+    schemas.length === 1
+      ? undefined
+      : union(schemas as [ZodType<IRChartSource>, ZodType<IRChartSource>, ...Array<ZodType<IRChartSource>>]);
   const schema: ZodType<IRChartSource> =
     schemas.length === 1
       ? schemas[0]
-      : union(schemas as [ZodType<IRChartSource>, ZodType<IRChartSource>, ...Array<ZodType<IRChartSource>>]);
+      : unknown().transform((input, ctx) => {
+          const chartType =
+            typeof input === 'object' &&
+            input !== null &&
+            'recipe' in input &&
+            typeof input.recipe === 'object' &&
+            input.recipe !== null &&
+            'chartType' in input.recipe &&
+            typeof input.recipe.chartType === 'string'
+              ? input.recipe.chartType
+              : undefined;
+          const target = chartType !== undefined ? recipeMap.get(chartType)?.schema : undefined;
+          const result = (target ?? fallbackUnion!).safeParse(input);
+          if (result.success) return result.data;
+          for (const issue of result.error.issues) ctx.addIssue(issue as never);
+          return NEVER;
+        });
 
   return Object.freeze({
     family,

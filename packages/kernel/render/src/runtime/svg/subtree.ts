@@ -394,7 +394,7 @@ export const reconcileFullIdentityDocument = (
       );
     }
 
-    reconcileElement(candidate, descriptorNode, journal, false);
+    if (existing !== undefined) reconcileElement(candidate, descriptorNode, journal, false);
   }
 
   let contentElement: SVGElement = host;
@@ -405,12 +405,13 @@ export const reconcileFullIdentityDocument = (
     const childIndex = index === 0 ? plan.head.length : 0;
     const parentElement = contentElement;
     const current = parentElement.childNodes[childIndex] ?? null;
-    const candidate =
+    const reusedWrapper =
       current instanceof host.ownerDocument.defaultView!.SVGElement &&
       !indexedElements.has(current) &&
-      current.localName === wrapperDescriptor.tag
-        ? current
-        : createSvgElement(host.ownerDocument, { ...wrapperDescriptor, children: [] });
+      current.localName === wrapperDescriptor.tag;
+    const candidate = reusedWrapper
+      ? current
+      : createSvgElement(host.ownerDocument, { ...wrapperDescriptor, children: [] });
     if (candidate !== current) {
       const previousParent = candidate.parentNode;
       const previousNext = candidate.nextSibling;
@@ -423,7 +424,7 @@ export const reconcileFullIdentityDocument = (
       );
     }
 
-    reconcileElement(candidate, { ...wrapperDescriptor, children: [] }, journal, false);
+    if (reusedWrapper) reconcileElement(candidate, { ...wrapperDescriptor, children: [] }, journal, false);
     wrapperParents.push(Object.freeze({ parent: parentElement, child: candidate }));
     contentElement = candidate;
   }

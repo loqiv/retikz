@@ -291,7 +291,7 @@ describe('resolveCoreProviderDependencies', () => {
   it('在任何工厂运行之前拒绝冲突的工厂引用和有序依赖声明', () => {
     const root = compositeKey('third', 'card');
     const firstDependency = compositeKey('standard', 'frame');
-    const secondDependency = compositeKey('layout', 'flexLayout');
+    const secondDependency = compositeKey('layout', 'flex');
     const firstMaker = vi.fn(() => definitionOf(root));
     const secondMaker = vi.fn(() => definitionOf(root));
     const dependencyMaker = vi.fn(() => definitionOf(firstDependency));

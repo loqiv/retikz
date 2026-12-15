@@ -19,7 +19,7 @@ import type { infer as ZodInfer } from 'zod';
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../encoding';
 import { MarkPlacementSchema } from '../position-adjustment';
 import { AnchorIdSchema, hasValidAnchorSource } from './anchor';
-import { BuiltinPlotMark, markBase } from './base';
+import { PlotMark, markBase } from './base';
 import { MarkNodeLabelListSchema } from './label';
 
 const AutoPaddingKindSchema = zodEnum(['max-radius', 'point-aware']);
@@ -33,9 +33,6 @@ export const PointAutoPaddingSchema = union([
     clearance: BoxSpacingValueSchema.optional().describe('Edge clearance in drawing units; omitted means zero'),
   }),
 ]).describe('Automatic point padding strategy; false disables implicit contributions from this mark');
-
-/** 点图元的自动留白策略配置，设为 `false` 可关闭隐式留白贡献 */
-export type IRPlotPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
 
 /** 校验节点相对屏幕或坐标角色的方向意图 */
 export const MarkOrientationSchema = union([
@@ -116,7 +113,7 @@ export const PointMarkEncodingSchema = NodeEncodingSchema.extend({
 /** 校验逐记录点的身份、字段编码与固定属性 */
 export const PointMarkSchema = strictObject({
   ...markBase,
-  type: literal(BuiltinPlotMark.Point),
+  type: literal(PlotMark.Point),
   encodings: PointMarkEncodingSchema,
   properties: PointPropertiesSchema.optional(),
 })
@@ -125,6 +122,9 @@ export const PointMarkSchema = strictObject({
     message: 'anchorId requires exactly one of field, template, or generator',
   })
   .describe('Data point mark');
+
+/** 点图元的自动留白策略配置，设为 `false` 可关闭隐式留白贡献 */
+export type IRPlotPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
 
 /** 点图元的位置、文本与节点外观字段编码 */
 export type IRPlotPointMarkEncoding = ZodInfer<typeof PointMarkEncodingSchema>;

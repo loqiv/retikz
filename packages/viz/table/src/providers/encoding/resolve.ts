@@ -6,13 +6,13 @@ import type {
   CellVisualScaleResolveContext,
 } from '../../contract';
 import { RetikzTableError } from '../../error';
-import type { IRTableVisualScaleRef } from '../../schemas';
+import type { IRTableVisualScaleReference } from '../../schemas';
 import { requireCellVisualScaleDefinition } from './registry';
 
 /** 包内解析单次视觉比例尺的输入参数 */
 type InputCellVisualScaleResolution = Readonly<{
   /** 视觉编码引用的比例尺名称与选项 */
-  ref: IRTableVisualScaleRef;
+  scaleReference: IRTableVisualScaleReference;
   /** 视觉编码选择器命中的非空原始标量值列表 */
   values: ReadonlyArray<IRDataScalarValue>;
   /** 同次编译解析出的样式调色板上下文 */
@@ -85,8 +85,8 @@ const guardResolution = (name: string, resolution: CellVisualScaleResolution): C
 export const resolveCellVisualScale = (
   input: InputCellVisualScaleResolution,
 ): CellVisualScaleResolution | undefined => {
-  const definition = requireCellVisualScaleDefinition(input.ref.name, input.registry);
-  const parsedOptions = definition.optionsSchema.parse(input.ref.options ?? {});
+  const definition = requireCellVisualScaleDefinition(input.scaleReference.name, input.registry);
+  const parsedOptions = definition.optionsSchema.parse(input.scaleReference.options ?? {});
   const options = parsedOptions;
   const resolution = definition.resolve(options as never, [...input.values], input.context);
 

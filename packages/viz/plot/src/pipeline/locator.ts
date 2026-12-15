@@ -1,5 +1,5 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
-import { readSourceIndex, readSourceIndices, resolveFieldPath } from '@retikz/data';
+import { readSourceIndex, readSourceIndices, readFieldPath } from '@retikz/data';
 import type { ExternalDatasets, DataRecord } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 
@@ -16,19 +16,17 @@ import type {
 import { buildIntervalContext, intervalCellGeometry, MARK_REGISTRY } from '../providers';
 import { coordinateScopeIdOf } from '../resolve/composition';
 import { datumAnchor } from '../resolve/mark';
-import { BuiltinPlotMark } from '../schemas';
+import { PlotMark } from '../schemas';
 import type { IRPlot, IRPlotMark } from '../schemas';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../shared';
-import type { PlotsLoweringOptions, MarkDataView } from './expand';
-import type { PlotDataArtifactLowerResult } from './expand/lower';
-import { lowerStandalonePlot } from './expand/standalone';
-import type { PlotStandaloneOptions } from './expand/standalone';
+import type { MarkDataView, PlotDataArtifactLowerResult, PlotStandaloneOptions, PlotsLoweringOptions } from './expand';
+import { lowerStandalonePlot } from './expand';
 
 type PlotFacetLocatorValue = Exclude<PlotFacetLocatorOptions['row'], undefined>;
 
 /** 取某 mark 的 series 字段名（无则 undefined）；只有 path / interval 含 series */
 const seriesFieldOf = (mark: IRPlotMark): string | undefined =>
-  mark.type === BuiltinPlotMark.Path || mark.type === BuiltinPlotMark.Interval ? mark.encodings?.series : undefined;
+  mark.type === PlotMark.Path || mark.type === PlotMark.Interval ? mark.encodings?.series : undefined;
 
 type RenderDatumEntry = PlotAnchorResolution & {
   transformedIndex: number;
@@ -184,7 +182,7 @@ const facetMatches = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefin
 const trackMatches = (meta: JsonObject, track: PlotLocatorOptions['track']): boolean =>
   track === undefined ? true : meta.track === track;
 
-const contextMatches = (meta: JsonObject, opts: PlotLocatorOptions | undefined): boolean => {
+const doesContextMatch = (meta: JsonObject, opts: PlotLocatorOptions | undefined): boolean => {
   if (opts?.coordinateView !== undefined && meta.coordinateView !== opts.coordinateView) return false;
   if (!trackMatches(meta, opts?.track)) return false;
   return facetMatches(meta, opts?.facet);
@@ -237,7 +235,7 @@ export const buildPlotLocatorFromDataArtifact = (
       entry =>
         (markIndex === undefined || entry.markIndex === markIndex) &&
         entry.transformedIndex === transformedIndex &&
-        contextMatches(entry.meta, opts),
+        doesContextMatch(entry.meta, opts),
     );
 
   // path 图元没有独立 datum Node 时，从本次下沉产物投影结构锚点
@@ -246,7 +244,7 @@ export const buildPlotLocatorFromDataArtifact = (
     transformedIndex: number,
   ): { position: [number, number]; row: DataRecord; mark: IRPlotMark } | null => {
     const markDataView = structuralMarkDataViewOf(markIndex);
-    if (markDataView === undefined || markDataView.mark.type !== BuiltinPlotMark.Path) {
+    if (markDataView === undefined || markDataView.mark.type !== PlotMark.Path) {
       return null;
     }
 
@@ -277,7 +275,7 @@ export const buildPlotLocatorFromDataArtifact = (
     if (!hit) return null;
 
     const seriesField = seriesFieldOf(hit.mark);
-    const seriesValue = seriesField ? resolveFieldPath(hit.row, seriesField) : undefined;
+    const seriesValue = seriesField ? readFieldPath(hit.row, seriesField) : undefined;
     const meta = datumMeta(
       metaContext,
       hit.mark.type,
@@ -295,7 +293,7 @@ export const buildPlotLocatorFromDataArtifact = (
     const hasContext = hasContextOptions(opts);
     const markIndex = opts?.markIndex ?? (hasContext ? undefined : defaultMarkIndex);
     const entries = [...renderEntries, ...renderSeriesEntries].filter(entry => {
-      if ((markIndex !== undefined && entry.markIndex !== markIndex) || !contextMatches(entry.meta, opts)) {
+      if ((markIndex !== undefined && entry.markIndex !== markIndex) || !doesContextMatch(entry.meta, opts)) {
         return false;
       }
 
@@ -340,18 +338,18 @@ export const buildPlotLocatorFromDataArtifact = (
     if (rows === undefined) return null;
 
     const intervalContext: IntervalContext | undefined =
-      mark.type === BuiltinPlotMark.Interval ? buildIntervalContext(mark, frame, rows) : undefined;
+      mark.type === PlotMark.Interval ? buildIntervalContext(mark, frame, rows) : undefined;
     let sumX = 0;
     let sumY = 0;
     let count = 0;
 
     for (const [transformedIndex, row] of rows.entries()) {
       // 系列值匹配：先精确相等，再按字符串比对（兼容 resolve 传入的字符串形式数值）
-      const fieldValue = resolveFieldPath(row, seriesField);
+      const fieldValue = readFieldPath(row, seriesField);
       if (fieldValue !== value && String(fieldValue) !== String(value)) continue;
 
       const position =
-        mark.type === BuiltinPlotMark.Interval
+        mark.type === PlotMark.Interval
           ? (() => {
               const geometry = intervalCellGeometry(mark, row, frame, intervalContext);
               return geometry === null || !isRenderableCellGeometry(geometry) ? null : cellGeometryAnchor(geometry);

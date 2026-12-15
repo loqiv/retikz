@@ -1,7 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 import { NonBlankStringSchema, JsonObjectSchema } from '@retikz/foundation';
 import { union, strictObject, literal, boolean, array, number, enum as zodEnum, lazy, string } from 'zod';
-import type { input as ZodInput, infer as ZodInfer } from 'zod';
+import type { input as ZodInput } from 'zod';
 
 import type { IRCoordinate } from '../node/coordinate';
 import type { IRNode } from '../node/node';
@@ -12,7 +12,7 @@ import { TransformSchema } from '../position/transform';
 import { AnimationTrackSchema } from '../scene/animation';
 import type { IRComposite } from '../scene/composite';
 import { ElementParticipationSchema } from '../scene/participation';
-import { getRecursiveChildSchema } from '../scene/recursive';
+import { requireRecursiveChildSchema } from '../scene/recursive';
 import { ClipSchema } from './clip';
 import { ScopeDefaultsSchema } from './defaults';
 import { ScopeSelfPointSchema } from './self-point';
@@ -53,7 +53,7 @@ export const ScopePositionSchema = union([PositionSchema, ScopeAnchorPositionSch
 );
 
 /** 校验容器变换、样式继承、命名空间与最终放置等作用域属性 */
-export const ScopePropsSchema = strictObject({
+export const ScopePropertiesSchema = strictObject({
   key: string().optional().describe('Sibling identity for reconciliation, defaulting to the string index.'),
   theme: ThemeSchema.optional().describe('Sparse Theme override inherited by this Scope descendants.'),
   id: NonBlankStringSchema.optional().describe(
@@ -91,8 +91,8 @@ export const ScopePropsSchema = strictObject({
 /** 递归校验分组容器及其子项，保留局部变换与级联样式描述 */
 export const ScopeSchema = strictObject({
   type: literal('scope').describe('Discriminator marking this child as a scope container.'),
-  ...ScopePropsSchema.shape,
-  children: array(lazy(() => getRecursiveChildSchema())).describe(
+  ...ScopePropertiesSchema.shape,
+  children: array(lazy(() => requireRecursiveChildSchema())).describe(
     'Scope children: nested nodes, paths, coordinates, scopes, or composites.',
   ),
 }).describe(
@@ -109,13 +109,10 @@ export type IRScopeAnchorPosition = ZodInput<typeof ScopeAnchorPositionSchema>;
 export type IRScopePosition = ZodInput<typeof ScopePositionSchema>;
 
 /** 作用域除 `type` 与 `children` 外的完整属性集合 */
-export type IRScopeProps = Omit<ZodInfer<typeof ScopePropsSchema>, 'position'> & {
-  /** 父坐标系原点位置或最终锚点对齐，省略时为原点 */
-  position?: IRScopePosition;
-};
+export type IRScopeProperties = ZodInput<typeof ScopePropertiesSchema>;
 
 /** 分组容器及其递归子项，支持局部变换和样式继承 */
-export type IRScope = IRScopeProps & {
+export type IRScope = IRScopeProperties & {
   /** 固定为 scope 的容器判别字段 */
   type: 'scope';
   /** 按声明顺序处理的节点、路径、坐标点、作用域或复合组件 */

@@ -9,17 +9,17 @@ description: 使用 @retikz/react 的 Kernel 标记组件、Draw 简写、水合
 
 所有 Kernel 图元组件都是无副作用的纯函数组件，运行时直接返回 `null`，并挂载静态 `displayName`（统一收口在公开常量 `KernelDisplayName` 中），供收集器同步识别。所有组件的 Props 均优先从 `@retikz/vanilla` 对应选项类型派生，避免另起一套平行契约：
 
-| 分组       | 组件           | 对应 Props 类型                 | 说明                                                                            |
-| ---------- | -------------- | ------------------------------- | ------------------------------------------------------------------------------- |
-| Coordinate | `<Coordinate>` | `CoordinateProps`               | 命名坐标锚点，源自 `Omit<CoordinateOptions, 'key'>`；不产生可见图形且无事件属性 |
-| Scope      | `<Scope>`      | `ScopeProps`、`ScopeStyleProps` | 局部作用域，支持级联 `defaults`、局部 `theme`、变换、裁剪与水合事件             |
-| Node       | `<Node>`       | `NodeProps`                     | 节点图元；支持 `text` 属性或 JSX 子节点，混排 `<Text>` 与 `<NodeLabel>`         |
-|            | `<Text>`       | `TextProps`                     | `<Node>` 内单行文本覆盖，可局部指定 `fill`、`opacity`、`font`                   |
-|            | `<NodeLabel>`  | `NodeLabelProps`                | 附着于 `<Node>` 的声明式标签，正文通过 `children` 传入                          |
-| Path       | `<Path>`       | `PathProps`                     | 显式步骤路径，组合 `<Step>` 与 `<PathLabel>`；自定义 `kind` 可省略步骤          |
-|            | `<Step>`       | `StepProps`（13 种步骤联合）    | 路径步骤；支持 `<StepLabel>` 子元素，省略 `kind` 时首步为 `move`、后续为 `line` |
-|            | `<PathLabel>`  | `PathLabelProps`                | 附着于整条 `<Path>` 或 `<Draw>` 的标签                                          |
-|            | `<StepLabel>`  | `StepLabelProps`                | 附着于单个 `<Step>` 的路径段标签，子内容必须是 `string`                         |
+| 分组       | 组件           | 对应 Props 类型                 | 说明                                                                                                |
+| ---------- | -------------- | ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Coordinate | `<Coordinate>` | `CoordinateProps`               | 命名坐标锚点，源自 `Omit<CoordinateOptions, 'key'> & ReactItemKeyProps`；不产生可见图形且无事件属性 |
+| Scope      | `<Scope>`      | `ScopeProps`、`ScopeStyleProps` | 局部作用域，支持级联 `defaults`、局部 `theme`、变换、裁剪与水合事件                                 |
+| Node       | `<Node>`       | `NodeProps`                     | 节点图元；支持 `text` 属性或 JSX 子节点，混排 `<Text>` 与 `<NodeLabel>`                             |
+|            | `<Text>`       | `TextProps`                     | `<Node>` 内单行文本覆盖，可局部指定 `fill`、`opacity`、`font`                                       |
+|            | `<NodeLabel>`  | `NodeLabelProps`                | 附着于 `<Node>` 的声明式标签，正文通过 `children` 传入                                              |
+| Path       | `<Path>`       | `PathProps`                     | 显式步骤路径，组合 `<Step>` 与 `<PathLabel>`；自定义 `kind` 可省略步骤                              |
+|            | `<Step>`       | `StepProps`（13 种步骤联合）    | 路径步骤；支持 `<StepLabel>` 子元素，省略 `kind` 时首步为 `move`、后续为 `line`                     |
+|            | `<PathLabel>`  | `PathLabelProps`                | 附着于整条 `<Path>` 或 `<Draw>` 的标签                                                              |
+|            | `<StepLabel>`  | `StepLabelProps`                | 附着于单个 `<Step>` 的路径段标签，子内容必须是 `string`                                             |
 
 封装自定义组件或二次包装时，直接从 `@retikz/react` 导入上述 Props 类型即可；`<Step>` 也按各 `kind` 单独导出了对应的分支类型（如 `LineStepProps`、`CurveStepProps`、`ArcStepProps` 等，完整步骤见 [Step · 路径步骤](/kernel/components/path/step)）。
 
@@ -88,7 +88,7 @@ export const SystemDiagram = () => (
 
 1. **目前仅支持无 hook、无副作用的纯函数组件**：收集器会同步直接调用组件函数并递归收集其返回值，不经过 React DOM 协调器，因此目前暂不支持在 `<Layout>` 子树内使用 `useState` / `useEffect` / `useContext` 等 Hook 或 React Class 组件（函数绑定与 Hook 计划在后续完善水合能力后再评估支持）。如果图形依赖外部状态或 Context，请先在 `<Layout>` 外部读取后作为普通 props 传入。
 2. **支持 `Fragment` 与数组**：`<>...</>`、`Array.map(...)` 以及条件表达式（`false` / `null` / `undefined`）都会被自然展开或忽略。
-3. **React `key` 参与增量身份匹配**：给动态列表中的 `<Node>`、`<Path>`、`<Scope>`、`<Coordinate>` 写显式 `key` 时，收集器会把 `String(element.key)` 写入对应 `InputChild.key`，供 `<Layout>` 的增量更新准确识别同级元素的增删与重排。
+3. **通过 `itemKey` 声明同级增量身份**：给动态列表中的 `<Node>`、`<Path>`、`<Draw>`、`<Scope>`、`<Coordinate>` 或 Tier 2 嵌入组件传入 `itemKey` 时，收集器会将其映射为对应 `InputChild.key`，供 `<Layout>` 的增量更新准确识别同级元素的增删与重排；不会读取 React 保留的 `key` 属性。
 
 ## 水合事件属性
 
@@ -147,7 +147,7 @@ const svg = renderToSvg(scene, { output: { idPrefix: 'report' } });
 
 - `isTier2Embeddable: true`：告诉收集器将其作为嵌入节点短路处理，不再调用组件函数展开内部 JSX。
 - `inputEmbedAdapter`：对应的 Vanilla `InputEmbedAdapter`（标记了 `isTier2Embeddable` 时必填，否则收集器抛错）。
-- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown`（可选）：将 React props 转换为适配器期望的输入对象（例如把 `children` 插槽递归收集为 `InputScene`）；省略时原样透传 React `props`。`context` 提供 `{ id, kind }`。收集器在调用该函数前会自动剥离外层 `paintOnly` 与 `pointerEvents` 并挂到 Vanilla `embed()` 上，领域组件无需在 `createInputEmbedProps` 中手工转发。
+- `createInputEmbedProps?: (props, context: ReactInputEmbedContext) => unknown`（可选）：将 React props 转换为适配器期望的输入对象（例如把 `children` 插槽递归收集为 `InputScene`）；省略时原样透传 React `props`。`context` 提供 `{ id, kind }`。收集器在调用该函数前会自动剥离外层 `paintOnly` 与 `pointerEvents` 并挂到 Vanilla `embed()` 上，同时 `createInputEmbedProps` 会先通过 `mapReactItemKey` 将 React 的 `itemKey` 映射为底层 IR `key`，领域组件无需手工转发参与策略。
 
 ```tsx
 import type { HydrationEventProps, ReactInputEmbedContext } from '@retikz/react';
@@ -189,11 +189,12 @@ export const Demo = () => (
 );
 ```
 
-编写自定义扫描器或桥接工具时，可以直接复用包根导出的三个辅助函数：
+编写自定义扫描器或桥接工具时，可以直接复用包根导出的辅助函数与类型（含 `ReactItemKeyProps`、`WithReactItemKey`、`MappedReactItemKey`）：
 
 - `isEmbeddableMarked(element.type)`：判断组件类型是否带 `isTier2Embeddable === true`（原生宿主字符串标签返回 `false`）。
-- `resolveInputEmbedAdapter(element.type)`：读取静态 `inputEmbedAdapter`；普通组件返回 `null`，已标记但缺适配器时抛出 `REACT_KERNEL_ERROR`。
-- `createInputEmbedProps(element.type, props, context)`：调用静态 `createInputEmbedProps` 或回退返回原 `props`。
+- `readInputEmbedAdapter(element.type)`：读取静态 `inputEmbedAdapter`；普通组件返回 `null`，已标记但缺适配器时抛出 `REACT_KERNEL_ERROR`。
+- `createInputEmbedProps(element.type, props, context)`：先通过 `mapReactItemKey` 将 `itemKey` 映射为 `key`，再调用静态 `createInputEmbedProps` 或回退返回映射后的 `props`。
+- `mapReactItemKey(props)`：将 React 侧的 `itemKey` 幂等转换为底层 Vanilla / IR 的 `key` 字段（未传 `itemKey` 时原样返回）。
 
 ## 错误与限制
 

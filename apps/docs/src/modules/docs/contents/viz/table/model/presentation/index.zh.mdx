@@ -40,10 +40,10 @@ Cell plan 的 `trace.appearance` 按叶路径记录最终来源。它也覆盖�
 
 自定义 formatter 只负责 scalar-to-scalar 转换，返回值仍必须是 JSON scalar。Presentation 才负责 scalar-to-Core-child：
 
-| Definition                   | 回调输入                                                                                                                                | 输出                |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `CellFormatterDefinition`    | `value: IRDataScalarValue`<br />`context: TableCellContext`                                                                             | JSON scalar         |
-| `CellPresentationDefinition` | `rawValue: IRDataScalarValue`<br />`value: IRDataScalarValue`<br />`context: TableCellContext`<br />`appearance: IRTableCellAppearance` | JSON-safe `IRChild` |
+| Definition                   | 回调输入                                                                                                                           | 输出                |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `CellFormatterDefinition`    | `value: IRDataScalarValue`<br />`context: TableCellContext`                                                                        | JSON scalar         |
+| `CellPresentationDefinition` | `rawValue: IRDataScalarValue`<br />`value: IRDataScalarValue`<br />`context: TableCellContext`<br />`appearance: IRTableCellStyle` | JSON-safe `IRChild` |
 
 `context` 始终包含 canonical 地址、角色和来源；只有作者或 Structure 显式提供时才包含 Cell、row 或 column id。Presentation 的 `value` 是 formatter 输出，`rawValue` 保留规则、诊断与业务语义使用的原值；`appearance` 已经合并 preset defaults、encoding 与 rules。
 

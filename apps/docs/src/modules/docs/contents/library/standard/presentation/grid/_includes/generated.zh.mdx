@@ -91,7 +91,7 @@ export declare const grid: (input: InputGrid) => InputEmbed<InputGrid>;
 export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 ```
 
-#### <ApiSourceLink label={"IRGridLine"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={155}>IRGridLine</ApiSourceLink> / <ApiSourceLink label={"GridLineInputSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={49}>GridLineInputSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRGridLine"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={155}>IRGridLine</ApiSourceLink> / <ApiSourceLink label={"GridLineDirectionSchema"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={49}>GridLineDirectionSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -99,13 +99,13 @@ export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 
 <ApiTable>
 
-| 成员               | 类型                                                  | 默认值  | 说明                     |
-| ------------------ | ----------------------------------------------------- | ------- | ------------------------ |
-| `includeBoundary?` | `false \| true`                                       | `false` | 是否将缺失的边界补为格线 |
-| `major?`           | `ZodInput<typeof GridLineInputSchema.shape["major"]>` | —       | 可选的主线间隔与样式覆盖 |
-| `origin?`          | `number`                                              | —       | 该方向可选的格点原点坐标 |
-| `spacing?`         | `number`                                              | `10`    | 相邻格线的正间距         |
-| `style?`           | `ZodInput<typeof GridLineInputSchema.shape["style"]>` | —       | 普通格线样式             |
+| 成员               | 类型                                                      | 默认值  | 说明                     |
+| ------------------ | --------------------------------------------------------- | ------- | ------------------------ |
+| `includeBoundary?` | `false \| true`                                           | `false` | 是否将缺失的边界补为格线 |
+| `major?`           | `ZodInput<typeof GridLineDirectionSchema.shape["major"]>` | —       | 可选的主线间隔与样式覆盖 |
+| `origin?`          | `number`                                                  | —       | 该方向可选的格点原点坐标 |
+| `spacing?`         | `number`                                                  | `10`    | 相邻格线的正间距         |
+| `style?`           | `ZodInput<typeof GridLineDirectionSchema.shape["style"]>` | —       | 普通格线样式             |
 
 </ApiTable>
 
@@ -114,14 +114,14 @@ export type InputGrid = Omit<IRGrid, 'namespace' | 'type'>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type IRGridLine = ZodInput<typeof GridLineInputSchema>;
+export type IRGridLine = ZodInput<typeof GridLineDirectionSchema>;
 ```
 
 </DocTab>
 
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="GridLineInputSchema" />
+<ZodSchema name="GridLineDirectionSchema" />
 
 </DocTab>
 
@@ -159,8 +159,8 @@ export declare const createGrid: (input: InputGrid) => IRGrid;
 #### <ApiSourceLink label={"IRGrid"} path={"packages/library/standard/src/presentation/grid/schema.ts"} startLine={158}>IRGrid</ApiSourceLink>
 
 ```ts
-export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProps | 'bounds'> &
-  IRScopeProps &
+export type IRGrid = Omit<ZodInput<typeof GridSchema>, keyof IRScopeProperties | 'bounds'> &
+  IRScopeProperties &
   Pick<ZodInfer<typeof GridSchema>, 'bounds'>;
 ```
 

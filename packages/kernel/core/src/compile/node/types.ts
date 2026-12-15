@@ -2,15 +2,15 @@ import type { PropertyPath, WithRequiredProperties } from '@retikz/foundation';
 import type { BoundsInsets, CenteredBox, Position } from '@retikz/math';
 
 import type {
-  TextFont,
+  CanonicalDropShadow,
+  LayoutAlignmentGuide,
   LayoutAxisProposal,
-  Transform,
+  ScenePrimitive,
+  TextFont,
   TextLine,
   TextMeasurer,
-  LayoutAlignmentGuide,
-  ScenePrimitive,
+  Transform,
 } from '../../contract';
-import type { CanonicalDropShadow } from '../../contract';
 import type { CanonicalNodeBoundary, CanonicalNodeShape } from '../../resolve';
 import type { ComposedScopeTransform, CompileWarningCode } from '../_shared';
 import type { BoundaryState } from '../boundary';

@@ -3,7 +3,7 @@ import type { input } from 'zod';
 import type { FlexLayoutSchema } from '../../../src';
 import type { LayoutCase } from '../../create-suite';
 
-const base = { namespace: 'layout', type: 'flexLayout' } as const;
+const base = { namespace: 'layout', type: 'flex' } as const;
 const label = { kind: 'flex', child: { type: 'node', text: 'A', position: [0, 0] } } as const satisfies NonNullable<
   input<typeof FlexLayoutSchema>['children']
 >[number];

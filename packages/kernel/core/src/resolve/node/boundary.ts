@@ -14,8 +14,8 @@ export const resolveNodeBoundary = (
 ): CanonicalNodeBoundary => {
   if (boundary === undefined || boundary === 'shape') {
     return {
-      name: context.visualDef.name,
-      definition: context.visualDef,
+      name: context.visualDefinition.name,
+      definition: context.visualDefinition,
       params: context.visualParams,
       isShape: true,
     };

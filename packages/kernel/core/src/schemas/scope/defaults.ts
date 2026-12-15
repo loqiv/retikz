@@ -10,12 +10,15 @@ import { PathSchema, PathGeometrySchema, PathTransformSchema } from '../path/pat
 import { CascadingGraphicStyleSchema } from '../style/graphic';
 import { CssColorSchema } from '../style/primitives';
 
-const ScopeStyleChannel = {
+export const StyleChannel = {
   /** node 默认样式通道 */
   Node: 'node',
   /** path 默认样式通道 */
   Path: 'path',
 } as const;
+
+/** 样式继承通道标识，defaults.reset 按通道切断外层继承 */
+export type StyleChannel = ValueOf<typeof StyleChannel>;
 
 /** 节点已有标签的稀疏配置；主色供标签颜色派生 */
 export const NodeLabelDefaultSchema = NodeLabelConfigSchema.safeExtend({
@@ -61,7 +64,7 @@ export const ScopeDefaultsSchema = strictObject({
   path: PathDefaultSchema.optional().describe(
     'Default style applied to path-like drawables in this scope. Includes label and arrow defaults.',
   ),
-  reset: union([boolean(), array(zodEnum(ScopeStyleChannel))])
+  reset: union([boolean(), array(zodEnum(StyleChannel))])
     .optional()
     .describe(
       'Inheritance barrier for style defaults. Use true for all channels, or list node and path host channels to reset, including their decorations.',
@@ -79,8 +82,5 @@ export type IRNodeLabelDefault = ZodInfer<typeof NodeLabelDefaultSchema>;
 
 /** 路径与步骤已有标签的默认配置 */
 export type IRPathLabelDefault = ZodInfer<typeof PathLabelDefaultSchema>;
-
-/** 样式继承通道标识，defaults.reset 按通道切断外层继承 */
-export type StyleChannel = ValueOf<typeof ScopeStyleChannel>;
 
 export type IRScopeDefaults = ZodInfer<typeof ScopeDefaultsSchema>;

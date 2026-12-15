@@ -7,4 +7,4 @@ export {
   routeFlowRelations,
 } from './providers';
 export * from './schemas';
-export * from './shared';
+export { FlowDirection, FlowEndpointOverlap, FlowLayoutAlignment, FlowPlacementKind, FlowRoutingKind } from './shared';

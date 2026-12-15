@@ -35,14 +35,14 @@ export const GroupSummarizePreview: FC<GroupSummarizePreviewProps> = props => {
       context={groupFieldsOf(values.group).join(' + ') || i18n.global}
       emptyLabel={i18n.empty}
       source={{
-        dataRef: 'group-summarize-source',
+        dataReference: 'group-summarize-source',
         rows,
         columns: columnsOf(sourceFields),
         caption: i18n.source,
         highlight: { columnIds: ['value'], rowIndices: rows.map((_, index) => index + 1) },
       }}
       result={{
-        dataRef: 'group-summarize-result',
+        dataReference: 'group-summarize-result',
         rows: result,
         columns: columnsOf(resultFields),
         caption: i18n.result,

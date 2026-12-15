@@ -1,5 +1,5 @@
 import type { IRGridLayoutItem } from '@retikz/layout';
-import { createGridLayout, gridLayoutProvider } from '@retikz/layout';
+import { LAYOUT_NAMESPACE, LayoutType, createGridLayout, gridLayoutProvider } from '@retikz/layout';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
@@ -7,7 +7,7 @@ import type { GridLayoutOptions } from './normalize';
 import { lowerLayout } from './normalize';
 
 /** 网格布局嵌入项在场景归一化中使用的稳定类型标识 */
-const gridLayoutEmbedKind = 'layout.gridLayout';
+const gridLayoutEmbedKind = `${LAYOUT_NAMESPACE}.${LayoutType.Grid}`;
 
 /**
  * 网格布局的 Vanilla 嵌入适配器

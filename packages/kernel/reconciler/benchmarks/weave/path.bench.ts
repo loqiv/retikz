@@ -14,7 +14,7 @@ const createPath = (): IRPathBase => ({
     { type: 'step', kind: 'line', to: [80, 40] },
   ],
   label: [{ text: 'label', position: 0.5 }],
-  marks: [{ shape: 'star', pos: 0.2 }],
+  marks: [{ shape: 'star', position: 0.2 }],
 });
 
 for (const identity of ['same', 'shallow', 'nested'] as const)
@@ -38,7 +38,7 @@ for (const identity of ['same', 'shallow', 'nested'] as const)
 
 defineCacheScenario((): CacheScenario => {
   const path = createPath();
-  const moved: IRPathBase = { ...path, marks: [{ shape: 'star', pos: 0.8 }] };
+  const moved: IRPathBase = { ...path, marks: [{ shape: 'star', position: 0.8 }] };
   const rounded: IRPathBase = { ...moved, cornerRadius: 18 };
   const painted: IRPathBase = { ...rounded, style: { stroke: 'blue' } };
   const scene: IRScene = { type: 'scene', version: 1, children: [path] };
@@ -100,9 +100,9 @@ defineCacheScenario((): CacheScenario => {
       { type: 'step', kind: 'move', to: [0, 0] },
       { type: 'step', kind: 'line', to: { id: 'endpoint' } },
     ],
-    marks: [{ shape: 'star', pos: 0.2 }],
+    marks: [{ shape: 'star', position: 0.2 }],
   };
-  const next: IRPathBase = { ...path, marks: [{ shape: 'star', pos: 0.8 }] };
+  const next: IRPathBase = { ...path, marks: [{ shape: 'star', position: 0.8 }] };
   const moved: IRCoordinate = { ...endpoint, position: [200, 50] };
   const scene: IRScene = { type: 'scene', version: 1, children: [endpoint, path] };
   return {

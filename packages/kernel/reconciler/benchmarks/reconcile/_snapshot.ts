@@ -22,7 +22,7 @@ const projectBenchmarkProvenance = (snapshot: CompileProvenanceSnapshot) => {
   return owners.map(({ path, owner }) => ({
     path,
     namespace: namespaces.get(owner.namespace),
-    generated: owner.generated,
+    isGenerated: owner.isGenerated,
     emissions: [...owner.emissions].sort((a, b) =>
       JSON.stringify(a.primitivePath).localeCompare(JSON.stringify(b.primitivePath)),
     ),
@@ -47,10 +47,10 @@ export const verifyBenchmarkSnapshot = (
 export const compileBenchmarkSnapshot = (
   scene: IRScene,
   options: CompileOptions,
-  captureProvenance = false,
+  shouldCaptureProvenance = false,
   allowDiagnostics = false,
 ): SceneCompilationSnapshot<AnyCompositeDefinition> => {
-  const oracle = new SceneReconciler(options, { captureProvenance });
+  const oracle = new SceneReconciler(options, { shouldCaptureProvenance });
   try {
     const result = oracle.mount(scene);
     expect(oracle.diagnostics()).toEqual([]);

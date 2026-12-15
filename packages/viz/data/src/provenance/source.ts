@@ -74,7 +74,7 @@ export const withGroupProvenance = (row: DataRecord, members: Array<DataRecord>)
 
 /**
  * 给每行打源序标记
- * @description 已有行级或组级来源身份保持不变；未标记行才使用当前数组下标。object spread 会保留可枚举 symbol 属性，resolveFieldPath / JSON 都忽略它
+ * @description 已有行级或组级来源身份保持不变；未标记行才使用当前数组下标。object spread 会保留可枚举 symbol 属性，readFieldPath / JSON 都忽略它
  * @param rows 待标记的输入行
  * @returns 新数组及各行的浅拷贝；保留已有来源，为未标记行建立当前下标来源
  */

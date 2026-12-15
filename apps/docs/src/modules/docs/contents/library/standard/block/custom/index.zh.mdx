@@ -20,14 +20,14 @@ description: 用独立代码实体 Schema、defineCodeBlock 与 contribution 封
 <DocSteps>
 <DocStep title="扩展可序列化 Schema">
 
-从 `@retikz/standard/block` 导入 `CodeBlockPropsSchema`（包含 `id`、`position`、`size`、`theme`、`name`、`description` 以及 Header 前后插槽 `icon` / `trail` 等公共字段），调用 `safeExtend` 声明自己的 `namespace`、`type` 与领域字段（其中 `CodeLogicSchema` 支持 `{ id?, title?, body: { kind: 'text', text } | { kind: 'steps', steps } }` 两种逻辑形态），并推导 `ServiceSource` 类型。所有字段必须 100% JSON 可序列化。
+从 `@retikz/standard/block` 导入 `CodeBlockFieldsSchema`（包含 `id`、`position`、`size`、`theme`、`name`、`description` 以及 Header 前后插槽 `icon` / `trail` 等公共字段），调用 `safeExtend` 声明自己的 `namespace`、`type` 与领域字段（其中 `CodeLogicSchema` 支持 `{ id?, title?, body: { kind: 'text', text } | { kind: 'steps', steps } }` 两种逻辑形态），并推导 `ServiceSource` 类型。所有字段必须 100% JSON 可序列化。
 
 ```ts
-import { CodeBlockPropsSchema, CodeLogicSchema } from '@retikz/standard/block';
+import { CodeBlockFieldsSchema, CodeLogicSchema } from '@retikz/standard/block';
 import { literal } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
-export const ServiceSchema = CodeBlockPropsSchema.safeExtend({
+export const ServiceSchema = CodeBlockFieldsSchema.safeExtend({
   namespace: literal('example'),
   type: literal('serviceBlock'),
   logic: CodeLogicSchema,
@@ -193,7 +193,7 @@ const svg = renderToSvg(compileResult.scene);
 <ComponentProps
   items={[
     {
-      name: 'CodeBlockPropsSchema',
+      name: 'CodeBlockFieldsSchema',
       kind: 'constant',
       type: 'ZodObject',
       description: '自定义代码实体块的公共基础 Schema，通过 safeExtend 添加领域字段。',

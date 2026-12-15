@@ -13,7 +13,7 @@ import {
 import { executeFlowLayout } from '../../src/flow/pipeline';
 import { createFlowBendCurve, flowRelationObstacles, scoreFlowBendNodes } from '../../src/flow/providers';
 import { routeFlowRelations } from '../../src/flow/providers/layout/routing';
-import { resolveEffectiveFlowLayout } from '../../src/flow/resolve';
+import { resolveFlowLayout } from '../../src/flow/resolve';
 import { findFlowCurveObstacleIntervals } from '../../src/flow/shared/geometry';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
@@ -119,21 +119,20 @@ describe('Flow 弯曲布线', () => {
   });
 
   it('通过解析结果保留省略的角度并锁定继承的显式零角和负角', () => {
-    const automatic = resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, { kind: 'bend' });
+    const automatic = resolveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, { kind: 'bend' });
 
     expect(automatic.routing).toEqual({ kind: 'bend' });
     expect(
-      resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, automatic, { kind: 'bend', bendDirection: 'right' })
-        .routing,
+      resolveFlowLayout(layeredFlowLayoutDefinition, {}, automatic, { kind: 'bend', bendDirection: 'right' }).routing,
     ).toEqual({ kind: 'bend', bendDirection: 'right' });
 
     for (const bendAngle of [0, -45, 30]) {
-      const parent = resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, automatic, {
+      const parent = resolveFlowLayout(layeredFlowLayoutDefinition, {}, automatic, {
         kind: 'bend',
         bendAngle,
       });
 
-      expect(resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, parent, { kind: 'bend' }).routing).toEqual({
+      expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, parent, { kind: 'bend' }).routing).toEqual({
         kind: 'bend',
         bendAngle,
       });
@@ -420,23 +419,26 @@ describe('Flow 弯曲布线', () => {
   });
 
   it('部分切线保留零，不同的布线类型会破坏继承', () => {
-    const root = resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, {
+    const root = resolveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, {
       kind: 'bend',
       outAngle: 45,
       inAngle: 90,
       looseness: 2,
     });
 
-    expect(
-      resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, root, { kind: 'bend', outAngle: 0 }).routing,
-    ).toEqual({ kind: 'bend', outAngle: 0, inAngle: 90, looseness: 2 });
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, root, { kind: 'bend', outAngle: 0 }).routing).toEqual({
+      kind: 'bend',
+      outAngle: 0,
+      inAngle: 90,
+      looseness: 2,
+    });
 
-    const axis = resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, root, {
+    const axis = resolveFlowLayout(layeredFlowLayoutDefinition, {}, root, {
       kind: 'orthogonal',
       cornerRadius: 12,
     });
 
-    expect(resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, axis, { kind: 'bend' }).routing).toEqual({
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, axis, { kind: 'bend' }).routing).toEqual({
       kind: 'bend',
     });
   });
@@ -703,7 +705,7 @@ describe('Flow 弯曲布线', () => {
   });
 
   it('仅继承活动参数族并支持显式对称退出', () => {
-    const root = resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, {
+    const root = resolveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, {
       kind: 'bend',
       outAngle: 45,
       bendAngle: 70,
@@ -711,14 +713,13 @@ describe('Flow 弯曲布线', () => {
     });
 
     expect(root.routing).toEqual({ kind: 'bend', outAngle: 45, inAngle: 180, looseness: 1 });
-    expect(resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, root, { kind: 'bend' }).routing).toEqual(
-      root.routing,
-    );
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, root, { kind: 'bend' }).routing).toEqual(root.routing);
+    expect(resolveFlowLayout(layeredFlowLayoutDefinition, {}, root, { kind: 'bend', bendAngle: 0 }).routing).toEqual({
+      kind: 'bend',
+      bendAngle: 0,
+    });
     expect(
-      resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, root, { kind: 'bend', bendAngle: 0 }).routing,
-    ).toEqual({ kind: 'bend', bendAngle: 0 });
-    expect(
-      resolveEffectiveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, { kind: 'bend', looseness: 4 }).routing,
+      resolveFlowLayout(layeredFlowLayoutDefinition, {}, undefined, { kind: 'bend', looseness: 4 }).routing,
     ).toEqual({ kind: 'bend' });
   });
 

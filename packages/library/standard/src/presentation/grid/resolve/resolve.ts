@@ -1,15 +1,15 @@
-import { computeGridBounds } from '../bounds';
-import { GridLineInputSchema, GridSchema } from '../schema';
+import { calculateGridBounds } from '../bounds';
+import { GridLineDirectionSchema, GridSchema } from '../schema';
 import type { IRGrid, IRGridLine } from '../schema';
 import type { CanonicalGrid, CanonicalGridLine } from './types';
 
 const DEFAULT_LINE = GridSchema.shape.line.parse(undefined);
 
-const DEFAULT_MAJOR_OFFSET = GridLineInputSchema.shape.major.unwrap().shape.offset.parse(undefined);
+const DEFAULT_MAJOR_OFFSET = GridLineDirectionSchema.shape.major.unwrap().shape.offset.parse(undefined);
 
 const DEFAULT_BORDER = GridSchema.shape.border.unwrap().parse({});
 
-const DEFAULT_LINE_OPTIONS = GridLineInputSchema.parse({});
+const DEFAULT_LINE_OPTIONS = GridLineDirectionSchema.parse({});
 
 /**
  * 补齐单个方向网格线的间距、边界补齐、主线偏移与对齐基准默认值
@@ -42,7 +42,7 @@ const resolveGridLine = (source: IRGridLine, min: number): CanonicalGridLine => 
  * @returns 边界、线条与外框均已规范化的网格配置
  */
 export const resolveGrid = (source: IRGrid): CanonicalGrid => {
-  const bounds = computeGridBounds(source.bounds);
+  const bounds = calculateGridBounds(source.bounds);
   const line = source.line ?? DEFAULT_LINE;
   const pair =
     typeof line === 'object' && 'vertical' in line

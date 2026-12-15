@@ -318,7 +318,7 @@ describe('@retikz/vanilla mount 水合（坐标映射 + hitTest）', () => {
     expect(context?.renderer).toBe('canvas');
     expect(context?.element).toBeNull();
     expect(context?.meta).toEqual({ series: 'sales', i: 3 });
-    expect(context?.geometry?.bbox.width).toBeGreaterThan(0);
+    expect(context?.geometry?.bounds.width).toBeGreaterThan(0);
     expect(context?.point?.x).toBeCloseTo(50, 5);
     expect(context?.point?.y).toBeCloseTo(50, 5);
 

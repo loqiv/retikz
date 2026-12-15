@@ -175,24 +175,33 @@ export const fitPolynomial = (
 ): RegressionModel => {
   const dimension = degree + 1;
   assertPairCount(pairs, dimension, method);
-  if (new Set(pairs.map(pair => pair.x)).size < dimension) {
+
+  const distinctX = new Set<number>();
+  let minimumX = Infinity;
+  let maximumX = -Infinity;
+  for (const pair of pairs) {
+    const x = pair.x;
+    if (distinctX.size < dimension) distinctX.add(x);
+    if (x < minimumX) minimumX = x;
+    if (x > maximumX) maximumX = x;
+  }
+  if (distinctX.size < dimension) {
     throw notApplicable(method, `requires at least ${dimension} distinct x values`);
   }
 
-  const minimumX = Math.min(...pairs.map(pair => pair.x));
-  const maximumX = Math.max(...pairs.map(pair => pair.x));
   const center = minimumX + (maximumX - minimumX) / 2;
-  const scale = Math.max(...pairs.map(pair => Math.abs(pair.x - center)));
+  const scale = Math.max(maximumX - center, center - minimumX);
   if (!isFiniteNumber(center) || !isFiniteNumber(scale) || scale <= 0) {
     throw regressionError(method, 'cannot normalize the x domain');
   }
 
   const matrix = Array.from({ length: dimension }, () => Array<number>(dimension).fill(0));
   const result = Array<number>(dimension).fill(0);
+  const basis = Array<number>(dimension).fill(1);
 
   for (const pair of pairs) {
     const normalizedX = (pair.x - center) / scale;
-    const basis = Array<number>(dimension).fill(1);
+    basis[0] = 1;
 
     for (let power = 1; power < dimension; power++) basis[power] = basis[power - 1] * normalizedX;
 

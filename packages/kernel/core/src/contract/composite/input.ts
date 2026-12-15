@@ -1,5 +1,10 @@
 import type { PropertyPath } from '@retikz/foundation';
-import { encodePropertyPath, hasPropertyPathPrefix, readPropertyPath, jsonStructuralEquals } from '@retikz/foundation';
+import {
+  encodePropertyPath,
+  hasPropertyPathPrefix,
+  readPropertyPath,
+  isJsonStructurallyEqual,
+} from '@retikz/foundation';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRChild, IRScene } from '../../schemas';
@@ -98,7 +103,7 @@ export const resolveCompositeInputScope = (
   if (inputs === undefined) return { source, bindings: [] };
 
   const scope = inputScopeMap.get(inputs);
-  if (scope === undefined || !jsonStructuralEquals(scope.source, source))
+  if (scope === undefined || !isJsonStructurallyEqual(scope.source, source))
     throw new RetikzCoreError(
       RetikzCoreErrorCode.ContractViolation,
       'Composite input bindings do not match this Source',

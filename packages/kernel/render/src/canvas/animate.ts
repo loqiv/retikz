@@ -2,7 +2,7 @@ import type { ScenePrimitive } from '@retikz/core';
 import { AnimationProperty, commandEndpoint } from '@retikz/core';
 import { DEG_TO_RAD } from '@retikz/math';
 
-import { animationSkipReason, evaluateTrack, isAutoplayTrigger, resolveTransformOrigin } from '../animation';
+import { animationSkipReason, evaluateTrack, isAutoplayTrigger, calculateTransformOrigin } from '../animation';
 
 /** 应用动画所需的子集选项 */
 type AnimateContext = {
@@ -12,57 +12,57 @@ type AnimateContext = {
   includeNonAutoplay?: boolean;
 };
 
-const dist = (a: [number, number], b: [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const distance = (a: [number, number], b: [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** 近似路径总弧长（pathDraw 揭示用）：path 累加弦长、arc 用弧长、rect/ellipse 用周长 */
-const approxLength = (prim: ScenePrimitive): number => {
-  if (prim.type === 'rect') return 2 * (Math.abs(prim.width) + Math.abs(prim.height));
-  if (prim.type === 'ellipse') {
-    const a = prim.rx;
-    const b = prim.ry;
+const approximateLength = (primitive: ScenePrimitive): number => {
+  if (primitive.type === 'rect') return 2 * (Math.abs(primitive.width) + Math.abs(primitive.height));
+  if (primitive.type === 'ellipse') {
+    const a = primitive.rx;
+    const b = primitive.ry;
     return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
   }
 
-  if (prim.type !== 'path') return 0;
+  if (primitive.type !== 'path') return 0;
 
-  let len = 0;
-  let prev: [number, number] | null = null;
+  let length = 0;
+  let previous: [number, number] | null = null;
 
-  for (const cmd of prim.commands) {
-    if (cmd.kind === 'close') continue;
-    if (cmd.kind === 'arc') {
-      len += cmd.radius * Math.abs((cmd.endAngle - cmd.startAngle) * DEG_TO_RAD);
-      prev = commandEndpoint(cmd);
+  for (const command of primitive.commands) {
+    if (command.kind === 'close') continue;
+    if (command.kind === 'arc') {
+      length += command.radius * Math.abs((command.endAngle - command.startAngle) * DEG_TO_RAD);
+      previous = commandEndpoint(command);
       continue;
     }
 
-    const end = commandEndpoint(cmd);
+    const end = commandEndpoint(command);
     if (end === null) continue;
-    if (prev && cmd.kind !== 'move') len += dist(prev, end);
-    prev = end;
+    if (previous && command.kind !== 'move') length += distance(previous, end);
+    previous = end;
   }
 
-  return len;
+  return length;
 };
 
 /**
- * 给时刻 time 把 prim 的 tracks 应用到 ctx，返回带覆盖值的 prim（无覆盖则原样返回）
- * @description ctx 变更（transform / lineDashOffset）须在 caller 的 ctx.save/restore 作用域内调用
+ * 给时刻 time 把 primitive 的 tracks 应用到 canvasContext，返回带覆盖值的 primitive（无覆盖则原样返回）
+ * @description canvasContext 变更（transform / lineDashOffset）须在调用方的 save/restore 作用域内调用
  */
-export const applyPrimAnimations = (
-  ctx: CanvasRenderingContext2D,
-  prim: ScenePrimitive,
+export const applyPrimitiveAnimations = (
+  canvasContext: CanvasRenderingContext2D,
+  primitive: ScenePrimitive,
   time: number,
   context: AnimateContext,
 ): ScenePrimitive => {
   const overrides: Record<string, unknown> = {};
   let groupOpacity: number | undefined;
 
-  for (const track of prim.animations ?? []) {
+  for (const track of primitive.animations ?? []) {
     // 按 trigger 过滤：默认只施加 auto（load/缺省）track；manual / onEvent / visible 仅在该 id 被 per-id 激活时播
     if (!isAutoplayTrigger(track) && !context.includeNonAutoplay) continue;
 
-    const reason = animationSkipReason(prim, track);
+    const reason = animationSkipReason(primitive, track);
     if (reason !== undefined) {
       context.warn(`Canvas animation: ${reason}; skipping (rendering base).`);
       continue;
@@ -75,7 +75,7 @@ export const applyPrimAnimations = (
 
     switch (track.property) {
       case AnimationProperty.Opacity:
-        if (prim.type === 'group') groupOpacity = Number(value);
+        if (primitive.type === 'group') groupOpacity = Number(value);
         else overrides.opacity = Number(value);
         break;
       case AnimationProperty.Fill:
@@ -97,33 +97,33 @@ export const applyPrimAnimations = (
         overrides.strokeWidth = Number(value);
         break;
       case AnimationProperty.TranslateX:
-        ctx.translate(Number(value), 0);
+        canvasContext.translate(Number(value), 0);
         break;
       case AnimationProperty.TranslateY:
-        ctx.translate(0, Number(value));
+        canvasContext.translate(0, Number(value));
         break;
       case AnimationProperty.Rotate:
       case AnimationProperty.Scale:
       case AnimationProperty.ScaleX:
       case AnimationProperty.ScaleY: {
-        const [ox, oy] = resolveTransformOrigin(prim, track.origin) ?? [0, 0];
-        ctx.translate(ox, oy);
+        const [ox, oy] = calculateTransformOrigin(primitive, track.origin) ?? [0, 0];
+        canvasContext.translate(ox, oy);
         switch (track.property) {
           case AnimationProperty.Rotate:
-            ctx.rotate(Number(value) * DEG_TO_RAD);
+            canvasContext.rotate(Number(value) * DEG_TO_RAD);
             break;
           case AnimationProperty.ScaleX:
-            ctx.scale(Number(value), 1);
+            canvasContext.scale(Number(value), 1);
             break;
           case AnimationProperty.ScaleY:
-            ctx.scale(1, Number(value));
+            canvasContext.scale(1, Number(value));
             break;
           default:
-            ctx.scale(Number(value), Number(value));
+            canvasContext.scale(Number(value), Number(value));
             break;
         }
 
-        ctx.translate(-ox, -oy);
+        canvasContext.translate(-ox, -oy);
         break;
       }
       case AnimationProperty.PathDraw: {
@@ -131,15 +131,15 @@ export const applyPrimAnimations = (
 
         // 进度达到 1 时直接按完整静态描边绘制，避免近似弧长低估导致尾部出现缺口
         if (v >= 1) break;
-        const len = approxLength(prim);
-        overrides.dashPattern = [len];
-        overrides.dashOffset = len * (1 - v);
-        ctx.lineDashOffset = len * (1 - v);
+        const length = approximateLength(primitive);
+        overrides.dashPattern = [length];
+        overrides.dashOffset = length * (1 - v);
+        canvasContext.lineDashOffset = length * (1 - v);
         break;
       }
     }
   }
 
-  if (groupOpacity !== undefined) ctx.globalAlpha *= groupOpacity;
-  return Object.keys(overrides).length > 0 ? { ...prim, ...overrides } : prim;
+  if (groupOpacity !== undefined) canvasContext.globalAlpha *= groupOpacity;
+  return Object.keys(overrides).length > 0 ? { ...primitive, ...overrides } : primitive;
 };

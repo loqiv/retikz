@@ -3,14 +3,14 @@ import { createGrid, gridProvider } from '@retikz/standard/presentation';
 import { embed } from '@retikz/vanilla';
 import type { InputEmbed, InputEmbedAdapter } from '@retikz/vanilla';
 
-import { standardGridEmbedKind } from '../constants';
+import { STANDARD_GRID_EMBED_KIND } from '../constants';
 
 /**
  * 网格在 Vanilla 场景中的嵌入适配器
  * @description 在场景归一化阶段将 `InputGrid` 转为网格复合节点，并自动附带网格编译能力所需的依赖提供器
  */
 export const gridInputEmbedAdapter: InputEmbedAdapter<InputGrid> = {
-  kind: standardGridEmbedKind,
+  kind: STANDARD_GRID_EMBED_KIND,
   lower: props => ({
     node: createGrid(props),
     providerDependencies: { roots: [gridProvider.key], providers: [gridProvider] },

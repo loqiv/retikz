@@ -26,7 +26,7 @@ export const isJsonObject = (value: JsonValue): value is JsonObject =>
  * @returns 非空字段名
  * @throws {RetikzChartError} 当字段缺失或为空时抛出 `CHART_RESOLVE_INPUT_INVALID`
  */
-export const requiredFieldOf = (values: JsonObject, name: string, path: ReadonlyArray<string | number>): string => {
+export const requireChartField = (values: JsonObject, name: string, path: ReadonlyArray<string | number>): string => {
   const value = values[name];
   if (typeof value === 'string' && value.length > 0) return value;
   if (isJsonObject(value) && typeof value.field === 'string' && value.field.length > 0) {
@@ -43,7 +43,7 @@ export const requiredFieldOf = (values: JsonObject, name: string, path: Readonly
  * @returns 包含 `field` 与可选 `scale` 的只读对象
  * @throws {RetikzChartError} 当输入既不是非空字符串也不是合法直接字段映射对象时抛出 `CHART_RESOLVE_INPUT_INVALID`
  */
-export const pointFieldMappingOf = (
+export const requirePointFieldMapping = (
   value: unknown,
   path: ReadonlyArray<string | number>,
 ): Readonly<{ field: string; scale?: string }> => {
@@ -119,8 +119,8 @@ export const pointFieldConsumersOf = (
  * @returns 尺寸图例 guide 配置或 `undefined`
  * @throws {RetikzChartError} 当 `size` 槽位值不是合法直接字段映射时抛出 `CHART_RESOLVE_INPUT_INVALID`
  */
-export const sizeGuideOf = (encodings: JsonObject): IRPlotGuide | undefined => {
+export const buildSizeGuide = (encodings: JsonObject): IRPlotGuide | undefined => {
   if (!Object.hasOwn(encodings, 'size')) return undefined;
-  pointFieldMappingOf(encodings.size, ['recipe', 'encodings', 'size']);
+  requirePointFieldMapping(encodings.size, ['recipe', 'encodings', 'size']);
   return { type: PlotGuide.Legend, channel: 'size' };
 };

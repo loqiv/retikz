@@ -73,6 +73,8 @@ Scope 是常见的 lower target，其审计维度包括：
 
 任何不支持或延后的能力必须同时写明：字段和 lower element 清单、语义原因、替代入口、失败/诊断行为、owner 及对 lowering/docs/tests 的影响。永久例外还要固定公开契约和测试，不要求虚构退出日期；临时 `deferred` / `blocked` 则必须补风险、退出条件和承接位置，并在解除前只能称为未闭环，不能称为 complete 或 publish-ready
 
-## Composite 文件归属
+## Composite 标识与文件归属
 
 - 同一 composite 的具体 Definition、创建工厂与依赖 Provider 合并为 owner-local `composite.ts`；schema、resolve、编译算法及独立 registry / 数据准备保持各自边界，`index.ts` 仍只做导出。合并时保持公开符号、初始化顺序与依赖方向，不跨包合并 adapter 工厂；删除原文件与遗留空目录，不保留转发层。
+- Tier 2 核心包在零运行期依赖的公共 `constants.ts`（如 `_<domain>/constants.ts` 或 `schemas/constants.ts`）中定义 `<DOMAIN>_NAMESPACE`（`as const`）与 `<Domain>Type`（`as const` 对象 + 同名 `ValueOf` 类型）并从包根 `src/index.ts` 导出；包内 `defineComposite`、`*ProviderKey`、根 Schema `literal(...)` 及 `-vanilla` 适配器统一引用，不维护单文件 `*_TYPE` 常量或重复字符串字面量。
+- `<Domain>Type` 的 IR 字符串值省略与所属 `namespace` 重复的后缀（如 `layout` 下用 `'flex' | 'grid' | 'overlay' | 'track'`）；跨命名空间收集或分发 composite 时必须按 `(namespace, type)` 隔离，不得仅按裸 `type` 去重或归类。

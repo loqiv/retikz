@@ -30,7 +30,7 @@ it('默认容器对齐可显式写出，但不得覆盖另一项的锚点', () =
   const [a, b] = item.expected.children!;
   const children = [{ ...a, placement: { kind: 'aligned' } }, b];
   expect(overlay.grade(item, JSON.stringify({ ...item.expected, children })).success).toBe(true);
-  const placement = { ...b.placement, anchor: { x: 0.5, y: 0.5 } };
+  const placement = { ...b.placement, self: 'center' };
   expect(
     overlay.grade(item, JSON.stringify({ ...item.expected, children: [children[0], { ...b, placement }] })).success,
   ).toBe(false);
@@ -39,6 +39,6 @@ it('给定的内层 Flex 原样保留，即使加入默认字段也不等价', (
   const item = overlay.cases.find(c => c.id === 'O06')!;
   const slot = item.expected.children![0];
   expect(overlay.grade(item, JSON.stringify(item.expected)).success).toBe(true);
-  const child = { namespace: 'layout', type: 'flexLayout', size: { x: { kind: 'fixed', value: 24 } }, children: [] };
+  const child = { namespace: 'layout', type: 'flex', size: { x: { kind: 'fixed', value: 24 } }, children: [] };
   expect(overlay.grade(item, JSON.stringify({ ...item.expected, children: [{ ...slot, child }] })).success).toBe(false);
 });

@@ -21,7 +21,7 @@ import {
   FontSchema,
   ShapeNameSchema,
 } from '@retikz/core';
-import { FieldMeasurementType, inferCategoryDomain, inferFieldType, resolveFieldPath } from '@retikz/data';
+import { FieldMeasurementType, inferCategoryDomain, inferFieldType, readFieldPath } from '@retikz/data';
 import type { JsonValue } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
@@ -135,7 +135,7 @@ export const resolveSizeChannel = (
   if (channelScale(channel) !== undefined)
     return resolveNumericChannel(ctx, channel, 'size', { range: [SIZE_MIN_RADIUS, SIZE_MAX_RADIUS] });
   const field = channelField(channel);
-  const numeric = rows.map(row => resolveFieldPath(row, field)).filter(isFiniteNumber);
+  const numeric = rows.map(row => readFieldPath(row, field)).filter(isFiniteNumber);
   if (numeric.some(value => value < 0)) throw new RetikzPlotError(`size channel field "${field}" has negative values`);
   const maximum = numeric.reduce((max, value) => Math.max(max, value), 0);
   const fieldType =
@@ -143,7 +143,7 @@ export const resolveSizeChannel = (
   const effective =
     fieldType === undefined &&
     rows.some(row => {
-      const value = resolveFieldPath(row, field);
+      const value = readFieldPath(row, field);
       return typeof value === 'number' ? isFiniteNumber(value) : value != null;
     })
       ? inferFieldType(rows, field)
@@ -178,7 +178,7 @@ const resolveShapeChannel = (
     const mapping = ctx.resolveScaleMapping(operation, {
       fieldType: model.find(item => item.name === field)?.type,
       values: rows.map(row => {
-        const value = resolveFieldPath(row, field);
+        const value = readFieldPath(row, field);
         return typeof value === 'string' || typeof value === 'number' ? value : null;
       }),
     });
@@ -190,7 +190,7 @@ const resolveShapeChannel = (
     for (const value of mapping.range) assertShapeScaleValue(value);
     return {
       resolver: row => {
-        const value = resolveFieldPath(row, field);
+        const value = readFieldPath(row, field);
         const mapped = mapping.map(typeof value === 'string' || typeof value === 'number' ? value : null);
         assertShapeScaleValue(mapped);
         return mapped;
@@ -221,7 +221,7 @@ const resolveShapeChannel = (
     );
   }
 
-  const values = rows.map(row => resolveFieldPath(row, field));
+  const values = rows.map(row => readFieldPath(row, field));
   const domain = inferCategoryDomain(values);
   const palette = channelPalette?.shape ?? PLOT_SHAPE_PALETTE;
   const shapes = domain.map((_, index) => structuredClone(palette[index % palette.length]));
@@ -229,7 +229,7 @@ const resolveShapeChannel = (
 
   return {
     resolver: row => {
-      const value = resolveFieldPath(row, field);
+      const value = readFieldPath(row, field);
       return typeof value === 'string' || typeof value === 'number' ? shapeByCategory.get(value) : undefined;
     },
     // shape legend：每类别一形状 swatch，domain = 类别序、range = 对应形状名

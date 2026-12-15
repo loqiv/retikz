@@ -36,7 +36,7 @@ export const ExternalExecutionPreview: FC<ExternalExecutionPreviewProps> = props
     () =>
       detailTable({
         id: 'sorted-records',
-        dataRef: 'records',
+        dataReference: 'records',
         dataExecution: { mode, external: 'promise-engine' },
         transform: [{ operation: { kind: 'sort', params: { field: 'value', order } } }],
         columns: ['item', 'value'].map(field => ({ id: field, field, header: { kind: 'value', value: field } })),

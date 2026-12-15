@@ -5,6 +5,7 @@ import {
   contourCommands,
   contourToPathCommands,
   contourToPathPrimitive,
+  filletContour,
   isDirectionalAnchor,
   pointsConnectionEnvelope,
   rect,
@@ -69,21 +70,23 @@ const containsContentCorners = (
   const vertices = verticesFor(halfAxes.halfWidth, halfAxes.halfHeight);
   assertFiniteGeometry(shape, halfAxes, vertices);
   const segments = verticesToSegments(vertices);
-  const corners: Array<Position> = [
+  // ⚡同一次外接候选轮廓的圆角只求解一次，供 4 个内容角点共享，避免 4x filletContour 重复计算
+  const fillets = filletContour(segments, cornerRadius);
+  const requiredDistance = Math.hypot(innerHalfWidth, innerHalfHeight);
+  if (requiredDistance === 0) return true;
+  const threshold = requiredDistance - 1e-9;
+  const corners: ReadonlyArray<Position> = [
     [-innerHalfWidth, -innerHalfHeight],
     [innerHalfWidth, -innerHalfHeight],
     [innerHalfWidth, innerHalfHeight],
     [-innerHalfWidth, innerHalfHeight],
   ];
 
-  return corners.every(corner => {
-    const requiredDistance = Math.hypot(...corner);
-    if (requiredDistance === 0) return true;
-
-    const hit = boundaryFromContour(segments, cornerRadius, [0, 0], corner);
-
-    return hit !== undefined && Math.hypot(...hit) >= requiredDistance - 1e-9;
-  });
+  for (const corner of corners) {
+    const hit = boundaryFromContour(segments, cornerRadius, [0, 0], corner, fillets);
+    if (hit === undefined || Math.hypot(hit[0], hit[1]) < threshold) return false;
+  }
+  return true;
 };
 
 /**
@@ -133,6 +136,7 @@ export const circumscribeRoundedPolygon = (
   if (!Number.isFinite(upper)) invalidGeometry(shape, { ...sharpHalfAxes, cornerRadius });
 
   for (let iteration = 0; iteration < 48; iteration += 1) {
+    if (upper - lower <= 1e-12 * upper) break;
     const middle = lower + (upper - lower) / 2;
     if (containsContentCorners(shape, innerHalfWidth, innerHalfHeight, atScale(middle), cornerRadius, verticesFor)) {
       upper = middle;

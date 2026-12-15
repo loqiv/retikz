@@ -41,7 +41,7 @@ Runtime definition props 精确复用 Table lowering options 的四类开放 def
 
 Manual React `Cell` 的公开 union：
 
-- value 与 scalar children 分支接受 `formatter?: IRTableFormatterRef`
+- value 与 scalar children 分支接受 `formatter?: IRTableFormatterReference`
 - content 分支在类型层拒绝 formatter 与 presentation
 - 即使 JavaScript 绕过类型，content + formatter/presentation 也带 row/column identity fail-loud
 
@@ -101,7 +101,7 @@ Demo 必须使用真实 public API 和 compile output，不手写伪 manifest �
 ```tsx
 <DetailTable
   id="sales"
-  dataRef="sales"
+  dataReference="sales"
   data={salesRows}
   style="neutral"
   themeMode="light"

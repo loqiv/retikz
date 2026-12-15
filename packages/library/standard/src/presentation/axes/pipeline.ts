@@ -28,7 +28,7 @@ type AxesOriginLabel = Exclude<CanonicalAxes['origin']['label'], false>;
  * @param length 刻度短线总长度
  * @returns 分别伸向垂直正侧与负侧的线段长度
  */
-const resolveTickSideLengths = (side: AxesTicks['side'], length: number): { negative: number; positive: number } => {
+const calculateTickSideLengths = (side: AxesTicks['side'], length: number): { negative: number; positive: number } => {
   switch (side) {
     case AxesTickSide.Positive:
       return { negative: 0, positive: length };
@@ -79,7 +79,7 @@ const appendAxisTicks = (
 
   const ticks = axis.ticks;
   const [originX, originY] = origin;
-  const tickLengths = resolveTickSideLengths(ticks.side, ticks.length);
+  const tickLengths = calculateTickSideLengths(ticks.side, ticks.length);
   enumerateAxesTickValues(ticks.source, extentInput, ticks.endpointGap).forEach(value => {
     if (axisName === 'x') {
       const x = originX + value;
@@ -132,7 +132,7 @@ const appendTickLabels = (
   if (labels === undefined || labels === false) return;
 
   const [originX, originY] = origin;
-  const distance = resolveTickSideLengths(ticks.side, ticks.length).negative + labels.offset;
+  const distance = calculateTickSideLengths(ticks.side, ticks.length).negative + labels.offset;
   labels.entries.forEach(entry => {
     const position: IRPosition =
       axisName === 'x' ? [originX + entry.value, originY + distance] : [originX - distance, originY - entry.value];

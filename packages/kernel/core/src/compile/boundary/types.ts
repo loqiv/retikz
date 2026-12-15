@@ -36,7 +36,7 @@ export type BoundaryState = {
 /** 已按视觉 rect 解析出的连接面几何 */
 export type BoundaryResolution = {
   /** 连接面 definition */
-  def: ShapeDefinition | BoundaryDefinition;
+  definition: ShapeDefinition | BoundaryDefinition;
   /** provider 使用的连接面 rect */
   rect: CenteredBox;
   /** 已校验参数 */
@@ -46,7 +46,7 @@ export type BoundaryResolution = {
 /** 连接面绑定所需的视觉形状及布局几何 */
 export type BoundaryVisualResolution = {
   /** 视觉 shape definition */
-  def: ShapeDefinition;
+  definition: ShapeDefinition;
   /** 视觉 shape rect */
   rect: CenteredBox;
   /** 视觉 shape 参数 */

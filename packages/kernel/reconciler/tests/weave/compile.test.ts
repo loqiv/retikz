@@ -38,7 +38,7 @@ describe('Weave 编译构建', () => {
   });
 
   it('保留跨 Scope 延后路径、声明结构和完整来源', () => {
-    const preparedManager = new WeaveManager(scene, {}, { captureProvenance: true });
+    const preparedManager = new WeaveManager(scene, {}, { shouldCaptureProvenance: true });
     const prepared = preparedManager.mount();
     expect(prepared.compilation.result).toEqual(compileTestResult(scene));
     expect(preparedManager.root.pending).toBeNull();
@@ -51,7 +51,7 @@ describe('Weave 编译构建', () => {
       ),
     ).toBe(true);
     expect(readEmissions(prepared.compilation.provenance!).map(entry => entry.primitivePath)).toEqual(
-      readEmissions(compileTestSnapshot(scene, {}, { captureProvenance: true }).provenance!).map(
+      readEmissions(compileTestSnapshot(scene, {}, { shouldCaptureProvenance: true }).provenance!).map(
         entry => entry.primitivePath,
       ),
     );
@@ -60,7 +60,7 @@ describe('Weave 编译构建', () => {
   });
 
   it('失败的新候选不改变此前树、索引和已完成输出', () => {
-    const previousManager = new WeaveManager(scene, {}, { captureProvenance: true });
+    const previousManager = new WeaveManager(scene, {}, { shouldCaptureProvenance: true });
     const previous = previousManager.mount();
     const output = JSON.stringify(previous.compilation.result);
     const nodes = [...readWeaveCurrent(previousManager.root).scopeIds.values()];
@@ -182,8 +182,8 @@ describe('Weave 与 Core 可观察等价', () => {
     },
   ];
   it.each(inputs)('保持引用、变换、排序、诊断与发射归属', input => {
-    const full = compileTestSnapshot(input, {}, { captureProvenance: true });
-    const weave = new WeaveManager(input, {}, { captureProvenance: true }).mount().compilation;
+    const full = compileTestSnapshot(input, {}, { shouldCaptureProvenance: true });
+    const weave = new WeaveManager(input, {}, { shouldCaptureProvenance: true }).mount().compilation;
     expect(weave.result).toEqual(full.result);
     expect(weave.diagnostics).toEqual(full.diagnostics);
     expect(
@@ -261,7 +261,7 @@ it('嵌套旋转缩放后的引用、渐变资源与观察结果保持同版本'
     ],
   };
   const full = compileTestSnapshot(input, {});
-  const weave = new WeaveManager(input, {}, { captureProvenance: true }).mount().compilation;
+  const weave = new WeaveManager(input, {}, { shouldCaptureProvenance: true }).mount().compilation;
   expect(weave.result).toEqual(full.result);
 });
 
@@ -348,7 +348,7 @@ it('自定义 Path 重用相同图元对象时保留各自的发射来源', () =
       },
     ],
   };
-  const prepared = new WeaveManager(input, { paths: [kind] }, { captureProvenance: true }).mount();
+  const prepared = new WeaveManager(input, { paths: [kind] }, { shouldCaptureProvenance: true }).mount();
   expect(prepared.compilation.result).toEqual(compileTestResult(input, { paths: [kind] }));
   const owners = [...prepared.compilation.provenance!.ownerMap.values()].filter(owner => owner.emissions.length > 0);
   expect(owners).toHaveLength(2);

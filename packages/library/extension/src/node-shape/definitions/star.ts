@@ -73,22 +73,41 @@ const starVertex = (params: StarShapeParams, index: number): Position => {
   return [radius * Math.cos(angle), radius * Math.sin(angle)];
 };
 
+/** 只计算星形对称外接半轴，避免在外接尺寸查询时分配并丢弃 2*points 顶点数组 */
+const starHalfAxes = (params: StarShapeParams): BoundsHalfAxes => {
+  const count = 2 * params.points;
+  let maxAbsX = 0;
+  let maxAbsY = 0;
+
+  for (let index = 0; index < count; index += 1) {
+    const [x, y] = starVertex(params, index);
+    const absX = Math.abs(x);
+    const absY = Math.abs(y);
+    if (absX > maxAbsX) maxAbsX = absX;
+    if (absY > maxAbsY) maxAbsY = absY;
+  }
+
+  return { halfWidth: maxAbsX, halfHeight: maxAbsY };
+};
+
 /**
  * 计算星形的全部局部顶点及关于中心对称的轴对齐包围盒半轴
  * @param params 星形参数
  * @returns 包含局部顶点数组与外接半轴的派生几何
  */
 const starGeometry = (params: StarShapeParams): StarGeometry => {
-  const { points } = params;
-  const vertices: Array<Position> = [];
+  const count = 2 * params.points;
+  const vertices = new Array<Position>(count);
   let maxAbsX = 0;
   let maxAbsY = 0;
 
-  for (let index = 0; index < 2 * points; index += 1) {
-    const [x, y] = starVertex(params, index);
-    vertices.push([x, y]);
-    maxAbsX = Math.max(maxAbsX, Math.abs(x));
-    maxAbsY = Math.max(maxAbsY, Math.abs(y));
+  for (let index = 0; index < count; index += 1) {
+    const vertex = starVertex(params, index);
+    vertices[index] = vertex;
+    const absX = Math.abs(vertex[0]);
+    const absY = Math.abs(vertex[1]);
+    if (absX > maxAbsX) maxAbsX = absX;
+    if (absY > maxAbsY) maxAbsY = absY;
   }
 
   return { vertices, aabbHalfAxes: { halfWidth: maxAbsX, halfHeight: maxAbsY } };
@@ -116,10 +135,10 @@ const worldVertices = (rect: CenteredBox, params: StarShapeParams): Array<Positi
 export const starShapeDefinition = defineShape<StarShapeParams>({
   name: BuiltinExtensionShapeName.Star,
   paramsSchema: StarShapeParamsSchema,
-  computeCircumscribedGeometry: (_halfWidth, _halfHeight, params) => starGeometry(params).aabbHalfAxes,
+  computeCircumscribedGeometry: (_halfWidth, _halfHeight, params) => starHalfAxes(params),
   computeBoundaryPoint: (rect, toward, params) => {
     const vertices = worldVertices(rect, params);
-    const center = localToWorld(rect, [0, 0]);
+    const center: Position = [rect.x, rect.y];
     return boundaryFromContour(verticesToSegments(vertices), params.cornerRadius, center, toward) ?? center;
   },
   resolveAnchor: (rect, name: ShapeAnchorName, params) => {

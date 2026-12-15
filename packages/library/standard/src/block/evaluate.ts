@@ -1,5 +1,5 @@
 import type { CompositeBoundChild, CompositeCompileContext, CompositeEvaluationResult, IRChild } from '@retikz/core';
-import { requiredLayoutProbe } from '@retikz/layout';
+import { requireLayoutProbe } from '@retikz/layout';
 
 /**
  * 按当前复合组件编译上下文的评估阶段处理展开后的单个子节点
@@ -19,6 +19,6 @@ export const evaluateBlockChild = (
       : { kind: 'contribution', contribution: probe.result };
   }
 
-  const result = requiredLayoutProbe(context, child, context.proposal);
+  const result = requireLayoutProbe(context, child, context.proposal);
   return { allocationBounds: result.allocationBounds, children: [context.replay(result)] };
 };

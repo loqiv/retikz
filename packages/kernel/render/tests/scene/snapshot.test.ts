@@ -40,7 +40,7 @@ it('为 topology 建立 primitive 双射、真实 semantic owner 与稳定 emiss
       },
     ],
   };
-  const session = new SceneReconciler({ onWarn: () => {} }, { captureProvenance: true });
+  const session = new SceneReconciler({ onWarn: () => {} }, { shouldCaptureProvenance: true });
 
   const { compilation, revision } = session.mount(ir);
   const { topology, root } = resolveSceneTopology(compilation.provenance!, revision);

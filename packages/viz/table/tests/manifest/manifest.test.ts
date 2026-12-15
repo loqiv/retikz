@@ -6,7 +6,7 @@ import {
   TABLE_NAMESPACE,
   TableCellLocation,
   TableCellRole,
-  TableComposite,
+  TableType,
   TableLayoutManifestSchema,
 } from '../../src';
 import { CLEAN_TABLE_DEFAULTS } from '../fixtures/clean-table-defaults';
@@ -24,7 +24,7 @@ describe('Table 布局清单', () => {
   it('发布具有语义标识的分离源和 Table 本地 Cell 边界', () => {
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       id: 'people',
       defaultTable: CLEAN_TABLE_DEFAULTS,
       data: { reference: 'people' },
@@ -92,7 +92,7 @@ describe('Table 布局清单', () => {
   it('递归地冻结产物并保持确定性而不修改输入', () => {
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       structure: {
         kind: 'manual',
         rows: [['Ada']],
@@ -117,7 +117,7 @@ describe('Table 布局清单', () => {
   it('在同一清单中保持规范边界几何形状和每个原子的来源', () => {
     const spec: IRTable = {
       namespace: TABLE_NAMESPACE,
-      type: TableComposite.Table,
+      type: TableType.Table,
       id: 'grid',
       structure: {
         kind: 'manual',

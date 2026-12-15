@@ -53,7 +53,7 @@ export const PositionEncodingSchema = union([
 ]).describe('Position inputs with consecutive roles: x, x/y, or x/y/z');
 
 /** 字段、数据空间常量或最终范围边缘的位置输入 */
-export type IRPlotPositionInput = ZodInfer<typeof PositionInputSchema>;
+export type IRPlotPositionBinding = ZodInfer<typeof PositionInputSchema>;
 
 /** 一维位置编码，x 必填，不允许提供 y、z */
 export type IRPlotPosition1DEncoding = ZodInfer<typeof Position1DEncodingSchema>;

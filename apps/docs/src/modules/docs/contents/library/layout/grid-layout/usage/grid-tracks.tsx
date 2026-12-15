@@ -10,7 +10,7 @@ export { createPreviewControlContract } from './grid-tracks.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineGridPreview(previewControlContract, values => (
-  <Layout>
+  <Layout viewBox={{ x: -16, y: -16, width: values.width + 32, height: 160 + values.padding * 2 }}>
     <GridLayout
       guides={layoutGuides}
       columns={[
@@ -20,8 +20,7 @@ const preview = defineGridPreview(previewControlContract, values => (
       ]}
       size={{ x: { kind: 'fixed', value: values.width } }}
       padding={values.padding}
-      columnGap={values.gap}
-      rowGap={12}
+      gap={{ column: values.gap, row: 12 }}
       justifyItems="center"
       alignItems="center"
     >

@@ -12,13 +12,13 @@ export const previewControls = previewControlContract.controls;
 
 const controlledPreview = defineControlledPreview(previewControlContract, values => {
   const shape = String(values.shape);
-  const baseMark: Omit<IRPathMark, 'pos'> = {
+  const baseMark: Omit<IRPathMark, 'position'> = {
     shape,
     scale: Number(values.scale),
     color: String(values.color),
   };
 
-  let mark: Omit<IRPathMark, 'pos'> = baseMark;
+  let mark: Omit<IRPathMark, 'position'> = baseMark;
   if (shape === 'oplus' || shape === 'otimes') {
     mark = { ...baseMark, params: { filled: Boolean(values.filled) } };
   } else if (shape === 'asterisk') {
@@ -35,9 +35,9 @@ const controlledPreview = defineControlledPreview(previewControlContract, values
           [120, 0],
         ]}
         marks={[
-          { pos: 0.25, ...mark },
-          { pos: 0.5, ...mark },
-          { pos: 0.75, ...mark },
+          { position: 0.25, ...mark },
+          { position: 0.5, ...mark },
+          { position: 0.75, ...mark },
         ]}
         style={{ stroke: '#94a3b8', strokeWidth: 1.5 }}
       />

@@ -36,8 +36,8 @@ const contourToPathCommand = (c: ContourCommand, round: (n: number) => number): 
     kind: 'arc',
     center: [round(c.center[0]), round(c.center[1])],
     radius: round(c.radius),
-    startAngle: c.startAngle,
-    endAngle: c.endAngle,
+    startAngle: c.startAngleDeg,
+    endAngle: c.endAngleDeg,
   };
   if (c.counterClockwise !== undefined) arc.counterClockwise = c.counterClockwise;
 

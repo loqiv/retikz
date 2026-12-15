@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { boolean, literal, strictObject } from 'zod';
 
 import * as chart from '../src';
+import * as line from '../src/line';
 import * as point from '../src/point';
 
 const RecipeSchema = strictObject({
@@ -21,13 +22,19 @@ describe('@retikz/chart 公开接口', () => {
     expect(chart.ChartWarningCode).toEqual({
       MarkOverrideTargetNotFound: 'CHART_MARK_OVERRIDE_TARGET_NOT_FOUND',
     });
+    expect(chart.CHART_NAMESPACE).toBe('chart');
+    expect(chart.ChartType).toEqual({
+      Point: 'point',
+      Line: 'line',
+    });
     expect(chart).not.toHaveProperty('defineChartRecipe');
     expect(chart).not.toHaveProperty('defineChartMark');
     expect(chart).not.toHaveProperty('ChartRecipeDefinition');
     expect(chart).not.toHaveProperty('ChartMarkDefinition');
     expect(chart).not.toHaveProperty('ChartResolution');
     expect(chart).not.toHaveProperty('ChartFamily');
-    expect(chart).not.toHaveProperty('ChartType');
+    expect(chart).not.toHaveProperty('PointChartType');
+    expect(chart).not.toHaveProperty('LineChartType');
     expect(chart).not.toHaveProperty('createChartProvider');
     expect(chart).not.toHaveProperty('ChartProvider');
     expect(chart).not.toHaveProperty('defineChartFamily');
@@ -36,14 +43,19 @@ describe('@retikz/chart 公开接口', () => {
   });
 
   it('公开来自点条目的具体点 schema 和提供者贡献', () => {
-    expect(point.ChartFamily).toEqual({ Point: 'point' });
-    expect(point.ChartType).toEqual({
+    expect(point).not.toHaveProperty('ChartFamily');
+    expect(point).not.toHaveProperty('ChartType');
+    expect(point.PointChartType).toEqual({
       Bubble: 'bubble',
       ConnectedScatter: 'connected-scatter',
       RangedDot: 'ranged-dot',
       Regression: 'regression',
       Scatter: 'scatter',
       Strip: 'strip',
+    });
+    expect(line.LineChartType).toEqual({
+      Line: 'line',
+      Slope: 'slope',
     });
     expect(point).not.toHaveProperty('ChartMarkKind');
     expect(point).toHaveProperty('ScatterChartSchema');

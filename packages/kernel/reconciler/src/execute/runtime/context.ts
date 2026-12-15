@@ -193,9 +193,9 @@ export type ExecutionCompileContext = {
   /** 当前编译入口的有效主题，递归时派生新的继承环境 */
   theme: CanonicalTheme;
   /** 最终 Scene 自动视口留白，不参与子树测量 */
-  padding?: CompileOptions['padding'];
+  padding?: number;
   /** 是否收集复合组件产物 */
-  captureArtifacts: boolean;
+  shouldCaptureArtifacts: boolean;
 };
 
 /** 完整的树编译上下文；宿主文字度量服务在每次执行时包装独立缓存 */

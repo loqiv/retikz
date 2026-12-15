@@ -1,5 +1,5 @@
 import type { Scene, ScenePrimitive } from '@retikz/core';
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
 import type { SceneIdentity } from '../../execute';
 import type { WeaveLookup } from '../state';
@@ -15,9 +15,9 @@ export const ownPrimitive = (primitive: ScenePrimitive): ScenePrimitiveOwn => {
 
 /** 收集相对上一版场景发生变化的根级绘图事实；全部未变时返回 undefined */
 export const collectRootPatch = (before: Scene, after: Scene): SceneRootPatch | undefined => {
-  const layoutChanged = !jsonStructuralEquals(before.layout, after.layout);
-  const resourcesChanged = !jsonStructuralEquals(before.resources, after.resources);
-  const animationsChanged = !jsonStructuralEquals(before.animations, after.animations);
+  const layoutChanged = !isJsonStructurallyEqual(before.layout, after.layout);
+  const resourcesChanged = !isJsonStructurallyEqual(before.resources, after.resources);
+  const animationsChanged = !isJsonStructurallyEqual(before.animations, after.animations);
   if (!layoutChanged && !resourcesChanged && !animationsChanged) return undefined;
   return {
     ...(layoutChanged ? { layout: after.layout } : {}),

@@ -1,16 +1,15 @@
 import type { BoundsInsets } from '@retikz/math';
 
-import type { CanonicalLayoutContainerBox, IRLayoutContainerBox } from '../_layout';
+import type { CanonicalLayoutContainerBox, IRLayoutContainerBox, IRLayoutSelfPoint } from '../_layout';
 import { resolveLayoutContainerBox, resolveLayoutItemMargin } from '../_layout';
 import { OverlayLayoutItemSchema, OverlayLayoutSchema, OverlayPlacementSchema } from './schema';
 import type { IROverlayLayout, IROverlayLayoutItem, IROverlayPlacement } from './schema';
 
 const DEFAULT_OVERLAY_CHILDREN = OverlayLayoutSchema.shape.children.parse(undefined);
-
 const DEFAULT_OVERLAY_JUSTIFY_ITEMS = OverlayLayoutSchema.shape.justifyItems.parse(undefined);
 const DEFAULT_OVERLAY_ALIGN_ITEMS = OverlayLayoutSchema.shape.alignItems.parse(undefined);
 const DEFAULT_OVERLAY_PLACEMENT = OverlayPlacementSchema.parse(undefined);
-const DEFAULT_OVERLAY_ANCHOR = OverlayLayoutItemSchema.options[1].shape.placement.shape.anchor.parse(undefined);
+const DEFAULT_OVERLAY_SELF = OverlayLayoutItemSchema.options[1].shape.placement.shape.self.parse(undefined);
 const DEFAULT_OVERLAY_ITEM_FIELDS = OverlayLayoutItemSchema.options[0].shape;
 const DEFAULT_OVERLAY_OFFSET = DEFAULT_OVERLAY_ITEM_FIELDS.offset.parse(undefined);
 const DEFAULT_OVERLAY_SIZE_PARTICIPATION = DEFAULT_OVERLAY_ITEM_FIELDS.sizeParticipation.parse(undefined);
@@ -19,12 +18,12 @@ const DEFAULT_OVERLAY_Z_INDEX = DEFAULT_OVERLAY_ITEM_FIELDS.zIndex.parse(undefin
 type DefinedOverlayPlacement = NonNullable<IROverlayPlacement>;
 type PositionedPlacement = Extract<DefinedOverlayPlacement, { kind: 'positioned' }>;
 
-/** 已补齐默认锚点分量的叠放子项放置配置 */
+/** 已补齐默认自身参考支点的叠放子项放置配置 */
 export type CanonicalOverlayPlacement =
   | Exclude<DefinedOverlayPlacement, PositionedPlacement>
-  | (Omit<PositionedPlacement, 'anchor'> & {
-      /** 坐标定位时用于对准目标位置的完整二维归一化锚点 */
-      anchor: Required<NonNullable<PositionedPlacement['anchor']>>;
+  | (Omit<PositionedPlacement, 'self'> & {
+      /** 坐标定位时用于对准目标位置的子项槽位参考支点 */
+      self: IRLayoutSelfPoint;
     });
 
 /** 已展开外边距并补齐定位模式、偏移与层级默认值的叠放子项配置 */
@@ -32,7 +31,7 @@ export type CanonicalOverlayLayoutItem = Omit<IROverlayLayoutItem, 'margin' | 'p
   Required<Pick<IROverlayLayoutItem, 'sizeParticipation' | 'zIndex'>> & {
     /** 展开为四边数值的子项外边距 */
     margin: BoundsInsets;
-    /** 已确定放置模式并补齐默认锚点的定位配置 */
+    /** 已确定放置模式并补齐默认自身参考支点的定位配置 */
     placement: CanonicalOverlayPlacement;
     /** 已补齐水平与垂直分量的放置后偏移量 */
     offset: Required<NonNullable<IROverlayLayoutItem['offset']>>;
@@ -49,7 +48,7 @@ export type CanonicalOverlayLayout = Pick<IROverlayLayout, 'id' | 'key'> &
   };
 
 /**
- * 解析叠放布局输入节点，补齐容器盒模型、默认对齐方式以及各子项的定位模式、锚点、偏移、尺寸参与策略与堆叠层级
+ * 解析叠放布局输入节点，补齐容器盒模型、默认对齐方式以及各子项的定位模式、自身参考支点、偏移、尺寸参与策略与堆叠层级
  * @param source 叠放布局的原始输入节点
  * @returns 字段完整、可供叠放布局管线直接求解的容器配置
  */
@@ -66,13 +65,9 @@ export const resolveOverlayLayout = (source: IROverlayLayout): CanonicalOverlayL
         ? DEFAULT_OVERLAY_PLACEMENT
         : item.placement.kind === 'aligned'
           ? item.placement
-          : {
-              ...item.placement,
-              anchor: {
-                x: item.placement.anchor?.x ?? DEFAULT_OVERLAY_ANCHOR.x,
-                y: item.placement.anchor?.y ?? DEFAULT_OVERLAY_ANCHOR.y,
-              },
-            },
+          : item.placement.self === undefined
+            ? { ...item.placement, self: DEFAULT_OVERLAY_SELF }
+            : { ...item.placement, self: item.placement.self },
     offset: {
       x: item.offset?.x ?? DEFAULT_OVERLAY_OFFSET.x,
       y: item.offset?.y ?? DEFAULT_OVERLAY_OFFSET.y,

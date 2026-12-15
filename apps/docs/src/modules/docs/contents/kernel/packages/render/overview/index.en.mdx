@@ -44,7 +44,7 @@ Static drawing still accepts a `Scene`. Runtime host callers can read the last s
 
 Custom backends implement `prepare(message, config, mode?)` and return a `RendererReceipt` from `read()`: `{ revision, animation? }`. Report the revision actually applied, not a full Scene. A stale receipt after commit causes the update to roll back.
 
-Hosts can import `computeDisplaySize(scene.layout, width?, height?)` from `@retikz/render/runtime` to size an output element. Set only the width or height to preserve the scene’s aspect ratio without changing its viewBox.
+Hosts can import `calculateDisplaySize(scene.layout, width?, height?)` from `@retikz/render/runtime` to size an output element. Set only the width or height to preserve the scene’s aspect ratio without changing its viewBox.
 
 ### Static Scene APIs
 

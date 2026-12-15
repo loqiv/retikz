@@ -1,53 +1,74 @@
-import { resolveFieldPath } from '../model';
+import { readFieldPath } from '../model';
 import { readSourceIndicesOf, SOURCE_INDICES, withGroupProvenance } from '../provenance';
 import type { DataRecord } from '../shared';
 import type { TransformContext } from './contract';
 
-/** transform 分组结果，保留分组键、成员行和回写到输出行的分组字段值 */
+/** transform 分组结果，保留成员行和回写到输出行的分组字段值 */
 type TransformRowGroup = {
-  /** 由 groupBy 字段值序列化得到的稳定分组键 */
-  key: string;
   /** 该分组包含的原始行，保持输入顺序 */
   rows: Array<DataRecord>;
   /** groupBy 字段名到分组值的映射，会写回 summarize 输出行 */
   values: DataRecord;
 };
 
+const MISSING_GROUP_KEY = Symbol('missing-group-key');
+
 /** 按字段列表逐层分组，每层保留父组内键值首次出现顺序，组内成员保持输入顺序 */
 export const groupRowsByFields = (
   rows: Array<DataRecord>,
   fields: ReadonlyArray<string> = [],
 ): Array<TransformRowGroup> => {
-  if (fields.length === 0) return [{ key: '__all__', rows, values: {} }];
+  if (fields.length === 0) return [{ rows, values: {} }];
 
   const groups: Array<TransformRowGroup> = [];
 
   // 按当前字段拆分父组，并按首次出现顺序递归展开下一层
   const appendGroups = (members: Array<DataRecord>, fieldIndex: number): void => {
-    // 生成分组键，缺失值统一按 null 序列化以稳定归并
-    const groupKeyOf = (row: DataRecord, groupFields: ReadonlyArray<string>): string =>
-      JSON.stringify(groupFields.map(field => resolveFieldPath(row, field) ?? null));
-
     if (fieldIndex === fields.length) {
       const row = members[0];
       const values: DataRecord = {};
 
-      for (const field of fields) values[field] = resolveFieldPath(row, field);
-      groups.push({ key: groupKeyOf(row, fields), rows: members, values });
+      for (const field of fields) values[field] = readFieldPath(row, field);
+      groups.push({ rows: members, values });
       return;
     }
 
-    const partitions = new Map<string, Array<DataRecord>>();
+    const primitivePartitions = new Map<unknown, Array<DataRecord>>();
+    let objectPartitions: Map<string, Array<DataRecord>> | undefined;
+    const partitionList: Array<Array<DataRecord>> = [];
     const field = fields[fieldIndex];
 
     for (const row of members) {
-      const key = JSON.stringify([resolveFieldPath(row, field) ?? null]);
-      const partition = partitions.get(key);
-      if (partition !== undefined) partition.push(row);
-      else partitions.set(key, [row]);
+      const raw = readFieldPath(row, field);
+      if (raw !== null && typeof raw === 'object') {
+        objectPartitions ??= new Map();
+        const objectKey = JSON.stringify(raw);
+        let partition = objectPartitions.get(objectKey);
+        if (partition === undefined) {
+          partition = [row];
+          objectPartitions.set(objectKey, partition);
+          partitionList.push(partition);
+        } else {
+          partition.push(row);
+        }
+        continue;
+      }
+
+      const key =
+        raw === undefined || raw === null || (typeof raw === 'number' && !Number.isFinite(raw))
+          ? MISSING_GROUP_KEY
+          : raw;
+      let partition = primitivePartitions.get(key);
+      if (partition === undefined) {
+        partition = [row];
+        primitivePartitions.set(key, partition);
+        partitionList.push(partition);
+      } else {
+        partition.push(row);
+      }
     }
 
-    for (const partition of partitions.values()) appendGroups(partition, fieldIndex + 1);
+    for (const partition of partitionList) appendGroups(partition, fieldIndex + 1);
   };
 
   appendGroups(rows, 0);

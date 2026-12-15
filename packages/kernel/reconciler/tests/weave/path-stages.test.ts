@@ -46,7 +46,7 @@ describe('Path 三层复用', () => {
         { type: 'step', kind: 'line', to: [80, 0] },
         { type: 'step', kind: 'line', to: [80, 40] },
       ],
-      marks: [{ shape: 'star', pos: 0.7 }],
+      marks: [{ shape: 'star', position: 0.7 }],
     };
     const source: IRScene = { type: 'scene', version: 1, children: [path] };
     const session = new WeaveManager(source);
@@ -136,15 +136,15 @@ describe('Path 三层复用', () => {
         { type: 'step', kind: 'move', to: [0, 0] },
         { type: 'step', kind: 'line', to: [100, 0] },
       ],
-      marks: [{ shape: 'star', pos: 0, fill: gradient('#ff0000') }],
+      marks: [{ shape: 'star', position: 0, fill: gradient('#ff0000') }],
     };
     const source: IRScene = { type: 'scene', version: 1, children: [path] };
     const session = new WeaveManager(source);
     const mounted = session.mount();
     const snapshot = structuredClone(mounted.compilation.result);
     for (const marks of [
-      [{ shape: 'star', pos: 0.3, fill: gradient('#ff0000') }],
-      [{ shape: 'star', pos: 0.6, fill: gradient('#0000ff') }],
+      [{ shape: 'star', position: 0.3, fill: gradient('#ff0000') }],
+      [{ shape: 'star', position: 0.6, fill: gradient('#0000ff') }],
       [],
     ]) {
       const next: IRPathBase = { ...path, marks };
@@ -172,7 +172,7 @@ describe('Path 三层复用', () => {
         { type: 'step', kind: 'move', to: [0, 0] },
         { type: 'step', kind: 'line', to: { id: 'endpoint' } },
       ],
-      marks: [{ shape: 'star', pos: 0.2 }],
+      marks: [{ shape: 'star', position: 0.2 }],
     };
     const source: IRScene = {
       type: 'scene',
@@ -181,7 +181,7 @@ describe('Path 三层复用', () => {
     };
     const session = new WeaveManager(source);
     session.mount();
-    const next: IRPathBase = { ...path, marks: [{ shape: 'star', pos: 0.8 }] };
+    const next: IRPathBase = { ...path, marks: [{ shape: 'star', position: 0.8 }] };
     const placement = session.prepareUpdate({
       patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'linked' }, input: next }],
     });
@@ -214,7 +214,7 @@ describe('Path 三层复用', () => {
         { type: 'step', kind: 'line', to: [80, 0] },
         { type: 'step', kind: 'line', to: [80, 40] },
       ],
-      marks: [{ shape: 'star', pos: 0 }],
+      marks: [{ shape: 'star', position: 0 }],
     };
     const source: IRScene = { type: 'scene', version: 1, children: [path] };
     const session = new WeaveManager(source);
@@ -222,7 +222,7 @@ describe('Path 三层复用', () => {
     const node = readWeaveCurrent(session.root).children[0];
     if (node.type !== 'path') throw new Error('Expected path');
     const previous = readWeaveCurrent(node).compile?.value;
-    expect(previous?.targets).toBeDefined();
+    expect(previous?.targetMap).toBeDefined();
     for (const [pos, positionMode, positionGeometry] of [
       [0.25, 'step', 'original'],
       [0.5, 'step', 'rounded'],
@@ -231,7 +231,7 @@ describe('Path 三层复用', () => {
       [0.1, 'length', 'rounded'],
       [0.6, 'step', 'original'],
     ] as const) {
-      const next: IRPathBase = { ...path, marks: [{ shape: 'star', pos, positionMode, positionGeometry }] };
+      const next: IRPathBase = { ...path, marks: [{ shape: 'star', position: pos, positionMode, positionGeometry }] };
       const update = session.prepareUpdate({
         patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'moving' }, input: next }],
       });
@@ -239,7 +239,7 @@ describe('Path 三层复用', () => {
       update.commit();
       update.finish();
       const compiled = readWeaveCurrent(node).compile?.value;
-      expect(compiled?.targets).toBe(previous?.targets);
+      expect(compiled?.targetMap).toBe(previous?.targetMap);
       expect(compiled?.stroke?.layout?.geometry).toBe(previous?.stroke?.layout?.geometry);
       expect(compiled?.stroke?.layout?.positions).toBe(previous?.stroke?.layout?.positions);
       expect(compiled?.stroke?.emit?.marks?.[0]?.content).toBe(previous?.stroke?.emit?.marks?.[0]?.content);

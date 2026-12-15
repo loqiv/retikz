@@ -1,2 +1,2 @@
-export { comparePathResolutions } from './compare';
+export { isPathResolutionEqual } from './compare';
 export * from './compile';

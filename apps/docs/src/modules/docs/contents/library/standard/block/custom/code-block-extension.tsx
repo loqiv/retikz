@@ -1,7 +1,7 @@
 import { defineTheme } from '@retikz/core';
 import { Layout } from '@retikz/react';
 import {
-  CodeBlockPropsSchema,
+  CodeBlockFieldsSchema,
   CodeLogicSchema,
   blockHeader,
   blockTitle,
@@ -20,7 +20,7 @@ import type { Lang } from '@/i18n';
 
 import { codeBlockExtensionI18n } from './code-block-extension.i18n';
 
-const ServiceSchema = CodeBlockPropsSchema.safeExtend({
+const ServiceSchema = CodeBlockFieldsSchema.safeExtend({
   namespace: literal('example'),
   type: literal('serviceBlock'),
   logic: CodeLogicSchema,

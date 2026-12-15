@@ -101,19 +101,19 @@ describe('TrackLayout Schema 与共享轨道契约', () => {
 
     const duplicateKeys: IRTrackLayout = {
       namespace: 'layout',
-      type: 'trackLayout',
+      type: 'track',
       children: [
         { kind: LayoutItemKind.Track, key: 'dup', slots: [box('a')] },
         { kind: LayoutItemKind.Track, key: 'dup', slots: [box('b')] },
       ],
     };
     expect(TrackLayoutSchema.safeParse(duplicateKeys).success).toBe(false);
-    expect(TrackLayoutSchema.safeParse({ namespace: 'layout', type: 'trackLayout', slotGap: -1 }).success).toBe(false);
-    expect(TrackLayoutSchema.safeParse({ namespace: 'layout', type: 'trackLayout', extra: 1 }).success).toBe(false);
+    expect(TrackLayoutSchema.safeParse({ namespace: 'layout', type: 'track', slotGap: -1 }).success).toBe(false);
+    expect(TrackLayoutSchema.safeParse({ namespace: 'layout', type: 'track', extra: 1 }).success).toBe(false);
     expect(
       TrackLayoutSchema.safeParse({
         namespace: 'layout',
-        type: 'trackLayout',
+        type: 'track',
         tracks: Array.from({ length: LAYOUT_MAX_TRACKS_PER_AXIS + 1 }, () => ({ kind: 'fixed', value: 1 })),
       }).success,
     ).toBe(false);

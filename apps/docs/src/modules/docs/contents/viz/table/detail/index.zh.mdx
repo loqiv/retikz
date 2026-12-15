@@ -15,7 +15,7 @@ import { DetailColumn, DetailTable } from '@retikz/table-react';
 
 ```tsx
 <DetailTable
-  dataRef="scores"
+  dataReference="scores"
   rows={rows}
   columns={[
     { id: 'name', field: 'name', header: '姓名' },
@@ -24,12 +24,12 @@ import { DetailColumn, DetailTable } from '@retikz/table-react';
 />
 ```
 
-`dataRef` 是写入 IRTable 的稳定引用；`rows` 是当前运行时记录，不会进入可持久化 spec。`columns` 同时决定读取字段、显示顺序、列头和可选的 Cell presentation。
+`dataReference` 是写入 IRTable 的稳定引用；`rows` 是当前运行时记录，不会进入可持久化 spec。`columns` 同时决定读取字段、显示顺序、列头和可选的 Cell presentation。
 
 在 JSX 中就近声明列时，推荐使用 `DetailColumn` children：
 
 ```tsx
-<DetailTable id="scores" dataRef="scores" rows={rows}>
+<DetailTable id="scores" dataReference="scores" rows={rows}>
   <DetailColumn id="name" field="name" header="姓名" />
   <DetailColumn id="score" field="score" header="分数" />
 </DetailTable>
@@ -37,7 +37,7 @@ import { DetailColumn, DetailTable } from '@retikz/table-react';
 
 `columns` 与 `DetailColumn` children 只能二选一；两种写法会得到相同的明细表 spec。除 `columns` 外，`DetailTable` 的根属性在两种写法中完全一致。
 
-Table 会先解析每个 Cell 的最终计划：host `theme.mode` 建立 Table owner-local 默认 preset；显式 `theme.name` 再应用注入的同名稀疏 Table defaults，随后由 shared `colors.categorical` 提供视觉编码的公共分类色，Source 的 `defaultTable`、`defaultAppearance`、`defaultCellLayout`、`defaultVisual` 与显式 `layout.borders` 按顺序覆盖默认值。列级配置提供 formatter/presentation 与局部外观，`encodings` 映射原始数据颜色，声明顺序中的 `rules` 最后覆盖匹配 Cell，也可以改写 formatter/presentation 胜者。随后才由胜出的 formatter 把原始字段值转成显示值；这些 defaults 与 layout 字段会写入 JSON-safe IRTable，宿主 `theme` 由 Core Scene / Scope 传播。
+Table 会先解析每个 Cell 的最终计划：host `theme.mode` 建立 Table owner-local 默认 preset；显式 `theme.name` 再应用注入的同名稀疏 Table defaults，随后由 shared `colors.categorical` 提供视觉编码的公共分类色，Source 的 `defaultTable`、`defaultCellStyle`、`defaultCellLayout`、`defaultVisual` 与显式 `layout.borders` 按顺序覆盖默认值。列级配置提供 formatter/presentation 与局部外观，`encodings` 映射原始数据颜色，声明顺序中的 `rules` 最后覆盖匹配 Cell，也可以改写 formatter/presentation 胜者。随后才由胜出的 formatter 把原始字段值转成显示值；这些 defaults 与 layout 字段会写入 JSON-safe IRTable，宿主 `theme` 由 Core Scene / Scope 传播。
 
 ## 例子
 
@@ -47,7 +47,7 @@ Table 会先解析每个 Cell 的最终计划：host `theme.mode` 建立 Table o
 
 <ComponentPreview files={['table-detail', 'table-detail.data.ts']} size="sm" />
 
-示例由本站预览 Provider 注入同名 Core / Table Academic definitions，再通过 standalone 根 `theme` 或 embedded 外层 `<Layout theme>` 选择 `academic/light` 环境；`defaultAppearance` 只做当前 spec 的局部 Cell 外观覆盖，`containerStyle` 只控制 standalone 宿主 CSS。`legend: false` 表示这条编码只改变 Cell 外观，不请求 Legend descriptor。
+示例由本站预览 Provider 注入同名 Core / Table Academic definitions，再通过 standalone 根 `theme` 或 embedded 外层 `<Layout theme>` 选择 `academic/light` 环境；`defaultCellStyle` 只做当前 spec 的局部 Cell 外观覆盖，`containerStyle` 只控制 standalone 宿主 CSS。`legend: false` 表示这条编码只改变 Cell 外观，不请求 Legend descriptor。
 
 示例分别为普通 Cell 和列头设置字符串内容主色，再用 `0.08` / `0.12` 派生背景；outer 与 horizontal border 的数值 stroke 跟随普通 Cell 主色。数值表示主色权重，不会改变独立的 background / border opacity。
 
@@ -94,7 +94,7 @@ import { detailTable, renderTable } from '@retikz/table-vanilla';
 
 const spec = detailTable({
   id: 'scores',
-  dataRef: 'scores',
+  dataReference: 'scores',
   columns: [
     { id: 'name', field: 'name', header: '姓名' },
     { id: 'score', field: 'score', header: '分数' },
@@ -126,11 +126,11 @@ const svg = renderTable(spec, { datasets: { scores: rows } });
 
 ### 从同次 compile 读取 manifest
 
-React standalone 入口在传入 `onManifest` 时会显式开启 `captureArtifacts: true`，从 `<Layout onArtifacts>` 选择 exact root Table artifact 并按 manifest 内容去重后调用 `onManifest`。嵌入外层 `<Layout>` 时，本地 `onManifest` 不受支持，应由外层宿主通过 `reconciler={{ captureArtifacts: true }}` 配合 `onArtifacts` 读取。
+React standalone 入口在传入 `onManifest` 时会显式开启 `shouldCaptureArtifacts: true`，从 `<Layout onArtifacts>` 选择 exact root Table artifact 并按 manifest 内容去重后调用 `onManifest`。嵌入外层 `<Layout>` 时，本地 `onManifest` 不受支持，应由外层宿主通过 `reconciler={{ shouldCaptureArtifacts: true }}` 配合 `onArtifacts` 读取。
 
 ```tsx
 <DetailTable
-  dataRef="scores"
+  dataReference="scores"
   rows={rows}
   columns={columns}
   onManifest={manifest => console.log(manifest.allocationBounds)}
@@ -155,7 +155,7 @@ result.manifest;
 
 | 属性                             | 类型                                                                      | 默认值     | 描述                                                              |
 | -------------------------------- | ------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------- |
-| `dataRef`                        | `DetailTableProps['dataRef']`                                             | —          | spec 中的外部数据引用名                                           |
+| `dataReference`                  | `DetailTableProps['dataReference']`                                       | —          | spec 中的外部数据引用名                                           |
 | `rows`                           | `DetailTableProps['rows']`                                                | —          | 当前明细记录；不写入 spec                                         |
 | `columns?`                       | `DetailTableProps['columns']`                                             | —          | 程序化地按展示顺序声明字段、列头与 presentation；与 children 互斥 |
 | `children?`                      | `DetailTableProps['children']`                                            | —          | `DetailColumn` 声明顺序；与 `columns` 互斥                        |
@@ -166,7 +166,7 @@ result.manifest;
 | `rules?`                         | `DetailTableProps['rules']`                                               | `[]`       | 按声明顺序匹配并覆盖 formatter、presentation 或外观               |
 | `encodings?`                     | `DetailTableProps['encodings']`                                           | `[]`       | 把选中 value Cell 的原始值映射到背景或内容颜色                    |
 | `theme?`                         | `DetailTableProps['theme']`                                               | —          | standalone 根 Core Theme；embedded 时由外层 `<Layout>` 提供       |
-| `defaultAppearance?`             | `DetailTableProps['defaultAppearance']`                                   | `{}`       | 已存在 body / columnHeader Cell 的稀疏外观默认值                  |
+| `defaultCellStyle?`              | `DetailTableProps['defaultCellStyle']`                                    | `{}`       | 已存在 body / columnHeader Cell 的稀疏外观默认值                  |
 | `defaultCellLayout?`             | `DetailTableProps['defaultCellLayout']`                                   | `{}`       | 按 body / columnHeader 提供 padding 默认值，单元格显式值优先      |
 | `defaultVisual?`                 | `DetailTableProps['defaultVisual']`                                       | `{}`       | 已存在 visual encoding 的分类色与连续色默认值                     |
 | `defaultTable?`                  | `DetailTableProps['defaultTable']`                                        | `{}`       | 稀疏 Table defaults 片段，优先级低于同级显式 Source 字段          |

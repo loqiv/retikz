@@ -1,4 +1,10 @@
-import type { AnyCompositeDefinition, CompositeCoreProviderKey, CoreDependencyProvider } from '@retikz/core';
+import type {
+  AnyCompositeDefinition,
+  CompositeCoreProviderKey,
+  CompositeDefinition,
+  CoreDependencyProvider,
+} from '@retikz/core';
+import { defineComposite } from '@retikz/core';
 import type { ExternalDatasets } from '@retikz/data';
 import {
   extractRegressionKind,
@@ -6,6 +12,7 @@ import {
   extractTransformKind,
   mergeExternalDatasets,
 } from '@retikz/data';
+import type { output as ZodOutput } from 'zod';
 
 import type {
   AnyCellFormatterDefinition,
@@ -14,12 +21,47 @@ import type {
   AnyTableStructureDefinition,
   TableThemeDefinition,
 } from '../../contract';
+import { TableLayoutManifestSchema } from '../../contract';
 import { RetikzTableError } from '../../error';
 import { extractTableStructureKind } from '../../providers';
-import { TABLE_NAMESPACE, TableComposite } from '../../schemas';
-import { createTableCompositeDefinitions } from '../resolve';
+import type { IRTable } from '../../schemas';
+import { TABLE_NAMESPACE, TableSchema, TableType } from '../../schemas';
+import { compileTableTransaction } from '../layout';
 import type { TablesLoweringOptions } from '../types';
 import { TABLE_DEFINITION_KEYS } from './option-keys';
+
+/**
+ * 创建具备布局感知能力的表格组合定义列表，供注入 Core 编译选项使用
+ * @param datasets 按数据集引用名索引的外部行数据集
+ * @param options 可选的表格结构、格式化器、呈现器、视觉比例尺、主题与数据扩展选项
+ * @returns 包含顶层 `table.table` 组合定义的数组
+ */
+export const createTableCompositeDefinitions = (
+  datasets: ExternalDatasets,
+  options: TablesLoweringOptions = {},
+): Array<
+  CompositeDefinition<
+    IRTable,
+    typeof TABLE_NAMESPACE,
+    typeof TableType.Table,
+    ZodOutput<typeof TableLayoutManifestSchema>
+  >
+> => [
+  defineComposite({
+    namespace: TABLE_NAMESPACE,
+    type: TableType.Table,
+    schema: TableSchema,
+    artifactSchema: TableLayoutManifestSchema,
+    compile: (spec: IRTable, context) => {
+      const transaction = compileTableTransaction(spec, datasets, options, context);
+      return {
+        children: transaction.children,
+        ...(transaction.allocationBounds === undefined ? {} : { allocationBounds: transaction.allocationBounds }),
+        ...(transaction.manifest === undefined ? {} : { artifact: transaction.manifest }),
+      };
+    },
+  }),
+];
 
 const definitionKeys = new Set<string>(TABLE_DEFINITION_KEYS);
 
@@ -35,7 +77,7 @@ export type TableProviderParams = Readonly<{
 export const tableProviderKey: CompositeCoreProviderKey = Object.freeze({
   capability: 'composite',
   namespace: TABLE_NAMESPACE,
-  type: TableComposite.Table,
+  type: TableType.Table,
 });
 
 /** 按稳定键合并多个定义列表，同键条目必须指向同一对象引用 */

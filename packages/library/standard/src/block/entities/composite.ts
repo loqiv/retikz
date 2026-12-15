@@ -3,10 +3,20 @@ import type { CompositeSlotTransfer, CoreDependencyProvider, CoreProviderContrib
 import { pathClipProvider } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
 
-import { blockPresentationProviders, blockProviders } from '../composite';
+import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import {
+  block,
+  blockContent,
+  blockDescription,
+  blockField,
+  blockHeader,
+  blockPresentationProviders,
+  blockProviders,
+  blockSection,
+  blockTitle,
+} from '../composite';
 import { evaluateBlockChild } from '../evaluate';
-import { block, blockContent, blockDescription, blockField, blockHeader, blockSection, blockTitle } from '../factories';
-import { resolveBlockSurface } from '../surface';
+import { pickBlockSurface } from '../surface';
 import { CodeEntitySchema } from './schema';
 import type {
   CodeEntityKind,
@@ -103,7 +113,7 @@ const moduleEntryRow = (entry: ModuleEntry): IRChild => {
 /** 将包或模块实体的各分组条目转换为 `blockField` 行并写入分区映射 */
 const addModuleSections = (source: PackageSource | ModuleSource, sections: Map<SectionKey, Array<IRChild>>): void => {
   const groups: ReadonlyArray<readonly [SectionKey, ReadonlyArray<ModuleEntry> | undefined]> =
-    source.type === 'packageBlock'
+    source.type === StandardType.PackageBlock
       ? [
           ['dependencies', source.dependencies],
           ['entries', source.entries],
@@ -145,13 +155,13 @@ const addMemberSections = (
   source: Exclude<IRCodeEntity, BodySource | PackageSource | ModuleSource>,
   sections: Map<SectionKey, Array<IRChild>>,
 ): void => {
-  const isClass = source.type === 'classBlock' || source.type === 'instanceBlock';
-  const classSource = source.type === 'classBlock' ? source : undefined;
+  const isClass = source.type === StandardType.ClassBlock || source.type === StandardType.InstanceBlock;
+  const classSource = source.type === StandardType.ClassBlock ? source : undefined;
   const overloads =
     classSource && Array.isArray(classSource.constructor) && Object.hasOwn(classSource, 'constructor')
       ? classSource.constructor
       : undefined;
-  const instanceConstructors = source.type === 'instanceBlock' ? source.constructors : undefined;
+  const instanceConstructors = source.type === StandardType.InstanceBlock ? source.constructors : undefined;
   const { attributes, methods } = source;
 
   const show =
@@ -207,7 +217,7 @@ const addMemberSections = (
 
   const constructors = overloads ?? instanceConstructors;
   if (constructors?.length) {
-    const isInstance = source.type === 'instanceBlock';
+    const isInstance = source.type === StandardType.InstanceBlock;
     const name = isInstance ? (source.className ?? source.name) : 'constructor';
     sections.set(
       isInstance ? 'constructors' : 'constructor',
@@ -230,7 +240,7 @@ const defaultSectionTitle = (key: SectionKey, entityType: CodeEntityKind): strin
     case 'staticMethods':
       return 'Static Methods';
     case 'body':
-      return entityType === 'logicBlock' ? 'Logic' : 'Body';
+      return entityType === StandardType.LogicBlock ? 'Logic' : 'Body';
     default:
       return key[0].toUpperCase() + key.slice(1);
   }
@@ -268,9 +278,9 @@ const expandCodeEntity = (source: IRCodeEntity) => {
 
   let bodySections: Array<FunctionBodySection> | undefined;
   switch (source.type) {
-    case 'logicBlock':
-    case 'functionBlock': {
-      if (source.type === 'functionBlock' && source.params?.length)
+    case StandardType.LogicBlock:
+    case StandardType.FunctionBlock: {
+      if (source.type === StandardType.FunctionBlock && source.params?.length)
         sections.set('params', source.params.map(parameterRow));
 
       if (source.body !== undefined) {
@@ -285,7 +295,7 @@ const expandCodeEntity = (source: IRCodeEntity) => {
         }
       }
 
-      const result = source.type === 'functionBlock' ? source.returns : undefined;
+      const result = source.type === StandardType.FunctionBlock ? source.returns : undefined;
       if (typeof result === 'object' && 'fields' in result) {
         if (result.fields.length) sections.set('returns', result.fields.map(parameterRow));
       } else if (result !== undefined) {
@@ -293,22 +303,22 @@ const expandCodeEntity = (source: IRCodeEntity) => {
       }
       break;
     }
-    case 'packageBlock':
-    case 'moduleBlock':
+    case StandardType.PackageBlock:
+    case StandardType.ModuleBlock:
       addModuleSections(source, sections);
       break;
-    case 'typeBlock':
+    case StandardType.TypeBlock:
       if (source.definition) sections.set('definition', [textRow(source.definition)]);
       addMemberSections(source, sections);
       break;
-    case 'objectBlock':
-    case 'classBlock':
-    case 'instanceBlock':
+    case StandardType.ObjectBlock:
+    case StandardType.ClassBlock:
+    case StandardType.InstanceBlock:
       addMemberSections(source, sections);
       break;
   }
 
-  const title = source.type === 'instanceBlock' && source.className ? `${name}: ${source.className}` : name;
+  const title = source.type === StandardType.InstanceBlock && source.className ? `${name}: ${source.className}` : name;
   const header = blockHeader({
     suffix: { type: 'node', text: label },
     children: [blockTitle({ text: title }), ...(description ? [blockDescription({ text: description })] : [])],
@@ -360,7 +370,7 @@ const expandCodeEntity = (source: IRCodeEntity) => {
 
     if (
       key === 'body' &&
-      (source.type === 'functionBlock' || source.type === 'logicBlock') &&
+      (source.type === StandardType.FunctionBlock || source.type === StandardType.LogicBlock) &&
       Array.isArray(source.body)
     ) {
       collectBodySlots(source.body, ['body']);
@@ -378,14 +388,16 @@ const expandCodeEntity = (source: IRCodeEntity) => {
         fieldDirection: customDirection ?? defaultSectionFieldDirection(key),
         hideTitle:
           hidden === undefined
-            ? key === 'templates' || key === 'constructor' || (source.type === 'logicBlock' && !hasCustomBodyTitle)
+            ? key === 'templates' ||
+              key === 'constructor' ||
+              (source.type === StandardType.LogicBlock && !hasCustomBodyTitle)
             : hidden === true || hiddenKeys.has(key),
         children: rows,
       }),
     );
   }
 
-  const surface = resolveBlockSurface(source);
+  const surface = pickBlockSurface(source);
 
   return {
     node: block({
@@ -398,8 +410,8 @@ const expandCodeEntity = (source: IRCodeEntity) => {
 };
 
 const definitions = CodeEntitySchema.options.map(schema =>
-  defineComposite<'standard', CodeEntityKind, IRCodeEntity>({
-    namespace: 'standard',
+  defineComposite<typeof STANDARD_NAMESPACE, CodeEntityKind, IRCodeEntity>({
+    namespace: STANDARD_NAMESPACE,
     type: ('options' in schema ? schema.options[0] : schema).shape.type.value,
     schema,
     compile: (source, context) => {
@@ -410,7 +422,7 @@ const definitions = CodeEntitySchema.options.map(schema =>
 );
 
 const providers: Array<CoreDependencyProvider> = definitions.map(definition => ({
-  key: { capability: 'composite', namespace: 'standard', type: definition.type },
+  key: { capability: 'composite', namespace: STANDARD_NAMESPACE, type: definition.type },
   dependencies: blockProviders.map(provider => provider.key),
   makeDefinition: () => definition,
 }));
@@ -437,8 +449,12 @@ export const codeEntityContribution: CoreProviderContribution = {
  * @returns 完整的 `objectBlock` IR 节点
  */
 export const createObjectBlock = (
-  options: CodeEntityOptions<'objectBlock'>,
-): Extract<IRCodeEntity, { type: 'objectBlock' }> => ({ ...options, namespace: 'standard', type: 'objectBlock' });
+  options: CodeEntityOptions<typeof StandardType.ObjectBlock>,
+): Extract<IRCodeEntity, { type: typeof StandardType.ObjectBlock }> => ({
+  ...options,
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.ObjectBlock,
+});
 
 /**
  * 创建类型声明结构块（`typeBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'typeBlock'`
@@ -446,8 +462,12 @@ export const createObjectBlock = (
  * @returns 完整的 `typeBlock` IR 节点
  */
 export const createTypeBlock = (
-  options: CodeEntityOptions<'typeBlock'>,
-): Extract<IRCodeEntity, { type: 'typeBlock' }> => ({ ...options, namespace: 'standard', type: 'typeBlock' });
+  options: CodeEntityOptions<typeof StandardType.TypeBlock>,
+): Extract<IRCodeEntity, { type: typeof StandardType.TypeBlock }> => ({
+  ...options,
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.TypeBlock,
+});
 
 /**
  * 创建类定义结构块（`classBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'classBlock'`
@@ -455,8 +475,12 @@ export const createTypeBlock = (
  * @returns 完整的 `classBlock` IR 节点
  */
 export const createClassBlock = (
-  options: CodeEntityOptions<'classBlock'>,
-): Extract<IRCodeEntity, { type: 'classBlock' }> => ({ ...options, namespace: 'standard', type: 'classBlock' });
+  options: CodeEntityOptions<typeof StandardType.ClassBlock>,
+): Extract<IRCodeEntity, { type: typeof StandardType.ClassBlock }> => ({
+  ...options,
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.ClassBlock,
+});
 
 /**
  * 创建类实例结构块（`instanceBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'instanceBlock'`
@@ -464,8 +488,12 @@ export const createClassBlock = (
  * @returns 完整的 `instanceBlock` IR 节点
  */
 export const createInstanceBlock = (
-  options: CodeEntityOptions<'instanceBlock'>,
-): Extract<IRCodeEntity, { type: 'instanceBlock' }> => ({ ...options, namespace: 'standard', type: 'instanceBlock' });
+  options: CodeEntityOptions<typeof StandardType.InstanceBlock>,
+): Extract<IRCodeEntity, { type: typeof StandardType.InstanceBlock }> => ({
+  ...options,
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.InstanceBlock,
+});
 
 /**
  * 创建函数结构块（`functionBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'functionBlock'`
@@ -473,8 +501,12 @@ export const createInstanceBlock = (
  * @returns 完整的 `functionBlock` IR 节点
  */
 export const createFunctionBlock = (
-  options: CodeEntityOptions<'functionBlock'>,
-): Extract<IRCodeEntity, { type: 'functionBlock' }> => ({ ...options, namespace: 'standard', type: 'functionBlock' });
+  options: CodeEntityOptions<typeof StandardType.FunctionBlock>,
+): Extract<IRCodeEntity, { type: typeof StandardType.FunctionBlock }> => ({
+  ...options,
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.FunctionBlock,
+});
 
 /**
  * 创建独立逻辑结构块（`logicBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'logicBlock'`
@@ -482,8 +514,12 @@ export const createFunctionBlock = (
  * @returns 完整的 `logicBlock` IR 节点
  */
 export const createLogicBlock = (
-  options: CodeEntityOptions<'logicBlock'>,
-): Extract<IRCodeEntity, { type: 'logicBlock' }> => ({ ...options, namespace: 'standard', type: 'logicBlock' });
+  options: CodeEntityOptions<typeof StandardType.LogicBlock>,
+): Extract<IRCodeEntity, { type: typeof StandardType.LogicBlock }> => ({
+  ...options,
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.LogicBlock,
+});
 
 /**
  * 创建分发包结构块（`packageBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'packageBlock'`
@@ -491,8 +527,12 @@ export const createLogicBlock = (
  * @returns 完整的 `packageBlock` IR 节点
  */
 export const createPackageBlock = (
-  options: CodeEntityOptions<'packageBlock'>,
-): Extract<IRCodeEntity, { type: 'packageBlock' }> => ({ ...options, namespace: 'standard', type: 'packageBlock' });
+  options: CodeEntityOptions<typeof StandardType.PackageBlock>,
+): Extract<IRCodeEntity, { type: typeof StandardType.PackageBlock }> => ({
+  ...options,
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.PackageBlock,
+});
 
 /**
  * 创建模块结构块（`moduleBlock`）IR 节点，自动补齐 `namespace: 'standard'` 与 `type: 'moduleBlock'`
@@ -500,5 +540,9 @@ export const createPackageBlock = (
  * @returns 完整的 `moduleBlock` IR 节点
  */
 export const createModuleBlock = (
-  options: CodeEntityOptions<'moduleBlock'>,
-): Extract<IRCodeEntity, { type: 'moduleBlock' }> => ({ ...options, namespace: 'standard', type: 'moduleBlock' });
+  options: CodeEntityOptions<typeof StandardType.ModuleBlock>,
+): Extract<IRCodeEntity, { type: typeof StandardType.ModuleBlock }> => ({
+  ...options,
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.ModuleBlock,
+});

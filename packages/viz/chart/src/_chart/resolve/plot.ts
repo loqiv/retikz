@@ -23,7 +23,7 @@ import type {
   ChartEncodingRuntime,
   ChartRecipeDefinition,
   ChartRecipeResolution,
-} from '../contract/recipe';
+} from '../contract';
 import type { IRChartPlotExtension, IRChartSource } from '../schemas';
 
 const invalidPlot = (message: string, path: ReadonlyArray<string | number>, cause?: unknown): RetikzChartError =>
@@ -41,7 +41,7 @@ const issuePathOf = (issue: ZodError['issues'][number]): ReadonlyArray<string | 
   return unknownKey === undefined ? path : [...path, typeof unknownKey === 'symbol' ? String(unknownKey) : unknownKey];
 };
 
-const scaleNamesOf = (
+const collectUniqueScaleNames = (
   scales: ReadonlyArray<IRPlotScaleOperation>,
   path: ReadonlyArray<string | number>,
 ): Set<string> => {
@@ -62,10 +62,10 @@ const resolveChartPlotScales = (
   extension: IRChartPlotExtension | undefined,
 ): ReadonlyArray<IRPlotScaleOperation> => {
   const authored = encodings.extensionScales ?? extension?.scales ?? [];
-  scaleNamesOf(authored, ['plotExtension', 'scales']);
+  collectUniqueScaleNames(authored, ['plotExtension', 'scales']);
   const recipeEntries = recipe.scaffold.scales.filter(entry => !encodings.removedRecipeScales.has(entry.value.name));
   const recipeScales = recipeEntries.map(({ value }) => value);
-  const recipeNames = scaleNamesOf(recipeScales, ['recipe', 'scales']);
+  const recipeNames = collectUniqueScaleNames(recipeScales, ['recipe', 'scales']);
   const authoredByName = new Map(authored.map(scale => [scale.name, scale]));
 
   const scales = recipeEntries.map(entry => {
@@ -81,7 +81,7 @@ const resolveChartPlotScales = (
 
     return authoredScale;
   });
-  const encodingNames = scaleNamesOf(encodings.scales, ['recipe', 'encodings']);
+  const encodingNames = collectUniqueScaleNames(encodings.scales, ['recipe', 'encodings']);
   const additions = authored.filter(scale => !recipeNames.has(scale.name) && !encodingNames.has(scale.name));
 
   return [...scales, ...encodings.scales, ...additions];

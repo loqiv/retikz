@@ -84,11 +84,32 @@ export const readPropertyPath = (root: unknown, path: PropertyPath): unknown => 
 
 /** 在一次调用内校验容器并按需复制，错误路径只在失败时组装 */
 const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean): unknown => {
-  const ancestors = new Set<object>();
-  const pathSegments: Array<string | number> = [];
+  if (value === null || typeof value !== 'object') {
+    if (!shouldCloneJson) return value;
+    if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+    if (typeof value === 'number') {
+      if (Number.isFinite(value)) return value;
+      throw new RetikzFoundationError({
+        code: RetikzFoundationErrorCode.Json,
+        message: `${path} must contain only finite JSON numbers`,
+        details: Object.freeze({ path }),
+        cause: value,
+      });
+    }
+    throw new RetikzFoundationError({
+      code: RetikzFoundationErrorCode.Json,
+      message: `${path} must be JSON-safe plain data`,
+      details: Object.freeze({ path }),
+      cause: value,
+    });
+  }
+
+  let ancestors: Set<object> | undefined;
+  let pathSegments: Array<string | number> | undefined;
 
   const fail = (reason: string, cause?: unknown): never => {
-    const currentPath = appendPropertyPath(path, pathSegments);
+    const currentPath =
+      pathSegments === undefined || pathSegments.length === 0 ? path : appendPropertyPath(path, pathSegments);
     throw new RetikzFoundationError({
       code: RetikzFoundationErrorCode.Json,
       message: `${currentPath} ${reason}`,
@@ -105,7 +126,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
     }
 
     if (typeof input !== 'object') return fail('must be JSON-safe plain data', input);
-    if (ancestors.has(input)) return fail('must not contain cyclic references', input);
+    if (ancestors?.has(input)) return fail('must not contain cyclic references', input);
     if (Object.getOwnPropertySymbols(input).length > 0) {
       return fail('must not contain symbol keys', input);
     }
@@ -124,11 +145,12 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
           return fail('must not contain sparse items or extra array properties', input);
         }
 
-        const output: Array<unknown> | undefined = shouldCloneJson ? [] : undefined;
+        const output: Array<unknown> | undefined = shouldCloneJson ? new Array<unknown>(input.length) : undefined;
 
         for (let index = 0; index < input.length; index += 1) {
-          const descriptor = Object.getOwnPropertyDescriptor(input, String(index));
+          const descriptor = Object.getOwnPropertyDescriptor(input, index);
           if (descriptor === undefined || !descriptor.enumerable || !('value' in descriptor)) {
+            pathSegments ??= [];
             pathSegments.push(index);
             return fail('must be an enumerable JSON data item', input);
           }
@@ -143,15 +165,17 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
                 typeof inspected !== 'boolean' &&
                 !(typeof inspected === 'number' && Number.isFinite(inspected))))
           ) {
+            pathSegments ??= [];
             pathSegments.push(index);
             if (typeof inspected === 'object' && !tracksChildren) {
+              ancestors ??= new Set();
               ancestors.add(input);
               tracksChildren = true;
             }
             inspected = inspect(inspected);
             pathSegments.pop();
           }
-          output?.push(inspected);
+          if (output !== undefined) output[index] = inspected;
         }
 
         return output === undefined ? input : Object.freeze(output);
@@ -168,6 +192,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
       for (const key of Object.getOwnPropertyNames(input)) {
         const descriptor = Object.getOwnPropertyDescriptor(input, key);
         if (descriptor === undefined || !descriptor.enumerable || !('value' in descriptor)) {
+          pathSegments ??= [];
           pathSegments.push(key);
           return fail('must be an enumerable JSON data property', input);
         }
@@ -181,8 +206,10 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
               typeof inspected !== 'boolean' &&
               !(typeof inspected === 'number' && Number.isFinite(inspected))))
         ) {
+          pathSegments ??= [];
           pathSegments.push(key);
           if (typeof inspected === 'object' && !tracksChildren) {
+            ancestors ??= new Set();
             ancestors.add(input);
             tracksChildren = true;
           }
@@ -194,7 +221,7 @@ const inspectPlainData = (value: unknown, path: string, shouldCloneJson: boolean
 
       return output === undefined ? input : Object.freeze(output);
     } finally {
-      if (tracksChildren) ancestors.delete(input);
+      if (tracksChildren) ancestors?.delete(input);
     }
   };
 
@@ -229,28 +256,37 @@ export const cloneAndFreezeJson = <T>(value: T, path = 'value'): T => inspectPla
  * @param right 右侧 JSON 数据树
  * @returns 两侧结构与值完全相等时返回 `true`
  */
-export const jsonStructuralEquals = (left: unknown, right: unknown): boolean => {
+export const isJsonStructurallyEqual = (left: unknown, right: unknown): boolean => {
   if (Object.is(left, right)) return true;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') return false;
+
+  const leftIsArray = Array.isArray(left);
+  if (leftIsArray !== Array.isArray(right)) return false;
+  if (leftIsArray) {
+    const rightArr = right as ReadonlyArray<unknown>;
+    if (left.length !== rightArr.length) return false;
 
     for (let index = 0; index < left.length; index += 1) {
-      if (!Object.hasOwn(left, index) || !Object.hasOwn(right, index)) return false;
-      if (!jsonStructuralEquals(left[index], right[index])) return false;
+      const lv = left[index];
+      const rv = rightArr[index];
+      if ((lv === undefined && !Object.hasOwn(left, index)) || (rv === undefined && !Object.hasOwn(rightArr, index))) {
+        return false;
+      }
+      if (!isJsonStructurallyEqual(lv, rv)) return false;
     }
 
     return true;
   }
 
-  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') return false;
+  const leftObj = left as Record<string, unknown>;
+  const rightObj = right as Record<string, unknown>;
+  const leftKeys = Object.keys(leftObj);
+  if (leftKeys.length !== Object.keys(rightObj).length) return false;
 
-  const leftKeys = Object.keys(left);
-  const rightKeys = Object.keys(right);
+  for (const key of leftKeys) {
+    if (!Object.hasOwn(rightObj, key)) return false;
+    if (!isJsonStructurallyEqual(leftObj[key], rightObj[key])) return false;
+  }
 
-  return (
-    leftKeys.length === rightKeys.length &&
-    leftKeys.every(
-      key => Object.hasOwn(right, key) && jsonStructuralEquals(Reflect.get(left, key), Reflect.get(right, key)),
-    )
-  );
+  return true;
 };

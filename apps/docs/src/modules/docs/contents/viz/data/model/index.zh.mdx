@@ -20,7 +20,7 @@ description: 将外部原始数据行对齐到稳定的字段契约，输出可�
 
 下图展示了数据模型的边界：主链把外部数据行规范化为标准行，顶部的字段契约负责提供字段名、测量类型、解析格式与分类顺序。
 
-<ComponentPreview files="data-model-pipeline" size="sm" hideCode type="flow" />
+<ComponentPreview files="data-model-pipeline" type="flow" mode="simple" />
 
 数据模型只负责产出规范化行；行数据的排序、汇总或统计由[数据变换](/viz/data/transform)负责，最终如何编码成坐标轴、颜色或表格单元则由 Plot、Table 等消费方决定。
 

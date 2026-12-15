@@ -254,7 +254,7 @@ describe('Scene 资源依赖关闭', () => {
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'line', to: [100, 0] },
           ],
-          marks: [{ pos: 0.5, shape: 'custom', fill: { kind: 'pattern', shape: 'first' } }],
+          marks: [{ position: 0.5, shape: 'custom', fill: { kind: 'pattern', shape: 'first' } }],
         },
       ],
     };

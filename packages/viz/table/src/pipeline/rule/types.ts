@@ -8,12 +8,12 @@ import type {
   TableLegendDescriptor,
 } from '../../contract';
 import type {
-  IRTableCellAppearance,
+  IRTableCellStyle,
   IRTableCellRule,
   IRTableCellVisualEncoding,
   IRTableDefaults,
-  IRTableFormatterRef,
-  IRTablePresentationRef,
+  IRTableFormatterReference,
+  IRTablePresentationReference,
   TableVisualChannel,
 } from '../../schemas';
 import type { DeepReadonly } from '../../shared';
@@ -51,11 +51,11 @@ export type TableCellPlanResolution =
       /** 对应规范单元格的可选标识 */
       cellId?: string;
       /** 最终采用的格式化器引用 */
-      formatter: DeepReadonly<IRTableFormatterRef>;
+      formatter: DeepReadonly<IRTableFormatterReference>;
       /** 最终采用的呈现器引用 */
-      presentation: DeepReadonly<IRTablePresentationRef>;
+      presentation: DeepReadonly<IRTablePresentationReference>;
       /** 传给呈现与布局阶段的最终外观 */
-      appearance: DeepReadonly<IRTableCellAppearance>;
+      appearance: DeepReadonly<IRTableCellStyle>;
       /** 标量值单元格的规则、编码与外观胜出者溯源 */
       trace: Readonly<{
         /** 格式化器胜出者来源 */
@@ -76,7 +76,7 @@ export type TableCellPlanResolution =
       /** 对应规范单元格的可选标识 */
       cellId?: string;
       /** 传给呈现与布局阶段的最终外观 */
-      appearance: DeepReadonly<IRTableCellAppearance>;
+      appearance: DeepReadonly<IRTableCellStyle>;
       /** 直接内容单元格的规则与外观胜出者溯源 */
       trace: Readonly<{
         /** 外观逐叶胜出者来源 */
@@ -98,6 +98,8 @@ export type TableCellPlansResolveOptions = Readonly<{
   scaleContext: CellVisualScaleResolveContext;
   /** 同次编译解析出的完整表格默认样式 */
   defaultTable?: TableDefaultsResolution;
+  /** 是否采集完整布局产物溯源；关闭时仅保留边框求解必需的 `/borders/*` 溯源 */
+  shouldCaptureArtifacts?: boolean;
 }>;
 
 /** 供布局清单记录的单个视觉编码解析摘要 */

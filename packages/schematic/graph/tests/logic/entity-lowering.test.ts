@@ -1,4 +1,4 @@
-import { resolveCoreProviderDependencies, resolveDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
+import { resolveCoreProviderDependencies, getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import * as Graph from '../../src';
@@ -7,7 +7,7 @@ import { primitivesOf } from './test-utils';
 
 const theme = {
   mode: ThemeMode.Light,
-  colors: resolveDefaultCoreThemeColors(ThemeMode.Light),
+  colors: getDefaultCoreThemeColors(ThemeMode.Light),
 } as const;
 
 const entity = (input: Record<string, unknown> = {}) =>

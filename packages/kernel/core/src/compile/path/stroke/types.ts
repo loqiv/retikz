@@ -66,7 +66,7 @@ export type LoweredStrokePathGeometry = {
     lastAutoBoundary: boolean;
   };
   /** 本次降级是否实际改写了圆角命令 */
-  roundedCommands: boolean;
+  hasRoundedCommands: boolean;
 };
 
 /** 标签的路径放置与断口定位，不包含文本测量 */

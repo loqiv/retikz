@@ -61,13 +61,13 @@ try {
 
 错误码常量 <ApiSourceLink label="RetikzFoundationErrorCode" path="packages/kernel/foundation/src/error.ts" startLine={68}>`RetikzFoundationErrorCode`</ApiSourceLink> 定义了全部 5 个稳定错误码，调用方捕获后应通过常量名而不是裸字符串比对：
 
-| 常量成员                 | 字符串值                                 | 触发来源                                                                                                           |
-| ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `Default`                | `'FOUNDATION_ERROR'`                     | 字符串快捷构造，以及 `compareProperties` / `mergeProperties` / `mergeDefinedProperties` / `pickDefined` 的通用失败 |
-| `NonEmptyStringRequired` | `'FOUNDATION_NON_EMPTY_STRING_REQUIRED'` | `assertNonEmptyString` 未传自定义工厂且校验失败                                                                    |
-| `PositiveNumberRequired` | `'FOUNDATION_POSITIVE_NUMBER_REQUIRED'`  | `assertPositiveNumber` 未传自定义工厂且校验失败                                                                    |
-| `Json`                   | `'FOUNDATION_JSON_ERROR'`                | `cloneAndFreezeJson` 与 `assertPlainDataContainers` 的结构校验失败                                                 |
-| `Color`                  | `'FOUNDATION_COLOR_ERROR'`               | `compositeOpaqueColor` 颜色不支持、底色含透明度或权重越界                                                          |
+| 常量成员                 | 字符串值                                 | 触发来源                                                                                                                 |
+| ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `Default`                | `'FOUNDATION_ERROR'`                     | 字符串快捷构造，以及 `isObjectPropertiesEqual` / `mergeProperties` / `mergeDefinedProperties` / `pickDefined` 的通用失败 |
+| `NonEmptyStringRequired` | `'FOUNDATION_NON_EMPTY_STRING_REQUIRED'` | `assertNonEmptyString` 未传自定义工厂且校验失败                                                                          |
+| `PositiveNumberRequired` | `'FOUNDATION_POSITIVE_NUMBER_REQUIRED'`  | `assertPositiveNumber` 未传自定义工厂且校验失败                                                                          |
+| `Json`                   | `'FOUNDATION_JSON_ERROR'`                | `cloneAndFreezeJson` 与 `assertPlainDataContainers` 的结构校验失败                                                       |
+| `Color`                  | `'FOUNDATION_COLOR_ERROR'`               | `compositeOpaqueColor` 颜色不支持、底色含透明度或权重越界                                                                |
 
 ## 标量断言与错误工厂
 

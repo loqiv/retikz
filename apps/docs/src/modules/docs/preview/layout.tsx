@@ -21,17 +21,19 @@ export const createLayoutPreviewSource = (render: (lang?: Lang) => ReactElement<
   buildViews: ({ lang, theme }) => {
     const preview = buildPreviewIR(() => render(lang), lang);
     const vanilla = buildVanillaPreview(preview, { theme });
-    const renderSource = () => <RawSvgFrame svg={vanilla.svg ?? ''} />;
+    const irPreview = preview.runtimeInputs?.length
+      ? buildVanillaPreview({ ...preview, runtimeInputs: undefined }, { theme })
+      : vanilla;
     return {
       vanilla: {
         files: [{ filename: 'layout.vanilla.ts', code: vanilla.code, lang: 'ts' }],
         rendererMode: 'svg',
-        render: renderSource,
+        render: () => <RawSvgFrame svg={vanilla.svg ?? ''} />,
       },
       ir: {
         files: [{ filename: 'layout.ir.json', code: formatIR(preview.sourceIr), lang: 'json' }],
         rendererMode: 'svg',
-        render: renderSource,
+        render: () => <RawSvgFrame svg={irPreview.svg ?? ''} />,
       },
     };
   },

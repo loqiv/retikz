@@ -9,7 +9,7 @@ import { BuiltinDataTransform } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 
 import { RetikzChartError } from '../../../error';
-import type { ChartEncodingResolveContext, ChartResolvedFieldMapping } from '../../contract/recipe';
+import type { ChartEncodingResolveContext, CanonicalChartFieldMapping } from '../../contract';
 import type { IRChartSource } from '../../schemas';
 import { directFieldsOf, invalidEncoding, mappingKindOf, mappingPathOf, objectValueOf } from './shared';
 import type { ChartEncodingFieldConsumer, ChartAggregateOperation } from './types';
@@ -121,6 +121,8 @@ const assertExtensionTransformConflicts = (
   context: ChartEncodingResolveContext,
   records: ReadonlyArray<ChartAggregateOperation>,
 ): void => {
+  if (records.length === 0) return;
+
   const extensionTransforms = context.source.plotExtension?.transform ?? [];
   if (extensionTransforms.length === 0) return;
 
@@ -199,14 +201,18 @@ export const resolveChartEncodingTransforms = <
       if (fields.length !== 1)
         throw invalidEncoding(`Chart encoding "${slot}" must bind one field`, mappingPathOf(slot));
 
-      directEncodings[slot] = { field: fields[0] } satisfies ChartResolvedFieldMapping;
+      directEncodings[slot] = { field: fields[0] } satisfies CanonicalChartFieldMapping;
       continue;
     }
 
     const mapping = objectValueOf(value) as JsonObject;
     const resolved = parseAggregateMapping(context, consumer, mapping);
     aggregateMappings.push({ slot, ...resolved });
-    directEncodings[slot] = { field: resolved.descriptor.field } satisfies ChartResolvedFieldMapping;
+    directEncodings[slot] = { field: resolved.descriptor.field } satisfies CanonicalChartFieldMapping;
+  }
+
+  if (aggregateMappings.length === 0) {
+    return { encodings: directEncodings, records: [] };
   }
 
   const groupBy: Array<string> = [];

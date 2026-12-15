@@ -3,7 +3,7 @@ import { array, strictObject, tuple } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
 import { hasDefaultFields, missingDefaultFields } from '../shared';
-import { TableAppearanceDefaultsSchema } from './appearance';
+import { TableStyleDefaultsSchema } from './appearance';
 import { TableBordersDefaultsSchema } from './border';
 import { TableCellLayoutSchema } from './cell';
 
@@ -54,7 +54,7 @@ export const TableCellLayoutDefaultsSchema = strictObject({
 /** 校验聚合外观、单元格内边距、边框与视觉编码范围的稀疏表格默认值 */
 export const TableDefaultsSchema = strictObject({
   defaultCellLayout: TableCellLayoutDefaultsSchema.nullable().optional(),
-  defaultAppearance: TableAppearanceDefaultsSchema.nullable()
+  defaultCellStyle: TableStyleDefaultsSchema.nullable()
     .optional()
     .describe('Default appearance for existing Cell regions.'),
   layout: TableLayoutDefaultsSchema.nullable().optional().describe('Default Table border layout.'),

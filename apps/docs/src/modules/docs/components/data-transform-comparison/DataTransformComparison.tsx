@@ -9,7 +9,7 @@ import { PreviewDetailTable } from '../component-preview/theme';
 /** 数据比较表的内容与标记配置 */
 export type DataTransformComparisonTable = {
   /** 表格读取的数据源名称 */
-  dataRef: string;
+  dataReference: string;
   /** 实际输入或输出记录 */
   rows: Array<DataRecord>;
   /** 展示列及其格式；空结果也保留列定义 */
@@ -51,7 +51,7 @@ const createHighlightRules = (
     : [
         {
           selector: highlight,
-          appearance: {
+          style: {
             background: { fill: color, fillOpacity: 0.12 },
             content: { defaults: { style: { color } } },
           },
@@ -114,7 +114,7 @@ export const DataTransformComparison: FC<DataTransformComparisonProps> = props =
           >
             <PreviewDetailTable
               id={id}
-              dataRef={config.dataRef}
+              dataReference={config.dataReference}
               rows={config.rows}
               layout={{
                 columnSize: { kind: 'fixed', value: config.columnWidth ?? 70 },

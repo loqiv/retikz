@@ -54,7 +54,7 @@ export const blockApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
       'CodeBlockTokens',
       'defineCodeBlock',
       'createCodeBlockContribution',
-      'CodeBlockPropsSchema',
+      'CodeBlockFieldsSchema',
       'CodeParameterSchema',
       'CodeMethodSchema',
       'CodeLogicSchema',

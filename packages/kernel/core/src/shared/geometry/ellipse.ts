@@ -8,7 +8,7 @@ import { edgeAngleDeg } from './edge';
 const SQRT_HALF = Math.SQRT1_2;
 
 /** 椭圆的方位锚点和边上取点工具 */
-export const ellipse = {
+export const ellipseGeometry = {
   /**
    * 获取椭圆八个方位锚点之一的位置，包含旋转
    * @description 斜向锚点按椭圆参数角等分选取；中心直接取 `[e.x, e.y]`

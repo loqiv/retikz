@@ -46,7 +46,7 @@ export const measureNodeBody = (
         texLowering,
         lineHeight,
         maxTextWidth: prepared.frame.contentWidthBudget,
-        minimumTextWidth,
+        isMinimumTextWidth: minimumTextWidth,
       });
     return { content, frame: prepared.frame };
   }
@@ -76,7 +76,7 @@ export const measureNodeBody = (
         lineHeight,
         maxTextWidth: textWidthBudget,
         observeLineWidth,
-        minimumTextWidth,
+        isMinimumTextWidth: minimumTextWidth,
       });
     const circumscribed = layoutNodeShape(
       canon.shape,

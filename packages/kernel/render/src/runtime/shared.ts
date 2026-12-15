@@ -142,7 +142,7 @@ export const createPublicIdPrimitivePathMap = (
 };
 
 /** 比较 Runtime public DTO；函数与非普通对象按 identity 比较 */
-export const runtimeStructuralEquals = (left: unknown, right: unknown): boolean => {
+export const isRuntimeStructurallyEqual = (left: unknown, right: unknown): boolean => {
   if (Object.is(left, right)) return true;
   if (typeof left !== 'object' || left === null || typeof right !== 'object' || right === null) return false;
   if (Array.isArray(left) || Array.isArray(right)) {
@@ -151,7 +151,7 @@ export const runtimeStructuralEquals = (left: unknown, right: unknown): boolean 
     for (let index = 0; index < left.length; index += 1) {
       const leftHasValue = index in left;
       if (leftHasValue !== index in right) return false;
-      if (leftHasValue && !runtimeStructuralEquals(left[index], right[index])) return false;
+      if (leftHasValue && !isRuntimeStructurallyEqual(left[index], right[index])) return false;
     }
 
     return true;
@@ -163,7 +163,7 @@ export const runtimeStructuralEquals = (left: unknown, right: unknown): boolean 
   const rightKeys = Reflect.ownKeys(right);
   if (leftKeys.length !== rightKeys.length || leftKeys.some(key => !rightKeys.includes(key))) return false;
 
-  return leftKeys.every(key => runtimeStructuralEquals(Reflect.get(left, key), Reflect.get(right, key)));
+  return leftKeys.every(key => isRuntimeStructurallyEqual(Reflect.get(left, key), Reflect.get(right, key)));
 };
 
 /** 依序执行全部清理任务，并在完成 best-effort 清理后重抛首个失败 */

@@ -96,7 +96,7 @@ const StandardPackageOverview: FC<StandardPackageOverviewProps> = props => {
                 exports={[
                   { name: 'Base', value: 'Block, BlockSection, BlockField' },
                   { name: 'Entities', value: 'Object, Type, Class, Instance, Function, Logic, Package, Module' },
-                  { name: 'Extension', value: 'defineCodeBlock, CodeBlockPropsSchema' },
+                  { name: 'Extension', value: 'defineCodeBlock, CodeBlockFieldsSchema' },
                 ]}
               />
             </FlexLayoutItem>

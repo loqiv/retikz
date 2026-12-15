@@ -268,7 +268,7 @@ type ExecutionCompileState = {
 };
 ```
 
-其中后两项职责简单：<ApiSourceLink label="withWarningOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={52}>`withWarningOccurrence`</ApiSourceLink> 维护一条声明位置栈，进入节点、Scope 或延后路径回调时压入对应 `CompileOccurrenceLocator`，期间收集的警告自动附带该来源，退出或抛错时在 `finally` 中恢复父来源；`provenanceTracker` 仅在 `executeOptions.captureProvenance === true` 时实例化，用于记录声明与最终图元的映射（详见后文[执行 / 产物来源](/kernel/packages/reconciler/execute-artifacts)）。下面重点展开 `namespaceStack` 与 `scopeTransformComposer`。
+其中后两项职责简单：<ApiSourceLink label="withWarningOccurrence" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={52}>`withWarningOccurrence`</ApiSourceLink> 维护一条声明位置栈，进入节点、Scope 或延后路径回调时压入对应 `CompileOccurrenceLocator`，期间收集的警告自动附带该来源，退出或抛错时在 `finally` 中恢复父来源；`provenanceTracker` 仅在 `executeOptions.shouldCaptureProvenance === true` 时实例化，用于记录声明与最终图元的映射（详见后文[执行 / 产物来源](/kernel/packages/reconciler/execute-artifacts)）。下面重点展开 `namespaceStack` 与 `scopeTransformComposer`。
 
 ### namespaceStack：作用域遮蔽与阶段保护
 

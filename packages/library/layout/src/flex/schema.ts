@@ -1,8 +1,8 @@
-import { CompositeBaseSchema, LayoutAlignmentGuideDimension } from '@retikz/core';
-import { NonBlankStringSchema, NonNegativeIntegerSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { CompositeBaseSchema } from '@retikz/core';
+import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
-import { array, enum as zodEnum, literal, number, strictObject, union } from 'zod';
-import type { infer as ZodInfer, RefinementCtx, input as ZodInput } from 'zod';
+import { array, enum as zodEnum, literal, strictObject, union } from 'zod';
+import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import {
   LAYOUT_NAMESPACE,
@@ -11,6 +11,7 @@ import {
   LayoutAlignmentWithBaselineSchema,
   LayoutArtifactContainerSchema,
   LayoutArtifactItemBaseSchema,
+  LayoutArtifactRectSchema,
   LayoutContainerBoxSchema,
   LayoutDistribution,
   LayoutDistributionSchema,
@@ -18,6 +19,7 @@ import {
   LayoutItemKind,
   LayoutRowColumnGapSchema,
   LayoutSpacingArtifactSchema,
+  LayoutType,
   refineUniqueLayoutItemKeys,
 } from '../_layout';
 
@@ -33,6 +35,9 @@ export const FlexLayoutDirection = {
   ColumnReverse: 'column-reverse',
 } as const;
 
+/** Flex 容器主轴方向取值 */
+export type FlexLayoutDirection = ValueOf<typeof FlexLayoutDirection>;
+
 /** Flex 容器子项超出主轴空间时的换行策略 */
 export const FlexLayoutWrap = {
   /** 不换行，所有子项保持在同一行内 */
@@ -42,9 +47,6 @@ export const FlexLayoutWrap = {
   /** 空间不足时沿交叉轴反向折行 */
   WrapReverse: 'wrap-reverse',
 } as const;
-
-/** Flex 容器主轴方向取值 */
-export type FlexLayoutDirection = ValueOf<typeof FlexLayoutDirection>;
 
 /** Flex 容器换行策略取值 */
 export type FlexLayoutWrap = ValueOf<typeof FlexLayoutWrap>;
@@ -79,9 +81,10 @@ export const FlexLayoutItemSchema = LayoutItemBaseSchema.extend({
   })
   .describe('Sparse JSON-safe item owned by FlexLayout.');
 
-const FlexLayoutBaseSchema = CompositeBaseSchema.extend({
+/** 校验 Flex 容器源 IR 配置的 Zod Schema，包含默认值补全与跨字段布局约束校验 */
+export const FlexLayoutSchema = CompositeBaseSchema.extend({
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
-  type: literal('flexLayout').describe('Composite type for deterministic one-dimensional box layout.'),
+  type: literal(LayoutType.Flex).describe('Composite type for deterministic one-dimensional box layout.'),
   ...LayoutContainerBoxSchema.shape,
   direction: zodEnum(FlexLayoutDirection).default(FlexLayoutDirection.Row).describe('Physical main-axis direction.'),
   wrap: zodEnum(FlexLayoutWrap).default(FlexLayoutWrap.NoWrap).describe('Line wrapping and cross traversal policy.'),
@@ -98,65 +101,44 @@ const FlexLayoutBaseSchema = CompositeBaseSchema.extend({
     'Distribution of remaining cross-axis space between wrapped lines.',
   ),
   children: array(FlexLayoutItemSchema).default([]).describe('Authored flex items in stable paint order.'),
-});
+})
+  .superRefine((layout, context) => {
+    const isColumn =
+      layout.direction === FlexLayoutDirection.Column || layout.direction === FlexLayoutDirection.ColumnReverse;
+    const isBaseline = (value: LayoutAlignmentWithBaseline | undefined): boolean =>
+      value === LayoutAlignmentWithBaseline.FirstBaseline || value === LayoutAlignmentWithBaseline.LastBaseline;
 
-type InputFlexLayoutRefinement = ZodInfer<typeof FlexLayoutBaseSchema>;
-
-/**
- * 校验 Flex 容器的跨字段语义约束，包括列方向禁止基线对齐以及同级子项键唯一性
- * @param layout 已通过基础字段校验的 Flex 布局配置
- * @param context Zod 细化校验上下文，用于上报跨字段校验问题
- */
-const refineFlexLayout = (layout: InputFlexLayoutRefinement, context: RefinementCtx): void => {
-  const isColumn =
-    layout.direction === FlexLayoutDirection.Column || layout.direction === FlexLayoutDirection.ColumnReverse;
-  const isBaseline = (value: LayoutAlignmentWithBaseline | undefined): boolean =>
-    value === LayoutAlignmentWithBaseline.FirstBaseline || value === LayoutAlignmentWithBaseline.LastBaseline;
-
-  if (isColumn && isBaseline(layout.alignItems)) {
-    context.addIssue({
-      code: 'custom',
-      path: ['alignItems'],
-      message: 'Baseline alignment is unavailable when the FlexLayout cross axis is x.',
-    });
-  }
-
-  refineUniqueLayoutItemKeys(layout.children, context, 'FlexLayout');
-  layout.children.forEach((item, index) => {
-    if (isColumn && isBaseline(item.alignSelf)) {
+    if (isColumn && isBaseline(layout.alignItems)) {
       context.addIssue({
         code: 'custom',
-        path: ['children', index, 'alignSelf'],
+        path: ['alignItems'],
         message: 'Baseline alignment is unavailable when the FlexLayout cross axis is x.',
       });
     }
-  });
-};
 
-/** 校验 Flex 容器源 IR 配置的 Zod Schema，包含默认值补全与跨字段布局约束校验 */
-export const FlexLayoutSchema = FlexLayoutBaseSchema.superRefine(refineFlexLayout).describe(
-  'Sparse JSON-safe Layout FlexLayout composite.',
-);
-
-const FlexLayoutArtifactItemSchema = LayoutArtifactItemBaseSchema.extend({
-  line: NonNegativeIntegerSchema.describe('Resolved physical flex line index containing the item.'),
-}).describe('FlexLayout item placement artifact.');
+    refineUniqueLayoutItemKeys(layout.children, context, 'FlexLayout');
+    layout.children.forEach((item, index) => {
+      if (isColumn && isBaseline(item.alignSelf)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['children', index, 'alignSelf'],
+          message: 'Baseline alignment is unavailable when the FlexLayout cross axis is x.',
+        });
+      }
+    });
+  })
+  .describe('Sparse JSON-safe Layout FlexLayout composite.');
 
 const FlexLayoutLineArtifactSchema = strictObject({
-  index: NonNegativeIntegerSchema.describe('Contiguous physical cross-axis line index.'),
+  bounds: LayoutArtifactRectSchema.describe('Physical line bounds in container allocation coordinates.'),
   itemKeys: array(NonBlankStringSchema).describe('Item keys in this line layout traversal order.'),
-  mainAxis: zodEnum(LayoutAlignmentGuideDimension).describe('Physical main axis used for line item distribution.'),
-  mainStart: number().describe('Finite main-axis line start in container allocation coordinates.'),
-  mainSize: NonNegativeNumberSchema.describe('Finite non-negative main-axis line size.'),
-  crossStart: number().describe('Finite physical cross-axis line start.'),
-  crossSize: NonNegativeNumberSchema.describe('Finite non-negative resolved line cross size.'),
 }).describe('Resolved FlexLayout line artifact.');
 
 /** 校验 Flex 布局编译产物的 Zod Schema，涵盖容器边界、子项定位、物理行信息及间距分布 */
 export const FlexLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Flex).describe('Discriminator for a FlexLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),
-  items: array(FlexLayoutArtifactItemSchema).describe('Items in authored source order.'),
+  items: array(LayoutArtifactItemBaseSchema).describe('Items in authored source order.'),
   lines: array(FlexLayoutLineArtifactSchema).describe('Lines in final physical cross-axis order.'),
   spacing: array(LayoutSpacingArtifactSchema).describe('Resolved fixed gaps and distributed free-space segments.'),
 }).describe('Canonical JSON-safe FlexLayout compile artifact payload.');
@@ -165,17 +147,10 @@ export const FlexLayoutArtifactSchema = strictObject({
 export type FlexMainDistribution = Exclude<LayoutDistribution, typeof LayoutDistribution.Stretch>;
 
 /** Flex 布局子项的可序列化源 IR 类型 */
-export type IRFlexLayoutItem = Omit<ZodInput<typeof FlexLayoutItemSchema>, 'child'> &
-  Pick<ZodInfer<typeof FlexLayoutItemSchema>, 'child'>;
+export type IRFlexLayoutItem = ZodInput<typeof FlexLayoutItemSchema>;
 
 /** Flex 布局容器的可序列化源 IR 类型 */
-export type IRFlexLayout = Omit<ZodInput<typeof FlexLayoutSchema>, 'children'> & {
-  /**
-   * 容器直属的 Flex 子项列表，按输入顺序决定绘制层级与分行次序
-   * @default []
-   */
-  children?: Array<IRFlexLayoutItem>;
-};
+export type IRFlexLayout = ZodInput<typeof FlexLayoutSchema>;
 
 /** Flex 布局编译产出的可序列化布局几何数据 */
 export type FlexLayoutArtifact = ZodInfer<typeof FlexLayoutArtifactSchema>;

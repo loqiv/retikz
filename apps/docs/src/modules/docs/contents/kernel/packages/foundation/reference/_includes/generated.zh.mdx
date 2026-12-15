@@ -583,7 +583,7 @@ export declare const cloneAndFreezeJson: <T>(value: T, path?: string) => T;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"jsonStructuralEquals"} path={"packages/kernel/foundation/src/json.ts"} startLine={234}>jsonStructuralEquals</ApiSourceLink>
+#### <ApiSourceLink label={"isJsonStructurallyEqual"} path={"packages/kernel/foundation/src/json.ts"} startLine={234}>isJsonStructurallyEqual</ApiSourceLink>
 
 对象属性顺序不影响结果，数组按索引顺序比较，标量使用 `Object.is`（因此 `0` 与 `-0` 不相等），不修改输入。调用方需保证输入为合法 JSON 数据树；不执行合法性校验，不支持循环引用、`Date`、`Map` 或 class 实例
 
@@ -606,7 +606,7 @@ export declare const cloneAndFreezeJson: <T>(value: T, path?: string) => T;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const jsonStructuralEquals: (left: unknown, right: unknown) => boolean;
+export declare const isJsonStructurallyEqual: (left: unknown, right: unknown) => boolean;
 ```
 
 </DocTab>
@@ -893,7 +893,7 @@ export type MergePropertiesOptions<T extends object> = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ComparePropertiesOptions"} path={"packages/kernel/foundation/src/objects.ts"} startLine={12}>ComparePropertiesOptions</ApiSourceLink>
+#### <ApiSourceLink label={"ObjectPropertiesEqualOptions"} path={"packages/kernel/foundation/src/objects.ts"} startLine={12}>ObjectPropertiesEqualOptions</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -912,7 +912,7 @@ export type MergePropertiesOptions<T extends object> = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ComparePropertiesOptions = Readonly<{
+export type ObjectPropertiesEqualOptions = Readonly<{
   depth?: number;
 }>;
 ```
@@ -950,7 +950,7 @@ export declare const isRecord: (value: unknown) => value is Record<string, unkno
 
 </DocTabs>
 
-#### <ApiSourceLink label={"compareProperties"} path={"packages/kernel/foundation/src/objects.ts"} startLine={30}>compareProperties</ApiSourceLink>
+#### <ApiSourceLink label={"isObjectPropertiesEqual"} path={"packages/kernel/foundation/src/objects.ts"} startLine={30}>isObjectPropertiesEqual</ApiSourceLink>
 
 到达深度上限或遇到其他对象实例时回退为 `Object.is` 比较；包含字符串与 symbol 键，数组长度与空位参与比较，忽略 `Object.prototype` 与 `null` 原型差异，属性顺序不影响结果，不修改输入
 
@@ -960,13 +960,13 @@ export declare const isRecord: (value: unknown) => value is Record<string, unkno
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称       | 类型 / 签名                | 说明                                                                             |
-| ------ | ---------- | -------------------------- | -------------------------------------------------------------------------------- |
-| 参数   | `previous` | `unknown`                  | 左侧待比较值                                                                     |
-|        | `current`  | `unknown`                  | 右侧待比较值                                                                     |
-|        | `options?` | `ComparePropertiesOptions` | 比较配置；省略时默认展开 1 层（`{ depth: 1 }`）                                  |
-| 返回值 | —          | `boolean`                  | 两个值在指定深度内相等时返回 `true`                                              |
-| 错误   | —          | —                          | `depth` 无效或属性读取失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause` |
+| 类别   | 名称       | 类型 / 签名                    | 说明                                                                             |
+| ------ | ---------- | ------------------------------ | -------------------------------------------------------------------------------- |
+| 参数   | `previous` | `unknown`                      | 左侧待比较值                                                                     |
+|        | `current`  | `unknown`                      | 右侧待比较值                                                                     |
+|        | `options?` | `ObjectPropertiesEqualOptions` | 比较配置；省略时默认展开 1 层（`{ depth: 1 }`）                                  |
+| 返回值 | —          | `boolean`                      | 两个值在指定深度内相等时返回 `true`                                              |
+| 错误   | —          | —                              | `depth` 无效或属性读取失败时抛出 `RetikzFoundationError`，原始异常保留为 `cause` |
 
 </ApiTable>
 
@@ -977,10 +977,10 @@ export declare const isRecord: (value: unknown) => value is Record<string, unkno
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const compareProperties: (
+export declare const isObjectPropertiesEqual: (
   previous: unknown,
   current: unknown,
-  options?: ComparePropertiesOptions,
+  options?: ObjectPropertiesEqualOptions,
 ) => boolean;
 ```
 

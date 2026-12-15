@@ -122,7 +122,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 <ComponentPreview files="cutoff-propagation-flow" mode="simple" type="flow" />
 
-对于普通消费者，`notifyConsumers` 遍历 `A.consumers`，逐条取出消费者在 `dependencies` 中记录的通道列表，调用 <ApiSourceLink label="compareReferenceGeometry" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`compareReferenceGeometry`</ApiSourceLink> 比较 `A` 上次提交与本批产出的几何差异：
+对于普通消费者，`notifyConsumers` 遍历 `A.consumers`，逐条取出消费者在 `dependencies` 中记录的通道列表，调用 <ApiSourceLink label="isReferenceGeometryEqual" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`isReferenceGeometryEqual`</ApiSourceLink> 比较 `A` 上次提交与本批产出的几何差异：
 
 - **`'position'` 读取**（例如只读点位的相对定位或坐标引用）：只比较引用中心坐标。
 - **显式锚点读取**（`{ anchor, boundary }`）：分别求新旧锚点坐标并比对（比较本身不发布诊断，出错则保守判定为已变化）。
@@ -131,10 +131,10 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 以前文两条路径为例，当节点 `A` 中心未动、仅最小尺寸从 `40` 增大到 `80` 时：
 
-| 消费者路径   | 读取粒度               | 新旧几何比对结果 | 调度动作                                                                                                                                                                                              |
-| ------------ | ---------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 中心起点路径 | `{ anchor: 'center' }` | 中心坐标未变     | **止停传播**：不入队、不重编，直接沿用旧输出                                                                                                                                                          |
-| 边界起点路径 | `'boundary'`           | 矩形尺寸变化     | 通知入队；执行时 <ApiSourceLink label="matchWeaveReferences" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={55}>`matchWeaveReferences`</ApiSourceLink> 确认失效并重算路径 |
+| 消费者路径   | 读取粒度               | 新旧几何比对结果 | 调度动作                                                                                                                                                                                                  |
+| ------------ | ---------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 中心起点路径 | `{ anchor: 'center' }` | 中心坐标未变     | **止停传播**：不入队、不重编，直接沿用旧输出                                                                                                                                                              |
+| 边界起点路径 | `'boundary'`           | 矩形尺寸变化     | 通知入队；执行时 <ApiSourceLink label="doWeaveReferencesMatch" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={55}>`doWeaveReferencesMatch`</ApiSourceLink> 确认失效并重算路径 |
 
 此外，`notifyConsumers` 还有两处高收益止停优化：
 
@@ -145,13 +145,13 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 ### 局部贡献捕获与 32 项根输出分块
 
-每个完成计算的条目都会通过 <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={46}>`captureWeaveContribution`</ApiSourceLink> 把图元、`zIndex`、名称绑定、领域产物（`artifacts`）、仅与图元关联的局部资源、按来源路径索引的诊断和可选来源快照（开启 `captureProvenance` 时捕获）保存为 `WeaveContribution`。重装祖先 Scope 或根场景时，未变化的兄弟条目通过 <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={94}>`materializeWeaveOutput`</ApiSourceLink> 直接复用其已物化的图元与资源。
+每个完成计算的条目都会通过 <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={46}>`captureWeaveContribution`</ApiSourceLink> 把图元、`zIndex`、名称绑定、领域产物（`artifacts`）、仅与图元关联的局部资源、按来源路径索引的诊断和可选来源快照（开启 `shouldCaptureProvenance` 时捕获）保存为 `WeaveContribution`。重装祖先 Scope 或根场景时，未变化的兄弟条目通过 <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={94}>`materializeWeaveOutput`</ApiSourceLink> 直接复用其已物化的图元与资源。
 
 对于包含大量顶层元素的场景，<ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> 还会把根 `children` 按每块 **32 个条目**缓存为 `outputBlocks`（虚线为干净分块直接复用，实线为脏块局部重建）：
 
 <ComponentPreview files="root-blocks-flow" mode="simple" type="flow" />
 
-- 当未开启 `captureProvenance` 且顶层条目数不少于 `32` 时，普通单点编辑只需重建包含受影响条目的那几个 32 项块，其余干净块直接拼接已合并好的 `primitives` 与 `bounds`。
+- 当未开启 `shouldCaptureProvenance` 且顶层条目数不少于 `32` 时，普通单点编辑只需重建包含受影响条目的那几个 32 项块，其余干净块直接拼接已合并好的 `primitives` 与 `bounds`。
 - 只要某块内所有条目都没有非零 `zIndex`、领域产物、资源或诊断，该块就能保持缓存；如果全部分块均命中，甚至可以直接跳过根层的 `zIndex` 排序与边界累加，直接交付完整结果。
 
 ### DeferredPreparation：首屏 4 ms 分片预热

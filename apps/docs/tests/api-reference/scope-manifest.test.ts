@@ -19,7 +19,7 @@ describe('Scope API 公开范围', () => {
       'IRScopeDefaults',
       'IRScopePosition',
       'IRScopePositionTarget',
-      'IRScopeProps',
+      'IRScopeProperties',
     ]);
 
     for (const owner of ['react', 'vanilla', 'core']) expect(source).toContain('## `@retikz/' + owner + '`');

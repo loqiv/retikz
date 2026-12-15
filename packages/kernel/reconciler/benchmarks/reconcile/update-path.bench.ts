@@ -110,7 +110,7 @@ const pathUpdateCases: ReadonlyArray<UpdateBenchmarkCase> = [
     kind: 'mark',
     label: '单路径 mark 增删',
     create: count =>
-      createPathUpdate(count, path => ({ ...path, marks: [{ shape: 'plus', pos: 0.5, length: 6, width: 6 }] })),
+      createPathUpdate(count, path => ({ ...path, marks: [{ shape: 'plus', position: 0.5, length: 6, width: 6 }] })),
   },
 ];
 

@@ -14,7 +14,7 @@ describe('Vanilla 输入标准化器', () => {
         { type: 'step', kind: 'move', to: [0, 0] },
         { type: 'step', kind: 'line', to: [100, 0] },
       ],
-      marks: [{ pos: 1, shape: 'circle' }],
+      marks: [{ position: 1, shape: 'circle' }],
     };
     const expected = normalizePath({ ...input, arrow: endpoints });
     expect(normalizePath(input)).toEqual(expected);

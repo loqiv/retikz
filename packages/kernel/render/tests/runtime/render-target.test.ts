@@ -84,7 +84,7 @@ const createHarness = (
     configuration: () => config,
   });
   const session = Object.assign(
-    new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, captureProvenance: true }),
+    new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, shouldCaptureProvenance: true }),
     {
       updateConfig: (next: InputRenderRuntimeConfig) => {
         const previous = config;
@@ -275,7 +275,7 @@ describe('createRenderTarget', () => {
       immutableOptions: { backend: 'svg', idPrefix: 'failed' },
       configuration: () => ({}),
     });
-    const session = new SceneReconciler({}, { target: handle.target, captureProvenance: true });
+    const session = new SceneReconciler({}, { target: handle.target, shouldCaptureProvenance: true });
     expect(() => session.mount(scene('A'))).toThrow();
     session.dispose();
     session.dispose();
@@ -323,7 +323,7 @@ describe('createRenderTarget', () => {
       immutableOptions: { backend: 'svg', idPrefix: 'test' },
       configuration: () => ({}),
     });
-    const session = new SceneReconciler({}, { target: handle.target, captureProvenance: true });
+    const session = new SceneReconciler({}, { target: handle.target, shouldCaptureProvenance: true });
     expect(session.mount(input).revision).toBe(0);
     const next = handle.read().snapshot;
     expect(next.revision).toBe(previous.revision + 1);
@@ -420,7 +420,7 @@ describe('createRenderTarget', () => {
 
     const session = new SceneReconciler(
       { onWarn: () => undefined },
-      { target: handle.target, captureProvenance: true },
+      { target: handle.target, shouldCaptureProvenance: true },
     );
     session.mount(scene('A'));
     const before = handle.read();
@@ -521,7 +521,7 @@ describe('createRenderTarget', () => {
 
     const session = new SceneReconciler(
       { onWarn: () => undefined },
-      { target: handle.target, captureProvenance: true },
+      { target: handle.target, shouldCaptureProvenance: true },
     );
     session.mount(scene('dispose'));
 
@@ -592,7 +592,7 @@ describe('createRenderTarget', () => {
     });
 
     try {
-      new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, captureProvenance: true }).mount(
+      new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, shouldCaptureProvenance: true }).mount(
         scene('A'),
       );
       throw new Error('expected create to fail');
@@ -633,7 +633,7 @@ describe('createRenderTarget', () => {
     });
 
     try {
-      new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, captureProvenance: true }).mount(
+      new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, shouldCaptureProvenance: true }).mount(
         scene('A'),
       );
       throw new Error('expected create to fail');
@@ -668,7 +668,7 @@ describe('createRenderTarget', () => {
     });
 
     try {
-      new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, captureProvenance: true }).mount(
+      new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, shouldCaptureProvenance: true }).mount(
         scene('A'),
       );
       throw new Error('expected create to fail');
@@ -707,7 +707,7 @@ describe('createRenderTarget', () => {
     });
 
     expect(() =>
-      new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, captureProvenance: true }).mount(
+      new SceneReconciler({ onWarn: () => undefined }, { target: handle.target, shouldCaptureProvenance: true }).mount(
         scene('A'),
       ),
     ).toThrowError(
@@ -753,7 +753,7 @@ describe('createRenderTarget', () => {
 
     const session = new SceneReconciler(
       { onWarn: () => undefined },
-      { target: handle.target, captureProvenance: true },
+      { target: handle.target, shouldCaptureProvenance: true },
     );
     session.mount(scene('A'));
     const animation = handle.read().animation;

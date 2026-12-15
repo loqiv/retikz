@@ -626,7 +626,7 @@ plot 底层会复用 core 已有能力：
 - plot semantic anchor / locator。
 - shared scale / shared data 的引用规则。
 - guide 与 mark 的 bbox / clipping 策略。
-- 大数据降采样或 external dataRef 策略。
+- 大数据降采样或 external dataReference 策略。
 
 ## 10. 渐进式生成与渲染
 
@@ -646,7 +646,7 @@ plot 底层会复用 core 已有能力：
 - 每个阶段都应可暂停、恢复或取消；新的数据、尺寸、筛选条件到来时，旧任务应尽快丢弃。
 - 每个阶段产物都应是可渲染的 Plot IR、render plan 或 core IR 片段，避免只在最后一步才出现画面。
 - 主线程任务应有时间预算，例如每帧只处理约 5ms 的 geometry / lowering 工作，把输入响应和浏览器绘制时间让出来。
-- 大数据场景应优先走 `dataRef`、采样、可见区裁剪与缓存；不应为每个 datum 立即生成完整 core IR 对象。
+- 大数据场景应优先走 `dataReference`、采样、可见区裁剪与缓存；不应为每个 datum 立即生成完整 core IR 对象。
 
 同一套思想也适用于 AI 生成。AI 不应一次性憋出完整复杂图，而应按稳定中间表示逐层补全：
 

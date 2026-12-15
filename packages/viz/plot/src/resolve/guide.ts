@@ -15,7 +15,7 @@ type GuideTickDensity = NonNullable<NonNullable<IRPlotAxisGuide['ticks']>['densi
 
 type GuideTickVisibilitySource = IRPlotGuideTickSource & { density?: GuideTickDensity };
 
-const resolveExplicitTick = (scale: PositionScale, value: string | number): IRDataScalarValue => {
+const parseExplicitTick = (scale: PositionScale, value: string | number): IRDataScalarValue => {
   if (scale.tickKind === 'category') return value;
   if (scale.tickKind === 'time') {
     const stamp = coerceTimestamp(value);
@@ -213,7 +213,7 @@ const categoryIntervalTicks = (
   return values;
 };
 
-const resolveIntervalValues = (
+const calculateIntervalTicks = (
   scale: PositionScale,
   source: NonNullable<IRPlotGuideTickSource['interval']>,
 ): Array<IRDataScalarValue> => {
@@ -237,7 +237,7 @@ export const resolveGuideTicks = (
   labelFormat?: IRPlotGuideTickLabelFormat,
 ): TickSet => {
   if (source?.values !== undefined) {
-    const values = source.values.map(value => resolveExplicitTick(scale, value));
+    const values = source.values.map(value => parseExplicitTick(scale, value));
     const labels = values.map((value, index) =>
       formatLabel(scale, labelFormat?.format, value, String(source.values?.[index] ?? value)),
     );
@@ -246,7 +246,7 @@ export const resolveGuideTicks = (
   }
 
   if (source?.interval !== undefined) {
-    const values = resolveIntervalValues(scale, source.interval);
+    const values = calculateIntervalTicks(scale, source.interval);
     return {
       values,
       labels: values.map(value => formatLabel(scale, labelFormat?.format, value, String(value))),
@@ -281,7 +281,7 @@ const pickSampleIndices = (indices: ReadonlyArray<number>, maxCount: number, pre
 };
 
 /** 按 density 把候选 tick set 抽样成 visible tick set */
-export const resolveVisibleGuideTicks = (
+export const sampleVisibleGuideTicks = (
   ticks: TickSet,
   source: GuideTickVisibilitySource | undefined,
   coordinate: (value: IRDataScalarValue) => number,

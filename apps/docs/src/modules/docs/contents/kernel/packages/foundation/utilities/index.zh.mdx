@@ -66,7 +66,7 @@ snapshot.get('point') === definition; // true
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------- | ------------------------------------------------- |
 | <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | 是（全树）   | 是（深冻结）   | 把外部配置或 IR 保存为不可变快照                  |
 | <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | 仅容器层     | 否             | 读取外部数据前拦住原型链污染、getter、symbol 与环 |
-| <ApiSourceLink label="jsonStructuralEquals" path="packages/kernel/foundation/src/json.ts" startLine={238}>`jsonStructuralEquals`</ApiSourceLink>           | 否           | 否             | 快速比较两份合法 JSON 树的值是否等价              |
+| <ApiSourceLink label="isJsonStructurallyEqual" path="packages/kernel/foundation/src/json.ts" startLine={238}>`isJsonStructurallyEqual`</ApiSourceLink>     | 否           | 否             | 快速比较两份合法 JSON 树的值是否等价              |
 
 ### 深冻结与容器断言
 
@@ -87,14 +87,14 @@ Object.isFrozen(snapshot.filters[0]); // true
 
 ### 结构等价比较
 
-`jsonStructuralEquals(left, right)` 递归比较两棵合法 JSON 树：对象键顺序无关，数组顺序敏感，标量用 `Object.is`（因此 `NaN` 等于 `NaN`，而 `0` 与 `-0` 不相等）。调用前需确保输入已是合法 JSON 树——它不做合法性校验，也不支持循环引用、`Date`、`Map` 或 class 实例。
+`isJsonStructurallyEqual(left, right)` 递归比较两棵合法 JSON 树：对象键顺序无关，数组顺序敏感，标量用 `Object.is`（因此 `NaN` 等于 `NaN`，而 `0` 与 `-0` 不相等）。调用前需确保输入已是合法 JSON 树——它不做合法性校验，也不支持循环引用、`Date`、`Map` 或 class 实例。
 
 ```ts
-import { jsonStructuralEquals } from '@retikz/foundation';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 
-jsonStructuralEquals({ field: 'age', value: 18 }, { value: 18, field: 'age' }); // true
-jsonStructuralEquals({ values: [1, 2] }, { values: [2, 1] }); // false
-jsonStructuralEquals({ value: 0 }, { value: -0 }); // false
+isJsonStructurallyEqual({ field: 'age', value: 18 }, { value: 18, field: 'age' }); // true
+isJsonStructurallyEqual({ values: [1, 2] }, { values: [2, 1] }); // false
+isJsonStructurallyEqual({ value: 0 }, { value: -0 }); // false
 ```
 
 ## 属性路径工具
@@ -143,19 +143,19 @@ encodePropertyPath([0]) === encodePropertyPath(['0']); // false
 
 ### 有限深度比较
 
-如果你只想在增量更新里快速判断“两份 props 的浅层字段有没有变”，全树递归的 `jsonStructuralEquals` 既不能接受函数/实例，也没法限制深度。此时改用 <ApiSourceLink label="compareProperties" path="packages/kernel/foundation/src/objects.ts" startLine={22}>`compareProperties(previous, current, options?)`</ApiSourceLink>：
+如果你只想在增量更新里快速判断“两份 props 的浅层字段有没有变”，全树递归的 `isJsonStructurallyEqual` 既不能接受函数/实例，也没法限制深度。此时改用 <ApiSourceLink label="isObjectPropertiesEqual" path="packages/kernel/foundation/src/objects.ts" startLine={22}>`isObjectPropertiesEqual(previous, current, options?)`</ApiSourceLink>：
 
 - 省略 `options` 时默认 `depth: 1`（展开一层普通对象或原生数组）；到达深度上限、或遇到 `Date` / `Map` / `Set` / 函数 / class 实例时，直接按 `Object.is` 比较引用。
 - 比较包含自身可枚举的字符串和 symbol 键，忽略属性顺序与普通对象的 `Object.prototype` / `null` 原型差异；数组长度与稀疏空位参与比较（空位不等于显式 `undefined`）。
 - 传入负数或非安全整数 `depth` 会抛出 `RetikzFoundationError`；循环引用也会在到达 `depth` 时自然停止，不会无限递归。
 
 ```ts
-import { compareProperties } from '@retikz/foundation';
+import { isObjectPropertiesEqual } from '@retikz/foundation';
 
-compareProperties({ value: 1 }, { value: 1 }); // true（默认 depth: 1）
-compareProperties({ child: { value: 1 } }, { child: { value: 1 } }); // false
-compareProperties({ child: { value: 1 } }, { child: { value: 1 } }, { depth: 2 }); // true
-compareProperties({ value: 1 }, { value: 1 }, { depth: 0 }); // false（等价于 Object.is）
+isObjectPropertiesEqual({ value: 1 }, { value: 1 }); // true（默认 depth: 1）
+isObjectPropertiesEqual({ child: { value: 1 } }, { child: { value: 1 } }); // false
+isObjectPropertiesEqual({ child: { value: 1 } }, { child: { value: 1 } }, { depth: 2 }); // true
+isObjectPropertiesEqual({ value: 1 }, { value: 1 }, { depth: 0 }); // false（等价于 Object.is）
 ```
 
 ### 属性浅合并与字段选取
@@ -269,7 +269,7 @@ compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
       description: '只校验普通对象/数组容器、属性描述符与循环引用，不复制数据也不触发 getter。',
     },
     {
-      name: 'jsonStructuralEquals',
+      name: 'isJsonStructurallyEqual',
       kind: 'function',
       type: '(left: unknown, right: unknown) => boolean',
       description: '递归比较两份合法 JSON 树的结构与值；忽略对象键顺序，标量使用 `Object.is`。',
@@ -311,9 +311,9 @@ compositeOpaqueColor('#336699', '#ffffff', 0.2); // '#d6e0eb'
       description: '沿属性路径读取自身属性，容器类型不匹配或属性缺失时返回 `undefined`。',
     },
     {
-      name: 'compareProperties',
+      name: 'isObjectPropertiesEqual',
       kind: 'function',
-      type: '(previous: unknown, current: unknown, options?: ComparePropertiesOptions) => boolean',
+      type: '(previous: unknown, current: unknown, options?: ObjectPropertiesEqualOptions) => boolean',
       defaultValue: '{ depth: 1 }',
       description:
         '在指定深度内比较普通对象与数组的自身可枚举属性（含 symbol 键）；超界或非普通容器按 `Object.is` 比较。',

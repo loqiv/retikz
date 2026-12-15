@@ -35,7 +35,7 @@ export const calculatePathBounds = (commands: ReadonlyArray<PathCommand>): Bound
   let maxY = -Infinity;
   let cursor: Position | undefined;
   let subpathStart: Position | undefined;
-  let active = false;
+  let hasActiveSubpath = false;
   const include = ([x, y]: Position): void => {
     minX = Math.min(minX, x);
     minY = Math.min(minY, y);
@@ -45,25 +45,25 @@ export const calculatePathBounds = (commands: ReadonlyArray<PathCommand>): Bound
   for (const command of commands) {
     if (command.kind === 'move') {
       cursor = subpathStart = command.to;
-      active = true;
+      hasActiveSubpath = true;
       continue;
     }
     if (command.kind === 'close') {
       // 闭合直线的两端已在已绘制段中；孤立 move 后的 close 不贡献边界
       cursor = subpathStart;
-      active = false;
+      hasActiveSubpath = false;
       continue;
     }
     if (command.kind === 'arc' || command.kind === 'ellipseArc') {
       const start = commandArcStart(command);
-      if (!active) subpathStart = start;
+      if (!hasActiveSubpath) subpathStart = start;
       else if (cursor) include(cursor); // 当前点到弧起点的隐式连线
       cursor = start;
     } else {
       cursor ??= command.kind === 'quad' ? command.control : command.kind === 'cubic' ? command.control1 : command.to;
       subpathStart ??= cursor;
     }
-    active = true;
+    hasActiveSubpath = true;
     if (command.kind === 'line') {
       include(cursor);
       include(command.to);

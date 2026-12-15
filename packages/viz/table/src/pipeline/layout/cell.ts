@@ -96,7 +96,7 @@ const alignmentAnchor = (start: number, size: number, alignment: TableCellAlignm
  * @returns 已冻结的外部宽与高
  * @throws {RetikzTableError} 当结果尺寸溢出为非有限数时抛出
  */
-export const computeTableCellOuterSize = (
+export const calculateTableCellOuterSize = (
   allocationBounds: BoundsRect,
   padding: Readonly<BoundsInsets>,
 ): TableCellOuterSize => {
@@ -115,7 +115,7 @@ export const computeTableCellOuterSize = (
  * @returns 已冻结的单元格外框边界（包含跨越的内部轨道间距）
  * @throws {RetikzTableError} 当跨度范围非法或外框溢出为非有限数时抛出
  */
-export const computeTableCellBox = (input: InputTableCellBox): BoundsRect => {
+export const calculateTableCellBox = (input: InputTableCellBox): BoundsRect => {
   assertStartAndSpan(input.rowIndex, input.rowSpan, input.rows.length, 'row');
   assertStartAndSpan(input.columnIndex, input.columnSpan, input.columns.length, 'column');
 
@@ -142,7 +142,7 @@ export const computeTableCellBox = (input: InputTableCellBox): BoundsRect => {
  * @returns 已冻结的内容区边界，宽高下限夹紧为 0
  * @throws {RetikzTableError} 当结果内容区溢出为非有限数时抛出
  */
-export const computeTableCellContentBox = (box: BoundsRect, padding: Readonly<BoundsInsets>): BoundsRect => {
+export const calculateTableCellContentBox = (box: BoundsRect, padding: Readonly<BoundsInsets>): BoundsRect => {
   const contentBox = {
     x: box.x + Math.min(padding.left, box.width),
     y: box.y + Math.min(padding.top, box.height),
