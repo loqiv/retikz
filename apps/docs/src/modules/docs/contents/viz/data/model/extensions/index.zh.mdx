@@ -19,7 +19,7 @@ description: 注册自定义字段解析格式、分类排序规则或运行时�
 
 ## 定义字段格式
 
-使用 `defineFieldFormat` 声明具名解析格式：`name` 是模型中的引用键，`impliedType` 声明目标测量类型，`parse` 把原始值转为规范值（返回 `undefined` 或 `NaN` 表示无法解析）。
+使用 `defineFieldFormat` 声明具名解析格式：`name` 是模型中的引用键，`impliedType` 声明目标测量类型，`parse` 把原始值转为规范值（返回 `undefined` 表示无法解析）。
 
 下面的例子把 `'1.2K'`、`'2.4K'` 这样的千分缩写字符串解析为连续数值 `1200`、`2400`，并注册为 `thousands` 格式：
 

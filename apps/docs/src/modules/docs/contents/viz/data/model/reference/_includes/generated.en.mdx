@@ -302,7 +302,7 @@ Definitions are runtime objects outside JSON IR; IRDataFieldDefinition.format st
 | ------------- | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `impliedType` | `FieldMeasurementType`                  | —       | The measurement type implied by this format; takes precedence over inference when the field omits type                      |
 | `name`        | `string`                                | —       | The registry key stored in IRDataFieldDefinition.format; must be nonempty and must not conflict with a built-in format name |
-| `parse`       | `(raw: unknown) => CanonicalFieldValue` | —       | Converts a raw value to a normalized runtime field value; undefined or NaN marks the value as invalid                       |
+| `parse`       | `(raw: unknown) => CanonicalFieldValue` | —       | Converts a raw value to a normalized runtime field value; undefined marks the value as invalid                              |
 
 </ApiTable>
 
