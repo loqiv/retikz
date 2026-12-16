@@ -115,7 +115,7 @@ const stableDateForPackages = (release: Release, packages: Array<Release['packag
 
 /**
  * 按文档模块与可选分组取 changelog 切片
- * @description Library、Schematic 与 Viz 的各分区分别只返回所属包；其余位置按模块包组过滤。过滤后无包块的里程碑会被丢弃，入参不会被修改
+ * @description Library、Diagram 与 Viz 的各分区分别只返回所属包；其余位置按模块包组过滤。过滤后无包块的里程碑会被丢弃，入参不会被修改
  */
 export const changelogForModule = (moduleId: string, sectionId?: string): Array<Release> => {
   const group = MODULE_GROUP.get(moduleId);
