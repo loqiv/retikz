@@ -6,6 +6,7 @@ import type { SchemaCoverageReport } from '../../../../scripts/evals';
 import { inspectSchemaEvalCoverage, isJsonObject } from '../../../../scripts/evals';
 import * as extension from '../src';
 import { inheritedEvidence } from './inherited-evidence';
+import { markSuites } from './mark/cases/parameters.eval';
 import { ribbon, suites } from './suites';
 
 for (const suite of suites) {
@@ -22,6 +23,38 @@ for (const suite of suites) {
 it('requires distinct stable ids', () => {
   const ids = suites.flatMap(s => s.cases.map(c => c.id));
   expect(new Set(ids).size).toBe(ids.length);
+});
+
+// MarkDefinition 不公开 paramsSchema，专有参数由对应 emit 在消费时解析。
+it('将七组参数题交给实际注册的 Mark 消费', () => {
+  const bindings = [
+    [extension.oplusMarkDefinition, extension.OplusMarkParamsSchema],
+    [extension.otimesMarkDefinition, extension.OtimesMarkParamsSchema],
+    [extension.asteriskMarkDefinition, extension.AsteriskMarkParamsSchema],
+    [extension.ticksMarkDefinition, extension.TicksMarkParamsSchema],
+    [extension.chevronsMarkDefinition, extension.ChevronsMarkParamsSchema],
+    [extension.halfCircleMarkDefinition, extension.HalfCircleMarkParamsSchema],
+    [extension.breakMarkDefinition, extension.BreakMarkParamsSchema],
+  ] as const;
+  expect(new Set(bindings.map(([, schema]) => schema))).toEqual(new Set(markSuites.map(s => s.schema)));
+  for (const definition of extension.extensionMarkDefinitions) {
+    const context = { stroke: 'black', fill: 'red', strokeWidth: 1, round: (n: number) => n };
+    expect(() => [...definition.emit({ ...context, params: { unknownField: 1 } })], definition.name).toThrow(
+      extension.RetikzExtensionError,
+    );
+    if (!bindings.some(([owner]) => owner === definition))
+      expect([...definition.emit({ ...context, params: {} })].length, definition.name).toBeGreaterThan(0);
+  }
+  for (const [definition, schema] of bindings) {
+    expect(extension.extensionMarkDefinitions).toContain(definition);
+    const suite = markSuites.find(s => s.schema === schema)!;
+    for (const item of suite.cases) {
+      const params = item.expected;
+      if (!isJsonObject(params)) throw Error(item.id);
+      const emitted = [...definition.emit({ params, stroke: 'black', fill: 'red', strokeWidth: 1, round: n => n })];
+      expect(emitted.length, item.id).toBeGreaterThan(0);
+    }
+  }
 });
 
 // Every nested subject is tied to a concrete, scored path of the complete input.
@@ -58,6 +91,9 @@ it('matches public schemas and registered parameter contracts to executable evid
     ...extension.extensionShapeDefinitions,
     ...extension.extensionClipDefinitions,
     ...extension.extensionArrowDefinitions,
+    ...extension.extensionBoundaryDefinitions,
+    ...extension.extensionPatternDefinitions,
+    ...extension.extensionMarkDefinitions,
     ...extension.extensionRibbonCapDefinitions,
     ...extension.BUILTIN_RIBBON_WIDTH_PROFILES,
     extension.ribbonPathDefinition,
@@ -66,7 +102,8 @@ it('matches public schemas and registered parameter contracts to executable evid
     if (name.endsWith('Definition') && typeof definition === 'object')
       expect(definitions.has(definition), name).toBe(true);
   }
-  for (const d of extension.extensionShapeDefinitions) expect(direct.has(d.paramsSchema), d.name).toBe(true);
+  for (const d of [...extension.extensionBoundaryDefinitions, ...extension.extensionShapeDefinitions])
+    expect(direct.has(d.paramsSchema), d.name).toBe(true);
   for (const d of extension.extensionClipDefinitions) expect(direct.has(d.schema), d.kind).toBe(true);
   for (const d of extension.BUILTIN_RIBBON_WIDTH_PROFILES) expect(direct.has(d.paramsSchema!), d.name).toBe(true);
   for (const cap of extension.extensionRibbonCapDefinitions) {
