@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { reactPipelineI18n } from './react-pipeline.i18n';
@@ -26,13 +24,9 @@ const ReactPipeline: FC<ReactPipelineProps> = props => {
   const t = reactPipelineI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="react-pipeline" kind="linear" direction="right" gap={26} align="center">
-        <FlowEntities items={[{ id: 'jsx-input', role: 'activity', text: lines(t.jsxChildren) }]} />
+        <FlowNodes items={[{ id: 'jsx-input', text: lines(t.jsxChildren) }]} />
 
         <FlowLayout
           id="collect-col"
@@ -42,20 +36,10 @@ const ReactPipeline: FC<ReactPipelineProps> = props => {
           align="center"
           excludeFromBounds={['collect-events']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'collect-input',
-                role: 'activity',
-                text: lines(t.collectInput),
-                kind: LogicFigureEntityKind.Important,
-              },
-              {
-                id: 'collect-events',
-                role: 'activity',
-                text: lines(t.collectEvents),
-                kind: LogicFigureEntityKind.Secondary,
-              },
+              { id: 'collect-input', text: lines(t.collectInput), style: logicFigureNodeStyle.important },
+              { id: 'collect-events', text: lines(t.collectEvents), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -68,66 +52,52 @@ const ReactPipeline: FC<ReactPipelineProps> = props => {
           align="center"
           excludeFromBounds={['providers', 'ir-input']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'providers',
-                role: 'activity',
-                text: lines(t.providers),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-              {
-                id: 'scene-runtime',
-                role: 'activity',
-                text: lines(t.sceneRuntime),
-                kind: LogicFigureEntityKind.Important,
-              },
-              { id: 'ir-input', role: 'activity', text: lines(t.irScene) },
+              { id: 'providers', text: lines(t.providers), style: logicFigureNodeStyle.secondary },
+              { id: 'scene-runtime', text: lines(t.sceneRuntime), style: logicFigureNodeStyle.important },
+              { id: 'ir-input', text: lines(t.irScene) },
             ]}
           />
         </FlowLayout>
 
         <FlowLayout id="hosts-stack" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'svg-host', role: 'activity', text: lines(t.svgHost), kind: LogicFigureEntityKind.Important },
-              { id: 'canvas-host', role: 'activity', text: lines(t.canvasHost), kind: LogicFigureEntityKind.Important },
+              { id: 'svg-host', text: lines(t.svgHost), style: logicFigureNodeStyle.important },
+              { id: 'canvas-host', text: lines(t.canvasHost), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'jsx-input', target: 'collect-input' },
           {
             source: { id: 'jsx-input', side: 'bottom' },
             target: { id: 'collect-events', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'collect-input', target: 'scene-runtime' },
           {
             source: { id: 'collect-events', side: 'right' },
             target: { id: 'scene-runtime', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: 'orthogonal' },
             label: { text: t.edgeEventBypass, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'providers', side: 'bottom' },
             target: { id: 'scene-runtime', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'ir-input', side: 'top' },
             target: { id: 'scene-runtime', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.edgeSkipCollect, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'scene-runtime', side: 'right' },

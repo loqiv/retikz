@@ -4,7 +4,7 @@ import { toJSONSchema } from 'zod';
 import { BuiltinDataFieldFormat, BuiltinDataTransform, FieldDefinitionSchema } from '../../src';
 import { ReducerOperationSchema } from '../../src/operators/reducer';
 import { SelectorOperationSchema } from '../../src/operators/selector';
-import { ExternalTransformSchema, TransformSchema } from '../../src/transform';
+import { CustomTransformSchema, TransformSchema } from '../../src/transform';
 
 describe('数据注册表支持的开放字符串 schema', () => {
   it('提示内置格式，同时保留自定义提供者名称', () => {
@@ -22,7 +22,7 @@ describe('数据注册表支持的开放字符串 schema', () => {
   });
 
   it('保持变换类型打开，同时保留内置提示', () => {
-    expect(toJSONSchema(ExternalTransformSchema).properties?.kind).toMatchObject({
+    expect(toJSONSchema(CustomTransformSchema).properties?.kind).toMatchObject({
       anyOf: [
         { type: 'string', enum: Object.values(BuiltinDataTransform) },
         { type: 'string', minLength: 1 },
@@ -33,7 +33,7 @@ describe('数据注册表支持的开放字符串 schema', () => {
     expect(TransformSchema.parse(custom)).toEqual(custom);
     expect(TransformSchema.parse(builtin)).toMatchObject(builtin);
     expect(() => TransformSchema.parse({ kind: '   ', params: {} })).toThrow();
-    expect(() => ExternalTransformSchema.parse(builtin)).toThrow();
+    expect(() => CustomTransformSchema.parse(builtin)).toThrow();
   });
 
   it.each([

@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositeEvalFlowI18n } from './composite-eval-flow.i18n';
@@ -27,13 +25,9 @@ const CompositeEvalFlow: FC<CompositeEvalFlowProps> = props => {
   const t = compositeEvalFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-eval-flow" kind="linear" direction="right" gap={20} align="center">
-        <FlowEntities items={[{ id: 'bind', role: 'activity', text: lines(t.bind) }]} />
+        <FlowNodes items={[{ id: 'bind', text: lines(t.bind) }]} />
 
         <FlowLayout
           id="callback-col"
@@ -43,11 +37,7 @@ const CompositeEvalFlow: FC<CompositeEvalFlowProps> = props => {
           align="center"
           excludeFromBounds={['probe-group']}
         >
-          <FlowEntities
-            items={[
-              { id: 'callback', role: 'activity', text: lines(t.callback), kind: LogicFigureEntityKind.Important },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'callback', text: lines(t.callback), style: logicFigureNodeStyle.important }]} />
 
           <FlowGroup
             id="probe-group"
@@ -60,25 +50,25 @@ const CompositeEvalFlow: FC<CompositeEvalFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="probe-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'measure', role: 'activity', text: lines(t.measure), kind: LogicFigureEntityKind.Secondary },
-                  { id: 'probe', role: 'activity', text: lines(t.probe), kind: LogicFigureEntityKind.Secondary },
+                  { id: 'measure', text: lines(t.measure), style: logicFigureNodeStyle.secondary },
+                  { id: 'probe', text: lines(t.probe), style: logicFigureNodeStyle.secondary },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'preflight', role: 'activity', text: lines(t.preflight), kind: LogicFigureEntityKind.Important },
-            { id: 'commit', role: 'activity', text: lines(t.commit) },
+            { id: 'preflight', text: lines(t.preflight), style: logicFigureNodeStyle.important },
+            { id: 'commit', text: lines(t.commit) },
           ]}
         />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'bind', target: 'callback' },
           { source: 'callback', target: 'preflight' },
@@ -86,15 +76,13 @@ const CompositeEvalFlow: FC<CompositeEvalFlowProps> = props => {
           {
             source: { id: 'callback', side: 'bottom' },
             target: { id: 'probe-group', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'probe-group', side: 'right' },
             target: { id: 'preflight', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '-|' },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

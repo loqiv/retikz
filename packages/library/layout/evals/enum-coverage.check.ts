@@ -7,6 +7,7 @@ import type { createLayoutSuite } from './create-suite';
 import { suite as flex } from './flex/suite';
 import { suite as grid } from './grid/suite';
 import { suite as overlay } from './overlay/suite';
+import { suite as track } from './track/suite';
 
 /** 同一轨道定义在显式行列、隐式行列中复用；单独保留上下界的语义位置。 */
 function policyPath(path: string) {
@@ -34,7 +35,21 @@ function enumLocations(contract: JsonValue) {
       for (const [field, child] of Object.entries(node.properties)) visit(child, path + '.' + field);
     if (node.items) visit(node.items, path + '[*]');
     for (const keyword of ['anyOf', 'oneOf', 'allOf'])
-      if (Array.isArray(node[keyword])) for (const branch of node[keyword]) visit(branch, path);
+      if (Array.isArray(node[keyword]))
+        for (const branch of node[keyword]) {
+          // 裸槽的 Core 图元允许递归；只遍历槽包装上的布局枚举。
+          if (
+            path.endsWith('.slots[*]') &&
+            isJsonObject(branch) &&
+            typeof branch.$ref === 'string' &&
+            isJsonObject(contract) &&
+            isJsonObject(contract.$defs)
+          ) {
+            const slot = contract.$defs[branch.$ref.slice('#/$defs/'.length)];
+            if (isJsonObject(slot) && Array.isArray(slot.anyOf)) continue;
+          }
+          visit(branch, path);
+        }
   };
   visit(contract, '$');
   return locations;
@@ -97,3 +112,4 @@ function checkPolicies<S extends ZodType>(name: string, suite: ReturnType<typeof
 checkPolicies('Flex', flex);
 checkPolicies('Grid', grid);
 checkPolicies('Overlay', overlay);
+checkPolicies('Track', track);

@@ -1,4 +1,4 @@
-import { Entity, Graph, Relation } from '@retikz/graph-react';
+import { Draw, Layout, Node } from '@retikz/react';
 import {
   Block,
   BlockTitle,
@@ -10,7 +10,6 @@ import {
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
-import { createGraphPreviewSource } from '@/modules/docs/preview';
 
 import { blockConnectionI18n } from './block-connection.i18n';
 
@@ -23,11 +22,11 @@ const blockCenterY = 57.6;
 /** 连接示例语言 */
 export type BlockConnectionProps = { lang?: Lang };
 
-/** Relation 分别连接 Block 整体与具体 Section host */
+/** Path 分别连接 Block 整体与具体 Section host */
 const Demo: FC<BlockConnectionProps> = props => {
   const { lang = 'zh' } = props;
   return (
-    <Graph>
+    <Layout>
       <Block id="user" size={{ x: { kind: 'fixed', value: 240 } }}>
         <BlockHeader>
           <BlockTitle text="User" />
@@ -37,28 +36,24 @@ const Demo: FC<BlockConnectionProps> = props => {
           <BlockField id="email" label="email" value="string" />
         </BlockSection>
       </Block>
-      <Entity id="caller" role="activity" position={[-150, blockCenterY]}>
+      <Node id="caller" position={[-150, blockCenterY]} cornerRadius={6} layout={{ padding: 8 }}>
         {blockConnectionI18n[lang].caller}
-      </Entity>
-      <Entity id="validator" role="activity" position={[430, blockCenterY]}>
+      </Node>
+      <Node id="validator" position={[430, blockCenterY]} cornerRadius={6} layout={{ padding: 8 }}>
         {blockConnectionI18n[lang].validator}
-      </Entity>
-      <Relation
-        role="dependency"
-        source={{ id: 'caller', anchor: 'right' }}
-        target={{ id: 'user', anchor: 'left', boundary: surfaceBoundary }}
+      </Node>
+      <Draw
+        style={{ dashPattern: [6, 4] }}
+        arrow="->"
         way={[{ id: 'caller', anchor: 'right' }, '-|-', { id: 'user', anchor: 'left', boundary: surfaceBoundary }]}
       />
-      <Relation
-        role="dependency"
-        source={{ id: 'validator', anchor: 'left' }}
-        target={{ id: 'email', anchor: 'out' }}
+      <Draw
+        style={{ dashPattern: [6, 4] }}
+        arrow="->"
         way={[{ id: 'validator', anchor: 'left' }, '-|-', { id: 'email', anchor: 'out' }]}
       />
-    </Graph>
+    </Layout>
   );
 };
-
-export const previewSource = createGraphPreviewSource(() => Demo({}));
 
 export default Demo;

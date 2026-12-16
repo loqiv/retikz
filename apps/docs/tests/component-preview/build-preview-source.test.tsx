@@ -11,7 +11,7 @@ import {
 import type { IRScene } from '@retikz/core';
 import { getDefaultCoreThemeColors, ThemeMode } from '@retikz/core';
 import { sectorShapeDefinition } from '@retikz/extension';
-import { Entity, Graph } from '@retikz/graph-react';
+import { FlowDiagram, FlowNode } from '@retikz/link-react/flow';
 import { Plot, PointMark } from '@retikz/plot-react';
 import { convertReactToInputScene, Layout, Node, Scope } from '@retikz/react';
 import { Axes, Grid, Surface } from '@retikz/standard-react/presentation';
@@ -45,11 +45,11 @@ const StaticDemo: FC = () => (
   </Layout>
 );
 
-const GraphSourceDemo: FC = () => (
+const FlowSourceDemo: FC = () => (
   <Layout width={100} height={50} viewBox={{ x: 0, y: 0, width: 100, height: 50 }}>
-    <Graph>
-      <Entity id="service" role="participant" position={[50, 25]} />
-    </Graph>
+    <FlowDiagram>
+      <FlowNode id="service" text="Service" />
+    </FlowDiagram>
   </Layout>
 );
 
@@ -239,14 +239,14 @@ describe('buildPreviewSource', () => {
     expect(mountedMarkup(result.source?.vanilla?.render?.('svg'))).toContain('<svg');
   });
 
-  it('Graph IR 源码视图展示统一的外层 Scene', () => {
-    const result = buildPreviewSource(createInput({ Component: GraphSourceDemo }));
+  it('Flow IR 源码视图展示统一的外层 Scene', () => {
+    const result = buildPreviewSource(createInput({ Component: FlowSourceDemo }));
     const irCode = result.source?.ir?.files[0]?.code ?? '';
 
     expect(irCode).toContain('"type": "scene"');
     expect(irCode).toContain('"version": 1');
-    expect(irCode).toContain('"namespace": "graph"');
-    expect(irCode).toContain('"type": "graph"');
+    expect(irCode).toContain('"namespace": "link"');
+    expect(irCode).toContain('"type": "flow"');
   });
 
   it('为 Standard composite 自动生成 helper、Adapter 与真实 Vanilla SVG', () => {

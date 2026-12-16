@@ -55,9 +55,9 @@ const LoadedComponentPreview: FC<LoadedPreviewProps> = props => {
   const [themeNameSelection, setThemeSelection] = useState<PreviewThemeSelection>('inherit');
   const controlOptions = controls ?? {};
   const { name, diffFrom, sourceFiles, lang, segments } = request;
-  const isSchematicPreview = segments[0] === 'schematic' || name.startsWith('/schematic/');
+  const isDiagramPreview = segments[0] === 'diagram' || name.startsWith('/diagram/');
   const isDataPreview = (segments[0] === 'viz' && segments[1] === 'data') || name.startsWith('/viz/data/');
-  const enableThemeSwitch = !isSchematicPreview && !isDataPreview && isPreviewThemeDocument(segments[0]);
+  const enableThemeSwitch = !isDiagramPreview && !isDataPreview && isPreviewThemeDocument(segments[0]);
   const effectiveThemeSelection = enableThemeSwitch ? themeNameSelection : PreviewTheme.Default;
   const previewTheme = usePreviewTheme(effectiveThemeSelection);
   const controlsDisabled = request.controlsDisabled;

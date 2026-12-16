@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { polygonLoweringFlowI18n } from './polygon-lowering-flow.i18n';
@@ -26,17 +24,13 @@ const PolygonLoweringFlow: FC<PolygonLoweringFlowProps> = props => {
   const t = polygonLoweringFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="polygon-flow" kind="linear" direction="right" align="center" gap={32}>
         <FlowLayout id="size-inputs" kind="linear" direction="down" gap={14} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'radius-input', role: 'activity', text: lines(t.radiusInput) },
-              { id: 'side-input', role: 'activity', text: lines(t.sideInput) },
+              { id: 'radius-input', text: lines(t.radiusInput) },
+              { id: 'side-input', text: lines(t.sideInput) },
             ]}
           />
         </FlowLayout>
@@ -49,17 +43,17 @@ const PolygonLoweringFlow: FC<PolygonLoweringFlowProps> = props => {
           gap={14}
           excludeFromBounds={['angle-input']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'vertices', role: 'activity', text: lines(t.vertices), kind: LogicFigureEntityKind.Important },
-              { id: 'angle-input', role: 'activity', text: lines(t.angleInput), kind: LogicFigureEntityKind.Secondary },
+              { id: 'vertices', text: lines(t.vertices), style: logicFigureNodeStyle.important },
+              { id: 'angle-input', text: lines(t.angleInput), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'path', role: 'activity', text: lines(t.path) }]} />
+        <FlowNodes items={[{ id: 'path', text: lines(t.path) }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'radius-input', side: 'right' },
@@ -74,8 +68,7 @@ const PolygonLoweringFlow: FC<PolygonLoweringFlowProps> = props => {
           {
             source: { id: 'angle-input', side: 'top' },
             target: { id: 'vertices', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'vertices', target: 'path' },
         ]}

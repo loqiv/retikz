@@ -1,13 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { contextNarrowingI18n } from './context-narrowing.i18n';
@@ -27,7 +26,7 @@ const ContextNarrowing: FC<ContextNarrowingProps> = props => {
 
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
+      {...logicFigureFlowProps()}
       layout={{ direction: 'down' }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
@@ -41,23 +40,18 @@ const ContextNarrowing: FC<ContextNarrowingProps> = props => {
           [null, null, 'emit'],
         ]}
       >
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'runtime', role: 'resource', text: lines(t.runtime), kind: LogicFigureEntityKind.Secondary },
-            { id: 'resolveCtx', role: 'resource', text: lines(t.resolveCtx) },
-            { id: 'resolve', role: 'activity', text: lines(t.resolve) },
-            {
-              id: 'compileCtx',
-              role: 'resource',
-              text: lines(t.compileCtx),
-              kind: LogicFigureEntityKind.ImportantData,
-            },
-            { id: 'layout', role: 'activity', text: lines(t.layout), kind: LogicFigureEntityKind.Important },
-            { id: 'emit', role: 'activity', text: lines(t.emit), kind: LogicFigureEntityKind.Important },
+            { id: 'runtime', text: lines(t.runtime), style: logicFigureNodeStyle.secondary },
+            { id: 'resolveCtx', text: lines(t.resolveCtx) },
+            { id: 'resolve', text: lines(t.resolve) },
+            { id: 'compileCtx', text: lines(t.compileCtx), style: logicFigureNodeStyle.importantData },
+            { id: 'layout', text: lines(t.layout), style: logicFigureNodeStyle.important },
+            { id: 'emit', text: lines(t.emit), style: logicFigureNodeStyle.important },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'runtime', target: 'resolveCtx', label: t.project },
           { source: 'resolveCtx', target: 'resolve' },
@@ -74,9 +68,8 @@ const ContextNarrowing: FC<ContextNarrowingProps> = props => {
             source: 'compileCtx',
             target: 'emit',
             label: { text: 'Pick', position: 0.72 },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

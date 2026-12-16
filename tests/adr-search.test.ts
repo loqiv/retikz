@@ -12,7 +12,7 @@ const fixture = () => {
   const root = mkdtempSync(path.join(tmpdir(), 'retikz-adr-search-'));
 
   const add = (owner: string, version: string, name: string, header: string, body = '') => {
-    const group = owner === 'kernel' ? 'kernel' : 'schematic';
+    const group = owner === 'kernel' ? 'kernel' : 'diagram';
     const family = owner === 'kernel' ? '' : `${owner}/`;
     const file = path.join(root, `packages/${group}/_notes/decisions/${family}${version}/${name}.md`);
     mkdirSync(path.dirname(file), { recursive: true });

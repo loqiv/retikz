@@ -4,6 +4,21 @@ import { isJsonObject } from '../../../../scripts/evals';
 
 export type OptionalLayoutDefault = 'empty-children' | 'zero-offset-y' | 'aligned-first-item';
 
+function withOrigin(child: JsonValue, ref: JsonValue): JsonValue {
+  if (
+    isJsonObject(child) &&
+    child.type === 'node' &&
+    !Object.hasOwn(child, 'position') &&
+    isJsonObject(ref) &&
+    ref.type === 'node' &&
+    Array.isArray(ref.position) &&
+    ref.position.length === 2 &&
+    ref.position.every(n => n === 0)
+  )
+    return { ...child, position: [0, 0] };
+  return child;
+}
+
 /** 仅在题目允许时折叠显式默认值。子图元不递归展开，给定的嵌套输入必须保真。 */
 export function projectLayoutAnswer(
   value: JsonValue,
@@ -22,19 +37,21 @@ export function projectLayoutAnswer(
     const expected = expectedItems[index];
     if (!isJsonObject(item) || !isJsonObject(expected)) return item;
     const result = { ...item };
-    const child = item.child,
-      ref = expected.child;
-    if (
-      isJsonObject(child) &&
-      child.type === 'node' &&
-      !Object.hasOwn(child, 'position') &&
-      isJsonObject(ref) &&
-      ref.type === 'node' &&
-      Array.isArray(ref.position) &&
-      ref.position.length === 2 &&
-      ref.position.every(n => n === 0)
-    ) {
-      result.child = { ...child, position: [0, 0] };
+    if (Object.hasOwn(item, 'child')) result.child = withOrigin(item.child, expected.child);
+    const slots = expected.slots;
+    if (Array.isArray(item.slots) && Array.isArray(slots)) {
+      result.slots = item.slots.map((slot, i) => {
+        const wanted = slots[i];
+        if (
+          isJsonObject(slot) &&
+          isJsonObject(wanted) &&
+          Object.hasOwn(slot, 'child') &&
+          Object.hasOwn(wanted, 'child') &&
+          !Object.hasOwn(slot, 'type')
+        )
+          return { ...slot, child: withOrigin(slot.child, wanted.child) };
+        return withOrigin(slot, wanted);
+      });
     }
     if (defaults.includes('zero-offset-y') && isJsonObject(item.offset) && item.offset.y === 0) {
       const offset = { ...item.offset };

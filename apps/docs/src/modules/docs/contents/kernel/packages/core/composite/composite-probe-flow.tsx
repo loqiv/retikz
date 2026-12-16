@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositeProbeFlowI18n } from './composite-probe-flow.i18n';
@@ -27,13 +25,9 @@ const CompositeProbeFlow: FC<CompositeProbeFlowProps> = props => {
   const t = compositeProbeFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-probe-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="probe-col"
@@ -54,29 +48,15 @@ const CompositeProbeFlow: FC<CompositeProbeFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="probe-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'measure', role: 'activity', text: lines(t.measure) },
-                  {
-                    id: 'layout',
-                    role: 'activity',
-                    text: lines(t.layout),
-                    kind: LogicFigureEntityKind.Important,
-                  },
+                  { id: 'measure', text: lines(t.measure) },
+                  { id: 'layout', text: lines(t.layout), style: logicFigureNodeStyle.important },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'fail-raise',
-                role: 'activity',
-                text: lines(t.failRaise),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'fail-raise', text: lines(t.failRaise), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
         <FlowLayout
@@ -87,20 +67,14 @@ const CompositeProbeFlow: FC<CompositeProbeFlowProps> = props => {
           align="center"
           excludeFromBounds={['query-targets']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'query-targets',
-                role: 'activity',
-                text: lines(t.queryTargets),
-                kind: LogicFigureEntityKind.Secondary,
-              },
+              { id: 'query-targets', text: lines(t.queryTargets), style: logicFigureNodeStyle.secondary },
               {
                 id: 'probed',
-                role: 'activity',
                 text: lines(t.probed),
-                kind: LogicFigureEntityKind.Important,
                 layout: { margin: { left: 10, right: 10 } },
+                style: logicFigureNodeStyle.important,
               },
             ]}
           />
@@ -117,40 +91,31 @@ const CompositeProbeFlow: FC<CompositeProbeFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="commit-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                {
-                  id: 'replay',
-                  role: 'activity',
-                  text: lines(t.replay),
-                  kind: LogicFigureEntityKind.Important,
-                },
-                { id: 'create-scope', role: 'activity', text: lines(t.createScope) },
+                { id: 'replay', text: lines(t.replay), style: logicFigureNodeStyle.important },
+                { id: 'create-scope', text: lines(t.createScope) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'entry', target: 'probe-group' },
           {
             source: { id: 'fail-raise', side: 'top' },
             target: { id: 'probe-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'probe-group', target: 'probed' },
           {
             source: { id: 'probed', side: 'top' },
             target: { id: 'query-targets', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'probed', target: 'commit-group' },
           { source: 'commit-group', target: 'output' },

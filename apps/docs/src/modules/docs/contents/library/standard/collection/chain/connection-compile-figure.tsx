@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { connectionCompileFigureI18n } from './connection-compile-figure.i18n';
 
@@ -15,13 +15,12 @@ const ConnectionCompileFigure: FC<ConnectionCompileFigureProps> = props => {
   const t = connectionCompileFigureI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="compilation" kind="linear" direction="right" align="center">
-        <FlowEntities
+        <FlowNodes
           items={t.map((text, step) => ({
             id: `c${step}`,
-            role: 'activity',
-            ...(step === 2 ? { kind: LogicFigureEntityKind.Important } : {}),
+            ...(step === 2 ? { style: logicFigureNodeStyle.important } : {}),
             text: text.split('\n').map((line, index) => ({
               text: line,
               font: { size: index === 0 ? 13 : 11 },
@@ -30,7 +29,7 @@ const ConnectionCompileFigure: FC<ConnectionCompileFigureProps> = props => {
           }))}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'c0', target: 'c1' },
           { source: 'c1', target: 'c2' },

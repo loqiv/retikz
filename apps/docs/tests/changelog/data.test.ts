@@ -5,10 +5,10 @@ import {
   changelog,
   changelogForModule,
   changelogVersionSlug,
+  diagramSection,
   kernelSection,
   librarySection,
   PACKAGE_IDS,
-  schematicSection,
   vizSection,
 } from '@/modules/docs/data';
 
@@ -112,77 +112,28 @@ describe('变更日志数据', () => {
     );
   });
 
-  it('Graph 与 Diagram 分别注册各自包族的当前里程碑', () => {
-    const graph = schematicSection.find(section => section.id === 'graph');
-    const diagram = schematicSection.find(section => section.id === 'diagram');
-    const graphChangelogPage = graph?.pages.find(page => page.id === 'changelog');
-    const diagramChangelogPage = diagram?.pages.find(page => page.id === 'changelog');
-    const graphRelease = changelogForModule('schematic', 'graph')[0];
-    const diagramRelease = changelogForModule('schematic', 'diagram')[0];
+  it('Link 与 Lane 分别注册各自包族的当前里程碑', () => {
+    const link = diagramSection.find(section => section.id === 'link');
+    const lane = diagramSection.find(section => section.id === 'lane');
+    const linkChangelogPage = link?.pages.find(page => page.id === 'changelog');
+    const laneChangelogPage = lane?.pages.find(page => page.id === 'changelog');
+    const linkRelease = changelogForModule('diagram', 'link')[0];
+    const laneRelease = changelogForModule('diagram', 'lane')[0];
 
-    expect(graphRelease).toBeDefined();
-    expect(graphRelease.packages.map(block => block.pkg)).toEqual([
-      '@retikz/graph',
-      '@retikz/graph-react',
-      '@retikz/graph-vanilla',
+    expect(linkRelease).toBeDefined();
+    expect(linkRelease.packages.map(block => block.pkg)).toEqual([
+      '@retikz/link',
+      '@retikz/link-react',
+      '@retikz/link-vanilla',
     ]);
-    expect(diagramRelease).toBeDefined();
-    expect(diagramRelease.packages.map(block => block.pkg)).toEqual([
-      '@retikz/diagram',
-      '@retikz/diagram-react',
-      '@retikz/diagram-vanilla',
+    expect(laneRelease).toBeDefined();
+    expect(laneRelease.packages.map(block => block.pkg)).toEqual([
+      '@retikz/lane',
+      '@retikz/lane-react',
+      '@retikz/lane-vanilla',
     ]);
-    expect(graphChangelogPage?.children?.some(page => page.id === changelogVersionSlug(graphRelease.minor))).toBe(true);
-    expect(diagramChangelogPage?.children?.some(page => page.id === changelogVersionSlug(diagramRelease.minor))).toBe(
-      true,
-    );
-  });
-
-  it('Graph 更新日志保留 alpha.1 完整契约并登记 alpha.2 Block、Entity 与容器主题', () => {
-    const release = changelogForModule('schematic', 'graph')[0];
-    const byPackage = new Map(release.packages.map(block => [block.pkg, block]));
-    const graphBlocks = release.packages.filter(block => block.pkg.startsWith('@retikz/graph'));
-    const serialized = JSON.stringify(graphBlocks);
-
-    for (const block of graphBlocks) {
-      expect(block.subVersions.map(version => version.version)).toEqual(['alpha.2', 'alpha.1']);
-
-      const alpha1 = block.subVersions.find(version => version.version === 'alpha.1');
-      const alpha2 = block.subVersions.find(version => version.version === 'alpha.2');
-
-      expect(alpha1?.date).toBe('2026-08-28');
-      expect(alpha1?.items).toHaveLength(9);
-      expect(alpha2?.date).toBe('2026-09-14');
-      expect(alpha2?.items).toHaveLength(9);
-    }
-
-    expect(JSON.stringify(byPackage.get('@retikz/graph'))).toContain('IRGraph.children');
-    expect(JSON.stringify(byPackage.get('@retikz/graph'))).toContain('IRNodeTarget');
-    expect(JSON.stringify(byPackage.get('@retikz/graph-react'))).toContain('独立 React authoring 入口');
-    expect(JSON.stringify(byPackage.get('@retikz/graph-vanilla'))).toContain('`entity()`');
-    expect(JSON.stringify(byPackage.get('@retikz/graph-vanilla'))).toContain('`relation()`');
-    expect(serialized).toContain('`graphTheme`');
-    expect(serialized).toContain('`IRGeometryLabel`');
-    expect(serialized).toContain('Entity 简洁默认外观');
-    expect(serialized).toContain('容器继承 Graph Theme');
-    expect(serialized).toContain('Core Path-compatible route');
-    expect(serialized).toContain('JSON Schema');
-    expect(serialized).toContain('Variant visual axis');
-    expect(serialized).toContain('`ellipticCapsule`');
-    expect(serialized).toContain('Vibrant and Clean reference styles');
-    expect(serialized).toContain('`minWidth`');
-    expect(serialized).toContain(
-      'Sections default to an `8` corner radius and padding with a `currentColor / 0.037` background',
-    );
-    expect(serialized).toContain('Core-compatible instance fields');
-    expect(serialized).toContain('`GraphThemeOverrides`');
-    expect(serialized).toContain('before appending custom rules');
-    expect(serialized).toContain('Callout, Container');
-    expect(serialized).toContain('`IRBlock`');
-    expect(serialized).toContain('`localNamespace`');
-    expect(serialized).toContain('automatic id prefixes');
-    expect(serialized).not.toContain('不能独立 embed');
-    expect(serialized).not.toContain('the only embed path');
+    expect(linkChangelogPage?.children?.some(page => page.id === changelogVersionSlug(linkRelease.minor))).toBe(true);
+    expect(laneChangelogPage?.children?.some(page => page.id === changelogVersionSlug(laneRelease.minor))).toBe(true);
   });
 
   it.each(['data', 'chart', 'table', 'plot'] as const)('当前 Viz %s 分区注册独立更新日志详情路由', sectionId => {

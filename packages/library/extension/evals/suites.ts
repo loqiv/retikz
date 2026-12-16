@@ -5,7 +5,9 @@ import {
   resolveRibbonWidthProfileRegistry,
   resolveRibbonCapRegistry,
 } from '../src';
+import { boundarySuites } from './boundary/cases/parameters.eval';
 import { clipSuites } from './clips.eval';
+import { markSuites } from './mark/cases/parameters.eval';
 import { construction } from './ribbon/construction.eval';
 import { hostCases } from './ribbon/host.eval';
 import { profileCapSuites } from './ribbon/profiles-caps.eval';
@@ -25,4 +27,4 @@ export const ribbon = subject(RibbonPathSchema, [...construction, ...hostCases],
   },
 });
 
-export const suites = [ribbon, ...shapeSuites, ...profileCapSuites, ...clipSuites];
+export const suites = [ribbon, ...shapeSuites, ...profileCapSuites, ...clipSuites, ...boundarySuites, ...markSuites];

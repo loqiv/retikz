@@ -1,0 +1,1010 @@
+import { resolveCoreProviderDependencies } from '@retikz/core';
+import { normalizeFlowDiagram } from '@retikz/link-vanilla/flow';
+import { FlowDiagramSchema } from '@retikz/link/flow';
+import { convertReactToInputScene } from '@retikz/react';
+import { normalizeScene, compileToScene, renderToSvg } from '@retikz/vanilla';
+import type { FC, ReactNode } from 'react';
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+
+import { RetikzLinkReactError, RetikzLinkReactErrorCode } from '../src';
+import * as FlowReact from '../src/flow';
+
+it('保留显式空目录，未声明目录由 schema 补默认值', () => {
+  const input = convertReactToInputScene(
+    <FlowReact.FlowDiagram>
+      <FlowReact.FlowNode id="item" text="Item" />
+    </FlowReact.FlowDiagram>,
+  );
+  const react = normalizeScene(input).ir.children[0];
+  const vanilla = normalizeFlowDiagram({ nodes: [{ id: 'item', text: 'Item' }], children: ['item'] });
+  const explicitEmpty = normalizeFlowDiagram({
+    nodes: [{ id: 'item', text: 'Item' }],
+    groups: [],
+    layouts: [],
+    children: ['item'],
+  });
+  expect(react).toEqual(vanilla);
+  expect(explicitEmpty).toEqual({ ...vanilla, groups: [], layouts: [] });
+  expect(FlowDiagramSchema.parse(explicitEmpty)).toEqual(FlowDiagramSchema.parse(vanilla));
+  expect(vanilla).not.toHaveProperty('groups');
+  expect(vanilla).not.toHaveProperty('layouts');
+  expect(FlowDiagramSchema.parse(vanilla)).toMatchObject({ groups: [], layouts: [] });
+});
+
+it('通过 React 和 Vanilla 同样保留 Graph Group 标题、标签和本地上下文', () => {
+  const group = {
+    id: 'service',
+    caption: { description: { text: ['Service', 'Runtime boundary'] }, side: 'bottom' as const },
+    labels: [{ text: 'Internal', position: 'bottom' as const }],
+    meta: { owner: 'service' },
+    defaults: { style: { opacity: { overall: 0.8 } } },
+    zIndex: 2,
+  };
+  const input = convertReactToInputScene(
+    <FlowReact.FlowDiagram>
+      <FlowReact.FlowGroup {...group}>
+        <FlowReact.FlowNode id="request" text="Request" />
+      </FlowReact.FlowGroup>
+    </FlowReact.FlowDiagram>,
+  );
+  const normalized = normalizeScene(input);
+  const vanilla = normalizeFlowDiagram({
+    nodes: [{ id: 'request', text: 'Request' }],
+    groups: [{ ...group, children: ['request'] }],
+    children: ['service'],
+  });
+
+  expect(FlowDiagramSchema.parse(normalized.ir.children[0])).toEqual(FlowDiagramSchema.parse(vanilla));
+  expect(vanilla.groups?.[0]).toEqual({ ...group, children: ['request'] });
+});
+
+it('通过 React 和 Vanilla 同样保留局部 Layout 排除', () => {
+  const input = convertReactToInputScene(
+    <FlowReact.FlowDiagram>
+      <FlowReact.FlowLayout id="row" kind="linear" direction="right" excludeFromBounds={['png']}>
+        <FlowReact.FlowNodes items={['canvas', 'png']} />
+      </FlowReact.FlowLayout>
+    </FlowReact.FlowDiagram>,
+  );
+  const normalized = normalizeScene(input);
+  const vanilla = normalizeFlowDiagram({
+    nodes: [
+      { id: 'canvas', text: 'canvas' },
+      { id: 'png', text: 'png' },
+    ],
+    layouts: [
+      { id: 'row', kind: 'linear', direction: 'right', children: ['canvas', 'png'], excludeFromBounds: ['png'] },
+    ],
+    children: ['row'],
+  });
+
+  expect(FlowDiagramSchema.parse(normalized.ir.children[0])).toEqual(FlowDiagramSchema.parse(vanilla));
+});
+
+type FlowComponent = FC<Readonly<Record<string, unknown>> & Readonly<{ children?: ReactNode }>>;
+
+const componentExport = (name: string): FlowComponent | undefined => {
+  const value: unknown = FlowReact;
+  if (typeof value !== 'object' || value === null || !(name in value)) return undefined;
+
+  const candidate = value[name as keyof typeof value];
+
+  return typeof candidate === 'function' ? (candidate as FlowComponent) : undefined;
+};
+
+const components = () => ({
+  FlowDiagram: componentExport('FlowDiagram'),
+  FlowNodes: componentExport('FlowNodes'),
+  FlowNode: componentExport('FlowNode'),
+  FlowGroup: componentExport('FlowGroup'),
+  FlowLayout: componentExport('FlowLayout'),
+  FlowEdges: componentExport('FlowEdges'),
+  FlowEdge: componentExport('FlowEdge'),
+});
+
+const flowSourceFromChildren = (FlowDiagram: FlowComponent, children: ReactNode) => {
+  const input = convertReactToInputScene(createElement(FlowDiagram, null, children));
+  const normalized = normalizeScene(input);
+  return normalized.ir.children[0];
+};
+
+const flowChildren = (
+  FlowNode: FlowComponent,
+  FlowGroup: FlowComponent,
+  FlowLayout: FlowComponent,
+  FlowEdge: FlowComponent,
+) =>
+  createElement(
+    Fragment,
+    null,
+    createElement(
+      FlowGroup,
+      { id: 'client', caption: { title: { text: 'Client' } } },
+      createElement(
+        FlowLayout,
+        { kind: 'linear' as const, id: 'frontend', direction: 'down' },
+        createElement(FlowNode, { id: 'jsx', text: 'JSX', rank: 0 }),
+      ),
+    ),
+    createElement(FlowNode, { id: 'kernel', text: ['Kernel', 'IR compiler'] }),
+    createElement(FlowEdge, {
+      source: 'jsx',
+      target: 'kernel',
+      label: 'normalize',
+      routing: { kind: 'orthogonal', cornerRadius: 0 },
+    }),
+  );
+
+const expectedSource = {
+  namespace: 'link',
+  type: 'flow',
+  id: 'architecture',
+  theme: { mode: 'dark' },
+  nodes: [
+    { id: 'jsx', text: 'JSX', rank: 0 },
+    { id: 'kernel', text: ['Kernel', 'IR compiler'] },
+  ],
+  groups: [{ id: 'client', caption: { title: { text: 'Client' } }, children: ['frontend'] }],
+  layouts: [{ kind: 'linear' as const, id: 'frontend', direction: 'down', children: ['jsx'] }],
+  children: ['client', 'kernel'],
+  edges: [
+    {
+      source: 'jsx',
+      target: 'kernel',
+      label: 'normalize',
+      routing: { kind: 'orthogonal', cornerRadius: 0 },
+    },
+  ],
+  defaultFlow: { layout: { nodeGap: 0, rankGap: 48 } },
+};
+
+describe('@retikz/link-react/flow', () => {
+  it.each(['-|', '|-'] as const)('用与 Vanilla 相同的 Source 和直接 IR 渲染 %s', kind => {
+    const entities = [
+      { id: 'a', text: 'A' },
+      { id: 'b', text: 'B' },
+    ];
+    const relation = { source: 'a', target: 'b', routing: { kind, cornerRadius: 3 } };
+    const input = convertReactToInputScene(
+      createElement(
+        FlowReact.FlowDiagram,
+        null,
+        createElement(FlowReact.FlowNodes, { items: entities }),
+        createElement(FlowReact.FlowEdge, relation),
+      ),
+    );
+    const vanilla = normalizeFlowDiagram({
+      nodes: entities,
+      children: ['a', 'b'],
+      edges: [relation],
+    });
+
+    expect(normalizeScene(input).ir.children[0]).toEqual(vanilla);
+    expect(FlowDiagramSchema.parse(vanilla).edges?.[0].routing).toEqual({ kind, cornerRadius: 3 });
+
+    const markup = renderToSvg(compileToScene(input).scene);
+
+    expect(markup).toContain('<svg');
+    expect(markup).toContain('<path');
+  });
+
+  it.each([
+    { form: 'matrix', placements: [['a'], [null, 'b']] },
+    {
+      form: 'id-keyed mapping',
+      placements: {
+        a: { row: 0, column: 0 },
+        b: { row: 1, column: 1 },
+      },
+    },
+  ])('通过键入 React、Vanilla 和 Group 内的直接 Source 保留 $form Grid 放置', ({ placements }) => {
+    const grid = {
+      kind: 'grid' as const,
+      id: 'grid',
+      gap: { row: 0, column: 24 },
+      placements,
+    };
+    const entities = [
+      { id: 'a', text: 'A' },
+      { id: 'b', text: 'B' },
+    ];
+    const source = {
+      nodes: entities,
+      groups: [{ id: 'group', children: ['grid'] }],
+      layouts: [{ ...grid, children: ['a', 'b'] }],
+      children: ['group'],
+    };
+    const direct = FlowDiagramSchema.parse({ namespace: 'link', type: 'flow', ...source });
+    const input = convertReactToInputScene(
+      createElement(
+        FlowReact.FlowDiagram,
+        null,
+        createElement(
+          FlowReact.FlowGroup,
+          { id: 'group' },
+          createElement(FlowReact.FlowLayout, grid, createElement(FlowReact.FlowNodes, { items: entities })),
+        ),
+      ),
+    );
+    const react = normalizeScene(input).ir.children[0];
+
+    expect(FlowDiagramSchema.parse(react)).toEqual(direct);
+    expect(FlowDiagramSchema.parse(normalizeFlowDiagram(source))).toEqual(direct);
+
+    const result = compileToScene(input, {
+      compile: { measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }) },
+    });
+
+    expect(JSON.stringify(result)).toContain('A');
+  });
+
+  it('通过类型化的 React 和 Vanilla 编写保留 Source 形状的默认值和实例路径', () => {
+    const props = {
+      presentation: { title: { text: 'Pipeline', style: { font: { size: 21 } } } },
+      defaultLink: { presentation: { title: { style: { opacity: 0.8 } } } },
+      defaultFlow: { node: { layout: { maxTextWidth: 180 } }, edge: { labelFont: { size: 11 } } },
+    } satisfies FlowReact.FlowDiagramProps;
+    const entity = { id: 'node', text: 'Node', layout: { lineHeight: 18 } };
+    const relation = { source: 'node', target: 'node', direction: 'forward' as const };
+    const direct = FlowDiagramSchema.parse({
+      namespace: 'link',
+      type: 'flow',
+      ...props,
+      nodes: [entity],
+      children: ['node'],
+      edges: [relation],
+    });
+    const input = convertReactToInputScene(
+      createElement(
+        FlowReact.FlowDiagram,
+        props,
+        createElement(FlowReact.FlowNode, entity),
+        createElement(FlowReact.FlowEdge, relation),
+      ),
+    );
+    const react = normalizeScene(input).ir.children[0];
+    const vanilla = normalizeFlowDiagram({
+      ...props,
+      nodes: [entity],
+      children: ['node'],
+      edges: [relation],
+    });
+
+    expect(FlowDiagramSchema.parse(react)).toEqual(direct);
+    expect(FlowDiagramSchema.parse(vanilla)).toEqual(direct);
+  });
+
+  it('导出支持的 Flow 根、单个和批量 JSX 标记', () => {
+    const exported = components();
+
+    expect(exported.FlowDiagram).toBeDefined();
+    expect(exported.FlowNodes).toBeDefined();
+    expect(exported.FlowNode).toBeDefined();
+    expect(exported.FlowGroup).toBeDefined();
+    expect(exported.FlowLayout).toBeDefined();
+    expect(exported.FlowEdges).toBeDefined();
+    expect(exported.FlowEdge).toBeDefined();
+    expect(componentExport('FlowBlock')).toBeUndefined();
+  });
+
+  it('以 JSX 混合顺序扩展批次 Entity 和 Relation 形式', () => {
+    const { FlowDiagram, FlowNodes, FlowNode, FlowEdges, FlowEdge } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNodes).toBeDefined();
+    expect(FlowNode).toBeDefined();
+    expect(FlowEdges).toBeDefined();
+    expect(FlowEdge).toBeDefined();
+
+    if (
+      FlowDiagram === undefined ||
+      FlowNodes === undefined ||
+      FlowNode === undefined ||
+      FlowEdges === undefined ||
+      FlowEdge === undefined
+    )
+      return;
+
+    const source = flowSourceFromChildren(
+      FlowDiagram,
+      createElement(
+        Fragment,
+        null,
+        createElement(FlowNode, { id: 'first', text: 'First' }),
+        createElement(FlowNodes, {
+          items: ['second'],
+        }),
+        createElement(FlowNodes, {
+          items: [{ id: 'third', text: 'Third', shape: 'diamond' }],
+          complete: false,
+        }),
+        createElement(Fragment, null, createElement(FlowNode, { id: 'fourth', text: 'Fourth' })),
+        createElement(FlowEdges, {
+          items: [['first', 'second']],
+        }),
+        createElement(FlowEdges, {
+          items: [{ source: 'second', target: 'third', label: 'Next' }],
+          complete: false,
+        }),
+        createElement(FlowEdge, { source: 'third', target: 'fourth' }),
+      ),
+    );
+
+    expect(source).toEqual({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [
+        { id: 'first', text: 'First' },
+        { id: 'second', text: 'second' },
+        { id: 'third', text: 'Third', shape: 'diamond' },
+        { id: 'fourth', text: 'Fourth' },
+      ],
+      children: ['first', 'second', 'third', 'fourth'],
+      edges: [
+        { source: 'first', target: 'second' },
+        { source: 'second', target: 'third', label: 'Next' },
+        { source: 'third', target: 'fourth' },
+      ],
+    });
+  });
+
+  it.each(['nodes', 'edges'] as const)('拒绝任何同一所属模块声明旁边的完整 %s 标记', declarationKind => {
+    const { FlowDiagram, FlowNodes, FlowNode, FlowEdges, FlowEdge } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNodes).toBeDefined();
+    expect(FlowNode).toBeDefined();
+    expect(FlowEdges).toBeDefined();
+    expect(FlowEdge).toBeDefined();
+
+    if (
+      FlowDiagram === undefined ||
+      FlowNodes === undefined ||
+      FlowNode === undefined ||
+      FlowEdges === undefined ||
+      FlowEdge === undefined
+    )
+      return;
+
+    const completeMarker =
+      declarationKind === 'nodes'
+        ? createElement(FlowNodes, { items: ['only'], complete: true })
+        : createElement(FlowEdges, { items: [['source', 'target']], complete: true });
+    const singleMarker =
+      declarationKind === 'nodes'
+        ? createElement(FlowNode, { id: 'extra', text: 'Extra' })
+        : createElement(FlowEdge, { source: 'target', target: 'source' });
+    const emptyBatchMarker =
+      declarationKind === 'nodes' ? createElement(FlowNodes, { items: [] }) : createElement(FlowEdges, { items: [] });
+    const secondCompleteMarker =
+      declarationKind === 'nodes'
+        ? createElement(FlowNodes, { items: ['other'], complete: true })
+        : createElement(FlowEdges, { items: [['target', 'source']], complete: true });
+    const reason = declarationKind === 'nodes' ? 'complete-nodes-conflict' : 'complete-edges-conflict';
+
+    for (const declarations of [
+      [completeMarker, singleMarker],
+      [singleMarker, completeMarker],
+      [completeMarker, emptyBatchMarker],
+      [completeMarker, secondCompleteMarker],
+    ]) {
+      expect(() => convertReactToInputScene(createElement(FlowDiagram, null, ...declarations))).toThrowError(
+        expect.objectContaining({
+          code: 'LINK_REACT_FLOW_CHILD_INVALID',
+          details: expect.objectContaining({ reason }),
+        }),
+      );
+    }
+  });
+
+  it('将完整的 Entity 列表范围扩展到其直接 Flow、Group 或 Layout 所属模块', () => {
+    const { FlowDiagram, FlowNodes, FlowGroup, FlowLayout } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNodes).toBeDefined();
+    expect(FlowGroup).toBeDefined();
+    expect(FlowLayout).toBeDefined();
+
+    if (FlowDiagram === undefined || FlowNodes === undefined || FlowGroup === undefined || FlowLayout === undefined)
+      return;
+
+    const source = flowSourceFromChildren(
+      FlowDiagram,
+      createElement(
+        Fragment,
+        null,
+        createElement(FlowNodes, { items: ['root'], complete: true }),
+        createElement(
+          FlowGroup,
+          { id: 'group' },
+          createElement(FlowNodes, { items: ['group-entity'], complete: true }),
+          createElement(
+            FlowLayout,
+            { kind: 'linear' as const, id: 'layout', direction: 'right' },
+            createElement(FlowNodes, { items: ['layout-entity'], complete: true }),
+          ),
+        ),
+      ),
+    );
+
+    expect(source).toEqual({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [
+        { id: 'root', text: 'root' },
+        { id: 'group-entity', text: 'group-entity' },
+        { id: 'layout-entity', text: 'layout-entity' },
+      ],
+      groups: [{ id: 'group', children: ['group-entity', 'layout'] }],
+      layouts: [{ kind: 'linear' as const, id: 'layout', direction: 'right', children: ['layout-entity'] }],
+      children: ['root', 'group'],
+    });
+  });
+
+  it('在现有 Flow 诊断路径上的附加收集器中保留重复的 ID', () => {
+    const { FlowDiagram, FlowNodes, FlowNode } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNodes).toBeDefined();
+    expect(FlowNode).toBeDefined();
+
+    if (FlowDiagram === undefined || FlowNodes === undefined || FlowNode === undefined) return;
+
+    const input = convertReactToInputScene(
+      createElement(
+        FlowDiagram,
+        null,
+        createElement(FlowNodes, { items: ['duplicate'] }),
+        createElement(FlowNode, { id: 'duplicate', text: 'Duplicate' }),
+      ),
+    );
+
+    expect(() =>
+      compileToScene(input, {
+        compile: { measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }) },
+      }),
+    ).toThrowError(
+      expect.objectContaining({
+        code: 'CORE_COMPILE_LAYOUT_PROBE_RECOVERABLE',
+        cause: expect.objectContaining({ code: 'LINK_FLOW_DUPLICATE_ID' }),
+      }),
+    );
+  });
+
+  it('扩展 Group 和 Layout 所属模块内的批量实体', () => {
+    const { FlowDiagram, FlowNodes, FlowGroup, FlowLayout } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNodes).toBeDefined();
+    expect(FlowGroup).toBeDefined();
+    expect(FlowLayout).toBeDefined();
+
+    if (FlowDiagram === undefined || FlowNodes === undefined || FlowGroup === undefined || FlowLayout === undefined)
+      return;
+
+    const source = flowSourceFromChildren(
+      FlowDiagram,
+      createElement(
+        FlowGroup,
+        { id: 'group' },
+        createElement(FlowNodes, { items: [{ id: 'group-child', text: 'Group child' }] }),
+        createElement(
+          FlowLayout,
+          { kind: 'linear' as const, id: 'row', direction: 'right' },
+          createElement(FlowNodes, { items: ['layout-a', 'layout-b'] }),
+        ),
+      ),
+    );
+
+    expect(source).toEqual({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [
+        { id: 'group-child', text: 'Group child' },
+        { id: 'layout-a', text: 'layout-a' },
+        { id: 'layout-b', text: 'layout-b' },
+      ],
+      groups: [{ id: 'group', children: ['group-child', 'row'] }],
+      layouts: [{ kind: 'linear' as const, id: 'row', direction: 'right', children: ['layout-a', 'layout-b'] }],
+      children: ['group'],
+    });
+  });
+
+  it.each(['group', 'layout'] as const)('拒绝 %s 所属模块内的批处理关系', ownerKind => {
+    const { FlowDiagram, FlowGroup, FlowLayout, FlowEdges } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowGroup).toBeDefined();
+    expect(FlowLayout).toBeDefined();
+    expect(FlowEdges).toBeDefined();
+
+    if (FlowDiagram === undefined || FlowGroup === undefined || FlowLayout === undefined || FlowEdges === undefined)
+      return;
+
+    const nestedRelations = createElement(FlowEdges, { items: [['source', 'target']] });
+    const owner =
+      ownerKind === 'group'
+        ? createElement(FlowGroup, { id: 'owner' }, nestedRelations)
+        : createElement(FlowLayout, { kind: 'linear' as const, id: 'owner', direction: 'right' }, nestedRelations);
+
+    expect(() => convertReactToInputScene(createElement(FlowDiagram, null, owner))).toThrowError(
+      expect.objectContaining({
+        code: 'LINK_REACT_FLOW_CHILD_INVALID',
+        details: expect.objectContaining({ reason: 'edge-outside-root' }),
+      }),
+    );
+  });
+
+  it('将空批次标记视为无操作', () => {
+    const { FlowDiagram, FlowNodes, FlowNode, FlowEdges } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNodes).toBeDefined();
+    expect(FlowNode).toBeDefined();
+    expect(FlowEdges).toBeDefined();
+
+    if (FlowDiagram === undefined || FlowNodes === undefined || FlowNode === undefined || FlowEdges === undefined)
+      return;
+
+    const source = flowSourceFromChildren(
+      FlowDiagram,
+      createElement(
+        Fragment,
+        null,
+        createElement(FlowNodes, { items: [] }),
+        createElement(FlowNode, { id: 'only', text: 'Only' }),
+        createElement(FlowEdges, { items: [] }),
+      ),
+    );
+
+    expect(source).toEqual({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [{ id: 'only', text: 'Only' }],
+      children: ['only'],
+    });
+  });
+
+  it('从批次和单个标记生成相同的 Source', () => {
+    const { FlowDiagram, FlowNodes, FlowNode, FlowEdges, FlowEdge } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNodes).toBeDefined();
+    expect(FlowNode).toBeDefined();
+    expect(FlowEdges).toBeDefined();
+    expect(FlowEdge).toBeDefined();
+
+    if (
+      FlowDiagram === undefined ||
+      FlowNodes === undefined ||
+      FlowNode === undefined ||
+      FlowEdges === undefined ||
+      FlowEdge === undefined
+    )
+      return;
+
+    const batchSource = flowSourceFromChildren(
+      FlowDiagram,
+      createElement(
+        Fragment,
+        null,
+        createElement(FlowNodes, {
+          items: [
+            { id: 'source', text: 'Source' },
+            { id: 'target', text: 'Target', shape: 'ellipse' },
+          ],
+          complete: true,
+        }),
+        createElement(FlowEdges, {
+          items: [{ source: 'source', target: 'target', direction: 'forward' }],
+          complete: true,
+        }),
+      ),
+    );
+    const singleSource = flowSourceFromChildren(
+      FlowDiagram,
+      createElement(
+        Fragment,
+        null,
+        createElement(FlowNode, { id: 'source', text: 'Source' }),
+        createElement(FlowNode, { id: 'target', text: 'Target', shape: 'ellipse' }),
+        createElement(FlowEdge, { source: 'source', target: 'target', direction: 'forward' }),
+      ),
+    );
+
+    expect(batchSource).toEqual(singleSource);
+  });
+
+  it('展平嵌套的 Group 和 Layout JSX，其根关系与精确的 Direct Source 相同', () => {
+    const { FlowDiagram, FlowNode, FlowGroup, FlowLayout, FlowEdge } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNode).toBeDefined();
+    expect(FlowGroup).toBeDefined();
+    expect(FlowLayout).toBeDefined();
+    expect(FlowEdge).toBeDefined();
+
+    if (
+      FlowDiagram === undefined ||
+      FlowNode === undefined ||
+      FlowGroup === undefined ||
+      FlowLayout === undefined ||
+      FlowEdge === undefined
+    )
+      return;
+
+    const input = convertReactToInputScene(
+      createElement(
+        FlowDiagram,
+        { id: 'architecture', theme: { mode: 'dark' }, defaultFlow: { layout: { nodeGap: 0, rankGap: 48 } } },
+        flowChildren(FlowNode, FlowGroup, FlowLayout, FlowEdge),
+      ),
+    );
+    const normalized = normalizeScene(input);
+
+    expect(normalized.ir.children).toEqual([expectedSource]);
+    expect(Object.keys(normalized.ir.children[0]).at(-1)).toBe('children');
+  });
+
+  it('标准化 Core 兼容的 Entity 文本块和现有文本布局 props，没有 JSX 子项', () => {
+    const { FlowDiagram, FlowNode } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNode).toBeDefined();
+
+    if (FlowDiagram === undefined || FlowNode === undefined) return;
+
+    const input = convertReactToInputScene(
+      createElement(
+        FlowDiagram,
+        null,
+        createElement(FlowNode, {
+          id: 'form',
+          text: ['Frontend form', { text: 'Complete user details', fill: 'gray', font: { size: 'sm' } }],
+          layout: { textAlign: 'start', lineHeight: 18, maxTextWidth: 160 },
+        }),
+      ),
+    );
+    const normalized = normalizeScene(input);
+
+    expect(normalized.ir.children).toEqual([
+      {
+        namespace: 'link',
+        type: 'flow',
+        nodes: [
+          {
+            id: 'form',
+            text: ['Frontend form', { text: 'Complete user details', fill: 'gray', font: { size: 'sm' } }],
+            layout: { textAlign: 'start', lineHeight: 18, maxTextWidth: 160 },
+          },
+        ],
+        children: ['form'],
+      },
+    ]);
+  });
+
+  it('拒绝 Group 内的 Relation 和每个嵌入式独立宿主属性，包括显式 undefined', () => {
+    const { FlowDiagram, FlowNode, FlowGroup, FlowEdge } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNode).toBeDefined();
+    expect(FlowGroup).toBeDefined();
+    expect(FlowEdge).toBeDefined();
+
+    if (FlowDiagram === undefined || FlowNode === undefined || FlowGroup === undefined || FlowEdge === undefined)
+      return;
+
+    expect(() =>
+      convertReactToInputScene(
+        createElement(
+          FlowDiagram,
+          null,
+          createElement(FlowGroup, { id: 'group' }, createElement(FlowEdge, { source: 'a', target: 'b' })),
+        ),
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        constructor: RetikzLinkReactError,
+        code: RetikzLinkReactErrorCode.FlowChildInvalid,
+      }),
+    );
+
+    expect(() =>
+      convertReactToInputScene(
+        createElement(FlowDiagram, { width: undefined }, createElement(FlowNode, { id: 'only', text: 'Only' })),
+      ),
+    ).toThrowError(
+      expect.objectContaining({
+        constructor: RetikzLinkReactError,
+        code: RetikzLinkReactErrorCode.FlowHostPropsInvalid,
+      }),
+    );
+  });
+
+  it('独立 SSR 输出带尺寸的空 SVG 宿主，不触发宿主生命周期回调', () => {
+    const { FlowDiagram, FlowNode } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNode).toBeDefined();
+
+    if (FlowDiagram === undefined || FlowNode === undefined) return;
+
+    let compileResultCalls = 0;
+    const markup = renderToStaticMarkup(
+      createElement(
+        FlowDiagram,
+        {
+          width: 240,
+          height: 120,
+          onCompileResult: () => {
+            compileResultCalls += 1;
+          },
+        },
+        createElement(FlowNode, { id: 'only', text: 'Only' }),
+      ),
+    );
+
+    expect(markup.match(/<svg/g)).toHaveLength(1);
+    expect(markup).toContain('width="240"');
+    expect(markup).toContain('height="120"');
+    expect(markup).toMatch(/><\/svg>$/);
+    expect(compileResultCalls).toBe(0);
+  });
+
+  it('从嵌入式 React 编写中生成相同的产物值', () => {
+    const { FlowDiagram, FlowNode } = components();
+
+    expect(FlowDiagram).toBeDefined();
+    expect(FlowNode).toBeDefined();
+
+    if (FlowDiagram === undefined || FlowNode === undefined) return;
+
+    const input = convertReactToInputScene(
+      createElement(FlowDiagram, null, createElement(FlowNode, { id: 'only', text: 'Only' })),
+    );
+    const result = compileToScene(input, {
+      compile: {
+        padding: 0,
+        measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
+      },
+      reconciler: { shouldCaptureArtifacts: true },
+    });
+    const artifact = result.artifacts?.find(entry => entry.namespace === 'link' && entry.type === 'flow');
+
+    expect(artifact?.value).toMatchObject({ elements: [{ id: 'only', kind: 'node' }] });
+  });
+});
+
+it('通过 React、Vanilla 和直接 Source 相同地编译弯曲和完整标签', () => {
+  const relation = {
+    source: 'a',
+    target: 'b',
+    routing: { kind: 'bend' as const, outAngle: -45 },
+    label: {
+      text: 'Continue',
+      position: 0.25,
+      sloped: true,
+      interrupt: true,
+      gap: 6,
+      font: { size: 18 },
+      textColor: '#123456',
+    },
+  };
+  const entities = [
+    { id: 'a', text: 'A' },
+    { id: 'b', text: 'B' },
+  ];
+  const input = convertReactToInputScene(
+    <FlowReact.FlowDiagram>
+      <FlowReact.FlowNodes items={entities} />
+      <FlowReact.FlowEdges items={[relation]} />
+    </FlowReact.FlowDiagram>,
+  );
+  const normalized = normalizeScene(input);
+  const vanilla = normalizeFlowDiagram({
+    nodes: entities,
+    children: ['a', 'b'],
+    edges: [relation],
+  });
+  const direct = FlowDiagramSchema.parse({
+    namespace: 'link',
+    type: 'flow',
+    nodes: entities,
+    children: ['a', 'b'],
+    edges: [relation],
+  });
+
+  expect(FlowDiagramSchema.parse(normalized.ir.children[0])).toEqual(direct);
+  expect(FlowDiagramSchema.parse(vanilla)).toEqual(direct);
+
+  const providers = resolveCoreProviderDependencies({ contributions: normalized.contributions });
+  const expected = compileToScene({ type: 'scene', version: 1, children: [direct] }, { compile: providers }).scene;
+
+  expect(compileToScene({ type: 'scene', version: 1, children: [vanilla] }, { compile: providers }).scene).toEqual(
+    expected,
+  );
+  expect(compileToScene(input).scene).toEqual(expected);
+});
+
+it('在所有编写条目中保留自动、显式贝塞尔曲线和平滑路由', () => {
+  const relations = [
+    {
+      source: 'a',
+      target: 'b',
+      routing: {
+        kind: 'smooth' as const,
+        points: [
+          [40, -50] as [number, number],
+          { relative: [20, 0] as [number, number] },
+          { id: 'a', anchor: 'right' },
+        ],
+        tension: 0.8,
+      },
+    },
+    {
+      source: 'a',
+      target: 'b',
+      routing: { kind: 'orthogonal' as const, turnPosition: 0.25 as const, cornerRadius: 8 },
+    },
+    { source: 'a', target: 'b', routing: { kind: 'curve' as const } },
+    {
+      source: 'a',
+      target: 'b',
+      routing: {
+        kind: 'cubic' as const,
+        control1: [20, -40] as [number, number],
+        control2: [120, 60] as [number, number],
+      },
+    },
+  ];
+  const input = convertReactToInputScene(
+    <FlowReact.FlowDiagram>
+      <FlowReact.FlowNode id="a" text="A" />
+      <FlowReact.FlowNode id="b" text="B" />
+      <FlowReact.FlowEdges items={relations} />
+    </FlowReact.FlowDiagram>,
+  );
+  const react = normalizeScene(input);
+  const vanilla = normalizeFlowDiagram({
+    nodes: [
+      { id: 'a', text: 'A' },
+      { id: 'b', text: 'B' },
+    ],
+    children: ['a', 'b'],
+    edges: relations,
+  });
+  const direct = FlowDiagramSchema.parse({
+    namespace: 'link',
+    type: 'flow',
+    nodes: [
+      { id: 'a', text: 'A' },
+      { id: 'b', text: 'B' },
+    ],
+    children: ['a', 'b'],
+    edges: relations,
+  });
+
+  expect(FlowDiagramSchema.parse(react.ir.children[0])).toEqual(direct);
+  expect(FlowDiagramSchema.parse(vanilla)).toEqual(direct);
+
+  const providers = resolveCoreProviderDependencies({ contributions: react.contributions });
+  const expected = compileToScene({ type: 'scene', version: 1, children: [direct] }, { compile: providers }).scene;
+
+  expect(compileToScene({ type: 'scene', version: 1, children: [vanilla] }, { compile: providers }).scene).toEqual(
+    expected,
+  );
+  expect(compileToScene(input).scene).toEqual(expected);
+});
+
+it('在 React、Vanilla 和 JSON 上保持端点约束和稀疏默认值相等', () => {
+  const entities = [
+    { id: 'a', text: 'A' },
+    { id: 'b', text: 'B' },
+  ];
+  const relations = [
+    { source: { id: 'a', side: 'right' as const }, target: { id: 'b', overlap: 'separate' as const } },
+  ];
+  const defaultFlow = { edge: { source: { overlap: 'separate' as const } } };
+  const input = convertReactToInputScene(
+    <FlowReact.FlowDiagram defaultFlow={defaultFlow}>
+      <FlowReact.FlowNodes items={entities} />
+      <FlowReact.FlowEdges items={relations} />
+    </FlowReact.FlowDiagram>,
+  );
+  const normalized = normalizeScene(input);
+  const vanilla = normalizeFlowDiagram({
+    nodes: entities,
+    edges: relations,
+    defaultFlow,
+    children: ['a', 'b'],
+  });
+  const direct = FlowDiagramSchema.parse({
+    namespace: 'link',
+    type: 'flow',
+    nodes: entities,
+    edges: relations,
+    defaultFlow,
+    children: ['a', 'b'],
+  });
+
+  expect(FlowDiagramSchema.parse(normalized.ir.children[0])).toEqual(direct);
+  expect(FlowDiagramSchema.parse(vanilla)).toEqual(direct);
+  expect(direct.edges).toEqual(relations);
+});
+
+it('容器等宽与行内填充在 React 和 Vanilla 中保留相同 Source', () => {
+  const input = convertReactToInputScene(
+    <FlowReact.FlowDiagram>
+      <FlowReact.FlowLayout id="rows" kind="linear" direction="down" containerWidth="match-largest">
+        <FlowReact.FlowLayout id="row" kind="linear" direction="right" itemWidth="fill">
+          <FlowReact.FlowNode id="a" text="A" />
+          <FlowReact.FlowNode id="b" text="B" />
+        </FlowReact.FlowLayout>
+      </FlowReact.FlowLayout>
+      <FlowReact.FlowEdge source="a" target="b" />
+    </FlowReact.FlowDiagram>,
+  );
+  const normalized = normalizeScene(input);
+  const vanilla = normalizeFlowDiagram({
+    nodes: [
+      { id: 'a', text: 'A' },
+      { id: 'b', text: 'B' },
+    ],
+    layouts: [
+      { id: 'rows', kind: 'linear', direction: 'down', containerWidth: 'match-largest', children: ['row'] },
+      { id: 'row', kind: 'linear', direction: 'right', itemWidth: 'fill', children: ['a', 'b'] },
+    ],
+    children: ['rows'],
+    edges: [{ source: 'a', target: 'b' }],
+  });
+
+  expect(FlowDiagramSchema.parse(normalized.ir.children[0])).toEqual(FlowDiagramSchema.parse(vanilla));
+});
+
+it('分组等高在 React、Vanilla 和直接 IR 中保持同一 Source', () => {
+  const input = convertReactToInputScene(
+    <FlowReact.FlowDiagram>
+      <FlowReact.FlowLayout id="row" kind="linear" direction="right" containerHeight="match-largest">
+        <FlowReact.FlowGroup id="g">
+          <FlowReact.FlowNode id="a" text="A" />
+        </FlowReact.FlowGroup>
+      </FlowReact.FlowLayout>
+    </FlowReact.FlowDiagram>,
+  );
+  const normalized = normalizeScene(input);
+  const vanilla = normalizeFlowDiagram({
+    nodes: [{ id: 'a', text: 'A' }],
+    groups: [{ id: 'g', children: ['a'] }],
+    layouts: [{ id: 'row', kind: 'linear', direction: 'right', containerHeight: 'match-largest', children: ['g'] }],
+    children: ['row'],
+  });
+  const direct = FlowDiagramSchema.parse({
+    namespace: 'link',
+    type: 'flow',
+    nodes: [{ id: 'a', text: 'A' }],
+    groups: [{ id: 'g', children: ['a'] }],
+    layouts: [{ id: 'row', kind: 'linear', direction: 'right', containerHeight: 'match-largest', children: ['g'] }],
+    children: ['row'],
+  });
+  expect(FlowDiagramSchema.parse(normalized.ir.children[0])).toEqual(direct);
+  expect(FlowDiagramSchema.parse(vanilla)).toEqual(direct);
+});
+
+it('FlowDiagram 与 FlowGroup 通过 itemKey 透传到 IR key，不读取 React key', () => {
+  const input = convertReactToInputScene(
+    <FlowReact.FlowDiagram key="rk-flow" itemKey="flow-1">
+      <FlowReact.FlowGroup key="rk-group" itemKey="group-1" id="g">
+        <FlowReact.FlowNode id="a" text="A" />
+      </FlowReact.FlowGroup>
+    </FlowReact.FlowDiagram>,
+  );
+  const flow = normalizeScene(input).ir.children[0] as {
+    key?: string;
+    groups?: Array<{ id: string; key?: string }>;
+  };
+
+  expect(flow.key).toBe('flow-1');
+  expect(flow.groups?.[0]?.key).toBe('group-1');
+});

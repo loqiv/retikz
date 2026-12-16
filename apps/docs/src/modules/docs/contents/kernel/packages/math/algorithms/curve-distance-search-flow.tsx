@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram as FlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { curveDistanceSearchFlowI18n } from './curve-distance-search-flow.i18n';
 
@@ -15,29 +15,17 @@ const Demo: FC<CurveDistanceSearchFlowI18nFigureProps> = props => {
   const i18n = curveDistanceSearchFlowI18n[lang];
 
   return (
-    <FlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <FlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="distance-search" direction="right" align="center">
         <FlowLayout kind="linear" id="search-state" direction="down" align="center" gap={60}>
-          <FlowEntities
-            items={[
-              {
-                id: 'range',
-                text: i18n.label1,
-                role: 'activity',
-              },
-            ]}
-          />
-          <FlowEntities
-            items={[{ id: 'midpoint', text: i18n.label2, role: 'activity', kind: LogicFigureEntityKind.Important }]}
-          />
+          <FlowNodes items={[{ id: 'range', text: i18n.label1 }]} />
+          <FlowNodes items={[{ id: 'midpoint', text: i18n.label2, style: logicFigureNodeStyle.important }]} />
         </FlowLayout>
-        <FlowEntities
-          items={[{ id: 'length', text: i18n.label3, role: 'activity', kind: LogicFigureEntityKind.Important }]}
-        />
-        <FlowEntities items={[{ id: 'compare', text: i18n.label4, role: 'gateway' }]} />
-        <FlowEntities items={[{ id: 'result', text: i18n.label5, role: 'activity' }]} />
+        <FlowNodes items={[{ id: 'length', text: i18n.label3, style: logicFigureNodeStyle.important }]} />
+        <FlowNodes items={[{ id: 'compare', text: i18n.label4, shape: 'diamond' }]} />
+        <FlowNodes items={[{ id: 'result', text: i18n.label5 }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'range', target: 'midpoint' },
           { source: 'midpoint', target: 'length', routing: { kind: '-|' } },

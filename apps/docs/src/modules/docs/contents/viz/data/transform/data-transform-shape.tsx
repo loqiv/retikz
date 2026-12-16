@@ -1,18 +1,13 @@
 import type { DataRecord } from '@retikz/data';
-import { Entity, Relation } from '@retikz/graph-react';
-import { Layout, Scope } from '@retikz/react';
+import { Draw, Layout, Node, Scope } from '@retikz/react';
 import type { IRTableCellPayload } from '@retikz/table';
 import type { DetailTableProps } from '@retikz/table-react';
 import { DetailColumn } from '@retikz/table-react';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
-import { PreviewDetailTable, PreviewGraph } from '@/modules/docs/components/component-preview/theme';
-import {
-  LogicFigureEntityKind,
-  logicFigureEntityDefinitions,
-  logicFigureRelationKinds,
-} from '@/modules/docs/components/logic-figure';
+import { PreviewDetailTable } from '@/modules/docs/components/component-preview/theme';
+import { logicFigureEdgeStyle, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { dataTransformShapeI18n } from './data-transform-shape.i18n';
 
@@ -56,45 +51,47 @@ export const DataTransformShapeFigure: FC<DataTransformShapeFigureProps> = props
 
   return (
     <Layout theme={{ name: 'docs.logic' }}>
-      <PreviewGraph entityKinds={logicFigureEntityDefinitions} relationKinds={logicFigureRelationKinds}>
-        <Scope id="source" position={[-282, -65]}>
-          <PreviewDetailTable id="source-table" dataReference="source-rows" rows={sourceRows} layout={TABLE_LAYOUT}>
-            <DetailColumn id="region" field="region" header={headerCell('region')} />
-            <DetailColumn id="product" field="product" header={headerCell('product')} />
-            <DetailColumn id="revenue" field="revenue" header={headerCell('revenue')} />
-          </PreviewDetailTable>
-        </Scope>
-        <Entity id="source-caption" role="participant" kind={LogicFigureEntityKind.Caption} position={[-186, 82]}>
-          {sourceTitle}
-        </Entity>
+      <Scope id="source" position={[-282, -65]}>
+        <PreviewDetailTable id="source-table" dataReference="source-rows" rows={sourceRows} layout={TABLE_LAYOUT}>
+          <DetailColumn id="region" field="region" header={headerCell('region')} />
+          <DetailColumn id="product" field="product" header={headerCell('product')} />
+          <DetailColumn id="revenue" field="revenue" header={headerCell('revenue')} />
+        </PreviewDetailTable>
+      </Scope>
+      <Node id="source-caption" position={[-186, 82]} style={{ ...logicFigureNodeStyle.caption, font: { size: 14 } }}>
+        {sourceTitle}
+      </Node>
 
-        <Entity
-          id="operation"
-          role="activity"
-          kind={LogicFigureEntityKind.Operation}
-          position={[0, 0]}
-          layout={{ minimumSize: { width: 108, height: 52 }, textAlign: 'middle', lineHeight: 17 }}
-        >
-          summarize
-        </Entity>
-        <Entity id="operation-description" role="participant" kind={LogicFigureEntityKind.Caption} position={[0, 42]}>
-          groupBy: region
-        </Entity>
+      <Node
+        id="operation"
+        position={[0, 0]}
+        cornerRadius={6}
+        style={{ ...logicFigureNodeStyle.operation, font: { size: 14 } }}
+        layout={{ minimumSize: { width: 108, height: 52 }, textAlign: 'middle', lineHeight: 17 }}
+      >
+        summarize
+      </Node>
+      <Node
+        id="operation-description"
+        position={[0, 42]}
+        style={{ ...logicFigureNodeStyle.caption, font: { size: 14 } }}
+      >
+        groupBy: region
+      </Node>
 
-        <Scope id="result" position={[90, -39]}>
-          <PreviewDetailTable id="result-table" dataReference="result-rows" rows={resultRows} layout={TABLE_LAYOUT}>
-            <DetailColumn id="region" field="region" header={headerCell('region')} />
-            <DetailColumn id="total" field="total" header={headerCell('total')} />
-            <DetailColumn id="orders" field="orders" header={headerCell('orders')} />
-          </PreviewDetailTable>
-        </Scope>
-        <Entity id="result-caption" role="participant" kind={LogicFigureEntityKind.Caption} position={[186, 56]}>
-          {resultTitle}
-        </Entity>
+      <Scope id="result" position={[90, -39]}>
+        <PreviewDetailTable id="result-table" dataReference="result-rows" rows={resultRows} layout={TABLE_LAYOUT}>
+          <DetailColumn id="region" field="region" header={headerCell('region')} />
+          <DetailColumn id="total" field="total" header={headerCell('total')} />
+          <DetailColumn id="orders" field="orders" header={headerCell('orders')} />
+        </PreviewDetailTable>
+      </Scope>
+      <Node id="result-caption" position={[186, 56]} style={{ ...logicFigureNodeStyle.caption, font: { size: 14 } }}>
+        {resultTitle}
+      </Node>
 
-        <Relation role="flow" kind="docs.logic.dataFlow" source="source" target="operation" />
-        <Relation role="flow" kind="docs.logic.dataFlow" source="operation" target="result" />
-      </PreviewGraph>
+      <Draw style={logicFigureEdgeStyle.dataFlow} arrow="->" way={['source', 'operation']} />
+      <Draw style={logicFigureEdgeStyle.dataFlow} arrow="->" way={['operation', 'result']} />
     </Layout>
   );
 };

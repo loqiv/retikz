@@ -232,7 +232,7 @@ const definitions = resolveCoreProviderDependencies({
 const { scene } = compileToScene(irScene, { compile: definitions });
 ```
 
-包含多个协同组件的官方领域包（如 `@retikz/graph`）还会额外导出整包目录函数（例如 `createGraphProviders()`），一次提供该领域所需的全部 Composite、布局、形状与箭头 provider。
+包含多个协同组件的官方领域包（如 `@retikz/link`、`@retikz/standard`）还会额外导出整包或子域的 contribution 工厂函数（例如 `createFlowDiagramProviderContribution()`），一次提供该领域所需的全部 Composite、布局、形状与裁剪 provider。
 
 <ComponentAlert
   type="tip"

@@ -1,9 +1,9 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { principlesRegistryI18n } from './principles-registry.i18n';
 
@@ -12,7 +12,7 @@ export type PrinciplesRegistryProps = { lang?: Lang };
 const Demo: FC<PrinciplesRegistryProps> = props => {
   const text = principlesRegistryI18n[props.lang ?? 'zh'];
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="registry-flow" kind="linear" direction="right" gap={28} align="center">
         <FlowGroup
           id="definition-contract"
@@ -22,23 +22,23 @@ const Demo: FC<PrinciplesRegistryProps> = props => {
           cornerRadius={4}
         >
           <FlowLayout id="definitions" kind="linear" direction="down" gap={24} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'builtins', text: text.builtins, role: 'activity', kind: LogicFigureEntityKind.Important },
-                { id: 'custom', text: text.custom, role: 'activity', kind: LogicFigureEntityKind.Important },
+                { id: 'builtins', text: text.builtins, style: logicFigureNodeStyle.important },
+                { id: 'custom', text: text.custom, style: logicFigureNodeStyle.important },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'resolver', text: text.resolver, role: 'activity' },
-            { id: 'registry', text: text.registry, role: 'resource', kind: LogicFigureEntityKind.ImportantData },
-            { id: 'consumer', text: text.consumer, role: 'activity' },
+            { id: 'resolver', text: text.resolver },
+            { id: 'registry', text: text.registry, style: logicFigureNodeStyle.importantData },
+            { id: 'consumer', text: text.consumer },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'builtins', target: 'resolver' },
           { source: 'custom', target: 'resolver' },

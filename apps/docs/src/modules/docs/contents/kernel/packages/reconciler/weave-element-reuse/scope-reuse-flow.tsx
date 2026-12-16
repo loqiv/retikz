@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeReuseFlowI18n } from './scope-reuse-flow.i18n';
@@ -27,11 +25,7 @@ const ScopeReuseFlow: FC<ScopeReuseFlowProps> = props => {
   const t = scopeReuseFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scope-reuse-flow" kind="linear" direction="right" gap={44} align="center">
         <FlowLayout
           id="resolve-col"
@@ -41,20 +35,15 @@ const ScopeReuseFlow: FC<ScopeReuseFlowProps> = props => {
           align="center"
           excludeFromBounds={['run-resolve']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'run-resolve', role: 'activity', text: lines(t.runResolve) },
-              {
-                id: 'check-resolve',
-                role: 'activity',
-                text: lines(t.checkResolve),
-                kind: LogicFigureEntityKind.Important,
-              },
+              { id: 'run-resolve', text: lines(t.runResolve) },
+              { id: 'check-resolve', text: lines(t.checkResolve), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'visit-children', role: 'activity', text: lines(t.visitChildren) }]} />
+        <FlowNodes items={[{ id: 'visit-children', text: lines(t.visitChildren) }]} />
 
         <FlowLayout
           id="compile-col"
@@ -64,23 +53,18 @@ const ScopeReuseFlow: FC<ScopeReuseFlowProps> = props => {
           align="center"
           excludeFromBounds={['full-reuse']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'check-compile',
-                role: 'activity',
-                text: lines(t.checkCompile),
-                kind: LogicFigureEntityKind.Important,
-              },
-              { id: 'full-reuse', role: 'activity', text: lines(t.fullReuse), kind: LogicFigureEntityKind.Secondary },
+              { id: 'check-compile', text: lines(t.checkCompile), style: logicFigureNodeStyle.important },
+              { id: 'full-reuse', text: lines(t.fullReuse), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'slice-compile', role: 'activity', text: lines(t.sliceCompile) }]} />
+        <FlowNodes items={[{ id: 'slice-compile', text: lines(t.sliceCompile) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'check-resolve', side: 'top' },
@@ -95,17 +79,15 @@ const ScopeReuseFlow: FC<ScopeReuseFlowProps> = props => {
           {
             source: 'check-resolve',
             target: 'visit-children',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.hit, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'visit-children', target: 'check-compile' },
           {
             source: { id: 'check-compile', side: 'bottom' },
             target: { id: 'full-reuse', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.hit, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: 'check-compile',

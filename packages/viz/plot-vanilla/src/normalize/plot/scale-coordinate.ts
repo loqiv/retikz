@@ -173,7 +173,7 @@ type ScaleRole = 'x' | 'y' | 'angle' | 'radius';
 type ExplicitScaleMap = Partial<Record<ScaleRole, InputPlotScale>>;
 
 /** coordinate 入口判别串（缺省 cartesian2D）；字符串简写与对象 .type 统一取值 */
-export const BUILTIN_COORDINATE_INPUT_TYPE_SET = new Set(['cartesian2D', 'polar2D', 'cartesian1D', 'polar1D']);
+const BUILTIN_COORDINATE_INPUT_TYPE_SET = new Set(['cartesian2D', 'polar2D', 'cartesian1D', 'polar1D']);
 
 /** 把坐标入口归类为内置坐标类型或自定义坐标 */
 export const coordinateTypeOf = (

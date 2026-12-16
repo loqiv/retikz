@@ -11,7 +11,7 @@ const resolveColorRange = (source: unknown) =>
     ScaleSchema.parse(source),
     [0, 1, 2],
     {
-      toNumber: value => (typeof value === 'number' ? value : null),
+      toNumber: value => (typeof value === 'number' ? value : undefined),
       coerceTimestamp,
       resolveColorScheme: builtinColorSchemeInterpolator,
     },

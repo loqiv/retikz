@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { coordinateLookupI18n } from './coordinate-lookup.i18n';
@@ -28,8 +26,7 @@ const CoordinateLookup: FC<CoordinateLookupProps> = props => {
 
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
+      {...logicFigureFlowProps()}
       layout={{ direction: 'down' }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
@@ -43,28 +40,27 @@ const CoordinateLookup: FC<CoordinateLookupProps> = props => {
           [null, 'missPath', 'fail'],
         ]}
       >
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'query', role: 'activity', text: lines(t.query), kind: LogicFigureEntityKind.Important },
-            { id: 'posPath', role: 'activity', text: lines(t.posPath) },
-            { id: 'boundPath', role: 'activity', text: lines(t.boundPath) },
-            { id: 'missPath', role: 'state', text: lines(t.missPath), kind: LogicFigureEntityKind.Secondary },
-            { id: 'view', role: 'resource', text: lines(t.view), kind: LogicFigureEntityKind.ImportantData },
-            { id: 'fail', role: 'state', text: lines(t.fail), kind: LogicFigureEntityKind.Secondary },
+            { id: 'query', text: lines(t.query), style: logicFigureNodeStyle.important },
+            { id: 'posPath', text: lines(t.posPath) },
+            { id: 'boundPath', text: lines(t.boundPath) },
+            { id: 'missPath', text: lines(t.missPath), style: logicFigureNodeStyle.secondary },
+            { id: 'view', text: lines(t.view), style: logicFigureNodeStyle.importantData },
+            { id: 'fail', text: lines(t.fail), style: logicFigureNodeStyle.secondary },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'query', target: 'posPath', routing: { kind: '|-' } },
           { source: 'query', target: 'boundPath' },
           {
             source: 'query',
             target: 'missPath',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
             label: { text: t.missEdge, position: 0.72 },
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'posPath', target: 'view' },
           {
@@ -76,16 +72,10 @@ const CoordinateLookup: FC<CoordinateLookupProps> = props => {
           {
             source: 'boundPath',
             target: 'missPath',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.placeholderEdge, position: 0.5, side: 'center', gap: 3 },
+            style: logicFigureEdgeStyle.secondary,
           },
-          {
-            source: 'missPath',
-            target: 'fail',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'missPath', target: 'fail', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

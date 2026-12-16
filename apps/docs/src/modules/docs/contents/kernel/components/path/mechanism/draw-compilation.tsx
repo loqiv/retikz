@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { drawCompilationI18n } from './draw-compilation.i18n';
 
@@ -21,18 +21,18 @@ const DrawCompilation: FC<DrawCompilationProps> = props => {
   const t = drawCompilationI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="draw-compilation" kind="linear" direction="right" align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'input', role: 'activity', text: lines(t.input) },
-            { id: 'normalize', role: 'activity', text: lines(t.normalize) },
-            { id: 'geometry', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.geometry) },
-            { id: 'output', role: 'activity', text: lines(t.output) },
+            { id: 'input', text: lines(t.input) },
+            { id: 'normalize', text: lines(t.normalize) },
+            { id: 'geometry', text: lines(t.geometry), style: logicFigureNodeStyle.important },
+            { id: 'output', text: lines(t.output) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'input', target: 'normalize' },
           { source: 'normalize', target: 'geometry' },

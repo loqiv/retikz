@@ -216,9 +216,9 @@ console.log(svg);
 
 ## 扩展用法
 
-### 在 Graph 中连线
+### 用 Path 连接字段锚点
 
-Block 同样可以直接放进关系图包 `@retikz/graph-react` 的 `<Graph>` 中，用 `<Relation>` 连接整张卡片或具体字段的 `out` 出口（详见 [Graph](/schematic/graph)）：
+Block 可以直接与 Core `<Path>` 组合使用，按卡片整体边界或具名字段的 `in` / `out` 出口进行连线：
 
 <ComponentPreview
   files={['/library/standard/block/block-connection', '/library/standard/block/block-connection.i18n.ts']}

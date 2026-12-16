@@ -1,10 +1,4 @@
-import type {
-  FieldSourcePathMap,
-  ExternalDatasets,
-  DataRecord,
-  IRDataModel,
-  IRDataTransformDeclaration,
-} from '@retikz/data';
+import type { FieldSourcePathMap, Datasets, DataRecord, IRDataModel, IRDataTransformDeclaration } from '@retikz/data';
 import type { AssertEqual, RequireExactlyOne } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
 import { readPreparedPlotLineage, preparePlotLineageData } from '@retikz/plot';
@@ -86,7 +80,7 @@ export type PlotIRProps = PlotCommonProps &
   PlotThemeProps &
   RequireExactlyOne<{
     /** 按数据引用名索引的外部行数据集，与 `preparedData` 互斥 */
-    datasets: ExternalDatasets;
+    datasets: Datasets;
     /** 与当前 `spec` 匹配的已完成数据计算结果，与 `datasets` 互斥 */
     preparedData: PreparedPlotData;
   }> & {

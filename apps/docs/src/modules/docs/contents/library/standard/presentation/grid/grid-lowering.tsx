@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { gridLoweringI18n } from './grid-lowering.i18n';
 
@@ -20,19 +20,19 @@ const GridLowering: FC<GridLoweringProps> = props => {
   const t = gridLoweringI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="grid-lowering" kind="linear" direction="right" align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'grid-ir', role: 'activity', text: lines(t.ir) },
-            { id: 'normalize', role: 'activity', text: lines(t.normalize) },
-            { id: 'lattice', role: 'activity', text: lines(t.lattice), kind: LogicFigureEntityKind.Important },
-            { id: 'assemble', role: 'activity', text: lines(t.assemble) },
-            { id: 'paths', role: 'activity', text: lines(t.output) },
+            { id: 'grid-ir', text: lines(t.ir) },
+            { id: 'normalize', text: lines(t.normalize) },
+            { id: 'lattice', text: lines(t.lattice), style: logicFigureNodeStyle.important },
+            { id: 'assemble', text: lines(t.assemble) },
+            { id: 'paths', text: lines(t.output) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'grid-ir', target: 'normalize' },
           { source: 'normalize', target: 'lattice' },

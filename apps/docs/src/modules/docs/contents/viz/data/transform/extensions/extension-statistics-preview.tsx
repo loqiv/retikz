@@ -14,6 +14,7 @@ import { scoreRows } from './extension-statistics.data';
 
 /** 取一组有限数值的中点 */
 export const midpoint = defineStatisticsReducer({
+  kind: 'midpoint',
   schema: z.strictObject({
     kind: z.literal('midpoint'),
     field: z.string().min(1),
@@ -35,6 +36,7 @@ export const midpointImplementation = defineStatisticsReducerImplementation({
 
 /** 选择一组数据中最接近均值的原始行 */
 export const closestToMean = defineRowSelector({
+  kind: 'closest-to-mean',
   schema: z.strictObject({
     kind: z.literal('closest-to-mean'),
     field: z.string().min(1),

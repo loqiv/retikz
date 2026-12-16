@@ -1,6 +1,6 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { defineTransformImplementation } from '@retikz/data';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import { defineTransform } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { literal, object, union } from 'zod';
@@ -18,7 +18,7 @@ const SALES = [
   { region: 'West', month: 'Feb', revenue: 4 },
 ];
 
-const datasets: ExternalDatasets = { sales: SALES };
+const datasets: Datasets = { sales: SALES };
 
 const intensityChannel = defineNodeChannel<number>({
   channel: 'intensity',

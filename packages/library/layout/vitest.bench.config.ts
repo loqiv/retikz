@@ -1,4 +1,4 @@
-﻿import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
 import { BenchmarkReporter } from '../../../scripts/benchmarks/reporter';
 
@@ -15,6 +15,12 @@ export default defineConfig({
         dimensionLabels: ['入口', '负载', '规模'],
         artifact: 'vite-source',
         sourceDirectory: 'src',
+        sourceDependencies: [
+          '../../kernel/core/src',
+          '../../kernel/reconciler/src',
+          '../../kernel/foundation/src',
+          '../../kernel/math/src',
+        ],
         configFiles: ['vitest.bench.config.ts'],
         budgets: scenario => {
           const mount = scenario.id.includes('N1/');

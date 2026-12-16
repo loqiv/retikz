@@ -1,9 +1,9 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { compositeKeyFlowI18n } from './composite-key-flow.i18n';
 
@@ -21,9 +21,9 @@ const CompositeKeyFlow: FC<CompositeKeyFlowProps> = props => {
   const t = compositeKeyFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-key-flow" kind="linear" direction="right" gap={22} align="center">
-        <FlowEntities items={[{ id: 'assign', role: 'activity', text: lines(t.assign) }]} />
+        <FlowNodes items={[{ id: 'assign', text: lines(t.assign) }]} />
 
         <FlowGroup
           id="index-group"
@@ -36,15 +36,10 @@ const CompositeKeyFlow: FC<CompositeKeyFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="index-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                {
-                  id: 'sibling-key',
-                  role: 'activity',
-                  text: lines(t.siblingKey),
-                  kind: LogicFigureEntityKind.Important,
-                },
-                { id: 'scope-key', role: 'activity', text: lines(t.scopeKey), kind: LogicFigureEntityKind.Important },
+                { id: 'sibling-key', text: lines(t.siblingKey), style: logicFigureNodeStyle.important },
+                { id: 'scope-key', text: lines(t.scopeKey), style: logicFigureNodeStyle.important },
               ]}
             />
           </FlowLayout>
@@ -61,17 +56,17 @@ const CompositeKeyFlow: FC<CompositeKeyFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="consumer-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'reuse', role: 'activity', text: lines(t.reuse) },
-                { id: 'patch-addr', role: 'activity', text: lines(t.patchAddr) },
+                { id: 'reuse', text: lines(t.reuse) },
+                { id: 'patch-addr', text: lines(t.patchAddr) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'assign', target: 'index-group' },
           { source: 'index-group', target: 'consumer-group' },

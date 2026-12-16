@@ -8,6 +8,7 @@ import { resolvePlotAuthoring } from '../src/plot-runtime';
 describe('Plot 回归运行时注入', () => {
   it.each([false, true])('转发带有嵌入=%s 的自定义配件定义', embedded => {
     const definition = defineRegression({
+      kind: 'identity-fit',
       schema: strictObject({ kind: literal('identity-fit') }),
     });
     const implementation = defineRegressionImplementation({ definition, fit: () => ({ predict: x => x }) });

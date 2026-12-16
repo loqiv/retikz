@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { rectangleNodeBoundaryI18n } from './rectangle-node-boundary.i18n';
@@ -27,13 +25,9 @@ const RectangleNodeBoundary: FC<RectangleNodeBoundaryProps> = props => {
   const t = rectangleNodeBoundaryI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="rectangle-stages" kind="linear" direction="right" align="center">
-        <FlowEntities items={[{ id: 'inner-box', role: 'activity', text: lines(t.innerBox) }]} />
+        <FlowNodes items={[{ id: 'inner-box', text: lines(t.innerBox) }]} />
 
         <FlowLayout
           id="shape-col"
@@ -43,42 +37,27 @@ const RectangleNodeBoundary: FC<RectangleNodeBoundaryProps> = props => {
           align="center"
           excludeFromBounds={['corner-radius']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'rect-shape',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.rectShape),
-              },
-              {
-                id: 'corner-radius',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.cornerRadius),
-              },
+              { id: 'rect-shape', text: lines(t.rectShape), style: logicFigureNodeStyle.important },
+              { id: 'corner-radius', text: lines(t.cornerRadius), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
         <FlowLayout id="rectangle-outputs" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'visible-outline', role: 'activity', text: lines(t.visibleOutline) },
-              { id: 'connection-geometry', role: 'activity', text: lines(t.connectionGeometry) },
+              { id: 'visible-outline', text: lines(t.visibleOutline) },
+              { id: 'connection-geometry', text: lines(t.connectionGeometry) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'inner-box', target: 'rect-shape' },
-          {
-            source: 'corner-radius',
-            target: 'rect-shape',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'corner-radius', target: 'rect-shape', style: logicFigureEdgeStyle.secondary },
           { source: 'rect-shape', target: 'visible-outline', label: t.emit },
           { source: 'rect-shape', target: 'connection-geometry', label: t.resolve },
         ]}

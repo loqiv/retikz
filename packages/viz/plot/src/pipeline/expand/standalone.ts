@@ -1,6 +1,6 @@
 import type { IRScene, IRScope } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
-import type { DataLineageOptions, ExternalDatasets } from '@retikz/data';
+import type { DataLineageOptions, Datasets } from '@retikz/data';
 import { SceneReconciler } from '@retikz/reconciler';
 import type { CompileOptions } from '@retikz/reconciler';
 
@@ -31,7 +31,7 @@ export type PlotStandaloneOptions = PlotsLoweringOptions & {
 /** 在一次 Core 编译上下文内完成独立下沉，标签共享宿主环境 */
 export const lowerStandalonePlot = (
   spec: IRPlot,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: PlotStandaloneOptions,
   lineageOptions?: DataLineageOptions,
   preparedData?: PreparedPlotData,

@@ -1,0 +1,93 @@
+---
+title: 快速开始
+description: 安装 Lane，通过 React 或 Vanilla 绘制第一张自动分轨的分支图。
+---
+
+下面用五个共享节点和两条有序分支创建一条包含分叉与汇合的发布主线。示例从 `BranchDiagram` 入手，无需手工计算节点坐标或折角路径。
+
+## 安装与使用
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+<PackageManagerInstall packages="@retikz/lane-react react react-dom" />
+
+在现有 React 应用中渲染 `ReleaseBranchDiagram`。`BranchDiagram` 是整张图的入口，`BranchNode` 声明共享节点，`Branch` 按顺序列出节点 `id` 定义路径。
+
+```text
+BranchDiagram
+├── BranchNode（共享节点目录）
+└── Branch（有序分支路径）
+```
+
+```tsx
+import { Branch, BranchDiagram, BranchNode } from '@retikz/lane-react/branch';
+
+export const ReleaseBranchDiagram = () => (
+  <BranchDiagram presentation={{ title: { text: '发布分支' } }} mainBranch="main">
+    <BranchNode id="v1" labels={[{ text: 'v1.0', position: 'above' }]} />
+    <BranchNode id="v1-1" labels={[{ text: 'v1.1', position: 'above' }]} />
+    <BranchNode id="feat" labels={[{ text: 'feature', position: 'below' }]} />
+    <BranchNode id="v2" labels={[{ text: 'v2.0', position: 'above' }]} />
+    <Branch id="main" nodes={['v1', 'v1-1', 'v2']} />
+    <Branch id="topic" nodes={['v1', 'feat', 'v2']} />
+  </BranchDiagram>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+<PackageManagerInstall packages="@retikz/lane-vanilla @retikz/vanilla" />
+
+在页面中准备 `<div id="diagram"></div>` 容器，再运行以下代码。`branchDiagram()` 创建图的输入，内置 adapter 让 `mountSceneView()` 识别并编译它。
+
+```ts
+import { branchDiagram } from '@retikz/lane-vanilla/branch';
+import { scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const input = scene({
+  children: [
+    branchDiagram({
+      presentation: { title: { text: '发布分支' } },
+      mainBranch: 'main',
+      nodes: [
+        { id: 'v1', labels: [{ text: 'v1.0', position: 'above' }] },
+        { id: 'v1-1', labels: [{ text: 'v1.1', position: 'above' }] },
+        { id: 'feat', labels: [{ text: 'feature', position: 'below' }] },
+        { id: 'v2', labels: [{ text: 'v2.0', position: 'above' }] },
+      ],
+      branches: [
+        { id: 'main', nodes: ['v1', 'v1-1', 'v2'] },
+        { id: 'topic', nodes: ['v1', 'feat', 'v2'] },
+      ],
+    }),
+  ],
+});
+
+const view = mountSceneView(document.getElementById('diagram')!, input);
+```
+
+移除容器前调用 `view.dispose()`，释放挂载资源。
+
+</DocTab>
+</DocTabs>
+
+## 最小结果
+
+`main` 与 `topic` 两条分支同时引用了 `v1` 和 `v2`，因此 Branch 会把这两个节点视为同一个共享标记，并在两者之间自动分配支线泳道与圆角折线。
+
+<ComponentPreview files="/diagram/lane/branch/branch-roadmap" size="sm" hideCode />
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Branch 基础用法',
+      description: '继续学习共享节点、外部标签、主线与多条支线的写法',
+      url: '/diagram/lane/branch/usage',
+    },
+  ]}
+/>

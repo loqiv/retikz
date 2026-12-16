@@ -648,8 +648,8 @@ export const vizV01: Release = {
             {
               label: { zh: '数据 API 不再从 plot 转发', en: 'Data APIs are no longer re-exported from plot' },
               content: {
-                zh: '`IRDataModel`、`ExternalDatasets`、`defineTransform`、`applyTransforms` 等 data-only 类型和 helper 需要从 `@retikz/data` 顶层入口导入；plot 顶层只保留 plot 自己拥有的 schema、provider 与 lowering API。',
-                en: '`IRDataModel`, `ExternalDatasets`, `defineTransform`, `applyTransforms`, and other data-only types / helpers must be imported from `@retikz/data`; the plot root only exposes plot-owned schemas, providers, and lowering APIs.',
+                zh: '`IRDataModel`、`Datasets`、`defineTransform`、`applyTransforms` 等 data-only 类型和 helper 需要从 `@retikz/data` 顶层入口导入；plot 顶层只保留 plot 自己拥有的 schema、provider 与 lowering API。',
+                en: '`IRDataModel`, `Datasets`, `defineTransform`, `applyTransforms`, and other data-only types / helpers must be imported from `@retikz/data`; the plot root only exposes plot-owned schemas, providers, and lowering APIs.',
               },
             },
             {

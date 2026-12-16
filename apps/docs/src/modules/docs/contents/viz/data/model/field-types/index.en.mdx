@@ -89,7 +89,7 @@ Simple, unambiguous datasets can omit `model` and rely on inference; declare `mo
 
 At runtime, each field is located by `name`, routed through one of three branches based on `format` and `type`, and then passed to value coercion and category ordering:
 
-<ComponentPreview files="field-resolution" hideCode type="flow" size="xl" />
+<ComponentPreview files="field-resolution" type="flow" mode="simple" />
 
 - **With `format`**: uses the registered format's implied type and parser (for example, `percent` implies `continuous` and parses `'50%'` to `0.5`). Any explicit `type` must match the implied type.
 - **No `format`, with `type`**: applies default coercion for that type (for example, `continuous` converts strict numeric strings like `'12'` to `12`).

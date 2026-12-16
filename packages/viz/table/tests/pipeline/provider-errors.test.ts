@@ -13,7 +13,11 @@ it.each(['structure', 'formatter', 'presentation'] as const)('%s 保留不可转
   };
   const run = () => {
     if (stage === 'structure') {
-      const structure = defineTableStructure({ schema: strictObject({ kind: literal('broken') }), build: fail });
+      const structure = defineTableStructure({
+        kind: 'broken',
+        schema: strictObject({ kind: literal('broken') }),
+        build: fail,
+      });
       return resolveTableStructure({ kind: 'broken' }, { structureDefinitions: [structure] });
     }
 

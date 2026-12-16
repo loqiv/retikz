@@ -2,7 +2,7 @@ import type { ArrowDefinition, MarkDefinition, MarkEmitContext, PathCommand, Pat
 import { defineMark } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import { BuiltinMarkShape } from '../schemas';
-import { createProviderRegistry } from './registry';
+import { buildProviderRegistry } from './registry';
 
 /** 生成响应描边样式的开放标记线条 */
 const strokeMarkPath = (context: MarkEmitContext, commands: Array<PathCommand>): PathPrimitive => ({
@@ -142,9 +142,9 @@ export const resolveMarkRegistry = (
     const baseSize = arrowBaseSize ?? 10;
     arrowMarks.set(name, { ...visual, anchor: [tipX ?? baseSize, baseSize / 2] });
   }
-  return createProviderRegistry({
+  return buildProviderRegistry({
     capability: 'mark',
-    builtins: createProviderRegistry({
+    builtins: buildProviderRegistry({
       capability: 'mark',
       builtins: BUILTIN_MARKS,
       custom: Array.from(arrowMarks.values()),

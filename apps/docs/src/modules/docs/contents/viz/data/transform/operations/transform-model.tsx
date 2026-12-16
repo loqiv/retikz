@@ -1,42 +1,17 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
-import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps, logicFigureRelationKinds } from '@/modules/docs/components/logic-figure';
 
+import { TransformMechanismFlow } from '../TransformMechanismFlow';
 import { transformModelI18n } from './transform-model.i18n';
 
-/** 图示语言 */
-export type DemoProps = { lang?: Lang };
-/** 用具体字段和执行状态说明本阶段的输入与输出 */
-const Demo: FC<DemoProps> = props => {
+/** 字段模型推进示意图的语言参数 */
+export type TransformModelProps = Readonly<{ lang?: Lang }>;
+
+/** 用具体字段集合说明变换链各阶段对字段模型的推进 */
+const TransformModel: FC<TransformModelProps> = props => {
   const { lang = 'zh' } = props;
-  const rows = transformModelI18n[lang];
-  return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} relationKinds={logicFigureRelationKinds}>
-      <FlowLayout id="comparison" kind="linear" direction="down">
-        {rows.map((stages, row) => (
-          <FlowLayout key={row} id={`case-${row}`} kind="linear" direction="right" align="center">
-            <FlowEntities
-              items={stages.map(([title, detail], index) => ({
-                id: `case-${row}-${index}`,
-                role: 'activity' as const,
-                text: [{ text: title }, { text: detail, fill: 'gray', font: { size: 12 } }],
-              }))}
-            />
-          </FlowLayout>
-        ))}
-      </FlowLayout>
-      <FlowRelations
-        items={rows.flatMap((stages, row) =>
-          stages.slice(1).map((_, index) => ({
-            source: `case-${row}-${index}`,
-            target: `case-${row}-${index + 1}`,
-          })),
-        )}
-      />
-    </PreviewFlowDiagram>
-  );
+  return <TransformMechanismFlow stages={transformModelI18n[lang]} />;
 };
-export default Demo;
+
+export default TransformModel;

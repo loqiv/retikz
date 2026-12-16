@@ -1,4 +1,4 @@
-import type { ExternalDatasets, DataRecord } from '@retikz/data';
+import type { Datasets, DataRecord } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
 import type {
   IRPlot,
@@ -24,7 +24,7 @@ export type PlotAuthoringResolution = Readonly<{
 }> &
   RequireExactlyOne<{
     /** 传给 Plot 下沉阶段的外部行数据集 */
-    readonly datasets: ExternalDatasets;
+    readonly datasets: Datasets;
     /** 与 `spec` 匹配的已完成数据计算结果 */
     readonly preparedData: PreparedPlotData;
   }>;
@@ -151,7 +151,7 @@ export const resolvePlotAuthoring = (
           : DSL_DATA_REFERENCE))
     : DSL_DATA_REFERENCE;
   let spec: IRPlot;
-  let datasets: ExternalDatasets;
+  let datasets: Datasets;
   let effectiveDatasetFieldMaps = props.datasetFieldMaps;
 
   // JSX 入口显式交付运行时回调；spec 入口由 props.resolveLabel 提供

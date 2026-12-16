@@ -222,6 +222,7 @@ describe('统计变换代数（契约）', () => {
 
   it('summarize 使用自定义统计归约器', () => {
     const weightedMean = defineStatisticsReducer({
+      kind: 'weighted-mean',
       schema: object({
         kind: literal('weighted-mean'),
         field: NonBlankStringSchema,
@@ -275,6 +276,7 @@ describe('统计变换代数（契约）', () => {
 
   it('select 中的自定义行选择器', () => {
     const nearest = defineRowSelector({
+      kind: 'nearest',
       schema: object({
         kind: literal('nearest'),
         field: NonBlankStringSchema,

@@ -295,7 +295,7 @@ const timeDefinition = defineScale({
       const values: Array<number> = [];
       for (const value of context.values) {
         const stamp = coerceTimestamp(value);
-        if (stamp !== null) values.push(stamp);
+        if (stamp !== undefined) values.push(stamp);
       }
       domain = numericDomain({ ...context, values });
     }
@@ -310,7 +310,7 @@ const timeDefinition = defineScale({
       return {
         map: value => {
           const stamp = coerceTimestamp(value);
-          return stamp === null ? undefined : numeric(stamp);
+          return stamp === undefined ? undefined : numeric(stamp);
         },
         domain: finalDomain,
         range: current.range(),

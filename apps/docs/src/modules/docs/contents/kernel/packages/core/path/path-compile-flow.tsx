@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { pathCompileFlowI18n } from './path-compile-flow.i18n';
@@ -27,13 +25,9 @@ const PathCompileFlow: FC<PathCompileFlowProps> = props => {
   const t = pathCompileFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="path-compile-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="middle-paths"
@@ -43,16 +37,7 @@ const PathCompileFlow: FC<PathCompileFlowProps> = props => {
           align="center"
           excludeFromBounds={['fast-emit']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'fast-emit',
-                role: 'activity',
-                text: lines(t.fastEmit),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'fast-emit', text: lines(t.fastEmit), style: logicFigureNodeStyle.secondary }]} />
           <FlowLayout id="main-row" kind="linear" direction="right" gap={16} align="center">
             <FlowLayout
               id="bind-col"
@@ -62,22 +47,15 @@ const PathCompileFlow: FC<PathCompileFlowProps> = props => {
               align="center"
               excludeFromBounds={['prep-targets']}
             >
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'bind', role: 'activity', text: lines(t.bind) },
-                  {
-                    id: 'prep-targets',
-                    role: 'activity',
-                    text: lines(t.prepTargets),
-                    kind: LogicFigureEntityKind.Secondary,
-                  },
+                  { id: 'bind', text: lines(t.bind) },
+                  { id: 'prep-targets', text: lines(t.prepTargets), style: logicFigureNodeStyle.secondary },
                 ]}
               />
             </FlowLayout>
 
-            <FlowEntities
-              items={[{ id: 'bound', role: 'activity', text: lines(t.bound), kind: LogicFigureEntityKind.Important }]}
-            />
+            <FlowNodes items={[{ id: 'bound', text: lines(t.bound), style: logicFigureNodeStyle.important }]} />
 
             <FlowLayout
               id="host-col"
@@ -99,55 +77,39 @@ const PathCompileFlow: FC<PathCompileFlowProps> = props => {
               >
                 <FlowLayout id="host-inner" kind="linear" direction="right" gap={16} align="center">
                   <FlowLayout id="host-lanes" kind="linear" direction="down" gap={20} itemWidth="match-largest">
-                    <FlowEntities
+                    <FlowNodes
                       items={[
-                        {
-                          id: 'builtin-stroke',
-                          role: 'activity',
-                          text: lines(t.builtinStroke),
-                          kind: LogicFigureEntityKind.Important,
-                        },
-                        { id: 'custom-kind', role: 'activity', text: lines(t.customKind) },
+                        { id: 'builtin-stroke', text: lines(t.builtinStroke), style: logicFigureNodeStyle.important },
+                        { id: 'custom-kind', text: lines(t.customKind) },
                       ]}
                     />
                   </FlowLayout>
-                  <FlowEntities items={[{ id: 'snapshot', role: 'activity', text: lines(t.snapshot) }]} />
+                  <FlowNodes items={[{ id: 'snapshot', text: lines(t.snapshot) }]} />
                 </FlowLayout>
               </FlowGroup>
-              <FlowEntities
-                items={[
-                  {
-                    id: 'prep-stroke',
-                    role: 'activity',
-                    text: lines(t.prepStroke),
-                    kind: LogicFigureEntityKind.Secondary,
-                  },
-                ]}
+              <FlowNodes
+                items={[{ id: 'prep-stroke', text: lines(t.prepStroke), style: logicFigureNodeStyle.secondary }]}
               />
             </FlowLayout>
           </FlowLayout>
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'entry', side: 'top' },
             target: { id: 'fast-emit', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'entry', target: 'bind' },
           {
             source: { id: 'prep-targets', side: 'top' },
             target: { id: 'bind', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'bind', target: 'bound' },
           { source: 'bound', target: 'host-group' },
@@ -156,15 +118,13 @@ const PathCompileFlow: FC<PathCompileFlowProps> = props => {
           {
             source: { id: 'prep-stroke', side: 'top' },
             target: { id: 'host-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'fast-emit', side: 'right' },
             target: { id: 'output', side: 'top' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'host-group', target: 'output' },
         ]}

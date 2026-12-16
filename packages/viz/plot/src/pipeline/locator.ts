@@ -1,6 +1,6 @@
 import type { IRChild, IRNode, IRPath, IRScope } from '@retikz/core';
 import { readSourceIndex, readSourceIndices, readFieldPath } from '@retikz/data';
-import type { ExternalDatasets, DataRecord } from '@retikz/data';
+import type { Datasets, DataRecord } from '@retikz/data';
 import type { JsonObject, JsonValue } from '@retikz/foundation';
 
 import { cellGeometryAnchor, isRenderableCellGeometry, datumMeta } from '../contract';
@@ -437,11 +437,7 @@ export const buildPlotLocatorFromDataArtifact = (
  * @param options 布局、扩展定义与主题等独立编译选项
  * @returns 支持按数据项、系列值或点路径地址查询场景锚点的定位器
  */
-export const createPlotLocator = (
-  spec: IRPlot,
-  datasets: ExternalDatasets,
-  options: PlotStandaloneOptions,
-): PlotLocator => {
+export const createPlotLocator = (spec: IRPlot, datasets: Datasets, options: PlotStandaloneOptions): PlotLocator => {
   const width = options.layout?.width ?? DEFAULT_PLOT_WIDTH;
   const height = options.layout?.height ?? DEFAULT_PLOT_HEIGHT;
 

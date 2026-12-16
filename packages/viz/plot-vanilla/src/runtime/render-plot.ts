@@ -1,5 +1,5 @@
 import type { IRScene, ThemeDefinition } from '@retikz/core';
-import type { DataLineageEvent, ExternalDatasets } from '@retikz/data';
+import type { DataLineageEvent, Datasets } from '@retikz/data';
 import type {
   IRPlot,
   PlotsLoweringOptions,
@@ -55,7 +55,7 @@ type PlotRenderer = {
    * @param options 启用图元血缘的渲染选项
    * @returns 包含 SVG 字符串与图元血缘的结果
    */
-  (spec: IRPlot, data: ExternalDatasets, options: PlotRenderLineageOptions): PlotRenderLineageResult;
+  (spec: IRPlot, data: Datasets, options: PlotRenderLineageOptions): PlotRenderLineageResult;
   /**
    * 渲染 Plot 并返回 SVG 字符串
    * @param spec Plot 根 IR 节点
@@ -63,7 +63,7 @@ type PlotRenderer = {
    * @param options 可选的渲染选项
    * @returns 渲染得到的 SVG 字符串
    */
-  (spec: IRPlot, data: ExternalDatasets, options?: PlotRenderOptions): string;
+  (spec: IRPlot, data: Datasets, options?: PlotRenderOptions): string;
 };
 
 const isLineageOptions = (options: PlotRenderOptions | PlotRenderLineageOptions): options is PlotRenderLineageOptions =>
@@ -71,7 +71,7 @@ const isLineageOptions = (options: PlotRenderOptions | PlotRenderLineageOptions)
 
 const renderPlotImpl = (
   spec: IRPlot,
-  data: ExternalDatasets,
+  data: Datasets,
   options: PlotRenderOptions | PlotRenderLineageOptions = {},
 ): string | PlotRenderLineageResult => {
   // 同一份就绪数据同时供编译与血缘读取；若配置了流式 sink，先暂存事件并在渲染成功后统一回放

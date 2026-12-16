@@ -18,7 +18,8 @@ description: 用 CoordinateDefinition 声明位置 role、比例尺和投影 fra
 
 | 字段           | 作用                                                                    |
 | -------------- | ----------------------------------------------------------------------- |
-| `schema`       | 校验自定义 coordinate operation；非内置字面量 `type` 是注册键           |
+| `type`         | 自定义坐标系的唯一注册键，须与 `schema` 声明的非内置字面量 `type` 一致  |
+| `schema`       | 校验自定义 coordinate operation                                         |
 | `roles`        | 声明坐标系需要的位置通道及其顺序                                        |
 | `scaleBinding` | 可选地把统一位置 role 映射到 operation 自有的命名比例尺字段             |
 | `resolve`      | 从 operation、数据域、scales、画布和 guides 构造 `CoordinateResolution` |

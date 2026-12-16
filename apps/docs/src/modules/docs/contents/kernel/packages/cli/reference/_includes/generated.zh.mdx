@@ -250,7 +250,7 @@ export type TextMeasurerKind = 'canvas' | 'fallback';
 
 ## Schema 查询
 
-#### <ApiSourceLink label={"describeSchema"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={162}>describeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"describeSchema"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={165}>describeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -258,12 +258,12 @@ export type TextMeasurerKind = 'canvas' | 'fallback';
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                                                         | 说明                                             |
-| ------ | ------------ | ------------------------------------------------------------------- | ------------------------------------------------ |
-| 参数   | `packageId?` | `string`                                                            | 可选的包短名；省略时返回受支持的包目录           |
-|        | `name?`      | `string`                                                            | 可选的组件查询名；省略时返回该包可查询组件目录   |
-|        | `options?`   | `Readonly<{`<br />`path?: string;`<br />`depth?: number;`<br />`}>` | 作者属性路径与展开深度，默认一级，0 表示完整契约 |
-| 返回值 | —            | `Promise<SchemaDescriptionResult>`                                  | 包目录、组件目录或指定组件的 JSON Schema 描述    |
+| 类别   | 名称        | 类型 / 签名                                                         | 说明                                                                                 |
+| ------ | ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 参数   | `packageId` | `string`                                                            | 包短名；省略时返回受支持的包目录                                                     |
+|        | `name`      | `string`                                                            | 组件查询名；省略时返回该包可查询组件目录                                             |
+|        | `options?`  | `Readonly<{`<br />`path?: string;`<br />`depth?: number;`<br />`}>` | 仅在指定 `packageId` 与 `name` 时可用，默认一级                                      |
+| 返回值 | —           | `Promise<SchemaDescriptionResult>`                                  | 按重载分别返回 `SchemaPackagesResult`、`SchemaCatalogResult` 或 `SchemaDetailResult` |
 
 </ApiTable>
 
@@ -272,14 +272,16 @@ export type TextMeasurerKind = 'canvas' | 'fallback';
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const describeSchema: (
-  packageId?: string,
-  name?: string,
+export declare function describeSchema(packageId?: undefined): Promise<SchemaPackagesResult>;
+export declare function describeSchema(packageId: string, name?: undefined): Promise<SchemaCatalogResult>;
+export declare function describeSchema(
+  packageId: string,
+  name: string,
   options?: Readonly<{
     path?: string;
     depth?: number;
   }>,
-) => Promise<SchemaDescriptionResult>;
+): Promise<SchemaDetailResult>;
 ```
 
 </DocTab>

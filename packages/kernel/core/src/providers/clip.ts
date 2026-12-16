@@ -1,7 +1,7 @@
 import type { ClipDefinition } from '../contract';
 import { defineClip } from '../contract';
 import { RectClipSchema } from '../schemas';
-import { createProviderRegistry } from './registry';
+import { buildProviderRegistry } from './registry';
 
 /** Core 内置的完整矩形 Clip Definition */
 const rectClip = defineClip({
@@ -29,7 +29,7 @@ export const BUILTIN_CLIPS: ReadonlyMap<string, ClipDefinition> = new Map([[rect
  * @throws 存在重复 `kind` 时抛出 `RetikzCoreError`
  */
 export const resolveClipRegistry = (clips?: ReadonlyArray<ClipDefinition>): ReadonlyMap<string, ClipDefinition> =>
-  createProviderRegistry({
+  buildProviderRegistry({
     capability: 'clip',
     builtins: BUILTIN_CLIPS,
     custom: clips,

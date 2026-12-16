@@ -1,13 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compilationOverviewI18n } from './compilation-overview.i18n';
@@ -26,7 +25,7 @@ const CompilationOverview: FC<CompilationOverviewProps> = props => {
   const t = compilationOverviewI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout
         id="compilation-overview"
         kind="grid"
@@ -36,37 +35,25 @@ const CompilationOverview: FC<CompilationOverviewProps> = props => {
           [null, null, 'caller', null, null],
         ]}
       >
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'ir', role: 'activity', text: lines(t.ir) },
-            { id: 'resolve', role: 'activity', text: lines(t.resolve), kind: LogicFigureEntityKind.Important },
-            { id: 'canon', role: 'activity', text: lines(t.canon) },
-            { id: 'compile', role: 'activity', text: lines(t.compile), kind: LogicFigureEntityKind.Important },
-            { id: 'compiled', role: 'activity', text: lines(t.compiled) },
-            { id: 'caller', role: 'activity', text: lines(t.caller), kind: LogicFigureEntityKind.Secondary },
+            { id: 'ir', text: lines(t.ir) },
+            { id: 'resolve', text: lines(t.resolve), style: logicFigureNodeStyle.important },
+            { id: 'canon', text: lines(t.canon) },
+            { id: 'compile', text: lines(t.compile), style: logicFigureNodeStyle.important },
+            { id: 'compiled', text: lines(t.compiled) },
+            { id: 'caller', text: lines(t.caller), style: logicFigureNodeStyle.secondary },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'ir', target: 'resolve' },
           { source: 'resolve', target: 'canon' },
           { source: 'canon', target: 'compile' },
           { source: 'compile', target: 'compiled' },
-          {
-            source: 'caller',
-            target: 'resolve',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-            routing: { kind: '-|' },
-          },
-          {
-            source: 'caller',
-            target: 'compile',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-            routing: { kind: '-|' },
-          },
+          { source: 'caller', target: 'resolve', routing: { kind: '-|' }, style: logicFigureEdgeStyle.secondary },
+          { source: 'caller', target: 'compile', routing: { kind: '-|' }, style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

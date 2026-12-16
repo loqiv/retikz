@@ -132,13 +132,13 @@ describe('contract 数据健壮性 — bigint ingest', () => {
   it('unsafe_bigint_treated_invalid：超 safe 区间 bigint（finite 但丢精度）默认 skip 当非法值', () => {
     const unsafe = 9007199254740993n; // > MAX_SAFE_INTEGER，Number(unsafe) 仍 finite 但失精
 
-    // coerceNumber 只收 Number.isSafeInteger(Number(value))，否则 NaN
-    expect(Number.isNaN(coerceValue(unsafe, FieldMeasurementType.Continuous) as number)).toBe(true);
+    // coerceNumber 只收 Number.isSafeInteger(Number(value))，否则 undefined
+    expect(coerceValue(unsafe, FieldMeasurementType.Continuous)).toBeUndefined();
 
-    // 默认 skip：归一化写 NaN 哨兵、不删行、不抛
+    // 默认 skip：归一化写 undefined 哨兵、不删行、不抛
     const { normalized } = prepare(specWithModel(), [{ a: unsafe, b: 1 }]);
 
-    expect(Number.isNaN(normalized[0].a as number)).toBe(true);
+    expect(normalized[0].a).toBeUndefined();
   });
 
   it('bigint_with_model_continuous：model 声明 continuous + bigint 数据 → coerce 成 number', () => {
@@ -151,14 +151,14 @@ describe('contract 数据健壮性 — bigint ingest', () => {
 });
 
 describe('contract 数据健壮性 — invalid 策略（skip / error）', () => {
-  it('invalid_skip_default：默认 skip 遇脏值不抛，写 NaN 哨兵', () => {
-    // 'abc' 非法 continuous → 默认 skip：归一化写 NaN，全链不抛
+  it('invalid_skip_default：默认 skip 遇脏值不抛，写 undefined 哨兵', () => {
+    // 'abc' 非法 continuous → 默认 skip：归一化写 undefined，全链不抛
     const { normalized } = prepare(specWithModel(), [
       { a: 'abc', b: 1 },
       { a: 5, b: 2 },
     ]);
 
-    expect(Number.isNaN(normalized[0].a as number)).toBe(true);
+    expect(normalized[0].a).toBeUndefined();
     expect(normalized[1].a).toBe(5);
     expect(() =>
       compile(specWithModel(), {
@@ -213,7 +213,7 @@ describe('contract 数据健壮性 — invalid 策略（skip / error）', () => 
   });
 
   it('invalid_skip_keeps_row_for_transform：非法值被 skip 但整行仍参与 stack（不删行）', () => {
-    // 第二行 v 非法（'x'）→ skip 写 NaN 但不删行；stack 仍把它当作一组的成员（行序 / 全行集不被破坏）
+    // 第二行 v 非法（'x'）→ skip 写 undefined 但不删行；stack 仍把它当作一组的成员（行序 / 全行集不被破坏）
     const { normalized } = prepare(specStack(), [
       { m: 'Q1', v: 3 },
       { m: 'Q1', v: 'x' },
@@ -222,7 +222,7 @@ describe('contract 数据健壮性 — invalid 策略（skip / error）', () => 
 
     expect(normalized).toHaveLength(3); // 不删行
     expect(normalized[0].v).toBe(3);
-    expect(Number.isNaN(normalized[1].v as number)).toBe(true); // 哨兵，整行保留
+    expect(normalized[1].v).toBeUndefined(); // 哨兵，整行保留
     expect(normalized[2].v).toBe(5);
   });
 });

@@ -23,7 +23,7 @@ description: 使用 @retikz/foundation 的 RetikzError 异常骨架、错误码�
 
 - 成员名采用 `模块 + 原因` 的 PascalCase，字符串值采用 `包前缀_模块_原因` 的 UPPER_SNAKE_CASE（如 `ResolveInputInvalid: 'CHART_RESOLVE_INPUT_INVALID'`）。
 - 跨模块通用错误可省略模块段（如 `ContractViolation: 'CORE_CONTRACT_VIOLATION'`）。
-- 例如上层图表包 `@retikz/diagram-react` 根入口只导出 `RetikzDiagramReactError` 与 `RetikzDiagramReactErrorCode`，旗下不同图型的作者错误分别通过 `BranchChildInvalid`、`FlowChildInvalid` 等错误码区分。
+- 例如上层图表包 `@retikz/link-react` 根入口只导出 `RetikzLinkReactError` 与 `RetikzLinkReactErrorCode`，不同作者校验失败通过 `FlowChildInvalid` 等错误码区分。
 
 ```ts
 import { RetikzError, isRetikzError, type ValueOf } from '@retikz/foundation';

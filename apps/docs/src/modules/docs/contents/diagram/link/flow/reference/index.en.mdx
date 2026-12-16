@@ -1,0 +1,26 @@
+---
+title: API Reference
+description: Look up Flow React, Vanilla, and Definition public entries.
+---
+
+Look up Flow authoring components, Vanilla input, and runtime Definitions by public entry. See the Schema tabs below for serializable fields and constraints, or [Basic usage](/diagram/link/flow/usage) for a first diagram.
+
+Runtime Definitions are separate from persistable Source. The signatures and descriptions below are generated from public exports, JSDoc, and Schemas.
+
+For Source fields, the default column only shows values materialized by Schema parsing; runtime options show defaults documented in JSDoc. `—` means there is no such default or the column does not apply. Inheritance, content-dependent values, and layout fallbacks are explained in the field descriptions.
+
+Standalone `FlowDiagram` uses <ApiSourceLink label="LinkLayoutHostProps" path="packages/diagram/link-react/src/_link/authoring.ts" startLine={46}>`LinkLayoutHostProps`</ApiSourceLink>. Import this type from the `@retikz/link-react` package root for host options including canvas size (`width` and `height`), `renderer`, `themeDefinitions`, and `onCompileResult`.
+
+{/* @include diagram/link/flow/reference/generated */}
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Flow Basic Usage',
+      description: 'Start with a minimal flow and learn groups, layouts, and routing',
+      url: '/diagram/link/flow/usage',
+    },
+  ]}
+/>

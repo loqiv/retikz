@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { coordinateFlowI18n } from './coordinate-flow.i18n';
@@ -27,24 +25,20 @@ const CoordinateFlow: FC<CoordinateFlowProps> = props => {
   const t = coordinateFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="coordinate-flow" kind="linear" direction="right" gap={24} align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'ir', role: 'activity', text: lines(t.ir), kind: LogicFigureEntityKind.Important },
-            { id: 'resolve', role: 'activity', text: lines(t.resolve) },
-            { id: 'canon', role: 'activity', text: lines(t.canon), kind: LogicFigureEntityKind.Important },
+            { id: 'ir', text: lines(t.ir), style: logicFigureNodeStyle.important },
+            { id: 'resolve', text: lines(t.resolve) },
+            { id: 'canon', text: lines(t.canon), style: logicFigureNodeStyle.important },
           ]}
         />
         <FlowLayout id="compile-column" kind="linear" direction="down" gap={22} align="end" excludeFromBounds={['ctx']}>
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'compile', role: 'activity', text: lines(t.compile) },
-              { id: 'ctx', role: 'activity', text: lines(t.ctx), kind: LogicFigureEntityKind.Secondary },
+              { id: 'compile', text: lines(t.compile) },
+              { id: 'ctx', text: lines(t.ctx), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -56,15 +50,15 @@ const CoordinateFlow: FC<CoordinateFlowProps> = props => {
           align="start"
           excludeFromBounds={['target']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'compiled', role: 'activity', text: lines(t.compiled), kind: LogicFigureEntityKind.Important },
-              { id: 'target', role: 'activity', text: lines(t.target), kind: LogicFigureEntityKind.Secondary },
+              { id: 'compiled', text: lines(t.compiled), style: logicFigureNodeStyle.important },
+              { id: 'target', text: lines(t.target), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'ir', target: 'resolve' },
           { source: 'resolve', target: 'canon' },
@@ -73,15 +67,9 @@ const CoordinateFlow: FC<CoordinateFlowProps> = props => {
           {
             source: { id: 'ctx', side: 'top' },
             target: { id: 'compile', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
-          {
-            source: 'ctx',
-            target: 'target',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'ctx', target: 'target', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { animationFlowI18n } from './animation-flow.i18n';
 
@@ -19,25 +19,25 @@ const AnimationFlow: FC<AnimationFlowProps> = props => {
 
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      defaultFlow={{ entity: { style: { font: { size: 14 } } } }}
+      {...logicFigureFlowProps()}
+      defaultFlow={{ node: { style: { font: { size: 14 } } } }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
       <FlowLayout id="evaluation-layout" kind="linear" direction="down">
         <FlowLayout id="active-layout" kind="linear" direction="right">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'local', text: text(0), role: 'activity' },
-              { id: 'interval', text: text(1), role: 'gateway' },
-              { id: 'direction', text: text(2), role: 'activity' },
-              { id: 'segment', text: text(3), role: 'activity' },
-              { id: 'value', text: text(4), role: 'state' },
+              { id: 'local', text: text(0) },
+              { id: 'interval', text: text(1), shape: 'diamond' },
+              { id: 'direction', text: text(2) },
+              { id: 'segment', text: text(3) },
+              { id: 'value', text: text(4) },
             ]}
           />
         </FlowLayout>
-        <FlowEntities items={[{ id: 'base', text: text(5), role: 'state' }]} />
+        <FlowNodes items={[{ id: 'base', text: text(5) }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'local', target: 'interval' },
           { source: 'interval', target: 'direction' },

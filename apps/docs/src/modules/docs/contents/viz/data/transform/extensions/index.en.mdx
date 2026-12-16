@@ -138,6 +138,7 @@ import { defineRowSelector } from '@retikz/data';
 import { z } from 'zod';
 
 const closestToMean = defineRowSelector({
+  kind: 'closest-to-mean',
   schema: z.strictObject({
     kind: z.literal('closest-to-mean'),
     field: z.string().min(1),
@@ -227,6 +228,7 @@ import { defineStatisticsReducer, FieldMeasurementType } from '@retikz/data';
 import { z } from 'zod';
 
 const midpoint = defineStatisticsReducer({
+  kind: 'midpoint',
   schema: z.strictObject({
     kind: z.literal('midpoint'),
     field: z.string().min(1),
@@ -323,6 +325,7 @@ import { defineRegression } from '@retikz/data';
 import { z } from 'zod';
 
 const throughOrigin = defineRegression({
+  kind: 'through-origin',
   schema: z.strictObject({ kind: z.literal('through-origin') }),
 });
 ```

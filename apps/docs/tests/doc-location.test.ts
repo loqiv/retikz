@@ -4,32 +4,32 @@ import { resolveDocNavigationContext } from '@/modules/docs/layout/resolve-doc-n
 import { resolveDocLocation } from '@/modules/docs/layout/useDocLocation';
 
 describe('resolveDocLocation', () => {
-  it('将 Graph 两段路径归一化为有落地页的 section', () => {
+  it('将 Link 两段路径归一化为有落地页的 section', () => {
     expect(
       resolveDocLocation({
-        moduleId: 'schematic',
-        firstSeg: 'graph',
+        moduleId: 'diagram',
+        firstSeg: 'link',
       }),
     ).toEqual({
-      moduleId: 'schematic',
-      sectionId: 'graph',
+      moduleId: 'diagram',
+      sectionId: 'link',
       pageId: null,
     });
   });
 
-  it('保留 Graph 分组的 section + page + subPage 语义', () => {
+  it('保留 Link 分组的 section + page + subPage 语义', () => {
     expect(
       resolveDocLocation({
-        moduleId: 'schematic',
-        sectionId: 'graph',
-        pageId: 'entity',
-        subPageId: 'basic',
+        moduleId: 'diagram',
+        sectionId: 'link',
+        pageId: 'flow',
+        subPageId: 'usage',
       }),
     ).toEqual({
-      moduleId: 'schematic',
-      sectionId: 'graph',
-      pageId: 'entity',
-      subPageId: 'basic',
+      moduleId: 'diagram',
+      sectionId: 'link',
+      pageId: 'flow',
+      subPageId: 'usage',
     });
   });
 

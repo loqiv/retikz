@@ -11,3 +11,4 @@
 - TODO-路径求交与装饰: 据至少两个独立领域场景评估 Math 求交原语、motif 与现有沿线标记能力的缺口和归属；先验证扩展或语法糖，不为单个成品增加 Core 契约。
 - TODO-动画系统重设计: 下个版本重新设计动画模型、轨道预设契约与跨后端播放机制
 - TODO-自定义Scope包络: 评估是否将 ScopeBoundingShape 从闭合枚举扩展为支持自定义包络计算契约
+- TODO-模板字面量类型与Schema收窄: 下版本协作 Viz（Table / Plot）与 Schematic（Diagram）评估用 TS 模板字面量类型与 Zod `templateLiteral` 收窄结构化字符串契约，包括 Table / Plot 主题默认层来源路径（按 `kind` 判别绑定 `path` 格式并精简 `superRefine`）、`PlotLocator['resolve']` 地址类型，以及 Table 边框图内部键与 Flow 布局能力证据名；避开 Zod v4 `templateLiteral` 忽略 `number().positive()` 与拼接非锚定正则（如 `NonBlankStringSchema`）的限制，保持 `RelativeFontSizeSchema` 与开放语法校验不变。

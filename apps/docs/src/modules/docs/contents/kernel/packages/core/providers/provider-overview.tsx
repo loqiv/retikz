@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { providerOverviewI18n } from './provider-overview.i18n';
 
@@ -22,7 +22,7 @@ const ProviderOverview: FC<ProviderOverviewProps> = props => {
 
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
+      {...logicFigureFlowProps()}
       layout={{ direction: 'down' }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
@@ -35,17 +35,17 @@ const ProviderOverview: FC<ProviderOverviewProps> = props => {
           ['materialize', 'output', null],
         ]}
       >
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'contrib', role: 'activity', text: lines(t.contrib) },
-            { id: 'index', role: 'activity', text: lines(t.index) },
-            { id: 'closure', role: 'activity', text: lines(t.closure), kind: LogicFigureEntityKind.Important },
-            { id: 'materialize', role: 'activity', text: lines(t.materialize), kind: LogicFigureEntityKind.Important },
-            { id: 'output', role: 'activity', text: lines(t.output) },
+            { id: 'contrib', text: lines(t.contrib) },
+            { id: 'index', text: lines(t.index) },
+            { id: 'closure', text: lines(t.closure), style: logicFigureNodeStyle.important },
+            { id: 'materialize', text: lines(t.materialize), style: logicFigureNodeStyle.important },
+            { id: 'output', text: lines(t.output) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'contrib', target: 'index' },
           { source: 'index', target: 'closure' },

@@ -2,6 +2,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotGuide } from '@retikz/plot';
 import { PlotGuide, BuiltinPlotScale } from '@retikz/plot';
 
+import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
 import type { ChartRecipeDefinition, ChartRecipeResolveContext } from '../../_chart/contract';
 import {
@@ -54,6 +55,7 @@ const withSeriesFallback = (encodings: JsonObject): JsonObject => {
 
 /** Regression Chart 的内建 semantic recipe Definition */
 export const regressionChartDefinition: ChartRecipeDefinition<IRRegressionChart> = defineChartRecipe({
+  family: ChartType.Point,
   chartType: PointChartType.Regression,
   encodingSlots: regressionChartEncodingSlots,
   schema: RegressionChartSchema,

@@ -6,14 +6,7 @@ import {
   LayoutChildProbeKind,
   DEFAULT_CANONICAL_THEME,
 } from '@retikz/core';
-import type {
-  DataLineageOptions,
-  DataLineageRun,
-  DataRecord,
-  DataView,
-  ExternalDatasets,
-  ScaleDefinition,
-} from '@retikz/data';
+import type { DataLineageOptions, DataLineageRun, DataRecord, DataView, Datasets, ScaleDefinition } from '@retikz/data';
 import { assertFieldOrders, createDataView, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { trackLayoutDefinition } from '@retikz/layout';
@@ -369,7 +362,7 @@ export type PlotDataArtifactLowerResult = {
  */
 export const lowerPlotWithDataArtifact = (
   node: IRPlot,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: PlotLayoutOptions,
   effectiveTheme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
   lineageOptions?: DataLineageOptions,
@@ -1495,7 +1488,7 @@ export const lowerPlotWithDataArtifact = (
 /** 把一个Plot IR根节点与外部数据下沉成Core IR */
 const lowerPlot = (
   node: IRPlot,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: PlotLayoutOptions,
   effectiveTheme: CanonicalTheme = DEFAULT_CANONICAL_THEME,
   preparedData?: PreparedPlotData,
@@ -1508,7 +1501,7 @@ const lowerPlot = (
  * @returns 按顺序包含 Plot、图例与图例正文轨道布局定义的三元组
  */
 export const createPlotCompositeDefinitions = (
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: PlotsLoweringOptions = {},
 ): [
   CompositeDefinition<IRPlot, typeof PLOT_NAMESPACE, typeof PlotType.Plot>,

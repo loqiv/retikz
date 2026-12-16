@@ -1,7 +1,7 @@
 import { RetikzTableError } from '../error';
 
 /** 单元格扩展按名称注册，内置与自定义定义均不得重名 */
-export const resolveCellDefinitionRegistry = <TDefinition extends { readonly name: string }>(
+export const buildCellDefinitionRegistry = <TDefinition extends { readonly name: string }>(
   builtins: ReadonlyArray<TDefinition>,
   custom: ReadonlyArray<TDefinition> | undefined,
   label: string,

@@ -1,4 +1,4 @@
-import type { ExternalDatasets, IRDataTransform } from '@retikz/data';
+import type { Datasets, IRDataTransform } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
 
 type CartesianScaleNames = {
@@ -14,7 +14,7 @@ type PolarScaleNames = {
 };
 
 /** 用于饼图及径向柱图测试的三类占比数据 */
-export const polarShareData: ExternalDatasets = {
+export const polarShareData: Datasets = {
   share: [
     { label: 'A', value: 30 },
     { label: 'B', value: 50 },
@@ -98,7 +98,7 @@ export const createPolarRadialBarSpec = (): IRPlot => ({
 });
 
 /** 覆盖多个步长分箱区间的直方图测试数据 */
-export const histogramData: ExternalDatasets = {
+export const histogramData: Datasets = {
   s: [{ m: 0 }, { m: 1 }, { m: 3 }, { m: 5 }, { m: 8 }, { m: 9 }],
 };
 
@@ -131,7 +131,7 @@ export const createHistogramSpec = (
 });
 
 /** 用于分组密度估计测试的两组数值样本 */
-export const densityData: ExternalDatasets = {
+export const densityData: Datasets = {
   samples: [
     { species: 'A', value: 0 },
     { species: 'A', value: 4 },
@@ -211,7 +211,7 @@ export const createDensityAreaSpec = (reference = 'samples', options: DensityOpt
 };
 
 /** 用于分组趋势拟合测试的递增与递减序列 */
-export const smoothData: ExternalDatasets = {
+export const smoothData: Datasets = {
   samples: [
     { series: 'A', time: 0, value: 1 },
     { series: 'A', time: 1, value: 3 },
@@ -293,7 +293,7 @@ export const createSmoothTrendSpec = (reference = 'samples', options: SmoothOpti
 };
 
 /** 包含两个分组及各自离群值的箱线图测试数据 */
-export const boxplotData: ExternalDatasets = {
+export const boxplotData: Datasets = {
   samples: [
     { group: 'A', boxX: 1, boxX0: 0.74, boxX1: 1.26, value: 1 },
     { group: 'A', boxX: 1, boxX0: 0.74, boxX1: 1.26, value: 2 },

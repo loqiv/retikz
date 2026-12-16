@@ -4,7 +4,7 @@
 
 ## 导航单位与侧栏分区
 
-区分顶层模块（`kernel`、`library`、`schematic`、`viz`）、解决方案、发布包与组件家族；React / Vanilla adapter 共用同一解决方案入口，不复制两套导航。
+区分顶层模块（`kernel`、`library`、`diagram`、`viz`）、解决方案、发布包与组件家族；React / Vanilla adapter 共用同一解决方案入口，不复制两套导航。
 
 侧栏顶层固定顺序：
 

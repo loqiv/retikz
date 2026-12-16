@@ -1,0 +1,104 @@
+---
+title: 快速开始
+description: 安装 Link，通过 React 或 Vanilla 绘制第一张自动排布的请求流程图。
+---
+
+下面用三个步骤和两条连线创建请求处理流程。示例从 `FlowDiagram` 入手，无需手工计算节点坐标。
+
+## 安装与使用
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+<PackageManagerInstall packages="@retikz/link-react react react-dom" />
+
+在现有 React 应用中渲染 `RequestDiagram`。`FlowDiagram` 是整张图的入口，`FlowNodes` 声明节点，`FlowEdges` 连接节点的 `id`；两类声明都直接放在根下。
+
+```text
+FlowDiagram
+├── FlowNodes
+└── FlowEdges
+```
+
+```tsx
+import { FlowDiagram, FlowEdges, FlowNodes } from '@retikz/link-react/flow';
+
+export const RequestDiagram = () => (
+  <FlowDiagram presentation={{ title: { text: '请求处理' } }} layout={{ direction: 'right' }}>
+    <FlowNodes
+      items={[
+        { id: 'request', text: '接收请求' },
+        { id: 'process', text: '处理任务' },
+        { id: 'result', text: '返回结果' },
+      ]}
+    />
+    <FlowEdges
+      items={[
+        ['request', 'process'],
+        ['process', 'result'],
+      ]}
+    />
+  </FlowDiagram>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+<PackageManagerInstall packages="@retikz/link-vanilla @retikz/vanilla" />
+
+在页面中准备 `<div id="diagram"></div>` 容器，再运行以下代码。`flowDiagram()` 创建图的输入，内置 adapter 让 `mountSceneView()` 识别并编译它；根 `children` 列出直接成员，`edges` 通过 `id` 引用它们。
+
+```ts
+import { flowDiagram } from '@retikz/link-vanilla/flow';
+import { scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const input = scene({
+  children: [
+    flowDiagram({
+      presentation: { title: { text: '请求处理' } },
+      layout: { direction: 'right' },
+      nodes: [
+        { id: 'request', text: '接收请求' },
+        { id: 'process', text: '处理任务' },
+        { id: 'result', text: '返回结果' },
+      ],
+      groups: [],
+      layouts: [],
+      children: ['request', 'process', 'result'],
+      edges: [
+        { source: 'request', target: 'process' },
+        { source: 'process', target: 'result' },
+      ],
+    }),
+  ],
+});
+
+const view = mountSceneView(document.getElementById('diagram')!, input);
+```
+
+移除容器前调用 `view.dispose()`，释放挂载资源。
+
+</DocTab>
+</DocTabs>
+
+## 最小结果
+
+两种写法得到相同的三个步骤、两条有向连线与一个标题。`id` 是连线引用的稳定名字，`text` 是显示文本；修改文本不需要同步改连线。`layout.direction` 指定整体从左向右排布，节点位置和连线路径由 Flow 推导。
+
+<ComponentPreview files="request-flow" size="sm" hideCode />
+
+节点样式与连线样式直接复用了 Core 的形状、描边与文本样式契约，可通过 `style` 或 `defaultFlow` 精细调整，无需额外注册语义角色表。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Flow 基础用法',
+      description: '继续学习分组、固定排列、路由与样式配置',
+      url: '/diagram/link/flow/usage',
+    },
+  ]}
+/>

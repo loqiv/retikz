@@ -1,6 +1,15 @@
 {
   "extends": "../../../tsconfig.json",
   "compilerOptions": { "jsx": "react-jsx", "lib": ["ESNext", "DOM", "DOM.Iterable"] },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "tests/**/*.tsx", "vite.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "vite.config.ts",
+    "vitest.bench.config.ts",
+    "benchmarks/**/*.ts",
+    "benchmarks/**/*.tsx"
+  ],
   "exclude": ["node_modules", "dist"]
 }

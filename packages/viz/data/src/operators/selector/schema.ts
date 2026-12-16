@@ -120,17 +120,17 @@ export const BUILTIN_SELECTOR_OPERATION_SCHEMAS = Object.freeze({
   OutsideQuantileBand: OutsideQuantileBandSelectorOperationSchema,
 });
 
-/** 外部 row selector operation schema；只校验 JSON 形态和非内置 kind，具体契约由运行时 definition 提供 */
-const ExternalSelectorOperationObjectSchema = looseObject({
+/** 自定义 row selector operation schema；只校验 JSON 形态和非内置 kind，具体契约由运行时 definition 提供 */
+const CustomSelectorOperationObjectSchema = looseObject({
   kind: createOpenStringSchema(BuiltinSelectorOperationKind)
     .refine(operationKind => !RESERVED_SELECTOR_OPERATION_KINDS.has(operationKind), {
-      message: 'external selector kind must not collide with a built-in selector kind',
+      message: 'custom selector kind must not collide with a built-in selector kind',
     })
     .describe('Discriminator: custom selector kind'),
 });
 
 /** 校验带 JSON 配置的自定义数据选择操作 */
-const ExternalSelectorOperationSchema = ExternalSelectorOperationObjectSchema.catchall(JsonValueSchema).describe(
+const CustomSelectorOperationSchema = CustomSelectorOperationObjectSchema.catchall(JsonValueSchema).describe(
   'Custom selector operation with JSON config',
 );
 
@@ -146,11 +146,10 @@ const BuiltinSelectorOperationSchema = union([
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.OutsideQuantileBand,
 ]).describe('Built-in row selector operation');
 
-/** row selector operation schema；包含内置 kind 与外部注册 kind 开放配置对象 */
-export const SelectorOperationSchema = union([
-  BuiltinSelectorOperationSchema,
-  ExternalSelectorOperationSchema,
-]).describe('Built-in or custom row selector operation');
+/** row selector operation schema；包含内置 kind 与自定义注册 kind 开放配置对象 */
+export const SelectorOperationSchema = union([BuiltinSelectorOperationSchema, CustomSelectorOperationSchema]).describe(
+  'Built-in or custom row selector operation',
+);
 
 /** row selector operation（代表行选择子算子） */
 export type IRDataSelectorOperation = ZodInfer<typeof SelectorOperationSchema>;

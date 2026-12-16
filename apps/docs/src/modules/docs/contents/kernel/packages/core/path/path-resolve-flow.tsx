@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { pathResolveFlowI18n } from './path-resolve-flow.i18n';
@@ -27,11 +25,7 @@ const PathResolveFlow: FC<PathResolveFlowProps> = props => {
   const t = pathResolveFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="path-resolve-flow" kind="linear" direction="right" gap={18} align="center">
         <FlowLayout
           id="col-policy"
@@ -41,15 +35,10 @@ const PathResolveFlow: FC<PathResolveFlowProps> = props => {
           align="center"
           excludeFromBounds={['src-theme']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'src-theme', role: 'activity', text: lines(t.srcTheme), kind: LogicFigureEntityKind.Secondary },
-              {
-                id: 'style-policy',
-                role: 'activity',
-                text: lines(t.stylePolicy),
-                kind: LogicFigureEntityKind.Important,
-              },
+              { id: 'src-theme', text: lines(t.srcTheme), style: logicFigureNodeStyle.secondary },
+              { id: 'style-policy', text: lines(t.stylePolicy), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
@@ -62,15 +51,10 @@ const PathResolveFlow: FC<PathResolveFlowProps> = props => {
           align="center"
           excludeFromBounds={['src-path-reg']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'src-path-reg',
-                role: 'activity',
-                text: lines(t.srcPathReg),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-              { id: 'bind-def', role: 'activity', text: lines(t.bindDef), kind: LogicFigureEntityKind.Important },
+              { id: 'src-path-reg', text: lines(t.srcPathReg), style: logicFigureNodeStyle.secondary },
+              { id: 'bind-def', text: lines(t.bindDef), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
@@ -83,10 +67,10 @@ const PathResolveFlow: FC<PathResolveFlowProps> = props => {
           align="center"
           excludeFromBounds={['src-paint']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'src-paint', role: 'activity', text: lines(t.srcPaint), kind: LogicFigureEntityKind.Secondary },
-              { id: 'canon-paint', role: 'activity', text: lines(t.canonPaint) },
+              { id: 'src-paint', text: lines(t.srcPaint), style: logicFigureNodeStyle.secondary },
+              { id: 'canon-paint', text: lines(t.canonPaint) },
             ]}
           />
         </FlowLayout>
@@ -99,45 +83,36 @@ const PathResolveFlow: FC<PathResolveFlowProps> = props => {
           align="center"
           excludeFromBounds={['src-decor-reg']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'src-decor-reg',
-                role: 'activity',
-                text: lines(t.srcDecorReg),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-              { id: 'bind-decor', role: 'activity', text: lines(t.bindDecor), kind: LogicFigureEntityKind.Important },
+              { id: 'src-decor-reg', text: lines(t.srcDecorReg), style: logicFigureNodeStyle.secondary },
+              { id: 'bind-decor', text: lines(t.bindDecor), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'src-theme', side: 'bottom' },
             target: { id: 'style-policy', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'src-path-reg', side: 'bottom' },
             target: { id: 'bind-def', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'src-paint', side: 'bottom' },
             target: { id: 'canon-paint', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'src-decor-reg', side: 'bottom' },
             target: { id: 'bind-decor', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'style-policy', target: 'bind-def' },
           { source: 'bind-def', target: 'canon-paint' },

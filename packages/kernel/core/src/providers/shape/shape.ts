@@ -1,5 +1,5 @@
 import type { ShapeDefinition } from '../../contract';
-import { createProviderRegistry } from '../registry';
+import { buildProviderRegistry } from '../registry';
 import { ellipseShape } from './ellipse';
 import { polygon } from './polygon';
 import { rectangle } from './rectangle';
@@ -18,7 +18,7 @@ export const BUILTIN_SHAPES: ReadonlyMap<string, ShapeDefinition> = new Map([
  * @throws 存在重复名称时抛出 `RetikzCoreError`
  */
 export const resolveShapeRegistry = (shapes?: ReadonlyArray<ShapeDefinition>): ReadonlyMap<string, ShapeDefinition> =>
-  createProviderRegistry({
+  buildProviderRegistry({
     capability: 'shape',
     builtins: BUILTIN_SHAPES,
     custom: shapes,

@@ -7,7 +7,7 @@ import { defineBoundary } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import { BoundaryFit, BuiltinShape } from '../schemas';
 import { boundsConnectionEnvelope } from '../shared';
-import { createProviderRegistry } from './registry';
+import { buildProviderRegistry } from './registry';
 import { ellipseShape, rectangle } from './shape';
 
 const builtinBoundaryParamsSchema = strictObject({
@@ -105,7 +105,7 @@ export const BUILTIN_BOUNDARIES: ReadonlyMap<string, BoundaryDefinition> = new M
 export const resolveBoundaryRegistry = (
   boundaries?: ReadonlyArray<BoundaryDefinition>,
 ): ReadonlyMap<string, BoundaryDefinition> =>
-  createProviderRegistry({
+  buildProviderRegistry({
     capability: 'boundary',
     builtins: BUILTIN_BOUNDARIES,
     custom: boundaries,

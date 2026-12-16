@@ -83,7 +83,7 @@ const resolveOneMark = (
  * @param recipe 包含 `chartType` 与允许 mark binding 列表的配方定义
  * @param resolvedEncodings 经编码解析阶段产出的直接字段绑定对象
  * @returns 解析后的作者侧图元列表及各 mark 继承消费的槽位集合
- * @throws {RetikzChartError} 当 mark `kind` 非法、未被当前配方允许或同类 mark 重复声明 `override: true` 时抛出
+ * @throws {RetikzChartError} 当 mark 未被当前配方允许或同类 mark 重复声明 `override: true` 时抛出
  */
 export const resolveChartMarks = (
   source: IRChartSource,
@@ -98,9 +98,6 @@ export const resolveChartMarks = (
 
   for (const [index, mark] of authoredMarks.entries()) {
     const kind = mark.kind;
-    if (typeof kind !== 'string') {
-      throw invalidMark('Chart mark kind must be a string', ['recipe', 'marks', index, 'kind']);
-    }
     const binding = recipe.marks.find(candidate => candidate.definition.kind === kind);
     if (binding === undefined) {
       throw new RetikzChartError({

@@ -36,32 +36,14 @@ import {
   ScatterChartSchema,
   StripChartSchema,
 } from '@retikz/chart/point';
-import type { IRChild, TextFont, TextMeasurer } from '@retikz/core';
-import { fallbackMeasurer, resolveCoreProviderDependencies } from '@retikz/core';
-import type { ExternalDatasets, DataRecord } from '@retikz/data';
-import type { InputBranchDiagram } from '@retikz/diagram-vanilla/branch';
-import { branchDiagram } from '@retikz/diagram-vanilla/branch';
-import type { InputFlowDiagram } from '@retikz/diagram-vanilla/flow';
-import { flowDiagram } from '@retikz/diagram-vanilla/flow';
-import type { IRBranchDiagram } from '@retikz/diagram/branch';
-import { BranchDiagramSchema } from '@retikz/diagram/branch';
-import type { IRFlowDiagram } from '@retikz/diagram/flow';
-import { FlowDiagramSchema } from '@retikz/diagram/flow';
+import type { IRChild, TextFont, TextMeasurer, ThemeDefinition } from '@retikz/core';
+import { fallbackMeasurer } from '@retikz/core';
+import type { Datasets, DataRecord } from '@retikz/data';
 import type { PropertyPath } from '@retikz/foundation';
-import {
-  createGraphProviders,
-  entityDefinition,
-  EntitySchema,
-  graphDefinition,
-  graphProviderKey,
-  GraphSchema,
-  groupDefinition,
-  GroupSchema,
-  relationDefinition,
-  RelationSchema,
-} from '@retikz/graph';
-import type { InputGraphChild, InputGroupChild } from '@retikz/graph-vanilla';
-import { entity, graph, group, relation } from '@retikz/graph-vanilla';
+import type { InputBranchDiagram } from '@retikz/lane-vanilla/branch';
+import { branchDiagram } from '@retikz/lane-vanilla/branch';
+import type { BranchDiagramDefinitionOptions, IRBranchDiagram } from '@retikz/lane/branch';
+import { BranchDiagramSchema, lanesBranchLayoutDefinition } from '@retikz/lane/branch';
 import type { InputLayoutGuides } from '@retikz/layout';
 import {
   flexLayoutDefinition,
@@ -76,6 +58,10 @@ import {
   TrackLayoutSchema,
 } from '@retikz/layout';
 import { flexLayout, gridLayout, overlayLayout, trackLayout } from '@retikz/layout-vanilla';
+import type { InputFlowDiagram } from '@retikz/link-vanilla/flow';
+import { flowDiagram } from '@retikz/link-vanilla/flow';
+import type { FlowDiagramDefinitionOptions, IRFlowDiagram } from '@retikz/link/flow';
+import { FlowDiagramSchema, layeredFlowLayoutDefinition } from '@retikz/link/flow';
 import type { IRPlot, PlotProviderParams } from '@retikz/plot';
 import { PlotSchema } from '@retikz/plot';
 import { renderPlot } from '@retikz/plot-vanilla';
@@ -140,14 +126,7 @@ import type { InputChild } from '@retikz/vanilla';
 import { compileToScene, renderToSvg, scene, scope } from '@retikz/vanilla';
 
 import { PreviewThemeDefinitionBundle } from '../theme/presets';
-import {
-  collectPreviewDefinitions,
-  entityPreviewAuthoringInput,
-  formatVanillaValue,
-  graphPreviewAuthoringInput,
-  irToVanillaCode,
-  relationPreviewAuthoringInput,
-} from '../utils';
+import { collectPreviewDefinitions, formatVanillaValue, irToVanillaCode } from '../utils';
 import type { PreviewIR } from '../utils/build-preview-ir';
 import type { BuildVanillaPreviewOptions, VanillaPreviewArtifact } from './types';
 
@@ -261,12 +240,12 @@ type StandardKind =
 
 type LayoutKind = LayoutType;
 
-type GraphKind = 'graph' | 'group' | 'entity' | 'relation';
-
 type LibraryConversionState = {
   standardKinds: Set<StandardKind>;
   layoutKinds: Set<LayoutKind>;
   runtimeInputsByPath: ReadonlyMap<string, unknown>;
+  flowOptions: FlowDiagramDefinitionOptions;
+  branchOptions: BranchDiagramDefinitionOptions;
 };
 
 const layoutGuidesAt = (state: LibraryConversionState, path: PropertyPath): InputLayoutGuides | undefined => {
@@ -277,25 +256,12 @@ const layoutGuidesAt = (state: LibraryConversionState, path: PropertyPath): Inpu
   return undefined;
 };
 
-type GraphConversionState = {
-  kinds: Set<GraphKind>;
-};
-
-/** 记录需要解析定义的 Graph 类型 */
-const recordGraphKind = (kind: GraphKind, state: GraphConversionState): void => {
-  state.kinds.add(kind);
-};
-
-const convertStandardChild = (
-  child: CompositeChild,
-  state: LibraryConversionState,
-  graphState: GraphConversionState,
-): InputChild => {
+const convertStandardChild = (child: CompositeChild, state: LibraryConversionState): InputChild => {
   if (isBlockPart(child)) {
     return embedCard({
       adapter: blocks.blockInputEmbedAdapter,
       id: child.id,
-      props: mapBlockChildren(child, nested => convertPreviewChild(nested, state, graphState)),
+      props: mapBlockChildren(child, nested => convertPreviewChild(nested, state)),
     });
   }
   if (child.type.endsWith('Block')) {
@@ -317,7 +283,7 @@ const convertStandardChild = (
         const { body: rawBody, ...rest } = source;
         if (rawBody === undefined || typeof rawBody === 'string') return blocks.functionBlock(source);
         const convertBodyItem = (item: FunctionBodyItem): FunctionBodyItem<InputChild> =>
-          typeof item === 'string' || !('type' in item) ? item : convertPreviewChild(item, state, graphState);
+          typeof item === 'string' || !('type' in item) ? item : convertPreviewChild(item, state);
         const body = Array.isArray(rawBody)
           ? rawBody.map(convertBodyItem)
           : {
@@ -406,22 +372,22 @@ const convertStandardChild = (
               ...content,
               items: content.items.map(item => ({
                 ...item,
-                sample: convertPreviewChild(item.sample, state, graphState),
-                ...(item.label === undefined ? {} : { label: convertPreviewChild(item.label, state, graphState) }),
+                sample: convertPreviewChild(item.sample, state),
+                ...(item.label === undefined ? {} : { label: convertPreviewChild(item.label, state) }),
               })),
             }
           : {
               ...content,
-              sample: convertPreviewChild(content.sample, state, graphState),
+              sample: convertPreviewChild(content.sample, state),
               ticks: content.ticks.map(tick => ({
                 ...tick,
-                ...(tick.label === undefined ? {} : { label: convertPreviewChild(tick.label, state, graphState) }),
+                ...(tick.label === undefined ? {} : { label: convertPreviewChild(tick.label, state) }),
               })),
             };
 
       return legend({
         ...input,
-        ...(title === undefined ? {} : { title: convertPreviewChild(title, state, graphState) }),
+        ...(title === undefined ? {} : { title: convertPreviewChild(title, state) }),
         content: normalizedContent,
       });
     }
@@ -440,7 +406,7 @@ const convertStandardChild = (
               ? { ...item, branches: item.branches.map(branch => ({ items: convert(branch.items) })) }
               : item.content === undefined || typeof item.content === 'string'
                 ? item
-                : { ...item, content: convertPreviewChild(item.content, state, graphState) },
+                : { ...item, content: convertPreviewChild(item.content, state) },
         );
 
       return chain({ ...input, items: convert(items) });
@@ -463,7 +429,7 @@ const convertStandardChild = (
                   content:
                     cell.content === undefined || typeof cell.content === 'string'
                       ? cell.content
-                      : convertPreviewChild(cell.content, state, graphState),
+                      : convertPreviewChild(cell.content, state),
                 },
           ),
         ),
@@ -492,7 +458,7 @@ const convertStandardChild = (
                 content:
                   cell.content === undefined || typeof cell.content === 'string'
                     ? cell.content
-                    : convertPreviewChild(cell.content, state, graphState),
+                    : convertPreviewChild(cell.content, state),
               },
         ),
       });
@@ -514,7 +480,7 @@ const convertStandardChild = (
                 content:
                   cell.content === undefined || typeof cell.content === 'string'
                     ? cell.content
-                    : convertPreviewChild(cell.content, state, graphState),
+                    : convertPreviewChild(cell.content, state),
               },
         ),
       });
@@ -536,7 +502,7 @@ const convertStandardChild = (
                 content:
                   cell.content === undefined || typeof cell.content === 'string'
                     ? cell.content
-                    : convertPreviewChild(cell.content, state, graphState),
+                    : convertPreviewChild(cell.content, state),
               },
         ),
       });
@@ -553,7 +519,7 @@ const convertStandardChild = (
               content:
                 cell.content === undefined || typeof cell.content === 'string'
                   ? cell.content
-                  : convertPreviewChild(cell.content, state, graphState),
+                  : convertPreviewChild(cell.content, state),
             };
       if (skeleton !== undefined) return map({ ...input, skeleton });
       if (data !== undefined) return map({ ...input, data, ...(dataExpand === undefined ? {} : { dataExpand }) });
@@ -570,7 +536,7 @@ const convertStandardChild = (
 
       return surface({
         ...input,
-        child: surfaceChild(convertPreviewChild(nested, state, graphState)),
+        child: surfaceChild(convertPreviewChild(nested, state)),
       });
     }
     default:
@@ -578,12 +544,7 @@ const convertStandardChild = (
   }
 };
 
-const convertLayoutChild = (
-  child: CompositeChild,
-  state: LibraryConversionState,
-  graphState: GraphConversionState,
-  path: PropertyPath,
-): InputChild => {
+const convertLayoutChild = (child: CompositeChild, state: LibraryConversionState, path: PropertyPath): InputChild => {
   state.layoutKinds.add(child.type as LayoutKind);
   const guides = layoutGuidesAt(state, path);
   const guidesProps = guides === undefined ? {} : { guides };
@@ -599,7 +560,7 @@ const convertLayoutChild = (
         ...guidesProps,
         children: children.map((item, index) => ({
           ...item,
-          child: convertPreviewChild(item.child, state, graphState, [...path, 'children', index, 'child']),
+          child: convertPreviewChild(item.child, state, [...path, 'children', index, 'child']),
         })),
       });
     }
@@ -613,7 +574,7 @@ const convertLayoutChild = (
         ...guidesProps,
         children: children.map((item, index) => ({
           ...item,
-          child: convertPreviewChild(item.child, state, graphState, [...path, 'children', index, 'child']),
+          child: convertPreviewChild(item.child, state, [...path, 'children', index, 'child']),
         })),
       });
     }
@@ -627,7 +588,7 @@ const convertLayoutChild = (
         ...guidesProps,
         children: children.map((item, index) => ({
           ...item,
-          child: convertPreviewChild(item.child, state, graphState, [...path, 'children', index, 'child']),
+          child: convertPreviewChild(item.child, state, [...path, 'children', index, 'child']),
         })),
       });
     }
@@ -644,7 +605,7 @@ const convertLayoutChild = (
           slots: item.slots.map((slot, slotIndex) => {
             if (slot === null) return null;
             if ('type' in slot) {
-              return convertPreviewChild(slot, state, graphState, [...path, 'children', itemIndex, 'slots', slotIndex]);
+              return convertPreviewChild(slot, state, [...path, 'children', itemIndex, 'slots', slotIndex]);
             }
 
             return {
@@ -652,7 +613,7 @@ const convertLayoutChild = (
               child:
                 slot.child === null
                   ? null
-                  : convertPreviewChild(slot.child, state, graphState, [
+                  : convertPreviewChild(slot.child, state, [
                       ...path,
                       'children',
                       itemIndex,
@@ -670,73 +631,28 @@ const convertLayoutChild = (
   }
 };
 
-const convertGraphChild = (
-  child: CompositeChild,
-  state: GraphConversionState,
-  libraryState: LibraryConversionState,
-): InputChild => {
-  switch (child.type) {
-    case 'graph': {
-      const input = graphPreviewAuthoringInput(GraphSchema.parse(child));
-
-      const convertGraphInputChild = (nested: InputGraphChild): InputGraphChild => {
-        if (!('namespace' in nested)) {
-          if (nested.type !== 'entity' && nested.type !== 'relation') {
-            return convertPreviewChild(nested as IRChild, libraryState, state);
-          }
-
-          return nested;
-        }
-
-        return convertPreviewChild(nested, libraryState, state);
-      };
-
-      const children = input.children?.map(convertGraphInputChild);
-      recordGraphKind('graph', state);
-
-      return graph({
-        ...input,
-        entityKinds: PreviewThemeDefinitionBundle.graphEntityKinds,
-        relationKinds: PreviewThemeDefinitionBundle.graphRelationKinds,
-        ...(children === undefined ? {} : { children }),
-        graphThemeDefinitions: PreviewThemeDefinitionBundle.graph,
-      });
-    }
-    case 'group': {
-      const { namespace: _namespace, type: _type, children: sourceChildren, ...input } = GroupSchema.parse(child);
-      void _namespace;
-      void _type;
-      const children: ReadonlyArray<InputGroupChild> | undefined = sourceChildren?.map(nested =>
-        convertPreviewChild(nested, libraryState, state),
-      );
-      recordGraphKind('group', state);
-
-      return group({
-        ...input,
-        ...(children === undefined ? {} : { children }),
-      });
-    }
-    case 'entity':
-      recordGraphKind('entity', state);
-      return entity(entityPreviewAuthoringInput(EntitySchema.parse(child)));
-    case 'relation':
-      recordGraphKind('relation', state);
-      return relation(relationPreviewAuthoringInput(RelationSchema.parse(child)));
-    default:
-      throw new Error(`Unsupported Graph composite "${child.namespace}.${child.type}".`);
-  }
-};
-
 const convertPreviewChild = (
   child: IRChild,
   libraryState: LibraryConversionState,
-  graphState: GraphConversionState,
   path: PropertyPath = [],
 ): InputChild => {
   if (isComposite(child)) {
-    if (child.namespace === 'standard') return convertStandardChild(child, libraryState, graphState);
-    if (child.namespace === LAYOUT_NAMESPACE) return convertLayoutChild(child, libraryState, graphState, path);
-    if (child.namespace === 'graph') return convertGraphChild(child, graphState, libraryState);
+    if (child.namespace === 'standard') return convertStandardChild(child, libraryState);
+    if (child.namespace === LAYOUT_NAMESPACE) return convertLayoutChild(child, libraryState, path);
+    if (child.namespace === 'link' && child.type === 'flow') {
+      const source = FlowDiagramSchema.parse(child);
+      return flowDiagram({
+        ...flowAuthoringInput(source),
+        ...libraryState.flowOptions,
+      });
+    }
+    if (child.namespace === 'lane' && child.type === 'branch') {
+      const source = BranchDiagramSchema.parse(child);
+      return branchDiagram({
+        ...branchAuthoringInput(source),
+        ...libraryState.branchOptions,
+      });
+    }
 
     throw new Error(`Unsupported composite "${child.namespace}.${child.type}".`);
   }
@@ -748,9 +664,7 @@ const convertPreviewChild = (
 
   return scope(
     config,
-    children.map((nested, index) =>
-      convertPreviewChild(nested, libraryState, graphState, [...path, 'children', index]),
-    ),
+    children.map((nested, index) => convertPreviewChild(nested, libraryState, [...path, 'children', index])),
   );
 };
 
@@ -783,78 +697,67 @@ const layoutDefinitionByName = {
   trackLayoutDefinition,
 } as const;
 
-const graphDefinitionByName = {
-  graphDefinition,
-  groupDefinition,
-  entityDefinition,
-  relationDefinition,
-} as const;
-
 const buildLibraryPreview = (preview: PreviewIR, options: BuildVanillaPreviewOptions): VanillaPreviewArtifact => {
+  const flowOptions = extractFlowProviderOptions(preview);
+  const branchOptions = extractBranchProviderOptions(preview);
   const libraryState: LibraryConversionState = {
     standardKinds: new Set(),
     layoutKinds: new Set(),
     runtimeInputsByPath: new Map((preview.runtimeInputs ?? []).map(binding => [binding.path.join('.'), binding.input])),
+    flowOptions: flowOptions.runtime,
+    branchOptions: branchOptions.runtime,
   };
-  const graphState: GraphConversionState = {
-    kinds: new Set(),
-  };
+  const sceneTheme = options.theme ?? preview.ir.theme;
   const input = scene({
-    ...(options.theme === undefined ? {} : { theme: options.theme }),
+    ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox !== undefined ? { viewBox: preview.ir.viewBox } : {}),
     ...(preview.ir.animations !== undefined ? { animations: preview.ir.animations } : {}),
-    children: preview.ir.children.map((child, index) =>
-      convertPreviewChild(child, libraryState, graphState, ['children', index]),
-    ),
+    children: preview.ir.children.map((child, index) => convertPreviewChild(child, libraryState, ['children', index])),
   });
 
   const definitionNames = collectPreviewDefinitions(
     preview.ir.children,
     libraryState.standardKinds,
     libraryState.layoutKinds,
-    new Set(graphState.kinds),
   );
 
-  const hasStandaloneGraphMembers = graphState.kinds.size > 0 && !graphState.kinds.has('graph');
   const definitions = [
+    ...(preview.compile?.composites ?? []),
     ...definitionNames.standard.map(name => standardDefinitionByName[name]),
     ...definitionNames.layout.map(name => layoutDefinitionByName[name]),
-    ...(!hasStandaloneGraphMembers ? definitionNames.graph.map(name => graphDefinitionByName[name]) : []),
   ];
-  const resolvedDefinitions = hasStandaloneGraphMembers
-    ? resolveCoreProviderDependencies({
-        contributions: [
-          {
-            roots: [graphProviderKey],
-            providers: createGraphProviders({
-              entityKinds: PreviewThemeDefinitionBundle.graphEntityKinds,
-              relationKinds: PreviewThemeDefinitionBundle.graphRelationKinds,
-              graphThemeDefinitions: PreviewThemeDefinitionBundle.graph,
-            }),
-          },
-        ],
-        definitions: { composites: definitions },
-      })
-    : { composites: definitions };
 
   const compile = {
-    ...resolvedDefinitions,
-    themeDefinitions: PreviewThemeDefinitionBundle.core,
-    measureText: options.measureText ?? browserPreviewMeasurer,
+    ...preview.compile,
+    composites: definitions,
+    themeDefinitions: mergeCoreThemeDefinitions(preview.compile?.themeDefinitions),
+    measureText: options.measureText ?? preview.compile?.measureText ?? browserPreviewMeasurer,
   };
 
-  const renderInput = hasStandaloneGraphMembers
-    ? { ...preview.ir, ...(options.theme === undefined ? {} : { theme: options.theme }) }
-    : input;
+  const compileResult = compileToScene(input, { compile });
+  const svg = renderToSvg(compileResult.scene, { output: outputSize(preview) });
 
-  const compileResult = compileToScene(renderInput, { compile });
-  return {
-    code: irToVanillaCode(preview.sourceIr, {
-      theme: options.theme,
-      ...(preview.runtimeInputs === undefined ? {} : { runtimeInputs: preview.runtimeInputs }),
-    }),
-    svg: renderToSvg(compileResult.scene, { output: outputSize(preview) }),
-  };
+  try {
+    const representableFlow = assertRepresentableFlowOptions(flowOptions.contributed);
+    const representableBranch = assertRepresentableBranchOptions(branchOptions.contributed);
+    return {
+      code: irToVanillaCode(preview.sourceIr, {
+        ...preview.compile,
+        theme: sceneTheme,
+        ...(preview.runtimeInputs === undefined ? {} : { runtimeInputs: preview.runtimeInputs }),
+        ...(representableFlow.defaultFlowLayout === undefined
+          ? {}
+          : { flowDefaultLayout: representableFlow.defaultFlowLayout }),
+        ...(representableBranch.defaultBranchLayout === undefined
+          ? {}
+          : { branchDefaultLayout: representableBranch.defaultBranchLayout }),
+      }),
+      svg,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ...diagnostic(message), svg };
+  }
 };
 
 /** 从 Plot 或 Table 提供者的具名参数中读取预览数据集 */
@@ -863,7 +766,7 @@ const findProviderDataset = (
   namespace: 'plot' | 'table',
   reference: string,
   label: string,
-): ExternalDatasets | null => {
+): Datasets | null => {
   let dataset: Array<DataRecord> | undefined;
 
   for (const contribution of preview.contributions) {
@@ -892,10 +795,10 @@ const findProviderDataset = (
 };
 
 /** 读取 Plot 提供器的本地数据集 */
-const findPlotDataset = (preview: PreviewIR, spec: IRPlot): ExternalDatasets | null =>
+const findPlotDataset = (preview: PreviewIR, spec: IRPlot): Datasets | null =>
   findProviderDataset(preview, 'plot', spec.data.reference, 'Plot');
 
-const buildPlotCode = (spec: IRPlot, datasets: ExternalDatasets, preview: PreviewIR): string => {
+const buildPlotCode = (spec: IRPlot, datasets: Datasets, preview: PreviewIR): string => {
   const size = outputSize(preview);
   const options = Object.keys(size).length > 0 ? `, ${formatVanillaValue(size)}` : '';
   return `import { renderPlot } from '@retikz/plot-vanilla';\n\nconst spec = ${formatVanillaValue(spec)};\nconst datasets = ${formatVanillaValue(datasets)};\n\nexport const svg = renderPlot(spec, datasets${options});\n`;
@@ -923,7 +826,7 @@ const buildPlotPreview = (
   };
 };
 
-const findTableDatasets = (preview: PreviewIR, spec: IRTable): ExternalDatasets | null => {
+const findTableDatasets = (preview: PreviewIR, spec: IRTable): Datasets | null => {
   if (spec.data === undefined) return {};
   return findProviderDataset(preview, 'table', spec.data.reference, 'Table');
 };
@@ -935,10 +838,7 @@ type DatasetImportCode = {
 
 const identifierPattern = /^[A-Za-z_$][\w$]*$/;
 
-const buildDatasetImportCode = (
-  datasets: ExternalDatasets,
-  options: BuildVanillaPreviewOptions,
-): DatasetImportCode | null => {
+const buildDatasetImportCode = (datasets: Datasets, options: BuildVanillaPreviewOptions): DatasetImportCode | null => {
   const references = Object.keys(datasets);
   if (references.length === 0) return { imports: '', expression: '{}' };
 
@@ -1010,7 +910,7 @@ const typedChartSourceOf = (source: CompositeChild): TypedChartSource | undefine
 };
 
 /** 将 typed Chart Source IR 还原为公开的精确 Vanilla 输入 */
-const typedChartAuthoringInput = (chart: TypedChartSource, datasets: ExternalDatasets): Record<string, unknown> => {
+const typedChartAuthoringInput = (chart: TypedChartSource, datasets: Datasets): Record<string, unknown> => {
   const { data, recipe, presentation, ...root } = chart;
   const rows = datasets[data.reference];
   const shared = {
@@ -1032,7 +932,7 @@ const typedChartAuthoringInput = (chart: TypedChartSource, datasets: ExternalDat
 
 const buildChartCode = (
   chart: IRChartSource,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   preview: PreviewIR,
   options: BuildVanillaPreviewOptions,
 ): string => {
@@ -1137,7 +1037,7 @@ const buildChartPreview = (
 
 const buildTableCode = (
   spec: IRTable,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   preview: PreviewIR,
   options: BuildVanillaPreviewOptions,
 ): string => {
@@ -1197,6 +1097,186 @@ const buildTablePreview = (
   };
 };
 
+const dedupeByReference = <T>(items: ReadonlyArray<T>): Array<T> => {
+  const seen = new Set<T>();
+  const result: Array<T> = [];
+  for (const item of items) {
+    if (seen.has(item)) continue;
+    seen.add(item);
+    result.push(item);
+  }
+  return result;
+};
+
+const mergeDefinitionsByName = <T extends Readonly<{ name: string }>>(
+  preferred: ReadonlyArray<T>,
+  fallback: ReadonlyArray<T>,
+): Array<T> => {
+  const uniquePreferred = dedupeByReference(preferred);
+  const existingNames = new Set(uniquePreferred.map(item => item.name));
+  return [...uniquePreferred, ...fallback.filter(item => !existingNames.has(item.name))];
+};
+
+const mergeCoreThemeDefinitions = (
+  extra: ReadonlyArray<ThemeDefinition> | undefined,
+): ReadonlyArray<ThemeDefinition> =>
+  extra === undefined || extra.length === 0
+    ? PreviewThemeDefinitionBundle.core
+    : mergeDefinitionsByName(extra, PreviewThemeDefinitionBundle.core);
+
+const extractFlowProviderOptions = (
+  preview: PreviewIR,
+): Readonly<{ runtime: FlowDiagramDefinitionOptions; contributed: FlowDiagramDefinitionOptions }> => {
+  const flowLayouts: Array<NonNullable<FlowDiagramDefinitionOptions['flowLayouts']>[number]> = [];
+  const linkThemeDefinitions: Array<NonNullable<FlowDiagramDefinitionOptions['linkThemeDefinitions']>[number]> = [];
+  const flowThemeDefinitions: Array<NonNullable<FlowDiagramDefinitionOptions['flowThemeDefinitions']>[number]> = [];
+  let defaultFlowLayout: string | undefined;
+
+  for (const contribution of preview.contributions) {
+    for (const provider of contribution.providers) {
+      if (
+        provider.key.capability !== 'composite' ||
+        provider.key.namespace !== 'link' ||
+        provider.key.type !== 'flow' ||
+        provider.params === undefined
+      )
+        continue;
+
+      const params = provider.params as FlowDiagramDefinitionOptions;
+      if (params.flowLayouts !== undefined) flowLayouts.push(...params.flowLayouts);
+      if (params.defaultFlowLayout !== undefined) defaultFlowLayout = params.defaultFlowLayout;
+      if (params.linkThemeDefinitions !== undefined) linkThemeDefinitions.push(...params.linkThemeDefinitions);
+      if (params.flowThemeDefinitions !== undefined) flowThemeDefinitions.push(...params.flowThemeDefinitions);
+    }
+  }
+
+  const dedupedLayouts = dedupeByReference(flowLayouts);
+  const dedupedLinkThemes = dedupeByReference(linkThemeDefinitions);
+  const dedupedFlowThemes = dedupeByReference(flowThemeDefinitions);
+
+  const contributed: FlowDiagramDefinitionOptions = {
+    ...(dedupedLayouts.length === 0 ? {} : { flowLayouts: dedupedLayouts }),
+    ...(defaultFlowLayout === undefined ? {} : { defaultFlowLayout }),
+    ...(dedupedLinkThemes.length === 0 ? {} : { linkThemeDefinitions: dedupedLinkThemes }),
+    ...(dedupedFlowThemes.length === 0 ? {} : { flowThemeDefinitions: dedupedFlowThemes }),
+  };
+
+  const runtime: FlowDiagramDefinitionOptions = {
+    ...(dedupedLayouts.length === 0 ? {} : { flowLayouts: dedupedLayouts }),
+    ...(defaultFlowLayout === undefined ? {} : { defaultFlowLayout }),
+    linkThemeDefinitions: mergeDefinitionsByName(dedupedLinkThemes, PreviewThemeDefinitionBundle.link),
+    flowThemeDefinitions: mergeDefinitionsByName(dedupedFlowThemes, PreviewThemeDefinitionBundle.flow),
+  };
+
+  return { runtime, contributed };
+};
+
+const extractBranchProviderOptions = (
+  preview: PreviewIR,
+): Readonly<{ runtime: BranchDiagramDefinitionOptions; contributed: BranchDiagramDefinitionOptions }> => {
+  const branchLayouts: Array<NonNullable<BranchDiagramDefinitionOptions['branchLayouts']>[number]> = [];
+  const laneThemeDefinitions: Array<NonNullable<BranchDiagramDefinitionOptions['laneThemeDefinitions']>[number]> = [];
+  let defaultBranchLayout: string | undefined;
+
+  for (const contribution of preview.contributions) {
+    for (const provider of contribution.providers) {
+      if (
+        provider.key.capability !== 'composite' ||
+        provider.key.namespace !== 'lane' ||
+        provider.key.type !== 'branch' ||
+        provider.params === undefined
+      )
+        continue;
+
+      const params = provider.params as BranchDiagramDefinitionOptions;
+      if (params.branchLayouts !== undefined) branchLayouts.push(...params.branchLayouts);
+      if (params.defaultBranchLayout !== undefined) defaultBranchLayout = params.defaultBranchLayout;
+      if (params.laneThemeDefinitions !== undefined) laneThemeDefinitions.push(...params.laneThemeDefinitions);
+    }
+  }
+
+  const dedupedLayouts = dedupeByReference(branchLayouts);
+  const dedupedLaneThemes = dedupeByReference(laneThemeDefinitions);
+
+  const contributed: BranchDiagramDefinitionOptions = {
+    ...(dedupedLayouts.length === 0 ? {} : { branchLayouts: dedupedLayouts }),
+    ...(defaultBranchLayout === undefined ? {} : { defaultBranchLayout }),
+    ...(dedupedLaneThemes.length === 0 ? {} : { laneThemeDefinitions: dedupedLaneThemes }),
+  };
+
+  const runtime: BranchDiagramDefinitionOptions = {
+    ...(dedupedLayouts.length === 0 ? {} : { branchLayouts: dedupedLayouts }),
+    ...(defaultBranchLayout === undefined ? {} : { defaultBranchLayout }),
+    laneThemeDefinitions: mergeDefinitionsByName(dedupedLaneThemes, PreviewThemeDefinitionBundle.lane),
+  };
+
+  return { runtime, contributed };
+};
+
+const assertRepresentableFlowOptions = (
+  contributed: FlowDiagramDefinitionOptions,
+): Readonly<{ defaultFlowLayout?: string }> => {
+  const customLayout = contributed.flowLayouts?.find(definition => definition !== layeredFlowLayoutDefinition);
+  if (customLayout !== undefined) {
+    throw new Error(
+      `Cannot generate standalone Vanilla source for custom Flow layout "${customLayout.name}" without its Definition source.`,
+    );
+  }
+  if (
+    contributed.defaultFlowLayout !== undefined &&
+    contributed.defaultFlowLayout !== layeredFlowLayoutDefinition.name
+  ) {
+    throw new Error(
+      `Cannot generate standalone Vanilla source for custom Flow layout "${contributed.defaultFlowLayout}" without its Definition source.`,
+    );
+  }
+  const customLinkTheme = contributed.linkThemeDefinitions?.find(
+    definition => !PreviewThemeDefinitionBundle.link.includes(definition),
+  );
+  if (customLinkTheme !== undefined) {
+    throw new Error(
+      `Cannot generate standalone Vanilla source for custom Link theme "${customLinkTheme.name}" without its Definition source.`,
+    );
+  }
+  const customFlowTheme = contributed.flowThemeDefinitions?.find(
+    definition => !PreviewThemeDefinitionBundle.flow.includes(definition),
+  );
+  if (customFlowTheme !== undefined) {
+    throw new Error(
+      `Cannot generate standalone Vanilla source for custom Flow theme "${customFlowTheme.name}" without its Definition source.`,
+    );
+  }
+  return contributed.defaultFlowLayout === undefined ? {} : { defaultFlowLayout: contributed.defaultFlowLayout };
+};
+
+const assertRepresentableBranchOptions = (
+  contributed: BranchDiagramDefinitionOptions,
+): Readonly<{ defaultBranchLayout?: string }> => {
+  const customLayout = contributed.branchLayouts?.find(definition => definition !== lanesBranchLayoutDefinition);
+  if (customLayout !== undefined) {
+    throw new Error(
+      `Cannot generate standalone Vanilla source for custom Branch layout "${customLayout.name}" without its Definition source.`,
+    );
+  }
+  if (
+    contributed.defaultBranchLayout !== undefined &&
+    contributed.defaultBranchLayout !== lanesBranchLayoutDefinition.name
+  ) {
+    throw new Error(
+      `Cannot generate standalone Vanilla source for custom Branch layout "${contributed.defaultBranchLayout}" without its Definition source.`,
+    );
+  }
+  const customLaneTheme = contributed.laneThemeDefinitions?.find(
+    definition => !PreviewThemeDefinitionBundle.lane.includes(definition),
+  );
+  if (customLaneTheme !== undefined) {
+    throw new Error(
+      `Cannot generate standalone Vanilla source for custom Lane theme "${customLaneTheme.name}" without its Definition source.`,
+    );
+  }
+  return contributed.defaultBranchLayout === undefined ? {} : { defaultBranchLayout: contributed.defaultBranchLayout };
+};
+
 const flowAuthoringInput = (source: IRFlowDiagram): InputFlowDiagram => {
   const { namespace: _namespace, type: _type, ...input } = source;
   void _namespace;
@@ -1205,28 +1285,28 @@ const flowAuthoringInput = (source: IRFlowDiagram): InputFlowDiagram => {
   return input;
 };
 
-const buildFlowCode = (source: IRFlowDiagram, preview: PreviewIR, options: BuildVanillaPreviewOptions): string => {
+const buildFlowCode = (
+  source: IRFlowDiagram,
+  preview: PreviewIR,
+  sceneTheme: BuildVanillaPreviewOptions['theme'],
+  representable: Readonly<{ defaultFlowLayout?: string }>,
+): string => {
   const authoring = {
     ...flowAuthoringInput(source),
-    entityKinds: '__GRAPH_ENTITY_KINDS__',
-    relationKinds: '__GRAPH_RELATION_KINDS__',
-    diagramThemeDefinitions: '__DIAGRAM_THEME_STYLES__',
+    ...(representable.defaultFlowLayout === undefined ? {} : { defaultFlowLayout: representable.defaultFlowLayout }),
+    linkThemeDefinitions: '__LINK_THEME_STYLES__',
     flowThemeDefinitions: '__FLOW_THEME_STYLES__',
-    graphThemeDefinitions: '__GRAPH_THEME_STYLES__',
   };
   const authoringCode = formatVanillaValue(authoring)
-    .replace("'__GRAPH_ENTITY_KINDS__'", 'PreviewThemeDefinitionBundle.graphEntityKinds')
-    .replace("'__GRAPH_RELATION_KINDS__'", 'PreviewThemeDefinitionBundle.graphRelationKinds')
-    .replace("'__DIAGRAM_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.diagram')
-    .replace("'__FLOW_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.flow')
-    .replace("'__GRAPH_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.graph');
+    .replace("'__LINK_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.link')
+    .replace("'__FLOW_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.flow');
   const figureCode = formatVanillaValue({
-    ...(options.theme === undefined ? {} : { theme: options.theme }),
+    ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox === undefined ? {} : { viewBox: preview.ir.viewBox }),
     children: '__FLOW_CHILDREN__',
   }).replace("'__FLOW_CHILDREN__'", `[flowDiagram(${authoringCode})]`);
 
-  return `import { flowDiagram } from '@retikz/diagram-vanilla/flow';\nimport { compileToScene, renderToSvg, scene } from '@retikz/vanilla';\nimport { PreviewThemeDefinitionBundle } from '@/modules/docs/components/component-preview/theme';\n\nconst input = scene(${figureCode});\n\nconst compileResult = compileToScene(input, { compile: { themeDefinitions: PreviewThemeDefinitionBundle.core } });\nexport const svg = renderToSvg(compileResult.scene, { output: ${formatVanillaValue(outputSize(preview))} });\n`;
+  return `import { flowDiagram } from '@retikz/link-vanilla/flow';\nimport { compileToScene, renderToSvg, scene } from '@retikz/vanilla';\nimport { PreviewThemeDefinitionBundle } from '@/modules/docs/components/component-preview/theme';\n\nconst input = scene(${figureCode});\n\nconst compileResult = compileToScene(input, { compile: { themeDefinitions: PreviewThemeDefinitionBundle.core } });\nexport const svg = renderToSvg(compileResult.scene, { output: ${formatVanillaValue(outputSize(preview))} });\n`;
 };
 
 const buildFlowPreview = (
@@ -1235,31 +1315,38 @@ const buildFlowPreview = (
   options: BuildVanillaPreviewOptions,
 ): VanillaPreviewArtifact => {
   const source = FlowDiagramSchema.parse(composite);
+  const flowOptions = extractFlowProviderOptions(preview);
+  const sceneTheme = options.theme ?? preview.ir.theme;
   const input = scene({
-    ...(options.theme === undefined ? {} : { theme: options.theme }),
+    ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox === undefined ? {} : { viewBox: preview.ir.viewBox }),
     children: [
       flowDiagram({
         ...flowAuthoringInput(source),
-        entityKinds: PreviewThemeDefinitionBundle.graphEntityKinds,
-        relationKinds: PreviewThemeDefinitionBundle.graphRelationKinds,
-        diagramThemeDefinitions: PreviewThemeDefinitionBundle.diagram,
-        flowThemeDefinitions: PreviewThemeDefinitionBundle.flow,
-        graphThemeDefinitions: PreviewThemeDefinitionBundle.graph,
+        ...flowOptions.runtime,
       }),
     ],
   });
 
   const compileResult = compileToScene(input, {
     compile: {
-      themeDefinitions: PreviewThemeDefinitionBundle.core,
-      measureText: options.measureText ?? browserPreviewMeasurer,
+      ...preview.compile,
+      themeDefinitions: mergeCoreThemeDefinitions(preview.compile?.themeDefinitions),
+      measureText: options.measureText ?? preview.compile?.measureText ?? browserPreviewMeasurer,
     },
   });
-  return {
-    code: buildFlowCode(source, preview, options),
-    svg: renderToSvg(compileResult.scene, { output: outputSize(preview) }),
-  };
+  const svg = renderToSvg(compileResult.scene, { output: outputSize(preview) });
+
+  try {
+    const representable = assertRepresentableFlowOptions(flowOptions.contributed);
+    return {
+      code: buildFlowCode(source, preview, sceneTheme, representable),
+      svg,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ...diagnostic(message), svg };
+  }
 };
 
 const branchAuthoringInput = (source: IRBranchDiagram): InputBranchDiagram => {
@@ -1270,26 +1357,30 @@ const branchAuthoringInput = (source: IRBranchDiagram): InputBranchDiagram => {
   return input;
 };
 
-const buildBranchCode = (source: IRBranchDiagram, preview: PreviewIR, options: BuildVanillaPreviewOptions): string => {
+const buildBranchCode = (
+  source: IRBranchDiagram,
+  preview: PreviewIR,
+  sceneTheme: BuildVanillaPreviewOptions['theme'],
+  representable: Readonly<{ defaultBranchLayout?: string }>,
+): string => {
   const authoring = {
     ...branchAuthoringInput(source),
-    entityKinds: '__GRAPH_ENTITY_KINDS__',
-    relationKinds: '__GRAPH_RELATION_KINDS__',
-    diagramThemeDefinitions: '__DIAGRAM_THEME_STYLES__',
-    graphThemeDefinitions: '__GRAPH_THEME_STYLES__',
+    ...(representable.defaultBranchLayout === undefined
+      ? {}
+      : { defaultBranchLayout: representable.defaultBranchLayout }),
+    laneThemeDefinitions: '__LANE_THEME_STYLES__',
   };
-  const authoringCode = formatVanillaValue(authoring)
-    .replace("'__GRAPH_ENTITY_KINDS__'", 'PreviewThemeDefinitionBundle.graphEntityKinds')
-    .replace("'__GRAPH_RELATION_KINDS__'", 'PreviewThemeDefinitionBundle.graphRelationKinds')
-    .replace("'__DIAGRAM_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.diagram')
-    .replace("'__GRAPH_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.graph');
+  const authoringCode = formatVanillaValue(authoring).replace(
+    "'__LANE_THEME_STYLES__'",
+    'PreviewThemeDefinitionBundle.lane',
+  );
   const figureCode = formatVanillaValue({
-    ...(options.theme === undefined ? {} : { theme: options.theme }),
+    ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox === undefined ? {} : { viewBox: preview.ir.viewBox }),
     children: '__BRANCH_CHILDREN__',
   }).replace("'__BRANCH_CHILDREN__'", `[branchDiagram(${authoringCode})]`);
 
-  return `import { branchDiagram } from '@retikz/diagram-vanilla/branch';\nimport { compileToScene, renderToSvg, scene } from '@retikz/vanilla';\nimport { PreviewThemeDefinitionBundle } from '@/modules/docs/components/component-preview/theme';\n\nconst input = scene(${figureCode});\n\nconst compileResult = compileToScene(input, { compile: { themeDefinitions: PreviewThemeDefinitionBundle.core } });\nexport const svg = renderToSvg(compileResult.scene, { output: ${formatVanillaValue(outputSize(preview))} });\n`;
+  return `import { branchDiagram } from '@retikz/lane-vanilla/branch';\nimport { compileToScene, renderToSvg, scene } from '@retikz/vanilla';\nimport { PreviewThemeDefinitionBundle } from '@/modules/docs/components/component-preview/theme';\n\nconst input = scene(${figureCode});\n\nconst compileResult = compileToScene(input, { compile: { themeDefinitions: PreviewThemeDefinitionBundle.core } });\nexport const svg = renderToSvg(compileResult.scene, { output: ${formatVanillaValue(outputSize(preview))} });\n`;
 };
 
 const buildBranchPreview = (
@@ -1298,33 +1389,47 @@ const buildBranchPreview = (
   options: BuildVanillaPreviewOptions,
 ): VanillaPreviewArtifact => {
   const source = BranchDiagramSchema.parse(composite);
+  const branchOptions = extractBranchProviderOptions(preview);
+  const sceneTheme = options.theme ?? preview.ir.theme;
   const input = scene({
-    ...(options.theme === undefined ? {} : { theme: options.theme }),
+    ...(sceneTheme === undefined ? {} : { theme: sceneTheme }),
     ...(preview.ir.viewBox === undefined ? {} : { viewBox: preview.ir.viewBox }),
     children: [
       branchDiagram({
         ...branchAuthoringInput(source),
-        entityKinds: PreviewThemeDefinitionBundle.graphEntityKinds,
-        relationKinds: PreviewThemeDefinitionBundle.graphRelationKinds,
-        diagramThemeDefinitions: PreviewThemeDefinitionBundle.diagram,
-        graphThemeDefinitions: PreviewThemeDefinitionBundle.graph,
+        ...branchOptions.runtime,
       }),
     ],
   });
 
   const compileResult = compileToScene(input, {
     compile: {
-      themeDefinitions: PreviewThemeDefinitionBundle.core,
-      measureText: options.measureText ?? browserPreviewMeasurer,
+      ...preview.compile,
+      themeDefinitions: mergeCoreThemeDefinitions(preview.compile?.themeDefinitions),
+      measureText: options.measureText ?? preview.compile?.measureText ?? browserPreviewMeasurer,
     },
   });
-  return {
-    code: buildBranchCode(source, preview, options),
-    svg: renderToSvg(compileResult.scene, { output: outputSize(preview) }),
-  };
+  const svg = renderToSvg(compileResult.scene, { output: outputSize(preview) });
+
+  try {
+    const representable = assertRepresentableBranchOptions(branchOptions.contributed);
+    return {
+      code: buildBranchCode(source, preview, sceneTheme, representable),
+      svg,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ...diagnostic(message), svg };
+  }
 };
 
-/** 从统一的预览 IR 上下文生成 Core、Library、Graph、Flow、Plot、Chart 或 Table 的 Vanilla 源码与真实 SVG */
+const isSingleTopLevelComposite = (children: ReadonlyArray<IRChild>, namespace: string, type: string): boolean => {
+  if (children.length !== 1) return false;
+  const only = children[0];
+  return isComposite(only) && only.namespace === namespace && only.type === type;
+};
+
+/** 从统一的预览 IR 上下文生成 Core、Library、Link、Lane、Plot、Chart 或 Table 的 Vanilla 源码与真实 SVG */
 export const buildVanillaPreview = (
   preview: PreviewIR,
   options: BuildVanillaPreviewOptions = {},
@@ -1338,8 +1443,30 @@ export const buildVanillaPreview = (
 
     const firstComposite = effectiveComposites[0];
     if (
+      effectiveComposites.length === 1 &&
+      preview.ir.animations === undefined &&
+      isSingleTopLevelComposite(preview.ir.children, 'lane', 'branch') &&
+      isSingleTopLevelComposite(preview.sourceIr.children, 'lane', 'branch')
+    ) {
+      return buildBranchPreview(preview, firstComposite, options);
+    }
+
+    if (
+      effectiveComposites.length === 1 &&
+      preview.ir.animations === undefined &&
+      isSingleTopLevelComposite(preview.ir.children, 'link', 'flow') &&
+      isSingleTopLevelComposite(preview.sourceIr.children, 'link', 'flow')
+    ) {
+      return buildFlowPreview(preview, firstComposite, options);
+    }
+
+    if (
       effectiveComposites.every(
-        child => child.namespace === 'standard' || child.namespace === 'layout' || child.namespace === 'graph',
+        child =>
+          child.namespace === 'standard' ||
+          child.namespace === 'layout' ||
+          (child.namespace === 'link' && child.type === 'flow') ||
+          (child.namespace === 'lane' && child.type === 'branch'),
       )
     ) {
       return buildLibraryPreview(preview, options);
@@ -1361,27 +1488,15 @@ export const buildVanillaPreview = (
       return buildTablePreview(preview, firstComposite, options);
     }
 
-    if (
-      effectiveComposites.length === 1 &&
-      firstComposite.namespace === 'diagram' &&
-      firstComposite.type === 'branch'
-    ) {
-      return buildBranchPreview(preview, firstComposite, options);
-    }
-
-    if (effectiveComposites.length === 1 && firstComposite.namespace === 'diagram' && firstComposite.type === 'flow') {
-      return buildFlowPreview(preview, firstComposite, options);
-    }
-
     const unsupported = effectiveComposites.find(
       child =>
         child.namespace !== 'standard' &&
         child.namespace !== 'layout' &&
-        child.namespace !== 'graph' &&
         !(child.namespace === 'plot' && child.type === 'plot') &&
         !(child.namespace === 'chart' && typedChartSourceOf(child) !== undefined) &&
         !(child.namespace === 'table' && child.type === 'table') &&
-        !(child.namespace === 'diagram' && child.type === 'flow'),
+        !(child.namespace === 'lane' && child.type === 'branch') &&
+        !(child.namespace === 'link' && child.type === 'flow'),
     );
     const child = unsupported ?? firstComposite;
 

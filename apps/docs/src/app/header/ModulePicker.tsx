@@ -68,7 +68,7 @@ export const ModulePicker: FC<ModulePickerProps> = props => {
       icon: {
         kernel: BoxesIcon,
         library: LibraryBigIcon,
-        schematic: WorkflowIcon,
+        diagram: WorkflowIcon,
         viz: ChartColumnIncreasingIcon,
       }[module.id],
     })),

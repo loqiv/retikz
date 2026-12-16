@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeNamespaceLookupI18n } from './scope-namespace-lookup.i18n';
@@ -27,11 +25,7 @@ const ScopeNamespaceLookup: FC<ScopeNamespaceLookupProps> = props => {
   const t = scopeNamespaceLookupI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="namespace-operations" kind="linear" direction="right" align="start">
         <FlowGroup id="lookup" caption={{ title: { text: t.stages[0] }, side: 'top' }}>
           <FlowLayout
@@ -43,22 +37,12 @@ const ScopeNamespaceLookup: FC<ScopeNamespaceLookupProps> = props => {
             ]}
             itemWidth="match-largest"
           >
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'current', role: 'activity', text: lines(t.nodes.current) },
-                { id: 'outer', role: 'activity', text: lines(t.nodes.outer) },
-                {
-                  id: 'absent',
-                  role: 'activity',
-                  kind: LogicFigureEntityKind.Secondary,
-                  text: lines(t.nodes.absent),
-                },
-                {
-                  id: 'hit',
-                  role: 'activity',
-                  kind: LogicFigureEntityKind.Important,
-                  text: lines(t.nodes.hit),
-                },
+                { id: 'current', text: lines(t.nodes.current) },
+                { id: 'outer', text: lines(t.nodes.outer) },
+                { id: 'absent', text: lines(t.nodes.absent), style: logicFigureNodeStyle.secondary },
+                { id: 'hit', text: lines(t.nodes.hit), style: logicFigureNodeStyle.important },
               ]}
             />
           </FlowLayout>
@@ -66,21 +50,16 @@ const ScopeNamespaceLookup: FC<ScopeNamespaceLookupProps> = props => {
 
         <FlowGroup id="registration" caption={{ title: { text: t.stages[1] }, side: 'top' }}>
           <FlowLayout id="registration-actions" kind="linear" direction="down" gap={22} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'register', role: 'activity', text: lines(t.nodes.register) },
-                {
-                  id: 'replace',
-                  role: 'activity',
-                  kind: LogicFigureEntityKind.Secondary,
-                  text: lines(t.nodes.replace),
-                },
+                { id: 'register', text: lines(t.nodes.register) },
+                { id: 'replace', text: lines(t.nodes.replace), style: logicFigureNodeStyle.secondary },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'current', target: 'hit', label: t.edges.hit },
           { source: 'current', target: 'outer', label: t.edges.miss },
@@ -90,20 +69,8 @@ const ScopeNamespaceLookup: FC<ScopeNamespaceLookupProps> = props => {
             routing: { kind: '|-' },
             label: { text: t.edges.hit, position: 0.72 },
           },
-          {
-            source: 'outer',
-            target: 'absent',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-            label: t.edges.allMiss,
-          },
-          {
-            source: 'register',
-            target: 'replace',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-            label: t.edges.exists,
-          },
+          { source: 'outer', target: 'absent', label: t.edges.allMiss, style: logicFigureEdgeStyle.secondary },
+          { source: 'register', target: 'replace', label: t.edges.exists, style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

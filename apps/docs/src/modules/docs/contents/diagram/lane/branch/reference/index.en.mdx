@@ -1,0 +1,12 @@
+---
+title: API Reference
+description: Look up Branch components, Vanilla authoring, layout definitions, and result types.
+---
+
+This reference covers the three public branch subpaths. Signatures and descriptions are generated from their exports and JSDoc. See [basic usage](/diagram/lane/branch/usage) for authoring, and the Schema tabs below for persistent fields.
+
+Layout definitions are synchronous runtime options, not persistent Source fields. Built-in lanes and custom definitions share registration and output validation. The artifact contains reference routes; clipped and rounded drawing commands belong to Scene. A dash in a default column means no declared default or not applicable.
+
+Standalone `BranchDiagram` uses <ApiSourceLink label="LaneLayoutHostProps" path="packages/diagram/lane-react/src/_lane/authoring.ts" startLine={46}>`LaneLayoutHostProps`</ApiSourceLink>. Import this type from the `@retikz/lane-react` package root for host options including canvas size (`width` and `height`), `renderer`, `themeDefinitions`, and `onCompileResult`.
+
+{/* @include diagram/lane/branch/reference/generated */}

@@ -6,7 +6,7 @@ export * from './kernel';
 export * from './library';
 export * from './module';
 export * from './package-version';
-export * from './schematic';
+export * from './diagram';
 export * from './sections';
 export * from './types';
 export * from './viz';

@@ -414,8 +414,8 @@ describe('resolveTimeScale / coerceTimestamp（契约，UTC）', () => {
   it('时间戳编号 iso 无效', () => {
     expect(coerceTimestamp(1000)).toBe(1000);
     expect(coerceTimestamp('2024-03-01')).toBe(Date.parse('2024-03-01'));
-    expect(coerceTimestamp('not-a-date')).toBeNull();
-    expect(coerceTimestamp({})).toBeNull();
+    expect(coerceTimestamp('not-a-date')).toBeUndefined();
+    expect(coerceTimestamp({})).toBeUndefined();
   });
 
   it('time 坐标映射端点', () => {

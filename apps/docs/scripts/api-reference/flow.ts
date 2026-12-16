@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 import { PathLabelSchema } from '@retikz/core';
-import * as flowSchemas from '@retikz/diagram/flow';
+import * as flowSchemas from '@retikz/link/flow';
 
 import { readSchemaDescriptions } from '../schema-reference/descriptions';
 import { pathLabelSchemaDescriptions } from '../schema-reference/path';
@@ -16,12 +16,7 @@ const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
 
 const schemaReference = path.resolve(
   repositoryRoot,
-  'apps/docs/src/modules/docs/contents/schematic/diagram/flow/reference/_includes/schemas.zh.mdx',
-);
-
-const groupDescriptions = readSchemaDescriptions(
-  path.resolve(repositoryRoot, 'apps/docs/src/modules/docs/contents/schematic/graph/group/_includes/schemas.zh.mdx'),
-  'GroupSchema',
+  'apps/docs/src/modules/docs/contents/diagram/link/flow/reference/_includes/schemas.zh.mdx',
 );
 
 /** 复用 Schema 页的说明，固定排列的各分支保留独立词典 */
@@ -30,11 +25,11 @@ const resolveFlowSchemaLocalization = createSchemaLocalizationResolver([
   ...(
     [
       'FlowDiagramSchema',
-      'FlowEntitySchema',
+      'FlowNodeSchema',
       'FlowGroupSchema',
       'FlowLayoutSchema',
       'FlowEndpointTargetSchema',
-      'FlowRelationSchema',
+      'FlowEdgeSchema',
       'FlowScopeRoutingSchema',
       'FlowRoutingSchema',
       'FlowDefaultsSchema',
@@ -43,10 +38,10 @@ const resolveFlowSchemaLocalization = createSchemaLocalizationResolver([
     schema: flowSchemas[name],
     localizations: {
       zh: {
-        descriptions: {
-          ...(name === 'FlowGroupSchema' ? groupDescriptions : {}),
-          ...readSchemaDescriptions(schemaReference, name === 'FlowScopeRoutingSchema' ? 'FlowRoutingSchema' : name),
-        },
+        descriptions: readSchemaDescriptions(
+          schemaReference,
+          name === 'FlowScopeRoutingSchema' ? 'FlowRoutingSchema' : name,
+        ),
       },
     },
   })),
@@ -59,7 +54,7 @@ const resolveFlowSchemaLocalization = createSchemaLocalizationResolver([
           frame: '最终图示外框的分配边界与可见边界',
           regions: '本次编译包含的标题、说明、绘图区和图例区域',
           elements: '按作者包含关系组织的递归元素几何树',
-          relations: '按 Source 顺序保存的根级关系几何',
+          edges: '按 Source 顺序保存的根级连线几何',
         },
       },
     },
@@ -69,35 +64,35 @@ const resolveFlowSchemaLocalization = createSchemaLocalizationResolver([
 /** 按 React、Vanilla 与 Flow 公共契约组织参考入口 */
 export const flowApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
   {
-    owner: 'diagram-react',
+    owner: 'link-react',
     symbols: [
       'FlowDiagram',
       'FlowDiagramProps',
-      'FlowEntity',
-      'FlowEntityProps',
-      'FlowEntities',
-      'FlowEntitiesProps',
+      'FlowNode',
+      'FlowNodeProps',
+      'FlowNodes',
+      'FlowNodesProps',
       'FlowGroup',
       'FlowGroupProps',
       'FlowLayout',
       'FlowLayoutProps',
-      'FlowRelation',
-      'FlowRelationProps',
-      'FlowRelations',
-      'FlowRelationsProps',
+      'FlowEdge',
+      'FlowEdgeProps',
+      'FlowEdges',
+      'FlowEdgesProps',
     ],
     pairs: [
       ['FlowDiagram', 'FlowDiagramProps'],
-      ['FlowEntity', 'FlowEntityProps'],
-      ['FlowEntities', 'FlowEntitiesProps'],
+      ['FlowNode', 'FlowNodeProps'],
+      ['FlowNodes', 'FlowNodesProps'],
       ['FlowGroup', 'FlowGroupProps'],
       ['FlowLayout', 'FlowLayoutProps'],
-      ['FlowRelation', 'FlowRelationProps'],
-      ['FlowRelations', 'FlowRelationsProps'],
+      ['FlowEdge', 'FlowEdgeProps'],
+      ['FlowEdges', 'FlowEdgesProps'],
     ] as const,
   },
   {
-    owner: 'diagram-vanilla',
+    owner: 'link-vanilla',
     symbols: [
       'flowDiagram',
       'FlowDiagramOptions',
@@ -111,7 +106,7 @@ export const flowApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
     ] as const,
   },
   {
-    owner: 'diagram',
+    owner: 'link',
     symbols: [
       'defineFlowLayout',
       'FlowLayoutDefinition',
@@ -129,12 +124,12 @@ export const flowApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
       'IRFlowEndpoint',
       'FlowLayoutEndpoint',
       'FlowEndpointTarget',
-      'InputFlowLayoutRelation',
-      'FlowLayoutRelationOutput',
+      'InputFlowLayoutEdge',
+      'FlowLayoutEdgeOutput',
       'FlowDiagramDefinitionOptions',
       'createFlowDiagramProviderContribution',
       'createFlowLayoutCatalog',
-      'routeFlowRelations',
+      'routeFlowEdges',
       'FlowDiagramArtifact',
       'IRFlowDiagram',
     ],
@@ -142,15 +137,15 @@ export const flowApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
   },
 ].map(({ owner, symbols, pairs }): ApiReferencePackageConfig => ({
   packageName: `@retikz/${owner}`,
-  packageDirectory: `packages/schematic/${owner}`,
-  tsconfigPath: path.resolve(repositoryRoot, `packages/schematic/${owner}/tsconfig.json`),
+  packageDirectory: `packages/diagram/${owner}`,
+  tsconfigPath: path.resolve(repositoryRoot, `packages/diagram/${owner}/tsconfig.json`),
   entries: [
     {
-      source: path.resolve(repositoryRoot, `packages/schematic/${owner}/src/flow/index.ts`),
+      source: path.resolve(repositoryRoot, `packages/diagram/${owner}/src/flow/index.ts`),
       title: { zh: `\`@retikz/${owner}/flow\``, en: `\`@retikz/${owner}/flow\`` },
       symbols,
       symbolPairs: pairs,
-      ...(owner === 'diagram' ? { fullMemberSymbols: ['IRFlowDiagram'] } : {}),
+      ...(owner === 'link' ? { fullMemberSymbols: ['IRFlowDiagram'] } : {}),
     },
   ],
   translate: translateFlowApiReference,

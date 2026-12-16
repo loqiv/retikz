@@ -1,0 +1,30 @@
+---
+title: 简介
+description: 用共享节点与有序分支轨道描述主线、分叉、汇合与泳道推进，让 Lane 自动分配轨道并生成完整图形。
+---
+
+Lane 面向沿推进轴展开的轨道型结构图，包括版本路线图、Git 分支历史、阅读路径与多泳道流程。你声明共享节点目录与若干条有序分支，由具体组件推导拓扑推进顺序、分配泳道并计算转角连线，再把标题、说明、图例与绘图内容组合成完整结果。
+
+当前提供 **BranchDiagram** 表达有序主线、分叉与汇合；若要表达任意节点连线与嵌套分组，可使用 [Link · FlowDiagram](/diagram/link/flow)。下面的路线图在专题支线和版本主线之间共享起点与汇合节点，每个共享版本始终只渲染一个标记。
+
+<ComponentPreview files="/diagram/lane/branch/branch-roadmap" mode="simple" />
+
+## 从有序分支到多泳道图形
+
+- **共享节点唯一存在**：节点目录定义每个节点标记与标签；多条分支引用同一个 `id` 时自动汇聚到同一位置。
+- **按顺序隐式连接**：每条分支只列出有序节点 `id`，相邻引用自动构成有向连接段，无需手工重复维护边表。
+- **稳定泳道分配**：`mainBranch` 固定主线泳道，支线按声明顺序自动分轨并避让外部标签占用。
+- **复用同一份内容**：React 与 Vanilla 接入共享可序列化的 Source 描述，编译结果直接下沉到 Core 图元并交给 SVG 或 Canvas 渲染。
+
+## 何时选择 Lane
+
+需要沿单一逻辑推进轴表达主线、并行支线、分叉与汇合时，选择 Lane；需要自由连接任意节点或表达嵌套业务分组时，选择 [Link](/diagram/link/introduction)；需要精确手控坐标与基础图元时，选择 [Core](/kernel/components/introduction)。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    { title: 'Branch Diagram', description: '了解分支图组件及其基础与扩展用法', url: '/diagram/lane/branch' },
+    { title: '设计理念', description: '理解共享节点目录、泳道分配与外框装配之间的职责', url: '/diagram/lane/design' },
+  ]}
+/>

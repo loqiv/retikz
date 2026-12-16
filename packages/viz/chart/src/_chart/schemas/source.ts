@@ -82,7 +82,7 @@ export type IRChartSource = Omit<IRChartSourceShell, 'recipe'> &
       /** 当前配方的常量视觉与行为属性 */
       properties?: JsonObject;
       /** 当前配方允许的有序作者侧 Chart mark 列表 */
-      marks?: ReadonlyArray<JsonObject>;
+      marks?: ReadonlyArray<JsonObject & Readonly<{ kind: string }>>;
       /** 具体配方扩展的其他已校验字段 */
       [key: string]: unknown;
     }>;

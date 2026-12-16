@@ -1,5 +1,3 @@
-import { translateEntityApiReference } from './entity.en';
-
 /** Block 专属说明译文 */
 const translations: Readonly<Partial<Record<string, string>>> = {
   '按声明顺序进入 Row 横向布局的任意 children':
@@ -123,6 +121,12 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'Validate parameters, return type text and the description of a callable member',
 };
 
-/** 复用共享 Graph 译文，缺失时停止生成 */
-export const translateBlockApiReference = (source: string): string =>
-  translations[source.replace(/\r/g, '')] ?? translateEntityApiReference(source);
+/** 缺少新增中文说明的翻译时阻止生成 */
+export const translateBlockApiReference = (source: string): string => {
+  const normalized = source.replace(/\r/g, '');
+  const translated = translations[normalized];
+  if (translated !== undefined) return translated;
+  if (!/[\u3400-\u9fff]/u.test(normalized)) return normalized;
+
+  throw new Error(`Missing Block API translation: ${normalized}`);
+};
