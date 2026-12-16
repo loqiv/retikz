@@ -1,5 +1,5 @@
 import { defineTheme } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
 import { definePlotTheme } from '@retikz/plot';
 import type { InputEmbedContext } from '@retikz/vanilla';
@@ -17,7 +17,7 @@ const spec: IRPlot = plot({
   marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
 });
 
-const data: ExternalDatasets = { sales: [{ x: 0, y: 1 }] };
+const data: Datasets = { sales: [{ x: 0, y: 1 }] };
 
 const contextOf = (id: string): InputEmbedContext => ({
   id,

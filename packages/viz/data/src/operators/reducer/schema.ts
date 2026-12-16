@@ -232,17 +232,17 @@ export const BUILTIN_REDUCER_OPERATION_SCHEMAS = Object.freeze({
   QuantileBand: QuantileBandReducerOperationSchema,
 });
 
-/** 外部统计 reducer operation schema；只校验 JSON 形态和非内置 kind，具体契约由运行时 definition 提供 */
-const ExternalReducerOperationObjectSchema = looseObject({
+/** 自定义统计 reducer operation schema；只校验 JSON 形态和非内置 kind，具体契约由运行时 definition 提供 */
+const CustomReducerOperationObjectSchema = looseObject({
   kind: createOpenStringSchema(BuiltinReducerOperationKind)
     .refine(operationKind => !RESERVED_REDUCER_OPERATION_KINDS.has(operationKind), {
-      message: 'external reducer kind must not collide with a built-in reducer kind',
+      message: 'custom reducer kind must not collide with a built-in reducer kind',
     })
     .describe('Discriminator: custom reducer kind'),
 });
 
 /** 校验带 JSON 配置的自定义聚合归约操作 */
-const ExternalReducerOperationSchema = ExternalReducerOperationObjectSchema.catchall(JsonValueSchema).describe(
+const CustomReducerOperationSchema = CustomReducerOperationObjectSchema.catchall(JsonValueSchema).describe(
   'Custom reducer operation with JSON config',
 );
 
@@ -259,8 +259,8 @@ const BuiltinReducerOperationSchema = union([
   BUILTIN_REDUCER_OPERATION_SCHEMAS.QuantileBand,
 ]).describe('Built-in statistic reducer operation');
 
-/** 统计 reducer operation schema；包含内置 kind 与外部注册 kind 开放配置对象 */
-export const ReducerOperationSchema = union([BuiltinReducerOperationSchema, ExternalReducerOperationSchema]).describe(
+/** 统计 reducer operation schema；包含内置 kind 与自定义注册 kind 开放配置对象 */
+export const ReducerOperationSchema = union([BuiltinReducerOperationSchema, CustomReducerOperationSchema]).describe(
   'Built-in or custom reducer operation',
 );
 
@@ -273,7 +273,7 @@ export const DataScalarReducerOperationSchema = union([
   BUILTIN_REDUCER_OPERATION_SCHEMAS.Min,
   BUILTIN_REDUCER_OPERATION_SCHEMAS.Max,
   BUILTIN_REDUCER_OPERATION_SCHEMAS.Quantile,
-  ExternalReducerOperationSchema,
+  CustomReducerOperationSchema,
 ]).describe('Single-scalar reducer candidate for compact field aggregation');
 
 /** reducer metrics schema；同一 metrics 数组内的输出字段名必须唯一 */

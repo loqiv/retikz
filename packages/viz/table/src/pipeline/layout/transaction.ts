@@ -13,7 +13,7 @@ import {
   naturalLayoutProposal,
   safeThrownDetail,
 } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { mergeBoundsRects } from '@retikz/math';
 import type { BoundsRect } from '@retikz/math';
@@ -777,7 +777,7 @@ const compilePresentedTableTransaction = (
  */
 export const compileTableTransaction = (
   spec: IRTable,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: TablesLoweringOptions,
   context: CompositeCompileContext,
 ): TableTransactionCompilation => {

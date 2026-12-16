@@ -19,7 +19,7 @@ const schemaNames = [
   'DataExecutionSchema',
   'DataTransformDeclarationSchema',
   'DataTransformSchema',
-  'ExternalTransformSchema',
+  'CustomTransformSchema',
   'ReducerOperationSchema',
   'ReducerMetricsSchema',
   'SelectorOperationSchema',

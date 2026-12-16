@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ExternalDatasets, DataRecord, IRDataModel } from '@retikz/data';
+import type { Datasets, DataRecord, IRDataModel } from '@retikz/data';
 import type { IRPlot, PlotLineageRun } from '@retikz/plot';
 import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
 import { Layout } from '@retikz/react';
@@ -40,7 +40,7 @@ const spec: IRPlot = {
   ],
 };
 
-const data: ExternalDatasets = {
+const data: Datasets = {
   sales: [
     { month: 0, revenue: 10 },
     { month: 1, revenue: 14 },

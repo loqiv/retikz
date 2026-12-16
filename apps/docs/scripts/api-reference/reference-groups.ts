@@ -1878,7 +1878,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Data and field declarations',
       },
       members: [
-        'ExternalDatasets',
+        'Datasets',
         'DataRecord',
         'FieldResolution',
         'IRDataFieldDefinition',
@@ -1937,7 +1937,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Transform declarations',
       },
       members: ['IRDataTransform', 'IRDataTransformDeclaration'],
-      schemas: ['TransformSchema', 'DataTransformDeclarationSchema', 'ExternalTransformSchema'],
+      schemas: ['TransformSchema', 'DataTransformDeclarationSchema', 'CustomTransformSchema'],
     },
     {
       title: {

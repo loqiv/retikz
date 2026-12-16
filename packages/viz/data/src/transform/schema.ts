@@ -508,16 +508,16 @@ export const BuiltinTransformSchema = discriminatedUnion('kind', [
 ]).describe('Built-in data transform operation');
 
 /** 校验带 JSON 参数的自定义数据变换操作 */
-export const ExternalTransformSchema = strictObject({
+export const CustomTransformSchema = strictObject({
   kind: createOpenStringSchema(BuiltinDataTransform)
     .refine(kind => !RESERVED_TRANSFORM_KINDS.has(kind), {
-      message: 'external transform kind must not collide with a built-in or removed transform kind',
+      message: 'custom transform kind must not collide with a built-in or removed transform kind',
     })
     .describe('Discriminator: custom transform kind'),
   params: record(string(), JsonValueSchema).describe('JSON object containing custom transform parameters'),
 }).describe('Custom transform operation with JSON parameters');
 
 /** 校验内置或自定义的数据变换声明 */
-export const TransformSchema = union([BuiltinTransformSchema, ExternalTransformSchema]).describe(
+export const TransformSchema = union([BuiltinTransformSchema, CustomTransformSchema]).describe(
   'One row transformation. In summarize, select and annotate, groupBy names the independent group keys. Summarize emits metric rows; select keeps only chosen rows; annotate keeps every row, including unselected ones, and broadcasts metrics or a representative’s value or rank through selectors. Use select.params.selector for a custom row selector; its kind is not a transform kind.',
 );

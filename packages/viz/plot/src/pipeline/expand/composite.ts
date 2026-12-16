@@ -1,6 +1,6 @@
 import type { CompositeCoreProviderKey, CoreDependencyProvider, CoreProviderContribution } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
-import { mergeExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
+import { mergeDatasets } from '@retikz/data';
 import { contourShapeProvider, sectorShapeProvider, createRibbonProviderContribution } from '@retikz/extension';
 import { trackLayoutProvider } from '@retikz/layout';
 import { legendProvider } from '@retikz/standard/presentation';
@@ -15,7 +15,7 @@ const localLowerOptionKeys = new Set(['layout', 'definitions', 'implementations'
 /** Plot 提供者的运行时参数 */
 export type PlotProviderParams = Readonly<{
   /** 按引用名索引的外部行数据集 */
-  datasets: ExternalDatasets;
+  datasets: Datasets;
   /** Plot 编译选项 */
   lowerOptions: PlotsLoweringOptions;
 }>;
@@ -115,7 +115,7 @@ const mergeLowerOptions = (optionSets: Array<PlotsLoweringOptions>): PlotsLoweri
 /** 合并 Plot 所属参数并物化唯一定义 */
 const makePlotDefinition: CoreDependencyProvider<PlotProviderParams>['makeDefinition'] = contributions =>
   createPlotCompositeDefinitions(
-    mergeExternalDatasets(contributions.map(params => params.datasets)),
+    mergeDatasets(contributions.map(params => params.datasets)),
     mergeLowerOptions(contributions.map(params => params.lowerOptions)),
   )[0];
 
@@ -126,7 +126,7 @@ const makePlotDefinition: CoreDependencyProvider<PlotProviderParams>['makeDefini
  * @returns 绑定了数据集与编译选项的 Plot `CoreDependencyProvider`
  */
 export const createPlotProvider = (
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   lowerOptions: PlotsLoweringOptions = {},
 ): CoreDependencyProvider<PlotProviderParams> =>
   Object.freeze({
@@ -143,7 +143,7 @@ export const createPlotProvider = (
  * @returns 可直接注入 Core 编译流程的 `CoreProviderContribution`
  */
 export const createPlotProviderContribution = (
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   lowerOptions: PlotsLoweringOptions = {},
 ): CoreProviderContribution => {
   const plotProvider = createPlotProvider(datasets, lowerOptions);

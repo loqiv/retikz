@@ -1,5 +1,5 @@
 import type { IRScene } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import type { IRTable, TablesLoweringOptions, TableLayoutManifest, TableDataPreparationOptions } from '@retikz/table';
 import type { ProcessOptions, RenderToStringOptions } from '@retikz/vanilla';
 
@@ -9,7 +9,7 @@ export type TableRenderCommonOptions = RenderToStringOptions &
     /** 根级 Core 主题配置 */
     theme?: IRScene['theme'];
     /** 供表格编译读取的外部行数据集 */
-    datasets?: ExternalDatasets;
+    datasets?: Datasets;
     /** 表格结构、格式化、呈现、视觉编码、主题与数据扩展选项 */
     lowerOptions?: TablesLoweringOptions;
   };
@@ -61,7 +61,7 @@ export type TableRenderer = {
  */
 export type TableRenderAsyncCommonOptions<TSource = never> = Omit<TableRenderCommonOptions, 'datasets'> &
   (
-    | { datasets?: ExternalDatasets; dataBindings?: never }
+    | { datasets?: Datasets; dataBindings?: never }
     | { datasets?: never; dataBindings: TableDataPreparationOptions<TSource>['dataBindings'] }
   ) &
   Pick<TableDataPreparationOptions<TSource>, 'dataTransformExecutor' | 'signal'>;

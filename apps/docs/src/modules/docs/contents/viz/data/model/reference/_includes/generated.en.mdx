@@ -6,7 +6,7 @@ These schemas describe serializable configuration only. Data rows, parsers, and 
 
 ## Data and field declarations
 
-#### <ApiSourceLink label={"ExternalDatasets"} path={"packages/viz/data/src/shared/types.ts"} startLine={11}>ExternalDatasets</ApiSourceLink>
+#### <ApiSourceLink label={"Datasets"} path={"packages/viz/data/src/shared/types.ts"} startLine={11}>Datasets</ApiSourceLink>
 
 Maps dataset names to row arrays; data.reference looks up a dataset by name
 
@@ -27,7 +27,7 @@ Maps dataset names to row arrays; data.reference looks up a dataset by name
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type ExternalDatasets = Record<string, Array<DataRecord>>;
+export type Datasets = Record<string, Array<DataRecord>>;
 ```
 
 </DocTab>

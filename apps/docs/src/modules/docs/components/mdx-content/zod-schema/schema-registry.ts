@@ -1861,8 +1861,8 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'FieldDefinition',
     url: '/viz/data/model/reference#irdatafielddefinition--fielddefinitionschema',
   },
-  ExternalTransformSchema: {
-    schema: DataIR.ExternalTransformSchema,
+  CustomTransformSchema: {
+    schema: DataIR.CustomTransformSchema,
     label: 'ExternalTransform',
     url: '/viz/data/transform/reference#externaltransformschema',
   },

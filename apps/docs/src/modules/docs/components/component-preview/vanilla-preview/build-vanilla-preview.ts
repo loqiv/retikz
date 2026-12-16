@@ -38,7 +38,7 @@ import {
 } from '@retikz/chart/point';
 import type { IRChild, TextFont, TextMeasurer } from '@retikz/core';
 import { fallbackMeasurer, resolveCoreProviderDependencies } from '@retikz/core';
-import type { ExternalDatasets, DataRecord } from '@retikz/data';
+import type { Datasets, DataRecord } from '@retikz/data';
 import type { InputBranchDiagram } from '@retikz/diagram-vanilla/branch';
 import { branchDiagram } from '@retikz/diagram-vanilla/branch';
 import type { InputFlowDiagram } from '@retikz/diagram-vanilla/flow';
@@ -863,7 +863,7 @@ const findProviderDataset = (
   namespace: 'plot' | 'table',
   reference: string,
   label: string,
-): ExternalDatasets | null => {
+): Datasets | null => {
   let dataset: Array<DataRecord> | undefined;
 
   for (const contribution of preview.contributions) {
@@ -892,10 +892,10 @@ const findProviderDataset = (
 };
 
 /** 读取 Plot 提供器的本地数据集 */
-const findPlotDataset = (preview: PreviewIR, spec: IRPlot): ExternalDatasets | null =>
+const findPlotDataset = (preview: PreviewIR, spec: IRPlot): Datasets | null =>
   findProviderDataset(preview, 'plot', spec.data.reference, 'Plot');
 
-const buildPlotCode = (spec: IRPlot, datasets: ExternalDatasets, preview: PreviewIR): string => {
+const buildPlotCode = (spec: IRPlot, datasets: Datasets, preview: PreviewIR): string => {
   const size = outputSize(preview);
   const options = Object.keys(size).length > 0 ? `, ${formatVanillaValue(size)}` : '';
   return `import { renderPlot } from '@retikz/plot-vanilla';\n\nconst spec = ${formatVanillaValue(spec)};\nconst datasets = ${formatVanillaValue(datasets)};\n\nexport const svg = renderPlot(spec, datasets${options});\n`;
@@ -923,7 +923,7 @@ const buildPlotPreview = (
   };
 };
 
-const findTableDatasets = (preview: PreviewIR, spec: IRTable): ExternalDatasets | null => {
+const findTableDatasets = (preview: PreviewIR, spec: IRTable): Datasets | null => {
   if (spec.data === undefined) return {};
   return findProviderDataset(preview, 'table', spec.data.reference, 'Table');
 };
@@ -935,10 +935,7 @@ type DatasetImportCode = {
 
 const identifierPattern = /^[A-Za-z_$][\w$]*$/;
 
-const buildDatasetImportCode = (
-  datasets: ExternalDatasets,
-  options: BuildVanillaPreviewOptions,
-): DatasetImportCode | null => {
+const buildDatasetImportCode = (datasets: Datasets, options: BuildVanillaPreviewOptions): DatasetImportCode | null => {
   const references = Object.keys(datasets);
   if (references.length === 0) return { imports: '', expression: '{}' };
 
@@ -1010,7 +1007,7 @@ const typedChartSourceOf = (source: CompositeChild): TypedChartSource | undefine
 };
 
 /** 将 typed Chart Source IR 还原为公开的精确 Vanilla 输入 */
-const typedChartAuthoringInput = (chart: TypedChartSource, datasets: ExternalDatasets): Record<string, unknown> => {
+const typedChartAuthoringInput = (chart: TypedChartSource, datasets: Datasets): Record<string, unknown> => {
   const { data, recipe, presentation, ...root } = chart;
   const rows = datasets[data.reference];
   const shared = {
@@ -1032,7 +1029,7 @@ const typedChartAuthoringInput = (chart: TypedChartSource, datasets: ExternalDat
 
 const buildChartCode = (
   chart: IRChartSource,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   preview: PreviewIR,
   options: BuildVanillaPreviewOptions,
 ): string => {
@@ -1137,7 +1134,7 @@ const buildChartPreview = (
 
 const buildTableCode = (
   spec: IRTable,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   preview: PreviewIR,
   options: BuildVanillaPreviewOptions,
 ): string => {

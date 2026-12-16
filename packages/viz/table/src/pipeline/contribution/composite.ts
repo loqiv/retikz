@@ -5,13 +5,8 @@ import type {
   CoreDependencyProvider,
 } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
-import {
-  extractRegressionKind,
-  extractStatisticOperation,
-  extractTransformKind,
-  mergeExternalDatasets,
-} from '@retikz/data';
+import type { Datasets } from '@retikz/data';
+import { extractRegressionKind, extractStatisticOperation, extractTransformKind, mergeDatasets } from '@retikz/data';
 import type { output as ZodOutput } from 'zod';
 
 import type {
@@ -37,7 +32,7 @@ import { TABLE_DEFINITION_KEYS } from './option-keys';
  * @returns 包含顶层 `table.table` 组合定义的数组
  */
 export const createTableCompositeDefinitions = (
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: TablesLoweringOptions = {},
 ): Array<
   CompositeDefinition<
@@ -68,7 +63,7 @@ const definitionKeys = new Set<string>(TABLE_DEFINITION_KEYS);
 /** 表格组合提供者的运行时参数 */
 export type TableProviderParams = Readonly<{
   /** 按引用名索引的外部行数据集 */
-  datasets: ExternalDatasets;
+  datasets: Datasets;
   /** 表格编译与扩展选项 */
   lowerOptions: TablesLoweringOptions;
 }>;
@@ -231,7 +226,7 @@ const mergeLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): Ta
 /** 合并表格贡献的数据集与编译选项并生成唯一的表格组合定义 */
 const makeTableDefinition: CoreDependencyProvider<TableProviderParams>['makeDefinition'] = contributions =>
   createTableCompositeDefinitions(
-    mergeExternalDatasets(contributions.map(params => params.datasets)),
+    mergeDatasets(contributions.map(params => params.datasets)),
     mergeLowerOptions(contributions.map(params => params.lowerOptions)),
   )[0];
 
@@ -251,7 +246,7 @@ const makeNestedDefinition: CoreDependencyProvider<AnyCompositeDefinition>['make
  * @returns 已冻结的 Core 依赖提供者，供宿主聚合生成唯一表格组合定义
  */
 export const createTableProvider = (
-  data: ExternalDatasets,
+  data: Datasets,
   lowerOptions: TablesLoweringOptions,
 ): CoreDependencyProvider<TableProviderParams> =>
   Object.freeze({

@@ -1,4 +1,4 @@
-import type { FieldMeasurementTypeMap, ExternalDatasets, IRDataReference, IRDataScalarValue } from '@retikz/data';
+import type { FieldMeasurementTypeMap, Datasets, IRDataReference, IRDataScalarValue } from '@retikz/data';
 import { createDataView, readFieldPath, resolveFieldTypes, ScalarValueSchema } from '@retikz/data';
 
 import type { PreparedTableData, TableStructureContext } from '../../contract';
@@ -14,7 +14,7 @@ import { RetikzTableError } from '../../error';
  */
 export const createTableStructureContext = (
   data: IRDataReference | undefined,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   preparedData?: PreparedTableData,
 ): TableStructureContext => {
   if (data === undefined) {

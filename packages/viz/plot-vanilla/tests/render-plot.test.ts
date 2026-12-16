@@ -1,4 +1,4 @@
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import { defineFieldOrder } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
 import { definePositionAdjustment, createPlotCompositeDefinitions } from '@retikz/plot';
@@ -38,7 +38,7 @@ const spec: IRPlot = {
   ],
 };
 
-const data: ExternalDatasets = {
+const data: Datasets = {
   sales: [
     { month: 0, revenue: 10 },
     { month: 1, revenue: 14 },
@@ -356,7 +356,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
   });
 
   // 1D 坐标系 IRPlot → renderPlot 透传（vanilla 直接消费 core IR，与 react 对等）
-  const samples: ExternalDatasets = {
+  const samples: Datasets = {
     samples: [{ v: 1 }, { v: 5 }, { v: 9 }],
   };
 
@@ -396,7 +396,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
 
   // rect heatmap spec → renderPlot 透传，纯 spec 驱动出每格 <rect>
   it('rect-vanilla-ssr-heatmap：双 band heatmap spec → SVG 含每格 <rect> + 填充色', () => {
-    const heatmap: ExternalDatasets = {
+    const heatmap: Datasets = {
       heat: [
         { rk: 'r0', ck: 'c0', v: 1 },
         { rk: 'r0', ck: 'c1', v: 5 },
@@ -439,7 +439,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
   });
 
   it('rect 缺 color heatmap spec → SVG 含 <rect>（纯网格透传不崩）', () => {
-    const grid: ExternalDatasets = {
+    const grid: Datasets = {
       grid: [
         { day: 'Mon', hour: 'AM' },
         { day: 'Mon', hour: 'PM' },
@@ -508,7 +508,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
       coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
       marks: [{ type: 'point', encodings: { text: 'label', position: { x: { field: 'px' }, y: { field: 'py' } } } }],
     };
-    const labels: ExternalDatasets = {
+    const labels: Datasets = {
       labels: [
         { px: 1, py: 2, label: 'alpha' },
         { px: 3, py: 4, label: 'beta' },
@@ -534,7 +534,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
 
   // 分组聚合柱（summarize transform → band 柱）SSR
   it('summarize groupBy sum → SSR 出聚合柱（<path）', () => {
-    const orders: ExternalDatasets = {
+    const orders: Datasets = {
       o: [
         { region: 'N', revenue: 3 },
         { region: 'N', revenue: 5 },
@@ -573,7 +573,7 @@ describe('renderPlot 薄包装（SSR SVG 串）', () => {
 
   // jitter 确定性：同 seed 两次 SSR 渲染逐字节相同
   it('jitter 同 seed 两次 SSR 渲染逐字节相同（确定性 PRNG）', () => {
-    const scatterPts: ExternalDatasets = {
+    const scatterPts: Datasets = {
       pts: [
         { dose: 1, response: 10 },
         { dose: 1, response: 12 },

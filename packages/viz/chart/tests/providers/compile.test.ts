@@ -1,6 +1,6 @@
 import type { CoreProviderContribution, IRChild, IRScene } from '@retikz/core';
 import { ThemeMode, resolveCoreProviderDependencies, getDefaultCoreThemeColors } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import {
   DataTransformBindingClass,
   DataTransformFieldEffect,
@@ -231,7 +231,7 @@ describe('Chart 提供者通过 Core 编译', () => {
     const fixtures: ReadonlyArray<{
       source: IRChild;
       contribution: CoreProviderContribution;
-      datasets: ExternalDatasets;
+      datasets: Datasets;
     }> = [
       {
         source: ConnectedScatterChartSchema.parse({

@@ -1,4 +1,4 @@
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import type { RequireExactlyOne } from '@retikz/foundation';
 import type { IRPlot, PlotsLoweringOptions, PreparedPlotData } from '@retikz/plot';
 import type { InputEmbed, InputScope } from '@retikz/vanilla';
@@ -23,7 +23,7 @@ export type PlotSource = RequireExactlyOne<{
 export type InputPlotEmbed = PlotSource &
   RequireExactlyOne<{
     /** 按数据引用名索引的外部行数据集，与 `preparedData` 互斥 */
-    readonly datasets: ExternalDatasets;
+    readonly datasets: Datasets;
     /** 已完成的 Plot 数据计算结果，与 `datasets` 互斥 */
     readonly preparedData: PreparedPlotData;
   }> &
@@ -59,7 +59,7 @@ export const normalizePlotSource = (source: PlotSource): IRPlot =>
  */
 export const embedPlot = (
   source: PlotSource,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   lowerOptions?: PlotsLoweringOptions,
 ): InputEmbed<InputPlotEmbed> => {
   const id = source.input === undefined ? source.spec.id : source.input.id;
