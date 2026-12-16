@@ -13,7 +13,6 @@ import type {
 } from '../operators/regression';
 import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
-import { extractRegistrationKind } from '../shared';
 import type { DataRecord } from '../shared';
 import { createTransformSchema } from './factory';
 import type { DataTransformDependency } from './plan';
@@ -276,12 +275,3 @@ export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformIm
     /** 同步执行变换计算，不返回 Promise */
     apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>;
   }>;
-
-/**
- * 从数据变换定义的 schema 中提取唯一注册键
- * @description schema 必须是对象，且 `kind` 字段必须声明为非空字符串字面量
- * @param schema 变换定义的对象 schema
- * @returns `kind` 字面量对应的字符串值
- * @throws {RetikzDataError} `schema` 不是对象，或 `kind` 不是非空字符串字面量
- */
-export const extractTransformKind = (schema: ZodType): string => extractRegistrationKind(schema, 'transform');

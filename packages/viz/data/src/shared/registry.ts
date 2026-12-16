@@ -3,7 +3,14 @@ import { ZodLiteral, ZodObject } from 'zod';
 
 import { RetikzDataError } from '../error';
 
-/** 提取注册键；回归要求非空白，统计和变换只要求非空，均保留原始字面量 */
+/**
+ * 从统计算子、数据变换或回归方法的定义 Schema 中提取唯一注册键 `kind`
+ * @description Schema 必须是对象且 `kind` 字段为唯一字符串字面量；`regression` 额外拒绝纯空白字面量，均保留原始字面量不裁剪
+ * @param schema 算子、变换或回归定义的对象 Schema
+ * @param owner 所属注册域，用于错误提示及空白校验分支
+ * @returns `kind` 字面量对应的字符串值
+ * @throws {RetikzDataError} Schema 不是对象，或 `kind` 不是合法字符串字面量
+ */
 export const extractRegistrationKind = (schema: ZodType, owner: 'statistic' | 'transform' | 'regression'): string => {
   const regression = owner === 'regression';
   if (!(schema instanceof ZodObject)) {
@@ -28,15 +35,6 @@ export const extractRegistrationKind = (schema: ZodType, owner: 'statistic' | 't
 };
 
 /**
- * 从统计归约或行选择器的定义 schema 中提取唯一注册键
- * @description schema 必须是对象，且 `kind` 字段必须声明为非空字符串字面量
- * @param schema 算子定义的对象 schema
- * @returns `kind` 字面量对应的字符串值
- * @throws {RetikzDataError} `schema` 不是对象，或 `kind` 不是非空字符串字面量
- */
-export const extractStatisticOperation = (schema: ZodType): string => extractRegistrationKind(schema, 'statistic');
-
-/**
  * 合并计算实现，并校验其引用当前 registry 的唯一语义身份
  * @template TDefinition 提供语义 schema 的定义类型
  * @template TImplementation 引用同一语义定义对象的计算实现类型
@@ -47,12 +45,12 @@ export const resolveImplementationRegistry = <
 >(
   definitions: ReadonlyMap<string, TDefinition>,
   implementations: ReadonlyArray<TImplementation>,
-  extractKind: (schema: ZodType) => string,
+  owner: 'statistic' | 'transform' | 'regression',
 ): Map<string, TImplementation> => {
   const registry = new Map<string, TImplementation>();
 
   for (const implementation of implementations) {
-    const kind = extractKind(implementation.definition.schema);
+    const kind = extractRegistrationKind(implementation.definition.schema, owner);
     if (definitions.get(kind) !== implementation.definition) {
       throw new RetikzDataError(`data: implementation "${kind}" must reference the registered semantic Definition`);
     }

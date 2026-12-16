@@ -2,7 +2,12 @@ import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
 import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
 import { resolveRegressionDependency } from '../operators/regression';
-import { freezeDefinitions, resolveImplementationRegistry, runDataComputationAsync } from '../shared';
+import {
+  extractRegistrationKind,
+  freezeDefinitions,
+  resolveImplementationRegistry,
+  runDataComputationAsync,
+} from '../shared';
 import { JitterAxis } from './constants';
 import type {
   AnySynchronousTransformImplementation,
@@ -17,7 +22,6 @@ import {
   DataTransformPhase,
   defineTransform,
   defineTransformImplementation,
-  extractTransformKind,
 } from './contract';
 import { applyDensity, densityInputFields } from './density';
 import type { GroupComputation } from './group';
@@ -459,7 +463,7 @@ export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = freezeD
 
 /** 默认 transform registry 的私有稳定索引；公开只读视图与每次 resolver 副本均从此生成 */
 const BUILTIN_TRANSFORM_REGISTRY = new Map(
-  BUILTIN_TRANSFORMS.map(def => [extractTransformKind(def.schema), def] as const),
+  BUILTIN_TRANSFORMS.map(def => [extractRegistrationKind(def.schema, 'transform'), def] as const),
 );
 
 /**
@@ -474,7 +478,7 @@ export const resolveTransformRegistry = (
   const registry = new Map(BUILTIN_TRANSFORM_REGISTRY);
 
   for (const def of custom ?? []) {
-    const kind = extractTransformKind(def.schema);
+    const kind = extractRegistrationKind(def.schema, 'transform');
     if (registry.has(kind)) {
       throw new RetikzDataError(`data: duplicate transform registration: "${kind}"`);
     }
@@ -563,4 +567,4 @@ export const resolveTransformImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyTransformDefinition> = resolveTransformRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousTransformImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...custom], extractTransformKind);
+  resolveImplementationRegistry(definitions, [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...custom], 'transform');

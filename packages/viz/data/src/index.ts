@@ -70,7 +70,6 @@ export type {
   CanonicalFieldValue,
   FieldResolver,
 } from './model';
-export { extractStatisticOperation } from './operators';
 export {
   BUILTIN_STATISTICS_REDUCERS,
   BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS,
@@ -106,7 +105,6 @@ export {
   defineRegression,
   defineRegressionImplementation,
   evaluateRegression,
-  extractRegressionKind,
   resolveRegression,
   resolveRegressionImplementationRegistry,
   resolveRegressionRegistry,
@@ -189,7 +187,7 @@ export type {
   DataSourceIdentityOptions,
   DataValueSampleOptions,
 } from './provenance';
-export { mergeDatasets } from './shared';
+export { extractRegistrationKind, mergeDatasets } from './shared';
 export {
   BUILTIN_SCALES,
   BuiltinDataScale,
@@ -257,7 +255,6 @@ export {
   collectTransformFields,
   defineTransform,
   defineTransformImplementation,
-  extractTransformKind,
   resolveDataTransformOutputModel,
   resolveDataTransforms,
   resolveTransformImplementationRegistry,

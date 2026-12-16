@@ -1,5 +1,5 @@
 import { RetikzDataError } from '../../error';
-import { resolveImplementationRegistry } from '../../shared';
+import { extractRegistrationKind, resolveImplementationRegistry } from '../../shared';
 import type {
   AnyRegressionDefinition,
   AnyRegressionImplementation,
@@ -10,7 +10,6 @@ import type {
   RegressionModel,
   RegressionPair,
 } from './contract';
-import { extractRegressionKind } from './contract';
 import { BUILTIN_REGRESSION_IMPLEMENTATIONS, BUILTIN_REGRESSIONS } from './definitions';
 import type { IRRegressionMethod } from './schema';
 
@@ -26,7 +25,7 @@ export const resolveRegressionRegistry = (
   const registry = new Map<string, AnyRegressionDefinition>();
 
   for (const definition of [...BUILTIN_REGRESSIONS, ...custom]) {
-    const kind = extractRegressionKind(definition.schema);
+    const kind = extractRegistrationKind(definition.schema, 'regression');
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate regression registration: "${kind}"`);
     registry.set(kind, definition);
   }
@@ -48,7 +47,7 @@ export const resolveRegressionImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyRegressionDefinition> = resolveRegressionRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousRegressionImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_REGRESSION_IMPLEMENTATIONS, ...custom], extractRegressionKind);
+  resolveImplementationRegistry(definitions, [...BUILTIN_REGRESSION_IMPLEMENTATIONS, ...custom], 'regression');
 
 /** 保留自定义回调原始异常，内置 Data 诊断不重复包装 */
 const regressionBoundary = <T>(method: IRRegressionMethod, action: () => T): T => {

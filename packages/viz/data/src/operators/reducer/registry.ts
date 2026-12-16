@@ -2,7 +2,7 @@ import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
-import { extractStatisticOperation, resolveImplementationRegistry } from '../../shared';
+import { extractRegistrationKind, resolveImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, DataTransformOutputDescriptor, TransformContext } from '../../transform';
 import type {
   AnyStatisticsReducerDefinition,
@@ -14,7 +14,7 @@ import type { IRDataReducerOperation } from './schema';
 
 /** 默认统计归约定义注册表的只读索引 */
 const BUILTIN_STATISTICS_REDUCER_REGISTRY = createReadonlyMap(
-  BUILTIN_STATISTICS_REDUCERS.map(def => [extractStatisticOperation(def.schema), def] as const),
+  BUILTIN_STATISTICS_REDUCERS.map(def => [extractRegistrationKind(def.schema, 'statistic'), def] as const),
 );
 
 /**
@@ -29,7 +29,7 @@ export const resolveStatisticsReducerRegistry = (
   const registry = new Map(BUILTIN_STATISTICS_REDUCER_REGISTRY);
 
   for (const def of custom ?? []) {
-    const kind = extractStatisticOperation(def.schema);
+    const kind = extractRegistrationKind(def.schema, 'statistic');
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate statistics reducer registration: "${kind}"`);
     registry.set(kind, def);
   }
@@ -51,11 +51,7 @@ export const resolveStatisticsReducerImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousStatisticsReducerImplementation> =>
-  resolveImplementationRegistry(
-    definitions,
-    [...BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, ...custom],
-    extractStatisticOperation,
-  );
+  resolveImplementationRegistry(definitions, [...BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, ...custom], 'statistic');
 
 /** 使用命中的归约定义 Schema 精确解析并收窄参数 */
 const parseReducerOperation = (definition: AnyStatisticsReducerDefinition, operation: IRDataReducerOperation): never =>

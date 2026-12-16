@@ -1,6 +1,5 @@
 import type { ZodType } from 'zod';
 
-import { extractRegistrationKind } from '../../shared';
 import type { IRRegressionMethod } from './schema';
 
 /** 单条有限数值回归观测点 */
@@ -169,14 +168,6 @@ export type AnySynchronousRegressionImplementation = Readonly<{
   /** 可选异步拟合入口（同步执行路径不调用） */
   fitAsync?: AsynchronousRegressionFit<never>;
 }>;
-
-/**
- * 从回归方法 Schema 中提取唯一注册键 `kind`
- * @param schema 回归方法的对象 Schema，其 `kind` 字段须为非空字符串字面量
- * @returns 提取出的 `kind` 字面量字符串
- * @throws {RetikzDataError} Schema 不是对象或 `kind` 不是非空字面量时抛出
- */
-export const extractRegressionKind = (schema: ZodType): string => extractRegistrationKind(schema, 'regression');
 
 /** 经精确解析与实现绑定后的单次回归拟合句柄 */
 export type RegressionResolution = Readonly<{

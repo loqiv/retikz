@@ -7,9 +7,7 @@ import {
   BUILTIN_STATISTICS_REDUCERS,
   BUILTIN_TRANSFORMS,
   DEFAULT_TRANSFORM_CONTEXT,
-  extractRegressionKind,
-  extractStatisticOperation,
-  extractTransformKind,
+  extractRegistrationKind,
   RetikzDataError,
   resolveFormatRegistry,
   resolveRowSelectorRegistry,
@@ -34,22 +32,20 @@ const expectFrozenDefinitionList = (definitions: ReadonlyArray<object>, resolveF
 };
 
 describe('注册键提取', () => {
-  it.each([
-    ['regression', extractRegressionKind],
-    ['statistic', extractStatisticOperation],
-    ['transform', extractTransformKind],
-  ] as const)('%s 的错误保留注册上下文并要求唯一字符串字面量', (owner, extract) => {
-    expect(extract(strictObject({ kind: literal(' custom ') }))).toBe(' custom ');
-    expect(() => extract(literal('wrong'))).toThrow(`data: ${owner}`);
-    expect(() => extract(strictObject({ kind: literal('') }))).toThrow(`data: ${owner}`);
-    expect(() => extract(strictObject({ kind: literal(['a', 'b']) }))).toThrow(RetikzDataError);
+  it.each(['regression', 'statistic', 'transform'] as const)('%s 的错误保留注册上下文并要求唯一字符串字面量', owner => {
+    expect(extractRegistrationKind(strictObject({ kind: literal(' custom ') }), owner)).toBe(' custom ');
+    expect(() => extractRegistrationKind(literal('wrong'), owner)).toThrow(`data: ${owner}`);
+    expect(() => extractRegistrationKind(strictObject({ kind: literal('') }), owner)).toThrow(`data: ${owner}`);
+    expect(() => extractRegistrationKind(strictObject({ kind: literal(['a', 'b']) }), owner)).toThrow(RetikzDataError);
   });
 
   it('仅回归注册拒绝纯空白字面量', () => {
     const schema = strictObject({ kind: literal(' ') });
-    expect(() => extractRegressionKind(schema)).toThrow('data: regression kind must be a non-blank literal');
-    expect(extractStatisticOperation(schema)).toBe(' ');
-    expect(extractTransformKind(schema)).toBe(' ');
+    expect(() => extractRegistrationKind(schema, 'regression')).toThrow(
+      'data: regression kind must be a non-blank literal',
+    );
+    expect(extractRegistrationKind(schema, 'statistic')).toBe(' ');
+    expect(extractRegistrationKind(schema, 'transform')).toBe(' ');
   });
 });
 

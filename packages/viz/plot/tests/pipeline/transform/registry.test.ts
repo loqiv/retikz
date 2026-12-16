@@ -3,7 +3,7 @@ import type { AnyTransformDefinition, DataRecord } from '@retikz/data';
 import {
   applyTransforms,
   defineTransform,
-  extractTransformKind,
+  extractRegistrationKind,
   BuiltinDataTransform,
   DataTransformBindingClass,
   DataTransformFieldEffect,
@@ -147,7 +147,7 @@ describe('转换注册表（契约）', () => {
   });
 
   it('定义变换时保留 schema 并提取 kind', () => {
-    expect(extractTransformKind(doubleDefinition.schema)).toBe('double');
+    expect(extractRegistrationKind(doubleDefinition.schema, 'transform')).toBe('double');
     expect(doubleDefinition.schema.parse({ kind: 'double', params: { field: 'x', as: 'x2' } })).toEqual({
       kind: 'double',
       params: {
@@ -177,7 +177,7 @@ describe('转换注册表（契约）', () => {
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     };
 
-    expect(() => extractTransformKind(string())).toThrow(/ZodObject/i);
+    expect(() => extractRegistrationKind(string(), 'transform')).toThrow(/ZodObject/i);
     expect(() => resolveTransformRegistry([missingLiteralKind])).toThrow(/literal/i);
   });
 

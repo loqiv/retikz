@@ -6,7 +6,7 @@ import type {
 } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
-import { extractRegressionKind, extractStatisticOperation, extractTransformKind, mergeDatasets } from '@retikz/data';
+import { extractRegistrationKind, mergeDatasets } from '@retikz/data';
 import type { output as ZodOutput } from 'zod';
 
 import type {
@@ -170,49 +170,49 @@ const mergeLowerOptions = (optionSets: ReadonlyArray<TablesLoweringOptions>): Ta
     transformDefinitions: mergeByIdentity(
       optionSets,
       options => options.transformDefinitions,
-      definition => extractTransformKind(definition.schema),
+      definition => extractRegistrationKind(definition.schema, 'transform'),
       'transform definition',
     ),
     statisticsReducerDefinitions: mergeByIdentity(
       optionSets,
       options => options.statisticsReducerDefinitions,
-      definition => extractStatisticOperation(definition.schema),
+      definition => extractRegistrationKind(definition.schema, 'statistic'),
       'reducer definition',
     ),
     rowSelectorDefinitions: mergeByIdentity(
       optionSets,
       options => options.rowSelectorDefinitions,
-      definition => extractStatisticOperation(definition.schema),
+      definition => extractRegistrationKind(definition.schema, 'statistic'),
       'selector definition',
     ),
     regressionDefinitions: mergeByIdentity(
       optionSets,
       options => options.regressionDefinitions,
-      definition => extractRegressionKind(definition.schema),
+      definition => extractRegistrationKind(definition.schema, 'regression'),
       'regression definition',
     ),
     transformImplementations: mergeByIdentity(
       optionSets,
       options => options.transformImplementations,
-      implementation => extractTransformKind(implementation.definition.schema),
+      implementation => extractRegistrationKind(implementation.definition.schema, 'transform'),
       'transform implementation',
     ),
     statisticsReducerImplementations: mergeByIdentity(
       optionSets,
       options => options.statisticsReducerImplementations,
-      implementation => extractStatisticOperation(implementation.definition.schema),
+      implementation => extractRegistrationKind(implementation.definition.schema, 'statistic'),
       'reducer implementation',
     ),
     rowSelectorImplementations: mergeByIdentity(
       optionSets,
       options => options.rowSelectorImplementations,
-      implementation => extractStatisticOperation(implementation.definition.schema),
+      implementation => extractRegistrationKind(implementation.definition.schema, 'statistic'),
       'selector implementation',
     ),
     regressionImplementations: mergeByIdentity(
       optionSets,
       options => options.regressionImplementations,
-      implementation => extractRegressionKind(implementation.definition.schema),
+      implementation => extractRegistrationKind(implementation.definition.schema, 'regression'),
       'regression implementation',
     ),
     ...(structureDefinitions.length === 0 ? {} : { structureDefinitions }),
