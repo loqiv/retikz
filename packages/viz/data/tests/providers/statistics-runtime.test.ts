@@ -384,11 +384,12 @@ describe('统计提供者运行时', () => {
     ).toEqual(['group', 'value']);
 
     const reducer = defineStatisticsReducer({
+      kind: 'custom-total',
       schema: strictObject({ kind: literal('custom-total') }),
       outputs: () => [],
     });
 
-    const selector = defineRowSelector({ schema: strictObject({ kind: literal('custom-row') }) });
+    const selector = defineRowSelector({ kind: 'custom-row', schema: strictObject({ kind: literal('custom-row') }) });
 
     expect(() => resolveStatisticsReducerRegistry([reducer, reducer])).toThrow(
       'data: duplicate statistics reducer registration: "custom-total"',

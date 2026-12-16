@@ -310,6 +310,7 @@ describe('Table React 组成根集成', () => {
   it('在 DetailColumn 儿童模式下保留每个 DetailTable 根 props', () => {
     const structureDefinitions = [
       defineTableStructure({
+        kind: 'root-props-structure',
         schema: strictObject({ kind: literal('root-props-structure') }),
         build: () => ({
           rows: [{ id: 'row.0', kind: 'body' }],

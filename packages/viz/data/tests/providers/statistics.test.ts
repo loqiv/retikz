@@ -88,6 +88,7 @@ describe('统计提供者 schema 边界', () => {
 
   it('将注册的归约器描述符用于自定义标量候选', () => {
     const definition = defineStatisticsReducer({
+      kind: 'custom-scalar',
       schema: strictObject({ kind: literal('custom-scalar'), as: string() }),
       outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
     });
@@ -102,6 +103,7 @@ describe('统计提供者 schema 边界', () => {
   it('将自定义归约器 schema 转换输出直接传递到其定义', () => {
     let observed: unknown;
     const definition = defineStatisticsReducer({
+      kind: 'unsafe-output',
       schema: strictObject({
         kind: literal('unsafe-output'),
         stamp: string().transform(value => new Date(value)),
@@ -132,6 +134,7 @@ describe('统计提供者 schema 边界', () => {
   it('将自定义选择器 schema 转换输出直接传递到其定义', () => {
     let observed: unknown;
     const definition = defineRowSelector({
+      kind: 'unsafe-selector-output',
       schema: strictObject({
         kind: literal('unsafe-selector-output'),
         stamp: string().transform(value => new Date(value)),

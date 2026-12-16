@@ -1,7 +1,7 @@
 import type {
   CompositeCompileContext,
   CompositeCompileResult,
-  CompositeEvaluationResult,
+  CompositeContributionResult,
   LayoutAlignmentGuide,
   LayoutChildResult,
   LayoutProposal,
@@ -299,11 +299,11 @@ export function compileGridLayout(
 export function compileGridLayout(
   sourceLayout: IRGridLayout,
   context: CompositeCompileContext,
-): CompositeEvaluationResult<GridLayoutArtifact>;
+): CompositeCompileResult<GridLayoutArtifact> | CompositeContributionResult;
 export function compileGridLayout(
   sourceLayout: IRGridLayout,
   context: CompositeCompileContext,
-): CompositeEvaluationResult<GridLayoutArtifact> {
+): CompositeCompileResult<GridLayoutArtifact> | CompositeContributionResult {
   // 1. 规范化配置，并在尺寸不依赖子内容时早退；否则完成单元格占位与轨道物化
   const node = resolveGridLayout(sourceLayout);
   const knownContribution = tryCalculateKnownLayoutContribution(context, node.size);

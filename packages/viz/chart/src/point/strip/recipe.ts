@@ -1,6 +1,7 @@
 import { PlotGuide, PositionScaleContinuity, readCoordinateScaleNames, resolvePositionScalePolicy } from '@retikz/plot';
 import type { IRPlotGuide, IRPlotScaleOperation } from '@retikz/plot';
 
+import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
 import type {
   ChartGuideDefaultsResolveContext,
@@ -132,6 +133,7 @@ const resolveStripGuideDefaults = (context: ChartGuideDefaultsResolveContext): R
 
 /** Strip Chart 的内建 semantic recipe Definition */
 export const stripChartDefinition: ChartRecipeDefinition<IRStripChart> = defineChartRecipe({
+  family: ChartType.Point,
   chartType: PointChartType.Strip,
   encodingSlots: stripChartEncodingSlots,
   schema: StripChartSchema,

@@ -13,6 +13,7 @@ import {
 } from '../../src';
 
 const valuesReducer = defineStatisticsReducer({
+  kind: 'custom-values',
   schema: strictObject({ kind: literal('custom-values'), field: string(), as: string() }),
   inputFields: operation => [operation.field],
   outputs: operation => [{ field: operation.as }],
@@ -175,6 +176,7 @@ it.each(['sort', 'bin'] as const)('计算前预检缺少 %s 组字段', kind => 
 });
 it('拒绝执行前与组键冲突的自定义 bin 指标输出', () => {
   const metric = defineStatisticsReducer({
+    kind: 'group-output',
     schema: strictObject({ kind: literal('group-output') }),
     outputs: () => [{ field: 'group', type: 'categorical' }],
   });

@@ -1,5 +1,4 @@
 import type { AnyPositionAdjustmentDefinition } from '../../contract';
-import { extractPositionAdjustmentKind } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { jitterPositionAdjustmentDefinition } from './jitter';
 
@@ -20,7 +19,7 @@ export const resolvePositionAdjustmentRegistry = (
   const registry = new Map<string, AnyPositionAdjustmentDefinition>();
 
   for (const definition of [...BUILTIN_POSITION_ADJUSTMENTS, ...(custom ?? [])]) {
-    const kind = extractPositionAdjustmentKind(definition.schema);
+    const { kind } = definition;
     if (registry.has(kind)) {
       throw new RetikzPlotError(`plot: duplicate position adjustment registration: "${kind}"`);
     }

@@ -183,10 +183,13 @@ const executeParsed = async (
     }
     case 'schema': {
       if (count > 2) throw createArgumentError(usage);
+      const [packageId, schemaName] = positionals;
+      if (count === 0) return { data: await describeSchema() };
+      if (count === 1) return { data: await describeSchema(packageId) };
       if (values.depth !== undefined && !/^\d+$/.test(values.depth))
         throw createArgumentError('--depth must be a non-negative integer.');
       return {
-        data: await describeSchema(source, positionals.at(1), {
+        data: await describeSchema(packageId, schemaName, {
           path: values.path,
           depth: values.depth === undefined ? undefined : Number(values.depth),
         }),

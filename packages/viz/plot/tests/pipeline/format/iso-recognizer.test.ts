@@ -81,7 +81,7 @@ describe('ISO 识别器扩宽（contract）— 错误路径（歧义形态仍拒
   it('没有拒绝时区空间', () => {
     // 无时区（本地歧义）→ 非 temporal、不解析
     expect(isIsoDateString('2024-01-01 12:00:00')).toBe(false);
-    expect(coerceTimestamp('2024-01-01 12:00:00')).toBe(null);
+    expect(coerceTimestamp('2024-01-01 12:00:00')).toBeUndefined();
     expect(inferOne(['2024-01-01 12:00:00'])).toBe(FieldMeasurementType.Categorical);
   });
 

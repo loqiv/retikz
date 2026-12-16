@@ -158,17 +158,35 @@ const readCatalogComponents = (
 };
 
 /**
- * 按已安装功能包的公开目录查询输入侧 JSON Schema，不从用户输入推导导出名
- * @param packageId 可选的包短名；省略时返回受支持的包目录
- * @param name 可选的组件查询名；省略时返回该包可查询组件目录
- * @param options 作者属性路径与展开深度，默认一级，0 表示完整契约
- * @returns 包目录、组件目录或指定组件的 JSON Schema 描述
+ * 查询当前 CLI 支持的功能包目录
+ * @param packageId 省略或传 `undefined` 时返回受支持的包目录
+ * @returns 包目录列表
  */
-export const describeSchema = async (
+export function describeSchema(packageId?: undefined): Promise<SchemaPackagesResult>;
+/**
+ * 查询指定功能包的可查询组件目录
+ * @param packageId 包短名
+ * @param name 省略或传 `undefined` 时返回该包可查询组件目录
+ * @returns 该包的可查询组件目录
+ */
+export function describeSchema(packageId: string, name?: undefined): Promise<SchemaCatalogResult>;
+/**
+ * 按已安装功能包的公开目录查询指定组件的输入侧 JSON Schema，不从用户输入推导导出名
+ * @param packageId 包短名
+ * @param name 组件查询名
+ * @param options 作者属性路径与展开深度，默认一级，0 表示完整契约
+ * @returns 指定组件的 JSON Schema 描述
+ */
+export function describeSchema(
+  packageId: string,
+  name: string,
+  options?: Readonly<{ path?: string; depth?: number }>,
+): Promise<SchemaDetailResult>;
+export async function describeSchema(
   packageId?: string,
   name?: string,
   options: Readonly<{ path?: string; depth?: number }> = {},
-): Promise<SchemaDescriptionResult> => {
+): Promise<SchemaDescriptionResult> {
   const depth = options.depth ?? 1;
   if (!Number.isSafeInteger(depth) || depth < 0)
     return throwCliRegistryError('ARGUMENT', 'depth must be a non-negative integer.', 2);
@@ -256,4 +274,4 @@ export const describeSchema = async (
     const reason = error instanceof Error ? error.message : String(error);
     return createCatalogInternalError(packageName, version, name ?? 'index', reason, error);
   }
-};
+}

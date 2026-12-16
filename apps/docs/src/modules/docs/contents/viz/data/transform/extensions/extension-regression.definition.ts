@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 /** 过原点直线仅声明方法名，不约束预测范围 */
 export const throughOrigin = defineRegression({
+  kind: 'through-origin',
   schema: z.strictObject({ kind: z.literal('through-origin') }),
 });
 

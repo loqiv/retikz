@@ -48,7 +48,6 @@ describe('类别顺序', () => {
     expect(() => resolveCategoryDomain([], 'length')).toThrow(RetikzDataError);
     expect(() => resolveFieldOrderRegistry([definition, definition])).toThrow(/duplicate/);
     expect(() => resolveFieldOrderRegistry([{ ...definition, name: 'ascending' }])).toThrow(/duplicate/);
-    expect(() => resolveFieldOrderRegistry([{ ...definition, name: ' ' }])).toThrow(/name/);
   });
 
   it('包装回调失败并拒绝非有限比较结果', () => {

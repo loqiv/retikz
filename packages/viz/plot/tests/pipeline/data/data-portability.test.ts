@@ -106,10 +106,10 @@ describe('coerceValue — 按 FieldMeasurementType 值强制（contract）', () 
 
   it('连续类型拒绝含无效内容的字符串', () => {
     for (const bad of ['', '12px', '0xFF', 'Infinity', 'NaN', 'abc']) {
-      expect(Number.isNaN(coerceValue(bad, FieldMeasurementType.Continuous) as number)).toBe(true);
+      expect(coerceValue(bad, FieldMeasurementType.Continuous)).toBeUndefined();
     }
 
-    expect(Number.isNaN(coerceValue({}, FieldMeasurementType.Continuous) as number)).toBe(true);
+    expect(coerceValue({}, FieldMeasurementType.Continuous)).toBeUndefined();
   });
 
   it('连续类型保留负数及大于 1 的数值', () => {
@@ -125,9 +125,9 @@ describe('coerceValue — 按 FieldMeasurementType 值强制（contract）', () 
     expect(coerceValue(expected, FieldMeasurementType.Temporal)).toBe(expected);
   });
 
-  it('时间无效为 nan', () => {
-    expect(Number.isNaN(coerceValue('2024/01/01', FieldMeasurementType.Temporal) as number)).toBe(true);
-    expect(Number.isNaN(coerceValue('abc', FieldMeasurementType.Temporal) as number)).toBe(true);
+  it('时间无效返回 undefined', () => {
+    expect(coerceValue('2024/01/01', FieldMeasurementType.Temporal)).toBeUndefined();
+    expect(coerceValue('abc', FieldMeasurementType.Temporal)).toBeUndefined();
   });
 
   it('分类保留字符串或数字', () => {

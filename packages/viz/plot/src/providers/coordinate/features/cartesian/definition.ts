@@ -231,6 +231,7 @@ export const createCartesian1DCoordinate = (
 };
 
 const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinate> = {
+  type: BuiltinPlotCoordinate.Cartesian2D,
   domainPadding: { roles: ['x', 'y'] },
   schema: Cartesian2DSchema,
   roles: ['x', 'y'],
@@ -342,6 +343,7 @@ const cartesian2DCoordinateDefinition: CoordinateDefinition<Cartesian2DCoordinat
 };
 
 const cartesian1DCoordinateDefinition: CoordinateDefinition<IRPlotCartesian1DCoordinate> = {
+  type: BuiltinPlotCoordinate.Cartesian1D,
   schema: Cartesian1DSchema,
   roles: ['x'],
   resolve: (coordinate, ctx) => {

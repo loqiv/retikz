@@ -250,7 +250,7 @@ export type TextMeasurerKind = 'canvas' | 'fallback';
 
 ## Schema discovery
 
-#### <ApiSourceLink label={"describeSchema"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={162}>describeSchema</ApiSourceLink>
+#### <ApiSourceLink label={"describeSchema"} path={"packages/\_tooling/cli/src/core/registry.ts"} startLine={165}>describeSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -258,12 +258,12 @@ export type TextMeasurerKind = 'canvas' | 'fallback';
 
 <ApiTable variant="parameters">
 
-| Category   | Name         | Type / signature                                                    | Description                                                                                |
-| ---------- | ------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Parameters | `packageId?` | `string`                                                            | Optional short package key; returns supported packages when omitted                        |
-|            | `name?`      | `string`                                                            | Optional component query name; returns queryable components for the package when omitted   |
-|            | `options?`   | `Readonly<{`<br />`path?: string;`<br />`depth?: number;`<br />`}>` | Author property path and expansion depth; defaults to 1 level, 0 returns the full contract |
-| Returns    | —            | `Promise<SchemaDescriptionResult>`                                  | Package catalog, component catalog, or JSON Schema description for the selected component  |
+| Category   | Name        | Type / signature                                                    | Description                                                                                     |
+| ---------- | ----------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Parameters | `packageId` | `string`                                                            | Short package key; returns supported packages when omitted                                      |
+|            | `name`      | `string`                                                            | Component query name; returns queryable components for the package when omitted                 |
+|            | `options?`  | `Readonly<{`<br />`path?: string;`<br />`depth?: number;`<br />`}>` | Available only when both `packageId` and `name` are provided; defaults to 1 level, 0 means full |
+| Returns    | —           | `Promise<SchemaDescriptionResult>`                                  | Narrows by overload to `SchemaPackagesResult`, `SchemaCatalogResult`, or `SchemaDetailResult`   |
 
 </ApiTable>
 
@@ -272,14 +272,16 @@ export type TextMeasurerKind = 'canvas' | 'fallback';
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const describeSchema: (
-  packageId?: string,
-  name?: string,
+export declare function describeSchema(packageId?: undefined): Promise<SchemaPackagesResult>;
+export declare function describeSchema(packageId: string, name?: undefined): Promise<SchemaCatalogResult>;
+export declare function describeSchema(
+  packageId: string,
+  name: string,
   options?: Readonly<{
     path?: string;
     depth?: number;
   }>,
-) => Promise<SchemaDescriptionResult>;
+): Promise<SchemaDetailResult>;
 ```
 
 </DocTab>

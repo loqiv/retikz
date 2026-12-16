@@ -1,7 +1,7 @@
 import type {
   DataValueSampleOptions,
   DataSourceIdentity,
-  ExternalDatasets,
+  Datasets,
   DataRecord,
   IRDataTransformDeclaration,
 } from '@retikz/data';
@@ -342,7 +342,7 @@ export const readPreparedPlotLineage = (
  */
 export const lowerPlotWithLineage = (
   spec: IRPlot,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: PlotLineageLowerOptions,
   preparedData?: PreparedPlotData,
 ): PlotLineageLowerResult => {
@@ -360,7 +360,7 @@ export const lowerPlotWithLineage = (
  */
 export const createPlotLineageLocator = (
   spec: IRPlot,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: PlotLineageLowerOptions,
 ): PlotLineageLocator => {
   const lineageOptions = resolvePlotLineageOptions(options.lineage);

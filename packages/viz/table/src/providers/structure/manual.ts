@@ -6,6 +6,7 @@ import {
   TableCellPayloadKind,
   TableCellRole,
   TableRowKind,
+  TableStructureKind,
 } from '../../schemas';
 import { TableCellSourceKind } from '../../shared';
 
@@ -26,6 +27,7 @@ const payloadOf = (cell: IRManualTableCell): IRTableCellPayload => {
 
 /** 生成显式编写表格结构的能力定义 */
 export const MANUAL_TABLE_STRUCTURE = defineTableStructure({
+  kind: TableStructureKind.Manual,
   schema: ManualTableStructureSchema,
   build: spec => {
     const rowKinds = spec.rowKinds ?? Array.from({ length: spec.rows.length }, () => TableRowKind.Body);

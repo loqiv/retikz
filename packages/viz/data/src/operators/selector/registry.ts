@@ -2,7 +2,7 @@ import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
-import { extractStatisticOperation, resolveImplementationRegistry } from '../../shared';
+import { buildImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, TransformContext } from '../../transform';
 import type {
   AnyRowSelectorDefinition,
@@ -14,15 +14,13 @@ import { BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, BUILTIN_ROW_SELECTORS } from './d
 import type { IRDataSelectorOperation } from './schema';
 
 /** 默认行选择器定义注册表的只读索引 */
-const BUILTIN_ROW_SELECTOR_REGISTRY = createReadonlyMap(
-  BUILTIN_ROW_SELECTORS.map(def => [extractStatisticOperation(def.schema), def] as const),
-);
+const BUILTIN_ROW_SELECTOR_REGISTRY = createReadonlyMap(BUILTIN_ROW_SELECTORS.map(def => [def.kind, def] as const));
 
 /**
  * 构建行选择器定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义行选择器定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 选择器名称重复或 schema 的 `kind` 字段不符合要求
+ * @throws {RetikzDataError} 选择器名称重复时抛出
  */
 export const resolveRowSelectorRegistry = (
   custom?: ReadonlyArray<AnyRowSelectorDefinition>,
@@ -30,7 +28,7 @@ export const resolveRowSelectorRegistry = (
   const registry = new Map(BUILTIN_ROW_SELECTOR_REGISTRY);
 
   for (const def of custom ?? []) {
-    const kind = extractStatisticOperation(def.schema);
+    const { kind } = def;
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate row selector registration: "${kind}"`);
     registry.set(kind, def);
   }
@@ -52,11 +50,7 @@ export const resolveRowSelectorImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousRowSelectorImplementation> =>
-  resolveImplementationRegistry(
-    definitions,
-    [...BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, ...custom],
-    extractStatisticOperation,
-  );
+  buildImplementationRegistry(definitions, [...BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, ...custom]);
 
 /** 使用命中的选择器定义 Schema 精确解析并收窄参数 */
 const parseSelectorOperation = (definition: AnyRowSelectorDefinition, operation: IRDataSelectorOperation): never =>

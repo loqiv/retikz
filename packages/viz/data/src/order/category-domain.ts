@@ -2,7 +2,7 @@ import { RetikzDataError } from '../error';
 import type { IRDataFieldDefinition } from '../model';
 import { BuiltinCategoryOrderMode, inferCategoryDomain } from '../model';
 import type { FieldOrderDefinition } from './contract';
-import { DEFAULT_FIELD_ORDER_REGISTRY, isBuiltinAppearanceOrder, prepareCategoryComparator } from './definitions';
+import { BUILTIN_FIELD_ORDER_REGISTRY, isBuiltinAppearanceOrder, prepareCategoryComparator } from './definitions';
 
 /**
  * 校验字段模型中引用的具名分类排序规则是否均已注册
@@ -13,7 +13,7 @@ import { DEFAULT_FIELD_ORDER_REGISTRY, isBuiltinAppearanceOrder, prepareCategory
  */
 export const assertFieldOrders = (
   model: ReadonlyArray<Pick<IRDataFieldDefinition, 'name' | 'order'>> | undefined,
-  registry: ReadonlyMap<string, FieldOrderDefinition> = DEFAULT_FIELD_ORDER_REGISTRY,
+  registry: ReadonlyMap<string, FieldOrderDefinition> = BUILTIN_FIELD_ORDER_REGISTRY,
 ): void => {
   if (model === undefined || model.length === 0) return;
   for (const field of model) {
@@ -36,7 +36,7 @@ export const assertFieldOrders = (
 export const resolveCategoryDomain = (
   values: Array<unknown>,
   order: IRDataFieldDefinition['order'],
-  registry: ReadonlyMap<string, FieldOrderDefinition> = DEFAULT_FIELD_ORDER_REGISTRY,
+  registry: ReadonlyMap<string, FieldOrderDefinition> = BUILTIN_FIELD_ORDER_REGISTRY,
 ): Array<string | number> => {
   const categories = inferCategoryDomain(values);
   if (Array.isArray(order)) {

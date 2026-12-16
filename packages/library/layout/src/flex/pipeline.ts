@@ -1,7 +1,7 @@
 import type {
   CompositeCompileContext,
   CompositeCompileResult,
-  CompositeEvaluationResult,
+  CompositeContributionResult,
   LayoutAlignmentGuide,
   LayoutProposal,
 } from '@retikz/core';
@@ -119,11 +119,11 @@ export function compileFlexLayout(
 export function compileFlexLayout(
   sourceLayout: IRFlexLayout,
   context: CompositeCompileContext,
-): CompositeEvaluationResult<FlexLayoutArtifact>;
+): CompositeCompileResult<FlexLayoutArtifact> | CompositeContributionResult;
 export function compileFlexLayout(
   sourceLayout: IRFlexLayout,
   context: CompositeCompileContext,
-): CompositeEvaluationResult<FlexLayoutArtifact> {
+): CompositeCompileResult<FlexLayoutArtifact> | CompositeContributionResult {
   // 1. 规范化配置，并在尺寸不依赖子内容时直接返回已知贡献
   const node = resolveFlexLayout(sourceLayout);
   const knownContribution = tryCalculateKnownLayoutContribution(context, node.size);

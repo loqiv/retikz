@@ -1,5 +1,5 @@
 import type { LinkThemeDefinition } from '../../_link';
-import { indexThemeDefinitions, resolveLinkThemeRegistry } from '../../_link';
+import { buildThemeRegistry, resolveLinkThemeRegistry } from '../../_link';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type { FlowDiagramDefinitionOptions, FlowThemeDefinition } from '../contract';
 import type { FlowLayoutRegistryResolution } from './layout';
@@ -64,7 +64,7 @@ export type FlowDiagramDefinitionRegistries = Readonly<{
  */
 export const resolveFlowThemeRegistry = (
   custom: ReadonlyArray<FlowThemeDefinition> | undefined = undefined,
-): ReadonlyMap<string, FlowThemeDefinition> => indexThemeDefinitions(custom, 'Flow', 'deduplicate');
+): ReadonlyMap<string, FlowThemeDefinition> => buildThemeRegistry(custom, 'Flow', 'deduplicate');
 
 export const resolveFlowDiagramDefinitionOptions = (
   optionSets: ReadonlyArray<FlowDiagramDefinitionOptions>,

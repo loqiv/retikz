@@ -27,7 +27,7 @@ To catch broken chains before touching data rows, `@retikz/data` separates three
 
 The synchronous pipeline parses declarations, advances field models, and preflights every implementation before executing stage by stage:
 
-<ComponentPreview files="transform-overview" hideCode type="flow" size="xs" />
+<ComponentPreview files="transform-overview" type="flow" mode="simple" />
 
 ## Declaration parsing
 
@@ -43,7 +43,7 @@ Parsing checks that `kind` is registered, `params.field` is non-blank, and `para
 
 Without reading any data rows, the resolver runs each Definition's `outputModel` in order to derive the field structure after every stage:
 
-<ComponentPreview files="transform-model" hideCode type="flow" size="xs" />
+<ComponentPreview files="transform-model" type="flow" mode="simple" />
 
 Each stage's output model becomes the next stage's input model, so sorting can safely reference `total`. Placing `sort` before `summarize` or referencing the dropped `item` field fails immediately here.
 
@@ -57,7 +57,7 @@ Each stage's output model becomes the next stage's input model, so sorting can s
 
 Once field models align, preflight verifies that **every stage and operator dependency has a matching implementation** before any computation starts:
 
-<ComponentPreview files="transform-preflight" hideCode type="flow" size="md" />
+<ComponentPreview files="transform-preflight" type="flow" mode="simple" />
 
 Matching requires object identity (`implementation.definition === stage.definition`), not just a matching `kind` string. Synchronous entries require synchronous implementations throughout; asynchronous and external engines use the executor's `prepare → bind → execute` protocol.
 
@@ -65,7 +65,7 @@ Matching requires object identity (`implementation.definition === stage.definiti
 
 After each stage returns, its output model and typed field values are checked against the pre-computed expected model:
 
-<ComponentPreview files="transform-result" hideCode type="flow" size="md" />
+<ComponentPreview files="transform-result" type="flow" mode="simple" />
 
 If `total` is typed as continuous but an implementation returns `"forty"`, validation aborts the chain immediately. On success, `applyTransforms` returns `{ rows, lineage? }` and `applyTransformsToDataView` returns `{ dataView, lineage? }`.
 
@@ -73,7 +73,7 @@ If `total` is typed as continuous but an implementation returns `"forty"`, valid
 
 Follow the synchronous `applyTransforms` source path from view creation through parsing, preflight, execution, and result ingestion:
 
-<ComponentPreview files="transform-execution" hideCode type="flow" size="lg" />
+<ComponentPreview files="transform-execution" type="flow" mode="simple" />
 
 ## Related props
 

@@ -154,7 +154,6 @@ const CHART_PROVIDER_DEPENDENCIES = Object.freeze([surfaceProvider.key, flexLayo
  * @template TSource 当前 chartType 的精确 Chart Source IR 类型
  * @param input 包含所属 family、配方定义、可选命名主题及 Plot lowering 选项的配置对象
  * @returns 可注入 Core 编译流程的 Chart provider contribution
- * @throws {RetikzChartError} 当 `input.family` 为空字符串时抛出 `CHART_PROVIDER_REGISTRY_INVALID`
  */
 export const createChartProviderContribution = <TSource extends IRChartSource>(
   input: Readonly<{
@@ -168,14 +167,6 @@ export const createChartProviderContribution = <TSource extends IRChartSource>(
     lowerOptions?: PlotsLoweringOptions;
   }>,
 ): ChartProviderContribution => {
-  if (input.family.length === 0) {
-    throw new RetikzChartError({
-      code: RetikzChartErrorCode.ProviderRegistryInvalid,
-      message: 'Chart provider family must be non-empty',
-      details: { path: ['family'] },
-    });
-  }
-
   const contribution: ChartRecipeProviderContribution = Object.freeze({
     family: input.family,
     recipe: eraseChartRecipeDefinition(input.recipe),

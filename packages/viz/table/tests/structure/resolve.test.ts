@@ -244,6 +244,7 @@ describe('resolveTableStructure', () => {
 
   it('调度自定义结构并通过规范防护验证其输出', () => {
     const summary = defineTableStructure({
+      kind: 'summary',
       schema: strictObject({ kind: literal('summary'), label: string() }),
       build: spec => ({
         rows: [{ id: 'row.summary', kind: TableRowKind.Body }],
@@ -270,6 +271,7 @@ describe('resolveTableStructure', () => {
     });
 
     const invalid = defineTableStructure({
+      kind: 'invalid',
       schema: strictObject({ kind: literal('invalid') }),
       build: () =>
         ({
@@ -287,6 +289,7 @@ describe('resolveTableStructure', () => {
 
   it('拒绝丢失、重复、内置和未来保留的结构定义', () => {
     const extension = defineTableStructure({
+      kind: 'extension',
       schema: strictObject({ kind: literal('extension') }),
       build: () => ({ rows: [], columns: [], cells: [] }),
     });
@@ -297,6 +300,7 @@ describe('resolveTableStructure', () => {
 
     for (const kind of ['manual', 'detail', 'pivot', 'matrix', 'custom'] as const) {
       const reserved = defineTableStructure({
+        kind,
         schema: strictObject({ kind: literal(kind) }),
         build: () => ({ rows: [], columns: [], cells: [] }),
       });

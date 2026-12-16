@@ -9,8 +9,14 @@ import type {
 } from '../../../../contract';
 import { PositionScaleContinuity } from '../../../../contract';
 import { RetikzPlotError } from '../../../../error';
-import type { IRPlotCoordinate, IRPlotPolar1DCoordinate, BuiltinPlotCoordinate } from '../../../../schemas';
-import { BuiltinPlotScale, Polar1DSchema, Polar2DSchema, PolarInterpolation } from '../../../../schemas';
+import type { IRPlotCoordinate, IRPlotPolar1DCoordinate } from '../../../../schemas';
+import {
+  BuiltinPlotCoordinate,
+  BuiltinPlotScale,
+  Polar1DSchema,
+  Polar2DSchema,
+  PolarInterpolation,
+} from '../../../../schemas';
 import { guideTextSourceProps } from '../../../../shared';
 import { assertUniqueAxisPlacement, createEmptyTicks } from '../../_shared';
 import { createPolarCoordinate, isPolarDirectionEqual, createPolar1DCoordinate } from './frame';
@@ -66,6 +72,7 @@ const polarAngularLayoutLabelsOf = (
   ticks?.values.map((value, index) => ({ angle: scale.coordinate(value), text: ticks.labels[index] ?? '' })) ?? [];
 
 const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
+  type: BuiltinPlotCoordinate.Polar2D,
   domainPadding: {
     roles: ['x', 'y'],
     measure: ({ frame, role, mappedRoles, extent, clearance }) => {
@@ -224,6 +231,7 @@ const polar2DCoordinateDefinition: CoordinateDefinition<Polar2DCoordinate> = {
 };
 
 const polar1DCoordinateDefinition: CoordinateDefinition<IRPlotPolar1DCoordinate> = {
+  type: BuiltinPlotCoordinate.Polar1D,
   schema: Polar1DSchema,
   roles: ['x'],
   scaleBinding: {

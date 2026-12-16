@@ -95,10 +95,6 @@ export const allocateFlowContainerWidths = (
       );
     }
 
-    const owner = authored.get(row.id)!;
-    if (owner.type === 'layout' && owner.source.kind === 'linear' && owner.source.containerWidth !== undefined)
-      return widthFailure(owner, 'A horizontal receiving row cannot itself declare containerWidth.');
-
     return row;
   };
 
@@ -165,7 +161,7 @@ export const allocateFlowContainerWidths = (
       const owner = authored.get(element.id)!;
       if (owner.type !== 'layout' || owner.source.kind !== 'linear' || owner.source.containerWidth === undefined)
         return { ...element, elements: visit(element.elements) };
-      if (!['up', 'down'].includes(owner.source.direction) || owner.source.excludeFromBounds?.length)
+      if (owner.source.excludeFromBounds?.length)
         return widthFailure(
           owner,
           'containerWidth requires a vertical linear container with all children included in bounds.',

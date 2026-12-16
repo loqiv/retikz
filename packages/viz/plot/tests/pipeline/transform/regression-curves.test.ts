@@ -15,6 +15,7 @@ import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import { measureLabel } from '../../helpers/text-measurement';
 
 const definition = defineRegression({
+  kind: 'degree-fit',
   schema: strictObject({ kind: literal('degree-fit'), degree: number().default(1) }),
 });
 
@@ -108,6 +109,7 @@ describe('回归曲线几何', () => {
 
 it('拒绝无效的中间预测', () => {
   const brokenDefinition = defineRegression({
+    kind: 'broken-line',
     schema: strictObject({ kind: literal('broken-line') }),
   });
   const brokenImplementation = defineRegressionImplementation({

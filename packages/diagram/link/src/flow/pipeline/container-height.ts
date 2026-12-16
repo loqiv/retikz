@@ -69,11 +69,7 @@ export const allocateFlowGroupHeights = (
       if (owner.type !== 'layout' || owner.source.kind !== 'linear' || owner.source.containerHeight === undefined)
         return { ...element, elements: children };
 
-      if (
-        !['left', 'right'].includes(owner.source.direction) ||
-        owner.source.excludeFromBounds?.length ||
-        children.some(child => child.kind !== 'group')
-      ) {
+      if (owner.source.excludeFromBounds?.length || children.some(child => child.kind !== 'group')) {
         throw new RetikzLinkError({
           code: RetikzLinkErrorCode.FlowConstraintUnsatisfiable,
           message: `Flow Layout '${owner.id}': containerHeight requires a horizontal linear layout containing only Groups, with all children included in bounds.`,

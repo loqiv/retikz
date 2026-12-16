@@ -44,7 +44,7 @@ Core 按绘图职责划出 7 类常规图形能力、1 类领域复合能力（C
 
 ## 单级键、两级键与冲突规则
 
-Core 内部用两种数据结构索引定义：普通图形能力由 <ApiSourceLink label="createProviderRegistry" path="packages/kernel/core/src/providers/registry.ts" startLine={32}>`createProviderRegistry`</ApiSourceLink> 构造扁平的 `ReadonlyMap<string, Definition>`；Composite 由 <ApiSourceLink label="resolveCompositeRegistry" path="packages/kernel/core/src/providers/composite.ts" startLine={11}>`resolveCompositeRegistry`</ApiSourceLink> 构造按 `namespace` 与 `type` 分层的两级 `Map`（避免不同领域包之间的短名称碰撞）。
+Core 内部用两种数据结构索引定义：普通图形能力由 <ApiSourceLink label="buildProviderRegistry" path="packages/kernel/core/src/providers/registry.ts" startLine={32}>`buildProviderRegistry`</ApiSourceLink> 构造扁平的 `ReadonlyMap<string, Definition>`；Composite 由 <ApiSourceLink label="resolveCompositeRegistry" path="packages/kernel/core/src/providers/composite.ts" startLine={11}>`resolveCompositeRegistry`</ApiSourceLink> 构造按 `namespace` 与 `type` 分层的两级 `Map`（避免不同领域包之间的短名称碰撞）。
 
 观察下面两张注册表快照：左侧按名称定位自定义形状 `cloud`，右侧先查命名空间 `example` 再查类型 `pair`。
 
@@ -52,7 +52,7 @@ Core 内部用两种数据结构索引定义：普通图形能力由 <ApiSourceL
 
 冲突与缺失策略在契约层严格确定：
 
-- **禁止静默覆盖**：`createProviderRegistry` 先写入内置表，再写入自定义列表；同类别下任意重名（包括覆盖内置项、或自定义列表内部重复）一律抛出 `RetikzCoreErrorCode.Provider`，不靠顺序“后写胜出”。Composite 不设官方 namespace 白名单，同一 `namespace` 下重复 `type` 同样抛错。
+- **禁止静默覆盖**：`buildProviderRegistry` 先写入内置表，再写入自定义列表；同类别下任意重名（包括覆盖内置项、或自定义列表内部重复）一律抛出 `RetikzCoreErrorCode.Provider`，不靠顺序“后写胜出”。Composite 不设官方 namespace 白名单，同一 `namespace` 下重复 `type` 同样抛错。
 - **缺失行为按语义区分**：未找到 Shape、Path、Theme 等必需能力时直接报错；未注册 Composite 在普通编译中通过 <ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink> 返回 `kind: 'unregistered'`，收集非致命警告并跳过，而在布局试算中转为可恢复失败。
 
 ## 最小常规能力闭环

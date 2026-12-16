@@ -13,7 +13,7 @@ const parsePlotRowValueOptions = (
     throw new RetikzPlotError('plot lineage: rowValues.maxRows must be a positive integer');
   }
 
-  if (!Array.isArray(value.fields) || value.fields.length === 0) {
+  if (value.fields.length === 0) {
     throw new RetikzPlotError('plot lineage: rowValues.fields must be a non-empty field whitelist');
   }
 

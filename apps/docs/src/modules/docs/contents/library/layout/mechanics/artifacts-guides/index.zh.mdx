@@ -31,7 +31,7 @@ type LayoutArtifactItemBase = {
 - **容器扩展字段**：
   - 弹性布局产物 <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={156}>`FlexLayoutArtifact`</ApiSourceLink>（`kind: 'flex'`）增加 `lines`（按物理交叉轴顺序排列的布局行）与 `spacing`。
   - 网格布局产物 <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={151}>`GridLayoutArtifact`</ApiSourceLink>（`kind: 'grid'`）增加 `columns`、`rows`（按物理起点排列的已求解轨道）与 `spacing`。
-  - 叠加布局产物 <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={190}>`OverlayLayoutArtifact`</ApiSourceLink>（`kind: 'overlay'`）在子项中记录 `placement` 模式及定位项解析后的 `target` 与 `slotAnchor`。
+  - 叠加布局产物 <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={194}>`OverlayLayoutArtifact`</ApiSourceLink>（`kind: 'overlay'`）在子项中记录 `placement` 模式及定位项解析后的 `target` 与 `slotAnchor`。
   - 轨道布局产物 <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={188}>`TrackLayoutArtifact`</ApiSourceLink>（`kind: 'track'`）在每个条目中记录 `marginBounds`、`itemBounds` 与按槽索引排列的 `slots`（空槽为 `null`），并在容器级记录 `lines`（含每条行/列已求解的 `tracks`）与 `spacing`。
 
 ### 固定间距与剩余空间的拆分

@@ -24,17 +24,17 @@ describe('字段格式提供者运行时', () => {
     const slashDate = formatOf(BuiltinDataFieldFormat.SlashDate);
 
     expect(iso.parse('2024-02-29')).toBe(Date.UTC(2024, 1, 29));
-    expect(Number.isNaN(iso.parse('2023-02-29'))).toBe(true);
+    expect(iso.parse('2023-02-29')).toBeUndefined();
     expect(epochSeconds.parse('1.5')).toBe(1500);
     expect(epochMillis.parse('1500')).toBe(1500);
     expect(slashDate.parse('2024/02/29')).toBe(Date.UTC(2024, 1, 29));
 
     for (const value of ['', 'not-a-date', Number.POSITIVE_INFINITY]) {
-      expect(Number.isNaN(epochSeconds.parse(value))).toBe(true);
-      expect(Number.isNaN(epochMillis.parse(value))).toBe(true);
+      expect(epochSeconds.parse(value)).toBeUndefined();
+      expect(epochMillis.parse(value)).toBeUndefined();
     }
 
-    expect(Number.isNaN(slashDate.parse('2023/02/29'))).toBe(true);
+    expect(slashDate.parse('2023/02/29')).toBeUndefined();
   });
 
   it('解析内置数字字符串和百分比格式', () => {
@@ -46,10 +46,10 @@ describe('字段格式提供者运行时', () => {
     expect(percent.parse('12.5%')).toBe(0.125);
     expect(percent.parse(50)).toBe(0.5);
 
-    for (const value of ['', 'abc', Number.NaN]) expect(Number.isNaN(numberString.parse(value))).toBe(true);
+    for (const value of ['', 'abc', Number.NaN]) expect(numberString.parse(value)).toBeUndefined();
 
     for (const value of ['', '50', '%', Number.POSITIVE_INFINITY]) {
-      expect(Number.isNaN(percent.parse(value))).toBe(true);
+      expect(percent.parse(value)).toBeUndefined();
     }
   });
 

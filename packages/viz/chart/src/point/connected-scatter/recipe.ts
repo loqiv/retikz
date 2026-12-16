@@ -1,6 +1,7 @@
 import type { IRPlotGuide } from '@retikz/plot';
 import { OrdinalScaleSchema, PlotGuide, BuiltinPlotScale, PlotMark, isBuiltinScaleOperation } from '@retikz/plot';
 
+import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
 import type { ChartRecipeDefinition, ChartRecipeResolveContext } from '../../_chart/contract';
 import type { ChartEncodingFieldConsumer } from '../../_chart/resolve';
@@ -45,6 +46,7 @@ const consumers: ReadonlyArray<ChartEncodingFieldConsumer<(typeof connectedScatt
 
 /** Connected Scatter Chart 的内建 semantic recipe Definition */
 export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedScatterChart> = defineChartRecipe({
+  family: ChartType.Point,
   chartType: PointChartType.ConnectedScatter,
   encodingSlots: connectedScatterChartEncodingSlots,
   schema: ConnectedScatterChartSchema,

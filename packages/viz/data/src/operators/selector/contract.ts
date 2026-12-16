@@ -20,32 +20,39 @@ export type RowSelection = {
 export type RowSelectorDefinition<
   TSelectorSource extends IRDataSelectorOperation = IRDataSelectorOperation,
   TSelectorOperation = TSelectorSource,
+  TKind extends string = TSelectorSource['kind'],
 > = {
-  /** 选择器操作 schema，必须包含非空 `kind` 字面量作为注册键 */
+  /** 选择器操作唯一注册键，须与 `schema` 声明的 `kind` 字面量一致 */
+  kind: TKind;
+  /** 选择器操作 schema，必须包含与 `kind` 一致的字面量判别字段 */
   schema: ZodType<TSelectorOperation, TSelectorSource>;
   /** 声明该选择器读取的源字段名，参与严格模型校验 */
   inputFields?: (operation: TSelectorOperation) => Array<string>;
 };
 
 /**
- * 定义一个行选择器，保留 schema 与输入字段声明之间的类型关联
+ * 定义一个行选择器，保留 `kind`、schema 与输入字段声明之间的类型关联
+ * @template TKind 行选择器的唯一注册名称
  * @template TSelectorSource 选择器 schema 接受的原始声明类型
  * @template TSelectorOperation schema 解析后用于字段分析与选择的参数类型
  * @param definition 选择器定义对象；不会自动注册
  * @returns 原样返回传入的定义对象
  */
 export const defineRowSelector = <
-  TSelectorSource extends IRDataSelectorOperation,
+  const TKind extends string,
+  TSelectorSource extends IRDataSelectorOperation & { kind: NoInfer<TKind> },
   TSelectorOperation = TSelectorSource,
 >(
-  definition: RowSelectorDefinition<TSelectorSource, TSelectorOperation>,
-): RowSelectorDefinition<TSelectorSource, TSelectorOperation> => definition;
+  definition: RowSelectorDefinition<TSelectorSource, TSelectorOperation, TKind>,
+): RowSelectorDefinition<TSelectorSource, TSelectorOperation, TKind> => definition;
 
 /**
  * 注册表存放异构行选择器定义时使用的擦除类型
  * @description 调用 `inputFields` 前必须先用对应 `schema` 解析参数
  */
 export type AnyRowSelectorDefinition = {
+  /** 选择器操作唯一注册键 */
+  kind: string;
   /** 用于解析具体选择器参数的 schema */
   schema: ZodType;
   /** 列出选择器读取的输入字段；调用前须用 `schema` 解析参数 */

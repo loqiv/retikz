@@ -42,6 +42,7 @@ const outputOf = (kind: string): TableStructureOutput => ({
 
 const structureOf = (kind: string) =>
   defineTableStructure({
+    kind,
     schema: strictObject({ kind: literal(kind) }),
     build: () => outputOf(kind),
   });

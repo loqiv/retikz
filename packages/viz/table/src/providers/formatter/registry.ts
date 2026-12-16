@@ -1,5 +1,5 @@
 import type { AnyCellFormatterDefinition } from '../../contract';
-import { requireCellDefinition, resolveCellDefinitionRegistry } from '../registry';
+import { requireCellDefinition, buildCellDefinitionRegistry } from '../registry';
 import { BOOLEAN_CELL_FORMATTER } from './boolean';
 import { IDENTITY_CELL_FORMATTER } from './identity';
 import { NUMBER_CELL_FORMATTER } from './number';
@@ -20,7 +20,7 @@ export const BUILTIN_CELL_FORMATTERS: ReadonlyArray<AnyCellFormatterDefinition> 
 export const resolveCellFormatterRegistry = (
   custom?: ReadonlyArray<AnyCellFormatterDefinition>,
 ): ReadonlyMap<string, AnyCellFormatterDefinition> =>
-  resolveCellDefinitionRegistry(BUILTIN_CELL_FORMATTERS, custom, 'formatter');
+  buildCellDefinitionRegistry(BUILTIN_CELL_FORMATTERS, custom, 'formatter');
 
 /**
  * 从注册表中查找指定名称的单元格格式化器定义
