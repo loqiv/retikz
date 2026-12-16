@@ -1,5 +1,6 @@
 import type { IRChild, IRNode, IRScope } from '@retikz/core';
 import { ChildSchema } from '@retikz/core';
+import { TrackLayoutArtifactSchema } from '@retikz/layout';
 import { DEFAULT_EPSILON } from '@retikz/math';
 import { LegendArtifactSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
@@ -61,13 +62,12 @@ const allScopes = (root: IRScope): Array<IRScope> => {
 const sizeSymbolNodesOf = (scope: IRScope): Array<IRNode> =>
   swatchNodesOf(scope).filter(node => node.shape === 'circle');
 
-const legendArtifactOf = (spec: IRPlot, datasets: Datasets) => {
+const legendArtifactsOf = (spec: IRPlot, datasets: Datasets) => {
   const result = compileTestResultWithArtifacts(
     { version: 1, type: 'scene', children: [spec] },
     { composites: createPlotCompositeDefinitions(datasets, opts) },
   );
-  const artifact = result.artifacts[0];
-  return LegendArtifactSchema.parse(artifact.value);
+  return result.artifacts;
 };
 
 const nodeMinimumSide = (node: IRNode): number => {
@@ -493,9 +493,12 @@ describe('createPlotCompositeDefinitions 传奇——幸福之路（契约）', 
     expect(symbols.length).toBeGreaterThanOrEqual(2);
     expect(Math.max(...symbols.map(nodeMinimumSide))).toBeGreaterThan(14);
 
-    const artifact = legendArtifactOf(sizeLegendSpec({ style: { symbolFit: 'preserve' } }), { d: CONTINUOUS_ROWS });
-    if (artifact.kind !== 'items') throw new Error('Expected a discrete size legend');
-    const [first, second] = artifact.items.map(item => item.sample.slotBounds);
+    const artifacts = legendArtifactsOf(sizeLegendSpec({ style: { symbolFit: 'preserve' } }), { d: CONTINUOUS_ROWS });
+    const tracks = artifacts.filter(a => a.namespace === 'layout');
+    expect(tracks).toHaveLength(1);
+    const [first, second] = TrackLayoutArtifactSchema.parse(tracks[0].value).items.map(
+      item => item.slots[0]!.slotBounds,
+    );
     expect(second.y - (first.y + first.height)).toBeGreaterThanOrEqual(6 - DEFAULT_EPSILON);
   });
 
@@ -930,7 +933,9 @@ describe('createPlotCompositeDefinitions legend — ramp 刻度域取配置 doma
     const labels = labelsOf(legend as IRScope);
 
     expect(labels.map(node => node.text)).toEqual(['2026-01-01', '2026-01-03']);
-    const artifact = legendArtifactOf(spec, { d: rows });
+    const artifact = LegendArtifactSchema.parse(
+      legendArtifactsOf(spec, { d: rows }).find(a => a.namespace === 'standard')?.value,
+    );
     if (artifact.kind !== 'ramp') throw new Error('Expected a temporal ramp legend');
     expect(
       artifact.ticks.map(tick => tick.anchor).every(point => Number.isFinite(point.x) && Number.isFinite(point.y)),

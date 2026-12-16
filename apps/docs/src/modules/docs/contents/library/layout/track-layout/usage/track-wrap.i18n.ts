@@ -1,34 +1,65 @@
 import type { Lang } from '@/i18n';
 
-/** TrackLayout 折列与 trackScope 对比示例文案 */
-export const trackWrapI18n: Record<
-  Lang,
-  {
-    uniformTitle: string;
-    perLineTitle: string;
-    shortA: string;
-    shortB: string;
-    longC: string;
-    shortD: string;
-    val: string;
-  }
-> = {
+/** TrackLayout 折列折行与 trackScope 示例及控件文案 */
+export const trackWrapI18n = {
   zh: {
-    uniformTitle: 'uniform：全局对齐首槽',
-    perLineTitle: 'per-line：各列独立对齐首槽',
-    shortA: '温度',
-    shortB: '湿度',
-    longC: '大气压强监测值',
-    shortD: '风速',
-    val: '正常',
+    title: '折流与轨道作用域',
+    direction: '排布方向',
+    directionVertical: '纵向折列（vertical）',
+    directionHorizontal: '横向折行（horizontal）',
+    wrap: '折流策略',
+    wrapEnabled: '整条折流（wrap）',
+    wrapDisabled: '不折流（nowrap）',
+    trackScope: '轨道作用域',
+    scopeUniform: '全局同步（uniform）',
+    scopePerLine: '按列/按条独立（per-line）',
+    height: '容器高度',
+    width: '容器宽度',
+    gap: '行间距',
+    presetTwoColPerLine: '双栏监控板（按列独立）',
+    presetThreeColBanner: '三栏矮横幅（高度受限）',
+    presetHorizontalFlow: '横向流式折行',
+    tempLabel: '温度',
+    tempValue: '23.4 °C',
+    humidityLabel: '湿度',
+    humidityValue: '58 %',
+    windLabel: '风速',
+    windValue: '3.2 m/s',
+    pressureLabel: '大气压强监测值',
+    pressureValue: '101.3 kPa',
+    pm25Label: 'PM2.5',
+    pm25Value: '18 μg/m³',
+    uvLabel: '紫外线',
+    uvValue: '弱',
   },
   en: {
-    uniformTitle: 'uniform: global slot 0 width',
-    perLineTitle: 'per-line: per-column slot 0 width',
-    shortA: 'Temp',
-    shortB: 'Hum',
-    longC: 'Barometric pressure',
-    shortD: 'Wind',
-    val: 'OK',
+    title: 'Wrapping and track scope',
+    direction: 'Direction',
+    directionVertical: 'Vertical columns',
+    directionHorizontal: 'Horizontal rows',
+    wrap: 'Wrap',
+    wrapEnabled: 'Wrap items',
+    wrapDisabled: 'No wrap',
+    trackScope: 'Track scope',
+    scopeUniform: 'Uniform (container-wide)',
+    scopePerLine: 'Per-line (independent)',
+    height: 'Container height',
+    width: 'Container width',
+    gap: 'Row gap',
+    presetTwoColPerLine: '2-col board (per-line)',
+    presetThreeColBanner: '3-col compact banner',
+    presetHorizontalFlow: 'Horizontal tag flow',
+    tempLabel: 'Temp',
+    tempValue: '23.4 °C',
+    humidityLabel: 'Humidity',
+    humidityValue: '58 %',
+    windLabel: 'Wind',
+    windValue: '3.2 m/s',
+    pressureLabel: 'Barometric pressure',
+    pressureValue: '101.3 kPa',
+    pm25Label: 'PM2.5',
+    pm25Value: '18 μg/m³',
+    uvLabel: 'UV index',
+    uvValue: 'Low',
   },
-};
+} satisfies Record<Lang, Record<string, string>>;

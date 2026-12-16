@@ -315,7 +315,7 @@ export const layoutComponentSchemaLocalizations = {
   },
   TrackLayoutItemSchema: {
     descriptions: {
-      kind: '轨道流布局条目判别字段',
+      kind: '轨道布局条目判别字段',
       key: '可选稳定身份；省略时按 source index 生成',
       slots: '条目内按从左到右排列的槽位列表，至少包含一个非空子图形',
       margin: '包裹全部槽位外边界的条目外边距',
@@ -329,7 +329,7 @@ export const layoutComponentSchemaLocalizations = {
       id: '场景中的声明地址，不发布组件几何。',
       key: '同级子项的协调身份，省略时使用字符串索引。',
       namespace: 'Layout 排版能力的复合组件命名空间',
-      type: '确定性多槽轨道流布局的复合组件类型',
+      type: '确定性多槽轨道布局的复合组件类型',
       size: '包含内边距的容器双轴分配尺寸策略',
       padding: '从容器分配区域到内容区域的内边距',
       overflow: '视觉溢出保持可见或裁切到容器分配区域的策略',
@@ -342,7 +342,7 @@ export const layoutComponentSchemaLocalizations = {
       alignItems: '条目内各槽位默认的垂直对齐方式',
       justifyContent: '内容区水平剩余空间的分布方式',
       alignContent: '内容区垂直剩余空间的分布方式',
-      children: '按绘制顺序排列、由作者声明的多槽轨道流条目',
+      children: '按绘制顺序排列、由作者声明的多槽轨道条目',
     },
   },
   LayoutSelfPointSchema: {

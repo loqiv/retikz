@@ -7,7 +7,7 @@ description: 'Trace Node end-to-end across Core resolution and compilation: scal
 
 ## Data layers and conversion pipeline
 
-A node moves through three data structures inside Core: sparse author input <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={202}>`IRNode`</ApiSourceLink>, normalized and scale-folded <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>, and final layout/emission output <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink> carrying reusable slices:
+A node moves through three data structures inside Core: sparse author input <ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={177}>`IRNode`</ApiSourceLink>, normalized and scale-folded <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={208}>`CanonicalNode`</ApiSourceLink>, and final layout/emission output <ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink> carrying reusable slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRNode" description="Sparse author input with style & layout shorthands">
@@ -97,7 +97,7 @@ Beyond the shared style inheritance, Theme palettes, and contextual color mixing
 
 <ComponentPreview files="node-resolve-flow" mode="simple" type="flow" />
 
-The concrete inputs, <ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={229}>`NodeResolveContext`</ApiSourceLink> registries, and `resolveNodeShape` lookup path map onto the contract below:
+The concrete inputs, <ApiSourceLink label="NodeResolveContext" path="packages/kernel/core/src/resolve/node/types.ts" startLine={234}>`NodeResolveContext`</ApiSourceLink> registries, and `resolveNodeShape` lookup path map onto the contract below:
 
 <ComponentPreview files="node-resolve" mode="simple" type="code" />
 

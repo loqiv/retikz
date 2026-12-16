@@ -202,4 +202,23 @@ export const layoutCases: Array<NodeEvalCase> = [
     },
     mustOmit: ['layout.textAlign', 'layout.lineHeight', 'layout.maxTextWidth'],
   },
+  {
+    id: 'NG013',
+    task: '正文“季度销售汇总”限宽 40，显式自动换行，最多两行，超出用省略号。',
+    expected: {
+      type: 'node',
+      text: '季度销售汇总',
+      layout: { maxTextWidth: 40, textWrap: 'wrap', textOverflow: { mode: 'ellipsis', maxLines: 2 } },
+    },
+  },
+  {
+    id: 'NG014',
+    task: '正文“季度销售汇总”限宽 40，关闭自动换行，超出直接裁剪，不限制物理行数。',
+    expected: {
+      type: 'node',
+      text: '季度销售汇总',
+      layout: { maxTextWidth: 40, textWrap: 'nowrap', textOverflow: { mode: 'clip' } },
+    },
+    mustOmit: ['layout.textOverflow.maxLines'],
+  },
 ];

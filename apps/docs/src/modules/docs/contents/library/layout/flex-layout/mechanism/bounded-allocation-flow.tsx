@@ -21,19 +21,8 @@ const BoundedAllocationFlow: FC<BoundedAllocationFlowProps> = props => {
   const t = boundedAllocationFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      layout={{ direction: 'down' }}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
-      <FlowLayout
-        id="bounded-allocation"
-        kind="grid"
-        placements={[
-          ['free', 'share', 'clamp'],
-          ['finish', 'again', null],
-        ]}
-      >
+    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+      <FlowLayout id="bounded-allocation" kind="linear" direction="right" align="center">
         <FlowEntities
           items={[
             { id: 'free', role: 'activity', text: lines(t.free) },
@@ -44,7 +33,6 @@ const BoundedAllocationFlow: FC<BoundedAllocationFlowProps> = props => {
               kind: LogicFigureEntityKind.Important,
               text: lines(t.clamp),
             },
-            { id: 'again', role: 'gateway', text: lines(t.again) },
             {
               id: 'finish',
               role: 'activity',
@@ -57,15 +45,16 @@ const BoundedAllocationFlow: FC<BoundedAllocationFlowProps> = props => {
       <FlowRelations
         items={[
           { source: 'free', target: 'share' },
-          { source: 'share', target: 'clamp' },
           {
-            source: 'clamp',
-            target: 'again',
-            routing: { kind: '|-' },
-            label: { text: t.updateFree, position: 0.72 },
+            source: { id: 'share', anchor: { side: 'right', fraction: 0.3 } },
+            target: { id: 'clamp', anchor: { side: 'left', fraction: 0.3 } },
           },
-          { source: 'again', target: 'share', label: t.yes },
-          { source: 'again', target: 'finish', label: t.no },
+          {
+            source: { id: 'clamp', anchor: { side: 'left', fraction: 0.7 } },
+            target: { id: 'share', anchor: { side: 'right', fraction: 0.7 } },
+            label: { text: t.retry, side: 'bottom', distance: 4 },
+          },
+          { source: 'clamp', target: 'finish', label: t.done },
         ]}
       />
     </PreviewFlowDiagram>

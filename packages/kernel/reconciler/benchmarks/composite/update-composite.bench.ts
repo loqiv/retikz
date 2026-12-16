@@ -1,8 +1,9 @@
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
 import { createUpdateBenchmark } from '../reconcile/_update';
+import type { UpdateBenchmarkOptions } from '../reconcile/_update';
 import type { UpdateBenchmarkWorkload } from '../reconcile/_update-workload';
 import { compositeCompileOptions, createCompositeUpdate } from './_cell';
-import { generatedOptions, keyedOptions, createGeneratedUpdate } from './_generated';
+import { generatedOptions, keyedOptions, createGeneratedUpdate, patchUpdateOptions } from './_generated';
 import { compositeScales } from './_scales';
 
 for (const { count, shortLatencySampling } of compositeScales) {
@@ -10,14 +11,18 @@ for (const { count, shortLatencySampling } of compositeScales) {
     const cell = kind === 'direct' || kind === 'replay';
     const options = cell ? compositeCompileOptions : generatedOptions;
     const scale = cell ? `${count} 个作者实例` : `1 个实例生成 ${count} 项`;
-    const registerUpdate = (change: string, workload: () => UpdateBenchmarkWorkload, compileOptions = options) => {
+    const registerUpdate = (
+      change: string,
+      workload: () => UpdateBenchmarkWorkload,
+      setup: () => UpdateBenchmarkOptions = () => ({ compileOptions: options }),
+    ) => {
       defineBenchmark(
         {
           id: `reconciler/update/composite/${kind}-${change}/${count}/auto`,
           dimensions: ['增量更新', 'composite', kind + ' / ' + change, scale, 'auto'],
           shortLatencySampling,
         },
-        () => createUpdateBenchmark(workload(), 'auto', { compileOptions }),
+        () => createUpdateBenchmark(workload(), 'auto', setup()),
         false,
         600_000,
       );
@@ -28,8 +33,16 @@ for (const { count, shortLatencySampling } of compositeScales) {
     } else if (kind === 'collection') {
       for (const change of ['equal', 'paint', 'width'] as const) {
         registerUpdate(change, () => createGeneratedUpdate(count, kind, change));
-        for (const mode of ['keyed', 'patches'] as const)
-          registerUpdate(mode + '-' + change, () => createGeneratedUpdate(count, kind, change), keyedOptions(mode));
+        registerUpdate(
+          'keyed-' + change,
+          () => createGeneratedUpdate(count, kind, change),
+          () => ({ compileOptions: keyedOptions('keyed') }),
+        );
+        registerUpdate(
+          'patches-' + change,
+          () => createGeneratedUpdate(count, kind, change),
+          () => patchUpdateOptions(count, change),
+        );
       }
     } else {
       for (const change of ['paint', 'position'] as const)

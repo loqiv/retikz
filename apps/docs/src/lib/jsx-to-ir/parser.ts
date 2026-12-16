@@ -11,7 +11,7 @@ import {
   Step,
   Text,
 } from '@retikz/react';
-import { Axes, Frame, FrameDescription, FrameTitle, Grid } from '@retikz/standard-react/presentation';
+import { Axes, Grid } from '@retikz/standard-react/presentation';
 import { Arc, Circle, Ellipse, Rectangle, Polygon, Sector, Star } from '@retikz/standard-react/shape';
 import { Parser } from 'acorn';
 import jsx from 'acorn-jsx';
@@ -39,9 +39,6 @@ const COMPONENT_REGISTRY: Record<string, FC<Record<string, unknown>> | undefined
   Rectangle: Rectangle as unknown as FC<Record<string, unknown>>,
   Grid: Grid as unknown as FC<Record<string, unknown>>,
   Axes: Axes as unknown as FC<Record<string, unknown>>,
-  Frame: Frame as unknown as FC<Record<string, unknown>>,
-  FrameTitle: FrameTitle as unknown as FC<Record<string, unknown>>,
-  FrameDescription: FrameDescription as unknown as FC<Record<string, unknown>>,
   Polygon: Polygon as unknown as FC<Record<string, unknown>>,
   Star: Star as unknown as FC<Record<string, unknown>>,
 };
@@ -105,11 +102,7 @@ const walkJsxElement = (node: AstNode, key?: number): ReactElement => {
     if (Array.isArray(child)) return child.some(item => hasContentOtherThan(item, marker));
     return child != null && typeof child !== 'boolean' && !(isValidElement(child) && child.type === marker);
   };
-  if (
-    (Component === Node || Component === FrameTitle || Component === FrameDescription) &&
-    props.text !== undefined &&
-    hasContentOtherThan(content, NodeLabel)
-  )
+  if (Component === Node && props.text !== undefined && hasContentOtherThan(content, NodeLabel))
     throw new Error(`${componentName} 不能同时指定 text 和 children 正文`);
   if (Component === Path) {
     const hasSteps = hasContentOtherThan(content, PathLabel);

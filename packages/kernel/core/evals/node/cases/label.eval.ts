@@ -339,4 +339,18 @@ export const labelCases: Array<NodeEvalCase> = [
       },
     },
   },
+  {
+    id: 'NH018',
+    task: '仅给外标签“补充说明”设宽度上限 30，不自动换行，最多一行，超出按 trim 截短。正文布局保持省略。',
+    expected: {
+      type: 'node',
+      label: { text: '补充说明', maxTextWidth: 30, textWrap: 'nowrap', textOverflow: { mode: 'trim', maxLines: 1 } },
+    },
+    mustOmit: ['layout'],
+  },
+  {
+    id: 'NH019',
+    task: '给外标签 L 加引线，只让引线使用 md 阴影和正片叠底混合。',
+    expected: { type: 'node', label: { text: 'L', pin: { shadow: 'md', blendMode: 'multiply' } } },
+  },
 ];

@@ -365,4 +365,107 @@ export const paintCases: Array<NodeEvalCase> = [
     },
     mustOmit: ['style.fill.fit'],
   },
+  {
+    id: 'NF027',
+    task: '菱形节点按奇偶规则填充。填充图案为半径 2 的圆点，点内红色、轮廓蓝色，点自身显式使用非零环绕规则和整体不透明度 0.6。',
+    expected: {
+      type: 'node',
+      shape: 'diamond',
+      style: {
+        fillRule: 'evenodd',
+        fill: {
+          kind: 'pattern',
+          shape: 'dots',
+          radius: 2,
+          fill: 'red',
+          stroke: 'blue',
+          fillRule: 'nonzero',
+          opacity: 0.6,
+        },
+      },
+    },
+  },
+  {
+    id: 'NF028',
+    task: '填充为圆点图案，点内用从红色到蓝色的线性渐变，两个停靠点分别在 0 和 1。仅圆点填充不透明度 0.4、描边不透明度 0.8，图案使用 md 阴影和正片叠底。',
+    expected: {
+      type: 'node',
+      style: {
+        fill: {
+          kind: 'pattern',
+          shape: 'dots',
+          fill: {
+            kind: 'linearGradient',
+            stops: [
+              { offset: 0, color: 'red' },
+              { offset: 1, color: 'blue' },
+            ],
+          },
+          opacity: { fill: 0.4, stroke: 0.8 },
+          shadow: 'md',
+          blendMode: 'multiply',
+        },
+      },
+    },
+  },
+  {
+    id: 'NF029',
+    task: '节点填充网格，仅横线用红色描边、不透明度 0.5、md 阴影和正片叠底，不改竖线。',
+    expected: {
+      type: 'node',
+      style: {
+        fill: {
+          kind: 'pattern',
+          shape: 'grid',
+          horizontalStyle: { stroke: 'red', opacity: 0.5, shadow: 'md', blendMode: 'multiply' },
+        },
+      },
+    },
+    counterexample: {
+      expected: {
+        type: 'node',
+        style: {
+          fill: {
+            kind: 'pattern',
+            shape: 'grid',
+            verticalStyle: { stroke: 'red', opacity: 0.5, shadow: 'md', blendMode: 'multiply' },
+          },
+        },
+      },
+      reason: '混淆网格的横线与竖线',
+    },
+  },
+  {
+    id: 'NF030',
+    task: '节点用平行线图案填充，两条线一个周期。仅零基槽位 1 用红到蓝的线性渐变描边（停靠点 0 和 1），不透明度 0.7、md 阴影、正片叠底。',
+    expected: {
+      type: 'node',
+      style: {
+        fill: {
+          kind: 'pattern',
+          shape: 'lines',
+          lineStyleCycle: {
+            period: 2,
+            overrides: [
+              {
+                index: 1,
+                style: {
+                  stroke: {
+                    kind: 'linearGradient',
+                    stops: [
+                      { offset: 0, color: 'red' },
+                      { offset: 1, color: 'blue' },
+                    ],
+                  },
+                  opacity: 0.7,
+                  shadow: 'md',
+                  blendMode: 'multiply',
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+  },
 ];

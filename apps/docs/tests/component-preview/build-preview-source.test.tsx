@@ -14,7 +14,7 @@ import { sectorShapeDefinition } from '@retikz/extension';
 import { Entity, Graph } from '@retikz/graph-react';
 import { Plot, PointMark } from '@retikz/plot-react';
 import { convertReactToInputScene, Layout, Node, Scope } from '@retikz/react';
-import { Axes, Frame, FrameDescription, FrameTitle, Grid } from '@retikz/standard-react/presentation';
+import { Axes, Grid, Surface } from '@retikz/standard-react/presentation';
 import { DetailColumn, DetailTable, ManualTable } from '@retikz/table-react';
 import { normalizeScene } from '@retikz/vanilla';
 import type { FC } from 'react';
@@ -30,9 +30,6 @@ import {
   previewEmbedPropsOf,
 } from '../../src/modules/docs/components/component-preview/utils';
 import { buildVanillaPreview } from '../../src/modules/docs/components/component-preview/vanilla-preview';
-import FramePlaygroundDemo, {
-  previewSource as framePlaygroundPreviewSource,
-} from '../../src/modules/docs/contents/library/standard/presentation/frame/frame-playground.demo';
 import TableDetailDemo, {
   previewSource as tableDetailPreviewSource,
 } from '../../src/modules/docs/contents/viz/table/detail/table-detail.zh.demo';
@@ -68,11 +65,9 @@ const StandardCompositeDemo: FC = () => (
   <Layout width={100} height={80}>
     <Grid bounds={{ start: [10, 10], end: [90, 70] }} line={{ spacing: 20 }} />
     <Axes x={{ extent: 40 }} y={{ extent: 30 }} />
-    <Frame id="group/frame" padding={{ x: 8, y: 10 }} gap={4} headerDirection="vertical">
-      <FrameTitle>Group</FrameTitle>
-      <FrameDescription>Preview source</FrameDescription>
+    <Surface id="group/surface" padding={{ x: 8, y: 10 }}>
       <Node position={[50, 40]}>A</Node>
-    </Frame>
+    </Surface>
   </Layout>
 );
 
@@ -260,32 +255,12 @@ describe('buildPreviewSource', () => {
     expect(result.source?.vanilla?.files[0]?.code).toContain("from '@retikz/standard-vanilla/presentation'");
     expect(result.source?.vanilla?.files[0]?.code).toContain('grid({');
     expect(result.source?.vanilla?.files[0]?.code).toContain('axes({');
-    expect(result.source?.vanilla?.files[0]?.code).toContain('frame({');
-    expect(result.source?.vanilla?.files[0]?.code).toContain("title: { text: 'Group' }");
-    expect(result.source?.vanilla?.files[0]?.code).toContain("description: { text: 'Preview source' }");
+    expect(result.source?.vanilla?.files[0]?.code).toContain('surface({');
     expect(result.source?.vanilla?.files[0]?.code).toContain('padding: { x: 8, y: 10 }');
-    expect(result.source?.vanilla?.files[0]?.code).toContain("headerDirection: 'vertical'");
     expect(result.source?.vanilla?.files[0]?.code).not.toContain('gridInputEmbedAdapter');
     expect(result.source?.vanilla?.files[0]?.code).not.toContain('axesInputEmbedAdapter');
-    expect(result.source?.vanilla?.files[0]?.code).not.toContain('frameInputEmbedAdapter');
+    expect(result.source?.vanilla?.files[0]?.code).not.toContain('surfaceInputEmbedAdapter');
     expect(mountedMarkup(result.source?.vanilla?.render?.('svg'))).toContain('<svg');
-  });
-
-  it('从 Frame controls canonical 状态生成包含 header 的 Vanilla 视图', () => {
-    const result = buildPreviewSource(
-      createInput({
-        Component: FramePlaygroundDemo,
-        previewSource: framePlaygroundPreviewSource,
-      }),
-    );
-    const vanilla = result.source?.vanilla;
-
-    expect(vanilla?.files[0]?.code).toContain("from '@retikz/standard-vanilla/presentation'");
-    expect(vanilla?.files[0]?.code).toContain("text: 'FrameTitle'");
-    expect(vanilla?.files[0]?.code).toContain("text: 'FrameDescription'");
-    expect(vanilla?.files[0]?.code).not.toContain('Failed to generate vanilla code');
-    expect(vanilla?.render).toBeTypeOf('function');
-    expect(mountedMarkup(vanilla?.render?.('svg'))).toContain('<svg');
   });
 
   it('为 Plot composite 自动生成 renderPlot、dataset 与真实 Vanilla SVG', () => {

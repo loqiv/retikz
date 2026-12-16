@@ -1,6 +1,35 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_EPSILON, alignAngleSweep } from '../../src';
+import {
+  DEFAULT_EPSILON,
+  alignAngleSweep,
+  normalizeAngleRange,
+  normalizeDegrees,
+  normalizeSignedDegrees,
+} from '../../src';
+
+describe('角度归一化', () => {
+  it.each([
+    [45, 45, 45],
+    [-750, 330, -30],
+    [720, 0, 0],
+    [540, 180, 180],
+    [181, 181, -179],
+  ])('%i° 的整圈与最短有符号表示', (input, unsigned, signed) => {
+    expect(normalizeDegrees(input)).toBe(unsigned);
+    expect(normalizeSignedDegrees(input)).toBe(signed);
+  });
+
+  it.each([
+    [30, 90, 90, 60],
+    [300, 60, 420, 360],
+    [720, -30, 1050, 885],
+    [-45, -45, -45, -45],
+    [-30, 800, 330, 150],
+  ])('区间 %i° → %i° 保留起点，按顺时针至多展开一圈后取中点', (start, input, end, mid) => {
+    expect(normalizeAngleRange(start, input)).toEqual({ start, end, mid });
+  });
+});
 
 /*
  * alignAngleSweep 把 (start, end) 调整成沿给定扫描方向（ccw=true 递减 / 否则递增）表达，

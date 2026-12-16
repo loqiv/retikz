@@ -7,7 +7,7 @@ description: 纵贯 Coordinate 在 Core 中的声明解析与编译流程：五�
 
 ## 数据结构与转换主链
 
-一个坐标在 Core 中依次经历三态数据结构：作者声明的 <ApiSourceLink label="IRCoordinate" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={22}>`IRCoordinate`</ApiSourceLink>、补全静态默认值后的 <ApiSourceLink label="CanonicalCoordinate" path="packages/kernel/core/src/resolve/coordinate/types.ts" startLine={5}>`CanonicalCoordinate`</ApiSourceLink>，以及最终交付局部点位的 <ApiSourceLink label="CompiledCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={9}>`CompiledCoordinate`</ApiSourceLink>：
+一个坐标在 Core 中依次经历三态数据结构：作者声明的 <ApiSourceLink label="IRCoordinate" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={19}>`IRCoordinate`</ApiSourceLink>、补全静态默认值后的 <ApiSourceLink label="CanonicalCoordinate" path="packages/kernel/core/src/resolve/coordinate.ts" startLine={6}>`CanonicalCoordinate`</ApiSourceLink>，以及最终交付局部点位的 <ApiSourceLink label="CompiledCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={9}>`CompiledCoordinate`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRCoordinate" description="作者声明的命名坐标，支持五种位置形式">
@@ -54,7 +54,7 @@ CompiledCoordinate
 | **类型判别** | `type`      | 标记该元素为纯辅助坐标，不参与样式继承，也不产出任何可见绘制图元                         |
 | **位置声明** | `position`  | 接受坐标对、极坐标、方向、偏移与插值五种形式；解析期补齐默认值，编译期结合上下文求局部点 |
 
-这三层数据由 <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate/resolve.ts" startLine={7}>`resolveCoordinate`</ApiSourceLink> 与 <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={15}>`compileCoordinate`</ApiSourceLink>（内部调用共享的 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>）完成转换；下方虚线分支展示 Path 与 `between` 如何复用同一份 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink> 驱动 `evaluatePositionTarget`：
+这三层数据由 <ApiSourceLink label="resolveCoordinate" path="packages/kernel/core/src/resolve/coordinate.ts" startLine={14}>`resolveCoordinate`</ApiSourceLink> 与 <ApiSourceLink label="compileCoordinate" path="packages/kernel/core/src/compile/coordinate.ts" startLine={15}>`compileCoordinate`</ApiSourceLink>（内部调用共享的 <ApiSourceLink label="evaluatePosition" path="packages/kernel/core/src/compile/reference/position.ts" startLine={47}>`evaluatePosition`</ApiSourceLink>）完成转换；下方虚线分支展示 Path 与 `between` 如何复用同一份 <ApiSourceLink label="PositionEvaluateContext" path="packages/kernel/core/src/compile/reference/types.ts" startLine={45}>`PositionEvaluateContext`</ApiSourceLink> 驱动 `evaluatePositionTarget`：
 
 <ComponentPreview files="coordinate-flow" mode="simple" type="flow" />
 
@@ -62,17 +62,17 @@ CompiledCoordinate
 
 ## 声明解析：五种位置表达与静态确定化
 
-Coordinate 不参与样式继承与主题解析（详见[契约 / 声明解析](/kernel/packages/core/resolution)）；它的专属解析只做一件事：由 <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={38}>`resolvePosition`</ApiSourceLink> 消费仅含 `nodeDistance` 的 <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink>，把 <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={12}>`CoordinateSchema`</ApiSourceLink> 接受的五种位置形式整理为 <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={31}>`CanonicalPosition`</ApiSourceLink>：
+Coordinate 不参与样式继承与主题解析（详见[契约 / 声明解析](/kernel/packages/core/resolution)）；它的专属解析只做一件事：由 <ApiSourceLink label="resolvePosition" path="packages/kernel/core/src/resolve/position/resolve.ts" startLine={38}>`resolvePosition`</ApiSourceLink> 消费仅含 `nodeDistance` 的 <ApiSourceLink label="PositionResolveContext" path="packages/kernel/core/src/resolve/position/types.ts" startLine={39}>`PositionResolveContext`</ApiSourceLink>，把 <ApiSourceLink label="CoordinateSchema" path="packages/kernel/core/src/schemas/node/coordinate.ts" startLine={9}>`CoordinateSchema`</ApiSourceLink> 接受的五种位置形式整理为 <ApiSourceLink label="CanonicalPosition" path="packages/kernel/core/src/resolve/position/types.ts" startLine={31}>`CanonicalPosition`</ApiSourceLink>：
 
 <ComponentPreview files="coordinate-resolve" mode="simple" type="code" />
 
-| 位置形式     | 示例输入                                                   | resolve 确定什么                                                                                                                                                           | compile 计算什么                              |
-| ------------ | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| **坐标对**   | `[20, 10]`                                                 | 保留确定元组                                                                                                                                                               | 直接作为 `localPoint`，再 `toWorld`           |
-| **极坐标**   | `angle: 90`<br />`radius: 40`                              | 省略 `origin` 时补 `[0, 0]`，递归整理嵌套极坐标                                                                                                                            | 求原点局部点，按度数与 y 向下规则偏移         |
-| **方向定位** | `of: 'A'`<br />`direction: 'right'`                        | 省略 `distance` 时从 `nodeDistance` 补齐                                                                                                                                   | 读取 `A` 中心转局部点，沿方向移 `distance`    |
-| **基点偏移** | `of: 'A'`<br />`offset: [40, 0]`                           | 保留 `offset`，递归整理嵌套极坐标基点                                                                                                                                      | 求基点局部坐标，再在**局部空间**叠加 `offset` |
-| **两点插值** | `between: [{ id: 'A' }, { id: 'B' }]`<br />`fraction: 0.5` | 递归整理两端 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/between.ts" startLine={18}>`AbsoluteTargetSchema`</ApiSourceLink> | 求两个世界参考点并线性插值，再 `toLocal`      |
+| 位置形式     | 示例输入                                                   | resolve 确定什么                                                                                                                                                          | compile 计算什么                              |
+| ------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| **坐标对**   | `[20, 10]`                                                 | 保留确定元组                                                                                                                                                              | 直接作为 `localPoint`，再 `toWorld`           |
+| **极坐标**   | `angle: 90`<br />`radius: 40`                              | 省略 `origin` 时补 `[0, 0]`，递归整理嵌套极坐标                                                                                                                           | 求原点局部点，按度数与 y 向下规则偏移         |
+| **方向定位** | `of: 'A'`<br />`direction: 'right'`                        | 省略 `distance` 时从 `nodeDistance` 补齐                                                                                                                                  | 读取 `A` 中心转局部点，沿方向移 `distance`    |
+| **基点偏移** | `of: 'A'`<br />`offset: [40, 0]`                           | 保留 `offset`，递归整理嵌套极坐标基点                                                                                                                                     | 求基点局部坐标，再在**局部空间**叠加 `offset` |
+| **两点插值** | `between: [{ id: 'A' }, { id: 'B' }]`<br />`fraction: 0.5` | 递归整理两端 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/target.ts" startLine={52}>`AbsoluteTargetSchema`</ApiSourceLink> | 求两个世界参考点并线性插值，再 `toLocal`      |
 
 ```ts
 // resolve 阶段只补齐静态默认值，不查询任何引用位置或外层变换（Reconciler 默认 nodeDistance 为 24）
@@ -139,7 +139,7 @@ resolvePosition({ of: 'A', direction: 'right' }, { nodeDistance: 24 });
 
 ### `evaluateBetweenWorld`：两端点世界插值
 
-`between` 的两端都是 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/between.ts" startLine={18}>`AbsoluteTargetSchema`</ApiSourceLink>，可携带节点锚点、连接面、目标世界偏移或嵌套 `between`，无法仅靠点位置求值完成：
+`between` 的两端都是 <ApiSourceLink label="AbsoluteTargetSchema" path="packages/kernel/core/src/schemas/position/target.ts" startLine={52}>`AbsoluteTargetSchema`</ApiSourceLink>，可携带节点锚点、连接面、目标世界偏移或嵌套 `between`，无法仅靠点位置求值完成：
 
 <ComponentPreview files="coordinate-between" mode="simple" type="illustration" />
 

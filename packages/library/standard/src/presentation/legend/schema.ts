@@ -203,14 +203,6 @@ export const LegendSchema = CompositeBaseSchema.extend({
   })
   .describe('Canonical JSON-safe Standard Legend composite.');
 
-/** 图例呈现区域几何校验 schema，汇总区域内各子元素的分配边界并集与视觉边界并集 */
-export const LegendArtifactGeometrySchema = strictObject({
-  /** 区域内各子元素平移后的实际分配边界并集 */
-  allocationBounds: LayoutArtifactRectSchema.describe('Union of translated real child allocation bounds.'),
-  /** 区域内各子元素平移后的保守视觉边界并集 */
-  visualBounds: LayoutArtifactRectSchema.describe('Union of translated conservative child visual bounds.'),
-}).describe('Observable geometry shared by one Legend presentation region.');
-
 /** 单个图例子元素放置产物校验 schema，记录布局槽位、分配边界、视觉边界与平移量 */
 export const LegendPlacedChildArtifactSchema = LayoutArtifactItemBaseSchema.omit({
   key: true,
@@ -218,21 +210,15 @@ export const LegendPlacedChildArtifactSchema = LayoutArtifactItemBaseSchema.omit
   marginBounds: true,
 }).describe('Observable slot, placement, and bounds for one Legend child.');
 
-/** 单个离散图例项编译产物校验 schema，包含标识、来源索引、整体几何及样本与标签放置信息 */
+/** 单个离散图例项编译产物校验 schema，只记录标识与来源索引 */
 const LegendItemArtifactSchema = strictObject({
   /** 对应图例项的稳定标识 */
   key: NonBlankStringSchema.describe('Stable authored item identity.'),
   /** 对应图例项在原始声明列表中的零基索引 */
   sourceIndex: NonNegativeIntegerSchema.describe('Zero-based authored item order.'),
-  /** 样本与可选标签共同构成的分配边界与视觉边界 */
-  geometry: LegendArtifactGeometrySchema.describe('Union geometry of the sample and optional label.'),
-  /** 视觉样本的最终放置几何结果 */
-  sample: LegendPlacedChildArtifactSchema.describe('Resolved sample placement.'),
-  /** 说明标签的最终放置几何结果，未声明标签时为 `null` */
-  label: LegendPlacedChildArtifactSchema.nullable().describe('Resolved label placement, or null when omitted.'),
-}).describe('Resolved identity, geometry, and child placements for one discrete Legend item.');
+}).describe('Authored identity and source index for one discrete Legend item.');
 
-/** 离散图例编译产物校验 schema，包含容器几何、标题位置、正文边界以及各项放置结果 */
+/** 离散图例编译产物校验 schema，包含容器几何、标题位置、正文边界以及各项标识 */
 export const LegendItemsArtifactSchema = strictObject({
   /** 产物形态判别字段，固定为离散条目形态 */
   kind: literal(LegendContentKind.Items).describe('Discriminator for a discrete-items Legend artifact.'),
@@ -240,9 +226,9 @@ export const LegendItemsArtifactSchema = strictObject({
   container: LayoutArtifactContainerSchema.describe('Resolved Legend container geometry.'),
   /** 标题子元素的最终放置结果，未声明标题时为 `null` */
   title: LegendPlacedChildArtifactSchema.nullable().describe('Resolved title placement, or null when omitted.'),
-  /** 所有已放置图例项及其结构间距的联合边界，条目列表为空时为 `null` */
+  /** 正文布局块的分配边界，条目列表为空时为 `null` */
   bodyBounds: LayoutArtifactRectSchema.nullable().describe(
-    'Union of placed item allocations and structural gaps, or null when there are no items.',
+    'Allocation of the discrete TrackLayout body, or null when there are no items.',
   ),
   /** 按原始声明顺序排列的离散图例项产物列表 */
   items: array(LegendItemArtifactSchema).describe('Discrete item artifacts in stable authored order.'),
@@ -311,9 +297,6 @@ export type IRLegendRampContent = ZodInput<typeof LegendRampContentSchema>;
 
 /** 标准图例复合节点的可序列化 IR 类型 */
 export type IRLegend = Omit<ZodInput<typeof LegendSchema>, keyof IRScopeProperties> & IRScopeProperties;
-
-/** 图例单个呈现区域的分配边界与视觉边界汇总类型 */
-export type LegendArtifactGeometry = ZodInfer<typeof LegendArtifactGeometrySchema>;
 
 /** 图例单个子元素的最终放置几何产物类型 */
 export type LegendPlacedChildArtifact = ZodInfer<typeof LegendPlacedChildArtifactSchema>;

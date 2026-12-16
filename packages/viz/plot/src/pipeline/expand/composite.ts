@@ -2,6 +2,7 @@ import type { CompositeCoreProviderKey, CoreDependencyProvider, CoreProviderCont
 import type { ExternalDatasets } from '@retikz/data';
 import { mergeExternalDatasets } from '@retikz/data';
 import { contourShapeProvider, sectorShapeProvider, createRibbonProviderContribution } from '@retikz/extension';
+import { trackLayoutProvider } from '@retikz/layout';
 import { legendProvider } from '@retikz/standard/presentation';
 
 import { RetikzPlotError } from '../../error';
@@ -154,6 +155,7 @@ export const createPlotProviderContribution = (
       sectorShapeProvider,
       contourShapeProvider,
       legendProvider,
+      trackLayoutProvider,
       ...ribbonContribution.providers,
       plotProvider,
     ]),

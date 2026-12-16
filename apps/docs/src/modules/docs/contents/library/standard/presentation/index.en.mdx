@@ -3,7 +3,7 @@ title: Presentation
 description: Add reference lines, coordinates, group boundaries, and symbol explanations.
 ---
 
-Presentation components add references, boundaries, and explanations to a figure. Grid and Axes establish position; Frame and Surface organize its appearance; Legend explains symbols. Choose the information your figure needs rather than adding every component.
+Presentation components add references, boundaries, and explanations to a figure. Grid and Axes establish position; Surface organizes its appearance; Legend explains symbols. Choose the information your figure needs rather than adding every component.
 
 ## Responsibilities at a glance
 
@@ -11,7 +11,6 @@ Presentation components add references, boundaries, and explanations to a figure
 | --------- | ------------------------------------------------------ | ----------------------------- |
 | Grid      | Draw regular reference lines, major lines, and borders | Compare spacing or alignment  |
 | Axes      | Draw axes, ticks, and labels                           | Read positions or values      |
-| Frame     | Enclose content with a title and description           | Identify a named group        |
 | Surface   | Add a background, border, and padding around content   | Style existing content        |
 | Legend    | Pair visual samples with descriptions                  | Explain colors or line styles |
 
@@ -21,9 +20,9 @@ Axes draws centered reference axes, while Grid supplies equally spaced reference
 
 <ComponentPreview files="presentation-composition" mode="simple" />
 
-The axes are the main feature; the thinner gray grid only helps read positions. Grid spacing and axis extents are independent. Add Surface for a background and border, Frame for a group title, or Legend to explain colors and line styles.
+The axes are the main feature; the thinner gray grid only helps read positions. Grid spacing and axis extents are independent. Add Surface for a background and border, or Legend to explain colors and line styles.
 
-Axes maps positive y upward only for its own output; ordinary Nodes and Paths retain screen-space y-down coordinates. Grid does not transform other primitives. Frame encloses direct Nodes, while Surface decorates any single child; use this content boundary to choose between them.
+Axes maps positive y upward only for its own output; ordinary Nodes and Paths retain screen-space y-down coordinates. Grid does not transform other primitives. Surface decorates any single child and composes cleanly with Scope or layout containers.
 
 ## Choosing the right family
 
@@ -39,11 +38,6 @@ These components do not choose how to arrange application data. See [Collections
       url: '/library/standard/presentation/grid',
     },
     { title: 'Axes', description: 'Draw axes, ticks, and labels', url: '/library/standard/presentation/axes' },
-    {
-      title: 'Frame',
-      description: 'Enclose content with a title and description',
-      url: '/library/standard/presentation/frame',
-    },
     {
       title: 'Surface',
       description: 'Add a background, border, and padding around content',

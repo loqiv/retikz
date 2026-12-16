@@ -1,37 +1,47 @@
 import type { Lang } from '@/i18n';
 
-/** TrackLayout 多槽轨道与空槽示例文案 */
-export const trackSlotsI18n: Record<
-  Lang,
-  {
-    name: string;
-    typeA: string;
-    descA: string;
-    nameB: string;
-    descB: string;
-    nameC: string;
-    typeC: string;
-    descC: string;
-  }
-> = {
+/** TrackLayout 多槽轨道与空槽示例及控件文案 */
+export const trackSlotsI18n = {
   zh: {
+    title: '多槽与单槽对齐',
+    width: '容器宽度',
+    middleTrackWidth: '中间槽固定宽度',
+    slotGap: '槽位间距',
+    middleJustify: '中间槽默认对齐',
+    slotOverrideJustify: '第三行单槽覆写',
+    justifyInherit: '跟随轨道',
+    justifyStart: '起点',
+    justifyCenter: '居中',
+    justifyEnd: '终点',
+    justifyStretch: '拉伸',
     name: 'timeout',
     typeA: 'number',
     descA: '请求超时毫秒数',
     nameB: 'retryOnFailure',
-    descB: '失败时自动重试（跳过中间槽）',
+    descB: '自动重试（跳过中间槽）',
     nameC: 'endpoint',
     typeC: 'string',
     descC: '目标服务地址',
   },
   en: {
+    title: 'Slots and alignment',
+    width: 'Container width',
+    middleTrackWidth: 'Middle track width',
+    slotGap: 'Slot gap',
+    middleJustify: 'Middle track justify',
+    slotOverrideJustify: 'Row 3 slot override',
+    justifyInherit: 'Follow track',
+    justifyStart: 'Start',
+    justifyCenter: 'Center',
+    justifyEnd: 'End',
+    justifyStretch: 'Stretch',
     name: 'timeout',
     typeA: 'number',
     descA: 'Request timeout in ms',
     nameB: 'retryOnFailure',
-    descB: 'Retry automatically (empty middle slot)',
+    descB: 'Auto-retry (empty middle slot)',
     nameC: 'endpoint',
     typeC: 'string',
     descC: 'Target service URL',
   },
-};
+} satisfies Record<Lang, Record<string, string>>;
