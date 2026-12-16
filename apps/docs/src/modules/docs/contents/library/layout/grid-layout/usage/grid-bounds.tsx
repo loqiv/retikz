@@ -10,7 +10,14 @@ export { createPreviewControlContract } from './grid-bounds.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineGridPreview(previewControlContract, values => (
-  <Layout viewBox={{ x: -16, y: -16, width: Math.max(values.width, values.childWidth + 140) + 32, height: 168 }}>
+  <Layout
+    viewBox={{
+      x: -16,
+      y: -16,
+      width: Math.max(values.width, values.childWidth + 140) + 32,
+      height: values.mode === 'minimum' ? 176 : 148,
+    }}
+  >
     <GridLayout
       guides={layoutGuides}
       columns={[

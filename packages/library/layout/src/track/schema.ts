@@ -26,7 +26,7 @@ import {
   refineUniqueLayoutItemKeys,
 } from '../_layout';
 
-/** 轨道流布局容器的条目排布方向 */
+/** 轨道布局容器的条目排布方向 */
 export const TrackLayoutDirection = {
   /** 条目从上到下按列排布，超限时向右侧折列 */
   Vertical: 'vertical',
@@ -34,10 +34,10 @@ export const TrackLayoutDirection = {
   Horizontal: 'horizontal',
 } as const;
 
-/** 轨道流布局主排布方向取值 */
+/** 轨道布局主排布方向取值 */
 export type TrackLayoutDirection = ValueOf<typeof TrackLayoutDirection>;
 
-/** 轨道流布局容器主轴超限时的折列或折行策略 */
+/** 轨道布局容器主轴超限时的折列或折行策略 */
 export const TrackLayoutWrap = {
   /** 不折列或不折行，所有条目保持在单条物理列或单条物理行内 */
   NoWrap: 'nowrap',
@@ -45,10 +45,10 @@ export const TrackLayoutWrap = {
   Wrap: 'wrap',
 } as const;
 
-/** 轨道流布局折行/折列策略取值 */
+/** 轨道布局折行/折列策略取值 */
 export type TrackLayoutWrap = ValueOf<typeof TrackLayoutWrap>;
 
-/** 轨道流布局内容驱动槽轨道的宽度对齐作用域 */
+/** 轨道布局内容驱动槽轨道的宽度对齐作用域 */
 export const TrackLayoutTrackScope = {
   /** 全容器内所有条目的同号内容轨道统一按全局最宽对齐 */
   Uniform: 'uniform',
@@ -56,7 +56,7 @@ export const TrackLayoutTrackScope = {
   PerLine: 'per-line',
 } as const;
 
-/** 轨道流布局轨道对齐作用域取值 */
+/** 轨道布局轨道对齐作用域取值 */
 export type TrackLayoutTrackScope = ValueOf<typeof TrackLayoutTrackScope>;
 
 /** 判断已校验槽位是否包含非空子图形 */
@@ -68,7 +68,7 @@ const TrackLayoutTrackObjectSchema = strictObject({
   justify: LayoutAlignmentSchema.optional().describe('Optional horizontal alignment within this slot track.'),
 }).describe('TrackLayout slot track definition with optional size and horizontal alignment.');
 
-/** 校验轨道流布局单槽轨道定义，接受纯轨道尺寸简写或包含可选 `size` 与 `justify` 的对象 */
+/** 校验轨道布局单槽轨道定义，接受纯轨道尺寸简写或包含可选 `size` 与 `justify` 的对象 */
 export const TrackLayoutTrackSchema = union([LayoutTrackSizeSchema, TrackLayoutTrackObjectSchema]).describe(
   'Slot track definition for TrackLayout.',
 );
@@ -78,12 +78,12 @@ const TrackLayoutWrappedSlotSchema = strictObject({
   justify: LayoutAlignmentSchema.optional().describe('Optional per-slot horizontal alignment override.'),
 }).describe('TrackLayout slot wrapper with optional horizontal alignment override.');
 
-/** 校验轨道流布局条目中的单个槽位，支持直接子图形、`null` 空槽或带水平对齐覆写的包装对象 */
+/** 校验轨道布局条目中的单个槽位，支持直接子图形、`null` 空槽或带水平对齐覆写的包装对象 */
 export const TrackLayoutSlotSchema = union([ChildSchema, zodNull(), TrackLayoutWrappedSlotSchema]).describe(
   'Single ordered slot within a TrackLayout item.',
 );
 
-/** 校验轨道流布局的多槽条目配置，要求至少包含一个槽位且至少包含一个非空子图形 */
+/** 校验轨道布局的多槽条目配置，要求至少包含一个槽位且至少包含一个非空子图形 */
 export const TrackLayoutItemSchema = strictObject({
   kind: literal(LayoutItemKind.Track).describe('Discriminator for an item owned by TrackLayout.'),
   key: NonBlankStringSchema.optional().describe('Optional container-local stable authored item identity.'),
@@ -102,7 +102,7 @@ export const TrackLayoutItemSchema = strictObject({
   })
   .describe('Sparse JSON-safe multi-slot item owned by TrackLayout.');
 
-/** 校验轨道流布局容器的完整持久化 IR 配置 */
+/** 校验轨道布局容器的完整持久化 IR 配置 */
 export const TrackLayoutSchema = CompositeBaseSchema.extend({
   ...LayoutContainerBoxSchema.shape,
   namespace: literal(LAYOUT_NAMESPACE).describe('Composite namespace for Layout capabilities.'),
@@ -138,8 +138,7 @@ export const TrackLayoutSchema = CompositeBaseSchema.extend({
   .superRefine((layout, context) => refineUniqueLayoutItemKeys(layout.children, context, 'TrackLayout'))
   .describe('Sparse JSON-safe Layout TrackLayout composite.');
 
-/** 校验轨道流编译产物中单个非空槽位的定位与边界信息 */
-export const TrackLayoutArtifactSlotSchema = strictObject({
+const TrackLayoutArtifactSlotSchema = strictObject({
   slotBounds: LayoutArtifactRectSchema.describe(
     'Final parent-assigned slot rectangle in container allocation coordinates.',
   ),
@@ -148,8 +147,7 @@ export const TrackLayoutArtifactSlotSchema = strictObject({
   translation: LayoutArtifactTranslationSchema.describe('Final translation applied before replay.'),
 }).describe('Resolved placement artifact for one non-empty TrackLayout slot.');
 
-/** 校验轨道流编译产物中单个多槽条目的定位、外边距与全部槽位结果 */
-export const TrackLayoutArtifactItemSchema = strictObject({
+const TrackLayoutArtifactItemSchema = strictObject({
   key: NonBlankStringSchema.describe('Container-local effective item identity.'),
   sourceIndex: NonNegativeIntegerSchema.describe('Zero-based authored item order.'),
   marginBounds: LayoutArtifactRectSchema.describe('Outer item bounds expanded by resolved item margins.'),
@@ -159,14 +157,13 @@ export const TrackLayoutArtifactItemSchema = strictObject({
   ),
 }).describe('Resolved placement artifact for one authored TrackLayout item.');
 
-/** 校验轨道流编译产物中单条物理列或物理行的边界、成员键与已求解轨道 */
-export const TrackLayoutArtifactLineSchema = strictObject({
+const TrackLayoutArtifactLineSchema = strictObject({
   bounds: LayoutArtifactRectSchema.describe('Physical line bounds in container allocation coordinates.'),
   itemKeys: array(NonBlankStringSchema).describe('Item keys belonging to this line in layout order.'),
   tracks: array(LayoutTrackArtifactSchema).describe('Resolved slot tracks in container allocation x coordinates.'),
 }).describe('Resolved physical line artifact in TrackLayout.');
 
-/** 校验轨道流布局编译产物的完整结构 */
+/** 校验轨道布局编译产物的完整结构 */
 export const TrackLayoutArtifactSchema = strictObject({
   kind: literal(LayoutItemKind.Track).describe('Discriminator for a TrackLayout artifact payload.'),
   container: LayoutArtifactContainerSchema.describe('Resolved container geometry.'),
@@ -175,26 +172,17 @@ export const TrackLayoutArtifactSchema = strictObject({
   spacing: array(LayoutSpacingArtifactSchema).describe('Resolved fixed gaps and distributed free-space segments.'),
 }).describe('Canonical JSON-safe TrackLayout compile artifact payload.');
 
-/** 轨道流单槽轨道定义的持久化 IR 输入类型 */
+/** 轨道单槽轨道定义的持久化 IR 输入类型 */
 export type IRTrackLayoutTrack = ZodInput<typeof TrackLayoutTrackSchema>;
 
-/** 轨道流单槽内容的持久化 IR 输入类型 */
+/** 轨道单槽内容的持久化 IR 输入类型 */
 export type IRTrackLayoutSlot = ZodInput<typeof TrackLayoutSlotSchema>;
 
-/** 轨道流多槽条目的持久化 IR 输入类型 */
+/** 轨道多槽条目的持久化 IR 输入类型 */
 export type IRTrackLayoutItem = ZodInput<typeof TrackLayoutItemSchema>;
 
-/** 轨道流布局容器的完整持久化 IR 输入类型 */
+/** 轨道布局容器的完整持久化 IR 输入类型 */
 export type IRTrackLayout = ZodInput<typeof TrackLayoutSchema>;
 
-/** 轨道流编译产物中单个非空槽位的定位观测数据 */
-export type TrackLayoutArtifactSlot = ZodInfer<typeof TrackLayoutArtifactSlotSchema>;
-
-/** 轨道流编译产物中单个条目的定位与槽位观测数据 */
-export type TrackLayoutArtifactItem = ZodInfer<typeof TrackLayoutArtifactItemSchema>;
-
-/** 轨道流编译产物中单条物理行或物理列的观测数据 */
-export type TrackLayoutArtifactLine = ZodInfer<typeof TrackLayoutArtifactLineSchema>;
-
-/** 轨道流布局编译产物的完整观测数据 */
+/** 轨道布局编译产物的完整观测数据 */
 export type TrackLayoutArtifact = ZodInfer<typeof TrackLayoutArtifactSchema>;

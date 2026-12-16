@@ -1,4 +1,5 @@
 import type { IRChild, Scene } from '@retikz/core';
+import { trackLayoutDefinition } from '@retikz/layout';
 import { convertReactToInputScene, Node } from '@retikz/react';
 import { drawScene } from '@retikz/render/canvas';
 import { renderToSvgString } from '@retikz/render/svg';
@@ -60,7 +61,7 @@ const compileLegendScene = (): Scene =>
         }),
       ],
     },
-    { composites: [legendDefinition] },
+    { composites: [legendDefinition, trackLayoutDefinition] },
   ).scene;
 
 describe('Standard Legend 渲染器边界', () => {
@@ -97,7 +98,7 @@ describe('Standard Legend 渲染器边界', () => {
     const compile = (node: IRChild) =>
       compileTestResultWithArtifacts(
         { type: 'scene', version: 1, children: [node] },
-        { composites: [legendDefinition], padding: 0 },
+        { composites: [legendDefinition, trackLayoutDefinition], padding: 0 },
       );
     const outputs = [compile(direct), compile(react), compile(vanilla)];
 

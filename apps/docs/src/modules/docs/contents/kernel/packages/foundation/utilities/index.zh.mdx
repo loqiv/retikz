@@ -64,9 +64,9 @@ snapshot.get('point') === definition; // true
 
 | 函数                                                                                                                                                       | 是否校验结构 | 是否复制并冻结 | 典型场景                                          |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | -------------- | ------------------------------------------------- |
-| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | 是（全树）   | 是（深冻结）   | 把外部配置或 IR 保存为不可变快照                  |
-| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | 仅容器层     | 否             | 读取外部数据前拦住原型链污染、getter、symbol 与环 |
-| <ApiSourceLink label="isJsonStructurallyEqual" path="packages/kernel/foundation/src/json.ts" startLine={238}>`isJsonStructurallyEqual`</ApiSourceLink>     | 否           | 否             | 快速比较两份合法 JSON 树的值是否等价              |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={250}>`cloneAndFreezeJson`</ApiSourceLink>               | 是（全树）   | 是（深冻结）   | 把外部配置或 IR 保存为不可变快照                  |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={238}>`assertPlainDataContainers`</ApiSourceLink> | 仅容器层     | 否             | 读取外部数据前拦住原型链污染、getter、symbol 与环 |
+| <ApiSourceLink label="isJsonStructurallyEqual" path="packages/kernel/foundation/src/json.ts" startLine={259}>`isJsonStructurallyEqual`</ApiSourceLink>     | 否           | 否             | 快速比较两份合法 JSON 树的值是否等价              |
 
 ### 深冻结与容器断言
 
@@ -143,7 +143,7 @@ encodePropertyPath([0]) === encodePropertyPath(['0']); // false
 
 ### 有限深度比较
 
-如果你只想在增量更新里快速判断“两份 props 的浅层字段有没有变”，全树递归的 `isJsonStructurallyEqual` 既不能接受函数/实例，也没法限制深度。此时改用 <ApiSourceLink label="isObjectPropertiesEqual" path="packages/kernel/foundation/src/objects.ts" startLine={22}>`isObjectPropertiesEqual(previous, current, options?)`</ApiSourceLink>：
+如果你只想在增量更新里快速判断“两份 props 的浅层字段有没有变”，全树递归的 `isJsonStructurallyEqual` 既不能接受函数/实例，也没法限制深度。此时改用 <ApiSourceLink label="isObjectPropertiesEqual" path="packages/kernel/foundation/src/objects.ts" startLine={93}>`isObjectPropertiesEqual(previous, current, options?)`</ApiSourceLink>：
 
 - 省略 `options` 时默认 `depth: 1`（展开一层普通对象或原生数组）；到达深度上限、或遇到 `Date` / `Map` / `Set` / 函数 / class 实例时，直接按 `Object.is` 比较引用。
 - 比较包含自身可枚举的字符串和 symbol 键，忽略属性顺序与普通对象的 `Object.prototype` / `null` 原型差异；数组长度与稀疏空位参与比较（空位不等于显式 `undefined`）。
@@ -164,10 +164,10 @@ isObjectPropertiesEqual({ value: 1 }, { value: 1 }, { depth: 0 }); // false（�
 
 Foundation 提供四个递进的浅对象工具，均不修改输入、不递归合并嵌套对象：
 
-- **对象值类型守卫**（<ApiSourceLink label="isRecord" path="packages/kernel/foundation/src/objects.ts" startLine={9}>`isRecord(value)`</ApiSourceLink>）：判断未知值是否为非 `null` 且非数组的对象并收窄为 `Record<string, unknown>`（不检查原型链，`Date`/`Map` 等实例同样返回 `true`）。
-- **过滤 `undefined` 合并**（<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={142}>`mergeDefinedProperties(sources)`</ApiSourceLink>）：从左到右合并（右侧优先级更高），跳过 `undefined` 源和值为 `undefined` 的属性，但**完整保留 `null`、`false`、`0` 与空字符串**。
-- **自定义策略合并**（<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={103}>`mergeProperties(sources, options?)`</ApiSourceLink>）：通用底层版本。不传 `options` 时保留所有自身可枚举属性值（含 `undefined`）；传入 `shouldOverride(value, key)` 可自定义写入策略（首次写入也会调用，返回 `false` 仅跳过当前属性，不会删掉前面已合并的值）。因为任意字段都可能被过滤，返回类型为 `Partial<T>`。
-- **按字段浅选**（<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={155}>`pickDefined(source, fields)`</ApiSourceLink>）：只从单个源对象里挑出指定键，且自动跳过值为 `undefined` 的字段（同样保留 `null`、`false`、`0`、`''`），非常适合把组件 props 的子集透传给下游配置。
+- **对象值类型守卫**（<ApiSourceLink label="isRecord" path="packages/kernel/foundation/src/objects.ts" startLine={80}>`isRecord(value)`</ApiSourceLink>）：判断未知值是否为非 `null` 且非数组的对象并收窄为 `Record<string, unknown>`（不检查原型链，`Date`/`Map` 等实例同样返回 `true`）。
+- **过滤 `undefined` 合并**（<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={171}>`mergeDefinedProperties(sources)`</ApiSourceLink>）：从左到右合并（右侧优先级更高），跳过 `undefined` 源和值为 `undefined` 的属性，但**完整保留 `null`、`false`、`0` 与空字符串**。
+- **自定义策略合并**（<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={131}>`mergeProperties(sources, options?)`</ApiSourceLink>）：通用底层版本。不传 `options` 时保留所有自身可枚举属性值（含 `undefined`）；传入 `shouldOverride(value, key)` 可自定义写入策略（首次写入也会调用，返回 `false` 仅跳过当前属性，不会删掉前面已合并的值）。因为任意字段都可能被过滤，返回类型为 `Partial<T>`。
+- **按字段浅选**（<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={184}>`pickDefined(source, fields)`</ApiSourceLink>）：只从单个源对象里挑出指定键，且自动跳过值为 `undefined` 的字段（同样保留 `null`、`false`、`0`、`''`），非常适合把组件 props 的子集透传给下游配置。
 
 ```ts
 import { mergeDefinedProperties, mergeProperties, pickDefined } from '@retikz/foundation';

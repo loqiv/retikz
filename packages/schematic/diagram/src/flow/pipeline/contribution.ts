@@ -1,6 +1,6 @@
 import type { CoreProviderContribution } from '@retikz/core';
 import { createGraphProviders } from '@retikz/graph';
-import { gridLayoutProvider } from '@retikz/layout';
+import { trackLayoutProvider, gridLayoutProvider } from '@retikz/layout';
 import { legendProvider } from '@retikz/standard/presentation';
 
 import type { FlowDiagramDefinitionOptions } from '../contract';
@@ -21,6 +21,7 @@ export const createFlowDiagramProviderContribution = (
       ...createGraphProviders(options),
       gridLayoutProvider,
       legendProvider,
+      trackLayoutProvider,
       createFlowDiagramProvider(options),
     ]),
   });

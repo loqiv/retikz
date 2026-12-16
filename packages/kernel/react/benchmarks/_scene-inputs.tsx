@@ -10,6 +10,7 @@ export const createSceneJsx = (ir: IRScene) =>
       return (
         <Node
           key={child.id}
+          itemKey={child.id}
           id={child.id}
           position={child.position}
           shape={child.shape}
@@ -19,7 +20,7 @@ export const createSceneJsx = (ir: IRScene) =>
       );
     if (child.type !== 'path' || !child.children) throw new Error('共享整图只接受 Node 或直线 Path');
     return (
-      <Path key={child.id} id={child.id} style={child.style}>
+      <Path key={child.id} itemKey={child.id} id={child.id} style={child.style}>
         {child.children.map((step, index) => {
           if (step.kind !== 'move' && step.kind !== 'line') throw new Error('共享整图只接受 move / line 步骤');
           return <Step key={index} kind={step.kind} to={step.to} />;

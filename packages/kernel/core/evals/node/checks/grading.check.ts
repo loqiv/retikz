@@ -12,6 +12,14 @@ const fillCase: NodeEvalCase = {
 };
 
 describe('节点回答的确定性判分', () => {
+  it.each([
+    'polygon',
+    { type: 'polygon', params: { sides: 5, aspectRatio: 2 } },
+    { type: 'polygon', params: { sides: 4, aspectRatio: 2, rotate: 30 } },
+  ])('开放外形引用仍须满足内置定义：%j', shape => {
+    const item = nodeEvalCases.find(candidate => candidate.id === 'NA007')!;
+    expect(gradeNodeAnswer(item, JSON.stringify({ type: 'node', shape })).schemaValid).toBe(false);
+  });
   it('对正确输入同时给出结构、字段、值及联合结果', () => {
     expect(gradeNodeAnswer(fillCase, JSON.stringify(fillCase.expected))).toMatchObject({
       eligible: true,

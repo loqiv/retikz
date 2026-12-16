@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { LAYOUT_MAX_TRACKS_PER_AXIS, GridAutoFlow, GridOverlap } from '../../src';
-import { solveGridPlacements } from '../../src/grid/cell-placement';
+import { assignGridCells } from '../../src/grid/cell-placement';
 
 const item = (
   key: string,
@@ -18,7 +18,7 @@ const item = (
 
 describe('GridLayout 布局解算器', () => {
   it('按分阶段编写顺序放置完全显式、部分和自动项目', () => {
-    const result = solveGridPlacements(
+    const result = assignGridCells(
       [
         item('item-0', { column: { start: 1, span: 1 }, row: { start: 0, span: 1 } }),
         item('item-1', { row: { start: 0, span: 1 } }),
@@ -41,7 +41,7 @@ describe('GridLayout 布局解算器', () => {
   });
 
   it('将部分扫描与全自动游标分开，并支持无行列流', () => {
-    const rowFlow = solveGridPlacements(
+    const rowFlow = assignGridCells(
       [
         item('item-0', { column: { start: 1, span: 1 }, row: { start: 0, span: 1 } }),
         item('item-1', { column: { start: 0, span: 2 } }),
@@ -49,7 +49,7 @@ describe('GridLayout 布局解算器', () => {
       ],
       { explicitColumns: 3, explicitRows: 1, autoFlow: GridAutoFlow.Row, overlap: GridOverlap.Reject },
     );
-    const columnFlow = solveGridPlacements([item('item-0'), item('item-1'), item('item-2')], {
+    const columnFlow = assignGridCells([item('item-0'), item('item-1'), item('item-2')], {
       explicitColumns: 1,
       explicitRows: 0,
       autoFlow: GridAutoFlow.Column,
@@ -76,7 +76,7 @@ describe('GridLayout 布局解算器', () => {
     ];
 
     expect(() =>
-      solveGridPlacements(items, {
+      assignGridCells(items, {
         explicitColumns: 1,
         explicitRows: 1,
         autoFlow: GridAutoFlow.Row,
@@ -84,7 +84,7 @@ describe('GridLayout 布局解算器', () => {
       }),
     ).toThrow(/item-1.*overlap/i);
     expect(
-      solveGridPlacements(items, {
+      assignGridCells(items, {
         explicitColumns: 1,
         explicitRows: 1,
         autoFlow: GridAutoFlow.Row,
@@ -99,7 +99,7 @@ describe('GridLayout 布局解算器', () => {
 
   it('在扩展或实现之前保护每个明确的结束', () => {
     expect(
-      solveGridPlacements(
+      assignGridCells(
         [
           item('item-0', {
             column: { start: LAYOUT_MAX_TRACKS_PER_AXIS - 1, span: 1 },
@@ -116,7 +116,7 @@ describe('GridLayout 布局解算器', () => {
       { start: Number.MAX_SAFE_INTEGER, span: 1 },
     ]) {
       expect(() =>
-        solveGridPlacements([item('item-0', { column, row: { start: 0, span: 1 } })], {
+        assignGridCells([item('item-0', { column, row: { start: 0, span: 1 } })], {
           explicitColumns: 1,
           explicitRows: 1,
           autoFlow: GridAutoFlow.Row,
@@ -130,7 +130,7 @@ describe('GridLayout 布局解算器', () => {
     const items = Array.from({ length: LAYOUT_MAX_TRACKS_PER_AXIS + 1 }, (_, index) => item(`item-${index}`));
 
     expect(() =>
-      solveGridPlacements(items, {
+      assignGridCells(items, {
         explicitColumns: 1,
         explicitRows: 0,
         autoFlow: GridAutoFlow.Column,
@@ -140,7 +140,7 @@ describe('GridLayout 布局解算器', () => {
   });
 
   it('保留自动轴跨度并将非密集光标推进到整个区域', () => {
-    const result = solveGridPlacements(
+    const result = assignGridCells(
       [
         { key: 'item-0', sourceIndex: 0, column: { span: 2 }, row: { span: 1 } },
         { key: 'item-1', sourceIndex: 1, column: { span: 1 }, row: { span: 1 } },
@@ -160,7 +160,7 @@ describe('GridLayout 布局解算器', () => {
   });
 
   it('扩展列流跨度的种子行并前进到整个区域', () => {
-    const result = solveGridPlacements(
+    const result = assignGridCells(
       [
         { key: 'item-0', sourceIndex: 0, column: { span: 1 }, row: { span: 2 } },
         { key: 'item-1', sourceIndex: 1, column: { span: 1 }, row: { span: 1 } },

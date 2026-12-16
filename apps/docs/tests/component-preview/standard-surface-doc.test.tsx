@@ -37,13 +37,13 @@ describe('Standard Surface 文档', () => {
     expect(vanilla.svg).toContain('<path');
   });
 
-  it('在 presentation 分组的 Frame 后注册路由并提供两种语言的标签', () => {
+  it('在 presentation 分组的 Axes 后注册路由并提供两种语言的标签', () => {
     const presentationPages = librarySection
       .find(section => section.id === 'standard')
       ?.pages.find(page => page.id === 'presentation')?.children;
     const ids = presentationPages?.map(node => node.id) ?? [];
 
-    expect(ids.indexOf('surface')).toBe(ids.indexOf('frame') + 1);
+    expect(ids.indexOf('surface')).toBe(ids.indexOf('axes') + 1);
     expect(readFileSync(resolve(process.cwd(), 'src/i18n/locales/zh.json'), 'utf8')).toContain(
       '"standardSurface": "Surface · 表面"',
     );

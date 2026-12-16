@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { trackLayoutDefinition } from '@retikz/layout';
 import { LegendArtifactSchema, legendDefinition, LegendSchema } from '@retikz/standard/presentation';
 import type { FC } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -50,9 +51,12 @@ const legendOf = (values: Parameters<typeof LegendPlaygroundPreview>[0]) => {
 
 const legendHorizontalCenterDelta = (Preview: FC): number => {
   const preview = buildPreviewIR(Preview);
-  const output = compileTestResultWithArtifacts(preview.ir, { composites: [legendDefinition], padding: 0 });
+  const output = compileTestResultWithArtifacts(preview.ir, {
+    composites: [legendDefinition, trackLayoutDefinition],
+    padding: 0,
+  });
   const viewBox = output.scene.layout;
-  const envelope = output.artifacts.at(0);
+  const envelope = output.artifacts.find(a => a.namespace === 'standard');
   if (envelope === undefined) throw new Error('Expected a Legend compile artifact');
 
   const artifact = LegendArtifactSchema.parse(envelope.value);
@@ -335,7 +339,8 @@ describe('Standard Legend 文档', () => {
       legendHorizontalCenterDelta(PlaygroundDemo),
     ];
 
-    for (const delta of deltas) expect(delta).toBeCloseTo(0, 5);
+    // 文本测量保留小数，示例视口中心允许亚像素舍入误差
+    for (const delta of deltas) expect(Math.abs(delta)).toBeLessThan(0.01);
   });
 
   it('通过渲染匹配的标记树来切换种类，并在标题子项上保留标题样式', () => {

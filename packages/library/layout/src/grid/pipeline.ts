@@ -31,7 +31,7 @@ import {
   calculateOutgoingPlacedGuide,
 } from '../_layout';
 import { createGridLayoutArtifact } from './artifact';
-import { solveGridPlacements } from './cell-placement';
+import { assignGridCells } from './cell-placement';
 import type { MeasuredGridItem, PlacedGridItem } from './layout';
 import { gridSpanRange, materializeGridTracks, positionGridTracks, calculateGridRowMetrics } from './layout';
 import { itemAxisProposal, placeGridItems } from './placement';
@@ -311,7 +311,7 @@ export function compileGridLayout(
 
   const padding = node.padding;
   const authoredItems = createEffectiveLayoutItems(node.children);
-  const placements = solveGridPlacements(
+  const placements = assignGridCells(
     authoredItems.map((item, sourceIndex) => ({
       key: item.key,
       sourceIndex,

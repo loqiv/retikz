@@ -3,16 +3,16 @@ title: Standard
 description: Compose geometric outlines, structured blocks, collection views, reference lines, and visual explanations
 ---
 
-Standard provides host-agnostic drawing components: shapes turn geometric parameters into outlines, blocks organize addressable cards and code entities, collections visualize arrays, maps, matrices, stacks, queues, chains, and trees, and presentation components add grids, axes, frames, surfaces, and legends. All of them lower to ordinary Core primitives and combine freely with Kernel `Node`, `Path`, and `Scope` in the same drawing.
+Standard provides host-agnostic drawing components: general components (shapes and presentation) cover geometric outlines, grids, axes, surfaces, and legends, while structure components (blocks and collections) cover addressable cards, code entities, and arrays, maps, matrices, stacks, queues, chains, and trees. All of them lower to ordinary Core primitives and combine freely with Kernel `Node`, `Path`, and `Scope` in the same drawing.
 
 ## Responsibilities at a glance
 
 | Family       | Responsibility                                                                 | When to read                                                  |
 | ------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------- |
 | Shapes       | `Circle`, `Ellipse`, `Rectangle`, `Polygon`, `Star`, `Arc`, and `Sector`       | Draw an independent outline from center, size, or angles      |
+| Presentation | `Grid`, `Axes`, `Surface`, and `Legend`                                        | Add references, surface backgrounds, and legends              |
 | Blocks       | Base `Block` cards and 8 code entity presets with section and field ID targets | Compose cards with headers, sections, fields, or code schemas |
 | Collections  | `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, and `Tree`                | Visualize sequential, keyed, 2D, LIFO/FIFO, or tree data      |
-| Presentation | `Grid`, `Axes`, `Frame`, `Surface`, and `Legend`                               | Add references, backgrounds, group boundaries, and legends    |
 
 ## Combine components in one drawing
 
@@ -63,6 +63,11 @@ Start with the [quick start](/library/standard/get-start) for initial setup, or 
       url: '/library/standard/shape',
     },
     {
+      title: 'Presentation',
+      description: 'Add grids, axes, surfaces, and legends',
+      url: '/library/standard/presentation',
+    },
+    {
       title: 'Blocks',
       description: 'Compose base cards, code entities, and field-level connections',
       url: '/library/standard/block',
@@ -71,11 +76,6 @@ Start with the [quick start](/library/standard/get-start) for initial setup, or 
       title: 'Collections',
       description: 'Visualize arrays, maps, matrices, stacks, queues, chains, and trees',
       url: '/library/standard/collection',
-    },
-    {
-      title: 'Presentation',
-      description: 'Add grids, axes, group appearance, and legends',
-      url: '/library/standard/presentation',
     },
   ]}
 />

@@ -1,6 +1,6 @@
 ---
 title: 简介
-description: Layout 用容器声明子图形的排列与空间分配，提供一维弹性、二维网格、同区域叠加与多槽轨道流四种排版方式。
+description: Layout 用容器声明子图形的排列与空间分配，提供一维弹性、二维网格、同区域叠加与多槽轨道四种排版方式。
 ---
 
 当标签变长、条目增减或可用空间发生变化时，逐个维护图元坐标很容易失效。Layout 让你用容器声明间距、对齐与尺寸约束，再根据子图形的测量结果自动计算它们的位置与尺寸。整套能力由宿主无关的求解核心 `@retikz/layout` 与 React、Vanilla 两个适配包构成，下图展示了它们与底层核心包 `@retikz/core` 的分工与依赖方向：
@@ -140,7 +140,7 @@ const svg = renderToSvg(compileToScene(input).scene);
       url: '/library/layout/overlay-layout',
     },
     {
-      title: 'Track · 轨道流布局',
+      title: 'Track · 轨道布局',
       description: '跨多槽条目同步轨道宽度，并按整条折列或折行',
       url: '/library/layout/track-layout',
     },

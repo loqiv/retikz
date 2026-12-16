@@ -18,7 +18,7 @@ The table below contrasts Composite caching with basic elements; Composite's ups
 
 ## Instance-Level State Reuse & Whole-Contribution Replay
 
-On the entry, <ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={328}>`WeaveCompositeState`</ApiSourceLink> persists four cross-batch fields: domain-private `memo`, prior output `declarations`, generated-tree `stage`, and complete `contribution`. When a Composite is woken, Weave first attempts a two-phase whole-contribution replay, falling back to recomputation with state carryover only on a miss (dashed edges mark short-circuits or baseline reuse; solid edges mark recomputation):
+On the entry, <ApiSourceLink label="WeaveCompositeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={327}>`WeaveCompositeState`</ApiSourceLink> persists four cross-batch fields: domain-private `memo`, prior output `declarations`, generated-tree `stage`, and complete `contribution`. When a Composite is woken, Weave first attempts a two-phase whole-contribution replay, falling back to recomputation with state carryover only on a miss (dashed edges mark short-circuits or baseline reuse; solid edges mark recomputation):
 
 <ComponentPreview files="composite-instance-flow" mode="simple" type="flow" />
 
@@ -31,7 +31,7 @@ On the entry, <ApiSourceLink label="WeaveCompositeState" path="packages/kernel/r
 
 ## Generated-Tree Dispatch: SlotCursor & Three Reuse Tiers
 
-As covered in [Execute / Composite Evaluation](/kernel/packages/reconciler/execute-composite), composites may partition large outputs into pages (`pages`), run isolated layout probes (`probe`), and re-materialize replays after placement (`replay`). When whole-instance replay misses, <ApiSourceLink label="createCompositeElementDispatcher" path="packages/kernel/reconciler/src/weave/schedule/dispatcher.ts" startLine={32}>`createCompositeElementDispatcher`</ApiSourceLink> layers three reuse tiers atop <ApiSourceLink label="WeaveCompositeStage" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={320}>`WeaveCompositeStage`</ApiSourceLink> (solid edges mark per-element dispatch; dashed edges mark whole-block/page hits):
+As covered in [Execute / Composite Evaluation](/kernel/packages/reconciler/execute-composite), composites may partition large outputs into pages (`pages`), run isolated layout probes (`probe`), and re-materialize replays after placement (`replay`). When whole-instance replay misses, <ApiSourceLink label="createCompositeElementDispatcher" path="packages/kernel/reconciler/src/weave/schedule/dispatcher.ts" startLine={33}>`createCompositeElementDispatcher`</ApiSourceLink> layers three reuse tiers atop <ApiSourceLink label="WeaveCompositeStage" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={319}>`WeaveCompositeStage`</ApiSourceLink> (solid edges mark per-element dispatch; dashed edges mark whole-block/page hits):
 
 <ComponentPreview files="composite-dispatcher-flow" mode="simple" type="flow" />
 

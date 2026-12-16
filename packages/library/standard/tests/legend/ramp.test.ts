@@ -1,4 +1,4 @@
-﻿import type { GroupPrimitive, IRChild, LayoutChildResult, LayoutProposal, ScenePrimitive } from '@retikz/core';
+import type { GroupPrimitive, IRChild, LayoutChildResult, LayoutProposal, ScenePrimitive } from '@retikz/core';
 import {
   ChildSchema,
   CompositeBaseSchema,
@@ -6,7 +6,7 @@ import {
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
 } from '@retikz/core';
-import { LayoutAlignment } from '@retikz/layout';
+import { LayoutAlignment, trackLayoutDefinition } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { literal, number, string } from 'zod';
 
@@ -421,7 +421,7 @@ describe('Legend 斜坡编译契约', () => {
     for (const legend of cases) {
       observedArtifacts.length = 0;
       const scene = { type: 'scene' as const, version: 1 as const, children: [legend] };
-      const options = { composites: [wrappedLegend, leafDefinition], padding: 0 };
+      const options = { composites: [wrappedLegend, trackLayoutDefinition, leafDefinition], padding: 0 };
 
       const disabled = compileTestResult(scene, options);
       const enabled = compileTestResultWithArtifacts(scene, options);

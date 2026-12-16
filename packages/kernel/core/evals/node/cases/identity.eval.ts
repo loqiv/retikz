@@ -65,10 +65,10 @@ export const identityCases: Array<NodeEvalCase> = [
   },
   {
     id: 'NA007',
-    task: '创建一个多边形节点，不指定其他样式。',
+    task: '创建一个正五边形节点，不指定其他样式。',
     expected: {
       type: 'node',
-      shape: 'polygon',
+      shape: { type: 'polygon', params: { sides: 5 } },
     },
   },
   {
@@ -119,6 +119,64 @@ export const identityCases: Array<NodeEvalCase> = [
           gap: 2,
         },
       },
+    },
+  },
+  {
+    id: 'NA012',
+    task: '通过矩形外形自身的参数把圆角半径设为 6，不使用节点顶层的圆角设置。',
+    expected: { type: 'node', shape: { type: 'rectangle', params: { cornerRadius: 6 } } },
+  },
+  {
+    id: 'NA013',
+    task: '使用椭圆外形，显式指定等轴外接内容盒，不使用圆形简写。',
+    expected: { type: 'node', shape: { type: 'ellipse', params: { circumscribe: 'equal' } } },
+  },
+  {
+    id: 'NA014',
+    task: '显式指定椭圆按内容盒比例外接，不省略外接策略。',
+    expected: { type: 'node', shape: { type: 'ellipse', params: { circumscribe: 'proportional' } } },
+  },
+  {
+    id: 'NA015',
+    task: '正六边形的顶点起始方向自转 30 度，顶点圆角半径 2；不要旋转整个节点。',
+    expected: { type: 'node', shape: { type: 'polygon', params: { sides: 6, rotate: 30, cornerRadius: 2 } } },
+  },
+  {
+    id: 'NA016',
+    task: '使用四边的 polygon 参数绘制宽高比为 2 的菱形，不使用菱形简写或旋转。',
+    expected: { type: 'node', shape: { type: 'polygon', params: { sides: 4, aspectRatio: 2 } } },
+  },
+  {
+    id: 'NA017',
+    task: '圆形连接面按视觉外接框拟合，向外扩 3，不设置视觉外形。',
+    expected: { type: 'node', boundary: { type: 'circle', params: { fit: 'bounds', gap: 3 } } },
+  },
+  {
+    id: 'NA018',
+    task: '显式指定椭圆连接面紧贴视觉形状的安全包络，再向内缩 1。',
+    expected: { type: 'node', boundary: { type: 'ellipse', params: { fit: 'tight', gap: -1 } } },
+  },
+  {
+    id: 'NA019',
+    task: '指定矩形连接面，显式按视觉外接框拟合，向外扩 2。',
+    expected: { type: 'node', boundary: { type: 'rectangle', params: { fit: 'bounds', gap: 2 } } },
+  },
+  {
+    id: 'NA020',
+    task: '创建同级键为 halo 的纯绘制节点，不发布名称或布局贡献，不修改指针命中策略。',
+    expected: { type: 'node', key: 'halo', paintOnly: true },
+    counterexample: {
+      expected: { type: 'node', key: 'halo', pointerEvents: 'none' },
+      reason: '禁用指针命中不等于排除布局贡献',
+    },
+  },
+  {
+    id: 'NA021',
+    task: '节点引用名为 hub，同级键为 slot。保留布局，只禁用指针命中。',
+    expected: { type: 'node', id: 'hub', key: 'slot', pointerEvents: 'none' },
+    counterexample: {
+      expected: { type: 'node', id: 'slot', key: 'hub', pointerEvents: 'none' },
+      reason: '同级键和引用名不能对调',
     },
   },
 ];

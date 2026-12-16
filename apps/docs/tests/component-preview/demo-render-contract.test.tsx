@@ -6,7 +6,6 @@ import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/m
 import { PreviewThemeProvider } from '../../src/modules/docs/components/component-preview/theme';
 import { buildPreviewIR } from '../../src/modules/docs/components/component-preview/utils';
 import { buildVanillaPreview } from '../../src/modules/docs/components/component-preview/vanilla-preview';
-import { previewSource as frameSource } from '../../src/modules/docs/contents/library/standard/presentation/frame/frame-playground.demo';
 import { previewSource as gridSource } from '../../src/modules/docs/contents/library/standard/presentation/grid/grid-playground.demo';
 import { previewSource as flowSource } from '../../src/modules/docs/contents/schematic/diagram/flow/usage/flow-presentation';
 import { previewSource as connectedSource } from '../../src/modules/docs/contents/viz/chart/points/connected-scatter/connected-scatter-basic.zh.demo';
@@ -17,7 +16,6 @@ import { previewSource as cartesianSource } from '../../src/modules/docs/content
 /** 从作者的 canonical 配置执行真实的预览编译链 */
 const cases: Array<{ name: string; Component: FC }> = [
   { name: 'Grid 辅助线', Component: () => gridSource.canonicalRender?.() ?? null },
-  { name: 'Frame 边框', Component: () => frameSource.canonicalRender?.() ?? null },
   { name: 'Flow 图例', Component: () => flowSource.canonicalRender?.() ?? null },
   { name: 'Connected Scatter 路径', Component: () => connectedSource.canonicalRender?.() ?? null },
   { name: 'Connected Scatter 缺口连接', Component: () => gapsSource.canonicalRender() },

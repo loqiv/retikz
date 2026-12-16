@@ -67,4 +67,16 @@ export const cases: Array<CoreEvalCase<input<typeof BoundaryLabelSchema>>> = [
     expected: { text: 'L', distance: 3, placement: 'outside' },
     contrastId: 'B006',
   },
+  {
+    id: 'B008',
+    task: '标签“附注”限宽 20，显式允许自动换行，最多两行，超出显示省略号。',
+    expected: { text: '附注', maxTextWidth: 20, textWrap: 'wrap', textOverflow: { mode: 'ellipsis', maxLines: 2 } },
+    contrastId: 'B009',
+  },
+  {
+    id: 'B009',
+    task: '标签“附注”限宽 20，禁止自动换行，超出裁剪，不设行数限制。',
+    expected: { text: '附注', maxTextWidth: 20, textWrap: 'nowrap', textOverflow: { mode: 'clip' } },
+    contrastId: 'B008',
+  },
 ];

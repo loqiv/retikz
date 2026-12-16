@@ -64,9 +64,9 @@ When configuration or IR must outlive the caller or sit in a cache, a shallow co
 
 | Function                                                                                                                                                   | Validates structure | Clones & freezes | Typical use                                                        |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------- | ------------------------------------------------------------------ |
-| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={227}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
-| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={215}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
-| <ApiSourceLink label="isJsonStructurallyEqual" path="packages/kernel/foundation/src/json.ts" startLine={238}>`isJsonStructurallyEqual`</ApiSourceLink>     | No                  | No               | Compare two valid JSON trees by structure and value                |
+| <ApiSourceLink label="cloneAndFreezeJson" path="packages/kernel/foundation/src/json.ts" startLine={250}>`cloneAndFreezeJson`</ApiSourceLink>               | Yes (full tree)     | Yes (deep)       | Capture external config or IR as an immutable snapshot             |
+| <ApiSourceLink label="assertPlainDataContainers" path="packages/kernel/foundation/src/json.ts" startLine={238}>`assertPlainDataContainers`</ApiSourceLink> | Containers only     | No               | Reject prototype pollution, accessors, symbols, and cycles upfront |
+| <ApiSourceLink label="isJsonStructurallyEqual" path="packages/kernel/foundation/src/json.ts" startLine={259}>`isJsonStructurallyEqual`</ApiSourceLink>     | No                  | No               | Compare two valid JSON trees by structure and value                |
 
 ### Deep freeze and container assertion
 
@@ -143,7 +143,7 @@ These helpers operate on runtime JavaScript objects (which may hold symbol keys,
 
 ### Bounded-depth comparison
 
-When checking whether shallow props changed during incremental compilation, full-tree `isJsonStructurallyEqual` cannot accept functions or instances and cannot cap traversal depth. Use <ApiSourceLink label="isObjectPropertiesEqual" path="packages/kernel/foundation/src/objects.ts" startLine={22}>`isObjectPropertiesEqual(previous, current, options?)`</ApiSourceLink> instead:
+When checking whether shallow props changed during incremental compilation, full-tree `isJsonStructurallyEqual` cannot accept functions or instances and cannot cap traversal depth. Use <ApiSourceLink label="isObjectPropertiesEqual" path="packages/kernel/foundation/src/objects.ts" startLine={93}>`isObjectPropertiesEqual(previous, current, options?)`</ApiSourceLink> instead:
 
 - Defaults to `depth: 1` (expands one level of plain objects or native arrays). At the depth limit, or for `Date`, `Map`, `Set`, functions, and class instances, comparison falls back to `Object.is`.
 - Inspects own enumerable string and symbol keys, ignores insertion order and the difference between `Object.prototype` and `null`-prototype plain objects, and compares array length and holes (a hole does not equal explicit `undefined`).
@@ -164,10 +164,10 @@ When layering configuration (theme defaults → scope inheritance → explicit n
 
 Foundation provides four shallow object helpers that never mutate inputs or recursively merge nested objects:
 
-- **Record type guard** (<ApiSourceLink label="isRecord" path="packages/kernel/foundation/src/objects.ts" startLine={9}>`isRecord(value)`</ApiSourceLink>): Checks whether an unknown value is a non-`null`, non-array object and narrows it to `Record<string, unknown>` (does not check the prototype chain; instances like `Date` or `Map` also return `true`).
-- **Merge defined properties** (<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={142}>`mergeDefinedProperties(sources)`</ApiSourceLink>): Merges left to right (later sources win), skipping `undefined` sources and `undefined` property values while **preserving `null`, `false`, `0`, and `""`**.
-- **Merge with custom policy** (<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={103}>`mergeProperties(sources, options?)`</ApiSourceLink>): General-purpose shallow merge. Keeps all own enumerable property values (including `undefined`) by default; pass `shouldOverride(value, key)` to customize writes (invoked for initial writes too; returning `false` skips the write without deleting an existing merged value). Returns `Partial<T>` because any field may be filtered out.
-- **Pick defined fields** (<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={155}>`pickDefined(source, fields)`</ApiSourceLink>): Extracts only the listed keys from a single source object while omitting `undefined` values (keeping `null`, `false`, `0`, and `""`)—handy when forwarding a clean prop subset downstream.
+- **Record type guard** (<ApiSourceLink label="isRecord" path="packages/kernel/foundation/src/objects.ts" startLine={80}>`isRecord(value)`</ApiSourceLink>): Checks whether an unknown value is a non-`null`, non-array object and narrows it to `Record<string, unknown>` (does not check the prototype chain; instances like `Date` or `Map` also return `true`).
+- **Merge defined properties** (<ApiSourceLink label="mergeDefinedProperties" path="packages/kernel/foundation/src/objects.ts" startLine={171}>`mergeDefinedProperties(sources)`</ApiSourceLink>): Merges left to right (later sources win), skipping `undefined` sources and `undefined` property values while **preserving `null`, `false`, `0`, and `""`**.
+- **Merge with custom policy** (<ApiSourceLink label="mergeProperties" path="packages/kernel/foundation/src/objects.ts" startLine={131}>`mergeProperties(sources, options?)`</ApiSourceLink>): General-purpose shallow merge. Keeps all own enumerable property values (including `undefined`) by default; pass `shouldOverride(value, key)` to customize writes (invoked for initial writes too; returning `false` skips the write without deleting an existing merged value). Returns `Partial<T>` because any field may be filtered out.
+- **Pick defined fields** (<ApiSourceLink label="pickDefined" path="packages/kernel/foundation/src/objects.ts" startLine={184}>`pickDefined(source, fields)`</ApiSourceLink>): Extracts only the listed keys from a single source object while omitting `undefined` values (keeping `null`, `false`, `0`, and `""`)—handy when forwarding a clean prop subset downstream.
 
 ```ts
 import { mergeDefinedProperties, mergeProperties, pickDefined } from '@retikz/foundation';

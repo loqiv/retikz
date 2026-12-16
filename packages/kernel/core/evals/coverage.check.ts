@@ -28,7 +28,7 @@ import { inspectContractSlices } from './contract-slices';
 import { suite as coordinate } from './coordinate/suite';
 import { createEvalSuite } from './create-suite';
 import { suite as drawable } from './drawable/suite';
-import { inspectNodeEvalCoverage, nodeEvalCases, gradeNodeAnswer } from './node/suite';
+import { inspectNodeEvalCoverage, nodeEvalCases, gradeNodeAnswer, nodeProviders } from './node/suite';
 import { suite as pathSuite } from './path/suite';
 import { suite as scene } from './scene/suite';
 import { suite as scope } from './scope/suite';
@@ -146,6 +146,23 @@ it('每个模型可见的契约条目有直接或同源判分证据，或明确�
     ...hostSources('coordinate', coordinate.cases, coordinate.grade),
     ...hostSources('boundary-label', boundaryLabel.cases, boundaryLabel.grade),
   ];
+  for (const { field, name, paramsSchema, contract } of nodeProviders) {
+    const key = `node.${field}.${name}`;
+    const matching = sources.filter(({ owner, value }) => {
+      if (owner !== 'node' || !isJsonObject(value)) return false;
+      const ref = value[field];
+      return isJsonObject(ref) && ref.type === name && isJsonObject(ref.params);
+    });
+    expect(matching.length, key).toBeGreaterThan(0);
+    const report = inspectContractSlices(key, paramsSchema, contract, matching, [
+      { owners: 'node', paths: field + '.params', schemas: key },
+    ]);
+    expect(
+      report.entries.filter(entry => entry.status === 'gap'),
+      key,
+    ).toEqual([]);
+    suites.push(inspect(key, paramsSchema, report));
+  }
   const modules = import.meta.glob('../src/schemas/**/*.ts', { eager: true });
   const seen = new Set(suites.map(s => s.name));
   for (const mod of Object.values(modules)) {

@@ -115,10 +115,16 @@ const select = (value: JsonValue, path: string) => {
   return items;
 };
 /** 命名片段使用原题号和实际宿主路径；只有完整契约校验且实际判分通过的样本才能提供证据 */
-export const inspectContractSlices = (name: string, schema: ZodType, contract: object, sources: Array<Source>) => {
+export const inspectContractSlices = (
+  name: string,
+  schema: ZodType,
+  contract: object,
+  sources: Array<Source>,
+  selectedRules = rules.filter(candidate => candidate.schemas.split(' ').includes(name.replace(/Schema$/, ''))),
+) => {
   const samples: Array<SchemaEvalCase<JsonValue>> = [];
   const paths = new Map<string, { base: string; source: Source }>();
-  for (const rule of rules.filter(candidate => candidate.schemas.split(' ').includes(name.replace(/Schema$/, '')))) {
+  for (const rule of selectedRules) {
     for (const source of sources.filter(candidate => rule.owners.split(' ').includes(candidate.owner))) {
       for (const path of rule.paths.split(' '))
         for (const item of select(source.value, path)) {

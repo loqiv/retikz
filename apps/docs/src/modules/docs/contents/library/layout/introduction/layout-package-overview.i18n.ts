@@ -14,7 +14,7 @@ export const layoutPackageOverviewI18n = {
     modFlex: '一维弹性与换行',
     modGrid: '二维行列轨道',
     modOverlay: '同区域对齐与叠放',
-    modTrack: '多槽轨道流与整条折流',
+    modTrack: '多槽轨道与整条折流',
     modGuides: '容器排版辅助框',
     modErrors: '结构化布局错误',
     reactDesc: 'React JSX 容器与子项适配器',

@@ -9,6 +9,7 @@ import { createLayoutProbeRecoverableError, RetikzCoreError, RetikzCoreErrorCode
 import { SceneReconciler } from '@retikz/reconciler';
 import { assert, expect, onTestFinished, test, vi } from 'vitest';
 
+import { selectSchema } from '../src/core/schema-query.js';
 import {
   isRetikzCliError,
   prepareDiagram,
@@ -114,6 +115,142 @@ test('schema path selects author fields and depth counts visible property levels
   for (const depth of ['-1', '1.5', '', 'abc']) await cli([...node, '--depth', depth], 2);
   await cli(['schema', 'core', '--path', 'style'], 2);
   await cli(['doctor', '--depth', '1'], 2);
+});
+
+test('bounded schema receipts share animation items without merging branches or losing descriptions', async () => {
+  const args = ['schema', 'core', 'scope', '--path', 'children.animations'];
+  const query = async (flags: Array<string>) => {
+    let output = '';
+    const code = await run([...args, ...flags], {
+      stdin: Readable.from([]),
+      stdout: text => {
+        output += text;
+      },
+      stderr: assert.fail,
+    });
+    expect(code).toBe(0);
+    return output;
+  };
+  const compact = await query(['--json']);
+  expect(compact.length).toBeLessThanOrEqual(8_000);
+  const { data } = JSON.parse(compact);
+  expect(JSON.parse(await query([]))).toEqual(data);
+  const view = data.schema;
+  const ref = view.anyOf[0].items.$ref;
+  expect(ref).toMatch(/^#\/\$defs\//);
+  expect(view.$defs[ref.slice('#/$defs/'.length)].oneOf).toHaveLength(6);
+  const branches = [];
+  for (const name of ['node', 'path', 'scope']) {
+    const { schema } = (await cli(['schema', 'core', name, '--path', 'animations'])).data;
+    assert.isString(schema.description);
+    branches.push({ description: schema.description, items: { $ref: ref } });
+  }
+  expect(view.anyOf).toMatchObject(branches);
+});
+
+test('label variants share the field structure but retain their own descriptions', async () => {
+  for (const name of ['scope', 'scene']) {
+    const receipt = await cli(['schema', 'core', name, '--path', 'children.children.label']);
+    expect(JSON.stringify(receipt).length + 1).toBeLessThanOrEqual(8_000);
+    const view = receipt.data.schema;
+    const variants = [0, 2, 10].map(index => {
+      const branch = view.anyOf[index];
+      return branch.$ref ? view.$defs[branch.$ref.slice('#/$defs/'.length)] : branch;
+    });
+    expect(variants.map(variant => variant.description)).toEqual([
+      expect.stringContaining('host centerline'),
+      expect.stringContaining('folded segment'),
+      expect.stringContaining('generated curve'),
+    ]);
+    const ref = variants[0].allOf[0].$ref;
+    expect(variants.every(variant => variant.allOf[0].$ref === ref)).toBe(true);
+    expect(view.$defs[ref.slice('#/$defs/'.length)]).toMatchObject({ required: ['text'], additionalProperties: false });
+  }
+});
+
+test('repeated path targets retain a recursive polar origin inside the shared definition', async () => {
+  for (const [name, path] of [
+    ['path', 'children.to'],
+    ['scene', 'children.children.to'],
+    ['scope', 'children.children.to'],
+  ]) {
+    const { data } = await cli(['schema', 'core', name, '--path', path]);
+    expect(JSON.stringify(data, null, 2).length + 1).toBeLessThanOrEqual(16_000);
+    const view = data.schema;
+    const ref = view.anyOf[0].$ref;
+    expect(view.anyOf[1]).toEqual({ $ref: ref });
+    const target = view.$defs[ref.slice('#/$defs/'.length)];
+    const polarRef = target.anyOf[1].$ref;
+    const polar = view.$defs[polarRef.slice('#/$defs/'.length)];
+    expect(polar.properties.origin.anyOf).toContainEqual({ $ref: polarRef });
+  }
+});
+
+test('nested shared definitions resolve recursive edges from the nearest moved ancestor', () => {
+  const child = { $ref: '#/$defs/child' };
+  const parent = { type: 'object', properties: { 'nested~/child': child } };
+  const example = { $ref: '#/oneOf/0/properties/nested~0~1child' };
+  const root = {
+    $defs: { child: { type: 'object', properties: { next: child }, examples: [example] } },
+    oneOf: [parent, parent, child],
+  };
+  const sharedParent = selectSchema({ ...root, oneOf: [parent, parent] }, undefined, 3);
+  const parentRef = sharedParent?.oneOf?.[0].$ref;
+  assert.ok(sharedParent?.$defs && parentRef);
+  expect(sharedParent.$defs[parentRef.slice('#/$defs/'.length)]).toMatchObject({
+    properties: {
+      'nested~/child': { properties: { next: { $ref: parentRef + '/properties/nested~0~1child' } } },
+    },
+  });
+
+  const view = selectSchema(root, undefined, 3);
+  assert.ok(view?.$defs && view.oneOf);
+  const [outer, repeated, inner] = view.oneOf;
+  assert.ok(outer.$ref && inner.$ref);
+  expect(repeated).toEqual(outer);
+  expect(view.$defs[outer.$ref.slice('#/$defs/'.length)].properties).toEqual({ 'nested~/child': inner });
+  expect(view.$defs[inner.$ref.slice('#/$defs/'.length)]).toEqual({
+    type: 'object',
+    properties: { next: inner },
+    examples: [{ $ref: '#/oneOf/0/properties/nested~0~1child' }],
+  });
+});
+
+test('bounded sharing preserves distinct recursive targets, property depth and literal data', () => {
+  const value = {
+    type: 'string',
+    description: 'A shared field with enough detail to warrant a local schema definition.',
+  };
+  const child = { $ref: '#/$defs/child' };
+  const root = {
+    $defs: { child: { type: 'object', properties: { value, next: child } } },
+    oneOf: [child, { ...child, description: 'A different recursive target.' }],
+    examples: [value, value],
+  };
+  const original = structuredClone(root);
+  const view = selectSchema(root, undefined, 2);
+  assert.ok(view?.$defs);
+  expect(Object.values(view.$defs)).toEqual([value]);
+  const field = { $ref: '#/$defs/' + Object.keys(view.$defs)[0] };
+  expect(view.oneOf).toEqual([
+    { type: 'object', properties: { value: field, next: { $ref: '#/oneOf/0' } } },
+    {
+      type: 'object',
+      description: 'A different recursive target.',
+      properties: { value: field, next: { $ref: '#/oneOf/1' } },
+    },
+  ]);
+  expect(view.examples).toEqual(original.examples);
+  const nested = selectSchema(
+    { $defs: root.$defs, properties: { direct: child, wrapped: { properties: { child } } } },
+    undefined,
+    2,
+  );
+  expect(nested?.properties).toEqual({
+    direct: { type: 'object', properties: { value, next: { $ref: '#/properties/direct' } } },
+    wrapped: { properties: { child: { type: 'object' } } },
+  });
+  expect(selectSchema(root, undefined, 0)).toEqual(original);
 });
 
 test('stdin, file and programmatic SVG agree; IR failure preserves the previous file', async () => {
