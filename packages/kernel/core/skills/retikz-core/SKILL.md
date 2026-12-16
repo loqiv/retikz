@@ -3,82 +3,95 @@ name: retikz-core
 description: Create Retikz Core diagrams as compact JSON IR and export SVG or Canvas PNG. Includes a working scene, styles, paths and CLI commands.
 ---
 
-Start drawing from this guide. Skip setup probes, examples and schema calls unless blocked.
+Start with the scene below. For diagrams made of labels, shapes and paths, adapt it directly; you don't need a schema lookup or setup probe. Keep the drawing to scale where specified. Make labels legible without obscuring the geometry.
 
-## Start with a complete scene
+## Generate one scene
 
-Draw the requested content first. Use spacing and contrast for hierarchy; skip decorative icons, panels and repeated captions unless they convey information. Preserve required labels and distinctions.
-
-Use node anchors for connections and let Core trim the line and orient the arrow. Each directed path needs its own `arrow`: **`defaults.path.arrow` styles existing arrows but never creates them**. Start with the built-in arrow size; explicit length and width scale with stroke width.
-
-```json
-{
-  "type": "scene",
-  "version": 1,
-  "viewBox": { "x": 0, "y": 0, "width": 360, "height": 120 },
-  "children": [
-    { "type": "node", "id": "a", "position": [70, 60], "text": "A" },
-    { "type": "node", "id": "b", "position": [290, 60], "text": "B" },
-    {
-      "type": "path",
-      "arrow": { "end": { "shape": "stealth" } },
-      "children": [
-        { "type": "step", "kind": "move", "to": { "id": "a", "anchor": "right" } },
-        { "type": "step", "kind": "line", "to": { "id": "b", "anchor": "left" } }
-      ]
-    }
-  ]
-}
-```
-
-Coordinates increase right and down. Nodes center on `position`; side anchors are `left`, `right`, `top`, `bottom`. Box fields are siblings on the node: `{"layout":{"minimumSize":{"width":96,"height":40}},"cornerRadius":8}`. For unboxed text use transparent stroke and fill as below.
-
-## Share styles before generating children
-
-For repeated labels, define a scope before the loop. Emit only overrides; spreading a shared style repeats it in JSON. `style.font` accepts e.g. `{family:'Microsoft YaHei, sans-serif',size:16,weight:'bold',style:'italic'}`.
+Save as a UTF-8 JavaScript module (e.g. `draw.js` in an ESM project). Coordinates increase right and down. Nodes and text are centered on `position`; allow room for half the label width on each side.
 
 ```js
+import { writeFileSync } from 'node:fs';
+
+const ink = '#183b39';
+const clear = '#00000000';
+const scene = {
+  type: 'scene',
+  version: 1,
+  viewBox: { x: 0, y: 0, width: 360, height: 120 },
+  children: [],
+};
+const box = (id, x, text) => ({
+  type: 'node',
+  id,
+  position: [x, 70],
+  text,
+  cornerRadius: 8,
+  layout: { minimumSize: { width: 96, height: 40 } },
+  style: { stroke: ink, fill: '#e5f2f1' },
+});
+scene.children.push(box('a', 70, 'A'), box('b', 290, 'B'), {
+  type: 'path',
+  style: { stroke: ink, strokeWidth: 2, dashPattern: [6, 4], lineCap: 'round', lineJoin: 'round' },
+  arrow: { end: { shape: 'stealth' } },
+  children: [
+    { type: 'step', kind: 'move', to: { id: 'a', anchor: 'right' } },
+    { type: 'step', kind: 'line', to: { id: 'b', anchor: 'left' } },
+  ],
+});
+
 const labels = {
   type: 'scope',
   defaults: {
-    node: { style: { stroke: '#00000000', fill: '#00000000', textColor: '#183b39', font: { size: 16 } } },
+    node: {
+      layout: { padding: 0 },
+      style: {
+        stroke: clear,
+        fill: clear,
+        textColor: ink,
+        font: { family: 'sans-serif', size: 16, weight: 'bold', style: 'normal' },
+      },
+    },
   },
   children: [],
 };
 scene.children.push(labels);
-for (const [x, y, text] of points) labels.children.push({ type: 'node', position: [x, y], text });
+for (const [x, text] of [
+  [70, 'Start'],
+  [290, 'End'],
+]) {
+  labels.children.push({ type: 'node', position: [x, 24], text });
+}
+writeFileSync('scene.json', JSON.stringify(scene), 'utf8');
 ```
 
-Use `defaults.node.layout` and `defaults.path.style` similarly. Defaults belong on scopes, never the scene root. Preserve paint order and keep connected elements together. Skip scopes that cost more than they save.
+## Adapt the scene
 
-## Geometry
+- Use a CSS font family or fallback list. In `style.font`, use `weight` (`normal`, `bold` or a number) and `style` (`normal`, `italic` or `oblique`). Set label color with `style.textColor`.
+- Path `style` accepts `stroke`, `strokeWidth`, `fill`, `opacity` (0–1), `lineCap` (butt, round, square) and `lineJoin` (miter, round, bevel). Omit `dashPattern` for solid lines.
+- Connect nodes by ID and anchor (`left`, `right`, `top`, `bottom`). Core trims and orients the arrow. Set `arrow` on each directed path; defaults style arrows but don't create them. Start with the built-in arrow size; explicit length and width scale with stroke width.
+- For free paths use `to: [x, y]`. Start with a move, then a line or curve. Quadratic: `{type:'step', kind:'curve', control:[cx,cy], to:[x,y]}`. Cubic: `kind:'cubic'` with `control1`, `control2`, `to`. Put measured points and extrema at endpoints, not controls. Close fills with `{type:'step', kind:'cycle'}`.
+- Use textless nodes for boxes and dots. A dot of diameter 8 uses `shape:'circle', layout:{padding:0,minimumSize:{width:8,height:8}}`. Set stroke and fill explicitly inside a text scope.
+- Put shared `defaults.node` or `defaults.path.style` on a scope, not the scene; emit only overrides. Keep paint order. Group independent ticks or grid lines as move/line pairs in one path per style. Separate overlapping strokes, arrows and targets.
 
-Use textless nodes for simple shapes instead of tracing their outlines. For a dot set `shape:'circle'` and `layout:{padding:0,minimumSize:{width:8,height:8}}` (diameter 8). For a rectangle use the default shape and `cornerRadius:0`. Set stroke and fill explicitly inside text scopes.
+## Export and inspect
 
-For free paths use `to: [x,y]` instead of an anchor. Start with a move, then add at least one step. Close filled outlines with `{type:'step', kind:'cycle'}`. Set label fonts and colors on the label.
-
-Draw smooth outlines with a few quadratic (`kind:'curve', control, to`) or cubic (`kind:'cubic', control1, control2, to`) steps instead of dense line samples. Keep required crossings and extrema as endpoints; controls are not waypoints. Preserve measured vertices and sharp corners.
-
-For ticks, grids or hatching, collect `move` / `line` pairs in one path per style. Separate strokes that overlap or need their own arrows, labels or targets. Give IDs to referenced elements, not every static stroke.
-
-Path style example: `style:{stroke:'#486476',strokeWidth:2,dashPattern:[6,4],fill:'#00000000'}`.
-
-## Deliver from one source
-
-Serialize once with `JSON.stringify(scene)` (no indentation). In one shell, run the generator and render only the requested formats. `render` validates the scene; use `validate` only for checks without output. Stop at the first error. PowerShell (SVG):
+Use one small generator for the requested diagram. Generate repeated geometry from the same coordinates as its labels. Serialize the scene once without indentation. In one shell, generate, render and check the result. `render` validates; fix any reported errors before reading the export. PowerShell (UTF-8):
 
 ```powershell
+node draw.js
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $cli = '.\node_modules\.bin\retikz.cmd'
 & $cli render scene.json -o result.svg --json
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-[xml]$svg = Get-Content result.svg -Raw -Encoding UTF8
-$svg.svg.viewBox
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+[xml]$doc = Get-Content result.svg -Raw -Encoding UTF8
+$doc.svg.viewBox
+$doc.GetElementsByTagName('text') | ForEach-Object { $_.InnerText }
 ```
 
-For Canvas use `-o result.png` instead of the SVG output and omit XML checks. On failure, fix the reported `errors` and retry `render` before inspecting any output. Review layout, connections and text together. Select relevant elements rather than printing entire files.
+For Canvas, render to `result.png` instead and omit XML checks. Inspect the actual export for layout, connections and legibility. If your viewer is bitmap-only, don't send it SVG or write a renderer. For a layout check, use the installed CLI on the same scene: `& $cli render scene.json -o preview.png --json`. View that temporary file, then remove it. This checks Canvas, not SVG pixels: also check the relevant geometry and text in the exported SVG itself, and distinguish the two checks when reporting. Deliver only requested formats. Fix defects in the generator, not the export.
 
 ## Only if needed
 
-See the [manifest](manifest.json) for unknown components. Query missing fields once with `retikz schema core <component> --path <field> --json`. Prefer the known component (e.g. `node --path animations` over `scene --path children.animations`). Resolve local `$ref` within `data.schema`.
+See the [manifest](manifest.json) for unknown components. If a specific field is still unclear, fetch only that field at the default depth with `retikz schema core <component> --path <field> --json`. Use `node --path animations` for node tracks, `path --path children.kind` for steps or `scope --path children.type` for child types. Avoid `children.children`: it mixes steps and nested elements. Resolve `$ref` within `data.schema`.
 
 For missing patterns: [curves and fills](examples/path-steps.json), [shared styles and waypoints](examples/showcase.json), [computed routes](scripts/generate-scene.js).
