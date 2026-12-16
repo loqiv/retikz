@@ -15,7 +15,7 @@ import {
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
 } from '@retikz/core';
-import { LayoutAlignment } from '@retikz/layout';
+import { trackLayoutDefinition, LayoutAlignment, TrackLayoutArtifactSchema } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 import { boolean, literal, number, strictObject, string } from 'zod';
 
@@ -145,7 +145,7 @@ const compileLegend = (child: IRChild, proposal: LayoutProposal = naturalProposa
       type: 'scene',
       children: [{ namespace: 'legend-test', type: 'harness', child }],
     },
-    { composites: [legendDefinition, createLeafDefinition(logs), harness], padding: 0 },
+    { composites: [trackLayoutDefinition, legendDefinition, createLeafDefinition(logs), harness], padding: 0 },
   );
   if (observed === undefined) throw new Error('Expected Legend probe to resolve');
 
@@ -160,6 +160,12 @@ const legendArtifactOf = (output: ReturnType<typeof compileTestResultWithArtifac
   if (value.kind !== LegendContentKind.Items) throw new Error('Expected Legend items artifact');
 
   return value;
+};
+
+const trackItemsOf = (output: ReturnType<typeof compileTestResultWithArtifacts>) => {
+  const tracks = output.artifacts.filter(value => value.namespace === 'layout' && value.type === 'track');
+  expect(tracks).toHaveLength(1);
+  return TrackLayoutArtifactSchema.parse(tracks[0].value).items;
 };
 
 const translationOf = (primitives: ReadonlyArray<ScenePrimitive>, id: string): Readonly<{ x: number; y: number }> => {
@@ -268,7 +274,7 @@ describe('Legend 项目编译契约', () => {
           { type: 'node', id: 'above-legend', position: [20, 0], text: 'above', zIndex: 5 },
         ],
       },
-      { composites: [legendDefinition], padding: 0 },
+      { composites: [trackLayoutDefinition, legendDefinition], padding: 0 },
     );
     const groups = groupsOf(output.scene.primitives);
     const legendIndex = groups.findIndex(group => group.id === 'legend-order');
@@ -322,45 +328,31 @@ describe('Legend 项目编译契约', () => {
     );
 
     expect(both.title?.slotBounds.x).toBe(titleX);
-    expect(both.items[0]?.sample.slotBounds.x).toBe(bodyX);
+    expect(both.bodyBounds?.x).toBe(bodyX);
     expect(titleOnly.title?.slotBounds.x).toBe(titleX);
-    expect(itemsOnly.items[0]?.sample.slotBounds.x).toBe(
+    expect(itemsOnly.bodyBounds?.x).toBe(
       contentAlign === LayoutAlignment.Start ? 0 : contentAlign === LayoutAlignment.Center ? 32.5 : 65,
     );
-    expect((itemsOnly.items[0]?.label?.slotBounds.x ?? 0) - (itemsOnly.items[0]?.sample.slotBounds.x ?? 0)).toBe(15);
+    expect(itemsOnly.bodyBounds?.width).toBe(35);
   });
 
-  it.each([
-    [LayoutAlignment.Start, 0],
-    [LayoutAlignment.Center, -10],
-    [LayoutAlignment.End, -20],
-  ] as const)('对于 contentAlign=%s，不夹紧过宽的项目', (contentAlign, expectedX) => {
-    const clipped = legendArtifactOf(
-      compileLegend(
-        createLegend({
-          contentAlign,
-          size: { x: { kind: 'fixed', value: 100 } },
-          overflow: 'clip',
-          content: { kind: LegendContentKind.Items, items: [{ key: 'wide', sample: leaf('wide', 120, 10) }] },
-        }),
-      ).output,
-    );
-    const visible = legendArtifactOf(
-      compileLegend(
-        createLegend({
-          contentAlign,
-          size: { x: { kind: 'fixed', value: 100 } },
-          overflow: 'visible',
-          content: { kind: LegendContentKind.Items, items: [{ key: 'wide', sample: leaf('wide', 120, 10) }] },
-        }),
-      ).output,
-    );
-
-    expect(clipped.items[0]?.sample.slotBounds.x).toBe(expectedX);
-    expect(visible.items[0]?.sample.slotBounds.x).toBe(expectedX);
-    expect(clipped.container.allocationBounds.width).toBe(100);
-    expect(visible.container.allocationBounds.width).toBe(100);
-  });
+  it.each([LayoutAlignment.Start, LayoutAlignment.Center, LayoutAlignment.End])(
+    'contentAlign=%s 时正文受限，过宽样本保留实际分配',
+    contentAlign => {
+      for (const overflow of ['clip', 'visible'] as const) {
+        const { output } = compileLegend(
+          createLegend({
+            contentAlign,
+            size: { x: { kind: 'fixed', value: 100 } },
+            overflow,
+            content: { kind: LegendContentKind.Items, items: [{ key: 'wide', sample: leaf('wide', 120, 10) }] },
+          }),
+        );
+        expect(legendArtifactOf(output).bodyBounds).toMatchObject({ x: 0, width: 100 });
+        expect(trackItemsOf(output)[0].slots[0]?.allocationBounds.width).toBe(120);
+      }
+    },
+  );
 
   it('使用共享示例列和编写的绘制顺序布置默认垂直表单', () => {
     const { logs, observed, output } = compileLegend(
@@ -384,19 +376,14 @@ describe('Legend 项目编译契约', () => {
     expect(artifact.kind).toBe('items');
     expect(artifact.items.map(item => item.key)).toEqual(['a', 'b']);
     expect(artifact.items.map(item => item.sourceIndex)).toEqual([0, 1]);
-    expect(artifact.items[0]?.sample.slotBounds).toEqual({ x: 0, y: 6, width: 30, height: 10 });
-    expect(artifact.items[0]?.label?.slotBounds).toEqual({ x: 33, y: 7, width: 20, height: 8 });
-    expect(artifact.items[1]?.sample.slotBounds).toEqual({ x: 0, y: 24, width: 30, height: 6 });
-    expect(artifact.items[1]?.label?.slotBounds).toEqual({ x: 33, y: 21, width: 10, height: 12 });
+    expect(trackItemsOf(output)[0].slots[0]?.slotBounds).toEqual({ x: 0, y: 0, width: 30, height: 10 });
+    expect(trackItemsOf(output)[0].slots[1]?.slotBounds).toEqual({ x: 33, y: 1, width: 20, height: 8 });
+    expect(trackItemsOf(output)[1].slots[0]?.slotBounds).toEqual({ x: 0, y: 18, width: 30, height: 6 });
+    expect(trackItemsOf(output)[1].slots[1]?.slotBounds).toEqual({ x: 33, y: 15, width: 10, height: 12 });
     expect(translationOf(output.scene.primitives, 'title')).toEqual({ x: 0, y: 0 });
     expect(translationOf(output.scene.primitives, 'sample-a')).toEqual({ x: 0, y: 6 });
     expect(translationOf(output.scene.primitives, 'label-a')).toEqual({ x: 33, y: 7 });
-    expect(logs.filter(log => log.proposal.x.kind === LayoutAxisProposalKind.Exact).map(log => log.id)).toEqual([
-      'sample-a',
-      'label-a',
-      'sample-b',
-      'label-b',
-    ]);
+    expect(logs.some(log => log.id === 'label-a' && log.proposal.x.kind === LayoutAxisProposalKind.Range)).toBe(true);
   });
 
   it.each([
@@ -415,10 +402,8 @@ describe('Legend 项目编译契约', () => {
         },
       }),
     );
-    const artifact = legendArtifactOf(output);
-
-    expect(artifact.items[0]?.sample.slotBounds.y).toBe(0);
-    expect(artifact.items[0]?.label?.slotBounds).toEqual({ x: 12, y: labelY, width: 5, height: 10 });
+    expect(trackItemsOf(output)[0].slots[0]?.slotBounds.y).toBe(0);
+    expect(trackItemsOf(output)[0].slots[1]?.slotBounds).toEqual({ x: 12, y: labelY, width: 5, height: 10 });
   });
 
   it('从初步范围预算形成行一次，然后将内容缩小到最宽的行', () => {
@@ -440,8 +425,8 @@ describe('Legend 项目编译契约', () => {
     const artifact = legendArtifactOf(output);
 
     expect(observed.allocationBounds.width).toBe(120);
-    expect(artifact.items[0]?.sample.slotBounds.y).toBe(0);
-    expect(artifact.items[1]?.sample.slotBounds.y).toBe(14);
+    expect(trackItemsOf(output)[0].slots[0]?.slotBounds.y).toBe(0);
+    expect(trackItemsOf(output)[1].slots[0]?.slotBounds.y).toBe(14);
     expect(artifact.container.allocationBounds.width).toBe(120);
   });
 
@@ -458,7 +443,10 @@ describe('Legend 项目编译契约', () => {
     } satisfies Extract<InputLegendConfig['content'], { kind: typeof LegendContentKind.Items }>;
 
     expect(compileLegend(createLegend({ content }), naturalProposal()).observed.allocationBounds.width).toBe(210);
-    expect(compileLegend(createLegend({ content }), minimumProposal()).observed.allocationBounds.width).toBe(60);
+    expect(compileLegend(createLegend({ content }), minimumProposal()).observed.allocationBounds).toMatchObject({
+      width: 210,
+      height: 10,
+    });
     expect(
       compileLegend(createLegend({ size: { x: { kind: 'fixed', value: 150 } }, content }), naturalProposal()).observed
         .allocationBounds.width,
@@ -489,6 +477,35 @@ describe('Legend 项目编译契约', () => {
     expect(observed.allocationBounds.width).toBe(200);
   });
 
+  it('纵向折列先扣除标题和间距，再分别居中标题与正文', () => {
+    const { output } = compileLegend(
+      createLegend({
+        title: leaf('title', 20, 10),
+        titleGap: 2,
+        contentAlign: LayoutAlignment.Center,
+        size: { x: { kind: 'fixed', value: 60 }, y: { kind: 'fixed', value: 32 } },
+        content: {
+          kind: LegendContentKind.Items,
+          direction: LegendDirection.Vertical,
+          wrap: LegendWrap.Wrap,
+          gap: { row: 2, column: 4 },
+          items: [
+            { key: 'a', sample: leaf('a', 10, 12) },
+            { key: 'b', sample: leaf('b', 16, 12) },
+          ],
+        },
+      }),
+    );
+
+    const artifact = legendArtifactOf(output);
+    expect(artifact.title?.slotBounds).toEqual({ x: 20, y: 0, width: 20, height: 10 });
+    expect(artifact.bodyBounds).toMatchObject({ x: 15, y: 12 });
+    expect(trackItemsOf(output).map(item => item.slots[0]?.slotBounds)).toEqual([
+      { x: 0, y: 0, width: 10, height: 12 },
+      { x: 14, y: 0, width: 16, height: 12 },
+    ]);
+  });
+
   it('当固定高度留下零主体预算时，不压缩 titleGap', () => {
     const { output } = compileLegend(
       createLegend({
@@ -501,7 +518,7 @@ describe('Legend 项目编译契约', () => {
     const artifact = legendArtifactOf(output);
 
     expect(artifact.title?.slotBounds).toEqual({ x: 0, y: 0, width: 20, height: 10 });
-    expect(artifact.items[0]?.sample.slotBounds.y).toBe(18);
+    expect(artifact.bodyBounds?.y).toBe(18);
     expect(artifact.container.allocationBounds.height).toBe(12);
   });
 
@@ -557,8 +574,8 @@ describe('Legend 项目编译契约', () => {
     const artifact = legendArtifactOf(output);
 
     expect(observed.allocationBounds.width).toBe(10);
-    expect(artifact.items[0]?.sample.allocationBounds).toEqual({ x: 0, y: 0, width: 30, height: 10 });
-    expect(artifact.bodyBounds).toEqual({ x: 0, y: 0, width: 30, height: 10 });
+    expect(trackItemsOf(output)[0].slots[0]?.allocationBounds).toEqual({ x: 0, y: 0, width: 30, height: 10 });
+    expect(artifact.bodyBounds).toEqual({ x: 0, y: 0, width: 10, height: 10 });
   });
 
   it('保留 Legend 示例中编写的 Core Path 描边和破折号语义', () => {
@@ -587,7 +604,7 @@ describe('Legend 项目编译契约', () => {
           }),
         ],
       },
-      { composites: [legendDefinition], padding: 0 },
+      { composites: [trackLayoutDefinition, legendDefinition], padding: 0 },
     );
     const path = pathsOf(output.scene.primitives).find(primitive => primitive.stroke === '#0f766e');
 
@@ -624,9 +641,9 @@ describe('Legend 项目编译契约', () => {
           }),
         ],
       },
-      { composites: [legendDefinition], padding: 0 },
+      { composites: [trackLayoutDefinition, legendDefinition], padding: 0 },
     );
-    const sample = legendArtifactOf(output).items[0].sample;
+    const sample = trackItemsOf(output)[0].slots[0]!;
 
     expect(sample.slotBounds.width).toBeGreaterThan(0);
     expect(sample.slotBounds.height).toBeGreaterThan(0);
@@ -660,7 +677,7 @@ describe('Legend 项目编译契约', () => {
           }),
         ],
       },
-      { composites: [legendDefinition], padding: 0, onWarn: warning => warnings.push(warning) },
+      { composites: [trackLayoutDefinition, legendDefinition], padding: 0, onWarn: warning => warnings.push(warning) },
     );
     const line = pathsOf(output.scene.primitives)
       .flatMap(path => path.commands)
@@ -698,7 +715,7 @@ describe('Legend 项目编译契约', () => {
             }),
           ],
         },
-        { composites: [legendDefinition], padding: 0 },
+        { composites: [trackLayoutDefinition, legendDefinition], padding: 0 },
       );
     } catch (error) {
       thrown = error;
@@ -708,6 +725,33 @@ describe('Legend 项目编译契约', () => {
     expect((thrown as Error).message).toMatch(/provider 'path'/i);
     expect((thrown as Error).message).toMatch(/children\[0\].*probe\[\d+\]/i);
     expect((thrown as Error).message).toMatch(/unresolved reference.*missing/i);
+  });
+
+  it('两个图例可以复用条目键，正文产物按源实例区分而非按全局顺序配对', () => {
+    const source = [10, 30].map(width =>
+      createLegend({
+        title: leaf('title-' + width, 40, 10),
+        content: { kind: 'items', items: [{ key: 'same', sample: leaf('sample-' + width, width, 8) }] },
+      }),
+    );
+    const { artifacts } = compileTestResultWithArtifacts(
+      { type: 'scene', version: 1, children: source },
+      { composites: [legendDefinition, trackLayoutDefinition, createLeafDefinition([])] },
+    );
+    for (const [index, width] of [10, 30].entries()) {
+      const local = artifacts.filter(a => a.occurrence.sourcePath[1] === index);
+      const legend = local.find(a => a.namespace === 'standard');
+      const body = local.find(a => a.namespace === 'layout');
+      expect(legend?.value).toMatchObject({
+        kind: 'items',
+        items: [{ key: 'same', sourceIndex: 0 }],
+        bodyBounds: { width },
+      });
+      expect(body?.value).toMatchObject({
+        kind: 'track',
+        items: [{ key: 'same', slots: [{ slotBounds: { width } }] }],
+      });
+    }
   });
 
   it('将已注册的复合样本产物保留在独立的 Core 信封中', () => {
@@ -738,13 +782,14 @@ describe('Legend 项目编译契约', () => {
           }),
         ],
       },
-      { composites: [legendDefinition, typedSampleDefinition], padding: 0 },
+      { composites: [trackLayoutDefinition, legendDefinition, typedSampleDefinition], padding: 0 },
     );
     const compositeArtifacts = output.artifacts;
-    const samplePlacement = legendArtifactOf(output).items[0]?.sample;
+    const samplePlacement = trackItemsOf(output)[0].slots[0]!;
 
     expect(compositeArtifacts).toMatchObject([
       { namespace: 'standard', type: 'legend' },
+      { namespace: 'layout', type: 'track' },
       { namespace: 'legend-test', type: 'typed-sample', value: { role: 'sample' } },
     ]);
     expect(samplePlacement).not.toHaveProperty('role');
@@ -804,10 +849,9 @@ describe('Legend 项目编译契约', () => {
           },
         ],
       },
-      { composites: [legendDefinition], padding: 0, onWarn: warning => warnings.push(warning) },
+      { composites: [trackLayoutDefinition, legendDefinition], padding: 0, onWarn: warning => warnings.push(warning) },
     );
-    const artifact = legendArtifactOf(output);
-    const label = artifact.items[0].label;
+    const label = trackItemsOf(output)[0].slots[1];
     if (label === null) throw new Error('Expected label artifact');
 
     expect(warnings.filter(warning => warning.code === BuiltinCompileWarningCode.DuplicateNodeId)).toHaveLength(1);
@@ -841,10 +885,10 @@ describe('Legend 项目编译契约', () => {
         },
       }),
     );
-    const sample = legendArtifactOf(output).items[0].sample;
+    const sample = trackItemsOf(output)[0].slots[0]!;
 
     expect(sample.allocationBounds.width).toBe(30);
-    expect(sample.slotBounds.x).toBe(-10);
+    expect(legendArtifactOf(output).bodyBounds).toMatchObject({ x: 0, width: 10 });
     expect(sample.visualBounds.width).toBeGreaterThanOrEqual(sample.allocationBounds.width);
   });
 });

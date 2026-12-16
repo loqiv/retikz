@@ -5,7 +5,7 @@ export const legendPipelineI18n: Record<Lang, Array<readonly [string, string]>> 
   zh: [
     ['Legend IR', 'items / ramp 契约'],
     ['legendDefinition', '校验与结构 probe'],
-    ['求解 slot', 'title range / body exact'],
+    ['图例排版', 'Flex + Track / 色带刻度'],
     ['replay', '回放已选 child 结果'],
     ['Core IR[]', '普通场景子图元'],
     ['LegendArtifact', '并列类型化 compile 产物'],
@@ -13,7 +13,7 @@ export const legendPipelineI18n: Record<Lang, Array<readonly [string, string]>> 
   en: [
     ['Legend IR', 'items / ramp contract'],
     ['legendDefinition', 'validate & structural probe'],
-    ['Resolve slot', 'title range / body exact'],
+    ['Layout', 'Flex + Track / ramp ticks'],
     ['replay', 'replay selected child results'],
     ['Core IR[]', 'ordinary scene children'],
     ['LegendArtifact', 'parallel typed compile artifact'],

@@ -3,10 +3,12 @@ import type { BoundsRect } from '@retikz/math';
 
 import type { LayoutSpacingArtifact, LayoutTrackArtifact } from '../_layout';
 import { LayoutItemKind, appendAxisSpacingSegments, sortLayoutSpacing } from '../_layout';
-import type { TrackLayoutArtifact, TrackLayoutArtifactItem } from './schema';
+import type { TrackLayoutArtifact } from './schema';
 import { TrackLayoutDirection } from './schema';
 
-/** 构造轨道流产物时单条物理行或物理列的已求解内部状态 */
+type TrackLayoutArtifactItem = TrackLayoutArtifact['items'][number];
+
+/** 构造轨道产物时单条物理行或物理列的已求解内部状态 */
 export type CompiledTrackLayoutLine = Readonly<{
   /** 物理行或物理列在容器分配坐标系中的边界 */
   bounds: BoundsRect;
@@ -16,7 +18,7 @@ export type CompiledTrackLayoutLine = Readonly<{
   tracks: ReadonlyArray<LayoutTrackArtifact>;
 }>;
 
-/** 构造轨道流布局编译产物所需的全部已求解几何与间距参数 */
+/** 构造轨道布局编译产物所需的全部已求解几何与间距参数 */
 type InputTrackLayoutArtifact = Readonly<{
   /** 容器自身的最终分配矩形 */
   allocation: BoundsRect;
@@ -37,9 +39,9 @@ type InputTrackLayoutArtifact = Readonly<{
 }>;
 
 /**
- * 汇总轨道流容器的分配边界、条目与槽位定位、物理行/列及间距片段，生成可序列化编译产物
+ * 汇总轨道容器的分配边界、条目与槽位定位、物理行/列及间距片段，生成可序列化编译产物
  * @param input 已完成定位的容器、条目、物理行/列及间距配置
- * @returns 符合 `TrackLayoutArtifactSchema` 契约的轨道流布局产物
+ * @returns 符合 `TrackLayoutArtifactSchema` 契约的轨道布局产物
  */
 export const createTrackLayoutArtifact = (input: InputTrackLayoutArtifact): TrackLayoutArtifact => {
   const spacing: Array<LayoutSpacingArtifact> = [];

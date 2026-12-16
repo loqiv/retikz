@@ -107,7 +107,7 @@ export const lowerLayout = <TItem extends SingleChildLayoutItem>(
 };
 
 /**
- * 汇总多槽轨道流布局条目的依赖、来源与槽位级运行时输入绑定，区分裸槽位与对象包装槽位的源路径
+ * 汇总多槽轨道布局条目的依赖、来源与槽位级运行时输入绑定，区分裸槽位与对象包装槽位的源路径
  * @param context 宿主嵌入上下文
  * @param input 多槽条目列表、辅助线及对应的节点工厂与提供者
  * @returns 带有精确多槽相对运行时输入路径的布局贡献

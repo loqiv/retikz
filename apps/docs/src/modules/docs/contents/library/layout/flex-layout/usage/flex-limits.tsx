@@ -10,7 +10,14 @@ export { createPreviewControlContract } from './flex-limits.controls';
 export const previewControls = previewControlContract.controls;
 
 const preview = defineFlexPreview(previewControlContract, values => (
-  <Layout viewBox={{ x: -16, y: -16, width: Math.max(values.width, 240) + 32, height: 128 }}>
+  <Layout
+    viewBox={{
+      x: -16,
+      y: -16,
+      width: Math.max(values.width, 240) + 32,
+      height: values.width < 220 ? 144 : 116,
+    }}
+  >
     <FlexLayout
       guides={layoutGuides}
       size={{ x: { kind: 'fixed', value: values.width }, y: { kind: 'content' } }}

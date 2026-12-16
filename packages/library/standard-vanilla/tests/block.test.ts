@@ -1,4 +1,6 @@
-import { createFrame, frameDefinition } from '@retikz/standard/presentation';
+import type { CompositeDefinition } from '@retikz/core';
+import type { IRGrid } from '@retikz/standard/presentation';
+import { createGrid, gridDefinition } from '@retikz/standard/presentation';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, compileToScene, scene, renderToSvg } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
@@ -18,14 +20,14 @@ it('从源槽位向展开后的不同路径转交运行时输入', () => {
   const adapter: InputEmbedAdapter<string> = {
     kind: 'prepared',
     lower: input => ({
-      node: createFrame({ children: [{ type: 'node', text: 'source' }] }),
+      node: createGrid({ bounds: { start: [0, 0], end: [10, 10] }, line: { spacing: 10 } }),
       runtimeInputs: [{ path: [], input }],
       providerDependencies: { roots: [], providers: [] },
     }),
   };
   const slot = (props: string) => embed({ adapter, props });
-  const definition: typeof frameDefinition = {
-    ...frameDefinition,
+  const definition: CompositeDefinition<IRGrid> = {
+    ...gridDefinition,
     compile: (_source, context) => ({ children: [{ type: 'node', text: String(context.runtimeInput) }] }),
   };
   const source = scene({
@@ -52,14 +54,14 @@ it('functionBlock 支持混合 body 行与多 section 中嵌套绘图的运行�
   const adapter: InputEmbedAdapter<string> = {
     kind: 'prepared',
     lower: input => ({
-      node: createFrame({ children: [{ type: 'node', text: 'source' }] }),
+      node: createGrid({ bounds: { start: [0, 0], end: [10, 10] }, line: { spacing: 10 } }),
       runtimeInputs: [{ path: [], input }],
       providerDependencies: { roots: [], providers: [] },
     }),
   };
   const slot = (props: string) => embed({ adapter, props });
-  const definition: typeof frameDefinition = {
-    ...frameDefinition,
+  const definition: CompositeDefinition<IRGrid> = {
+    ...gridDefinition,
     compile: (_source, context) => ({ children: [{ type: 'node', text: String(context.runtimeInput) }] }),
   };
   const source = scene({
@@ -136,14 +138,14 @@ it('logicBlock 支持混合 body 与多 section 嵌套绘图转交，且单区�
   const adapter: InputEmbedAdapter<string> = {
     kind: 'prepared',
     lower: input => ({
-      node: createFrame({ children: [{ type: 'node', text: 'source' }] }),
+      node: createGrid({ bounds: { start: [0, 0], end: [10, 10] }, line: { spacing: 10 } }),
       runtimeInputs: [{ path: [], input }],
       providerDependencies: { roots: [], providers: [] },
     }),
   };
   const slot = (props: string) => embed({ adapter, props });
-  const definition: typeof frameDefinition = {
-    ...frameDefinition,
+  const definition: CompositeDefinition<IRGrid> = {
+    ...gridDefinition,
     compile: (_source, context) => ({ children: [{ type: 'node', text: String(context.runtimeInput) }] }),
   };
 

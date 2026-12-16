@@ -13,6 +13,16 @@ export const standardV01: Release = {
       },
       highlights: [
         {
+          label: {
+            zh: '待发布（BREAKING）：离散图例组合布局',
+            en: 'Unreleased (breaking): Discrete legend composition',
+          },
+          content: {
+            zh: '离散图例采用 Flex 排标题、Track 排正文。直接编译非空离散图例需同时注册 `trackLayoutDefinition`；`items` 仅保留 key 和 sourceIndex，逐槽几何改由 Track 产物提供。Plot 的 `createPlotCompositeDefinitions` 追加 Track 定义。',
+            en: 'Discrete legends use Flex for the title and Track for the body. Direct compilation of nonempty items requires `trackLayoutDefinition`. Items retain only key and sourceIndex; inspect the Track artifact for slots. Plot’s `createPlotCompositeDefinitions` now includes Track as its third definition.',
+          },
+        },
+        {
           label: { zh: '待发布：匿名树节点 ID', en: 'Unreleased: anonymous tree node IDs' },
           content: {
             zh: '树内匿名节点的 ID 与显式 ID 冲突时，改用 `:1`、`:2` 等数字后缀，不再重复追加 `-`。外部引用请使用显式 ID。',
