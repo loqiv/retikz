@@ -2327,7 +2327,7 @@ export type DataTransformResolveOptions = Omit<TransformSemanticContext, 'model'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"collectTransformFields"} path={"packages/viz/data/src/transform/fields.ts"} startLine={17}>collectTransformFields</ApiSourceLink>
+#### <ApiSourceLink label={"collectTransformFields"} path={"packages/viz/data/src/transform/fields.ts"} startLine={15}>collectTransformFields</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2335,15 +2335,13 @@ export type DataTransformResolveOptions = Omit<TransformSemanticContext, 'model'
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称             | 类型 / 签名                                                                                  | 说明                                     |
-| ------ | ---------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| 参数   | `transform`      | `IRDataTransform`                                                                            | 待分析的变换操作                         |
-|        | `fields`         | `FieldCollector`                                                                             | 接收输入字段名的收集器                   |
-|        | `derivedOutputs` | `Set<string>`                                                                                | 接收派生字段名的集合，会就地更新         |
-|        | `registry?`      | `ReadonlyMap<string, AnyTransformDefinition>`                                                | 变换定义注册表；省略时使用内置定义       |
-|        | `semantic?`      | `Omit<TransformSemanticContext, 'model'> & Partial<Pick<TransformSemanticContext, 'model'>>` | 统计定义与可选输入模型；省略时使用空模型 |
-| 返回值 | —                | `void`                                                                                       | —                                        |
-| 错误   | —                | —                                                                                            | 变换未注册、参数解析或字段语义回调失败   |
+| 类别   | 名称        | 类型 / 签名                                                                                  | 说明                                           |
+| ------ | ----------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 参数   | `transform` | `IRDataTransform`                                                                            | 待分析的变换操作                               |
+|        | `registry?` | `ReadonlyMap<string, AnyTransformDefinition>`                                                | 变换定义注册表；省略时使用内置定义             |
+|        | `semantic?` | `Omit<TransformSemanticContext, 'model'> & Partial<Pick<TransformSemanticContext, 'model'>>` | 统计定义与可选输入模型；省略时使用空模型       |
+| 返回值 | —           | `{ inputFields: Set<string>; derivedOutputs: Set<string> }`                                  | 该变换读取的输入字段集合与新产出的派生字段集合 |
+| 错误   | —           | —                                                                                            | 变换未注册、参数解析或字段语义回调失败         |
 
 </ApiTable>
 
@@ -2354,11 +2352,9 @@ export type DataTransformResolveOptions = Omit<TransformSemanticContext, 'model'
 ```ts
 export declare const collectTransformFields: (
   transform: IRDataTransform,
-  fields: FieldCollector,
-  derivedOutputs: Set<string>,
   registry?: ReadonlyMap<string, AnyTransformDefinition>,
   semantic?: Omit<TransformSemanticContext, 'model'> & Partial<Pick<TransformSemanticContext, 'model'>>,
-) => void;
+) => { inputFields: Set<string>; derivedOutputs: Set<string> };
 ```
 
 </DocTab>

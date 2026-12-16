@@ -2,17 +2,13 @@ import { collectTransformFields, resolveTransformRegistry, TransformSchema } fro
 import { describe, expect, it } from 'vitest';
 
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
-import { createFieldCollector } from '../../../src/providers/channel/_shared';
 import { PlotSchema } from '../../../src/schemas/plot';
 
 const densityOperation = (operation: unknown) => TransformSchema.parse(operation);
 
 describe('密度变换行为（契约）', () => {
   it('报告输入和输出字段以进行严格的模型收集', () => {
-    const fields = new Set<string>();
-    const derivedOutputs = new Set<string>();
-
-    collectTransformFields(
+    const { inputFields, derivedOutputs } = collectTransformFields(
       densityOperation({
         kind: 'density',
         params: {
@@ -22,12 +18,10 @@ describe('密度变换行为（契约）', () => {
           densityAs: 'density',
         },
       }),
-      createFieldCollector(fields),
-      derivedOutputs,
       resolveTransformRegistry(),
     );
 
-    expect([...fields].sort()).toEqual(['species', 'value']);
+    expect([...inputFields].sort()).toEqual(['species', 'value']);
     expect([...derivedOutputs].sort()).toEqual(['density', 'densityX']);
   });
 

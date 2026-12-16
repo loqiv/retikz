@@ -2,7 +2,6 @@ import { applyTransforms, collectTransformFields, resolveTransformRegistry, Tran
 import { describe, expect, it } from 'vitest';
 
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
-import { createFieldCollector } from '../../../src/providers/channel/_shared';
 import { PlotSchema } from '../../../src/schemas/plot';
 
 describe('分位数带统计 schema（契约）', () => {
@@ -382,10 +381,7 @@ describe('分位数带统计行为（契约）', () => {
   });
 
   it('报告输入和输出字段以进行严格的模型收集', () => {
-    const fields = new Set<string>();
-    const derivedOutputs = new Set<string>();
-
-    collectTransformFields(
+    const { inputFields, derivedOutputs } = collectTransformFields(
       {
         kind: 'summarize',
         params: {
@@ -401,12 +397,10 @@ describe('分位数带统计行为（契约）', () => {
           ],
         },
       },
-      createFieldCollector(fields),
-      derivedOutputs,
       resolveTransformRegistry(),
     );
 
-    expect([...fields].sort()).toEqual(['group', 'value']);
+    expect([...inputFields].sort()).toEqual(['group', 'value']);
     expect([...derivedOutputs].sort()).toEqual(['boxHigh', 'boxLow', 'median']);
   });
 

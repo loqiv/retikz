@@ -2,17 +2,13 @@ import { collectTransformFields, resolveTransformRegistry, TransformSchema } fro
 import { describe, expect, it } from 'vitest';
 
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
-import { createFieldCollector } from '../../../src/providers/channel/_shared';
 import { PlotSchema } from '../../../src/schemas/plot';
 
 const smoothOperation = (operation: unknown) => TransformSchema.parse(operation);
 
 describe('平滑变换行为（契约）', () => {
   it('报告输入和输出字段以进行严格的模型收集', () => {
-    const fields = new Set<string>();
-    const derivedOutputs = new Set<string>();
-
-    collectTransformFields(
+    const { inputFields, derivedOutputs } = collectTransformFields(
       smoothOperation({
         kind: 'smooth',
         params: {
@@ -23,12 +19,10 @@ describe('平滑变换行为（契约）', () => {
           yAs: 'trendY',
         },
       }),
-      createFieldCollector(fields),
-      derivedOutputs,
       resolveTransformRegistry(),
     );
 
-    expect([...fields].sort()).toEqual(['series', 'time', 'value']);
+    expect([...inputFields].sort()).toEqual(['series', 'time', 'value']);
     expect([...derivedOutputs].sort()).toEqual(['trendX', 'trendY']);
   });
 

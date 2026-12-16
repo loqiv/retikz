@@ -2271,7 +2271,7 @@ export type DataTransformResolveOptions = Omit<TransformSemanticContext, 'model'
 
 </DocTabs>
 
-#### <ApiSourceLink label={"collectTransformFields"} path={"packages/viz/data/src/transform/fields.ts"} startLine={17}>collectTransformFields</ApiSourceLink>
+#### <ApiSourceLink label={"collectTransformFields"} path={"packages/viz/data/src/transform/fields.ts"} startLine={15}>collectTransformFields</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -2279,15 +2279,13 @@ export type DataTransformResolveOptions = Omit<TransformSemanticContext, 'model'
 
 <ApiTable variant="parameters">
 
-| Category   | Name             | Type / signature                                                                             | Description                                                                                  |
-| ---------- | ---------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Parameters | `transform`      | `IRDataTransform`                                                                            | Transform operation to analyze                                                               |
-|            | `fields`         | `FieldCollector`                                                                             | Collector receiving input field names                                                        |
-|            | `derivedOutputs` | `Set<string>`                                                                                | Set receiving derived field names; updated in place                                          |
-|            | `registry?`      | `ReadonlyMap<string, AnyTransformDefinition>`                                                | Transform Definition registry; omitted uses built-in Definitions                             |
-|            | `semantic?`      | `Omit<TransformSemanticContext, 'model'> & Partial<Pick<TransformSemanticContext, 'model'>>` | Computation Definitions and optional input model; omitted uses an empty model                |
-| Returns    | —                | `void`                                                                                       | —                                                                                            |
-| Throws     | —                | —                                                                                            | The transform is unregistered, parameters fail to parse, or a field-semantics callback fails |
+| Category   | Name        | Type / signature                                                                             | Description                                                                                  |
+| ---------- | ----------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Parameters | `transform` | `IRDataTransform`                                                                            | Transform operation to analyze                                                               |
+|            | `registry?` | `ReadonlyMap<string, AnyTransformDefinition>`                                                | Transform Definition registry; omitted uses built-in Definitions                             |
+|            | `semantic?` | `Omit<TransformSemanticContext, 'model'> & Partial<Pick<TransformSemanticContext, 'model'>>` | Computation Definitions and optional input model; omitted uses an empty model                |
+| Returns    | —           | `{ inputFields: Set<string>; derivedOutputs: Set<string> }`                                  | Sets of input fields read and derived output fields produced by this transform               |
+| Throws     | —           | —                                                                                            | The transform is unregistered, parameters fail to parse, or a field-semantics callback fails |
 
 </ApiTable>
 
@@ -2298,11 +2296,9 @@ export type DataTransformResolveOptions = Omit<TransformSemanticContext, 'model'
 ```ts
 export declare const collectTransformFields: (
   transform: IRDataTransform,
-  fields: FieldCollector,
-  derivedOutputs: Set<string>,
   registry?: ReadonlyMap<string, AnyTransformDefinition>,
   semantic?: Omit<TransformSemanticContext, 'model'> & Partial<Pick<TransformSemanticContext, 'model'>>,
-) => void;
+) => { inputFields: Set<string>; derivedOutputs: Set<string> };
 ```
 
 </DocTab>

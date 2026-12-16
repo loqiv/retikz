@@ -60,7 +60,6 @@ export type {
   FieldModel,
   DataTransformResult,
   DataView,
-  FieldCollector,
   FieldFormat,
   FieldResolution,
   IRDataFieldDefinition,

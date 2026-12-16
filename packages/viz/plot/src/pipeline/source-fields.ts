@@ -22,15 +22,13 @@ const collectTransformPipelineFields = (
   const derived = new Set(initialDerived);
 
   for (const { operation: transform } of transforms) {
-    const inputs = new Set<string>();
-    const outputs = new Set<string>();
-    collectTransformFields(transform, createFieldCollector(inputs), outputs, transformRegistry, transformContext);
+    const { inputFields, derivedOutputs } = collectTransformFields(transform, transformRegistry, transformContext);
 
-    for (const input of inputs) {
+    for (const input of inputFields) {
       if (!derived.has(input)) sourceFields.add(input);
     }
 
-    for (const output of outputs) derived.add(output);
+    for (const output of derivedOutputs) derived.add(output);
   }
 
   return derived;

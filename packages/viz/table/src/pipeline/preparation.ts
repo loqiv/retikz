@@ -58,20 +58,17 @@ const tableRowsResult = (
   const required = new Set<string>();
   const derived = new Set<string>();
 
-  const addField = (field: string | undefined): void => {
-    if (field !== undefined) required.add(field);
-  };
-
   if (spec.transform?.length) {
     const activeRegistries = registries ?? tableDataRegistries(options);
-    for (const declaration of spec.transform)
-      collectTransformFields(
+    for (const declaration of spec.transform) {
+      const { inputFields, derivedOutputs } = collectTransformFields(
         declaration.operation,
-        { addField, addFields: (...names) => names.forEach(addField) },
-        derived,
         activeRegistries.transformRegistry,
         { ...activeRegistries.context, model: spec.data?.model },
       );
+      for (const field of inputFields) required.add(field);
+      for (const field of derivedOutputs) derived.add(field);
+    }
   }
 
   if (spec.structure.kind === 'detail')
