@@ -13,9 +13,7 @@ const asParsedValue = (value: CanonicalFieldValue, type: FieldMeasurementType): 
     return typeof value === 'string' || isFiniteNumber(value) ? value : undefined;
   }
 
-  if (typeof value !== 'number') return undefined;
-
-  return isFiniteNumber(value) ? value : NaN;
+  return isFiniteNumber(value) ? value : undefined;
 };
 
 /** 判断 coercion / parser 结果是否满足指定字段测量类型的有效值域 */

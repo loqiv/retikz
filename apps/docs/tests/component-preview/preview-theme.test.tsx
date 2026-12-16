@@ -3,9 +3,8 @@
 import { ChartData } from '@retikz/chart-react';
 import { ScatterChart, ScatterEncodings } from '@retikz/chart-react/point';
 import { ThemeMode } from '@retikz/core';
-import { FlowEntity, FlowRelation } from '@retikz/diagram-react/flow';
-import { Entity, Graph, Relation } from '@retikz/graph-react';
-import { Layout, useTheme } from '@retikz/react';
+import { FlowEdge, FlowNode } from '@retikz/link-react/flow';
+import { useTheme } from '@retikz/react';
 import type { FC } from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
@@ -15,18 +14,14 @@ import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/m
 import { PreviewDimensionsContext } from '../../src/modules/docs/components/component-preview/context';
 import {
   PreviewDetailTable,
-  PreviewEntity,
   PreviewFlowDiagram,
-  PreviewGraph,
-  PreviewRelation,
-  PreviewThemeDefinitionBundle,
   PreviewThemeProvider,
   PreviewTheme,
   resolvePreviewTheme,
 } from '../../src/modules/docs/components/component-preview/theme';
 import { buildPreviewIR } from '../../src/modules/docs/components/component-preview/utils';
 import { buildVanillaPreview } from '../../src/modules/docs/components/component-preview/vanilla-preview';
-import { logicFigureGraphProps } from '../../src/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '../../src/modules/docs/components/logic-figure';
 import ThemeInheritance from '../../src/modules/docs/contents/kernel/components/layout/usage/theme-inheritance';
 import ScatterResponsiveDemo from '../../src/modules/docs/contents/viz/chart/points/scatter/scatter-fertility-work.zh.demo';
 import { useComponentPreviewStore } from '../../src/modules/docs/store';
@@ -235,32 +230,14 @@ describe('ComponentPreview 全局主题', () => {
     ).not.toThrow();
   });
 
-  it('使用默认主题渲染独立的 Graph 预览', () => {
-    expect(() =>
-      mountedMarkup(
-        <PreviewThemeProvider theme={{ mode: ThemeMode.Light }}>
-          <Graph width={240} height={120}>
-            <Entity id="source" role="activity" position={[60, 60]}>
-              Source
-            </Entity>
-            <Entity id="target" role="event" position={[180, 60]}>
-              Target
-            </Entity>
-            <Relation source={{ id: 'source' }} target={{ id: 'target' }} role="flow" />
-          </Graph>
-        </PreviewThemeProvider>,
-      ),
-    ).not.toThrow();
-  });
-
   it('使用默认主题渲染独立的 Flow 预览', () => {
     expect(() =>
       mountedMarkup(
         <PreviewThemeProvider theme={{ mode: ThemeMode.Light }}>
           <PreviewFlowDiagram width={320} height={180}>
-            <FlowEntity id="source" text="Source" />
-            <FlowEntity id="target" text="Target" />
-            <FlowRelation source="source" target="target" />
+            <FlowNode id="source" text="Source" />
+            <FlowNode id="target" text="Target" />
+            <FlowEdge source="source" target="target" />
           </PreviewFlowDiagram>
         </PreviewThemeProvider>,
       ),
@@ -269,14 +246,13 @@ describe('ComponentPreview 全局主题', () => {
 
   it('将逻辑主题默认值保留在 Source IR 之外，并支持显式字体覆盖', () => {
     const preview = buildPreviewIR(() => (
-      <PreviewFlowDiagram {...logicFigureGraphProps()}>
-        <FlowEntity id="source" text="Source" kind="docs.logic.important" role="activity" />
-        <FlowEntity id="target" text="Target" />
-        <FlowRelation source="source" target="target" label="Next" />
+      <PreviewFlowDiagram {...logicFigureFlowProps()}>
+        <FlowNode id="source" text="Source" style={logicFigureNodeStyle.important} />
+        <FlowNode id="target" text="Target" />
+        <FlowEdge source="source" target="target" label="Next" />
       </PreviewFlowDiagram>
     ));
     const source = preview.sourceIr.children[0];
-    expect(source).not.toHaveProperty('graphRules');
     expect(source).not.toHaveProperty('defaultFlow');
     expect(source).not.toHaveProperty('groups');
     expect(source).not.toHaveProperty('layouts');
@@ -286,45 +262,10 @@ describe('ComponentPreview 全局主题', () => {
       expect(output.svg).toContain('font-size="12"');
     }
     const override = buildPreviewIR(() => (
-      <PreviewFlowDiagram {...logicFigureGraphProps()} defaultFlow={{ entity: { style: { font: { size: 20 } } } }}>
-        <FlowEntity id="source" text="Source" />
+      <PreviewFlowDiagram {...logicFigureFlowProps()} defaultFlow={{ node: { style: { font: { size: 20 } } } }}>
+        <FlowNode id="source" text="Source" />
       </PreviewFlowDiagram>
     ));
     expect(buildVanillaPreview(override, { theme: { mode: ThemeMode.Light } }).svg).toContain('font-size="20"');
-  });
-
-  it('仅在 Graph 编写边界添加 Graph 定义', () => {
-    const graph = PreviewGraph.createInputEmbedProps?.(
-      {},
-      { id: 'preview', kind: PreviewGraph.inputEmbedAdapter.kind },
-    );
-    const graphRecord = graph as Readonly<Record<string, unknown>>;
-    const graphOptions = (graphRecord.input as Readonly<Record<string, unknown>> | undefined) ?? graphRecord;
-
-    expect(graphOptions).toMatchObject({ graphThemeDefinitions: PreviewThemeDefinitionBundle.graph });
-
-    for (const component of [PreviewEntity, PreviewRelation]) {
-      const embedded = component.createInputEmbedProps?.({}, { id: 'preview', kind: component.inputEmbedAdapter.kind });
-      const record = embedded as Readonly<Record<string, unknown>>;
-      const options = (record.input as Readonly<Record<string, unknown>> | undefined) ?? record;
-
-      expect(options).not.toHaveProperty('graphThemeDefinitions');
-    }
-  });
-
-  it('使用命名的 Graph 主题渲染独立的 Entity Vanilla 预览', () => {
-    const preview = buildPreviewIR(() => (
-      <Layout>
-        <PreviewEntity role="participant" position={[40, 40]} />
-      </Layout>
-    ));
-    const output = buildVanillaPreview(preview, {
-      theme: { mode: ThemeMode.Light, name: PreviewThemeDefinitionBundle.graph[0].name },
-    });
-
-    expect(output.svg).toContain('<svg');
-    expect(output.code).toContain('createGraphProviders');
-    expect(output.code).toContain('normalizeScene(source).ir');
-    expect(output.code).not.toMatch(/entity\([^)]*graphThemeDefinitions/s);
   });
 });

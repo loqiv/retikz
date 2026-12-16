@@ -869,6 +869,7 @@ describe('cell 类 mark 在无 projectCell 坐标系 fail-loud', () => {
       definitions: {
         coordinates: [
           defineCoordinate({
+            type: 'noproj',
             schema: object({
               type: literal('noproj').describe('Discriminator: no-project-cell custom coordinate operation'),
             }),
@@ -918,6 +919,7 @@ describe('cell 类 mark 在无 projectCell 坐标系 fail-loud', () => {
       definitions: {
         coordinates: [
           defineCoordinate({
+            type: 'curved-cell',
             schema: object({
               type: literal('curved-cell').describe('Discriminator: project-cell custom coordinate operation'),
             }),
@@ -994,6 +996,7 @@ describe('cell 类 mark 在无 projectCell 坐标系 fail-loud', () => {
       definitions: {
         coordinates: [
           defineCoordinate({
+            type: 'curved-cell',
             schema: object({
               type: literal('curved-cell').describe('Discriminator: project-cell custom coordinate operation'),
             }),

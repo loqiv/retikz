@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { flowI18n } from './pattern-flow.i18n';
@@ -27,13 +25,9 @@ const VisualFlow: FC<VisualFlowProps> = props => {
   const t = flowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="pattern-pipeline" kind="linear" direction="right" align="center">
-        <FlowEntities items={[{ id: 'spec', role: 'activity', text: lines(t.spec) }]} />
+        <FlowNodes items={[{ id: 'spec', text: lines(t.spec) }]} />
 
         <FlowLayout
           id="emit-col"
@@ -43,30 +37,25 @@ const VisualFlow: FC<VisualFlowProps> = props => {
           align="center"
           excludeFromBounds={['registry']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'emit', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.emit) },
-              { id: 'registry', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.registry) },
+              { id: 'emit', text: lines(t.emit), style: logicFigureNodeStyle.important },
+              { id: 'registry', text: lines(t.registry), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'resource', role: 'activity', text: lines(t.resource) },
-            { id: 'render', role: 'activity', text: lines(t.render) },
+            { id: 'resource', text: lines(t.resource) },
+            { id: 'render', text: lines(t.render) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'spec', target: 'emit' },
-          {
-            source: 'registry',
-            target: 'emit',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'registry', target: 'emit', style: logicFigureEdgeStyle.secondary },
           { source: 'emit', target: 'resource' },
           { source: 'resource', target: 'render' },
         ]}

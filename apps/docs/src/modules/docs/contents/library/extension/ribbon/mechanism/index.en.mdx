@@ -68,7 +68,7 @@ The diagram below traces the horizontal compilation spine across Core Path parsi
 One compilation runs through four stages:
 
 1. During Path lookup, Core resolves `kind: 'ribbon'` to the assembled <ApiSourceLink label="ribbonPathDefinition" path="packages/library/extension/src/ribbon/definition.ts" startLine={52}>`ribbonPathDefinition`</ApiSourceLink> (or one built via <ApiSourceLink label="createRibbonProviderContribution" path="packages/library/extension/src/ribbon/provider.ts" startLine={43}>`createRibbonProviderContribution`</ApiSourceLink>) and parses the full subject with `RibbonPathSchema`.
-2. The entry point <ApiSourceLink label="compileRibbonPath" path="packages/library/extension/src/ribbon/geometry/compile.ts" startLine={128}>`compileRibbonPath`</ApiSourceLink> sorts width stops via <ApiSourceLink label="resolveRibbonOptions" path="packages/library/extension/src/ribbon/resolve.ts" startLine={40}>`resolveRibbonOptions`</ApiSourceLink>, then invokes Core's `materializePath` to finish target resolution, anchor lookup, and step lowering.
+2. The entry point <ApiSourceLink label="compileRibbonPath" path="packages/library/extension/src/ribbon/geometry/compile.ts" startLine={127}>`compileRibbonPath`</ApiSourceLink> sorts width stops via <ApiSourceLink label="resolveRibbonOptions" path="packages/library/extension/src/ribbon/resolve.ts" startLine={45}>`resolveRibbonOptions`</ApiSourceLink>, then invokes Core's `materializePath` to finish target resolution, anchor lookup, and step lowering.
 3. Extension builds the closed outline: `centerline` samples cross-sections, attaches caps, and emits centerline and cap labels through Core host helpers; `boundary` closes the authored curves directly.
 4. Core's `wrapOutput` applies Path-level `rotate` / `scale` around the combined outline-and-label bounds and attaches provenance and diagnostics so renderers consume ordinary Scene Paths.
 
@@ -84,9 +84,9 @@ From left to right, Ribbon samples the centerline by arc length, offsets each sa
 
 ### Arc-length sampling with preserved feature points
 
-Materialized lines, Bézier curves, and arcs are converted by <ApiSourceLink label="segmentsFromCommands" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={214}>`segmentsFromCommands`</ApiSourceLink> into queryable curve segments with accumulated total length $L$. Normalized `offset` always means arc-length fraction along the whole path (`offset = 0.5` is half the total length, not a per-segment parameter midpoint); lines and circular arcs use analytic lengths while Béziers and elliptical arcs reuse Math's numeric length and distance inversion (see <ApiSourceLink label="sampleAtDistance" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={159}>`sampleAtDistance`</ApiSourceLink>).
+Materialized lines, Bézier curves, and arcs are converted by <ApiSourceLink label="segmentsFromCommands" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={203}>`segmentsFromCommands`</ApiSourceLink> into queryable curve segments with accumulated total length $L$. Normalized `offset` always means arc-length fraction along the whole path (`offset = 0.5` is half the total length, not a per-segment parameter midpoint); lines and circular arcs use analytic lengths while Béziers and elliptical arcs reuse Math's numeric length and distance inversion (see <ApiSourceLink label="sampleAtDistance" path="packages/library/extension/src/ribbon/geometry/centerline.ts" startLine={148}>`sampleAtDistance`</ApiSourceLink>).
 
-Base sample count $N$ is calculated by <ApiSourceLink label="calculateSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={127}>`calculateSampleCount`</ApiSourceLink>:
+Base sample count $N$ is calculated by <ApiSourceLink label="calculateSampleCount" path="packages/library/extension/src/ribbon/geometry/width.ts" startLine={120}>`calculateSampleCount`</ApiSourceLink>:
 
 - `fixed` uses `samples` directly (defaulting to 64 when `sampling` is omitted)
 - `adaptive` estimates sample count from total length $L$ and target spacing `tolerance`, capped by `maxSamples`:

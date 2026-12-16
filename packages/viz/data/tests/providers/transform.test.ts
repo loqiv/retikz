@@ -125,6 +125,7 @@ describe('数据转换运行时', () => {
   it('跨组重用已解析的归约器参数并重新解析新请求', () => {
     let parses = 0;
     const reducer = defineStatisticsReducer({
+      kind: 'prepared-count',
       schema: strictObject({
         kind: literal('prepared-count'),
         as: NonBlankStringSchema,
@@ -174,6 +175,7 @@ describe('数据转换运行时', () => {
 
   it('使用来自转换上下文的自定义统计缩减器注册表', () => {
     const range = defineStatisticsReducer({
+      kind: 'range',
       schema: object({
         kind: literal('range'),
         field: NonBlankStringSchema,
@@ -224,6 +226,7 @@ describe('数据转换运行时', () => {
     let firstStatCalls = 0;
     let secondStatCalls = 0;
     const groupWriter = defineStatisticsReducer({
+      kind: 'group-writer',
       schema: strictObject({ kind: literal('group-writer') }),
       outputs: () => ['group'].map(field => ({ field })),
     });
@@ -235,6 +238,7 @@ describe('数据转换运行时', () => {
       },
     });
     const firstStat = defineStatisticsReducer({
+      kind: 'first-stat',
       schema: strictObject({ kind: literal('first-stat') }),
       outputs: () => ['stat'].map(field => ({ field })),
     });
@@ -246,6 +250,7 @@ describe('数据转换运行时', () => {
       },
     });
     const secondStat = defineStatisticsReducer({
+      kind: 'second-stat',
       schema: strictObject({ kind: literal('second-stat') }),
       outputs: () => ['stat'].map(field => ({ field })),
     });
@@ -300,6 +305,7 @@ describe('数据转换运行时', () => {
   it('拒绝与注释选择器字段冲突的自定义归约器输出', () => {
     let statWriterCalls = 0;
     const statWriter = defineStatisticsReducer({
+      kind: 'stat-writer',
       schema: strictObject({ kind: literal('stat-writer') }),
       outputs: () => ['stat'].map(field => ({ field })),
     });
@@ -341,6 +347,7 @@ describe('数据转换运行时', () => {
 
   it('允许使用不同的字段自定义注释缩减器和选择器输出', () => {
     const meanWriter = defineStatisticsReducer({
+      kind: 'mean-writer',
       schema: strictObject({ kind: literal('mean-writer') }),
       outputs: () => ['mean'].map(field => ({ field })),
     });

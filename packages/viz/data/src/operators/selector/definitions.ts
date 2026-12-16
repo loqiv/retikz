@@ -3,11 +3,10 @@ import { isFiniteNumber } from '@retikz/math';
 import { readFieldPath } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
 import type { DataRecord } from '../../shared';
-import { freezeDefinitions } from '../../shared';
 import { calculateQuantileBandStats, rankedByNumericField, spreadFactorOf } from '../statistics';
 import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from './contract';
 import { defineRowSelector, defineRowSelectorImplementation } from './contract';
-import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, RowSelectorTie } from './schema';
+import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, BuiltinSelectorOperationKind, RowSelectorTie } from './schema';
 
 /** 按 top/bottom 的第 N 名阈值处理边界并列行，支持 first / last / all tie 策略 */
 const selectTopBottomRows = (
@@ -71,6 +70,7 @@ const selectNumericExtremum = (
 
 /** min selector definition：选择数值最小的原始行 */
 const minSelectorDefinition = defineRowSelector({
+  kind: BuiltinSelectorOperationKind.Min,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Min,
   inputFields: operation => [operation.by],
 });
@@ -83,6 +83,7 @@ const minSelectorImplementation = defineRowSelectorImplementation({
 
 /** max selector definition：选择数值最大的原始行 */
 const maxSelectorDefinition = defineRowSelector({
+  kind: BuiltinSelectorOperationKind.Max,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Max,
   inputFields: operation => [operation.by],
 });
@@ -95,6 +96,7 @@ const maxSelectorImplementation = defineRowSelectorImplementation({
 
 /** first selector definition：选择输入顺序或稳定排序后的首行 */
 const firstSelectorDefinition = defineRowSelector({
+  kind: BuiltinSelectorOperationKind.First,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.First,
   inputFields: operation => operation.orderBy?.map(order => order.field) ?? [],
 });
@@ -112,6 +114,7 @@ const firstSelectorImplementation = defineRowSelectorImplementation({
 
 /** last selector definition：选择输入顺序或稳定排序后的末行 */
 const lastSelectorDefinition = defineRowSelector({
+  kind: BuiltinSelectorOperationKind.Last,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Last,
   inputFields: operation => operation.orderBy?.map(order => order.field) ?? [],
 });
@@ -130,6 +133,7 @@ const lastSelectorImplementation = defineRowSelectorImplementation({
 
 /** top selector definition：按数值字段选择前 N 行 */
 const topSelectorDefinition = defineRowSelector({
+  kind: BuiltinSelectorOperationKind.Top,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Top,
   inputFields: operation => [operation.by],
 });
@@ -146,6 +150,7 @@ const topSelectorImplementation = defineRowSelectorImplementation({
 
 /** bottom selector definition：按数值字段选择后 N 行 */
 const bottomSelectorDefinition = defineRowSelector({
+  kind: BuiltinSelectorOperationKind.Bottom,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Bottom,
   inputFields: operation => [operation.by],
 });
@@ -162,6 +167,7 @@ const bottomSelectorImplementation = defineRowSelectorImplementation({
 
 /** nth selector definition：按稳定排序选择指定零基下标行 */
 const nthSelectorDefinition = defineRowSelector({
+  kind: BuiltinSelectorOperationKind.Nth,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Nth,
   inputFields: operation => operation.orderBy.map(order => order.field),
 });
@@ -178,6 +184,7 @@ const nthSelectorImplementation = defineRowSelectorImplementation({
 
 /** outside-quantile-band selector definition：选择参数化分位区间或 spread fence 外的原始行 */
 const outsideQuantileBandSelectorDefinition = defineRowSelector({
+  kind: BuiltinSelectorOperationKind.OutsideQuantileBand,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.OutsideQuantileBand,
   inputFields: operation => [operation.field],
 });
@@ -199,7 +206,7 @@ const outsideQuantileBandSelectorImplementation = defineRowSelectorImplementatio
 });
 
 /** 内置行选择器语义定义列表，与自定义选择器共用同一注册与分派流程 */
-export const BUILTIN_ROW_SELECTORS: ReadonlyArray<AnyRowSelectorDefinition> = freezeDefinitions([
+export const BUILTIN_ROW_SELECTORS: ReadonlyArray<AnyRowSelectorDefinition> = [
   minSelectorDefinition,
   maxSelectorDefinition,
   firstSelectorDefinition,
@@ -208,17 +215,16 @@ export const BUILTIN_ROW_SELECTORS: ReadonlyArray<AnyRowSelectorDefinition> = fr
   bottomSelectorDefinition,
   nthSelectorDefinition,
   outsideQuantileBandSelectorDefinition,
-]);
+];
 
 /** 内置行选择器同步计算实现列表 */
-export const BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousRowSelectorImplementation> =
-  freezeDefinitions([
-    minSelectorImplementation,
-    maxSelectorImplementation,
-    firstSelectorImplementation,
-    lastSelectorImplementation,
-    topSelectorImplementation,
-    bottomSelectorImplementation,
-    nthSelectorImplementation,
-    outsideQuantileBandSelectorImplementation,
-  ]);
+export const BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousRowSelectorImplementation> = [
+  minSelectorImplementation,
+  maxSelectorImplementation,
+  firstSelectorImplementation,
+  lastSelectorImplementation,
+  topSelectorImplementation,
+  bottomSelectorImplementation,
+  nthSelectorImplementation,
+  outsideQuantileBandSelectorImplementation,
+];

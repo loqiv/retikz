@@ -31,12 +31,6 @@ export const assertTableStructureOutput = (
   source: TableStructureValidationSource,
   context: TableStructureContext,
 ): void => {
-  for (const key of Object.keys(output)) {
-    if (key !== 'rows' && key !== 'columns' && key !== 'cells') {
-      throw new RetikzTableError(`unexpected structure output field "${key}"`);
-    }
-  }
-
   assertUniqueIds('row', output.rows);
   assertUniqueIds('column', output.columns);
 

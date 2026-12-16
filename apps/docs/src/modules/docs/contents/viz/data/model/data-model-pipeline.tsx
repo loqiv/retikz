@@ -1,86 +1,74 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  logicFigureNodeStyle,
+  logicFigureFlowProps,
+  logicFigureEdgeStyle,
+} from '@/modules/docs/components/logic-figure';
 
 import { dataModelPipelineI18n } from './data-model-pipeline.i18n';
 
 /** 数据模型流程图的语言参数 */
 export type DataModelPipelineProps = Readonly<{ lang?: Lang }>;
 
-/** 展示从外部数据到消费模块的主流程与字段约束 */
-const Demo: FC<DataModelPipelineProps> = props => {
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 展示从外部数据经字段契约约束到规范化行与后续处理的主流程 */
+const DataModelPipeline: FC<DataModelPipelineProps> = props => {
   const { lang = 'zh' } = props;
-  const i18n = dataModelPipelineI18n[lang];
+  const t = dataModelPipelineI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      layout={{ direction: 'down', nodeGap: 20 }}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
-      <FlowLayout id="data-model-pipeline" kind="linear" direction="down" align="center" gap={36}>
-        <FlowEntities
-          items={[
-            {
-              id: 'contract',
-              text: [
-                { text: i18n.contract.title, font: { size: 14, weight: 'bold' } },
-                { text: i18n.contract.detail, fill: 'gray', font: { size: 12 } },
-              ],
-              role: 'state',
-              kind: LogicFigureEntityKind.ImportantData,
-            },
-          ]}
-        />
-        <FlowLayout id="data-path" kind="linear" direction="right" align="center">
-          <FlowEntities
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+      <FlowLayout id="data-model-pipeline" kind="linear" direction="right" align="center">
+        <FlowNodes items={[{ id: 'rows', text: lines(t.rows) }]} />
+
+        <FlowLayout
+          id="canonical-col"
+          kind="linear"
+          direction="down"
+          gap={24}
+          align="center"
+          excludeFromBounds={['contract']}
+        >
+          <FlowNodes
             items={[
               {
-                id: 'rows',
-                text: [
-                  { text: i18n.rows.title, font: { size: 14, weight: 'bold' } },
-                  { text: i18n.rows.detail, fill: 'gray', font: { size: 12 } },
-                ],
-                role: 'resource',
+                id: 'contract',
+                style: logicFigureNodeStyle.secondary,
+                text: lines(t.contract),
               },
               {
                 id: 'canonical',
-                text: [
-                  { text: i18n.canonical.title, font: { size: 14, weight: 'bold' } },
-                  { text: i18n.canonical.detail, fill: 'gray', font: { size: 12 } },
-                ],
-                role: 'state',
-              },
-              {
-                id: 'consumers',
-                text: [
-                  { text: i18n.consumers.title, font: { size: 14, weight: 'bold' } },
-                  { text: i18n.consumers.detail, fill: 'gray', font: { size: 12 } },
-                ],
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
+                style: logicFigureNodeStyle.important,
+                text: lines(t.canonical),
               },
             ]}
           />
         </FlowLayout>
+
+        <FlowNodes items={[{ id: 'consumers', text: lines(t.consumers) }]} />
       </FlowLayout>
-      <FlowRelations
+
+      <FlowEdges
         items={[
-          { source: 'rows', target: 'canonical', label: i18n.parse },
-          { source: 'canonical', target: 'consumers', label: i18n.handoff },
+          { source: 'rows', target: 'canonical' },
           {
-            source: 'contract',
-            target: 'canonical',
-            label: i18n.constrain,
-            routing: { kind: 'orthogonal' },
+            source: { id: 'contract', side: 'bottom' },
+            target: { id: 'canonical', side: 'top' },
+            style: logicFigureEdgeStyle.secondary,
           },
+          { source: 'canonical', target: 'consumers' },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
 
-export default Demo;
+export default DataModelPipeline;

@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { leafCoordinateFlowI18n } from './leaf-coordinate-flow.i18n';
@@ -27,11 +25,7 @@ const LeafCoordinateFlow: FC<LeafCoordinateFlowProps> = props => {
   const t = leafCoordinateFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="leaf-coordinate-flow" kind="linear" direction="right" gap={20} align="center">
         <FlowLayout
           id="coord-resolve-col"
@@ -41,15 +35,11 @@ const LeafCoordinateFlow: FC<LeafCoordinateFlowProps> = props => {
           align="center"
           excludeFromBounds={['coord-rt']}
         >
-          <FlowEntities items={[{ id: 'resolve', role: 'activity', text: lines(t.resolve) }]} />
-          <FlowEntities
-            items={[{ id: 'coord-rt', role: 'activity', text: lines(t.rtRead), kind: LogicFigureEntityKind.Secondary }]}
-          />
+          <FlowNodes items={[{ id: 'resolve', text: lines(t.resolve) }]} />
+          <FlowNodes items={[{ id: 'coord-rt', text: lines(t.rtRead), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'project', role: 'activity', text: lines(t.project), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'project', text: lines(t.project), style: logicFigureNodeStyle.important }]} />
 
         <FlowGroup
           id="coord-assemble-group"
@@ -62,26 +52,21 @@ const LeafCoordinateFlow: FC<LeafCoordinateFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="coord-assemble-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'write-ns', role: 'activity', text: lines(t.writeNs), kind: LogicFigureEntityKind.Important },
-                { id: 'write-geo', role: 'activity', text: lines(t.writeGeo) },
+                { id: 'write-ns', text: lines(t.writeNs), style: logicFigureNodeStyle.important },
+                { id: 'write-geo', text: lines(t.writeGeo) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'resolve', target: 'project' },
           { source: 'project', target: 'coord-assemble-group' },
-          {
-            source: 'coord-rt',
-            target: 'resolve',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'coord-rt', target: 'resolve', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

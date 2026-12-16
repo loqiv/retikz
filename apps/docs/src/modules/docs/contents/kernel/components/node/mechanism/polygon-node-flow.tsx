@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { polygonNodeFlowI18n } from './polygon-node-flow.i18n';
@@ -27,13 +25,9 @@ const PolygonNodeFlow: FC<PolygonNodeFlowProps> = props => {
   const t = polygonNodeFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="polygon-stages" kind="linear" direction="right" align="center">
-        <FlowEntities items={[{ id: 'inner-box', role: 'activity', text: lines(t.innerBox) }]} />
+        <FlowNodes items={[{ id: 'inner-box', text: lines(t.innerBox) }]} />
 
         <FlowLayout
           id="fit-col"
@@ -43,15 +37,10 @@ const PolygonNodeFlow: FC<PolygonNodeFlowProps> = props => {
           align="center"
           excludeFromBounds={['shape-params']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'fit', role: 'activity', text: lines(t.fit) },
-              {
-                id: 'shape-params',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.shapeParams),
-              },
+              { id: 'fit', text: lines(t.fit) },
+              { id: 'shape-params', text: lines(t.shapeParams), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -64,44 +53,29 @@ const PolygonNodeFlow: FC<PolygonNodeFlowProps> = props => {
           align="center"
           excludeFromBounds={['rounding']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'contour', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.contour) },
-              {
-                id: 'rounding',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.rounding),
-              },
+              { id: 'contour', text: lines(t.contour), style: logicFigureNodeStyle.important },
+              { id: 'rounding', text: lines(t.rounding), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
         <FlowLayout id="polygon-outputs" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'scene-path', role: 'activity', text: lines(t.scenePath) },
-              { id: 'boundary-hit', role: 'activity', text: lines(t.boundaryHit) },
+              { id: 'scene-path', text: lines(t.scenePath) },
+              { id: 'boundary-hit', text: lines(t.boundaryHit) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'inner-box', target: 'fit' },
-          {
-            source: 'shape-params',
-            target: 'fit',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'shape-params', target: 'fit', style: logicFigureEdgeStyle.secondary },
           { source: 'fit', target: 'contour' },
-          {
-            source: 'rounding',
-            target: 'contour',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'rounding', target: 'contour', style: logicFigureEdgeStyle.secondary },
           { source: 'contour', target: 'scene-path', label: t.emit },
           { source: 'contour', target: 'boundary-hit', label: t.intersect },
         ]}

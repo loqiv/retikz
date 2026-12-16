@@ -392,10 +392,6 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '椭圆环扇区', en: 'Elliptical annular sector' },
     },
   ],
-  '@retikz/graph-vanilla#RelationOptions': [
-    { value: 'route', field: 'way', type: 'never', label: { zh: '路径步骤', en: 'Route steps' } },
-    { value: 'way', field: 'way', required: true, label: { zh: 'Way 路径', en: 'Way path' } },
-  ],
   '@retikz/standard-react/collection#ArrayProps': [
     { value: 'items', field: 'items', required: true, label: { zh: '显式单元格', en: 'Explicit cells' } },
     { value: 'data', field: 'data', required: true, label: { zh: 'JSON 数据', en: 'JSON data' } },
@@ -428,15 +424,11 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '连续样本', en: 'Continuous sample' },
     },
   ],
-  '@retikz/graph-vanilla#InputRelation': [
-    { value: 'route', field: 'way', type: 'never', label: { zh: '路径步骤', en: 'Route steps' } },
-    { value: 'way', field: 'way', required: true, label: { zh: 'Way 路径', en: 'Way path' } },
-  ],
-  '@retikz/diagram#FlowBezierRoute': [
+  '@retikz/link#FlowBezierRoute': [
     { value: 'curve', field: 'kind', type: "'curve'", label: { zh: '二次贝塞尔', en: 'Quadratic Bezier' } },
     { value: 'cubic', field: 'kind', type: "'cubic'", label: { zh: '三次贝塞尔', en: 'Cubic Bezier' } },
   ],
-  '@retikz/diagram#FlowBezierRouting': [
+  '@retikz/link#FlowBezierRouting': [
     { value: 'curve', field: 'kind', type: "'curve'", label: { zh: '二次贝塞尔', en: 'Quadratic Bezier' } },
     {
       value: 'cubic-auto',
@@ -451,7 +443,7 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '显式三次贝塞尔', en: 'Explicit cubic Bezier' },
     },
   ],
-  '@retikz/diagram#FlowRoutingCapability': [
+  '@retikz/link#FlowRoutingCapability': [
     {
       value: 'regular',
       field: 'kind',
@@ -465,11 +457,11 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '贝塞尔能力', en: 'Bezier capabilities' },
     },
   ],
-  '@retikz/diagram#FlowBendRoute': [
+  '@retikz/link#FlowBendRoute': [
     { value: 'symmetric', field: 'bendAngle', type: 'number', label: { zh: '对称弯曲', en: 'Symmetric bend' } },
     { value: 'tangent', field: 'outAngle', type: 'number', label: { zh: '切线弯曲', en: 'Tangent bend' } },
   ],
-  '@retikz/diagram#FlowLayoutRouting': [
+  '@retikz/link#FlowLayoutRouting': [
     { value: 'smooth', field: 'kind', type: "'smooth'", label: { zh: '过点曲线', en: 'Through-point curve' } },
     { value: 'curve', field: 'kind', type: "'curve'", label: { zh: '二次贝塞尔', en: 'Quadratic Bezier' } },
     {
@@ -491,7 +483,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'symmetric', field: 'bendAngle', type: 'number', label: { zh: '对称弯曲', en: 'Symmetric bend' } },
     { value: 'tangent', field: 'outAngle', type: 'number', label: { zh: '切线弯曲', en: 'Tangent bend' } },
   ],
-  '@retikz/diagram#FlowLayoutRoute': [
+  '@retikz/link#FlowLayoutRoute': [
     { value: 'smooth', field: 'kind', type: "'smooth'", label: { zh: '过点曲线', en: 'Through-point curve' } },
     { value: 'curve', field: 'kind', type: "'curve'", label: { zh: '二次贝塞尔', en: 'Quadratic Bezier' } },
     { value: 'cubic', field: 'kind', type: "'cubic'", label: { zh: '三次贝塞尔', en: 'Cubic Bezier' } },
@@ -503,34 +495,7 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'tangent', field: 'outAngle', type: 'number', label: { zh: '切线弯曲', en: 'Tangent bend' } },
   ],
 
-  '@retikz/graph-react#EntityProps': [
-    { value: 'text', field: 'children', type: 'never', label: { zh: '文本属性', en: 'Text prop' } },
-    { value: 'children', field: 'text', type: 'never', label: { zh: 'JSX 正文', en: 'JSX content' } },
-  ],
-  '@retikz/graph-react#RelationProps': [
-    {
-      value: 'route',
-      field: 'children',
-      type: 'never',
-      and: [{ field: 'way', type: 'never' }],
-      label: { zh: '持久化步骤', en: 'Route steps' },
-    },
-    {
-      value: 'way',
-      field: 'children',
-      type: 'never',
-      and: [{ field: 'route', type: 'never' }],
-      label: { zh: 'Way 简写', en: 'Way shorthand' },
-    },
-    {
-      value: 'children',
-      field: 'route',
-      type: 'never',
-      and: [{ field: 'way', type: 'never' }],
-      label: { zh: 'JSX 步骤或直连', en: 'JSX steps or direct connection' },
-    },
-  ],
-  '@retikz/diagram-react#FlowLayoutProps': [
+  '@retikz/link-react#FlowLayoutProps': [
     {
       value: 'horizontal',
       field: 'containerWidth',

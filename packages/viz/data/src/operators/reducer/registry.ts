@@ -2,7 +2,7 @@ import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
-import { extractStatisticOperation, resolveImplementationRegistry } from '../../shared';
+import { buildImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, DataTransformOutputDescriptor, TransformContext } from '../../transform';
 import type {
   AnyStatisticsReducerDefinition,
@@ -14,14 +14,14 @@ import type { IRDataReducerOperation } from './schema';
 
 /** 默认统计归约定义注册表的只读索引 */
 const BUILTIN_STATISTICS_REDUCER_REGISTRY = createReadonlyMap(
-  BUILTIN_STATISTICS_REDUCERS.map(def => [extractStatisticOperation(def.schema), def] as const),
+  BUILTIN_STATISTICS_REDUCERS.map(def => [def.kind, def] as const),
 );
 
 /**
  * 构建统计归约定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义统计归约定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 归约名称重复或 schema 的 `kind` 字段不符合要求
+ * @throws {RetikzDataError} 归约名称重复时抛出
  */
 export const resolveStatisticsReducerRegistry = (
   custom?: ReadonlyArray<AnyStatisticsReducerDefinition>,
@@ -29,7 +29,7 @@ export const resolveStatisticsReducerRegistry = (
   const registry = new Map(BUILTIN_STATISTICS_REDUCER_REGISTRY);
 
   for (const def of custom ?? []) {
-    const kind = extractStatisticOperation(def.schema);
+    const { kind } = def;
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate statistics reducer registration: "${kind}"`);
     registry.set(kind, def);
   }
@@ -51,11 +51,7 @@ export const resolveStatisticsReducerImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousStatisticsReducerImplementation> =>
-  resolveImplementationRegistry(
-    definitions,
-    [...BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, ...custom],
-    extractStatisticOperation,
-  );
+  buildImplementationRegistry(definitions, [...BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, ...custom]);
 
 /** 使用命中的归约定义 Schema 精确解析并收窄参数 */
 const parseReducerOperation = (definition: AnyStatisticsReducerDefinition, operation: IRDataReducerOperation): never =>

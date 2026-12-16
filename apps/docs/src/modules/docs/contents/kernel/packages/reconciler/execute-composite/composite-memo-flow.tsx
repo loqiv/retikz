@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositeMemoFlowI18n } from './composite-memo-flow.i18n';
@@ -27,11 +25,7 @@ const CompositeMemoFlow: FC<CompositeMemoFlowProps> = props => {
   const t = compositeMemoFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-memo-flow" kind="linear" direction="right" gap={20} align="center">
         <FlowLayout
           id="memo-check-col"
@@ -41,24 +35,20 @@ const CompositeMemoFlow: FC<CompositeMemoFlowProps> = props => {
           align="center"
           excludeFromBounds={['reset']}
         >
-          <FlowEntities
-            items={[{ id: 'check', role: 'activity', text: lines(t.check), kind: LogicFigureEntityKind.Important }]}
-          />
-          <FlowEntities
-            items={[{ id: 'reset', role: 'activity', text: lines(t.reset), kind: LogicFigureEntityKind.Secondary }]}
-          />
+          <FlowNodes items={[{ id: 'check', text: lines(t.check), style: logicFigureNodeStyle.important }]} />
+          <FlowNodes items={[{ id: 'reset', text: lines(t.reset), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'pass', role: 'activity', text: lines(t.pass) },
-            { id: 'stage', role: 'activity', text: lines(t.stage) },
-            { id: 'promote', role: 'activity', text: lines(t.promote), kind: LogicFigureEntityKind.Important },
+            { id: 'pass', text: lines(t.pass) },
+            { id: 'stage', text: lines(t.stage) },
+            { id: 'promote', text: lines(t.promote), style: logicFigureNodeStyle.important },
           ]}
         />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'check', target: 'pass' },
           { source: 'pass', target: 'stage' },
@@ -66,9 +56,8 @@ const CompositeMemoFlow: FC<CompositeMemoFlowProps> = props => {
           {
             source: 'check',
             target: 'reset',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.resetLabel, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { nodePlaceFlowI18n } from './node-place-flow.i18n';
@@ -27,13 +25,9 @@ const NodePlaceFlow: FC<NodePlaceFlowProps> = props => {
   const t = nodePlaceFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="node-place-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="place-col"
@@ -43,16 +37,7 @@ const NodePlaceFlow: FC<NodePlaceFlowProps> = props => {
           align="center"
           excludeFromBounds={['non-anchor']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'non-anchor',
-                role: 'activity',
-                text: lines(t.nonAnchor),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'non-anchor', text: lines(t.nonAnchor), style: logicFigureNodeStyle.secondary }]} />
           <FlowGroup
             id="anchor-group"
             caption={{
@@ -64,40 +49,27 @@ const NodePlaceFlow: FC<NodePlaceFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="anchor-steps" kind="linear" direction="right" gap={14} align="center">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'target', role: 'activity', text: lines(t.target) },
-                  {
-                    id: 'project',
-                    role: 'activity',
-                    text: lines(t.project),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  {
-                    id: 'invert',
-                    role: 'activity',
-                    text: lines(t.invert),
-                    kind: LogicFigureEntityKind.Important,
-                  },
+                  { id: 'target', text: lines(t.target) },
+                  { id: 'project', text: lines(t.project), style: logicFigureNodeStyle.important },
+                  { id: 'invert', text: lines(t.invert), style: logicFigureNodeStyle.important },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'entry', side: 'top' },
             target: { id: 'non-anchor', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'entry', target: 'anchor-group' },
           { source: 'target', target: 'project' },
@@ -106,8 +78,7 @@ const NodePlaceFlow: FC<NodePlaceFlowProps> = props => {
             source: { id: 'non-anchor', side: 'right' },
             target: { id: 'output', side: 'top' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'anchor-group', target: 'output' },
         ]}

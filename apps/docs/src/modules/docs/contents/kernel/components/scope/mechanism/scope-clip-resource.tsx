@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeClipResourceI18n } from './scope-clip-resource.i18n';
@@ -27,13 +25,9 @@ const ScopeClipResource: FC<ScopeClipResourceProps> = props => {
   const t = scopeClipResourceI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="clip-stages" kind="linear" direction="right" align="center">
-        <FlowEntities items={[{ id: 'schema', role: 'activity', text: lines(t.schema) }]} />
+        <FlowNodes items={[{ id: 'schema', text: lines(t.schema) }]} />
 
         <FlowLayout
           id="lower-col"
@@ -43,40 +37,25 @@ const ScopeClipResource: FC<ScopeClipResourceProps> = props => {
           align="center"
           excludeFromBounds={['registry']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'lower',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.lower),
-              },
-              {
-                id: 'registry',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.registry),
-              },
+              { id: 'lower', text: lines(t.lower), style: logicFigureNodeStyle.important },
+              { id: 'registry', text: lines(t.registry), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'store', role: 'activity', text: lines(t.store) },
-            { id: 'assemble', role: 'activity', text: lines(t.assemble) },
+            { id: 'store', text: lines(t.store) },
+            { id: 'assemble', text: lines(t.assemble) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'schema', target: 'lower' },
-          {
-            source: 'registry',
-            target: 'lower',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'registry', target: 'lower', style: logicFigureEdgeStyle.secondary },
           { source: 'lower', target: 'store' },
           { source: 'store', target: 'assemble' },
         ]}

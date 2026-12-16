@@ -175,7 +175,8 @@ export const resolveBuiltinPositionOperation = (
       };
     case BuiltinPlotScale.Time: {
       const domain =
-        operation.domain ?? safeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== null));
+        operation.domain ??
+        safeExtent(values.map(coerceTimestamp).filter((stamp): stamp is number => stamp !== undefined));
       return {
         ...operation,
         domain: resolvePaddedDomain({

@@ -6,6 +6,7 @@ import type {
   LayoutProposal,
 } from '@retikz/core';
 import { canonicalizeBoundsRect, mergeLayoutBounds, createContractViolationError } from '@retikz/core';
+import { isRecord } from '@retikz/foundation';
 import type { AxisAlignedBounds, BoundsRect } from '@retikz/math';
 import { boundsToRect, isFiniteNumber } from '@retikz/math';
 
@@ -80,21 +81,26 @@ export const boundsRectOf = (result: SubtreeCompilation): BoundsRect => {
 
 /** 校验并隔离组件声明的布局分配边界 */
 export const snapshotAllocationBounds = (
-  bounds: unknown,
+  bounds: BoundsRect,
   compositeKey: string,
   occurrence: CompileOccurrenceLocator,
 ): BoundsRect => {
-  if (bounds === null || typeof bounds !== 'object' || Array.isArray(bounds)) {
+  if (!isRecord(bounds)) {
     throw createContractViolationError(
       `Composite '${compositeKey}' at ${formatCompileOccurrence(occurrence)} returned an invalid allocationBounds.`,
     );
   }
 
-  const input = bounds as Record<string, unknown>;
-  const unsupportedKeys = Object.keys(input).filter(key => !['x', 'y', 'width', 'height'].includes(key));
-  const { x, y, width, height } = input;
+  for (const key of Object.keys(bounds)) {
+    if (key !== 'x' && key !== 'y' && key !== 'width' && key !== 'height') {
+      throw createContractViolationError(
+        `Composite '${compositeKey}' at ${formatCompileOccurrence(occurrence)} returned invalid allocationBounds; unsupported key '${key}'.`,
+      );
+    }
+  }
+
+  const { x, y, width, height } = bounds;
   if (
-    unsupportedKeys.length > 0 ||
     !isFiniteNumber(x) ||
     !isFiniteNumber(y) ||
     !isFiniteNumber(width) ||

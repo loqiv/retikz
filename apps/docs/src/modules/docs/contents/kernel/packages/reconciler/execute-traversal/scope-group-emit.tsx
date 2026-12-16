@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeGroupEmitI18n } from './scope-group-emit.i18n';
@@ -27,61 +25,28 @@ const ScopeGroupEmit: FC<ScopeGroupEmitProps> = props => {
   const t = scopeGroupEmitI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scope-group-emit" kind="linear" direction="right" gap={20} align="center">
         <FlowLayout id="check-col" kind="linear" direction="down" gap={38} align="center" excludeFromBounds={['prune']}>
-          <FlowEntities
-            items={[
-              {
-                id: 'check',
-                role: 'activity',
-                text: lines(t.check),
-                kind: LogicFigureEntityKind.Important,
-              },
-            ]}
-          />
-          <FlowEntities
-            items={[
-              {
-                id: 'prune',
-                role: 'activity',
-                text: lines(t.prune),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'check', text: lines(t.check), style: logicFigureNodeStyle.important }]} />
+          <FlowNodes items={[{ id: 'prune', text: lines(t.prune), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'bind-anim', role: 'activity', text: lines(t.bindAnim) },
-            {
-              id: 'emit-group',
-              role: 'activity',
-              text: lines(t.emitGroup),
-              kind: LogicFigureEntityKind.Important,
-            },
-            { id: 'bounds', role: 'activity', text: lines(t.bounds) },
+            { id: 'bind-anim', text: lines(t.bindAnim) },
+            { id: 'emit-group', text: lines(t.emitGroup), style: logicFigureNodeStyle.important },
+            { id: 'bounds', text: lines(t.bounds) },
           ]}
         />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'check', target: 'bind-anim' },
           { source: 'bind-anim', target: 'emit-group' },
           { source: 'emit-group', target: 'bounds' },
-          {
-            source: 'check',
-            target: 'prune',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-            label: { text: t.pruneLabel },
-          },
+          { source: 'check', target: 'prune', label: { text: t.pruneLabel }, style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

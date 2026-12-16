@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { texReactLifecycleI18n } from './tex-react-lifecycle.i18n';
@@ -26,13 +24,9 @@ const TexReactLifecycle: FC<TexReactLifecycleProps> = props => {
   const t = texReactLifecycleI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="react-lifecycle-flow" kind="linear" direction="right" gap={44} align="center">
-        <FlowEntities items={[{ id: 'hook-start', role: 'activity', text: lines(t.hookStart) }]} />
+        <FlowNodes items={[{ id: 'hook-start', text: lines(t.hookStart) }]} />
 
         <FlowLayout
           id="lookup-col"
@@ -42,33 +36,32 @@ const TexReactLifecycle: FC<TexReactLifecycleProps> = props => {
           align="center"
           excludeFromBounds={['engine-pool']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'hook-lookup', role: 'activity', text: lines(t.lookup), kind: LogicFigureEntityKind.Important },
-              { id: 'engine-pool', role: 'activity', text: lines(t.poolEntry), kind: LogicFigureEntityKind.Secondary },
+              { id: 'hook-lookup', text: lines(t.lookup), style: logicFigureNodeStyle.important },
+              { id: 'engine-pool', text: lines(t.poolEntry), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
         <FlowLayout id="outcome-col" kind="linear" direction="down" gap={22} align="start" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'state-ready', role: 'activity', text: lines(t.ready), kind: LogicFigureEntityKind.Important },
-              { id: 'state-error', role: 'activity', text: lines(t.error), kind: LogicFigureEntityKind.Secondary },
+              { id: 'state-ready', text: lines(t.ready), style: logicFigureNodeStyle.important },
+              { id: 'state-error', text: lines(t.error), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'hook-start', target: 'hook-lookup' },
           {
             source: { id: 'engine-pool', side: 'top' },
             target: { id: 'hook-lookup', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.edgeShared, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'hook-lookup', side: 'top' },
@@ -79,10 +72,9 @@ const TexReactLifecycle: FC<TexReactLifecycleProps> = props => {
           {
             source: { id: 'hook-lookup', side: 'right' },
             target: { id: 'state-error', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: 'orthogonal' },
             label: { text: t.edgeError, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

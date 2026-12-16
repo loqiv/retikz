@@ -5,8 +5,6 @@ import { describe, expect, it } from 'vitest';
 import type { RibbonWidthProfileDefinition } from '../../src/ribbon';
 import {
   BUILTIN_RIBBON_WIDTH_PROFILES,
-  createRibbonPathDefinition,
-  buttRibbonCapDefinition,
   createRibbonProviderContribution,
   defineRibbonWidthProfile,
 } from '../../src/ribbon';
@@ -32,11 +30,6 @@ const profileScene = (name: string): IRScene => ({
 });
 
 describe('扩展功能区提供者的贡献', () => {
-  it.each(['', '  '])('两类定义均拒绝空白注册名 %j', name => {
-    expect(() => createRibbonPathDefinition({ profiles: [profile(name, 2)] })).toThrow(/non-blank/);
-    expect(() => createRibbonPathDefinition({ caps: [{ ...buttRibbonCapDefinition, name }] })).toThrow(/non-blank/);
-  });
-
   it('使用一个稳定器，默认提供官方凸出轮廓', () => {
     const first = createRibbonProviderContribution();
     const second = createRibbonProviderContribution();

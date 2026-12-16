@@ -4,14 +4,14 @@
 
 ## 按职责查找
 
-| 范围      | 入口                                                                                                                                           |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 全仓      | [能力与包边界](./architecture/capability-design.md)、[包拓扑与发布组](./architecture/package-topology.md)、[其他长期架构设计](./architecture/) |
-| Kernel    | [Kernel 内部文档](../packages/kernel/_notes/README.md)：基础契约、绘图编译、渲染与宿主                                                         |
-| Library   | [Library 内部文档](../packages/library/_notes/README.md)：Extension、Standard 与 Layout                                                        |
-| Schematic | [Schematic 内部文档](../packages/schematic/_notes/README.md)：Graph 关系语义与 Diagram 自动制图                                                |
-| Viz       | [Viz 内部文档](../packages/viz/_notes/README.md)：Data、Plot、Chart 与 Table                                                                   |
-| 评测工具  | [Eval 设计](../apps/eval/_notes/design.md)                                                                                                     |
+| 范围     | 入口                                                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 全仓     | [能力与包边界](./architecture/capability-design.md)、[包拓扑与发布组](./architecture/package-topology.md)、[其他长期架构设计](./architecture/) |
+| Kernel   | [Kernel 内部文档](../packages/kernel/_notes/README.md)：基础契约、绘图编译、渲染与宿主                                                         |
+| Library  | [Library 内部文档](../packages/library/_notes/README.md)：Extension、Standard 与 Layout                                                        |
+| Diagram  | [Diagram 内部文档](../packages/diagram/_notes/README.md)：结构化图形拆包设计（Link / Lane 等职能包族）                                         |
+| Viz      | [Viz 内部文档](../packages/viz/_notes/README.md)：Data、Plot、Chart 与 Table                                                                   |
+| 评测工具 | [Eval 设计](../apps/eval/_notes/design.md)                                                                                                     |
 
 [功能比较方法](./feature-comparison.md)约定证据口径与反馈格式；比较对象和维度见各组的 `_notes/analysis/`。
 

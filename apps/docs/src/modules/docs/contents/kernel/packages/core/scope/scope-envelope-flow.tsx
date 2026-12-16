@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeEnvelopeFlowI18n } from './scope-envelope-flow.i18n';
@@ -27,13 +25,9 @@ const ScopeEnvelopeFlow: FC<ScopeEnvelopeFlowProps> = props => {
   const t = scopeEnvelopeFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scope-envelope-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="env-col"
@@ -43,16 +37,7 @@ const ScopeEnvelopeFlow: FC<ScopeEnvelopeFlowProps> = props => {
           align="center"
           excludeFromBounds={['skip-env']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'skip-env',
-                role: 'activity',
-                text: lines(t.skipEnv),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'skip-env', text: lines(t.skipEnv), style: logicFigureNodeStyle.secondary }]} />
           <FlowGroup
             id="env-group"
             caption={{
@@ -64,24 +49,17 @@ const ScopeEnvelopeFlow: FC<ScopeEnvelopeFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="env-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'rect-lane',
-                    role: 'activity',
-                    text: lines(t.rectLane),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  { id: 'circle-lane', role: 'activity', text: lines(t.circleLane) },
+                  { id: 'rect-lane', text: lines(t.rectLane), style: logicFigureNodeStyle.important },
+                  { id: 'circle-lane', text: lines(t.circleLane) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'env-out', role: 'activity', text: lines(t.envOut), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'env-out', text: lines(t.envOut), style: logicFigureNodeStyle.important }]} />
 
         <FlowGroup
           id="publish-group"
@@ -94,37 +72,30 @@ const ScopeEnvelopeFlow: FC<ScopeEnvelopeFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="publish-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                {
-                  id: 'named',
-                  role: 'activity',
-                  text: lines(t.named),
-                  kind: LogicFigureEntityKind.Important,
-                },
-                { id: 'anon', role: 'activity', text: lines(t.anon) },
+                { id: 'named', text: lines(t.named), style: logicFigureNodeStyle.important },
+                { id: 'anon', text: lines(t.anon) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'entry', side: 'top' },
             target: { id: 'skip-env', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'entry', target: 'env-group' },
           {
             source: { id: 'skip-env', side: 'right' },
             target: { id: 'env-out', side: 'top' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'env-group', target: 'env-out' },
           { source: 'env-out', target: 'publish-group' },

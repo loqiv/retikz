@@ -11,6 +11,7 @@ import { assert, expect, onTestFinished, test, vi } from 'vitest';
 
 import { selectSchema } from '../src/core/schema-query.js';
 import {
+  describeSchema,
   isRetikzCliError,
   prepareDiagram,
   renderPng,
@@ -777,4 +778,18 @@ test('explicit TeX validates and exports glyphs, rejecting invalid math without 
   }
   await cli(['doctor', '--tex'], 2);
   await cli(['schema', '--tex'], 2);
+});
+
+test('describeSchema supports explicit undefined catalog overloads and rejects options without package and name', async () => {
+  const packages = await describeSchema(undefined);
+  expect(packages.packages.some(entry => entry.name === 'core')).toBe(true);
+
+  const catalog = await describeSchema('core', undefined);
+  expect(catalog.packageName).toBe('@retikz/core');
+
+  const untypedDescribeSchema = describeSchema as (...args: Array<unknown>) => Promise<unknown>;
+  await expect(untypedDescribeSchema(undefined, undefined, { depth: 0 })).rejects.toMatchObject({
+    code: RetikzCliErrorCode.Argument,
+    details: { exitCode: 2, receiptCode: 'ARGUMENT' },
+  });
 });

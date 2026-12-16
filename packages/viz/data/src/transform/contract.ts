@@ -13,7 +13,6 @@ import type {
 } from '../operators/regression';
 import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
-import { extractRegistrationKind } from '../shared';
 import type { DataRecord } from '../shared';
 import { createTransformSchema } from './factory';
 import type { DataTransformDependency } from './plan';
@@ -147,7 +146,9 @@ export type TransformSemanticContext = Readonly<{
  * @template TTransform schema 校验后用于字段分析、依赖声明和执行的数据变换类型
  */
 export type TransformDefinition<TTransform extends IRDataTransform = IRDataTransform> = {
-  /** 完整变换操作 schema，必须包含非空 `kind` 字面量作为注册键 */
+  /** 变换操作的唯一注册名称 */
+  kind: TTransform['kind'];
+  /** 完整变换操作 schema，由 `defineTransform` 按 `kind` 与 `paramsSchema` 组装 */
   schema: ZodType<TTransform>;
   /** 声明该变换读取的输入字段名，参与严格模型校验 */
   inputFields?: (operation: TTransform, context: TransformSemanticContext) => Array<string>;
@@ -170,7 +171,7 @@ export type TransformDefinition<TTransform extends IRDataTransform = IRDataTrans
 export type InputTransformDefinition<
   TKind extends string,
   TParamsSchema extends ZodType<Record<string, JsonValue>, Record<string, JsonValue>>,
-> = Omit<TransformDefinition<{ kind: TKind; params: output<TParamsSchema> }>, 'schema'> & {
+> = Omit<TransformDefinition<{ kind: TKind; params: output<TParamsSchema> }>, 'kind' | 'schema'> & {
   /** 变换注册名称 */
   kind: TKind;
   /** 变换参数的持久化 schema，可包含默认值及跨字段约束 */
@@ -206,7 +207,7 @@ export const defineTransform = <
   definition: InputTransformDefinition<TKind, TParamsSchema>,
 ) => {
   const { kind, paramsSchema, ...semantics } = definition;
-  return { ...semantics, schema: createTransformSchema(kind, paramsSchema) };
+  return { kind, ...semantics, schema: createTransformSchema(kind, paramsSchema) };
 };
 
 /**
@@ -215,9 +216,11 @@ export const defineTransform = <
  */
 export type AnyTransformDefinition = Omit<
   TransformDefinition<IRDataTransform>,
-  'schema' | 'inputFields' | 'outputModel' | 'assert' | 'dependencies'
+  'kind' | 'schema' | 'inputFields' | 'outputModel' | 'assert' | 'dependencies'
 > & {
-  /** 用于提取 `kind` 并解析变换参数的 schema */
+  /** 变换操作的唯一注册名称 */
+  kind: string;
+  /** 用于解析变换参数的完整 schema */
   schema: ZodType<IRDataTransform>;
   /** 声明读取的输入字段；调用前须用 `schema` 解析参数 */
   inputFields?: (operation: never, context: TransformSemanticContext) => Array<string>;
@@ -276,12 +279,3 @@ export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformIm
     /** 同步执行变换计算，不返回 Promise */
     apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>;
   }>;
-
-/**
- * 从数据变换定义的 schema 中提取唯一注册键
- * @description schema 必须是对象，且 `kind` 字段必须声明为非空字符串字面量
- * @param schema 变换定义的对象 schema
- * @returns `kind` 字面量对应的字符串值
- * @throws {RetikzDataError} `schema` 不是对象，或 `kind` 不是非空字符串字面量
- */
-export const extractTransformKind = (schema: ZodType): string => extractRegistrationKind(schema, 'transform');

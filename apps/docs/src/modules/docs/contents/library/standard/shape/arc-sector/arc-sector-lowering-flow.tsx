@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { arcSectorLoweringFlowI18n } from './arc-sector-lowering-flow.i18n';
 
@@ -20,27 +20,27 @@ const ArcSectorLoweringFlow: FC<ArcSectorLoweringFlowProps> = props => {
   const t = arcSectorLoweringFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="arc-sector-flow" kind="linear" direction="right" align="center" gap={96}>
         <FlowLayout id="entry-chain" kind="linear" direction="right" align="center" gap={24}>
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'props', role: 'activity', text: lines(t.props) },
-              { id: 'select', role: 'activity', text: lines(t.select), kind: LogicFigureEntityKind.Important },
+              { id: 'props', text: lines(t.props) },
+              { id: 'select', text: lines(t.select), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="branches" kind="linear" direction="down" gap={14} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'open', role: 'activity', text: lines(t.open) },
-              { id: 'closed', role: 'activity', text: lines(t.closed) },
-              { id: 'hollow', role: 'activity', text: lines(t.hollow) },
+              { id: 'open', text: lines(t.open) },
+              { id: 'closed', text: lines(t.closed) },
+              { id: 'hollow', text: lines(t.hollow) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'props', target: 'select' },
           {

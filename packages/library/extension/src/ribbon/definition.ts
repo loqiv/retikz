@@ -55,7 +55,7 @@ export const ribbonPathDefinition = createDefinition([], []);
  * 创建流带（`ribbon`）路径定义，在保留全部内置宽度函数与端帽的基础上追加自定义扩展
  * @param options 扩展注册配置，默认为空对象；其中 `profiles` 与 `caps` 均默认为空数组，调用后始终保留全部内置定义
  * @returns 名称为 `'ribbon'` 的路径定义对象，供图在 `paths` 中装配使用
- * @throws 当任意注册名为空或仅含空白字符、不同宽度函数定义使用相同名称，或端帽名称重复时抛出 `RetikzExtensionError`（错误码 `RegistryConflict`）
+ * @throws 当不同宽度函数定义使用相同名称或端帽名称重复时抛出 `RetikzExtensionError`（错误码 `RegistryConflict`）
  */
 export const createRibbonPathDefinition = (
   options: Readonly<{

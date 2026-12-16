@@ -1,0 +1,43 @@
+---
+title: Design philosophy
+description: Separate the shared node catalog, ordered branch paths, and figure assembly for progression-axis track diagrams.
+---
+
+Lane separates node markers, ordered branch paths, and outer presentation assembly into three distinct concerns: authors declare a flat catalog of shared nodes and ordered branch sequences, concrete components measure outside labels, assign lanes, and route segments, and shared frame assembly integrates titles, descriptions, and legends.
+
+## Separating the node catalog from ordered paths
+
+In `BranchDiagram`, all nodes live in a flat `nodes` catalog describing marker shapes, sizes, and outside labels. `branches` contains only ordered sequences of node `id`s, where each adjacent pair defines a directed segment.
+
+Because sharing is represented directly by reusing a node `id`, forks and merges are structural facts rather than manually aligned coordinates. Editing labels, adding branches, or switching `layout.direction` recomputes all positions and lane offsets without writing coordinates back into Source.
+
+Import `LaneThemeDefinition` from `@retikz/lane`. Handle failures using Foundation's `RetikzError` and error codes rather than importing internal error classes.
+
+## Measurement-driven net lane spacing
+
+Visual crowding in branch diagrams usually comes from outside labels (versions, commit messages, or dates) rather than the small markers themselves. Before running layout, Lane measures each node's marker bounds (`markerBounds`) and complete visual envelope including outside labels (`visualBounds`) through Core, guaranteeing net clearances of `nodeGap` along the progression axis and `laneGap` across lanes.
+
+Routed segments lower directly to Core `Path` primitives with rounded corners and endpoint boundary clipping, without introducing a parallel rendering layer.
+
+## Supporting regions and appearance defaults
+
+Like Link, Lane assembles complete figures through `presentation` (title, description, explicit legend) and `frame` (padding, region gaps, legend docking, background, border, and clipping), reusing Layout Flex, Standard Surface, Standard Legend, and Core Scope underneath.
+
+Themes establish the baseline, `defaultLane` provides explicit frame and supporting-region defaults, and instance fields take final precedence. `defaultLane.presentation.title/description` excludes `text` and styles only declared content—defaults never create missing regions.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Branch basic usage',
+      description: 'Declare shared nodes, outside labels, and multiple tracks',
+      url: '/diagram/lane/branch/usage',
+    },
+    {
+      title: 'Branch implementation',
+      description: 'Inspect topological progression, lane allocation, and route clipping',
+      url: '/diagram/lane/branch/mechanism',
+    },
+  ]}
+/>

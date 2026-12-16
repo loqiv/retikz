@@ -178,6 +178,7 @@ describe('Table 布局感知下沉', () => {
       structure: { kind: 'unknownStructure' },
     };
     const dataRequired = defineTableStructure({
+      kind: 'requiresData',
       schema: strictObject({ kind: literal('requiresData') }),
       build: (_spec, context) => {
         if (context.data === undefined) throw new Error('external data is required');

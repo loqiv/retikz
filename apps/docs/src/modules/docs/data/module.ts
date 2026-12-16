@@ -1,7 +1,7 @@
 import type { I18nKey } from './types';
 
 /** Docs 当前可切换的真实模块标识，顺序同时定义模块导航顺序。 */
-export const DOC_MODULE_IDS = ['kernel', 'library', 'schematic', 'viz'] as const;
+export const DOC_MODULE_IDS = ['kernel', 'library', 'diagram', 'viz'] as const;
 
 /** Docs 当前可切换的真实模块标识。 */
 export type DocModuleId = (typeof DOC_MODULE_IDS)[number];
@@ -71,13 +71,13 @@ export const modules: ReadonlyArray<ModuleEntry> = [
     ],
   },
   {
-    id: 'schematic',
-    label: 'schematic.label',
-    navigationLabel: 'schematic.navigationLabel',
-    navigationDescription: 'schematic.navigationDescription',
+    id: 'diagram',
+    label: 'diagram.label',
+    navigationLabel: 'diagram.navigationLabel',
+    navigationDescription: 'diagram.navigationDescription',
     quickLinks: [
-      { label: 'schematic.graph', path: '/schematic/graph', primary: true },
-      { label: 'schematic.diagram', path: '/schematic/diagram' },
+      { label: 'diagram.link', path: '/diagram/link', primary: true },
+      { label: 'diagram.lane', path: '/diagram/lane' },
     ],
   },
   {

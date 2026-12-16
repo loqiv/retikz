@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { protocolFlowI18n } from './protocol-flow.i18n';
@@ -27,30 +25,21 @@ const ProtocolFlow: FC<ProtocolFlowProps> = props => {
   const t = protocolFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="core-protocol-flow" kind="linear" direction="right" align="center" gap={32}>
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'proposal', role: 'activity', text: lines(t.proposal) },
-            { id: 'mode', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.mode) },
+            { id: 'proposal', text: lines(t.proposal) },
+            { id: 'mode', text: lines(t.mode), style: logicFigureNodeStyle.important },
           ]}
         />
 
         <FlowLayout id="protocol-branches" kind="linear" direction="down" gap={26} align="start">
           <FlowLayout id="contrib-branch" kind="linear" direction="right" align="center" gap={24}>
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'measure', role: 'activity', text: lines(t.measure) },
-                {
-                  id: 'contrib-out',
-                  role: 'activity',
-                  kind: LogicFigureEntityKind.Secondary,
-                  text: lines(t.contribOut),
-                },
+                { id: 'measure', text: lines(t.measure) },
+                { id: 'contrib-out', text: lines(t.contribOut), style: logicFigureNodeStyle.secondary },
               ]}
             />
           </FlowLayout>
@@ -64,33 +53,26 @@ const ProtocolFlow: FC<ProtocolFlowProps> = props => {
               align="center"
               excludeFromBounds={['unused']}
             >
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'probe', role: 'activity', text: lines(t.probe) },
-                  { id: 'unused', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.unused) },
+                  { id: 'probe', text: lines(t.probe) },
+                  { id: 'unused', text: lines(t.unused), style: logicFigureNodeStyle.secondary },
                 ]}
               />
             </FlowLayout>
 
-            <FlowEntities
-              items={[{ id: 'replay', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.replay) }]}
-            />
+            <FlowNodes items={[{ id: 'replay', text: lines(t.replay), style: logicFigureNodeStyle.important }]} />
           </FlowLayout>
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'proposal', target: 'mode' },
           { source: 'mode', target: 'measure', label: t.edgeContrib },
           { source: 'measure', target: 'contrib-out' },
           { source: 'mode', target: 'probe', label: t.edgeLayout },
-          {
-            source: 'probe',
-            target: 'unused',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'probe', target: 'unused', style: logicFigureEdgeStyle.secondary },
           { source: 'probe', target: 'replay' },
         ]}
       />

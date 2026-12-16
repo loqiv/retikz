@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { rectangleLoweringFlowI18n } from './rectangle-lowering-flow.i18n';
 
@@ -20,28 +20,28 @@ const RectangleLoweringFlow: FC<RectangleLoweringFlowProps> = props => {
   const t = rectangleLoweringFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="rectangle-flow" kind="linear" direction="right" align="center" gap={32}>
         <FlowLayout id="input-branches" kind="linear" direction="down" align="end" gap={16}>
-          <FlowEntities items={[{ id: 'direct-form', role: 'activity', text: lines(t.directForm) }]} />
+          <FlowNodes items={[{ id: 'direct-form', text: lines(t.directForm) }]} />
           <FlowLayout id="computed-branch" kind="linear" direction="right" align="center" gap={20}>
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'computed-form', role: 'activity', text: lines(t.computedForm) },
-                { id: 'corner-calculation', role: 'activity', text: lines(t.cornerCalc) },
+                { id: 'computed-form', text: lines(t.computedForm) },
+                { id: 'corner-calculation', text: lines(t.cornerCalc) },
               ]}
             />
           </FlowLayout>
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'rectangle-step', role: 'activity', text: lines(t.rectStep), kind: LogicFigureEntityKind.Important },
-            { id: 'closed-path', role: 'activity', text: lines(t.closedPath) },
+            { id: 'rectangle-step', text: lines(t.rectStep), style: logicFigureNodeStyle.important },
+            { id: 'closed-path', text: lines(t.closedPath) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'direct-form', side: 'right' },

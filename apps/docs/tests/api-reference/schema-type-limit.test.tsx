@@ -47,5 +47,5 @@ it('各包 Schema 顶层及对象字段的超长类型仅显示名称', () => {
 
   expect(summarized.has('RectangleSchema')).toBe(true);
   expect(summarized.has('CircleSchema')).toBe(true);
-  expect(packages).toEqual(new Set(['kernel', 'library', 'schematic', 'viz']));
+  expect(packages).toEqual(new Set(['kernel', 'library', 'diagram', 'viz']));
 });

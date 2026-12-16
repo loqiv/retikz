@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { coreLayersI18n } from './core-layers.i18n';
@@ -27,11 +25,7 @@ const CoreLayers: FC<CoreLayersProps> = props => {
   const t = coreLayersI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="core-layers" kind="linear" direction="right" gap={26} align="center">
         <FlowGroup
           id="base-group"
@@ -44,10 +38,10 @@ const CoreLayers: FC<CoreLayersProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="base-steps" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'error', role: 'activity', text: lines(t.error), kind: LogicFigureEntityKind.Secondary },
-                { id: 'shared', role: 'activity', text: lines(t.shared), kind: LogicFigureEntityKind.Secondary },
+                { id: 'error', text: lines(t.error), style: logicFigureNodeStyle.secondary },
+                { id: 'shared', text: lines(t.shared), style: logicFigureNodeStyle.secondary },
               ]}
             />
           </FlowLayout>
@@ -64,10 +58,10 @@ const CoreLayers: FC<CoreLayersProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="contract-steps" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'schemas', role: 'activity', text: lines(t.schemas), kind: LogicFigureEntityKind.Important },
-                { id: 'contract', role: 'activity', text: lines(t.contract), kind: LogicFigureEntityKind.Important },
+                { id: 'schemas', text: lines(t.schemas), style: logicFigureNodeStyle.important },
+                { id: 'contract', text: lines(t.contract), style: logicFigureNodeStyle.important },
               ]}
             />
           </FlowLayout>
@@ -92,19 +86,19 @@ const CoreLayers: FC<CoreLayersProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="compile-steps" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'resolve', role: 'activity', text: lines(t.resolve) },
-                  { id: 'compile', role: 'activity', text: lines(t.compile) },
+                  { id: 'resolve', text: lines(t.resolve) },
+                  { id: 'compile', text: lines(t.compile) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities items={[{ id: 'providers', role: 'activity', text: lines(t.providers) }]} />
+          <FlowNodes items={[{ id: 'providers', text: lines(t.providers) }]} />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'error', target: 'shared' },
           { source: 'base-group', target: 'contract-group' },
@@ -119,8 +113,7 @@ const CoreLayers: FC<CoreLayersProps> = props => {
           {
             source: { id: 'providers', side: 'top' },
             target: { id: 'compile-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

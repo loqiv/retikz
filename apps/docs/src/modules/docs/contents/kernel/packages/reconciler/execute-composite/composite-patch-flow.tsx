@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositePatchFlowI18n } from './composite-patch-flow.i18n';
@@ -27,13 +25,9 @@ const CompositePatchFlow: FC<CompositePatchFlowProps> = props => {
   const t = compositePatchFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-patch-flow" kind="linear" direction="right" gap={22} align="center">
-        <FlowEntities items={[{ id: 'guard', role: 'activity', text: lines(t.guard) }]} />
+        <FlowNodes items={[{ id: 'guard', text: lines(t.guard) }]} />
 
         <FlowLayout
           id="patch-apply-col"
@@ -54,26 +48,22 @@ const CompositePatchFlow: FC<CompositePatchFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="apply-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'locate', role: 'activity', text: lines(t.locate), kind: LogicFigureEntityKind.Important },
-                  { id: 'mutate', role: 'activity', text: lines(t.mutate) },
+                  { id: 'locate', text: lines(t.locate), style: logicFigureNodeStyle.important },
+                  { id: 'mutate', text: lines(t.mutate) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
 
-          <FlowEntities
-            items={[{ id: 'abort', role: 'activity', text: lines(t.abort), kind: LogicFigureEntityKind.Secondary }]}
-          />
+          <FlowNodes items={[{ id: 'abort', text: lines(t.abort), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'recheck', role: 'activity', text: lines(t.recheck), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'recheck', text: lines(t.recheck), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'guard', target: 'apply-group' },
           { source: 'locate', target: 'mutate' },
@@ -81,9 +71,8 @@ const CompositePatchFlow: FC<CompositePatchFlowProps> = props => {
           {
             source: 'apply-group',
             target: 'abort',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.abortLabel, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 
 import { AxisLineStepSchema, ContextualColorSchema, CoordinateSchema, MoveStepSchema, SceneSchema } from '@retikz/core';
 import { TransformSchema } from '@retikz/data';
-import { EntitySchema, RelationSchema } from '@retikz/graph';
+import { BranchDiagramSchema } from '@retikz/lane/branch';
+import { FlowDiagramSchema, FlowEdgeSchema, FlowNodeSchema } from '@retikz/link/flow';
 import {
   CoordinateSchema as PlotCoordinateSchema,
   VisualEncodingSchema,
@@ -60,8 +61,16 @@ describe('SCHEMA_REGISTRY', () => {
       BlockSchema: { schema: BlockSchema, url: '/library/standard/block/reference' },
       BlockHeaderSchema: { schema: BlockHeaderSchema, url: '/library/standard/block/reference' },
       BlockSectionSchema: { schema: BlockSectionSchema, url: '/library/standard/block/reference' },
-      EntitySchema: { schema: EntitySchema, url: '/schematic/graph/entity/reference' },
-      RelationSchema: { schema: RelationSchema },
+      FlowDiagramSchema: {
+        schema: FlowDiagramSchema,
+        url: '/diagram/link/flow/reference#flowdiagramschema',
+      },
+      FlowNodeSchema: { schema: FlowNodeSchema, url: '/diagram/link/flow/reference#flownodeschema' },
+      FlowEdgeSchema: { schema: FlowEdgeSchema, url: '/diagram/link/flow/reference#flowedgeschema' },
+      BranchDiagramSchema: {
+        schema: BranchDiagramSchema,
+        url: '/diagram/lane/branch/reference#branchdiagramschema',
+      },
     };
     for (const [name, entry] of Object.entries(expected)) {
       expect(SCHEMA_REGISTRY[name].schema, name).toBe(entry.schema);

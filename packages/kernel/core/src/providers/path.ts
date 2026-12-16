@@ -2,7 +2,7 @@ import type { AnyPathDefinition, PathDefinitionCompileContext } from '../contrac
 import { definePath } from '../contract';
 import type { IRPathBase } from '../schemas';
 import { BuiltinPath, StrokePathSchema } from '../schemas';
-import { createProviderRegistry } from './registry';
+import { buildProviderRegistry } from './registry';
 
 /** 内置描边只原样返回宿主结果，不向扩展暴露其中的可变对象 */
 export const compileBuiltinStroke = (context: PathDefinitionCompileContext) => context.emitStroke();
@@ -26,7 +26,7 @@ const keyOfPath = (definition: AnyPathDefinition): string => definition.name;
  * @throws 存在重复名称时抛出 `RetikzCoreError`
  */
 export const resolvePathRegistry = (paths?: ReadonlyArray<AnyPathDefinition>): ReadonlyMap<string, AnyPathDefinition> =>
-  createProviderRegistry({
+  buildProviderRegistry({
     capability: 'path',
     builtins: BUILTIN_PATHS,
     custom: paths,

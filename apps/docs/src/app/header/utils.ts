@@ -27,9 +27,9 @@ export const moduleSectionIcons: Record<DocModuleId, Record<string, LucideIcon>>
     extension: PackageIcon,
     layout: PanelTopIcon,
   },
-  schematic: {
-    graph: NetworkIcon,
-    diagram: WorkflowIcon,
+  diagram: {
+    link: NetworkIcon,
+    lane: WorkflowIcon,
   },
   viz: {
     data: DatabaseIcon,

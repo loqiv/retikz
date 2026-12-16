@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BinTransformSchema,
-  ExternalTransformSchema,
+  CustomTransformSchema,
   resolveRegression,
   SmoothTransformSchema,
   SortTransformSchema,
@@ -128,7 +128,7 @@ describe('TransformSchema 外部操作', () => {
     ['NaN', Number.NaN],
     ['Infinity', Infinity],
   ])('外部操作报告深层非 JSON 值的路径：%s', (_name, value) => {
-    const result = ExternalTransformSchema.safeParse({
+    const result = CustomTransformSchema.safeParse({
       kind: 'regression',
       params: {
         payload: { nested: [0, { bad: value }] },

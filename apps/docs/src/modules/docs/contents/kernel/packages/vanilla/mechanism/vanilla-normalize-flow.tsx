@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { vanillaNormalizeFlowI18n } from './vanilla-normalize-flow.i18n';
@@ -26,52 +24,34 @@ const VanillaNormalizeFlow: FC<VanillaNormalizeFlowProps> = props => {
   const t = vanillaNormalizeFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="normalize-flow" kind="linear" direction="right" gap={36} align="center">
-        <FlowEntities items={[{ id: 'norm-input', role: 'activity', text: lines(t.input) }]} />
+        <FlowNodes items={[{ id: 'norm-input', text: lines(t.input) }]} />
 
-        <FlowEntities
-          items={[
-            { id: 'norm-dispatch', role: 'activity', text: lines(t.dispatch), kind: LogicFigureEntityKind.Important },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'norm-dispatch', text: lines(t.dispatch), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout id="branch-col" kind="linear" direction="down" gap={22} align="start" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'norm-builtin', role: 'activity', text: lines(t.builtinBranch) },
-              {
-                id: 'norm-embed',
-                role: 'activity',
-                text: lines(t.embedBranch),
-                kind: LogicFigureEntityKind.Important,
-              },
+              { id: 'norm-builtin', text: lines(t.builtinBranch) },
+              { id: 'norm-embed', text: lines(t.embedBranch), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
 
         <FlowLayout id="result-col" kind="linear" direction="down" gap={22} align="start" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'norm-ir', role: 'activity', text: lines(t.irOutput), kind: LogicFigureEntityKind.Important },
-              {
-                id: 'norm-bindings',
-                role: 'activity',
-                text: lines(t.bindingsOutput),
-                kind: LogicFigureEntityKind.Secondary,
-              },
+              { id: 'norm-ir', text: lines(t.irOutput), style: logicFigureNodeStyle.important },
+              { id: 'norm-bindings', text: lines(t.bindingsOutput), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'norm-bind', role: 'activity', text: lines(t.bindStep) }]} />
+        <FlowNodes items={[{ id: 'norm-bind', text: lines(t.bindStep) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'norm-input', target: 'norm-dispatch' },
           {
@@ -92,12 +72,7 @@ const VanillaNormalizeFlow: FC<VanillaNormalizeFlowProps> = props => {
             target: { id: 'norm-ir', side: 'left' },
             routing: { kind: 'orthogonal' },
           },
-          {
-            source: 'norm-embed',
-            target: 'norm-bindings',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'norm-embed', target: 'norm-bindings', style: logicFigureEdgeStyle.secondary },
           {
             source: { id: 'norm-ir', side: 'right' },
             target: { id: 'norm-bind', side: 'left' },
@@ -106,9 +81,8 @@ const VanillaNormalizeFlow: FC<VanillaNormalizeFlowProps> = props => {
           {
             source: { id: 'norm-bindings', side: 'right' },
             target: { id: 'norm-bind', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: 'orthogonal' },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { leafPathFlowI18n } from './leaf-path-flow.i18n';
@@ -27,11 +25,7 @@ const LeafPathFlow: FC<LeafPathFlowProps> = props => {
   const t = leafPathFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="leaf-path-flow" kind="linear" direction="right" gap={20} align="center">
         <FlowLayout
           id="path-queue-col"
@@ -41,14 +35,8 @@ const LeafPathFlow: FC<LeafPathFlowProps> = props => {
           align="center"
           excludeFromBounds={['queue-io']}
         >
-          <FlowEntities
-            items={[{ id: 'queue', role: 'activity', text: lines(t.queue), kind: LogicFigureEntityKind.Important }]}
-          />
-          <FlowEntities
-            items={[
-              { id: 'queue-io', role: 'activity', text: lines(t.queueIo), kind: LogicFigureEntityKind.Secondary },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'queue', text: lines(t.queue), style: logicFigureNodeStyle.important }]} />
+          <FlowNodes items={[{ id: 'queue-io', text: lines(t.queueIo), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
         <FlowLayout
@@ -70,42 +58,28 @@ const LeafPathFlow: FC<LeafPathFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="eval-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'phase', role: 'activity', text: lines(t.phase) },
-                  { id: 'compile', role: 'activity', text: lines(t.compile), kind: LogicFigureEntityKind.Important },
+                  { id: 'phase', text: lines(t.phase) },
+                  { id: 'compile', text: lines(t.compile), style: logicFigureNodeStyle.important },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
 
-          <FlowEntities
-            items={[{ id: 'eval-rt', role: 'activity', text: lines(t.evalRt), kind: LogicFigureEntityKind.Secondary }]}
-          />
+          <FlowNodes items={[{ id: 'eval-rt', text: lines(t.evalRt), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'backfill', role: 'activity', text: lines(t.backfill), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'backfill', text: lines(t.backfill), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'queue', target: 'eval-group' },
           { source: 'phase', target: 'compile' },
           { source: 'eval-group', target: 'backfill' },
-          {
-            source: 'queue-io',
-            target: 'queue',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
-          {
-            source: 'eval-rt',
-            target: 'eval-group',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'queue-io', target: 'queue', style: logicFigureEdgeStyle.secondary },
+          { source: 'eval-rt', target: 'eval-group', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

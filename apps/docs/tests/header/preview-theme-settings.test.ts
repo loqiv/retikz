@@ -24,7 +24,7 @@ describe('预览主题设置图标', () => {
       PreviewTheme.Clean,
     ]);
     expect(isPreviewThemeDocument('viz')).toBe(true);
-    expect(isPreviewThemeDocument('schematic')).toBe(false);
+    expect(isPreviewThemeDocument('diagram')).toBe(false);
     expect(isPreviewThemeDocument('kernel')).toBe(false);
     expect(isPreviewThemeDocument(undefined)).toBe(false);
   });

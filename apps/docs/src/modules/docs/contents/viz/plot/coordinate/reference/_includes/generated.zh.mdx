@@ -370,14 +370,16 @@ definition 是含函数的运行时对象，不进入 JSON IR；IR 只保存 `{ 
 
 <ApiTable>
 
-| 成员                          | 类型                                                                                                 | 默认值 | 说明                                                                                  |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------- |
-| `TCoordinateOperation` (泛型) | `extends IRPlotCoordinateOperation = IRPlotCoordinateOperation`                                      | —      | 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析                                  |
-| `domainPadding?`              | `CoordinateDomainPaddingCapability`                                                                  | —      | 位置角色的输出空间边界度量能力                                                        |
-| `resolve`                     | `(operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution` | —      | 将 coordinate operation 解析成运行时 frame 与 guide 层                                |
-| `roles`                       | `ReadonlyArray<DimensionRole>`                                                                       | —      | 该坐标系消费的定位角色序，用于 required-channel 与 guide-dimension 校验               |
-| `scaleBinding?`               | `CoordinateScaleBinding<TCoordinateOperation>`                                                       | —      | operation 字段与统一位置 role 之间的可选 scale binding；默认使用 role 同名字段        |
-| `schema`                      | `ZodType<TCoordinateOperation>`                                                                      | —      | 完整 coordinate operation schema；必须含非空 z.literal('type') 供 registry 提取注册键 |
+| 成员                          | 类型                                                                                                 | 默认值 | 说明                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------ |
+| `TCoordinateOperation` (泛型) | `extends IRPlotCoordinateOperation = IRPlotCoordinateOperation`                                      | —      | 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析                           |
+| `TType` (泛型)                | `extends string = TCoordinateOperation['type']`                                                      | —      | 坐标系唯一注册键类型                                                           |
+| `type`                        | `TType`                                                                                              | —      | 坐标系唯一注册键，须与 `schema` 声明的 `type` 字面量一致                       |
+| `domainPadding?`              | `CoordinateDomainPaddingCapability`                                                                  | —      | 位置角色的输出空间边界度量能力                                                 |
+| `resolve`                     | `(operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution` | —      | 将 coordinate operation 解析成运行时 frame 与 guide 层                         |
+| `roles`                       | `ReadonlyArray<DimensionRole>`                                                                       | —      | 该坐标系消费的定位角色序，用于 required-channel 与 guide-dimension 校验        |
+| `scaleBinding?`               | `CoordinateScaleBinding<TCoordinateOperation>`                                                       | —      | operation 字段与统一位置 role 之间的可选 scale binding；默认使用 role 同名字段 |
+| `schema`                      | `ZodType<TCoordinateOperation>`                                                                      | —      | 完整 coordinate operation schema，其 `type` 字段须与定义一致                   |
 
 </ApiTable>
 
@@ -386,7 +388,11 @@ definition 是含函数的运行时对象，不进入 JSON IR；IR 只保存 `{ 
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type CoordinateDefinition<TCoordinateOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation> = {
+export type CoordinateDefinition<
+  TCoordinateOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation,
+  TType extends string = TCoordinateOperation['type'],
+> = {
+  type: TType;
   domainPadding?: CoordinateDomainPaddingCapability;
   schema: ZodType<TCoordinateOperation>;
   roles: ReadonlyArray<DimensionRole>;
@@ -407,15 +413,16 @@ registry 需要存放不同 operation 泛型的 definition；取出后由具体 
 
 <DocTab value="members" label="直接属性">
 
-其余属性继承自 `CoordinateDefinition<IRPlotCoordinateOperation>`，并移除 `'scaleBinding'`、`'schema'`、`'resolve'`。完整组合关系见“类型定义”
+其余属性继承自 `CoordinateDefinition<IRPlotCoordinateOperation>`，并移除 `'type'`、`'scaleBinding'`、`'schema'`、`'resolve'`。完整组合关系见“类型定义”
 
 <ApiTable>
 
-| 成员            | 类型                                                                                                                                                                                             | 默认值 | 说明                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------- |
-| `resolve`       | `(operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution`                                                                                                            | —      | 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation             |
-| `scaleBinding?` | `Readonly<{`<br />`read: (operation: never) => CoordinateScaleNames;`<br />`bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;`<br />`}>` | —      | 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation            |
-| `schema`        | `ZodType`                                                                                                                                                                                        | —      | 不同 definition 的 schema 泛型不同，registry 只关心能从中提取 type 并执行 parse |
+| 成员            | 类型                                                                                                                                                                                             | 默认值 | 说明                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------------------------------- |
+| `type`          | `string`                                                                                                                                                                                         | —      | 坐标系唯一注册键                                                     |
+| `resolve`       | `(operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution`                                                                                                            | —      | 内部宽类型占位；真正调用前必须用该 definition.schema 解析 operation  |
+| `scaleBinding?` | `Readonly<{`<br />`read: (operation: never) => CoordinateScaleNames;`<br />`bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;`<br />`}>` | —      | 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation |
+| `schema`        | `ZodType`                                                                                                                                                                                        | —      | 不同 definition 的 schema 泛型不同，registry 只负责执行 parse        |
 
 </ApiTable>
 
@@ -426,8 +433,9 @@ registry 需要存放不同 operation 泛型的 definition；取出后由具体 
 ```ts
 export type AnyCoordinateDefinition = Omit<
   CoordinateDefinition<IRPlotCoordinateOperation>,
-  'scaleBinding' | 'schema' | 'resolve'
+  'type' | 'scaleBinding' | 'schema' | 'resolve'
 > & {
+  type: string;
   schema: ZodType;
   scaleBinding?: Readonly<{
     read: (operation: never) => CoordinateScaleNames;

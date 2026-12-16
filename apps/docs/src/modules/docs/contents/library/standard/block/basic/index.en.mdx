@@ -216,9 +216,9 @@ Below, the orange arrow targets the **Output section** edge, while teal arrows a
 
 ## Extended usage
 
-### Connect blocks inside a Graph
+### Connect field anchors with Path
 
-Blocks also work directly inside `<Graph>` from `@retikz/graph-react`, allowing `<Relation>` edges to target either the card boundary or a field's `out` anchor (see [Graph](/schematic/graph)):
+Blocks compose directly with Core `<Path>`, letting edges target either the card boundary or a named field's `in` / `out` anchor:
 
 <ComponentPreview
   files={['/library/standard/block/block-connection', '/library/standard/block/block-connection.i18n.ts']}

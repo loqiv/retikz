@@ -5,10 +5,11 @@ import type { RegressionFitContext, RegressionModel, RegressionPair } from './co
 import { defineRegression, defineRegressionImplementation } from './contract';
 import { evaluateRegression } from './evaluate';
 import type { IRRegressionMethod } from './schema';
-import { BUILTIN_REGRESSION_METHOD_SCHEMAS } from './schema';
+import { BUILTIN_REGRESSION_METHOD_SCHEMAS, BuiltinRegressionMethod } from './schema';
 
 /** 自动方法通过同一语义注册表声明候选 */
 export const autoRegressionDefinition = defineRegression({
+  kind: BuiltinRegressionMethod.Auto,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Auto,
   dependencies: operation => operation.candidates,
 });

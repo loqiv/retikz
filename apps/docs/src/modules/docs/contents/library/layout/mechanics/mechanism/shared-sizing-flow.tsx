@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { sharedSizingFlowI18n } from './shared-sizing-flow.i18n';
@@ -27,16 +25,12 @@ const SharedSizingFlow: FC<SharedSizingFlowProps> = props => {
   const t = sharedSizingFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="shared-sizing-flow" kind="linear" direction="right" align="center" gap={26}>
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'policy', role: 'activity', text: lines(t.policy) },
-            { id: 'content', role: 'activity', text: lines(t.content) },
+            { id: 'policy', text: lines(t.policy) },
+            { id: 'content', text: lines(t.content) },
           ]}
         />
 
@@ -48,33 +42,22 @@ const SharedSizingFlow: FC<SharedSizingFlowProps> = props => {
           align="center"
           excludeFromBounds={['sum']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'weighted', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.weighted) },
-              {
-                id: 'sum',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.sum),
-              },
+              { id: 'weighted', text: lines(t.weighted), style: logicFigureNodeStyle.important },
+              { id: 'sum', text: lines(t.sum), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'space', role: 'activity', text: lines(t.space) }]} />
+        <FlowNodes items={[{ id: 'space', text: lines(t.space) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'policy', target: 'content' },
           { source: 'content', target: 'weighted' },
-          {
-            source: 'sum',
-            target: 'weighted',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-            label: t.edgeSum,
-          },
+          { source: 'sum', target: 'weighted', label: t.edgeSum, style: logicFigureEdgeStyle.secondary },
           { source: 'weighted', target: 'space', label: t.edgeResidual },
         ]}
       />

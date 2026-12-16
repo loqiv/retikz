@@ -46,8 +46,8 @@ const monoScale = defineScale({
 });
 
 const channelCtx = (over: Partial<ChannelScaleResolveContext> = {}): ChannelScaleResolveContext => ({
-  toNumber: value => (typeof value === 'number' && Number.isFinite(value) ? value : null),
-  coerceTimestamp: () => null,
+  toNumber: value => (typeof value === 'number' && Number.isFinite(value) ? value : undefined),
+  coerceTimestamp: () => undefined,
   resolveColorScheme: () => () => '#000000',
   ...over,
 });

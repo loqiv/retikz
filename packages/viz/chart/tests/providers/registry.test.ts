@@ -25,6 +25,7 @@ const sourceSchema = createChartSourceSchema(
 );
 
 const recipe = defineChartRecipe({
+  family: 'point',
   chartType: 'fixture',
   encodingSlots: ['x', 'y'],
   schema: sourceSchema,
@@ -76,6 +77,10 @@ describe('活动的 Chart 提供者注册表', () => {
     expect(() => resolveChartProviderRegistry([{ family: 'line', recipe, chartThemeDefinitions: [] }])).toThrow(
       /family|line|point/i,
     );
+    const aliased = { ...eraseChartRecipeDefinition(scatterChartDefinition), chartType: 'alias' };
+    expect(() =>
+      resolveChartProviderRegistry([{ family: 'point', recipe: aliased, chartThemeDefinitions: [] }]),
+    ).toThrow(/chartType.*alias/i);
   });
 
   it('通过提供者条目解析 Core 样式链、Chart 默认值和 Plot 扩展', () => {

@@ -1,5 +1,5 @@
 import { RetikzDataError } from '../../error';
-import { resolveImplementationRegistry } from '../../shared';
+import { buildImplementationRegistry } from '../../shared';
 import type {
   AnyRegressionDefinition,
   AnyRegressionImplementation,
@@ -10,7 +10,6 @@ import type {
   RegressionModel,
   RegressionPair,
 } from './contract';
-import { extractRegressionKind } from './contract';
 import { BUILTIN_REGRESSION_IMPLEMENTATIONS, BUILTIN_REGRESSIONS } from './definitions';
 import type { IRRegressionMethod } from './schema';
 
@@ -18,7 +17,7 @@ import type { IRRegressionMethod } from './schema';
  * 构建回归方法定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义回归方法定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 方法名称重复或 schema 的 `kind` 字段不符合要求
+ * @throws {RetikzDataError} 方法名称重复时抛出
  */
 export const resolveRegressionRegistry = (
   custom: ReadonlyArray<AnyRegressionDefinition> = [],
@@ -26,7 +25,7 @@ export const resolveRegressionRegistry = (
   const registry = new Map<string, AnyRegressionDefinition>();
 
   for (const definition of [...BUILTIN_REGRESSIONS, ...custom]) {
-    const kind = extractRegressionKind(definition.schema);
+    const { kind } = definition;
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate regression registration: "${kind}"`);
     registry.set(kind, definition);
   }
@@ -48,7 +47,7 @@ export const resolveRegressionImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyRegressionDefinition> = resolveRegressionRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousRegressionImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_REGRESSION_IMPLEMENTATIONS, ...custom], extractRegressionKind);
+  buildImplementationRegistry(definitions, [...BUILTIN_REGRESSION_IMPLEMENTATIONS, ...custom]);
 
 /** 保留自定义回调原始异常，内置 Data 诊断不重复包装 */
 const regressionBoundary = <T>(method: IRRegressionMethod, action: () => T): T => {

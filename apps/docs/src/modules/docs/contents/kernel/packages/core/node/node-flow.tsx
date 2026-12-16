@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { nodeFlowI18n } from './node-flow.i18n';
@@ -27,15 +25,9 @@ const NodeFlow: FC<NodeFlowProps> = props => {
   const t = nodeFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="node-flow" kind="linear" direction="right" gap={24} align="center">
-        <FlowEntities
-          items={[{ id: 'ir', role: 'activity', text: lines(t.ir), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'ir', text: lines(t.ir), style: logicFigureNodeStyle.important }]} />
         <FlowLayout
           id="resolve-column"
           kind="linear"
@@ -44,16 +36,14 @@ const NodeFlow: FC<NodeFlowProps> = props => {
           align="center"
           excludeFromBounds={['resolveCtx']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'resolveCtx', role: 'activity', text: lines(t.resolveCtx), kind: LogicFigureEntityKind.Secondary },
-              { id: 'resolve', role: 'activity', text: lines(t.resolve) },
+              { id: 'resolveCtx', text: lines(t.resolveCtx), style: logicFigureNodeStyle.secondary },
+              { id: 'resolve', text: lines(t.resolve) },
             ]}
           />
         </FlowLayout>
-        <FlowEntities
-          items={[{ id: 'canon', role: 'activity', text: lines(t.canon), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'canon', text: lines(t.canon), style: logicFigureNodeStyle.important }]} />
         <FlowLayout
           id="compile-column"
           kind="linear"
@@ -62,11 +52,7 @@ const NodeFlow: FC<NodeFlowProps> = props => {
           align="center"
           excludeFromBounds={['compileCtx', 'prepared']}
         >
-          <FlowEntities
-            items={[
-              { id: 'compileCtx', role: 'activity', text: lines(t.compileCtx), kind: LogicFigureEntityKind.Secondary },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'compileCtx', text: lines(t.compileCtx), style: logicFigureNodeStyle.secondary }]} />
           <FlowGroup
             id="compile-group"
             caption={{
@@ -78,48 +64,39 @@ const NodeFlow: FC<NodeFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="compile-steps" kind="linear" direction="down" gap={14} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'layout', role: 'activity', text: lines(t.layout) },
-                  { id: 'emit', role: 'activity', text: lines(t.emit) },
+                  { id: 'layout', text: lines(t.layout) },
+                  { id: 'emit', text: lines(t.emit) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              { id: 'prepared', role: 'activity', text: lines(t.prepared), kind: LogicFigureEntityKind.Secondary },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'prepared', text: lines(t.prepared), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
-        <FlowEntities
-          items={[{ id: 'compiled', role: 'activity', text: lines(t.compiled), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'compiled', text: lines(t.compiled), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'ir', target: 'resolve' },
           {
             source: { id: 'resolveCtx', side: 'bottom' },
             target: { id: 'resolve', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'resolve', target: 'canon' },
           { source: 'canon', target: 'compile-group' },
           {
             source: { id: 'compileCtx', side: 'bottom' },
             target: { id: 'compile-group', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'layout', target: 'emit' },
           { source: 'compile-group', target: 'compiled' },
           {
             source: { id: 'prepared', side: 'top' },
             target: { id: 'compile-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

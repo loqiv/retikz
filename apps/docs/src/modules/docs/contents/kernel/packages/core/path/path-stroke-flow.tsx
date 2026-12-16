@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { pathStrokeFlowI18n } from './path-stroke-flow.i18n';
@@ -27,11 +25,7 @@ const PathStrokeFlow: FC<PathStrokeFlowProps> = props => {
   const t = pathStrokeFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="path-stroke-flow" kind="linear" direction="right" gap={20} align="center">
         <FlowLayout
           id="stroke-layout-col"
@@ -52,37 +46,23 @@ const PathStrokeFlow: FC<PathStrokeFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="stroke-layout-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 's-geo', role: 'activity', text: lines(t.geometry) },
-                  { id: 's-metrics', role: 'activity', text: lines(t.metrics) },
-                  { id: 's-decors', role: 'activity', text: lines(t.decors) },
-                  { id: 's-body', role: 'activity', text: lines(t.body) },
+                  { id: 's-geo', text: lines(t.geometry) },
+                  { id: 's-metrics', text: lines(t.metrics) },
+                  { id: 's-decors', text: lines(t.decors) },
+                  { id: 's-body', text: lines(t.body) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'prep-layout',
-                role: 'activity',
-                text: lines(t.prepLayout),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'prep-layout', text: lines(t.prepLayout), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'layout-overall',
-              role: 'activity',
-              text: lines(t.layoutOverall),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
+        <FlowNodes
+          items={[{ id: 'layout-overall', text: lines(t.layoutOverall), style: logicFigureNodeStyle.important }]}
         />
 
         <FlowLayout
@@ -105,42 +85,26 @@ const PathStrokeFlow: FC<PathStrokeFlowProps> = props => {
           >
             <FlowLayout id="stroke-emit-inner" kind="linear" direction="right" gap={18} align="center">
               <FlowLayout id="stroke-emit-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-                <FlowEntities
+                <FlowNodes
                   items={[
-                    { id: 'e-body', role: 'activity', text: lines(t.emitBody) },
-                    { id: 'e-labels', role: 'activity', text: lines(t.emitLabels) },
-                    { id: 'e-marks', role: 'activity', text: lines(t.emitMarks) },
+                    { id: 'e-body', text: lines(t.emitBody) },
+                    { id: 'e-labels', text: lines(t.emitLabels) },
+                    { id: 'e-marks', text: lines(t.emitMarks) },
                   ]}
                 />
               </FlowLayout>
-              <FlowEntities items={[{ id: 'e-wrap', role: 'activity', text: lines(t.wrap) }]} />
+              <FlowNodes items={[{ id: 'e-wrap', text: lines(t.wrap) }]} />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'prep-emit',
-                role: 'activity',
-                text: lines(t.prepEmit),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'prep-emit', text: lines(t.prepEmit), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'emit-overall',
-              role: 'activity',
-              text: lines(t.emitOverall),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
+        <FlowNodes
+          items={[{ id: 'emit-overall', text: lines(t.emitOverall), style: logicFigureNodeStyle.important }]}
         />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 's-geo', target: 's-metrics' },
           { source: 's-metrics', target: 's-decors' },
@@ -148,8 +112,7 @@ const PathStrokeFlow: FC<PathStrokeFlowProps> = props => {
           {
             source: { id: 'prep-layout', side: 'top' },
             target: { id: 'stroke-layout-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'stroke-layout-group', target: 'layout-overall' },
           { source: 'layout-overall', target: 'stroke-emit-group' },
@@ -159,8 +122,7 @@ const PathStrokeFlow: FC<PathStrokeFlowProps> = props => {
           {
             source: { id: 'prep-emit', side: 'top' },
             target: { id: 'stroke-emit-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'stroke-emit-group', target: 'emit-overall' },
         ]}

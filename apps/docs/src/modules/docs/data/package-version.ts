@@ -1,3 +1,9 @@
+import laneReactPackage from '../../../../../../packages/diagram/lane-react/package.json';
+import laneVanillaPackage from '../../../../../../packages/diagram/lane-vanilla/package.json';
+import lanePackage from '../../../../../../packages/diagram/lane/package.json';
+import linkReactPackage from '../../../../../../packages/diagram/link-react/package.json';
+import linkVanillaPackage from '../../../../../../packages/diagram/link-vanilla/package.json';
+import linkPackage from '../../../../../../packages/diagram/link/package.json';
 import corePackage from '../../../../../../packages/kernel/core/package.json';
 import foundationPackage from '../../../../../../packages/kernel/foundation/package.json';
 import mathPackage from '../../../../../../packages/kernel/math/package.json';
@@ -13,12 +19,6 @@ import layoutPackage from '../../../../../../packages/library/layout/package.jso
 import standardReactPackage from '../../../../../../packages/library/standard-react/package.json';
 import standardVanillaPackage from '../../../../../../packages/library/standard-vanilla/package.json';
 import standardPackage from '../../../../../../packages/library/standard/package.json';
-import diagramReactPackage from '../../../../../../packages/schematic/diagram-react/package.json';
-import diagramVanillaPackage from '../../../../../../packages/schematic/diagram-vanilla/package.json';
-import diagramPackage from '../../../../../../packages/schematic/diagram/package.json';
-import graphReactPackage from '../../../../../../packages/schematic/graph-react/package.json';
-import graphVanillaPackage from '../../../../../../packages/schematic/graph-vanilla/package.json';
-import graphPackage from '../../../../../../packages/schematic/graph/package.json';
 import chartReactPackage from '../../../../../../packages/viz/chart-react/package.json';
 import chartVanillaPackage from '../../../../../../packages/viz/chart-vanilla/package.json';
 import chartPackage from '../../../../../../packages/viz/chart/package.json';
@@ -61,12 +61,12 @@ const packageManifests: Array<PackageManifest> = [
   standardPackage,
   standardReactPackage,
   standardVanillaPackage,
-  graphPackage,
-  graphReactPackage,
-  graphVanillaPackage,
-  diagramPackage,
-  diagramReactPackage,
-  diagramVanillaPackage,
+  linkPackage,
+  linkReactPackage,
+  linkVanillaPackage,
+  lanePackage,
+  laneReactPackage,
+  laneVanillaPackage,
   dataPackage,
   plotPackage,
   plotReactPackage,
@@ -95,8 +95,8 @@ const docSectionReleaseGroups: Readonly<Record<string, string>> = {
   'library/extension': 'extension',
   'library/layout': 'layout',
   'library/standard': 'standard',
-  'schematic/diagram': 'diagram',
-  'schematic/graph': 'graph',
+  'diagram/link': 'link',
+  'diagram/lane': 'lane',
   'viz/chart': 'chart',
   'viz/data': 'data',
   'viz/plot': 'plot',

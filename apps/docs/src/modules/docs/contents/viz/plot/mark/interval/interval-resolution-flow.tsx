@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { intervalResolutionFlowI18n } from './interval-resolution-flow.i18n';
 
@@ -22,28 +22,28 @@ const IntervalResolutionFlow: FC<IntervalResolutionFlowProps> = props => {
     }));
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="interval-resolution" kind="linear" direction="down" containerWidth="match-largest">
         <FlowLayout id="prepare" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'group', role: 'activity', text: label(text.group) },
-              { id: 'segment', role: 'activity', text: label(text.segment) },
-              { id: 'project', role: 'activity', text: label(text.project) },
+              { id: 'group', text: label(text.group) },
+              { id: 'segment', text: label(text.segment) },
+              { id: 'project', text: label(text.project) },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="draw" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'connect', role: 'activity', kind: LogicFigureEntityKind.Important, text: label(text.connect) },
-              { id: 'lower', role: 'activity', text: label(text.lower) },
-              { id: 'render', role: 'activity', text: label(text.render) },
+              { id: 'connect', text: label(text.connect), style: logicFigureNodeStyle.important },
+              { id: 'lower', text: label(text.lower) },
+              { id: 'render', text: label(text.render) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'group', target: 'segment' },
           { source: 'segment', target: 'project' },

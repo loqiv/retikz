@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { placementFlowI18n } from './placement-flow.i18n';
@@ -27,13 +25,9 @@ const PlacementFlow: FC<PlacementFlowProps> = props => {
   const t = placementFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="overlay-placement-flow" direction="right" align="center">
-        <FlowEntities items={[{ id: 'choose-mode', role: 'activity', text: lines(t.chooseMode) }]} />
+        <FlowNodes items={[{ id: 'choose-mode', text: lines(t.chooseMode) }]} />
 
         <FlowLayout
           kind="linear"
@@ -43,25 +37,15 @@ const PlacementFlow: FC<PlacementFlowProps> = props => {
           align="center"
           excludeFromBounds={['placement-mode']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'resolve-slot',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.resolveSlot),
-              },
-              {
-                id: 'placement-mode',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.placementMode),
-              },
+              { id: 'resolve-slot', text: lines(t.resolveSlot), style: logicFigureNodeStyle.important },
+              { id: 'placement-mode', text: lines(t.placementMode), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'align-offset', role: 'activity', text: lines(t.alignOffset) }]} />
+        <FlowNodes items={[{ id: 'align-offset', text: lines(t.alignOffset) }]} />
 
         <FlowLayout
           kind="linear"
@@ -71,20 +55,15 @@ const PlacementFlow: FC<PlacementFlowProps> = props => {
           align="center"
           excludeFromBounds={['overflow-policy']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'replay-clip', role: 'activity', text: lines(t.replayClip) },
-              {
-                id: 'overflow-policy',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.overflowPolicy),
-              },
+              { id: 'replay-clip', text: lines(t.replayClip) },
+              { id: 'overflow-policy', text: lines(t.overflowPolicy), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'choose-mode', target: 'resolve-slot' },
           { source: 'resolve-slot', target: 'align-offset' },
@@ -92,14 +71,12 @@ const PlacementFlow: FC<PlacementFlowProps> = props => {
           {
             source: { id: 'placement-mode', side: 'top' },
             target: { id: 'resolve-slot', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'overflow-policy', side: 'top' },
             target: { id: 'replay-clip', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { pathBindTargetsI18n } from './path-bind-targets.i18n';
@@ -27,13 +25,9 @@ const PathBindTargets: FC<PathBindTargetsProps> = props => {
   const t = pathBindTargetsI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="path-bind-targets" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="bind-col"
@@ -43,15 +37,8 @@ const PathBindTargets: FC<PathBindTargetsProps> = props => {
           align="center"
           excludeFromBounds={['hit-targets', 'defer']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'hit-targets',
-                role: 'activity',
-                text: lines(t.hitTargets),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'hit-targets', text: lines(t.hitTargets), style: logicFigureNodeStyle.secondary }]}
           />
           <FlowGroup
             id="bind-group"
@@ -64,45 +51,28 @@ const PathBindTargets: FC<PathBindTargetsProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="bind-steps" kind="linear" direction="right" gap={14} align="center">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'rel', role: 'activity', text: lines(t.rel) },
-                  {
-                    id: 'resolve',
-                    role: 'activity',
-                    text: lines(t.resolve),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  { id: 'index', role: 'activity', text: lines(t.index) },
+                  { id: 'rel', text: lines(t.rel) },
+                  { id: 'resolve', text: lines(t.resolve), style: logicFigureNodeStyle.important },
+                  { id: 'index', text: lines(t.index) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'defer',
-                role: 'activity',
-                text: lines(t.defer),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'defer', text: lines(t.defer), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'entry', side: 'top' },
             target: { id: 'hit-targets', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'entry', target: 'bind-group' },
           { source: 'rel', target: 'resolve' },
@@ -110,15 +80,13 @@ const PathBindTargets: FC<PathBindTargetsProps> = props => {
           {
             source: { id: 'defer', side: 'top' },
             target: { id: 'bind-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'hit-targets', side: 'right' },
             target: { id: 'output', side: 'top' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'bind-group', target: 'output' },
         ]}

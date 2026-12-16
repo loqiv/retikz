@@ -57,11 +57,11 @@ export type IRDataTransformDeclaration = ZodInfer<typeof DataTransformDeclaratio
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ExternalTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={528}>ExternalTransformSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CustomTransformSchema"} path={"packages/viz/data/src/transform/schema.ts"} startLine={528}>CustomTransformSchema</ApiSourceLink>
 
 This schema checks the JSON shape. The registered Definition validates exact parameters with its paramsSchema.
 
-<ZodSchema name="ExternalTransformSchema" />
+<ZodSchema name="CustomTransformSchema" />
 
 ## Transform definitions and implementations
 
@@ -475,36 +475,6 @@ export declare const defineTransformImplementation: <
 >(
   implementation: TransformImplementation<TTransform, TResult>,
 ) => TransformImplementation<TTransform, TResult>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"extractTransformKind"} path={"packages/viz/data/src/transform/contract.ts"} startLine={274}>extractTransformKind</ApiSourceLink>
-
-The Definition schema must be a ZodObject with kind: z.literal('&lt;transform-kind>'); that literal is the unique registry key
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable variant="parameters">
-
-| Category   | Name     | Type / signature | Description                                                           |
-| ---------- | -------- | ---------------- | --------------------------------------------------------------------- |
-| Parameters | `schema` | `ZodType`        | Registered object schema whose kind must be a nonempty string literal |
-| Returns    | —        | `string`         | String value of the kind literal                                      |
-| Throws     | —        | —                | The schema is not an object or kind is not a valid literal            |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export declare const extractTransformKind: (schema: ZodType) => string;
 ```
 
 </DocTab>
@@ -1226,36 +1196,6 @@ export declare const defineStatisticsReducerImplementation: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"extractStatisticOperation"} path={"packages/viz/data/src/operators/registry.ts"} startLine={13}>extractStatisticOperation</ApiSourceLink>
-
-Reducers and row selectors use kind as their registry discriminator; the schema must declare a nonempty literal
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable variant="parameters">
-
-| Category   | Name     | Type / signature | Description                                                           |
-| ---------- | -------- | ---------------- | --------------------------------------------------------------------- |
-| Parameters | `schema` | `ZodType`        | Registered object schema whose kind must be a nonempty string literal |
-| Returns    | —        | `string`         | String value of the kind literal                                      |
-| Throws     | —        | —                | The schema is not an object or kind is not a valid literal            |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export declare const extractStatisticOperation: (schema: ZodType) => string;
-```
-
-</DocTab>
-
-</DocTabs>
-
 #### <ApiSourceLink label={"resolveStatisticsReducerRegistry"} path={"packages/viz/data/src/operators/reducer/registry.ts"} startLine={27}>resolveStatisticsReducerRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">
@@ -1872,34 +1812,6 @@ export declare const defineRegression: <TSource extends IRRegressionMethod, TOpe
 ```ts
 <TSource extends { kind: OpenString<ValueOf<{ Auto: 'auto'; Exponential: 'exponential'; Linear: 'linear'; Logarithmic: 'logarithmic'; Polynomial: 'polynomial'; Power: 'power'; Quadratic: 'quadratic' }>> }, TOperation>(implementation: RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }) => RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }
 <TSource extends { kind: OpenString<ValueOf<{ Auto: 'auto'; Exponential: 'exponential'; Linear: 'linear'; Logarithmic: 'logarithmic'; Polynomial: 'polynomial'; Power: 'power'; Quadratic: 'quadratic' }>> }, TOperation>(implementation: RegressionImplementation<TSource, TOperation>) => RegressionImplementation<TSource, TOperation>
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"extractRegressionKind"} path={"packages/viz/data/src/operators/regression/contract.ts"} startLine={173}>extractRegressionKind</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable variant="parameters">
-
-| Category   | Name     | Type / signature | Description                                                           |
-| ---------- | -------- | ---------------- | --------------------------------------------------------------------- |
-| Parameters | `schema` | `ZodType`        | Registered object schema whose kind must be a nonempty string literal |
-| Returns    | —        | `string`         | String value of the kind literal                                      |
-| Throws     | —        | —                | The schema is not an object or kind is not a valid literal            |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export declare const extractRegressionKind: (schema: ZodType) => string;
 ```
 
 </DocTab>

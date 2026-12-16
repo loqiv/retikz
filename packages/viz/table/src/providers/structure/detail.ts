@@ -12,6 +12,7 @@ import { TableCellSourceKind } from '../../shared';
 
 /** 生成明细表格结构的能力定义 */
 export const DETAIL_TABLE_STRUCTURE = defineTableStructure({
+  kind: TableStructureKind.Detail,
   schema: DetailTableStructureSchema,
   build: (spec, context) => {
     if (context.data === undefined)

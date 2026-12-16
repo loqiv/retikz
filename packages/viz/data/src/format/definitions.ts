@@ -2,19 +2,18 @@ import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
 import { BuiltinDataFieldFormat, coerceValue, FieldMeasurementType } from '../model';
-import { freezeDefinitions } from '../shared';
 import type { FieldFormatDefinition } from './contract';
 import { defineFieldFormat } from './contract';
 
 /** 严格 YYYY/MM/DD 斜杠日期：四位年 / 两位月 / 两位日，分隔符必须是 `/` */
 const SLASH_DATE_RE = /^(\d{4})\/(\d{2})\/(\d{2})$/;
 
-/** 将严格 slashDate 转为 UTC 零点 epoch ms；布局或日历日期非法时返回 NaN */
-const parseSlashDate = (raw: unknown): number => {
-  if (typeof raw !== 'string') return NaN;
+/** 将严格 slashDate 转为 UTC 零点 epoch ms；布局或日历日期非法时返回 undefined */
+const parseSlashDate = (raw: unknown): number | undefined => {
+  if (typeof raw !== 'string') return undefined;
 
   const match = SLASH_DATE_RE.exec(raw.trim());
-  if (!match) return NaN;
+  if (!match) return undefined;
 
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -24,51 +23,53 @@ const parseSlashDate = (raw: unknown): number => {
   date.setUTCHours(0, 0, 0, 0);
   const stamp = date.getTime();
 
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? stamp : NaN;
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+    ? stamp
+    : undefined;
 };
 
-/** 将数值 / 数值串解析为有限数值；epoch 秒 / 毫秒格式共用，非有限或空串返回 NaN */
-const toEpochNumber = (raw: unknown): number => {
-  if (typeof raw === 'number') return isFiniteNumber(raw) ? raw : NaN;
+/** 将数值 / 数值串解析为有限数值；epoch 秒 / 毫秒格式共用，非有限或空串返回 undefined */
+const toEpochNumber = (raw: unknown): number | undefined => {
+  if (typeof raw === 'number') return isFiniteNumber(raw) ? raw : undefined;
   if (typeof raw === 'string') {
     const trimmed = raw.trim();
-    if (trimmed === '') return NaN;
+    if (trimmed === '') return undefined;
 
     const parsed = Number(trimmed);
 
-    return isFiniteNumber(parsed) ? parsed : NaN;
+    return isFiniteNumber(parsed) ? parsed : undefined;
   }
 
-  return NaN;
+  return undefined;
 };
 
-/** 宽松数字串：去前后空白并移除千分位逗号后 Number；空串 / 非数字 -> NaN */
-const parseNumberString = (raw: unknown): number => {
-  if (typeof raw === 'number') return isFiniteNumber(raw) ? raw : NaN;
-  if (typeof raw !== 'string') return NaN;
+/** 宽松数字串：去前后空白并移除千分位逗号后 Number；空串 / 非数字 -> undefined */
+const parseNumberString = (raw: unknown): number | undefined => {
+  if (typeof raw === 'number') return isFiniteNumber(raw) ? raw : undefined;
+  if (typeof raw !== 'string') return undefined;
 
   const cleaned = raw.trim().replace(/,/g, '');
-  if (cleaned === '') return NaN;
+  if (cleaned === '') return undefined;
 
   const parsed = Number(cleaned);
 
-  return isFiniteNumber(parsed) ? parsed : NaN;
+  return isFiniteNumber(parsed) ? parsed : undefined;
 };
 
-/** 百分比串 '50%' -> 0.5；必须带 `%`，非法值 -> NaN */
-const parsePercent = (raw: unknown): number => {
-  if (typeof raw === 'number') return isFiniteNumber(raw) ? raw / 100 : NaN;
-  if (typeof raw !== 'string') return NaN;
+/** 百分比串 '50%' -> 0.5；必须带 `%`，非法值 -> undefined */
+const parsePercent = (raw: unknown): number | undefined => {
+  if (typeof raw === 'number') return isFiniteNumber(raw) ? raw / 100 : undefined;
+  if (typeof raw !== 'string') return undefined;
 
   const trimmed = raw.trim();
-  if (!trimmed.endsWith('%')) return NaN;
+  if (!trimmed.endsWith('%')) return undefined;
 
   const numeric = trimmed.slice(0, -1).trim();
-  if (numeric === '') return NaN;
+  if (numeric === '') return undefined;
 
   const parsed = Number(numeric);
 
-  return isFiniteNumber(parsed) ? parsed / 100 : NaN;
+  return isFiniteNumber(parsed) ? parsed / 100 : undefined;
 };
 
 /** ISO temporal 内置格式；复用默认 temporal coercion */
@@ -82,7 +83,12 @@ const isoFormat = defineFieldFormat({
 const epochSecondsFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.EpochSeconds,
   impliedType: FieldMeasurementType.Temporal,
-  parse: raw => toEpochNumber(raw) * 1000,
+  parse: raw => {
+    const seconds = toEpochNumber(raw);
+    if (seconds === undefined) return undefined;
+    const millis = seconds * 1000;
+    return isFiniteNumber(millis) ? millis : undefined;
+  },
 });
 
 /** epochMillis temporal 内置格式；把有限数值直接视为 epoch ms */
@@ -114,14 +120,14 @@ const percentFormat = defineFieldFormat({
 });
 
 /** 内置字段值解析格式列表，包含 ISO 日期、时间戳、斜杠日期、数字串与百分比共 6 种 */
-export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = freezeDefinitions([
+export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = [
   isoFormat,
   epochSecondsFormat,
   epochMillisFormat,
   slashDateFormat,
   numberStringFormat,
   percentFormat,
-]);
+];
 
 /** 默认格式注册表的只读索引 */
 const BUILTIN_FORMAT_REGISTRY = new Map(BUILTIN_FORMATS.map(def => [def.name, def] as const));

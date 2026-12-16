@@ -3,7 +3,7 @@ import { strictObject } from 'zod';
 import type { AnyCellPresentationDefinition } from '../contract';
 import { defineCellPresentation } from '../contract';
 import { BuiltinTableCellPresentation } from '../schemas';
-import { requireCellDefinition, resolveCellDefinitionRegistry } from './registry';
+import { requireCellDefinition, buildCellDefinitionRegistry } from './registry';
 
 /** 将标量值转为 Core 文本节点的内置单元格呈现器 */
 export const TEXT_CELL_PRESENTATION = defineCellPresentation({
@@ -30,7 +30,7 @@ export const BUILTIN_CELL_PRESENTATIONS: ReadonlyArray<AnyCellPresentationDefini
 export const resolveCellPresentationRegistry = (
   custom?: ReadonlyArray<AnyCellPresentationDefinition>,
 ): ReadonlyMap<string, AnyCellPresentationDefinition> =>
-  resolveCellDefinitionRegistry(BUILTIN_CELL_PRESENTATIONS, custom, 'presentation');
+  buildCellDefinitionRegistry(BUILTIN_CELL_PRESENTATIONS, custom, 'presentation');
 
 /**
  * 从注册表中查找指定名称的单元格呈现器定义

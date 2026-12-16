@@ -48,6 +48,7 @@ const CYCLES = 1.5;
 
 /** 示例工厂：一维曲线坐标系——单值沿正弦曲线落点（curve = 屏幕x → 屏幕y） */
 const sineCoordinate = defineCoordinate({
+  type: 'sine',
   schema: object({
     type: literal('sine').describe('Discriminator: sine custom coordinate operation'),
     amplitude: number().optional().describe('Sine amplitude in user units'),
@@ -78,6 +79,7 @@ const ARCH_HEIGHT = 70;
 
 /** 示例工厂：二维桥坐标系——x 沿拱、y 竖直偏移（加性可分离）；回传解析 tangentAt 让曲线轴精确 */
 const bridgeCoordinate = defineCoordinate({
+  type: 'bridge',
   schema: object({
     type: literal('bridge').describe('Discriminator: bridge custom coordinate operation'),
     archHeight: number().optional().describe('Arch height in user units'),
@@ -167,6 +169,7 @@ const bridgeSpec = (): IRPlot =>
   });
 
 const uvCoordinate = defineCoordinate({
+  type: 'uv',
   schema: object({
     type: literal('uv').describe('Discriminator: uv custom coordinate operation'),
   }),
@@ -581,6 +584,7 @@ const defineSineCoordinate = (
   flat = false,
 ): AnyCoordinateDefinition =>
   defineCoordinate({
+    type,
     schema: object({ type: literal(type).describe('Discriminator: sine axis test coordinate operation') }),
     roles: ['x'],
     resolve: (_operation, context) => {

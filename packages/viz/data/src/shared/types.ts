@@ -5,7 +5,7 @@
 export type DataRecord = Record<string, unknown>;
 
 /**
- * 具名外部数据集映射表
+ * 具名数据集映射表
  * @description 键为数据集名称，值为对应的数据行数组；供 `IRDataReference.reference` 按名称查找
  */
-export type ExternalDatasets = Record<string, Array<DataRecord>>;
+export type Datasets = Record<string, Array<DataRecord>>;

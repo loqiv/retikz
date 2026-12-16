@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { channelFlowI18n } from './channel-flow.i18n';
 
@@ -22,40 +22,36 @@ const ChannelFlow: FC<ChannelFlowProps> = props => {
     }));
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="channels" kind="linear" direction="right">
         <FlowLayout id="inputs" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'binding', role: 'resource', text: label(text.binding) },
-              { id: 'builtin', role: 'resource', text: label(text.builtin) },
-              { id: 'custom', role: 'resource', text: label(text.custom) },
+              { id: 'binding', text: label(text.binding) },
+              { id: 'builtin', text: label(text.builtin) },
+              { id: 'custom', text: label(text.custom) },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="preparation" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'position', role: 'activity', text: label(text.position) },
-              { id: 'registry', role: 'resource', text: label(text.registry) },
+              { id: 'position', text: label(text.position) },
+              { id: 'registry', text: label(text.registry) },
             ]}
           />
         </FlowLayout>
-        <FlowEntities
-          items={[
-            { id: 'resolver', role: 'activity', kind: LogicFigureEntityKind.Important, text: label(text.resolver) },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'resolver', text: label(text.resolver), style: logicFigureNodeStyle.important }]} />
         <FlowLayout id="outputs" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'delivery', role: 'resource', text: label(text.delivery) },
-              { id: 'descriptor', role: 'resource', text: label(text.descriptor) },
+              { id: 'delivery', text: label(text.delivery) },
+              { id: 'descriptor', text: label(text.descriptor) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'builtin', target: 'registry' },
           { source: 'custom', target: 'registry' },

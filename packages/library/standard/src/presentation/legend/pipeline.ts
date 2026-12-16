@@ -57,23 +57,15 @@ const measureNaturalSlotSize = (
 /**
  * 编译连续色带形态的图例，完成样本与刻度测量、坐标归一化、最终放置及产物构建
  * @param node 已解析默认值的连续图例配置
+ * @param ramp 连续色带内容配置
  * @param context 当前图例复合节点的编译上下文
  * @returns 包含已重放子节点、整体分配边界与连续图例产物的编译结果
- * @throws `RetikzStandardError` 当传入节点的 `content.kind` 不是 `LegendContentKind.Ramp` 时抛出
  */
 const compileLegendRamp = (
   node: CanonicalLegend,
+  ramp: Extract<CanonicalLegend['content'], { kind: typeof LegendContentKind.Ramp }>,
   context: CompositeCompileContext,
 ): CompositeEvaluationResult<LegendRampArtifact> => {
-  if (node.content.kind !== LegendContentKind.Ramp) {
-    throw new RetikzStandardError({
-      code: RetikzStandardErrorCode.PipelineInvariant,
-      message: 'Expected Legend ramp content',
-      details: { contentKind: node.content.kind },
-    });
-  }
-
-  const ramp = node.content;
   const titleHandle = node.title === undefined ? undefined : context.selectSourceChild(['title']);
   const sampleHandle = context.selectSourceChild(['content', 'sample']);
   const needsTitleWidth =
@@ -213,7 +205,7 @@ export const compileLegend = (
 ): CompositeEvaluationResult<LegendArtifact> => {
   const node = resolveLegend(sourceLegend);
   context = context.withScope(node);
-  if (node.content.kind === LegendContentKind.Ramp) return compileLegendRamp(node, context);
+  if (node.content.kind === LegendContentKind.Ramp) return compileLegendRamp(node, node.content, context);
 
   const content = node.content;
   const children: Array<IRFlexLayoutItem> = [];
@@ -265,12 +257,6 @@ export const compileLegend = (
     selectSourceChild: path => handles[Number(path[1])],
   });
   if ('contribution' in result) return result;
-  if (!result.children)
-    throw new RetikzStandardError({
-      code: RetikzStandardErrorCode.PipelineInvariant,
-      message: 'Expected Flex layout children for Legend',
-      details: { contentKind: content.kind },
-    });
   const root = {
     children: [context.createScope(authoredScopePropsOf(node), result.children)],
     allocationBounds: result.allocationBounds,

@@ -54,7 +54,7 @@ describe('数据提供者运行时边界', () => {
     expect(coerceValue('.5', FieldMeasurementType.Continuous)).toBe(0.5);
 
     for (const value of [Number.POSITIVE_INFINITY, 9007199254740993n, '1e999', '-1e999', '', '0x10', '12px', null]) {
-      expect(Number.isNaN(coerceValue(value, FieldMeasurementType.Continuous))).toBe(true);
+      expect(coerceValue(value, FieldMeasurementType.Continuous)).toBeUndefined();
     }
   });
 
@@ -73,9 +73,9 @@ describe('数据提供者运行时边界', () => {
     expect(coerceTimestamp(new Date(stamp))).toBe(stamp);
     expect(coerceTimestamp(stamp)).toBe(stamp);
     expect(coerceTimestamp('2024-02-29')).toBe(stamp);
-    expect(coerceTimestamp(new Date(Number.NaN))).toBeNull();
-    expect(coerceTimestamp('2023-02-29')).toBeNull();
-    expect(Number.isNaN(coerceValue('2023-02-29', FieldMeasurementType.Temporal))).toBe(true);
+    expect(coerceTimestamp(new Date(Number.NaN))).toBeUndefined();
+    expect(coerceTimestamp('2023-02-29')).toBeUndefined();
+    expect(coerceValue('2023-02-29', FieldMeasurementType.Temporal)).toBeUndefined();
   });
 
   it('从非缺失样本推断测量类型并保留类别顺序', () => {

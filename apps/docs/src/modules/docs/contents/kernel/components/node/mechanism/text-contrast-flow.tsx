@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { textContrastFlowI18n } from './text-contrast-flow.i18n';
@@ -27,16 +25,12 @@ const TextContrastFlow: FC<TextContrastFlowProps> = props => {
   const t = textContrastFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="contrast-stages" kind="linear" direction="right" align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'fill', role: 'activity', text: lines(t.fill) },
-            { id: 'decide', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.decide) },
+            { id: 'fill', text: lines(t.fill) },
+            { id: 'decide', text: lines(t.decide), style: logicFigureNodeStyle.important },
           ]}
         />
 
@@ -48,25 +42,24 @@ const TextContrastFlow: FC<TextContrastFlowProps> = props => {
           itemWidth="match-largest"
           excludeFromBounds={['fallback']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'contrast', role: 'activity', text: lines(t.contrast) },
-              { id: 'fallback', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.fallback) },
+              { id: 'contrast', text: lines(t.contrast) },
+              { id: 'fallback', text: lines(t.fallback), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'fill', target: 'decide' },
           { source: 'decide', target: 'contrast', label: t.yes },
           {
             source: 'decide',
             target: 'fallback',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
             label: { text: t.no, position: 0.72 },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

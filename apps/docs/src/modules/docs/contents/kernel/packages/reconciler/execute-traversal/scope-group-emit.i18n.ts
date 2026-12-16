@@ -19,4 +19,3 @@ export const scopeGroupEmitI18n = {
     bounds: ['projectScopeOutputBounds', 'Project visual bounds to parent'],
   },
 } as const satisfies Record<Lang, Record<string, string | readonly [string, string]>>;
-

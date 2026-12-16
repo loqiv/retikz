@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { pipelineOverviewI18n } from './pipeline-overview.i18n';
@@ -27,11 +25,7 @@ const PipelineOverview: FC<PipelineOverviewProps> = props => {
   const t = pipelineOverviewI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="pipeline-overview" kind="linear" direction="right" gap={20} align="center">
         <FlowGroup
           id="input-group"
@@ -44,25 +38,16 @@ const PipelineOverview: FC<PipelineOverviewProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="input-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'react', role: 'activity', text: lines(t.react) },
-                { id: 'vanilla', role: 'activity', text: lines(t.vanilla) },
+                { id: 'react', text: lines(t.react) },
+                { id: 'vanilla', text: lines(t.vanilla) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'normalize',
-              role: 'activity',
-              text: lines(t.normalize),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'normalize', text: lines(t.normalize), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout
           id="compute-col"
@@ -83,37 +68,19 @@ const PipelineOverview: FC<PipelineOverviewProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="compute-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'reconciler', role: 'activity', text: lines(t.reconciler) },
-                  { id: 'core', role: 'activity', text: lines(t.core) },
+                  { id: 'reconciler', text: lines(t.reconciler) },
+                  { id: 'core', text: lines(t.core) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
 
-          <FlowEntities
-            items={[
-              {
-                id: 'config',
-                role: 'activity',
-                text: lines(t.config),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'config', text: lines(t.config), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'scene',
-              role: 'activity',
-              text: lines(t.scene),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'scene', text: lines(t.scene), style: logicFigureNodeStyle.important }]} />
 
         <FlowGroup
           id="render-group"
@@ -126,30 +93,24 @@ const PipelineOverview: FC<PipelineOverviewProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="render-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'draw', role: 'activity', text: lines(t.draw) },
-                {
-                  id: 'hydrate',
-                  role: 'activity',
-                  text: lines(t.hydrate),
-                  kind: LogicFigureEntityKind.Secondary,
-                },
+                { id: 'draw', text: lines(t.draw) },
+                { id: 'hydrate', text: lines(t.hydrate), style: logicFigureNodeStyle.secondary },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'input-group', target: 'normalize' },
           { source: 'normalize', target: 'compute-group' },
           {
             source: { id: 'config', side: 'top' },
             target: { id: 'compute-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'compute-group', target: 'scene' },
           { source: 'scene', target: 'render-group' },

@@ -1,30 +1,27 @@
 import { RetikzDataError } from '../error';
-import { extractStatisticOperation } from '../operators';
 import type { AnyStatisticsReducerImplementation, IRDataReducerOperation } from '../operators/reducer';
 import { BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, resolveStatisticsReducerRegistry } from '../operators/reducer';
 import type { AnyRegressionImplementation, RegressionFitOptions, RegressionPair } from '../operators/regression';
 import {
   BUILTIN_REGRESSION_IMPLEMENTATIONS,
-  extractRegressionKind,
   hasRegressionImplementations,
   fitPreparedRegressionAsync,
 } from '../operators/regression';
 import type { AnyRowSelectorImplementation, IRDataSelectorOperation } from '../operators/selector';
 import { BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, resolveRowSelectorRegistry } from '../operators/selector';
 import type { AnyTransformImplementation, DataTransformStage, TransformContext } from '../transform';
-import { createAsyncBuiltinTransformImplementations, extractTransformKind } from '../transform';
+import { createAsyncBuiltinTransformImplementations } from '../transform';
 import type { DataTransformExecutionOptions } from './contract';
 
 /** 按 `kind` 合并内置与自定义计算实现，拒绝重复注册 */
-const indexImplementations = <T extends { definition: { schema: Parameters<typeof extractTransformKind>[0] } }>(
+const indexImplementations = <T extends { definition: { kind: string } }>(
   builtin: ReadonlyArray<T>,
   custom: ReadonlyArray<T>,
-  kindOf: typeof extractTransformKind,
 ): Map<string, T> => {
   const registry = new Map<string, T>();
 
   for (const implementation of [...builtin, ...custom]) {
-    const kind = kindOf(implementation.definition.schema);
+    const { kind } = implementation.definition;
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`);
     registry.set(kind, implementation);
   }
@@ -46,17 +43,14 @@ export const createLocalTransformPreparation = <TSource>(
   const reducers = indexImplementations<AnyStatisticsReducerImplementation>(
     BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS,
     options.statisticsReducerImplementations ?? [],
-    extractStatisticOperation,
   );
   const selectors = indexImplementations<AnyRowSelectorImplementation>(
     BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS,
     options.rowSelectorImplementations ?? [],
-    extractStatisticOperation,
   );
   const regressions = indexImplementations<AnyRegressionImplementation>(
     BUILTIN_REGRESSION_IMPLEMENTATIONS,
     options.regressionImplementations ?? [],
-    extractRegressionKind,
   );
 
   return stage => {
@@ -170,7 +164,6 @@ export const createLocalTransformPreparation = <TSource>(
       const asyncTransforms = indexImplementations<AnyTransformImplementation>(
         createAsyncBuiltinTransformImplementations(computation, regression),
         options.transformImplementations ?? [],
-        extractTransformKind,
       );
       const implementation = asyncTransforms.get(stage.operation.kind);
       if (implementation === undefined || implementation.definition !== stage.definition)

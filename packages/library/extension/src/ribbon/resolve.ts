@@ -22,14 +22,19 @@ export type CanonicalRibbonSampling = ZodInfer<typeof RibbonSamplingSchema>;
 export type CanonicalRibbonOptions = ZodInfer<typeof RibbonPathOptionsSchema>;
 
 /** 编译期对流带宽度规则的解析结果，在 `profile` 模式下附带匹配到的宽度函数定义与校验后的参数 */
-export type RibbonWidthResolution = Readonly<{
-  /** 经 schema 解析后的流带宽度规则 */
-  width: CanonicalRibbonWidth;
-  /** 当宽度规则为 `profile` 模式时匹配到的宽度函数定义，其余宽度模式不提供 */
-  definition?: RibbonWidthProfileDefinition;
-  /** 当宽度规则为 `profile` 模式时经定义 `paramsSchema` 或 JSON 对象校验后的参数，其余宽度模式不提供 */
-  params?: JsonObject;
-}>;
+export type RibbonWidthResolution =
+  | Readonly<{
+      /** 经 schema 解析后的非 `profile` 流带宽度规则 */
+      width: Exclude<CanonicalRibbonWidth, { kind: 'profile' }>;
+    }>
+  | Readonly<{
+      /** 经 schema 解析后的 `profile` 流带宽度规则 */
+      width: Extract<CanonicalRibbonWidth, { kind: 'profile' }>;
+      /** 匹配到的宽度函数定义 */
+      definition: RibbonWidthProfileDefinition;
+      /** 经定义 `paramsSchema` 或 JSON 对象校验后的参数 */
+      params: JsonObject;
+    }>;
 
 /**
  * 规范化经 schema 解析后的流带选项

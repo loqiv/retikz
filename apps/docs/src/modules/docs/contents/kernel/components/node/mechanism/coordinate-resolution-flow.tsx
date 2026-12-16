@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { coordinateResolutionFlowI18n } from './coordinate-resolution-flow.i18n';
@@ -27,13 +25,9 @@ const CoordinateResolutionFlow: FC<CoordinateResolutionFlowProps> = props => {
   const t = coordinateResolutionFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="coordinate-stages" kind="linear" direction="right" align="center">
-        <FlowEntities items={[{ id: 'read', role: 'activity', text: lines(t.read) }]} />
+        <FlowNodes items={[{ id: 'read', text: lines(t.read) }]} />
 
         <FlowLayout
           id="resolve-col"
@@ -43,30 +37,25 @@ const CoordinateResolutionFlow: FC<CoordinateResolutionFlowProps> = props => {
           align="center"
           excludeFromBounds={['namespace']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'resolve', role: 'activity', text: lines(t.resolve) },
-              { id: 'namespace', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.namespace) },
+              { id: 'resolve', text: lines(t.resolve) },
+              { id: 'namespace', text: lines(t.namespace), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'register', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.register) },
-            { id: 'consume', role: 'activity', text: lines(t.consume) },
+            { id: 'register', text: lines(t.register), style: logicFigureNodeStyle.important },
+            { id: 'consume', text: lines(t.consume) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'read', target: 'resolve' },
-          {
-            source: 'namespace',
-            target: 'resolve',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'namespace', target: 'resolve', style: logicFigureEdgeStyle.secondary },
           { source: 'resolve', target: 'register' },
           { source: 'register', target: 'consume' },
         ]}

@@ -7,38 +7,38 @@ description: 按要解决的绘图领域和细分任务选择 Retikz 包，并�
 
 ## 按需使用
 
-| 领域      | 细分       | 包                         | 必要 | 备注                                      |
-| --------- | ---------- | -------------------------- | ---- | ----------------------------------------- |
-| Kernel    | core       | `@retikz/react`            | √    | React 应用入口：用 JSX 描述二维图形       |
-|           |            | `@retikz/vanilla`          | √    | 无框架入口：用对象和函数描述二维图形      |
-|           |            | `@retikz/core`             |      | 后端中立的二维绘图 IR、扩展契约和编译能力 |
-|           | tex        | `@retikz/tex`              |      | 将 TeX 公式接入 Core 文本能力             |
-|           | foundation | `@retikz/foundation`       |      | 原子基础契约与基础 schema                 |
-|           | math       | `@retikz/math`             |      | 纯计算几何与通用算法                      |
-|           | reconciler | `@retikz/reconciler`       |      | 完整与增量编译、缓存及输出事务            |
-|           | render     | `@retikz/render`           |      | 执行 Scene 并输出 SVG 或 Canvas           |
-| Library   | standard   | `@retikz/standard`         |      | 通用图形 Definition、组合与 lowering      |
-|           |            | `@retikz/standard-vanilla` | √    | Standard 的无框架应用入口                 |
-|           |            | `@retikz/standard-react`   | √    | Standard 的 React 应用入口                |
-|           | layout     | `@retikz/layout`           |      | 规则布局、solver 与 artifact              |
-|           |            | `@retikz/layout-vanilla`   | √    | Layout 的无框架应用入口                   |
-|           |            | `@retikz/layout-react`     | √    | Layout 的 React 应用入口                  |
-| Schematic | graph      | `@retikz/graph`            |      | 实体、分组、关系的语义 IR 与 lowering     |
-|           |            | `@retikz/graph-vanilla`    | √    | Graph 的无框架应用入口                    |
-|           |            | `@retikz/graph-react`      | √    | Graph 的 React 应用入口                   |
-|           | diagram    | `@retikz/diagram`          |      | 按图式意图进行自动布局和 routing          |
-|           |            | `@retikz/diagram-vanilla`  | √    | Diagram 的无框架应用入口                  |
-|           |            | `@retikz/diagram-react`    | √    | Diagram 的 React 应用入口                 |
-| Viz       | data       | `@retikz/data`             | √    | 可视化共用的数据模型、转换与统计          |
-|           | plot       | `@retikz/plot`             |      | 基于图形语法的底层可视化库                |
-|           |            | `@retikz/plot-vanilla`     | √    | Plot 的无框架应用入口                     |
-|           |            | `@retikz/plot-react`       | √    | Plot 的 React 应用入口                    |
-|           | chart      | `@retikz/chart`            |      | 常见图表类型的结构与呈现                  |
-|           |            | `@retikz/chart-vanilla`    | √    | Chart 的无框架应用入口                    |
-|           |            | `@retikz/chart-react`      | √    | Chart 的 React 应用入口                   |
-|           | table      | `@retikz/table`            |      | 数据或显式内容的二维语义表格              |
-|           |            | `@retikz/table-vanilla`    | √    | Table 的无框架应用入口                    |
-|           |            | `@retikz/table-react`      | √    | Table 的 React 应用入口                   |
+| 领域    | 细分       | 包                         | 必要 | 备注                                      |
+| ------- | ---------- | -------------------------- | ---- | ----------------------------------------- |
+| Kernel  | core       | `@retikz/react`            | √    | React 应用入口：用 JSX 描述二维图形       |
+|         |            | `@retikz/vanilla`          | √    | 无框架入口：用对象和函数描述二维图形      |
+|         |            | `@retikz/core`             |      | 后端中立的二维绘图 IR、扩展契约和编译能力 |
+|         | tex        | `@retikz/tex`              |      | 将 TeX 公式接入 Core 文本能力             |
+|         | foundation | `@retikz/foundation`       |      | 原子基础契约与基础 schema                 |
+|         | math       | `@retikz/math`             |      | 纯计算几何与通用算法                      |
+|         | reconciler | `@retikz/reconciler`       |      | 完整与增量编译、缓存及输出事务            |
+|         | render     | `@retikz/render`           |      | 执行 Scene 并输出 SVG 或 Canvas           |
+| Library | standard   | `@retikz/standard`         |      | 通用图形 Definition、组合与 lowering      |
+|         |            | `@retikz/standard-vanilla` | √    | Standard 的无框架应用入口                 |
+|         |            | `@retikz/standard-react`   | √    | Standard 的 React 应用入口                |
+|         | layout     | `@retikz/layout`           |      | 规则布局、solver 与 artifact              |
+|         |            | `@retikz/layout-vanilla`   | √    | Layout 的无框架应用入口                   |
+|         |            | `@retikz/layout-react`     | √    | Layout 的 React 应用入口                  |
+| Diagram | link       | `@retikz/link`             |      | 节点—连线结构图的自动布局与路由           |
+|         |            | `@retikz/link-vanilla`     | √    | Link 的无框架应用入口                     |
+|         |            | `@retikz/link-react`       | √    | Link 的 React 应用入口                    |
+|         | lane       | `@retikz/lane`             |      | 有序泳道与分支轨道结构图的自动排布        |
+|         |            | `@retikz/lane-vanilla`     | √    | Lane 的无框架应用入口                     |
+|         |            | `@retikz/lane-react`       | √    | Lane 的 React 应用入口                    |
+| Viz     | data       | `@retikz/data`             | √    | 可视化共用的数据模型、转换与统计          |
+|         | plot       | `@retikz/plot`             |      | 基于图形语法的底层可视化库                |
+|         |            | `@retikz/plot-vanilla`     | √    | Plot 的无框架应用入口                     |
+|         |            | `@retikz/plot-react`       | √    | Plot 的 React 应用入口                    |
+|         | chart      | `@retikz/chart`            |      | 常见图表类型的结构与呈现                  |
+|         |            | `@retikz/chart-vanilla`    | √    | Chart 的无框架应用入口                    |
+|         |            | `@retikz/chart-react`      | √    | Chart 的 React 应用入口                   |
+|         | table      | `@retikz/table`            |      | 数据或显式内容的二维语义表格              |
+|         |            | `@retikz/table-vanilla`    | √    | Table 的无框架应用入口                    |
+|         |            | `@retikz/table-react`      | √    | Table 的 React 应用入口                   |
 
 React 和 Vanilla 共享同一套绘图语义：React 用 JSX 接入组件树；Vanilla 用对象和函数接入非 React 应用、服务端渲染或自行管理的宿主。
 
@@ -57,6 +57,7 @@ React 和 Vanilla 共享同一套绘图语义：React 用 JSX 接入组件树；
 ## 接下来
 
 - [通用绘图](/kernel/components/get-start)：从一个静态图理解 Kernel 的基础接入
-- [Graph](/schematic/graph)：开始表达实体、分组和关系
+- [Link](/diagram/link)：开始绘制自动排布的流程图与节点—连线图
+- [Lane](/diagram/lane)：开始绘制共享节点与有序分支的轨道图
 - [Chart](/viz/chart)：从具体图表类型开始数据可视化
 - [Table](/viz/table)：将数据或显式内容组织为二维表格

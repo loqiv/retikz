@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { weaveBatchFlowI18n } from './weave-batch-flow.i18n';
@@ -27,13 +25,9 @@ const WeaveBatchFlow: FC<WeaveBatchFlowProps> = props => {
   const t = weaveBatchFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="weave-batch-flow" kind="linear" direction="right" gap={24} align="center">
-        <FlowEntities items={[{ id: 'batch', role: 'activity', text: lines(t.batch) }]} />
+        <FlowNodes items={[{ id: 'batch', text: lines(t.batch) }]} />
 
         <FlowGroup
           id="stage-group"
@@ -46,10 +40,10 @@ const WeaveBatchFlow: FC<WeaveBatchFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="stage-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'edit', role: 'activity', text: lines(t.edit), kind: LogicFigureEntityKind.Important },
-                { id: 'index', role: 'activity', text: lines(t.index) },
+                { id: 'edit', text: lines(t.edit), style: logicFigureNodeStyle.important },
+                { id: 'index', text: lines(t.index) },
               ]}
             />
           </FlowLayout>
@@ -63,10 +57,10 @@ const WeaveBatchFlow: FC<WeaveBatchFlowProps> = props => {
           align="center"
           excludeFromBounds={['rollback']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'schedule', role: 'activity', text: lines(t.schedule), kind: LogicFigureEntityKind.Important },
-              { id: 'rollback', role: 'activity', text: lines(t.rollback), kind: LogicFigureEntityKind.Secondary },
+              { id: 'schedule', text: lines(t.schedule), style: logicFigureNodeStyle.important },
+              { id: 'rollback', text: lines(t.rollback), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -82,17 +76,17 @@ const WeaveBatchFlow: FC<WeaveBatchFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="commit-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'commit', role: 'activity', text: lines(t.commit) },
-                { id: 'finish', role: 'activity', text: lines(t.finish) },
+                { id: 'commit', text: lines(t.commit) },
+                { id: 'finish', text: lines(t.finish) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'batch', target: 'stage-group' },
           { source: 'edit', target: 'index' },
@@ -102,22 +96,19 @@ const WeaveBatchFlow: FC<WeaveBatchFlowProps> = props => {
           {
             source: { id: 'stage-group', side: 'bottom' },
             target: { id: 'rollback', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'schedule', side: 'bottom' },
             target: { id: 'rollback', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'commit-group', side: 'bottom' },
             target: { id: 'rollback', side: 'right' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

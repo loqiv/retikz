@@ -360,6 +360,7 @@ describe('分散 Chart 编码解析结果', () => {
       },
     });
     const range = defineStatisticsReducer({
+      kind: 'range-chart-value',
       schema: strictObject({
         kind: literal('range-chart-value'),
         field: NonBlankStringSchema,

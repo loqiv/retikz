@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositionOverviewI18n } from './composition-overview.i18n';
@@ -27,11 +25,7 @@ const CompositionOverview: FC<CompositionOverviewProps> = props => {
   const t = compositionOverviewI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composition-overview" kind="linear" direction="right" gap={22} align="center">
         <FlowGroup
           id="levels-group"
@@ -44,16 +38,11 @@ const CompositionOverview: FC<CompositionOverviewProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="levels" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'jsx', role: 'activity', text: lines(t.jsx) },
-                { id: 'sugar', role: 'activity', text: lines(t.sugar) },
-                {
-                  id: 'composite',
-                  role: 'activity',
-                  text: lines(t.composite),
-                  kind: LogicFigureEntityKind.Important,
-                },
+                { id: 'jsx', text: lines(t.jsx) },
+                { id: 'sugar', text: lines(t.sugar) },
+                { id: 'composite', text: lines(t.composite), style: logicFigureNodeStyle.important },
               ]}
             />
           </FlowLayout>
@@ -67,41 +56,22 @@ const CompositionOverview: FC<CompositionOverviewProps> = props => {
           align="center"
           excludeFromBounds={['registry']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'reconciler',
-                role: 'activity',
-                text: lines(t.reconciler),
-                kind: LogicFigureEntityKind.Important,
-              },
-            ]}
-          />
-          <FlowEntities
-            items={[
-              {
-                id: 'registry',
-                role: 'activity',
-                text: lines(t.registry),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'reconciler', text: lines(t.reconciler), style: logicFigureNodeStyle.important }]} />
+          <FlowNodes items={[{ id: 'registry', text: lines(t.registry), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'core', role: 'activity', text: lines(t.core) }]} />
+        <FlowNodes items={[{ id: 'core', text: lines(t.core) }]} />
 
-        <FlowEntities items={[{ id: 'scene', role: 'activity', text: lines(t.scene) }]} />
+        <FlowNodes items={[{ id: 'scene', text: lines(t.scene) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'levels-group', target: 'reconciler' },
           {
             source: { id: 'registry', side: 'top' },
             target: { id: 'reconciler', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'reconciler', target: 'core' },
           { source: 'core', target: 'scene' },

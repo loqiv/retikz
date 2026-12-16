@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { updateReuseI18n } from './update-reuse.i18n';
@@ -27,11 +25,7 @@ const UpdateReuse: FC<UpdateReuseProps> = props => {
   const t = updateReuseI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="update-reuse" kind="linear" direction="down" gap={16} containerWidth="match-largest">
         <FlowGroup
           id="style-case"
@@ -44,21 +38,11 @@ const UpdateReuse: FC<UpdateReuseProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="style-row" kind="linear" direction="right" gap={24} itemWidth="fill">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'style-a', role: 'activity', text: lines(t.nodeADirty), kind: LogicFigureEntityKind.Important },
-                {
-                  id: 'style-path',
-                  role: 'activity',
-                  text: lines(t.pathReused),
-                  kind: LogicFigureEntityKind.Secondary,
-                },
-                {
-                  id: 'style-b',
-                  role: 'activity',
-                  text: lines(t.nodeBReused),
-                  kind: LogicFigureEntityKind.Secondary,
-                },
+                { id: 'style-a', text: lines(t.nodeADirty), style: logicFigureNodeStyle.important },
+                { id: 'style-path', text: lines(t.pathReused), style: logicFigureNodeStyle.secondary },
+                { id: 'style-b', text: lines(t.nodeBReused), style: logicFigureNodeStyle.secondary },
               ]}
             />
           </FlowLayout>
@@ -75,35 +59,20 @@ const UpdateReuse: FC<UpdateReuseProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="move-row" kind="linear" direction="right" gap={24} itemWidth="fill">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'move-a', role: 'activity', text: lines(t.nodeADirty), kind: LogicFigureEntityKind.Important },
-                {
-                  id: 'move-path',
-                  role: 'activity',
-                  text: lines(t.pathDirty),
-                  kind: LogicFigureEntityKind.Important,
-                },
-                {
-                  id: 'move-b',
-                  role: 'activity',
-                  text: lines(t.nodeBReused),
-                  kind: LogicFigureEntityKind.Secondary,
-                },
+                { id: 'move-a', text: lines(t.nodeADirty), style: logicFigureNodeStyle.important },
+                { id: 'move-path', text: lines(t.pathDirty), style: logicFigureNodeStyle.important },
+                { id: 'move-b', text: lines(t.nodeBReused), style: logicFigureNodeStyle.secondary },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
-          {
-            source: 'style-a',
-            target: 'style-path',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'style-a', target: 'style-path', style: logicFigureEdgeStyle.secondary },
           { source: 'move-a', target: 'move-path' },
         ]}
       />

@@ -40,6 +40,7 @@ describe('Table 数据准备', () => {
     const spec = TableSchema.parse({ ...detail(false), structure: { kind: 'lookup' } });
     const rows = [{ user: { age: 20 } }];
     const lookup = defineTableStructure({
+      kind: 'lookup',
       schema: strictObject({ kind: literal('lookup') }),
       build: (_, context) => {
         const type = context.resolveFieldTypes(new Set(['user.age'])).get('user.age');

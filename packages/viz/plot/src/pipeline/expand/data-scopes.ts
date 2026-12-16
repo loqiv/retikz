@@ -1,4 +1,4 @@
-import type { DataLineageOptions, DataLineageRun, DataTransformResult, DataView, ExternalDatasets } from '@retikz/data';
+import type { DataLineageOptions, DataLineageRun, DataTransformResult, DataView, Datasets } from '@retikz/data';
 import {
   applyTransformsToDataView,
   createDataView,
@@ -27,7 +27,7 @@ type PlotMarkDataResult = { markDataView: MarkDataView; lineage?: DataLineageRun
 /** 在同步调用中解析数据及局部变换，不构造几何或启动协调器 */
 export const preparePlotDataScopes = (
   node: IRPlot,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: PlotsLoweringOptions,
   lineageOptions?: DataLineageOptions,
   preparedData?: PreparedPlotData,
@@ -218,7 +218,7 @@ export const preparePlotDataScopes = (
  */
 export const preparePlotLineageData = (
   node: IRPlot,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: PlotsLoweringOptions,
   lineage: DataLineageOptions,
 ): PreparedPlotData => {

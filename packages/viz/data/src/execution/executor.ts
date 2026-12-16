@@ -1,7 +1,7 @@
 import { RetikzDataError } from '../error';
 import type { DataTransformResult } from '../model';
 import type { AnyTransformImplementation, DataTransformResolution } from '../transform';
-import { BUILTIN_TRANSFORM_IMPLEMENTATIONS, extractTransformKind } from '../transform';
+import { BUILTIN_TRANSFORM_IMPLEMENTATIONS } from '../transform';
 import type {
   DataTransformExecutionOptions,
   DataTransformExecutor,
@@ -43,7 +43,7 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
     }
 
     for (const implementation of [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...(options.transformImplementations ?? [])]) {
-      const kind = extractTransformKind(implementation.definition.schema);
+      const { kind } = implementation.definition;
       if (this.implementations.has(kind))
         throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`);
       this.implementations.set(kind, implementation);

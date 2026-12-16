@@ -9,10 +9,8 @@ import { writeDataProvenanceApiReferenceMdx } from './api-reference/data-provena
 import { writeDataScaleApiReferenceMdx } from './api-reference/data-scale';
 import { writeDataTransformApiReferenceMdx } from './api-reference/data-transform';
 import { writeDrawApiReferenceMdx } from './api-reference/draw';
-import { writeEntityApiReferenceMdx } from './api-reference/entity';
 import { writeFlowApiReferenceMdx } from './api-reference/flow';
 import { writeFoundationApiReferenceMdx } from './api-reference/foundation';
-import { writeGroupApiReferenceMdx } from './api-reference/group';
 import { writeLayoutApiReferenceMdx } from './api-reference/layout';
 import { writeLayoutComponentApiReferences } from './api-reference/layout-components';
 import { writeManualReferences } from './api-reference/manual-reference';
@@ -25,7 +23,6 @@ import { writePlotIntervalApiReferenceMdx } from './api-reference/plot-interval'
 import { writePlotPathApiReferenceMdx } from './api-reference/plot-path';
 import { writePlotPointApiReferenceMdx } from './api-reference/plot-point';
 import { writePlotSpatialApiReferenceMdx } from './api-reference/plot-spatial';
-import { writeRelationApiReferenceMdx } from './api-reference/relation';
 import { writeRibbonApiReferenceMdx } from './api-reference/ribbon';
 import { writeScopeApiReferenceMdx } from './api-reference/scope';
 import { writeStandardCollectionApiReferences } from './api-reference/standard-collections';
@@ -36,20 +33,16 @@ import { writeAnimationApiReference, writeStyleApiReference } from './api-refere
 
 const docsRoot = path.resolve(import.meta.dirname, '..');
 await writeBranchApiReferenceMdx(
-  path.resolve(docsRoot, 'src/modules/docs/contents/schematic/diagram/branch/reference/_includes'),
+  path.resolve(docsRoot, 'src/modules/docs/contents/diagram/lane/branch/reference/_includes'),
 );
 await writeStandardPresentationApiReferences(
   path.resolve(docsRoot, 'src/modules/docs/contents/library/standard/presentation'),
 );
-await writeGroupApiReferenceMdx(path.resolve(docsRoot, 'src/modules/docs/contents/schematic/graph/group/_includes'));
 await writeBlockApiReferenceMdx(
   path.resolve(docsRoot, 'src/modules/docs/contents/library/standard/block/reference/_includes'),
 );
 await writeStandardCollectionApiReferences(
   path.resolve(docsRoot, 'src/modules/docs/contents/library/standard/collection'),
-);
-await writeEntityApiReferenceMdx(
-  path.resolve(docsRoot, 'src/modules/docs/contents/schematic/graph/entity/reference/_includes'),
 );
 await writeStyleApiReference(
   path.resolve(docsRoot, 'src/modules/docs/contents/kernel/visual/style/reference/_includes'),
@@ -89,14 +82,11 @@ await writeScopeApiReferenceMdx(
 );
 
 await writeLayoutComponentApiReferences(path.resolve(docsRoot, 'src/modules/docs/contents/library/layout'));
-await writeRelationApiReferenceMdx(
-  path.resolve(docsRoot, 'src/modules/docs/contents/schematic/graph/relation/reference/_includes'),
-);
 await writeRibbonApiReferenceMdx(
   path.resolve(docsRoot, 'src/modules/docs/contents/library/extension/ribbon/reference/_includes'),
 );
 await writeFlowApiReferenceMdx(
-  path.resolve(docsRoot, 'src/modules/docs/contents/schematic/diagram/flow/reference/_includes'),
+  path.resolve(docsRoot, 'src/modules/docs/contents/diagram/link/flow/reference/_includes'),
 );
 
 await writeDataModelApiReferenceMdx(

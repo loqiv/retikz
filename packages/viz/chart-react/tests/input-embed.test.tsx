@@ -243,7 +243,10 @@ describe('Chart React InputEmbed 路由', () => {
 
 describe('自定义回归适配器等价性', () => {
   it('通过 React 和 Vanilla 保留自定义方法和运行时定义', () => {
-    const definition = defineRegression({ schema: strictObject({ kind: literal('identity-fit') }) });
+    const definition = defineRegression({
+      kind: 'identity-fit',
+      schema: strictObject({ kind: literal('identity-fit') }),
+    });
     const definitionImplementation = defineRegressionImplementation({
       definition,
       fit: () => ({ predict: x => x }),

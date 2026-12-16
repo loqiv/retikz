@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { drawAnatomyI18n } from './draw-anatomy.i18n';
@@ -27,57 +25,36 @@ const DrawAnatomy: FC<DrawAnatomyProps> = props => {
   const t = drawAnatomyI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="draw-anatomy" kind="linear" direction="right" align="center">
         <FlowLayout id="path-entries" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'draw', role: 'activity', text: lines(t.draw) },
-              { id: 'step', role: 'activity', text: lines(t.step) },
+              { id: 'draw', text: lines(t.draw) },
+              { id: 'step', text: lines(t.step) },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'path', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.path) }]}
-        />
+        <FlowNodes items={[{ id: 'path', text: lines(t.path), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout id="path-attachments" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'arrow', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.arrow) },
-              { id: 'mark', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.mark) },
-              { id: 'label', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.label) },
+              { id: 'arrow', text: lines(t.arrow), style: logicFigureNodeStyle.secondary },
+              { id: 'mark', text: lines(t.mark), style: logicFigureNodeStyle.secondary },
+              { id: 'label', text: lines(t.label), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'draw', target: 'path', label: t.expand },
           { source: 'step', target: 'path' },
-          {
-            source: 'path',
-            target: 'arrow',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
-          {
-            source: 'path',
-            target: 'mark',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
-          {
-            source: 'path',
-            target: 'label',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'path', target: 'arrow', style: logicFigureEdgeStyle.secondary },
+          { source: 'path', target: 'mark', style: logicFigureEdgeStyle.secondary },
+          { source: 'path', target: 'label', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>
