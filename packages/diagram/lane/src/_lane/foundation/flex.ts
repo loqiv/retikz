@@ -197,10 +197,12 @@ export const compileFoundationFlex = (
     return probe;
   };
 
-  const createFlexProxyContext = (base: CompositeCompileContext): CompositeCompileContext => ({
+  const createFlexProxyContext = (
+    base: CompositeCompileContext,
+  ): CompositeCompileContext & { evaluation: Readonly<{ kind: 'layout' }> } => ({
     ...base,
     shouldCaptureArtifacts,
-    evaluation: { kind: 'layout' },
+    evaluation: { kind: 'layout' } as const,
     proposal,
     withScope: scope => createFlexProxyContext(base.withScope(scope)),
     selectSourceChild: path => boundChildren[path[1] as number],
@@ -241,9 +243,6 @@ export const compileFoundationFlex = (
   });
 
   const compiled = compileFlexLayout(flex, createFlexProxyContext(context));
-  if ('kind' in compiled) {
-    return foundationCompositionFailure('FlexLayout returned contribution during layout evaluation.');
-  }
   const allocationBounds = compiled.allocationBounds ?? { x: 0, y: 0, width: 0, height: 0 };
   const artifactItems = compiled.artifact?.items;
 
@@ -257,7 +256,7 @@ export const compileFoundationFlex = (
   }
 
   return {
-    children: compiled.children ?? [],
+    children: compiled.children,
     allocationBounds,
     visualBounds: mergedVisual ?? allocationBounds,
     ...(artifactItems === undefined ? {} : { artifactItems }),

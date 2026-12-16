@@ -23,6 +23,7 @@ const validOutput = (): TableStructureOutput => ({
 
 const definitionOf = (kind: string, output: TableStructureOutput) =>
   defineTableStructure({
+    kind,
     schema: strictObject({ kind: literal(kind) }),
     build: () =>
       kind === 'extension'
@@ -153,6 +154,7 @@ describe('自定义 Table 结构运行时防护', () => {
       option: string().transform(value => value.toUpperCase()),
     });
     const definition = defineTableStructure({
+      kind: 'transformed-option',
       schema,
       build: operation => {
         observed = operation.option;

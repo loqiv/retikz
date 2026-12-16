@@ -223,11 +223,13 @@ A definition is a runtime object containing functions and is not stored in JSON 
 | Member                                  | Type                                                                                                 | Default | Description                                                                                                       |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
 | `TCoordinateOperation` (Type parameter) | `extends IRPlotCoordinateOperation = IRPlotCoordinateOperation`                                      | —       | Operation type parsed by the coordinate schema, connecting scale bindings with coordinate resolution              |
+| `TType` (Type parameter)                | `extends string = TCoordinateOperation['type']`                                                      | —       | Unique coordinate registration key type                                                                           |
+| `type`                                  | `TType`                                                                                              | —       | Unique registration key matching the literal `type` declared in `schema`                                          |
 | `domainPadding?`                        | `CoordinateDomainPaddingCapability`                                                                  | —       | Output-space boundary metrics for position roles                                                                  |
 | `resolve`                               | `(operation: TCoordinateOperation, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution` | —       | Resolves a coordinate operation into a runtime frame and guide layers                                             |
 | `roles`                                 | `ReadonlyArray<DimensionRole>`                                                                       | —       | Position roles consumed by the coordinate, used to validate required channels and guide dimensions                |
 | `scaleBinding?`                         | `CoordinateScaleBinding<TCoordinateOperation>`                                                       | —       | Optional binding between operation fields and position roles; defaults to fields with the same names as the roles |
-| `schema`                                | `ZodType<TCoordinateOperation>`                                                                      | —       | Complete coordinate operation schema with a nonempty literal type field used as the registry key                  |
+| `schema`                                | `ZodType<TCoordinateOperation>`                                                                      | —       | Complete coordinate operation schema whose `type` field matches `type`                                            |
 
 </ApiTable>
 
@@ -236,7 +238,11 @@ A definition is a runtime object containing functions and is not stored in JSON 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type CoordinateDefinition<TCoordinateOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation> = {
+export type CoordinateDefinition<
+  TCoordinateOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation,
+  TType extends string = TCoordinateOperation['type'],
+> = {
+  type: TType;
   domainPadding?: CoordinateDomainPaddingCapability;
   schema: ZodType<TCoordinateOperation>;
   roles: ReadonlyArray<DimensionRole>;
@@ -257,15 +263,16 @@ The registry stores definitions with different operation types. Each schema narr
 
 <DocTab value="members" label="Direct members">
 
-The remaining members are inherited from `CoordinateDefinition<IRPlotCoordinateOperation>`, with `'scaleBinding'`, `'schema'`, `'resolve'` removed. See “Type definition” for the complete composition.
+The remaining members are inherited from `CoordinateDefinition<IRPlotCoordinateOperation>`, with `'type'`, `'scaleBinding'`, `'schema'`, `'resolve'` removed. See “Type definition” for the complete composition.
 
 <ApiTable>
 
 | Member          | Type                                                                                                                                                                                             | Default | Description                                                                                                 |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `type`          | `string`                                                                                                                                                                                         | —       | Unique coordinate registration key                                                                          |
 | `resolve`       | `(operation: never, ctx: CoordinateDefinitionResolveContext) => CoordinateResolution`                                                                                                            | —       | Wide internal placeholder; parse the operation with this definition.schema before invocation                |
 | `scaleBinding?` | `Readonly<{`<br />`read: (operation: never) => CoordinateScaleNames;`<br />`bind: (source: IRPlotCoordinateOperation, scaleNames: CoordinateScaleNames) => IRPlotCoordinateOperation;`<br />`}>` | —       | Optional scale binding with its generic type erased; narrow the operation with the schema before invocation |
-| `schema`        | `ZodType`                                                                                                                                                                                        | —       | Definitions have different schema types; the registry only needs to extract type and parse operations       |
+| `schema`        | `ZodType`                                                                                                                                                                                        | —       | Definitions have different schema types; the registry only parses operations                                |
 
 </ApiTable>
 
@@ -276,8 +283,9 @@ The remaining members are inherited from `CoordinateDefinition<IRPlotCoordinateO
 ```ts
 export type AnyCoordinateDefinition = Omit<
   CoordinateDefinition<IRPlotCoordinateOperation>,
-  'scaleBinding' | 'schema' | 'resolve'
+  'type' | 'scaleBinding' | 'schema' | 'resolve'
 > & {
+  type: string;
   schema: ZodType;
   scaleBinding?: Readonly<{
     read: (operation: never) => CoordinateScaleNames;

@@ -1,9 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
 import type { ZodType } from 'zod';
-import { ZodLiteral, ZodObject } from 'zod';
 
-import { RetikzPlotError } from '../error';
 import type { IRPlotPositionAdjustmentOperation } from '../schemas';
 import type { MarkChannels } from './channel';
 import type { CoordinateFrame, DimensionRole } from './coordinate';
@@ -132,10 +130,13 @@ export type PositionAdjustmentEnvelope = RolePositionAdjustmentEnvelope | Screen
  */
 export type RolePositionAdjustmentDefinition<
   TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
+  TKind extends string = TOperation['kind'],
 > = {
+  /** 位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致 */
+  kind: TKind;
   /** 将调整安排在尺度映射之后、坐标投影之前 */
   space: 'role';
-  /** 解析调整操作的 schema，kind 字面量作为注册键 */
+  /** 解析调整操作的 schema，其 `kind` 字段须与定义一致 */
   schema: ZodType<TOperation>;
   /** 供绘图区留白计算使用的保守偏移包络能力 */
   containment?: {
@@ -157,10 +158,13 @@ export type RolePositionAdjustmentDefinition<
  */
 export type ScreenPositionAdjustmentDefinition<
   TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
+  TKind extends string = TOperation['kind'],
 > = {
+  /** 位置调整唯一注册键，须与 `schema` 声明的 `kind` 字面量一致 */
+  kind: TKind;
   /** 将调整安排在坐标投影之后、图元生成之前 */
   space: 'screen';
-  /** 解析调整操作的 schema，kind 字面量作为注册键 */
+  /** 解析调整操作的 schema，其 `kind` 字段须与定义一致 */
   schema: ZodType<TOperation>;
   /** 供绘图区留白计算使用的保守偏移包络能力 */
   containment?: {
@@ -182,28 +186,31 @@ export type ScreenPositionAdjustmentDefinition<
  */
 export type PositionAdjustmentDefinition<
   TOperation extends IRPlotPositionAdjustmentOperation = IRPlotPositionAdjustmentOperation,
-> = RolePositionAdjustmentDefinition<TOperation> | ScreenPositionAdjustmentDefinition<TOperation>;
+  TKind extends string = TOperation['kind'],
+> = RolePositionAdjustmentDefinition<TOperation, TKind> | ScreenPositionAdjustmentDefinition<TOperation, TKind>;
 
 /** 位置调整能力定义的作者入口函数类型 */
 export type DefinePositionAdjustment = {
   /**
    * 定义角色空间的位置调整能力
+   * @template TKind 位置调整的唯一注册名称
    * @template TOperation 该空间的 schema、包络测量与位置初始化共同消费的操作类型
    * @param definition 角色空间位置调整定义
    * @returns 原样返回传入的角色空间位置调整定义
    */
-  <TOperation extends IRPlotPositionAdjustmentOperation>(
-    definition: RolePositionAdjustmentDefinition<TOperation>,
-  ): RolePositionAdjustmentDefinition<TOperation>;
+  <const TKind extends string, TOperation extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> }>(
+    definition: RolePositionAdjustmentDefinition<TOperation, TKind>,
+  ): RolePositionAdjustmentDefinition<TOperation, TKind>;
   /**
    * 定义屏幕空间的位置调整能力
+   * @template TKind 位置调整的唯一注册名称
    * @template TOperation 该空间的 schema、包络测量与位置初始化共同消费的操作类型
    * @param definition 屏幕空间位置调整定义
    * @returns 原样返回传入的屏幕空间位置调整定义
    */
-  <TOperation extends IRPlotPositionAdjustmentOperation>(
-    definition: ScreenPositionAdjustmentDefinition<TOperation>,
-  ): ScreenPositionAdjustmentDefinition<TOperation>;
+  <const TKind extends string, TOperation extends IRPlotPositionAdjustmentOperation & { kind: NoInfer<TKind> }>(
+    definition: ScreenPositionAdjustmentDefinition<TOperation, TKind>,
+  ): ScreenPositionAdjustmentDefinition<TOperation, TKind>;
 };
 
 /** 定义角色空间或屏幕空间的位置调整能力 */
@@ -212,9 +219,11 @@ export const definePositionAdjustment = ((definition: unknown) => definition) as
 /** Position Adjustment registry 内部宽类型 */
 export type AnyPositionAdjustmentDefinition =
   | {
+      /** 位置调整唯一注册键 */
+      kind: string;
       /** 决定调整发生在角色映射后还是屏幕投影后 */
       space: 'role';
-      /** 解析调整操作的 schema，kind 字面量作为注册键 */
+      /** 解析调整操作的 schema */
       schema: ZodType;
       /** 供绘图区留白计算使用的保守偏移包络能力 */
       containment?: {
@@ -230,9 +239,11 @@ export type AnyPositionAdjustmentDefinition =
       ) => ReadonlyArray<RolePositionAdjustmentResultTarget>;
     }
   | {
+      /** 位置调整唯一注册键 */
+      kind: string;
       /** 决定调整发生在角色映射后还是屏幕投影后 */
       space: 'screen';
-      /** 解析调整操作的 schema，kind 字面量作为注册键 */
+      /** 解析调整操作的 schema */
       schema: ZodType;
       /** 供绘图区留白计算使用的保守偏移包络能力 */
       containment?: {
@@ -247,29 +258,6 @@ export type AnyPositionAdjustmentDefinition =
         context: ScreenPositionAdjustmentContext,
       ) => ReadonlyArray<ScreenPositionAdjustmentResultTarget>;
     };
-
-/**
- * 从位置调整定义的 `schema.shape.kind` 字面量提取注册表键
- * @param schema 位置调整定义的 Zod schema，须为包含非空字面量 `kind` 字段的对象 schema
- * @returns 提取到的非空位置调整 `kind` 字符串
- * @throws {RetikzPlotError} 当 `schema` 不是对象 schema 或 `kind` 不是非空字符串字面量时抛出
- */
-export const extractPositionAdjustmentKind = (schema: ZodType): string => {
-  if (!(schema instanceof ZodObject)) {
-    throw new RetikzPlotError(
-      'plot: position adjustment registration schema must be a ZodObject with a literal kind field',
-    );
-  }
-
-  const kindSchema = schema.shape.kind;
-  if (!(kindSchema instanceof ZodLiteral) || typeof kindSchema.value !== 'string' || kindSchema.value.length === 0) {
-    throw new RetikzPlotError(
-      'plot: position adjustment registration schema must declare kind as a non-empty z.literal string',
-    );
-  }
-
-  return kindSchema.value;
-};
 
 /** 一次 placement 执行的最终位置结果 */
 export type MarkPositionResolution = {

@@ -2,6 +2,7 @@ import type { JsonObject } from '@retikz/foundation';
 import type { IRPlotGuide } from '@retikz/plot';
 import { PlotGuide, BuiltinPlotScale } from '@retikz/plot';
 
+import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
 import type { ChartRecipeDefinition, ChartRecipeResolveContext } from '../../_chart/contract';
 import type { ChartEncodingFieldConsumer } from '../../_chart/resolve';
@@ -88,6 +89,7 @@ const withColorFallback = (encodings: JsonObject): JsonObject => {
 
 /** Ranged Dot Chart 内建 recipe Definition */
 export const rangedDotChartDefinition: ChartRecipeDefinition<IRRangedDotChart> = defineChartRecipe({
+  family: ChartType.Point,
   chartType: PointChartType.RangedDot,
   encodingSlots: rangedDotChartEncodingSlots,
   schema: RangedDotChartSchema,

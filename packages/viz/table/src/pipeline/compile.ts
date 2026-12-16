@@ -1,5 +1,5 @@
 import type { AnyCompositeDefinition, CompositeArtifact } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import { isPropertyPathEqual } from '@retikz/foundation';
 import { SceneReconciler } from '@retikz/reconciler';
 
@@ -31,7 +31,7 @@ export const isRootTableArtifact = (artifact: CompositeArtifact): artifact is Ta
  */
 export const compileTable = <const TComposite extends AnyCompositeDefinition = never>(
   spec: IRTable,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: CompileTableOptions<TComposite> = {},
 ): CompileTableResult<TComposite> => {
   const compileOptions = options.compile ?? {};

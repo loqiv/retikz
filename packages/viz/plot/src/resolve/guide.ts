@@ -19,7 +19,7 @@ const parseExplicitTick = (scale: PositionScale, value: string | number): IRData
   if (scale.tickKind === 'category') return value;
   if (scale.tickKind === 'time') {
     const stamp = coerceTimestamp(value);
-    if (stamp === null) {
+    if (stamp === undefined) {
       throw new RetikzPlotError(
         `plot: time guide tick value must be an epoch millisecond or ISO-like string (got "${value}")`,
       );
@@ -134,7 +134,7 @@ const timeIntervalTicks = (
 
   const [lo, hi] = intervalDomain(scale);
   const anchorStamp = anchor === undefined ? lo : coerceTimestamp(anchor);
-  if (anchorStamp === null) {
+  if (anchorStamp === undefined) {
     throw new RetikzPlotError(
       `plot: time guide tick interval anchor must be an epoch millisecond or ISO-like string (got "${anchor}")`,
     );

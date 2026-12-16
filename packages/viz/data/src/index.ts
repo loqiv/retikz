@@ -70,7 +70,6 @@ export type {
   CanonicalFieldValue,
   FieldResolver,
 } from './model';
-export { extractStatisticOperation } from './operators';
 export {
   BUILTIN_STATISTICS_REDUCERS,
   BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS,
@@ -106,7 +105,6 @@ export {
   defineRegression,
   defineRegressionImplementation,
   evaluateRegression,
-  extractRegressionKind,
   resolveRegression,
   resolveRegressionImplementationRegistry,
   resolveRegressionRegistry,
@@ -189,7 +187,7 @@ export type {
   DataSourceIdentityOptions,
   DataValueSampleOptions,
 } from './provenance';
-export { mergeExternalDatasets } from './shared';
+export { mergeDatasets } from './shared';
 export {
   BUILTIN_SCALES,
   BuiltinDataScale,
@@ -209,7 +207,7 @@ export type {
   ScaleRebuildOptions,
   ScaleValue,
 } from './scale';
-export type { ExternalDatasets, DataRecord } from './shared';
+export type { Datasets, DataRecord } from './shared';
 export {
   AnnotateParamsSchema,
   AnnotateSelectorSchema,
@@ -231,7 +229,7 @@ export {
   DeriveIntervalParamsSchema,
   DeriveIntervalTransformSchema,
   EndpointProjectionSchema,
-  ExternalTransformSchema,
+  CustomTransformSchema,
   JitterAxis,
   JitterParamsSchema,
   JitterTransformSchema,
@@ -257,7 +255,6 @@ export {
   collectTransformFields,
   defineTransform,
   defineTransformImplementation,
-  extractTransformKind,
   resolveDataTransformOutputModel,
   resolveDataTransforms,
   resolveTransformImplementationRegistry,

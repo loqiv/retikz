@@ -40,7 +40,10 @@ describe('拟合评价与自动选择', () => {
 
   it('候选顺序解决并列且获胜模型不重复拟合', () => {
     let fits = 0;
-    const definition = defineRegression({ schema: strictObject({ kind: literal('ordered-fit'), offset: number() }) });
+    const definition = defineRegression({
+      kind: 'ordered-fit',
+      schema: strictObject({ kind: literal('ordered-fit'), offset: number() }),
+    });
     const implementation = defineRegressionImplementation({
       definition,
       fit: (_pairs, operation) => {
@@ -71,7 +74,10 @@ describe('拟合评价与自动选择', () => {
     expect(() => resolveRegression({ kind: 'auto', candidates: [] })).toThrow();
     expect(() => resolveRegression({ kind: 'auto', candidates: ['linear', 'missing'] })).toThrow(/not registered/);
     expect(() => resolveRegression({ kind: 'auto', candidates: ['auto'] })).toThrow(/auto/);
-    const definition = defineRegression({ schema: strictObject({ kind: literal('broken-fit') }) });
+    const definition = defineRegression({
+      kind: 'broken-fit',
+      schema: strictObject({ kind: literal('broken-fit') }),
+    });
     const implementation = defineRegressionImplementation({
       definition,
       fit: () => {
@@ -93,6 +99,7 @@ describe('拟合评价与自动选择', () => {
 });
 
 const custom = defineRegression({
+  kind: 'custom-fit',
   schema: strictObject({ kind: literal('custom-fit'), degree: number().int().default(1) }),
 });
 
@@ -123,15 +130,14 @@ describe('回归注册表', () => {
     ).toThrow(RetikzDataError);
   });
 
-  it('拒绝缺失、重复和空白注册', () => {
+  it('拒绝缺失与重复注册', () => {
     expect(() => resolveRegression({ kind: 'missing' })).toThrow(/not registered/);
     expect(() => resolveRegressionRegistry([custom, custom])).toThrow(/duplicate/);
     expect(() =>
-      resolveRegressionRegistry([defineRegression({ schema: strictObject({ kind: literal('linear') }) })]),
+      resolveRegressionRegistry([
+        defineRegression({ kind: 'linear', schema: strictObject({ kind: literal('linear') }) }),
+      ]),
     ).toThrow(/duplicate/);
-    expect(() =>
-      resolveRegressionRegistry([defineRegression({ schema: strictObject({ kind: literal(' ') }) })]),
-    ).toThrow(/non-blank/);
   });
 
   it('通过同一用户安装内置设备', () => {
@@ -156,7 +162,7 @@ describe('回归注册表', () => {
 
   it('保留回调原因并拒绝非有限预测', () => {
     const cause = new Error('custom failure');
-    const bad = defineRegression({ schema: strictObject({ kind: literal('bad') }) });
+    const bad = defineRegression({ kind: 'bad', schema: strictObject({ kind: literal('bad') }) });
     const badImplementation = defineRegressionImplementation({
       definition: bad,
       fit: () => {
@@ -177,7 +183,7 @@ describe('回归注册表', () => {
       expect(error).toHaveProperty('cause', cause);
     }
 
-    const infinite = defineRegression({ schema: strictObject({ kind: literal('infinite') }) });
+    const infinite = defineRegression({ kind: 'infinite', schema: strictObject({ kind: literal('infinite') }) });
     const infiniteImplementation = defineRegressionImplementation({
       definition: infinite,
       fit: () => ({ predict: () => Infinity }),
@@ -198,6 +204,7 @@ describe('回归注册表', () => {
 it('为重复组解析一次默认值', () => {
   let parses = 0;
   const definition = defineRegression({
+    kind: 'observed-schema',
     schema: strictObject({ kind: literal('observed-schema'), exponent: number().default(2) }).superRefine(() => {
       parses += 1;
     }),
@@ -243,15 +250,21 @@ describe('自动拟合依赖与适用边界', () => {
 
   it('拒绝间接 auto、组合循环和缺失传递实现', () => {
     const nested = defineRegression({
+      kind: 'nested',
       schema: strictObject({ kind: literal('nested') }),
       dependencies: () => [{ kind: 'auto' }],
     });
     const cycle = defineRegression({
+      kind: 'cycle',
       schema: strictObject({ kind: literal('cycle') }),
       dependencies: () => [{ kind: 'cycle' }],
     });
-    const missing = defineRegression({ schema: strictObject({ kind: literal('missing-implementation') }) });
+    const missing = defineRegression({
+      kind: 'missing-implementation',
+      schema: strictObject({ kind: literal('missing-implementation') }),
+    });
     const composite = defineRegression({
+      kind: 'composite',
       schema: strictObject({ kind: literal('composite') }),
       dependencies: () => [{ kind: 'missing-implementation' }],
     });
@@ -269,8 +282,14 @@ describe('自动拟合依赖与适用边界', () => {
   });
 
   it('自定义不适用可以排除，但非有限预测与评分仍为致命错误', () => {
-    const unavailable = defineRegression({ schema: strictObject({ kind: literal('unavailable') }) });
-    const infinite = defineRegression({ schema: strictObject({ kind: literal('infinite-auto') }) });
+    const unavailable = defineRegression({
+      kind: 'unavailable',
+      schema: strictObject({ kind: literal('unavailable') }),
+    });
+    const infinite = defineRegression({
+      kind: 'infinite-auto',
+      schema: strictObject({ kind: literal('infinite-auto') }),
+    });
     const registry = resolveRegressionRegistry([unavailable, infinite]);
     const implementations = resolveRegressionImplementationRegistry(registry, [
       defineRegressionImplementation({

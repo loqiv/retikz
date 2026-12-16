@@ -6,10 +6,12 @@ import { TransformMechanismFlow } from '../TransformMechanismFlow';
 import { computationExecutionI18n } from './computation-execution.i18n';
 
 /** 流程图语言参数 */
-export type DemoProps = { lang?: Lang };
-/** 展示计算契约的执行流程 */
-const Demo: FC<DemoProps> = props => {
+export type ComputationExecutionProps = Readonly<{ lang?: Lang }>;
+
+/** 展示计算契约的完整生命周期调用链 */
+const ComputationExecution: FC<ComputationExecutionProps> = props => {
   const { lang = 'zh' } = props;
-  return <TransformMechanismFlow stages={computationExecutionI18n[lang]} direction="down" />;
+  return <TransformMechanismFlow stages={computationExecutionI18n[lang]} />;
 };
-export default Demo;
+
+export default ComputationExecution;

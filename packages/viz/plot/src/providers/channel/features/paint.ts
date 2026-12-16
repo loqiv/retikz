@@ -31,7 +31,7 @@ const colorResolveContext = (
   palette: ChannelPaletteContext | undefined,
 ): ChannelScaleResolveContext => ({
   fieldType,
-  toNumber: value => (isFiniteNumber(value) ? value : null),
+  toNumber: value => (isFiniteNumber(value) ? value : undefined),
   coerceTimestamp,
   resolveColorScheme,
   defaultColors: palette?.categorical,

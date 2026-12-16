@@ -2,7 +2,7 @@ import type { RolePositionAdjustmentContext, RolePositionAdjustmentDefinition } 
 import { definePositionAdjustment } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { IRPlotJitterPositionAdjustment } from '../../schemas';
-import { JitterPositionAdjustmentSchema } from '../../schemas';
+import { BuiltinPlotPositionAdjustment, JitterPositionAdjustmentSchema } from '../../schemas';
 
 /** 稳定的 32 位伪随机序列；只由显式 seed 与 target 顺序决定 */
 const createRandom = (seed: number): (() => number) => {
@@ -93,6 +93,7 @@ const jitterSpanOf = (
 
 /** 内置 role-space jitter Definition */
 const jitterDefinition = {
+  kind: BuiltinPlotPositionAdjustment.Jitter,
   space: 'role',
   schema: JitterPositionAdjustmentSchema,
   containment: {
@@ -129,5 +130,4 @@ const jitterDefinition = {
 } satisfies RolePositionAdjustmentDefinition<IRPlotJitterPositionAdjustment>;
 
 /** 在角色空间生成确定性随机位移的 jitter 定义，保留具体操作参数类型 */
-export const jitterPositionAdjustmentDefinition =
-  definePositionAdjustment<IRPlotJitterPositionAdjustment>(jitterDefinition);
+export const jitterPositionAdjustmentDefinition = definePositionAdjustment(jitterDefinition);

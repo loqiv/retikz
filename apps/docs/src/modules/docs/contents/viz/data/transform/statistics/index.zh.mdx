@@ -15,7 +15,7 @@ description: 理解 selector、reducer 与 regression 三类算子如何返回�
 
 下图对照同一组输入经过三条独立链路后的结果形态：
 
-<ComponentPreview files="statistics-overview" hideCode type="flow" size="lg" />
+<ComponentPreview files="statistics-overview" type="flow" mode="simple" />
 
 正因为算子不绑定输出表结构，同一个算子才能被不同宿主复用：例如同一个 `sum` 归约器，交给 `summarize` 会输出每组一行汇总，交给 `annotate` 则会把结果回填到每条明细行。与变换一样，算子的语义定义与计算实现分开注册，调度时严格校验实现绑定的 Definition 对象身份。
 
@@ -43,7 +43,7 @@ selector 返回 `Array<RowSelection>`（含 `row` 与可选 `rank`），数量�
 
 `smooth` 按组提取有效观测交给回归实现的 `fit`（或异步 `fitAsync`）求出模型，再在采样区间内调用 `predict(x)` 生成预测行。显式 `extent` 只控制预测范围，不过滤参与拟合的观测；若方法声明了 `assertExtent`（如对数回归要求 $x>0$），预测前会先做域校验。组合回归（如 `auto`）还可以通过 `dependencies` 与 `context.fitRegression()` 复用子模型。
 
-<ComponentPreview files="regression-execution" hideCode type="flow" size="lg" />
+<ComponentPreview files="regression-execution" type="flow" mode="simple" />
 
 ## 数值与执行边界
 
@@ -53,7 +53,7 @@ selector 返回 `Array<RowSelection>`（含 `row` 与可选 `rank`），数量�
 
 下图以同步分组宿主为例，展示 `select` 与 `summarize` 两条独立分支的源码调用链：
 
-<ComponentPreview files="statistics-execution" hideCode type="flow" size="lg" />
+<ComponentPreview files="statistics-execution" type="flow" mode="simple" />
 
 ## 相关属性
 

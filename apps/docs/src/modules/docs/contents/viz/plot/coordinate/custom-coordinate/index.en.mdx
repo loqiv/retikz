@@ -18,7 +18,8 @@ A coordinate maps position values into screen geometry. When built-in coordinate
 
 | Field          | Purpose                                                                                 |
 | -------------- | --------------------------------------------------------------------------------------- |
-| `schema`       | Validates the custom coordinate operation; a non-built-in literal `type` is its key     |
+| `type`         | Unique registration key matching the non-built-in literal `type` declared in `schema`   |
+| `schema`       | Validates the custom coordinate operation                                               |
 | `roles`        | Declares the required position channels and their order                                 |
 | `scaleBinding` | Optionally maps canonical position roles to named-scale fields owned by the operation   |
 | `resolve`      | Builds a `CoordinateResolution` from the operation, domains, scales, canvas, and guides |

@@ -1,3 +1,4 @@
+import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
 import type { ChartRecipeDefinition, ChartRecipeResolveContext } from '../../_chart/contract';
 import {
@@ -25,6 +26,7 @@ const bubblePropertySlots = [...pointPropertySlotsWithoutSize, 'domainPadding'] 
 
 /** Bubble Chart 的内建 semantic recipe Definition */
 export const bubbleChartDefinition: ChartRecipeDefinition<IRBubbleChart> = defineChartRecipe({
+  family: ChartType.Point,
   chartType: PointChartType.Bubble,
   encodingSlots: bubbleChartEncodingSlots,
   schema: BubbleChartSchema,

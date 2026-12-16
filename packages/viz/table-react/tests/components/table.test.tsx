@@ -91,6 +91,7 @@ describe('Table React 元件', () => {
       ],
     };
     const customDefinition = defineTableStructure({
+      kind: 'fixture',
       schema: strictObject({ kind: literal('fixture') }),
       build: () => customOutput,
     });

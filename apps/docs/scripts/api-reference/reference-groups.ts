@@ -1745,7 +1745,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Data and field declarations',
       },
       members: [
-        'ExternalDatasets',
+        'Datasets',
         'DataRecord',
         'FieldResolution',
         'IRDataFieldDefinition',
@@ -1804,7 +1804,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         en: 'Transform declarations',
       },
       members: ['IRDataTransform', 'IRDataTransformDeclaration'],
-      schemas: ['TransformSchema', 'DataTransformDeclarationSchema', 'ExternalTransformSchema'],
+      schemas: ['TransformSchema', 'DataTransformDeclarationSchema', 'CustomTransformSchema'],
     },
     {
       title: {
@@ -1823,7 +1823,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'DEFAULT_TRANSFORM_CONTEXT',
         'defineTransform',
         'defineTransformImplementation',
-        'extractTransformKind',
         'resolveTransformRegistry',
         'resolveTransformImplementationRegistry',
       ],
@@ -1864,7 +1863,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'AnySynchronousStatisticsReducerImplementation',
         'defineStatisticsReducer',
         'defineStatisticsReducerImplementation',
-        'extractStatisticOperation',
         'resolveStatisticsReducerRegistry',
         'resolveStatisticsReducerImplementationRegistry',
       ],
@@ -1892,7 +1890,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'AnySynchronousRegressionImplementation',
         'defineRegression',
         'defineRegressionImplementation',
-        'extractRegressionKind',
         'resolveRegression',
         'resolveRegressionRegistry',
         'resolveRegressionImplementationRegistry',

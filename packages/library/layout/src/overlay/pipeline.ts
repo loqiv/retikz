@@ -1,7 +1,7 @@
 import type {
   CompositeCompileContext,
   CompositeCompileResult,
-  CompositeEvaluationResult,
+  CompositeContributionResult,
   LayoutAlignmentGuide,
   LayoutAxisProposal,
   LayoutChildResult,
@@ -493,11 +493,11 @@ export function compileOverlayLayout(
 export function compileOverlayLayout(
   sourceLayout: IROverlayLayout,
   context: CompositeCompileContext,
-): CompositeEvaluationResult<OverlayLayoutArtifact>;
+): CompositeCompileResult<OverlayLayoutArtifact> | CompositeContributionResult;
 export function compileOverlayLayout(
   sourceLayout: IROverlayLayout,
   context: CompositeCompileContext,
-): CompositeEvaluationResult<OverlayLayoutArtifact> {
+): CompositeCompileResult<OverlayLayoutArtifact> | CompositeContributionResult {
   // 1. 规范化配置，并在尺寸不依赖子内容时直接返回已知贡献
   const node = resolveOverlayLayout(sourceLayout);
   const knownContribution = tryCalculateKnownLayoutContribution(context, node.size);

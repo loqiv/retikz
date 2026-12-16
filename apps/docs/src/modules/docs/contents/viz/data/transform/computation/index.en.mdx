@@ -14,7 +14,7 @@ The executor separates capability preflight from data computation across four ro
 - **Provider**: external engine capability resolver returning either a stage implementation or diagnostics.
 - **Executor**: selects stage implementations according to policy, preflights the entire chain, then binds and runs.
 
-<ComponentPreview files="computation-overview" hideCode type="flow" size="xs" />
+<ComponentPreview files="computation-overview" type="flow" mode="simple" />
 
 ## Transform chains and schedule metadata
 
@@ -26,7 +26,7 @@ When given an explicit `transform` array, the executor runs stages in declared o
 | `bindingClass` | `field` for field-producing transforms, `order` for ordering transforms                          |
 | `fieldEffect`  | `preserve` (extend), `replace` (rebuild shape), or `reorder` (rows only)                         |
 
-<ComponentPreview files="computation-chain" hideCode type="flow" size="sm" />
+<ComponentPreview files="computation-chain" type="flow" mode="simple" />
 
 Hosts combine `schedule`, `inputFields`, and `outputModel` to reject conflicting chains upfront; the Data executor never reorders explicit chains.
 
@@ -153,7 +153,7 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 
 For `summarize → sort` where the external provider supports only `sort`, the three modes route as follows:
 
-<ComponentPreview files="computation-modes" hideCode type="flow" size="lg" />
+<ComponentPreview files="computation-modes" type="flow" mode="simple" />
 
 | `mode`     | Routing behavior                                                                |
 | ---------- | ------------------------------------------------------------------------------- |
@@ -177,7 +177,7 @@ Async preparation accepts three runtime binding kinds via `dataBindings`:
 
 ## Full lifecycle
 
-<ComponentPreview files="computation-execution" hideCode type="flow" size="md" />
+<ComponentPreview files="computation-execution" type="flow" mode="simple" />
 
 Internally, execution spans three lifecycles behind the public `prepare → bind → execute` interface:
 

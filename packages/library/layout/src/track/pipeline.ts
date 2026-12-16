@@ -2,7 +2,7 @@ import type {
   CompositeBoundChild,
   CompositeCompileContext,
   CompositeCompileResult,
-  CompositeEvaluationResult,
+  CompositeContributionResult,
   LayoutChildResult,
 } from '@retikz/core';
 import {
@@ -294,7 +294,7 @@ const summarizeLineHeights = (
 export const compileTrackLayout = (
   source: IRTrackLayout,
   context: CompositeCompileContext,
-): CompositeEvaluationResult<TrackLayoutArtifact> | CompositeCompileResult<TrackLayoutArtifact> => {
+): CompositeCompileResult<TrackLayoutArtifact> | CompositeContributionResult => {
   const node = resolveTrackLayout(source);
   const early = tryCalculateKnownLayoutContribution(context, node.size);
   if (early !== undefined) return early;

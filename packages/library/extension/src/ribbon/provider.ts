@@ -38,7 +38,7 @@ const makeRibbonDefinition: CoreDependencyProvider<RibbonProviderParams>['makeDe
  * @description 返回的贡献项包含 `ribbon` 路径根依赖及对应的提供者定义，内置全部默认宽度函数与端帽，并可追加自定义扩展；传入 `resolveCoreProviderDependencies` 后完成装配
  * @param options 扩展注册配置，默认为空对象；其中 `profiles` 与 `caps` 均默认为空数组，调用后始终保留全部内置定义
  * @returns 包含 `ribbon` 根依赖与提供者的贡献项对象
- * @throws 当任意宽度函数或端帽名称为空或仅含空白字符、不同宽度函数定义同名，或端帽名称重复时抛出 `RetikzExtensionError`（错误码 `RegistryConflict`）
+ * @throws 当不同宽度函数定义同名或端帽名称重复时抛出 `RetikzExtensionError`（错误码 `RegistryConflict`）
  */
 export const createRibbonProviderContribution = (
   options: Readonly<{

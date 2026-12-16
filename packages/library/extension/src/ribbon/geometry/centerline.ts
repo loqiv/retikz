@@ -33,7 +33,7 @@ const normalizeVector = (vector: Vector2, source: string): Vector2 => {
  * @param direction 端点的显式横截面方向声明
  * @param source 方向来源标识（如 `'start'` 或 `'end'`），用于错误提示
  * @returns 归一化后的端面单位轴向量
- * @throws 当方向为零向量、包含非有限数值，或极坐标使用了字符串原点时抛出 `RetikzExtensionError`
+ * @throws 当方向为零向量或包含非有限数值时抛出 `RetikzExtensionError`
  */
 export const directionToSectionAxis = (direction: IRRibbonDirection, source: string): Vector2 => {
   if (typeof direction === 'number') {
@@ -44,18 +44,7 @@ export const directionToSectionAxis = (direction: IRRibbonDirection, source: str
     return normalizeVector(direction, source);
   }
 
-  let vector: Vector2;
-  try {
-    vector = polar.toPosition(direction);
-  } catch (cause) {
-    throw new RetikzExtensionError({
-      code: RetikzExtensionErrorCode.GeometryInvalid,
-      message: `Ribbon ${source} direction PolarPosition cannot use a string origin; use an angle or explicit vector instead.`,
-      details: { source },
-      cause,
-    });
-  }
-  return normalizeVector(vector, source);
+  return normalizeVector(polar.toPosition(direction), source);
 };
 
 /**

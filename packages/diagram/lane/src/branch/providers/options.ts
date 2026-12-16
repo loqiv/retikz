@@ -18,12 +18,6 @@ export const resolveBranchDefinitionOptions = (optionSets: ReadonlyArray<BranchD
     if (options.defaultBranchLayout !== undefined) names.add(options.defaultBranchLayout);
 
     for (const definition of options.branchLayouts ?? []) {
-      if (!definition.name.trim())
-        throw new RetikzLaneError({
-          code: RetikzLaneErrorCode.ProviderDefinitionInvalid,
-          message: 'Branch layout name must be non-blank.',
-          details: { key: definition.name },
-        });
       const previous = registry.get(definition.name);
       if (previous !== undefined && previous !== definition)
         throw new RetikzLaneError({

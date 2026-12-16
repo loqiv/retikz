@@ -90,6 +90,7 @@ describe('Table Cell 选择器匹配', () => {
 
   it('保持选择器语义独立于结构提供者', () => {
     const custom = defineTableStructure({
+      kind: 'fixture-structure',
       schema: strictObject({ kind: literal('fixture-structure') }),
       build: () => ({
         rows: [{ id: 'row.0', kind: 'body' }],

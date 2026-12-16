@@ -228,8 +228,10 @@ type ChartEncodingSlot<TSource extends IRChartSource> = Extract<keyof TSource['r
  * @template TSource 当前 chartType 的精确 Chart Source IR 类型
  */
 export type ChartRecipeDefinition<TSource extends IRChartSource = IRChartSource> = Readonly<{
-  /** 全局唯一的配方判别值 */
-  chartType: string;
+  /** 当前配方所属的稳定 Chart family 判别值，与 `schema` 的 `type` 字面量保持一致 */
+  family: TSource['type'];
+  /** 全局唯一的配方判别值，与 `schema` 的 `recipe.chartType` 字面量保持一致 */
+  chartType: TSource['recipe']['chartType'];
   /** 精确 schema、调度、消费检查与图元继承共用的有序编码槽位列表 */
   encodingSlots: ReadonlyArray<ChartEncodingSlot<TSource>>;
   /** 当前 chartType 对应的完整精确 Chart Source schema */

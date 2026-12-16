@@ -51,68 +51,61 @@ export const interpolate = ({ from, to, t, mode }: InputRibbonWidthInterpolation
  * @param resolution 已完成轮廓绑定与参数校验的宽度解析结果
  * @param totalLength 中心线总弧长，用于传递给自定义宽度轮廓的 `widthAt` 回调
  * @returns 接收 0 到 1 归一化弧长位置并返回对应带宽的求值函数
- * @throws 当 `profile` 缺少已绑定的定义或参数，或轮廓回调执行失败、返回非法宽度时抛出 `RetikzExtensionError`
+ * @throws 当轮廓回调执行失败、返回非法宽度时抛出 `RetikzExtensionError`
  */
 export const widthFunction = (resolution: RibbonWidthResolution, totalLength: number): ((offset: number) => number) => {
-  const { width, definition: profile, params } = resolution;
+  if ('definition' in resolution) {
+    const { width, definition: profile, params } = resolution;
+    return offset => {
+      let rawWidth: number;
+
+      try {
+        rawWidth = profile.widthAt({ offset, length: totalLength, params });
+      } catch (cause) {
+        if (cause instanceof RetikzExtensionError) throw cause;
+
+        throw new RetikzExtensionError({
+          code: RetikzExtensionErrorCode.ResolveInvalid,
+          message: `Ribbon width profile '${width.name}' widthAt failed at offset ${String(offset)}.`,
+          details: { length: totalLength, offset, profile: width.name },
+          cause,
+        });
+      }
+
+      assertRibbonWidth(rawWidth, `profile "${width.name}" at offset ${offset}`);
+      return rawWidth;
+    };
+  }
+
+  const { width } = resolution;
   if (width.kind === 'fixed') return () => width.value;
   if (width.kind === 'taper')
     return offset => interpolate({ from: width.start, to: width.end, t: offset, mode: width.interpolation });
 
-  if (width.kind === 'stops') {
-    const stops = width.stops;
-    const mode = width.interpolation;
-
-    return offset => {
-      if (offset === 1) return stops[stops.length - 1].value;
-      if (offset <= stops[0].offset) return stops[0].value;
-
-      for (let i = 1; i < stops.length; i += 1) {
-        const prev = stops[i - 1];
-        const next = stops[i];
-        if (offset <= next.offset) {
-          if (mode !== 'step') {
-            if (offset === next.offset) return next.value;
-            if (offset === prev.offset) return prev.value;
-          }
-          const span = next.offset - prev.offset;
-          const localT = span === 0 ? 1 : (offset - prev.offset) / span;
-          const interpolated = interpolate({ from: prev.value, to: next.value, t: localT, mode });
-          assertRibbonWidth(interpolated, `stops profile at offset ${offset}`);
-          return interpolated;
-        }
-      }
-
-      return stops[stops.length - 1].value;
-    };
-  }
-
-  if (profile === undefined || params === undefined) {
-    throw new RetikzExtensionError({
-      code: RetikzExtensionErrorCode.ResolveInvalid,
-      message: `Ribbon width profile '${width.name}' has no resolving-phase provider binding.`,
-      details: { profile: width.name },
-    });
-  }
+  const stops = width.stops;
+  const mode = width.interpolation;
 
   return offset => {
-    let rawWidth: number;
+    if (offset === 1) return stops[stops.length - 1].value;
+    if (offset <= stops[0].offset) return stops[0].value;
 
-    try {
-      rawWidth = profile.widthAt({ offset, length: totalLength, params });
-    } catch (cause) {
-      if (cause instanceof RetikzExtensionError) throw cause;
-
-      throw new RetikzExtensionError({
-        code: RetikzExtensionErrorCode.ResolveInvalid,
-        message: `Ribbon width profile '${width.name}' widthAt failed at offset ${String(offset)}.`,
-        details: { length: totalLength, offset, profile: width.name },
-        cause,
-      });
+    for (let i = 1; i < stops.length; i += 1) {
+      const prev = stops[i - 1];
+      const next = stops[i];
+      if (offset <= next.offset) {
+        if (mode !== 'step') {
+          if (offset === next.offset) return next.value;
+          if (offset === prev.offset) return prev.value;
+        }
+        const span = next.offset - prev.offset;
+        const localT = span === 0 ? 1 : (offset - prev.offset) / span;
+        const interpolated = interpolate({ from: prev.value, to: next.value, t: localT, mode });
+        assertRibbonWidth(interpolated, `stops profile at offset ${offset}`);
+        return interpolated;
+      }
     }
 
-    assertRibbonWidth(rawWidth, `profile "${width.name}" at offset ${offset}`);
-    return rawWidth;
+    return stops[stops.length - 1].value;
   };
 };
 

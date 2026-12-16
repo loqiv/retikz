@@ -24,19 +24,6 @@ export const findChannelDefinition = (
 
 /** 解析当前 mark 可消费的 channel definition，并组装 values/default/delivery/descriptor */
 export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveContext): MarkChannels => {
-  const assertChannelDelivery = (definition: AnyChannelDefinition): void => {
-    if (
-      (definition.kind === ChannelDefinitionKind.Scope ||
-        definition.kind === ChannelDefinitionKind.Node ||
-        definition.kind === ChannelDefinitionKind.Path) &&
-      typeof definition.deliver !== 'function'
-    ) {
-      throw new RetikzPlotError(
-        `plot: custom ${definition.kind} channel "${definition.channel}" must provide deliver (how its resolved value lands on the core ${definition.kind})`,
-      );
-    }
-  };
-
   const operationResolution = resolveMarkOperation(mark, { registry: context.markRegistry });
   const operation = operationResolution.operation;
   const channelKinds = operationResolution.definition.channelKinds?.(operation as never);
@@ -140,7 +127,6 @@ export const resolveMarkChannels = (mark: IRPlotMark, context: ChannelResolveCon
   }
 
   for (const definition of context.channelRegistry.definitions) {
-    assertChannelDelivery(definition);
     if (channelKinds !== undefined && !channelKinds.has(definition.kind)) continue;
     if (definition.kind === ChannelDefinitionKind.Mark) {
       const resolution = definition.resolve(definitionContext, mark);

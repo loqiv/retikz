@@ -9,11 +9,6 @@ const keys = new WeakSet<object>();
 
 /** 创建独立的子树键；标签仅用于诊断，不用于查找或注册 */
 export const createCompositeContextKey = <TValue>(label: string): CompositeContextKey<TValue> => {
-  if (typeof label !== 'string' || !label.trim())
-    throw new RetikzCoreError(
-      RetikzCoreErrorCode.ContractViolation,
-      'Composite context key requires a nonblank label.',
-    );
   const key = Object.freeze({ toString: () => label }) as unknown as CompositeContextKey<TValue>;
   keys.add(key);
   return key;

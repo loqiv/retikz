@@ -1,5 +1,5 @@
-import type { FieldMeasurementTypeMap, ExternalDatasets, IRDataReference, IRDataScalarValue } from '@retikz/data';
-import { createDataView, readFieldPath, resolveFieldTypes, ScalarValueSchema } from '@retikz/data';
+import type { FieldMeasurementTypeMap, Datasets, IRDataReference, IRDataScalarValue } from '@retikz/data';
+import { createDataView, readFieldPath, resolveFieldTypes } from '@retikz/data';
 
 import type { PreparedTableData, TableStructureContext } from '../../contract';
 import { RetikzTableError } from '../../error';
@@ -14,7 +14,7 @@ import { RetikzTableError } from '../../error';
  */
 export const createTableStructureContext = (
   data: IRDataReference | undefined,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   preparedData?: PreparedTableData,
 ): TableStructureContext => {
   if (data === undefined) {
@@ -51,14 +51,7 @@ export const createTableStructureContext = (
       return value;
     }
 
-    const scalar = ScalarValueSchema.safeParse(value);
-    if (!scalar.success) {
-      throw new RetikzTableError(`field "${field}" at sourceIndex ${sourceIndex} must resolve to a JSON scalar value`, {
-        cause: scalar.error,
-      });
-    }
-
-    return scalar.data;
+    throw new RetikzTableError(`field "${field}" at sourceIndex ${sourceIndex} must resolve to a JSON scalar value`);
   };
 
   return {

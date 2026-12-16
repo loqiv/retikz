@@ -62,6 +62,11 @@ export const invalidOutput = (
   });
 };
 
+const roundLayoutPoint = (point: Readonly<Position>): Position => [
+  point[0] === 0 ? 0 : point[0],
+  point[1] === 0 ? 0 : point[1],
+];
+
 const requireFiniteNumber = (
   value: number,
   definition: FlowLayoutDefinition,
@@ -611,7 +616,7 @@ export const parseFlowLayoutOutput = (
 
     const endpoints = { source: parseFlowEndpointOutput('source'), target: parseFlowEndpointOutput('target') };
     const resolvedRoute = relationValue.route;
-    // 直接复用 Core 标量 Schema 检查数值值域，避免重复解析整条路由对象
+    // 直接复用 Core 标量 Schema 检查数值值域，保持单一真源并保留 Zod cause
     const assertNumericParameter = (parameter: number, schema: ZodType<number>, key: string): void => {
       const result = schema.safeParse(parameter);
       if (!result.success)
@@ -651,10 +656,6 @@ export const parseFlowLayoutOutput = (
         requireFiniteNumber(coordinate, definition, [...path, 'route', 'points', pointIndex, axis]),
       );
     });
-    const roundLayoutPoint = (point: Readonly<Position>): Position => [
-      point[0] === 0 ? 0 : point[0],
-      point[1] === 0 ? 0 : point[1],
-    ];
     const route: FlowLayoutRoute =
       resolvedRoute.kind === 'bend' || resolvedRoute.kind === 'curve' || resolvedRoute.kind === 'cubic'
         ? {

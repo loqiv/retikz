@@ -29,7 +29,7 @@ type ProviderRegistryOptions<TDefinition> = {
  * @template TDefinition 注册项的完整类型，原样保留在返回的注册表中
  * @throws RetikzCoreError 注册键重复时抛出；自定义项不能覆盖内置项
  */
-export const createProviderRegistry = <TDefinition>({
+export const buildProviderRegistry = <TDefinition>({
   capability,
   builtins = new Map(),
   custom = [],

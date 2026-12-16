@@ -93,10 +93,10 @@ describe('IRDataFieldDefinition.format 解析行为 — 边界', () => {
   });
 
   it('slashDate 拒绝有歧义的日期布局', () => {
-    // 非 YYYY/MM/DD 的歧义布局（D/M/Y）不猜 → NaN（下游按非有限跳过）
+    // 非 YYYY/MM/DD 的歧义布局（D/M/Y）不猜 → undefined（下游按缺失跳过）
     const spec = specWithField({ name: 'v', type: 'temporal', format: BuiltinDataFieldFormat.SlashDate });
 
-    expect(Number.isNaN(parseFirst(spec, { d: [{ v: '13/01/2024', y: 1 }] }, 'v') as number)).toBe(true);
+    expect(parseFirst(spec, { d: [{ v: '13/01/2024', y: 1 }] }, 'v')).toBeUndefined();
   });
 });
 

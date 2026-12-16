@@ -370,7 +370,10 @@ describe('Chart Vanilla 编写', () => {
 
 describe('自定义回归 SSR', () => {
   it('消费运行时定义并仅在 Source 中保留 JSON 方法参数', () => {
-    const definition = defineRegression({ schema: strictObject({ kind: literal('identity-fit') }) });
+    const definition = defineRegression({
+      kind: 'identity-fit',
+      schema: strictObject({ kind: literal('identity-fit') }),
+    });
     const definitionImplementation = defineRegressionImplementation({
       definition,
       fit: () => ({ predict: x => x }),

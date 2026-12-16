@@ -2,7 +2,7 @@ import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
 import type { LaneDefinitionOptions, LaneThemeDefinition } from './contract';
 
 /** 主题名称必须唯一；各入口显式选择是否允许同一对象重复出现 */
-export const indexThemeDefinitions = <TDefinition extends Readonly<{ name: string }>>(
+export const buildThemeRegistry = <TDefinition extends Readonly<{ name: string }>>(
   custom: ReadonlyArray<TDefinition> | undefined,
   owner: string,
   repeatedReference: 'deduplicate' | 'reject',
@@ -35,7 +35,7 @@ export const indexThemeDefinitions = <TDefinition extends Readonly<{ name: strin
  */
 export const resolveLaneThemeRegistry = (
   custom: ReadonlyArray<LaneThemeDefinition> | undefined = undefined,
-): ReadonlyMap<string, LaneThemeDefinition> => indexThemeDefinitions(custom, 'Lane', 'reject');
+): ReadonlyMap<string, LaneThemeDefinition> => buildThemeRegistry(custom, 'Lane', 'reject');
 
 /** 单次 Lane 编译装配共享的已解析主题注册表 */
 export type LaneDefinitionRegistries = Readonly<{

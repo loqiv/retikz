@@ -1,6 +1,6 @@
 import type { CoreProviderContribution, IRChild, IRScene } from '@retikz/core';
 import { ThemeMode, resolveCoreProviderDependencies, getDefaultCoreThemeColors } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import {
   DataTransformBindingClass,
   DataTransformFieldEffect,
@@ -231,7 +231,7 @@ describe('Chart 提供者通过 Core 编译', () => {
     const fixtures: ReadonlyArray<{
       source: IRChild;
       contribution: CoreProviderContribution;
-      datasets: ExternalDatasets;
+      datasets: Datasets;
     }> = [
       {
         source: ConnectedScatterChartSchema.parse({
@@ -1060,6 +1060,7 @@ describe('Chart 提供者通过 Core 编译', () => {
       }),
     });
     const recipe = defineChartRecipe({
+      family: 'fixture',
       chartType: 'warning-fixture',
       encodingSlots: ['x', 'y'],
       schema: sourceSchema,
@@ -1148,6 +1149,7 @@ describe('点感知编译边界', () => {
 
 describe('注册回归编译', () => {
   const definition = defineRegression({
+    kind: 'custom-polynomial',
     schema: strictObject({ kind: literal('custom-polynomial'), degree: number().default(2) }),
   });
   const definitionImplementation = defineRegressionImplementation({

@@ -1779,8 +1779,8 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'FieldDefinition',
     url: '/viz/data/model/reference#irdatafielddefinition--fielddefinitionschema',
   },
-  ExternalTransformSchema: {
-    schema: DataIR.ExternalTransformSchema,
+  CustomTransformSchema: {
+    schema: DataIR.CustomTransformSchema,
     label: 'ExternalTransform',
     url: '/viz/data/transform/reference#externaltransformschema',
   },
@@ -2005,42 +2005,32 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/viz/data/operators/reducer#irdatareduceroperation--reduceroperationschemaquantile',
   },
   'BuiltinRegression.linear': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => DataIR.extractRegressionKind(definition.schema) === 'linear')!
-      .schema,
+    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'linear')!.schema,
     label: 'BuiltinRegression.linear',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaslinear',
   },
   'BuiltinRegression.quadratic': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(
-      definition => DataIR.extractRegressionKind(definition.schema) === 'quadratic',
-    )!.schema,
+    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'quadratic')!.schema,
     label: 'BuiltinRegression.quadratic',
     url: '/viz/data/operators/regression#builtin_regression_method_schemasquadratic',
   },
   'BuiltinRegression.polynomial': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(
-      definition => DataIR.extractRegressionKind(definition.schema) === 'polynomial',
-    )!.schema,
+    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'polynomial')!.schema,
     label: 'BuiltinRegression.polynomial',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaspolynomial',
   },
   'BuiltinRegression.logarithmic': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(
-      definition => DataIR.extractRegressionKind(definition.schema) === 'logarithmic',
-    )!.schema,
+    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'logarithmic')!.schema,
     label: 'BuiltinRegression.logarithmic',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaslogarithmic',
   },
   'BuiltinRegression.exponential': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(
-      definition => DataIR.extractRegressionKind(definition.schema) === 'exponential',
-    )!.schema,
+    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'exponential')!.schema,
     label: 'BuiltinRegression.exponential',
     url: '/viz/data/operators/regression#builtin_regression_method_schemasexponential',
   },
   'BuiltinRegression.power': {
-    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => DataIR.extractRegressionKind(definition.schema) === 'power')!
-      .schema,
+    schema: DataIR.BUILTIN_REGRESSIONS.find(definition => definition.kind === 'power')!.schema,
     label: 'BuiltinRegression.power',
     url: '/viz/data/operators/regression#builtin_regression_method_schemaspower',
   },

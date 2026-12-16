@@ -80,9 +80,9 @@ describe('数据字段运行时', () => {
 
     expect(slashDate?.parse('0001/01/01')).toBe(earlyDate.getTime());
     expect(slashDate?.parse('2024/02/29')).toBe(Date.UTC(2024, 1, 29));
-    expect(Number.isNaN(slashDate?.parse('2023/02/29'))).toBe(true);
-    expect(Number.isNaN(slashDate?.parse('2024/13/01'))).toBe(true);
-    expect(Number.isNaN(slashDate?.parse('2024/01/32'))).toBe(true);
-    expect(Number.isNaN(slashDate?.parse('2024/00/00'))).toBe(true);
+    expect(slashDate?.parse('2023/02/29')).toBeUndefined();
+    expect(slashDate?.parse('2024/13/01')).toBeUndefined();
+    expect(slashDate?.parse('2024/01/32')).toBeUndefined();
+    expect(slashDate?.parse('2024/00/00')).toBeUndefined();
   });
 });

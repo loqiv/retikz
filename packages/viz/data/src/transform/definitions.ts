@@ -2,7 +2,7 @@ import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
 import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
 import { resolveRegressionDependency } from '../operators/regression';
-import { freezeDefinitions, resolveImplementationRegistry, runDataComputationAsync } from '../shared';
+import { buildImplementationRegistry, runDataComputationAsync } from '../shared';
 import { JitterAxis } from './constants';
 import type {
   AnySynchronousTransformImplementation,
@@ -17,7 +17,6 @@ import {
   DataTransformPhase,
   defineTransform,
   defineTransformImplementation,
-  extractTransformKind,
 } from './contract';
 import { applyDensity, densityInputFields } from './density';
 import type { GroupComputation } from './group';
@@ -442,7 +441,7 @@ const smoothTransformImplementation = defineTransformImplementation({
 });
 
 /** 内置 transform definition 列表；内置 transform 与自定义 transform 共享同一 registry 分派流程 */
-export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = freezeDefinitions([
+export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = [
   sortTransformDefinition,
   summarizeTransformDefinition,
   selectTransformDefinition,
@@ -455,18 +454,16 @@ export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = freezeD
   jitterTransformDefinition,
   densityTransformDefinition,
   smoothTransformDefinition,
-]);
+];
 
 /** 默认 transform registry 的私有稳定索引；公开只读视图与每次 resolver 副本均从此生成 */
-const BUILTIN_TRANSFORM_REGISTRY = new Map(
-  BUILTIN_TRANSFORMS.map(def => [extractTransformKind(def.schema), def] as const),
-);
+const BUILTIN_TRANSFORM_REGISTRY = new Map(BUILTIN_TRANSFORMS.map(def => [def.kind, def] as const));
 
 /**
  * 构建数据变换定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义变换定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 变换名称重复或 schema 的 `kind` 字段不符合要求
+ * @throws {RetikzDataError} 变换名称重复时抛出
  */
 export const resolveTransformRegistry = (
   custom?: ReadonlyArray<AnyTransformDefinition>,
@@ -474,7 +471,7 @@ export const resolveTransformRegistry = (
   const registry = new Map(BUILTIN_TRANSFORM_REGISTRY);
 
   for (const def of custom ?? []) {
-    const kind = extractTransformKind(def.schema);
+    const { kind } = def;
     if (registry.has(kind)) {
       throw new RetikzDataError(`data: duplicate transform registration: "${kind}"`);
     }
@@ -486,21 +483,20 @@ export const resolveTransformRegistry = (
 };
 
 /** 内置同步变换计算实现列表，与 `BUILTIN_TRANSFORMS` 语义定义一一对应 */
-export const BUILTIN_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousTransformImplementation> =
-  freezeDefinitions([
-    sortTransformImplementation,
-    summarizeTransformImplementation,
-    selectTransformImplementation,
-    annotateTransformImplementation,
-    stackTransformImplementation,
-    binTransformImplementation,
-    normalizeTransformImplementation,
-    deriveIntervalTransformImplementation,
-    relateTransformImplementation,
-    jitterTransformImplementation,
-    densityTransformImplementation,
-    smoothTransformImplementation,
-  ]);
+export const BUILTIN_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousTransformImplementation> = [
+  sortTransformImplementation,
+  summarizeTransformImplementation,
+  selectTransformImplementation,
+  annotateTransformImplementation,
+  stackTransformImplementation,
+  binTransformImplementation,
+  normalizeTransformImplementation,
+  deriveIntervalTransformImplementation,
+  relateTransformImplementation,
+  jitterTransformImplementation,
+  densityTransformImplementation,
+  smoothTransformImplementation,
+];
 
 /**
  * 基于给定的异步分组算子与回归引擎构造内置变换的异步计算实现列表
@@ -563,4 +559,4 @@ export const resolveTransformImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyTransformDefinition> = resolveTransformRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousTransformImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...custom], extractTransformKind);
+  buildImplementationRegistry(definitions, [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...custom]);

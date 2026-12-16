@@ -9,6 +9,8 @@ import {
   sampleAnimationTrack,
   calculateTransformOrigin,
 } from '../../animation';
+import type { TransformAnimationTrack } from '../../animation/channels';
+import { isTransformTrack } from '../../animation/channels';
 import type { SvgAttrs, SvgNode, SvgStyle } from '../types';
 import { toSafeSvgToken } from '../utils';
 import type { ExpandedTrack } from './shared';
@@ -166,7 +168,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
 
     // 2) transform 通道：各包一层 `<g>`
     for (const track of tracks) {
-      if (classifyProperty(track.property) !== 'transform') continue;
+      if (!isTransformTrack(track)) continue;
 
       const expanded = expandTrack(track, prim);
       if ('skip' in expanded) {
@@ -211,7 +213,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
   const snapshotAt = options.snapshotAt;
 
   /** transform 通道单值 + 支点 → CSS transform inline style（与动画路径同口径：transform-box:view-box） */
-  const snapshotTransformStyle = (track: IRAnimationTrack, value: number, prim: ScenePrimitive): SvgStyle => {
+  const snapshotTransformStyle = (track: TransformAnimationTrack, value: number, prim: ScenePrimitive): SvgStyle => {
     const origin = calculateTransformOrigin(prim, track.origin);
     const style: SvgStyle = { transform: transformValue(track.property, value), 'transform-box': 'view-box' };
     if (origin) style['transform-origin'] = `${origin[0]}px ${origin[1]}px`;
@@ -277,7 +279,7 @@ export const createSvgAnimationCollector = (options: SvgAnimationOptions): SvgAn
     // 2) transform 通道：各包一层带静态 transform 的 `<g>`
     for (const track of tracks) {
       if (!isAutoplayTrigger(track)) continue;
-      if (classifyProperty(track.property) !== 'transform') continue;
+      if (!isTransformTrack(track)) continue;
 
       const result = evaluateTrack(track, snapshotAt);
       if (!result) continue;
