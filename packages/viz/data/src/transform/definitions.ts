@@ -2,7 +2,7 @@ import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
 import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
 import { resolveRegressionDependency } from '../operators/regression';
-import { freezeDefinitions, resolveImplementationRegistry, runDataComputationAsync } from '../shared';
+import { resolveImplementationRegistry, runDataComputationAsync } from '../shared';
 import { JitterAxis } from './constants';
 import type {
   AnySynchronousTransformImplementation,
@@ -441,7 +441,7 @@ const smoothTransformImplementation = defineTransformImplementation({
 });
 
 /** 内置 transform definition 列表；内置 transform 与自定义 transform 共享同一 registry 分派流程 */
-export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = freezeDefinitions([
+export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = [
   sortTransformDefinition,
   summarizeTransformDefinition,
   selectTransformDefinition,
@@ -454,7 +454,7 @@ export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = freezeD
   jitterTransformDefinition,
   densityTransformDefinition,
   smoothTransformDefinition,
-]);
+];
 
 /** 默认 transform registry 的私有稳定索引；公开只读视图与每次 resolver 副本均从此生成 */
 const BUILTIN_TRANSFORM_REGISTRY = new Map(BUILTIN_TRANSFORMS.map(def => [def.kind, def] as const));
@@ -483,21 +483,20 @@ export const resolveTransformRegistry = (
 };
 
 /** 内置同步变换计算实现列表，与 `BUILTIN_TRANSFORMS` 语义定义一一对应 */
-export const BUILTIN_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousTransformImplementation> =
-  freezeDefinitions([
-    sortTransformImplementation,
-    summarizeTransformImplementation,
-    selectTransformImplementation,
-    annotateTransformImplementation,
-    stackTransformImplementation,
-    binTransformImplementation,
-    normalizeTransformImplementation,
-    deriveIntervalTransformImplementation,
-    relateTransformImplementation,
-    jitterTransformImplementation,
-    densityTransformImplementation,
-    smoothTransformImplementation,
-  ]);
+export const BUILTIN_TRANSFORM_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousTransformImplementation> = [
+  sortTransformImplementation,
+  summarizeTransformImplementation,
+  selectTransformImplementation,
+  annotateTransformImplementation,
+  stackTransformImplementation,
+  binTransformImplementation,
+  normalizeTransformImplementation,
+  deriveIntervalTransformImplementation,
+  relateTransformImplementation,
+  jitterTransformImplementation,
+  densityTransformImplementation,
+  smoothTransformImplementation,
+];
 
 /**
  * 基于给定的异步分组算子与回归引擎构造内置变换的异步计算实现列表

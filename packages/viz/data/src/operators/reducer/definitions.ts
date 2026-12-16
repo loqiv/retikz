@@ -1,6 +1,5 @@
 import { FieldMeasurementType } from '../../model';
 import type { DataRecord } from '../../shared';
-import { freezeDefinitions } from '../../shared';
 import {
   calculateFiniteExtent,
   finiteFieldValuesOf,
@@ -218,7 +217,7 @@ const quantileBandReducerImplementation = defineStatisticsReducerImplementation(
 });
 
 /** 内置统计归约语义定义列表，与自定义定义共用同一注册与分派流程 */
-export const BUILTIN_STATISTICS_REDUCERS: ReadonlyArray<AnyStatisticsReducerDefinition> = freezeDefinitions([
+export const BUILTIN_STATISTICS_REDUCERS: ReadonlyArray<AnyStatisticsReducerDefinition> = [
   countReducerDefinition,
   sumReducerDefinition,
   meanReducerDefinition,
@@ -228,11 +227,11 @@ export const BUILTIN_STATISTICS_REDUCERS: ReadonlyArray<AnyStatisticsReducerDefi
   extentReducerDefinition,
   quantileReducerDefinition,
   quantileBandReducerDefinition,
-]);
+];
 
 /** 内置统计归约同步计算实现列表 */
 export const BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousStatisticsReducerImplementation> =
-  freezeDefinitions([
+  [
     countReducerImplementation,
     sumReducerImplementation,
     meanReducerImplementation,
@@ -242,4 +241,4 @@ export const BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS: ReadonlyArray<AnySynchr
     extentReducerImplementation,
     quantileReducerImplementation,
     quantileBandReducerImplementation,
-  ]);
+  ];

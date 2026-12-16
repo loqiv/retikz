@@ -3,7 +3,6 @@ import { isFiniteNumber } from '@retikz/math';
 import { readFieldPath } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
 import type { DataRecord } from '../../shared';
-import { freezeDefinitions } from '../../shared';
 import { calculateQuantileBandStats, rankedByNumericField, spreadFactorOf } from '../statistics';
 import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from './contract';
 import { defineRowSelector, defineRowSelectorImplementation } from './contract';
@@ -207,7 +206,7 @@ const outsideQuantileBandSelectorImplementation = defineRowSelectorImplementatio
 });
 
 /** 内置行选择器语义定义列表，与自定义选择器共用同一注册与分派流程 */
-export const BUILTIN_ROW_SELECTORS: ReadonlyArray<AnyRowSelectorDefinition> = freezeDefinitions([
+export const BUILTIN_ROW_SELECTORS: ReadonlyArray<AnyRowSelectorDefinition> = [
   minSelectorDefinition,
   maxSelectorDefinition,
   firstSelectorDefinition,
@@ -216,17 +215,16 @@ export const BUILTIN_ROW_SELECTORS: ReadonlyArray<AnyRowSelectorDefinition> = fr
   bottomSelectorDefinition,
   nthSelectorDefinition,
   outsideQuantileBandSelectorDefinition,
-]);
+];
 
 /** 内置行选择器同步计算实现列表 */
-export const BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousRowSelectorImplementation> =
-  freezeDefinitions([
-    minSelectorImplementation,
-    maxSelectorImplementation,
-    firstSelectorImplementation,
-    lastSelectorImplementation,
-    topSelectorImplementation,
-    bottomSelectorImplementation,
-    nthSelectorImplementation,
-    outsideQuantileBandSelectorImplementation,
-  ]);
+export const BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS: ReadonlyArray<AnySynchronousRowSelectorImplementation> = [
+  minSelectorImplementation,
+  maxSelectorImplementation,
+  firstSelectorImplementation,
+  lastSelectorImplementation,
+  topSelectorImplementation,
+  bottomSelectorImplementation,
+  nthSelectorImplementation,
+  outsideQuantileBandSelectorImplementation,
+];

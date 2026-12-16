@@ -2,7 +2,6 @@ import { isFiniteNumber } from '@retikz/math';
 
 import { RetikzDataError } from '../error';
 import { BuiltinDataFieldFormat, coerceValue, FieldMeasurementType } from '../model';
-import { freezeDefinitions } from '../shared';
 import type { FieldFormatDefinition } from './contract';
 import { defineFieldFormat } from './contract';
 
@@ -114,14 +113,14 @@ const percentFormat = defineFieldFormat({
 });
 
 /** 内置字段值解析格式列表，包含 ISO 日期、时间戳、斜杠日期、数字串与百分比共 6 种 */
-export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = freezeDefinitions([
+export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = [
   isoFormat,
   epochSecondsFormat,
   epochMillisFormat,
   slashDateFormat,
   numberStringFormat,
   percentFormat,
-]);
+];
 
 /** 默认格式注册表的只读索引 */
 const BUILTIN_FORMAT_REGISTRY = new Map(BUILTIN_FORMATS.map(def => [def.name, def] as const));

@@ -2,7 +2,6 @@ import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../error';
 import { BuiltinCategoryOrderMode } from '../model';
-import { freezeDefinitions } from '../shared';
 import type { FieldOrderContext, FieldOrderDefinition } from './contract';
 import { defineFieldOrder } from './contract';
 
@@ -80,13 +79,13 @@ export const prepareCategoryComparator = (definition: FieldOrderDefinition, cont
 };
 
 /** 内置分类排序规则列表，包含出现序、升降序与自然升降序共 5 种 */
-export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = freezeDefinitions([
+export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = [
   defineFieldOrder({ name: BuiltinCategoryOrderMode.Appearance, compare: compareAppearance }),
   defineFieldOrder({ name: BuiltinCategoryOrderMode.Ascending, compare: compareAscending }),
   defineFieldOrder({ name: BuiltinCategoryOrderMode.Descending, compare: compareDescending }),
   defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalAscending, compare: compareNatural }),
   defineFieldOrder({ name: BuiltinCategoryOrderMode.NaturalDescending, compare: compareNaturalDescending }),
-]);
+];
 
 /** 共享只读内置分类排序注册表 */
 export const DEFAULT_FIELD_ORDER_REGISTRY: ReadonlyMap<string, FieldOrderDefinition> = createReadonlyMap(
