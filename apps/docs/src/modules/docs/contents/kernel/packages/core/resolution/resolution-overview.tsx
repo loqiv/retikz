@@ -1,13 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { resolutionOverviewI18n } from './resolution-overview.i18n';
@@ -26,7 +25,7 @@ const ResolutionOverview: FC<ResolutionOverviewProps> = props => {
   const t = resolutionOverviewI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout
         id="resolution-overview"
         kind="grid"
@@ -36,34 +35,23 @@ const ResolutionOverview: FC<ResolutionOverviewProps> = props => {
           [null, 'context', null, null],
         ]}
       >
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'source', role: 'activity', text: lines(t.source) },
-            { id: 'merge', role: 'activity', text: lines(t.merge), kind: LogicFigureEntityKind.Important },
-            { id: 'expand', role: 'activity', text: lines(t.expand), kind: LogicFigureEntityKind.Important },
-            { id: 'canonical', role: 'activity', text: lines(t.canonical) },
-            { id: 'context', role: 'activity', text: lines(t.context), kind: LogicFigureEntityKind.Secondary },
+            { id: 'source', text: lines(t.source) },
+            { id: 'merge', text: lines(t.merge), style: logicFigureNodeStyle.important },
+            { id: 'expand', text: lines(t.expand), style: logicFigureNodeStyle.important },
+            { id: 'canonical', text: lines(t.canonical) },
+            { id: 'context', text: lines(t.context), style: logicFigureNodeStyle.secondary },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'source', target: 'merge' },
           { source: 'merge', target: 'expand' },
           { source: 'expand', target: 'canonical' },
-          {
-            source: 'context',
-            target: 'merge',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
-          {
-            source: 'context',
-            target: 'expand',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-            routing: { kind: '-|' },
-          },
+          { source: 'context', target: 'merge', style: logicFigureEdgeStyle.secondary },
+          { source: 'context', target: 'expand', routing: { kind: '-|' }, style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { animationPlaybackI18n } from './animation-playback.i18n';
 
@@ -19,24 +19,24 @@ const AnimationPlayback: FC<AnimationPlaybackProps> = props => {
 
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      defaultFlow={{ entity: { style: { font: { size: 14 } } } }}
+      {...logicFigureFlowProps()}
+      defaultFlow={{ node: { style: { font: { size: 14 } } } }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
       <FlowLayout id="playback-layout" kind="linear" direction="down">
-        <FlowEntities items={[{ id: 'tracks', text: text(0), role: 'resource' }]} />
+        <FlowNodes items={[{ id: 'tracks', text: text(0) }]} />
         <FlowLayout id="paths-layout" kind="linear" direction="right" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'css', text: text(1), role: 'activity' },
-              { id: 'waapi', text: text(2), role: 'activity' },
-              { id: 'canvas', text: text(3), role: 'activity' },
-              { id: 'snapshot', text: text(4), role: 'activity' },
+              { id: 'css', text: text(1) },
+              { id: 'waapi', text: text(2) },
+              { id: 'canvas', text: text(3) },
+              { id: 'snapshot', text: text(4) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'tracks', target: 'css' },
           { source: 'tracks', target: 'waapi' },

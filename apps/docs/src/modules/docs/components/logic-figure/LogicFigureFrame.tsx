@@ -1,31 +1,39 @@
-import type { GroupProps } from '@retikz/graph-react';
-import { Group } from '@retikz/graph-react';
+import type { IRFont, IRTextBlock } from '@retikz/core';
+import { FlexLayout, FlexLayoutItem } from '@retikz/layout-react';
+import type { ScopeProps } from '@retikz/react';
+import { Node, Scope } from '@retikz/react';
+import type { SurfaceProps } from '@retikz/standard-react/presentation';
+import { Surface } from '@retikz/standard-react/presentation';
 import type { FC, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
-type LogicFigureFrameCaption = NonNullable<GroupProps['caption']>;
+type LogicFigureFrameCaptionText = Readonly<{
+  text: IRTextBlock;
+  textColor?: string;
+  opacity?: number;
+  font?: IRFont;
+}>;
 
-type LogicFigureFrameCaptionText = NonNullable<LogicFigureFrameCaption['title']>;
-
-/** 文档逻辑图分组框接受的 Graph Group 属性 */
-export type LogicFigureFrameProps = Omit<GroupProps, 'caption' | 'children'> &
+/** 文档逻辑图分组框接受的 Scope 与 Surface 属性 */
+export type LogicFigureFrameProps = Omit<ScopeProps, 'children'> &
+  Pick<SurfaceProps, 'background' | 'border' | 'cornerRadius' | 'padding' | 'overflow'> &
   Readonly<{
-    /** 分组内的任意 Graph 或 Core 图元 */
+    /** 分组内的任意 Core 或 Standard 图元 */
     children?: ReactNode;
   }>;
 
-/** 文档逻辑图分组标题接受的 Graph Group caption 属性 */
+/** 文档逻辑图分组标题属性 */
 export type LogicFigureFrameTitleProps = Omit<LogicFigureFrameCaptionText, 'text'> &
   Readonly<{
     /** 分组标题文本 */
-    children: LogicFigureFrameCaptionText['text'];
+    children: IRTextBlock;
   }>;
 
-/** 文档逻辑图分组说明接受的 Graph Group caption 属性 */
+/** 文档逻辑图分组说明属性 */
 export type LogicFigureFrameDescriptionProps = Omit<LogicFigureFrameCaptionText, 'text'> &
   Readonly<{
     /** 分组说明文本 */
-    children: LogicFigureFrameCaptionText['text'];
+    children: IRTextBlock;
   }>;
 
 type LogicFigureFrameParts = Readonly<{
@@ -36,32 +44,9 @@ type LogicFigureFrameParts = Readonly<{
 
 const logicFigureFrameDefaults = {
   background: { fill: 'lightgray', opacity: { fill: 0.04 } },
-  border: { stroke: 'lightgray', dashPattern: [4, 3] },
+  border: { stroke: 'lightgray', dashPattern: [4, 3] as [number, number] },
   cornerRadius: 4,
   padding: 10,
-} satisfies Partial<LogicFigureFrameProps>;
-
-const withLogicFigureFrameTitleDefaults = (props: LogicFigureFrameTitleProps): LogicFigureFrameCaptionText => {
-  const { children, ...caption } = props;
-  return {
-    ...caption,
-    text: children,
-    textColor: caption.textColor ?? 'gray',
-    font: { size: 12, weight: 'normal', ...caption.font },
-  };
-};
-
-const withLogicFigureFrameDescriptionDefaults = (
-  props: LogicFigureFrameDescriptionProps,
-): LogicFigureFrameCaptionText => {
-  const { children, ...caption } = props;
-  return {
-    ...caption,
-    text: children,
-    textColor: caption.textColor ?? 'gray',
-    opacity: caption.opacity ?? 0.7,
-    font: { size: 11, ...caption.font },
-  };
 };
 
 /** 从透明 Fragment 与直接 children 收集分组标题、说明及 body */
@@ -92,7 +77,6 @@ const readLogicFigureFrameParts = (children: ReactNode): LogicFigureFrameParts =
           throw new Error('LogicFigureFrame accepts at most one LogicFigureFrameDescription.');
 
         result.description = child.props;
-
         return;
       }
 
@@ -105,31 +89,72 @@ const readLogicFigureFrameParts = (children: ReactNode): LogicFigureFrameParts =
   return result;
 };
 
-/** 使用 Graph Group 作为逻辑图语义边界，使其同时容纳 Core Node 与 Graph Entity */
+/** 使用 Standard Surface + FlexLayout 作为逻辑图语义边界 */
 export const LogicFigureFrame: FC<LogicFigureFrameProps> = props => {
-  const { children, background, border, ...frameProps } = props;
+  const { children, background, border, cornerRadius, padding, overflow, ...scopeProps } = props;
   const parts = readLogicFigureFrameParts(children);
-  const title = parts.title === undefined ? undefined : withLogicFigureFrameTitleDefaults(parts.title);
-  const description =
-    parts.description === undefined ? undefined : withLogicFigureFrameDescriptionDefaults(parts.description);
+  const hasCaption = parts.title !== undefined || parts.description !== undefined;
+
+  const captionNode = hasCaption ? (
+    <Scope defaults={{ reset: ['node'] }}>
+      <FlexLayout direction="row" gap={4} alignItems="start">
+        {parts.title !== undefined ? (
+          <FlexLayoutItem>
+            <Node
+              position={[0, 0]}
+              text={parts.title.children}
+              style={{
+                fill: 'none',
+                stroke: 'none',
+                textColor: parts.title.textColor ?? 'gray',
+                opacity: parts.title.opacity ?? 1,
+                font: { size: 12, weight: 'normal', ...parts.title.font },
+              }}
+              layout={{ padding: 0, margin: 0, minimumSize: 0 }}
+            />
+          </FlexLayoutItem>
+        ) : null}
+        {parts.description !== undefined ? (
+          <FlexLayoutItem>
+            <Node
+              position={[0, 0]}
+              text={parts.description.children}
+              style={{
+                fill: 'none',
+                stroke: 'none',
+                textColor: parts.description.textColor ?? 'gray',
+                opacity: parts.description.opacity ?? 0.7,
+                font: { size: 11, ...parts.description.font },
+              }}
+              layout={{ padding: 0, margin: 0, minimumSize: 0 }}
+            />
+          </FlexLayoutItem>
+        ) : null}
+      </FlexLayout>
+    </Scope>
+  ) : null;
 
   return (
-    <Group
-      {...logicFigureFrameDefaults}
-      {...frameProps}
-      background={{ ...logicFigureFrameDefaults.background, ...background }}
-      border={{ ...logicFigureFrameDefaults.border, ...border }}
-      caption={
-        title === undefined && description === undefined
-          ? undefined
-          : {
-              ...(title === undefined ? {} : { title }),
-              ...(description === undefined ? {} : { description }),
-            }
-      }
-    >
-      {parts.body}
-    </Group>
+    <Scope {...scopeProps}>
+      <Surface
+        padding={padding ?? logicFigureFrameDefaults.padding}
+        cornerRadius={cornerRadius ?? logicFigureFrameDefaults.cornerRadius}
+        overflow={overflow}
+        background={{ ...logicFigureFrameDefaults.background, ...background }}
+        border={{ ...logicFigureFrameDefaults.border, ...border }}
+      >
+        {captionNode !== null ? (
+          <FlexLayout direction="column" gap={4} alignItems="start">
+            <FlexLayoutItem>{captionNode}</FlexLayoutItem>
+            <FlexLayoutItem>
+              <Scope>{parts.body}</Scope>
+            </FlexLayoutItem>
+          </FlexLayout>
+        ) : (
+          <Scope>{parts.body}</Scope>
+        )}
+      </Surface>
+    </Scope>
   );
 };
 

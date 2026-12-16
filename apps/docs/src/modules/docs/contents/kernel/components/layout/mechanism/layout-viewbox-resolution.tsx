@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { layoutViewboxResolutionI18n } from './layout-viewbox-resolution.i18n';
@@ -27,16 +25,12 @@ const LayoutViewboxResolution: FC<LayoutViewboxResolutionProps> = props => {
   const t = layoutViewboxResolutionI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="viewport-sizing" direction="right" align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'selection', role: 'activity', text: lines(t.select) },
-            { id: 'range', role: 'activity', text: lines(t.range) },
+            { id: 'selection', text: lines(t.select) },
+            { id: 'range', text: lines(t.range) },
           ]}
         />
 
@@ -48,34 +42,19 @@ const LayoutViewboxResolution: FC<LayoutViewboxResolutionProps> = props => {
           align="center"
           excludeFromBounds={['sizing']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'display',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.display),
-              },
-              {
-                id: 'sizing',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.sizing),
-              },
+              { id: 'display', text: lines(t.display), style: logicFigureNodeStyle.important },
+              { id: 'sizing', text: lines(t.sizing), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'selection', target: 'range' },
           { source: 'range', target: 'display' },
-          {
-            source: 'sizing',
-            target: 'display',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'sizing', target: 'display', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

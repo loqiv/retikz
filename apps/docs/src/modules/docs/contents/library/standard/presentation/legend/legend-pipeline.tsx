@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { legendPipelineI18n } from './legend-pipeline.i18n';
 
@@ -20,28 +20,28 @@ const LegendPipeline: FC<LegendPipelineProps> = props => {
   const labels = legendPipelineI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="pipeline" kind="linear" direction="right" align="center" gap={32}>
         <FlowLayout id="main-stages" kind="linear" direction="right" align="center" gap={24}>
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'ir', role: 'activity', text: lines(labels[0]) },
-              { id: 'definition', role: 'activity', text: lines(labels[1]) },
-              { id: 'resolve', role: 'activity', text: lines(labels[2]) },
-              { id: 'replay', role: 'activity', text: lines(labels[3]), kind: LogicFigureEntityKind.Important },
+              { id: 'ir', text: lines(labels[0]) },
+              { id: 'definition', text: lines(labels[1]) },
+              { id: 'resolve', text: lines(labels[2]) },
+              { id: 'replay', text: lines(labels[3]), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="outputs" kind="linear" direction="down" gap={14} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'core-ir', role: 'activity', text: lines(labels[4]) },
-              { id: 'artifact', role: 'activity', text: lines(labels[5]), kind: LogicFigureEntityKind.Important },
+              { id: 'core-ir', text: lines(labels[4]) },
+              { id: 'artifact', text: lines(labels[5]), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'ir', target: 'definition' },
           { source: 'definition', target: 'resolve' },

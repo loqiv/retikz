@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureNodeStyle,
+  logicFigureFlowProps,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { dataModelPipelineI18n } from './data-model-pipeline.i18n';
@@ -27,13 +25,9 @@ const DataModelPipeline: FC<DataModelPipelineProps> = props => {
   const t = dataModelPipelineI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="data-model-pipeline" kind="linear" direction="right" align="center">
-        <FlowEntities items={[{ id: 'rows', role: 'activity', text: lines(t.rows) }]} />
+        <FlowNodes items={[{ id: 'rows', text: lines(t.rows) }]} />
 
         <FlowLayout
           id="canonical-col"
@@ -43,35 +37,32 @@ const DataModelPipeline: FC<DataModelPipelineProps> = props => {
           align="center"
           excludeFromBounds={['contract']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
               {
                 id: 'contract',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
+                style: logicFigureNodeStyle.secondary,
                 text: lines(t.contract),
               },
               {
                 id: 'canonical',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
+                style: logicFigureNodeStyle.important,
                 text: lines(t.canonical),
               },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'consumers', role: 'activity', text: lines(t.consumers) }]} />
+        <FlowNodes items={[{ id: 'consumers', text: lines(t.consumers) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'rows', target: 'canonical' },
           {
             source: { id: 'contract', side: 'bottom' },
             target: { id: 'canonical', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'canonical', target: 'consumers' },
         ]}

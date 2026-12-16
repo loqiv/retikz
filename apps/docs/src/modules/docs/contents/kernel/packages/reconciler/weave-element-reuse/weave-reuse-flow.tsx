@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { weaveReuseFlowI18n } from './weave-reuse-flow.i18n';
@@ -27,13 +25,9 @@ const WeaveReuseFlow: FC<WeaveReuseFlowProps> = props => {
   const t = weaveReuseFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="weave-reuse-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="layer1-col"
@@ -43,10 +37,10 @@ const WeaveReuseFlow: FC<WeaveReuseFlowProps> = props => {
           align="center"
           excludeFromBounds={['resolve']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'resolve', role: 'activity', text: lines(t.resolve) },
-              { id: 'layer1', role: 'activity', text: lines(t.layer1), kind: LogicFigureEntityKind.Important },
+              { id: 'resolve', text: lines(t.resolve) },
+              { id: 'layer1', text: lines(t.layer1), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
@@ -59,31 +53,26 @@ const WeaveReuseFlow: FC<WeaveReuseFlowProps> = props => {
           align="center"
           excludeFromBounds={['full-reuse']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'layer2', role: 'activity', text: lines(t.layer2), kind: LogicFigureEntityKind.Important },
-              { id: 'full-reuse', role: 'activity', text: lines(t.fullReuse), kind: LogicFigureEntityKind.Secondary },
+              { id: 'layer2', text: lines(t.layer2), style: logicFigureNodeStyle.important },
+              { id: 'full-reuse', text: lines(t.fullReuse), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'layer3', role: 'activity', text: lines(t.layer3), kind: LogicFigureEntityKind.Important },
-            { id: 'compile', role: 'activity', text: lines(t.compile) },
+            { id: 'layer3', text: lines(t.layer3), style: logicFigureNodeStyle.important },
+            { id: 'compile', text: lines(t.compile) },
           ]}
         />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'entry', target: 'layer1' },
-          {
-            source: 'layer1',
-            target: 'layer2',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'layer1', target: 'layer2', style: logicFigureEdgeStyle.secondary },
           { source: { id: 'layer1', side: 'top' }, target: { id: 'resolve', side: 'bottom' } },
           {
             source: { id: 'resolve', side: 'right' },
@@ -93,8 +82,7 @@ const WeaveReuseFlow: FC<WeaveReuseFlowProps> = props => {
           {
             source: { id: 'layer2', side: 'bottom' },
             target: { id: 'full-reuse', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'layer2', target: 'layer3' },
           { source: 'layer3', target: 'compile' },

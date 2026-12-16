@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { weaveQueueFlowI18n } from './weave-queue-flow.i18n';
@@ -27,13 +25,9 @@ const WeaveQueueFlow: FC<WeaveQueueFlowProps> = props => {
   const t = weaveQueueFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="weave-queue-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="flush-col"
@@ -43,10 +37,10 @@ const WeaveQueueFlow: FC<WeaveQueueFlowProps> = props => {
           align="center"
           excludeFromBounds={['require']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'require', role: 'activity', text: lines(t.require), kind: LogicFigureEntityKind.Secondary },
-              { id: 'flush', role: 'activity', text: lines(t.flush), kind: LogicFigureEntityKind.Important },
+              { id: 'require', text: lines(t.require), style: logicFigureNodeStyle.secondary },
+              { id: 'flush', text: lines(t.flush), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
@@ -59,10 +53,10 @@ const WeaveQueueFlow: FC<WeaveQueueFlowProps> = props => {
           align="center"
           excludeFromBounds={['cutoff']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'notify', role: 'activity', text: lines(t.notify), kind: LogicFigureEntityKind.Important },
-              { id: 'cutoff', role: 'activity', text: lines(t.cutoff), kind: LogicFigureEntityKind.Secondary },
+              { id: 'notify', text: lines(t.notify), style: logicFigureNodeStyle.important },
+              { id: 'cutoff', text: lines(t.cutoff), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -75,37 +69,34 @@ const WeaveQueueFlow: FC<WeaveQueueFlowProps> = props => {
           align="center"
           excludeFromBounds={['deferred']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'assemble', role: 'activity', text: lines(t.assemble) },
-              { id: 'deferred', role: 'activity', text: lines(t.deferred), kind: LogicFigureEntityKind.Secondary },
+              { id: 'assemble', text: lines(t.assemble) },
+              { id: 'deferred', text: lines(t.deferred), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'entry', target: 'flush' },
           {
             source: { id: 'flush', side: 'top' },
             target: { id: 'require', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'flush', target: 'notify' },
           {
             source: { id: 'notify', side: 'bottom' },
             target: { id: 'cutoff', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'notify', target: 'assemble' },
           {
             source: { id: 'assemble', side: 'bottom' },
             target: { id: 'deferred', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

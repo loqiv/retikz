@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { texLowerCacheI18n } from './tex-lower-cache.i18n';
@@ -26,11 +24,7 @@ const TexLowerCache: FC<TexLowerCacheProps> = props => {
   const t = texLowerCacheI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout
         kind="grid"
         id="cache"
@@ -40,38 +34,23 @@ const TexLowerCache: FC<TexLowerCacheProps> = props => {
           ['transient-error', 'mathjax-processing', 'deterministic-result'],
         ]}
       >
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'tex-request', text: lines(t.request), role: 'activity' },
-            { id: 'cache-lookup', text: lines(t.lookup), role: 'activity' },
-            {
-              id: 'cached-content',
-              text: lines(t.cacheStore),
-              role: 'activity',
-              kind: LogicFigureEntityKind.Important,
-            },
+            { id: 'tex-request', text: lines(t.request) },
+            { id: 'cache-lookup', text: lines(t.lookup) },
+            { id: 'cached-content', text: lines(t.cacheStore), style: logicFigureNodeStyle.important },
           ]}
         />
-        <FlowEntities
+        <FlowNodes
           items={[
-            {
-              id: 'transient-error',
-              text: lines(t.transient),
-              role: 'activity',
-              kind: LogicFigureEntityKind.Secondary,
-            },
-            {
-              id: 'mathjax-processing',
-              text: lines(t.convert),
-              role: 'activity',
-              kind: LogicFigureEntityKind.Important,
-            },
-            { id: 'deterministic-result', text: lines(t.deterministic), role: 'activity' },
+            { id: 'transient-error', text: lines(t.transient), style: logicFigureNodeStyle.secondary },
+            { id: 'mathjax-processing', text: lines(t.convert), style: logicFigureNodeStyle.important },
+            { id: 'deterministic-result', text: lines(t.deterministic) },
           ]}
         />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'tex-request', target: 'cache-lookup' },
           {
@@ -92,16 +71,14 @@ const TexLowerCache: FC<TexLowerCacheProps> = props => {
           {
             source: 'deterministic-result',
             target: 'cached-content',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.edgeWrite, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: 'mathjax-processing',
             target: 'transient-error',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.edgeThrow, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

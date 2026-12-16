@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureNodeStyle,
+  logicFigureFlowProps,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { dataPipelineI18n } from './data-pipeline.i18n';
@@ -27,15 +25,11 @@ const DataPipeline: FC<DataPipelineProps> = props => {
   const t = dataPipelineI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="data-pipeline" kind="linear" direction="right" align="center" gap={32}>
         <FlowLayout id="data-paths" kind="linear" direction="down" align="end" gap={24}>
           <FlowLayout id="row-pipeline" kind="linear" direction="right" align="center">
-            <FlowEntities items={[{ id: 'raw', role: 'activity', text: lines(t.raw) }]} />
+            <FlowNodes items={[{ id: 'raw', text: lines(t.raw) }]} />
 
             <FlowLayout
               id="prepare-col"
@@ -56,18 +50,16 @@ const DataPipeline: FC<DataPipelineProps> = props => {
                 cornerRadius={6}
               >
                 <FlowLayout id="prepare-input-items" kind="linear" direction="right" gap={10}>
-                  <FlowEntities
+                  <FlowNodes
                     items={[
                       {
                         id: 'rules',
-                        role: 'activity',
-                        kind: LogicFigureEntityKind.Secondary,
+                        style: logicFigureNodeStyle.secondary,
                         text: lines(t.rules),
                       },
                       {
                         id: 'extensions',
-                        role: 'activity',
-                        kind: LogicFigureEntityKind.Secondary,
+                        style: logicFigureNodeStyle.secondary,
                         text: lines(t.extensions),
                       },
                     ]}
@@ -75,29 +67,27 @@ const DataPipeline: FC<DataPipelineProps> = props => {
                 </FlowLayout>
               </FlowGroup>
 
-              <FlowEntities
+              <FlowNodes
                 items={[
                   {
                     id: 'prepare',
-                    role: 'activity',
-                    kind: LogicFigureEntityKind.Important,
+                    style: logicFigureNodeStyle.important,
                     text: lines(t.prepare),
                   },
                 ]}
               />
             </FlowLayout>
 
-            <FlowEntities items={[{ id: 'result', role: 'activity', text: lines(t.result) }]} />
+            <FlowNodes items={[{ id: 'result', text: lines(t.result) }]} />
           </FlowLayout>
 
           <FlowLayout id="scale-pipeline" kind="linear" direction="right" align="center">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'scalar', role: 'activity', text: lines(t.scalar) },
+                { id: 'scalar', text: lines(t.scalar) },
                 {
                   id: 'scale',
-                  role: 'activity',
-                  kind: LogicFigureEntityKind.Important,
+                  style: logicFigureNodeStyle.important,
                   text: lines(t.scale),
                 },
               ]}
@@ -105,17 +95,16 @@ const DataPipeline: FC<DataPipelineProps> = props => {
           </FlowLayout>
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'consumers', role: 'activity', text: lines(t.consumers) }]} />
+        <FlowNodes items={[{ id: 'consumers', text: lines(t.consumers) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'raw', target: 'prepare' },
           {
             source: { id: 'prepare-inputs', side: 'bottom' },
             target: { id: 'prepare', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'prepare', target: 'result' },
           { source: 'scalar', target: 'scale' },

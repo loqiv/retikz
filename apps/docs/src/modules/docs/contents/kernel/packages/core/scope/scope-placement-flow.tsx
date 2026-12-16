@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopePlacementFlowI18n } from './scope-placement-flow.i18n';
@@ -27,11 +25,7 @@ const ScopePlacementFlow: FC<ScopePlacementFlowProps> = props => {
   const t = scopePlacementFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scope-placement-flow" kind="linear" direction="right" gap={18} align="center">
         <FlowLayout
           id="prep-col"
@@ -41,28 +35,18 @@ const ScopePlacementFlow: FC<ScopePlacementFlowProps> = props => {
           align="center"
           excludeFromBounds={['pivot-note']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'prep',
-                role: 'activity',
-                text: lines(t.prep),
-                kind: LogicFigureEntityKind.Important,
-              },
-              {
-                id: 'pivot-note',
-                role: 'activity',
-                text: lines(t.pivotNote),
-                kind: LogicFigureEntityKind.Secondary,
-              },
+              { id: 'prep', text: lines(t.prep), style: logicFigureNodeStyle.important },
+              { id: 'pivot-note', text: lines(t.pivotNote), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'subtree', role: 'activity', text: lines(t.subtree) },
-            { id: 'envelope', role: 'activity', text: lines(t.envelope) },
+            { id: 'subtree', text: lines(t.subtree) },
+            { id: 'envelope', text: lines(t.envelope) },
           ]}
         />
 
@@ -74,36 +58,23 @@ const ScopePlacementFlow: FC<ScopePlacementFlowProps> = props => {
           align="center"
           excludeFromBounds={['hit-place']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'hit-place',
-                role: 'activity',
-                text: lines(t.hitPlace),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-              {
-                id: 'place',
-                role: 'activity',
-                text: lines(t.place),
-                kind: LogicFigureEntityKind.Important,
-              },
+              { id: 'hit-place', text: lines(t.hitPlace), style: logicFigureNodeStyle.secondary },
+              { id: 'place', text: lines(t.place), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'pivot-note', side: 'top' },
             target: { id: 'prep', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'prep', target: 'subtree' },
           { source: 'subtree', target: 'envelope' },
@@ -111,16 +82,14 @@ const ScopePlacementFlow: FC<ScopePlacementFlowProps> = props => {
             source: { id: 'envelope', side: 'top' },
             target: { id: 'hit-place', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'envelope', target: 'place' },
           {
             source: { id: 'hit-place', side: 'right' },
             target: { id: 'output', side: 'top' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'place', target: 'output' },
         ]}

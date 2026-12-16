@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { customShapeFlowI18n } from './custom-shape-flow.i18n';
@@ -27,13 +25,9 @@ const CustomShapeFlow: FC<CustomShapeFlowProps> = props => {
   const t = customShapeFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="custom-shape-stages" kind="linear" direction="right" align="center">
-        <FlowEntities items={[{ id: 'ref', role: 'activity', text: lines(t.ref) }]} />
+        <FlowNodes items={[{ id: 'ref', text: lines(t.ref) }]} />
 
         <FlowLayout
           id="compile-col"
@@ -43,37 +37,27 @@ const CustomShapeFlow: FC<CustomShapeFlowProps> = props => {
           align="center"
           excludeFromBounds={['registry']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'compile', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.compile) },
-              {
-                id: 'registry',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.registry),
-              },
+              { id: 'compile', text: lines(t.compile), style: logicFigureNodeStyle.important },
+              { id: 'registry', text: lines(t.registry), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
         <FlowLayout id="custom-shape-outputs" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'scene', role: 'activity', text: lines(t.scene) },
-              { id: 'geometry', role: 'activity', text: lines(t.geometry) },
+              { id: 'scene', text: lines(t.scene) },
+              { id: 'geometry', text: lines(t.geometry) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'ref', target: 'compile' },
-          {
-            source: 'registry',
-            target: 'compile',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'registry', target: 'compile', style: logicFigureEdgeStyle.secondary },
           { source: 'compile', target: 'scene' },
           { source: 'compile', target: 'geometry' },
         ]}

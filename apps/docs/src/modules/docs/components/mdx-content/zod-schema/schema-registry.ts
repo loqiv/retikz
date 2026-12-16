@@ -106,8 +106,6 @@ import {
 import { BoundaryLabelSchema } from '@retikz/core';
 import * as IR from '@retikz/core';
 import * as DataIR from '@retikz/data';
-import * as BranchIR from '@retikz/diagram/branch';
-import * as DiagramIR from '@retikz/diagram/flow';
 import {
   CircleClipSchema,
   CompoundClipSchema,
@@ -153,8 +151,9 @@ import {
   PositiveIntegerSchema,
   PositiveNumberSchema,
 } from '@retikz/foundation';
-import * as GraphIR from '@retikz/graph';
+import * as BranchIR from '@retikz/lane/branch';
 import * as LayoutIR from '@retikz/layout';
+import * as FlowIR from '@retikz/link/flow';
 import * as IRPlot from '@retikz/plot';
 import * as StandardBlock from '@retikz/standard/block';
 import * as StandardCollectionIR from '@retikz/standard/collection';
@@ -1387,108 +1386,82 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   BranchDiagramSchema: {
     schema: BranchIR.BranchDiagramSchema,
     label: 'BranchDiagram',
-    url: '/schematic/diagram/branch/reference#branchdiagramschema',
+    url: '/diagram/lane/branch/reference#branchdiagramschema',
   },
   BranchNodeSchema: {
     schema: BranchIR.BranchNodeSchema,
     label: 'BranchNode',
-    url: '/schematic/diagram/branch/reference#irbranchnode--branchnodeschema',
+    url: '/diagram/lane/branch/reference#irbranchnode--branchnodeschema',
   },
   BranchSchema: {
     schema: BranchIR.BranchSchema,
     label: 'Branch',
-    url: '/schematic/diagram/branch/reference#irbranch--branchschema',
+    url: '/diagram/lane/branch/reference#irbranch--branchschema',
   },
   BranchLayoutIntentSchema: {
     schema: BranchIR.BranchLayoutIntentSchema,
     label: 'BranchLayoutIntent',
-    url: '/schematic/diagram/branch/reference#irbranchlayoutintent--branchlayoutintentschema',
+    url: '/diagram/lane/branch/reference#irbranchlayoutintent--branchlayoutintentschema',
   },
   BranchDiagramArtifactSchema: {
     schema: BranchIR.BranchDiagramArtifactSchema,
     label: 'BranchDiagramArtifact',
-    url: '/schematic/diagram/branch/reference',
+    url: '/diagram/lane/branch/reference',
   },
   BranchNodeLayoutSchema: {
     schema: BranchIR.BranchNodeLayoutSchema,
     label: 'BranchNodeLayout',
-    url: '/schematic/diagram/branch/reference#branchnodelayoutschema',
+    url: '/diagram/lane/branch/reference#branchnodelayoutschema',
   },
   FlowDiagramSchema: {
-    schema: DiagramIR.FlowDiagramSchema,
+    schema: FlowIR.FlowDiagramSchema,
     label: 'FlowDiagram',
-    url: '/schematic/diagram/flow/reference#flowdiagramschema',
+    url: '/diagram/link/flow/reference#flowdiagramschema',
   },
-  FlowEntitySchema: {
-    schema: DiagramIR.FlowEntitySchema,
-    label: 'FlowEntity',
-    url: '/schematic/diagram/flow/reference#flowentityschema',
+  FlowNodeSchema: {
+    schema: FlowIR.FlowNodeSchema,
+    label: 'FlowNode',
+    url: '/diagram/link/flow/reference#flownodeschema',
   },
   FlowGroupSchema: {
-    schema: DiagramIR.FlowGroupSchema,
+    schema: FlowIR.FlowGroupSchema,
     label: 'FlowGroup',
-    url: '/schematic/diagram/flow/reference#flowgroupschema',
+    url: '/diagram/link/flow/reference#flowgroupschema',
   },
   FlowLayoutSchema: {
-    schema: DiagramIR.FlowLayoutSchema,
+    schema: FlowIR.FlowLayoutSchema,
     label: 'FlowLayout',
-    url: '/schematic/diagram/flow/reference#flowlayoutschema',
+    url: '/diagram/link/flow/reference#flowlayoutschema',
   },
   FlowEndpointSchema: {
-    schema: DiagramIR.FlowEndpointSchema,
+    schema: FlowIR.FlowEndpointSchema,
     label: 'FlowEndpoint',
-    url: '/schematic/diagram/flow/reference#irflowendpoint--flowendpointschema',
+    url: '/diagram/link/flow/reference#irflowendpoint--flowendpointschema',
   },
   FlowEndpointTargetSchema: {
-    schema: DiagramIR.FlowEndpointTargetSchema,
+    schema: FlowIR.FlowEndpointTargetSchema,
     label: 'FlowEndpointTarget',
-    url: '/schematic/diagram/flow/reference#flowendpointtarget--flowendpointtargetschema',
+    url: '/diagram/link/flow/reference#flowendpointtarget--flowendpointtargetschema',
   },
-  FlowRelationSchema: {
-    schema: DiagramIR.FlowRelationSchema,
-    label: 'FlowRelation',
-    url: '/schematic/diagram/flow/reference#flowrelationschema',
+  FlowEdgeSchema: {
+    schema: FlowIR.FlowEdgeSchema,
+    label: 'FlowEdge',
+    url: '/diagram/link/flow/reference#flowedgeschema',
   },
   FlowRoutingSchema: {
-    schema: DiagramIR.FlowRoutingSchema,
+    schema: FlowIR.FlowRoutingSchema,
     label: 'FlowRouting',
-    url: '/schematic/diagram/flow/reference#flowroutingschema',
+    url: '/diagram/link/flow/reference#flowroutingschema',
   },
   FlowDefaultsSchema: {
-    schema: DiagramIR.FlowDefaultsSchema,
+    schema: FlowIR.FlowDefaultsSchema,
     label: 'FlowDefaults',
-    url: '/schematic/diagram/flow/reference#flowdefaultsschema',
+    url: '/diagram/link/flow/reference#flowdefaultsschema',
   },
   FlowDiagramArtifactSchema: {
-    schema: DiagramIR.FlowDiagramArtifactSchema,
+    schema: FlowIR.FlowDiagramArtifactSchema,
     label: 'FlowDiagramArtifact',
-    url: '/schematic/diagram/flow/reference#flowdiagramartifact',
-  },
-
-  GraphSchema: {
-    schema: GraphIR.GraphSchema,
-    label: 'Graph',
-  },
-  GroupCaptionSchema: { schema: GraphIR.GroupCaptionSchema, label: 'GroupCaption', url: '/schematic/graph/group' },
-  GroupCaptionTextSchema: {
-    schema: GraphIR.GroupCaptionTextSchema,
-    label: 'GroupCaptionText',
-    url: '/schematic/graph/group',
-  },
-  GroupCaptionSideSchema: {
-    schema: GraphIR.GroupCaptionSideSchema,
-    label: 'GroupCaptionSide',
-    url: '/schematic/graph/group',
-  },
-  GroupCaptionDirectionSchema: {
-    schema: GraphIR.GroupCaptionDirectionSchema,
-    label: 'GroupCaptionDirection',
-    url: '/schematic/graph/group',
-  },
-  GroupSchema: {
-    schema: GraphIR.GroupSchema,
-    label: 'Group',
-    url: '/schematic/graph/group',
+    url: '/diagram/link/flow/reference#flowdiagramartifact',
   },
   CodeBlockFieldsSchema: {
     schema: StandardBlock.CodeBlockFieldsSchema,
@@ -1534,61 +1507,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: StandardBlock.BlockSectionSchema,
     label: 'BlockSection',
     url: '/library/standard/block/reference',
-  },
-  EntitySchema: {
-    schema: GraphIR.EntitySchema,
-    label: 'Entity',
-    url: '/schematic/graph/entity/reference',
-  },
-  EntityRoleSchema: {
-    schema: GraphIR.EntityRoleSchema,
-    label: 'BuiltinEntityRole',
-    url: '/schematic/graph/entity/reference#entityroleschema',
-  },
-  RelationSchema: {
-    schema: GraphIR.RelationSchema,
-    label: 'Relation',
-    url: '/schematic/graph/relation/reference',
-  },
-  RelationRoleSchema: {
-    schema: GraphIR.RelationRoleSchema,
-    label: 'BuiltinRelationRole',
-    url: '/schematic/graph/relation/reference#relationroleschema',
-  },
-  RelationKindSchema: {
-    schema: GraphIR.RelationKindSchema,
-    label: 'RelationKind',
-    url: '/schematic/graph/relation/reference#relationkindschema',
-  },
-  RelationDirectionSchema: {
-    schema: GraphIR.RelationDirectionSchema,
-    label: 'RelationDirection',
-    url: '/schematic/graph/relation/reference#relationdirectionschema',
-  },
-  GraphRelationMarkerAppearanceSchema: {
-    schema: GraphIR.GraphRelationMarkerAppearanceSchema,
-    label: 'GraphRelationMarkerAppearance',
-    url: '/schematic/graph/relation/reference#irgraphrelationmarkerappearance--graphrelationmarkerappearanceschema',
-  },
-  GraphPredicateReferenceSchema: {
-    schema: GraphIR.GraphPredicateReferenceSchema,
-    label: 'GraphPredicateRef',
-  },
-  GraphDefaultsSchema: {
-    schema: GraphIR.GraphDefaultsSchema,
-    label: 'GraphDefaults',
-  },
-  GraphRuleSchema: {
-    schema: GraphIR.GraphRuleSchema,
-    label: 'GraphRule',
-  },
-  GraphEntityThemeSelectorSchema: {
-    schema: GraphIR.GraphEntityThemeSelectorSchema,
-    label: 'GraphEntityThemeSelector',
-  },
-  GraphRelationThemeSelectorSchema: {
-    schema: GraphIR.GraphRelationThemeSelectorSchema,
-    label: 'GraphRelationThemeSelector',
   },
   TableSchema: {
     schema: IRTable.TableSchema,

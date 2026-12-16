@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { axisTickGridFlowI18n } from './axis-tick-grid-flow.i18n';
 
@@ -20,28 +20,28 @@ const Diagram: FC<AxisTickGridFlowProps> = props => {
       ...(index === 0 ? {} : { fill: 'gray' }),
     }));
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="rows" kind="linear" direction="down" containerWidth="match-largest">
         <FlowLayout id="row-0" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'source', role: 'resource', text: label(text.source) },
-              { id: 'candidate', role: 'resource', text: label(text.candidate) },
-              { id: 'visible', role: 'activity', text: label(text.visible) },
+              { id: 'source', text: label(text.source) },
+              { id: 'candidate', text: label(text.candidate) },
+              { id: 'visible', text: label(text.visible) },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="row-1" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'grid', role: 'activity', text: label(text.grid) },
-              { id: 'major', role: 'activity', text: label(text.major) },
-              { id: 'minor', role: 'activity', text: label(text.minor) },
+              { id: 'grid', text: label(text.grid) },
+              { id: 'major', text: label(text.major) },
+              { id: 'minor', text: label(text.minor) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'source', target: 'candidate', routing: { kind: 'orthogonal', cornerRadius: 0 } },
           { source: 'candidate', target: 'visible', routing: { kind: 'orthogonal', cornerRadius: 0 } },

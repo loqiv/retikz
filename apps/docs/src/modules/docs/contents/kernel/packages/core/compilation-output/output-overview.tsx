@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { outputOverviewI18n } from './output-overview.i18n';
 
@@ -22,7 +22,7 @@ const OutputOverview: FC<OutputOverviewProps> = props => {
   ] as const;
   const inputs = [{ id: 'artifact', name: 'Composite artifacts', target: 'tree' }] as const;
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout
         id="output-overview"
         kind="grid"
@@ -34,10 +34,9 @@ const OutputOverview: FC<OutputOverviewProps> = props => {
           [null, 'consumer'],
         ]}
       >
-        <FlowEntities
+        <FlowNodes
           items={stages.map(item => ({
             id: item.id,
-            role: item.state ? 'state' : 'activity',
             layout: { width: 290 },
             text: [
               { text: item.name, font: { size: 12 } },
@@ -45,11 +44,9 @@ const OutputOverview: FC<OutputOverviewProps> = props => {
             ],
           }))}
         />
-        <FlowEntities
+        <FlowNodes
           items={inputs.map(item => ({
             id: item.id,
-            role: 'state',
-            kind: 'docs.logic.secondary',
             layout: { width: 230 },
             text: [
               { text: item.name, font: { size: 12 } },
@@ -58,7 +55,7 @@ const OutputOverview: FC<OutputOverviewProps> = props => {
           }))}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           ...stages.slice(1).map((item, index) => ({
             source: { id: stages[index].id, anchor: 'bottom' as const },

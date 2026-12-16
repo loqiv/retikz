@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeReferenceEnvelopeI18n } from './scope-reference-envelope.i18n';
@@ -27,16 +25,12 @@ const ScopeReferenceEnvelope: FC<ScopeReferenceEnvelopeProps> = props => {
   const t = scopeReferenceEnvelopeI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="reference-paths" kind="linear" direction="right" align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'layouts', role: 'activity', text: lines(t.nodes.layouts) },
-            { id: 'envelope', role: 'activity', text: lines(t.nodes.envelope) },
+            { id: 'layouts', text: lines(t.nodes.layouts) },
+            { id: 'envelope', text: lines(t.nodes.envelope) },
           ]}
         />
 
@@ -48,15 +42,10 @@ const ScopeReferenceEnvelope: FC<ScopeReferenceEnvelopeProps> = props => {
           align="center"
           excludeFromBounds={['placeholder']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'check', role: 'activity', text: lines(t.nodes.check) },
-              {
-                id: 'placeholder',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.nodes.placeholder),
-              },
+              { id: 'check', text: lines(t.nodes.check) },
+              { id: 'placeholder', text: lines(t.nodes.placeholder), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -69,43 +58,27 @@ const ScopeReferenceEnvelope: FC<ScopeReferenceEnvelopeProps> = props => {
           align="center"
           excludeFromBounds={['preserve']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'resolved',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.nodes.resolved),
-              },
-              {
-                id: 'preserve',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.nodes.preserve),
-              },
+              { id: 'resolved', text: lines(t.nodes.resolved), style: logicFigureNodeStyle.important },
+              { id: 'preserve', text: lines(t.nodes.preserve), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'layouts', target: 'envelope' },
           { source: 'envelope', target: 'check' },
-          {
-            source: 'placeholder',
-            target: 'check',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'placeholder', target: 'check', style: logicFigureEdgeStyle.secondary },
           { source: 'check', target: 'resolved', label: t.edges.unchanged },
           {
             source: 'check',
             target: 'preserve',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
             label: { text: t.edges.replaced, position: 0.72 },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { transformPreflightI18n } from './transform-preflight.i18n';
 
@@ -21,16 +21,15 @@ const TransformPreflight: FC<TransformPreflightProps> = props => {
   const rows = transformPreflightI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="comparison" kind="linear" direction="down" gap={14} containerWidth="match-largest">
         {rows.map((stages, row) => (
           <FlowLayout key={row} id={`case-${row}`} kind="linear" direction="right" align="center" itemWidth="fill">
-            <FlowEntities
+            <FlowNodes
               items={stages.map((pair, index) => ({
                 id: `case-${row}-${index}`,
-                role: 'activity' as const,
                 ...(index === stages.length - 1
-                  ? { status: row === 0 ? ('success' as const) : ('error' as const) }
+                  ? { style: row === 0 ? logicFigureNodeStyle.success : logicFigureNodeStyle.error }
                   : {}),
                 text: lines(pair),
               }))}
@@ -38,7 +37,7 @@ const TransformPreflight: FC<TransformPreflightProps> = props => {
           </FlowLayout>
         ))}
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={rows.flatMap((stages, row) =>
           stages.slice(1).map((_, index) => ({
             source: `case-${row}-${index}`,

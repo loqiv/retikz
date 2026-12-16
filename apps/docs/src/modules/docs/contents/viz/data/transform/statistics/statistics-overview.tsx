@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureNodeStyle, logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { statisticsOverviewI18n } from './statistics-overview.i18n';
 
@@ -21,18 +21,17 @@ const StatisticsOverview: FC<StatisticsOverviewProps> = props => {
   const { input, output, branches } = statisticsOverviewI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="comparison" kind="linear" direction="right" align="center" gap={28}>
-        <FlowEntities items={[{ id: 'input', role: 'activity', text: lines(input) }]} />
+        <FlowNodes items={[{ id: 'input', text: lines(input) }]} />
 
         <FlowLayout id="branches" kind="linear" direction="down" gap={12} containerWidth="match-largest">
           {branches.map((stages, row) => (
             <FlowLayout key={row} id={`case-${row}`} kind="linear" direction="right" align="center" itemWidth="fill">
-              <FlowEntities
+              <FlowNodes
                 items={stages.map((label, index) => ({
                   id: `case-${row}-${index}`,
-                  role: 'activity' as const,
-                  ...(index === 0 ? { kind: LogicFigureEntityKind.Important } : {}),
+                  ...(index === 0 ? { style: logicFigureNodeStyle.important } : {}),
                   text: lines(label),
                 }))}
               />
@@ -40,10 +39,10 @@ const StatisticsOverview: FC<StatisticsOverviewProps> = props => {
           ))}
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'output', role: 'activity', text: lines(output) }]} />
+        <FlowNodes items={[{ id: 'output', text: lines(output) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={branches.flatMap((_, row) => [
           {
             source: { id: 'input', side: 'right', overlap: 'separate' },

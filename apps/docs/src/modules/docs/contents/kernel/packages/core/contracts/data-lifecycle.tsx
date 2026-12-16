@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { dataLifecycleI18n } from './data-lifecycle.i18n';
@@ -27,11 +25,7 @@ const DataLifecycle: FC<DataLifecycleProps> = props => {
   const t = dataLifecycleI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="data-lifecycle" kind="linear" direction="right" gap={44} align="center">
         <FlowLayout
           id="ingress-col"
@@ -52,14 +46,10 @@ const DataLifecycle: FC<DataLifecycleProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="authoring-row" kind="linear" direction="right" align="center">
-              <FlowEntities items={[{ id: 'input', role: 'activity', text: lines(t.input) }]} />
+              <FlowNodes items={[{ id: 'input', text: lines(t.input) }]} />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              { id: 'external', role: 'activity', text: lines(t.external), kind: LogicFigureEntityKind.Secondary },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'external', text: lines(t.external), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
         <FlowGroup
@@ -73,27 +63,26 @@ const DataLifecycle: FC<DataLifecycleProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="core-row" kind="linear" direction="right" gap={52} align="center">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'ir', role: 'activity', text: lines(t.ir), kind: LogicFigureEntityKind.Important },
-                { id: 'canonical', role: 'activity', text: lines(t.canonical) },
-                { id: 'compiled', role: 'activity', text: lines(t.compiled) },
+                { id: 'ir', text: lines(t.ir), style: logicFigureNodeStyle.important },
+                { id: 'canonical', text: lines(t.canonical) },
+                { id: 'compiled', text: lines(t.compiled) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'input', target: 'ir', label: t.normalize },
           {
             source: { id: 'external', side: 'right' },
             target: { id: 'ir', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '-|' },
             label: { text: t.validate, position: 0.36 },
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'ir', target: 'canonical', label: t.resolve },
           { source: 'canonical', target: 'compiled', label: t.compile },

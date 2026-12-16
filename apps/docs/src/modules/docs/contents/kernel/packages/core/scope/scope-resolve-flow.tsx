@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeResolveFlowI18n } from './scope-resolve-flow.i18n';
@@ -27,11 +25,7 @@ const ScopeResolveFlow: FC<ScopeResolveFlowProps> = props => {
   const t = scopeResolveFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scope-resolve-flow" kind="linear" direction="right" gap={18} align="center">
         <FlowLayout
           id="col-inherit"
@@ -41,10 +35,10 @@ const ScopeResolveFlow: FC<ScopeResolveFlowProps> = props => {
           align="center"
           excludeFromBounds={['src-parent']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'src-parent', role: 'activity', text: lines(t.srcParent), kind: LogicFigureEntityKind.Secondary },
-              { id: 'inherit', role: 'activity', text: lines(t.inherit), kind: LogicFigureEntityKind.Important },
+              { id: 'src-parent', text: lines(t.srcParent), style: logicFigureNodeStyle.secondary },
+              { id: 'inherit', text: lines(t.inherit), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
@@ -57,15 +51,10 @@ const ScopeResolveFlow: FC<ScopeResolveFlowProps> = props => {
           align="center"
           excludeFromBounds={['src-shape-reg']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'src-shape-reg',
-                role: 'activity',
-                text: lines(t.srcShapeReg),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-              { id: 'envelope', role: 'activity', text: lines(t.envelope) },
+              { id: 'src-shape-reg', text: lines(t.srcShapeReg), style: logicFigureNodeStyle.secondary },
+              { id: 'envelope', text: lines(t.envelope) },
             ]}
           />
         </FlowLayout>
@@ -78,15 +67,10 @@ const ScopeResolveFlow: FC<ScopeResolveFlowProps> = props => {
           align="center"
           excludeFromBounds={['src-distance']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'src-distance',
-                role: 'activity',
-                text: lines(t.srcDistance),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-              { id: 'transforms', role: 'activity', text: lines(t.transforms), kind: LogicFigureEntityKind.Important },
+              { id: 'src-distance', text: lines(t.srcDistance), style: logicFigureNodeStyle.secondary },
+              { id: 'transforms', text: lines(t.transforms), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
@@ -99,45 +83,36 @@ const ScopeResolveFlow: FC<ScopeResolveFlowProps> = props => {
           align="center"
           excludeFromBounds={['src-clip-reg']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'src-clip-reg',
-                role: 'activity',
-                text: lines(t.srcClipReg),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-              { id: 'clip-ns', role: 'activity', text: lines(t.clipNs) },
+              { id: 'src-clip-reg', text: lines(t.srcClipReg), style: logicFigureNodeStyle.secondary },
+              { id: 'clip-ns', text: lines(t.clipNs) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'src-parent', side: 'bottom' },
             target: { id: 'inherit', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'src-shape-reg', side: 'bottom' },
             target: { id: 'envelope', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'src-distance', side: 'bottom' },
             target: { id: 'transforms', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'src-clip-reg', side: 'bottom' },
             target: { id: 'clip-ns', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'inherit', target: 'envelope' },
           { source: 'envelope', target: 'transforms' },

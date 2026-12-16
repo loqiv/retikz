@@ -1,13 +1,24 @@
-import { Path, Step, convertReactToInputScene } from '@retikz/react';
+import type { ScenePrimitive } from '@retikz/core';
+import { Node, Path, Step, convertReactToInputScene } from '@retikz/react';
 import { compileToScene } from '@retikz/vanilla';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Circle, Ellipse, Rectangle, Polygon, Star, Arc, Sector } from '../src/shape';
 
-const ir = (jsx: ReactNode) => {
+const hasPath = (items: ReadonlyArray<ScenePrimitive>, pathId?: string): boolean =>
+  items.some(
+    p =>
+      (p.type === 'path' && p.commands.length > 0 && (pathId === undefined || p.id === pathId)) ||
+      (p.type === 'group' && hasPath(p.children, pathId)),
+  );
+const ir = (jsx: ReactNode, pathId?: string) => {
   const input = convertReactToInputScene(jsx);
-  return { children: compileToScene(input).scene };
+  const warnings: Array<string> = [];
+  const { scene } = compileToScene(input, { compile: { onWarn: warning => warnings.push(warning.code) } });
+  expect(warnings).toEqual([]);
+  expect(hasPath(scene.primitives, pathId)).toBe(true);
+  return { children: scene };
 };
 
 const polarXY = (center: [number, number], rx: number, ry: number, angle: number): [number, number] => [
@@ -220,12 +231,25 @@ describe('扇区等效', () => {
   });
 
   it('填充楔形接受节点 ID 中心', () => {
-    expect(ir(<Sector center="hub" radius={10} startAngle={0} sweepAngle={90} />).children).toEqual(
+    const hub = <Node id="hub" position={[25, 30]} />;
+    expect(
       ir(
-        <Path>
-          <Step kind="move" to="hub" />
-          <Step kind="circlePath" radius={10} startAngle={0} endAngle={90} closed="sector" />
-        </Path>,
+        <>
+          {hub}
+          <Sector id="wedge" center="hub" radius={10} startAngle={0} sweepAngle={90} />
+        </>,
+        'wedge',
+      ).children,
+    ).toEqual(
+      ir(
+        <>
+          {hub}
+          <Path id="wedge">
+            <Step kind="move" to="hub" />
+            <Step kind="circlePath" radius={10} startAngle={0} endAngle={90} closed="sector" />
+          </Path>
+        </>,
+        'wedge',
       ).children,
     );
   });

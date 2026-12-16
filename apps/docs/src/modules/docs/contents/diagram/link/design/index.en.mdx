@@ -1,0 +1,79 @@
+---
+title: Design philosophy
+description: Separate structure, domain layout, and figure assembly so one node-link description produces a renderable, queryable diagram.
+---
+
+A node-link diagram must express relationships, position its nodes, and accommodate a title, description, and legend. Link separates these responsibilities: authors declare structure, concrete components compute drawing geometry and lower directly to Core primitives, and a shared frame assembly wraps the complete figure.
+
+## Describe structure and derive geometry
+
+In Flow, authors declare nodes, edges, and containment, adding direction, spacing, or arrangement constraints when needed. Flow measures actual text and shapes before computing positions and edge paths. Editing text or adding a step triggers a new layout without maintaining handwritten coordinates.
+
+Source is a serializable structural description. `nodes`, `groups`, and `layouts` occupy flat catalogs; root and container `children` lists define direct containment and order. `edges` are declared only at the root and reference node or group `id`s. React component nesting compiles to this exact structure without maintaining a second hierarchy.
+
+Positions, paths, and geometry caches are computed outputs and are never written back to Source. Programs or LLMs can edit a diagram by modifying nodes, references, and fine-grained attributes without hand-computing coordinates. Layout remains bounded by the selected Definition; unsupported requests throw explicit errors.
+
+Import `LinkThemeDefinition` from `@retikz/link`. Handle failures using Foundation's `RetikzError` and error codes rather than importing internal error classes.
+
+## Three parts form a complete figure
+
+In the figure below, the title, description, and legend explain the content. The dashed region represents the drawing produced by a concrete component, while the outer frame wraps every region.
+
+<ComponentPreview files="diagram-framework-overview" hideCode type="illustration" size="lg" />
+
+| Part                         | Responsibility                                                  | Configuration                     |
+| ---------------------------- | --------------------------------------------------------------- | --------------------------------- |
+| Supporting regions           | Title, description, and explicit legend                         | `presentation`                    |
+| Frame and region arrangement | Padding, gaps, legend docking, background, border, and clipping | `frame`                           |
+| Drawing content              | Node measurement, positions, edge paths, and domain semantics   | A concrete component such as Flow |
+
+Shared frame assembly organizes supporting regions and the outer frame. Frame gaps do not become node spacing inside the drawing, and titles never participate in flow edges. All regions enter the same Scene and complete output boundary as one figure.
+
+### Supporting regions follow their content
+
+Titles and descriptions use `{ text, style?, layout? }`, supporting multiline text, line and run styling, and mixed text and TeX. Legends use explicit Standard Legend entries supplied by the author; the framework never guesses legend items from domain data.
+
+Titles, descriptions, and legends are optional. Any omitted region collapses together with its container and spacing, leaving no empty allocation. Legends can dock above, to the right, below, or to the left of the drawing and align along that edge.
+
+### The frame covers the complete result
+
+Frame independently controls the gaps between title and description, heading and main body, and drawing and legend, as well as padding, background, border, corner radius, and overflow. As the drawing evolves, all regions stay synchronized in layout, clipping, and output.
+
+<ComponentAlert
+  type="tip"
+  title="Reuse foundational drawing capabilities"
+  description="Assembly reuses Layout Flex, Standard Surface, and Core Scope. Text reuses TextBlock, legends reuse Standard Legend, and nodes and edges lower directly to Core Node and Path without parallel rendering mechanisms."
+/>
+
+## Shared assembly and concrete components
+
+Frame assembly receives drawing content already produced by a concrete component without inspecting or rewriting its domain semantics. There is no generic root or arbitrary `body` injection; authors always enter through a concrete component such as `FlowDiagram`.
+
+Flow owns measurement, layout, and routing, lowering directly to Core `Node`, `Path`, `Scope`, and Standard `Surface`. Its `FlowDiagramArtifact` lets callers query elements, edges, and layout results, while Layout and Legend retain ownership of their own artifacts.
+
+## Appearance defaults do not create content
+
+Themes provide an appearance baseline, `defaultLink` supplies explicit author defaults, and instance fields take final precedence. `theme.name` selects matching Definitions, while `theme.mode` selects light or dark mode. These settings never synthesize missing content.
+
+`defaultLink.presentation.title/description` mirrors the supporting-region paths and contains only `style.textColor/font/opacity` and `layout.textAlign/lineHeight/maxTextWidth`, without `text`. Setting a default title font never creates a title; font objects replace as a whole.
+
+`defaultLink.frame` supplies padding, the three gaps, background, border, and corner radius. Legend docking and overflow live in formal `frame`. Theme Definitions return the same sparse shape; omitted fields keep baseline values.
+
+Concrete components manage component-level defaults separately. Flow uses `defaultFlow` for node, group, and edge appearance defaults, while layout direction and routing remain formal fields rather than theme settings. See Flow basic usage for precedence details.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Flow basic usage',
+      description: 'Apply groups, layout, routing, and defaults to real diagrams',
+      url: '/diagram/link/flow/usage',
+    },
+    {
+      title: 'Lane design philosophy',
+      description: 'Compare ordered lane-based branch and track diagrams',
+      url: '/diagram/lane/design',
+    },
+  ]}
+/>

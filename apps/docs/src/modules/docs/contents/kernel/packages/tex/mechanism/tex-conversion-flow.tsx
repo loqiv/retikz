@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { texConversionFlowI18n } from './tex-conversion-flow.i18n';
@@ -26,13 +24,9 @@ const TexConversionFlow: FC<TexConversionFlowProps> = props => {
   const t = texConversionFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="svg-lowering-flow" kind="linear" direction="right" gap={26} align="center">
-        <FlowEntities items={[{ id: 'svg-xml', role: 'activity', text: lines(t.xml) }]} />
+        <FlowNodes items={[{ id: 'svg-xml', text: lines(t.xml) }]} />
 
         <FlowLayout
           id="traverse-col"
@@ -42,10 +36,10 @@ const TexConversionFlow: FC<TexConversionFlowProps> = props => {
           align="center"
           excludeFromBounds={['svg-defs']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'svg-traverse', role: 'activity', text: lines(t.traverse) },
-              { id: 'svg-defs', role: 'activity', text: lines(t.defs), kind: LogicFigureEntityKind.Secondary },
+              { id: 'svg-traverse', text: lines(t.traverse) },
+              { id: 'svg-defs', text: lines(t.defs), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -58,20 +52,18 @@ const TexConversionFlow: FC<TexConversionFlowProps> = props => {
           align="center"
           excludeFromBounds={['svg-paint']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'svg-geometry', role: 'activity', text: lines(t.geometry), kind: LogicFigureEntityKind.Important },
-              { id: 'svg-paint', role: 'activity', text: lines(t.paint), kind: LogicFigureEntityKind.Secondary },
+              { id: 'svg-geometry', text: lines(t.geometry), style: logicFigureNodeStyle.important },
+              { id: 'svg-paint', text: lines(t.paint), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'svg-output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'svg-output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'svg-xml', target: 'svg-traverse' },
           { source: 'svg-traverse', target: 'svg-geometry' },
@@ -79,14 +71,12 @@ const TexConversionFlow: FC<TexConversionFlowProps> = props => {
           {
             source: { id: 'svg-defs', side: 'top' },
             target: { id: 'svg-traverse', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'svg-paint', side: 'top' },
             target: { id: 'svg-geometry', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

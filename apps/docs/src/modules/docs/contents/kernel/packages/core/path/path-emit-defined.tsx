@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { pathEmitDefinedI18n } from './path-emit-defined.i18n';
@@ -27,15 +25,11 @@ const PathEmitDefined: FC<PathEmitDefinedProps> = props => {
   const t = pathEmitDefinedI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="path-emit-defined" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
-        <FlowEntities items={[{ id: 'ctx', role: 'activity', text: lines(t.ctx) }]} />
+        <FlowNodes items={[{ id: 'ctx', text: lines(t.ctx) }]} />
 
         <FlowGroup
           id="compile-group"
@@ -48,15 +42,10 @@ const PathEmitDefined: FC<PathEmitDefinedProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="compile-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                {
-                  id: 'builtin',
-                  role: 'activity',
-                  text: lines(t.builtin),
-                  kind: LogicFigureEntityKind.Important,
-                },
-                { id: 'custom', role: 'activity', text: lines(t.custom) },
+                { id: 'builtin', text: lines(t.builtin), style: logicFigureNodeStyle.important },
+                { id: 'custom', text: lines(t.custom) },
               ]}
             />
           </FlowLayout>
@@ -70,30 +59,18 @@ const PathEmitDefined: FC<PathEmitDefinedProps> = props => {
           align="center"
           excludeFromBounds={['null-case']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'snapshot',
-                role: 'activity',
-                text: lines(t.snapshot),
-                kind: LogicFigureEntityKind.Important,
-              },
-              {
-                id: 'null-case',
-                role: 'activity',
-                text: lines(t.nullCase),
-                kind: LogicFigureEntityKind.Secondary,
-              },
+              { id: 'snapshot', text: lines(t.snapshot), style: logicFigureNodeStyle.important },
+              { id: 'null-case', text: lines(t.nullCase), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'entry', target: 'ctx' },
           { source: 'ctx', target: 'compile-group' },
@@ -101,8 +78,7 @@ const PathEmitDefined: FC<PathEmitDefinedProps> = props => {
           {
             source: { id: 'null-case', side: 'top' },
             target: { id: 'snapshot', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'snapshot', target: 'output' },
         ]}

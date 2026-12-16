@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeRhythmFlowI18n } from './scope-rhythm-flow.i18n';
@@ -27,16 +25,12 @@ const ScopeRhythmFlow: FC<ScopeRhythmFlowProps> = props => {
   const t = scopeRhythmFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scope-rhythm-flow" kind="linear" direction="right" gap={20} align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'enter', role: 'activity', text: lines(t.enter) },
-            { id: 'children', role: 'activity', text: lines(t.children) },
+            { id: 'enter', text: lines(t.enter) },
+            { id: 'children', text: lines(t.children) },
           ]}
         />
 
@@ -59,42 +53,23 @@ const ScopeRhythmFlow: FC<ScopeRhythmFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="settle-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'compile-scope', role: 'activity', text: lines(t.compileScope) },
-                  {
-                    id: 'patch-geo',
-                    role: 'activity',
-                    text: lines(t.patchGeo),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  {
-                    id: 'flush-paths',
-                    role: 'activity',
-                    text: lines(t.flushPaths),
-                    kind: LogicFigureEntityKind.Important,
-                  },
+                  { id: 'compile-scope', text: lines(t.compileScope) },
+                  { id: 'patch-geo', text: lines(t.patchGeo), style: logicFigureNodeStyle.important },
+                  { id: 'flush-paths', text: lines(t.flushPaths), style: logicFigureNodeStyle.important },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
 
-          <FlowEntities
-            items={[
-              {
-                id: 'ns-frame',
-                role: 'activity',
-                text: lines(t.nsFrame),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'ns-frame', text: lines(t.nsFrame), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'exit', role: 'activity', text: lines(t.exit) }]} />
+        <FlowNodes items={[{ id: 'exit', text: lines(t.exit) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'enter', target: 'children' },
           { source: 'children', target: 'settle-group' },
@@ -104,8 +79,7 @@ const ScopeRhythmFlow: FC<ScopeRhythmFlowProps> = props => {
           {
             source: { id: 'ns-frame', side: 'top' },
             target: { id: 'settle-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

@@ -1,9 +1,9 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureNodeStyle, logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { statisticsExecutionI18n } from './statistics-execution.i18n';
 
@@ -21,9 +21,9 @@ const StatisticsExecution: FC<StatisticsExecutionProps> = props => {
   const t = statisticsExecutionI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="statistics-execution" kind="linear" direction="right" align="center" gap={24}>
-        <FlowEntities items={[{ id: 'group', role: 'activity', text: lines(t.group) }]} />
+        <FlowNodes items={[{ id: 'group', text: lines(t.group) }]} />
 
         <FlowLayout id="branches" kind="linear" direction="down" gap={16} containerWidth="match-largest">
           <FlowGroup
@@ -37,11 +37,10 @@ const StatisticsExecution: FC<StatisticsExecutionProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="reducer-flow" kind="linear" direction="right" align="center" gap={16} itemWidth="fill">
-              <FlowEntities
+              <FlowNodes
                 items={t.reducerStages.map((pair, index) => ({
                   id: `reducer-${index}`,
-                  role: 'activity' as const,
-                  ...(index === 2 ? { kind: LogicFigureEntityKind.Important } : {}),
+                  ...(index === 2 ? { style: logicFigureNodeStyle.important } : {}),
                   text: lines(pair),
                 }))}
               />
@@ -59,11 +58,10 @@ const StatisticsExecution: FC<StatisticsExecutionProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="selector-flow" kind="linear" direction="right" align="center" gap={16} itemWidth="fill">
-              <FlowEntities
+              <FlowNodes
                 items={t.selectorStages.map((pair, index) => ({
                   id: `selector-${index}`,
-                  role: 'activity' as const,
-                  ...(index === 2 ? { kind: LogicFigureEntityKind.Important } : {}),
+                  ...(index === 2 ? { style: logicFigureNodeStyle.important } : {}),
                   text: lines(pair),
                 }))}
               />
@@ -72,7 +70,7 @@ const StatisticsExecution: FC<StatisticsExecutionProps> = props => {
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'group', side: 'right', overlap: 'separate' },

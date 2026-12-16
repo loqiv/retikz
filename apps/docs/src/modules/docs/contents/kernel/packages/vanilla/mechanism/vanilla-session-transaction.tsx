@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { vanillaSessionTransactionI18n } from './vanilla-session-transaction.i18n';
@@ -27,13 +25,12 @@ const VanillaSessionTransaction: FC<VanillaSessionTransactionProps> = props => {
 
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
+      {...logicFigureFlowProps()}
       layout={{ direction: 'down' }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
       <FlowLayout id="session-tx-root" kind="linear" direction="right" align="start" gap={24}>
-        <FlowEntities items={[{ id: 'tx-mutate', role: 'activity', text: lines(t.mutate) }]} />
+        <FlowNodes items={[{ id: 'tx-mutate', text: lines(t.mutate) }]} />
         <FlowLayout
           id="session-tx-grid"
           kind="grid"
@@ -43,24 +40,19 @@ const VanillaSessionTransaction: FC<VanillaSessionTransactionProps> = props => {
             ['tx-rollback', 'tx-diagnostics', null],
           ]}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'tx-prepare', role: 'activity', text: lines(t.prepare), kind: LogicFigureEntityKind.Important },
-              { id: 'tx-publish', role: 'activity', text: lines(t.publish), kind: LogicFigureEntityKind.Important },
-              { id: 'tx-host', role: 'activity', text: lines(t.hostSync) },
-              { id: 'tx-rollback', role: 'activity', text: lines(t.rollback), kind: LogicFigureEntityKind.Secondary },
-              {
-                id: 'tx-diagnostics',
-                role: 'activity',
-                text: lines(t.diagnostics),
-                kind: LogicFigureEntityKind.Secondary,
-              },
+              { id: 'tx-prepare', text: lines(t.prepare), style: logicFigureNodeStyle.important },
+              { id: 'tx-publish', text: lines(t.publish), style: logicFigureNodeStyle.important },
+              { id: 'tx-host', text: lines(t.hostSync) },
+              { id: 'tx-rollback', text: lines(t.rollback), style: logicFigureNodeStyle.secondary },
+              { id: 'tx-diagnostics', text: lines(t.diagnostics), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'tx-mutate', target: 'tx-prepare' },
           {
@@ -76,23 +68,20 @@ const VanillaSessionTransaction: FC<VanillaSessionTransactionProps> = props => {
           {
             source: { id: 'tx-prepare', side: 'bottom' },
             target: { id: 'tx-rollback', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.edgeFailure, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'tx-publish', side: 'bottom' },
             target: { id: 'tx-diagnostics', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.edgeSubError, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: 'tx-rollback',
             target: 'tx-diagnostics',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.edgeLogError, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

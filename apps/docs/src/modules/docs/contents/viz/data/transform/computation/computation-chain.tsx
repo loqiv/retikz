@@ -1,9 +1,9 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureNodeStyle, logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { computationChainI18n } from './computation-chain.i18n';
 
@@ -21,7 +21,7 @@ const ComputationChain: FC<ComputationChainProps> = props => {
   const t = computationChainI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="validation" kind="linear" direction="right" align="center" gap={28}>
         <FlowGroup
           id="transform-chain"
@@ -34,38 +34,37 @@ const ComputationChain: FC<ComputationChainProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="transforms" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'transform-1', text: [{ text: 'transform 1', font: { size: 13 } }], role: 'activity' },
-                { id: 'transform-2', text: [{ text: 'transform 2', font: { size: 13 } }], role: 'activity' },
-                { id: 'transform-n', text: [{ text: 'transform n', font: { size: 13 } }], role: 'activity' },
+                { id: 'transform-1', text: [{ text: 'transform 1', font: { size: 13 } }] },
+                { id: 'transform-2', text: [{ text: 'transform 2', font: { size: 13 } }] },
+                { id: 'transform-n', text: [{ text: 'transform n', font: { size: 13 } }] },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
-        <FlowEntities
+        <FlowNodes
           items={[
             {
               id: 'check',
-              role: 'activity',
-              kind: LogicFigureEntityKind.Important,
+              style: logicFigureNodeStyle.important,
               text: lines(t.check),
             },
           ]}
         />
 
         <FlowLayout id="outcomes" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'pass', text: lines(t.pass), role: 'activity', status: 'success' },
-              { id: 'error', text: lines(t.error), role: 'activity', status: 'error' },
+              { id: 'pass', text: lines(t.pass), style: logicFigureNodeStyle.success },
+              { id: 'error', text: lines(t.error), style: logicFigureNodeStyle.error },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'transform-chain', target: 'check' },
           {

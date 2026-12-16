@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { regressionAutoFlowI18n } from './regression-auto-flow.i18n';
 
@@ -15,14 +15,13 @@ const RegressionAutoFlow: FC<RegressionAutoFlowProps> = props => {
   const { lang = 'zh' } = props;
   const text = regressionAutoFlowI18n[lang];
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="auto-selection" kind="linear" direction="right" align="center">
         <FlowLayout id="candidate-inputs" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
               {
                 id: 'defaults',
-                role: 'resource',
                 text: [
                   { text: text.defaults, font: { size: 14 } },
                   { text: 'linear · quadratic · logarithmic', fill: 'gray', font: { size: 12 } },
@@ -31,7 +30,6 @@ const RegressionAutoFlow: FC<RegressionAutoFlowProps> = props => {
               },
               {
                 id: 'custom',
-                role: 'resource',
                 text: [
                   { text: text.custom, font: { size: 14 } },
                   { text: text.customDetail, fill: 'gray', font: { size: 12 } },
@@ -40,20 +38,18 @@ const RegressionAutoFlow: FC<RegressionAutoFlowProps> = props => {
             ]}
           />
         </FlowLayout>
-        <FlowEntities
+        <FlowNodes
           items={[
             {
               id: 'score',
-              role: 'activity',
-              kind: LogicFigureEntityKind.Important,
               text: [
                 { text: text.score, font: { size: 14 } },
                 { text: text.scoreDetail, fill: 'gray', font: { size: 12 } },
               ],
+              style: logicFigureNodeStyle.important,
             },
             {
               id: 'render',
-              role: 'activity',
               text: [
                 { text: text.render, font: { size: 14 } },
                 { text: text.renderDetail, fill: 'gray', font: { size: 12 } },
@@ -62,7 +58,7 @@ const RegressionAutoFlow: FC<RegressionAutoFlowProps> = props => {
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'defaults', target: 'score', routing: { kind: 'orthogonal' } },
           { source: 'custom', target: 'score', routing: { kind: 'orthogonal' } },

@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram as FlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  logicFigureGraphProps,
-  LogicFigureRelationKind,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { affineCompositionFlowI18n } from './affine-composition-flow.i18n';
@@ -21,46 +19,33 @@ const Demo: FC<AffineCompositionFlowI18nFigureProps> = props => {
   const i18n = affineCompositionFlowI18n[lang];
 
   return (
-    <FlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <FlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="affine" direction="right" align="center">
         <FlowLayout kind="linear" id="composition" direction="right" align="center">
           <FlowLayout kind="linear" id="matrix-inputs" direction="down" align="center">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'inner', text: i18n.label1, role: 'activity' },
-                { id: 'outer', text: i18n.label2, role: 'activity' },
+                { id: 'inner', text: i18n.label1 },
+                { id: 'outer', text: i18n.label2 },
               ]}
             />
           </FlowLayout>
-          <FlowEntities
-            items={[{ id: 'compose', text: i18n.label3, role: 'activity', kind: LogicFigureEntityKind.Important }]}
-          />
-          <FlowEntities items={[{ id: 'combined-matrix', text: i18n.label4, role: 'activity' }]} />
+          <FlowNodes items={[{ id: 'compose', text: i18n.label3, style: logicFigureNodeStyle.important }]} />
+          <FlowNodes items={[{ id: 'combined-matrix', text: i18n.label4 }]} />
         </FlowLayout>
         <FlowLayout kind="linear" id="application" direction="down" align="center" gap={32}>
-          <FlowEntities items={[{ id: 'point', text: i18n.label5, role: 'participant' }]} />
-          <FlowEntities
-            items={[{ id: 'apply', text: i18n.label6, role: 'activity', kind: LogicFigureEntityKind.Important }]}
-          />
-          <FlowEntities items={[{ id: 'result', text: i18n.label7, role: 'participant' }]} />
+          <FlowNodes items={[{ id: 'point', text: i18n.label5 }]} />
+          <FlowNodes items={[{ id: 'apply', text: i18n.label6, style: logicFigureNodeStyle.important }]} />
+          <FlowNodes items={[{ id: 'result', text: i18n.label7 }]} />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'inner', target: 'compose' },
           { source: 'outer', target: 'compose' },
           { source: 'compose', target: 'combined-matrix' },
           { source: 'point', target: 'apply' },
-          {
-            source: 'combined-matrix',
-            target: 'apply',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'combined-matrix', target: 'apply', style: logicFigureEdgeStyle.secondary },
           { source: 'apply', target: 'result' },
         ]}
       />

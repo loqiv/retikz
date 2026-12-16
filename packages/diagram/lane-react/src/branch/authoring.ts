@@ -1,0 +1,79 @@
+import type { BranchDiagramOptions, InputBranch, InputBranchNode } from '@retikz/lane-vanilla/branch';
+import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
+import { mapReactItemKey } from '@retikz/react';
+import type { ReactNode } from 'react';
+import { isValidElement } from 'react';
+
+import type { LaneLayoutHostProps } from '../_lane';
+import { laneLayoutHostPropKeys, visitLaneChildren } from '../_lane';
+import { RetikzLaneReactError, RetikzLaneReactErrorCode } from '../errors';
+import { Branch } from './Branch';
+import { BranchNode } from './BranchNode';
+
+/** `<BranchDiagram>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义扩展定义 */
+export type BranchDiagramProps = Omit<BranchDiagramOptions, 'nodes' | 'branches' | 'key'> &
+  ReactItemKeyProps &
+  LaneLayoutHostProps & {
+    /** 平级排列的 `<BranchNode>` 与 `<Branch>` 声明（支持 `Fragment` 分组） */
+    children?: ReactNode;
+  };
+
+/**
+ * 收集 `<BranchDiagram>` 的 JSX 属性与平级 `<BranchNode>` / `<Branch>` 子节点，组装为 Vanilla `BranchDiagramOptions`
+ * @param props `<BranchDiagram>` 组件属性
+ * @param rejectHostProps 嵌入模式为 `true`，此时传入独立 `<Layout>` 宿主属性将抛出错误
+ * @returns 对应的 Vanilla `BranchDiagramOptions` 对象
+ * @throws {RetikzLaneReactError} 嵌入模式传入宿主属性时抛出 `LANE_REACT_BRANCH_HOST_PROPS_INVALID`；包含非法子节点时抛出 `LANE_REACT_BRANCH_CHILD_INVALID`
+ */
+export const collectBranchDiagramInput = (
+  props: BranchDiagramProps,
+  rejectHostProps: boolean,
+): BranchDiagramOptions => {
+  if (rejectHostProps && laneLayoutHostPropKeys.some(key => Object.hasOwn(props, key)))
+    throw new RetikzLaneReactError({
+      code: RetikzLaneReactErrorCode.BranchHostPropsInvalid,
+      message: 'Embedded BranchDiagram host properties belong on the outer Layout.',
+      details: { label: 'BranchDiagram', reason: 'invalid-authoring' },
+    });
+
+  const { children, authoring: _authoring, ...input } = mapReactItemKey(props);
+  void _authoring;
+  for (const key of laneLayoutHostPropKeys) Reflect.deleteProperty(input, key);
+
+  const nodes: Array<InputBranchNode> = [];
+  const branches: Array<InputBranch> = [];
+  visitLaneChildren(children, child => {
+    if (isValidElement<InputBranchNode>(child) && child.type === BranchNode) {
+      nodes.push({ ...child.props });
+      return;
+    }
+
+    if (isValidElement<InputBranch>(child) && child.type === Branch) {
+      branches.push({ ...child.props });
+      return;
+    }
+
+    throw new RetikzLaneReactError({
+      code: RetikzLaneReactErrorCode.BranchChildInvalid,
+      message: 'BranchDiagram only accepts flat BranchNode and Branch declarations.',
+      details: { label: 'BranchDiagram', reason: 'invalid-authoring' },
+    });
+  });
+
+  return { ...input, nodes, branches };
+};
+
+/**
+ * 将嵌入在 `<Layout>` 内的 `<BranchDiagram>` 属性转换为 Vanilla 嵌入配置
+ * @param props 收集到的组件属性对象
+ * @param _context React 嵌入收集上下文
+ * @returns 对应的 `BranchDiagramOptions`
+ * @throws {RetikzLaneReactError} 传入独立宿主属性或非法子节点时抛出对应错误码
+ */
+export const createBranchDiagramInput = (
+  props: Readonly<Record<string, unknown>>,
+  _context: ReactInputEmbedContext,
+): BranchDiagramOptions => {
+  void _context;
+  return collectBranchDiagramInput(props, true);
+};

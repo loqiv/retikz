@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { nodePreparedFlowI18n } from './node-prepared-flow.i18n';
@@ -27,21 +25,10 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
   const t = nodePreparedFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="node-prepared-flow" kind="linear" direction="right" gap={26} align="center">
-        <FlowEntities
-          items={[
-            {
-              id: 'check-layout',
-              role: 'activity',
-              text: lines(t.checkLayout),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
+        <FlowNodes
+          items={[{ id: 'check-layout', text: lines(t.checkLayout), style: logicFigureNodeStyle.important }]}
         />
 
         <FlowLayout id="branches" kind="linear" direction="down" gap={14} itemWidth="match-largest">
@@ -56,15 +43,10 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="branch-a-steps" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'measure-check', role: 'activity', text: lines(t.measureCheck) },
-                  {
-                    id: 'measure-slice',
-                    role: 'activity',
-                    text: lines(t.measureSlice),
-                    kind: LogicFigureEntityKind.Secondary,
-                  },
+                  { id: 'measure-check', text: lines(t.measureCheck) },
+                  { id: 'measure-slice', text: lines(t.measureSlice), style: logicFigureNodeStyle.secondary },
                 ]}
               />
             </FlowLayout>
@@ -81,30 +63,20 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="branch-b-steps" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'layout-slice',
-                    role: 'activity',
-                    text: lines(t.layoutSlice),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  {
-                    id: 'emit-slice',
-                    role: 'activity',
-                    text: lines(t.emitSlice),
-                    kind: LogicFigureEntityKind.Secondary,
-                  },
+                  { id: 'layout-slice', text: lines(t.layoutSlice), style: logicFigureNodeStyle.important },
+                  { id: 'emit-slice', text: lines(t.emitSlice), style: logicFigureNodeStyle.secondary },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'compile-node', role: 'activity', text: lines(t.compileNode) }]} />
+        <FlowNodes items={[{ id: 'compile-node', text: lines(t.compileNode) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'check-layout', side: 'top' },
@@ -121,16 +93,14 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
           {
             source: { id: 'branch-a', side: 'right' },
             target: { id: 'compile-node', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '-|' },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'branch-b', side: 'right' },
             target: { id: 'compile-node', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '-|' },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

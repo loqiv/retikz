@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { ribbonCompileFlowI18n } from './ribbon-compile-flow.i18n';
@@ -27,16 +25,12 @@ const RibbonCompileFlow: FC<RibbonCompileFlowProps> = props => {
   const t = ribbonCompileFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="ribbon-compile" kind="linear" direction="right" gap={20} align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'parse', role: 'activity', text: lines(t.parse) },
-            { id: 'options', role: 'activity', text: lines(t.options) },
+            { id: 'parse', text: lines(t.parse) },
+            { id: 'options', text: lines(t.options) },
           ]}
         />
         <FlowLayout
@@ -58,44 +52,31 @@ const RibbonCompileFlow: FC<RibbonCompileFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="ribbon-mode-branches" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'centerline',
-                    role: 'activity',
-                    kind: LogicFigureEntityKind.Important,
-                    text: lines(t.centerline),
-                  },
-                  {
-                    id: 'boundary',
-                    role: 'activity',
-                    kind: LogicFigureEntityKind.Important,
-                    text: lines(t.boundary),
-                  },
+                  { id: 'centerline', text: lines(t.centerline), style: logicFigureNodeStyle.important },
+                  { id: 'boundary', text: lines(t.boundary), style: logicFigureNodeStyle.important },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[{ id: 'host', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.host) }]}
-          />
+          <FlowNodes items={[{ id: 'host', text: lines(t.host), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'wrap', role: 'activity', text: lines(t.wrap) },
-            { id: 'render', role: 'activity', text: lines(t.render) },
+            { id: 'wrap', text: lines(t.wrap) },
+            { id: 'render', text: lines(t.render) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'parse', target: 'options' },
           { source: 'options', target: 'ribbon-modes' },
           {
             source: { id: 'host', side: 'top' },
             target: { id: 'ribbon-modes', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'ribbon-modes', target: 'wrap' },
           { source: 'wrap', target: 'render' },

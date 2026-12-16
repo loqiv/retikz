@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { commitTransactionFlowI18n } from './commit-transaction-flow.i18n';
@@ -27,19 +25,15 @@ const CommitTransactionFlow: FC<CommitTransactionFlowProps> = props => {
   const t = commitTransactionFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="commit-transaction-flow" kind="linear" direction="down" gap={18} align="center">
         <FlowLayout id="happy-path" kind="linear" direction="right" gap={18} align="center">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'prepare', role: 'activity', text: lines(t.prepare) },
-              { id: 'commit', role: 'activity', text: lines(t.commit), kind: LogicFigureEntityKind.Important },
-              { id: 'finalize', role: 'activity', text: lines(t.finalize), kind: LogicFigureEntityKind.Important },
-              { id: 'cleanup', role: 'activity', text: lines(t.cleanup) },
+              { id: 'prepare', text: lines(t.prepare) },
+              { id: 'commit', text: lines(t.commit), style: logicFigureNodeStyle.important },
+              { id: 'finalize', text: lines(t.finalize), style: logicFigureNodeStyle.important },
+              { id: 'cleanup', text: lines(t.cleanup) },
             ]}
           />
         </FlowLayout>
@@ -55,17 +49,17 @@ const CommitTransactionFlow: FC<CommitTransactionFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="fail-steps" kind="linear" direction="right" gap={18} align="center">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'rollback', role: 'activity', text: lines(t.rollback), kind: LogicFigureEntityKind.Secondary },
-                { id: 'broken', role: 'activity', text: lines(t.broken), kind: LogicFigureEntityKind.Secondary },
+                { id: 'rollback', text: lines(t.rollback), style: logicFigureNodeStyle.secondary },
+                { id: 'broken', text: lines(t.broken), style: logicFigureNodeStyle.secondary },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'prepare', target: 'commit' },
           { source: 'commit', target: 'finalize' },
@@ -73,23 +67,16 @@ const CommitTransactionFlow: FC<CommitTransactionFlowProps> = props => {
           {
             source: { id: 'prepare', side: 'bottom' },
             target: { id: 'rollback', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'commit', side: 'bottom' },
             target: { id: 'rollback', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: 'orthogonal' },
+            style: logicFigureEdgeStyle.secondary,
           },
-          {
-            source: 'rollback',
-            target: 'broken',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'rollback', target: 'broken', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

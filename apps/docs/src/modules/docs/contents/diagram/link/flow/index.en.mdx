@@ -1,0 +1,51 @@
+---
+title: Flow Diagram
+description: Describe a process with nodes, groups, and edges; Flow arranges them into a renderable flowchart.
+---
+
+Flow is suited to site architecture, data flows, and business processes. Declare the `FlowNode`s and the `FlowEdge`s connecting them. Add a `FlowGroup` for a visible boundary or a `FlowLayout` for a fixed row or column arrangement. Flow computes positions and routes, so the Source does not need authored coordinates.
+
+Flow lowers nodes, groups, and edges directly to Core `Node`, `Path`, `Scope`, and Standard `Surface`, then wraps them into a complete diagram. React and Vanilla share the same serializable Flow Source.
+
+The Kernel architecture figure below is drawn with Flow: inputs converge on IR, compilation produces a Scene, and a renderer outputs SVG or Canvas. Its nodes represent the stages, a Group marks the Core boundary, Layout arranges the inputs and outputs, and edges connect the main data flow and optional supporting capabilities.
+
+<ComponentPreview files="/kernel/components/design/principles/principles-packages" type="flow" mode="simple" />
+
+## Responsibilities at a glance
+
+| Chapter                       | What it covers                                     | Read it when                                 |
+| ----------------------------- | -------------------------------------------------- | -------------------------------------------- |
+| Basic usage                   | Declare nodes and edges, and choose routes         | Starting with Flow                           |
+| Extended usage                | Organize structure and share appearance            | Controlling a diagram's layout or expression |
+| Implementation and references | Trace execution and look up APIs and Source fields | Extending, diagnosing, or checking contracts |
+
+## Choose a reading path
+
+Start with [Basic usage](/diagram/link/flow/usage) to learn nodes, edges, and connection routing. Extended usage continues with structure and layout, and appearance and defaults.
+
+## Contents
+
+<LinkedSections
+  items={[
+    {
+      title: 'Basic usage',
+      description: 'Declare nodes and edges, and choose connection routes',
+      url: '/diagram/link/flow/usage',
+    },
+    {
+      title: 'Extended usage',
+      description: 'Combine structure and shared appearance',
+      url: '/diagram/link/flow/extended',
+    },
+    {
+      title: 'Implementation',
+      description: 'Trace measurement, layout, materialization, and validation',
+      url: '/diagram/link/flow/mechanism',
+    },
+    {
+      title: 'API reference',
+      description: 'Look up public components, functions, and types',
+      url: '/diagram/link/flow/reference',
+    },
+  ]}
+/>

@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { replayCommitFlowI18n } from './replay-commit-flow.i18n';
@@ -27,17 +25,9 @@ const ReplayCommitFlow: FC<ReplayCommitFlowProps> = props => {
   const t = replayCommitFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="replay-commit-flow" kind="linear" direction="right" gap={28} align="center">
-        <FlowEntities
-          items={[
-            { id: 'preflight', role: 'activity', text: lines(t.preflight), kind: LogicFigureEntityKind.Important },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'preflight', text: lines(t.preflight), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout
           id="drift-col"
@@ -47,15 +37,10 @@ const ReplayCommitFlow: FC<ReplayCommitFlowProps> = props => {
           align="center"
           excludeFromBounds={['rematerialize']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'drift', role: 'activity', text: lines(t.drift) },
-              {
-                id: 'rematerialize',
-                role: 'activity',
-                text: lines(t.rematerialize),
-                kind: LogicFigureEntityKind.Secondary,
-              },
+              { id: 'drift', text: lines(t.drift) },
+              { id: 'rematerialize', text: lines(t.rematerialize), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -71,35 +56,33 @@ const ReplayCommitFlow: FC<ReplayCommitFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="merge-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'wrap', role: 'activity', text: lines(t.wrap) },
-                { id: 'project', role: 'activity', text: lines(t.project), kind: LogicFigureEntityKind.Important },
-                { id: 'relocate', role: 'activity', text: lines(t.relocate) },
+                { id: 'wrap', text: lines(t.wrap) },
+                { id: 'project', text: lines(t.project), style: logicFigureNodeStyle.important },
+                { id: 'relocate', text: lines(t.relocate) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
-        <FlowEntities items={[{ id: 'parent', role: 'activity', text: lines(t.parent) }]} />
+        <FlowNodes items={[{ id: 'parent', text: lines(t.parent) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'preflight', target: 'drift' },
           { source: 'drift', target: 'merge-group' },
           {
             source: { id: 'drift', side: 'bottom' },
             target: { id: 'rematerialize', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'rematerialize', side: 'right' },
             target: { id: 'merge-group', side: 'left' },
             routing: { kind: 'orthogonal' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'merge-group', target: 'parent' },
         ]}

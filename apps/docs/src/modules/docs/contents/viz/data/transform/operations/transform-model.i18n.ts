@@ -1,5 +1,5 @@
 import type { Lang } from '@/i18n';
-import { LogicFigureEntityKind } from '@/modules/docs/components/logic-figure';
+import { logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import type { TransformMechanismStage } from '../TransformMechanismFlow';
 
@@ -7,12 +7,12 @@ import type { TransformMechanismStage } from '../TransformMechanismFlow';
 export const transformModelI18n: Record<Lang, ReadonlyArray<TransformMechanismStage>> = {
   zh: [
     { title: '输入模型', detail: 'team · item · value' },
-    { title: '汇总后的模型', detail: 'team · total · count', kind: LogicFigureEntityKind.Important },
+    { title: '汇总后的模型', detail: 'team · total · count', style: logicFigureNodeStyle.important },
     { title: '排序后的模型', detail: 'team · total · count' },
   ],
   en: [
     { title: 'Input model', detail: 'team · item · value' },
-    { title: 'After summary', detail: 'team · total · count', kind: LogicFigureEntityKind.Important },
+    { title: 'After summary', detail: 'team · total · count', style: logicFigureNodeStyle.important },
     { title: 'After sorting', detail: 'team · total · count' },
   ],
 };

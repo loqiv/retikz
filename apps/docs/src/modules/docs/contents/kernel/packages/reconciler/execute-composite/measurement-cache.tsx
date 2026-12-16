@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { measurementCacheI18n } from './measurement-cache.i18n';
@@ -24,18 +22,12 @@ const MeasurementCache: FC<{ lang?: Lang }> = props => {
   const t = measurementCacheI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="measurement-cache" kind="linear" direction="right" gap={20} align="center">
-        <FlowEntities items={[{ id: 'request', role: 'activity', text: lines(t.request) }]} />
+        <FlowNodes items={[{ id: 'request', text: lines(t.request) }]} />
 
         <FlowLayout id="cache-paths" kind="linear" direction="down" gap={16} align="center" excludeFromBounds={['hit']}>
-          <FlowEntities
-            items={[{ id: 'hit', role: 'activity', text: lines(t.hit), kind: LogicFigureEntityKind.Secondary }]}
-          />
+          <FlowNodes items={[{ id: 'hit', text: lines(t.hit), style: logicFigureNodeStyle.secondary }]} />
 
           <FlowGroup
             id="miss-group"
@@ -48,36 +40,32 @@ const MeasurementCache: FC<{ lang?: Lang }> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="miss-steps" kind="linear" direction="right" gap={14} align="center">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'probe', role: 'activity', text: lines(t.probe) },
-                  { id: 'write', role: 'activity', text: lines(t.write), kind: LogicFigureEntityKind.Important },
+                  { id: 'probe', text: lines(t.probe) },
+                  { id: 'write', text: lines(t.write), style: logicFigureNodeStyle.important },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'result', role: 'activity', text: lines(t.result), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'result', text: lines(t.result), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'request', side: 'top' },
             target: { id: 'hit', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'hit', side: 'right' },
             target: { id: 'result', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '-|' },
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'request', target: 'miss-group' },
           { source: 'probe', target: 'write' },

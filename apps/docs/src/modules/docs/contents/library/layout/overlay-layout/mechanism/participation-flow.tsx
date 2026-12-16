@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { participationFlowI18n } from './participation-flow.i18n';
@@ -27,13 +25,9 @@ const ParticipationFlow: FC<ParticipationFlowProps> = props => {
   const t = participationFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="overlay-participation-flow" direction="right" align="center">
-        <FlowEntities items={[{ id: 'measure-all', role: 'activity', text: lines(t.measureAll) }]} />
+        <FlowNodes items={[{ id: 'measure-all', text: lines(t.measureAll) }]} />
 
         <FlowLayout
           kind="linear"
@@ -44,13 +38,12 @@ const ParticipationFlow: FC<ParticipationFlowProps> = props => {
           excludeFromBounds={['exclude-bypass']}
         >
           <FlowLayout kind="linear" id="sizing-row" direction="right" align="center">
-            <FlowEntities
+            <FlowNodes
               items={[
                 {
                   id: 'filter-contributions',
-                  role: 'activity',
-                  kind: LogicFigureEntityKind.Important,
                   text: lines(t.filterContributions),
+                  style: logicFigureNodeStyle.important,
                 },
               ]}
             />
@@ -63,35 +56,23 @@ const ParticipationFlow: FC<ParticipationFlowProps> = props => {
               align="center"
               excludeFromBounds={['size-policy']}
             >
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'size-policy',
-                    role: 'activity',
-                    kind: LogicFigureEntityKind.Secondary,
-                    text: lines(t.sizePolicy),
-                  },
-                  { id: 'resolve-container', role: 'activity', text: lines(t.resolveContainer) },
+                  { id: 'size-policy', text: lines(t.sizePolicy), style: logicFigureNodeStyle.secondary },
+                  { id: 'resolve-container', text: lines(t.resolveContainer) },
                 ]}
               />
             </FlowLayout>
           </FlowLayout>
 
-          <FlowEntities
-            items={[
-              {
-                id: 'exclude-bypass',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.excludeBypass),
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'exclude-bypass', text: lines(t.excludeBypass), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'place-all', role: 'activity', text: lines(t.placeAll) }]} />
+        <FlowNodes items={[{ id: 'place-all', text: lines(t.placeAll) }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'measure-all', target: 'filter-contributions' },
           { source: 'filter-contributions', target: 'resolve-container' },
@@ -99,22 +80,19 @@ const ParticipationFlow: FC<ParticipationFlowProps> = props => {
           {
             source: { id: 'size-policy', side: 'bottom' },
             target: { id: 'resolve-container', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'measure-all', side: 'bottom' },
             target: { id: 'exclude-bypass', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'exclude-bypass', side: 'right' },
             target: { id: 'place-all', side: 'bottom' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

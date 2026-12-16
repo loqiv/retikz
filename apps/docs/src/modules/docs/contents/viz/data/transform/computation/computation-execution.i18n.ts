@@ -1,5 +1,5 @@
 import type { Lang } from '@/i18n';
-import { LogicFigureEntityKind } from '@/modules/docs/components/logic-figure';
+import { logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import type { TransformMechanismStage } from '../TransformMechanismFlow';
 
@@ -7,13 +7,13 @@ import type { TransformMechanismStage } from '../TransformMechanismFlow';
 export const computationExecutionI18n: Record<Lang, ReadonlyArray<TransformMechanismStage>> = {
   zh: [
     { title: '解析声明', detail: 'resolveDataTransforms' },
-    { title: '匹配全部阶段实现', detail: 'prepare', kind: LogicFigureEntityKind.Important },
+    { title: '匹配全部阶段实现', detail: 'prepare', style: logicFigureNodeStyle.important },
     { title: '绑定实际输入', detail: 'bind' },
     { title: '依次计算与校验', detail: 'execute' },
   ],
   en: [
     { title: 'Resolve declarations', detail: 'resolveDataTransforms' },
-    { title: 'Match all stage impls', detail: 'prepare', kind: LogicFigureEntityKind.Important },
+    { title: 'Match all stage impls', detail: 'prepare', style: logicFigureNodeStyle.important },
     { title: 'Attach actual input', detail: 'bind' },
     { title: 'Compute & validate', detail: 'execute' },
   ],

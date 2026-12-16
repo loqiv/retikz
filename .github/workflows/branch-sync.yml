@@ -62,7 +62,7 @@ jobs:
         base:
           - next-kernel
           - next-library
-          - next-schematic
+          - next-diagram
           - next-viz
           - next-tooling
     steps:
@@ -115,7 +115,7 @@ jobs:
       pull-requests: write
     env:
       TARGET_BRANCH: next
-      DOWNSTREAM_BRANCHES: next-kernel next-library next-schematic next-viz next-tooling
+      DOWNSTREAM_BRANCHES: next-kernel next-library next-diagram next-viz next-tooling
       ROLLUP_BRANCH_PREFIX: automation/next-rollup-
     steps:
       - name: Check for an existing rollup PR

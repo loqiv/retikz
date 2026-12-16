@@ -36,7 +36,6 @@ import {
   PairMeasureOperationKind,
   StackOffset,
 } from '@retikz/data';
-import { BuiltinEntityRole, GraphStatus, BuiltinRelationRole, RelationDirection } from '@retikz/graph';
 import {
   FlexLayoutDirection,
   FlexLayoutWrap,
@@ -48,6 +47,7 @@ import {
   LayoutOverflow,
   LayoutSizeParticipation,
 } from '@retikz/layout';
+import { FlowEdgeDirection } from '@retikz/link/flow';
 import {
   AxisPlacementKind,
   LegendOrient,
@@ -147,11 +147,7 @@ export const API_VALUE_REGISTRY = {
   DensityBandwidthKind: {
     values: Object.values(DensityBandwidthKind),
   },
-  BuiltinRelationRole: { values: Object.values(BuiltinRelationRole) },
-  RelationDirection: { values: Object.values(RelationDirection) },
-  BuiltinEntityRole: {
-    values: Object.values(BuiltinEntityRole),
-  },
+  FlowEdgeDirection: { values: Object.values(FlowEdgeDirection) },
   BuiltinCategoryOrderMode: {
     values: Object.values(BuiltinCategoryOrderMode),
   },
@@ -175,9 +171,6 @@ export const API_VALUE_REGISTRY = {
   },
   GridBorderOrder: {
     values: Object.values(GridBorderOrder),
-  },
-  GraphStatus: {
-    values: Object.values(GraphStatus),
   },
   GridAutoFlow: {
     values: Object.values(GridAutoFlow),

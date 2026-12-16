@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { schedulingOverviewI18n } from './scheduling-overview.i18n';
 
@@ -26,18 +26,17 @@ const SchedulingOverview: FC<SchedulingOverviewProps> = props => {
     { id: 'snapshot', member: 'finalizeSceneCompilation' },
   ] as const;
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scheduling-overview" kind="linear" direction="right" gap={24} align="center">
-        <FlowEntities
+        <FlowNodes
           items={stages.map(stage => ({
             id: stage.id,
-            role: 'activity',
             text: lines(labels[stage.id], stage.member),
-            ...('important' in stage ? { kind: LogicFigureEntityKind.Important } : {}),
+            ...('important' in stage ? { style: logicFigureNodeStyle.important } : {}),
           }))}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={stages.slice(1).map((target, i) => ({ source: { id: stages[i].id }, target: { id: target.id } }))}
       />
     </PreviewFlowDiagram>

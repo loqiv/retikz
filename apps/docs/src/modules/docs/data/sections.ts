@@ -1,7 +1,7 @@
 import { aboutSection } from './about';
+import { diagramSection } from './diagram';
 import { kernelSection } from './kernel';
 import { librarySection } from './library';
-import { schematicSection } from './schematic';
 import type { Section } from './types';
 import { vizSection } from './viz';
 
@@ -12,8 +12,8 @@ export const getSectionsByArea = (areaId: string | undefined): Array<Section> =>
       return kernelSection;
     case 'library':
       return librarySection;
-    case 'schematic':
-      return schematicSection;
+    case 'diagram':
+      return diagramSection;
     case 'viz':
       return vizSection;
     case 'about':

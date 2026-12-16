@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositeFlowI18n } from './composite-flow.i18n';
@@ -27,15 +25,9 @@ const CompositeFlow: FC<CompositeFlowProps> = props => {
   const t = compositeFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-flow" kind="linear" direction="right" gap={20} align="center">
-        <FlowEntities
-          items={[{ id: 'ir', role: 'activity', text: lines(t.ir), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'ir', text: lines(t.ir), style: logicFigureNodeStyle.important }]} />
         <FlowLayout
           id="resolve-column"
           kind="linear"
@@ -44,11 +36,7 @@ const CompositeFlow: FC<CompositeFlowProps> = props => {
           align="center"
           excludeFromBounds={['registry']}
         >
-          <FlowEntities
-            items={[
-              { id: 'registry', role: 'activity', text: lines(t.registry), kind: LogicFigureEntityKind.Secondary },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'registry', text: lines(t.registry), style: logicFigureNodeStyle.secondary }]} />
           <FlowGroup
             id="resolve-group"
             caption={{
@@ -60,20 +48,16 @@ const CompositeFlow: FC<CompositeFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="resolve-steps" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'bind', role: 'activity', text: lines(t.bind) },
-                  { id: 'resolve', role: 'activity', text: lines(t.resolve) },
+                  { id: 'bind', text: lines(t.bind) },
+                  { id: 'resolve', text: lines(t.resolve) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
         </FlowLayout>
-        <FlowEntities
-          items={[
-            { id: 'resolution', role: 'activity', text: lines(t.resolution), kind: LogicFigureEntityKind.Important },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'resolution', text: lines(t.resolution), style: logicFigureNodeStyle.important }]} />
         <FlowLayout
           id="compile-column"
           kind="linear"
@@ -82,25 +66,22 @@ const CompositeFlow: FC<CompositeFlowProps> = props => {
           align="center"
           excludeFromBounds={['ctx']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'ctx', role: 'activity', text: lines(t.ctx), kind: LogicFigureEntityKind.Secondary },
-              { id: 'compile', role: 'activity', text: lines(t.compile) },
+              { id: 'ctx', text: lines(t.ctx), style: logicFigureNodeStyle.secondary },
+              { id: 'compile', text: lines(t.compile) },
             ]}
           />
         </FlowLayout>
-        <FlowEntities
-          items={[{ id: 'result', role: 'activity', text: lines(t.result), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'result', text: lines(t.result), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'ir', target: 'resolve-group' },
           {
             source: { id: 'registry', side: 'bottom' },
             target: { id: 'resolve-group', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'bind', target: 'resolve' },
           { source: 'resolve-group', target: 'resolution' },
@@ -108,8 +89,7 @@ const CompositeFlow: FC<CompositeFlowProps> = props => {
           {
             source: { id: 'ctx', side: 'bottom' },
             target: { id: 'compile', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'compile', target: 'result' },
         ]}

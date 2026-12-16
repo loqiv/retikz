@@ -28,21 +28,10 @@ import type {
   IRStripChart,
 } from '@retikz/chart/point';
 import type { IRChild, IRScene, IRScope } from '@retikz/core';
-import { BRANCH_DIAGRAM_EMBED_KIND, normalizeBranchDiagram } from '@retikz/diagram-vanilla/branch';
-import type { InputBranchDiagram } from '@retikz/diagram-vanilla/branch';
-import type { InputFlowDiagram } from '@retikz/diagram-vanilla/flow';
-import { FLOW_DIAGRAM_EMBED_KIND, normalizeFlowDiagram } from '@retikz/diagram-vanilla/flow';
-import type { InputGraphChild, InputGraphMember } from '@retikz/graph-vanilla';
-import {
-  ENTITY_EMBED_KIND,
-  GRAPH_EMBED_KIND,
-  GROUP_EMBED_KIND,
-  normalizeEntity,
-  normalizeGraph,
-  normalizeGroup,
-  normalizeRelation,
-  RELATION_EMBED_KIND,
-} from '@retikz/graph-vanilla';
+import { BRANCH_DIAGRAM_EMBED_KIND, normalizeBranchDiagram } from '@retikz/lane-vanilla/branch';
+import type { InputBranchDiagram } from '@retikz/lane-vanilla/branch';
+import type { InputFlowDiagram } from '@retikz/link-vanilla/flow';
+import { FLOW_DIAGRAM_EMBED_KIND, normalizeFlowDiagram } from '@retikz/link-vanilla/flow';
 import type { AnyInputEmbed, InputEmbedAdapter, InputChild, InputScope, InputScene } from '@retikz/vanilla';
 import { embed, normalizeNode, normalizePath, normalizeScene, scene } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
@@ -65,43 +54,24 @@ type TypedChartComponent<TProps, TInput> = FC<TProps> & {
   createInputEmbedProps: (props: Readonly<Record<string, unknown>>) => TInput;
 };
 
-const GRAPH_DEFINITION_OPTION_KEYS = new Set([
-  'diagramThemeDefinitions',
+const DIAGRAM_DEFINITION_OPTION_KEYS = new Set([
+  'linkThemeDefinitions',
+  'laneThemeDefinitions',
   'flowThemeDefinitions',
   'flowLayouts',
   'defaultFlowLayout',
-  'entityRoles',
-  'entityKinds',
-  'entityPredicates',
-  'relationRoles',
-  'relationKinds',
-  'relationPredicates',
-  'graphThemeDefinitions',
+  'branchLayouts',
+  'defaultBranchLayout',
 ]);
 
 const sourcePropsOf = (props: unknown): Record<string, unknown> =>
   Object.fromEntries(
     Object.entries(props as Readonly<Record<string, unknown>>).filter(
-      ([key]) => !GRAPH_DEFINITION_OPTION_KEYS.has(key),
+      ([key]) => !DIAGRAM_DEFINITION_OPTION_KEYS.has(key),
     ),
   );
 
-const graphInputChildrenOf = (value: unknown): ReadonlyArray<InputGraphChild> | undefined => {
-  if (typeof value !== 'object' || value === null || !('children' in value)) return undefined;
-  const children = (value as Readonly<{ children?: unknown }>).children;
-  return Array.isArray(children) ? (children as ReadonlyArray<InputGraphChild>) : undefined;
-};
-
-const graphChildrenOf = (value: IRChild | undefined): ReadonlyArray<IRChild> | undefined => {
-  if (value === undefined || !('namespace' in value) || !('children' in value)) {
-    return undefined;
-  }
-
-  return value.children as ReadonlyArray<IRChild>;
-};
-
-const isInputGraphEmbed = (child: InputGraphChild): child is AnyInputEmbed =>
-  !('namespace' in child) && child.type === 'embed';
+const isInputEmbed = (child: InputChild): child is AnyInputEmbed => !('namespace' in child) && child.type === 'embed';
 
 const sourceCoreChildOf = (
   input: Exclude<InputChild, AnyInputEmbed>,
@@ -134,45 +104,7 @@ const sourceCoreChildOf = (
   return input;
 };
 
-const sourceGraphChildrenOf = (
-  children: ReadonlyArray<InputGraphChild> | undefined,
-  runtime: IRChild | undefined,
-  chartSources: ReadonlyArray<TypedChartSource>,
-  chartIndex: { value: number },
-): ReadonlyArray<IRChild> | undefined => {
-  if (children === undefined) return undefined;
-  const runtimeChildren = graphChildrenOf(runtime);
-  return children.map((child, index) => sourceGraphChildOf(child, runtimeChildren?.[index], chartSources, chartIndex));
-};
-
-const sourceGraphMemberOf = (
-  input: InputGraphMember,
-  runtime: IRChild | undefined,
-  chartSources: ReadonlyArray<TypedChartSource>,
-  chartIndex: { value: number },
-): IRChild => {
-  switch (input.type) {
-    case 'graph': {
-      const children = sourceGraphChildrenOf(input.children, runtime, chartSources, chartIndex);
-      return normalizeGraph({ ...input, ...(children === undefined ? {} : { children }) });
-    }
-    case 'group': {
-      const children = sourceGraphChildrenOf(input.children, runtime, chartSources, chartIndex);
-      return normalizeGroup({ ...input, ...(children === undefined ? {} : { children }) });
-    }
-    case 'entity':
-      return normalizeEntity(input);
-    case 'relation':
-      return normalizeRelation(input);
-  }
-};
-
-const sourceGraphEmbedOf = (
-  input: AnyInputEmbed,
-  runtime: IRChild | undefined,
-  chartSources: ReadonlyArray<TypedChartSource>,
-  chartIndex: { value: number },
-): IRChild | undefined => {
+const sourceDiagramEmbedOf = (input: AnyInputEmbed): IRChild | undefined => {
   const props = sourcePropsOf(input.props);
 
   switch (input.adapter.kind) {
@@ -180,36 +112,18 @@ const sourceGraphEmbedOf = (
       return normalizeBranchDiagram(props as InputBranchDiagram);
     case FLOW_DIAGRAM_EMBED_KIND:
       return normalizeFlowDiagram(props as InputFlowDiagram);
-    case GRAPH_EMBED_KIND:
-      return sourceGraphMemberOf(
-        { ...props, type: 'graph', children: graphInputChildrenOf(props) },
-        runtime,
-        chartSources,
-        chartIndex,
-      );
-    case GROUP_EMBED_KIND:
-      return sourceGraphMemberOf(
-        { ...props, type: 'group', children: graphInputChildrenOf(props) },
-        runtime,
-        chartSources,
-        chartIndex,
-      );
-    case ENTITY_EMBED_KIND:
-      return sourceGraphMemberOf({ ...props, type: 'entity' } as InputGraphMember, runtime, chartSources, chartIndex);
-    case RELATION_EMBED_KIND:
-      return sourceGraphMemberOf({ ...props, type: 'relation' } as InputGraphMember, runtime, chartSources, chartIndex);
     default:
       return undefined;
   }
 };
 
-const sourceGraphChildOf = (
-  input: InputGraphChild,
+const sourceChildOf = (
+  input: InputChild,
   runtime: IRChild | undefined,
   chartSources: ReadonlyArray<TypedChartSource>,
   chartIndex: { value: number },
 ): IRChild => {
-  if (isInputGraphEmbed(input)) {
+  if (isInputEmbed(input)) {
     if (
       [
         SlopeChart,
@@ -228,23 +142,13 @@ const sourceGraphChildOf = (
     }
 
     if (input.adapter.kind === 'standard.block') return normalizeScene(scene({ children: [input] })).ir.children[0];
-    return sourceGraphEmbedOf(input, runtime, chartSources, chartIndex) ?? runtime ?? (input as unknown as IRChild);
+    return sourceDiagramEmbedOf(input) ?? runtime ?? (input as unknown as IRChild);
   }
 
   if ('namespace' in input) return input;
-  if (input.type === 'graph' || input.type === 'group' || input.type === 'entity' || input.type === 'relation') {
-    return sourceGraphMemberOf(input, runtime, chartSources, chartIndex);
-  }
 
   return sourceCoreChildOf(input, runtime, chartSources, chartIndex);
 };
-
-const sourceChildOf = (
-  input: InputChild,
-  runtime: IRChild | undefined,
-  chartSources: ReadonlyArray<TypedChartSource>,
-  chartIndex: { value: number },
-): IRChild => sourceGraphChildOf(input, runtime, chartSources, chartIndex);
 
 /** 从 typed Chart React component 的同一 Vanilla bridge 读取精简 Source IR */
 const typedChartSourceOf = <TProps, TInput>(

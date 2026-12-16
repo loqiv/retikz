@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { themeInjectionI18n } from './theme-injection.i18n';
@@ -27,11 +25,7 @@ const ThemeInjection: FC<ThemeInjectionProps> = props => {
   const t = themeInjectionI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="theme-injection" kind="linear" direction="right" gap={20} align="center">
         <FlowLayout
           id="root-col"
@@ -41,29 +35,13 @@ const ThemeInjection: FC<ThemeInjectionProps> = props => {
           align="center"
           excludeFromBounds={['root-inputs']}
         >
-          <FlowEntities items={[{ id: 'root-resolve', role: 'activity', text: lines(t.rootResolve) }]} />
-          <FlowEntities
-            items={[
-              {
-                id: 'root-inputs',
-                role: 'activity',
-                text: lines(t.rootInputs),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes items={[{ id: 'root-resolve', text: lines(t.rootResolve) }]} />
+          <FlowNodes
+            items={[{ id: 'root-inputs', text: lines(t.rootInputs), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'exec-ctx',
-              role: 'activity',
-              text: lines(t.execCtx),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'exec-ctx', text: lines(t.execCtx), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout
           id="scope-col"
@@ -84,57 +62,30 @@ const ThemeInjection: FC<ThemeInjectionProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="scope-branches" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'scope-reuse',
-                    role: 'activity',
-                    text: lines(t.scopeReuse),
-                    kind: LogicFigureEntityKind.Secondary,
-                  },
-                  {
-                    id: 'scope-derive',
-                    role: 'activity',
-                    text: lines(t.scopeDerive),
-                    kind: LogicFigureEntityKind.Important,
-                  },
+                  { id: 'scope-reuse', text: lines(t.scopeReuse), style: logicFigureNodeStyle.secondary },
+                  { id: 'scope-derive', text: lines(t.scopeDerive), style: logicFigureNodeStyle.important },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
 
-          <FlowEntities
-            items={[
-              {
-                id: 'scope-inputs',
-                role: 'activity',
-                text: lines(t.scopeInputs),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'scope-inputs', text: lines(t.scopeInputs), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'consume', role: 'activity', text: lines(t.consume) }]} />
+        <FlowNodes items={[{ id: 'consume', text: lines(t.consume) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'root-resolve', target: 'exec-ctx' },
           { source: 'exec-ctx', target: 'scope-group' },
           { source: 'scope-group', target: 'consume' },
-          {
-            source: 'root-inputs',
-            target: 'root-resolve',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
-          {
-            source: 'scope-inputs',
-            target: 'scope-group',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'root-inputs', target: 'root-resolve', style: logicFigureEdgeStyle.secondary },
+          { source: 'scope-inputs', target: 'scope-group', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

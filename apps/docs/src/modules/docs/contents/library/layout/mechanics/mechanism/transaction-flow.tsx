@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { transactionFlowI18n } from './transaction-flow.i18n';
@@ -27,16 +25,12 @@ const TransactionFlow: FC<TransactionFlowProps> = props => {
   const t = transactionFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="shared-transaction-flow" kind="linear" direction="right" align="center" gap={26}>
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'parse', role: 'activity', text: lines(t.parse) },
-            { id: 'probe', role: 'activity', text: lines(t.probe) },
+            { id: 'parse', text: lines(t.parse) },
+            { id: 'probe', text: lines(t.probe) },
           ]}
         />
 
@@ -48,41 +42,26 @@ const TransactionFlow: FC<TransactionFlowProps> = props => {
           align="center"
           excludeFromBounds={['unused']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'solve', role: 'activity', text: lines(t.solve) },
-              {
-                id: 'unused',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.unused),
-              },
+              { id: 'solve', text: lines(t.solve) },
+              { id: 'unused', text: lines(t.unused), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            {
-              id: 'replay',
-              role: 'activity',
-              kind: LogicFigureEntityKind.Important,
-              text: lines(t.replay),
-            },
-            { id: 'publish', role: 'activity', text: lines(t.publish) },
+            { id: 'replay', text: lines(t.replay), style: logicFigureNodeStyle.important },
+            { id: 'publish', text: lines(t.publish) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'parse', target: 'probe' },
           { source: 'probe', target: 'solve' },
-          {
-            source: 'solve',
-            target: 'unused',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'solve', target: 'unused', style: logicFigureEdgeStyle.secondary },
           { source: 'solve', target: 'replay' },
           { source: 'replay', target: 'publish' },
         ]}

@@ -1,15 +1,15 @@
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { BranchDiagramSchema, createBranchDiagramProviderContribution } from '@retikz/diagram/branch';
+import { BranchDiagramSchema, createBranchDiagramProviderContribution } from '@retikz/lane/branch';
 import { expect, it } from 'vitest';
 
 import { buildPreviewIR } from '../../src/modules/docs/components/component-preview/utils';
 import { buildVanillaPreview } from '../../src/modules/docs/components/component-preview/vanilla-preview';
-import BranchHistory from '../../src/modules/docs/contents/schematic/diagram/branch/branch-history';
-import BranchReading from '../../src/modules/docs/contents/schematic/diagram/branch/branch-reading';
-import BranchRoadmap from '../../src/modules/docs/contents/schematic/diagram/branch/branch-roadmap';
-import { renderPreview as renderLayout } from '../../src/modules/docs/contents/schematic/diagram/branch/extended/branch-layout.preview';
-import { renderPreview as renderPresentation } from '../../src/modules/docs/contents/schematic/diagram/branch/extended/branch-presentation.preview';
-import { renderPreview as renderNodes } from '../../src/modules/docs/contents/schematic/diagram/branch/usage/branch-nodes.preview';
+import BranchHistory from '../../src/modules/docs/contents/diagram/lane/branch/branch-history';
+import BranchReading from '../../src/modules/docs/contents/diagram/lane/branch/branch-reading';
+import BranchRoadmap from '../../src/modules/docs/contents/diagram/lane/branch/branch-roadmap';
+import { renderPreview as renderLayout } from '../../src/modules/docs/contents/diagram/lane/branch/extended/branch-layout.preview';
+import { renderPreview as renderPresentation } from '../../src/modules/docs/contents/diagram/lane/branch/extended/branch-presentation.preview';
+import { renderPreview as renderNodes } from '../../src/modules/docs/contents/diagram/lane/branch/usage/branch-nodes.preview';
 import { compileTestResult } from '../helpers/compilation';
 
 it.each(['zh', 'en'] as const)('通过 %s 中的源 IR 和 Vanilla 渲染三个分支场景', lang => {

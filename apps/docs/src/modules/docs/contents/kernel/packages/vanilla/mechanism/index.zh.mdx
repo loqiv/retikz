@@ -38,7 +38,7 @@ Vanilla 入口允许调用方在三个不同抽象层次切入，避免不必要
 
 ### 跨领域复用 `way` 解析与绑定归并
 
-路径算子归约核心封装在泛型函数 `parseWayWithTargets<TTarget, TControl, TAxisTarget>(way, adapter)` 中：它统一校验长度、首项非算子、对象多算子冲突、中缀算子后接目标以及 `label` 消费规则，而把位置解析交给 `adapter`。Vanilla 自身的 `parseWay()` 只是向其传入 `parseTargetSugar` 与 `parseAxisLineTarget`；上层领域包（如 `@retikz/graph-vanilla`、`@retikz/plot-vanilla`）同样复用该函数，保证全生态 `way` 语法规则完全一致。
+路径算子归约核心封装在泛型函数 `parseWayWithTargets<TTarget, TControl, TAxisTarget>(way, adapter)` 中：它统一校验长度、首项非算子、对象多算子冲突、中缀算子后接目标以及 `label` 消费规则，而把位置解析交给 `adapter`。Vanilla 自身的 `parseWay()` 只是向其传入 `parseTargetSugar` 与 `parseAxisLineTarget`；上层领域包（如 `@retikz/plot-vanilla`）同样复用该函数，保证全生态 `way` 语法规则完全一致。
 
 归一化完成后，会话层通过 `bindInputCompileOptions(ir, bindings, compileOptions)` 一次性完成依赖与实例数据归并：调用 Core 的 `resolveCoreProviderDependencies()` 解析所有 `contributions`，并在存在 `runtimeInputs` 时通过 `createCompositeInputBindings(ir, ...)` 与调用方显式传入的 `compileOptions.compositeInputs` 合并，始终产出新的浅拷贝选项对象而不污染会话的 `baseCompile`。
 

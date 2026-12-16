@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { measurementFlowI18n } from './measurement-flow.i18n';
@@ -27,13 +25,9 @@ const MeasurementFlow: FC<MeasurementFlowProps> = props => {
   const t = measurementFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="measurement-flow" kind="linear" direction="right" align="center">
-        <FlowEntities items={[{ id: 'probe', role: 'activity', text: lines(t.probe) }]} />
+        <FlowNodes items={[{ id: 'probe', text: lines(t.probe) }]} />
 
         <FlowLayout
           id="freeze-col"
@@ -43,25 +37,15 @@ const MeasurementFlow: FC<MeasurementFlowProps> = props => {
           align="center"
           excludeFromBounds={['flex-rules']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'freeze',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.freeze),
-              },
-              {
-                id: 'flex-rules',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.flexRules),
-              },
+              { id: 'freeze', text: lines(t.freeze), style: logicFigureNodeStyle.important },
+              { id: 'flex-rules', text: lines(t.flexRules), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'exact', role: 'activity', text: lines(t.exact) }]} />
+        <FlowNodes items={[{ id: 'exact', text: lines(t.exact) }]} />
 
         <FlowLayout
           id="place-col"
@@ -71,36 +55,21 @@ const MeasurementFlow: FC<MeasurementFlowProps> = props => {
           align="center"
           excludeFromBounds={['cross-metrics']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'place', role: 'activity', text: lines(t.place) },
-              {
-                id: 'cross-metrics',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.crossMetrics),
-              },
+              { id: 'place', text: lines(t.place) },
+              { id: 'cross-metrics', text: lines(t.crossMetrics), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'probe', target: 'freeze' },
-          {
-            source: 'flex-rules',
-            target: 'freeze',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'flex-rules', target: 'freeze', style: logicFigureEdgeStyle.secondary },
           { source: 'freeze', target: 'exact' },
           { source: 'exact', target: 'place' },
-          {
-            source: 'cross-metrics',
-            target: 'place',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'cross-metrics', target: 'place', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

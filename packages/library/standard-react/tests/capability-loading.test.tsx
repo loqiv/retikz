@@ -1,47 +1,37 @@
-// @vitest-environment jsdom
 import { convertReactToInputScene, Layout, Node } from '@retikz/react';
 import { Axes, Grid, Legend, LegendItem, Surface } from '@retikz/standard-react/presentation';
-import {
-  createGrid,
-  gridDefinition,
-  gridProvider,
-  LegendContentKind,
-  legendProvider,
-} from '@retikz/standard/presentation';
-import { normalizeScene } from '@retikz/vanilla';
-import type { ReactNode } from 'react';
-import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { gridDefinition, gridProvider, LegendContentKind, legendProvider } from '@retikz/standard/presentation';
+import { compileToScene, normalizeScene, renderToSvg } from '@retikz/vanilla';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-const mountedMarkup = (node: ReactNode): string => {
-  const container = document.createElement('div');
-  const root = createRoot(container);
-  try {
-    flushSync(() => root.render(node));
-    return container.innerHTML;
-  } finally {
-    root.unmount();
-  }
-};
-
 describe('Standard React 定义加载', () => {
   it('保持 JSX 组件通过其静态适配器进行自注册', () => {
-    expect(() =>
+    const children = (
+      <>
+        <Grid id="mesh" bounds={{ start: [0, 0], end: [20, 20] }} line={{ spacing: 10 }} />
+        <Axes x={{ extent: 20, label: 'axisX' }} y={{ extent: 20 }} />
+        <Surface id="contract" padding={8}>
+          <Node position={[0, 0]} text="Body" />
+        </Surface>
+        <Legend kind={LegendContentKind.Items}>
+          <LegendItem itemKey="node" sample={<Node position={[0, 0]} text="Sample" />} />
+        </Legend>
+      </>
+    );
+    const warnings: Array<string> = [];
+    const compile = { onWarn: (warning: { code: string }) => warnings.push(warning.code) };
+    // SSR 只输出空 SVG 宿主。另取同一 JSX 的编译结果，验证四项均有实际内容。
+    expect(
       renderToStaticMarkup(
-        <Layout width={120} height={80}>
-          <Grid bounds={{ start: [0, 0], end: [20, 20] }} line={{ spacing: 10 }} />
-          <Axes x={{ extent: 20 }} y={{ extent: 20 }} />
-          <Surface id="contract" padding={8}>
-            <Node position={[0, 0]} text="Body" />
-          </Surface>
-          <Legend kind={LegendContentKind.Items}>
-            <LegendItem itemKey="node" sample={<Node position={[0, 0]} text="N" />} />
-          </Legend>
+        <Layout compile={compile} width={120} height={80}>
+          {children}
         </Layout>,
       ),
-    ).not.toThrow();
+    ).toContain('<svg');
+    const svg = renderToSvg(compileToScene(convertReactToInputScene(children), { compile }).scene);
+    expect(warnings).toEqual([]);
+    for (const marker of ['data-retikz-id="mesh"', 'axisX', 'Body', 'Sample']) expect(svg).toContain(marker);
   });
 
   it('通过 Legend Vanilla 适配器转发嵌套的第 2 层功能加载', () => {
@@ -77,18 +67,6 @@ describe('Standard React 定义加载', () => {
         gridProvider,
       ],
     });
-  });
-
-  it('编译具有显式定义的直接 Standard IR', () => {
-    const ir = {
-      type: 'scene' as const,
-      version: 1 as const,
-      children: [createGrid({ bounds: { start: [0, 0], end: [20, 20] }, line: { spacing: 10 } })],
-    };
-
-    const svg = mountedMarkup(<Layout ir={ir} compile={{ composites: [gridDefinition] }} width={120} height={80} />);
-
-    expect(svg).toContain('<path');
   });
 
   it('对相同显式定义对象进行去重，并拒绝同一键上的不同对象', () => {

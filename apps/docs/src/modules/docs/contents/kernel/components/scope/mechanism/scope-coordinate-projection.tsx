@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeCoordinateProjectionI18n } from './scope-coordinate-projection.i18n';
@@ -27,13 +25,9 @@ const ScopeCoordinateProjection: FC<ScopeCoordinateProjectionProps> = props => {
   const t = scopeCoordinateProjectionI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="coordinate-actions" kind="linear" direction="right" align="center">
-        <FlowEntities items={[{ id: 'inverse', role: 'activity', text: lines(t.inverse) }]} />
+        <FlowNodes items={[{ id: 'inverse', text: lines(t.inverse) }]} />
 
         <FlowLayout
           id="offset-col"
@@ -43,37 +37,22 @@ const ScopeCoordinateProjection: FC<ScopeCoordinateProjectionProps> = props => {
           align="center"
           excludeFromBounds={['local-offset']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'add',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.add),
-              },
-              {
-                id: 'local-offset',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.offset),
-              },
+              { id: 'add', text: lines(t.add), style: logicFigureNodeStyle.important },
+              { id: 'local-offset', text: lines(t.offset), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'forward', role: 'activity', text: lines(t.forward) }]} />
+        <FlowNodes items={[{ id: 'forward', text: lines(t.forward) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'inverse', target: 'add' },
           { source: 'add', target: 'forward' },
-          {
-            source: 'local-offset',
-            target: 'add',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'local-offset', target: 'add', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

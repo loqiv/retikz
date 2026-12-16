@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureNodeStyle, logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { computationModesI18n } from './computation-modes.i18n';
 
@@ -21,18 +21,17 @@ const ComputationModes: FC<ComputationModesProps> = props => {
   const rows = computationModesI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="comparison" kind="linear" direction="down" gap={14} containerWidth="match-largest">
         {rows.map((stages, row) => (
           <FlowLayout key={row} id={`case-${row}`} kind="linear" direction="right" align="center" itemWidth="fill">
-            <FlowEntities
+            <FlowNodes
               items={stages.map((pair, index) => ({
                 id: `case-${row}-${index}`,
-                role: 'activity' as const,
-                ...(index === 0 ? { kind: LogicFigureEntityKind.Secondary } : {}),
-                ...(row === 2 && index === 2 ? { kind: LogicFigureEntityKind.Important } : {}),
+                ...(index === 0 ? { style: logicFigureNodeStyle.secondary } : {}),
+                ...(row === 2 && index === 2 ? { style: logicFigureNodeStyle.important } : {}),
                 ...(index === stages.length - 1
-                  ? { status: row === 1 ? ('error' as const) : ('success' as const) }
+                  ? { style: row === 1 ? logicFigureNodeStyle.error : logicFigureNodeStyle.success }
                   : {}),
                 text: lines(pair),
               }))}
@@ -40,7 +39,7 @@ const ComputationModes: FC<ComputationModesProps> = props => {
           </FlowLayout>
         ))}
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={rows.flatMap((stages, row) =>
           stages.slice(1).map((_, index) => ({
             source: `case-${row}-${index}`,

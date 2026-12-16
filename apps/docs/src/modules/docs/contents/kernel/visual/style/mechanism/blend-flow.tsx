@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { blendFlowI18n } from './blend-flow.i18n';
 
@@ -19,30 +19,30 @@ const BlendFlow: FC<BlendFlowProps> = props => {
 
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      defaultFlow={{ entity: { style: { font: { size: 14 } } } }}
+      {...logicFigureFlowProps()}
+      defaultFlow={{ node: { style: { font: { size: 14 } } } }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
       <FlowLayout id="composite-layout" kind="linear" direction="right">
         <FlowLayout id="inputs-layout" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'source', text: text(0), role: 'resource' },
-              { id: 'backdrop', text: text(1), role: 'state' },
+              { id: 'source', text: text(0) },
+              { id: 'backdrop', text: text(1) },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="operations-layout" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'blend', text: text(2), role: 'activity' },
-              { id: 'alpha', text: text(3), role: 'activity' },
-              { id: 'result', text: text(4), role: 'state' },
+              { id: 'blend', text: text(2) },
+              { id: 'alpha', text: text(3) },
+              { id: 'result', text: text(4) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'source', target: 'blend' },
           { source: 'backdrop', target: 'blend' },

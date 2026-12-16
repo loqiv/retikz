@@ -51,15 +51,15 @@ const baseGroups = {
     kind: 'feature',
     packages: ['@retikz/layout', '@retikz/layout-react', '@retikz/layout-vanilla'],
   },
-  graph: {
-    domain: 'schematic',
-    kind: 'foundation',
-    packages: ['@retikz/graph', '@retikz/graph-react', '@retikz/graph-vanilla'],
-  },
-  diagram: {
-    domain: 'schematic',
+  link: {
+    domain: 'diagram',
     kind: 'feature',
-    packages: ['@retikz/diagram', '@retikz/diagram-react', '@retikz/diagram-vanilla'],
+    packages: ['@retikz/link', '@retikz/link-react', '@retikz/link-vanilla'],
+  },
+  lane: {
+    domain: 'diagram',
+    kind: 'feature',
+    packages: ['@retikz/lane', '@retikz/lane-react', '@retikz/lane-vanilla'],
   },
   plot: {
     domain: 'viz',
@@ -181,14 +181,14 @@ const basePackages = [
     },
   },
   {
-    path: 'packages/schematic/graph/package.json',
+    path: 'packages/diagram/link/package.json',
     manifest: {
       ...createRootPublishContract(),
-      name: '@retikz/graph',
+      name: '@retikz/link',
       version: '0.1.0-alpha.1',
       retikz: {
-        domain: 'schematic',
-        releaseGroup: 'graph',
+        domain: 'diagram',
+        releaseGroup: 'link',
         publishable: true,
       },
       dependencies: {
@@ -199,87 +199,91 @@ const basePackages = [
     },
   },
   {
-    path: 'packages/schematic/graph-react/package.json',
+    path: 'packages/diagram/link-react/package.json',
     manifest: {
       ...createRootPublishContract(),
-      name: '@retikz/graph-react',
+      name: '@retikz/link-react',
       version: '0.1.0-alpha.1',
       retikz: {
-        domain: 'schematic',
-        releaseGroup: 'graph',
+        domain: 'diagram',
+        releaseGroup: 'link',
         publishable: true,
       },
       dependencies: {
-        '@retikz/graph': 'workspace:*',
-        '@retikz/react': 'workspace:^',
-      },
-    },
-  },
-  {
-    path: 'packages/schematic/graph-vanilla/package.json',
-    manifest: {
-      ...createRootPublishContract(),
-      name: '@retikz/graph-vanilla',
-      version: '0.1.0-alpha.1',
-      retikz: {
-        domain: 'schematic',
-        releaseGroup: 'graph',
-        publishable: true,
-      },
-      dependencies: {
-        '@retikz/graph': 'workspace:*',
-        '@retikz/vanilla': 'workspace:^',
-      },
-    },
-  },
-  {
-    path: 'packages/schematic/diagram/package.json',
-    manifest: {
-      ...createRootPublishContract(),
-      name: '@retikz/diagram',
-      version: '0.1.0-alpha.1',
-      retikz: {
-        domain: 'schematic',
-        releaseGroup: 'diagram',
-        publishable: true,
-      },
-      dependencies: {
-        '@retikz/graph': 'workspace:^',
-      },
-    },
-  },
-  {
-    path: 'packages/schematic/diagram-react/package.json',
-    manifest: {
-      ...createRootPublishContract(),
-      name: '@retikz/diagram-react',
-      version: '0.1.0-alpha.1',
-      retikz: {
-        domain: 'schematic',
-        releaseGroup: 'diagram',
-        publishable: true,
-      },
-      dependencies: {
-        '@retikz/diagram': 'workspace:*',
-        '@retikz/diagram-vanilla': 'workspace:*',
+        '@retikz/link': 'workspace:*',
+        '@retikz/link-vanilla': 'workspace:*',
         '@retikz/react': 'workspace:^',
         '@retikz/vanilla': 'workspace:^',
       },
     },
   },
   {
-    path: 'packages/schematic/diagram-vanilla/package.json',
+    path: 'packages/diagram/link-vanilla/package.json',
     manifest: {
       ...createRootPublishContract(),
-      name: '@retikz/diagram-vanilla',
+      name: '@retikz/link-vanilla',
       version: '0.1.0-alpha.1',
       retikz: {
-        domain: 'schematic',
-        releaseGroup: 'diagram',
+        domain: 'diagram',
+        releaseGroup: 'link',
         publishable: true,
       },
       dependencies: {
-        '@retikz/diagram': 'workspace:*',
+        '@retikz/link': 'workspace:*',
+        '@retikz/vanilla': 'workspace:^',
+      },
+    },
+  },
+  {
+    path: 'packages/diagram/lane/package.json',
+    manifest: {
+      ...createRootPublishContract(),
+      name: '@retikz/lane',
+      version: '0.1.0-alpha.1',
+      retikz: {
+        domain: 'diagram',
+        releaseGroup: 'lane',
+        publishable: true,
+      },
+      dependencies: {
+        '@retikz/core': 'workspace:^',
+        '@retikz/math': 'workspace:^',
+        '@retikz/layout': 'workspace:^',
+      },
+    },
+  },
+  {
+    path: 'packages/diagram/lane-react/package.json',
+    manifest: {
+      ...createRootPublishContract(),
+      name: '@retikz/lane-react',
+      version: '0.1.0-alpha.1',
+      retikz: {
+        domain: 'diagram',
+        releaseGroup: 'lane',
+        publishable: true,
+      },
+      dependencies: {
+        '@retikz/lane': 'workspace:*',
+        '@retikz/lane-vanilla': 'workspace:*',
+        '@retikz/react': 'workspace:^',
+        '@retikz/vanilla': 'workspace:^',
+      },
+    },
+  },
+  {
+    path: 'packages/diagram/lane-vanilla/package.json',
+    manifest: {
+      ...createRootPublishContract(),
+      name: '@retikz/lane-vanilla',
+      version: '0.1.0-alpha.1',
+      retikz: {
+        domain: 'diagram',
+        releaseGroup: 'lane',
+        publishable: true,
+      },
+      dependencies: {
+        '@retikz/lane': 'workspace:*',
         '@retikz/vanilla': 'workspace:^',
       },
     },
@@ -673,24 +677,41 @@ test('Foundation 属于 kernel 发布组且发布契约仅依赖 Zod', async () 
   assert.ok(kernelRecords.every(({ manifest }) => manifest.version === foundationRecord.manifest.version));
 });
 
-test('Diagram 是 Graph 之上的 Schematic 功能发布组', async () => {
-  assert.deepEqual(configuredReleaseGroups.diagram, {
-    domain: 'schematic',
+test('Link 与 Lane 是 Diagram 域下的独立功能发布组', async () => {
+  assert.deepEqual(configuredReleaseGroups.link, {
+    domain: 'diagram',
     kind: 'feature',
-    packages: ['@retikz/diagram', '@retikz/diagram-react', '@retikz/diagram-vanilla'],
+    packages: ['@retikz/link', '@retikz/link-react', '@retikz/link-vanilla'],
+  });
+  assert.deepEqual(configuredReleaseGroups.lane, {
+    domain: 'diagram',
+    kind: 'feature',
+    packages: ['@retikz/lane', '@retikz/lane-react', '@retikz/lane-vanilla'],
   });
 
   const packageRecords = await readPackageRecords();
-  const diagramRecords = packageRecords.filter(({ manifest }) =>
-    configuredReleaseGroups.diagram.packages.includes(manifest.name),
+  const linkRecords = packageRecords.filter(({ manifest }) =>
+    configuredReleaseGroups.link.packages.includes(manifest.name),
+  );
+  const laneRecords = packageRecords.filter(({ manifest }) =>
+    configuredReleaseGroups.lane.packages.includes(manifest.name),
   );
 
-  assert.deepEqual(diagramRecords.map(({ manifest }) => manifest.name).sort(), [
-    '@retikz/diagram',
-    '@retikz/diagram-react',
-    '@retikz/diagram-vanilla',
+  assert.deepEqual(linkRecords.map(({ manifest }) => manifest.name).sort(), [
+    '@retikz/link',
+    '@retikz/link-react',
+    '@retikz/link-vanilla',
   ]);
-  assert.ok(diagramRecords.every(({ manifest }) => manifest.version === '0.1.0-alpha.2'));
-  assert.ok(diagramRecords.every(({ manifest }) => manifest.retikz?.domain === 'schematic'));
-  assert.ok(diagramRecords.every(({ manifest }) => manifest.retikz?.releaseGroup === 'diagram'));
+  assert.ok(linkRecords.every(({ manifest }) => manifest.version === '0.1.0-alpha.1'));
+  assert.ok(linkRecords.every(({ manifest }) => manifest.retikz?.domain === 'diagram'));
+  assert.ok(linkRecords.every(({ manifest }) => manifest.retikz?.releaseGroup === 'link'));
+
+  assert.deepEqual(laneRecords.map(({ manifest }) => manifest.name).sort(), [
+    '@retikz/lane',
+    '@retikz/lane-react',
+    '@retikz/lane-vanilla',
+  ]);
+  assert.ok(laneRecords.every(({ manifest }) => manifest.version === '0.1.0-alpha.1'));
+  assert.ok(laneRecords.every(({ manifest }) => manifest.retikz?.domain === 'diagram'));
+  assert.ok(laneRecords.every(({ manifest }) => manifest.retikz?.releaseGroup === 'lane'));
 });

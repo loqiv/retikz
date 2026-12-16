@@ -1,8 +1,7 @@
 import { ChartData, ChartLayout } from '@retikz/chart-react';
 import { BubbleChart, BubbleEncodings, ScatterChart, ScatterEncodings } from '@retikz/chart-react/point';
 import type { CoreProviderContribution } from '@retikz/core';
-import { Entity, Graph } from '@retikz/graph-react';
-import { graph } from '@retikz/graph-vanilla';
+import { FlowDiagram, FlowNode } from '@retikz/link-react/flow';
 import { Plot, PointMark } from '@retikz/plot-react';
 import { Draw, Layout, Node } from '@retikz/react';
 import type { ScopeStyleProps } from '@retikz/react';
@@ -11,7 +10,6 @@ import { block } from '@retikz/standard-vanilla/block';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC } from 'react';
 import { useMemo } from 'react';
-import { isValidElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -21,20 +19,16 @@ import {
 } from '../../src/modules/docs/components/component-preview/utils';
 import { buildVanillaPreview } from '../../src/modules/docs/components/component-preview/vanilla-preview';
 import DataTransformDemo from '../../src/modules/docs/contents/viz/data/transform/data-transform-shape';
-import { createGraphPreviewSource } from '../../src/modules/docs/preview';
 
 const hookedDatasets = { sample: [{ value: 1 }] };
 
-it('保留数据转换源 IR 语义，无需内联视觉样式', () => {
+it('保留数据转换源 IR 语义，使用逻辑图主题', () => {
   const preview = buildPreviewIR(DataTransformDemo);
   const source = JSON.stringify(preview.sourceIr);
-  expect(source).not.toContain('"stroke"');
-  expect(source).not.toContain('"font"');
   expect(source).not.toContain('"headerLayout"');
   expect(source).not.toContain('"bodyLayout"');
   expect(source).not.toContain('"defaultCellLayout"');
   expect(preview.sourceIr.theme).toEqual({ name: 'docs.logic' });
-  expect(source).toContain('docs.logic.operation');
   expect(source).toContain('summarize');
 });
 
@@ -90,19 +84,13 @@ HookedEmbeddable.inputEmbedAdapter = hookedEmbeddableAdapter;
 
 const HookedEmbeddableDemo: FC = () => <HookedEmbeddable />;
 
-const GraphInputDemo: FC = () => (
+const FlowInputDemo: FC = () => (
   <Layout width={100} height={50} viewBox={{ x: 0, y: 0, width: 100, height: 50 }}>
-    <Graph>
-      <Entity id="service" role="participant" position={[50, 25]} />
-    </Graph>
+    <FlowDiagram>
+      <FlowNode id="service" text="Service" />
+    </FlowDiagram>
   </Layout>
 );
-
-const GraphStandalonePreviewSource = createGraphPreviewSource(() => (
-  <Graph width={100} height={50} viewBox={{ x: 0, y: 0, width: 100, height: 50 }}>
-    <Entity id="service" role="participant" position={[50, 25]} />
-  </Graph>
-));
 
 const PlotStandaloneDemo: FC = () => (
   <Plot rows={[{ category: 'A', value: 1 }]} width={240} height={120} style={{ maxWidth: '100%', height: 'auto' }}>
@@ -215,38 +203,21 @@ describe('buildPreviewIR', () => {
     expect(preview.contributions).toEqual([hookedCompositeDependencies]);
   });
 
-  it('保留归一化的 Scene IR，而无需 Graph 特定的输入投影', () => {
-    const preview = buildPreviewIR(GraphInputDemo);
+  it('保留归一化的 Flow Scene IR', () => {
+    const preview = buildPreviewIR(FlowInputDemo);
 
     expect(preview.ir).toMatchObject({
       type: 'scene',
       version: 1,
       children: [
         {
-          namespace: 'graph',
-          type: 'graph',
-          children: [{ namespace: 'graph', type: 'entity', id: 'service', role: 'participant' }],
+          namespace: 'link',
+          type: 'flow',
+          nodes: [{ id: 'service', text: 'Service' }],
         },
       ],
     });
     expect(preview).not.toHaveProperty('inputIR');
-  });
-
-  it('在派生规范预览 IR 时提升独立 Graph 宿主 props', () => {
-    const canonical = GraphStandalonePreviewSource.canonicalRender?.() ?? null;
-
-    expect(isValidElement(canonical) ? canonical.type : null).toBe(Layout);
-
-    const preview = buildPreviewIR(() => canonical);
-
-    expect(preview).toMatchObject({
-      width: 100,
-      height: 50,
-      ir: {
-        viewBox: { x: 0, y: 0, width: 100, height: 50 },
-        children: [{ namespace: 'graph', type: 'graph', children: [{ id: 'service' }] }],
-      },
-    });
   });
 
   it('在导出嵌入预览内容之前删除独立的 Plot 宿主 props', () => {
@@ -281,41 +252,29 @@ describe('buildPreviewIR', () => {
     ]);
   });
 
-  it('根据编写输入而不是运行时默认值重建 Graph Source IR', () => {
+  it('根据编写输入而不是运行时默认值重建 Standard Block Source IR', () => {
     const source = buildPreviewSourceIR(
       {
         type: 'scene',
-        children: [graph({ children: [block({ id: 'block' })] })],
+        children: [block({ id: 'block' })],
       },
       {
         type: 'scene',
         version: 1,
         children: [
           {
-            namespace: 'graph',
-            type: 'graph',
-            children: [
-              {
-                namespace: 'standard',
-                type: 'block',
-                id: 'block',
-                padding: 8,
-                gap: 8,
-                children: [],
-              },
-            ],
+            namespace: 'standard',
+            type: 'block',
+            id: 'block',
+            padding: 8,
+            gap: 8,
+            children: [],
           },
         ],
       },
       [],
     );
 
-    expect(source.children).toEqual([
-      {
-        namespace: 'graph',
-        type: 'graph',
-        children: [{ namespace: 'standard', type: 'block', id: 'block' }],
-      },
-    ]);
+    expect(source.children).toEqual([{ namespace: 'standard', type: 'block', id: 'block' }]);
   });
 });

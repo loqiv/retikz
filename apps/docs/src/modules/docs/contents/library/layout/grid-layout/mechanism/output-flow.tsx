@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { outputFlowI18n } from './output-flow.i18n';
@@ -27,13 +25,9 @@ const OutputFlow: FC<OutputFlowProps> = props => {
   const t = outputFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="grid-output-flow" direction="right" align="center">
-        <FlowEntities items={[{ id: 'frozen-tracks', role: 'activity', text: lines(t.frozenTracks) }]} />
+        <FlowNodes items={[{ id: 'frozen-tracks', text: lines(t.frozenTracks) }]} />
 
         <FlowLayout
           kind="linear"
@@ -43,15 +37,10 @@ const OutputFlow: FC<OutputFlowProps> = props => {
           align="center"
           excludeFromBounds={['discarded-probes']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'final-probe', role: 'activity', text: lines(t.finalProbe) },
-              {
-                id: 'discarded-probes',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.discardedProbes),
-              },
+              { id: 'final-probe', text: lines(t.finalProbe) },
+              { id: 'discarded-probes', text: lines(t.discardedProbes), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -64,27 +53,17 @@ const OutputFlow: FC<OutputFlowProps> = props => {
           align="center"
           excludeFromBounds={['placement-rules']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'align-replay',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.alignReplay),
-              },
-              {
-                id: 'placement-rules',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.placementRules),
-              },
+              { id: 'align-replay', text: lines(t.alignReplay), style: logicFigureNodeStyle.important },
+              { id: 'placement-rules', text: lines(t.placementRules), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'publish', role: 'activity', text: lines(t.publish) }]} />
+        <FlowNodes items={[{ id: 'publish', text: lines(t.publish) }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'frozen-tracks', target: 'final-probe' },
           { source: 'final-probe', target: 'align-replay' },
@@ -92,14 +71,12 @@ const OutputFlow: FC<OutputFlowProps> = props => {
           {
             source: { id: 'final-probe', side: 'bottom' },
             target: { id: 'discarded-probes', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'placement-rules', side: 'top' },
             target: { id: 'align-replay', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

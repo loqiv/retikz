@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { axesLoweringI18n } from './axes-lowering.i18n';
 
@@ -20,18 +20,18 @@ const AxesLowering: FC<AxesLoweringProps> = props => {
   const labels = axesLoweringI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="lowering-flow" kind="linear" direction="right" align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'ir', role: 'activity', text: lines(labels[0]) },
-            { id: 'definition', role: 'activity', text: lines(labels[1]) },
-            { id: 'lowering', role: 'activity', text: lines(labels[2]), kind: LogicFigureEntityKind.Important },
-            { id: 'core-ir', role: 'activity', text: lines(labels[3]) },
+            { id: 'ir', text: lines(labels[0]) },
+            { id: 'definition', text: lines(labels[1]) },
+            { id: 'lowering', text: lines(labels[2]), style: logicFigureNodeStyle.important },
+            { id: 'core-ir', text: lines(labels[3]) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'ir', target: 'definition' },
           { source: 'definition', target: 'lowering' },

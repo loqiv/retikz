@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { entryStageFlowI18n } from './entry-stage-flow.i18n';
@@ -27,13 +25,9 @@ const EntryStageFlow: FC<EntryStageFlowProps> = props => {
   const t = entryStageFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="entry-stage-flow" kind="linear" direction="right" gap={56} align="center">
-        <FlowEntities items={[{ id: 'origin', role: 'activity', text: lines(t.origin) }]} />
+        <FlowNodes items={[{ id: 'origin', text: lines(t.origin) }]} />
 
         <FlowLayout
           id="resolve-col"
@@ -43,15 +37,10 @@ const EntryStageFlow: FC<EntryStageFlowProps> = props => {
           align="center"
           excludeFromBounds={['compute-resolve']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'compute-resolve', role: 'activity', text: lines(t.computeResolve) },
-              {
-                id: 'check-resolve',
-                role: 'activity',
-                text: lines(t.checkResolve),
-                kind: LogicFigureEntityKind.Important,
-              },
+              { id: 'compute-resolve', text: lines(t.computeResolve) },
+              { id: 'check-resolve', text: lines(t.checkResolve), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
@@ -64,23 +53,18 @@ const EntryStageFlow: FC<EntryStageFlowProps> = props => {
           align="center"
           excludeFromBounds={['compute-compile']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'check-compile',
-                role: 'activity',
-                text: lines(t.checkCompile),
-                kind: LogicFigureEntityKind.Important,
-              },
-              { id: 'compute-compile', role: 'activity', text: lines(t.computeCompile) },
+              { id: 'check-compile', text: lines(t.checkCompile), style: logicFigureNodeStyle.important },
+              { id: 'compute-compile', text: lines(t.computeCompile) },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'contribution', role: 'activity', text: lines(t.contribution) }]} />
+        <FlowNodes items={[{ id: 'contribution', text: lines(t.contribution) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'origin', target: 'check-resolve' },
           {
@@ -96,9 +80,8 @@ const EntryStageFlow: FC<EntryStageFlowProps> = props => {
           {
             source: 'check-resolve',
             target: 'check-compile',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.sameSkip, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'check-compile', side: 'bottom' },
@@ -113,9 +96,8 @@ const EntryStageFlow: FC<EntryStageFlowProps> = props => {
           {
             source: 'check-compile',
             target: 'contribution',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.sameSkip, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

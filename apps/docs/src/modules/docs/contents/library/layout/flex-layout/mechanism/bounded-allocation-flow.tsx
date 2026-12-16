@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { boundedAllocationFlowI18n } from './bounded-allocation-flow.i18n';
 
@@ -21,28 +21,18 @@ const BoundedAllocationFlow: FC<BoundedAllocationFlowProps> = props => {
   const t = boundedAllocationFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="bounded-allocation" kind="linear" direction="right" align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'free', role: 'activity', text: lines(t.free) },
-            { id: 'share', role: 'activity', text: lines(t.share) },
-            {
-              id: 'clamp',
-              role: 'activity',
-              kind: LogicFigureEntityKind.Important,
-              text: lines(t.clamp),
-            },
-            {
-              id: 'finish',
-              role: 'activity',
-              kind: LogicFigureEntityKind.Secondary,
-              text: lines(t.finish),
-            },
+            { id: 'free', text: lines(t.free) },
+            { id: 'share', text: lines(t.share) },
+            { id: 'clamp', text: lines(t.clamp), style: logicFigureNodeStyle.important },
+            { id: 'finish', text: lines(t.finish), style: logicFigureNodeStyle.secondary },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'free', target: 'share' },
           {

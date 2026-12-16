@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { leafNodeFlowI18n } from './leaf-node-flow.i18n';
@@ -27,11 +25,7 @@ const LeafNodeFlow: FC<LeafNodeFlowProps> = props => {
   const t = leafNodeFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="leaf-node-flow" kind="linear" direction="right" gap={28} align="center">
         <FlowLayout
           id="node-resolve-col"
@@ -41,10 +35,8 @@ const LeafNodeFlow: FC<LeafNodeFlowProps> = props => {
           align="center"
           excludeFromBounds={['rt-read']}
         >
-          <FlowEntities items={[{ id: 'resolve', role: 'activity', text: lines(t.resolve) }]} />
-          <FlowEntities
-            items={[{ id: 'rt-read', role: 'activity', text: lines(t.rtRead), kind: LogicFigureEntityKind.Secondary }]}
-          />
+          <FlowNodes items={[{ id: 'resolve', text: lines(t.resolve) }]} />
+          <FlowNodes items={[{ id: 'rt-read', text: lines(t.rtRead), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
         <FlowLayout
@@ -55,12 +47,8 @@ const LeafNodeFlow: FC<LeafNodeFlowProps> = props => {
           align="center"
           excludeFromBounds={['ws-io']}
         >
-          <FlowEntities
-            items={[{ id: 'compile', role: 'activity', text: lines(t.compile), kind: LogicFigureEntityKind.Important }]}
-          />
-          <FlowEntities
-            items={[{ id: 'ws-io', role: 'activity', text: lines(t.wsIo), kind: LogicFigureEntityKind.Secondary }]}
-          />
+          <FlowNodes items={[{ id: 'compile', text: lines(t.compile), style: logicFigureNodeStyle.important }]} />
+          <FlowNodes items={[{ id: 'ws-io', text: lines(t.wsIo), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
         <FlowGroup
@@ -74,33 +62,23 @@ const LeafNodeFlow: FC<LeafNodeFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="assemble-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'write-ns', role: 'activity', text: lines(t.writeNs), kind: LogicFigureEntityKind.Important },
-                { id: 'write-draw', role: 'activity', text: lines(t.writeDraw) },
-                { id: 'write-layout', role: 'activity', text: lines(t.writeLayout) },
+                { id: 'write-ns', text: lines(t.writeNs), style: logicFigureNodeStyle.important },
+                { id: 'write-draw', text: lines(t.writeDraw) },
+                { id: 'write-layout', text: lines(t.writeLayout) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'resolve', target: 'compile' },
           { source: 'compile', target: 'assemble-group' },
-          {
-            source: 'rt-read',
-            target: 'resolve',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
-          {
-            source: 'ws-io',
-            target: 'compile',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'rt-read', target: 'resolve', style: logicFigureEdgeStyle.secondary },
+          { source: 'ws-io', target: 'compile', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

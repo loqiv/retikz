@@ -1,15 +1,15 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import type { IRNodeStyle } from '@retikz/core';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
-import type { LogicFigureEntityKindValue } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 /** 单条执行链中的单个阶段节点 */
 export type TransformMechanismStage = Readonly<{
   title: string;
   detail: string;
-  kind?: LogicFigureEntityKindValue;
+  style?: IRNodeStyle;
 }>;
 
 /** 单条执行链的阶段配置 */
@@ -29,9 +29,8 @@ export const TransformMechanismFlow: FC<TransformMechanismFlowProps> = props => 
   const { stages, columns } = props;
   const items = stages.map((stage, index) => ({
     id: `stage-${index}`,
-    role: 'activity' as const,
     text: stageLines(stage),
-    ...(stage.kind ? { kind: stage.kind } : {}),
+    ...(stage.style ? { style: stage.style } : {}),
   }));
   const relations = stages.slice(1).map((_, index) => ({
     source: `stage-${index}`,
@@ -47,7 +46,7 @@ export const TransformMechanismFlow: FC<TransformMechanismFlowProps> = props => 
 
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
+      {...logicFigureFlowProps()}
       {...(columns ? { layout: { direction: 'down' } } : {})}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
@@ -59,14 +58,14 @@ export const TransformMechanismFlow: FC<TransformMechanismFlowProps> = props => 
           placements={placements}
           itemWidth="match-largest"
         >
-          <FlowEntities items={items} />
+          <FlowNodes items={items} />
         </FlowLayout>
       ) : (
         <FlowLayout id="pipeline" kind="linear" direction="right" align="center" gap={20}>
-          <FlowEntities items={items} />
+          <FlowNodes items={items} />
         </FlowLayout>
       )}
-      <FlowRelations items={relations} />
+      <FlowEdges items={relations} />
     </PreviewFlowDiagram>
   );
 };

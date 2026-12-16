@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { channelPipelineI18n } from './channel-pipeline.i18n';
 
@@ -19,37 +19,37 @@ const ChannelPipeline: FC<ChannelPipelineProps> = props => {
     }));
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      defaultFlow={{ entity: { style: { font: { size: 14 } } } }}
+      {...logicFigureFlowProps()}
+      defaultFlow={{ node: { style: { font: { size: 14 } } } }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
       <FlowLayout id="pipeline" kind="linear" direction="right">
         <FlowLayout id="prepare" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'registry', text: text(0), role: 'activity' },
-              { id: 'resolve', text: text(1), role: 'activity' },
+              { id: 'registry', text: text(0) },
+              { id: 'resolve', text: text(1) },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="values" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'row', text: text(2), role: 'activity' },
-              { id: 'descriptors', text: text(4), role: 'activity' },
+              { id: 'row', text: text(2) },
+              { id: 'descriptors', text: text(4) },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="outputs" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'node', text: text(3), role: 'activity', kind: 'docs.logic.important' },
-              { id: 'legend', text: text(5), role: 'activity' },
+              { id: 'node', text: text(3) },
+              { id: 'legend', text: text(5) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'registry', target: 'resolve' },
           { source: 'resolve', target: 'row' },

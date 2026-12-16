@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { blendBoundaryI18n } from './blend-boundary.i18n';
@@ -27,18 +25,14 @@ const BlendBoundary: FC<BlendBoundaryProps> = props => {
   const t = blendBoundaryI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="blend-boundary-rows" kind="linear" direction="down" gap={20} containerWidth="match-largest">
         <FlowGroup id="current-group" caption={{ title: { text: t.currentGroup }, side: 'top' }}>
           <FlowLayout id="current-row" kind="linear" direction="right" align="center" itemWidth="fill">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'a', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.a) },
-                { id: 'b', role: 'activity', text: lines(t.b) },
+                { id: 'a', text: lines(t.a), style: logicFigureNodeStyle.important },
+                { id: 'b', text: lines(t.b) },
               ]}
             />
           </FlowLayout>
@@ -46,24 +40,19 @@ const BlendBoundary: FC<BlendBoundaryProps> = props => {
 
         <FlowGroup id="isolated-group" caption={{ title: { text: t.isolatedGroup }, side: 'top' }}>
           <FlowLayout id="isolated-row" kind="linear" direction="right" align="center" itemWidth="fill">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'buffer', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.buffer) },
-                { id: 'group', role: 'activity', kind: LogicFigureEntityKind.Secondary, text: lines(t.group) },
+                { id: 'buffer', text: lines(t.buffer), style: logicFigureNodeStyle.secondary },
+                { id: 'group', text: lines(t.group), style: logicFigureNodeStyle.secondary },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'a', target: 'b' },
-          {
-            source: 'buffer',
-            target: 'group',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'buffer', target: 'group', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

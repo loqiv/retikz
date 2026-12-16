@@ -1,19 +1,17 @@
 import type { ChartThemeDefinition } from '@retikz/chart';
 import type { ThemeDefinition } from '@retikz/core';
-import type { DiagramThemeDefinition } from '@retikz/diagram';
-import type { FlowThemeDefinition } from '@retikz/diagram/flow';
-import type { GraphThemeDefinition, EntityKindDefinition, RelationKindDefinition } from '@retikz/graph';
+import type { LaneThemeDefinition } from '@retikz/lane';
+import type { LinkThemeDefinition } from '@retikz/link';
+import type { FlowThemeDefinition } from '@retikz/link/flow';
 import type { PlotThemeDefinition } from '@retikz/plot';
 import type { TableThemeDefinition } from '@retikz/table';
 import { createContext, useContext } from 'react';
 
 import {
   logicFigureCoreTheme,
-  logicFigureDiagramTheme,
-  logicFigureEntityDefinitions,
   logicFigureFlowTheme,
-  logicFigureGraphTheme,
-  logicFigureRelationKinds,
+  logicFigureLaneTheme,
+  logicFigureLinkTheme,
 } from '../../../logic-figure';
 import { PreviewChartThemeDefinitions } from './chart';
 import { PreviewCoreThemeDefinitions } from './core';
@@ -23,27 +21,23 @@ import { PreviewTableThemeDefinitions } from './table';
 /** docs reference preset 的 owner-local definition arrays */
 export type PreviewThemeDefinitions = Readonly<{
   core: ReadonlyArray<ThemeDefinition>;
-  diagram: ReadonlyArray<DiagramThemeDefinition>;
+  link: ReadonlyArray<LinkThemeDefinition>;
+  lane: ReadonlyArray<LaneThemeDefinition>;
   flow: ReadonlyArray<FlowThemeDefinition>;
   plot: ReadonlyArray<PlotThemeDefinition>;
   chart: ReadonlyArray<ChartThemeDefinition>;
   table: ReadonlyArray<TableThemeDefinition>;
-  graph: ReadonlyArray<GraphThemeDefinition>;
-  graphEntityKinds: ReadonlyArray<EntityKindDefinition>;
-  graphRelationKinds: ReadonlyArray<RelationKindDefinition>;
 }>;
 
 /** docs reference preset 的稳定 definition bundle */
 export const PreviewThemeDefinitionBundle: PreviewThemeDefinitions = Object.freeze({
   core: [...PreviewCoreThemeDefinitions, logicFigureCoreTheme],
-  diagram: [logicFigureDiagramTheme],
+  link: [logicFigureLinkTheme],
+  lane: [logicFigureLaneTheme],
   flow: [logicFigureFlowTheme],
   plot: PreviewPlotThemeDefinitions,
   chart: PreviewChartThemeDefinitions,
   table: PreviewTableThemeDefinitions,
-  graph: [logicFigureGraphTheme],
-  graphEntityKinds: logicFigureEntityDefinitions,
-  graphRelationKinds: logicFigureRelationKinds,
 });
 
 export const PreviewThemeDefinitionsContext = createContext<PreviewThemeDefinitions>(PreviewThemeDefinitionBundle);

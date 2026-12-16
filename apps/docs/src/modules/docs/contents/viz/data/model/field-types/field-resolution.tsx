@@ -1,9 +1,9 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureNodeStyle, logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { fieldResolutionI18n } from './field-resolution.i18n';
 
@@ -21,9 +21,9 @@ const FieldResolution: FC<FieldResolutionProps> = props => {
   const t = fieldResolutionI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="field-resolution" kind="linear" direction="right" align="center" gap={20}>
-        <FlowEntities items={[{ id: 'input', role: 'activity', text: lines(t.input) }]} />
+        <FlowNodes items={[{ id: 'input', text: lines(t.input) }]} />
 
         <FlowGroup
           id="rule-branches"
@@ -36,26 +36,26 @@ const FieldResolution: FC<FieldResolutionProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="rule-options" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'format', role: 'activity', text: lines(t.format) },
-                { id: 'declared', role: 'activity', text: lines(t.declared) },
-                { id: 'infer', role: 'activity', text: lines(t.infer) },
+                { id: 'format', text: lines(t.format) },
+                { id: 'declared', text: lines(t.declared) },
+                { id: 'infer', text: lines(t.infer) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'parse', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.parse) },
-            { id: 'order', role: 'activity', text: lines(t.order) },
-            { id: 'output', role: 'activity', text: lines(t.output) },
+            { id: 'parse', style: logicFigureNodeStyle.important, text: lines(t.parse) },
+            { id: 'order', text: lines(t.order) },
+            { id: 'output', text: lines(t.output) },
           ]}
         />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'input', target: 'rule-branches' },
           { source: 'rule-branches', target: 'parse' },

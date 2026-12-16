@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { vanillaPipelineI18n } from './vanilla-pipeline.i18n';
@@ -26,13 +24,9 @@ const VanillaPipeline: FC<VanillaPipelineProps> = props => {
   const t = vanillaPipelineI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="vanilla-pipeline" kind="linear" direction="right" gap={26} align="center">
-        <FlowEntities items={[{ id: 'input-scene', role: 'activity', text: lines(t.inputScene) }]} />
+        <FlowNodes items={[{ id: 'input-scene', text: lines(t.inputScene) }]} />
 
         <FlowLayout
           id="normalize-col"
@@ -42,20 +36,10 @@ const VanillaPipeline: FC<VanillaPipelineProps> = props => {
           align="center"
           excludeFromBounds={['embed-adapter']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'embed-adapter',
-                role: 'activity',
-                text: lines(t.embedAdapter),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-              {
-                id: 'normalize-step',
-                role: 'activity',
-                text: lines(t.normalize),
-                kind: LogicFigureEntityKind.Important,
-              },
+              { id: 'embed-adapter', text: lines(t.embedAdapter), style: logicFigureNodeStyle.secondary },
+              { id: 'normalize-step', text: lines(t.normalize), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
@@ -68,15 +52,10 @@ const VanillaPipeline: FC<VanillaPipelineProps> = props => {
           align="center"
           excludeFromBounds={['ir-scene']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'runtime-step',
-                role: 'activity',
-                text: lines(t.runtime),
-                kind: LogicFigureEntityKind.Important,
-              },
-              { id: 'ir-scene', role: 'activity', text: lines(t.irScene) },
+              { id: 'runtime-step', text: lines(t.runtime), style: logicFigureNodeStyle.important },
+              { id: 'ir-scene', text: lines(t.irScene) },
             ]}
           />
         </FlowLayout>
@@ -90,33 +69,31 @@ const VanillaPipeline: FC<VanillaPipelineProps> = props => {
           excludeFromBounds={['compiled-scene']}
         >
           <FlowLayout id="outputs-stack" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'dom-view', role: 'activity', text: lines(t.domView), kind: LogicFigureEntityKind.Important },
-                { id: 'ssr-output', role: 'activity', text: lines(t.ssr), kind: LogicFigureEntityKind.Important },
+                { id: 'dom-view', text: lines(t.domView), style: logicFigureNodeStyle.important },
+                { id: 'ssr-output', text: lines(t.ssr), style: logicFigureNodeStyle.important },
               ]}
             />
           </FlowLayout>
-          <FlowEntities items={[{ id: 'compiled-scene', role: 'activity', text: lines(t.compiledScene) }]} />
+          <FlowNodes items={[{ id: 'compiled-scene', text: lines(t.compiledScene) }]} />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'input-scene', target: 'normalize-step' },
           {
             source: { id: 'embed-adapter', side: 'bottom' },
             target: { id: 'normalize-step', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'normalize-step', target: 'runtime-step' },
           {
             source: { id: 'ir-scene', side: 'top' },
             target: { id: 'runtime-step', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.edgeSkipNormalize, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'runtime-step', side: 'right' },
@@ -131,9 +108,8 @@ const VanillaPipeline: FC<VanillaPipelineProps> = props => {
           {
             source: { id: 'compiled-scene', side: 'top' },
             target: { id: 'ssr-output', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.edgeSkipCompile, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

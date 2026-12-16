@@ -9,40 +9,40 @@ description: 从发布包的分组依赖、纵向 define-registry 扩展与 Char
 
 下表列出每个发布包对其它 `@retikz/*` 包的直接运行时或 peer 依赖；第三方依赖与 devDependencies 未列出。空白表示该包不依赖其它 retikz 包。依赖方向总是“当前行消费右侧包”，不表示实现会被复制到当前包。
 
-| 组        | 包                         | 直接依赖的 retikz 包                                                                      |
-| --------- | -------------------------- | ----------------------------------------------------------------------------------------- |
-| Kernel    | `@retikz/foundation`       | —                                                                                         |
-|           | `@retikz/math`             | —                                                                                         |
-|           | `@retikz/core`             | `foundation`、`math`                                                                      |
-|           | `@retikz/reconciler`       | `core`、`foundation`、`math`                                                              |
-|           | `@retikz/tex`              | `core`、`foundation`、`math`                                                              |
-|           | `@retikz/vanilla`          | `core`、`foundation`、`reconciler`、`render`                                              |
-|           | `@retikz/react`            | `core`、`foundation`、`reconciler`、`render`、`vanilla`                                   |
-|           | `@retikz/render`           | `core`、`foundation`、`math`、`reconciler`                                                |
-| Library   | `@retikz/layout`           | `core`、`foundation`、`inspect`、`math`                                                   |
-|           | `@retikz/layout-vanilla`   | `inspect`、`layout`、`vanilla`                                                            |
-|           | `@retikz/layout-react`     | `inspect`、`layout`、`layout-vanilla`、`react`、`vanilla`                                 |
-|           | `@retikz/standard`         | `core`、`foundation`、`layout`、`math`                                                    |
-|           | `@retikz/standard-vanilla` | `standard`、`vanilla`                                                                     |
-|           | `@retikz/standard-react`   | `react`、`standard`、`standard-vanilla`、`vanilla`                                        |
-| Schematic | `@retikz/graph`            | `core`、`foundation`、`layout`、`math`、`standard`                                        |
-|           | `@retikz/graph-vanilla`    | `foundation`、`graph`、`vanilla`                                                          |
-|           | `@retikz/graph-react`      | `foundation`、`graph`、`graph-vanilla`、`react`、`vanilla`                                |
-|           | `@retikz/diagram`          | `core`、`foundation`、`graph`、`layout`、`math`<br />`standard`                           |
-|           | `@retikz/diagram-vanilla`  | `diagram`、`vanilla`                                                                      |
-|           | `@retikz/diagram-react`    | `diagram`、`diagram-vanilla`、`foundation`、`react`、`vanilla`                            |
-| Viz       | `@retikz/data`             | `core`、`foundation`、`math`                                                              |
-|           | `@retikz/plot`             | `core`、`data`、`foundation`、`layout`、`math`<br />`standard`                            |
-|           | `@retikz/plot-vanilla`     | `core`、`data`、`foundation`、`plot`、`vanilla`                                           |
-|           | `@retikz/plot-react`       | `core`、`data`、`foundation`、`plot`、`plot-vanilla`<br />`react`                         |
-|           | `@retikz/chart`            | `core`、`data`、`foundation`、`layout`、`plot`<br />`standard`                            |
-|           | `@retikz/chart-vanilla`    | `chart`、`core`、`data`、`foundation`、`plot`<br />`plot-vanilla`、`standard`、`vanilla`  |
-|           | `@retikz/chart-react`      | `chart`、`chart-vanilla`、`core`、`data`、`foundation`<br />`plot`、`plot-react`、`react` |
-|           | `@retikz/table`            | `core`、`data`、`foundation`、`math`                                                      |
-|           | `@retikz/table-vanilla`    | `core`、`data`、`foundation`、`table`、`vanilla`                                          |
-|           | `@retikz/table-react`      | `core`、`data`、`foundation`、`react`、`table`<br />`table-vanilla`、`vanilla`            |
+| 组      | 包                         | 直接依赖的 retikz 包                                                                      |
+| ------- | -------------------------- | ----------------------------------------------------------------------------------------- |
+| Kernel  | `@retikz/foundation`       | —                                                                                         |
+|         | `@retikz/math`             | —                                                                                         |
+|         | `@retikz/core`             | `foundation`、`math`                                                                      |
+|         | `@retikz/reconciler`       | `core`、`foundation`、`math`                                                              |
+|         | `@retikz/tex`              | `core`、`foundation`、`math`                                                              |
+|         | `@retikz/vanilla`          | `core`、`foundation`、`reconciler`、`render`                                              |
+|         | `@retikz/react`            | `core`、`foundation`、`reconciler`、`render`、`vanilla`                                   |
+|         | `@retikz/render`           | `core`、`foundation`、`math`、`reconciler`                                                |
+| Library | `@retikz/layout`           | `core`、`foundation`、`inspect`、`math`                                                   |
+|         | `@retikz/layout-vanilla`   | `inspect`、`layout`、`vanilla`                                                            |
+|         | `@retikz/layout-react`     | `inspect`、`layout`、`layout-vanilla`、`react`、`vanilla`                                 |
+|         | `@retikz/standard`         | `core`、`foundation`、`layout`、`math`                                                    |
+|         | `@retikz/standard-vanilla` | `standard`、`vanilla`                                                                     |
+|         | `@retikz/standard-react`   | `react`、`standard`、`standard-vanilla`、`vanilla`                                        |
+| Diagram | `@retikz/link`             | `core`、`extension`、`foundation`、`layout`、`math`<br />`standard`                       |
+|         | `@retikz/link-vanilla`     | `link`、`vanilla`                                                                         |
+|         | `@retikz/link-react`       | `foundation`、`link`、`link-vanilla`、`react`、`vanilla`                                  |
+|         | `@retikz/lane`             | `core`、`extension`、`foundation`、`layout`、`math`<br />`standard`                       |
+|         | `@retikz/lane-vanilla`     | `lane`、`vanilla`                                                                         |
+|         | `@retikz/lane-react`       | `foundation`、`lane`、`lane-vanilla`、`react`、`vanilla`                                  |
+| Viz     | `@retikz/data`             | `core`、`foundation`、`math`                                                              |
+|         | `@retikz/plot`             | `core`、`data`、`foundation`、`layout`、`math`<br />`standard`                            |
+|         | `@retikz/plot-vanilla`     | `core`、`data`、`foundation`、`plot`、`vanilla`                                           |
+|         | `@retikz/plot-react`       | `core`、`data`、`foundation`、`plot`、`plot-vanilla`<br />`react`                         |
+|         | `@retikz/chart`            | `core`、`data`、`foundation`、`layout`、`plot`<br />`standard`                            |
+|         | `@retikz/chart-vanilla`    | `chart`、`core`、`data`、`foundation`、`plot`<br />`plot-vanilla`、`standard`、`vanilla`  |
+|         | `@retikz/chart-react`      | `chart`、`chart-vanilla`、`core`、`data`、`foundation`<br />`plot`、`plot-react`、`react` |
+|         | `@retikz/table`            | `core`、`data`、`foundation`、`math`                                                      |
+|         | `@retikz/table-vanilla`    | `core`、`data`、`foundation`、`table`、`vanilla`                                          |
+|         | `@retikz/table-react`      | `core`、`data`、`foundation`、`react`、`table`<br />`table-vanilla`、`vanilla`            |
 
-这张表对应[路线图](/about/releases/roadmap)的分组边界：Kernel 提供底座，Library 提供跨领域复用能力；Schematic 和 Viz 持有各自领域语义。`*-vanilla` 负责作者输入组装，`*-react` 负责 JSX 与宿主生命周期，它们不应重建领域包的 schema、resolve 或编译语义。
+这张表对应[路线图](/about/releases/roadmap)的分组边界：Kernel 提供底座，Library 提供跨领域复用能力；Diagram 和 Viz 持有各自领域语义。`*-vanilla` 负责作者输入组装，`*-react` 负责 JSX 与宿主生命周期，它们不应重建领域包的 schema、resolve 或编译语义。
 
 ## 纵向能力扩展包
 
@@ -74,7 +74,6 @@ core/src/
 | 扩展包          | 领域                                           |
 | --------------- | ---------------------------------------------- |
 | `@retikz/core`  | 通用绘图能力与编译扩展                         |
-| `@retikz/graph` | 实体、关系与主题的领域 definition              |
 | `@retikz/data`  | 数据选择器与统计 reducer                       |
 | `@retikz/plot`  | 通道、scale、coordinate、mark 与 transform     |
 | `@retikz/table` | 表格结构、presentation、formatter 与视觉 scale |
@@ -109,10 +108,11 @@ chart/src/
 
 消费者只能从 `package.json` 声明的入口导入：`@retikz/chart` 获取共享 Chart API，`@retikz/chart/point` 按名称获取 Point 家族中的具体图表能力。不要 deep import `_chart/`、`schema.ts` 或其它实现文件；它们不是稳定的包外契约。
 
-| 扩展包            | 共享 owner 与公开子域                                       |
-| ----------------- | ----------------------------------------------------------- |
-| `@retikz/diagram` | `_diagram/` 共享图式能力，`./flow` 提供 Flow 子域           |
-| `@retikz/chart`   | `_chart/` 共享图表能力，`./point` 按名称提供 Point 图表能力 |
+| 扩展包          | 共享 owner 与公开子域                                       |
+| --------------- | ----------------------------------------------------------- |
+| `@retikz/link`  | `_link/` 共享连接型结构图能力，`./flow` 提供 Flow 子域      |
+| `@retikz/lane`  | `_lane/` 共享泳道型结构图能力，`./branch` 提供 Branch 子域  |
+| `@retikz/chart` | `_chart/` 共享图表能力，`./point` 按名称提供 Point 图表能力 |
 
 ## API 适配包
 
