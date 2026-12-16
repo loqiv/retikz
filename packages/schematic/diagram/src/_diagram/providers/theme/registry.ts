@@ -2,7 +2,7 @@ import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
 import type { DiagramThemeDefinition } from '../../contract';
 
 /** 主题名称必须唯一；各入口显式选择是否允许同一对象重复出现 */
-export const indexThemeDefinitions = <TDefinition extends Readonly<{ name: string }>>(
+export const buildThemeRegistry = <TDefinition extends Readonly<{ name: string }>>(
   custom: ReadonlyArray<TDefinition> | undefined,
   owner: string,
   repeatedReference: 'deduplicate' | 'reject',
@@ -35,4 +35,4 @@ export const indexThemeDefinitions = <TDefinition extends Readonly<{ name: strin
  */
 export const resolveDiagramThemeRegistry = (
   custom: ReadonlyArray<DiagramThemeDefinition> | undefined = undefined,
-): ReadonlyMap<string, DiagramThemeDefinition> => indexThemeDefinitions(custom, 'Diagram', 'reject');
+): ReadonlyMap<string, DiagramThemeDefinition> => buildThemeRegistry(custom, 'Diagram', 'reject');

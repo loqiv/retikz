@@ -2,7 +2,7 @@ import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
-import { resolveImplementationRegistry } from '../../shared';
+import { buildImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, TransformContext } from '../../transform';
 import type {
   AnyRowSelectorDefinition,
@@ -50,7 +50,7 @@ export const resolveRowSelectorImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousRowSelectorImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, ...custom]);
+  buildImplementationRegistry(definitions, [...BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, ...custom]);
 
 /** 使用命中的选择器定义 Schema 精确解析并收窄参数 */
 const parseSelectorOperation = (definition: AnyRowSelectorDefinition, operation: IRDataSelectorOperation): never =>

@@ -1,5 +1,5 @@
 import { RetikzDataError } from '../../error';
-import { resolveImplementationRegistry } from '../../shared';
+import { buildImplementationRegistry } from '../../shared';
 import type {
   AnyRegressionDefinition,
   AnyRegressionImplementation,
@@ -47,7 +47,7 @@ export const resolveRegressionImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyRegressionDefinition> = resolveRegressionRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousRegressionImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_REGRESSION_IMPLEMENTATIONS, ...custom]);
+  buildImplementationRegistry(definitions, [...BUILTIN_REGRESSION_IMPLEMENTATIONS, ...custom]);
 
 /** 保留自定义回调原始异常，内置 Data 诊断不重复包装 */
 const regressionBoundary = <T>(method: IRRegressionMethod, action: () => T): T => {

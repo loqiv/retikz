@@ -9,7 +9,7 @@ import {
   resolveThemeRegistry,
 } from '../../src';
 import { resolveMarkRegistry } from '../../src/providers/mark';
-import { requireProviderDefinition, createProviderRegistry } from '../../src/providers/registry';
+import { requireProviderDefinition, buildProviderRegistry } from '../../src/providers/registry';
 
 type MockProvider = {
   name: string;
@@ -33,7 +33,7 @@ describe('提供者注册契约', () => {
 
   it('将内置和自定义定义合并到只读映射中', () => {
     const builtins = new Map([['builtin', provider('builtin')]]);
-    const registry = createProviderRegistry({
+    const registry = buildProviderRegistry({
       capability: 'mock provider',
       builtins,
       custom: [provider('custom')],
@@ -48,7 +48,7 @@ describe('提供者注册契约', () => {
 
   it('自定义定义与内置定义冲突时明确报错', () => {
     expect(() =>
-      createProviderRegistry({
+      buildProviderRegistry({
         capability: 'mock provider',
         builtins: new Map([['builtin', provider('builtin')]]),
         custom: [provider('builtin', 2)],
@@ -59,7 +59,7 @@ describe('提供者注册契约', () => {
 
   it('两个自定义定义使用相同键时明确报错', () => {
     expect(() =>
-      createProviderRegistry({
+      buildProviderRegistry({
         capability: 'mock provider',
         custom: [provider('custom'), provider('custom', 2)],
         keyOf: def => def.name,
@@ -68,7 +68,7 @@ describe('提供者注册契约', () => {
   });
 
   it('查找未知键时错误消息列出该键和已注册名称', () => {
-    const registry = createProviderRegistry({
+    const registry = buildProviderRegistry({
       capability: 'mock provider',
       builtins: new Map([['alpha', provider('alpha')]]),
       custom: [provider('beta')],
@@ -81,7 +81,7 @@ describe('提供者注册契约', () => {
   });
 
   it('默认省略的集合为空注册表', () => {
-    const registry = createProviderRegistry<MockProvider>({ capability: 'mock provider', keyOf: def => def.name });
+    const registry = buildProviderRegistry<MockProvider>({ capability: 'mock provider', keyOf: def => def.name });
     expect(registry.size).toBe(0);
   });
 });

@@ -7,7 +7,7 @@ import type {
 } from '../contract';
 import { definePattern } from '../contract';
 import { BuiltinPatternShape } from '../schemas';
-import { createProviderRegistry } from './registry';
+import { buildProviderRegistry } from './registry';
 
 const DEFAULT_PATTERN_SIZE = 8;
 
@@ -167,7 +167,7 @@ export const BUILTIN_PATTERNS: ReadonlyMap<string, PatternDefinition> = new Map(
 export const resolvePatternRegistry = (
   patterns?: ReadonlyArray<PatternDefinition>,
 ): ReadonlyMap<string, PatternDefinition> =>
-  createProviderRegistry({
+  buildProviderRegistry({
     capability: 'pattern shape',
     builtins: BUILTIN_PATTERNS,
     custom: patterns,

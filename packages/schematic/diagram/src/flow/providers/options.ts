@@ -2,7 +2,7 @@ import type { GraphDefinitionOptions } from '@retikz/graph';
 import { mergeGraphDefinitionOptions } from '@retikz/graph';
 
 import type { DiagramThemeDefinition } from '../../_diagram';
-import { indexThemeDefinitions, resolveDiagramThemeRegistry } from '../../_diagram';
+import { buildThemeRegistry, resolveDiagramThemeRegistry } from '../../_diagram';
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../errors';
 import type { FlowDiagramDefinitionOptions, FlowThemeDefinition } from '../contract';
 import type { FlowLayoutRegistryResolution } from './layout';
@@ -75,7 +75,7 @@ export type FlowDiagramDefinitionRegistries = Readonly<{
  */
 export const resolveFlowThemeRegistry = (
   custom: ReadonlyArray<FlowThemeDefinition> | undefined = undefined,
-): ReadonlyMap<string, FlowThemeDefinition> => indexThemeDefinitions(custom, 'Flow', 'deduplicate');
+): ReadonlyMap<string, FlowThemeDefinition> => buildThemeRegistry(custom, 'Flow', 'deduplicate');
 
 export const resolveFlowDiagramDefinitionOptions = (
   optionSets: ReadonlyArray<FlowDiagramDefinitionOptions>,

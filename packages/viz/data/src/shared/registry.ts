@@ -1,11 +1,11 @@
 import { RetikzDataError } from '../error';
 
 /**
- * 合并计算实现，并校验其引用当前 registry 的唯一语义身份
+ * 构建计算实现注册表，校验每个实现引用当前 registry 的唯一语义身份且不重名
  * @template TDefinition 提供唯一注册键的语义定义类型
  * @template TImplementation 引用同一语义定义对象的计算实现类型
  */
-export const resolveImplementationRegistry = <
+export const buildImplementationRegistry = <
   TDefinition extends { kind: string },
   TImplementation extends { definition: TDefinition },
 >(

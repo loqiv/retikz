@@ -88,7 +88,7 @@ export const BUILTIN_FIELD_ORDERS: ReadonlyArray<FieldOrderDefinition> = [
 ];
 
 /** 共享只读内置分类排序注册表 */
-export const DEFAULT_FIELD_ORDER_REGISTRY: ReadonlyMap<string, FieldOrderDefinition> = createReadonlyMap(
+export const BUILTIN_FIELD_ORDER_REGISTRY: ReadonlyMap<string, FieldOrderDefinition> = createReadonlyMap(
   new Map(BUILTIN_FIELD_ORDERS.map(definition => [definition.name, definition])),
 );
 
@@ -101,7 +101,7 @@ export const DEFAULT_FIELD_ORDER_REGISTRY: ReadonlyMap<string, FieldOrderDefinit
 export const resolveFieldOrderRegistry = (
   definitions: ReadonlyArray<FieldOrderDefinition> = [],
 ): ReadonlyMap<string, FieldOrderDefinition> => {
-  if (definitions.length === 0) return DEFAULT_FIELD_ORDER_REGISTRY;
+  if (definitions.length === 0) return BUILTIN_FIELD_ORDER_REGISTRY;
   const registry = new Map(BUILTIN_FIELD_ORDERS.map(definition => [definition.name, definition]));
   for (const definition of definitions) {
     if (registry.has(definition.name))

@@ -2,7 +2,7 @@ import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
-import { resolveImplementationRegistry } from '../../shared';
+import { buildImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, DataTransformOutputDescriptor, TransformContext } from '../../transform';
 import type {
   AnyStatisticsReducerDefinition,
@@ -51,7 +51,7 @@ export const resolveStatisticsReducerImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousStatisticsReducerImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, ...custom]);
+  buildImplementationRegistry(definitions, [...BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, ...custom]);
 
 /** 使用命中的归约定义 Schema 精确解析并收窄参数 */
 const parseReducerOperation = (definition: AnyStatisticsReducerDefinition, operation: IRDataReducerOperation): never =>

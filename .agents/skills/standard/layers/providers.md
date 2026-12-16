@@ -13,7 +13,7 @@
 
 ## 组织与命名
 
-目录、文件和符号名以 [命名规范](../naming/SKILL.md) 为唯一真源。registry 索引、保留名集合和查询 helper 的 `<KEY>` 后缀必须匹配真实 discriminator，不要混用 `kind` 与 `name`。
+目录、文件和符号名以 [命名规范](../naming/SKILL.md) 为唯一真源。registry 索引、保留名集合和查询 helper 的 `<KEY>` 后缀必须匹配真实 discriminator，不要混用 `kind` 与 `name`。底层无状态泛型建表 helper 用 `build<Category>Registry`，具体领域合并入口用 `resolve<Domain>Registry`，缺失抛错的按 key 查询用 `require<Domain>Definition`，纯索引返回 `undefined` 用 `<domain>DefinitionOf`。
 
 ## Registry 合并
 

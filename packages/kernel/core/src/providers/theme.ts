@@ -4,7 +4,7 @@ import type { ThemeColorOverrides, ThemeDefinition } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import type { CoreSemanticColors, CssColorValue, CanonicalThemeColors } from '../shared';
 import { ThemeMode } from '../shared';
-import { createProviderRegistry } from './registry';
+import { buildProviderRegistry } from './registry';
 
 type CategoricalTone = Readonly<{
   saturation: number;
@@ -134,7 +134,7 @@ export const resolveCoreThemeColors = (mode: ThemeMode, overrides: ThemeColorOve
 export const resolveThemeRegistry = (
   custom: ReadonlyArray<ThemeDefinition> | undefined = undefined,
 ): ReadonlyMap<string, ThemeDefinition> =>
-  createProviderRegistry({
+  buildProviderRegistry({
     capability: 'theme',
     custom,
     keyOf: definition => definition.name,

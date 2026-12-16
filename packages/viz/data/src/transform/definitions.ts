@@ -2,7 +2,7 @@ import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
 import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
 import { resolveRegressionDependency } from '../operators/regression';
-import { resolveImplementationRegistry, runDataComputationAsync } from '../shared';
+import { buildImplementationRegistry, runDataComputationAsync } from '../shared';
 import { JitterAxis } from './constants';
 import type {
   AnySynchronousTransformImplementation,
@@ -559,4 +559,4 @@ export const resolveTransformImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyTransformDefinition> = resolveTransformRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousTransformImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...custom]);
+  buildImplementationRegistry(definitions, [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...custom]);

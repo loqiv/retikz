@@ -2,7 +2,7 @@ import type { ArrowDefinition, MarkEmitContext, ScenePrimitive } from '../contra
 import { defineArrow } from '../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 import { BuiltinArrowShape } from '../schemas';
-import { createProviderRegistry } from './registry';
+import { buildProviderRegistry } from './registry';
 
 /** 构造实心闭合箭头路径，填充色取自 `context.fill` */
 const filledPath = (context: MarkEmitContext, points: ReadonlyArray<[number, number]>): ScenePrimitive => ({
@@ -230,7 +230,7 @@ const assertFiniteArrowGeometry = (shape: string, definition: ArrowDefinition): 
  * @throws 自定义箭头几何参数无效、与内置箭头重名或彼此重名时抛出 `RetikzCoreError`
  */
 export const resolveArrowRegistry = (arrows?: ReadonlyArray<ArrowDefinition>): ReadonlyMap<string, ArrowDefinition> =>
-  createProviderRegistry({
+  buildProviderRegistry({
     capability: 'arrow',
     builtins: BUILTIN_ARROWS,
     custom: arrows,
