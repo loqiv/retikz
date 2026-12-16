@@ -1,7 +1,7 @@
 import type { CoreDependencyProvider, CoreProviderContribution, CompositeCoreProviderKey } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { createGraphProviders, graphProviderKey } from '@retikz/graph';
-import { overlayLayoutProvider, flexLayoutProvider } from '@retikz/layout';
+import { trackLayoutProvider, overlayLayoutProvider, flexLayoutProvider } from '@retikz/layout';
 import { legendProvider } from '@retikz/standard/presentation';
 
 import { DIAGRAM_NAMESPACE, DiagramType } from '../../_diagram';
@@ -57,6 +57,7 @@ export const createBranchDiagramProviderContribution = (
     ...createGraphProviders(options),
     overlayLayoutProvider,
     legendProvider,
+    trackLayoutProvider,
     createBranchDiagramProvider(options),
   ],
 });

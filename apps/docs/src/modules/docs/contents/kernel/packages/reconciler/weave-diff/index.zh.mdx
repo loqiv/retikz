@@ -35,7 +35,7 @@ description: 理解 WeaveSceneOutput 如何按作者隔离历史基线、经局�
 
 ### 路径 1：单图元就地快路径（`prepareRetained`）
 
-高频交互（如拖拽单个节点、修改单个路径颜色或修改已有 Scope 自身变换）往往只触及少数已经存在且结构稳定的条目。<ApiSourceLink label="WeaveSceneOutput.prepareRetained" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={41}>`prepareRetained`</ApiSourceLink>（传入 `changed`、旧场景 `before`、新场景 `after` 与目标版本号 `revision`）会在进入通用收集前先做一次零树遍历检查：
+高频交互（如拖拽单个节点、修改单个路径颜色或修改已有 Scope 自身变换）往往只触及少数已经存在且结构稳定的条目。<ApiSourceLink label="WeaveSceneOutput.prepareRetained" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={35}>`prepareRetained`</ApiSourceLink>（传入 `changed`、旧场景 `before`、新场景 `after` 与目标版本号 `revision`）会在进入通用收集前先做一次零树遍历检查：
 
 - **前置条件**：
   - 不含 `composite` 变更（`coordinate` 因不发射图元而直接忽略并继续走快路径）；
@@ -45,7 +45,7 @@ description: 理解 WeaveSceneOutput 如何按作者隔离历史基线、经局�
 
 ### 路径 2：单作者连续区间捷径（`collectRegion`）
 
-当不能走快路径时，Weave 通过 <ApiSourceLink label="WeaveSceneOutput.begin" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={110}>`begin`</ApiSourceLink>（传入 `root`、`revision`、`changed` 与可选的上一版 `previous` 场景）挂入本批输出收集，待最终 `Scene` 组装完成后再调用其返回的 `finish(scene)` 算出补丁。
+当不能走快路径时，Weave 通过 <ApiSourceLink label="WeaveSceneOutput.begin" path="packages/kernel/reconciler/src/weave/output/scene.ts" startLine={113}>`begin`</ApiSourceLink>（传入 `root`、`revision`、`changed` 与可选的上一版 `previous` 场景）挂入本批输出收集，待最终 `Scene` 组装完成后再调用其返回的 `finish(scene)` 算出补丁。
 
 在此期间，如果只有 1 个非 Scope、非 Coordinate 作者发生变化且图元数量增减（例如节点新增了标签，或复合组件内部增删了子图元），只要该作者前后所有图元拥有统一的 `zIndex` 且旧图元在 `order` 链表中恰好占据一段连续的同级区间，`begin` 内部的 `collectRegion` 会直接读取该区间之外的 `{ parent, before }` 锚点，**仅遍历该作者自己的新图元列表**。
 

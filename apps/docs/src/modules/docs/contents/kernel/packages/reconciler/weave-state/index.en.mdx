@@ -7,15 +7,15 @@ description: How Weave maintains dual-slot author entries, applies sequential ba
 
 ## Batch Edit & Transaction Pipeline
 
-The diagram below traces one <ApiSourceLink label="WeaveBatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={478}>`WeaveBatch`</ApiSourceLink> (an ordered batch of incremental edits compiled and committed together) from receiving patches to final commit or rollback on failure: edits mutate candidate `pending` slots and incrementally refresh indexes; once all edits apply, `WeaveTracker` gathers the initial affected set and hands off to stage reuse and dependency scheduling before `commit` and `finish` lock in the new baseline (dashed edges mark rollback paths when any stage fails):
+The diagram below traces one <ApiSourceLink label="WeaveBatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={477}>`WeaveBatch`</ApiSourceLink> (an ordered batch of incremental edits compiled and committed together) from receiving patches to final commit or rollback on failure: edits mutate candidate `pending` slots and incrementally refresh indexes; once all edits apply, `WeaveTracker` gathers the initial affected set and hands off to stage reuse and dependency scheduling before `commit` and `finish` lock in the new baseline (dashed edges mark rollback paths when any stage fails):
 
 <ComponentPreview files="weave-batch-flow" mode="simple" type="flow" />
 
 ## Dual-Slot Entries: WeaveEntry & Three State Categories
 
-Inside Weave's persistent state tree, <ApiSourceLink label="WeaveEntry" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={354}>`WeaveEntry`</ApiSourceLink> is the **fundamental node unit** corresponding one-to-one with a single authored IR element. It serves two core responsibilities: providing a **stable object identity across updates** so address indexes, dependency graphs, and consumer paths always reference the same instance; and holding that element's **inputs, dependency records, and compilation stage caches** so incremental updates recompute only invalidated work.
+Inside Weave's persistent state tree, <ApiSourceLink label="WeaveEntry" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={353}>`WeaveEntry`</ApiSourceLink> is the **fundamental node unit** corresponding one-to-one with a single authored IR element. It serves two core responsibilities: providing a **stable object identity across updates** so address indexes, dependency graphs, and consumer paths always reference the same instance; and holding that element's **inputs, dependency records, and compilation stage caches** so incremental updates recompute only invalidated work.
 
-By authored element kind, `WeaveEntry` is a union of five concrete entry types (`node`, `coordinate`, `path`, `scope`, `composite`), while the top-level scene container is represented separately by <ApiSourceLink label="WeaveRoot" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={387}>`WeaveRoot`</ApiSourceLink>. To isolate in-flight candidate edits without mutating the committed baseline, each entry holds just two state slots:
+By authored element kind, `WeaveEntry` is a union of five concrete entry types (`node`, `coordinate`, `path`, `scope`, `composite`), while the top-level scene container is represented separately by <ApiSourceLink label="WeaveRoot" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={386}>`WeaveRoot`</ApiSourceLink>. To isolate in-flight candidate edits without mutating the committed baseline, each entry holds just two state slots:
 
 - **`current`**: The last committed state (`null` before initial commit).
 - **`pending`**: The candidate state being prepared by the active batch (`null` when untouched).
@@ -47,7 +47,7 @@ Each entry's state is organized into three orthogonal concerns:
 
 ### Structural State
 
-Root state and <ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={208}>`WeaveScopeState`</ApiSourceLink> store ordered children in `children: ReadonlyArray<WeaveEntry>`, while every child's `parent` points back to its container (`null` on root). A Scope's own properties live in `origin.own` (excluding `children`), so inserting or removing siblings only edits the parent's `children` array without disturbing existing sibling identities:
+Root state and <ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={221}>`WeaveScopeState`</ApiSourceLink> store ordered children in `children: ReadonlyArray<WeaveEntry>`, while every child's `parent` points back to its container (`null` on root). A Scope's own properties live in `origin.own` (excluding `children`), so inserting or removing siblings only edits the parent's `children` array without disturbing existing sibling identities:
 
 <ComponentPreview files="entry-structure" mode="simple" type="illustration" />
 
@@ -85,7 +85,7 @@ These four state fields are evaluated progressively along `origin â†’ resolve â†
 
 ### WeaveBatch Contract
 
-At the top level, `WeaveBatch` contains a single ordered array `patched: Array<WeaveElementPatch>`. Callers bundle all additions, updates, and removals from one interaction into a single batch: each patch immediately observes the candidate tree left by earlier patches, while the entire batch triggers one compilation and commit. <ApiSourceLink label="WeaveElementPatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={475}>`WeaveElementPatch`</ApiSourceLink> supports three explicit patch operations:
+At the top level, `WeaveBatch` contains a single ordered array `patched: Array<WeaveElementPatch>`. Callers bundle all additions, updates, and removals from one interaction into a single batch: each patch immediately observes the candidate tree left by earlier patches, while the entire batch triggers one compilation and commit. <ApiSourceLink label="WeaveElementPatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={474}>`WeaveElementPatch`</ApiSourceLink> supports three explicit patch operations:
 
 | Operation (`kind`) | Fields                          | Semantics & Boundaries                                                                                                                                                                       |
 | ------------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,7 +116,7 @@ const next = session.update({
 
 ### Target Addressing & Validation
 
-`update` and `remove` resolve targets through <ApiSourceLink label="WeaveTarget" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={440}>`WeaveTarget`</ApiSourceLink> using three addressing forms:
+`update` and `remove` resolve targets through <ApiSourceLink label="WeaveTarget" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={439}>`WeaveTarget`</ApiSourceLink> using three addressing forms:
 
 | Target Kind  | Example                                                     | Resolution Rule & Boundaries                                                                                                    |
 | ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |

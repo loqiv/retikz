@@ -7,6 +7,7 @@ import { boolean, literal, number } from 'zod';
 import { benchmarkCompileOptions } from '../../../_benchmarks/scene-options';
 import { createBenchmarkNode } from '../reconcile/_execution';
 import { compileBenchmarkSnapshot } from '../reconcile/_snapshot';
+import type { UpdateBenchmarkOptions } from '../reconcile/_update';
 import { createUpdateWorkload, updateChild } from '../reconcile/_update-workload';
 
 type Slot = { x: number; width: number; fill: string; node: IRNode; path: IRPath };
@@ -130,6 +131,47 @@ export const collectionMemoOptions = (reuseSlots: boolean): CompileOptions => ({
 export const collectionMemoNodes = (memo: object) => (memo as CollectionMemo).slots.map(slot => slot.node);
 
 type CollectionChange = 'equal' | 'paint' | 'width';
+/** 用同一组件的真实返回值区分局部替换与整树声明；首挂不计入更新。 */
+export const patchUpdateOptions = (count: number, change: CollectionChange): UpdateBenchmarkOptions => {
+  const definition = collection('patches');
+  const pivot = Math.floor(count / 2);
+  const expected = change === 'paint' ? 1 : change === 'width' ? count - pivot : 0;
+  let mounted = false;
+  const outputs: Array<ReadonlyArray<CompositeOutputPatch>> = [];
+  const observed: typeof definition = {
+    ...definition,
+    compile: (...args) => {
+      const result = definition.compile(...args);
+      if ('kind' in result) return result;
+      if (mounted) {
+        if (!result.patches) throw new Error('期望 Composite 输出补丁，实际返回完整 children');
+        outputs.push(result.patches);
+      }
+      mounted = true;
+      return result;
+    },
+  };
+  return {
+    compileOptions: { ...benchmarkCompileOptions, composites: [definition, layout] },
+    outputProbe: {
+      composites: [observed, layout],
+      verify: () => {
+        if (change === 'equal' && outputs.length === 0) return 0;
+        expect(outputs).toHaveLength(1);
+        const patches = outputs.pop()!;
+        expect(patches).toHaveLength(expected);
+        for (const [i, patch] of patches.entries()) {
+          expect(patch.kind).toBe('replace');
+          if (patch.kind === 'replace') {
+            expect(patch.parent).toBe(String(pivot + i));
+            expect(patch.target).toBe(change === 'paint' ? 'body' : undefined);
+          }
+        }
+        return patches.length;
+      },
+    },
+  };
+};
 type LayoutChange = 'paint' | 'position';
 /** 同一作者位置交替替换完整声明或支撑坐标，不在计时内构造输入 */
 export const createGeneratedUpdate = (

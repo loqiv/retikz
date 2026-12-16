@@ -1,6 +1,7 @@
 import { CompositeBaseSchema, createCompositeInputBindings, defineComposite } from '@retikz/core';
 import type { IRScene } from '@retikz/core';
 import { pathClipDefinition } from '@retikz/extension';
+import { trackLayoutDefinition } from '@retikz/layout';
 import { expect, it } from 'vitest';
 import { literal } from 'zod';
 
@@ -96,7 +97,7 @@ it.each([
   const result = compileMeasured(
     source,
     {
-      composites: [surfaceDefinition, legendDefinition],
+      composites: [surfaceDefinition, trackLayoutDefinition, legendDefinition],
       clips: [pathClipDefinition],
     },
     { shouldCaptureArtifacts: true },
@@ -105,7 +106,7 @@ it.each([
   const inherited = compileTestResultWithArtifacts(
     { version: 1, type: 'scene', children: [{ type: 'scope', defaults: localDefaults, children: [unstyled] }] },
     {
-      composites: [surfaceDefinition, legendDefinition],
+      composites: [surfaceDefinition, trackLayoutDefinition, legendDefinition],
       clips: [pathClipDefinition],
     },
   );

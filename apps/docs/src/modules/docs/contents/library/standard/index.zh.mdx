@@ -3,16 +3,16 @@ title: Standard · 标准包
 description: 用现成组件组合几何轮廓、结构块、集合视图、参考线与图形说明
 ---
 
-Standard 提供宿主无关的通用绘图组件：形状组件把几何参数转为轮廓，结构块组织可连线的卡片与代码实体，集合组件呈现数组、键值、矩阵、栈、队列、链与树，展示组件补充参考线、分组边界、背景表面与图例。它们最终下沉为普通 Core 图元，可直接与 Kernel 的 `Node`、`Path` 和 `Scope` 组合在同一张图中。
+Standard 提供宿主无关的通用绘图组件：通用组件（形状与展示）覆盖几何轮廓、参考线、背景表面与图例，结构组件（结构块与集合）覆盖可连线的卡片、代码实体以及数组、键值、矩阵、栈、队列、链与树。它们最终下沉为普通 Core 图元，可直接与 Kernel 的 `Node`、`Path` 和 `Scope` 组合在同一张图中。
 
 ## 职责一览
 
 | 家族                | 职责                                                                 | 何时阅读                               |
 | ------------------- | -------------------------------------------------------------------- | -------------------------------------- |
 | shape · 形状        | `Circle`、`Ellipse`、`Rectangle`、`Polygon`、`Star`、`Arc`、`Sector` | 已知中心、尺寸或角度，需要独立几何轮廓 |
+| presentation · 展示 | `Grid`、`Axes`、`Surface` 与 `Legend`                                | 为已有图形补充参考、背景表面和符号说明 |
 | block · 结构块      | 基础 `Block` 卡片与 8 种代码实体预设，支持分区与字段级 `id` 连线     | 组合带标题、分区、字段或代码结构的卡片 |
 | collection · 集合   | `Array`、`Map`、`Matrix`、`Stack`、`Queue`、`Chain` 与 `Tree`        | 展示顺序、键值、二维、进出或层级结构   |
-| presentation · 展示 | `Grid`、`Axes`、`Frame`、`Surface` 与 `Legend`                       | 为已有图形补充参考、背景边界和符号说明 |
 
 ## 将组件组合成一张图
 
@@ -46,16 +46,16 @@ React 项目安装组件入口与宿主：
     { title: '快速开始', description: '安装并绘制第一个可见网格', url: '/library/standard/get-start' },
     { title: '更新日志', description: '核对版本变化与已交付能力', url: '/library/standard/changelog' },
     { title: 'shape · 形状', description: '用几何参数绘制独立轮廓', url: '/library/standard/shape' },
+    {
+      title: 'presentation · 展示',
+      description: '添加网格、坐标轴、表面容器与图例',
+      url: '/library/standard/presentation',
+    },
     { title: 'block · 结构块', description: '组合基础卡片、代码实体并按字段连线', url: '/library/standard/block' },
     {
       title: 'collection · 集合',
       description: '展示数组、映射、矩阵、栈、队列、链与树',
       url: '/library/standard/collection',
-    },
-    {
-      title: 'presentation · 展示',
-      description: '添加网格、坐标轴、分组外观与图例',
-      url: '/library/standard/presentation',
     },
   ]}
 />

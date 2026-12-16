@@ -11,7 +11,7 @@ Floating-point geometry checks need one shared epsilon threshold, and unchecked 
 
 - **Default tolerance**: The constant <ApiSourceLink label="DEFAULT_EPSILON" path="packages/kernel/math/src/constants.ts" startLine={2}>`DEFAULT_EPSILON`</ApiSourceLink> equals `1e-9` and is reused across vector normalization, intersections, and contour fillets.
 - **Finite number guard**: Call <ApiSourceLink label="isFiniteNumber" path="packages/kernel/math/src/primitives/point.ts" startLine={15}>`isFiniteNumber(value)`</ApiSourceLink> to verify a dynamic value is a finite `number` (excluding `NaN` and `±Infinity`).
-- **Finite point guard**: Call <ApiSourceLink label="isFinitePoint" path="packages/kernel/math/src/primitives/point.ts" startLine={22}>`isFinitePoint(value)`</ApiSourceLink> to verify a value is a 2-tuple of finite numbers (`Position`).
+- **Finite point guard**: Call <ApiSourceLink label="isFinitePoint" path="packages/kernel/math/src/primitives/point.ts" startLine={32}>`isFinitePoint(value)`</ApiSourceLink> to verify a value is a 2-tuple of finite numbers (`Position`).
 
 ```ts
 import { DEFAULT_EPSILON, isFiniteNumber, isFinitePoint } from '@retikz/math';
@@ -44,7 +44,7 @@ alignAngleSweep(300, 60, true); // { start: 300, end: 60 }
 
 ## Points and 2D vectors
 
-Although <ApiSourceLink label="Position" path="packages/kernel/math/src/primitives/point.ts" startLine={8}>`Position`</ApiSourceLink> (a coordinate) and <ApiSourceLink label="Vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={5}>`Vector2`</ApiSourceLink> (a direction or displacement) share the `[x, y]` tuple layout, their semantics differ. Operations are split across the <ApiSourceLink label="point" path="packages/kernel/math/src/primitives/point.ts" startLine={72}>`point`</ApiSourceLink> and <ApiSourceLink label="vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={26}>`vector2`</ApiSourceLink> namespaces plus the linear interpolation helper <ApiSourceLink label="lerp" path="packages/kernel/math/src/primitives/point.ts" startLine={110}>`lerp`</ApiSourceLink>:
+Although <ApiSourceLink label="Position" path="packages/kernel/math/src/primitives/point.ts" startLine={8}>`Position`</ApiSourceLink> (a coordinate) and <ApiSourceLink label="Vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={5}>`Vector2`</ApiSourceLink> (a direction or displacement) share the `[x, y]` tuple layout, their semantics differ. Operations are split across the <ApiSourceLink label="point" path="packages/kernel/math/src/primitives/point.ts" startLine={80}>`point`</ApiSourceLink> and <ApiSourceLink label="vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={36}>`vector2`</ApiSourceLink> namespaces plus the linear interpolation helper <ApiSourceLink label="lerp" path="packages/kernel/math/src/primitives/point.ts" startLine={118}>`lerp`</ApiSourceLink>:
 
 - **`vector2`**: `add`, `sub`, `scale`, `dot`, `cross` (2D scalar cross product), `length`, `normalize` (returns fallback on degeneracy), `normalizeOrNull` (returns `null` on degeneracy), `fromAngleDegrees`, and `normal` (`[-y, x]`, named after the standard Cartesian left-hand normal).
 - **`point`**: `distance`, `along` (`origin + direction × length`), `against` (`origin - direction × length`), `shiftToward` (moves toward a target by a distance), and `isEqual` (exact equality without epsilon).

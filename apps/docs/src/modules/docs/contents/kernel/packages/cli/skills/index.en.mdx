@@ -16,7 +16,7 @@ As more domain packages integrate with the CLI, Skills are split into two layers
 
 - **Compose by domain**: Load the `retikz` entry Skill together with the domain Skill(s) needed for the task (for example, `@retikz/core`'s `skills/retikz-core/` when authoring Core scenes).
 - **Explicit host registration**: Installing the npm packages alone does not automatically register Skills with your agent host; point your host to the packaged `skills/` directories under `node_modules/@retikz/<pkg>/`.
-- **Live schema source**: Skills do not embed full schemas. Look up unfamiliar fields in the installed version via `retikz schema <package> <name> --path ...`.
+- **Live schema source**: Skills do not embed full schemas. Query the installed component with `retikz schema <package> <name> --path <field> --json` and reuse the receipt for subsequent lookups.
 
 ## Load drawing Skills in a project
 

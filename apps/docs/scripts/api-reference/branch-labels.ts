@@ -1,4 +1,4 @@
-/** 节点及 Frame 标题共用的可选正文来源 */
+/** 节点共用的可选正文来源 */
 const nodeContentBranches = [
   { value: 'text', field: 'text', required: true, label: { zh: '正文属性', en: 'Text prop' } },
   { value: 'children', field: 'text', type: 'never', label: { zh: 'JSX 子元素', en: 'JSX children' } },
@@ -860,8 +860,6 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'children', field: 'children', required: true, label: { zh: 'JSX 子元素', en: 'JSX children' } },
   ],
   '@retikz/react#NodeProps': nodeContentBranches,
-  '@retikz/standard-react/presentation#FrameTitleProps': nodeContentBranches,
-  '@retikz/standard-react/presentation#FrameDescriptionProps': nodeContentBranches,
   '@retikz/react#PathProps': [
     {
       value: 'definition-geometry',

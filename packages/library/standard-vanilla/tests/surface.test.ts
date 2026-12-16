@@ -1,26 +1,25 @@
+import type { CompositeDefinition } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
+import type { IRGrid } from '@retikz/standard/presentation';
 import {
+  createGrid,
   createSurface,
-  createFrame,
-  frameDefinition,
-  frameProvider,
+  gridDefinition,
+  gridProvider,
   surfaceProvider,
 } from '@retikz/standard/presentation';
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import { embed, normalizeScene, compileToScene, scene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
-import { frame, surface, surfaceChild } from '../src/presentation';
+import { grid, surface, surfaceChild } from '../src/presentation';
 
 describe('表面（）', () => {
   it('通过 Surface 探测转发任意嵌套复合组件的准备输入', () => {
     let executions = 0;
-    const definition = {
-      ...frameDefinition,
-      compile: (
-        _node: Parameters<typeof frameDefinition.compile>[0],
-        context: Parameters<typeof frameDefinition.compile>[1],
-      ) => ({
+    const definition: CompositeDefinition<IRGrid> = {
+      ...gridDefinition,
+      compile: (_node, context) => ({
         children: [{ type: 'node' as const, position: [0, 0] as [number, number], text: String(context.runtimeInput) }],
       }),
     };
@@ -29,7 +28,7 @@ describe('表面（）', () => {
       lower: () => {
         executions++;
         return {
-          node: createFrame({ children: [{ type: 'node', position: [0, 0], text: 'source-child' }] }),
+          node: createGrid({ bounds: { start: [0, 0], end: [10, 10] }, line: { spacing: 10 } }),
           runtimeInputs: [{ path: [], input: 'surface-ready' }],
           providerDependencies: { roots: [], providers: [] },
         };
@@ -70,11 +69,11 @@ describe('表面（）', () => {
   });
 
   it('按编写顺序保留 Surface 之后的显式嵌套第 2 层依赖项', () => {
-    const childEmbed = frame({ children: [{ type: 'node', position: [0, 0], text: 'A' }] });
+    const childEmbed = grid({ bounds: { start: [0, 0], end: [20, 20] }, line: { spacing: 10 } });
     const normalized = normalizeScene(scene({ children: [surface({ child: surfaceChild(childEmbed) })] }));
 
-    expect(normalized.contributions[0]?.roots).toEqual([surfaceProvider.key, frameProvider.key]);
-    expect(normalized.contributions[0]?.providers).toEqual([surfaceProvider, pathClipProvider, frameProvider]);
+    expect(normalized.contributions[0]?.roots).toEqual([surfaceProvider.key, gridProvider.key]);
+    expect(normalized.contributions[0]?.providers).toEqual([surfaceProvider, pathClipProvider, gridProvider]);
   });
 
   it('通过公共 Vanilla 嵌入进行规范化，而不会将运行时子元数据泄漏到 IR 中', () => {

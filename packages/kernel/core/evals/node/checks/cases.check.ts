@@ -19,7 +19,7 @@ describe('节点语义用例的离线完整性', () => {
 
   it('稳定 ID 唯一，所有题目始终是完整节点任务', () => {
     expect(new Set(nodeEvalCases.map(testCase => testCase.id)).size).toBe(nodeEvalCases.length);
-    expect(nodeEvalCases.filter(testCase => testCase.diagnostic === undefined)).toHaveLength(141);
+    expect(nodeEvalCases.filter(testCase => testCase.diagnostic === undefined)).toHaveLength(159);
     expect(nodeEvalCases.filter(testCase => testCase.diagnostic !== undefined)).toHaveLength(1);
   });
 

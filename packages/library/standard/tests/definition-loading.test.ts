@@ -1,4 +1,5 @@
 import type { IRScene } from '@retikz/core';
+import { trackLayoutDefinition } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 
 import { createGrid, createLegend, gridDefinition, legendDefinition } from '../src/presentation';
@@ -33,6 +34,15 @@ describe('Standard 直接定义加载', () => {
     );
   });
 
+  it('直接编译非空离散图例需要注册正文布局', () => {
+    const legend = createLegend({
+      content: { kind: 'items', items: [{ key: 'one', sample: { type: 'node', position: [0, 0] } }] },
+    });
+    expect(() =>
+      compileTestResult({ type: 'scene', version: 1, children: [legend] }, { composites: [legendDefinition] }),
+    ).toThrow(/layout\.track/);
+  });
+
   it('不隐式收集嵌套 Standard 样本的定义', () => {
     const legend = createLegend({
       content: {
@@ -47,7 +57,10 @@ describe('Standard 直接定义加载', () => {
     });
 
     expect(() =>
-      compileTestResult({ type: 'scene', version: 1, children: [legend] }, { composites: [legendDefinition] }),
+      compileTestResult(
+        { type: 'scene', version: 1, children: [legend] },
+        { composites: [trackLayoutDefinition, legendDefinition] },
+      ),
     ).toThrow(/standard\.grid|composite.*not registered/i);
   });
 });

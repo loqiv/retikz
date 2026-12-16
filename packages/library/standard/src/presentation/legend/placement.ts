@@ -24,10 +24,9 @@ import {
   calculateLayoutAxisSize,
 } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
-import { mergeBoundsRects } from '@retikz/math';
 
 import type { CanonicalLegend } from './resolve';
-import type { LegendArtifactGeometry, LegendPlacedChildArtifact } from './schema';
+import type { LegendPlacedChildArtifact } from './schema';
 
 /** 已完成最终放置并按需附带图例对外子元素几何产物的布局子项 */
 type FinalPlacedChild = PlacedLayoutChild &
@@ -37,7 +36,7 @@ type FinalPlacedChild = PlacedLayoutChild &
   }>;
 
 /** 从规范化图例配置中剥离图例专属布局字段，保留透传给根作用域的通用属性 */
-const authoredScopePropsOf = (node: CanonicalLegend): CompositeCompileScopeProperties => {
+export const authoredScopePropsOf = (node: CanonicalLegend): CompositeCompileScopeProperties => {
   const {
     namespace: _namespace,
     type: _type,
@@ -223,7 +222,7 @@ export const alignedContentX = (
 };
 
 /** 提取共享布局子项产物中的槽位、分配边界、视觉边界与平移量，构造成图例子元素产物 */
-const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChildArtifact =>
+export const stripPlacedArtifact = (artifact: LayoutArtifactItemBase): LegendPlacedChildArtifact =>
   Object.freeze({
     slotBounds: artifact.slotBounds,
     allocationBounds: artifact.allocationBounds,
@@ -263,35 +262,6 @@ export const placeFinalChild = (
         ...placed,
         artifact: stripPlacedArtifact(placed.baseArtifact),
       });
-};
-
-/**
- * 汇总一组已放置子元素的分配边界并集与视觉边界并集
- * @param children 参与聚合的已放置图例子元素列表（须已生成子项产物）
- * @returns 聚合后的分配边界与视觉边界
- */
-export const geometryOf = (children: ReadonlyArray<FinalPlacedChild>): LegendArtifactGeometry => {
-  const allocationBounds = mergeBoundsRects(
-    ...children.flatMap(child => (child.artifact === undefined ? [] : [child.artifact.allocationBounds])),
-  ) ?? {
-    x: 0,
-    y: 0,
-    width: 0,
-    height: 0,
-  };
-  const visualBounds = mergeBoundsRects(
-    ...children.flatMap(child => (child.artifact === undefined ? [] : [child.artifact.visualBounds])),
-  ) ?? {
-    x: 0,
-    y: 0,
-    width: 0,
-    height: 0,
-  };
-
-  return Object.freeze({
-    allocationBounds,
-    visualBounds,
-  });
 };
 
 /**

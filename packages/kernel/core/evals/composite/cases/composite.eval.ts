@@ -58,4 +58,16 @@ export const cases: Array<CoreEvalCase<input<typeof CompositeNodeSchema>>> = [
     expected: { namespace: 'grid', type: 'layout' },
     contrastId: 'X004',
   },
+  {
+    id: 'X006',
+    task: 'layout 域 grid 组件的场景声明地址为 panel，同级键为 a。只绘制，不贡献布局，不设置指针策略。',
+    expected: { namespace: 'layout', type: 'grid', id: 'panel', key: 'a', paintOnly: true },
+    contrastId: 'X007',
+  },
+  {
+    id: 'X007',
+    task: 'layout 域 grid 组件的场景声明地址为 panel，同级键为 a。保留布局，只关闭指针命中。',
+    expected: { namespace: 'layout', type: 'grid', id: 'panel', key: 'a', pointerEvents: 'none' },
+    contrastId: 'X006',
+  },
 ];

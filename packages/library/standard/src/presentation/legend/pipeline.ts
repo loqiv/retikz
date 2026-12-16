@@ -1,85 +1,41 @@
-import type { CompositeCompileContext, CompositeEvaluationResult, LayoutChildResult } from '@retikz/core';
+import type {
+  CompositeCompileContext,
+  CompositeEvaluationResult,
+  CompositeSlotTransfer,
+  CompositeBoundChild,
+} from '@retikz/core';
 import { LayoutAxisProposalKind, naturalLayoutProposal } from '@retikz/core';
-import type { IRTrackLayoutTrack, LayoutProbeChild, TrackFlowItem, TrackFlowPlan } from '@retikz/layout';
+import type { IRFlexLayoutItem, LayoutProbeChild } from '@retikz/layout';
 import {
   LayoutAlignment,
   LayoutAxisSizeKind,
   TrackLayoutTrackScope,
   contentRectOf,
   measureLayoutChild,
-  calculateTrackFlowIntrinsicMainProfile,
-  solveTrackFlowPlan,
-  translateTrackFlowPlan,
+  compileFlexLayout,
+  createFlexLayout,
+  createTrackLayout,
 } from '@retikz/layout';
 import { mergeBoundsRects } from '@retikz/math';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
-import { LegendContentKind, LegendDirection } from './constants';
-import type { MeasuredLegendItem } from './layout';
-import { createLegendRampStructure, trackFlowItemsOf, translateLegendRampStructure } from './layout';
+import { LegendContentKind } from './constants';
+import { createLegendRampStructure, translateLegendRampStructure } from './layout';
 import {
   alignedContentX,
   finalTitleProbe,
   finishLegendLayout,
-  geometryOf,
+  authoredScopePropsOf,
+  stripPlacedArtifact,
   paddingAxisSize,
   placeFinalChild,
   calculateLegendAxisSize,
   rootProfile,
   titleAxisProfile,
 } from './placement';
-import type { CanonicalLegend, CanonicalLegendItemsContent } from './resolve';
+import type { CanonicalLegend } from './resolve';
 import { resolveLegend } from './resolve';
-import type { IRLegend, IRLegendItem, LegendArtifact, LegendRampArtifact } from './schema';
-
-/** 在已测量的离散图例项基础上附带子元素句柄，用于最终放置与重放 */
-type CompileMeasuredItem = MeasuredLegendItem &
-  Readonly<{
-    /** 视觉样本对应的子元素句柄 */
-    sampleHandle: LayoutProbeChild;
-    /** 说明标签对应的子元素句柄 */
-    labelHandle?: LayoutProbeChild;
-  }>;
-
-const LEGEND_TRACK_FLOW_TRACKS: ReadonlyArray<IRTrackLayoutTrack> = [
-  { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Stretch },
-  { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Start },
-];
-
-/** 根据规范化离散图例配置与测量条目构造共享轨道流布局的输入参数 */
-const trackFlowOptionsOf = (content: CanonicalLegendItemsContent, items: ReadonlyArray<TrackFlowItem>) => ({
-  direction: content.direction,
-  wrap: content.wrap,
-  trackScope: TrackLayoutTrackScope.PerLine,
-  tracks: LEGEND_TRACK_FLOW_TRACKS,
-  gap: content.gap,
-  slotGap: content.sampleGap,
-  alignItems: content.sampleAlign,
-  items,
-});
-
-/** 从轨道流布局方案中读取指定物理坐标轴上的最小尺寸与自然尺寸 */
-const trackFlowAxisProfileOf = (
-  plan: TrackFlowPlan,
-  direction: CanonicalLegendItemsContent['direction'],
-  axis: 'x' | 'y',
-): Readonly<{ minimum: number; natural: number }> => {
-  const mainAxis = direction === LegendDirection.Horizontal ? 'x' : 'y';
-  return mainAxis === axis
-    ? { minimum: plan.minimumMainSize, natural: plan.naturalMainSize }
-    : { minimum: plan.minimumCrossSize, natural: plan.naturalCrossSize };
-};
-
-/** 计算离散图例的轨道流布局方案，在提供主轴可用空间时按预算执行折行或折列 */
-const solveLegendTrackFlowPlan = (
-  content: CanonicalLegendItemsContent,
-  items: ReadonlyArray<TrackFlowItem>,
-  options: Readonly<{ availableMainSize?: number }> = {},
-): TrackFlowPlan =>
-  solveTrackFlowPlan({
-    ...trackFlowOptionsOf(content, items),
-    ...(options.availableMainSize === undefined ? {} : { availableMainSize: options.availableMainSize }),
-  });
+import type { IRLegend, LegendArtifact, LegendRampArtifact } from './schema';
 
 /** 仅按自然约束探测子项宽高，避免为不读取 minimum 的样本与刻度运行双探测 */
 const measureNaturalSlotSize = (
@@ -246,7 +202,7 @@ const compileLegendRamp = (
 
 /**
  * 编译标准图例复合节点，按内容形态分发并生成最终渲染子树与布局观测产物
- * @description 先补齐容器盒模型与内容布局默认值，再根据 `content.kind` 执行对应流程：连续色带形态委托给连续图例编译分支；离散条目形态则依次测量标题与各图例项、按水平或垂直主轴协商容器宽高并执行成对流式排版，最后统一放置标题与正文并输出图例产物
+ * @description 离散图例用纵向 Flex 排列标题和 Track 正文；连续图例单独定位色带与刻度。
  * @param sourceLegend 待编译的图例 IR 配置
  * @param context 复合节点编译上下文
  * @returns 包含最终子节点列表、分配边界以及离散或连续图例产物的编译结果
@@ -259,225 +215,77 @@ export const compileLegend = (
   context = context.withScope(node);
   if (node.content.kind === LegendContentKind.Ramp) return compileLegendRamp(node, context);
 
-  const titleHandle = node.title === undefined ? undefined : context.selectSourceChild(['title']);
-  const titleMeasured = titleHandle === undefined ? undefined : measureLayoutChild(context, titleHandle);
-  const measured: Array<CompileMeasuredItem> = node.content.items.map((authored: IRLegendItem, sourceIndex) => {
-    const sampleHandle = context.selectSourceChild(['content', 'items', sourceIndex, 'sample']);
-    const labelHandle =
-      authored.label === undefined ? undefined : context.selectSourceChild(['content', 'items', sourceIndex, 'label']);
-    return {
-      authored,
-      sourceIndex,
-      sampleHandle,
-      sample: measureLayoutChild(context, sampleHandle),
-      ...(labelHandle === undefined ? {} : { labelHandle, label: measureLayoutChild(context, labelHandle) }),
-    };
+  const content = node.content;
+  const children: Array<IRFlexLayoutItem> = [];
+  const handles: Array<CompositeBoundChild> = [];
+  if (node.title !== undefined) {
+    children.push({ kind: 'flex', key: 'title', child: node.title, shrink: 0 });
+    handles.push(context.selectSourceChild(['title']));
+  }
+  if (content.items.length > 0) {
+    const transfers: Array<CompositeSlotTransfer> = [];
+    const body = createTrackLayout({
+      direction: content.direction,
+      wrap: content.wrap,
+      trackScope: TrackLayoutTrackScope.PerLine,
+      tracks: [
+        { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Stretch },
+        { size: { kind: 'content', mode: 'natural' }, justify: LayoutAlignment.Start },
+      ],
+      gap: content.gap,
+      slotGap: content.sampleGap,
+      alignItems: content.sampleAlign,
+      children: content.items.map(({ key, sample, label }, index) => {
+        const slots = [sample];
+        transfers.push({ from: ['content', 'items', index, 'sample'], to: ['children', index, 'slots', 0] });
+        if (label !== undefined) {
+          slots.push(label);
+          transfers.push({ from: ['content', 'items', index, 'label'], to: ['children', index, 'slots', 1] });
+        }
+        return { kind: 'track', key, slots };
+      }),
+    });
+    children.push({ kind: 'flex', key: 'body', child: body });
+    handles.push(context.transferChild(body, transfers));
+  }
+
+  const stack = createFlexLayout({
+    direction: 'column',
+    alignItems: node.contentAlign,
+    size: node.size,
+    padding: node.padding,
+    overflow: node.overflow,
+    gap: node.titleGap,
+    children,
   });
-
-  const padding = node.padding;
-  const paddingX = paddingAxisSize(padding, 'x');
-  const paddingY = paddingAxisSize(padding, 'y');
-  const hasBody = measured.length > 0;
-  const appliedTitleGap = titleMeasured !== undefined && hasBody ? node.titleGap : 0;
-  const titleX = titleAxisProfile(titleMeasured, 'x');
-
-  const flowItems = trackFlowItemsOf(measured);
-  const flowOptions = trackFlowOptionsOf(node.content, flowItems);
-  const intrinsicMain = calculateTrackFlowIntrinsicMainProfile(flowOptions);
-
-  let allocationWidth: number;
-  let allocationHeight: number;
-  let flowPlan: TrackFlowPlan;
-  let titleResult: LayoutChildResult | undefined;
-
-  if (node.content.direction === LegendDirection.Horizontal) {
-    const preliminaryX = rootProfile(titleX, intrinsicMain, paddingX, 0, false);
-    allocationWidth = calculateLegendAxisSize(node, context, 'x', preliminaryX);
-    const preliminaryContentWidth = Math.max(0, allocationWidth - paddingX);
-    flowPlan = solveLegendTrackFlowPlan(node.content, flowItems, { availableMainSize: preliminaryContentWidth });
-    if (node.size.x.kind === LayoutAxisSizeKind.Content && context.proposal.x.kind !== LayoutAxisProposalKind.Exact) {
-      const formedMain = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'x');
-      allocationWidth = calculateLegendAxisSize(
-        node,
-        context,
-        'x',
-        rootProfile(titleX, formedMain, paddingX, 0, false),
-      );
-    }
-    if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x') {
-      return { kind: 'contribution', contribution: { axis: 'x', width: allocationWidth } };
-    }
-
-    const contentWidth = Math.max(0, allocationWidth - paddingX);
-    titleResult = finalTitleProbe(context, titleHandle, contentWidth);
-    const finalTitleY = {
-      minimum: titleResult?.slotSize.height ?? 0,
-      natural: titleResult?.slotSize.height ?? 0,
-    };
-    const rowsCross = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'y');
-    allocationHeight = calculateLegendAxisSize(
-      node,
-      context,
-      'y',
-      rootProfile(finalTitleY, rowsCross, paddingY, appliedTitleGap, true),
-    );
-  } else {
-    const unwrappedPlan = solveTrackFlowPlan({ ...flowOptions, wrap: 'nowrap' });
-    const preliminaryCross = trackFlowAxisProfileOf(unwrappedPlan, node.content.direction, 'x');
-    allocationWidth = calculateLegendAxisSize(
-      node,
-      context,
-      'x',
-      rootProfile(titleX, preliminaryCross, paddingX, 0, false),
-    );
-    const preliminaryContentWidth = Math.max(0, allocationWidth - paddingX);
-    titleResult = finalTitleProbe(context, titleHandle, preliminaryContentWidth);
-    const finalTitleY = {
-      minimum: titleResult?.slotSize.height ?? 0,
-      natural: titleResult?.slotSize.height ?? 0,
-    };
-    const preliminaryY = rootProfile(finalTitleY, intrinsicMain, paddingY, appliedTitleGap, true);
-    allocationHeight = calculateLegendAxisSize(node, context, 'y', preliminaryY);
-    const preliminaryBodyHeight = Math.max(0, allocationHeight - paddingY - finalTitleY.natural - appliedTitleGap);
-    flowPlan = solveLegendTrackFlowPlan(node.content, flowItems, { availableMainSize: preliminaryBodyHeight });
-    if (node.size.y.kind === LayoutAxisSizeKind.Content && context.proposal.y.kind !== LayoutAxisProposalKind.Exact) {
-      const formedMain = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'y');
-      allocationHeight = calculateLegendAxisSize(
-        node,
-        context,
-        'y',
-        rootProfile(finalTitleY, formedMain, paddingY, appliedTitleGap, true),
-      );
-    }
-
-    if (node.size.x.kind === LayoutAxisSizeKind.Content && context.proposal.x.kind !== LayoutAxisProposalKind.Exact) {
-      const reconciledCross = trackFlowAxisProfileOf(flowPlan, node.content.direction, 'x');
-      const reconciled = calculateLegendAxisSize(
-        node,
-        context,
-        'x',
-        rootProfile(titleX, reconciledCross, paddingX, 0, false),
-      );
-      allocationWidth = Math.max(allocationWidth, reconciled);
-    }
-  }
-
-  if (context.evaluation.kind === 'contribution') {
-    return {
-      kind: 'contribution',
-      contribution:
-        context.evaluation.axis === 'x'
-          ? { axis: 'x', width: allocationWidth }
-          : context.evaluation.axis === 'y'
-            ? { axis: 'y', height: allocationHeight }
-            : { axis: 'both', width: allocationWidth, height: allocationHeight },
-    };
-  }
-
-  const allocation = Object.freeze({ x: 0, y: 0, width: allocationWidth, height: allocationHeight });
-  const contentBounds = contentRectOf(allocation, padding);
-  const titleHeight = titleResult?.slotSize.height ?? 0;
-  const structuralBodyWidth = flowPlan.bounds.width;
-  const bodyOrigin = {
-    x: alignedContentX(contentBounds, structuralBodyWidth, node.contentAlign),
-    y: contentBounds.y + titleHeight + appliedTitleGap,
-  };
-  const structuralPlacement = translateTrackFlowPlan(flowPlan, bodyOrigin);
-
-  const bodyChildren: Array<ReturnType<typeof placeFinalChild>> = [];
-  const finalItems:
-    | Array<
-        Readonly<{
-          measured: CompileMeasuredItem;
-          sample: ReturnType<typeof placeFinalChild>;
-          label: ReturnType<typeof placeFinalChild> | null;
-        }>
-      >
-    | undefined = context.shouldCaptureArtifacts ? [] : undefined;
-
-  for (const entry of structuralPlacement.slots) {
-    const measuredItem = measured[entry.sourceIndex];
-    const primarySlot = entry.slots[0];
-    if (primarySlot === null) {
-      throw new RetikzStandardError({
-        code: RetikzStandardErrorCode.PipelineInvariant,
-        message: 'Expected primary sample slot for Legend item',
-        details: { key: measuredItem.authored.key, sourceIndex: entry.sourceIndex },
-      });
-    }
-    const secondarySlot = entry.slots.length > 1 ? entry.slots[1] : null;
-    const sample = placeFinalChild(
-      context,
-      measuredItem.sampleHandle,
-      primarySlot,
-      context.shouldCaptureArtifacts ? `sample:${measuredItem.authored.key}` : '',
-      measuredItem.sourceIndex,
-    );
-    const label =
-      secondarySlot === null || measuredItem.labelHandle === undefined
-        ? null
-        : placeFinalChild(
-            context,
-            measuredItem.labelHandle,
-            secondarySlot,
-            context.shouldCaptureArtifacts ? `label:${measuredItem.authored.key}` : '',
-            measuredItem.sourceIndex,
-          );
-    bodyChildren.push(sample);
-    if (label !== null) bodyChildren.push(label);
-    if (finalItems !== undefined) finalItems.push({ measured: measuredItem, sample, label });
-  }
-
-  const root = finishLegendLayout(context, node, allocation, contentBounds, titleHandle, titleResult, bodyChildren);
-
-  if (!context.shouldCaptureArtifacts) {
-    return {
-      children: root.children,
-      allocationBounds: allocation,
-    };
-  }
-  if (root.container === undefined || finalItems === undefined) {
+  // Flex 通过 children[index].child 取句柄；这里映射回图例作者路径，避免用对象引用识别槽位
+  const result = compileFlexLayout(stack, {
+    ...context,
+    runtimeInput: undefined,
+    selectSourceChild: path => handles[Number(path[1])],
+  });
+  if ('contribution' in result) return result;
+  if (!result.children)
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.PipelineInvariant,
-      message: 'Expected Legend item artifacts when shouldCaptureArtifacts is enabled',
-      details: { contentKind: node.content.kind },
+      message: 'Expected Flex layout children for Legend',
+      details: { contentKind: content.kind },
     });
-  }
-
-  const artifactItems = finalItems.map(item => {
-    const sampleArtifact = item.sample.artifact;
-    if (sampleArtifact === undefined) {
-      throw new RetikzStandardError({
-        code: RetikzStandardErrorCode.PipelineInvariant,
-        message: 'Expected Legend sample artifact when shouldCaptureArtifacts is enabled',
-        details: { key: item.measured.authored.key, sourceIndex: item.measured.sourceIndex },
-      });
-    }
-    const geometry = geometryOf(item.label === null ? [item.sample] : [item.sample, item.label]);
-    return Object.freeze({
-      key: item.measured.authored.key,
-      sourceIndex: item.measured.sourceIndex,
-      geometry,
-      sample: sampleArtifact,
-      label: item.label?.artifact ?? null,
-    });
-  });
-
-  const bodyBounds =
-    structuralPlacement.lines.length === 0
-      ? null
-      : (mergeBoundsRects(structuralPlacement.bounds, ...artifactItems.map(item => item.geometry.allocationBounds)) ??
-        structuralPlacement.bounds);
-
+  const root = {
+    children: [context.createScope(authoredScopePropsOf(node), result.children)],
+    allocationBounds: result.allocationBounds,
+  };
+  const layout = result.artifact;
+  if (!layout) return root;
+  const title = node.title === undefined ? null : stripPlacedArtifact(layout.items[0]);
   return {
-    children: root.children,
-    allocationBounds: allocation,
-    artifact: Object.freeze({
+    ...root,
+    artifact: {
       kind: LegendContentKind.Items,
-      container: root.container,
-      title: root.title ?? null,
-      bodyBounds,
-      items: artifactItems,
-    }),
+      container: layout.container,
+      title,
+      bodyBounds: layout.items[title === null ? 0 : 1]?.allocationBounds ?? null,
+      items: content.items.map(({ key }, sourceIndex) => ({ key, sourceIndex })),
+    },
   };
 };

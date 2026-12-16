@@ -53,14 +53,10 @@ const addPlacedChildDescriptions = (
   setDescription(target, childPath(translation, 'y'), '容器局部坐标中的垂直平移');
 };
 
-const addGeometryDescriptions = (target: DescriptionMap, path: ReadonlyArray<SchemaPathSegment>): void => {
-  setDescription(target, path, '样本与可选标签合并后的区域几何');
-  addRectDescriptions(target, childPath(path, 'allocationBounds'), '已平移真实子图形分配边界的并集');
-  addRectDescriptions(target, childPath(path, 'visualBounds'), '已平移保守视觉边界的并集');
-};
-
 const addCompositeChildDescriptions = (target: DescriptionMap, path: ReadonlyArray<SchemaPathSegment>): void => {
   const composite = [...path, union(1)];
+  setDescription(target, childPath(composite, 'paintOnly'), '绘制子树但不发布名称或布局贡献');
+  setDescription(target, childPath(composite, 'pointerEvents'), '禁用子树命中，独立于布局');
   setDescription(target, childPath(composite, 'id'), '场景声明地址');
   setDescription(target, childPath(composite, 'key'), '同级子项的协调身份');
   setDescription(target, childPath(composite, 'namespace'), '内嵌 Tier 2 composite 的能力命名空间');
@@ -86,6 +82,8 @@ const createLegendSchemaDescriptions = (): Readonly<DescriptionMap> => {
   setDescription(descriptions, [field('key')], '同级子项的协调身份');
   setDescription(descriptions, [field('boundingShape')], '为图例 Scope 标识生成的矩形或圆形包络');
   setDescription(descriptions, [field('meta')], '随图例携带并保持不透明的 JSON 元数据');
+  setDescription(descriptions, [field('paintOnly')], '绘制子树但不发布名称或布局贡献');
+  setDescription(descriptions, [field('pointerEvents')], '禁用子树命中，独立于布局');
   setDescription(descriptions, [field('animations')], '声明式动画轨道；不参与布局');
   setDescription(descriptions, [field('title')], '显示在图例主体上方的可选 JSON-safe Core child');
   setDescription(descriptions, [field('titleGap')], '仅在标题与非空主体同时存在时使用的垂直间距');
@@ -99,17 +97,6 @@ const createLegendSchemaDescriptions = (): Readonly<DescriptionMap> => {
   (['x', 'y'] as const).forEach(axis => {
     const axisPath = childPath(size, axis);
     setDescription(descriptions, axisPath, axis === 'x' ? '水平分配尺寸策略' : '垂直分配尺寸策略');
-    const content = [...axisPath, caseOf('content')];
-    setDescription(descriptions, childPath(content, 'kind'), '使用内容固有尺寸的判别字段');
-    setDescription(descriptions, childPath(content, 'min'), '可选的最小分配尺寸');
-    setDescription(descriptions, childPath(content, 'max'), '可选的最大分配尺寸');
-    const fixed = [...axisPath, caseOf('fixed')];
-    setDescription(descriptions, childPath(fixed, 'kind'), '使用固定分配尺寸的判别字段');
-    setDescription(descriptions, childPath(fixed, 'value'), '作者指定的固定分配尺寸');
-    const fill = [...axisPath, caseOf('fill')];
-    setDescription(descriptions, childPath(fill, 'kind'), '填充有限父级空间的判别字段');
-    setDescription(descriptions, childPath(fill, 'min'), '可选的最小填充尺寸');
-    setDescription(descriptions, childPath(fill, 'max'), '可选的最大填充尺寸');
   });
 
   const items = [field('content'), caseOf('items')];
@@ -156,16 +143,12 @@ const createLegendArtifactDescriptions = (): Readonly<DescriptionMap> => {
   setDescription(descriptions, childPath(items, 'kind'), '离散条目 Legend 产物的判别字段');
   addContainerDescriptions(descriptions, childPath(items, 'container'));
   setDescription(descriptions, childPath(items, 'title'), '求解后的标题 placement；省略标题时为 null');
-  setDescription(descriptions, childPath(items, 'bodyBounds'), '条目分配与结构间距的并集；没有条目时为 null');
+  setDescription(descriptions, childPath(items, 'bodyBounds'), '正文布局块的分配边界；没有条目时为 null');
   const itemList = childPath(items, 'items');
   setDescription(descriptions, itemList, '按稳定编写顺序发布的离散条目产物');
   const item = [...itemList, array()];
   setDescription(descriptions, childPath(item, 'key'), '稳定的条目编写标识');
   setDescription(descriptions, childPath(item, 'sourceIndex'), '从零开始的条目编写顺序');
-  addGeometryDescriptions(descriptions, childPath(item, 'geometry'));
-  addPlacedChildDescriptions(descriptions, childPath(item, 'sample'), '求解后的条目样本 placement');
-  setDescription(descriptions, childPath(item, 'label'), '求解后的条目标签 placement；省略标签时为 null');
-
   const ramp = [caseOf('ramp')];
   setDescription(descriptions, childPath(ramp, 'kind'), '连续样本 Legend 产物的判别字段');
   addContainerDescriptions(descriptions, childPath(ramp, 'container'));

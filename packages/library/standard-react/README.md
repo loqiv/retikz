@@ -1,7 +1,7 @@
 # @retikz/standard-react
 
 React authoring bindings for [`@retikz/standard`](../standard). The package
-provides `Grid`, `Axes`, `Frame`, and `Legend` JSX components that contribute
+provides `Grid`, `Axes`, `Surface`, and `Legend` JSX components that contribute
 the same Standard composite definitions used by persisted IR and Vanilla
 hosts. `LegendTitle`, `LegendItem`, `LegendRamp`, and `LegendTick` provide its
 headless marker authoring forms.
@@ -17,14 +17,12 @@ This package is ESM-only and requires Node.js 24 or newer.
 
 ```tsx
 import { Layout, Node } from '@retikz/react';
-import { Frame, FrameDescription, FrameTitle } from '@retikz/standard-react';
+import { Surface } from '@retikz/standard-react/presentation';
 
 <Layout>
-  <Frame id="contract/frame">
-    <FrameTitle>Definition contract</FrameTitle>
-    <FrameDescription>Builtins and extensions share one registry</FrameDescription>
+  <Surface id="contract/surface" padding={12} border={{ stroke: 'currentColor' }}>
     <Node position={[0, 0]}>defineXxx()</Node>
-  </Frame>
+  </Surface>
 </Layout>;
 ```
 

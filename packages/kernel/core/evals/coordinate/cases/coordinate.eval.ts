@@ -154,4 +154,16 @@ export const cases: Array<CoreEvalCase<input<typeof CoordinateSchema>>> = [
     expected: { type: 'coordinate', id: 'P', position: { of: 'A', offset: [8, 0] } },
     contrastId: 'C009',
   },
+  {
+    id: 'C011',
+    task: '命名点 A 位于 (3,4)，同级更新键为 left。',
+    expected: { type: 'coordinate', id: 'A', key: 'left', position: [3, 4] },
+    contrastId: 'C012',
+  },
+  {
+    id: 'C012',
+    task: '命名点 left 位于 (3,4)，同级更新键为 A。',
+    expected: { type: 'coordinate', id: 'left', key: 'A', position: [3, 4] },
+    contrastId: 'C011',
+  },
 ];

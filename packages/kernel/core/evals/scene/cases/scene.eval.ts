@@ -205,4 +205,16 @@ export const cases: Array<CoreEvalCase<input<typeof SceneSchema>>> = [
     },
     contrastId: 'S008',
   },
+  {
+    id: 'S010',
+    task: '版本 1 的场景含两个同级元素，依次为键为 base 的节点和键为 overlay 的空组。仅空组只绘制且不接受指针命中。',
+    expected: {
+      type: 'scene',
+      version: 1,
+      children: [
+        { type: 'node', key: 'base' },
+        { type: 'scope', children: [], key: 'overlay', paintOnly: true, pointerEvents: 'none' },
+      ],
+    },
+  },
 ];
