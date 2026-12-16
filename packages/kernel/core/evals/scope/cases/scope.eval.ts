@@ -360,4 +360,38 @@ export const cases: Array<CoreEvalCase<input<typeof ScopeSchema>>> = [
     expected: { type: 'scope', children: [], defaults: { reset: true } },
     contrastId: 'G020',
   },
+  {
+    id: 'G022',
+    task: '空组的同级键为 overlay，只绘制且不接受指针命中。',
+    expected: { type: 'scope', children: [], key: 'overlay', paintOnly: true, pointerEvents: 'none' },
+  },
+  {
+    id: 'G023',
+    task: '空组内默认节点采用奇偶填充规则，正文明确换行，最多 3 行并以省略号截尾。已有节点标签禁止换行，超出裁剪。',
+    expected: {
+      type: 'scope',
+      children: [],
+      defaults: {
+        node: {
+          style: { fillRule: 'evenodd' },
+          layout: { textWrap: 'wrap', textOverflow: { mode: 'ellipsis', maxLines: 3 } },
+          label: { textWrap: 'nowrap', textOverflow: { mode: 'clip' } },
+        },
+      },
+    },
+  },
+  {
+    id: 'G024',
+    task: '空组内已有路径标签默认允许自动换行，最多两行，超出按 trim 截短。已有箭头默认使用奇偶填充，起端改为非零。',
+    expected: {
+      type: 'scope',
+      children: [],
+      defaults: {
+        path: {
+          label: { textWrap: 'wrap', textOverflow: { mode: 'trim', maxLines: 2 } },
+          arrow: { fillRule: 'evenodd', start: { fillRule: 'nonzero' } },
+        },
+      },
+    },
+  },
 ];

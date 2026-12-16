@@ -2,8 +2,8 @@ import type { FC } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
-import type { ComponentPreviewFiles } from '../../component-preview';
-import { ComponentPreviewThumbnail } from '../../component-preview';
+import { ComponentPreviewThumbnail } from '../../component-preview/ComponentPreviewThumbnail';
+import type { ComponentPreviewFiles } from '../../component-preview/types';
 import { getLinkedSectionRowSizes } from '../linked-sections';
 
 export type ComponentPreviewsItem = {

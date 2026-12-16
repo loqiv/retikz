@@ -60,11 +60,11 @@ The <ApiSourceLink label="src/schema.ts" path="packages/kernel/foundation/src/sc
 | <ApiSourceLink label="JsonValueSchema" path="packages/kernel/foundation/src/schema.ts" startLine={7}>`JsonValueSchema`</ApiSourceLink>                    | Any recursive JSON value (scalar, array, object)       | Arbitrary serializable metadata/payloads |
 | <ApiSourceLink label="JsonObjectSchema" path="packages/kernel/foundation/src/schema.ts" startLine={12}>`JsonObjectSchema`</ApiSourceLink>                 | String-keyed JSON object                               | Open key-value configs or extension bags |
 | <ApiSourceLink label="NonBlankStringSchema" path="packages/kernel/foundation/src/schema.ts" startLine={15}>`NonBlankStringSchema`</ApiSourceLink>         | String with at least one non-whitespace char (no trim) | Identifiers, names, custom keys          |
-| <ApiSourceLink label="PositiveNumberSchema" path="packages/kernel/foundation/src/schema.ts" startLine={33}>`PositiveNumberSchema`</ApiSourceLink>         | Finite number strictly greater than `0`                | Font size, scale factor, positive radius |
-| <ApiSourceLink label="NonNegativeNumberSchema" path="packages/kernel/foundation/src/schema.ts" startLine={36}>`NonNegativeNumberSchema`</ApiSourceLink>   | Finite number greater than or equal to `0`             | Spacing, stroke width, corner radius     |
-| <ApiSourceLink label="PositiveIntegerSchema" path="packages/kernel/foundation/src/schema.ts" startLine={39}>`PositiveIntegerSchema`</ApiSourceLink>       | Integer strictly greater than `0`                      | Column count, sample count, retry limits |
-| <ApiSourceLink label="NonNegativeIntegerSchema" path="packages/kernel/foundation/src/schema.ts" startLine={42}>`NonNegativeIntegerSchema`</ApiSourceLink> | Integer greater than or equal to `0`                   | Array index, comparison depth, counters  |
-| <ApiSourceLink label="NormalizedFractionSchema" path="packages/kernel/foundation/src/schema.ts" startLine={45}>`NormalizedFractionSchema`</ApiSourceLink> | Finite number in the closed interval `[0, 1]`          | Opacity, blend weight, path progress     |
+| <ApiSourceLink label="PositiveNumberSchema" path="packages/kernel/foundation/src/schema.ts" startLine={20}>`PositiveNumberSchema`</ApiSourceLink>         | Finite number strictly greater than `0`                | Font size, scale factor, positive radius |
+| <ApiSourceLink label="NonNegativeNumberSchema" path="packages/kernel/foundation/src/schema.ts" startLine={23}>`NonNegativeNumberSchema`</ApiSourceLink>   | Finite number greater than or equal to `0`             | Spacing, stroke width, corner radius     |
+| <ApiSourceLink label="PositiveIntegerSchema" path="packages/kernel/foundation/src/schema.ts" startLine={26}>`PositiveIntegerSchema`</ApiSourceLink>       | Integer strictly greater than `0`                      | Column count, sample count, retry limits |
+| <ApiSourceLink label="NonNegativeIntegerSchema" path="packages/kernel/foundation/src/schema.ts" startLine={29}>`NonNegativeIntegerSchema`</ApiSourceLink> | Integer greater than or equal to `0`                   | Array index, comparison depth, counters  |
+| <ApiSourceLink label="NormalizedFractionSchema" path="packages/kernel/foundation/src/schema.ts" startLine={32}>`NormalizedFractionSchema`</ApiSourceLink> | Finite number in the closed interval `[0, 1]`          | Opacity, blend weight, path progress     |
 
 ```ts
 import { NonBlankStringSchema, NormalizedFractionSchema, PositiveIntegerSchema } from '@retikz/foundation';
@@ -78,7 +78,7 @@ NormalizedFractionSchema.parse(0.5); // 0.5
 
 Many Retikz protocol fields (shape names, arrow names, entity roles) accept both **built-in names** and **user-registered custom names**. Plain `z.enum` blocks custom entries, whereas `z.string()` loses editor autocomplete for built-ins.
 
-Calling <ApiSourceLink label="createOpenStringSchema" path="packages/kernel/foundation/src/schema.ts" startLine={25}>`createOpenStringSchema(values)`</ApiSourceLink> takes an `as const` enum object and unions it with `NonBlankStringSchema`, inferring `OpenString<ValueOf<TValues>>`:
+Calling <ApiSourceLink label="createOpenStringSchema" path="packages/kernel/foundation/src/schema.ts" startLine={40}>`createOpenStringSchema(values)`</ApiSourceLink> takes an `as const` enum object and unions it with `NonBlankStringSchema`, inferring `OpenString<ValueOf<TValues>>`:
 
 ```ts
 import { createOpenStringSchema } from '@retikz/foundation';

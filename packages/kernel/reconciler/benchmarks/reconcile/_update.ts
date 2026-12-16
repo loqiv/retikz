@@ -13,6 +13,11 @@ import { countSceneElements } from './_update-workload';
 /** 被测编译能力及来源配置，不包含宿主或 renderer */
 export type UpdateBenchmarkOptions = {
   compileOptions?: CompileOptions;
+  /** 只在计时外的双向探针中观察组件输出。 */
+  outputProbe?: {
+    composites: CompileOptions['composites'];
+    verify: () => number;
+  };
   shouldCaptureProvenance?: boolean;
   allowDiagnostics?: boolean;
 };
@@ -51,21 +56,27 @@ export const createUpdateBenchmark = (
   };
   // 独立 trace 会话验证两个方向；计时会话不安装观察回调
   let compiled = 0;
-  const probe = new SceneReconciler(compileOptions, {
-    ...execution,
-    trace: record => {
-      if (record.phase === 'update' && record.unit === 'element-compile') compiled += record.visited;
+  const { outputProbe } = options;
+  const probe = new SceneReconciler(
+    outputProbe ? { ...compileOptions, composites: outputProbe.composites } : compileOptions,
+    {
+      ...execution,
+      trace: record => {
+        if (record.phase === 'update' && record.unit === 'element-compile') compiled += record.visited;
+      },
     },
-  });
+  );
   try {
     probe.mount(workload.states[0]);
     const batches = workload.batches(probe.getScopeId(), path => probe.getScopeId(path));
     observations.patchesForward = batches[0].patched.length;
     observations.patchesBackward = batches[1].patched.length;
     verifyOutput(probe.update(batches[0]), 1, probe.diagnostics());
+    if (outputProbe) observations.outputPatchesForward = outputProbe.verify();
     observations.compiledForward = compiled;
     compiled = 0;
     verifyOutput(probe.update(batches[1]), 0, probe.diagnostics());
+    if (outputProbe) observations.outputPatchesBackward = outputProbe.verify();
     observations.compiledBackward = compiled;
   } finally {
     probe.dispose();

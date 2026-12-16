@@ -67,7 +67,7 @@ Map 的 key 是 `id`，value 包含 `layout` 和 `state`。`layout` 是已解析
 
 ### 定位即时查询，路径延迟消费
 
-查询 `a` 时，<ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={452}>`lookupEntry`</ApiSourceLink> 从栈顶 Map 向栈底依次查找，命中后立即返回条目。定位解析器读取这份布局的几何视图：取中心可以得到 `[40, 0]`，取无旋转矩形的 `right` 锚点则得到 `[70, 0]`。自动贴边连接还需要另一端的方向，才能求出连接面上的交点；不是查到 id 就总返回同一个点。
+查询 `a` 时，<ApiSourceLink label="lookupEntry" path="packages/kernel/reconciler/src/execute/runtime/state/namespace.ts" startLine={467}>`lookupEntry`</ApiSourceLink> 从栈顶 Map 向栈底依次查找，命中后立即返回条目。定位解析器读取这份布局的几何视图：取中心可以得到 `[40, 0]`，取无旋转矩形的 `right` 锚点则得到 `[70, 0]`。自动贴边连接还需要另一端的方向，才能求出连接面上的交点；不是查到 id 就总返回同一个点。
 
 下图使用同一作用域内的声明数组 `[Path(a, b), Node a, Node b]`。路径写在两个节点之前，但遍历到它时只入队，不立刻查询端点。
 

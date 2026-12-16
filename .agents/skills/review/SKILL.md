@@ -1,6 +1,6 @@
 ---
 name: review
-description: Use for read-only reviews of a Retikz package, package group, or all packages for code quality, ownership, JSDoc, documentation coverage, or capability completeness, including full coverage with finding-by-finding adjudication.
+description: Use for read-only reviews of a Retikz package, package group, or all packages for code quality, ownership, JSDoc, documentation coverage, capability completeness or package readiness, including full coverage with finding-by-finding adjudication.
 ---
 
 # 模块审查
@@ -17,13 +17,14 @@ description: Use for read-only reviews of a Retikz package, package group, or al
 | [一个分组的全部包](scope/group.md)     | 核对组内职责划分、接口交接与依赖方向 |
 | [全部 packages](scope/all-packages.md) | 比较跨组职能边界及同类契约的一致性   |
 
-| 审查内容                                       | 要回答的问题                                     |
-| ---------------------------------------------- | ------------------------------------------------ |
-| [代码质量](focus/code-quality.md)              | 行为是否正确，有无多余状态、重复校验或计算？     |
-| [职责与公开边界](focus/ownership.md)           | 谁定义、实现、适配与消费？公开面是否符合包使命？ |
-| [JSDoc](focus/jsdoc.md)                        | 公开声明处的说明是否准确、足以指导调用？         |
-| [文档全面性](focus/docs-coverage.md)           | 已有能力能否被用户找到、学会并正确使用？         |
-| [能力完备性](focus/capability-completeness.md) | 已承诺的能力是否真正贯通到可观察结果？           |
+| 审查内容                                              | 要回答的问题                                     |
+| ----------------------------------------------------- | ------------------------------------------------ |
+| [代码质量](focus/code-quality.md)                     | 行为是否正确，有无多余状态、重复校验或计算？     |
+| [职责与公开边界](focus/ownership.md)                  | 谁定义、实现、适配与消费？公开面是否符合包使命？ |
+| [JSDoc](focus/jsdoc.md)                               | 公开声明处的说明是否准确、足以指导调用？         |
+| [文档全面性](focus/docs-coverage.md)                  | 已有能力能否被用户找到、学会并正确使用？         |
+| [能力完备性](focus/capability-completeness.md)        | 已承诺的能力是否真正贯通到可观察结果？           |
+| [包就绪性](../develop/reference/package-readiness.md) | 应有的工程配套是否齐备，公共机制是否实际接入？   |
 
 ## 按重点分审，再汇总
 

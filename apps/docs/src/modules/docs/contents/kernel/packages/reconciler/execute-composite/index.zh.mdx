@@ -3,7 +3,7 @@ title: 执行 / 复合求值
 description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、在隔离工作区试算并原子重放选中的布局结果
 ---
 
-[执行 / 遍历组装](/kernel/packages/reconciler/execute-traversal)在遇到复合组件声明时，把控制权转交给 <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={424}>`compileComposite`</ApiSourceLink>。复合组件的声明契约与布局提案语义由 [元素 / Composite](/kernel/packages/core/composite) 定义；Reconciler 侧聚焦于**执行保障**：怎样安全展开任意嵌套的组件定义、怎样让同一轮里的重复测量走缓存、怎样在隔离沙箱里试算候选布局而不污染正式工作区，以及如何在增量会话中跨轮维持 `memo` 与 `patches` 增量输出。
+[执行 / 遍历组装](/kernel/packages/reconciler/execute-traversal)在遇到复合组件声明时，把控制权转交给 <ApiSourceLink label="compileComposite" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={426}>`compileComposite`</ApiSourceLink>。复合组件的声明契约与布局提案语义由 [元素 / Composite](/kernel/packages/core/composite) 定义；Reconciler 侧聚焦于**执行保障**：怎样安全展开任意嵌套的组件定义、怎样让同一轮里的重复测量走缓存、怎样在隔离沙箱里试算候选布局而不污染正式工作区，以及如何在增量会话中跨轮维持 `memo` 与 `patches` 增量输出。
 
 ## 执行主链：从绑定到分派输出
 
@@ -11,8 +11,8 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 
 <ComponentPreview files="composite-eval-flow" mode="simple" type="flow" />
 
-1. **绑定定义与递归防护**：<ApiSourceLink label="resolveCompositeCallable" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={165}>`resolveCompositeCallable`</ApiSourceLink> 按 `namespace` 与 `type` 在 `compositeRegistry` 查找定义。普通编译遇到未注册组件时发出 `CompositeNotRegistered` 警告并跳过该项；若正处于父组件发起的隔离试算中，则会作为可恢复错误被 `measureChild` / `layoutChild` 捕获并转为失败结果交由父组件决策。若展开深度达到 `limits.maxCompositeDepth`（默认 `32`），直接抛出编译错误中断无限递归。
-2. **执行回调与返回值快照**：执行器为每次回调创建独立的 `owner` 归属身份，按定义 schema 解析输入后调用 `compile(ir, ctx, memo)`，通过 `ctx.evaluation` 告知当前请求的是**尺寸贡献**（`contribution`）还是**完整布局**（`layout`），并通过 `ctx.shouldCaptureArtifacts`（`ExecuteOptions.shouldCaptureArtifacts && !paintOnly`）告知是否会收集领域产物。<ApiSourceLink label="snapshotCompositeCompileResult" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={64}>`snapshotCompositeCompileResult`</ApiSourceLink> 立即校验并冻结返回值：尺寸贡献要求返回轴与请求轴一致且尺寸有限非负，完整布局要求返回 `children` 或 `patches` 之一（并对可选的 `allocationBounds`、`alignmentGuides` 及开启收集时带 `artifactSchema` 的领域产物 `artifact` 做校验和冻结）。
+1. **绑定定义与递归防护**：<ApiSourceLink label="resolveCompositeCallable" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={167}>`resolveCompositeCallable`</ApiSourceLink> 按 `namespace` 与 `type` 在 `compositeRegistry` 查找定义。普通编译遇到未注册组件时发出 `CompositeNotRegistered` 警告并跳过该项；若正处于父组件发起的隔离试算中，则会作为可恢复错误被 `measureChild` / `layoutChild` 捕获并转为失败结果交由父组件决策。若展开深度达到 `limits.maxCompositeDepth`（默认 `32`），直接抛出编译错误中断无限递归。
+2. **执行回调与返回值快照**：执行器为每次回调创建独立的 `owner` 归属身份，按定义 schema 解析输入后调用 `compile(ir, ctx, memo)`，通过 `ctx.evaluation` 告知当前请求的是**尺寸贡献**（`contribution`）还是**完整布局**（`layout`），并通过 `ctx.shouldCaptureArtifacts`（`ExecuteOptions.shouldCaptureArtifacts && !paintOnly`）告知是否会收集领域产物。<ApiSourceLink label="snapshotCompositeCompileResult" path="packages/kernel/reconciler/src/execute/traverse/composite/compile.ts" startLine={66}>`snapshotCompositeCompileResult`</ApiSourceLink> 立即校验并冻结返回值：尺寸贡献要求返回轴与请求轴一致且尺寸有限非负，完整布局要求返回 `children` 或 `patches` 之一（并对可选的 `allocationBounds`、`alignmentGuides` 及开启收集时带 `artifactSchema` 的领域产物 `artifact` 做校验和冻结）。
 3. **输出预检与递归分派**：组件回调除了返回普通 IR 子项外，还可以通过 `ctx` 创建三类**不透明输出句柄**——携带运行时输入的绑定子项（`bound`）、由组件动态生成的 `scope` 句柄，以及包装了试算结果的 `replay` 句柄。Reconciler 先对所有句柄执行原子预检，确认归属与单次消费无误后，再按返回顺序递归分派编译或提交重放事务。
 
 ### 尺寸贡献模式与完整布局模式
@@ -48,7 +48,7 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 
 ### layoutChild：隔离工作区、错误分级与重放事务
 
-当布局组件不仅需要尺寸，还要把试算产出的图元、命名几何与资源真正放进最终场景时，调用 <ApiSourceLink label="createLayoutChild" path="packages/kernel/reconciler/src/execute/traverse/composite/measurement.ts" startLine={129}>`createLayoutChild`</ApiSourceLink>。底层由 <ApiSourceLink label="evaluateCompositeLayout" path="packages/kernel/reconciler/src/execute/traverse/composite/probe.ts" startLine={121}>`evaluateCompositeLayout`</ApiSourceLink> 与 <ApiSourceLink label="probeCompositeLayout" path="packages/kernel/reconciler/src/execute/traverse/composite/probe.ts" startLine={261}>`probeCompositeLayout`</ApiSourceLink> 搭起一套严格隔离的沙箱：
+当布局组件不仅需要尺寸，还要把试算产出的图元、命名几何与资源真正放进最终场景时，调用 <ApiSourceLink label="createLayoutChild" path="packages/kernel/reconciler/src/execute/traverse/composite/measurement.ts" startLine={129}>`createLayoutChild`</ApiSourceLink>。底层由 <ApiSourceLink label="evaluateCompositeLayout" path="packages/kernel/reconciler/src/execute/traverse/composite/probe.ts" startLine={121}>`evaluateCompositeLayout`</ApiSourceLink> 与 <ApiSourceLink label="probeCompositeLayout" path="packages/kernel/reconciler/src/execute/traverse/composite/probe.ts" startLine={281}>`probeCompositeLayout`</ApiSourceLink> 搭起一套严格隔离的沙箱：
 
 - **独立工作区与 fork 名称栈**：每次试算创建全新的 `WorkspaceCompileState`（独立连接面缓存、绘制/裁剪资源表与警告收集器），并对当前 `NamespaceStack` 执行 `fork()`。试算可以读取外层已有名称，所有新增绑定只停留在分支上，不回写父栈。
 - **可恢复失败与致命错误分级**：若试算内部遇到未定义引用（如缺失目标节点或偏移基准）或未注册子组件，沙箱会抛出可恢复异常；外层的 `measureChild` / `layoutChild` 会将其统一捕获，登记到 `failures` 表后以 `{ kind: 'failed', failure }` 返回给父组件（父组件可选择降级排布或主动提升抛出），而只有像“后代引用未闭合祖先 Scope”这类致命错误才会直接穿透中止整次编译。
@@ -75,7 +75,7 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 
 ### 最终提交：commitCompositeReplay
 
-通过预检后，<ApiSourceLink label="commitCompositeReplay" path="packages/kernel/reconciler/src/execute/traverse/composite/replay.ts" startLine={44}>`commitCompositeReplay`</ApiSourceLink> 按输出顺序把选中的事务合入当前输出帧（虚线表示放置环境发生漂移时的按需重新试算路径）：
+通过预检后，<ApiSourceLink label="commitCompositeReplay" path="packages/kernel/reconciler/src/execute/traverse/composite/replay.ts" startLine={42}>`commitCompositeReplay`</ApiSourceLink> 按输出顺序把选中的事务合入当前输出帧（虚线表示放置环境发生漂移时的按需重新试算路径）：
 
 <ComponentPreview files="replay-commit-flow" mode="simple" type="flow" />
 
@@ -104,7 +104,7 @@ description: 深入 Reconciler 如何绑定复合定义、缓存子项测量、�
 
 ### key：跨轮槽位匹配与寻址锚点
 
-复合组件输出列表在增量会话中会被封装为 <ApiSourceLink label="CompositeOutputList" path="packages/kernel/reconciler/src/execute/traverse/composite/output-list.ts" startLine={28}>`CompositeOutputList`</ApiSourceLink>，以 `key` 同时支撑**跨轮槽位复用**与 **`patches` 精准寻址**：
+复合组件输出列表在增量会话中会被封装为 <ApiSourceLink label="CompositeOutputList" path="packages/kernel/reconciler/src/execute/traverse/composite/output-list.ts" startLine={33}>`CompositeOutputList`</ApiSourceLink>，以 `key` 同时支撑**跨轮槽位复用**与 **`patches` 精准寻址**：
 
 <ComponentPreview files="composite-key-flow" mode="simple" type="flow" />
 

@@ -13,7 +13,7 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
-          label: { zh: '待发布：避开已有 ID', en: 'Unreleased: avoid ID collisions' },
+          label: { zh: '避开已有 ID', en: 'Avoid ID collisions' },
           content: {
             zh: '新增 `resolveUniqueId(baseId, occupied)`。候选 ID 已占用时，从 `:1` 开始选取首个可用后缀。函数不修改集合，需要保留结果时请自行登记。',
             en: 'Use `resolveUniqueId(baseId, occupied)` to find the first available ID. If the candidate is taken, suffixes start at `:1`. The function leaves the set unchanged, so add the result yourself to reserve it.',
@@ -45,6 +45,30 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'rc.1',
+          date: '2026-12-16',
+          summary: {
+            zh: '新增冲突避让与对象守卫，并统一谓词命名',
+            en: 'Unique ID resolution, record guard, and predicate naming alignment',
+          },
+          items: [
+            {
+              label: { zh: '新增 resolveUniqueId 与 isRecord', en: 'Add resolveUniqueId and isRecord' },
+              content: {
+                zh: '新增 `resolveUniqueId(baseId, occupied)` 统一自动 ID 的 `:1` 起递增后缀避让，并新增 `isRecord` 守卫与统一的属性路径拼接/格式化能力。',
+                en: 'Adds `resolveUniqueId(baseId, occupied)` for deterministic `:1`-based collision avoidance, along with `isRecord` and unified property-path formatting helpers.',
+              },
+            },
+            {
+              label: { zh: 'BREAKING：统一谓词与校验函数命名', en: 'BREAKING: unify predicate and assertion naming' },
+              content: {
+                zh: '统一 `isObjectPropertiesEqual`、`isJsonStructurallyEqual` 等结构比较谓词与断言函数的命名及 `void` 返回契约，并移除等价类型别名。',
+                en: 'Standardizes comparison predicate and assertion names (`isObjectPropertiesEqual`, `isJsonStructurallyEqual`) and `void` assertion contracts, removing redundant type aliases.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.1',
           date: '2026-12-07',
@@ -213,6 +237,30 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'rc.1',
+          date: '2026-12-16',
+          summary: {
+            zh: '新增 clamp 与多参矩形并集，并规范圆弧角度命名',
+            en: 'Add clamp and variadic mergeBoundsRects; standardize arc angle naming',
+          },
+          items: [
+            {
+              label: { zh: '新增 clamp 与可变参 mergeBoundsRects', en: 'Add clamp and variadic mergeBoundsRects' },
+              content: {
+                zh: '导出 `clamp(value, min, max)` 数值裁剪工具，并将 `mergeBoundsRects` 扩展为支持可变可选参数；同步统一圆弧扫角与轮廓曲线计算并保留曲线热路径内联性能。',
+                en: 'Exports `clamp(value, min, max)` and extends `mergeBoundsRects` to accept variadic optional rects, while unifying arc sweep/outline math and preserving hot-path curve performance.',
+              },
+            },
+            {
+              label: { zh: 'BREAKING：规范角度单位与谓词命名', en: 'BREAKING: standardize angle units and predicates' },
+              content: {
+                zh: '统一 `ArcSegment.startAngleDeg` / `endAngleDeg` 等角度单位命名，同步收敛共享几何与按需计算路径。',
+                en: 'Standardizes degree-unit field names such as `ArcSegment.startAngleDeg` and `endAngleDeg`, alongside streamlined on-demand geometry helpers.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.1',
           date: '2026-12-07',
@@ -535,6 +583,33 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'rc.1',
+          date: '2026-12-16',
+          summary: {
+            zh: '按需产物上下文信号、TeX 轮廓变换、随包 Skill 与公开命名收口',
+            en: 'Opt-in artifact context signal, TeX outline transforms, bundled Skill, and API naming alignment',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：CompositeCompileContext.shouldCaptureArtifacts 与公开命名统一',
+                en: 'BREAKING: CompositeCompileContext.shouldCaptureArtifacts and unified public naming',
+              },
+              content: {
+                zh: '`CompositeCompileContext` 新增只读 `shouldCaptureArtifacts: boolean` 使复合组件按需跳过产物构造；同步统一 `MarkDefinition.isHollow`、`PathMarkPlacementSchema.position`、`PathResolution.canonicalPath`、`BoundPathResolution.targetMap`、`BoundaryEvaluateOptions.canonicalBoundary` 与 `StrokeProviderBindings` 等公开命名。',
+                en: 'Adds readonly `CompositeCompileContext.shouldCaptureArtifacts: boolean` so composites skip unnecessary artifact construction, and aligns public names including `MarkDefinition.isHollow`, `PathMarkPlacementSchema.position`, `PathResolution.canonicalPath`, `BoundPathResolution.targetMap`, `BoundaryEvaluateOptions.canonicalBoundary`, and `StrokeProviderBindings`.',
+              },
+            },
+            {
+              label: { zh: 'TeX 字形局部变换与随包分发 Skill', en: 'TeX glyph local transforms and bundled Skill' },
+              content: {
+                zh: '`LoweredTexPath` 新增可选 `transforms?: Array<Transform>` 以保留纯填充字形的局部坐标；随包分发绘图 Skill 与组件清单，并修正退化端点箭头切线及节点文本换行处理。',
+                en: 'Adds optional `LoweredTexPath.transforms?: Array<Transform>` to preserve local coordinates for filled glyphs, bundles the drawing Skill with the package, and fixes degenerate endpoint arrow tangents and node text line breaks.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.2',
           date: '2026-12-09',
@@ -1215,6 +1290,36 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'rc.1',
+          date: '2026-12-16',
+          summary: {
+            zh: 'BREAKING：复合组件产物改为按需开启并优化协调热路径',
+            en: 'BREAKING: opt-in composite artifact capture and execution hot-path optimizations',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：ExecuteOptions.shouldCaptureArtifacts 默认关闭',
+                en: 'BREAKING: ExecuteOptions.shouldCaptureArtifacts defaults to false',
+              },
+              content: {
+                zh: '在 `ExecuteOptions` 中新增与 `shouldCaptureProvenance` 对称的 `shouldCaptureArtifacts?: boolean`（默认 `false`），未开启时 `CompileResult` 省略 `artifacts` 并向复合组件注入 `shouldCaptureArtifacts: false`，大幅减少常规渲染的产物快照、冻结与排序开销。',
+                en: 'Adds `ExecuteOptions.shouldCaptureArtifacts?: boolean` (default `false`, symmetric with `shouldCaptureProvenance`), omitting `CompileResult.artifacts` and passing `shouldCaptureArtifacts: false` to composites by default to avoid artifact snapshotting, freezing, and sorting overhead.',
+              },
+            },
+            {
+              label: {
+                zh: '重构 Weave 调度运行态与导出命名收敛',
+                en: 'Weave runtime cleanup and export naming alignment',
+              },
+              content: {
+                zh: '收拢 Weave 调度运行态与 traverse 多参函数，统一协调层公开布尔/集合命名，并在按需执行路径上减少无关遍历分配。',
+                en: 'Consolidates Weave scheduling runtime state and multi-parameter traversal helpers, aligns exported boolean/collection naming, and reduces allocations along on-demand execution paths.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.2',
           date: '2026-12-09',
           summary: { zh: '增量复用与来源归属修正', en: 'Incremental reuse and provenance fixes' },
@@ -1342,6 +1447,33 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'rc.1',
+          date: '2026-12-16',
+          summary: {
+            zh: '静态 SVG 路径复用、渲染边界修复与公开命名统一',
+            en: 'Static SVG path reuse, rendering edge-case fixes, and public naming alignment',
+          },
+          items: [
+            {
+              label: { zh: '新增 RenderToStringOptions.reusePaths', en: 'Add RenderToStringOptions.reusePaths' },
+              content: {
+                zh: '静态 SVG 导出新增 `reusePaths?: boolean`（默认 `false`），开启后可在文档内共享重复匿名填充路径以显著缩小含公式或重复图标的独立 SVG 体积。',
+                en: 'Adds `RenderToStringOptions.reusePaths?: boolean` (default `false`) to deduplicate repeated anonymous filled paths inside standalone SVG exports.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：统一运行时与渲染配置命名，并修复多处渲染边界',
+                en: 'BREAKING: align runtime config naming and fix rendering edge cases',
+              },
+              content: {
+                zh: '统一 `HydrationGeometry.bounds`、`PreparedSceneFrame`、`RenderRuntimeCanvasConfig` 与 `drawScene` 参数命名；修复 `oklch` alpha 严格词法解析、动画插值与多行文本边界，跳过 Canvas 非正线宽描边与零缩放箭头，并明确标识 Node Canvas 缺失可选依赖错误。',
+                en: 'Aligns `HydrationGeometry.bounds`, `PreparedSceneFrame`, `RenderRuntimeCanvasConfig`, and `drawScene` naming; fixes strict `oklch` alpha parsing, animation interpolation, and multiline text bounds; skips non-positive stroke widths and zero-scale arrows on Canvas; and explicitly identifies missing optional Node Canvas dependencies.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.1',
           date: '2026-12-07',
@@ -1560,6 +1692,30 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'rc.1',
+          date: '2026-12-16',
+          summary: {
+            zh: 'BREAKING：统一以 itemKey 映射 IR key 并适配按需产物收集',
+            en: 'BREAKING: map IR key via itemKey and adopt opt-in artifact capture',
+          },
+          items: [
+            {
+              label: { zh: 'BREAKING：统一以 itemKey 映射 IR key', en: 'BREAKING: map IR key via itemKey' },
+              content: {
+                zh: '根导出 `ReactItemKeyProps`、`WithReactItemKey`、`MappedReactItemKey` 与 `mapReactItemKey`，`Node`、`Path`（含 `Draw`）、`Coordinate`、`Scope` 与 `createInputEmbedProps` 统一通过 `itemKey` 映射 `InputChild.key`，不再读取 React 保留属性 `key`。',
+                en: 'Exports `ReactItemKeyProps`, `WithReactItemKey`, `MappedReactItemKey`, and `mapReactItemKey`. `Node`, `Path` (including `Draw`), `Coordinate`, `Scope`, and `createInputEmbedProps` now map `itemKey` to `InputChild.key` instead of reading React reserved `key`.',
+              },
+            },
+            {
+              label: { zh: '按需产物收集与同序更新优化', en: 'Opt-in artifacts and in-order update optimization' },
+              content: {
+                zh: '`<Layout onArtifacts>` 不再隐式开启产物收集，需要产物时显式传入 `reconciler={{ shouldCaptureArtifacts: true }}`；同时减少同序更新分配与节点重排补丁，并统一路径输入与文本换行处理。',
+                en: '`<Layout onArtifacts>` no longer enables artifact capture implicitly—pass `reconciler={{ shouldCaptureArtifacts: true }}` when needed; also reduces in-order update allocations and reorder patches and aligns path/text handling.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.2',
           date: '2026-12-09',
           summary: { zh: 'Layout 默认完整替换', en: 'Layout uses full replacement by default' },
@@ -1757,6 +1913,33 @@ export const kernelV05: Release = {
       ],
       subVersions: [
         {
+          version: 'rc.1',
+          date: '2026-12-16',
+          summary: {
+            zh: 'normalizeScene 剥离显式 undefined 并适配按需产物与命名规范',
+            en: 'Strip explicit undefined in normalizeScene and align opt-in artifacts and naming',
+          },
+          items: [
+            {
+              label: {
+                zh: 'normalizeScene 出口统一剥离显式 undefined 键',
+                en: 'Strip explicit undefined keys in normalizeScene',
+              },
+              content: {
+                zh: '`normalizeScene` 在出口递归剥离 plain-object 中的显式 `undefined` 键，确保规范化 IR 满足严格 JSON 契约，并统一路径输入与文本换行处理。',
+                en: '`normalizeScene` recursively strips explicit `undefined` keys from plain objects on exit to uphold the strict JSON IR contract, and unifies path input and text line-break handling.',
+              },
+            },
+            {
+              label: { zh: '适配按需产物收集与公开命名收敛', en: 'Adopt opt-in artifacts and public naming alignment' },
+              content: {
+                zh: '透传 `reconciler.shouldCaptureArtifacts` 按需开启产物收集，并同步更新宿主配置与布尔谓词命名及按需执行优化。',
+                en: 'Forwards `reconciler.shouldCaptureArtifacts` for opt-in artifact collection, alongside host option/predicate naming alignment and on-demand execution optimizations.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.1',
           date: '2026-12-07',
           summary: { zh: '透传参与策略与内部导出收敛', en: 'Participation forwarding and internal export cleanup' },
@@ -1929,6 +2112,36 @@ export const kernelV05: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'rc.1',
+          date: '2026-12-16',
+          summary: {
+            zh: '保留字形局部变换、随包分发 Skill 并统一异常摘要',
+            en: 'Local glyph transforms, bundled Skill, and unified error summaries',
+          },
+          items: [
+            {
+              label: {
+                zh: '保留纯填充字形局部变换以支持 SVG 复用',
+                en: 'Preserve local glyph transforms for SVG reuse',
+              },
+              content: {
+                zh: '对 MathJax 纯填充字形保留轮廓加平移/缩放变换，配合 Render `reusePaths` 在独立 SVG 中跨公式复用重复轮廓，显著减小文件体积。',
+                en: 'Preserves local outlines plus translate/scale transforms for filled MathJax glyphs so standalone SVG exports with `reusePaths` can share repeated glyph paths across formulas.',
+              },
+            },
+            {
+              label: {
+                zh: '随包分发公式 Skill 与统一诊断摘要',
+                en: 'Bundled formula Skill and unified diagnostic summaries',
+              },
+              content: {
+                zh: '随包分发 TeX 公式排版 Skill 与示例，统一公式转换和宿主回调的异常摘要，并同步命名规范与按需解析优化。',
+                en: 'Ships the bundled TeX formula Skill and examples, unifies conversion and host-callback error summaries, and aligns naming and on-demand parsing optimizations.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.1',
           date: '2026-12-07',

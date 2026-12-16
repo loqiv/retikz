@@ -12,6 +12,7 @@ import { CodeBlock } from '../highlight-code';
 import { ApiTable } from './api-table';
 import { Comparison } from './comparison';
 import { ComponentAlert } from './component-alert';
+import { ComponentPreviews } from './component-previews';
 import { ComponentProps } from './component-props';
 import { DocColumn, DocColumns } from './doc-columns';
 import { DocStep, DocSteps } from './doc-steps';
@@ -31,10 +32,6 @@ const ZodSchema = lazy(() => import('./zod-schema').then(module => ({ default: m
 
 const ShowcaseGallery = lazy(() =>
   import('../showcase/ShowcaseGallery').then(module => ({ default: module.ShowcaseGallery })),
-);
-
-const ComponentPreviews = lazy(() =>
-  import('./component-previews').then(module => ({ default: module.ComponentPreviews })),
 );
 
 const ShowcaseTabs = lazy(() => import('../showcase/ShowcaseTabs').then(module => ({ default: module.ShowcaseTabs })));
@@ -213,11 +210,7 @@ export const mdxComponents: MDXComponents = {
   ComponentAlert,
   ComponentProps,
   ComponentPreview,
-  ComponentPreviews: props => (
-    <Suspense fallback={null}>
-      <ComponentPreviews {...props} />
-    </Suspense>
-  ),
+  ComponentPreviews,
   ExamplePrompt,
   LinkedCard,
   Blocks,
