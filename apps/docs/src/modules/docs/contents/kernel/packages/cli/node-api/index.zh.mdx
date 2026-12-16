@@ -54,6 +54,8 @@ const fullScene = await describeSchema('core', 'scene', { depth: 0 });
 
 与命令行规则一致：`path` 和 `depth` 仅在同时传入 `packageId` 与 `name` 时有效；`depth` 省略时默认为 `1`，必须为非负安全整数。
 
+即使只查一层，重复结构也可能通过 `$ref` 共享。以本次返回的 `schema` 为根解析完整指针，包括 `$defs` 内的子路径。沿当前路径记录已访问的目标，避免递归展开；读取 `allOf` 引用的公共字段时，保留所在分支的说明。
+
 ## 扩展用法
 
 ### 捕获并分支处理 `RetikzCliError`

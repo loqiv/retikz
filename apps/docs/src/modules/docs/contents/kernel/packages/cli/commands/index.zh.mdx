@@ -51,6 +51,8 @@ description: 查阅 retikz 全部子命令参数、--json 机器回执协议、�
 - `--path <field.path>`：以 `.` 分隔作者字段名，自动穿透 `$ref`、联合分支与数组项；字段不存在或路径为空段时返回 `UNKNOWN_SCHEMA_PATH`（退出码 `2`）。
 - `--depth <levels>`：非负整数，默认 `1`，按可见对象属性层级计数；设为 `0` 时返回仅含可达 `$defs` 的自包含完整契约。
 
+有限深度视图也可能用 `$ref` 指向本次查询的 `$defs`。结构相同但说明不同的分支可通过 `allOf` 引用公共结构，阅读时保留各分支自己的 `description`。普通输出以 `schema` 为根，`--json` 回执以 `data.schema` 为根。引用可能指向定义内部；遇到当前路径上已访问的目标时停止展开。不要跨查询复用定义名。
+
 ### `validate`
 
 从指定文件路径或标准输入（`-`）读取 UTF-8 JSON，依次完成大小检查、JSON 解析、节点数与嵌套深度检查、`SceneSchema` 校验和单次 `SceneReconciler` 试编译。
