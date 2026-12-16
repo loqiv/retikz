@@ -3,7 +3,6 @@ import type { BoundsInsets } from '@retikz/math';
 import type { IRLayoutTrackSize, LayoutTrackArtifact, LayoutTrackConstraint } from '../_layout';
 import {
   LayoutDistribution,
-  assertFiniteNonNegative,
   compensatedLayoutSum,
   applyFractionTrackSizes,
   calculateLayoutTrackProfiles,
@@ -23,6 +22,7 @@ export type MeasuredTrackSlot = Readonly<{
 type MeasuredTrackItem = Readonly<{
   key: string;
   margin: BoundsInsets;
+  nonNullSlotCount: number;
   slots: ReadonlyArray<MeasuredTrackSlot | null>;
 }>;
 
@@ -42,42 +42,6 @@ export const maxOf = <TItem>(items: ReadonlyArray<TItem>, getValue: (item: TItem
     if (value > result) result = value;
   }
   return result;
-};
-
-/** 校验轨道流输入数值均为有限非负数 */
-const assertTrackLayoutInputs = (options: TrackWidthInput): void => {
-  assertFiniteNonNegative(options.slotGap, 'slot gap', 'TrackLayout ');
-  assertFiniteNonNegative(options.gap.row, 'row gap', 'TrackLayout ');
-  assertFiniteNonNegative(options.gap.column, 'column gap', 'TrackLayout ');
-  if (options.availableMainSize !== undefined) {
-    assertFiniteNonNegative(options.availableMainSize, 'available main size', 'TrackLayout ');
-  }
-  if (options.availableCrossSize !== undefined) {
-    assertFiniteNonNegative(options.availableCrossSize, 'available cross size', 'TrackLayout ');
-  }
-
-  for (const [itemIndex, item] of options.items.entries()) {
-    const margin = item.margin;
-    assertFiniteNonNegative(margin.top, `item ${itemIndex} margin top`, 'TrackLayout ');
-    assertFiniteNonNegative(margin.right, `item ${itemIndex} margin right`, 'TrackLayout ');
-    assertFiniteNonNegative(margin.bottom, `item ${itemIndex} margin bottom`, 'TrackLayout ');
-    assertFiniteNonNegative(margin.left, `item ${itemIndex} margin left`, 'TrackLayout ');
-    for (const [slotIndex, slot] of item.slots.entries()) {
-      if (slot === null) continue;
-      assertFiniteNonNegative(slot.minimum.width, `item ${itemIndex} slot ${slotIndex} minimum width`, 'TrackLayout ');
-      assertFiniteNonNegative(
-        slot.minimum.height,
-        `item ${itemIndex} slot ${slotIndex} minimum height`,
-        'TrackLayout ',
-      );
-      assertFiniteNonNegative(slot.natural.width, `item ${itemIndex} slot ${slotIndex} natural width`, 'TrackLayout ');
-      assertFiniteNonNegative(
-        slot.natural.height,
-        `item ${itemIndex} slot ${slotIndex} natural height`,
-        'TrackLayout ',
-      );
-    }
-  }
 };
 
 /** 查找条目内最后一个非空槽的零基索引，无非空槽时返回 `-1` */
@@ -195,7 +159,7 @@ const solveRows = (options: TrackWidthInput): TrackWidths => {
   const mainItems: Array<FlexMainItem> = [];
 
   for (const [index, item] of items.entries()) {
-    const activeCount = activeTrackCountOf(trackDefs, lastNonNullSlotIndex(item.slots) + 1);
+    const activeCount = activeTrackCountOf(trackDefs, item.nonNullSlotCount);
     const { minimum: minTracks, natural: natTracks } = resolveProfiles([index], activeCount);
     const margin = item.margin;
     const minInner = sumWithGap(minTracks, slotGap);
@@ -285,7 +249,7 @@ type TrackLineWidths = Readonly<{
 }>;
 
 /** 供编译管线直接消费的逐条冻结轨道宽度与行/列分组 */
-type TrackWidths = Readonly<{
+export type TrackWidths = Readonly<{
   /** 按物理顺序排列的行或列分组与轨宽 */
   lines: ReadonlyArray<TrackLineWidths>;
   /** 按输入顺序对应的每个条目已冻结轨道宽度（长度即该条目的有效轨道数） */
@@ -319,7 +283,7 @@ const solveColumns = (options: TrackWidthInput): TrackWidths => {
 
   const resolveProfiles = createTrackProfileResolver(options, options.availableCrossSize !== undefined);
   const colWork: Array<VerticalColumnWork> = lineGroups.map(itemIndexes => {
-    const maxColSlotCount = maxOf(itemIndexes, index => lastNonNullSlotIndex(items[index].slots) + 1);
+    const maxColSlotCount = maxOf(itemIndexes, index => items[index].nonNullSlotCount);
     const colSlotCount = activeTrackCountOf(trackDefs, maxColSlotCount);
     const colDefs = trackDefs.slice(0, colSlotCount);
     const { minimum: minTracks, natural: natTracks } = resolveProfiles(itemIndexes, colSlotCount);
@@ -359,7 +323,7 @@ const solveColumns = (options: TrackWidthInput): TrackWidths => {
   const trackWidthsByItem: Array<Array<number>> = Array.from({ length: items.length });
   const lines = colWork.map(col => {
     for (const index of col.itemIndexes) {
-      const count = activeTrackCountOf(col.colDefs, lastNonNullSlotIndex(items[index].slots) + 1);
+      const count = activeTrackCountOf(col.colDefs, items[index].nonNullSlotCount);
       trackWidthsByItem[index] = count === col.finalTracks.length ? col.finalTracks : col.finalTracks.slice(0, count);
     }
     return {
@@ -407,8 +371,6 @@ const solveEmptyTracks = (options: TrackWidthInput): TrackWidths => {
 
 /** 供编译管线使用的轻量级水平轨道宽冻结入口，直接返回逐条轨道宽度而不构造槽位矩形 */
 export const solveTrackWidths = (options: TrackWidthInput): TrackWidths => {
-  assertTrackLayoutInputs(options);
-
   if (options.items.length === 0) return solveEmptyTracks(options);
   return options.direction === TrackLayoutDirection.Horizontal ? solveRows(options) : solveColumns(options);
 };

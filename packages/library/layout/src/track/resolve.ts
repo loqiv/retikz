@@ -29,22 +29,22 @@ export type CanonicalTrackLayoutTrack = Readonly<{
 }>;
 
 /** 已规范化的单槽内容，保留源 IR 是否为包装对象的路径形态 */
-export type CanonicalTrackLayoutSlot = Readonly<{
+type CanonicalTrackLayoutSlot = Readonly<{
   /** 可选的单槽水平对齐覆写 */
   justify?: LayoutAlignment;
   /** 源 IR 中该槽位是否为带 `child` 字段的包装对象 */
   wrapped: boolean;
 }> | null;
 
-/** 已展开外边距与槽位形态的轨道流条目配置 */
-export type CanonicalTrackLayoutItem = Omit<IRTrackLayoutItem, 'margin' | 'slots'> & {
+/** 已展开外边距与槽位形态的轨道条目配置 */
+type CanonicalTrackLayoutItem = Omit<IRTrackLayoutItem, 'margin' | 'slots'> & {
   /** 已展开为四边数值的条目外边距 */
   margin: BoundsInsets;
   /** 与源顺序一致的规范化槽位列表，空槽为 `null` */
   slots: Array<CanonicalTrackLayoutSlot>;
 };
 
-/** 供轨道流求解管线使用的完整规范化容器配置 */
+/** 供轨道求解管线使用的完整规范化容器配置 */
 export type CanonicalTrackLayout = Omit<IRTrackLayout, keyof IRLayoutContainerBox | 'children' | 'gap' | 'tracks'> &
   CanonicalLayoutContainerBox &
   Required<
@@ -71,10 +71,7 @@ const isLayoutTrackSize = (track: IRTrackLayoutTrack): track is IRLayoutTrackSiz
  * @param index 槽位零基索引
  * @returns 补全默认尺寸与水平对齐后的规范化轨道配置
  */
-export const resolveTrackLayoutTrack = (
-  track: IRTrackLayoutTrack | undefined,
-  index: number,
-): CanonicalTrackLayoutTrack => {
+const resolveTrackLayoutTrack = (track: IRTrackLayoutTrack | undefined, index: number): CanonicalTrackLayoutTrack => {
   const defaultSize = index === 0 ? DEFAULT_FIRST_TRACK_SIZE : DEFAULT_REST_TRACK_SIZE;
   const defaultJustify = index === 0 ? LayoutAlignment.Start : LayoutAlignment.Stretch;
   if (track === undefined) return { size: defaultSize, justify: defaultJustify };
@@ -108,8 +105,8 @@ const resolveTrackLayoutSlot = (slot: IRTrackLayoutSlot): CanonicalTrackLayoutSl
 };
 
 /**
- * 将稀疏的轨道流源 IR 补全默认值并展开简写，生成可供测量与求解使用的规范化配置
- * @param source 原始轨道流布局源 IR 配置
+ * 将稀疏的轨道源 IR 补全默认值并展开简写，生成可供测量与求解使用的规范化配置
+ * @param source 原始轨道布局源 IR 配置
  * @returns 已补全容器盒模型、排布参数、间距与槽位结构的规范化配置
  */
 export const resolveTrackLayout = (source: IRTrackLayout): CanonicalTrackLayout => {
