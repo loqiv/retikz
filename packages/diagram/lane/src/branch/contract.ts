@@ -1,7 +1,6 @@
-import type { GraphDefinitionOptions } from '@retikz/graph';
 import type { BoundsRect, Position } from '@retikz/math';
 
-import type { DiagramDefinitionOptions } from '../_diagram';
+import type { LaneDefinitionOptions } from '../_lane';
 import type { IRBranch } from './schema';
 
 /** 传递给 Branch 布局的单个节点测量结果 */
@@ -73,9 +72,8 @@ export type BranchLayoutDefinition = Readonly<{
   layout: (input: InputBranchLayout) => BranchLayoutOutput;
 }>;
 
-/** Branch 图编译装配所需的扩展配置（包含 Diagram 与 Graph 扩展选项） */
-export type BranchDiagramDefinitionOptions = DiagramDefinitionOptions &
-  GraphDefinitionOptions &
+/** Branch 图编译装配所需的扩展配置 */
+export type BranchDiagramDefinitionOptions = LaneDefinitionOptions &
   Readonly<{
     /**
      * 额外注册的命名 Branch 布局定义；同名冲突时抛出错误

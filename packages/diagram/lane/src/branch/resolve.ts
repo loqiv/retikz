@@ -1,7 +1,24 @@
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../errors';
-import type { IRBranchDiagram } from '../schema';
-import { BranchLayoutIntentSchema, BranchNodeLayoutSchema, BranchNodeSchema } from '../schema';
-import type { CanonicalBranchDiagram } from './types';
+import type { IRNode } from '@retikz/core';
+
+import { RetikzLaneError, RetikzLaneErrorCode } from '../errors';
+import type { InputBranchLayout } from './contract';
+import type { IRBranchDiagram } from './schema';
+import { BranchLayoutIntentSchema, BranchNodeLayoutSchema, BranchNodeSchema } from './schema';
+
+/** 校验引用并完成拓扑排序后的规范分支图模型 */
+export type CanonicalBranchDiagram = Readonly<{
+  /** 原始分支图 IR 输入 */
+  source: IRBranchDiagram;
+  /** 按稳定拓扑序排列、且已补全默认形状与尺寸的 Core Node 列表 */
+  nodes: ReadonlyArray<
+    IRNode & {
+      /** 与分支引用和布局输出对应的唯一节点标识 */
+      id: string;
+    }
+  >;
+  /** 已补全方向与净间距默认值的布局配置 */
+  layout: InputBranchLayout['layout'];
+}>;
 
 const DEFAULT_NODE_SHAPE = BranchNodeSchema.shape.shape.parse(undefined);
 const DEFAULT_NODE_MINIMUM_SIZE = BranchNodeLayoutSchema.shape.minimumSize.parse(undefined);
@@ -12,12 +29,12 @@ const DEFAULT_BRANCH_LAYOUT = BranchLayoutIntentSchema.parse({});
  * 校验分支图的节点与分支引用完整性，并按声明顺序稳定拓扑排序节点
  * @param source 待解析的分支图 IR
  * @returns 包含拓扑排序节点与完整布局参数的规范分支图
- * @throws {RetikzDiagramError} 节点或分支 `id` 重复、引用缺失或存在未引用节点时抛出 `DIAGRAM_BRANCH_REFERENCE_INVALID`；分支内节点重复或存在拓扑环时抛出 `DIAGRAM_BRANCH_TOPOLOGY_INVALID`
+ * @throws {RetikzLaneError} 节点或分支 `id` 重复、引用缺失或存在未引用节点时抛出 `LANE_BRANCH_REFERENCE_INVALID`；分支内节点重复或存在拓扑环时抛出 `LANE_BRANCH_TOPOLOGY_INVALID`
  */
 export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDiagram => {
   const throwBranchResolveError = (message: string, path: Array<string | number>, topology = false): never => {
-    throw new RetikzDiagramError({
-      code: topology ? RetikzDiagramErrorCode.BranchTopologyInvalid : RetikzDiagramErrorCode.BranchReferenceInvalid,
+    throw new RetikzLaneError({
+      code: topology ? RetikzLaneErrorCode.BranchTopologyInvalid : RetikzLaneErrorCode.BranchReferenceInvalid,
       message,
       details: { stage: 'resolve', path },
     });

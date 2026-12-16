@@ -1,18 +1,24 @@
-import { NodeSchema, NodeLabelSchema, NodeLayoutSchema, ScopePropertiesSchema, PositionSchema } from '@retikz/core';
+import {
+  NodeLabelSchema,
+  NodeLayoutSchema,
+  NodeSchema,
+  PathStyleSchema,
+  PositionSchema,
+  ScopePropertiesSchema,
+} from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import { RelationSchema } from '@retikz/graph';
 import { LayoutArtifactRectSchema } from '@retikz/layout';
-import { array, literal, strictObject, enum as zodEnum, number } from 'zod';
+import { array, enum as zodEnum, literal, number, strictObject } from 'zod';
 import type { input, output } from 'zod';
 
 import {
-  createDiagramArtifactBoundsSchema,
-  DIAGRAM_NAMESPACE,
-  DiagramDefaultsSchema,
-  DiagramFrameSchema,
-  DiagramPresentationSchema,
-  DiagramType,
-} from '../_diagram';
+  createLaneArtifactBoundsSchema,
+  LANE_NAMESPACE,
+  LaneDefaultsSchema,
+  LaneFrameSchema,
+  LanePresentationSchema,
+  LaneType,
+} from '../_lane';
 
 /** 校验分支图的推进方向及节点、泳道净间距配置 */
 export const BranchLayoutIntentSchema = strictObject({
@@ -46,24 +52,24 @@ export const BranchSchema = strictObject({
   nodes: array(NonBlankStringSchema)
     .nonempty()
     .describe('Ordered node references; adjacent entries imply a connection.'),
-  style: RelationSchema.shape.style,
+  style: PathStyleSchema.optional().describe('Optional Core Path style overrides for this branch.'),
 }).describe('An ordered path through shared Branch nodes.');
 
 /** 校验以有序分支路径定义拓扑的分支图输入 */
 export const BranchDiagramSchema = strictObject({
-  namespace: literal(DIAGRAM_NAMESPACE),
-  type: literal(DiagramType.Branch),
+  namespace: literal(LANE_NAMESPACE),
+  type: literal(LaneType.Branch),
   ...ScopePropertiesSchema.shape,
   nodes: array(BranchNodeSchema).nonempty().describe('Flat node catalog in stable tie-breaking order.'),
   branches: array(BranchSchema).nonempty().describe('Ordered branch paths.'),
   mainBranch: NonBlankStringSchema.optional().describe('Declared branch whose nodes remain on one lane.'),
   layout: BranchLayoutIntentSchema.optional(),
-  presentation: DiagramPresentationSchema.optional(),
-  frame: DiagramFrameSchema.optional(),
-  defaultDiagram: DiagramDefaultsSchema.optional(),
+  presentation: LanePresentationSchema.optional(),
+  frame: LaneFrameSchema.optional(),
+  defaultLane: LaneDefaultsSchema.optional(),
 }).describe('Branch diagram with ordered paths as the only topology source.');
 
-const BranchArtifactBoundsSchema = createDiagramArtifactBoundsSchema('Branch');
+const BranchArtifactBoundsSchema = createLaneArtifactBoundsSchema('Branch');
 
 /** 校验组装后外框局部坐标系中的分支图布局产物（含区域、节点、连接段与分支索引） */
 export const BranchDiagramArtifactSchema = strictObject({

@@ -1,11 +1,11 @@
-import { normalizeBranchDiagram } from '@retikz/diagram-vanilla/branch';
-import { BranchDiagramSchema } from '@retikz/diagram/branch';
+import { normalizeBranchDiagram } from '@retikz/lane-vanilla/branch';
+import { BranchDiagramSchema } from '@retikz/lane/branch';
 import { convertReactToInputScene } from '@retikz/react';
 import { normalizeScene } from '@retikz/vanilla';
 import { createElement } from 'react';
 import { expect, it } from 'vitest';
 
-import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '../src';
+import { RetikzLaneReactError, RetikzLaneReactErrorCode } from '../src';
 import { Branch, BranchDiagram, BranchNode } from '../src/branch';
 import { collectBranchDiagramInput } from '../src/branch/authoring';
 
@@ -44,7 +44,7 @@ it('通过相同的 Vanilla 源保留共享有序分支', () => {
 
 it('拒绝任意子内容和嵌入的宿主属性', () => {
   expect(() => collectBranchDiagramInput({ style: undefined }, true)).toThrowError(
-    expect.objectContaining({ code: RetikzDiagramReactErrorCode.BranchHostPropsInvalid }),
+    expect.objectContaining({ code: RetikzLaneReactErrorCode.BranchHostPropsInvalid }),
   );
   expect(() =>
     convertReactToInputScene(
@@ -54,8 +54,8 @@ it('拒绝任意子内容和嵌入的宿主属性', () => {
     ),
   ).toThrowError(
     expect.objectContaining({
-      constructor: RetikzDiagramReactError,
-      code: RetikzDiagramReactErrorCode.BranchChildInvalid,
+      constructor: RetikzLaneReactError,
+      code: RetikzLaneReactErrorCode.BranchChildInvalid,
     }),
   );
   expect(() =>
@@ -67,8 +67,8 @@ it('拒绝任意子内容和嵌入的宿主属性', () => {
     ),
   ).toThrowError(
     expect.objectContaining({
-      constructor: RetikzDiagramReactError,
-      code: RetikzDiagramReactErrorCode.BranchHostPropsInvalid,
+      constructor: RetikzLaneReactError,
+      code: RetikzLaneReactErrorCode.BranchHostPropsInvalid,
     }),
   );
 });

@@ -1,4 +1,4 @@
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../errors';
+import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
 import type { BranchLayoutDefinition, InputBranchLayout, BranchLayoutOutput } from '../contract';
 
 /**
@@ -6,7 +6,7 @@ import type { BranchLayoutDefinition, InputBranchLayout, BranchLayoutOutput } fr
  * @param definition 待执行的 Branch 布局定义
  * @param input 已测量的分支图布局输入
  * @returns 校验通过的布局输出
- * @throws {RetikzDiagramError} 布局回调抛出异常时抛出 `DIAGRAM_PROVIDER_DEFINITION_CALLBACK_FAILED`；输出违反任意几何或拓扑契约时抛出 `DIAGRAM_BRANCH_LAYOUT_OUTPUT_INVALID`
+ * @throws {RetikzLaneError} 布局回调抛出异常时抛出 `LANE_PROVIDER_DEFINITION_CALLBACK_FAILED`；输出违反任意几何或拓扑契约时抛出 `LANE_BRANCH_LAYOUT_OUTPUT_INVALID`
  */
 export const executeBranchLayout = (
   definition: BranchLayoutDefinition,
@@ -20,8 +20,8 @@ export const executeBranchLayout = (
       branches: input.branches.map(branch => ({ ...branch, nodes: [...branch.nodes] })),
     });
   } catch (cause) {
-    throw new RetikzDiagramError({
-      code: RetikzDiagramErrorCode.ProviderDefinitionCallbackFailed,
+    throw new RetikzLaneError({
+      code: RetikzLaneErrorCode.ProviderDefinitionCallbackFailed,
       message: `Branch layout '${definition.name}' failed.`,
       details: { stage: 'layout', definition: definition.name },
       cause,
@@ -29,8 +29,8 @@ export const executeBranchLayout = (
   }
 
   const throwBranchLayoutError = (reason: string, outputPath: Array<string | number>): never => {
-    throw new RetikzDiagramError({
-      code: RetikzDiagramErrorCode.BranchLayoutOutputInvalid,
+    throw new RetikzLaneError({
+      code: RetikzLaneErrorCode.BranchLayoutOutputInvalid,
       message: reason,
       details: { stage: 'layout', definition: definition.name, outputPath },
     });

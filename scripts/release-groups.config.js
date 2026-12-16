@@ -15,15 +15,15 @@ export const releaseGroups = {
     kind: 'feature',
     packages: ['@retikz/standard', '@retikz/standard-react', '@retikz/standard-vanilla'],
   },
-  graph: {
-    domain: 'schematic',
-    kind: 'foundation',
-    packages: ['@retikz/graph', '@retikz/graph-react', '@retikz/graph-vanilla'],
-  },
-  diagram: {
-    domain: 'schematic',
+  link: {
+    domain: 'diagram',
     kind: 'feature',
-    packages: ['@retikz/diagram', '@retikz/diagram-react', '@retikz/diagram-vanilla'],
+    packages: ['@retikz/link', '@retikz/link-react', '@retikz/link-vanilla'],
+  },
+  lane: {
+    domain: 'diagram',
+    kind: 'feature',
+    packages: ['@retikz/lane', '@retikz/lane-react', '@retikz/lane-vanilla'],
   },
   kernel: {
     domain: 'kernel',

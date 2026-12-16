@@ -4,7 +4,7 @@ import { BranchDiagramSchema, BranchLayoutIntentSchema } from '../../src/branch/
 
 describe('分支 Source', () => {
   const source = {
-    namespace: 'diagram',
+    namespace: 'lane',
     type: 'branch',
     nodes: [{ id: 'a' }],
     branches: [{ id: 'main', nodes: ['a'] }],

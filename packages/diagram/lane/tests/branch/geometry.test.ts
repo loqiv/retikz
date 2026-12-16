@@ -18,7 +18,7 @@ const compile = (source: Record<string, unknown>, options: BranchDiagramDefiniti
     {
       version: 1,
       type: 'scene',
-      children: [BranchDiagramSchema.parse({ namespace: 'diagram', type: 'branch', ...source })],
+      children: [BranchDiagramSchema.parse({ namespace: 'lane', type: 'branch', ...source })],
     },
     {
       ...resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution(options)] }),
@@ -103,7 +103,7 @@ it.each(['right', 'left', 'up', 'down'])('将共享标记几何体与 %s 方向�
     presentation: { title: { text: 'Title' }, description: { text: 'Caption' } },
     frame: { padding: 16 },
   });
-  const envelope = result.artifacts.find(artifact => artifact.namespace === 'diagram' && artifact.type === 'branch');
+  const envelope = result.artifacts.find(artifact => artifact.namespace === 'lane' && artifact.type === 'branch');
   const artifact = BranchDiagramArtifactSchema.parse(envelope?.value);
 
   expect(artifact.nodes).toHaveLength(3);
@@ -151,7 +151,7 @@ it('通过相同的注册表使用自定义布局并拒绝省略的几何图形'
 
 it('支持独立节点并保持本地命名空间独立', () => {
   const child: IRChild = BranchDiagramSchema.parse({
-    namespace: 'diagram',
+    namespace: 'lane',
     type: 'branch',
     localNamespace: true,
     nodes: [{ id: 'only' }],

@@ -11,7 +11,7 @@ const compile = (source: Record<string, unknown>) =>
     {
       version: 1,
       type: 'scene',
-      children: [BranchDiagramSchema.parse({ namespace: 'diagram', type: 'branch', ...source })],
+      children: [BranchDiagramSchema.parse({ namespace: 'lane', type: 'branch', ...source })],
     },
     {
       ...resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] }),
@@ -21,6 +21,35 @@ const compile = (source: Record<string, unknown>) =>
   );
 
 describe('分支编译', () => {
+  it('共用段比较有效外观：省略与显式默认一致、继承覆盖冲突与声明顺序无关', () => {
+    const compilePair = (
+      firstStyle: Record<string, unknown> | undefined,
+      secondStyle: Record<string, unknown> | undefined,
+      defaults?: Record<string, unknown>,
+    ) =>
+      compile({
+        ...(defaults === undefined ? {} : { defaults }),
+        nodes: [{ id: 'a' }, { id: 'b' }],
+        branches: [
+          { id: 'first', nodes: ['a', 'b'], ...(firstStyle === undefined ? {} : { style: firstStyle }) },
+          { id: 'second', nodes: ['a', 'b'], ...(secondStyle === undefined ? {} : { style: secondStyle }) },
+        ],
+      });
+
+    // 无额外默认值时，省略 style 与显式 Core 默认 dashOffset: 0 有效外观一致（与分支声明顺序无关）
+    const omittedFirst = compilePair(undefined, { dashOffset: 0 });
+    const explicitFirst = compilePair({ dashOffset: 0 }, undefined);
+    expect(omittedFirst.scene).toEqual(explicitFirst.scene);
+
+    // 存在 Scope defaults 继承值时，省略 style 继承 dashOffset: 4，显式 dashOffset: 0 构成覆盖冲突
+    const inheritedDefaults = { path: { style: { dashOffset: 4 } } };
+    expect(() => compilePair(undefined, { dashOffset: 0 }, inheritedDefaults)).toThrow(/conflict/i);
+    expect(() => compilePair({ dashOffset: 0 }, undefined, inheritedDefaults)).toThrow(/conflict/i);
+    // 显式写出与继承值相同的 dashOffset: 4 时有效外观一致
+    expect(() => compilePair(undefined, { dashOffset: 4 }, inheritedDefaults)).not.toThrow();
+    expect(() => compilePair({ dashOffset: 4 }, undefined, inheritedDefaults)).not.toThrow();
+  });
+
   it('共用段比较真正绘制的虚线，不因次序改变外观', () => {
     const render = (patterns: Array<Array<number>>) =>
       compile({
@@ -48,7 +77,7 @@ describe('分支编译', () => {
   });
   it('直接类型化输入补全布局与标记默认，保留显式零间距', () => {
     const resolved = resolveBranchDiagram({
-      namespace: 'diagram',
+      namespace: 'lane',
       type: 'branch',
       nodes: [{ id: 'a' }],
       branches: [{ id: 'main', nodes: ['a'] }],
@@ -117,14 +146,14 @@ it('Branch 自身和父 Scope 的相同标签默认值产生等价几何产物',
   const defaults = { node: { label: { font: { size: 32 } } } };
   const definition = resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] });
   const source = BranchDiagramSchema.parse({
-    namespace: 'diagram',
+    namespace: 'lane',
     type: 'branch',
     nodes: [{ id: 'a', labels: [{ text: 'large' }] }],
     branches: [{ id: 'main', nodes: ['a'] }],
   });
   const run = (children: IRScene['children']) =>
     compileTestResultWithArtifacts({ type: 'scene', version: 1, children }, definition).artifacts.find(
-      item => item.namespace === 'diagram' && item.type === 'branch',
+      item => item.namespace === 'lane' && item.type === 'branch',
     )?.value;
   const expected = run([{ type: 'scope', defaults, children: [source] }]);
   expect(expected).toBeDefined();
@@ -135,7 +164,7 @@ it('关闭 shouldCaptureArtifacts 时 Branch 省略 artifact 且渲染场景与�
   const deps = resolveCoreProviderDependencies({ contributions: [createBranchDiagramProviderContribution()] });
   const observedArtifacts: Array<unknown> = [];
   const composites = (deps.composites ?? []).map(definition =>
-    definition.namespace === 'diagram' && definition.type === 'branch'
+    definition.namespace === 'lane' && definition.type === 'branch'
       ? ({
           ...definition,
           compile: (node: never, context: Parameters<typeof definition.compile>[1], memo?: never) => {
@@ -151,7 +180,7 @@ it('关闭 shouldCaptureArtifacts 时 Branch 省略 artifact 且渲染场景与�
     type: 'scene',
     children: [
       BranchDiagramSchema.parse({
-        namespace: 'diagram',
+        namespace: 'lane',
         type: 'branch',
         nodes: ['a', 'b', 'c'].map(id => ({ id, labels: [{ text: `label-${id}` }] })),
         branches: [
@@ -174,7 +203,7 @@ it('关闭 shouldCaptureArtifacts 时 Branch 省略 artifact 且渲染场景与�
   const enabled = compileTestResultWithArtifacts(scene, options);
 
   expect(disabled.artifacts).toBeUndefined();
-  expect(enabled.artifacts.some(item => item.namespace === 'diagram' && item.type === 'branch')).toBe(true);
+  expect(enabled.artifacts.some(item => item.namespace === 'lane' && item.type === 'branch')).toBe(true);
   expect(observedArtifacts).toEqual([
     undefined,
     expect.objectContaining({ layout: { definition: expect.any(String) } }),

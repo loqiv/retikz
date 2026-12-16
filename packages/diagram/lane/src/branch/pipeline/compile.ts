@@ -2,29 +2,46 @@ import type {
   CompositeCompileContext,
   CompositeCompileResult,
   IRChild,
-  IRPathBase,
+  IRPath,
+  IRPathStyle,
   IRScope,
+  InputPaintResolution,
   LayoutChildResult,
+  MergedScopeDefaults,
 } from '@retikz/core';
+import {
+  RetikzCoreError,
+  mergeGraphicStyle,
+  resolveArrowRegistry,
+  resolveGraphicOpacity,
+  resolvePath,
+  resolvePathRegistry,
+  resolvePatternRegistry,
+  resolveScopeInheritance,
+  resolveThemeRegistry,
+} from '@retikz/core';
+import type { JsonObject, JsonValue } from '@retikz/foundation';
 import { isJsonStructurallyEqual } from '@retikz/foundation';
-import type { GraphDefinitionRegistries, IRGraphRelation } from '@retikz/graph';
-import { lowerRelation, resolveGraphDefinitionOptions, resolveRelation, resolveRelationDrawing } from '@retikz/graph';
 import { intrinsicLayoutProposal, requireLayoutProbe } from '@retikz/layout';
 import type { BoundsRect, Position } from '@retikz/math';
 
-import type { DiagramDefinitionRegistries } from '../../_diagram';
-import { composeDiagramFoundation, resolveDiagramDefinitionOptions, resolveDiagramFoundation } from '../../_diagram';
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../errors';
+import type { LaneDefinitionRegistries } from '../../_lane';
+import { composeLaneFoundation, resolveLaneDefinitionOptions, resolveLaneFoundation } from '../../_lane';
+import { RetikzLaneError, RetikzLaneErrorCode } from '../../errors';
 import type { BranchDiagramDefinitionOptions, BranchLayoutDefinition } from '../contract';
 import { resolveBranchDiagram } from '../resolve';
 import type { BranchDiagramArtifact, IRBranchDiagram } from '../schema';
 import { executeBranchLayout } from './layout';
 
-/** 预解析后的 Branch 编译期选项，避免在每次编译中重复构造 Graph 与 Diagram 注册表 */
+/** 预解析后的 Branch 编译期选项，避免在每次编译中重复构造 Lane 注册表 */
 export type BranchCompileDefinitionOptions = Readonly<{
-  graphOptions: GraphDefinitionRegistries;
-  diagramOptions: DiagramDefinitionRegistries;
+  laneOptions: LaneDefinitionRegistries;
 }>;
+
+const DEFAULT_PATH_REGISTRY = resolvePathRegistry();
+const DEFAULT_ARROW_REGISTRY = resolveArrowRegistry();
+const DEFAULT_PATTERN_REGISTRY = resolvePatternRegistry();
+const DEFAULT_THEME_REGISTRY = resolveThemeRegistry();
 
 const translateBounds = (bounds: Readonly<BoundsRect>, position: Readonly<Position>): BoundsRect => ({
   ...bounds,
@@ -32,22 +49,90 @@ const translateBounds = (bounds: Readonly<BoundsRect>, position: Readonly<Positi
   y: bounds.y + position[1],
 });
 
-/** 将原始 Branch 选项预解析为编译期复用的 Graph 与 Diagram 选项 */
+const normalizeSegmentStyle = (style: IRPathStyle | undefined): IRPathStyle => {
+  if (style === undefined) return {};
+  return Object.fromEntries(Object.entries(style).filter(([, value]: [string, unknown]) => value !== undefined));
+};
+
+const comparablePaint = (paint: InputPaintResolution | undefined): JsonValue => {
+  if (paint === undefined) return null;
+  if (typeof paint === 'string') return paint;
+  return paint.spec;
+};
+
+const resolveEffectiveSegmentAppearance = (
+  style: IRPathStyle | undefined,
+  scopeDefaults: MergedScopeDefaults | undefined,
+  mode: CompositeCompileContext['theme']['mode'],
+): JsonObject => {
+  try {
+    const { canonicalPath } = resolvePath(
+      { type: 'path', ...(style === undefined ? {} : { style }) },
+      {
+        rootFontSize: 16,
+        isInlineMathEnabled: false,
+        scopeDefaults,
+        mode,
+        pathRegistry: DEFAULT_PATH_REGISTRY,
+        arrowRegistry: DEFAULT_ARROW_REGISTRY,
+        patternRegistry: DEFAULT_PATTERN_REGISTRY,
+        round: value => value,
+      },
+    );
+    return {
+      fill: comparablePaint(canonicalPath.fill),
+      stroke: comparablePaint(canonicalPath.stroke),
+      strokeWidth: canonicalPath.strokeWidth,
+      isStrokeEnabled: canonicalPath.isStrokeEnabled,
+      fillRule: canonicalPath.fillRule,
+      dashPattern: [...canonicalPath.dashPattern],
+      dashOffset: canonicalPath.dashOffset,
+      lineCap: canonicalPath.lineCap,
+      lineJoin: canonicalPath.lineJoin,
+      blendMode: canonicalPath.blendMode,
+      opacity: canonicalPath.opacity,
+      fillOpacity: canonicalPath.fillOpacity,
+      strokeOpacity: canonicalPath.strokeOpacity,
+      shadow: canonicalPath.shadow ?? null,
+    };
+  } catch (error) {
+    if (!(error instanceof RetikzCoreError)) throw error;
+    const merged = mergeGraphicStyle<IRPathStyle>(scopeDefaults?.path?.style, style);
+    const opacity = resolveGraphicOpacity(merged.opacity);
+    return {
+      fill: merged.fill ?? null,
+      stroke: merged.stroke ?? merged.color ?? null,
+      strokeWidth: merged.strokeWidth ?? 1,
+      isStrokeEnabled: merged.stroke !== undefined || merged.strokeWidth !== undefined,
+      fillRule: merged.fillRule ?? 'nonzero',
+      dashPattern: merged.dashPattern === undefined ? [] : [...merged.dashPattern],
+      dashOffset: merged.dashOffset ?? 0,
+      lineCap: merged.lineCap ?? 'butt',
+      lineJoin: merged.lineJoin ?? 'miter',
+      blendMode: merged.blendMode ?? 'normal',
+      opacity: opacity.opacity ?? 1,
+      fillOpacity: opacity.fillOpacity ?? 1,
+      strokeOpacity: opacity.strokeOpacity ?? 1,
+      shadow: merged.shadow ?? null,
+    };
+  }
+};
+
+/** 将原始 Branch 选项预解析为编译期复用的 Lane 选项 */
 export const resolveBranchCompileOptions = (
   options: BranchDiagramDefinitionOptions,
 ): BranchCompileDefinitionOptions => ({
-  graphOptions: resolveGraphDefinitionOptions(options),
-  diagramOptions: resolveDiagramDefinitionOptions(options),
+  laneOptions: resolveLaneDefinitionOptions(options),
 });
 
 /**
- * 编译分支图：依次执行拓扑解析、节点尺寸测量、布局求解、关系路由物化、外框装配与布局产物生成
+ * 编译分支图：依次执行拓扑解析、节点尺寸测量、布局求解、路径物化、外框装配与布局产物生成
  * @param source 分支图 IR
  * @param context 当前复合组件编译上下文
  * @param definition 选定的 Branch 布局定义
- * @param options 合并后的 Graph 与 Diagram 扩展选项（或预解析结果）
+ * @param options 合并后的 Lane 扩展选项（或预解析结果）
  * @returns 包含最终渲染子树、外框分配边界与 `BranchDiagramArtifact` 的编译结果
- * @throws {RetikzDiagramError} 测量失败、共享连接段样式冲突、布局输出违约或物化失败时抛出对应错误码
+ * @throws {RetikzLaneError} 测量失败、共享连接段样式冲突、布局输出违约或物化失败时抛出对应错误码
  */
 export const compileBranchDiagram = (
   source: IRBranchDiagram,
@@ -56,15 +141,15 @@ export const compileBranchDiagram = (
   options: BranchDiagramDefinitionOptions | BranchCompileDefinitionOptions,
 ): CompositeCompileResult<BranchDiagramArtifact> => {
   context = context.withScope(source);
-  const resolvedOptions = 'graphOptions' in options ? options : resolveBranchCompileOptions(options);
+  const resolvedOptions = 'laneOptions' in options ? options : resolveBranchCompileOptions(options);
   const diagram = resolveBranchDiagram(source);
   const measurements = diagram.nodes.map(node => {
     try {
       const probe = requireLayoutProbe(context, node, intrinsicLayoutProposal('natural'));
       return { id: node.id, markerBounds: probe.allocationBounds, visualBounds: probe.visualBounds };
     } catch (cause) {
-      throw new RetikzDiagramError({
-        code: RetikzDiagramErrorCode.BranchMeasurementFailed,
+      throw new RetikzLaneError({
+        code: RetikzLaneErrorCode.BranchMeasurementFailed,
         message: `Cannot measure Branch node '${node.id}'.`,
         details: {
           stage: 'measure',
@@ -75,43 +160,29 @@ export const compileBranchDiagram = (
       });
     }
   });
-  const resolveEffectiveAppearance = (relation: IRGraphRelation): Pick<IRPathBase, 'style' | 'arrow'> => {
-    const canonical = resolveRelation(relation, resolvedOptions.graphOptions);
-    const drawing = resolveRelationDrawing(canonical, { ...resolvedOptions.graphOptions, theme: context.theme });
-    const { style, arrow } = lowerRelation(canonical, drawing.structure, drawing.appearance);
-    return { style, arrow };
-  };
-  const relations = new Map<string, { source: IRGraphRelation; appearance?: Pick<IRPathBase, 'style' | 'arrow'> }>();
+
+  const scopeDefaults =
+    source.defaults === undefined
+      ? undefined
+      : resolveScopeInheritance({ defaults: source.defaults }, DEFAULT_THEME_REGISTRY).defaults;
+  const segmentStyles = new Map<string, { style: IRPathStyle; appearance: JsonObject }>();
 
   for (const [branchIndex, branch] of source.branches.entries())
     for (let index = 1; index < branch.nodes.length; index += 1) {
       const sourceId = branch.nodes[index - 1];
       const targetId = branch.nodes[index];
-      const relation: IRGraphRelation = {
-        namespace: 'graph',
-        type: 'relation',
-        role: 'association',
-        direction: 'none',
-        source: { id: sourceId },
-        target: { id: targetId },
-        ...(branch.style === undefined ? {} : { style: branch.style }),
-      };
+      const normalizedStyle = normalizeSegmentStyle(branch.style);
+      const appearance = resolveEffectiveSegmentAppearance(branch.style, scopeDefaults, context.theme.mode);
       const key = JSON.stringify([sourceId, targetId]);
-      const previous = relations.get(key);
+      const previous = segmentStyles.get(key);
       if (previous === undefined) {
-        relations.set(key, { source: relation });
+        segmentStyles.set(key, { style: normalizedStyle, appearance });
         continue;
       }
 
-      if (previous.source.style === relation.style || isJsonStructurallyEqual(previous.source.style, relation.style)) {
-        continue;
-      }
-
-      previous.appearance ??= resolveEffectiveAppearance(previous.source);
-      const appearance = resolveEffectiveAppearance(relation);
       if (!isJsonStructurallyEqual(previous.appearance, appearance))
-        throw new RetikzDiagramError({
-          code: RetikzDiagramErrorCode.BranchSharedStyleConflict,
+        throw new RetikzLaneError({
+          code: RetikzLaneErrorCode.BranchSharedStyleConflict,
           message: 'Shared Branch segment has conflicting effective appearances.',
           details: { path: ['branches', branchIndex, 'style'], relatedIds: [sourceId, targetId] },
         });
@@ -130,18 +201,20 @@ export const compileBranchDiagram = (
   }));
 
   for (const segment of output.segments) {
-    const relation = relations.get(JSON.stringify([segment.source, segment.target]))!.source;
-    children.push({
-      ...relation,
+    const style = segmentStyles.get(JSON.stringify([segment.source, segment.target]))?.style ?? {};
+    const path: IRPath = {
+      type: 'path',
       cornerRadius: segment.cornerRadius,
-      route: [
-        { type: 'step', kind: 'move', to: relation.source },
+      ...(Object.keys(style).length === 0 ? {} : { style }),
+      children: [
+        { type: 'step', kind: 'move', to: { id: segment.source } },
         ...segment.points
           .slice(1, -1)
           .map(point => ({ type: 'step' as const, kind: 'line' as const, to: [...point] as Position })),
-        { type: 'step', kind: 'line', to: relation.target },
+        { type: 'step', kind: 'line', to: { id: segment.target } },
       ],
-    });
+    };
+    children.push(path);
   }
 
   const drawing: IRScope = { type: 'scope', children };
@@ -174,8 +247,8 @@ export const compileBranchDiagram = (
             : replayContext.createScope(wrapperProps, [translatedDrawing]);
         };
 
-    const foundation = composeDiagramFoundation(
-      resolveDiagramFoundation(source, { ...resolvedOptions.diagramOptions, theme: context.theme }),
+    const foundation = composeLaneFoundation(
+      resolveLaneFoundation(source, { ...resolvedOptions.laneOptions, theme: context.theme }),
       {
         probe: normalizedProbe,
         ...(replayDrawing === undefined ? {} : { replayOutput: replayDrawing }),
@@ -196,8 +269,8 @@ export const compileBranchDiagram = (
         foundation.regions === undefined ||
         foundation.visualBounds === undefined
       ) {
-        throw new RetikzDiagramError({
-          code: RetikzDiagramErrorCode.BranchMaterializationFailed,
+        throw new RetikzLaneError({
+          code: RetikzLaneErrorCode.BranchMaterializationFailed,
           message: 'Branch Foundation returned no placement regions.',
           details: { stage: 'materialize', path: [] },
         });
@@ -242,7 +315,7 @@ export const compileBranchDiagram = (
       layout: _layout,
       presentation: _presentation,
       frame: _frame,
-      defaultDiagram: _defaults,
+      defaultLane: _defaults,
       ...scope
     } = source;
 
@@ -252,8 +325,8 @@ export const compileBranchDiagram = (
       ...(artifact === undefined ? {} : { artifact }),
     };
   } catch (cause) {
-    throw new RetikzDiagramError({
-      code: RetikzDiagramErrorCode.BranchMaterializationFailed,
+    throw new RetikzLaneError({
+      code: RetikzLaneErrorCode.BranchMaterializationFailed,
       message: 'Branch drawing or Foundation could not be materialized.',
       details: { stage: 'materialize', path: [] },
       cause,

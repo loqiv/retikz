@@ -1,14 +1,29 @@
 import { SceneRuntime, compileToScene } from '@retikz/vanilla';
 import { expect, it } from 'vitest';
 
-import { branchDiagram, branchDiagramInputEmbedAdapter } from '../src/branch';
+import type { InputBranchDiagram } from '../src/branch';
+import { branchDiagram, branchDiagramInputEmbedAdapter, normalizeBranchDiagram } from '../src/branch';
 
-it('Branch 编译选项与显式 undefined 的 Graph 扩展键不进入 Source', () => {
+it('normalizeBranchDiagram 强制保留固定判别字段，不被结构赋值携带的额外字段覆盖', () => {
+  const inputWithExtraFields = {
+    namespace: 'diagram',
+    type: 'legacy-branch',
+    nodes: [{ id: 'a' }],
+    branches: [{ id: 'main', nodes: ['a'] }],
+  };
+  const typedInput: InputBranchDiagram = inputWithExtraFields;
+  const normalized = normalizeBranchDiagram(typedInput);
+
+  expect(normalized.namespace).toBe('lane');
+  expect(normalized.type).toBe('branch');
+});
+
+it('Branch 编译选项与显式 undefined 的扩展键不进入 Source', () => {
   const embed = branchDiagram({
     nodes: [{ id: 'a' }],
     branches: [{ id: 'main', nodes: ['a'] }],
     defaultBranchLayout: 'lanes',
-    relationRoles: undefined,
+    laneThemeDefinitions: undefined,
   });
   const { node } = branchDiagramInputEmbedAdapter.lower(embed.props, {
     id: 'branch',
@@ -16,7 +31,7 @@ it('Branch 编译选项与显式 undefined 的 Graph 扩展键不进入 Source',
     identityPath: ['branch'],
   });
   expect(node).not.toHaveProperty('defaultBranchLayout');
-  expect(node).not.toHaveProperty('relationRoles');
+  expect(node).not.toHaveProperty('laneThemeDefinitions');
 });
 
 it('通过同步 Vanilla 嵌入编译 Branch', () => {
