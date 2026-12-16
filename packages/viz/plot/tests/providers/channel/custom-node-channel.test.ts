@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { markChannelEncoding, channelField } from '../../../src/contract';
 import type { AnyChannelDefinition } from '../../../src/contract';
-import { ChannelDefinitionKind, defineNodeChannel, definePathChannel, defineScopeChannel } from '../../../src/contract';
+import { defineNodeChannel, definePathChannel, defineScopeChannel } from '../../../src/contract';
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
 import type { IRPlot, IRPlotChannel } from '../../../src/schemas';
@@ -283,20 +283,6 @@ describe('自定义节点通道注册表', () => {
     expect(
       () => lowerPlotWithDataArtifact(scatterSpec(), { d: rows }, { ...opts([bad]), textMeasurer: measureLabel }).child,
     ).toThrow(/collides with a built-in channel/);
-  });
-
-  // 错误路径：缺 deliver → fail-loud
-  it('缺少 deliver 时明确报错', () => {
-    const bad = {
-      channel: 'glow',
-      kind: ChannelDefinitionKind.Node,
-      output: { outputKind: 'number' as const, range: [0, 1] as const },
-      resolve: () => undefined,
-    } as unknown as AnyChannelDefinition;
-
-    expect(
-      () => lowerPlotWithDataArtifact(scatterSpec(), { d: rows }, { ...opts([bad]), textMeasurer: measureLabel }).child,
-    ).toThrow(/must provide deliver/);
   });
 
   // 错误路径：两个自定义通道同名 → fail-loud

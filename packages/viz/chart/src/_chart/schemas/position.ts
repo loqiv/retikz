@@ -55,6 +55,14 @@ type IRChartPositionEncoding = ZodInfer<ReturnType<typeof createChartPositionEnc
 /** Chart 配方默认 guide 开关的 IR 类型 */
 export type IRChartRecipeGuides = ZodInfer<typeof ChartRecipeGuidesSchema>;
 
+/** 只比较有效的位置比例尺绑定，避免为 Zod v4 非中止的无效绑定追加端点不一致诊断 */
+const positionScaleNameOf = (mapping: IRChartPositionEncoding): string | undefined => {
+  if (typeof mapping === 'string' || mapping.scale === undefined) return undefined;
+  const parsed = ChartPositionScaleBindingSchema.safeParse(mapping.scale);
+  if (!parsed.success) return undefined;
+  return 'reference' in parsed.data ? parsed.data.reference : parsed.data.operation.name;
+};
+
 /**
  * 创建指定 chartType 的位置通道（`x` 或 `y`）字段映射 schema，支持字段名简写、直接映射与聚合映射
  * @param role 位置通道角色
@@ -77,14 +85,6 @@ export const chartFacetError = (chartType: string) => ({
   path: ['facet'],
   message: `${chartType} facet options require row or column encoding`,
 });
-
-/** 只比较有效的位置比例尺绑定，避免为无效绑定追加端点不一致的诊断 */
-const positionScaleNameOf = (mapping: IRChartPositionEncoding): string | undefined => {
-  if (typeof mapping === 'string' || mapping.scale === undefined) return undefined;
-  const parsed = ChartPositionScaleBindingSchema.safeParse(mapping.scale);
-  if (!parsed.success) return undefined;
-  return 'reference' in parsed.data ? parsed.data.reference : parsed.data.operation.name;
-};
 
 /** 两端都显式绑定比例尺时，要求它们引用同一名称 */
 export const hasMatchingEndpointScales = (start: IRChartPositionEncoding, end: IRChartPositionEncoding): boolean => {

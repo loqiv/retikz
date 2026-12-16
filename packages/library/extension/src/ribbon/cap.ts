@@ -45,7 +45,7 @@ const straightCap = (context: RibbonCapContext, extension: number): RibbonCapGeo
  * @param radius 圆弧半径（user units）
  * @param long 是否选取两接点之间的长弧（优弧）；当扫掠角恰为半圆时始终朝 `outward` 方向凸出
  * @returns 外延位移为 `0`、由起点移动与圆弧命令组成的端帽几何结果
- * @throws 当端面宽度为 `0` 或圆心与半径无法衔接两侧接点时抛出 `RetikzExtensionError`（错误码 `GeometryInvalid`）；当内部端面起止命令缺失目标坐标时抛出 `RetikzExtensionError`（错误码 `PipelineInvariant`）
+ * @throws 当端面宽度为 `0` 或圆心与半径无法衔接两侧接点时抛出 `RetikzExtensionError`（错误码 `GeometryInvalid`）
  */
 const circularCap = (
   context: RibbonCapContext,
@@ -60,20 +60,15 @@ const circularCap = (
       details: { endpoint: context.endpoint },
     });
 
-  const endpoints = straightCap(context, 0).commands;
-  const from = endpoints[0];
-  const to = endpoints[1];
-  if (!('to' in from) || !('to' in to))
-    throw new RetikzExtensionError({
-      code: RetikzExtensionErrorCode.PipelineInvariant,
-      message: 'Missing cap endpoints.',
-      details: {},
-    });
+  const half = context.width / 2;
+  const sign = context.endpoint === 'end' ? 1 : -1;
+  const fromPoint = capPoint(context, 0, sign * half);
+  const toPoint = capPoint(context, 0, -sign * half);
 
   const tolerance = Math.max(0.01, radius * 1e-4);
   if (
-    Math.abs(point.distance(center, from.to) - radius) > tolerance ||
-    Math.abs(point.distance(center, to.to) - radius) > tolerance
+    Math.abs(point.distance(center, fromPoint) - radius) > tolerance ||
+    Math.abs(point.distance(center, toPoint) - radius) > tolerance
   ) {
     throw new RetikzExtensionError({
       code: RetikzExtensionErrorCode.GeometryInvalid,
@@ -82,8 +77,8 @@ const circularCap = (
     });
   }
 
-  const start = Math.atan2(from.to[1] - center[1], from.to[0] - center[0]);
-  const end = Math.atan2(to.to[1] - center[1], to.to[0] - center[0]);
+  const start = Math.atan2(fromPoint[1] - center[1], fromPoint[0] - center[0]);
+  const end = Math.atan2(toPoint[1] - center[1], toPoint[0] - center[0]);
   let sweep = Math.atan2(Math.sin(end - start), Math.cos(end - start));
   if (Math.abs(Math.abs(sweep) - Math.PI) < 1e-8) {
     const middle = start + sweep / 2;
@@ -91,7 +86,7 @@ const circularCap = (
   } else if (long) sweep += sweep > 0 ? -2 * Math.PI : 2 * Math.PI;
 
   const commands: Array<PathCommand> = [
-    from,
+    { kind: 'move', to: fromPoint },
     { kind: 'arc', center, radius, startAngle: (start * 180) / Math.PI, endAngle: ((start + sweep) * 180) / Math.PI },
   ];
 

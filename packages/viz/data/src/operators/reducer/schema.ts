@@ -1,6 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 import {
   createOpenStringSchema,
+  isRecord,
   JsonValueSchema,
   NonBlankStringSchema,
   NonNegativeNumberSchema,
@@ -37,64 +38,17 @@ export type BuiltinReducerOperationKind = ValueOf<typeof BuiltinReducerOperation
 /** 统计 reducer operation 保留 kind 集合；供 external 开放配置排除内置判别串 */
 const RESERVED_REDUCER_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinReducerOperationKind));
 
-/** 把 unknown 值收窄为可读取字段的普通对象 */
-const recordOf = (value: unknown): Record<string, unknown> | undefined =>
-  value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
-
-/** 列出 reducer operation 静态声明的输出字段及其 schema path */
-export const reducerOutputFieldsOf = (operation: unknown): Array<ReducerOutputField> => {
-  const record = recordOf(operation);
-  if (record === undefined) return [];
-  if (record.kind === BuiltinReducerOperationKind.Extent) {
-    const outputs = recordOf(record.as);
-    if (outputs === undefined) return [];
-
-    const fields: Array<ReducerOutputField> = [];
-    for (const key of ['min', 'max'] as const) {
-      const field = outputs[key];
-      if (typeof field === 'string') fields.push({ field, path: ['as', key] });
-    }
-
-    return fields;
-  }
-
-  if (record.kind !== BuiltinReducerOperationKind.QuantileBand) {
-    return typeof record.as === 'string' ? [{ field: record.as, path: ['as'] }] : [];
-  }
-
-  const outputs = recordOf(record.outputs);
-  if (outputs === undefined) return [];
-
-  const fields: Array<ReducerOutputField> = [];
-
-  for (const key of ['lower', 'upper'] as const) {
-    const field = outputs[key];
-    if (typeof field === 'string') fields.push({ field, path: ['outputs', key] });
-  }
-
-  if (Array.isArray(outputs.points)) {
-    outputs.points.forEach((point, pointIndex) => {
-      const field = recordOf(point)?.as;
-      if (typeof field === 'string') fields.push({ field, path: ['outputs', 'points', pointIndex, 'as'] });
-    });
-  }
-
-  for (const key of [
-    'spread',
-    'lowerFence',
-    'upperFence',
-    'whiskerMin',
-    'whiskerMax',
-    'min',
-    'max',
-    'count',
-  ] as const) {
-    const field = outputs[key];
-    if (typeof field === 'string') fields.push({ field, path: ['outputs', key] });
-  }
-
-  return fields;
-};
+/** quantile-band 可选标量输出字段名列表 */
+const QUANTILE_BAND_OPTIONAL_OUTPUT_KEYS = [
+  'spread',
+  'lowerFence',
+  'upperFence',
+  'whiskerMin',
+  'whiskerMax',
+  'min',
+  'max',
+  'count',
+] as const;
 
 /** 创建一个按字段读取数值的 reducer operation schema */
 const createFieldReducerOperationSchema = <TKind extends string>(kind: TKind) =>
@@ -188,16 +142,7 @@ export const QuantileBandOutputsSchema = strictObject({
     addField(outputs.upper, ['upper']);
     outputs.points?.forEach((point, index) => addField(point.as, ['points', index, 'as']));
 
-    for (const key of [
-      'spread',
-      'lowerFence',
-      'upperFence',
-      'whiskerMin',
-      'whiskerMax',
-      'min',
-      'max',
-      'count',
-    ] as const) {
+    for (const key of QUANTILE_BAND_OPTIONAL_OUTPUT_KEYS) {
       const field = outputs[key];
       if (field !== undefined) addField(field, [key]);
     }
@@ -317,3 +262,46 @@ export type IRDataReducerMetrics = ZodInfer<typeof ReducerMetricsSchema>;
 
 /** quantile-band reducer operation（参数化分位区间规约） */
 export type IRDataQuantileBandReducerOperation = ZodInfer<typeof QuantileBandReducerOperationSchema>;
+
+/**
+ * 列出 reducer operation 静态声明的输出字段及其 schema path
+ * @description 在 Zod v4 `superRefine` 路径上，非中止的自定义归约分支可能带着保留 `kind` 与不完整字段进入本函数，
+ *   因此对嵌套对象和数组字段做轻量运行时守卫，避免 `safeParse` 抛出未捕获的 `TypeError`
+ */
+export const reducerOutputFieldsOf = (operation: IRDataReducerOperation): Array<ReducerOutputField> => {
+  if (operation.kind === BuiltinReducerOperationKind.Extent) {
+    const outputs = 'as' in operation ? operation.as : undefined;
+    if (!isRecord(outputs)) return [];
+    const fields: Array<ReducerOutputField> = [];
+    if (typeof outputs.min === 'string') fields.push({ field: outputs.min, path: ['as', 'min'] });
+    if (typeof outputs.max === 'string') fields.push({ field: outputs.max, path: ['as', 'max'] });
+    return fields;
+  }
+
+  if (operation.kind !== BuiltinReducerOperationKind.QuantileBand) {
+    return 'as' in operation && typeof operation.as === 'string' ? [{ field: operation.as, path: ['as'] }] : [];
+  }
+
+  const outputs = 'outputs' in operation ? operation.outputs : undefined;
+  if (!isRecord(outputs)) return [];
+
+  const fields: Array<ReducerOutputField> = [];
+  if (typeof outputs.lower === 'string') fields.push({ field: outputs.lower, path: ['outputs', 'lower'] });
+  if (typeof outputs.upper === 'string') fields.push({ field: outputs.upper, path: ['outputs', 'upper'] });
+
+  if (Array.isArray(outputs.points)) {
+    for (let pointIndex = 0; pointIndex < outputs.points.length; pointIndex += 1) {
+      const point: unknown = outputs.points[pointIndex];
+      if (isRecord(point) && typeof point.as === 'string') {
+        fields.push({ field: point.as, path: ['outputs', 'points', pointIndex, 'as'] });
+      }
+    }
+  }
+
+  for (const key of QUANTILE_BAND_OPTIONAL_OUTPUT_KEYS) {
+    const field = outputs[key];
+    if (typeof field === 'string') fields.push({ field, path: ['outputs', key] });
+  }
+
+  return fields;
+};

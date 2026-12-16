@@ -110,31 +110,18 @@ const assertFiniteLayoutRect = (rect: BoundsRect, label: string): void => {
  * @param axis 目标物理轴（`'x'` 或 `'y'`）
  * @param slotSize 当前物理轴上的槽位长度
  * @returns 支点相对槽位起点的物理偏移量
- * @throws {RetikzLayoutError} 当传入未识别的锚点名或支点对象模式时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
 export const calculateLayoutSelfAxisOffset = (self: IRLayoutSelfPoint, axis: 'x' | 'y', slotSize: number): number => {
   if (typeof self === 'string') {
-    if (!Object.hasOwn(NAMED_SELF_ANCHOR_FRACTIONS, self)) {
-      throw new RetikzLayoutError({
-        code: RetikzLayoutErrorCode.GeometryInvalid,
-        message: `Unknown layout self anchor '${self}'`,
-        details: { self },
-      });
-    }
     const fractions = NAMED_SELF_ANCHOR_FRACTIONS[self];
     return (axis === 'x' ? fractions[0] : fractions[1]) * slotSize;
   }
-  const candidate: unknown = self;
-  if (typeof candidate === 'object' && candidate !== null && 'kind' in candidate) {
-    if (candidate.kind === LayoutSelfPointKind.Fraction) return (axis === 'x' ? self.x : self.y) * slotSize;
-    if (candidate.kind === LayoutSelfPointKind.Position) return axis === 'x' ? self.x : self.y;
-  }
 
-  throw new RetikzLayoutError({
-    code: RetikzLayoutErrorCode.GeometryInvalid,
-    message: 'Invalid layout self point',
-    details: { self },
-  });
+  return self.kind === LayoutSelfPointKind.Fraction
+    ? (axis === 'x' ? self.x : self.y) * slotSize
+    : axis === 'x'
+      ? self.x
+      : self.y;
 };
 
 /**

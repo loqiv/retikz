@@ -3,7 +3,8 @@ import type { PropertyPath } from '@retikz/foundation';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { SceneBinding, SceneIdentity, SceneOccurrence, SceneOutputPatch } from '@retikz/reconciler';
 
-import { classifyProperty, evaluateTrack, isAutoplayTrigger } from '../../animation';
+import { evaluateTrack, isAutoplayTrigger } from '../../animation';
+import { isTransformTrack } from '../../animation/channels';
 import { RetikzRenderError, RetikzRenderErrorCode } from '../../error';
 import type { SvgNode } from '../../svg';
 import { buildSvgDocument } from '../../svg';
@@ -50,26 +51,22 @@ const unwrapPrimitiveContent = (
   element: SVGElement,
   config: InputRenderRuntimeConfig,
 ): Readonly<{ descriptor: SvgNode; element: SVGElement }> => {
-  const wrapperCount = animationWrapperCount(
-    primitive.animations,
-    config,
-    track => classifyProperty(track.property) === 'transform',
-  );
+  const wrapperCount = animationWrapperCount(primitive.animations, config, isTransformTrack);
   let contentDescriptor = descriptor;
   let contentElement = element;
 
   for (let index = 0; index < wrapperCount; index += 1) {
-    const childDescriptor: unknown = Reflect.get(contentDescriptor.children ?? [], 0);
+    const childDescriptor = contentDescriptor.children?.[0];
     const childElement = contentElement.firstElementChild;
     if (
-      typeof childDescriptor !== 'object' ||
-      childDescriptor === null ||
+      childDescriptor === undefined ||
+      typeof childDescriptor === 'string' ||
       !(childElement instanceof element.ownerDocument.defaultView!.SVGElement)
     ) {
       break;
     }
 
-    contentDescriptor = childDescriptor as SvgNode;
+    contentDescriptor = childDescriptor;
     contentElement = childElement;
   }
 
@@ -111,11 +108,11 @@ const buildRootDescriptorPlan = (
 
     wrappers.push(cursor);
     if (index < wrapperCount - 1) {
-      const child: unknown = Reflect.get(cursor.children ?? [], 0);
-      if (typeof child !== 'object' || child === null)
+      const child = cursor.children?.[0];
+      if (child === undefined || typeof child === 'string')
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG camera wrapper chain is invalid');
 
-      cursor = child as SvgNode;
+      cursor = child;
     }
   }
 
@@ -199,32 +196,28 @@ export const buildFullElementIndex = (
     const content = unwrapPrimitiveContent(primitive, primitiveDescriptor, element, config);
     const children = content.descriptor.children ?? [];
     primitive.children.forEach((child, index) => {
-      const childDescriptor: unknown = Reflect.get(children, index);
       const childElement = content.element.childNodes[index];
-      if (
-        typeof childDescriptor !== 'object' ||
-        childDescriptor === null ||
-        !(childElement instanceof host.ownerDocument.defaultView!.SVGElement)
-      ) {
+      if (index >= children.length || !(childElement instanceof host.ownerDocument.defaultView!.SVGElement)) {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG group topology element is missing');
       }
 
-      visit(child, childDescriptor as SvgNode, childElement, [...path, 'children', index]);
+      const childDescriptor = children[index];
+      if (typeof childDescriptor === 'string') {
+        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG group topology element is missing');
+      }
+
+      visit(child, childDescriptor, childElement, [...path, 'children', index]);
     });
   };
 
   snapshot.scene.primitives.forEach((primitive, index) => {
-    const primitiveDescriptor: unknown = Reflect.get(plan.primitives, index);
+    const primitiveDescriptor = plan.primitives[index];
     const element = contentElement.childNodes[index + (plan.wrappers.length === 0 ? plan.head.length : 0)];
-    if (
-      typeof primitiveDescriptor !== 'object' ||
-      primitiveDescriptor === null ||
-      !(element instanceof host.ownerDocument.defaultView!.SVGElement)
-    ) {
+    if (!(element instanceof host.ownerDocument.defaultView!.SVGElement)) {
       throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG root topology element is missing');
     }
 
-    visit(primitive, primitiveDescriptor as SvgNode, element, ['primitives', index]);
+    visit(primitive, primitiveDescriptor, element, ['primitives', index]);
   });
 
   return createSceneIdentityMap(entries);
@@ -252,20 +245,23 @@ const reconcilePrimitiveSubtree = (
     const content = unwrapPrimitiveContent(primitive, descriptor, element, config);
     const desiredChildren = content.descriptor.children ?? [];
     for (const [index, child] of primitive.children.entries()) {
-      const childDescriptor: unknown = Reflect.get(desiredChildren, index);
       const childPath = [...path, 'children', index];
       const topology = topologyByPath.get(topologyPathKey(childPath));
-      if (typeof childDescriptor !== 'object' || childDescriptor === null || topology === undefined) {
+      if (index >= desiredChildren.length || topology === undefined) {
         throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG subtree topology is incomplete');
       }
 
-      const descriptorNode = childDescriptor as SvgNode;
+      const childDescriptor = desiredChildren[index];
+      if (typeof childDescriptor === 'string') {
+        throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG subtree topology is incomplete');
+      }
+
       const current = content.element.childNodes[index] ?? null;
       const indexed = currentElements.get(topology.identity);
       const candidate =
-        indexed !== undefined && indexed.localName === descriptorNode.tag
+        indexed !== undefined && indexed.localName === childDescriptor.tag
           ? indexed
-          : createSvgElement(element.ownerDocument, descriptorNode);
+          : createSvgElement(element.ownerDocument, childDescriptor);
       if (candidate !== current) {
         const previousNext = candidate.parentNode === content.element ? candidate.nextSibling : null;
         const previousParent = candidate.parentNode;
@@ -278,7 +274,7 @@ const reconcilePrimitiveSubtree = (
         );
       }
 
-      visit(candidate, descriptorNode, child, childPath);
+      visit(candidate, childDescriptor, child, childPath);
     }
 
     while (content.element.childNodes.length > primitive.children.length) {
@@ -335,13 +331,12 @@ const buildRootSubtree = (
     }),
   );
   const root = topology.find(node => node.primitivePath.length === 0);
-  const primitive: unknown = Reflect.get(snapshot.scene.primitives, index);
-  if (root === undefined || primitive === undefined)
+  if (root === undefined || index < 0 || index >= snapshot.scene.primitives.length)
     throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG root subtree topology is missing');
 
   return Object.freeze({
     root: root.identity,
-    primitive: primitive as ScenePrimitive,
+    primitive: snapshot.scene.primitives[index],
     topology: Object.freeze(topology),
   });
 };
@@ -430,13 +425,8 @@ export const reconcileFullIdentityDocument = (
   }
 
   snapshot.scene.primitives.forEach((_, index) => {
-    const descriptorNode: unknown = Reflect.get(plan.primitives, index);
+    const primitiveDescriptor = plan.primitives[index];
     const subtree = buildRootSubtree(snapshot, index, topologyByRoot.get(index) ?? []);
-    if (typeof descriptorNode !== 'object' || descriptorNode === null) {
-      throw new RetikzRenderError(RetikzRenderErrorCode.Runtime, 'SVG primitive descriptor is invalid');
-    }
-
-    const primitiveDescriptor = descriptorNode as SvgNode;
     const childIndex = plan.wrappers.length === 0 ? plan.head.length + index : index;
     const current = contentElement.childNodes[childIndex] ?? null;
     const indexed = currentElements.get(subtree.root);

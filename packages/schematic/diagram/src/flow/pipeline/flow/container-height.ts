@@ -12,7 +12,7 @@ import { createFlowLayoutExecutionContext } from './layout-placement';
  * @param input 初始测量得到的布局计算输入
  * @param context 当前复合组件编译上下文
  * @returns 写入 `allocatedHeight` 与扩展后间距的新布局计算输入
- * @throws {RetikzDiagramError} `containerHeight` 用于非横向线性容器、包含非分组子项或存在边界排除子项时抛出 `DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE`
+ * @throws {RetikzDiagramError} `containerHeight` 包含非分组子项或存在边界排除子项时抛出 `DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE`
  */
 export const allocateFlowGroupHeights = (
   diagram: CanonicalFlowDiagram,
@@ -69,11 +69,7 @@ export const allocateFlowGroupHeights = (
       if (owner.type !== 'layout' || owner.source.kind !== 'linear' || owner.source.containerHeight === undefined)
         return { ...element, elements: children };
 
-      if (
-        !['left', 'right'].includes(owner.source.direction) ||
-        owner.source.excludeFromBounds?.length ||
-        children.some(child => child.kind !== 'group')
-      ) {
+      if (owner.source.excludeFromBounds?.length || children.some(child => child.kind !== 'group')) {
         throw new RetikzDiagramError({
           code: RetikzDiagramErrorCode.FlowConstraintUnsatisfiable,
           message: `Flow Layout '${owner.id}': containerHeight requires a horizontal linear layout containing only Groups, with all children included in bounds.`,

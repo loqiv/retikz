@@ -66,6 +66,7 @@ describe('编译字体大小预设和相对单位', () => {
           text: 'web',
           style: { font: { size: 'sm' } },
         },
+        // @ts-expect-error TikZ preset 'small' is rejected by IRFont['size']
         {
           type: 'node',
           position: [40, 0],
@@ -75,7 +76,25 @@ describe('编译字体大小预设和相对单位', () => {
       ],
     };
 
-    expect(() => compileTestResult(ir).scene).toThrow();
+    expect(() => compileTestResult(ir).scene).toThrow(/unsupported font size 'small'/i);
+  });
+
+  it('直接编译 IR 时拒绝不受支持的字号单位而不误当 em 解析', () => {
+    const ir: IRScene = {
+      version: 1,
+      type: 'scene',
+      children: [
+        // @ts-expect-error Unsupported unit '12px' is rejected by IRFont['size']
+        {
+          type: 'node',
+          position: [0, 0],
+          text: 'px',
+          style: { font: { size: '12px' } },
+        },
+      ],
+    };
+
+    expect(() => compileTestResult(ir).scene).toThrow(/unsupported font size '12px'/i);
   });
 
   it('从 CompileOptions.fontSize 解析 rem', () => {

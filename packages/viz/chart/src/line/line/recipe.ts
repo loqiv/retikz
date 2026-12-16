@@ -1,5 +1,6 @@
 import { BuiltinPlotScale } from '@retikz/plot';
 
+import { ChartType } from '../../_chart';
 import type { ChartRecipeDefinition, CanonicalChartFieldMapping } from '../../_chart/contract';
 import { defineChartRecipe } from '../../_chart/contract';
 import {
@@ -20,6 +21,7 @@ const seriesScaleName = chartRecipeId(LineChartType.Line, 'scale.series');
 
 /** 折线图的内建配方定义 */
 export const lineChartDefinition: ChartRecipeDefinition<IRLineChart> = defineChartRecipe({
+  family: ChartType.Line,
   chartType: LineChartType.Line,
   schema: LineChartSchema,
   encodingSlots,

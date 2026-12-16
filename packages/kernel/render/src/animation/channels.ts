@@ -3,15 +3,24 @@ import { AnimationProperty, CenterAnchor, isDirectionalAnchor, rect } from '@ret
 
 import { getLocalEllipseBounds } from '../_shared';
 
-/** transform 类通道（落 transform，需支点 origin） */
-const TRANSFORM_PROPERTIES = new Set<string>([
+/** transform 类通道列表（落 transform，需支点 origin） */
+const TRANSFORM_ANIMATION_PROPERTIES = [
   AnimationProperty.TranslateX,
   AnimationProperty.TranslateY,
   AnimationProperty.Rotate,
   AnimationProperty.Scale,
   AnimationProperty.ScaleX,
   AnimationProperty.ScaleY,
-]);
+] as const;
+
+/** transform 类通道索引 */
+const TRANSFORM_PROPERTIES = new Set<string>(TRANSFORM_ANIMATION_PROPERTIES);
+
+/** 变换通道动画属性联合 */
+export type TransformAnimationProperty = (typeof TRANSFORM_ANIMATION_PROPERTIES)[number];
+
+/** 仅包含变换通道的动画轨道 */
+export type TransformAnimationTrack = Extract<IRAnimationTrack, { property: TransformAnimationProperty }>;
 
 /** 通道分类：css 直属 / transform / pathDraw 揭示 / viewBox 镜头 */
 export type PropertyClass = 'css' | 'transform' | 'pathDraw' | 'viewBox';
@@ -28,6 +37,10 @@ export const classifyProperty = (property: AnimationProperty): PropertyClass => 
       return 'css';
   }
 };
+
+/** 收窄轨道为变换通道，使关键帧数值与属性名保持精确类型 */
+export const isTransformTrack = (track: IRAnimationTrack): track is TransformAnimationTrack =>
+  TRANSFORM_PROPERTIES.has(track.property);
 
 /**
  * 将变换动画支点解析为绘图坐标系中的坐标点（供缩放与旋转动画使用）

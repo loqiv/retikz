@@ -19,7 +19,6 @@ import { flexLayout, gridLayout, trackLayout } from '@retikz/layout-vanilla';
 import { Node, convertReactToInputScene } from '@retikz/react';
 import { compileToScene, normalizeScene } from '@retikz/vanilla';
 import { createElement } from 'react';
-import type { FC } from 'react';
 import { describe, expect, it } from 'vitest';
 
 describe('React TrackLayout 适配、槽位收集与 Vanilla 等价性', () => {
@@ -129,7 +128,11 @@ describe('React TrackLayout 适配、槽位收集与 Vanilla 等价性', () => {
       convertReactToInputScene(
         <TrackLayout>
           <TrackLayoutItem>
-            <TrackLayoutSlot />
+            {createElement(
+              TrackLayoutSlot,
+              { ir: { type: 'node', id: 'b', position: [0, 0] } },
+              <Node id="a" position={[0, 0]} />,
+            )}
           </TrackLayoutItem>
         </TrackLayout>,
       ),
@@ -138,10 +141,7 @@ describe('React TrackLayout 适配、槽位收集与 Vanilla 等价性', () => {
       convertReactToInputScene(
         <TrackLayout>
           <TrackLayoutItem>
-            {createElement(TrackLayoutSlot as FC<Record<string, unknown>>, {
-              children: <Node id="a" position={[0, 0]} />,
-              ir: { type: 'node', id: 'b', position: [0, 0] },
-            })}
+            <TrackLayoutSlot />
           </TrackLayoutItem>
         </TrackLayout>,
       ),

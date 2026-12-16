@@ -13,6 +13,7 @@ import {
   QuantileBandPointOutputSchema,
   QuantileBandReducerOperationSchema,
   QuantileBandWhiskerSchema,
+  ReducerMetricsSchema,
   ReducerOperationSchema,
   SelectorOperationSchema,
   SelectTransformSchema,
@@ -293,5 +294,21 @@ describe('转换 schema', () => {
 
     expect(schema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
     expect(schema.safeParse({ ...value, extra: true }).success).toBe(false);
+  });
+
+  it('在保留 kind 缺少必需嵌套字段时由 ReducerMetricsSchema.safeParse 干净失败而非抛 TypeError', () => {
+    expect(ReducerMetricsSchema.safeParse([{ kind: 'extent' }]).success).toBe(false);
+    expect(ReducerMetricsSchema.safeParse([{ kind: 'quantile-band' }]).success).toBe(false);
+    expect(
+      ReducerMetricsSchema.safeParse([
+        {
+          kind: 'quantile-band',
+          field: 'value',
+          lowerP: 0.25,
+          upperP: 0.75,
+          outputs: { lower: 'q1', upper: 'q3', points: 42 },
+        },
+      ]).success,
+    ).toBe(false);
   });
 });

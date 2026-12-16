@@ -1,6 +1,5 @@
 import type { PathCommand, PathCompileResult, PathDefinitionConfig, PathLabel, ScenePrimitive } from '@retikz/core';
 
-import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 import type { RibbonCapDefinition } from '../cap-contract';
 import type { RibbonWidthProfileDefinition } from '../profile-contract';
 import { resolveRibbonOptions, resolveRibbonWidth } from '../resolve';
@@ -123,7 +122,7 @@ const buildRibbonCompileResult = (
  * @param profileRegistry 可用的宽度轮廓定义注册表
  * @param capRegistry 可用的端帽定义注册表
  * @returns 包含带状轮廓图元、标签图元及包围点集的编译结果
- * @throws 当中心线模式缺少 `children`、宽度轮廓或端帽未注册、或几何计算非法时抛出 `RetikzExtensionError`
+ * @throws 当宽度轮廓或端帽未注册、或几何计算非法时抛出 `RetikzExtensionError`
  */
 export const compileRibbonPath = (
   path: PathDefinitionConfig<CanonicalRibbonPath>,
@@ -141,14 +140,6 @@ export const compileRibbonPath = (
     });
 
     return buildRibbonCompileResult(ribbon, outline, context);
-  }
-
-  if (ribbon.children === undefined) {
-    throw new RetikzExtensionError({
-      code: RetikzExtensionErrorCode.PipelineInvariant,
-      message: 'Centerline ribbon requires `children`.',
-      details: { mode: ribbon.mode },
-    });
   }
 
   const { segments, totalLength } = segmentsFromCommands({ commands: context.materializePath(), source: 'centerline' });

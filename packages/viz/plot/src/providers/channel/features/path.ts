@@ -1,6 +1,5 @@
 import { PathLineCap, PathLineJoin, PathFillRule, PathScaleSchema } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
-import { JsonValueSchema } from '@retikz/foundation';
 import { isFiniteNumber } from '@retikz/math';
 
 import type { AnyChannelDefinition, PathChannelDefinition } from '../../../contract';
@@ -180,7 +179,7 @@ const directPathChannels = {
     { outputKind: 'json' },
     value => {
       const parsed = PathScaleSchema.safeParse(value);
-      return parsed.success && JsonValueSchema.safeParse(value).success ? parsed.data : undefined;
+      return parsed.success ? parsed.data : undefined;
     },
     (path, value) => {
       path.scale = value;
@@ -202,14 +201,9 @@ const directPathChannels = {
       path.style = { ...path.style, dashPattern: value };
     },
   ),
-  shadow: defineSimplePathChannel(
-    'shadow',
-    { outputKind: 'json' },
-    value => (JsonValueSchema.safeParse(value).success ? shadowValue(value) : undefined),
-    (path, value) => {
-      path.style = { ...path.style, shadow: value };
-    },
-  ),
+  shadow: defineSimplePathChannel('shadow', { outputKind: 'json' }, shadowValue, (path, value) => {
+    path.style = { ...path.style, shadow: value };
+  }),
   blendMode: defineSimplePathChannel(
     'blendMode',
     { outputKind: 'symbol', palette: [...blendModeValues.values()] },

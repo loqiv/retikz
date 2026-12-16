@@ -85,8 +85,8 @@ const assertSlots = (recipe: AnyChartRecipeDefinition, path: ReadonlyArray<strin
   const encodingSlots = new Set<string>();
 
   for (const [slotIndex, slot] of recipe.encodingSlots.entries()) {
-    if (slot.length === 0 || encodingSlots.has(slot)) {
-      throw invalidRegistry(`Chart recipe "${recipe.chartType}" contains an invalid or duplicate encoding slot`, [
+    if (encodingSlots.has(slot)) {
+      throw invalidRegistry(`Chart recipe "${recipe.chartType}" contains a duplicate encoding slot`, [
         ...path,
         'encodingSlots',
         slotIndex,
@@ -100,8 +100,8 @@ const assertSlots = (recipe: AnyChartRecipeDefinition, path: ReadonlyArray<strin
     const seen = new Set<string>();
 
     for (const [slotIndex, slot] of slots.entries()) {
-      if (slot.length === 0 || seen.has(slot)) {
-        throw invalidRegistry(`Chart recipe "${recipe.chartType}" contains an invalid or duplicate consumed slot`, [
+      if (seen.has(slot)) {
+        throw invalidRegistry(`Chart recipe "${recipe.chartType}" contains a duplicate consumed slot`, [
           ...path,
           'consumes',
           owner,
@@ -126,8 +126,8 @@ const assertSlots = (recipe: AnyChartRecipeDefinition, path: ReadonlyArray<strin
 
   for (const [bindingIndex, binding] of recipe.marks.entries()) {
     const kind = binding.definition.kind;
-    if (kind.length === 0 || kinds.has(kind)) {
-      throw invalidRegistry(`Chart recipe "${recipe.chartType}" contains an invalid or duplicate mark binding`, [
+    if (kinds.has(kind)) {
+      throw invalidRegistry(`Chart recipe "${recipe.chartType}" contains a duplicate mark binding`, [
         ...path,
         'marks',
         bindingIndex,
@@ -150,8 +150,8 @@ const assertSlots = (recipe: AnyChartRecipeDefinition, path: ReadonlyArray<strin
       const seen = new Set<string>();
 
       for (const [slotIndex, slot] of slots.entries()) {
-        if (slot.length === 0 || seen.has(slot)) {
-          throw invalidRegistry(`Chart mark binding contains an invalid or duplicate inherited slot "${slot}"`, [
+        if (seen.has(slot)) {
+          throw invalidRegistry(`Chart mark binding contains a duplicate inherited slot "${slot}"`, [
             ...path,
             'marks',
             bindingIndex,
@@ -253,14 +253,20 @@ const duplicateDefinition = (label: string, key: string): RetikzChartError =>
  * @template TSource 当前 chartType 的精确 Chart Source IR 类型
  * @param contributions 同属一个 family 的 Chart 配方 contribution 列表
  * @returns 不含命名主题映射的配方注册表对象
- * @throws {RetikzChartError} 当列表为空、family 不一致、schema 标识不匹配、槽位非法或存在重复配方时抛出
+ * @throws {RetikzChartError} 当列表为空、family 不一致、schema 标识不匹配、槽位重复或未知，或存在重复配方时抛出
  */
 export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
   contributions: ReadonlyArray<InputChartRecipeProviderContribution<TSource>>,
 ): Omit<ChartProviderRegistry, 'themes'> => {
   const assertRecipe = (recipe: AnyChartRecipeDefinition, family: string, index: number): void => {
     const path = ['recipes', index, recipe.chartType] as const;
-    if (recipe.chartType.length === 0) throw invalidRegistry('Chart recipe chartType must be non-empty', path);
+
+    if (recipe.family !== family) {
+      throw invalidRegistry(`Chart recipe "${recipe.chartType}" family "${recipe.family}" must match "${family}"`, [
+        ...path,
+        'family',
+      ]);
+    }
 
     assertRecipeSchemaIdentity(recipe, family, [...path, 'schema']);
     assertSlots(recipe, [...path]);
@@ -270,7 +276,6 @@ export const resolveChartRecipeRegistry = <TSource extends IRChartSource>(
     throw invalidRegistry('Chart provider requires at least one active recipe', ['recipes']);
 
   const family = contributions[0].family;
-  if (family.length === 0) throw invalidRegistry('Chart provider family must be non-empty', ['family']);
 
   const recipes = new Map<string, AnyChartRecipeDefinition>();
   const seenContributions = new Set<InputChartRecipeProviderContribution<TSource>>();

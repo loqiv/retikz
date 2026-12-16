@@ -1060,6 +1060,7 @@ describe('Chart 提供者通过 Core 编译', () => {
       }),
     });
     const recipe = defineChartRecipe({
+      family: 'fixture',
       chartType: 'warning-fixture',
       encodingSlots: ['x', 'y'],
       schema: sourceSchema,

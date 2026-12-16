@@ -20,6 +20,7 @@ const sourceSchema = createChartSourceSchema(
 );
 
 const recipe = defineChartRecipe({
+  family: 'point',
   chartType: 'demo',
   encodingSlots: ['x', 'y'],
   schema: sourceSchema,
