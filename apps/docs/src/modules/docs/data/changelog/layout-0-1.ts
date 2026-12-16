@@ -24,7 +24,7 @@ export const layoutV01: Release = {
         },
         {
           label: {
-            zh: '新增 TrackLayout 多槽轨道流布局并统一共享轨道契约',
+            zh: '新增 TrackLayout 多槽轨道布局并统一共享轨道契约',
             en: 'Add TrackLayout multi-slot track flow container and shared track contracts',
           },
           content: {

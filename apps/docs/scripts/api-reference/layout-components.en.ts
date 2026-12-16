@@ -359,25 +359,25 @@ const translations: Readonly<Record<string, string>> = {
   布局编译产物中单条已求解轨道的几何信息: 'Geometry of a single resolved track in a layout compilation artifact',
   布局单个坐标轴允许解析的显式与隐式轨道总数上限:
     'Maximum combined number of explicit and implicit tracks along one layout axis',
-  多槽轨道流布局容器: 'Multi-slot track flow layout container',
-  '声明多槽轨道流布局容器的 React 组件，按轨道同步多槽条目宽度并支持整条自动折列或折行':
+  多槽轨道布局容器: 'Multi-slot track flow layout container',
+  '声明多槽轨道布局容器的 React 组件，按轨道同步多槽条目宽度并支持整条自动折列或折行':
     'React component that synchronizes multi-slot item track widths and wraps whole items across columns or rows',
   '直属子元素须使用 `TrackLayoutItem` 包裹；条目内直接子元素按序映射为槽位，显式空槽或单槽对齐覆写使用 `TrackLayoutSlot`':
     'Wrap each direct child in `TrackLayoutItem`; direct item children map sequentially to slots, and use `TrackLayoutSlot` for explicit empty slots or per-slot horizontal alignment overrides',
   '`TrackLayout` 的组件属性，继承 `TrackLayoutOptions` 的方向、折列、轨道作用域、轨道定义、间距、对齐与辅助参考线配置':
     'Props for `TrackLayout`, inheriting direction, wrapping, track scope, track definitions, gaps, alignment and guides from `TrackLayoutOptions`',
-  '轨道流布局的直属条目，每项必须为 `TrackLayoutItem`（支持数组与 `Fragment`，自动忽略空值和布尔值）':
+  '轨道布局的直属条目，每项必须为 `TrackLayoutItem`（支持数组与 `Fragment`，自动忽略空值和布尔值）':
     'Direct children must be `TrackLayoutItem` elements. Arrays and `Fragment` are supported; nullish values and booleans are ignored',
-  '声明多槽轨道流布局的单个条目，必须作为 `TrackLayout` 的直接子元素使用':
+  '声明多槽轨道布局的单个条目，必须作为 `TrackLayout` 的直接子元素使用':
     'Declares one multi-slot item as a direct child of `TrackLayout`',
   '`TrackLayoutItem` 的组件属性，包含条目的稳定标识、外边距、条目级纵轴对齐及按序对应槽位的子元素':
     'Props for `TrackLayoutItem`, including stable identity, margins, item-level vertical alignment and ordered slot children',
-  '当前条目在轨道流容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性':
+  '当前条目在轨道容器内的稳定标识，对应 IR 的 `key` 字段；省略时由布局引擎按位置自动生成，不会读取 React 保留的 `key` 属性':
     'Stable identifier within the track container, mapped to the IR `key`. If omitted, the layout engine generates a positional key without reading React’s reserved `key` prop',
   '按从左到右顺序映射到槽位 `0..k-1` 的直接 JSX 子元素（透明展开 `Fragment` 与数组，忽略直接 `null`/`undefined`/布尔值；显式空槽或单槽覆写使用 `TrackLayoutSlot`）':
     'Direct JSX children mapped left-to-right to slots `0..k-1` (`Fragment` and arrays flatten transparently; direct nullish and boolean values are ignored; use `TrackLayoutSlot` for empty slots or per-slot overrides)',
   '被直接渲染在 `TrackLayout` 之外时抛出': 'Thrown when rendered directly outside `TrackLayout`',
-  '声明多槽轨道流条目中的单个显式槽位，必须作为 `TrackLayoutItem` 的直接子元素使用':
+  '声明多槽轨道条目中的单个显式槽位，必须作为 `TrackLayoutItem` 的直接子元素使用':
     'Declares one explicit slot inside a `TrackLayoutItem`',
   '省略 `children` 与 `ir` 时表示显式空槽占位；提供单槽内容时可附带 `justify` 覆写该槽的水平对齐方式':
     'Omit both `children` and `ir` for an explicit empty slot; provide slot content with optional `justify` to override horizontal alignment',
@@ -391,13 +391,13 @@ const translations: Readonly<Record<string, string>> = {
   '与 `children` 互斥': 'Mutually exclusive with `children`',
   '与 `ir` 互斥': 'Mutually exclusive with `ir`',
   '被直接渲染在 `TrackLayoutItem` 之外时抛出': 'Thrown when rendered directly outside `TrackLayoutItem`',
-  '创建多槽轨道流布局容器的 Vanilla 嵌入输入': 'Creates a Vanilla embed for a multi-slot track flow container',
-  '传给 `trackLayout` 的多槽轨道流布局容器配置，继承 `@retikz/layout` 的方向、折列、轨道作用域、轨道定义与间距对齐选项，并支持辅助参考线与 Vanilla 条目输入':
+  '创建多槽轨道布局容器的 Vanilla 嵌入输入': 'Creates a Vanilla embed for a multi-slot track flow container',
+  '传给 `trackLayout` 的多槽轨道布局容器配置，继承 `@retikz/layout` 的方向、折列、轨道作用域、轨道定义与间距对齐选项，并支持辅助参考线与 Vanilla 条目输入':
     'Options for `trackLayout`. Inherits direction, wrapping, track scope, track definitions, gaps and alignment from `@retikz/layout` and accepts guides and Vanilla items',
-  按声明顺序排列的轨道流布局直属条目列表: 'Direct track items in declaration order',
+  按声明顺序排列的轨道布局直属条目列表: 'Direct track items in declaration order',
   '容器箱体、排布方向、折列、轨道作用域、槽轨道定义、间距、对齐、辅助参考线及多槽条目配置':
     'Container box, flow direction, wrapping, track scope, slot track definitions, gaps, alignment, guides and multi-slot items',
-  '传给 `trackLayout` 的多槽轨道流条目配置，保留 `IRTrackLayoutItem` 的标识、外边距与对齐字段，并将槽位放宽为 Vanilla 子图形输入':
+  '传给 `trackLayout` 的多槽轨道条目配置，保留 `IRTrackLayoutItem` 的标识、外边距与对齐字段，并将槽位放宽为 Vanilla 子图形输入':
     'Item options for `trackLayout`. Retains identity, margin and alignment fields of `IRTrackLayoutItem` and accepts Vanilla drawing inputs in `slots`',
   按从左到右排列的槽位输入列表: 'Ordered slot inputs from left to right',
   '传给 `trackLayout` 的单个槽位输入，支持直接 Vanilla 子图形、`null` 空槽或带水平对齐覆写的包装对象':
@@ -405,43 +405,43 @@ const translations: Readonly<Record<string, string>> = {
   '放入当前槽位的单个 Vanilla 子图形输入；为 `null` 时表示显式空槽占位':
     'One Vanilla drawing input for this slot, or `null` for an explicit empty slot',
   可选的单槽水平对齐覆写: 'Optional per-slot horizontal alignment override',
-  '多槽轨道流布局的 Vanilla 嵌入适配器': 'Vanilla embed adapter for TrackLayout',
-  '在场景归一化阶段将 `TrackLayoutOptions` 中的多槽条目转换为 Core IR，生成轨道流复合节点，\n同时注册 `trackLayoutProvider`、汇总槽位子级依赖并转发 `guides` 与多槽运行时输入绑定':
+  '多槽轨道布局的 Vanilla 嵌入适配器': 'Vanilla embed adapter for TrackLayout',
+  '在场景归一化阶段将 `TrackLayoutOptions` 中的多槽条目转换为 Core IR，生成轨道复合节点，\n同时注册 `trackLayoutProvider`、汇总槽位子级依赖并转发 `guides` 与多槽运行时输入绑定':
     'During scene normalization, converts multi-slot items in `TrackLayoutOptions` to Core IR, creates the track layout composite, registers `trackLayoutProvider`, collects slot dependencies and forwards `guides` and multi-slot runtime bindings',
-  '创建轨道流布局的持久化源 IR 对象，保留调用方省略的可选字段与简写形式':
+  '创建轨道布局的持久化源 IR 对象，保留调用方省略的可选字段与简写形式':
     'Creates persistent TrackLayout source IR, preserving omitted optional fields and shorthand',
   '供 `createTrackLayout` 使用的输入配置，省略固定的 `namespace` 与 `type` 字段':
     'Input to `createTrackLayout` without the fixed `namespace` and `type` fields',
-  轨道流容器及多槽条目配置: 'TrackLayout container and multi-slot item configuration',
+  轨道容器及多槽条目配置: 'TrackLayout container and multi-slot item configuration',
   '包含布局命名空间与 `track` 类型标识的 `IRTrackLayout` 对象':
     'An `IRTrackLayout` object with the layout namespace and `track` type',
-  '轨道流布局容器的完整持久化 IR 输入类型': 'Complete persistent IR input for a track layout container',
-  '作者声明的直属轨道流条目，按绘制顺序排列': 'Direct track layout items in paint order',
-  '轨道流多槽条目的持久化 IR 输入类型': 'Persistent IR input for a multi-slot track layout item',
+  '轨道布局容器的完整持久化 IR 输入类型': 'Complete persistent IR input for a track layout container',
+  '作者声明的直属轨道条目，按绘制顺序排列': 'Direct track layout items in paint order',
+  '轨道多槽条目的持久化 IR 输入类型': 'Persistent IR input for a multi-slot track layout item',
   条目内按从左到右排列的槽位列表: 'Ordered slot list from left to right within the item',
-  '轨道流单槽轨道定义的持久化 IR 输入类型': 'Persistent IR input for one TrackLayout slot track definition',
-  '轨道流单槽内容的持久化 IR 输入类型': 'Persistent IR input for one TrackLayout slot',
+  '轨道单槽轨道定义的持久化 IR 输入类型': 'Persistent IR input for one TrackLayout slot track definition',
+  '轨道单槽内容的持久化 IR 输入类型': 'Persistent IR input for one TrackLayout slot',
   '槽位内的 Core 子图形节点；为 `null` 时表示显式空槽占位':
     'Core child graphic in this slot, or `null` for an explicit empty slot',
-  轨道流布局编译产物的完整观测数据:
+  轨道布局编译产物的完整观测数据:
     'TrackLayout compilation artifact containing container bounds, line geometry, resolved slot tracks, item slots and spacing segments',
-  '轨道流布局的复合组件定义，关联输入校验 Schema、编译管线与编译产物 Schema':
+  '轨道布局的复合组件定义，关联输入校验 Schema、编译管线与编译产物 Schema':
     'TrackLayout composite definition linking the input schema, compilation pipeline and artifact schema',
-  用于向核心编译器注册轨道流布局复合节点的依赖提供者:
+  用于向核心编译器注册轨道布局复合节点的依赖提供者:
     'Dependency provider that registers TrackLayout with the core compiler',
-  轨道流布局容器的条目排布方向: 'Primary item flow direction of a TrackLayout container',
-  轨道流布局主排布方向取值: 'Primary flow direction values for TrackLayout',
+  轨道布局容器的条目排布方向: 'Primary item flow direction of a TrackLayout container',
+  轨道布局主排布方向取值: 'Primary flow direction values for TrackLayout',
   '条目从上到下按列排布，超限时向右侧折列':
     'Items flow top-to-bottom in columns and wrap to the right when constrained',
   '条目从左到右按行排布，超限时向下方折行': 'Items flow left-to-right in rows and wrap downward when constrained',
-  轨道流布局容器主轴超限时的折列或折行策略: 'Whole-item wrapping policy when the primary axis is constrained',
-  '轨道流布局折行/折列策略取值': 'Wrapping policy values for TrackLayout',
+  轨道布局容器主轴超限时的折列或折行策略: 'Whole-item wrapping policy when the primary axis is constrained',
+  '轨道布局折行/折列策略取值': 'Wrapping policy values for TrackLayout',
   '不折列或不折行，所有条目保持在单条物理列或单条物理行内':
     'No wrapping; all items remain in a single physical column or row',
   主轴空间不足时按整条不可拆分地折至下一列或下一行:
     'Whole items wrap atomically to the next column or row when primary-axis space runs out',
-  轨道流布局内容驱动槽轨道的宽度对齐作用域: 'Synchronization scope for content-driven slot track widths',
-  轨道流布局轨道对齐作用域取值: 'Track width synchronization scope values for TrackLayout',
+  轨道布局内容驱动槽轨道的宽度对齐作用域: 'Synchronization scope for content-driven slot track widths',
+  轨道布局轨道对齐作用域取值: 'Track width synchronization scope values for TrackLayout',
   全容器内所有条目的同号内容轨道统一按全局最宽对齐:
     'Synchronize matching content-driven slot tracks to the widest slot across the entire container',
   '垂直模式下各列独立按本列最宽对齐；水平模式下各条目按自身内容宽排布':

@@ -43,7 +43,7 @@ Every iteration either freezes at least one item or exhausts remaining space, so
 
 `FlexLayout` registers with Core via <ApiSourceLink label="flexLayoutDefinition" path="packages/library/layout/src/flex/composite.ts" startLine={13}>`flexLayoutDefinition`</ApiSourceLink>, expands Flex-specific options in <ApiSourceLink label="resolveFlexLayout" path="packages/library/layout/src/flex/resolve.ts" startLine={42}>`resolveFlexLayout`</ApiSourceLink>, and publishes <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={162}>`FlexLayoutArtifact`</ApiSourceLink>. When building main-axis item profiles, an explicit item `min` or numeric `basis` skips the corresponding `minimum` or `natural` content query, avoiding unnecessary subtree traversal.
 
-Shared transaction stages, entry short-circuiting, bound children, contribution caching, baseline resolution, replay scopes, and occurrence-isolated artifacts are covered in [Shared mechanics implementation](/library/layout/mechanics/mechanism).
+Shared transaction stages, entry short-circuiting, bound children, contribution caching, baseline resolution, replay scopes, and occurrence-isolated artifacts are covered in [Mechanics implementation](/library/layout/mechanics/mechanism).
 
 ## Further reading
 
@@ -55,7 +55,7 @@ Shared transaction stages, entry short-circuiting, bound children, contribution 
       url: '/library/layout/flex-layout/usage',
     },
     {
-      title: 'Shared mechanics implementation',
+      title: 'Mechanics implementation',
       description:
         'Review the shared transaction lifecycle, short-circuit caching, weighted distribution, and scope replay',
       url: '/library/layout/mechanics/mechanism',

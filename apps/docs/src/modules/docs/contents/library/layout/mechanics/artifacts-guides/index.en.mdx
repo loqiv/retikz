@@ -32,7 +32,7 @@ type LayoutArtifactItemBase = {
   - Flex artifact <ApiSourceLink label="FlexLayoutArtifact" path="packages/library/layout/src/flex/schema.ts" startLine={162}>`FlexLayoutArtifact`</ApiSourceLink> (`kind: 'flex'`) adds `lines` (ordered along the physical cross axis) and `spacing`.
   - Grid artifact <ApiSourceLink label="GridLayoutArtifact" path="packages/library/layout/src/grid/schema.ts" startLine={156}>`GridLayoutArtifact`</ApiSourceLink> (`kind: 'grid'`) adds `columns`, `rows` (ordered by physical start), and `spacing`.
   - Overlay artifact <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={198}>`OverlayLayoutArtifact`</ApiSourceLink> (`kind: 'overlay'`) records each item's `placement` mode and, for positioned items, the resolved `target` and `slotAnchor`.
-  - Track artifact <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={217}>`TrackLayoutArtifact`</ApiSourceLink> (`kind: 'track'`) records per-item `marginBounds`, `itemBounds`, and ordered `slots` (`null` for empty slots), alongside container `lines` (with resolved `tracks`) and `spacing`.
+  - Track artifact <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={188}>`TrackLayoutArtifact`</ApiSourceLink> (`kind: 'track'`) records per-item `marginBounds`, `itemBounds`, and ordered `slots` (`null` for empty slots), alongside container `lines` (with resolved `tracks`) and `spacing`.
 
 ### Fixed gaps vs. distributed free space
 
@@ -210,12 +210,12 @@ This assembly pipeline enforces three guarantees:
       url: '/library/layout/foundation/box-and-sizing',
     },
     {
-      title: 'Shared mechanics implementation',
+      title: 'Mechanics implementation',
       description: 'Inspect how artifacts, spacing splits, guide scopes, and shared solvers work internally',
       url: '/library/layout/mechanics/mechanism',
     },
     {
-      title: 'Shared mechanics API Reference',
+      title: 'Mechanics API Reference',
       description: 'Look up LayoutArtifactSchema, createLayoutGuides, and LayoutGuideOptions signatures',
       url: '/library/layout/mechanics/reference',
     },

@@ -3,11 +3,11 @@ title: Implementation
 description: Understand one-way track solving, width synchronization, and artifact projection
 ---
 
-Read [Usage](/library/layout/track-layout/usage) first. `TrackLayout` registers as a layout-aware composite through <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={173}>`compileTrackLayout`</ApiSourceLink> to materialize tracks, probe intrinsic sizes, group lines, freeze horizontal widths, remeasure vertical heights, and replay selected candidates.
+Read [Usage](/library/layout/track-layout/usage) first. `TrackLayout` registers as a layout-aware composite through <ApiSourceLink label="trackLayoutDefinition" path="packages/library/layout/src/track/composite.ts" startLine={13}>`trackLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileTrackLayout" path="packages/library/layout/src/track/pipeline.ts" startLine={294}>`compileTrackLayout`</ApiSourceLink> to materialize tracks, probe intrinsic sizes, group lines, freeze horizontal widths, remeasure vertical heights, and replay selected candidates.
 
 ## Materializing defaults and sharing the track solver
 
-During resolution, <ApiSourceLink label="resolveTrackLayout" path="packages/library/layout/src/track/resolve.ts" startLine={115}>`resolveTrackLayout`</ApiSourceLink> and <ApiSourceLink label="materializeTrackLayoutTracks" path="packages/library/layout/src/track/resolve.ts" startLine={92}>`materializeTrackLayoutTracks`</ApiSourceLink> fill track definitions up to `Math.max(tracks.length, maxItemSlotCount)`: slot `0` defaults to `{ kind: 'content', mode: 'natural' }` + `justify: 'start'`, and slots `>= 1` default to `{ kind: 'fraction', factor: 1 }` + `justify: 'stretch'`.
+During resolution, <ApiSourceLink label="resolveTrackLayout" path="packages/library/layout/src/track/resolve.ts" startLine={112}>`resolveTrackLayout`</ApiSourceLink> and <ApiSourceLink label="materializeTrackLayoutTracks" path="packages/library/layout/src/track/resolve.ts" startLine={89}>`materializeTrackLayoutTracks`</ApiSourceLink> fill track definitions up to `Math.max(tracks.length, maxItemSlotCount)`: slot `0` defaults to `{ kind: 'content', mode: 'natural' }` + `justify: 'start'`, and slots `>= 1` default to `{ kind: 'fraction', factor: 1 }` + `justify: 'stretch'`.
 
 `TrackLayout` then shares the same track solver primitives as `GridLayout`—<ApiSourceLink label="calculateLayoutTrackProfiles" path="packages/library/layout/src/_layout/tracks.ts" startLine={144}>`calculateLayoutTrackProfiles`</ApiSourceLink> and <ApiSourceLink label="applyFractionTrackSizes" path="packages/library/layout/src/_layout/tracks.ts" startLine={227}>`applyFractionTrackSizes`</ApiSourceLink>:
 
@@ -17,7 +17,7 @@ During resolution, <ApiSourceLink label="resolveTrackLayout" path="packages/libr
 
 ## One-way solving pipeline: `group → freeze x → remeasure y`
 
-During compilation, <ApiSourceLink label="solveTrackWidths" path="packages/library/layout/src/track/flow.ts" startLine={409}>`solveTrackWidths`</ApiSourceLink> groups items into rows or columns and freezes the slot widths. The compiler then remeasures the children at those widths before positioning them:
+During compilation, <ApiSourceLink label="solveTrackWidths" path="packages/library/layout/src/track/flow.ts" startLine={373}>`solveTrackWidths`</ApiSourceLink> groups items into rows or columns and freezes the slot widths. The compiler then remeasures the children at those widths before positioning them:
 
 <ComponentPreview files="solving-flow" mode="simple" type="flow" />
 
@@ -37,7 +37,7 @@ Because horizontal tracks and line membership freeze before vertical remeasureme
 
 In Vanilla and React adapters, nested composites can sit in bare slots (`slots[j]`) or wrapped slots (`slots[j].child`). The compile pipeline maps both forms to their exact source paths and binds them via <ApiSourceLink label="selectLayoutChild" path="packages/library/layout/src/_guides/context.ts" startLine={66}>`selectLayoutChild`</ApiSourceLink> so anonymous nested composites receive their exact `runtimeInputs` and `guides: { scope: 'subtree' }` propagation.
 
-Once final candidates are chosen, only selected non-empty slot candidates are translated through <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/_layout/layout-session.ts" startLine={181}>`replayPlacedChildren`</ApiSourceLink> and clipped via <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={201}>`createLayoutScope`</ApiSourceLink> according to `overflow`. Finally, <ApiSourceLink label="createTrackLayoutArtifact" path="packages/library/layout/src/track/artifact.ts" startLine={44}>`createTrackLayoutArtifact`</ApiSourceLink> projects the read-only <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={200}>`TrackLayoutArtifact`</ApiSourceLink>, preserving authored item order (`marginBounds`, `itemBounds`, and `slots` with `null` for empty slots) alongside each physical line's `bounds`, `itemKeys`, and `tracks`. The flow below traces the path from slot binding to final replay and artifact projection:
+Once final candidates are chosen, only selected non-empty slot candidates are translated through <ApiSourceLink label="replayPlacedChildren" path="packages/library/layout/src/_layout/layout-session.ts" startLine={181}>`replayPlacedChildren`</ApiSourceLink> and clipped via <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={201}>`createLayoutScope`</ApiSourceLink> according to `overflow`. Finally, <ApiSourceLink label="createTrackLayoutArtifact" path="packages/library/layout/src/track/artifact.ts" startLine={46}>`createTrackLayoutArtifact`</ApiSourceLink> projects the read-only <ApiSourceLink label="TrackLayoutArtifact" path="packages/library/layout/src/track/schema.ts" startLine={188}>`TrackLayoutArtifact`</ApiSourceLink>, preserving authored item order (`marginBounds`, `itemBounds`, and `slots` with `null` for empty slots) alongside each physical line's `bounds`, `itemKeys`, and `tracks`. The flow below traces the path from slot binding to final replay and artifact projection:
 
 <ComponentPreview files="output-flow" mode="simple" type="flow" />
 
@@ -53,7 +53,7 @@ Shared candidate isolation and transaction semantics are covered in [One layout 
       url: '/library/layout/track-layout/usage',
     },
     {
-      title: 'Shared mechanics implementation',
+      title: 'Mechanics implementation',
       description: 'See the shared layout transaction, single-axis sizing, and weighted distribution layer',
       url: '/library/layout/mechanics/mechanism',
     },
