@@ -51,6 +51,8 @@ type InputGridColumnMeasurement = Readonly<{
   measured: ReadonlyArray<MeasuredGridItem>;
   /** 容器内容区域的有限垂直高度上限 */
   finiteYLimit: number | undefined;
+  /** 容器已确定宽度时仅执行有限空间分配 */
+  knownWidth: number | undefined;
 }>;
 
 /** 测量网格行轨道内禀与基线约束所需的上下文输入 */
@@ -114,6 +116,7 @@ const measureGridColumnConstraints = ({
   columns,
   measured,
   finiteYLimit,
+  knownWidth,
 }: InputGridColumnMeasurement): Array<LayoutTrackConstraint> => {
   const xCrossProposal =
     finiteYLimit === undefined ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural) : boundedAxisProposal(finiteYLimit);
@@ -128,14 +131,19 @@ const measureGridColumnConstraints = ({
       'x',
     ),
   );
-  const xNatural = columnItems.map(item =>
-    measureLayoutAxis(
-      context,
-      item.sourceIndex,
-      { x: intrinsicAxisProposal(LayoutIntrinsicMode.Natural), y: xCrossProposal },
-      'x',
-    ),
-  );
+  // 有限空间中纯份额列在最小轮廓上分配剩余宽度，不消费自然宽度。
+  const minimumOnly =
+    knownWidth !== undefined && columns.every(track => track.kind === 'fraction' || track.kind === 'fixed');
+  const xNatural = minimumOnly
+    ? xMinimum
+    : columnItems.map(item =>
+        measureLayoutAxis(
+          context,
+          item.sourceIndex,
+          { x: intrinsicAxisProposal(LayoutIntrinsicMode.Natural), y: xCrossProposal },
+          'x',
+        ),
+      );
 
   return columnItems.map((item, index) => ({
     start: item.columnStart,
@@ -170,6 +178,12 @@ const measureGridRowConstraints = ({
     };
   };
 
+  // 仅查询最小高度时不会进入行定位；minmax 的下限可能依赖自然高度，仍保留完整探测。
+  const minimumOnly =
+    context.evaluation.kind === 'contribution' &&
+    context.proposal.y.kind === 'intrinsic' &&
+    context.proposal.y.mode === LayoutIntrinsicMode.Minimum &&
+    rows.every(track => track.kind !== 'minmax');
   const baselineProbes = new Map<number, { minimum: LayoutChildResult; natural: LayoutChildResult }>();
   const rowConstraints: Array<LayoutTrackConstraint> = rowItems.map(item => {
     const align = item.authored.alignSelf ?? node.alignItems;
@@ -191,7 +205,9 @@ const measureGridRowConstraints = ({
       yNat = natural.slotSize.height;
     } else {
       yMin = measureLayoutAxis(context, item.sourceIndex, rowProposal(item, LayoutIntrinsicMode.Minimum), 'y');
-      yNat = measureLayoutAxis(context, item.sourceIndex, rowProposal(item, LayoutIntrinsicMode.Natural), 'y');
+      yNat = minimumOnly
+        ? yMin
+        : measureLayoutAxis(context, item.sourceIndex, rowProposal(item, LayoutIntrinsicMode.Natural), 'y');
     }
 
     return {
@@ -341,8 +357,15 @@ export function compileGridLayout(
 
   // 2. 测量列轨道约束，求解容器宽度与最终列区间
   const finiteYLimit = finiteAxisContentLimitOf(node.size, 'y', context.proposal.y, padding);
-  const columnConstraints = measureGridColumnConstraints({ context, node, columns, measured, finiteYLimit });
   const knownWidth = tryCalculateKnownLayoutAxisSize({ axis: 'x', policy: node.size.x, proposal: context.proposal.x });
+  const columnConstraints = measureGridColumnConstraints({
+    context,
+    node,
+    columns,
+    measured,
+    finiteYLimit,
+    knownWidth,
+  });
   const width =
     knownWidth ??
     (() => {
