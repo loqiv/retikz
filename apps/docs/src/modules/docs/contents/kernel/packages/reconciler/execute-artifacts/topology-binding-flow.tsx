@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { topologyBindingFlowI18n } from './topology-binding-flow.i18n';
@@ -27,11 +25,7 @@ const TopologyBindingFlow: FC<TopologyBindingFlowProps> = props => {
   const t = topologyBindingFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="topology-binding-flow" kind="linear" direction="right" gap={22} align="center">
         <FlowGroup
           id="template-group"
@@ -44,10 +38,10 @@ const TopologyBindingFlow: FC<TopologyBindingFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="template-kinds" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'named', role: 'activity', text: lines(t.named) },
-                { id: 'candidate', role: 'activity', text: lines(t.candidate) },
+                { id: 'named', text: lines(t.named) },
+                { id: 'candidate', text: lines(t.candidate) },
               ]}
             />
           </FlowLayout>
@@ -61,27 +55,24 @@ const TopologyBindingFlow: FC<TopologyBindingFlowProps> = props => {
           align="center"
           excludeFromBounds={['revision']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'resolver', role: 'activity', text: lines(t.resolver), kind: LogicFigureEntityKind.Important },
-              { id: 'revision', role: 'activity', text: lines(t.revision), kind: LogicFigureEntityKind.Secondary },
+              { id: 'resolver', text: lines(t.resolver), style: logicFigureNodeStyle.important },
+              { id: 'revision', text: lines(t.revision), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'topology', role: 'activity', text: lines(t.topology), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'topology', text: lines(t.topology), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'template-group', target: 'resolver' },
           {
             source: { id: 'revision', side: 'top' },
             target: { id: 'resolver', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'resolver', target: 'topology' },
         ]}

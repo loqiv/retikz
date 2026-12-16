@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { allocationFigureI18n } from './allocation-figure.i18n';
@@ -27,13 +25,9 @@ const AllocationFigure: FC<AllocationFigureProps> = props => {
   const t = allocationFigureI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="grid-axis-order" direction="right" align="center">
-        <FlowEntities items={[{ id: 'measure-x', role: 'activity', text: lines(t.measureX) }]} />
+        <FlowNodes items={[{ id: 'measure-x', text: lines(t.measureX) }]} />
 
         <FlowLayout
           kind="linear"
@@ -43,25 +37,15 @@ const AllocationFigure: FC<AllocationFigureProps> = props => {
           align="center"
           excludeFromBounds={['columns-input']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'freeze-columns',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.freezeColumns),
-              },
-              {
-                id: 'columns-input',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.columnsInput),
-              },
+              { id: 'freeze-columns', text: lines(t.freezeColumns), style: logicFigureNodeStyle.important },
+              { id: 'columns-input', text: lines(t.columnsInput), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'remeasure-y', role: 'activity', text: lines(t.remeasureY) }]} />
+        <FlowNodes items={[{ id: 'remeasure-y', text: lines(t.remeasureY) }]} />
 
         <FlowLayout
           kind="linear"
@@ -71,20 +55,15 @@ const AllocationFigure: FC<AllocationFigureProps> = props => {
           align="center"
           excludeFromBounds={['rows-input']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'solve-rows', role: 'activity', text: lines(t.solveRows) },
-              {
-                id: 'rows-input',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.rowsInput),
-              },
+              { id: 'solve-rows', text: lines(t.solveRows) },
+              { id: 'rows-input', text: lines(t.rowsInput), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'measure-x', target: 'freeze-columns' },
           { source: 'freeze-columns', target: 'remeasure-y' },
@@ -92,14 +71,12 @@ const AllocationFigure: FC<AllocationFigureProps> = props => {
           {
             source: { id: 'columns-input', side: 'top' },
             target: { id: 'freeze-columns', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'rows-input', side: 'top' },
             target: { id: 'solve-rows', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

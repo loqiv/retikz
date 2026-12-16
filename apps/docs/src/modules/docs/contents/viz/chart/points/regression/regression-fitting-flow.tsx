@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { regressionFittingFlowI18n } from './regression-fitting-flow.i18n';
 
@@ -16,7 +16,7 @@ const Demo: FC<RegressionFittingFlowProps> = props => {
   const i18n = regressionFittingFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="fitting-flow" kind="linear" direction="right" align="start" gap={24}>
         {[0, 3].map(start => (
           <FlowLayout
@@ -28,11 +28,10 @@ const Demo: FC<RegressionFittingFlowProps> = props => {
             align="center"
             itemWidth="match-largest"
           >
-            <FlowEntities
+            <FlowNodes
               items={i18n.stages.slice(start, start + 3).map((stage, index) => ({
                 id: `stage-${start + index}`,
-                role: 'activity',
-                ...([0, 2, 4].includes(start + index) ? { kind: LogicFigureEntityKind.Important } : {}),
+                ...([0, 2, 4].includes(start + index) ? { style: logicFigureNodeStyle.important } : {}),
                 text: [
                   { text: stage.title, font: { size: 14 } },
                   { text: stage.detail, fill: 'gray', font: { size: 12 } },
@@ -42,7 +41,7 @@ const Demo: FC<RegressionFittingFlowProps> = props => {
           </FlowLayout>
         ))}
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={i18n.edges.map((label, index) => ({
           source: `stage-${index}`,
           target: `stage-${index + 1}`,

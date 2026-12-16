@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { legendLoweringFlowI18n } from './legend-lowering-flow.i18n';
 
@@ -20,34 +20,34 @@ const Diagram: FC<LegendLoweringFlowProps> = props => {
       ...(index === 0 ? {} : { fill: 'gray' }),
     }));
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="rows" kind="linear" direction="down" containerWidth="match-largest">
         <FlowLayout id="inputs" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'guide', role: 'resource', text: label(text.guide) },
-              { id: 'descriptor', role: 'resource', text: label(text.descriptor) },
+              { id: 'guide', text: label(text.guide) },
+              { id: 'descriptor', text: label(text.descriptor) },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="resolution" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'resolve', role: 'activity', text: label(text.resolve) },
-              { id: 'style', role: 'activity', text: label(text.style) },
+              { id: 'resolve', text: label(text.resolve) },
+              { id: 'style', text: label(text.style) },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="output" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'form', role: 'activity', text: label(text.form) },
-              { id: 'scope', role: 'resource', text: label(text.scope) },
+              { id: 'form', text: label(text.form) },
+              { id: 'scope', text: label(text.scope) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'guide', target: 'resolve', routing: { kind: 'orthogonal', cornerRadius: 0 } },
           { source: 'descriptor', target: 'resolve', routing: { kind: 'orthogonal', cornerRadius: 0 } },

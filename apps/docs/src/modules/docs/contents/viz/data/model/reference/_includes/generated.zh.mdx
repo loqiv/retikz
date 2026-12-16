@@ -6,7 +6,7 @@
 
 ## 数据与字段声明
 
-#### <ApiSourceLink label={"ExternalDatasets"} path={"packages/viz/data/src/shared/types.ts"} startLine={11}>ExternalDatasets</ApiSourceLink>
+#### <ApiSourceLink label={"Datasets"} path={"packages/viz/data/src/shared/types.ts"} startLine={11}>Datasets</ApiSourceLink>
 
 数据集名 -> 行数组；data.reference 按名查此表
 
@@ -27,7 +27,7 @@
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type ExternalDatasets = Record<string, Array<DataRecord>>;
+export type Datasets = Record<string, Array<DataRecord>>;
 ```
 
 </DocTab>
@@ -327,7 +327,7 @@ definition 是运行时对象，不进 JSON IR；IR 只在 IRDataFieldDefinition
 | ------------- | --------------------------------------- | ------ | ---------------------------------------------------------------------------------- |
 | `impliedType` | `FieldMeasurementType`                  | —      | 该格式唯一蕴含的字段测量类型；字段省略 type 时由它覆盖推断                         |
 | `name`        | `string`                                | —      | 注册键 = IR 中 IRDataFieldDefinition.format 字符串；必须非空，且不与内置格式名冲突 |
-| `parse`       | `(raw: unknown) => CanonicalFieldValue` | —      | 原始值 -> 运行时字段规范值；返回 undefined / NaN 表示该值非法                      |
+| `parse`       | `(raw: unknown) => CanonicalFieldValue` | —      | 原始值 -> 运行时字段规范值；返回 undefined 表示该值非法                            |
 
 </ApiTable>
 

@@ -1,0 +1,87 @@
+{
+  "name": "@retikz/link-vanilla",
+  "version": "0.1.0-alpha.1",
+  "retikz": {
+    "domain": "diagram",
+    "releaseGroup": "link",
+    "layer": "adapter",
+    "publishable": true
+  },
+  "description": "Framework-free authoring bindings for retikz Link diagrams.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "author": "Pionpill",
+  "homepage": "https://pionpill.github.io/retikz/",
+  "keywords": [
+    "tikz",
+    "diagram",
+    "link",
+    "flow",
+    "vanilla"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pionpill/retikz.git",
+    "directory": "packages/diagram/link-vanilla"
+  },
+  "bugs": {
+    "url": "https://github.com/Pionpill/retikz/issues"
+  },
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "module": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./flow": {
+      "types": "./src/flow/index.ts",
+      "default": "./src/flow/index.ts"
+    }
+  },
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "module": "./dist/index.js",
+    "types": "./dist/types/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/types/index.d.ts",
+        "import": "./dist/index.js",
+        "default": "./dist/index.js"
+      },
+      "./flow": {
+        "types": "./dist/types/flow/index.d.ts",
+        "import": "./dist/flow/index.js",
+        "default": "./dist/flow/index.js"
+      }
+    }
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "lint": "oxlint .",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:changed": "vitest run --changed --passWithNoTests"
+  },
+  "dependencies": {
+    "@retikz/link": "workspace:*",
+    "@retikz/vanilla": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-dts": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { overviewFigureI18n } from './overview-figure.i18n';
 
@@ -22,7 +22,7 @@ const OverviewFigure: FC<OverviewFigureProps> = props => {
   return (
     <PreviewFlowDiagram
       layout={{ direction: 'down' }}
-      {...logicFigureGraphProps()}
+      {...logicFigureFlowProps()}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
       <FlowLayout
@@ -33,16 +33,15 @@ const OverviewFigure: FC<OverviewFigureProps> = props => {
           ['s3', 's4', 's5'],
         ]}
       >
-        <FlowEntities
+        <FlowNodes
           items={t.map((pair, i) => ({
             id: `s${i}`,
-            role: 'activity',
             text: lines(pair),
-            ...(i === 2 || i === 3 ? { kind: LogicFigureEntityKind.Important } : {}),
+            ...(i === 2 || i === 3 ? { style: logicFigureNodeStyle.important } : {}),
           }))}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 's0', target: 's1' },
           { source: 's1', target: 's2' },

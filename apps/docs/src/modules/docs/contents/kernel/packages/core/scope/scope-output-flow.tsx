@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeOutputFlowI18n } from './scope-output-flow.i18n';
@@ -27,13 +25,9 @@ const ScopeOutputFlow: FC<ScopeOutputFlowProps> = props => {
   const t = scopeOutputFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scope-output-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="channels-col"
@@ -54,44 +48,29 @@ const ScopeOutputFlow: FC<ScopeOutputFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="channels-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'deco',
-                    role: 'activity',
-                    text: lines(t.deco),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  { id: 'layout', role: 'activity', text: lines(t.layout) },
+                  { id: 'deco', text: lines(t.deco), style: logicFigureNodeStyle.important },
+                  { id: 'layout', text: lines(t.layout) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'group-props',
-                role: 'activity',
-                text: lines(t.groupProps),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'group-props', text: lines(t.groupProps), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'entry', target: 'channels-group' },
           {
             source: { id: 'group-props', side: 'top' },
             target: { id: 'channels-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'channels-group', target: 'output' },
         ]}

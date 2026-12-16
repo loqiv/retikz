@@ -16,7 +16,6 @@ import {
   buildCartesianYScale,
   buildColorScale,
   buildPositionScale,
-  BUILTIN_COORDINATE_INPUT_TYPE_SET,
   collectExplicitScales,
   coordinateTypeOf,
   toPolarConfig,
@@ -136,11 +135,7 @@ export const normalizePlotRoot = (
         : [];
   } else if (coordKind === 'custom') {
     // 自定义坐标系：IR 直接存 { type:<customType>, ...config }；roles / 投影函数来自运行时 CoordinateDefinition
-    if (
-      typeof coordinateInput !== 'object' ||
-      BUILTIN_COORDINATE_INPUT_TYPE_SET.has(coordinateInput.type) ||
-      coordinateInput.type === 'custom'
-    ) {
+    if (typeof coordinateInput !== 'object' || coordinateInput.type === 'custom') {
       throw new RetikzPlotVanillaError(
         'buildPlotIR: custom coordinates must use a non-built-in type string, for example { type: "arch", archHeight: 30 }',
       );

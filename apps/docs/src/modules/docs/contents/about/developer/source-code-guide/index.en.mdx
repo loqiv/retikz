@@ -9,40 +9,40 @@ This guide is for developers reading, extending, or contributing to retikz. Star
 
 The table lists each published package's direct runtime or peer dependencies on other `@retikz/*` packages. Third-party dependencies and devDependencies are excluded. A blank dependency means that the package has no retikz package dependency. A row consumes the packages at its right; it does not copy their implementations.
 
-| Group     | Package                    | Direct retikz dependencies                                                                |
-| --------- | -------------------------- | ----------------------------------------------------------------------------------------- |
-| Kernel    | `@retikz/foundation`       | —                                                                                         |
-|           | `@retikz/math`             | —                                                                                         |
-|           | `@retikz/core`             | `foundation`, `math`                                                                      |
-|           | `@retikz/reconciler`       | `core`, `foundation`, `math`                                                              |
-|           | `@retikz/tex`              | `core`, `foundation`, `math`                                                              |
-|           | `@retikz/vanilla`          | `core`, `foundation`, `reconciler`, `render`                                              |
-|           | `@retikz/react`            | `core`, `foundation`, `reconciler`, `render`, `vanilla`                                   |
-|           | `@retikz/render`           | `core`, `foundation`, `math`, `reconciler`                                                |
-| Library   | `@retikz/layout`           | `core`, `foundation`, `inspect`, `math`                                                   |
-|           | `@retikz/layout-vanilla`   | `inspect`, `layout`, `vanilla`                                                            |
-|           | `@retikz/layout-react`     | `inspect`, `layout`, `layout-vanilla`, `react`, `vanilla`                                 |
-|           | `@retikz/standard`         | `core`, `foundation`, `layout`, `math`                                                    |
-|           | `@retikz/standard-vanilla` | `standard`, `vanilla`                                                                     |
-|           | `@retikz/standard-react`   | `react`, `standard`, `standard-vanilla`, `vanilla`                                        |
-| Schematic | `@retikz/graph`            | `core`, `foundation`, `layout`, `math`, `standard`                                        |
-|           | `@retikz/graph-vanilla`    | `foundation`, `graph`, `vanilla`                                                          |
-|           | `@retikz/graph-react`      | `foundation`, `graph`, `graph-vanilla`, `react`, `vanilla`                                |
-|           | `@retikz/diagram`          | `core`, `foundation`, `graph`, `layout`, `math`<br />`standard`                           |
-|           | `@retikz/diagram-vanilla`  | `diagram`, `vanilla`                                                                      |
-|           | `@retikz/diagram-react`    | `diagram`, `diagram-vanilla`, `foundation`, `react`, `vanilla`                            |
-| Viz       | `@retikz/data`             | `core`, `foundation`, `math`                                                              |
-|           | `@retikz/plot`             | `core`, `data`, `foundation`, `layout`, `math`<br />`standard`                            |
-|           | `@retikz/plot-vanilla`     | `core`, `data`, `foundation`, `plot`, `vanilla`                                           |
-|           | `@retikz/plot-react`       | `core`, `data`, `foundation`, `plot`, `plot-vanilla`<br />`react`                         |
-|           | `@retikz/chart`            | `core`, `data`, `foundation`, `layout`, `plot`<br />`standard`                            |
-|           | `@retikz/chart-vanilla`    | `chart`, `core`, `data`, `foundation`, `plot`<br />`plot-vanilla`, `standard`, `vanilla`  |
-|           | `@retikz/chart-react`      | `chart`, `chart-vanilla`, `core`, `data`, `foundation`<br />`plot`, `plot-react`, `react` |
-|           | `@retikz/table`            | `core`, `data`, `foundation`, `math`                                                      |
-|           | `@retikz/table-vanilla`    | `core`, `data`, `foundation`, `table`, `vanilla`                                          |
-|           | `@retikz/table-react`      | `core`, `data`, `foundation`, `react`, `table`<br />`table-vanilla`, `vanilla`            |
+| Group   | Package                    | Direct retikz dependencies                                                                |
+| ------- | -------------------------- | ----------------------------------------------------------------------------------------- |
+| Kernel  | `@retikz/foundation`       | —                                                                                         |
+|         | `@retikz/math`             | —                                                                                         |
+|         | `@retikz/core`             | `foundation`, `math`                                                                      |
+|         | `@retikz/reconciler`       | `core`, `foundation`, `math`                                                              |
+|         | `@retikz/tex`              | `core`, `foundation`, `math`                                                              |
+|         | `@retikz/vanilla`          | `core`, `foundation`, `reconciler`, `render`                                              |
+|         | `@retikz/react`            | `core`, `foundation`, `reconciler`, `render`, `vanilla`                                   |
+|         | `@retikz/render`           | `core`, `foundation`, `math`, `reconciler`                                                |
+| Library | `@retikz/layout`           | `core`, `foundation`, `inspect`, `math`                                                   |
+|         | `@retikz/layout-vanilla`   | `inspect`, `layout`, `vanilla`                                                            |
+|         | `@retikz/layout-react`     | `inspect`, `layout`, `layout-vanilla`, `react`, `vanilla`                                 |
+|         | `@retikz/standard`         | `core`, `foundation`, `layout`, `math`                                                    |
+|         | `@retikz/standard-vanilla` | `standard`, `vanilla`                                                                     |
+|         | `@retikz/standard-react`   | `react`, `standard`, `standard-vanilla`, `vanilla`                                        |
+| Diagram | `@retikz/link`             | `core`, `extension`, `foundation`, `layout`, `math`<br />`standard`                       |
+|         | `@retikz/link-vanilla`     | `link`, `vanilla`                                                                         |
+|         | `@retikz/link-react`       | `foundation`, `link`, `link-vanilla`, `react`, `vanilla`                                  |
+|         | `@retikz/lane`             | `core`, `extension`, `foundation`, `layout`, `math`<br />`standard`                       |
+|         | `@retikz/lane-vanilla`     | `lane`, `vanilla`                                                                         |
+|         | `@retikz/lane-react`       | `foundation`, `lane`, `lane-vanilla`, `react`, `vanilla`                                  |
+| Viz     | `@retikz/data`             | `core`, `foundation`, `math`                                                              |
+|         | `@retikz/plot`             | `core`, `data`, `foundation`, `layout`, `math`<br />`standard`                            |
+|         | `@retikz/plot-vanilla`     | `core`, `data`, `foundation`, `plot`, `vanilla`                                           |
+|         | `@retikz/plot-react`       | `core`, `data`, `foundation`, `plot`, `plot-vanilla`<br />`react`                         |
+|         | `@retikz/chart`            | `core`, `data`, `foundation`, `layout`, `plot`<br />`standard`                            |
+|         | `@retikz/chart-vanilla`    | `chart`, `core`, `data`, `foundation`, `plot`<br />`plot-vanilla`, `standard`, `vanilla`  |
+|         | `@retikz/chart-react`      | `chart`, `chart-vanilla`, `core`, `data`, `foundation`<br />`plot`, `plot-react`, `react` |
+|         | `@retikz/table`            | `core`, `data`, `foundation`, `math`                                                      |
+|         | `@retikz/table-vanilla`    | `core`, `data`, `foundation`, `table`, `vanilla`                                          |
+|         | `@retikz/table-react`      | `core`, `data`, `foundation`, `react`, `table`<br />`table-vanilla`, `vanilla`            |
 
-This mirrors the group boundaries in the [roadmap](/about/releases/roadmap): Kernel supplies the foundation, while Library supplies cross-domain reuse. Schematic and Viz own their domain semantics. `*-vanilla` packages assemble authoring inputs; `*-react` packages bridge JSX and host lifecycles. Neither should rebuild a domain package's schema, resolution, or compile semantics.
+This mirrors the group boundaries in the [roadmap](/about/releases/roadmap): Kernel supplies the foundation, while Library supplies cross-domain reuse. Diagram and Viz own their domain semantics. `*-vanilla` packages assemble authoring inputs; `*-react` packages bridge JSX and host lifecycles. Neither should rebuild a domain package's schema, resolution, or compile semantics.
 
 ## Vertical extension packages
 
@@ -74,7 +74,6 @@ The important point is not any one drawing primitive, but each layer's role: `co
 | Extension package | Domain                                                         |
 | ----------------- | -------------------------------------------------------------- |
 | `@retikz/core`    | General drawing capabilities and compile extensions            |
-| `@retikz/graph`   | Entity, relation, and theme definitions                        |
 | `@retikz/data`    | Data selectors and statistics reducers                         |
 | `@retikz/plot`    | Channels, scales, coordinates, marks, and transforms           |
 | `@retikz/table`   | Table structures, presentations, formatters, and visual scales |
@@ -111,7 +110,8 @@ Consumers import only from entries declared in `package.json`: `@retikz/chart` f
 
 | Extension package | Shared owner and public subdomain                                                       |
 | ----------------- | --------------------------------------------------------------------------------------- |
-| `@retikz/diagram` | `_diagram/` shares diagram capability; `./flow` exposes the Flow subdomain              |
+| `@retikz/link`    | `_link/` shares node-link diagram capability; `./flow` exposes the Flow subdomain       |
+| `@retikz/lane`    | `_lane/` shares lane-based diagram capability; `./branch` exposes the Branch subdomain  |
 | `@retikz/chart`   | `_chart/` shares chart capability; `./point` exposes Point charts through named imports |
 
 ## API adapter packages

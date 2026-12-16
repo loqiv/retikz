@@ -19,7 +19,7 @@ import { BUILTIN_CLIPS } from '../../src/providers/clip';
 import { resolveMarkRegistry } from '../../src/providers/mark';
 import { BUILTIN_PATHS } from '../../src/providers/path';
 import { BUILTIN_PATTERNS } from '../../src/providers/pattern';
-import { createProviderRegistry, requireProviderDefinition } from '../../src/providers/registry';
+import { buildProviderRegistry, requireProviderDefinition } from '../../src/providers/registry';
 import { BUILTIN_SHAPES } from '../../src/providers/shape/shape';
 
 /** 表规模表示一次编译初始化所注册的 definition 数；128 项为探索规模，不是业务预算 */
@@ -145,7 +145,7 @@ for (const count of [8, 128]) {
   defineBenchmark(
     { id: `providers/registry/create/${count}`, dimensions: ['Registry create', '无内置项', `${count}项`] },
     () => ({
-      run: () => createProviderRegistry(options),
+      run: () => buildProviderRegistry(options),
       verify: result => expect([...result]).toEqual([...registry]),
     }),
   );

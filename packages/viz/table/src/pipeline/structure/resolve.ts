@@ -16,21 +16,6 @@ import { assertTableStructureOutput } from './assert';
 import { createTableStructureContext } from './context';
 import type { TableStructureResolveOptions } from './types';
 
-const resolveCellPadding = (input: Parameters<typeof resolveBoxSpacing>[0]): ReturnType<typeof resolveBoxSpacing> => {
-  const padding = resolveBoxSpacing(input, 0);
-  for (const [side, value] of [
-    ['top', padding.top],
-    ['right', padding.right],
-    ['bottom', padding.bottom],
-    ['left', padding.left],
-  ] as const) {
-    if (!Number.isFinite(value) || value < 0) {
-      throw new RetikzTableError(`table: Cell padding ${side} must be a finite nonnegative number`);
-    }
-  }
-  return padding;
-};
-
 const createSemanticTableModel = (
   output: TableStructureOutput,
   defaultCellLayout: TableStructureResolveOptions['defaultCellLayout'],
@@ -51,7 +36,7 @@ const createSemanticTableModel = (
       columns: cell.span?.columns ?? 1,
     },
     layout: {
-      padding: resolveCellPadding(cell.layout?.padding ?? defaultCellLayout?.[cell.location]?.padding ?? undefined),
+      padding: resolveBoxSpacing(cell.layout?.padding ?? defaultCellLayout?.[cell.location]?.padding ?? undefined, 0),
       horizontalAlign: cell.layout?.horizontalAlign ?? TableHorizontalAlignment.Center,
       verticalAlign: cell.layout?.verticalAlign ?? TableVerticalAlignment.Center,
       wrap: cell.layout?.wrap ?? false,

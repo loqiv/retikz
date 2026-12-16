@@ -263,30 +263,21 @@ importers:
       '@retikz/data':
         specifier: workspace:*
         version: link:../../packages/viz/data
-      '@retikz/diagram':
-        specifier: workspace:*
-        version: link:../../packages/schematic/diagram
-      '@retikz/diagram-react':
-        specifier: workspace:*
-        version: link:../../packages/schematic/diagram-react
-      '@retikz/diagram-vanilla':
-        specifier: workspace:*
-        version: link:../../packages/schematic/diagram-vanilla
       '@retikz/extension':
         specifier: workspace:^
         version: link:../../packages/library/extension
       '@retikz/foundation':
         specifier: workspace:*
         version: link:../../packages/kernel/foundation
-      '@retikz/graph':
+      '@retikz/lane':
         specifier: workspace:*
-        version: link:../../packages/schematic/graph
-      '@retikz/graph-react':
+        version: link:../../packages/diagram/lane
+      '@retikz/lane-react':
         specifier: workspace:*
-        version: link:../../packages/schematic/graph-react
-      '@retikz/graph-vanilla':
+        version: link:../../packages/diagram/lane-react
+      '@retikz/lane-vanilla':
         specifier: workspace:*
-        version: link:../../packages/schematic/graph-vanilla
+        version: link:../../packages/diagram/lane-vanilla
       '@retikz/layout':
         specifier: workspace:*
         version: link:../../packages/library/layout
@@ -296,6 +287,15 @@ importers:
       '@retikz/layout-vanilla':
         specifier: workspace:*
         version: link:../../packages/library/layout-vanilla
+      '@retikz/link':
+        specifier: workspace:*
+        version: link:../../packages/diagram/link
+      '@retikz/link-react':
+        specifier: workspace:*
+        version: link:../../packages/diagram/link-react
+      '@retikz/link-vanilla':
+        specifier: workspace:*
+        version: link:../../packages/diagram/link-vanilla
       '@retikz/math':
         specifier: workspace:*
         version: link:../../packages/kernel/math
@@ -552,6 +552,252 @@ importers:
       '@napi-rs/canvas':
         specifier: 'catalog:'
         version: 1.0.0
+
+  packages/diagram/lane:
+    dependencies:
+      '@retikz/core':
+        specifier: workspace:^
+        version: link:../../kernel/core
+      '@retikz/extension':
+        specifier: workspace:^
+        version: link:../../library/extension
+      '@retikz/foundation':
+        specifier: workspace:^
+        version: link:../../kernel/foundation
+      '@retikz/layout':
+        specifier: workspace:^
+        version: link:../../library/layout
+      '@retikz/math':
+        specifier: workspace:^
+        version: link:../../kernel/math
+      '@retikz/reconciler':
+        specifier: workspace:^
+        version: link:../../kernel/reconciler
+      '@retikz/standard':
+        specifier: workspace:^
+        version: link:../../library/standard
+      zod:
+        specifier: 'catalog:'
+        version: 4.4.3
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.6.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0)
+      vite-plugin-dts:
+        specifier: 'catalog:'
+        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+
+  packages/diagram/lane-react:
+    dependencies:
+      '@retikz/foundation':
+        specifier: workspace:^
+        version: link:../../kernel/foundation
+      '@retikz/lane':
+        specifier: workspace:*
+        version: link:../lane
+      '@retikz/lane-vanilla':
+        specifier: workspace:*
+        version: link:../lane-vanilla
+      '@retikz/react':
+        specifier: workspace:^
+        version: link:../../kernel/react
+      '@retikz/reconciler':
+        specifier: workspace:^
+        version: link:../../kernel/reconciler
+      '@retikz/vanilla':
+        specifier: workspace:^
+        version: link:../../kernel/vanilla
+    devDependencies:
+      '@retikz/core':
+        specifier: workspace:^
+        version: link:../../kernel/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.6.0
+      '@types/react':
+        specifier: 'catalog:'
+        version: 18.2.79
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 18.2.25
+      '@vitejs/plugin-react':
+        specifier: 'catalog:'
+        version: 6.0.3(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+      react:
+        specifier: 'catalog:'
+        version: 18.2.0
+      react-dom:
+        specifier: 'catalog:'
+        version: 18.2.0(react@18.2.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0)
+      vite-plugin-dts:
+        specifier: 'catalog:'
+        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+
+  packages/diagram/lane-vanilla:
+    dependencies:
+      '@retikz/lane':
+        specifier: workspace:*
+        version: link:../lane
+      '@retikz/vanilla':
+        specifier: workspace:^
+        version: link:../../kernel/vanilla
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.6.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0)
+      vite-plugin-dts:
+        specifier: 'catalog:'
+        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+
+  packages/diagram/link:
+    dependencies:
+      '@retikz/core':
+        specifier: workspace:^
+        version: link:../../kernel/core
+      '@retikz/extension':
+        specifier: workspace:^
+        version: link:../../library/extension
+      '@retikz/foundation':
+        specifier: workspace:^
+        version: link:../../kernel/foundation
+      '@retikz/layout':
+        specifier: workspace:^
+        version: link:../../library/layout
+      '@retikz/math':
+        specifier: workspace:^
+        version: link:../../kernel/math
+      '@retikz/reconciler':
+        specifier: workspace:^
+        version: link:../../kernel/reconciler
+      '@retikz/standard':
+        specifier: workspace:^
+        version: link:../../library/standard
+      zod:
+        specifier: 'catalog:'
+        version: 4.4.3
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.6.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0)
+      vite-plugin-dts:
+        specifier: 'catalog:'
+        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+
+  packages/diagram/link-react:
+    dependencies:
+      '@retikz/foundation':
+        specifier: workspace:^
+        version: link:../../kernel/foundation
+      '@retikz/link':
+        specifier: workspace:*
+        version: link:../link
+      '@retikz/link-vanilla':
+        specifier: workspace:*
+        version: link:../link-vanilla
+      '@retikz/react':
+        specifier: workspace:^
+        version: link:../../kernel/react
+      '@retikz/reconciler':
+        specifier: workspace:^
+        version: link:../../kernel/reconciler
+      '@retikz/vanilla':
+        specifier: workspace:^
+        version: link:../../kernel/vanilla
+    devDependencies:
+      '@retikz/core':
+        specifier: workspace:^
+        version: link:../../kernel/core
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.6.0
+      '@types/react':
+        specifier: 'catalog:'
+        version: 18.2.79
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 18.2.25
+      '@vitejs/plugin-react':
+        specifier: 'catalog:'
+        version: 6.0.3(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+      react:
+        specifier: 'catalog:'
+        version: 18.2.0
+      react-dom:
+        specifier: 'catalog:'
+        version: 18.2.0(react@18.2.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0)
+      vite-plugin-dts:
+        specifier: 'catalog:'
+        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+
+  packages/diagram/link-vanilla:
+    dependencies:
+      '@retikz/link':
+        specifier: workspace:*
+        version: link:../link
+      '@retikz/vanilla':
+        specifier: workspace:^
+        version: link:../../kernel/vanilla
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.6.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0)
+      vite-plugin-dts:
+        specifier: 'catalog:'
+        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))
 
   packages/kernel/core:
     dependencies:
@@ -1115,279 +1361,6 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-
-  packages/schematic/diagram:
-    dependencies:
-      '@retikz/core':
-        specifier: workspace:^
-        version: link:../../kernel/core
-      '@retikz/foundation':
-        specifier: workspace:^
-        version: link:../../kernel/foundation
-      '@retikz/graph':
-        specifier: workspace:^
-        version: link:../graph
-      '@retikz/layout':
-        specifier: workspace:^
-        version: link:../../library/layout
-      '@retikz/math':
-        specifier: workspace:^
-        version: link:../../kernel/math
-      '@retikz/reconciler':
-        specifier: workspace:^
-        version: link:../../kernel/reconciler
-      '@retikz/standard':
-        specifier: workspace:^
-        version: link:../../library/standard
-      zod:
-        specifier: 'catalog:'
-        version: 4.4.3
-    devDependencies:
-      '@retikz/extension':
-        specifier: workspace:^
-        version: link:../../library/extension
-      '@types/node':
-        specifier: 'catalog:'
-        version: 25.6.0
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      vite:
-        specifier: 'catalog:'
-        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4)
-      vite-plugin-dts:
-        specifier: 'catalog:'
-        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-
-  packages/schematic/diagram-react:
-    dependencies:
-      '@retikz/diagram':
-        specifier: workspace:*
-        version: link:../diagram
-      '@retikz/diagram-vanilla':
-        specifier: workspace:*
-        version: link:../diagram-vanilla
-      '@retikz/foundation':
-        specifier: workspace:^
-        version: link:../../kernel/foundation
-      '@retikz/react':
-        specifier: workspace:^
-        version: link:../../kernel/react
-      '@retikz/reconciler':
-        specifier: workspace:^
-        version: link:../../kernel/reconciler
-      '@retikz/vanilla':
-        specifier: workspace:^
-        version: link:../../kernel/vanilla
-    devDependencies:
-      '@retikz/core':
-        specifier: workspace:^
-        version: link:../../kernel/core
-      '@types/node':
-        specifier: 'catalog:'
-        version: 25.6.0
-      '@types/react':
-        specifier: 'catalog:'
-        version: 18.2.79
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 18.2.25
-      '@vitejs/plugin-react':
-        specifier: 'catalog:'
-        version: 6.0.3(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      react:
-        specifier: 'catalog:'
-        version: 18.2.0
-      react-dom:
-        specifier: 'catalog:'
-        version: 18.2.0(react@18.2.0)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      vite:
-        specifier: 'catalog:'
-        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4)
-      vite-plugin-dts:
-        specifier: 'catalog:'
-        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-
-  packages/schematic/diagram-vanilla:
-    dependencies:
-      '@retikz/diagram':
-        specifier: workspace:*
-        version: link:../diagram
-      '@retikz/vanilla':
-        specifier: workspace:^
-        version: link:../../kernel/vanilla
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 25.6.0
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      vite:
-        specifier: 'catalog:'
-        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4)
-      vite-plugin-dts:
-        specifier: 'catalog:'
-        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-
-  packages/schematic/graph:
-    dependencies:
-      '@retikz/core':
-        specifier: workspace:^
-        version: link:../../kernel/core
-      '@retikz/extension':
-        specifier: workspace:^
-        version: link:../../library/extension
-      '@retikz/foundation':
-        specifier: workspace:^
-        version: link:../../kernel/foundation
-      '@retikz/layout':
-        specifier: workspace:^
-        version: link:../../library/layout
-      '@retikz/math':
-        specifier: workspace:^
-        version: link:../../kernel/math
-      '@retikz/standard':
-        specifier: workspace:^
-        version: link:../../library/standard
-      zod:
-        specifier: 'catalog:'
-        version: 4.4.3
-    devDependencies:
-      '@retikz/reconciler':
-        specifier: workspace:^
-        version: link:../../kernel/reconciler
-      '@types/node':
-        specifier: 'catalog:'
-        version: 25.6.0
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      vite:
-        specifier: 'catalog:'
-        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4)
-      vite-plugin-dts:
-        specifier: 'catalog:'
-        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-
-  packages/schematic/graph-react:
-    dependencies:
-      '@retikz/core':
-        specifier: workspace:^
-        version: link:../../kernel/core
-      '@retikz/foundation':
-        specifier: workspace:^
-        version: link:../../kernel/foundation
-      '@retikz/graph':
-        specifier: workspace:*
-        version: link:../graph
-      '@retikz/graph-vanilla':
-        specifier: workspace:*
-        version: link:../graph-vanilla
-      '@retikz/react':
-        specifier: workspace:^
-        version: link:../../kernel/react
-      '@retikz/reconciler':
-        specifier: workspace:^
-        version: link:../../kernel/reconciler
-      '@retikz/vanilla':
-        specifier: workspace:^
-        version: link:../../kernel/vanilla
-    devDependencies:
-      '@retikz/standard':
-        specifier: workspace:*
-        version: link:../../library/standard
-      '@retikz/standard-react':
-        specifier: workspace:*
-        version: link:../../library/standard-react
-      '@types/node':
-        specifier: 'catalog:'
-        version: 25.6.0
-      '@types/react':
-        specifier: 'catalog:'
-        version: 18.2.79
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 18.2.25
-      '@vitejs/plugin-react':
-        specifier: 'catalog:'
-        version: 6.0.3(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      react:
-        specifier: 'catalog:'
-        version: 18.2.0
-      react-dom:
-        specifier: 'catalog:'
-        version: 18.2.0(react@18.2.0)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      vite:
-        specifier: 'catalog:'
-        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4)
-      vite-plugin-dts:
-        specifier: 'catalog:'
-        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      zod:
-        specifier: 'catalog:'
-        version: 4.4.3
-
-  packages/schematic/graph-vanilla:
-    dependencies:
-      '@retikz/core':
-        specifier: workspace:^
-        version: link:../../kernel/core
-      '@retikz/foundation':
-        specifier: workspace:^
-        version: link:../../kernel/foundation
-      '@retikz/graph':
-        specifier: workspace:*
-        version: link:../graph
-      '@retikz/vanilla':
-        specifier: workspace:^
-        version: link:../../kernel/vanilla
-    devDependencies:
-      '@retikz/standard':
-        specifier: workspace:*
-        version: link:../../library/standard
-      '@retikz/standard-vanilla':
-        specifier: workspace:*
-        version: link:../../library/standard-vanilla
-      '@types/node':
-        specifier: 'catalog:'
-        version: 25.6.0
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      vite:
-        specifier: 'catalog:'
-        version: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4)
-      vite-plugin-dts:
-        specifier: 'catalog:'
-        version: 4.5.4(@types/node@25.6.0)(rollup@4.60.2)(typescript@6.0.3)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.0(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/browser-playwright@5.0.0)(@vitest/coverage-v8@5.0.0)(@vitest/ui@5.0.0)(jsdom@26.1.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))
-      zod:
-        specifier: 'catalog:'
-        version: 4.4.3
 
   packages/viz/chart:
     dependencies:
@@ -7387,6 +7360,11 @@ snapshots:
     dependencies:
       '@rolldown/pluginutils': 1.0.1
       vite: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4)
+
+  '@vitejs/plugin-react@6.0.3(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0))':
+    dependencies:
+      '@rolldown/pluginutils': 1.0.1
+      vite: 8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.9.0)
 
   '@vitest/browser-playwright@5.0.0(playwright@1.62.0)(vite@8.0.10(@types/node@25.6.0)(esbuild@0.28.1)(jiti@2.6.1)(tsx@4.22.4)(yaml@2.8.4))(vitest@5.0.0)':
     dependencies:

@@ -21,8 +21,8 @@ import type { DocLocation, LeafNode } from './types';
 /** Viz 内拥有独立更新日志的分区 */
 const VIZ_CHANGELOG_SECTIONS = new Set(['data', 'chart', 'table', 'plot']);
 
-/** Schematic 内拥有独立更新日志的分区 */
-const SCHEMATIC_CHANGELOG_SECTIONS = new Set(['graph', 'diagram']);
+/** Diagram 内拥有独立更新日志的分区 */
+const DIAGRAM_CHANGELOG_SECTIONS = new Set(['link', 'lane']);
 
 /** Library 内拥有独立更新日志的分区 */
 const LIBRARY_CHANGELOG_SECTIONS = new Set(['standard', 'extension', 'layout']);
@@ -45,8 +45,8 @@ export const isChangelogLocation = (loc: DocLocation | null): boolean =>
   loc?.pageId === 'changelog' &&
   (loc.moduleId === 'kernel'
     ? loc.sectionId === 'components'
-    : loc.moduleId === 'schematic'
-      ? loc.sectionId !== null && SCHEMATIC_CHANGELOG_SECTIONS.has(loc.sectionId)
+    : loc.moduleId === 'diagram'
+      ? loc.sectionId !== null && DIAGRAM_CHANGELOG_SECTIONS.has(loc.sectionId)
       : loc.moduleId === 'viz'
         ? loc.sectionId !== null && VIZ_CHANGELOG_SECTIONS.has(loc.sectionId)
         : loc.moduleId === 'library'

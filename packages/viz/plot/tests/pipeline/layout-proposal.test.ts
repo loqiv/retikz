@@ -6,7 +6,7 @@ import {
   LayoutChildProbeKind,
   naturalLayoutProposal,
 } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
@@ -16,7 +16,7 @@ import type { IRPlot } from '../../src/schemas';
 import { PlotSchema } from '../../src/schemas';
 import { compileTestResult } from '../helpers/compilation';
 
-const datasets: ExternalDatasets = {
+const datasets: Datasets = {
   sales: [
     { month: 0, revenue: 10 },
     { month: 1, revenue: 14 },

@@ -201,11 +201,11 @@ describe('<ModulePicker>', () => {
     });
 
     act(() => {
-      container.querySelector<HTMLAnchorElement>('a[data-scope="schematic"]')?.click();
+      container.querySelector<HTMLAnchorElement>('a[data-scope="diagram"]')?.click();
     });
 
-    expect(useDocModuleStore.getState().scope).toBe('schematic');
-    expect(container.querySelector('[data-location]')?.textContent).toBe('/schematic');
+    expect(useDocModuleStore.getState().scope).toBe('diagram');
+    expect(container.querySelector('[data-location]')?.textContent).toBe('/diagram');
 
     act(() => {
       container.querySelector<HTMLButtonElement>('button[data-slot="header-navigation-trigger"]')?.click();
@@ -353,7 +353,7 @@ describe('<Header>', () => {
       'retikz',
       'kernel.navigationLabel',
       'library.navigationLabel',
-      'schematic.navigationLabel',
+      'diagram.navigationLabel',
       'viz.navigationLabel',
     ]);
 
@@ -374,7 +374,7 @@ describe('<Header>', () => {
       'retikz',
       'kernel.navigationLabel',
       'library.navigationLabel',
-      'schematic.navigationLabel',
+      'diagram.navigationLabel',
       'viz.navigationLabel',
     ]);
     expect(about.querySelector('a[href="/about/introduction"]')?.textContent).toBe('about.label');

@@ -35,8 +35,13 @@ export type TableStructureContext = Readonly<{
  * 表格结构能力的扩展定义契约
  * @template TStructure 经 `schema` 校验后传入 `build` 的精确结构操作类型，默认为 `IRTableStructureOperation`
  */
-export type TableStructureDefinition<TStructure extends IRTableStructureOperation = IRTableStructureOperation> = {
-  /** 校验结构操作的运行时 schema，其 `kind` 字段必须是非空字面量 */
+export type TableStructureDefinition<
+  TStructure extends IRTableStructureOperation = IRTableStructureOperation,
+  TKind extends string = TStructure['kind'],
+> = {
+  /** 表格结构唯一注册键，须与 `schema` 声明的 `kind` 字面量一致 */
+  kind: TKind;
+  /** 校验结构操作的运行时 schema，其 `kind` 字段须与定义一致 */
   schema: ZodType<TStructure>;
   /**
    * 将结构操作转换为声明式的规范行列与单元格候选输出
@@ -48,7 +53,9 @@ export type TableStructureDefinition<TStructure extends IRTableStructureOperatio
 };
 
 /** 擦除结构操作泛型后的表格结构定义，供注册表统一持有 */
-export type AnyTableStructureDefinition = Omit<TableStructureDefinition, 'schema' | 'build'> & {
+export type AnyTableStructureDefinition = Omit<TableStructureDefinition, 'kind' | 'schema' | 'build'> & {
+  /** 表格结构唯一注册键 */
+  kind: string;
   /** 供异构注册表统一校验的结构 schema */
   schema: ZodType;
   /**

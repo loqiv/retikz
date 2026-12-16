@@ -1,5 +1,5 @@
 import type { CompositeArtifact } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import { Layout } from '@retikz/react';
 import { isRootTableArtifact } from '@retikz/table';
 import type { InputTableEmbed } from '@retikz/table-vanilla';
@@ -73,11 +73,11 @@ export const TableRuntimeView: FC<Readonly<{ runtime: ReactTableRuntime }>> = ({
     }
   }
 
-  const stableDatasets = useMemo<ExternalDatasets>(
+  const stableDatasets = useMemo<Datasets>(
     () =>
       datasetReference === undefined
-        ? (datasetSource as ExternalDatasets)
-        : { [datasetReference]: datasetSource as ExternalDatasets[string] },
+        ? (datasetSource as Datasets)
+        : { [datasetReference]: datasetSource as Datasets[string] },
     [datasetReference, datasetSource],
   );
 

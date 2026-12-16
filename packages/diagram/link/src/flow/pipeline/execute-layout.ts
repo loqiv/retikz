@@ -1,0 +1,159 @@
+import { assertPlainDataContainers, cloneAndFreezeJson } from '@retikz/foundation';
+
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
+import type {
+  InputFlowLayoutContainer,
+  FlowLayoutDefinition,
+  FlowLayoutExecutionContext,
+  InputFlowLayoutComputation,
+  FlowLayoutOutput,
+} from '../contract';
+import type { PlacementRecord } from './layout-output';
+import {
+  invalidOutput,
+  flattenElements,
+  assertPlacementInput,
+  parsePlacementOutput,
+  assertRecordedPlacements,
+  parseFlowLayoutOutput,
+} from './layout-output';
+
+const callbackFailed = (definition: FlowLayoutDefinition, reason: string, cause?: unknown): never => {
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.ProviderDefinitionCallbackFailed,
+    message: `Flow Layout Definition '${definition.name}' callback failed: ${reason}`,
+    details: { capability: 'flow-layout', definition: definition.name, reason },
+    cause,
+  });
+};
+
+/**
+ * 在深拷贝并冻结的输入隔离环境下同步执行 Flow 布局定义，校验全部元素边界、固定容器调用记录与关系路由约束
+ * @param definition 选定的 Flow 布局定义
+ * @param input 已测量的布局计算输入
+ * @param placementContext 提供端点查询、穿点解析与固定容器排列的执行上下文
+ * @returns 深冻结且通过全部契约校验的布局输出
+ * @throws {RetikzLinkError} 回调抛出异常时抛出 `LINK_PROVIDER_DEFINITION_CALLBACK_FAILED`；输出包含非 JSON 数据或违反任意几何与调用契约时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
+ */
+export const executeFlowLayout = (
+  definition: FlowLayoutDefinition,
+  input: InputFlowLayoutComputation,
+  placementContext?: FlowLayoutExecutionContext,
+): FlowLayoutOutput => {
+  const inputSnapshot = cloneAndFreezeJson(input, `Flow Layout Definition '${definition.name}' input`);
+  const layouts = new Map(
+    flattenElements(inputSnapshot.elements)
+      .filter((element): element is InputFlowLayoutContainer => element.kind === 'layout')
+      .map(element => [element.id, element]),
+  );
+  const placements = new Map<string, PlacementRecord>();
+
+  const executionContext: FlowLayoutExecutionContext = Object.freeze({
+    resolveEndpoint: query => {
+      if (placementContext === undefined)
+        return invalidOutput(definition, ['edges'], 'Endpoint query context is unavailable.');
+      return cloneAndFreezeJson(placementContext.resolveEndpoint(query));
+    },
+    resolveRoutePoints: query => {
+      if (placementContext === undefined)
+        return invalidOutput(definition, ['edges'], 'Route point query context is unavailable.');
+      return cloneAndFreezeJson(placementContext.resolveRoutePoints(query));
+    },
+    placeLayout: value => {
+      const layoutId = value.layout.id;
+      const expected = layouts.get(layoutId);
+      if (expected === undefined) {
+        return invalidOutput(definition, ['layouts', layoutId], 'placeLayout referenced an unknown Layout.', [
+          layoutId,
+        ]);
+      }
+
+      if (placements.has(layoutId)) {
+        return invalidOutput(
+          definition,
+          ['layouts', layoutId],
+          'each authored Layout must call placeLayout exactly once.',
+          [layoutId],
+        );
+      }
+
+      assertPlacementInput(definition, expected, value);
+      if (placementContext === undefined) {
+        return invalidOutput(definition, ['layouts', layoutId], 'Layout placement context is unavailable.', [layoutId]);
+      }
+
+      const placementInput = cloneAndFreezeJson(value, `Flow Layout '${layoutId}' placement input`);
+      const output = cloneAndFreezeJson(
+        parsePlacementOutput(definition, placementInput, placementContext.placeLayout(placementInput)),
+        `Flow Layout '${layoutId}' placement output`,
+      );
+      placements.set(layoutId, { input: placementInput, output });
+
+      return output;
+    },
+  });
+
+  let callbackOutput: FlowLayoutOutput;
+
+  try {
+    callbackOutput = definition.layout(inputSnapshot, executionContext);
+  } catch (cause) {
+    if (
+      cause instanceof RetikzLinkError &&
+      (cause.code === RetikzLinkErrorCode.FlowLayoutOutputInvalid ||
+        cause.code === RetikzLinkErrorCode.FlowMaterializationFailed ||
+        cause.code === RetikzLinkErrorCode.FlowBezierRouteUnavailable ||
+        cause.code === RetikzLinkErrorCode.FlowConstraintUnsatisfiable)
+    )
+      throw cause;
+
+    return callbackFailed(definition, 'layout callback threw.', cause);
+  }
+
+  try {
+    assertPlainDataContainers(callbackOutput, `Flow Layout Definition '${definition.name}' output`);
+  } catch (cause) {
+    return invalidOutput(definition, [], 'output must contain only JSON-safe plain data.', undefined, cause);
+  }
+
+  let output: FlowLayoutOutput;
+  try {
+    output = cloneAndFreezeJson(
+      parseFlowLayoutOutput(definition, inputSnapshot, callbackOutput, executionContext),
+      `Flow Layout Definition '${definition.name}' output`,
+    );
+  } catch (cause) {
+    if (cause instanceof RetikzLinkError) throw cause;
+    return invalidOutput(definition, [], 'output must contain only JSON-safe plain data.', undefined, cause);
+  }
+  if (layouts.size > 0 || placements.size > 0) assertRecordedPlacements(definition, inputSnapshot, output, placements);
+
+  for (const [index, relation] of inputSnapshot.edges.entries()) {
+    if (relation.routing.kind !== 'smooth') continue;
+
+    const route = output.edges[index].route;
+    const expected = executionContext.resolveRoutePoints({
+      elements: output.elements,
+      source: output.edges[index].source,
+      target: output.edges[index].target,
+      points: relation.routing.points,
+    });
+    if (
+      route.kind !== 'smooth' ||
+      route.tension !== relation.routing.tension ||
+      route.points.length !== expected.length ||
+      route.points.some(
+        (point, pointIndex) => point[0] !== expected[pointIndex][0] || point[1] !== expected[pointIndex][1],
+      )
+    ) {
+      invalidOutput(
+        definition,
+        ['edges', index, 'route'],
+        'smooth route must preserve all resolved knots, order and tension.',
+        [relation.source.id, relation.target.id],
+      );
+    }
+  }
+
+  return output;
+};

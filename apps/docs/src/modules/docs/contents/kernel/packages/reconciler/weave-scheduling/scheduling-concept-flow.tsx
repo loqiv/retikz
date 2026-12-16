@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { schedulingConceptFlowI18n } from './scheduling-concept-flow.i18n';
@@ -27,33 +25,29 @@ const SchedulingConceptFlow: FC<SchedulingConceptFlowProps> = props => {
   const t = schedulingConceptFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scheduling-concept-flow" kind="linear" direction="right" gap={26} align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'edit', role: 'activity', text: lines(t.edit) },
-            { id: 'graph', role: 'activity', text: lines(t.graph), kind: LogicFigureEntityKind.Important },
-            { id: 'pull', role: 'activity', text: lines(t.pull) },
+            { id: 'edit', text: lines(t.edit) },
+            { id: 'graph', text: lines(t.graph), style: logicFigureNodeStyle.important },
+            { id: 'pull', text: lines(t.pull) },
           ]}
         />
 
         <FlowLayout id="verify-col" kind="linear" direction="down" gap={24} align="center" excludeFromBounds={['stop']}>
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'verify', role: 'activity', text: lines(t.verify), kind: LogicFigureEntityKind.Important },
-              { id: 'stop', role: 'activity', text: lines(t.stop), kind: LogicFigureEntityKind.Secondary },
+              { id: 'verify', text: lines(t.verify), style: logicFigureNodeStyle.important },
+              { id: 'stop', text: lines(t.stop), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'update', role: 'activity', text: lines(t.update) }]} />
+        <FlowNodes items={[{ id: 'update', text: lines(t.update) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'edit', target: 'graph' },
           { source: 'graph', target: 'pull' },
@@ -61,9 +55,8 @@ const SchedulingConceptFlow: FC<SchedulingConceptFlowProps> = props => {
           {
             source: { id: 'verify', side: 'bottom' },
             target: { id: 'stop', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.unchanged, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: 'verify',

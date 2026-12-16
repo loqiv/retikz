@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { pathStrokeBodyEmitI18n } from './path-stroke-body-emit.i18n';
@@ -27,13 +25,9 @@ const PathStrokeBodyEmit: FC<PathStrokeBodyEmitProps> = props => {
   const t = pathStrokeBodyEmitI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="path-stroke-body-emit" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="body-col"
@@ -43,16 +37,7 @@ const PathStrokeBodyEmit: FC<PathStrokeBodyEmitProps> = props => {
           align="center"
           excludeFromBounds={['hit-body-l', 'protected']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'hit-body-l',
-                role: 'activity',
-                text: lines(t.hitBodyL),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'hit-body-l', text: lines(t.hitBodyL), style: logicFigureNodeStyle.secondary }]} />
           <FlowGroup
             id="body-group"
             caption={{
@@ -64,34 +49,20 @@ const PathStrokeBodyEmit: FC<PathStrokeBodyEmitProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="body-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'contact', role: 'activity', text: lines(t.contact) },
-                  {
-                    id: 'split',
-                    role: 'activity',
-                    text: lines(t.split),
-                    kind: LogicFigureEntityKind.Important,
-                  },
+                  { id: 'contact', text: lines(t.contact) },
+                  { id: 'split', text: lines(t.split), style: logicFigureNodeStyle.important },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'protected',
-                role: 'activity',
-                text: lines(t.protectedRange),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'protected', text: lines(t.protectedRange), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'body-out', role: 'activity', text: lines(t.bodyOut), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'body-out', text: lines(t.bodyOut), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout
           id="emit-col"
@@ -101,16 +72,7 @@ const PathStrokeBodyEmit: FC<PathStrokeBodyEmitProps> = props => {
           align="center"
           excludeFromBounds={['hit-body-e', 'lazy-paint']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'hit-body-e',
-                role: 'activity',
-                text: lines(t.hitBodyE),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'hit-body-e', text: lines(t.hitBodyE), style: logicFigureNodeStyle.secondary }]} />
           <FlowGroup
             id="emit-group"
             caption={{
@@ -122,81 +84,59 @@ const PathStrokeBodyEmit: FC<PathStrokeBodyEmitProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="emit-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'arrows-body',
-                    role: 'activity',
-                    text: lines(t.arrowsBody),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  { id: 'marks-labels', role: 'activity', text: lines(t.marksLabels) },
+                  { id: 'arrows-body', text: lines(t.arrowsBody), style: logicFigureNodeStyle.important },
+                  { id: 'marks-labels', text: lines(t.marksLabels) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'lazy-paint',
-                role: 'activity',
-                text: lines(t.lazyPaint),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'lazy-paint', text: lines(t.lazyPaint), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'entry', side: 'top' },
             target: { id: 'hit-body-l', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'entry', target: 'body-group' },
           { source: 'contact', target: 'split' },
           {
             source: { id: 'protected', side: 'top' },
             target: { id: 'body-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'hit-body-l', side: 'right' },
             target: { id: 'body-out', anchor: { side: 'top', fraction: 0.35 } },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'body-group', target: 'body-out' },
           {
             source: { id: 'body-out', anchor: { side: 'top', fraction: 0.65 } },
             target: { id: 'hit-body-e', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'body-out', target: 'emit-group' },
           {
             source: { id: 'lazy-paint', side: 'top' },
             target: { id: 'emit-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'hit-body-e', side: 'right' },
             target: { id: 'output', side: 'top' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'emit-group', target: 'output' },
         ]}

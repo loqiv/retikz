@@ -1,9 +1,9 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { workspaceOutputsI18n } from './workspace-outputs.i18n';
 
@@ -18,7 +18,7 @@ const WorkspaceOutputs: FC<{ lang?: Lang }> = props => {
   const t = workspaceOutputsI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="workspace-outputs" kind="linear" direction="right" gap={28} align="center">
         <FlowGroup
           id="ws-group"
@@ -31,28 +31,28 @@ const WorkspaceOutputs: FC<{ lang?: Lang }> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="ws-sources" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'boundary', role: 'activity', text: lines(t.boundary) },
-                { id: 'resources', role: 'activity', text: lines(t.resources) },
-                { id: 'warnings', role: 'activity', text: lines(t.warnings) },
+                { id: 'boundary', text: lines(t.boundary) },
+                { id: 'resources', text: lines(t.resources) },
+                { id: 'warnings', text: lines(t.warnings) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
         <FlowLayout id="ws-targets" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'point', role: 'activity', text: lines(t.point), kind: LogicFigureEntityKind.Secondary },
-              { id: 'scene', role: 'activity', text: lines(t.scene), kind: LogicFigureEntityKind.Important },
-              { id: 'snapshot', role: 'activity', text: lines(t.snapshot), kind: LogicFigureEntityKind.Secondary },
+              { id: 'point', text: lines(t.point), style: logicFigureNodeStyle.secondary },
+              { id: 'scene', text: lines(t.scene), style: logicFigureNodeStyle.important },
+              { id: 'snapshot', text: lines(t.snapshot), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'boundary', target: 'point' },
           { source: 'resources', target: 'scene' },

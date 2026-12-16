@@ -1,5 +1,5 @@
 import type { AnyCellVisualScaleDefinition } from '../../contract';
-import { requireCellDefinition, resolveCellDefinitionRegistry } from '../registry';
+import { requireCellDefinition, buildCellDefinitionRegistry } from '../registry';
 import { ORDINAL_COLOR_CELL_VISUAL_SCALE } from './ordinal';
 import { SEQUENTIAL_COLOR_CELL_VISUAL_SCALE } from './sequential';
 import { THRESHOLD_COLOR_CELL_VISUAL_SCALE } from './threshold';
@@ -20,7 +20,7 @@ export const BUILTIN_CELL_VISUAL_SCALES: ReadonlyArray<AnyCellVisualScaleDefinit
 export const resolveCellVisualScaleRegistry = (
   custom?: ReadonlyArray<AnyCellVisualScaleDefinition>,
 ): ReadonlyMap<string, AnyCellVisualScaleDefinition> =>
-  resolveCellDefinitionRegistry(BUILTIN_CELL_VISUAL_SCALES, custom, 'visual scale');
+  buildCellDefinitionRegistry(BUILTIN_CELL_VISUAL_SCALES, custom, 'visual scale');
 
 /**
  * 从注册表中查找指定名称的单元格视觉比例尺定义

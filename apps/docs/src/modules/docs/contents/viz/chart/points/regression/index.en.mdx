@@ -555,6 +555,7 @@ import { defineRegressionImplementation, defineRegression, RetikzDataError } fro
 import { literal, number, strictObject } from 'zod';
 
 export const fixedSlopeFit = defineRegression({
+  kind: 'fixed-slope',
   schema: strictObject({
     kind: literal('fixed-slope'),
     slope: number().default(1),

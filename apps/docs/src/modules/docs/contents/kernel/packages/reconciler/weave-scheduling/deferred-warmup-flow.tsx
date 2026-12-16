@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { deferredWarmupFlowI18n } from './deferred-warmup-flow.i18n';
@@ -27,16 +25,12 @@ const DeferredWarmupFlow: FC<DeferredWarmupFlowProps> = props => {
   const t = deferredWarmupFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="deferred-warmup-flow" kind="linear" direction="right" gap={46} align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'mount', role: 'activity', text: lines(t.mount) },
-            { id: 'commit', role: 'activity', text: lines(t.commit) },
+            { id: 'mount', text: lines(t.mount) },
+            { id: 'commit', text: lines(t.commit) },
           ]}
         />
 
@@ -48,18 +42,18 @@ const DeferredWarmupFlow: FC<DeferredWarmupFlowProps> = props => {
           align="center"
           excludeFromBounds={['cancel']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'slice', role: 'activity', text: lines(t.slice), kind: LogicFigureEntityKind.Important },
-              { id: 'cancel', role: 'activity', text: lines(t.cancel), kind: LogicFigureEntityKind.Secondary },
+              { id: 'slice', text: lines(t.slice), style: logicFigureNodeStyle.important },
+              { id: 'cancel', text: lines(t.cancel), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'done', role: 'activity', text: lines(t.done) }]} />
+        <FlowNodes items={[{ id: 'done', text: lines(t.done) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: 'mount',
@@ -74,9 +68,8 @@ const DeferredWarmupFlow: FC<DeferredWarmupFlowProps> = props => {
           {
             source: { id: 'slice', side: 'bottom' },
             target: { id: 'cancel', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.interrupt, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: 'slice',

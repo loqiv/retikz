@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { rootBlocksFlowI18n } from './root-blocks-flow.i18n';
@@ -27,36 +25,31 @@ const RootBlocksFlow: FC<RootBlocksFlowProps> = props => {
   const t = rootBlocksFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="root-blocks-flow" kind="linear" direction="right" gap={44} align="center">
-        <FlowEntities items={[{ id: 'children', role: 'activity', text: lines(t.children) }]} />
+        <FlowNodes items={[{ id: 'children', text: lines(t.children) }]} />
 
         <FlowLayout id="blocks-col" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'block-0', role: 'activity', text: lines(t.block0), kind: LogicFigureEntityKind.Secondary },
-              { id: 'block-1', role: 'activity', text: lines(t.block1), kind: LogicFigureEntityKind.Important },
-              { id: 'block-2', role: 'activity', text: lines(t.block2), kind: LogicFigureEntityKind.Secondary },
+              { id: 'block-0', text: lines(t.block0), style: logicFigureNodeStyle.secondary },
+              { id: 'block-1', text: lines(t.block1), style: logicFigureNodeStyle.important },
+              { id: 'block-2', text: lines(t.block2), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'merge', role: 'activity', text: lines(t.merge) }]} />
+        <FlowNodes items={[{ id: 'merge', text: lines(t.merge) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'children', side: 'top' },
             target: { id: 'block-0', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
             label: { text: t.reuse, position: 0.72, side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: 'children',
@@ -66,25 +59,22 @@ const RootBlocksFlow: FC<RootBlocksFlowProps> = props => {
           {
             source: { id: 'children', side: 'bottom' },
             target: { id: 'block-2', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
             label: { text: t.reuse, position: 0.72, side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'block-0', side: 'right' },
             target: { id: 'merge', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '-|' },
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'block-1', target: 'merge' },
           {
             source: { id: 'block-2', side: 'right' },
             target: { id: 'merge', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '-|' },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

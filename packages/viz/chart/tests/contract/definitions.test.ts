@@ -22,6 +22,7 @@ const recipeSourceSchema = createChartSourceSchema(
 );
 
 const recipe = defineChartRecipe({
+  family: 'fixture',
   chartType: 'fixture',
   encodingSlots: [],
   schema: recipeSourceSchema,

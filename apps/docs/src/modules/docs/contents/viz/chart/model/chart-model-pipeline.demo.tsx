@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { chartModelPipelineI18n } from './chart-model-pipeline.i18n';
 
@@ -17,29 +17,29 @@ const Demo: FC<ChartModelPipelineProps> = props => {
 
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
+      {...logicFigureFlowProps()}
       layout={{ direction: 'right' }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
       <FlowLayout id="pipeline" kind="linear" direction="right" align="center">
         <FlowLayout id="authoring" kind="linear" direction="down" align="center" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'react', text: '@retikz/chart-react', role: 'participant' },
-              { id: 'vanilla', text: '@retikz/chart-vanilla', role: 'participant' },
+              { id: 'react', text: '@retikz/chart-react' },
+              { id: 'vanilla', text: '@retikz/chart-vanilla' },
             ]}
           />
         </FlowLayout>
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'source', text: i18n.source, role: 'resource', kind: LogicFigureEntityKind.ImportantData },
-            { id: 'resolve', text: i18n.resolve, role: 'activity', kind: LogicFigureEntityKind.Important },
-            { id: 'marks', text: i18n.marks, role: 'resource' },
-            { id: 'output', text: i18n.output, role: 'activity' },
+            { id: 'source', text: i18n.source, style: logicFigureNodeStyle.importantData },
+            { id: 'resolve', text: i18n.resolve, style: logicFigureNodeStyle.important },
+            { id: 'marks', text: i18n.marks },
+            { id: 'output', text: i18n.output },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'react', target: 'source' },
           { source: 'vanilla', target: 'source' },

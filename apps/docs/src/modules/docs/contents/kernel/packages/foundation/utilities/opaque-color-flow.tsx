@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram as FlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  logicFigureGraphProps,
-  LogicFigureRelationKind,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { opaqueColorFlowI18n } from './opaque-color-flow.i18n';
@@ -21,50 +19,33 @@ const Demo: FC<OpaqueColorFlowI18nFigureProps> = props => {
   const i18n = opaqueColorFlowI18n[lang];
 
   return (
-    <FlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <FlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="rows" direction="down" align="center">
         <FlowLayout kind="linear" id="prepare" direction="right" align="center">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'inputs', text: i18n.label1, role: 'participant' },
-              {
-                id: 'weight',
-                text: i18n.label2,
-                role: 'activity',
-              },
-              { id: 'parse', text: i18n.label3, role: 'activity' },
-              { id: 'colors', text: i18n.label4, role: 'activity', kind: LogicFigureEntityKind.Secondary },
+              { id: 'inputs', text: i18n.label1 },
+              { id: 'weight', text: i18n.label2 },
+              { id: 'parse', text: i18n.label3 },
+              { id: 'colors', text: i18n.label4, style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
         <FlowLayout kind="linear" id="compose-row" direction="right" align="center">
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'backdrop',
-                text: i18n.label5,
-                role: 'activity',
-              },
-              { id: 'compose', text: i18n.label6, role: 'activity', kind: LogicFigureEntityKind.Important },
-              { id: 'output', text: '#rrggbb', role: 'participant' },
+              { id: 'backdrop', text: i18n.label5 },
+              { id: 'compose', text: i18n.label6, style: logicFigureNodeStyle.important },
+              { id: 'output', text: '#rrggbb' },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'inputs', target: 'weight' },
           { source: 'weight', target: 'parse' },
-          {
-            source: 'colors',
-            target: 'parse',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'colors', target: 'parse', style: logicFigureEdgeStyle.secondary },
           {
             source: 'parse',
             target: 'backdrop',

@@ -1,0 +1,40 @@
+---
+title: Introduction
+description: Describe nodes, edges, and groups; let Link arrange them into a complete figure with a title, legend, and frame.
+---
+
+Link supports node-link diagrams such as workflows, state transitions, dependencies, and system architectures. Declare the nodes, edges, and groups; a concrete Link component measures the content, computes positions and edge routes, and combines the drawing with its title, description, and legend.
+
+Use **FlowDiagram** for flow and directed relations, or use [Lane · BranchDiagram](/diagram/lane/branch) for ordered main paths, forks, and merges along lanes. This request flow declares three nodes and two edges without assigning coordinates.
+
+<ComponentPreview files="/diagram/link/get-start/request-flow" mode="simple" />
+
+## From connections to a complete diagram
+
+- **Arrange nodes automatically**: use edges and a layout direction to place nodes; use `FlowLayout` for fixed ordering or row and column alignment.
+- **Express containment**: use visible `FlowGroup` boundaries for business areas; containers used only for arrangement do not draw a border.
+- **Include supporting regions**: titles, descriptions, and explicit legends participate in layout alongside the drawing; the frame supplies spacing, background, and boundaries.
+- **Reuse the same content**: React and Vanilla share a serializable Source description that lowers directly to Core primitives for SVG or Canvas rendering.
+
+## When to choose Link
+
+Choose Link when you want to arrange a whole figure from nodes, groups, and edges. Choose [Lane](/diagram/lane/introduction) for ordered multi-lane tracks, forks, and merges, or [Core](/kernel/components/introduction) when you need direct coordinate-level control over primitives.
+
+`FlowDiagram` supports `FlowNode`, `FlowGroup`, and `FlowLayout`. Edge routing offers straight lines, orthogonal polylines, Bezier curves, bends, and smooth waypoints. It does not guarantee global obstacle avoidance in every scene; tune routing and layout parameters to suit the actual figure.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Flow Diagram',
+      description: 'Explore the flow diagram component and its basic and extended usage',
+      url: '/diagram/link/flow',
+    },
+    {
+      title: 'Design philosophy',
+      description: 'Understand the responsibilities of structure, domain layout, and figure assembly',
+      url: '/diagram/link/design',
+    },
+  ]}
+/>

@@ -1,0 +1,459 @@
+import type { IRNode, IRTarget } from '@retikz/core';
+import type { PropertyPath } from '@retikz/foundation';
+import { mergeProperties } from '@retikz/foundation';
+
+import type { IRGroupCaptionText, IRLinkGroupShell } from '../../_link';
+import { LINK_GROUP_SHELL_TYPE, LINK_NAMESPACE } from '../../_link';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
+import type { FlowLayoutEndpoint } from '../contract';
+import type { IRFlowDefaults, IRFlowDiagram, IRFlowEdge, IRFlowGroup, IRFlowLayout, IRFlowNode } from '../schemas';
+import { FlowDiagramSchema, FlowEndpointOverlapSchema } from '../schemas';
+import { FlowEdgeDirection } from '../shared';
+import {
+  mergeFlowDefaults,
+  mergeFlowEdgeDefaults,
+  mergeFlowLayoutIntent,
+  mergeFlowNodeDefaults,
+  resolveFlowTheme,
+} from './theme';
+import type {
+  CanonicalFlowDiagram,
+  CanonicalFlowEdge,
+  CanonicalFlowElement,
+  CanonicalFlowGroup,
+  CanonicalFlowLayout,
+  CanonicalFlowNode,
+  FlowResolveContext,
+} from './types';
+
+const DEFAULT_ENDPOINT_OVERLAP = FlowEndpointOverlapSchema.parse(undefined);
+
+const DEFAULT_FLOW_GROUPS = FlowDiagramSchema.shape.groups.parse(undefined);
+const DEFAULT_FLOW_LAYOUTS = FlowDiagramSchema.shape.layouts.parse(undefined);
+
+const DEFAULT_NODE_SHAPE = 'rectangle' as const;
+const DEFAULT_NODE_CORNER_RADIUS = 6;
+const DEFAULT_NODE_PADDING = 8;
+
+/** 补全默认空数组后的 Flow 目录输入形态 */
+type FlowCatalogSource = Required<Pick<IRFlowDiagram, 'groups' | 'layouts'>> & IRFlowDiagram;
+
+type FlowResolveState = Readonly<{
+  defaults: IRFlowDefaults;
+  ids: Map<string, PropertyPath>;
+  nodes: Map<string, IRFlowNode>;
+  groups: Map<string, IRFlowGroup>;
+  layouts: Map<string, IRFlowLayout>;
+  owners: Map<string, string | undefined>;
+}>;
+
+const registerId = (state: FlowResolveState, id: string, path: PropertyPath): void => {
+  if (state.ids.has(id)) {
+    throw new RetikzLinkError({
+      code: RetikzLinkErrorCode.FlowDuplicateId,
+      message: `Flow id '${id}' is duplicated.`,
+      details: { path: [...path, 'id'], relatedIds: [id] },
+    });
+  }
+
+  state.ids.set(id, path);
+};
+
+const registerCatalogs = (source: FlowCatalogSource, state: FlowResolveState): void => {
+  source.nodes.forEach((node, nodeIndex) => {
+    const path: PropertyPath = ['nodes', nodeIndex];
+    registerId(state, node.id, path);
+    state.nodes.set(node.id, node);
+  });
+  source.groups.forEach((group, groupIndex) => {
+    const path: PropertyPath = ['groups', groupIndex];
+    registerId(state, group.id, path);
+    state.groups.set(group.id, group);
+  });
+  source.layouts.forEach((layout, layoutIndex) => {
+    const path: PropertyPath = ['layouts', layoutIndex];
+    registerId(state, layout.id, path);
+    state.layouts.set(layout.id, layout);
+  });
+};
+
+const containmentFailure = (
+  message: string,
+  path: PropertyPath,
+  id: string,
+  reason: 'duplicate-child' | 'multiple-parents' | 'orphan' | 'self-containment' | 'cycle',
+): never => {
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FlowContainmentInvalid,
+    message,
+    details: { path, relatedIds: [id], reason },
+  });
+};
+
+const registerChildren = (
+  state: FlowResolveState,
+  children: ReadonlyArray<string>,
+  path: PropertyPath,
+  ownerId?: string,
+): void => {
+  children.forEach((childId, childIndex) => {
+    const childPath: PropertyPath = [...path, childIndex];
+    if (!state.ids.has(childId)) {
+      throw new RetikzLinkError({
+        code: RetikzLinkErrorCode.FlowReferenceNotFound,
+        message: `Flow child '${childId}' is not declared in nodes, groups or layouts.`,
+        details: { path: childPath, relatedIds: [childId] },
+      });
+    }
+
+    if (ownerId === childId) {
+      return containmentFailure(
+        `Flow scope '${ownerId}' cannot contain itself.`,
+        childPath,
+        childId,
+        'self-containment',
+      );
+    }
+
+    const previousOwner = state.owners.get(childId);
+    if (state.owners.has(childId)) {
+      const reason = previousOwner === ownerId ? 'duplicate-child' : 'multiple-parents';
+      return containmentFailure(
+        reason === 'duplicate-child'
+          ? `Flow child '${childId}' is duplicated in one children list.`
+          : `Flow child '${childId}' belongs to more than one owner.`,
+        childPath,
+        childId,
+        reason,
+      );
+    }
+
+    state.owners.set(childId, ownerId);
+  });
+};
+
+const assertAcyclicScopes = (source: FlowCatalogSource, state: FlowResolveState): void => {
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const scopes = [...source.groups, ...source.layouts];
+
+  const visitScope = (scope: IRFlowGroup | IRFlowLayout): void => {
+    if (visited.has(scope.id)) return;
+
+    visiting.add(scope.id);
+    scope.children.forEach((childId, childIndex) => {
+      const childScope = state.groups.get(childId) ?? state.layouts.get(childId);
+      if (childScope === undefined) return;
+      if (visiting.has(childId)) {
+        return containmentFailure(
+          `Flow containment contains a cycle through '${childId}'.`,
+          [...state.ids.get(scope.id)!, 'children', childIndex],
+          childId,
+          'cycle',
+        );
+      }
+
+      visitScope(childScope);
+    });
+    visiting.delete(scope.id);
+    visited.add(scope.id);
+  };
+
+  scopes.forEach(visitScope);
+};
+
+const assertCompleteContainment = (source: FlowCatalogSource, state: FlowResolveState): void => {
+  registerChildren(state, source.children, ['children']);
+  source.groups.forEach((group, groupIndex) => {
+    registerChildren(state, group.children, ['groups', groupIndex, 'children'], group.id);
+  });
+  source.layouts.forEach((layout, layoutIndex) => {
+    registerChildren(state, layout.children, ['layouts', layoutIndex, 'children'], layout.id);
+  });
+  assertAcyclicScopes(source, state);
+
+  for (const [id, path] of state.ids) {
+    if (!state.owners.has(id)) {
+      containmentFailure(
+        `Flow declaration '${id}' is not contained by the root or another Flow scope.`,
+        path,
+        id,
+        'orphan',
+      );
+    }
+  }
+};
+
+const resolveNodeRecord = (source: IRFlowNode, path: PropertyPath, state: FlowResolveState): CanonicalFlowNode => {
+  const merged = mergeFlowNodeDefaults(state.defaults.node, {
+    ...(source.shape === undefined ? {} : { shape: source.shape }),
+    ...(source.cornerRadius === undefined ? {} : { cornerRadius: source.cornerRadius }),
+    ...(source.style === undefined ? {} : { style: source.style }),
+    ...(source.layout === undefined ? {} : { layout: source.layout }),
+  });
+  const shape = merged?.shape ?? DEFAULT_NODE_SHAPE;
+  const cornerRadius = merged?.cornerRadius ?? (shape === 'rectangle' ? DEFAULT_NODE_CORNER_RADIUS : undefined);
+  const style = merged?.style ?? {};
+  const layout = merged?.layout ?? {};
+  const nodeLayout = {
+    padding: DEFAULT_NODE_PADDING,
+    ...layout,
+  };
+  const node: IRNode = {
+    type: 'node',
+    id: source.id,
+    position: [0, 0],
+    shape,
+    ...(source.boundary === undefined ? {} : { boundary: source.boundary }),
+    ...(cornerRadius === undefined ? {} : { cornerRadius }),
+    scale: 1,
+    rotate: 0,
+    text: source.text,
+    ...(source.labels === undefined ? {} : { label: source.labels }),
+    ...(Object.keys(style).length === 0 ? {} : { style }),
+    layout: nodeLayout,
+    ...(source.meta === undefined ? {} : { meta: source.meta }),
+  };
+
+  return {
+    type: 'node',
+    id: source.id,
+    source,
+    node,
+    ...(source.rank === undefined ? {} : { rank: source.rank }),
+    style,
+    layout,
+    path,
+  };
+};
+
+/** 从分组标题文本项中剥离正文，仅保留排版与样式覆盖字段 */
+const captionFormatting = (value: IRGroupCaptionText | undefined) => {
+  if (value === undefined) return undefined;
+
+  const { text: _text, ...formatting } = value;
+  void _text;
+
+  return formatting;
+};
+
+const groupDefaultsOverrideOf = (source: IRFlowGroup): IRFlowDefaults => {
+  const { title, description, ...arrangement } = source.caption ?? {};
+  const caption =
+    source.caption === undefined
+      ? undefined
+      : {
+          ...arrangement,
+          ...(title === undefined ? {} : { title: captionFormatting(title) }),
+          ...(description === undefined ? {} : { description: captionFormatting(description) }),
+        };
+
+  return {
+    group: {
+      ...(source.padding === undefined ? {} : { padding: source.padding }),
+      ...(source.background === undefined ? {} : { background: source.background }),
+      ...(source.border === undefined ? {} : { border: source.border }),
+      ...(source.cornerRadius === undefined ? {} : { cornerRadius: source.cornerRadius }),
+      ...(caption === undefined ? {} : { caption }),
+    },
+  };
+};
+
+const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: FlowResolveState): CanonicalFlowGroup => {
+  const groupDefaults = mergeFlowDefaults(state.defaults, groupDefaultsOverrideOf(source)).group ?? {};
+  const { title, description, ...arrangement } = groupDefaults.caption ?? {};
+  const caption =
+    source.caption === undefined
+      ? undefined
+      : {
+          ...arrangement,
+          ...(source.caption.title === undefined ? {} : { title: { ...title, text: source.caption.title.text } }),
+          ...(source.caption.description === undefined
+            ? {}
+            : { description: { ...description, text: source.caption.description.text } }),
+        };
+
+  const { caption: _caption, ...groupSurface } = groupDefaults;
+  void _caption;
+  const surface = {
+    ...mergeProperties([groupSurface], { shouldOverride: value => value !== undefined }),
+    ...(source.overflow === undefined ? {} : { overflow: source.overflow }),
+  };
+
+  const { rank, layout: sourceLayout, routing, children, ...group } = source;
+  const { id } = group;
+  const shell: IRLinkGroupShell = {
+    ...group,
+    namespace: LINK_NAMESPACE,
+    type: LINK_GROUP_SHELL_TYPE,
+    id,
+    ...surface,
+    ...(caption === undefined ? {} : { caption }),
+    children: [],
+  };
+
+  const layout = mergeFlowLayoutIntent(undefined, sourceLayout);
+  const elements = children.map(childId => resolveElementRecord(childId, state));
+
+  return {
+    type: 'group',
+    id,
+    source,
+    shell,
+    ...(rank === undefined ? {} : { rank }),
+    layout,
+    ...(routing === undefined ? {} : { routing }),
+    elements,
+    path,
+  };
+};
+
+const resolveElementRecord = (id: string, state: FlowResolveState): CanonicalFlowElement => {
+  const node = state.nodes.get(id);
+  const path = state.ids.get(id)!;
+  if (node !== undefined) return resolveNodeRecord(node, path, state);
+
+  const layoutSource = state.layouts.get(id);
+  if (layoutSource !== undefined) {
+    const layout: CanonicalFlowLayout = {
+      type: 'layout',
+      id: layoutSource.id,
+      source: layoutSource,
+      ...(layoutSource.rank === undefined ? {} : { rank: layoutSource.rank }),
+      layout: mergeFlowLayoutIntent(
+        undefined,
+        layoutSource.kind === 'linear'
+          ? {
+              direction: layoutSource.direction,
+              ...(layoutSource.gap === undefined ? {} : { nodeGap: layoutSource.gap }),
+            }
+          : {},
+      ),
+      elements: layoutSource.children.map(childId => resolveElementRecord(childId, state)),
+      path,
+    };
+    return layout;
+  }
+
+  return resolveGroupRecord(state.groups.get(id)!, path, state);
+};
+
+/** 递归校验穿点样条中间点中引用的节点标识均属于当前 Flow 的节点或分组 */
+const assertWaypointReferences = (target: IRTarget | string, path: PropertyPath, state: FlowResolveState): void => {
+  if (typeof target === 'string' || (!Array.isArray(target) && 'id' in target)) {
+    const id = typeof target === 'string' ? target : target.id;
+    if (!state.ids.has(id) || state.layouts.has(id))
+      throw new RetikzLinkError({
+        code: RetikzLinkErrorCode.FlowReferenceNotFound,
+        message: `Smooth waypoint must reference a Node or Group in this Flow: '${id}'.`,
+        details: { path, relatedIds: [id] },
+      });
+
+    return;
+  }
+
+  if (Array.isArray(target)) return;
+  if ('between' in target)
+    target.between.forEach((point, index) => assertWaypointReferences(point, [...path, 'between', index], state));
+  else if ('of' in target) assertWaypointReferences(target.of, [...path, 'of'], state);
+  else if ('origin' in target && target.origin !== undefined)
+    assertWaypointReferences(target.origin, [...path, 'origin'], state);
+};
+
+const resolveEdgeRecord = (authored: IRFlowEdge, index: number, state: FlowResolveState): CanonicalFlowEdge => {
+  const resolveEndpoint = (key: 'source' | 'target'): FlowLayoutEndpoint => {
+    const value = authored[key];
+    const fields = typeof value === 'string' ? { id: value } : value;
+
+    return {
+      ...fields,
+      overlap: fields.overlap ?? state.defaults.edge?.[key]?.overlap ?? DEFAULT_ENDPOINT_OVERLAP,
+    };
+  };
+
+  const source = { ...authored, source: resolveEndpoint('source'), target: resolveEndpoint('target') };
+  const path: PropertyPath = ['edges', index];
+  if (source.routing?.kind === 'smooth')
+    source.routing.points.forEach((point, pointIndex) =>
+      assertWaypointReferences(point, [...path, 'routing', 'points', pointIndex], state),
+    );
+
+  for (const endpoint of ['source', 'target'] as const) {
+    const id = source[endpoint].id;
+    if (!state.ids.has(id)) {
+      throw new RetikzLinkError({
+        code: RetikzLinkErrorCode.FlowReferenceNotFound,
+        message: `Flow Edge at edges[${index}] ${endpoint} references unknown element '${id}'.`,
+        details: { path: [...path, endpoint], relatedIds: [id] },
+      });
+    }
+
+    if (state.layouts.has(id)) {
+      throw new RetikzLinkError({
+        code: RetikzLinkErrorCode.FlowEndpointInvalid,
+        message: `Flow Edge at edges[${index}] ${endpoint} cannot reference Layout '${id}'.`,
+        details: { path: [...path, endpoint], relatedIds: [id], reason: 'layout-endpoint' },
+      });
+    }
+  }
+
+  const merged = mergeFlowEdgeDefaults(state.defaults.edge, {
+    ...(authored.direction === undefined ? {} : { direction: authored.direction }),
+    ...(authored.style === undefined ? {} : { style: authored.style }),
+    ...(authored.sourceMarker === undefined ? {} : { sourceMarker: authored.sourceMarker }),
+    ...(authored.targetMarker === undefined ? {} : { targetMarker: authored.targetMarker }),
+    ...(authored.labelTextForeground === undefined ? {} : { labelTextForeground: authored.labelTextForeground }),
+    ...(authored.labelFont === undefined ? {} : { labelFont: authored.labelFont }),
+    ...(authored.labelOpacity === undefined ? {} : { labelOpacity: authored.labelOpacity }),
+  });
+
+  return {
+    source,
+    direction: merged?.direction ?? FlowEdgeDirection.Forward,
+    style: merged?.style ?? {},
+    ...(merged?.sourceMarker === undefined ? {} : { sourceMarker: merged.sourceMarker }),
+    ...(merged?.targetMarker === undefined ? {} : { targetMarker: merged.targetMarker }),
+    ...(merged?.labelTextForeground === undefined ? {} : { labelTextForeground: merged.labelTextForeground }),
+    ...(merged?.labelFont === undefined ? {} : { labelFont: merged.labelFont }),
+    ...(merged?.labelOpacity === undefined ? {} : { labelOpacity: merged.labelOpacity }),
+    ...(source.routing === undefined ? {} : { routing: source.routing }),
+    path,
+  };
+};
+
+/**
+ * 解析并校验 Flow 流程图输入：检查全局标识唯一性、包含树无环与完整覆盖、端点合法性，并完成主题与默认合并
+ * @param source 待解析的 Flow 流程图 IR
+ * @param context 当前主题及 Flow 扩展定义上下文
+ * @returns 解析完成的规范 Flow 流程图模型
+ * @throws {RetikzLinkError} 出现重复 `id`、缺失引用、包含关系非法（自包含、多父、孤儿、循环）或端点指向布局容器时抛出对应错误码
+ */
+export const resolveFlowDiagram = (source: IRFlowDiagram, context: FlowResolveContext): CanonicalFlowDiagram => {
+  const defaults = resolveFlowTheme(context.theme, context.flowThemeDefinitions, source.defaultFlow);
+  const state: FlowResolveState = {
+    defaults,
+    ids: new Map(),
+    nodes: new Map(),
+    groups: new Map(),
+    layouts: new Map(),
+    owners: new Map(),
+  };
+  const catalogs = {
+    ...source,
+    groups: source.groups ?? DEFAULT_FLOW_GROUPS,
+    layouts: source.layouts ?? DEFAULT_FLOW_LAYOUTS,
+  };
+  registerCatalogs(catalogs, state);
+  assertCompleteContainment(catalogs, state);
+  const elements = source.children.map(id => resolveElementRecord(id, state));
+  const edges = (source.edges ?? []).map((edge, index) => resolveEdgeRecord(edge, index, state));
+
+  return {
+    source,
+    defaults,
+    layout: mergeFlowLayoutIntent(defaults.layout, source.layout),
+    ...(source.routing === undefined ? {} : { routing: source.routing }),
+    elements,
+    edges,
+  };
+};

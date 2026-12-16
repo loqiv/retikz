@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeTransformResolutionI18n } from './scope-transform-resolution.i18n';
@@ -27,47 +25,28 @@ const ScopeTransformResolution: FC<ScopeTransformResolutionProps> = props => {
   const t = scopeTransformResolutionI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="transform-stages" kind="linear" direction="right" align="center">
         <FlowLayout id="pivot-options" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'known', role: 'activity', text: lines(t.known) },
-              {
-                id: 'bounds',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.bounds),
-              },
+              { id: 'known', text: lines(t.known) },
+              { id: 'bounds', text: lines(t.bounds), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'own', role: 'activity', text: lines(t.own) },
-            {
-              id: 'position',
-              role: 'activity',
-              kind: LogicFigureEntityKind.Important,
-              text: lines(t.position),
-            },
+            { id: 'own', text: lines(t.own) },
+            { id: 'position', text: lines(t.position), style: logicFigureNodeStyle.important },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'known', target: 'own' },
-          {
-            source: 'bounds',
-            target: 'own',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'bounds', target: 'own', style: logicFigureEdgeStyle.secondary },
           { source: 'own', target: 'position' },
         ]}
       />

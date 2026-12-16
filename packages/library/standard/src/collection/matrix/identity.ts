@@ -1,5 +1,3 @@
-import { NonNegativeIntegerSchema } from '@retikz/foundation';
-
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 
 /**
@@ -18,7 +16,7 @@ export const getMatrixCellId = (matrixId: string, row: number, column: number): 
       message: 'Matrix cell identity requires a non-blank parent id.',
       details: { matrixId },
     });
-  if (!NonNegativeIntegerSchema.safeParse(row).success || !NonNegativeIntegerSchema.safeParse(column).success)
+  if (!Number.isSafeInteger(row) || row < 0 || !Number.isSafeInteger(column) || column < 0)
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.AuthoringInvalid,
       message: 'Matrix cell identity requires nonnegative integer coordinates.',

@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { occurrenceEvolutionFlowI18n } from './occurrence-evolution-flow.i18n';
@@ -27,15 +25,9 @@ const OccurrenceEvolutionFlow: FC<OccurrenceEvolutionFlowProps> = props => {
   const t = occurrenceEvolutionFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="occurrence-evolution-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities
-          items={[{ id: 'locator', role: 'activity', text: lines(t.locator), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'locator', text: lines(t.locator), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout
           id="capture-col"
@@ -45,19 +37,11 @@ const OccurrenceEvolutionFlow: FC<OccurrenceEvolutionFlowProps> = props => {
           align="center"
           excludeFromBounds={['tracker-in']}
         >
-          <FlowEntities items={[{ id: 'capture', role: 'activity', text: lines(t.capture) }]} />
-          <FlowEntities
-            items={[
-              { id: 'tracker-in', role: 'activity', text: lines(t.trackerIn), kind: LogicFigureEntityKind.Secondary },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'capture', text: lines(t.capture) }]} />
+          <FlowNodes items={[{ id: 'tracker-in', text: lines(t.trackerIn), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            { id: 'compile-occ', role: 'activity', text: lines(t.compileOcc), kind: LogicFigureEntityKind.Important },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'compile-occ', text: lines(t.compileOcc), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout
           id="resolve-col"
@@ -67,37 +51,21 @@ const OccurrenceEvolutionFlow: FC<OccurrenceEvolutionFlowProps> = props => {
           align="center"
           excludeFromBounds={['rev-in']}
         >
-          <FlowEntities items={[{ id: 'resolve-topo', role: 'activity', text: lines(t.resolveTopo) }]} />
-          <FlowEntities
-            items={[{ id: 'rev-in', role: 'activity', text: lines(t.revIn), kind: LogicFigureEntityKind.Secondary }]}
-          />
+          <FlowNodes items={[{ id: 'resolve-topo', text: lines(t.resolveTopo) }]} />
+          <FlowNodes items={[{ id: 'rev-in', text: lines(t.revIn), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            { id: 'scene-occ', role: 'activity', text: lines(t.sceneOcc), kind: LogicFigureEntityKind.Important },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'scene-occ', text: lines(t.sceneOcc), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'locator', target: 'capture' },
           { source: 'capture', target: 'compile-occ' },
           { source: 'compile-occ', target: 'resolve-topo' },
           { source: 'resolve-topo', target: 'scene-occ' },
-          {
-            source: 'tracker-in',
-            target: 'capture',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
-          {
-            source: 'rev-in',
-            target: 'resolve-topo',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'tracker-in', target: 'capture', style: logicFigureEdgeStyle.secondary },
+          { source: 'rev-in', target: 'resolve-topo', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

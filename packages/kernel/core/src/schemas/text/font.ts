@@ -1,7 +1,7 @@
 import type { ValueOf } from '@retikz/foundation';
 import { PositiveNumberSchema } from '@retikz/foundation';
 import { string, union, enum as zodEnum, number, strictObject } from 'zod';
-import type { infer as ZodInfer } from 'zod';
+import type { infer as ZodInfer, ZodType } from 'zod';
 
 /** CSS font-weight 关键字 */
 export const FontWeightKeyword = {
@@ -70,7 +70,10 @@ export const webFontSizeRatio = {
 const RelativeFontSizeSchema = string()
   .regex(/^(?:\d+(?:\.\d+)?|\.\d+)(?:em|rem)$/)
   .refine(value => Number.parseFloat(value) > 0)
-  .describe('Relative font size with `em` or `rem`, resolved during compile.');
+  .describe('Relative font size with `em` or `rem`, resolved during compile.') as ZodType<
+  RelativeFontSize,
+  RelativeFontSize
+>;
 
 /** 校验用户单位字号、Web 预设或 em 与 rem 相对字号 */
 export const FontSizeSchema = union([
@@ -97,6 +100,9 @@ export const FontSchema = strictObject({
   weight: FontWeightSchema.optional(),
   style: FontStyleSchema.optional(),
 });
+
+/** 相对 em / rem 字号 */
+type RelativeFontSize = `${number}em` | `${number}rem`;
 
 /** 字体规格 IR 类型（所有字段可选，编译期解析默认值） */
 export type IRFont = ZodInfer<typeof FontSchema>;

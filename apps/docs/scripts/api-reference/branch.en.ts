@@ -79,6 +79,98 @@ const translations: Partial<Record<string, string>> = {
     'Complete dependency contribution for Branch, Graph, and presentation assembly',
   '定义与内置项共享调用和验证链的 Branch 布局':
     'Define a Branch layout using the same execution and validation chain as built-in layouts',
+  '分支图根组件，支持独立渲染与嵌入外层 `<Layout>` 两种模式':
+    'Root Branch diagram component supporting both standalone rendering and embedding inside an outer `<Layout>`',
+  '`<BranchDiagram>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义扩展定义':
+    'Props for `<BranchDiagram>`, supporting `<Layout>` host props in standalone mode and custom extension definitions',
+  '通过平级 `<BranchNode>` 与 `<Branch>` 子节点声明共享节点和分支路径；嵌入外层 `<Layout>` 时，需将 `width`、`renderer` 等宿主属性移至外层 `<Layout>`，否则抛出 `RetikzLaneReactError`':
+    'Declare shared nodes and branch paths via flat `<BranchNode>` and `<Branch>` children; when embedded in an outer `<Layout>`, move host props such as `width` and `renderer` to the outer `<Layout>` or `RetikzLaneReactError` is thrown',
+  '平级排列的 `<BranchNode>` 与 `<Branch>` 声明（支持 `Fragment` 分组）':
+    'Flat `<BranchNode>` and `<Branch>` declarations (supports `Fragment` grouping)',
+  '在 `<BranchDiagram>` 内声明一个共享分支节点，其最终坐标由分支布局算法计算':
+    'Declare a shared branch node inside `<BranchDiagram>`; its final coordinates are computed by the branch layout algorithm',
+  '`<BranchNode>` 声明组件属性': 'Props for the `<BranchNode>` declaration component',
+  '在 `<BranchDiagram>` 内声明一条按节点顺序连接的分支路径':
+    'Declare an ordered branch path inside `<BranchDiagram>` connecting adjacent nodes',
+  '`<Branch>` 声明组件属性': 'Props for the `<Branch>` declaration component',
+  '创建 Branch 分支图嵌入节点，用于嵌入 Vanilla 场景中':
+    'Create a Branch diagram embed node for embedding in a Vanilla scene',
+  '`branchDiagram()` 接收的分支图配置项，包含分支图数据与自定义扩展定义':
+    'Options accepted by `branchDiagram()`, containing branch diagram data and custom extension definitions',
+  '额外注册的命名 Branch 布局定义；同名冲突时抛出错误':
+    'Additional named Branch layout definitions; throws on duplicate names',
+  '默认采用的 Branch 布局名称': 'Default Branch layout name',
+  '按名称与 Core Theme 关联的 Lane 主题定义；使用命名主题时需提供对应定义':
+    'Lane theme definitions matched by Core Theme name; named themes require a matching definition',
+  '可选的推进方向与净间距覆盖，省略项由布局解析补齐':
+    'Optional progression direction and net gap overrides; omitted values are resolved by layout',
+  '共享节点目录，按声明顺序作为拓扑平局决胜依据':
+    'Shared node catalog ordered as the topological tie-breaking sequence',
+  '分支图节点、分支路径、展示外框及可选扩展定义':
+    'Branch nodes, paths, presentation frame, and optional extension definitions',
+  '可供 Vanilla 场景消费的嵌入节点': 'Embed node ready for Vanilla scene consumption',
+  '将 Vanilla 分支图输入补全固定标识并组装为 `IRBranchDiagram`':
+    'Attach fixed discriminators and assemble Vanilla branch diagram input into `IRBranchDiagram`',
+  '分支图的 Vanilla 编写输入（省略自动填充的 `namespace` 与 `type`）':
+    'Vanilla authoring input for a Branch diagram (omitting auto-filled `namespace` and `type`)',
+  '省略 `namespace` 与 `type` 的分支图输入': 'Branch diagram input without `namespace` and `type`',
+  "带 `namespace: 'lane'` 与 `type: 'branch'` 的分支图 IR":
+    "Branch diagram IR with `namespace: 'lane'` and `type: 'branch'`",
+  '单条有序分支路径的 Vanilla 编写输入': 'Vanilla authoring input for one ordered branch path',
+  '分支节点的 Vanilla 编写输入': 'Vanilla authoring input for a Branch node',
+  'Branch 分支图嵌入节点的稳定标识': 'Stable kind identifier for a Branch diagram embed node',
+  '将 Vanilla 分支图嵌入节点转换为分支图 IR 并声明依赖提供者的适配器':
+    'Adapter that lowers a Vanilla Branch diagram embed node to Branch IR and declares provider dependencies',
+  'Branch 图编译装配所需的扩展配置': 'Extension options for Branch diagram compilation and assembly',
+  '内置与自定义 Branch 布局共享的同步布局定义契约':
+    'Shared synchronous layout definition contract for built-in and custom Branch layouts',
+  面向开发者与工具的布局用途说明: 'Layout purpose description for developers and tools',
+  '根据已测量节点与有序分支同步计算节点位置、泳道和连接段路由':
+    'Synchronously compute node positions, lanes, and segment routes from measured nodes and ordered branches',
+  全局唯一的布局注册名称: 'Globally unique layout registration name',
+  单个分支节点在绘图局部坐标系中的布局结果: 'Layout output for one branch node in drawing-local coordinates',
+  对应的节点标识: 'Corresponding node ID',
+  '分配给该节点的非负泳道索引（从 `0` 开始）': 'Assigned nonnegative lane index starting from `0`',
+  节点在绘图局部坐标系中的中心坐标: 'Node center coordinates in drawing-local coordinates',
+  'Branch 同步布局回调的完整输出（节点几何边界裁剪与圆角绘制由 Core 负责）':
+    'Complete output of a synchronous Branch layout callback (Core handles boundary clipping and corner rounding)',
+  所有输入节点各自唯一的布局位置与泳道结果: 'Unique layout position and lane result for every input node',
+  所有有向相邻连接段各自唯一的参考路由结果: 'Unique reference route for every directed adjacent segment',
+  单个有向相邻连接段的参考路由结果: 'Reference route for a single directed adjacent segment',
+  '转角圆角半径，单位为用户单位': 'Corner radius in user units',
+  '起止点分别对齐两端节点中心的参考折线点列（至少包含两个点）':
+    'Reference polyline points starting and ending at endpoint node centers (at least two points)',
+  起点节点标识: 'Source node ID',
+  终点节点标识: 'Target node ID',
+  'Branch 同步布局回调的完整输入；节点已按稳定拓扑序排列，分支保持原始声明顺序':
+    'Complete input to a synchronous Branch layout callback; nodes are topologically ordered and branches preserve declaration order',
+  '有序分支路径列表，相邻节点引用即构成一条有向连接段':
+    'Ordered branch paths where adjacent node references form directed segments',
+  已补全默认值的布局方向与间距参数: 'Resolved layout direction and spacing parameters with defaults applied',
+  '可选的主分支标识，其全部节点须落在同一泳道': 'Optional main branch ID whose nodes remain on a single lane',
+  去重后的共享节点测量列表: 'Deduplicated list of shared node measurements',
+  '传递给 Branch 布局的单个节点测量结果': 'Measurement of one node passed to Branch layout',
+  节点的唯一标识: 'Unique node ID',
+  节点位于原点时标记本体的占位矩形: 'Marker allocation rectangle at the origin',
+  节点位于原点时包含外部标签在内的完整可见包络: 'Complete visible envelope at the origin including outside labels',
+  '可 JSON 序列化的分支图输入，保留可省略的节点默认值与布局缺省项':
+    'JSON-serializable Branch diagram input retaining optional node and layout defaults',
+  'Branch 分支图复合组件提供者的唯一标识键': 'Unique provider key for the Branch diagram composite',
+  '内置 `lanes` 轨道布局定义，支持主分支单轨对齐、共享节点跨轨合流与稳定拓扑推进':
+    'Built-in `lanes` track layout supporting main-branch alignment, shared-node cross-lane merges, and stable topological progression',
+  '创建携带布局与主题扩展配置的 Branch 分支图依赖提供者':
+    'Create a Branch diagram dependency provider with layout and theme extension options',
+  '可选的 Branch 与 Lane 扩展配置，默认为空对象':
+    'Optional Branch and Lane extension options; defaults to empty object',
+  '声明了 Overlay、Flex 与 Legend 依赖的提供者': 'Provider declaring Overlay, Flex, and Legend dependencies',
+  '创建包含 Branch 分支图及其全部布局与图例传递依赖的完整提供者贡献':
+    'Create the complete provider contribution for Branch diagram and all transitive layout and legend dependencies',
+  '可直接传入场景编译器的 `CoreProviderContribution`': '`CoreProviderContribution` ready for the scene compiler',
+  '声明一条可供 `BranchDiagramDefinitionOptions.branchLayouts` 注册的 Branch 布局定义':
+    'Declare a Branch layout definition registrable via `BranchDiagramDefinitionOptions.branchLayouts`',
+  'Branch 布局定义': 'Branch layout definition',
+  '原样返回传入的定义对象，用于提供类型推断与约束检查':
+    'Returns the passed definition unchanged for type inference and constraint checking',
 };
 
 const missing = new Set<string>();

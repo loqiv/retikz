@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeCompileFlowI18n } from './scope-compile-flow.i18n';
@@ -27,11 +25,7 @@ const ScopeCompileFlow: FC<ScopeCompileFlowProps> = props => {
   const t = scopeCompileFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scope-compile-flow" kind="linear" direction="right" gap={20} align="center">
         <FlowLayout
           id="layout-column"
@@ -52,36 +46,22 @@ const ScopeCompileFlow: FC<ScopeCompileFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="layout-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'l-prep', role: 'activity', text: lines(t.prep) },
-                  { id: 'l-env', role: 'activity', text: lines(t.envelope) },
-                  { id: 'l-place', role: 'activity', text: lines(t.placement) },
+                  { id: 'l-prep', text: lines(t.prep) },
+                  { id: 'l-env', text: lines(t.envelope) },
+                  { id: 'l-place', text: lines(t.placement) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'prep-layout',
-                role: 'activity',
-                text: lines(t.prepLayout),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'prep-layout', text: lines(t.prepLayout), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'layout-overall',
-              role: 'activity',
-              text: lines(t.layoutOverall),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
+        <FlowNodes
+          items={[{ id: 'layout-overall', text: lines(t.layoutOverall), style: logicFigureNodeStyle.important }]}
         />
 
         <FlowLayout
@@ -103,47 +83,30 @@ const ScopeCompileFlow: FC<ScopeCompileFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="emit-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'e-clip', role: 'activity', text: lines(t.clip) },
-                  { id: 'e-props', role: 'activity', text: lines(t.groupProps) },
+                  { id: 'e-clip', text: lines(t.clip) },
+                  { id: 'e-props', text: lines(t.groupProps) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'prep-emit',
-                role: 'activity',
-                text: lines(t.prepEmit),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'prep-emit', text: lines(t.prepEmit), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'emit-overall',
-              role: 'activity',
-              text: lines(t.emitOverall),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
+        <FlowNodes
+          items={[{ id: 'emit-overall', text: lines(t.emitOverall), style: logicFigureNodeStyle.important }]}
         />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'l-prep', target: 'l-env' },
           { source: 'l-env', target: 'l-place' },
           {
             source: { id: 'prep-layout', side: 'top' },
             target: { id: 'layout-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'layout-group', target: 'layout-overall' },
           { source: 'layout-overall', target: 'emit-group' },
@@ -151,8 +114,7 @@ const ScopeCompileFlow: FC<ScopeCompileFlowProps> = props => {
           {
             source: { id: 'prep-emit', side: 'top' },
             target: { id: 'emit-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'emit-group', target: 'emit-overall' },
         ]}

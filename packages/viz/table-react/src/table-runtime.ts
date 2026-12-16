@@ -1,5 +1,5 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
-import type { ExternalDatasets, DataRecord } from '@retikz/data';
+import type { Datasets, DataRecord } from '@retikz/data';
 import type { AssertEqual, ValueOf } from '@retikz/foundation';
 import { pickDefined } from '@retikz/foundation';
 import type { LayoutProps } from '@retikz/react';
@@ -74,18 +74,18 @@ void _assertTableLayoutHostPropKeys;
 
 const EMPTY_COMPOSITES: ReadonlyArray<AnyCompositeDefinition> = Object.freeze([]);
 
-const EMPTY_DATASETS: ExternalDatasets = Object.freeze({});
+const EMPTY_DATASETS: Datasets = Object.freeze({});
 
 /** 三个表格 React 组件共享的标准化运行时输入 */
 export type ReactTableRuntime = Readonly<{
   /** 表格作者输入或已构造的顶层表格 IR */
   table: InputTableEmbed['table'];
   /** 供表格编译消费的外部行数据集 */
-  datasets: ExternalDatasets;
+  datasets: Datasets;
   /** 已完成异步准备的表格数据结果 */
   preparedData?: PreparedTableData;
   /** 保留原始引用的数据输入，用于独立渲染模式下的数据集缓存依赖 */
-  datasetSource: ExternalDatasets | Array<DataRecord>;
+  datasetSource: Datasets | Array<DataRecord>;
   /** 明细表格原始行数组对应的外部数据集引用名 */
   datasetReference?: string;
   /** 表格结构、格式化、呈现、视觉编码、主题与数据扩展选项 */
@@ -214,8 +214,8 @@ export const buildReactTableRuntime = (
   };
 
   let table: InputTableEmbed['table'];
-  let datasets: ExternalDatasets;
-  let datasetSource: ExternalDatasets | Array<DataRecord>;
+  let datasets: Datasets;
+  let datasetSource: Datasets | Array<DataRecord>;
   let datasetReference: string | undefined;
   let preparedData: PreparedTableData | undefined;
   switch (kind) {

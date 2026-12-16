@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { layoutAutoViewportI18n } from './layout-auto-viewport.i18n';
@@ -27,13 +25,9 @@ const LayoutAutoViewport: FC<LayoutAutoViewportProps> = props => {
   const t = layoutAutoViewportI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="layout-auto-viewport" direction="right" align="center">
-        <FlowEntities items={[{ id: 'bounds', role: 'activity', text: lines(t.bounds) }]} />
+        <FlowNodes items={[{ id: 'bounds', text: lines(t.bounds) }]} />
 
         <FlowLayout
           kind="linear"
@@ -43,36 +37,21 @@ const LayoutAutoViewport: FC<LayoutAutoViewportProps> = props => {
           align="center"
           excludeFromBounds={['padding-config']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'padding',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.padding),
-              },
-              {
-                id: 'padding-config',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.config),
-              },
+              { id: 'padding', text: lines(t.padding), style: logicFigureNodeStyle.important },
+              { id: 'padding-config', text: lines(t.config), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'viewport', role: 'activity', text: lines(t.viewport) }]} />
+        <FlowNodes items={[{ id: 'viewport', text: lines(t.viewport) }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'bounds', target: 'padding' },
           { source: 'padding', target: 'viewport' },
-          {
-            source: 'padding-config',
-            target: 'padding',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'padding-config', target: 'padding', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

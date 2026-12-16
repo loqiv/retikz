@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { literal, number, strictObject } from 'zod';
 
-import { definePositionAdjustment, extractPositionAdjustmentKind } from '../../../src/contract';
+import { definePositionAdjustment } from '../../../src/contract';
 import { resolvePositionAdjustmentRegistry } from '../../../src/providers';
 
 const NudgeSchema = strictObject({ kind: literal('screen-nudge'), dx: number() });
 
-type Nudge = { kind: 'screen-nudge'; dx: number };
-
-const nudge = definePositionAdjustment<Nudge>({
+const nudge = definePositionAdjustment({
+  kind: 'screen-nudge',
   space: 'screen',
   schema: NudgeSchema,
   initialize: (operation, context) =>
@@ -23,7 +22,7 @@ describe('位置调整注册表', () => {
     const registry = resolvePositionAdjustmentRegistry([nudge]);
 
     expect([...registry.keys()]).toEqual(['jitter', 'screen-nudge']);
-    expect(extractPositionAdjustmentKind(NudgeSchema)).toBe('screen-nudge');
+    expect(nudge.kind).toBe('screen-nudge');
   });
 
   it('拒绝重复的自定义定义和内置冲突', () => {
@@ -32,6 +31,7 @@ describe('位置调整注册表', () => {
       resolvePositionAdjustmentRegistry([
         {
           ...nudge,
+          kind: 'jitter',
           schema: strictObject({ kind: literal('jitter'), dx: number() }),
         },
       ]),

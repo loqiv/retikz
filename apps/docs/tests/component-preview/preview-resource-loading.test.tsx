@@ -65,8 +65,8 @@ const renderAtRoute = (path: string, node: ReactNode): string =>
 
 describe('ComponentPreview 资源加载', () => {
   it.each([
-    { module: 'schematic', section: 'graph', page: 'entity', subPage: 'usage', name: 'entity-minimal' },
-    { module: 'schematic', section: 'diagram', page: 'flow', subPage: 'usage', name: 'flow-basic' },
+    { module: 'diagram', section: 'lane', page: 'branch', subPage: 'usage', name: 'branch-nodes' },
+    { module: 'diagram', section: 'link', page: 'flow', subPage: 'usage', name: 'flow-basic' },
     { module: 'kernel', section: 'packages', page: 'math', subPage: 'primitives', name: 'bounds-candidate-flow' },
   ])(
     '$module/$section 中的图式示例固定默认风格并保留明暗切换',
@@ -112,13 +112,17 @@ describe('ComponentPreview 资源加载', () => {
           stroke: shape.getAttribute('stroke'),
         }));
       const lightShapes = shapes();
+      const boundary = container.querySelector<HTMLElement>('[data-slot="preview-theme-boundary"]');
+      expect(boundary?.dataset.themeMode).toBe('inherit');
+
       act(() => useComponentPreviewStore.getState().setTheme(PreviewTheme.Clean));
 
       expect(shapes()).toEqual(lightShapes);
 
       act(() => darkButton?.click());
 
-      expect(shapes()).not.toEqual(lightShapes);
+      expect(boundary?.dataset.themeMode).toBe('dark');
+      expect(boundary?.classList.contains('dark')).toBe(true);
     },
     20_000,
   );

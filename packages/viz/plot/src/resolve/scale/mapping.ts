@@ -147,7 +147,7 @@ export const resolvePositionMapping = (
   const mappedValues =
     builtin && mathematical.domain !== undefined
       ? []
-      : values.map(value => (operation.type === 'time' ? coerceTimestamp(value) : scaleScalarOf(value)));
+      : values.map(value => (operation.type === 'time' ? (coerceTimestamp(value) ?? null) : scaleScalarOf(value)));
   try {
     return resolveScale(
       mathematical,
@@ -227,7 +227,7 @@ export const resolveColorMapping = (
     ? []
     : ordinal
       ? (inferredCategories ?? [])
-      : values.map(toNumber).filter(value => value !== null);
+      : values.map(toNumber).filter((value): value is number => value !== undefined);
   const interpolators = new Map<string, (fraction: number) => string>();
   if (builtin) {
     if (ordinal) {
@@ -280,7 +280,8 @@ export const resolveColorMapping = (
   }
   const edges = mapping.thresholds;
   const categories = legend === 'categories';
-  const convert = (value: IRDataScalarValue): string | undefined => {
+  const convert = (value: IRDataScalarValue | undefined): string | undefined => {
+    if (value === undefined) return undefined;
     const mapped = mapping.map(value);
     if (mapped === undefined) return undefined;
     if (typeof mapped !== 'string' || (!validRangeColors.has(mapped) && mapped.trim().length === 0))

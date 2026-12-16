@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { crossPackageDesignI18n } from './cross-package-design.i18n';
 
@@ -14,24 +14,19 @@ export const CrossPackageDesignFigure: FC<CrossPackageDesignFigureProps> = props
   const i18n = crossPackageDesignI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} layout={{ direction: 'right', nodeGap: 16 }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} layout={{ direction: 'right', nodeGap: 16 }}>
       <FlowLayout kind="linear" id="cross-package-design" direction="right" align="center" gap={32}>
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'problem', text: i18n.problem, role: 'activity' },
-            { id: 'owner', text: i18n.owner, role: 'activity', kind: LogicFigureEntityKind.Important },
-            { id: 'contract', text: i18n.contract, role: 'activity', kind: LogicFigureEntityKind.Important },
-            {
-              id: 'extension',
-              text: i18n.extension,
-              role: 'activity',
-              kind: LogicFigureEntityKind.Important,
-            },
-            { id: 'loop', text: i18n.loop, role: 'activity' },
+            { id: 'problem', text: i18n.problem },
+            { id: 'owner', text: i18n.owner, style: logicFigureNodeStyle.important },
+            { id: 'contract', text: i18n.contract, style: logicFigureNodeStyle.important },
+            { id: 'extension', text: i18n.extension, style: logicFigureNodeStyle.important },
+            { id: 'loop', text: i18n.loop },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'problem', target: 'owner', label: i18n.assign },
           { source: 'owner', target: 'contract', label: i18n.define },

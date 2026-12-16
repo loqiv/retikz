@@ -1,5 +1,3 @@
-import { NonNegativeIntegerSchema } from '@retikz/foundation';
-
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
 
 /**
@@ -17,7 +15,7 @@ export const getArrayCellId = (arrayId: string, index: number): string => {
       message: 'Array cell identity requires a non-blank parent id.',
       details: { arrayId },
     });
-  if (!NonNegativeIntegerSchema.safeParse(index).success) {
+  if (!Number.isSafeInteger(index) || index < 0) {
     throw new RetikzStandardError({
       code: RetikzStandardErrorCode.AuthoringInvalid,
       message: 'Array cell identity requires a nonnegative integer index.',

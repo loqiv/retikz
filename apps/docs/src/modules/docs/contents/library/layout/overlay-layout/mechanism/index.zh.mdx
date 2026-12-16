@@ -7,7 +7,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 ## 尺寸参与和最终放置是两条规则
 
-所有子项都需要测量，但只有 `include` 子项经由 <ApiSourceLink label="calculateOverlayWidth" path="packages/library/layout/src/overlay/layout.ts" startLine={84}>`calculateOverlayWidth`</ApiSourceLink> 与 <ApiSourceLink label="calculateOverlayHeight" path="packages/library/layout/src/overlay/layout.ts" startLine={108}>`calculateOverlayHeight`</ApiSourceLink> 贡献容器的最小与自然尺寸轮廓，再由 <ApiSourceLink label="calculateLayoutAxisSize" path="packages/library/layout/src/_layout/geometry.ts" startLine={186}>`calculateLayoutAxisSize`</ApiSourceLink> 结合容器 `size` 策略与父级提案求得最终尺寸。下图区分了 `include` 主链与 `exclude` 旁路：
+所有子项都需要测量，但只有 `include` 子项经由 <ApiSourceLink label="calculateOverlayWidth" path="packages/library/layout/src/overlay/layout.ts" startLine={84}>`calculateOverlayWidth`</ApiSourceLink> 与 <ApiSourceLink label="calculateOverlayHeight" path="packages/library/layout/src/overlay/layout.ts" startLine={108}>`calculateOverlayHeight`</ApiSourceLink> 贡献容器的最小与自然尺寸轮廓，再由 <ApiSourceLink label="calculateLayoutAxisSize" path="packages/library/layout/src/_layout/geometry.ts" startLine={173}>`calculateLayoutAxisSize`</ApiSourceLink> 结合容器 `size` 策略与父级提案求得最终尺寸。下图区分了 `include` 主链与 `exclude` 旁路：
 
 <ComponentPreview files="participation-flow" mode="simple" type="flow" />
 
@@ -15,7 +15,7 @@ description: 理解测量、空间求解与最终放置的关系
 
 ## 局部目标点如何确定槽位
 
-定位子项的槽位由 <ApiSourceLink label="positionedLayoutSlotOf" path="packages/library/layout/src/_layout/geometry.ts" startLine={147}>`positionedLayoutSlotOf`</ApiSourceLink> 计算：`at` 从内容区左上角计算，`self` 解析出自身支点相对槽位左上角的物理偏移 $\mathbf{d}_{self}$（9 宫格命名锚点与 `fraction` 按槽位尺寸缩放，`position` 直接取局部坐标），`offset` 也直接并入槽位起点公式。图中内容区为 200 × 100，目标点为 `(150,20)`，槽位为 40 × 20，`self` 为 `'top-right'`（对应偏移 `(40,0)`），`offset` 为 `(0,0)`，槽位左上角因此为 `(150−40,20)=(110,20)`。
+定位子项的槽位由 <ApiSourceLink label="positionedLayoutSlotOf" path="packages/library/layout/src/_layout/geometry.ts" startLine={134}>`positionedLayoutSlotOf`</ApiSourceLink> 计算：`at` 从内容区左上角计算，`self` 解析出自身支点相对槽位左上角的物理偏移 $\mathbf{d}_{self}$（9 宫格命名锚点与 `fraction` 按槽位尺寸缩放，`position` 直接取局部坐标），`offset` 也直接并入槽位起点公式。图中内容区为 200 × 100，目标点为 `(150,20)`，槽位为 40 × 20，`self` 为 `'top-right'`（对应偏移 `(40,0)`），`offset` 为 `(0,0)`，槽位左上角因此为 `(150−40,20)=(110,20)`。
 
 一般关系如下：
 
@@ -29,7 +29,7 @@ $$
 
 ## 槽位、真实占用和回放裁切如何衔接
 
-每个子项由 <ApiSourceLink label="placeOverlayItem" path="packages/library/layout/src/overlay/layout.ts" startLine={142}>`placeOverlayItem`</ApiSourceLink> 完成定位。两种放置模式都支持 `offset`，只是生效时机不同：`positioned` 子项已在 <ApiSourceLink label="positionedLayoutSlotOf" path="packages/library/layout/src/_layout/geometry.ts" startLine={147}>`positionedLayoutSlotOf`</ApiSourceLink> 中把 `offset` 折入定位槽位，随后经 <ApiSourceLink label="alignAllocationInSlot" path="packages/library/layout/src/_layout/geometry.ts" startLine={309}>`alignAllocationInSlot`</ApiSourceLink> 放入槽位时不再重复加偏移；`aligned` 子项先以扣除 `margin` 后的内容区为参照完成对齐，再把 `offset` 同步叠加到最终槽位与平移上。固定几何可以拒绝拉伸，因此槽位大小不等于最终图形大小。
+每个子项由 <ApiSourceLink label="placeOverlayItem" path="packages/library/layout/src/overlay/layout.ts" startLine={142}>`placeOverlayItem`</ApiSourceLink> 完成定位。两种放置模式都支持 `offset`，只是生效时机不同：`positioned` 子项已在 <ApiSourceLink label="positionedLayoutSlotOf" path="packages/library/layout/src/_layout/geometry.ts" startLine={134}>`positionedLayoutSlotOf`</ApiSourceLink> 中把 `offset` 折入定位槽位，随后经 <ApiSourceLink label="alignAllocationInSlot" path="packages/library/layout/src/_layout/geometry.ts" startLine={296}>`alignAllocationInSlot`</ApiSourceLink> 放入槽位时不再重复加偏移；`aligned` 子项先以扣除 `margin` 后的内容区为参照完成对齐，再把 `offset` 同步叠加到最终槽位与平移上。固定几何可以拒绝拉伸，因此槽位大小不等于最终图形大小。
 
 回放时再由 <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={201}>`createLayoutScope`</ApiSourceLink> 按 `overflow` 应用容器裁切，不会改写已求得的槽位或真实占用。基线对齐需要共享纵向参照，所以采用基线的对齐子项不允许非零纵向偏移；定位子项只支持基础对齐（`start`、`center`、`end` 或 `stretch`）。如果容器的 `alignItems` 使用基线对齐，定位子项必须显式设置 `alignSelf`，例如 `alignSelf: 'center'`。下图汇总了从参照选择到槽位对齐、平移与回放裁切的顺序：
 
@@ -41,7 +41,7 @@ $$
 
 绘制前由 <ApiSourceLink label="sortOverlayPaintOrder" path="packages/library/layout/src/overlay/layout.ts" startLine={175}>`sortOverlayPaintOrder`</ApiSourceLink> 按 `zIndex` 升序排列，同层级按 `sourceIndex` 保持作者顺序。图中的 First、Second、Third 层级分别为 2、0、2，因此先绘制 Second，再绘制 First，最后绘制 Third。尺寸参与方式不参与排序。
 
-随后通过 <ApiSourceLink label="createOverlayLayoutArtifact" path="packages/library/layout/src/overlay/artifact.ts" startLine={30}>`createOverlayLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={190}>`OverlayLayoutArtifact`</ApiSourceLink>：其中的 `items` 仍按作者顺序保存，用于稳定回查输入身份，不因 `zIndex` 绘制重排而改变。
+随后通过 <ApiSourceLink label="createOverlayLayoutArtifact" path="packages/library/layout/src/overlay/artifact.ts" startLine={30}>`createOverlayLayoutArtifact`</ApiSourceLink> 投影出只读的 <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={194}>`OverlayLayoutArtifact`</ApiSourceLink>：其中的 `items` 仍按作者顺序保存，用于稳定回查输入身份，不因 `zIndex` 绘制重排而改变。
 
 <ComponentPreview files="stacking-figure" mode="simple" type="illustration" />
 

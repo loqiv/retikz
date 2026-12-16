@@ -45,7 +45,7 @@ Extension authors can reuse Core `shared/` helpers (`rect`, `polar`, `filletCont
 
 ## Single-level keys, two-level keys, and conflict rules
 
-Core indexes definitions with two map shapes: standard capabilities use a flat `ReadonlyMap<string, Definition>` built by <ApiSourceLink label="createProviderRegistry" path="packages/kernel/core/src/providers/registry.ts" startLine={32}>`createProviderRegistry`</ApiSourceLink>, while Composites use a nested `Map<namespace, Map<type, Definition>>` built by <ApiSourceLink label="resolveCompositeRegistry" path="packages/kernel/core/src/providers/composite.ts" startLine={11}>`resolveCompositeRegistry`</ApiSourceLink> to prevent short-name collisions across domain packages.
+Core indexes definitions with two map shapes: standard capabilities use a flat `ReadonlyMap<string, Definition>` built by <ApiSourceLink label="buildProviderRegistry" path="packages/kernel/core/src/providers/registry.ts" startLine={32}>`buildProviderRegistry`</ApiSourceLink>, while Composites use a nested `Map<namespace, Map<type, Definition>>` built by <ApiSourceLink label="resolveCompositeRegistry" path="packages/kernel/core/src/providers/composite.ts" startLine={11}>`resolveCompositeRegistry`</ApiSourceLink> to prevent short-name collisions across domain packages.
 
 Compare both structures below: on the left, a custom `cloud` shape resolves by single name; on the right, `example / pair` resolves through namespace then type.
 
@@ -53,7 +53,7 @@ Compare both structures below: on the left, a custom `cloud` shape resolves by s
 
 Conflict and missing-key rules are fixed at the contract boundary:
 
-- **No silent overrides**: `createProviderRegistry` inserts built-ins first, then explicit custom definitions. Any duplicate name—whether colliding with a built-in or within custom items—throws `RetikzCoreErrorCode.Provider` rather than using last-write-wins. Composite registries enforce no built-in namespace allowlist and likewise throw on duplicate `type` within the same `namespace`.
+- **No silent overrides**: `buildProviderRegistry` inserts built-ins first, then explicit custom definitions. Any duplicate name—whether colliding with a built-in or within custom items—throws `RetikzCoreErrorCode.Provider` rather than using last-write-wins. Composite registries enforce no built-in namespace allowlist and likewise throw on duplicate `type` within the same `namespace`.
 - **Distinct missing-key behavior**: Missing Shape, Path, or Theme definitions fail resolution directly. An unregistered Composite returns `kind: 'unregistered'` from <ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink>: normal compilation emits a warning and skips it, whereas isolated layout probing turns it into a recoverable failure.
 
 ## Minimal standard capability loop

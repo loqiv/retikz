@@ -1,6 +1,6 @@
 import type { IRChartSource } from '@retikz/chart';
 import type { CoreProviderContribution, IRScene, ThemeDefinition } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import type { PreparedPlotData, PlotsLoweringOptions } from '@retikz/plot';
 import type { InputPlotPanel } from '@retikz/plot-vanilla';
 
@@ -12,7 +12,7 @@ export type InputChartRuntime<TSource extends IRChartSource = IRChartSource> = R
   /** 已由精确 normalizer 组装的 Chart Source IR */
   source: TSource;
   /** Chart / Plot lowering 使用的外部数据集 */
-  datasets: ExternalDatasets;
+  datasets: Datasets;
   /** 已完成的 Plot 数据 */
   preparedData?: PreparedPlotData;
   /** 当前具体 chartType 的 Core provider contribution */

@@ -232,7 +232,7 @@ const definitions = resolveCoreProviderDependencies({
 const { scene } = compileToScene(irScene, { compile: definitions });
 ```
 
-Multi-component domain packages (such as `@retikz/graph`) also export a single catalog bundle (for example `createGraphProviders()`) containing every Composite, layout, shape, and arrow provider required by that domain.
+Multi-component domain packages (such as `@retikz/link` and `@retikz/standard`) also export a provider contribution factory (for example `createFlowDiagramProviderContribution()`) bundling every Composite, layout, shape, and clip provider required by that domain.
 
 <ComponentAlert
   type="tip"

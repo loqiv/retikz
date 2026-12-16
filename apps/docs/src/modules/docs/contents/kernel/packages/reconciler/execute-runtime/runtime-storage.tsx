@@ -1,9 +1,9 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { runtimeStorageI18n } from './runtime-storage.i18n';
 
@@ -21,7 +21,7 @@ const RuntimeStorage: FC<RuntimeStorageProps> = props => {
   const t = runtimeStorageI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="runtime-storage" kind="linear" direction="right" gap={24} align="center">
         <FlowGroup
           id="ctx-group"
@@ -34,18 +34,16 @@ const RuntimeStorage: FC<RuntimeStorageProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="ctx-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'shared', role: 'activity', text: lines(t.shared), kind: LogicFigureEntityKind.Secondary },
-                { id: 'executionCtx', role: 'activity', text: lines(t.executionCtx) },
+                { id: 'shared', text: lines(t.shared), style: logicFigureNodeStyle.secondary },
+                { id: 'executionCtx', text: lines(t.executionCtx) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
-        <FlowEntities
-          items={[{ id: 'root', role: 'activity', text: lines(t.root), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'root', text: lines(t.root), style: logicFigureNodeStyle.important }]} />
 
         <FlowGroup
           id="state-group"
@@ -58,18 +56,18 @@ const RuntimeStorage: FC<RuntimeStorageProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="state-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'execState', role: 'activity', text: lines(t.execState) },
-                { id: 'workspace', role: 'activity', text: lines(t.workspace) },
-                { id: 'composite', role: 'activity', text: lines(t.composite) },
+                { id: 'execState', text: lines(t.execState) },
+                { id: 'workspace', text: lines(t.workspace) },
+                { id: 'composite', text: lines(t.composite) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'ctx-group', target: 'root' },
           { source: 'root', target: 'state-group' },

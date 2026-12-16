@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositeInstanceFlowI18n } from './composite-instance-flow.i18n';
@@ -27,46 +25,27 @@ const CompositeInstanceFlow: FC<CompositeInstanceFlowProps> = props => {
   const t = compositeInstanceFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-instance-flow" kind="linear" direction="right" gap={32} align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'entry', role: 'activity', text: lines(t.entry) },
-            {
-              id: 'check-prepare',
-              role: 'activity',
-              text: lines(t.checkPrepare),
-              kind: LogicFigureEntityKind.Important,
-            },
+            { id: 'entry', text: lines(t.entry) },
+            { id: 'check-prepare', text: lines(t.checkPrepare), style: logicFigureNodeStyle.important },
           ]}
         />
 
         <FlowLayout id="right-rows" kind="linear" direction="down" gap={24} align="start">
           <FlowLayout id="top-row" kind="linear" direction="right" gap={48} align="center">
-            <FlowEntities
+            <FlowNodes
               items={[
-                {
-                  id: 'check-output',
-                  role: 'activity',
-                  text: lines(t.checkOutput),
-                  kind: LogicFigureEntityKind.Important,
-                },
-                {
-                  id: 'replay',
-                  role: 'activity',
-                  text: lines(t.replay),
-                  kind: LogicFigureEntityKind.Secondary,
-                },
+                { id: 'check-output', text: lines(t.checkOutput), style: logicFigureNodeStyle.important },
+                { id: 'replay', text: lines(t.replay), style: logicFigureNodeStyle.secondary },
               ]}
             />
           </FlowLayout>
 
           <FlowLayout id="bottom-row" kind="linear" direction="right" gap={48} align="center">
-            <FlowEntities items={[{ id: 'exec', role: 'activity', text: lines(t.exec) }]} />
+            <FlowNodes items={[{ id: 'exec', text: lines(t.exec) }]} />
 
             <FlowGroup
               id="state-group"
@@ -79,10 +58,10 @@ const CompositeInstanceFlow: FC<CompositeInstanceFlowProps> = props => {
               cornerRadius={6}
             >
               <FlowLayout id="state-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-                <FlowEntities
+                <FlowNodes
                   items={[
-                    { id: 'inherit', role: 'activity', text: lines(t.inherit), kind: LogicFigureEntityKind.Secondary },
-                    { id: 'reset', role: 'activity', text: lines(t.reset) },
+                    { id: 'inherit', text: lines(t.inherit), style: logicFigureNodeStyle.secondary },
+                    { id: 'reset', text: lines(t.reset) },
                   ]}
                 />
               </FlowLayout>
@@ -91,16 +70,15 @@ const CompositeInstanceFlow: FC<CompositeInstanceFlowProps> = props => {
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'entry', target: 'check-prepare' },
           {
             source: { id: 'check-prepare', side: 'top' },
             target: { id: 'check-output', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
             label: { text: t.pass, position: 0.72, side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'check-prepare', side: 'bottom' },
@@ -111,9 +89,8 @@ const CompositeInstanceFlow: FC<CompositeInstanceFlowProps> = props => {
           {
             source: { id: 'check-output', side: 'right' },
             target: { id: 'replay', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             label: { text: t.hit, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'check-output', side: 'bottom' },

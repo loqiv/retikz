@@ -39,8 +39,8 @@ describe('文档拥有的主题预设', () => {
     expect(PreviewTableThemeDefinitions.map(definition => definition.name)).toEqual([...expected, 'docs.logic']);
 
     for (const definitions of [
-      PreviewThemeDefinitionBundle.graph,
-      PreviewThemeDefinitionBundle.diagram,
+      PreviewThemeDefinitionBundle.link,
+      PreviewThemeDefinitionBundle.lane,
       PreviewThemeDefinitionBundle.flow,
     ]) {
       expect(definitions.map(definition => definition.name)).toEqual(['docs.logic']);

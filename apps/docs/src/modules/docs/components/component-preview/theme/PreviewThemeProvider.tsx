@@ -1,5 +1,4 @@
 import { ChartThemeProvider } from '@retikz/chart-react';
-import { GraphThemeProvider } from '@retikz/graph-react';
 import { PlotThemeProvider } from '@retikz/plot-react';
 import { ThemeProvider } from '@retikz/react';
 import { TableThemeProvider } from '@retikz/table-react';
@@ -14,7 +13,6 @@ export type PreviewThemeProviderProps = {
   children?: ReactNode;
   /** 单张预览显式选择的 Theme；缺省时跟随全局设置 */
   theme?: PreviewTheme;
-  /** 单张预览的明暗选择；inherit 或缺省时跟随站点主题 */
 };
 
 /** 连接 docs 偏好与 retikz ambient Theme 的预览 Provider */
@@ -26,15 +24,13 @@ export const PreviewThemeProvider: FC<PreviewThemeProviderProps> = props => {
   return (
     <PreviewThemeDefinitionsContext.Provider value={PreviewThemeDefinitionBundle}>
       <ThemeProvider theme={resolvedTheme} themeDefinitions={PreviewThemeDefinitionBundle.core}>
-        <GraphThemeProvider graphThemeDefinitions={PreviewThemeDefinitionBundle.graph}>
-          <ChartThemeProvider chartThemeDefinitions={PreviewThemeDefinitionBundle.chart}>
-            <PlotThemeProvider plotThemeDefinitions={PreviewThemeDefinitionBundle.plot}>
-              <TableThemeProvider tableThemeDefinitions={PreviewThemeDefinitionBundle.table}>
-                {children}
-              </TableThemeProvider>
-            </PlotThemeProvider>
-          </ChartThemeProvider>
-        </GraphThemeProvider>
+        <ChartThemeProvider chartThemeDefinitions={PreviewThemeDefinitionBundle.chart}>
+          <PlotThemeProvider plotThemeDefinitions={PreviewThemeDefinitionBundle.plot}>
+            <TableThemeProvider tableThemeDefinitions={PreviewThemeDefinitionBundle.table}>
+              {children}
+            </TableThemeProvider>
+          </PlotThemeProvider>
+        </ChartThemeProvider>
       </ThemeProvider>
     </PreviewThemeDefinitionsContext.Provider>
   );

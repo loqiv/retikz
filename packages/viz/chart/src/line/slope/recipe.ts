@@ -1,5 +1,6 @@
 import { BuiltinPlotScale } from '@retikz/plot';
 
+import { ChartType } from '../../_chart';
 import type { ChartRecipeDefinition } from '../../_chart/contract';
 import { defineChartRecipe } from '../../_chart/contract';
 import {
@@ -20,6 +21,7 @@ const propertySlots = ['stages', 'path', 'point', 'label'] as const;
 
 /** 两阶段共用数值尺度的坡度图 recipe */
 export const slopeChartDefinition: ChartRecipeDefinition<IRSlopeChart> = defineChartRecipe({
+  family: ChartType.Line,
   chartType: LineChartType.Slope,
   schema: SlopeChartSchema,
   encodingSlots,

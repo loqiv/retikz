@@ -14,7 +14,7 @@ description: 理解本地与外接计算如何遵守同一变换语义，并通�
 - **Provider**：外接引擎的能力查询入口，在计算前声明支持或返回诊断原因。
 - **Executor**（执行器）：按执行策略为每个阶段选定实现，先完成整链预检，再绑定输入并执行。
 
-<ComponentPreview files="computation-overview" hideCode type="flow" size="xs" />
+<ComponentPreview files="computation-overview" type="flow" mode="simple" />
 
 ## 变换链与调度元信息
 
@@ -26,7 +26,7 @@ description: 理解本地与外接计算如何遵守同一变换语义，并通�
 | `bindingClass` | 结构类别：`field` 表示产出或覆盖字段，`order` 表示有序消费            |
 | `fieldEffect`  | 对行与字段的影响：`preserve` 保留扩展、`replace` 重建、`reorder` 重排 |
 
-<ComponentPreview files="computation-chain" hideCode type="flow" size="sm" />
+<ComponentPreview files="computation-chain" type="flow" mode="simple" />
 
 宿主可结合 `schedule`、`inputFields` 和 `outputModel` 在组链时提前拦截字段冲突；Data 执行器本身不会重排显式传入的变换链。
 
@@ -155,7 +155,7 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 
 以 `summarize → sort` 为例，假设外接 Provider 只支持 `sort`，三种模式在预检期的路由差异如下：
 
-<ComponentPreview files="computation-modes" hideCode type="flow" size="lg" />
+<ComponentPreview files="computation-modes" type="flow" mode="simple" />
 
 | `mode`     | 路由行为                                                     |
 | ---------- | ------------------------------------------------------------ |
@@ -179,7 +179,7 @@ const table = <Table spec={spec} preparedData={preparedData} />;
 
 ## 完整生命周期
 
-<ComponentPreview files="computation-execution" hideCode type="flow" size="md" />
+<ComponentPreview files="computation-execution" type="flow" mode="simple" />
 
 内部生命周期拆分为三层，调用方统一通过公开的 `prepare → bind → execute` 接口协作：
 

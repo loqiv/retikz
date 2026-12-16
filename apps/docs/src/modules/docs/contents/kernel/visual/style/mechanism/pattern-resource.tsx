@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { resourceI18n } from './pattern-resource.i18n';
 
@@ -17,27 +17,27 @@ const PatternResource: FC<PatternResourceProps> = props => {
 
   return (
     <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
+      {...logicFigureFlowProps()}
       layout={{ direction: 'right' }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
       <FlowLayout id="resource" kind="linear" direction="right">
         <FlowLayout id="consumers" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'node', text: text[0], role: 'activity' },
-              { id: 'path', text: text[1], role: 'activity' },
+              { id: 'node', text: text[0] },
+              { id: 'path', text: text[1] },
             ]}
           />
         </FlowLayout>
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'paint', text: text[2], role: 'activity' },
-            { id: 'render', text: text[3], role: 'activity' },
+            { id: 'paint', text: text[2] },
+            { id: 'render', text: text[3] },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'node', target: 'paint' },
           { source: 'path', target: 'paint' },

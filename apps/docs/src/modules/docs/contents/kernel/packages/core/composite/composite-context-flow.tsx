@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositeContextFlowI18n } from './composite-context-flow.i18n';
@@ -27,13 +25,9 @@ const CompositeContextFlow: FC<CompositeContextFlowProps> = props => {
   const t = compositeContextFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-context-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'key', role: 'activity', text: lines(t.key) }]} />
+        <FlowNodes items={[{ id: 'key', text: lines(t.key) }]} />
 
         <FlowLayout
           id="provide-col"
@@ -43,20 +37,10 @@ const CompositeContextFlow: FC<CompositeContextFlowProps> = props => {
           align="center"
           excludeFromBounds={['lineage']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'provide',
-                role: 'activity',
-                text: lines(t.provide),
-                kind: LogicFigureEntityKind.Important,
-              },
-              {
-                id: 'lineage',
-                role: 'activity',
-                text: lines(t.lineage),
-                kind: LogicFigureEntityKind.Secondary,
-              },
+              { id: 'provide', text: lines(t.provide), style: logicFigureNodeStyle.important },
+              { id: 'lineage', text: lines(t.lineage), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -72,42 +56,40 @@ const CompositeContextFlow: FC<CompositeContextFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="branch-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'enter', role: 'activity', text: lines(t.enter), kind: LogicFigureEntityKind.Important },
-                { id: 'passthrough', role: 'activity', text: lines(t.passthrough) },
-                { id: 'isolated', role: 'activity', text: lines(t.isolated), kind: LogicFigureEntityKind.Secondary },
+                { id: 'enter', text: lines(t.enter), style: logicFigureNodeStyle.important },
+                { id: 'passthrough', text: lines(t.passthrough) },
+                { id: 'isolated', text: lines(t.isolated), style: logicFigureNodeStyle.secondary },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
         <FlowLayout id="read-col" kind="linear" direction="down" gap={14} align="center" excludeFromBounds={['cache']}>
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'read', role: 'activity', text: lines(t.read), kind: LogicFigureEntityKind.Important },
-              { id: 'cache', role: 'activity', text: lines(t.cache), kind: LogicFigureEntityKind.Secondary },
+              { id: 'read', text: lines(t.read), style: logicFigureNodeStyle.important },
+              { id: 'cache', text: lines(t.cache), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'key', target: 'provide' },
           {
             source: { id: 'lineage', side: 'top' },
             target: { id: 'provide', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'provide', target: 'branch-group' },
           { source: 'branch-group', target: 'read' },
           {
             source: { id: 'read', side: 'bottom' },
             target: { id: 'cache', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

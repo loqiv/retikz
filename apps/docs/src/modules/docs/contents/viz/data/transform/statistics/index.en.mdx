@@ -15,7 +15,7 @@ Operators are classified by what they return:
 
 The diagram below compares all three paths on the same input group:
 
-<ComponentPreview files="statistics-overview" hideCode type="flow" size="lg" />
+<ComponentPreview files="statistics-overview" type="flow" mode="simple" />
 
 Because operators are decoupled from output table layout, the same operator serves multiple hosts—for example, `sum` feeds one-row-per-group output in `summarize` and per-row backfills in `annotate`. Like transforms, operator definitions and implementations register separately and match by Definition object identity.
 
@@ -43,7 +43,7 @@ Regressions fit finite `(x, y)` pairs into a runtime `RegressionModel`. Below, g
 
 `smooth` extracts valid pairs per group, invokes `fit` (or `fitAsync`), validates the prediction extent if `assertExtent` is declared (such as $x > 0$ for logarithmic models), and samples `predict(x)` to emit new rows. Composite methods such as `auto` declare `dependencies` and invoke sub-models through `context.fitRegression()`.
 
-<ComponentPreview files="regression-execution" hideCode type="flow" size="lg" />
+<ComponentPreview files="regression-execution" type="flow" mode="simple" />
 
 ## Numeric and execution boundaries
 
@@ -53,7 +53,7 @@ Missing-value handling and empty-group behavior are defined per operator (`count
 
 The diagram below traces the synchronous `select` and `summarize` branches through source entry points:
 
-<ComponentPreview files="statistics-execution" hideCode type="flow" size="lg" />
+<ComponentPreview files="statistics-execution" type="flow" mode="simple" />
 
 ## Related props
 

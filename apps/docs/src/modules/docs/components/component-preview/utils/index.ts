@@ -3,7 +3,6 @@ export * from './build-preview-ir';
 export * from './build-preview-source-ir';
 export * from './diff';
 export * from './format-ir';
-export * from './graph-authoring-input';
 export * from './ir-to-vanilla-code';
 export * from './preview-embed';
 export * from './preview-files';

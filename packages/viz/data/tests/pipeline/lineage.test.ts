@@ -419,6 +419,7 @@ describe('数据血缘运行时', () => {
 
   it('仅在明确启用时才使用计算细节采样', () => {
     const range = defineStatisticsReducer({
+      kind: 'range',
       schema: object({
         kind: literal('range'),
         field: NonBlankStringSchema,

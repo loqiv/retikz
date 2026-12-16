@@ -1,3 +1,4 @@
+import { ChartType } from '../../_chart';
 import { defineChartRecipe } from '../../_chart/contract';
 import type { ChartRecipeDefinition, ChartRecipeResolveContext } from '../../_chart/contract';
 import {
@@ -26,6 +27,7 @@ const scatterPropertySlots = [...pointPropertySlots, 'domainPadding'] as const;
 
 /** Scatter Chart 的内建 semantic recipe Definition */
 export const scatterChartDefinition: ChartRecipeDefinition<IRScatterChart> = defineChartRecipe({
+  family: ChartType.Point,
   chartType: PointChartType.Scatter,
   encodingSlots: scatterChartEncodingSlots,
   schema: ScatterChartSchema,

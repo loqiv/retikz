@@ -3,7 +3,7 @@ import type {
   ApplyTransformsOptions,
   DataRecord,
   DataView,
-  ExternalDatasets,
+  Datasets,
   FieldMeasurementTypeMap,
   IRDataExecution,
   ScaleDefinition,
@@ -62,7 +62,7 @@ export const applyMarkTransforms = (
  */
 const assertDatasetFieldMaps = (
   spec: IRPlot,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   datasetFieldMaps: PlotsLoweringOptions['datasetFieldMaps'],
 ): void => {
   if (datasetFieldMaps === undefined) return;
@@ -137,7 +137,7 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
  */
 export const prepareRows = (
   spec: IRPlot,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: PlotsLoweringOptions,
   ingested: Array<DataRecord>,
   registries = preparePlotRegistries(options),

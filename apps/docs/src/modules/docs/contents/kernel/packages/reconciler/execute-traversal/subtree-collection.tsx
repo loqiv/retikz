@@ -1,9 +1,9 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { subtreeCollectionI18n } from './subtree-collection.i18n';
 
@@ -21,11 +21,9 @@ const SubtreeCollection: FC<SubtreeCollectionProps> = props => {
   const t = subtreeCollectionI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="subtree-collection" kind="linear" direction="right" gap={20} align="center">
-        <FlowEntities
-          items={[{ id: 'init', role: 'activity', text: lines(t.init), kind: LogicFigureEntityKind.Secondary }]}
-        />
+        <FlowNodes items={[{ id: 'init', text: lines(t.init), style: logicFigureNodeStyle.secondary }]} />
 
         <FlowGroup
           id="collect-group"
@@ -38,16 +36,11 @@ const SubtreeCollection: FC<SubtreeCollectionProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="collect-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'write-leaf', role: 'activity', text: lines(t.writeLeaf) },
-                {
-                  id: 'write-path',
-                  role: 'activity',
-                  text: lines(t.writePath),
-                  kind: LogicFigureEntityKind.Important,
-                },
-                { id: 'write-nested', role: 'activity', text: lines(t.writeNested) },
+                { id: 'write-leaf', text: lines(t.writeLeaf) },
+                { id: 'write-path', text: lines(t.writePath), style: logicFigureNodeStyle.important },
+                { id: 'write-nested', text: lines(t.writeNested) },
               ]}
             />
           </FlowLayout>
@@ -64,26 +57,19 @@ const SubtreeCollection: FC<SubtreeCollectionProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="finalize-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                {
-                  id: 'flush-paths',
-                  role: 'activity',
-                  text: lines(t.flushPaths),
-                  kind: LogicFigureEntityKind.Important,
-                },
-                { id: 'merge-out', role: 'activity', text: lines(t.mergeOut) },
+                { id: 'flush-paths', text: lines(t.flushPaths), style: logicFigureNodeStyle.important },
+                { id: 'merge-out', text: lines(t.mergeOut) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
-        <FlowEntities
-          items={[{ id: 'deliver', role: 'activity', text: lines(t.deliver), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'deliver', text: lines(t.deliver), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'init', target: 'collect-group' },
           { source: 'collect-group', target: 'finalize-group' },

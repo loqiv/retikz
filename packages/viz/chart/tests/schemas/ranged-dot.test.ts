@@ -81,5 +81,15 @@ describe('范围点精确 Source schema', () => {
         end: { field: 'after', scale: { reference: 'rangeScale' } },
       }),
     ).toBeDefined();
+
+    const invalidScale = RangedDotChartEncodingsSchema.safeParse({
+      category: 'category',
+      start: { field: 'before', scale: { operation: { type: 'band', name: 'a', paddingInner: 2 } } },
+      end: { field: 'after', scale: { reference: 'b' } },
+    });
+    expect(invalidScale.success).toBe(false);
+    if (!invalidScale.success) {
+      expect(invalidScale.error.issues.some(issue => /same x scale/i.test(issue.message))).toBe(false);
+    }
   });
 });

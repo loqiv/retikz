@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { shadowFlowI18n } from './shadow-flow.i18n';
 
@@ -21,25 +21,25 @@ const ShadowFlow: FC<ShadowFlowProps> = props => {
   const t = shadowFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="shadow-pipeline" kind="linear" direction="right" align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'input', role: 'activity', text: lines(t.input) },
-            { id: 'resolve', role: 'activity', kind: LogicFigureEntityKind.Important, text: lines(t.resolve) },
-            { id: 'geometry', role: 'activity', text: lines(t.geometry) },
+            { id: 'input', text: lines(t.input) },
+            { id: 'resolve', text: lines(t.resolve), style: logicFigureNodeStyle.important },
+            { id: 'geometry', text: lines(t.geometry) },
           ]}
         />
         <FlowLayout id="shadow-consumers" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'draw', role: 'activity', text: lines(t.draw) },
-              { id: 'bounds', role: 'activity', text: lines(t.bounds) },
+              { id: 'draw', text: lines(t.draw) },
+              { id: 'bounds', text: lines(t.bounds) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'input', target: 'resolve' },
           { source: 'resolve', target: 'geometry' },

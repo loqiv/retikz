@@ -1,7 +1,3 @@
-import type { ZodType } from 'zod';
-import { ZodLiteral, ZodObject } from 'zod';
-
-import { RetikzPlotError } from '../../error';
 import type { CellProjectableCoordinate, CoordinateFrame } from './types';
 
 /**
@@ -14,24 +10,4 @@ import type { CellProjectableCoordinate, CoordinateFrame } from './types';
 export const hasProjectCell = (coordinate: CoordinateFrame): coordinate is CellProjectableCoordinate => {
   const candidate = coordinate as { projectCell?: unknown };
   return typeof candidate.projectCell === 'function';
-};
-
-/**
- * 从坐标系定义的 `schema.shape.type` 字面量提取注册表键
- * @description 传入的 `schema` 必须为包含非空字符串字面量 `type` 的 `ZodObject`
- * @param schema 坐标系定义的 Zod schema
- * @returns 提取到的坐标系类型标识字符串
- * @throws {RetikzPlotError} 当 `schema` 不是对象 schema 或 `type` 不是非空字符串字面量时抛出
- */
-export const extractCoordinateType = (schema: ZodType): string => {
-  if (!(schema instanceof ZodObject)) {
-    throw new RetikzPlotError('plot: coordinate registration schema must be a ZodObject with a literal type field');
-  }
-
-  const typeSchema = schema.shape.type;
-  if (!(typeSchema instanceof ZodLiteral) || typeof typeSchema.value !== 'string' || typeSchema.value.length === 0) {
-    throw new RetikzPlotError('plot: coordinate registration schema must declare type as a non-empty z.literal string');
-  }
-
-  return typeSchema.value;
 };

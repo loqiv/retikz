@@ -23,4 +23,3 @@ export const coordinateReuseFlowI18n = {
     miss: 'Miss',
   },
 } as const;
-

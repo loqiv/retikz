@@ -1,5 +1,5 @@
 import type { AnyCompositeDefinition } from '@retikz/core';
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
 import type {
   IRCustomTable,
@@ -52,7 +52,7 @@ export type InputTable = InputDetailTable | InputManualTable | InputCustomTable;
 
 /** 表格嵌入输入的数据供给选项，`datasets` 与 `preparedData` 互斥；无外部数据的手工表可省略 */
 export type InputTableData =
-  | { datasets?: ExternalDatasets; preparedData?: never }
+  | { datasets?: Datasets; preparedData?: never }
   | { datasets?: never; preparedData: PreparedTableData };
 
 /** 表格嵌入式适配器消费的完整无框架输入 */

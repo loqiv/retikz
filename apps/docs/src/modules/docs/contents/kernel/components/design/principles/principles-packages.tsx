@@ -1,10 +1,13 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import {
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
+} from '@/modules/docs/components/logic-figure';
 
 import { principlesPackagesI18n } from './principles-packages.i18n';
 
@@ -13,7 +16,7 @@ export type PrinciplesPackagesProps = { lang?: Lang };
 const Demo: FC<PrinciplesPackagesProps> = props => {
   const text = principlesPackagesI18n[props.lang ?? 'zh'];
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="packages" kind="linear" direction="right" align="center" gap={32}>
         <FlowLayout
           id="inputs"
@@ -24,11 +27,11 @@ const Demo: FC<PrinciplesPackagesProps> = props => {
           gap={12}
           itemWidth="match-largest"
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'react', text: 'React JSX', role: 'activity', kind: LogicFigureEntityKind.Important },
-              { id: 'vanilla', text: 'Vanilla Input', role: 'activity', kind: LogicFigureEntityKind.Important },
-              { id: 'external', text: text.external, role: 'resource', kind: LogicFigureEntityKind.ImportantData },
+              { id: 'react', text: 'React JSX', style: logicFigureNodeStyle.important },
+              { id: 'vanilla', text: 'Vanilla Input', style: logicFigureNodeStyle.important },
+              { id: 'external', text: text.external, style: logicFigureNodeStyle.importantData },
             ]}
           />
         </FlowLayout>
@@ -47,33 +50,29 @@ const Demo: FC<PrinciplesPackagesProps> = props => {
             padding={{ top: 12, right: 12, bottom: 30, left: 12 }}
             cornerRadius={4}
           >
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'ir', text: 'IR', role: 'resource', kind: LogicFigureEntityKind.ImportantData },
-                { id: 'compile', text: 'SceneReconciler', role: 'activity' },
-                { id: 'scene', text: 'Scene', role: 'resource', kind: LogicFigureEntityKind.ImportantData },
+                { id: 'ir', text: 'IR', style: logicFigureNodeStyle.importantData },
+                { id: 'compile', text: 'SceneReconciler' },
+                { id: 'scene', text: 'Scene', style: logicFigureNodeStyle.importantData },
               ]}
             />
           </FlowGroup>
           <FlowLayout id="optional-capabilities" kind="linear" direction="right" align="center">
-            <FlowEntities
-              items={[{ id: 'tex', text: text.tex, role: 'activity', kind: LogicFigureEntityKind.Secondary }]}
-            />
+            <FlowNodes items={[{ id: 'tex', text: text.tex, style: logicFigureNodeStyle.secondary }]} />
           </FlowLayout>
         </FlowLayout>
-        <FlowEntities
-          items={[{ id: 'render', text: 'render', role: 'activity', kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'render', text: 'render', style: logicFigureNodeStyle.important }]} />
         <FlowLayout gap={12} id="outputs" kind="linear" direction="down" align="center" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'svg', text: 'SVG', role: 'activity' },
-              { id: 'canvas', text: 'Canvas', role: 'activity' },
+              { id: 'svg', text: 'SVG' },
+              { id: 'canvas', text: 'Canvas' },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'react', target: 'ir' },
           { source: 'vanilla', target: 'ir' },
@@ -83,7 +82,7 @@ const Demo: FC<PrinciplesPackagesProps> = props => {
           { source: 'scene', target: 'render' },
           { source: 'render', target: 'svg' },
           { source: 'render', target: 'canvas' },
-          { source: 'tex', target: 'compile', role: BuiltinRelationRole.Dependency, style: { dashPattern: [4, 3] } },
+          { source: 'tex', target: 'compile', style: { ...logicFigureEdgeStyle.dependency, dashPattern: [4, 3] } },
         ]}
       />
     </PreviewFlowDiagram>

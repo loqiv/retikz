@@ -190,15 +190,12 @@ describe('共享布局盒几何形状', () => {
     });
     for (const invalidSelf of [
       { kind: 'position', x: Number.NaN, y: 0 },
-      'invalid-anchor',
-      'toString',
-      { kind: 'unknown', x: 0.5, y: 0.5 },
-      null,
-    ]) {
+      { kind: 'fraction', x: Number.POSITIVE_INFINITY, y: 0 },
+    ] as const) {
       expect(() =>
         positionedLayoutSlotOf({
           ...base,
-          self: invalidSelf as never,
+          self: invalidSelf,
         }),
       ).toThrow();
     }

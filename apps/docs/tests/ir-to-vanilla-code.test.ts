@@ -1,5 +1,4 @@
 import type { IRScene } from '@retikz/core';
-import { GraphSchema, GroupSchema } from '@retikz/graph';
 import { block, blockField, blockSection } from '@retikz/standard/block';
 import { parseWay } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -14,57 +13,6 @@ const ir = (children: IRScene['children'], viewBox?: IRScene['viewBox']): IRScen
 });
 
 describe('irToVanillaCode', () => {
-  it('graph-codegen：最小 Graph IR 不输出默认空 children', () => {
-    const code = irToVanillaCode(
-      ir([
-        GraphSchema.parse({
-          namespace: 'graph',
-          type: 'graph',
-        }),
-      ]),
-    );
-
-    expect(code).toContain('graph({');
-    expect(code).toContain('entityKinds: PreviewThemeDefinitionBundle.graphEntityKinds');
-    expect(code).toContain('graphThemeDefinitions: PreviewThemeDefinitionBundle.graph');
-    expect(code).not.toContain('children: []');
-
-    const explicitCode = irToVanillaCode(
-      ir([
-        GraphSchema.parse({
-          namespace: 'graph',
-          type: 'graph',
-          children: [],
-        }),
-      ]),
-    );
-
-    expect(explicitCode).toContain('children: []');
-  });
-
-  it('group-codegen：保留 caption、boundary label 与任意 child 的独立入口', () => {
-    const code = irToVanillaCode(
-      ir([
-        GroupSchema.parse({
-          namespace: 'graph',
-          type: 'group',
-          id: 'runtime',
-          caption: { title: { text: 'Runtime' } },
-          labels: [{ text: 'public', position: { side: 'right', fraction: 0.5 } }],
-          children: [{ namespace: 'graph', type: 'entity', role: 'activity', position: [40, 30] }],
-        }),
-      ]),
-    );
-
-    expect(code).toContain('group({');
-    expect(code).toContain("caption: { title: { text: 'Runtime' } }");
-    expect(code).toContain("side: 'right'");
-    expect(code).toContain('entity({');
-    expect(code).not.toContain('groupInputEmbedAdapter');
-    expect(code).not.toContain('entityInputEmbedAdapter');
-    expect(code).not.toContain('groupDefinition');
-  });
-
   it('从 Standard 子路径导入 Block，嵌套绘图保留作者顺序', () => {
     const code = irToVanillaCode(
       ir([
@@ -476,85 +424,6 @@ describe('irToVanillaCode 回退', () => {
     expect(code).toContain('const compile = { composites: [gridDefinition, flexLayoutDefinition] };');
     expect(code).not.toContain('legendDefinition');
     expect(code).not.toMatch(/\binspect\b/);
-  });
-
-  it('只把完整 Graph root 转成 collocated graph() 输入', () => {
-    const code = irToVanillaCode(
-      ir([
-        {
-          namespace: 'graph',
-          type: 'graph',
-          id: 'workflow',
-          children: [
-            { namespace: 'graph', type: 'entity', id: 'start', role: 'event', text: 'Start', position: [0, 0] },
-            { namespace: 'graph', type: 'entity', id: 'step', role: 'activity', text: 'Step', position: [80, 0] },
-            {
-              namespace: 'graph',
-              type: 'relation',
-              id: 'edge',
-              source: { id: 'start' },
-              target: { id: 'step' },
-              role: 'flow',
-              route: [
-                { type: 'step', kind: 'move', to: { id: 'start' } },
-                { type: 'step', kind: 'line', to: { id: 'step' } },
-              ],
-            },
-          ],
-        },
-      ] as never),
-    );
-
-    expect(code).toContain('graph({');
-    expect(code).toContain("id: 'start'");
-    expect(code).toContain("role: 'event'");
-    expect(code).toContain("text: 'Start'");
-    expect(code).toContain('position: [0, 0]');
-    expect(code).toContain("source: { id: 'start' }");
-    expect(code).not.toContain('graphInputEmbedAdapter');
-    expect(code).not.toContain('entityInputEmbedAdapter');
-    expect(code).not.toContain('relationInputEmbedAdapter');
-    expect(code).toContain("from '@retikz/graph-vanilla'");
-    expect(code).not.toContain('entityDefinition');
-    expect(code).not.toContain('relationDefinition');
-  });
-
-  it('为 direct Entity、direct Relation 与 nested Graph 生成独立 Vanilla 入口且不合成 authored id', () => {
-    const code = irToVanillaCode(
-      ir([
-        { type: 'node', id: 'source', position: [0, 0] },
-        { type: 'node', id: 'target', position: [120, 0] },
-        { namespace: 'graph', type: 'entity', role: 'activity', position: [60, 70] },
-        {
-          namespace: 'graph',
-          type: 'relation',
-          role: 'association',
-          source: { id: 'source', anchor: 'right', offset: [2, -1], boundary: 'shape' },
-          target: { id: 'target', anchor: 'left', offset: [-2, 1], boundary: 'shape' },
-        },
-        {
-          namespace: 'graph',
-          type: 'graph',
-          children: [
-            {
-              namespace: 'graph',
-              type: 'graph',
-              children: [{ namespace: 'graph', type: 'entity', role: 'concept', position: [200, 70] }],
-            },
-          ],
-        },
-      ]),
-    );
-
-    expect(code).toContain('entity({');
-    expect(code).toContain('relation({');
-    expect(code.match(/graph\(\{/g)).toHaveLength(2);
-    expect(code).not.toContain('entityInputEmbedAdapter');
-    expect(code).not.toContain('relationInputEmbedAdapter');
-    expect(code).not.toContain('graphInputEmbedAdapter');
-    expect(code).not.toContain("id: 'preview-entity-1'");
-    expect(code).not.toContain("id: 'preview-relation-1'");
-    expect(code).not.toContain("id: 'preview-graph-1'");
   });
 
   it('为 packageBlock 与 moduleBlock 生成 @retikz/standard-vanilla/block 导入与调用', () => {

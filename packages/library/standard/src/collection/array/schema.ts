@@ -1,6 +1,6 @@
 import { CompositeBaseSchema, NodeSchema, ScopePropertiesSchema } from '@retikz/core';
 import type { IRChild, IRScopeProperties } from '@retikz/core';
-import { JsonValueSchema, NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { JsonValueSchema, NonNegativeNumberSchema } from '@retikz/foundation';
 import type { ValueOf } from '@retikz/foundation';
 import { array, boolean, enum as zodEnum, literal, never, strictObject, string, union } from 'zod';
 import type { ZodType, input, output } from 'zod';
@@ -91,6 +91,8 @@ const StructuredCellIdModeWithDefaultSchema = ArrayStructuredCellIdModeSchema.de
   ArrayStructuredCellIdModeSchema.parse(ArrayBaseSchema.shape.cellIdMode.parse(undefined)),
 ).describe(ArrayBaseSchema.shape.cellIdMode.description ?? '');
 
+const NON_BLANK_PATTERN = /\S/u;
+
 /** 数组三种互斥内容入口（`items`、`data`、`skeleton`）的联合校验 schema，并校验单元格标识唯一性与非空字符串规则 */
 const arraySources = union([
   ArrayBaseSchema.required({ items: true })
@@ -102,11 +104,7 @@ const arraySources = union([
     .superRefine((node, context) => {
       const seen = new Set<string>();
       node.items.forEach((cell, index) => {
-        if (
-          typeof cell === 'string' &&
-          node.cellIdMode === ArrayCellIdMode.String &&
-          !NonBlankStringSchema.safeParse(cell).success
-        ) {
+        if (typeof cell === 'string' && node.cellIdMode === ArrayCellIdMode.String && !NON_BLANK_PATTERN.test(cell)) {
           context.addIssue({
             code: 'custom',
             path: ['items', index],

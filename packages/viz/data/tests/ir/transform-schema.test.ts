@@ -5,7 +5,7 @@ import {
   AnnotateSelectorSchema,
   AnnotateTransformSchema,
   DataScalarReducerOperationSchema,
-  ExternalTransformSchema,
+  CustomTransformSchema,
   OrderBySchema,
   OutsideQuantileBandBoundarySchema,
   OutsideQuantileBandSelectorOperationSchema,
@@ -13,6 +13,7 @@ import {
   QuantileBandPointOutputSchema,
   QuantileBandReducerOperationSchema,
   QuantileBandWhiskerSchema,
+  ReducerMetricsSchema,
   ReducerOperationSchema,
   SelectorOperationSchema,
   SelectTransformSchema,
@@ -274,10 +275,10 @@ describe('转换 schema', () => {
     ['NaN', Number.NaN],
     ['Infinity', Number.POSITIVE_INFINITY],
   ])('通过本机 Zod 包罗万象的路径报告自定义 %s 叶', (_name, value) => {
-    const schemas: Array<ZodType> = [ExternalTransformSchema, ReducerOperationSchema, SelectorOperationSchema];
+    const schemas: Array<ZodType> = [CustomTransformSchema, ReducerOperationSchema, SelectorOperationSchema];
     for (const schema of schemas) {
       const payload = { nested: [0, { bad: value }] };
-      const isTransform = schema === ExternalTransformSchema;
+      const isTransform = schema === CustomTransformSchema;
       const result = schema.safeParse(
         isTransform ? { kind: 'host-operation', params: { payload } } : { kind: 'host-operation', payload },
       );
@@ -293,5 +294,21 @@ describe('转换 schema', () => {
 
     expect(schema.parse(JSON.parse(JSON.stringify(parsed)))).toEqual(parsed);
     expect(schema.safeParse({ ...value, extra: true }).success).toBe(false);
+  });
+
+  it('在保留 kind 缺少必需嵌套字段时由 ReducerMetricsSchema.safeParse 干净失败而非抛 TypeError', () => {
+    expect(ReducerMetricsSchema.safeParse([{ kind: 'extent' }]).success).toBe(false);
+    expect(ReducerMetricsSchema.safeParse([{ kind: 'quantile-band' }]).success).toBe(false);
+    expect(
+      ReducerMetricsSchema.safeParse([
+        {
+          kind: 'quantile-band',
+          field: 'value',
+          lowerP: 0.25,
+          upperP: 0.75,
+          outputs: { lower: 'q1', upper: 'q3', points: 42 },
+        },
+      ]).success,
+    ).toBe(false);
   });
 });

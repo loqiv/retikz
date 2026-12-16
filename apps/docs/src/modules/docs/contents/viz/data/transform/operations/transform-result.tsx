@@ -1,34 +1,43 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps, logicFigureRelationKinds } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { transformResultI18n } from './transform-result.i18n';
 
-/** 图示语言 */
-export type DemoProps = { lang?: Lang };
-/** 用具体字段和执行状态说明本阶段的输入与输出 */
-const Demo: FC<DemoProps> = props => {
+/** 结果校验对照图的语言参数 */
+export type TransformResultProps = Readonly<{ lang?: Lang }>;
+
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 对照阶段输出符合与违背预期模型时的继续与终止结果 */
+const TransformResult: FC<TransformResultProps> = props => {
   const { lang = 'zh' } = props;
   const rows = transformResultI18n[lang];
+
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} relationKinds={logicFigureRelationKinds}>
-      <FlowLayout id="comparison" kind="linear" direction="down">
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+      <FlowLayout id="comparison" kind="linear" direction="down" gap={14} containerWidth="match-largest">
         {rows.map((stages, row) => (
-          <FlowLayout key={row} id={`case-${row}`} kind="linear" direction="right" align="center">
-            <FlowEntities
-              items={stages.map(([title, detail], index) => ({
+          <FlowLayout key={row} id={`case-${row}`} kind="linear" direction="right" align="center" itemWidth="fill">
+            <FlowNodes
+              items={stages.map((pair, index) => ({
                 id: `case-${row}-${index}`,
-                role: 'activity' as const,
-                text: [{ text: title }, { text: detail, fill: 'gray', font: { size: 12 } }],
+                ...(index === stages.length - 1
+                  ? { style: row === 0 ? logicFigureNodeStyle.success : logicFigureNodeStyle.error }
+                  : {}),
+                text: lines(pair),
               }))}
             />
           </FlowLayout>
         ))}
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={rows.flatMap((stages, row) =>
           stages.slice(1).map((_, index) => ({
             source: `case-${row}-${index}`,
@@ -39,4 +48,5 @@ const Demo: FC<DemoProps> = props => {
     </PreviewFlowDiagram>
   );
 };
-export default Demo;
+
+export default TransformResult;

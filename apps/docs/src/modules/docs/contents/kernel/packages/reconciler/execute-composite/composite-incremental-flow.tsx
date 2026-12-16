@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositeIncrementalFlowI18n } from './composite-incremental-flow.i18n';
@@ -27,11 +25,7 @@ const CompositeIncrementalFlow: FC<CompositeIncrementalFlowProps> = props => {
   const t = compositeIncrementalFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-incremental-flow" kind="linear" direction="right" gap={20} align="center">
         <FlowLayout
           id="inc-baseline-col"
@@ -41,17 +35,11 @@ const CompositeIncrementalFlow: FC<CompositeIncrementalFlowProps> = props => {
           align="center"
           excludeFromBounds={['prev-slot']}
         >
-          <FlowEntities items={[{ id: 'baseline', role: 'activity', text: lines(t.baseline) }]} />
-          <FlowEntities
-            items={[
-              { id: 'prev-slot', role: 'activity', text: lines(t.prevSlot), kind: LogicFigureEntityKind.Secondary },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'baseline', text: lines(t.baseline) }]} />
+          <FlowNodes items={[{ id: 'prev-slot', text: lines(t.prevSlot), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'callback', role: 'activity', text: lines(t.callback), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'callback', text: lines(t.callback), style: logicFigureNodeStyle.important }]} />
 
         <FlowGroup
           id="output-group"
@@ -64,31 +52,24 @@ const CompositeIncrementalFlow: FC<CompositeIncrementalFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="output-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'full-out', role: 'activity', text: lines(t.fullOut) },
-                { id: 'patch-out', role: 'activity', text: lines(t.patchOut), kind: LogicFigureEntityKind.Important },
+                { id: 'full-out', text: lines(t.fullOut) },
+                { id: 'patch-out', text: lines(t.patchOut), style: logicFigureNodeStyle.important },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
-        <FlowEntities
-          items={[{ id: 'commit', role: 'activity', text: lines(t.commit), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'commit', text: lines(t.commit), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'baseline', target: 'callback' },
           { source: 'callback', target: 'output-group' },
           { source: 'output-group', target: 'commit' },
-          {
-            source: 'prev-slot',
-            target: 'baseline',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'prev-slot', target: 'baseline', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

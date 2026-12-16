@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { nodeEmitFlowI18n } from './node-emit-flow.i18n';
@@ -27,13 +25,9 @@ const NodeEmitFlow: FC<NodeEmitFlowProps> = props => {
   const t = nodeEmitFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="node-emit-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="emit-col"
@@ -43,15 +37,8 @@ const NodeEmitFlow: FC<NodeEmitFlowProps> = props => {
           align="center"
           excludeFromBounds={['hit-emit-all']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'hit-emit-all',
-                role: 'activity',
-                text: lines(t.hitEmitAll),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'hit-emit-all', text: lines(t.hitEmitAll), style: logicFigureNodeStyle.secondary }]}
           />
           <FlowLayout id="emit-row" kind="linear" direction="right" gap={18} align="center">
             <FlowLayout
@@ -73,30 +60,16 @@ const NodeEmitFlow: FC<NodeEmitFlowProps> = props => {
                 cornerRadius={6}
               >
                 <FlowLayout id="lanes-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-                  <FlowEntities
+                  <FlowNodes
                     items={[
-                      { id: 'e-frame', role: 'activity', text: lines(t.eFrame) },
-                      {
-                        id: 'e-content',
-                        role: 'activity',
-                        text: lines(t.eContent),
-                        kind: LogicFigureEntityKind.Important,
-                      },
-                      { id: 'e-labels', role: 'activity', text: lines(t.eLabels) },
+                      { id: 'e-frame', text: lines(t.eFrame) },
+                      { id: 'e-content', text: lines(t.eContent), style: logicFigureNodeStyle.important },
+                      { id: 'e-labels', text: lines(t.eLabels) },
                     ]}
                   />
                 </FlowLayout>
               </FlowGroup>
-              <FlowEntities
-                items={[
-                  {
-                    id: 'decouple',
-                    role: 'activity',
-                    text: lines(t.decouple),
-                    kind: LogicFigureEntityKind.Secondary,
-                  },
-                ]}
-              />
+              <FlowNodes items={[{ id: 'decouple', text: lines(t.decouple), style: logicFigureNodeStyle.secondary }]} />
             </FlowLayout>
 
             <FlowGroup
@@ -110,15 +83,10 @@ const NodeEmitFlow: FC<NodeEmitFlowProps> = props => {
               cornerRadius={6}
             >
               <FlowLayout id="out-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-                <FlowEntities
+                <FlowNodes
                   items={[
-                    {
-                      id: 'grouping',
-                      role: 'activity',
-                      text: lines(t.grouping),
-                      kind: LogicFigureEntityKind.Important,
-                    },
-                    { id: 'bounds', role: 'activity', text: lines(t.bounds) },
+                    { id: 'grouping', text: lines(t.grouping), style: logicFigureNodeStyle.important },
+                    { id: 'bounds', text: lines(t.bounds) },
                   ]}
                 />
               </FlowLayout>
@@ -126,26 +94,22 @@ const NodeEmitFlow: FC<NodeEmitFlowProps> = props => {
           </FlowLayout>
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'entry', side: 'top' },
             target: { id: 'hit-emit-all', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'entry', target: 'lanes-group' },
           {
             source: { id: 'decouple', side: 'top' },
             target: { id: 'lanes-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'lanes-group', target: 'out-group' },
           { source: 'out-group', target: 'output' },
@@ -153,8 +117,7 @@ const NodeEmitFlow: FC<NodeEmitFlowProps> = props => {
             source: { id: 'hit-emit-all', side: 'right' },
             target: { id: 'output', side: 'top' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { solvingFlowI18n } from './solving-flow.i18n';
@@ -27,13 +25,9 @@ const SolvingFlow: FC<SolvingFlowProps> = props => {
   const t = solvingFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="track-solving-flow" direction="right" align="center">
-        <FlowEntities items={[{ id: 'probe-slots', role: 'activity', text: lines(t.probeSlots) }]} />
+        <FlowNodes items={[{ id: 'probe-slots', text: lines(t.probeSlots) }]} />
 
         <FlowLayout
           kind="linear"
@@ -43,25 +37,15 @@ const SolvingFlow: FC<SolvingFlowProps> = props => {
           align="center"
           excludeFromBounds={['direction-branch']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'freeze-x',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.freezeX),
-              },
-              {
-                id: 'direction-branch',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.directionBranch),
-              },
+              { id: 'freeze-x', text: lines(t.freezeX), style: logicFigureNodeStyle.important },
+              { id: 'direction-branch', text: lines(t.directionBranch), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'remeasure-y', role: 'activity', text: lines(t.remeasureY) }]} />
+        <FlowNodes items={[{ id: 'remeasure-y', text: lines(t.remeasureY) }]} />
 
         <FlowLayout
           kind="linear"
@@ -71,20 +55,15 @@ const SolvingFlow: FC<SolvingFlowProps> = props => {
           align="center"
           excludeFromBounds={['no-regroup']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'commit-layout', role: 'activity', text: lines(t.commitLayout) },
-              {
-                id: 'no-regroup',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.noRegroup),
-              },
+              { id: 'commit-layout', text: lines(t.commitLayout) },
+              { id: 'no-regroup', text: lines(t.noRegroup), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'probe-slots', target: 'freeze-x' },
           { source: 'freeze-x', target: 'remeasure-y' },
@@ -92,14 +71,12 @@ const SolvingFlow: FC<SolvingFlowProps> = props => {
           {
             source: { id: 'direction-branch', side: 'top' },
             target: { id: 'freeze-x', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'no-regroup', side: 'top' },
             target: { id: 'commit-layout', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

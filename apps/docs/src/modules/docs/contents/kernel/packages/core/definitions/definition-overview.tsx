@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { definitionOverviewI18n } from './definition-overview.i18n';
 
@@ -21,7 +21,7 @@ const DefinitionOverview: FC<DefinitionOverviewProps> = props => {
   const t = definitionOverviewI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout
         id="definition-overview"
         kind="grid"
@@ -31,17 +31,17 @@ const DefinitionOverview: FC<DefinitionOverviewProps> = props => {
           ['custom', null, null, null],
         ]}
       >
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'builtins', role: 'activity', text: lines(t.builtins) },
-            { id: 'custom', role: 'activity', text: lines(t.custom) },
-            { id: 'registry', role: 'activity', text: lines(t.registry), kind: LogicFigureEntityKind.Important },
-            { id: 'resolve', role: 'activity', text: lines(t.resolve) },
-            { id: 'consume', role: 'activity', text: lines(t.consume) },
+            { id: 'builtins', text: lines(t.builtins) },
+            { id: 'custom', text: lines(t.custom) },
+            { id: 'registry', text: lines(t.registry), style: logicFigureNodeStyle.important },
+            { id: 'resolve', text: lines(t.resolve) },
+            { id: 'consume', text: lines(t.consume) },
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'builtins', target: 'registry' },
           { source: 'custom', target: 'registry', routing: { kind: '-|' } },

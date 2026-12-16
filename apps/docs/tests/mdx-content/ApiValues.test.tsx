@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from 'node:fs';
 
 import { WebFontSizePreset } from '@retikz/core';
-import { BuiltinEntityRole, GraphStatus } from '@retikz/graph';
+import { FlowEdgeDirection } from '@retikz/link/flow';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -26,9 +26,8 @@ describe('<ApiValues>', () => {
     expect(API_VALUE_REGISTRY.WebFontSizePreset.values).toEqual(Object.values(WebFontSizePreset));
   });
 
-  it('从公共常量中读取 Graph 角色和状态值', () => {
-    expect(API_VALUE_REGISTRY.BuiltinEntityRole.values).toEqual(Object.values(BuiltinEntityRole));
-    expect(API_VALUE_REGISTRY.GraphStatus.values).toEqual(Object.values(GraphStatus));
+  it('从公共常量中读取 Flow 边方向值', () => {
+    expect(API_VALUE_REGISTRY.FlowEdgeDirection.values).toEqual(Object.values(FlowEdgeDirection));
   });
 
   it('为源 MDX 中使用的每个 ApiValues 名称注册非空值', () => {

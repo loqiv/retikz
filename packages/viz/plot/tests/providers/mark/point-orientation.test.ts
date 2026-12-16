@@ -100,6 +100,7 @@ describe('PointMark 坐标方向', () => {
 
   it('屏幕空间调整移动节点但保留方向参考参数', () => {
     const nudge: ScreenPositionAdjustmentDefinition<{ kind: 'nudge' }> = {
+      kind: 'nudge',
       space: 'screen',
       schema: strictObject({ kind: literal('nudge') }),
       initialize: (_operation, context) =>
@@ -181,6 +182,7 @@ describe('PointMark 坐标方向', () => {
 
   const custom = (tangentAt?: CoordinateFrame['tangentAt']) =>
     defineCoordinate({
+      type: 'skew',
       schema: strictObject({ type: literal('skew') }),
       roles: ['x', 'y'],
       resolve: () => ({

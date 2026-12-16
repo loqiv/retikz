@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { circleEllipseLoweringFlowI18n } from './circle-ellipse-lowering-flow.i18n';
@@ -26,26 +24,22 @@ const CircleEllipseLoweringFlow: FC<CircleEllipseLoweringFlowProps> = props => {
   const t = circleEllipseLoweringFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="circle-ellipse-flow" kind="linear" direction="right" align="center" gap={32}>
         <FlowLayout id="input-tracks" kind="linear" direction="right" align="center" gap={20}>
           <FlowLayout id="input-forms" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'target-input', role: 'activity', text: lines(t.targetInput) },
-                { id: 'literal-input', role: 'activity', text: lines(t.literalInput) },
+                { id: 'target-input', text: lines(t.targetInput) },
+                { id: 'literal-input', text: lines(t.literalInput) },
               ]}
             />
           </FlowLayout>
           <FlowLayout id="normalize-steps" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'pass-target', role: 'activity', text: lines(t.passTarget) },
-                { id: 'compute-geometry', role: 'activity', text: lines(t.computeGeometry) },
+                { id: 'pass-target', text: lines(t.passTarget) },
+                { id: 'compute-geometry', text: lines(t.computeGeometry) },
               ]}
             />
           </FlowLayout>
@@ -59,17 +53,17 @@ const CircleEllipseLoweringFlow: FC<CircleEllipseLoweringFlowProps> = props => {
           gap={14}
           excludeFromBounds={['angles']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'path-step', role: 'activity', text: lines(t.pathStep), kind: LogicFigureEntityKind.Important },
-              { id: 'angles', role: 'activity', text: lines(t.angles), kind: LogicFigureEntityKind.Secondary },
+              { id: 'path-step', text: lines(t.pathStep), style: logicFigureNodeStyle.important },
+              { id: 'angles', text: lines(t.angles), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'path-output', role: 'activity', text: lines(t.output) }]} />
+        <FlowNodes items={[{ id: 'path-output', text: lines(t.output) }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'target-input', target: 'pass-target' },
           { source: 'literal-input', target: 'compute-geometry' },
@@ -86,8 +80,7 @@ const CircleEllipseLoweringFlow: FC<CircleEllipseLoweringFlowProps> = props => {
           {
             source: { id: 'angles', side: 'top' },
             target: { id: 'path-step', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'path-step', target: 'path-output' },
         ]}

@@ -4,7 +4,7 @@ import type { AnyRegressionDefinition, AnySynchronousRegressionImplementation, R
 import { defineRegression, defineRegressionImplementation } from './contract';
 import { assertPositiveDomain, fitPolynomial, linearModel } from './models';
 import type { IRRegressionMethod } from './schema';
-import { BUILTIN_REGRESSION_METHOD_SCHEMAS } from './schema';
+import { BUILTIN_REGRESSION_METHOD_SCHEMAS, BuiltinRegressionMethod } from './schema';
 
 /** 正自变量方法共用的预测域约束 */
 const assertPositiveExtent = (_operation: IRRegressionMethod, extent: readonly [number, number]): void => {
@@ -19,7 +19,10 @@ const logarithmicPairs = (pairs: ReadonlyArray<RegressionPair>) =>
   pairs.map(pair => ({ x: Math.log(pair.x), y: pair.y }));
 
 /** Linear 拟合的纯语义定义 */
-const linearRegressionDefinition = defineRegression({ schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear });
+const linearRegressionDefinition = defineRegression({
+  kind: BuiltinRegressionMethod.Linear,
+  schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear,
+});
 
 /** Linear 的内置计算 */
 const linearRegressionImplementation = defineRegressionImplementation({
@@ -28,7 +31,10 @@ const linearRegressionImplementation = defineRegressionImplementation({
 });
 
 /** Quadratic 拟合的纯语义定义 */
-const quadraticRegressionDefinition = defineRegression({ schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic });
+const quadraticRegressionDefinition = defineRegression({
+  kind: BuiltinRegressionMethod.Quadratic,
+  schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic,
+});
 
 /** Quadratic 的内置计算 */
 const quadraticRegressionImplementation = defineRegressionImplementation({
@@ -37,7 +43,10 @@ const quadraticRegressionImplementation = defineRegressionImplementation({
 });
 
 /** Polynomial 拟合的纯语义定义 */
-const polynomialRegressionDefinition = defineRegression({ schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial });
+const polynomialRegressionDefinition = defineRegression({
+  kind: BuiltinRegressionMethod.Polynomial,
+  schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial,
+});
 
 /** Polynomial 的内置计算 */
 const polynomialRegressionImplementation = defineRegressionImplementation({
@@ -47,6 +56,7 @@ const polynomialRegressionImplementation = defineRegressionImplementation({
 
 /** Logarithmic 拟合的纯语义定义 */
 const logarithmicRegressionDefinition = defineRegression({
+  kind: BuiltinRegressionMethod.Logarithmic,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic,
   assertExtent: assertPositiveExtent,
 });
@@ -61,7 +71,10 @@ const logarithmicRegressionImplementation = defineRegressionImplementation({
 });
 
 /** Exponential 拟合的纯语义定义 */
-const exponentialRegressionDefinition = defineRegression({ schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential });
+const exponentialRegressionDefinition = defineRegression({
+  kind: BuiltinRegressionMethod.Exponential,
+  schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential,
+});
 
 /** Exponential 的内置计算 */
 const exponentialRegressionImplementation = defineRegressionImplementation({
@@ -78,6 +91,7 @@ const exponentialRegressionImplementation = defineRegressionImplementation({
 
 /** Power 拟合的纯语义定义 */
 const powerRegressionDefinition = defineRegression({
+  kind: BuiltinRegressionMethod.Power,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Power,
   assertExtent: assertPositiveExtent,
 });

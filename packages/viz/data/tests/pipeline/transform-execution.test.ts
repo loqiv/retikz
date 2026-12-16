@@ -451,6 +451,7 @@ describe('数据执行策略和绑定', () => {
 it('同阶段统计依赖和输出模型消费同一次精确解析，不把结果带到下一请求', () => {
   let serial = 0;
   const metric = defineStatisticsReducer({
+    kind: 'named-output',
     schema: strictObject({ kind: literal('named-output'), as: string().transform(name => `${name}-${++serial}`) }),
     outputs: operation => [{ field: operation.as, type: 'continuous' }],
   });
@@ -471,6 +472,7 @@ it('同阶段统计依赖和输出模型消费同一次精确解析，不把结�
 it('在前进之前等待本地归约器、选择器和回归依赖项', async () => {
   const calls: Array<string> = [];
   const reducer = defineStatisticsReducer({
+    kind: 'async-sum',
     schema: strictObject({ kind: literal('async-sum'), as: string() }),
     outputs: operation => [{ field: operation.as, type: 'continuous' }],
   });
@@ -482,7 +484,7 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
       return { [operation.as]: rows.reduce((sum, row) => sum + Number(row.value), 0) };
     },
   });
-  const selector = defineRowSelector({ schema: strictObject({ kind: literal('async-first') }) });
+  const selector = defineRowSelector({ kind: 'async-first', schema: strictObject({ kind: literal('async-first') }) });
   const selectorImplementation = defineRowSelectorImplementation({
     definition: selector,
     select: async rows => {
@@ -491,7 +493,7 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
       return [{ row: rows[0] }];
     },
   });
-  const regression = defineRegression({ schema: strictObject({ kind: literal('async-fit') }) });
+  const regression = defineRegression({ kind: 'async-fit', schema: strictObject({ kind: literal('async-fit') }) });
   const regressionImplementation = defineRegressionImplementation({
     definition: regression,
     fitAsync: async () => {
@@ -541,11 +543,13 @@ it('在前进之前等待本地归约器、选择器和回归依赖项', async (
 
 it('跨一个计划的绑定隔离异步运算符游标和血缘', async () => {
   const sum = defineStatisticsReducer({
+    kind: 'partition-sum',
     schema: strictObject({ kind: literal('partition-sum') }),
     inputFields: () => ['value'],
     outputs: () => [{ field: 'total', type: 'continuous' }],
   });
   const count = defineStatisticsReducer({
+    kind: 'partition-count',
     schema: strictObject({ kind: literal('partition-count') }),
     outputs: () => [{ field: 'size', type: 'continuous' }],
   });
@@ -972,6 +976,7 @@ it('使用异步自定义指标和存储聚合入口本地来源执行分层排�
     { name: 'value', type: 'continuous' },
   ]);
   const metric = defineStatisticsReducer({
+    kind: 'bucket-size',
     schema: strictObject({ kind: literal('bucket-size') }),
     outputs: () => [{ field: 'size', type: 'continuous' }],
   });
@@ -1030,8 +1035,12 @@ it('使用异步自定义指标和存储聚合入口本地来源执行分层排�
 
 it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检', async () => {
   const calls: Array<number> = [];
-  const leaf = defineRegression({ schema: strictObject({ kind: literal('delayed-fit'), offset: number() }) });
+  const leaf = defineRegression({
+    kind: 'delayed-fit',
+    schema: strictObject({ kind: literal('delayed-fit'), offset: number() }),
+  });
   const composite = defineRegression({
+    kind: 'delegated-fit',
     schema: strictObject({ kind: literal('delegated-fit'), offset: number() }),
     dependencies: operation => [{ kind: 'delayed-fit', offset: operation.offset }],
   });
@@ -1124,8 +1133,12 @@ it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检'
 
 it.each([false, true])('异步执行器预检同步组合的完整依赖能力 asyncLeaf=%s', async asyncLeaf => {
   let calls = 0;
-  const leaf = defineRegression({ schema: strictObject({ kind: literal('capability-leaf') }) });
+  const leaf = defineRegression({
+    kind: 'capability-leaf',
+    schema: strictObject({ kind: literal('capability-leaf') }),
+  });
   const parent = defineRegression({
+    kind: 'sync-parent',
     schema: strictObject({ kind: literal('sync-parent') }),
     dependencies: () => [{ kind: 'capability-leaf' }],
   });

@@ -1,5 +1,5 @@
 import { safeThrownDetail } from '@retikz/core';
-import type { DataTransformResult, InputDataTransformStage, ExternalDatasets, DataRecord } from '@retikz/data';
+import type { DataTransformResult, InputDataTransformStage, Datasets, DataRecord } from '@retikz/data';
 import {
   applyTransformsToDataView,
   assertDataTransformModel,
@@ -119,7 +119,7 @@ const assertTableDataScope = (spec: IRTable): void => {
 /** 在同步路径中校验并执行内置数据格式解析与数据变换 */
 const prepareTableDataFromSource = (
   spec: IRTable,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: TableDataOptions = {},
 ): DataTransformResult | undefined => {
   assertTableDataScope(spec);
@@ -308,7 +308,7 @@ const tableDataError = (spec: IRTable, cause: unknown): RetikzTableError =>
  */
 export const prepareTableDataSync = (
   spec: IRTable,
-  datasets: ExternalDatasets,
+  datasets: Datasets,
   options: TableDataOptions = {},
 ): DataTransformResult | undefined => {
   try {

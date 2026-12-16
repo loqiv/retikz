@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { reconcilerOverviewI18n } from './reconciler-overview.i18n';
@@ -27,22 +25,9 @@ const ReconcilerOverview: FC<ReconcilerOverviewProps> = props => {
   const t = reconcilerOverviewI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="reconciler-overview" kind="linear" direction="right" gap={22} align="center">
-        <FlowEntities
-          items={[
-            {
-              id: 'ir',
-              role: 'activity',
-              text: lines(t.ir),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'ir', text: lines(t.ir), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout
           id="compute-col"
@@ -63,71 +48,41 @@ const ReconcilerOverview: FC<ReconcilerOverviewProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="compute-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'exec', role: 'activity', text: lines(t.exec) },
-                  { id: 'weave', role: 'activity', text: lines(t.weave) },
+                  { id: 'exec', text: lines(t.exec) },
+                  { id: 'weave', text: lines(t.weave) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
 
-          <FlowEntities
-            items={[
-              {
-                id: 'core',
-                role: 'activity',
-                text: lines(t.core),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'core', text: lines(t.core), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'session',
-              role: 'activity',
-              text: lines(t.session),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'session', text: lines(t.session), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout id="out-col" kind="linear" direction="down" gap={12} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'snapshot', role: 'activity', text: lines(t.snapshot) },
-              {
-                id: 'target',
-                role: 'activity',
-                text: lines(t.target),
-                kind: LogicFigureEntityKind.Secondary,
-              },
+              { id: 'snapshot', text: lines(t.snapshot) },
+              { id: 'target', text: lines(t.target), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'ir', target: 'compute-group' },
           {
             source: { id: 'compute-group', side: 'bottom' },
             target: { id: 'core', side: 'top' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'compute-group', target: 'session' },
           { source: 'session', target: 'snapshot', routing: { kind: '|-' } },
-          {
-            source: 'session',
-            target: 'target',
-            routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'session', target: 'target', routing: { kind: '|-' }, style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

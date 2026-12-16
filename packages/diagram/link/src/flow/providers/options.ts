@@ -1,0 +1,82 @@
+import type { LinkThemeDefinition } from '../../_link';
+import { buildThemeRegistry, resolveLinkThemeRegistry } from '../../_link';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
+import type { FlowDiagramDefinitionOptions, FlowThemeDefinition } from '../contract';
+import type { FlowLayoutRegistryResolution } from './layout';
+import { resolveFlowLayoutRegistry } from './layout';
+
+type NamedDefinition = Readonly<{ name: string }>;
+
+const mergeNamedDefinitions = <TDefinition extends NamedDefinition>(
+  optionSets: ReadonlyArray<FlowDiagramDefinitionOptions>,
+  selectDefinitions: (options: FlowDiagramDefinitionOptions) => ReadonlyArray<TDefinition> | undefined,
+  capability: string,
+): ReadonlyArray<TDefinition> => {
+  const definitionsByName = new Map<string, TDefinition>();
+
+  for (const options of optionSets) {
+    for (const definition of selectDefinitions(options) ?? []) {
+      const existingDefinition = definitionsByName.get(definition.name);
+      if (existingDefinition === undefined) {
+        definitionsByName.set(definition.name, definition);
+        continue;
+      }
+
+      if (!Object.is(existingDefinition, definition)) {
+        throw new RetikzLinkError({
+          code: RetikzLinkErrorCode.ProviderDefinitionDuplicate,
+          message: `${capability} '${definition.name}' received different definition objects in one provider assembly.`,
+          details: { capability, key: definition.name },
+        });
+      }
+    }
+  }
+
+  return [...definitionsByName.values()];
+};
+
+const mergeDefaultFlowLayout = (optionSets: ReadonlyArray<FlowDiagramDefinitionOptions>): string | undefined => {
+  const names = [...new Set(optionSets.flatMap(options => options.defaultFlowLayout ?? []))];
+  if (names.length <= 1) return names[0];
+
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.ProviderDefinitionInvalid,
+    message: 'Flow Diagram provider assembly received conflicting default Flow Layout names.',
+    details: { capability: 'flow-layout', availableKeys: names },
+  });
+};
+
+/** 单次 Flow 流程图编译共享的已解析主题与布局注册表集合 */
+export type FlowDiagramDefinitionRegistries = Readonly<{
+  /** 按名称索引的 Link 外框与标题区主题注册表 */
+  linkThemeDefinitions: ReadonlyMap<string, LinkThemeDefinition>;
+  /** 按名称索引的 Flow 默认配置主题注册表 */
+  flowThemeDefinitions: ReadonlyMap<string, FlowThemeDefinition>;
+  /** 已校验的 Flow 布局注册表及选定的默认布局 */
+  flowLayouts: FlowLayoutRegistryResolution;
+}>;
+
+/**
+ * 校验自定义 Flow 主题定义并构建按名称索引的注册表；相同对象引用自动去重
+ * @param custom 自定义 Flow 主题定义列表
+ * @returns 按主题名称索引的只读映射
+ * @throws {RetikzLinkError} 同名收到不同主题定义对象时抛出 `LINK_PROVIDER_DEFINITION_DUPLICATE`
+ */
+export const resolveFlowThemeRegistry = (
+  custom: ReadonlyArray<FlowThemeDefinition> | undefined = undefined,
+): ReadonlyMap<string, FlowThemeDefinition> => buildThemeRegistry(custom, 'Flow', 'deduplicate');
+
+export const resolveFlowDiagramDefinitionOptions = (
+  optionSets: ReadonlyArray<FlowDiagramDefinitionOptions>,
+): FlowDiagramDefinitionRegistries => {
+  const linkThemeDefinitions = mergeNamedDefinitions(optionSets, options => options.linkThemeDefinitions, 'link-theme');
+  const flowThemeDefinitions = mergeNamedDefinitions(optionSets, options => options.flowThemeDefinitions, 'flow-theme');
+  const flowLayouts = mergeNamedDefinitions(optionSets, options => options.flowLayouts, 'flow-layout');
+  const defaultFlowLayout = mergeDefaultFlowLayout(optionSets);
+
+  return {
+    linkThemeDefinitions: resolveLinkThemeRegistry(linkThemeDefinitions),
+    flowThemeDefinitions: resolveFlowThemeRegistry(flowThemeDefinitions),
+    flowLayouts: resolveFlowLayoutRegistry({ flowLayouts, defaultFlowLayout }),
+  };
+};

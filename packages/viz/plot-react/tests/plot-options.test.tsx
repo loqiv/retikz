@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { ExternalDatasets } from '@retikz/data';
+import type { Datasets } from '@retikz/data';
 import type { IRPlot } from '@retikz/plot';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -30,7 +30,7 @@ const spec: IRPlot = {
   marks: [{ type: 'interval', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } }],
 };
 
-const data: ExternalDatasets = {
+const data: Datasets = {
   sales: [
     { month: 0, revenue: 10, q: 'Q1' },
     { month: 1, revenue: 14, q: 'Q2' },

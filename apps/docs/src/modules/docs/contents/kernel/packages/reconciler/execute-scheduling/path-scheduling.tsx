@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { pathSchedulingI18n } from './path-scheduling.i18n';
@@ -27,13 +25,9 @@ const PathScheduling: FC<PathSchedulingProps> = props => {
   const t = pathSchedulingI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="path-scheduling" kind="linear" direction="right" gap={20} align="center">
-        <FlowEntities items={[{ id: 'visit', role: 'activity', text: lines(t.visit) }]} />
+        <FlowNodes items={[{ id: 'visit', text: lines(t.visit) }]} />
 
         <FlowGroup
           id="pass-group"
@@ -46,10 +40,10 @@ const PathScheduling: FC<PathSchedulingProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="pass-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'queue', role: 'activity', text: lines(t.queue), kind: LogicFigureEntityKind.Important },
-                { id: 'nodes', role: 'activity', text: lines(t.nodes) },
+                { id: 'queue', text: lines(t.queue), style: logicFigureNodeStyle.important },
+                { id: 'nodes', text: lines(t.nodes) },
               ]}
             />
           </FlowLayout>
@@ -63,18 +57,18 @@ const PathScheduling: FC<PathSchedulingProps> = props => {
           align="center"
           excludeFromBounds={['ns-stack']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'fill', role: 'activity', text: lines(t.fill), kind: LogicFigureEntityKind.Important },
-              { id: 'ns-stack', role: 'activity', text: lines(t.nsStack), kind: LogicFigureEntityKind.Secondary },
+              { id: 'fill', text: lines(t.fill), style: logicFigureNodeStyle.important },
+              { id: 'ns-stack', text: lines(t.nsStack), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'scene', role: 'activity', text: lines(t.scene) }]} />
+        <FlowNodes items={[{ id: 'scene', text: lines(t.scene) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'visit', target: 'pass-group' },
           { source: 'queue', target: 'nodes' },
@@ -82,8 +76,7 @@ const PathScheduling: FC<PathSchedulingProps> = props => {
           {
             source: { id: 'ns-stack', side: 'top' },
             target: { id: 'fill', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'fill', target: 'scene' },
         ]}

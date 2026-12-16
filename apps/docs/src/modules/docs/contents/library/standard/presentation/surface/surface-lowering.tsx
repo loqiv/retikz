@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { surfaceLoweringI18n } from './surface-lowering.i18n';
@@ -26,37 +24,32 @@ const SurfaceLowering: FC<SurfaceLoweringProps> = props => {
   const t = surfaceLoweringI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="surface-lowering" kind="linear" direction="right" align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'ir', role: 'activity', text: lines(t.ir) },
-            { id: 'probe', role: 'activity', text: lines(t.probe) },
+            { id: 'ir', text: lines(t.ir) },
+            { id: 'probe', text: lines(t.probe) },
           ]}
         />
         <FlowLayout id="replay-col" kind="linear" direction="down" align="center" gap={14} excludeFromBounds={['clip']}>
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'replay', role: 'activity', text: lines(t.replay), kind: LogicFigureEntityKind.Important },
-              { id: 'clip', role: 'activity', text: lines(t.clip), kind: LogicFigureEntityKind.Secondary },
+              { id: 'replay', text: lines(t.replay), style: logicFigureNodeStyle.important },
+              { id: 'clip', text: lines(t.clip), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
-        <FlowEntities items={[{ id: 'output', role: 'activity', text: lines(t.output) }]} />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output) }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'ir', target: 'probe' },
           { source: 'probe', target: 'replay' },
           {
             source: { id: 'clip', side: 'top' },
             target: { id: 'replay', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'replay', target: 'output' },
         ]}
