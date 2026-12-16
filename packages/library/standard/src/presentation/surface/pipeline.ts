@@ -6,6 +6,7 @@ import type {
   CompositeOutputChild,
   IRNode,
   LayoutAxisProposal,
+  LayoutContribution,
   LayoutProposal,
 } from '@retikz/core';
 import { LayoutOverflow, requireLayoutProbe } from '@retikz/layout';
@@ -217,8 +218,24 @@ export const compileSurface = (sourceSurface: IRSurface, context: CompositeCompi
  */
 export const evaluateSurface = (source: IRSurface, context: CompositeCompileContext): CompositeEvaluationResult => {
   if (context.evaluation.kind === 'layout') return compileSurface(source, context);
+  return measureSurfaceContent(source, context, context.evaluation.axis, (next, proposal, axis) => {
+    const probe = next.measureChild(next.selectSourceChild(['child']), proposal, axis);
+    if (probe.kind === 'failed') return next.raise(probe.failure);
+    return probe.result;
+  });
+};
 
-  const { axis } = context.evaluation;
+/** 在面板作用域中测量内容贡献，共用内边距校验、提案扣减和精确轴短路。 */
+export const measureSurfaceContent = (
+  source: IRSurface,
+  context: CompositeCompileContext,
+  axis: LayoutContribution['axis'],
+  measure: (
+    next: CompositeCompileContext,
+    proposal: LayoutProposal,
+    axis: LayoutContribution['axis'],
+  ) => LayoutContribution,
+): CompositeEvaluationResult => {
   const surface = resolveSurface(source);
   const next = context.withScope(surface);
   const proposal = childProposal(surface, next.proposal);
@@ -238,10 +255,7 @@ export const evaluateSurface = (source: IRSurface, context: CompositeCompileCont
     };
   }
   const measureAxis = axis === 'both' ? (exactX ? 'y' : exactY ? 'x' : 'both') : axis;
-  const probe = next.measureChild(next.selectSourceChild(['child']), proposal, measureAxis);
-  if (probe.kind === 'failed') return next.raise(probe.failure);
-
-  const { result } = probe;
+  const result = measure(next, proposal, measureAxis);
   if (axis === 'x') {
     return {
       kind: 'contribution',

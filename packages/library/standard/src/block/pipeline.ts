@@ -14,9 +14,10 @@ import type { PropertyPath } from '@retikz/foundation';
 import { compileGridLayout, createGridLayout, LAYOUT_NAMESPACE, LayoutType, requireLayoutProbe } from '@retikz/layout';
 import type { IRFlexLayout, IRFlexLayoutItem } from '@retikz/layout';
 
-import { STANDARD_NAMESPACE, StandardType } from '../_shared';
+import { RetikzStandardError, RetikzStandardErrorCode, STANDARD_NAMESPACE, StandardType } from '../_shared';
 import { compileSurfaceContent, createSurface } from '../presentation';
 import type { IRSurface } from '../presentation';
+import { measureSurfaceContent } from '../presentation/surface/pipeline';
 import { evaluateBlockChild } from './evaluate';
 import { fieldReference } from './field-shape';
 import { BlockPartSchema, isBlockPart } from './schema';
@@ -411,7 +412,27 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
     ...appearance,
     child: grid,
   });
-  if (context.evaluation.kind === 'contribution') return evaluateBlockChild(context, surface);
+  if (context.evaluation.kind === 'contribution') {
+    // 字段内部的面板和网格没有独立作者槽位；保留作用域与轨道求解，只绑定真实文本单元。
+    return measureSurfaceContent(surface, context, context.evaluation.axis, (next, proposal, axis) => {
+      const handles = cells.map(cell => next.bindChild(cell, []));
+      const result = compileGridLayout(grid, {
+        ...next,
+        runtimeInput: undefined,
+        proposal,
+        evaluation: { kind: 'contribution', axis },
+        selectSourceChild: path => handles[Number(path[1])],
+      });
+      if (!('contribution' in result)) {
+        throw new RetikzStandardError({
+          code: RetikzStandardErrorCode.PipelineInvariant,
+          message: 'Expected a size contribution from the field grid',
+          details: { axis },
+        });
+      }
+      return result.contribution;
+    });
+  }
 
   return compileSurfaceContent(surface, context, (next, proposal) => {
     if (!appearance.id) {
