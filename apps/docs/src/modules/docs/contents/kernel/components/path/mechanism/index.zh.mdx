@@ -7,7 +7,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 ## 两种写法如何汇合
 
-`<Draw way={['a', '-|', 'b']}>` 与先移动到 a、再折角连接 b 的两个 Step 表达同一条路线。Draw 与 Vanilla `path({ way })` 共用 <ApiSourceLink label="parseWay" path="packages/kernel/vanilla/src/normalize/element/path/way.ts" startLine={381}>`parseWay`</ApiSourceLink>，把简写展开为有序的 Step 序列。
+`<Draw way={['a', '-|', 'b']}>` 与先移动到 a、再折角连接 b 的两个 Step 表达同一条路线。Draw 与 Vanilla `path({ way })` 共用 <ApiSourceLink label="parseWay" path="packages/kernel/vanilla/src/normalize/element/path/way.ts" startLine={392}>`parseWay`</ApiSourceLink>，把简写展开为有序的 Step 序列。
 
 - 作者输入：为了便于编写而提供的 `way` 与字符串目标
 - Source IR：可保存为 JSON 的 Path、Step 与 marks；仍保留节点引用
@@ -41,7 +41,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 <ComponentPreview files="path-deferred" mode="simple" type="illustration" />
 
-延迟任务通过 <ApiSourceLink label="placeholderSlot" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={37}>`placeholderSlot`</ApiSourceLink> 同时引用输出数组与占位对象。节点登记完成后，编译器解析 a、b，在数组中找到该占位对象并用路径图元替换；它保存的不是固定下标。图中使用默认 `zIndex`，回填后的 Path 仍排在两个 Node 的图元之前；显式 `zIndex` 仍参与后续排序。待处理任务与占位只服务于本次编译，不会作为 Scene 图元交给 renderer。
+延迟任务通过 <ApiSourceLink label="placeholderSlot" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={51}>`placeholderSlot`</ApiSourceLink> 同时引用输出数组与占位对象。节点登记完成后，编译器解析 a、b，在数组中找到该占位对象并用路径图元替换；它保存的不是固定下标。图中使用默认 `zIndex`，回填后的 Path 仍排在两个 Node 的图元之前；显式 `zIndex` 仍参与后续排序。待处理任务与占位只服务于本次编译，不会作为 Scene 图元交给 renderer。
 
 这样既能得到 B 的连接边界，又保留 Path 原来的绘制层级。关于命名表如何登记节点及为什么 Node / Coordinate 定位必须即时查询，见 [Node 实现原理](/kernel/components/node/mechanism#定位即时查询路径延迟消费)。
 

@@ -17,7 +17,7 @@ A full compilation runs in three hops from the scene declaration: preparing the 
 
 <ComponentPreview files="scheduling-overview" mode="simple" type="flow" />
 
-Mapping onto concrete function boundaries and data structures, the session calls <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> to build the `CompileRuntime` shown on the left (shared config and mutable workspace state), then invokes <ApiSourceLink label="compileScene" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={66}>`compileScene`</ApiSourceLink> to drive subtree execution and finalization, returning a frozen `SceneCompilationSnapshot`:
+Mapping onto concrete function boundaries and data structures, the session calls <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> to build the `CompileRuntime` shown on the left (shared config and mutable workspace state), then invokes <ApiSourceLink label="compileScene" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={76}>`compileScene`</ApiSourceLink> to drive subtree execution and finalization, returning a frozen `SceneCompilationSnapshot`:
 
 <ComponentPreview files="compile-scene" mode="simple" type="code" />
 
@@ -37,13 +37,13 @@ Reusing the running scene, the root declares **path, node A, node B** in that or
   type="illustration"
 />
 
-The executor scans children in declaration order via <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={109}>`compileRootChildren`</ApiSourceLink>, then flushes pending paths and sorts primitives in `finishDrawing`, transforming the same primitive array across three moments:
+The executor scans children in declaration order via <ApiSourceLink label="compileRootChildren" path="packages/kernel/reconciler/src/execute/traverse/subtree/element.ts" startLine={129}>`compileRootChildren`</ApiSourceLink>, then flushes pending paths and sorts primitives in `finishDrawing`, transforming the same primitive array across three moments:
 
 | Moment        | Executor action                                                                                                                                                                                                                                                                            | Primitive list (shorthand) |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
-| Visit path    | <ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={48}>`queuePathChild`</ApiSourceLink> queues the path with its evaluation context and a slot                                                                           | placeholder                |
-| Visit A, B    | Invokes Core to compile nodes; <ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={20}>`assembleNode`</ApiSourceLink> emits primitives and registers geometry in the namespace stack (scoped name-to-geometry lookup stack) | placeholder, A, B          |
-| Subtree close | `finishDrawing` calls <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={240}>`flushPendingPathEmissions`</ApiSourceLink> to resolve endpoints and backfill in place                                          | path, A, B                 |
+| Visit path    | <ApiSourceLink label="queuePathChild" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={62}>`queuePathChild`</ApiSourceLink> queues the path with its evaluation context and a slot                                                                           | placeholder                |
+| Visit A, B    | Invokes Core to compile nodes; <ApiSourceLink label="assembleNode" path="packages/kernel/reconciler/src/execute/traverse/leaf/node.ts" startLine={23}>`assembleNode`</ApiSourceLink> emits primitives and registers geometry in the namespace stack (scoped name-to-geometry lookup stack) | placeholder, A, B          |
+| Subtree close | `finishDrawing` calls <ApiSourceLink label="flushPendingPathEmissions" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={257}>`flushPendingPathEmissions`</ApiSourceLink> to resolve endpoints and backfill in place                                          | path, A, B                 |
 
 The root and nested groups (Scopes) share the same execution-frame storage model. Placing the same three declarations inside a Scope shows how pending path tasks point back to placeholder marker `P` inside the output array:
 
@@ -57,7 +57,7 @@ In-place backfilling decouples evaluation order from paint order: paths wait for
 
 ## Three-Step Rhythm for Nested Scopes
 
-When the path and nodes A, B live inside a nested Scope, an extra dependency enters: transforms anchored to the group's bounding box (such as rotating around the group center or self-anchor alignment) cannot finalize until every child has been laid out to form the Scope's envelope, yet pending paths inside that Scope must use the finalized transform to resolve endpoints accurately. <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={363}>`visitScope`</ApiSourceLink> coordinates three steps (the dashed card marks the optional local namespace frame lifetime):
+When the path and nodes A, B live inside a nested Scope, an extra dependency enters: transforms anchored to the group's bounding box (such as rotating around the group center or self-anchor alignment) cannot finalize until every child has been laid out to form the Scope's envelope, yet pending paths inside that Scope must use the finalized transform to resolve endpoints accurately. <ApiSourceLink label="visitScope" path="packages/kernel/reconciler/src/execute/traverse/scope/visit.ts" startLine={404}>`visitScope`</ApiSourceLink> coordinates three steps (the dashed card marks the optional local namespace frame lifetime):
 
 <ComponentPreview files="scope-rhythm-flow" mode="simple" type="flow" />
 
@@ -67,7 +67,7 @@ When the path and nodes A, B live inside a nested Scope, an extra dependency ent
 
 ## From Subtree Output to Scene Snapshot
 
-Once root traversal returns, the root executor calls `finishDrawing` to backfill pending paths, stable-sort by `zIndex`, and merge visual bounds—keeping only drawable primitives, visual bounds, and Composite domain artifacts (skipping alignment guides and layout contributions needed only for parent container probing)—before handing off to <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={16}>`finalizeSceneCompilation`</ApiSourceLink>:
+Once root traversal returns, the root executor calls `finishDrawing` to backfill pending paths, stable-sort by `zIndex`, and merge visual bounds—keeping only drawable primitives, visual bounds, and Composite domain artifacts (skipping alignment guides and layout contributions needed only for parent container probing)—before handing off to <ApiSourceLink label="finalizeSceneCompilation" path="packages/kernel/reconciler/src/execute/traverse/scene.ts" startLine={22}>`finalizeSceneCompilation`</ApiSourceLink>:
 
 - **Viewport, resources, and root animations**: Validates and rounds an explicit root `viewBox` when provided, otherwise computes `scene.layout` from aggregated visual bounds plus padding; extracts registered paint and clip tables into `scene.resources` and resolves root animation tracks into `scene.animations`.
 - **Snapshot separation**: Returns a frozen `SceneCompilationSnapshot` separating drawable `result.scene`, domain `result.artifacts`, ordered `diagnostics`, and optional `provenance`, so renderers consume only drawing data.

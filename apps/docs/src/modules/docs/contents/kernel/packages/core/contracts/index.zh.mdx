@@ -19,7 +19,7 @@ description: 了解 @retikz/core 的内部架构分层、100% 可序列化 IR �
 
 **IR 是所有上层入口共享的公共语言**（涵盖 React JSX、Vanilla API、JSON 文档与 LLM 生成）。进入 IR 的所有字段都保持 100% 可 JSON 序列化，确保一份场景声明可以完整落盘、跨进程传输或直接由模型生成。
 
-- **版本锚定与根入口**：整份场景声明由 <ApiSourceLink label="SceneSchema" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={49}>`SceneSchema`</ApiSourceLink> 约束，版本号锚定在 <ApiSourceLink label="CURRENT_IR_VERSION" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={20}>`CURRENT_IR_VERSION`</ApiSourceLink>（当前为 `1`），方便持久化场景识别协议演进。
+- **版本锚定与根入口**：整份场景声明由 <ApiSourceLink label="SceneSchema" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={43}>`SceneSchema`</ApiSourceLink> 约束，版本号锚定在 <ApiSourceLink label="CURRENT_IR_VERSION" path="packages/kernel/core/src/schemas/scene/scene.ts" startLine={20}>`CURRENT_IR_VERSION`</ApiSourceLink>（当前为 `1`），方便持久化场景识别协议演进。
 - **入口校验与稀疏保留**：外部 JSON 或不受信任的输入在入口过一次 Zod 校验，拦截非法字段与越界值；校验过程中保留“作者省略字段”的稀疏形态，把缺省样式的补全留给后续的 Scope 继承与 Theme 系统。
 - **自解释的字段语义**：类型签名只能说明 `offsetY` 是数字，调用方和 LLM 还需要知道单位、坐标方向与边界表现。Core 通过 Zod 的 `.describe()` 把这些语义直接沉淀在 Schema 上。以阴影配置 <ApiSourceLink label="DropShadowSchema" path="packages/kernel/core/src/schemas/style/effects.ts" startLine={51}>`DropShadowSchema`</ApiSourceLink> 为例：
 
@@ -46,7 +46,7 @@ blur: NonNegativeNumberSchema.optional().describe('Blur radius in user units; ze
 
 ### 属性原子化设计
 
-Core 中的大量 Schema 按“最小可复用单元”拆分，而不是把所有字段揉进少数庞大对象里。以图形样式为例，<ApiSourceLink label="GraphicStyleSchema" path="packages/kernel/core/src/schemas/style/graphic.ts" startLine={134}>`GraphicStyleSchema`</ApiSourceLink> 由颜色、填充、描边、不透明度与特效等独立子 Schema 组合而成；`Node` 与 `Path` 中的定位、箭头、标记等片段也按上游消费的最小粒度拆开。高层包（如 Standard、Diagram、Plot、Table）只需挑选自己需要的原子 Schema 直接组合，就能全生态共享同一套校验规则与 `.describe()` 语义：
+Core 中的大量 Schema 按“最小可复用单元”拆分，而不是把所有字段揉进少数庞大对象里。以图形样式为例，<ApiSourceLink label="GraphicStyleSchema" path="packages/kernel/core/src/schemas/style/graphic.ts" startLine={131}>`GraphicStyleSchema`</ApiSourceLink> 由颜色、填充、描边、不透明度与特效等独立子 Schema 组合而成；`Node` 与 `Path` 中的定位、箭头、标记等片段也按上游消费的最小粒度拆开。高层包（如 Standard、Diagram、Plot、Table）只需挑选自己需要的原子 Schema 直接组合，就能全生态共享同一套校验规则与 `.describe()` 语义：
 
 ```ts
 // Core 按最小单元组合 GraphicStyleSchema
@@ -146,7 +146,7 @@ scene({
 <DocSteps>
 <DocStep title="InputNode · 作者侧输入">
 
-作者通过 React JSX 或 Vanilla 工厂函数编写（<ApiSourceLink label="InputNode" path="packages/kernel/vanilla/src/normalize/element/node.ts" startLine={4}>`InputNode`</ApiSourceLink>），支持简写语法与作者侧元数据，进入 Core 前会先归一化：
+作者通过 React JSX 或 Vanilla 工厂函数编写（<ApiSourceLink label="InputNode" path="packages/kernel/vanilla/src/normalize/element/elements.ts" startLine={12}>`InputNode`</ApiSourceLink>），支持简写语法与作者侧元数据，进入 Core 前会先归一化：
 
 ```tsx
 <Node id="A" position={[0, 0]} layout={{ minimumSize: { width: 60, height: 40 } }}>
@@ -157,7 +157,7 @@ scene({
 </DocStep>
 <DocStep title="IRNode · 可序列化声明">
 
-归一化后的 100% 可序列化 JSON（<ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={202}>`IRNode`</ApiSourceLink>）；作者未写的 `shape` 与 `style` 保持稀疏，留待后续继承：
+归一化后的 100% 可序列化 JSON（<ApiSourceLink label="IRNode" path="packages/kernel/core/src/schemas/node/node.ts" startLine={177}>`IRNode`</ApiSourceLink>）；作者未写的 `shape` 与 `style` 保持稀疏，留待后续继承：
 
 ```json
 {
@@ -172,7 +172,7 @@ scene({
 </DocStep>
 <DocStep title="CanonicalNode · 确定化数据">
 
-`resolve` 阶段生成（<ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink>），`shape` 与 `boundary` 已绑定为运行时定义对象，缺省样式、Theme 色与内边距全部补全：
+`resolve` 阶段生成（<ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={208}>`CanonicalNode`</ApiSourceLink>），`shape` 与 `boundary` 已绑定为运行时定义对象，缺省样式、Theme 色与内边距全部补全：
 
 ```ts
 {
@@ -222,7 +222,7 @@ scene({
 | ------------------ | -------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **致命契约错误**   | 扩展返回非法结构、句柄越权或破坏内部不变量   | **即使处于布局试算中也立刻中止并向上抛出**         | <ApiSourceLink label="createContractViolationError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={47}>`createContractViolationError`</ApiSourceLink>           |
 | **试算可恢复失败** | 节点超出固定宽度、引用尚未就绪等候选排布失败 | 由试算求解器安全捕获，丢弃当前候选并切换备选方案   | <ApiSourceLink label="createLayoutProbeRecoverableError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={27}>`createLayoutProbeRecoverableError`</ApiSourceLink> |
-| **非致命编译警告** | 重复 id、未注册的复合组件等可降级问题        | 收集到诊断通道中继续完成编译，由调用方决定展示方式 | <ApiSourceLink label="BuiltinCompileWarningCode" path="packages/kernel/core/src/compile/shared/diagnostics.ts" startLine={7}>`BuiltinCompileWarningCode`</ApiSourceLink>           |
+| **非致命编译警告** | 重复 id、未注册的复合组件等可降级问题        | 收集到诊断通道中继续完成编译，由调用方决定展示方式 | <ApiSourceLink label="BuiltinCompileWarningCode" path="packages/kernel/core/src/compile/_shared/diagnostics.ts" startLine={7}>`BuiltinCompileWarningCode`</ApiSourceLink>          |
 
 所有结构化 Core 异常都继承自 <ApiSourceLink label="RetikzCoreError" path="packages/kernel/core/src/error.ts" startLine={67}>`RetikzCoreError`</ApiSourceLink> 并携带稳定的机器可读错误码 <ApiSourceLink label="RetikzCoreErrorCode" path="packages/kernel/core/src/error.ts" startLine={5}>`RetikzCoreErrorCode`</ApiSourceLink>（覆盖 `Schema`、`Provider`、`Resolve`、`Compile` 等阶段）。内部对致命错误与可恢复试算失败的判定（如 <ApiSourceLink label="isFatalProbeError" path="packages/kernel/core/src/resolve/diagnostics.ts" startLine={72}>`isFatalProbeError`</ApiSourceLink>）按对象身份追踪而非轻信外部抛出的任意属性，确保第三方扩展即使抛出异常对象，错误分类自身也稳定可靠。
 

@@ -11,7 +11,7 @@ description: 使用 @retikz/math 的数值守卫、角度规范化、点与二�
 
 - **默认容差**：常量 <ApiSourceLink label="DEFAULT_EPSILON" path="packages/kernel/math/src/constants.ts" startLine={2}>`DEFAULT_EPSILON`</ApiSourceLink> 为 `1e-9`，供全包向量单位化、求交与圆角轮廓复用。
 - **有限数值守卫**：调用 <ApiSourceLink label="isFiniteNumber" path="packages/kernel/math/src/primitives/point.ts" startLine={15}>`isFiniteNumber(value)`</ApiSourceLink> 判断动态值是否为有限 `number`（排除 `NaN` 与 `±Infinity`）。
-- **有限点守卫**：调用 <ApiSourceLink label="isFinitePoint" path="packages/kernel/math/src/primitives/point.ts" startLine={22}>`isFinitePoint(value)`</ApiSourceLink> 判断动态值是否为两个有限数构成的二维点 `Position`。
+- **有限点守卫**：调用 <ApiSourceLink label="isFinitePoint" path="packages/kernel/math/src/primitives/point.ts" startLine={32}>`isFinitePoint(value)`</ApiSourceLink> 判断动态值是否为两个有限数构成的二维点 `Position`。
 
 ```ts
 import { DEFAULT_EPSILON, isFiniteNumber, isFinitePoint } from '@retikz/math';
@@ -44,7 +44,7 @@ alignAngleSweep(300, 60, true); // { start: 300, end: 60 }
 
 ## 点与二维向量
 
-在代码里，<ApiSourceLink label="Position" path="packages/kernel/math/src/primitives/point.ts" startLine={8}>`Position`</ApiSourceLink>（位置）和 <ApiSourceLink label="Vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={5}>`Vector2`</ApiSourceLink>（方向与位移）底层都是 `[x, y]` 元组，但语义不同，因此拆成 <ApiSourceLink label="point" path="packages/kernel/math/src/primitives/point.ts" startLine={72}>`point`</ApiSourceLink>、<ApiSourceLink label="vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={26}>`vector2`</ApiSourceLink> 两个命名空间和一个线性插值函数 <ApiSourceLink label="lerp" path="packages/kernel/math/src/primitives/point.ts" startLine={110}>`lerp`</ApiSourceLink>：
+在代码里，<ApiSourceLink label="Position" path="packages/kernel/math/src/primitives/point.ts" startLine={8}>`Position`</ApiSourceLink>（位置）和 <ApiSourceLink label="Vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={5}>`Vector2`</ApiSourceLink>（方向与位移）底层都是 `[x, y]` 元组，但语义不同，因此拆成 <ApiSourceLink label="point" path="packages/kernel/math/src/primitives/point.ts" startLine={80}>`point`</ApiSourceLink>、<ApiSourceLink label="vector2" path="packages/kernel/math/src/primitives/point.ts" startLine={36}>`vector2`</ApiSourceLink> 两个命名空间和一个线性插值函数 <ApiSourceLink label="lerp" path="packages/kernel/math/src/primitives/point.ts" startLine={118}>`lerp`</ApiSourceLink>：
 
 - **`vector2`**：`add`、`sub`、`scale`、`dot`（点积）、`cross`（二维叉积标量）、`length`、`normalize`（退化返回 fallback）、`normalizeOrNull`（退化返回 `null`）、`fromAngleDegrees`（角度转单位向量）、`normal`（按标准笛卡尔坐标系命名的左手法向量 `[-y, x]`）。
 - **`point`**：`distance`、`along`（`origin + direction × length`）、`against`（`origin - direction × length`）、`shiftToward`（朝目标点移动指定距离）、`isEqual`（精确相等，不用容差）。

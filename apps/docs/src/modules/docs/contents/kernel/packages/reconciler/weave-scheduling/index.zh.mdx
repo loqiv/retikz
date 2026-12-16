@@ -101,7 +101,7 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 
 ## 同步任务队列与按需拉起
 
-调度的最小单位是 **`(entry, phase)`**（条目与阶段）：叶子元素的准备阶段是 `compile`（完成后标记 `bindingsReady`，表示名称绑定已可读），Scope 的包络与变换补齐阶段是 `project`，而把图元交回父容器组装的阶段是 `output`。下图展示了 <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={8}>`WeaveTaskQueue`</ApiSourceLink>、<ApiSourceLink label="createWeaveBindingFlow" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={51}>`createWeaveBindingFlow`</ApiSourceLink>（`lookup`）与 <ApiSourceLink label="createWeaveDependencyFlow" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={42}>`createWeaveDependencyFlow`</ApiSourceLink>（`notifyConsumers`）之间的协作契约：
+调度的最小单位是 **`(entry, phase)`**（条目与阶段）：叶子元素的准备阶段是 `compile`（完成后标记 `bindingsReady`，表示名称绑定已可读），Scope 的包络与变换补齐阶段是 `project`，而把图元交回父容器组装的阶段是 `output`。下图展示了 <ApiSourceLink label="WeaveTaskQueue" path="packages/kernel/reconciler/src/weave/schedule/queue.ts" startLine={8}>`WeaveTaskQueue`</ApiSourceLink>、<ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={192}>`lookupWeaveReference`</ApiSourceLink> 与 <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyWeaveConsumers`</ApiSourceLink> 之间的协作契约：
 
 <ComponentPreview files="weave-schedule" mode="simple" type="code" />
 
@@ -114,15 +114,15 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 | `require(address)`    | 同步拉起未完成的上游生产者：已完成直接返回；未完成则在当前调用栈立即执行；若命中 `active` 活动栈说明形成真实依赖环，立刻抛出 `cycle` 编译错误 |
 | `flush()`             | 按游标顺序推进 `ready` 队列，包括执行过程中新追加的任务；已被 `require` 提前完成的任务出队时直接跳过；任一阶段失败即封闭整批候选              |
 
-如果消费者先于生产者执行并在求值途中查询了名称 `a`，<ApiSourceLink label="lookup" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={210}>`lookup`</ApiSourceLink> 会先调用 `ensure(A)` 判断 `A` 及其上游是否可能变化；若 `A` 仍在待检队列中，就在当前调用栈里直接 `require` 完成 `A` 的 `compile` 阶段，使 `A` 达到 `bindingsReady`。随后 `projectBinding` 会按可见性参数 `closed`（区分路径求值期还是声明期）为已闭合的祖先 Scope 补齐后置变换投影，整个过程只等待 `A` 的几何就绪。
+如果消费者先于生产者执行并在求值途中查询了名称 `a`，<ApiSourceLink label="lookupWeaveReference" path="packages/kernel/reconciler/src/weave/schedule/binding.ts" startLine={192}>`lookupWeaveReference`</ApiSourceLink> 会先调用 `prepareWeaveEntry(run, A)` 判断 `A` 及其上游是否可能变化；若 `A` 仍在待检队列中，就在当前调用栈里直接执行 `A` 的准备阶段，使 `A` 达到 `bindingsReady`。随后 `projectBinding` 会按可见性参数 `closed`（区分路径求值期还是声明期）为已闭合的祖先 Scope 补齐后置变换投影，整个过程只等待 `A` 的几何就绪。
 
 ## 按读取粒度精准止停传播
 
-当 `A` 的 `compile` 阶段完成（即几何与名称绑定均已就绪），队列触发 <ApiSourceLink label="notifyConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyConsumers`</ApiSourceLink>，沿三条规则裁剪下游传播（虚线表示命中止停短路，实线表示定向唤醒）：
+当 `A` 的 `compile` 阶段完成（即几何与名称绑定均已就绪），队列触发 <ApiSourceLink label="notifyWeaveConsumers" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={138}>`notifyWeaveConsumers`</ApiSourceLink>，沿三条规则裁剪下游传播（虚线表示命中止停短路，实线表示定向唤醒）：
 
 <ComponentPreview files="cutoff-propagation-flow" mode="simple" type="flow" />
 
-对于普通消费者，`notifyConsumers` 遍历 `A.consumers`，逐条取出消费者在 `dependencies` 中记录的通道列表，调用 <ApiSourceLink label="isReferenceGeometryEqual" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`isReferenceGeometryEqual`</ApiSourceLink> 比较 `A` 上次提交与本批产出的几何差异：
+对于普通消费者，`notifyWeaveConsumers` 遍历 `A.consumers`，逐条取出消费者在 `dependencies` 中记录的通道列表，调用 <ApiSourceLink label="isReferenceGeometryEqual" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={20}>`isReferenceGeometryEqual`</ApiSourceLink> 比较 `A` 上次提交与本批产出的几何差异：
 
 - **`'position'` 读取**（例如只读点位的相对定位或坐标引用）：只比较引用中心坐标。
 - **显式锚点读取**（`{ anchor, boundary }`）：分别求新旧锚点坐标并比对（比较本身不发布诊断，出错则保守判定为已变化）。
@@ -134,18 +134,18 @@ const boundaryStart = { type: 'step', kind: 'move', to: { id: 'a' } } as const;
 | 消费者路径   | 读取粒度               | 新旧几何比对结果 | 调度动作                                                                                                                                                                                                  |
 | ------------ | ---------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 中心起点路径 | `{ anchor: 'center' }` | 中心坐标未变     | **止停传播**：不入队、不重编，直接沿用旧输出                                                                                                                                                              |
-| 边界起点路径 | `'boundary'`           | 矩形尺寸变化     | 通知入队；执行时 <ApiSourceLink label="doWeaveReferencesMatch" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={55}>`doWeaveReferencesMatch`</ApiSourceLink> 确认失效并重算路径 |
+| 边界起点路径 | `'boundary'`           | 矩形尺寸变化     | 通知入队；执行时 <ApiSourceLink label="doWeaveReferencesMatch" path="packages/kernel/reconciler/src/weave/shared/reference.ts" startLine={57}>`doWeaveReferencesMatch`</ApiSourceLink> 确认失效并重算路径 |
 
 此外，`notifyConsumers` 还有两处高收益止停优化：
 
-- **具名 Scope 内部微移止停**：如果变化节点位于一个具名 Scope 内，且父 Scope 对它的唯一依赖是 `'layout'`，<ApiSourceLink label="isInteriorContribution" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={27}>`isInteriorContribution`</ApiSourceLink> 检测到该节点移动前后都严格位于父 Scope 旧矩形包络内部时，直接跳过父 Scope 的包络重算，仅失效组装缓存以刷新画布绘制。
+- **具名 Scope 内部微移止停**：如果变化节点位于一个具名 Scope 内，且父 Scope 对它的唯一依赖是 `'layout'`，<ApiSourceLink label="isInteriorContribution" path="packages/kernel/reconciler/src/weave/schedule/dependency.ts" startLine={14}>`isInteriorContribution`</ApiSourceLink> 检测到该节点移动前后都严格位于父 Scope 旧矩形包络内部时，直接跳过父 Scope 的包络重算，仅失效组装缓存以刷新画布绘制。
 - **Scope 后置变换定向广播**：当 Scope 的 `project` 阶段发现最终 `transforms` 发生变化时，不需要重跑内部所有节点，只需唤醒内部受世界坐标影响的路径/复合组件以及跨出该 Scope 的外部消费者。
 
 ## 贡献重装、根分块组装与延迟预热
 
 ### 局部贡献捕获与 32 项根输出分块
 
-每个完成计算的条目都会通过 <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={46}>`captureWeaveContribution`</ApiSourceLink> 把图元、`zIndex`、名称绑定、领域产物（`artifacts`）、仅与图元关联的局部资源、按来源路径索引的诊断和可选来源快照（开启 `shouldCaptureProvenance` 时捕获）保存为 `WeaveContribution`。重装祖先 Scope 或根场景时，未变化的兄弟条目通过 <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={94}>`materializeWeaveOutput`</ApiSourceLink> 直接复用其已物化的图元与资源。
+每个完成计算的条目都会通过 <ApiSourceLink label="captureWeaveContribution" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={47}>`captureWeaveContribution`</ApiSourceLink> 把图元、`zIndex`、名称绑定、领域产物（`artifacts`）、仅与图元关联的局部资源、按来源路径索引的诊断和可选来源快照（开启 `shouldCaptureProvenance` 时捕获）保存为 `WeaveContribution`。重装祖先 Scope 或根场景时，未变化的兄弟条目通过 <ApiSourceLink label="materializeWeaveOutput" path="packages/kernel/reconciler/src/weave/contribution.ts" startLine={95}>`materializeWeaveOutput`</ApiSourceLink> 直接复用其已物化的图元与资源。
 
 对于包含大量顶层元素的场景，<ApiSourceLink label="collectWeaveRootBlocks" path="packages/kernel/reconciler/src/weave/schedule/root-output.ts" startLine={13}>`collectWeaveRootBlocks`</ApiSourceLink> 还会把根 `children` 按每块 **32 个条目**缓存为 `outputBlocks`（虚线为干净分块直接复用，实线为脏块局部重建）：
 
