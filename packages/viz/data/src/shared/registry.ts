@@ -1,14 +1,5 @@
 import { RetikzDataError } from '../error';
 
-/** 校验注册键为非空白字符串，保留原始值不裁剪 */
-export const assertRegistrationKind = (kind: string, owner: 'statistic' | 'transform' | 'regression'): string => {
-  if (kind.trim().length === 0) {
-    throw new RetikzDataError(`data: ${owner} kind must be a non-blank string`);
-  }
-
-  return kind;
-};
-
 /**
  * 合并计算实现，并校验其引用当前 registry 的唯一语义身份
  * @template TDefinition 提供唯一注册键的语义定义类型

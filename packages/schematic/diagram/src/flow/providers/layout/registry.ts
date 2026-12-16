@@ -38,10 +38,8 @@ const invalidDefinition = (definition: FlowLayoutDefinition, reason: string, cau
   });
 };
 
-/** 断言单个 Flow 布局定义的名称、能力矩阵依赖关系与默认配置合法 */
+/** 断言单个 Flow 布局定义的能力矩阵依赖关系与默认配置合法 */
 const assertFlowLayoutDefinition = (definition: FlowLayoutDefinition): void => {
-  if (!definition.name.trim() || !definition.description.trim())
-    invalidDefinition(definition, 'name and description must be non-blank.');
   const assertUniqueValues = <T>(
     values: ReadonlyArray<T>,
     label: string,

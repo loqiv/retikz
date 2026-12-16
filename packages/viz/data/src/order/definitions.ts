@@ -97,7 +97,7 @@ export const DEFAULT_FIELD_ORDER_REGISTRY: ReadonlyMap<string, FieldOrderDefinit
  * 合并请求内的分类顺序定义，禁止重复和覆盖内置名称
  * @param definitions 自定义排序列表；省略时仅包含内置排序
  * @returns 当前请求的只读名称到定义映射
- * @throws {RetikzDataError} 名称为空白或与内置、自定义名称重复
+ * @throws {RetikzDataError} 名称与内置或已有自定义名称重复时抛出
  */
 export const resolveFieldOrderRegistry = (
   definitions: ReadonlyArray<FieldOrderDefinition> = [],
@@ -105,7 +105,6 @@ export const resolveFieldOrderRegistry = (
   if (definitions.length === 0) return DEFAULT_FIELD_ORDER_REGISTRY;
   const registry = new Map(BUILTIN_FIELD_ORDERS.map(definition => [definition.name, definition]));
   for (const definition of definitions) {
-    if (!definition.name.trim()) throw new RetikzDataError('data: field order name must be non-blank');
     if (registry.has(definition.name))
       throw new RetikzDataError(`data: duplicate field order registration "${definition.name}"`);
     registry.set(definition.name, definition);

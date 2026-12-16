@@ -20,6 +20,7 @@
 - 内置先注册，用户 definition 后注册。
 - 用户可使用自定义 key；覆盖内置 key 只有在明确设计为 override 时允许。
 - 重复用户 key fail-loud，不静默 last-wins。
+- registry 与 `defineXxx` 入口只校验注册表与定义级真实不变量（重复 key、内置冲突、保留名/已移除名、引用身份一致、受控词汇越界、能力矩阵/跨字段结构约束）；不做注册键、名称或描述文本的空串/空白防御校验，外部 JSON IR 入口继续由 Zod schema 守护。
 - registry resolver 只负责合并、索引和 registry-level 冲突诊断；具体 provider lookup、fallback 与上下文失败诊断属于领域 `resolveXxx`。
 - pipeline / compile 只在 context 初始化时取得有效 registry，并将其注入 `XxxResolveContext`；lower / layout / emit 不直接查询 provider。
 

@@ -27,7 +27,7 @@
 
 - **带独立 `params` / `options` 子对象的 IR**：采用 `key` + `paramsSchema` / `optionsSchema`（如 `BoundaryDefinition`、`ScaleDefinition`、`defineTransform`）；需要完整操作 schema 时由 `define*` 工厂自动组装并在 Definition 上保留 `key`。
 - **扁平判别对象 IR**：采用显式 `key` + 完整 `schema`（如 `ClipDefinition`、`CompositeDefinition`），在 TS 类型层通过 `const TKey` + `NoInfer<TKey>` 强绑定 `key` 与 `schema` 的判别字面量一致。
-- **校验分工**：能由 TS 类型与 schema parse 拦截的约束直接交给类型层和 schema 校验，仅在类型/schema 无法表达处（如运行时重复注册、非空白兜底）写最小运行时检查。
+- **校验分工**：能由 TS 类型与 schema parse 拦截的约束直接交给类型层和 schema 校验，仅在类型/schema 无法表达处（如运行时重复注册、引用身份一致）写最小运行时检查；不对已类型化代码侧注册键或描述文本做空串/空白字面量兜底，由调用方自行承担。
 
 ## 注释
 

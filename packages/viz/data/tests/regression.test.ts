@@ -130,7 +130,7 @@ describe('回归注册表', () => {
     ).toThrow(RetikzDataError);
   });
 
-  it('拒绝缺失、重复和空白注册', () => {
+  it('拒绝缺失与重复注册', () => {
     expect(() => resolveRegression({ kind: 'missing' })).toThrow(/not registered/);
     expect(() => resolveRegressionRegistry([custom, custom])).toThrow(/duplicate/);
     expect(() =>
@@ -138,9 +138,6 @@ describe('回归注册表', () => {
         defineRegression({ kind: 'linear', schema: strictObject({ kind: literal('linear') }) }),
       ]),
     ).toThrow(/duplicate/);
-    expect(() =>
-      resolveRegressionRegistry([defineRegression({ kind: ' ', schema: strictObject({ kind: literal(' ') }) })]),
-    ).toThrow(/non-blank/);
   });
 
   it('通过同一用户安装内置设备', () => {

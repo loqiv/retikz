@@ -8,7 +8,7 @@ import { lanesBranchLayoutDefinition } from './lanes';
  * 合并多处来源贡献的 Branch 布局与主题选项，校验注册表唯一性并选定默认布局定义
  * @param optionSets 各提供者贡献的 Branch 配置集合
  * @returns 选定的默认布局定义与合并后的 Graph/Diagram 选项
- * @throws {RetikzDiagramError} 布局名空白或存在多个冲突默认布局时抛出 `DIAGRAM_PROVIDER_DEFINITION_INVALID`；同名布局冲突时抛出 `DIAGRAM_PROVIDER_DEFINITION_DUPLICATE`；默认布局未注册时抛出 `DIAGRAM_PROVIDER_DEFINITION_NOT_REGISTERED`
+ * @throws {RetikzDiagramError} 存在多个冲突默认布局时抛出 `DIAGRAM_PROVIDER_DEFINITION_INVALID`；同名布局冲突时抛出 `DIAGRAM_PROVIDER_DEFINITION_DUPLICATE`；默认布局未注册时抛出 `DIAGRAM_PROVIDER_DEFINITION_NOT_REGISTERED`
  */
 export const resolveBranchDefinitionOptions = (optionSets: ReadonlyArray<BranchDiagramDefinitionOptions>) => {
   const registry = new Map<string, BranchLayoutDefinition>([
@@ -20,12 +20,6 @@ export const resolveBranchDefinitionOptions = (optionSets: ReadonlyArray<BranchD
     if (options.defaultBranchLayout !== undefined) names.add(options.defaultBranchLayout);
 
     for (const definition of options.branchLayouts ?? []) {
-      if (!definition.name.trim())
-        throw new RetikzDiagramError({
-          code: RetikzDiagramErrorCode.ProviderDefinitionInvalid,
-          message: 'Branch layout name must be non-blank.',
-          details: { key: definition.name },
-        });
       const previous = registry.get(definition.name);
       if (previous !== undefined && previous !== definition)
         throw new RetikzDiagramError({

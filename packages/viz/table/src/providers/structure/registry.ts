@@ -16,7 +16,7 @@ const BUILTIN_STRUCTURE_KINDS = new Set(BUILTIN_TABLE_STRUCTURES.map(definition 
  * 合并内置与自定义表格结构定义并构建只读注册表
  * @param custom 可选的自定义表格结构定义列表
  * @returns 按结构类型名索引的只读注册表
- * @throws {RetikzTableError} 当自定义定义 `kind` 为空白、与内置名或保留名冲突，或存在重复注册时抛出
+ * @throws {RetikzTableError} 当自定义定义 `kind` 与内置名或保留名冲突，或存在重复注册时抛出
  */
 export const resolveTableStructureRegistry = (
   custom?: ReadonlyArray<AnyTableStructureDefinition>,
@@ -31,9 +31,6 @@ export const resolveTableStructureRegistry = (
 
   for (const definition of custom ?? []) {
     const { kind } = definition;
-    if (kind.trim().length === 0) {
-      throw new RetikzTableError('table: structure definition kind must be a non-blank string');
-    }
 
     if (BUILTIN_STRUCTURE_KINDS.has(kind)) {
       throw new RetikzTableError(`table: structure kind "${kind}" conflicts with a built-in definition`);

@@ -25,7 +25,7 @@ describe('位置调整注册表', () => {
     expect(nudge.kind).toBe('screen-nudge');
   });
 
-  it('拒绝重复的自定义定义、内置冲突和空白 kind', () => {
+  it('拒绝重复的自定义定义和内置冲突', () => {
     expect(() => resolvePositionAdjustmentRegistry([nudge, nudge])).toThrow(/duplicate position adjustment/);
     expect(() =>
       resolvePositionAdjustmentRegistry([
@@ -36,6 +36,5 @@ describe('位置调整注册表', () => {
         },
       ]),
     ).toThrow(/duplicate position adjustment/);
-    expect(() => resolvePositionAdjustmentRegistry([{ ...nudge, kind: ' ' }])).toThrow(/non-blank/);
   });
 });

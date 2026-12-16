@@ -2,7 +2,7 @@ import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
-import { assertRegistrationKind, resolveImplementationRegistry } from '../../shared';
+import { resolveImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, DataTransformOutputDescriptor, TransformContext } from '../../transform';
 import type {
   AnyStatisticsReducerDefinition,
@@ -21,7 +21,7 @@ const BUILTIN_STATISTICS_REDUCER_REGISTRY = createReadonlyMap(
  * 构建统计归约定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义统计归约定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 归约名称重复或 schema 的 `kind` 字段不符合要求
+ * @throws {RetikzDataError} 归约名称重复时抛出
  */
 export const resolveStatisticsReducerRegistry = (
   custom?: ReadonlyArray<AnyStatisticsReducerDefinition>,
@@ -29,7 +29,7 @@ export const resolveStatisticsReducerRegistry = (
   const registry = new Map(BUILTIN_STATISTICS_REDUCER_REGISTRY);
 
   for (const def of custom ?? []) {
-    const kind = assertRegistrationKind(def.kind, 'statistic');
+    const { kind } = def;
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate statistics reducer registration: "${kind}"`);
     registry.set(kind, def);
   }

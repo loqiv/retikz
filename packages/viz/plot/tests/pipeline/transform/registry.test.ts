@@ -1,5 +1,5 @@
 import { defineTransformImplementation } from '@retikz/data';
-import type { AnyTransformDefinition, DataRecord } from '@retikz/data';
+import type { DataRecord } from '@retikz/data';
 import {
   applyTransforms,
   defineTransform,
@@ -13,7 +13,7 @@ import {
 } from '@retikz/data';
 import { NonBlankStringSchema } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
-import { object, string } from 'zod';
+import { object } from 'zod';
 
 import { createPlotCompositeDefinitions } from '../../../src/pipeline/expand';
 import { collectSourceFields } from '../../../src/pipeline/source-fields';
@@ -168,16 +168,6 @@ describe('转换注册表（契约）', () => {
     });
 
     expect(() => resolveTransformRegistry([builtinCollision])).toThrow(/duplicate transform registration/i);
-  });
-
-  it('空白 kind 的注册定义抛出', () => {
-    const blankKind: AnyTransformDefinition = {
-      kind: ' ',
-      schema: object({ kind: string(), params: object({}) }),
-      outputModel: () => ({ kind: 'preserve', outputs: [] }),
-    };
-
-    expect(() => resolveTransformRegistry([blankKind])).toThrow(/non-blank/i);
   });
 
   it('自定义转换应用使用相同的注册表管线', () => {

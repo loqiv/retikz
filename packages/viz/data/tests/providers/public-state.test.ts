@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { literal, strictObject } from 'zod';
 
 import {
   BUILTIN_FORMATS,
@@ -7,13 +6,7 @@ import {
   BUILTIN_STATISTICS_REDUCERS,
   BUILTIN_TRANSFORMS,
   DEFAULT_TRANSFORM_CONTEXT,
-  defineRegression,
-  defineRowSelector,
-  defineStatisticsReducer,
-  defineTransform,
-  RetikzDataError,
   resolveFormatRegistry,
-  resolveRegressionRegistry,
   resolveRowSelectorRegistry,
   resolveStatisticsReducerRegistry,
   resolveTransformRegistry,
@@ -34,34 +27,6 @@ const expectFrozenDefinitionList = (definitions: ReadonlyArray<object>, resolveF
     if (changed) Reflect.set(definitions, 0, original);
   }
 };
-
-describe('注册键非空白校验', () => {
-  it('所有注册表均拒绝空串与纯空白 kind', () => {
-    for (const blank of ['', ' '] as const) {
-      const blankSchema = strictObject({ kind: literal(blank) });
-      expect(() =>
-        resolveTransformRegistry([
-          defineTransform({
-            kind: blank,
-            paramsSchema: strictObject({}),
-            outputModel: () => ({ kind: 'preserve', outputs: [] }),
-          }),
-        ]),
-      ).toThrow(RetikzDataError);
-      expect(() =>
-        resolveStatisticsReducerRegistry([
-          defineStatisticsReducer({ kind: blank, schema: blankSchema, outputs: () => [] }),
-        ]),
-      ).toThrow(RetikzDataError);
-      expect(() => resolveRowSelectorRegistry([defineRowSelector({ kind: blank, schema: blankSchema })])).toThrow(
-        RetikzDataError,
-      );
-      expect(() => resolveRegressionRegistry([defineRegression({ kind: blank, schema: blankSchema })])).toThrow(
-        RetikzDataError,
-      );
-    }
-  });
-});
 
 describe('数据公共默认状态', () => {
   it('保持默认转换上下文在运行时不可变', () => {

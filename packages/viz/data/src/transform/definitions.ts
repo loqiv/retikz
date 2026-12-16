@@ -2,12 +2,7 @@ import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
 import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
 import { resolveRegressionDependency } from '../operators/regression';
-import {
-  assertRegistrationKind,
-  freezeDefinitions,
-  resolveImplementationRegistry,
-  runDataComputationAsync,
-} from '../shared';
+import { freezeDefinitions, resolveImplementationRegistry, runDataComputationAsync } from '../shared';
 import { JitterAxis } from './constants';
 import type {
   AnySynchronousTransformImplementation,
@@ -468,7 +463,7 @@ const BUILTIN_TRANSFORM_REGISTRY = new Map(BUILTIN_TRANSFORMS.map(def => [def.ki
  * 构建数据变换定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义变换定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 变换名称重复或 schema 的 `kind` 字段不符合要求
+ * @throws {RetikzDataError} 变换名称重复时抛出
  */
 export const resolveTransformRegistry = (
   custom?: ReadonlyArray<AnyTransformDefinition>,
@@ -476,7 +471,7 @@ export const resolveTransformRegistry = (
   const registry = new Map(BUILTIN_TRANSFORM_REGISTRY);
 
   for (const def of custom ?? []) {
-    const kind = assertRegistrationKind(def.kind, 'transform');
+    const { kind } = def;
     if (registry.has(kind)) {
       throw new RetikzDataError(`data: duplicate transform registration: "${kind}"`);
     }

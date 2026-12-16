@@ -2,7 +2,7 @@ import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
-import { assertRegistrationKind, resolveImplementationRegistry } from '../../shared';
+import { resolveImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, TransformContext } from '../../transform';
 import type {
   AnyRowSelectorDefinition,
@@ -20,7 +20,7 @@ const BUILTIN_ROW_SELECTOR_REGISTRY = createReadonlyMap(BUILTIN_ROW_SELECTORS.ma
  * 构建行选择器定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义行选择器定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 选择器名称重复或 schema 的 `kind` 字段不符合要求
+ * @throws {RetikzDataError} 选择器名称重复时抛出
  */
 export const resolveRowSelectorRegistry = (
   custom?: ReadonlyArray<AnyRowSelectorDefinition>,
@@ -28,7 +28,7 @@ export const resolveRowSelectorRegistry = (
   const registry = new Map(BUILTIN_ROW_SELECTOR_REGISTRY);
 
   for (const def of custom ?? []) {
-    const kind = assertRegistrationKind(def.kind, 'statistic');
+    const { kind } = def;
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate row selector registration: "${kind}"`);
     registry.set(kind, def);
   }

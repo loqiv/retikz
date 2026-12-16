@@ -1,5 +1,5 @@
 import { RetikzDataError } from '../../error';
-import { assertRegistrationKind, resolveImplementationRegistry } from '../../shared';
+import { resolveImplementationRegistry } from '../../shared';
 import type {
   AnyRegressionDefinition,
   AnyRegressionImplementation,
@@ -17,7 +17,7 @@ import type { IRRegressionMethod } from './schema';
  * 构建回归方法定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义回归方法定义列表；省略时仅包含内置定义
  * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 方法名称重复或 schema 的 `kind` 字段不符合要求
+ * @throws {RetikzDataError} 方法名称重复时抛出
  */
 export const resolveRegressionRegistry = (
   custom: ReadonlyArray<AnyRegressionDefinition> = [],
@@ -25,7 +25,7 @@ export const resolveRegressionRegistry = (
   const registry = new Map<string, AnyRegressionDefinition>();
 
   for (const definition of [...BUILTIN_REGRESSIONS, ...custom]) {
-    const kind = assertRegistrationKind(definition.kind, 'regression');
+    const { kind } = definition;
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate regression registration: "${kind}"`);
     registry.set(kind, definition);
   }

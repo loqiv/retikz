@@ -1,5 +1,4 @@
 import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
-import { RetikzError } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 
 import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../src/errors';
@@ -171,15 +170,6 @@ describe('Flow Layout 能力预检', () => {
   });
 });
 
-it('注册时拒绝空白布局名和空白说明', () => {
-  expect(() => createFlowLayoutCatalog({ flowLayouts: [customDefinition('  ')] })).toThrowError(
-    expect.objectContaining({ code: 'DIAGRAM_PROVIDER_DEFINITION_INVALID' }),
-  );
-  expect(() => createFlowLayoutCatalog({ flowLayouts: [customDefinition('  ')] })).toThrow(RetikzError);
-  expect(() => createFlowLayoutCatalog({ flowLayouts: [{ ...customDefinition(), description: '  ' }] })).toThrow(
-    /non-blank/i,
-  );
-});
 it('不同的合法端点对即使包含 NUL 也不被判为平行边', () => {
   const ids = ['a', 'b\u0000c', 'a\u0000b', 'c'];
   const source = FlowDiagramSchema.parse({
