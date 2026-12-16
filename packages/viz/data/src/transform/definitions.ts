@@ -3,7 +3,7 @@ import { FieldMeasurementType } from '../model';
 import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
 import { resolveRegressionDependency } from '../operators/regression';
 import {
-  extractRegistrationKind,
+  assertRegistrationKind,
   freezeDefinitions,
   resolveImplementationRegistry,
   runDataComputationAsync,
@@ -462,9 +462,7 @@ export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = freezeD
 ]);
 
 /** 默认 transform registry 的私有稳定索引；公开只读视图与每次 resolver 副本均从此生成 */
-const BUILTIN_TRANSFORM_REGISTRY = new Map(
-  BUILTIN_TRANSFORMS.map(def => [extractRegistrationKind(def.schema, 'transform'), def] as const),
-);
+const BUILTIN_TRANSFORM_REGISTRY = new Map(BUILTIN_TRANSFORMS.map(def => [def.kind, def] as const));
 
 /**
  * 构建数据变换定义注册表，合并内置与自定义定义并校验名称冲突
@@ -478,7 +476,7 @@ export const resolveTransformRegistry = (
   const registry = new Map(BUILTIN_TRANSFORM_REGISTRY);
 
   for (const def of custom ?? []) {
-    const kind = extractRegistrationKind(def.schema, 'transform');
+    const kind = assertRegistrationKind(def.kind, 'transform');
     if (registry.has(kind)) {
       throw new RetikzDataError(`data: duplicate transform registration: "${kind}"`);
     }
@@ -567,4 +565,4 @@ export const resolveTransformImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyTransformDefinition> = resolveTransformRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousTransformImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...custom], 'transform');
+  resolveImplementationRegistry(definitions, [...BUILTIN_TRANSFORM_IMPLEMENTATIONS, ...custom]);

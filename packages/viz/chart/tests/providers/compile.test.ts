@@ -1148,6 +1148,7 @@ describe('点感知编译边界', () => {
 
 describe('注册回归编译', () => {
   const definition = defineRegression({
+    kind: 'custom-polynomial',
     schema: strictObject({ kind: literal('custom-polynomial'), degree: number().default(2) }),
   });
   const definitionImplementation = defineRegressionImplementation({

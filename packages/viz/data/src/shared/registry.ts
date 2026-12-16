@@ -1,56 +1,30 @@
-import type { ZodType } from 'zod';
-import { ZodLiteral, ZodObject } from 'zod';
-
 import { RetikzDataError } from '../error';
 
-/**
- * 从统计算子、数据变换或回归方法的定义 Schema 中提取唯一注册键 `kind`
- * @description Schema 必须是对象且 `kind` 字段为唯一字符串字面量；`regression` 额外拒绝纯空白字面量，均保留原始字面量不裁剪
- * @param schema 算子、变换或回归定义的对象 Schema
- * @param owner 所属注册域，用于错误提示及空白校验分支
- * @returns `kind` 字面量对应的字符串值
- * @throws {RetikzDataError} Schema 不是对象，或 `kind` 不是合法字符串字面量
- */
-export const extractRegistrationKind = (schema: ZodType, owner: 'statistic' | 'transform' | 'regression'): string => {
-  const regression = owner === 'regression';
-  if (!(schema instanceof ZodObject)) {
-    throw new RetikzDataError(
-      regression
-        ? 'data: regression schema must be an object with a literal kind'
-        : `data: ${owner} registration schema must be a ZodObject with a literal kind field`,
-    );
+/** 校验注册键为非空白字符串，保留原始值不裁剪 */
+export const assertRegistrationKind = (kind: string, owner: 'statistic' | 'transform' | 'regression'): string => {
+  if (kind.trim().length === 0) {
+    throw new RetikzDataError(`data: ${owner} kind must be a non-blank string`);
   }
 
-  const kind = schema.shape.kind;
-  const value = kind instanceof ZodLiteral && kind.values.size === 1 ? kind.value : undefined;
-  if (typeof value !== 'string' || (regression ? value.trim() : value).length === 0) {
-    throw new RetikzDataError(
-      regression
-        ? 'data: regression kind must be a non-blank literal'
-        : `data: ${owner} registration schema must declare kind as a non-empty z.literal string`,
-    );
-  }
-
-  return value;
+  return kind;
 };
 
 /**
  * 合并计算实现，并校验其引用当前 registry 的唯一语义身份
- * @template TDefinition 提供语义 schema 的定义类型
+ * @template TDefinition 提供唯一注册键的语义定义类型
  * @template TImplementation 引用同一语义定义对象的计算实现类型
  */
 export const resolveImplementationRegistry = <
-  TDefinition extends { schema: ZodType },
+  TDefinition extends { kind: string },
   TImplementation extends { definition: TDefinition },
 >(
   definitions: ReadonlyMap<string, TDefinition>,
   implementations: ReadonlyArray<TImplementation>,
-  owner: 'statistic' | 'transform' | 'regression',
 ): Map<string, TImplementation> => {
   const registry = new Map<string, TImplementation>();
 
   for (const implementation of implementations) {
-    const kind = extractRegistrationKind(implementation.definition.schema, owner);
+    const { kind } = implementation.definition;
     if (definitions.get(kind) !== implementation.definition) {
       throw new RetikzDataError(`data: implementation "${kind}" must reference the registered semantic Definition`);
     }

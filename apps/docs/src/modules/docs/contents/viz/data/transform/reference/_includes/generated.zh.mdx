@@ -521,40 +521,6 @@ export declare const defineTransformImplementation: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"extractRegistrationKind"} path={"packages/viz/data/src/shared/registry.ts"} startLine={14}>extractRegistrationKind</ApiSourceLink>
-
-Schema 必须是对象且 `kind` 字段为唯一字符串字面量；`regression` 额外拒绝纯空白字面量，均保留原始字面量不裁剪
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="属性">
-
-<ApiTable variant="parameters">
-
-| 类别   | 名称     | 类型 / 签名                                  | 说明                                            |
-| ------ | -------- | -------------------------------------------- | ----------------------------------------------- |
-| 参数   | `schema` | `ZodType`                                    | 算子、变换或回归定义的对象 Schema               |
-|        | `owner`  | `'statistic' \| 'transform' \| 'regression'` | 所属注册域，用于错误提示及空白校验分支          |
-| 返回值 | —        | `string`                                     | `kind` 字面量对应的字符串值                     |
-| 错误   | —        | —                                            | Schema 不是对象，或 `kind` 不是合法字符串字面量 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="类型定义">
-
-```ts
-export declare const extractRegistrationKind: (
-  schema: ZodType,
-  owner: 'statistic' | 'transform' | 'regression',
-) => string;
-```
-
-</DocTab>
-
-</DocTabs>
-
 #### <ApiSourceLink label={"resolveTransformRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={471}>resolveTransformRegistry</ApiSourceLink>
 
 <DocTabs defaultValue="members">

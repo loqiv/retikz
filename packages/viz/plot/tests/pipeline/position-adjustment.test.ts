@@ -200,6 +200,7 @@ describe('标记放置管线', () => {
     const NudgeSchema = strictObject({ kind: literal('screen-nudge'), dx: number() });
     type Nudge = { kind: 'screen-nudge'; dx: number };
     const definition: ScreenPositionAdjustmentDefinition<Nudge> = {
+      kind: 'screen-nudge',
       space: 'screen',
       schema: NudgeSchema,
       initialize: (operation, context) =>
@@ -219,6 +220,7 @@ describe('标记放置管线', () => {
   it('拒绝屏幕初始化程序中重新排序的目标和更改的目标键', () => {
     const ReorderSchema = strictObject({ kind: literal('screen-reorder') });
     const reorder: ScreenPositionAdjustmentDefinition<{ kind: 'screen-reorder' }> = {
+      kind: 'screen-reorder',
       space: 'screen',
       schema: ReorderSchema,
       initialize: (_operation, context) =>
@@ -226,6 +228,7 @@ describe('标记放置管线', () => {
     };
     const RekeySchema = strictObject({ kind: literal('screen-rekey') });
     const rekey: ScreenPositionAdjustmentDefinition<{ kind: 'screen-rekey' }> = {
+      kind: 'screen-rekey',
       space: 'screen',
       schema: RekeySchema,
       initialize: (_operation, context) =>
@@ -246,6 +249,7 @@ describe('标记放置管线', () => {
   it('拒绝空更改、非有限位置和非 2D 屏幕结果', () => {
     const NullSchema = strictObject({ kind: literal('screen-fill-null') });
     const fillNull: ScreenPositionAdjustmentDefinition<{ kind: 'screen-fill-null' }> = {
+      kind: 'screen-fill-null',
       space: 'screen',
       schema: NullSchema,
       initialize: (_operation, context) =>
@@ -253,6 +257,7 @@ describe('标记放置管线', () => {
     };
     const NanSchema = strictObject({ kind: literal('screen-nan') });
     const nan: ScreenPositionAdjustmentDefinition<{ kind: 'screen-nan' }> = {
+      kind: 'screen-nan',
       space: 'screen',
       schema: NanSchema,
       initialize: (_operation, context) =>
@@ -263,6 +268,7 @@ describe('标记放置管线', () => {
     };
     const ThreeDimensionsSchema = strictObject({ kind: literal('screen-three-dimensions') });
     const threeDimensions: ScreenPositionAdjustmentDefinition<{ kind: 'screen-three-dimensions' }> = {
+      kind: 'screen-three-dimensions',
       space: 'screen',
       schema: ThreeDimensionsSchema,
       initialize: (_operation, context) =>
@@ -421,6 +427,7 @@ describe('标记放置管线', () => {
   it('在 Plot 所属模块边界处包装自定义角色空间遏制失败', () => {
     const MeasureFailureSchema = strictObject({ kind: literal('measure-failure') });
     const measureFailure: RolePositionAdjustmentDefinition<{ kind: 'measure-failure' }> = {
+      kind: 'measure-failure',
       space: 'role',
       schema: MeasureFailureSchema,
       containment: {
@@ -442,6 +449,7 @@ describe('标记放置管线', () => {
     const FixedAngleSchema = strictObject({ kind: literal('fixed-angle'), offset: number() });
     type FixedAngle = { kind: 'fixed-angle'; offset: number };
     const fixedAngle = {
+      kind: 'fixed-angle',
       space: 'role',
       schema: FixedAngleSchema,
       initialize: (operation, context) =>
@@ -498,6 +506,7 @@ describe('标记放置管线', () => {
     const FixedPolarAngleSchema = strictObject({ kind: literal('fixed-polar-angle'), offset: number() });
     type FixedPolarAngle = { kind: 'fixed-polar-angle'; offset: number };
     const fixedPolarAngle = {
+      kind: 'fixed-polar-angle',
       space: 'role',
       schema: FixedPolarAngleSchema,
       initialize: (operation, context) =>
@@ -556,6 +565,7 @@ describe('标记放置管线', () => {
     const FixedContinuousAngleSchema = strictObject({ kind: literal('fixed-continuous-angle'), offset: number() });
     type FixedContinuousAngle = { kind: 'fixed-continuous-angle'; offset: number };
     const fixedContinuousAngle = {
+      kind: 'fixed-continuous-angle',
       space: 'role',
       schema: FixedContinuousAngleSchema,
       initialize: (operation, context) =>
@@ -635,6 +645,7 @@ describe('标记放置管线', () => {
 
   it('使用相同的两阶段投影协定来实现可放置的自定义坐标', () => {
     const customCoordinate = defineCoordinate({
+      type: 'placement-line',
       schema: strictObject({ type: literal('placement-line') }),
       roles: ['x'],
       resolve: (_operation, context) => {
@@ -736,6 +747,7 @@ describe('标记放置管线', () => {
   it('当自定义坐标缺少用于放置的两阶段投影时，会明确报错', () => {
     const LegacyCoordinateSchema = strictObject({ type: literal('legacy-projection') });
     const legacyCoordinate = defineCoordinate({
+      type: 'legacy-projection',
       schema: LegacyCoordinateSchema,
       roles: ['x'],
       resolve: (_operation, context) => {
@@ -761,6 +773,7 @@ describe('标记放置管线', () => {
     });
     const NoopSchema = strictObject({ kind: literal('screen-noop') });
     const noop: ScreenPositionAdjustmentDefinition<{ kind: 'screen-noop' }> = {
+      kind: 'screen-noop',
       space: 'screen',
       schema: NoopSchema,
       initialize: (_operation, context) =>
@@ -830,6 +843,7 @@ describe('标记放置管线', () => {
     const CountedSchema = strictObject({ kind: literal('counted-screen-nudge'), dx: number() });
     let initializeCount = 0;
     const countedNudge: ScreenPositionAdjustmentDefinition<{ kind: 'counted-screen-nudge'; dx: number }> = {
+      kind: 'counted-screen-nudge',
       space: 'screen',
       schema: CountedSchema,
       initialize: (operation, context) => {
@@ -862,6 +876,7 @@ describe('标记放置管线', () => {
 
     const BadSchema = strictObject({ kind: literal('bad-output') });
     const bad: ScreenPositionAdjustmentDefinition<{ kind: 'bad-output' }> = {
+      kind: 'bad-output',
       space: 'screen',
       schema: BadSchema,
       initialize: () => [],
@@ -875,12 +890,14 @@ describe('标记放置管线', () => {
   it('拒绝稀疏或 undefined 的初始值设定项，并显示诊断 Plot 错误', () => {
     const SparseSchema = strictObject({ kind: literal('sparse-screen') });
     const sparse: ScreenPositionAdjustmentDefinition<{ kind: 'sparse-screen' }> = {
+      kind: 'sparse-screen',
       space: 'screen',
       schema: SparseSchema,
       initialize: (_operation, context) => new Array(context.targets.length),
     };
     const UndefinedSchema = strictObject({ kind: literal('undefined-screen') });
     const undefinedEntry: ScreenPositionAdjustmentDefinition<{ kind: 'undefined-screen' }> = {
+      kind: 'undefined-screen',
       space: 'screen',
       schema: UndefinedSchema,
       initialize: (_operation, context) => new Array(context.targets.length).fill(undefined),

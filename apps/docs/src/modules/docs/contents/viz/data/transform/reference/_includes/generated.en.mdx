@@ -481,40 +481,6 @@ export declare const defineTransformImplementation: <
 
 </DocTabs>
 
-#### <ApiSourceLink label={"extractRegistrationKind"} path={"packages/viz/data/src/shared/registry.ts"} startLine={14}>extractRegistrationKind</ApiSourceLink>
-
-The Definition schema must be a ZodObject whose `kind` field is a unique string literal; `regression` also rejects whitespace-only literals, and the original literal value is preserved untrimmed
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable variant="parameters">
-
-| Category   | Name     | Type / signature                             | Description                                                                   |
-| ---------- | -------- | -------------------------------------------- | ----------------------------------------------------------------------------- |
-| Parameters | `schema` | `ZodType`                                    | Registered object schema for a statistic, transform, or regression Definition |
-|            | `owner`  | `'statistic' \| 'transform' \| 'regression'` | Registration domain used for error context and blank-literal validation       |
-| Returns    | —        | `string`                                     | String value of the `kind` literal                                            |
-| Throws     | —        | —                                            | The schema is not an object or `kind` is not a valid string literal           |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export declare const extractRegistrationKind: (
-  schema: ZodType,
-  owner: 'statistic' | 'transform' | 'regression',
-) => string;
-```
-
-</DocTab>
-
-</DocTabs>
-
 #### <ApiSourceLink label={"resolveTransformRegistry"} path={"packages/viz/data/src/transform/definitions.ts"} startLine={515}>resolveTransformRegistry</ApiSourceLink>
 
 Built-ins are registered first; custom Definitions cannot override built-in kinds or duplicate one another

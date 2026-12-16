@@ -1956,7 +1956,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'DEFAULT_TRANSFORM_CONTEXT',
         'defineTransform',
         'defineTransformImplementation',
-        'extractRegistrationKind',
         'resolveTransformRegistry',
         'resolveTransformImplementationRegistry',
       ],

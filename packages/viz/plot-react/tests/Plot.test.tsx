@@ -50,9 +50,8 @@ const data: Datasets = {
 
 const ScreenShiftSchema = strictObject({ kind: literal('react-screen-shift'), dx: number() });
 
-type ScreenShift = { kind: 'react-screen-shift'; dx: number };
-
-const screenShift = definePositionAdjustment<ScreenShift>({
+const screenShift = definePositionAdjustment({
+  kind: 'react-screen-shift',
   space: 'screen',
   schema: ScreenShiftSchema,
   initialize: (operation, context) =>

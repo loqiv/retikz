@@ -2,7 +2,7 @@ import { createReadonlyMap } from '@retikz/foundation';
 
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
-import { extractRegistrationKind, resolveImplementationRegistry } from '../../shared';
+import { assertRegistrationKind, resolveImplementationRegistry } from '../../shared';
 import type { DataTransformDependency, TransformContext } from '../../transform';
 import type {
   AnyRowSelectorDefinition,
@@ -14,9 +14,7 @@ import { BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, BUILTIN_ROW_SELECTORS } from './d
 import type { IRDataSelectorOperation } from './schema';
 
 /** 默认行选择器定义注册表的只读索引 */
-const BUILTIN_ROW_SELECTOR_REGISTRY = createReadonlyMap(
-  BUILTIN_ROW_SELECTORS.map(def => [extractRegistrationKind(def.schema, 'statistic'), def] as const),
-);
+const BUILTIN_ROW_SELECTOR_REGISTRY = createReadonlyMap(BUILTIN_ROW_SELECTORS.map(def => [def.kind, def] as const));
 
 /**
  * 构建行选择器定义注册表，合并内置与自定义定义并校验名称冲突
@@ -30,7 +28,7 @@ export const resolveRowSelectorRegistry = (
   const registry = new Map(BUILTIN_ROW_SELECTOR_REGISTRY);
 
   for (const def of custom ?? []) {
-    const kind = extractRegistrationKind(def.schema, 'statistic');
+    const kind = assertRegistrationKind(def.kind, 'statistic');
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate row selector registration: "${kind}"`);
     registry.set(kind, def);
   }
@@ -52,7 +50,7 @@ export const resolveRowSelectorImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousRowSelectorImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, ...custom], 'statistic');
+  resolveImplementationRegistry(definitions, [...BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, ...custom]);
 
 /** 使用命中的选择器定义 Schema 精确解析并收窄参数 */
 const parseSelectorOperation = (definition: AnyRowSelectorDefinition, operation: IRDataSelectorOperation): never =>

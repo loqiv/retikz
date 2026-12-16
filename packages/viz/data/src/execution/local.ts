@@ -9,21 +9,19 @@ import {
 } from '../operators/regression';
 import type { AnyRowSelectorImplementation, IRDataSelectorOperation } from '../operators/selector';
 import { BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, resolveRowSelectorRegistry } from '../operators/selector';
-import { extractRegistrationKind } from '../shared';
 import type { AnyTransformImplementation, DataTransformStage, TransformContext } from '../transform';
 import { createAsyncBuiltinTransformImplementations } from '../transform';
 import type { DataTransformExecutionOptions } from './contract';
 
 /** 按 `kind` 合并内置与自定义计算实现，拒绝重复注册 */
-const indexImplementations = <T extends { definition: { schema: Parameters<typeof extractRegistrationKind>[0] } }>(
+const indexImplementations = <T extends { definition: { kind: string } }>(
   builtin: ReadonlyArray<T>,
   custom: ReadonlyArray<T>,
-  owner: Parameters<typeof extractRegistrationKind>[1],
 ): Map<string, T> => {
   const registry = new Map<string, T>();
 
   for (const implementation of [...builtin, ...custom]) {
-    const kind = extractRegistrationKind(implementation.definition.schema, owner);
+    const { kind } = implementation.definition;
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate implementation registration: "${kind}"`);
     registry.set(kind, implementation);
   }
@@ -45,17 +43,14 @@ export const createLocalTransformPreparation = <TSource>(
   const reducers = indexImplementations<AnyStatisticsReducerImplementation>(
     BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS,
     options.statisticsReducerImplementations ?? [],
-    'statistic',
   );
   const selectors = indexImplementations<AnyRowSelectorImplementation>(
     BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS,
     options.rowSelectorImplementations ?? [],
-    'statistic',
   );
   const regressions = indexImplementations<AnyRegressionImplementation>(
     BUILTIN_REGRESSION_IMPLEMENTATIONS,
     options.regressionImplementations ?? [],
-    'regression',
   );
 
   return stage => {
@@ -169,7 +164,6 @@ export const createLocalTransformPreparation = <TSource>(
       const asyncTransforms = indexImplementations<AnyTransformImplementation>(
         createAsyncBuiltinTransformImplementations(computation, regression),
         options.transformImplementations ?? [],
-        'transform',
       );
       const implementation = asyncTransforms.get(stage.operation.kind);
       if (implementation === undefined || implementation.definition !== stage.definition)

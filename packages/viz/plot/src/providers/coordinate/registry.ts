@@ -1,5 +1,4 @@
 import type { AnyCoordinateDefinition } from '../../contract';
-import { extractCoordinateType } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import { CustomCoordinateSchema } from '../../schemas';
 import { CARTESIAN_COORDINATES, POLAR_COORDINATES } from './features';
@@ -42,13 +41,13 @@ export const resolveCoordinateRegistry = (
   const registry = new Map<string, AnyCoordinateDefinition>();
 
   for (const def of BUILTIN_COORDINATES) {
-    const type = extractCoordinateType(def.schema);
+    const { type } = def;
     assertCoordinateRoles(type, def.roles);
     registry.set(type, def);
   }
 
   for (const def of custom ?? []) {
-    const type = extractCoordinateType(def.schema);
+    const { type } = def;
     assertCoordinateRoles(type, def.roles);
     if (registry.has(type)) {
       throw new RetikzPlotError(`plot: duplicate coordinate registration: "${type}"`);

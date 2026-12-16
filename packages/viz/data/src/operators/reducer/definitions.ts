@@ -14,10 +14,11 @@ import {
 } from '../statistics';
 import type { AnyStatisticsReducerDefinition, AnySynchronousStatisticsReducerImplementation } from './contract';
 import { defineStatisticsReducer, defineStatisticsReducerImplementation } from './contract';
-import { BUILTIN_REDUCER_OPERATION_SCHEMAS } from './schema';
+import { BUILTIN_REDUCER_OPERATION_SCHEMAS, BuiltinReducerOperationKind } from './schema';
 
 /** count reducer definition：统计组内行数，不读取源字段 */
 const countReducerDefinition = defineStatisticsReducer({
+  kind: BuiltinReducerOperationKind.Count,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Count,
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
@@ -30,6 +31,7 @@ const countReducerImplementation = defineStatisticsReducerImplementation({
 
 /** sum reducer definition：读取一个数值字段并输出有限值之和 */
 const sumReducerDefinition = defineStatisticsReducer({
+  kind: BuiltinReducerOperationKind.Sum,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Sum,
   inputFields: operation => [operation.field],
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
@@ -45,6 +47,7 @@ const sumReducerImplementation = defineStatisticsReducerImplementation({
 
 /** mean reducer definition：读取一个数值字段并输出有限值平均数 */
 const meanReducerDefinition = defineStatisticsReducer({
+  kind: BuiltinReducerOperationKind.Mean,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Mean,
   inputFields: operation => [operation.field],
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
@@ -61,6 +64,7 @@ const meanReducerImplementation = defineStatisticsReducerImplementation({
 
 /** median reducer definition：读取一个数值字段并输出有限值中位数 */
 const medianReducerDefinition = defineStatisticsReducer({
+  kind: BuiltinReducerOperationKind.Median,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Median,
   inputFields: operation => [operation.field],
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
@@ -74,6 +78,7 @@ const medianReducerImplementation = defineStatisticsReducerImplementation({
 
 /** min reducer definition：读取一个数值字段并输出有限值最小值 */
 const minReducerDefinition = defineStatisticsReducer({
+  kind: BuiltinReducerOperationKind.Min,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Min,
   inputFields: operation => [operation.field],
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
@@ -90,6 +95,7 @@ const minReducerImplementation = defineStatisticsReducerImplementation({
 
 /** max reducer definition：读取一个数值字段并输出有限值最大值 */
 const maxReducerDefinition = defineStatisticsReducer({
+  kind: BuiltinReducerOperationKind.Max,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Max,
   inputFields: operation => [operation.field],
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
@@ -106,6 +112,7 @@ const maxReducerImplementation = defineStatisticsReducerImplementation({
 
 /** extent reducer definition：读取一个数值字段并输出有限值最小值和最大值字段 */
 const extentReducerDefinition = defineStatisticsReducer({
+  kind: BuiltinReducerOperationKind.Extent,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Extent,
   inputFields: operation => [operation.field],
   outputs: operation => [
@@ -126,6 +133,7 @@ const extentReducerImplementation = defineStatisticsReducerImplementation({
 
 /** quantile reducer definition：读取一个数值字段并输出单个分位点 */
 const quantileReducerDefinition = defineStatisticsReducer({
+  kind: BuiltinReducerOperationKind.Quantile,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Quantile,
   inputFields: operation => [operation.field],
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
@@ -141,6 +149,7 @@ const quantileReducerImplementation = defineStatisticsReducerImplementation({
 
 /** quantile-band reducer definition：读取一个数值字段并输出参数化分位区间及可选 whisker 字段 */
 const quantileBandReducerDefinition = defineStatisticsReducer({
+  kind: BuiltinReducerOperationKind.QuantileBand,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.QuantileBand,
   inputFields: operation => [operation.field],
   outputs: operation => {

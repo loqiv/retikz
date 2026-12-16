@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 /** 自定义桥坐标系：x 沿抛物拱，y 保持竖直偏移 */
 export const bridgeCoordinate = defineCoordinate({
+  type: 'bridge',
   schema: z.strictObject({
     type: z.literal('bridge').describe('Discriminator: bridge custom coordinate operation'),
     archHeight: z.number().optional().describe('Arch height in user units'),

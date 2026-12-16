@@ -1,5 +1,5 @@
 import { RetikzDataError } from '../../error';
-import { extractRegistrationKind, resolveImplementationRegistry } from '../../shared';
+import { assertRegistrationKind, resolveImplementationRegistry } from '../../shared';
 import type {
   AnyRegressionDefinition,
   AnyRegressionImplementation,
@@ -25,7 +25,7 @@ export const resolveRegressionRegistry = (
   const registry = new Map<string, AnyRegressionDefinition>();
 
   for (const definition of [...BUILTIN_REGRESSIONS, ...custom]) {
-    const kind = extractRegistrationKind(definition.schema, 'regression');
+    const kind = assertRegistrationKind(definition.kind, 'regression');
     if (registry.has(kind)) throw new RetikzDataError(`data: duplicate regression registration: "${kind}"`);
     registry.set(kind, definition);
   }
@@ -47,7 +47,7 @@ export const resolveRegressionImplementationRegistry = <
   definitions: ReadonlyMap<string, AnyRegressionDefinition> = resolveRegressionRegistry(),
   custom: ReadonlyArray<TImplementation> = [],
 ): Map<string, TImplementation | AnySynchronousRegressionImplementation> =>
-  resolveImplementationRegistry(definitions, [...BUILTIN_REGRESSION_IMPLEMENTATIONS, ...custom], 'regression');
+  resolveImplementationRegistry(definitions, [...BUILTIN_REGRESSION_IMPLEMENTATIONS, ...custom]);
 
 /** 保留自定义回调原始异常，内置 Data 诊断不重复包装 */
 const regressionBoundary = <T>(method: IRRegressionMethod, action: () => T): T => {

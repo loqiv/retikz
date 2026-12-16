@@ -7,9 +7,13 @@ import {
   BUILTIN_STATISTICS_REDUCERS,
   BUILTIN_TRANSFORMS,
   DEFAULT_TRANSFORM_CONTEXT,
-  extractRegistrationKind,
+  defineRegression,
+  defineRowSelector,
+  defineStatisticsReducer,
+  defineTransform,
   RetikzDataError,
   resolveFormatRegistry,
+  resolveRegressionRegistry,
   resolveRowSelectorRegistry,
   resolveStatisticsReducerRegistry,
   resolveTransformRegistry,
@@ -31,21 +35,31 @@ const expectFrozenDefinitionList = (definitions: ReadonlyArray<object>, resolveF
   }
 };
 
-describe('注册键提取', () => {
-  it.each(['regression', 'statistic', 'transform'] as const)('%s 的错误保留注册上下文并要求唯一字符串字面量', owner => {
-    expect(extractRegistrationKind(strictObject({ kind: literal(' custom ') }), owner)).toBe(' custom ');
-    expect(() => extractRegistrationKind(literal('wrong'), owner)).toThrow(`data: ${owner}`);
-    expect(() => extractRegistrationKind(strictObject({ kind: literal('') }), owner)).toThrow(`data: ${owner}`);
-    expect(() => extractRegistrationKind(strictObject({ kind: literal(['a', 'b']) }), owner)).toThrow(RetikzDataError);
-  });
-
-  it('仅回归注册拒绝纯空白字面量', () => {
-    const schema = strictObject({ kind: literal(' ') });
-    expect(() => extractRegistrationKind(schema, 'regression')).toThrow(
-      'data: regression kind must be a non-blank literal',
-    );
-    expect(extractRegistrationKind(schema, 'statistic')).toBe(' ');
-    expect(extractRegistrationKind(schema, 'transform')).toBe(' ');
+describe('注册键非空白校验', () => {
+  it('所有注册表均拒绝空串与纯空白 kind', () => {
+    for (const blank of ['', ' '] as const) {
+      const blankSchema = strictObject({ kind: literal(blank) });
+      expect(() =>
+        resolveTransformRegistry([
+          defineTransform({
+            kind: blank,
+            paramsSchema: strictObject({}),
+            outputModel: () => ({ kind: 'preserve', outputs: [] }),
+          }),
+        ]),
+      ).toThrow(RetikzDataError);
+      expect(() =>
+        resolveStatisticsReducerRegistry([
+          defineStatisticsReducer({ kind: blank, schema: blankSchema, outputs: () => [] }),
+        ]),
+      ).toThrow(RetikzDataError);
+      expect(() => resolveRowSelectorRegistry([defineRowSelector({ kind: blank, schema: blankSchema })])).toThrow(
+        RetikzDataError,
+      );
+      expect(() => resolveRegressionRegistry([defineRegression({ kind: blank, schema: blankSchema })])).toThrow(
+        RetikzDataError,
+      );
+    }
   });
 });
 

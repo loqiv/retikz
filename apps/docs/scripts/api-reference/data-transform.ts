@@ -67,7 +67,6 @@ export const dataTransformApiReferenceConfig: ApiReferencePackageConfig = {
         'defineTransformImplementation',
         'AnyTransformImplementation',
         'AnySynchronousTransformImplementation',
-        'extractRegistrationKind',
         'RowSelection',
         'RowSelectorDefinition',
         'defineRowSelector',

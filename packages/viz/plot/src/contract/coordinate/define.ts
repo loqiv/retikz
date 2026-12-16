@@ -131,10 +131,15 @@ export type CoordinateDefinitionResolveContext = {
  * @description definition 是含函数的运行时对象，不进入 JSON IR；IR 只保存 `{ type, ...config }` 形态的 coordinate operation
  * @template TCoordinateOperation 坐标系 schema 解析的操作类型，关联尺度绑定与坐标解析
  */
-export type CoordinateDefinition<TCoordinateOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation> = {
+export type CoordinateDefinition<
+  TCoordinateOperation extends IRPlotCoordinateOperation = IRPlotCoordinateOperation,
+  TType extends string = TCoordinateOperation['type'],
+> = {
+  /** 坐标系唯一注册键，须与 `schema` 声明的 `type` 字面量一致 */
+  type: TType;
   /** 位置角色的输出空间边界度量能力 */
   domainPadding?: CoordinateDomainPaddingCapability;
-  /** 完整 coordinate operation schema；必须含非空 z.literal('type') 供 registry 提取注册键 */
+  /** 完整 coordinate operation schema，其 `type` 字段须与定义一致 */
   schema: ZodType<TCoordinateOperation>;
   /** 该坐标系消费的定位角色序，用于 required-channel 与 guide-dimension 校验 */
   roles: ReadonlyArray<DimensionRole>;
@@ -213,9 +218,12 @@ export const bindCoordinateScaleNames = (
  * @param def 坐标配置 Schema、位置角色与解析能力
  * @returns 原样返回传入的定义对象
  */
-export const defineCoordinate = <TCoordinateOperation extends IRPlotCoordinateOperation>(
-  def: CoordinateDefinition<TCoordinateOperation>,
-): CoordinateDefinition<TCoordinateOperation> => def;
+export const defineCoordinate = <
+  const TType extends string,
+  TCoordinateOperation extends IRPlotCoordinateOperation & { type: NoInfer<TType> },
+>(
+  def: CoordinateDefinition<TCoordinateOperation, TType>,
+): CoordinateDefinition<TCoordinateOperation, TType> => def;
 
 /** `createCoordinateFrame` 的可选运行时能力配置 */
 export type CoordinateFrameOptions = {
@@ -279,9 +287,11 @@ export const createCoordinateFrame = (
  */
 export type AnyCoordinateDefinition = Omit<
   CoordinateDefinition<IRPlotCoordinateOperation>,
-  'scaleBinding' | 'schema' | 'resolve'
+  'type' | 'scaleBinding' | 'schema' | 'resolve'
 > & {
-  /** 不同 definition 的 schema 泛型不同，registry 只关心能从中提取 type 并执行 parse */
+  /** 坐标系唯一注册键 */
+  type: string;
+  /** 不同 definition 的 schema 泛型不同，registry 只负责执行 parse */
   schema: ZodType;
   /** 泛型擦除后的可选 scale binding；调用前必须先由 schema 收窄 operation */
   scaleBinding?: Readonly<{

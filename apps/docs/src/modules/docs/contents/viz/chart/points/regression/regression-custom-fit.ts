@@ -3,6 +3,7 @@ import { literal, number, strictObject } from 'zod';
 
 /** 固定斜率，通过最小二乘求解截距 */
 export const fixedSlopeFit = defineRegression({
+  kind: 'fixed-slope',
   schema: strictObject({
     kind: literal('fixed-slope'),
     slope: number().default(1),

@@ -13,8 +13,11 @@ import type { IRDataReducerOperation } from './schema';
 export type StatisticsReducerDefinition<
   TReducerSource extends IRDataReducerOperation = IRDataReducerOperation,
   TReducerOperation = TReducerSource,
+  TKind extends string = TReducerSource['kind'],
 > = {
-  /** 归约操作 schema，必须包含非空 `kind` 字面量作为注册键 */
+  /** 归约操作唯一注册键，须与 `schema` 声明的 `kind` 字面量一致 */
+  kind: TKind;
+  /** 归约操作 schema，必须包含与 `kind` 一致的字面量判别字段 */
   schema: ZodType<TReducerOperation, TReducerSource>;
   /** 声明该归约读取的源字段名，参与严格模型校验 */
   inputFields?: (operation: TReducerOperation) => Array<string>;
@@ -23,24 +26,28 @@ export type StatisticsReducerDefinition<
 };
 
 /**
- * 定义一个统计归约算子，保留 schema、输入字段与输出声明之间的类型关联
+ * 定义一个统计归约算子，保留 `kind`、schema、输入字段与输出声明之间的类型关联
+ * @template TKind 归约操作的唯一注册名称
  * @template TReducerSource 归约 schema 接受的原始声明类型
  * @template TReducerOperation schema 解析后用于字段分析与计算的归约参数类型
  * @param definition 归约定义对象；不会自动注册
  * @returns 原样返回传入的定义对象
  */
 export const defineStatisticsReducer = <
-  TReducerSource extends IRDataReducerOperation,
+  const TKind extends string,
+  TReducerSource extends IRDataReducerOperation & { kind: NoInfer<TKind> },
   TReducerOperation = TReducerSource,
 >(
-  definition: StatisticsReducerDefinition<TReducerSource, TReducerOperation>,
-): StatisticsReducerDefinition<TReducerSource, TReducerOperation> => definition;
+  definition: StatisticsReducerDefinition<TReducerSource, TReducerOperation, TKind>,
+): StatisticsReducerDefinition<TReducerSource, TReducerOperation, TKind> => definition;
 
 /**
  * 注册表存放异构统计归约定义时使用的擦除类型
  * @description 调用 `inputFields` 或 `outputs` 前必须先用对应 `schema` 解析参数
  */
 export type AnyStatisticsReducerDefinition = {
+  /** 归约操作唯一注册键 */
+  kind: string;
   /** 用于解析具体归约参数的 schema */
   schema: ZodType;
   /** 列出归约读取的输入字段；调用前须用 `schema` 解析参数 */

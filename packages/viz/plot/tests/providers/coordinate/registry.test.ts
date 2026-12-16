@@ -7,13 +7,13 @@ import {
   bindCoordinateScaleNames,
   createCoordinateFrame,
   defineCoordinate,
-  extractCoordinateType,
   readCoordinateScaleNames,
 } from '../../../src/contract';
 import { BUILTIN_COORDINATES, resolveCoordinateRegistry } from '../../../src/providers';
 import { BuiltinPlotCoordinate } from '../../../src/schemas';
 
 const archDefinition = defineCoordinate({
+  type: 'arch',
   schema: object({
     type: literal('arch').describe('Discriminator: custom arch coordinate operation'),
     archHeight: number().positive().describe('Arch height in user units'),
@@ -37,8 +37,8 @@ const archDefinition = defineCoordinate({
 });
 
 describe('坐标注册（契约规范）', () => {
-  it('defineCoordinate 保留 schema 推导出的注册 type 与 roles', () => {
-    expect(extractCoordinateType(archDefinition.schema)).toBe('arch');
+  it('defineCoordinate 保留注册 type 与 roles', () => {
+    expect(archDefinition.type).toBe('arch');
     expect(archDefinition.roles).toEqual(['x']);
   });
 
@@ -46,7 +46,7 @@ describe('坐标注册（契约规范）', () => {
     expect(plot.defineCoordinate).toBe(defineCoordinate);
     expect(plot.createCoordinateFrame).toBe(createCoordinateFrame);
     expect('createCustomCoordinate' in plot).toBe(false);
-    expect(plot.extractCoordinateType).toBe(extractCoordinateType);
+    expect('extractCoordinateType' in plot).toBe(false);
     expect(plot.resolveCoordinateRegistry).toBe(resolveCoordinateRegistry);
     expect(plot.readCoordinateScaleNames).toBe(readCoordinateScaleNames);
     expect(plot.bindCoordinateScaleNames).toBe(bindCoordinateScaleNames);
@@ -106,6 +106,7 @@ describe('坐标注册（契约规范）', () => {
 
   it('自定义比例尺绑定拥有角色映射并保留无关操作字段', () => {
     const definition = defineCoordinate({
+      type: 'named-scale',
       schema: object({ type: literal('named-scale'), x: number(), horizontalScale: string().optional() }),
       roles: ['x'],
       scaleBinding: {
@@ -136,15 +137,11 @@ describe('坐标注册（契约规范）', () => {
   });
 
   it('内置坐标定义覆盖公共内置类型', () => {
-    expect(BUILTIN_COORDINATES.map(def => extractCoordinateType(def.schema)).sort()).toEqual(
-      Object.values(BuiltinPlotCoordinate).sort(),
-    );
+    expect(BUILTIN_COORDINATES.map(def => def.type).sort()).toEqual(Object.values(BuiltinPlotCoordinate).sort());
   });
 
-  it.each(['custom', '   '])('注册时拒绝 Source 无法引用的坐标名 %j', type => {
-    expect(() => resolveCoordinateRegistry([{ ...archDefinition, schema: object({ type: literal(type) }) }])).toThrow(
-      /invalid custom coordinate type/,
-    );
+  it.each(['custom', '', '   '])('注册时拒绝 Source 无法引用的坐标名 %j', type => {
+    expect(() => resolveCoordinateRegistry([{ ...archDefinition, type }])).toThrow(/invalid custom coordinate type/);
   });
 
   it('重复坐标类型抛出', () => {
@@ -155,6 +152,7 @@ describe('坐标注册（契约规范）', () => {
 
   it('重复内置坐标类型抛出', () => {
     const malformed: AnyCoordinateDefinition = {
+      type: BuiltinPlotCoordinate.Cartesian2D,
       schema: object({
         type: literal(BuiltinPlotCoordinate.Cartesian2D).describe('Collides with a built-in coordinate'),
       }),
@@ -163,36 +161,6 @@ describe('坐标注册（契约规范）', () => {
     };
 
     expect(() => resolveCoordinateRegistry([malformed])).toThrow(/duplicate coordinate registration: "cartesian2D"/);
-  });
-
-  it('格式错误的坐标 schema 非对象抛出', () => {
-    const malformed: AnyCoordinateDefinition = {
-      schema: string(),
-      roles: ['x'],
-      resolve: archDefinition.resolve,
-    };
-
-    expect(() => resolveCoordinateRegistry([malformed])).toThrow(/ZodObject/);
-  });
-
-  it('格式错误的坐标 schema，没有字面量类型抛出', () => {
-    const malformed: AnyCoordinateDefinition = {
-      schema: object({ type: string().describe('Not a literal type') }).describe('Malformed coordinate operation'),
-      roles: ['x'],
-      resolve: archDefinition.resolve,
-    };
-
-    expect(() => resolveCoordinateRegistry([malformed])).toThrow(/z\.literal/);
-  });
-
-  it('坐标 schema 的字面量 type 为空时抛出错误', () => {
-    const malformed: AnyCoordinateDefinition = {
-      schema: object({ type: literal('').describe('Empty custom coordinate type') }),
-      roles: ['x'],
-      resolve: archDefinition.resolve,
-    };
-
-    expect(() => resolveCoordinateRegistry([malformed])).toThrow(/non-empty z\.literal string/);
   });
 
   it('重复坐标角色抛出', () => {

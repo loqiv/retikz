@@ -187,7 +187,7 @@ export type {
   DataSourceIdentityOptions,
   DataValueSampleOptions,
 } from './provenance';
-export { extractRegistrationKind, mergeDatasets } from './shared';
+export { mergeDatasets } from './shared';
 export {
   BUILTIN_SCALES,
   BuiltinDataScale,

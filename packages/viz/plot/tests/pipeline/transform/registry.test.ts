@@ -3,7 +3,6 @@ import type { AnyTransformDefinition, DataRecord } from '@retikz/data';
 import {
   applyTransforms,
   defineTransform,
-  extractRegistrationKind,
   BuiltinDataTransform,
   DataTransformBindingClass,
   DataTransformFieldEffect,
@@ -146,8 +145,8 @@ describe('转换注册表（契约）', () => {
     expect(registry.get(BuiltinDataTransform.Density)?.schedule).toBeUndefined();
   });
 
-  it('定义变换时保留 schema 并提取 kind', () => {
-    expect(extractRegistrationKind(doubleDefinition.schema, 'transform')).toBe('double');
+  it('定义变换时保留 kind 与 schema', () => {
+    expect(doubleDefinition.kind).toBe('double');
     expect(doubleDefinition.schema.parse({ kind: 'double', params: { field: 'x', as: 'x2' } })).toEqual({
       kind: 'double',
       params: {
@@ -171,14 +170,14 @@ describe('转换注册表（契约）', () => {
     expect(() => resolveTransformRegistry([builtinCollision])).toThrow(/duplicate transform registration/i);
   });
 
-  it('格式错误的注册 schema 抛出', () => {
-    const missingLiteralKind: AnyTransformDefinition = {
+  it('空白 kind 的注册定义抛出', () => {
+    const blankKind: AnyTransformDefinition = {
+      kind: ' ',
       schema: object({ kind: string(), params: object({}) }),
       outputModel: () => ({ kind: 'preserve', outputs: [] }),
     };
 
-    expect(() => extractRegistrationKind(string(), 'transform')).toThrow(/ZodObject/i);
-    expect(() => resolveTransformRegistry([missingLiteralKind])).toThrow(/literal/i);
+    expect(() => resolveTransformRegistry([blankKind])).toThrow(/non-blank/i);
   });
 
   it('自定义转换应用使用相同的注册表管线', () => {
