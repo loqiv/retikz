@@ -89,7 +89,7 @@ const model: IRDataModel = [
 
 运行时先通过 `name` 定位字段，再根据是否声明 `format` 与 `type` 走三条分支之一，最后汇合到值解析与分类顺序处理：
 
-<ComponentPreview files="field-resolution" hideCode type="flow" size="xl" />
+<ComponentPreview files="field-resolution" type="flow" mode="simple" />
 
 - **声明了 `format`**：使用对应格式的蕴含类型和解析器（如 `percent` 蕴含 `continuous`，把 `'50%'` 转为 `0.5`）。同时写了 `type` 时两者必须一致，未知格式或类型冲突会直接报错。
 - **省略 `format`，声明了 `type`**：按目标类型的默认转换规则解析（如 `continuous` 会把严格数字串 `'12'` 转为 `12`）。

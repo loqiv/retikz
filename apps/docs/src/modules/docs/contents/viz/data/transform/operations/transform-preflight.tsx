@@ -3,29 +3,36 @@ import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps, logicFigureRelationKinds } from '@/modules/docs/components/logic-figure';
+import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
 
 import { transformPreflightI18n } from './transform-preflight.i18n';
 
-/** 图示语言 */
-export type DemoProps = { lang?: Lang };
-/** 用具体字段和执行状态说明本阶段的输入与输出 */
-const Demo: FC<DemoProps> = props => {
+/** 实现预检对照图的语言参数 */
+export type TransformPreflightProps = Readonly<{ lang?: Lang }>;
+
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
+
+/** 对照实现齐备与缺失时整链预检的放行与早停结果 */
+const TransformPreflight: FC<TransformPreflightProps> = props => {
   const { lang = 'zh' } = props;
   const rows = transformPreflightI18n[lang];
+
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} relationKinds={logicFigureRelationKinds}>
-      <FlowLayout id="comparison" kind="linear" direction="down">
+    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+      <FlowLayout id="comparison" kind="linear" direction="down" gap={14} containerWidth="match-largest">
         {rows.map((stages, row) => (
-          <FlowLayout key={row} id={`case-${row}`} kind="linear" direction="right" align="center">
+          <FlowLayout key={row} id={`case-${row}`} kind="linear" direction="right" align="center" itemWidth="fill">
             <FlowEntities
-              items={stages.map(([title, detail], index) => ({
+              items={stages.map((pair, index) => ({
                 id: `case-${row}-${index}`,
                 role: 'activity' as const,
                 ...(index === stages.length - 1
                   ? { status: row === 0 ? ('success' as const) : ('error' as const) }
                   : {}),
-                text: [{ text: title }, { text: detail, fill: 'gray', font: { size: 12 } }],
+                text: lines(pair),
               }))}
             />
           </FlowLayout>
@@ -42,4 +49,5 @@ const Demo: FC<DemoProps> = props => {
     </PreviewFlowDiagram>
   );
 };
-export default Demo;
+
+export default TransformPreflight;

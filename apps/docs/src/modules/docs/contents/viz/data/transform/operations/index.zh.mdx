@@ -27,7 +27,7 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 下面是同步执行入口的主链：先完成全部阶段的声明解析、模型推进与实现预检，全部通过后再逐阶段计算并校验结果。
 
-<ComponentPreview files="transform-overview" hideCode type="flow" size="xs" />
+<ComponentPreview files="transform-overview" type="flow" mode="simple" />
 
 ## 声明解析
 
@@ -43,7 +43,7 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 这一阶段在不读取数据行的前提下，按声明顺序调用每个 Definition 的 `outputModel`，提前推导出每一步之后的数据结构：
 
-<ComponentPreview files="transform-model" hideCode type="flow" size="xs" />
+<ComponentPreview files="transform-model" type="flow" mode="simple" />
 
 前一步推导出的输出模型会直接作为下一步的输入模型，因此第二步排序可以安全引用第一步汇总生成的 `total`。如果把排序提前到汇总之前，或在汇总后引用已被移除的 `item`，模型推进阶段就会直接报错拦截。
 
@@ -57,7 +57,7 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 字段模型衔接成立后，执行前还会确认**当前环境具备整条链所需的全部计算实现**，避免算完前半段才发现后半段无法执行：
 
-<ComponentPreview files="transform-preflight" hideCode type="flow" size="md" />
+<ComponentPreview files="transform-preflight" type="flow" mode="simple" />
 
 匹配实现时不仅核对 `kind`，还要求 `implementation.definition === stage.definition`（同一语义定义对象引用），确保不会用语义不同的同名实现偷换契约。同步入口要求所有阶段及子算子依赖都具备同步实现；异步与外部引擎则通过执行器的 `prepare → bind → execute` 协议完成预检与单次执行。
 
@@ -65,7 +65,7 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 每个阶段计算完成后，执行器都会对照提前推导出的预期模型校验输出结果：核对字段集合、已确定类型字段的值域以及分类顺序。
 
-<ComponentPreview files="transform-result" hideCode type="flow" size="md" />
+<ComponentPreview files="transform-result" type="flow" mode="simple" />
 
 例如 `total` 已确定为连续数值字段，如果计算实现返回了字符串 `"forty"`，结果校验会立即报错并终止后续阶段。校验通过后，`applyTransforms` 返回 `{ rows, lineage? }`，`applyTransformsToDataView` 返回 `{ dataView, lineage? }`（保留完整字段模型与规范行）。
 
@@ -73,7 +73,7 @@ description: 追踪变换声明如何解析参数、推进字段模型、预检�
 
 下图给出同步入口 `applyTransforms` 的源码阅读路径：从建立视图与注册表开始，依次走完解析、预检、逐阶段计算与结果接入。
 
-<ComponentPreview files="transform-execution" hideCode type="flow" size="lg" />
+<ComponentPreview files="transform-execution" type="flow" mode="simple" />
 
 ## 相关属性
 

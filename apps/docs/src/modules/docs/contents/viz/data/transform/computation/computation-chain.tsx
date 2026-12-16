@@ -1,60 +1,87 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps, logicFigureRelationKinds } from '@/modules/docs/components/logic-figure';
+import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
 
 import { computationChainI18n } from './computation-chain.i18n';
 
 /** 变换链示意图语言参数 */
-export type DemoProps = { lang?: Lang };
+export type ComputationChainProps = Readonly<{ lang?: Lang }>;
+
+const lines = (pair: readonly [string, string]) => [
+  { text: pair[0], font: { size: 13 } },
+  { text: pair[1], font: { size: 11 }, fill: 'gray' },
+];
 
 /** 从左到右展示多个变换的整链校验与两种结果 */
-const Demo: FC<DemoProps> = props => {
+const ComputationChain: FC<ComputationChainProps> = props => {
   const { lang = 'zh' } = props;
-  const text = computationChainI18n[lang];
+  const t = computationChainI18n[lang];
+
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} relationKinds={logicFigureRelationKinds}>
-      <FlowLayout id="validation" kind="linear" direction="right" align="center">
-        <FlowLayout id="transforms" kind="linear" direction="down" itemWidth="match-largest">
-          <FlowEntities
-            items={[
-              { id: 'transform-1', text: 'transform 1', role: 'activity' },
-              { id: 'transform-2', text: 'transform 2', role: 'activity' },
-              { id: 'transform-n', text: 'transform n', role: 'activity' },
-            ]}
-          />
-        </FlowLayout>
+    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+      <FlowLayout id="validation" kind="linear" direction="right" align="center" gap={28}>
+        <FlowGroup
+          id="transform-chain"
+          caption={{
+            side: 'top',
+            title: { text: t.groupCaption, textColor: 'gray', font: { size: 12, weight: 'normal' } },
+          }}
+          border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
+          padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+          cornerRadius={6}
+        >
+          <FlowLayout id="transforms" kind="linear" direction="down" gap={10} itemWidth="match-largest">
+            <FlowEntities
+              items={[
+                { id: 'transform-1', text: [{ text: 'transform 1', font: { size: 13 } }], role: 'activity' },
+                { id: 'transform-2', text: [{ text: 'transform 2', font: { size: 13 } }], role: 'activity' },
+                { id: 'transform-n', text: [{ text: 'transform n', font: { size: 13 } }], role: 'activity' },
+              ]}
+            />
+          </FlowLayout>
+        </FlowGroup>
+
         <FlowEntities
           items={[
             {
               id: 'check',
               role: 'activity',
-              text: [{ text: text.check }, { text: text.detail, fill: 'gray', font: { size: 12 } }],
+              kind: LogicFigureEntityKind.Important,
+              text: lines(t.check),
             },
           ]}
         />
-        <FlowLayout id="outcomes" kind="linear" direction="down" itemWidth="match-largest">
+
+        <FlowLayout id="outcomes" kind="linear" direction="down" gap={16} itemWidth="match-largest">
           <FlowEntities
             items={[
-              { id: 'pass', text: text.pass, role: 'activity', status: 'success' },
-              { id: 'error', text: text.error, role: 'activity', status: 'error' },
+              { id: 'pass', text: lines(t.pass), role: 'activity', status: 'success' },
+              { id: 'error', text: lines(t.error), role: 'activity', status: 'error' },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
+
       <FlowRelations
         items={[
-          { source: 'transform-1', target: 'check' },
-          { source: 'transform-2', target: 'check' },
-          { source: 'transform-n', target: 'check' },
-          { source: 'check', target: 'pass', label: text.valid },
-          { source: 'check', target: 'error', label: text.invalid },
+          { source: 'transform-chain', target: 'check' },
+          {
+            source: { id: 'check', side: 'right', overlap: 'separate' },
+            target: { id: 'pass', side: 'left' },
+            routing: { kind: 'orthogonal' },
+          },
+          {
+            source: { id: 'check', side: 'right', overlap: 'separate' },
+            target: { id: 'error', side: 'left' },
+            routing: { kind: 'orthogonal' },
+          },
         ]}
       />
     </PreviewFlowDiagram>
   );
 };
 
-export default Demo;
+export default ComputationChain;
