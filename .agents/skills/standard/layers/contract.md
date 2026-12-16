@@ -17,13 +17,17 @@
 
 `defineXxx()` 即使暂时只是 typed identity，也保留为稳定 contract hook；不要写成 `@todo`。
 
-## Discriminator
+## Discriminator 与 Schema 契约
 
 - `type`：顶层领域实体或 plot 主判别。
 - `kind`：能力内部子变体或操作变体。
 - `name`：命名 provider，如 shape / boundary / arrow / pattern / path generator。
 
-同一能力内只选一个 key 字段；definition、schema、provider map、extract helper 和错误信息都跟它对齐。
+同一能力内只选一个 key 字段；definition、schema、provider map 与错误信息都跟它对齐。所有 Definition 必须直接暴露显式注册键，禁止通过运行时 `extract*` 脚本从宽泛 `ZodType` 反抠字面量；按 IR 形态选用对应模式：
+
+- **带独立 `params` / `options` 子对象的 IR**：采用 `key` + `paramsSchema` / `optionsSchema`（如 `BoundaryDefinition`、`ScaleDefinition`、`defineTransform`）；需要完整操作 schema 时由 `define*` 工厂自动组装并在 Definition 上保留 `key`。
+- **扁平判别对象 IR**：采用显式 `key` + 完整 `schema`（如 `ClipDefinition`、`CompositeDefinition`），在 TS 类型层通过 `const TKey` + `NoInfer<TKey>` 强绑定 `key` 与 `schema` 的判别字面量一致。
+- **校验分工**：能由 TS 类型与 schema parse 拦截的约束直接交给类型层和 schema 校验，仅在类型/schema 无法表达处（如运行时重复注册、非空白兜底）写最小运行时检查。
 
 ## 注释
 

@@ -16,6 +16,7 @@
 - 内部调度按 TypeScript 类型契约设计，消费方通过明确的类型调用；不为纯 JavaScript 调度额外维护类型校验和错误分支，纯 JavaScript 调用由第三方自行负责校验
 - JSON、持久化配置和其他类型不明确的数据，只在 parse / schema 边界完成一次 parse / 校验；Vanilla / adapter 的 `normalizeXxx` 只把已类型化的 `InputXxx` 组装为 Source IR，纵向领域 `resolveXxx` 再消费 context 唯一产出 Canonical / Resolution。进入内部实现后必须使用明确的数据类型，不以 `unknown` 或未收窄的宽联合继续传递
 - 优先让 TypeScript 表达类型约束，避免重复的 `typeof`、对象结构检查和对应的 `throw`；约束只在最早具备完整信息的位置建立；仅当后续变换可能破坏保证时重新检查。不得在 normalize、resolve、lower 或 emit 重复 schema 已覆盖或明确 TypeScript 类型已保证的约束。已类型化标量断言（如 `string` / `number`）直接使用原生谓词，不绕道调用 Zod `.safeParse()`。只保留入口校验、schema 未覆盖且 TypeScript 无法表达的真实业务不变量或查找失败诊断
+- 禁止用过宽类型（如 `unknown`、`ZodType`、宽松记录或宽联合）接收本可静态收窄的对象或 Schema，再在实现体内编写大段 `instanceof`、`typeof`、属性探查与 `throw` 兜底；凡 TS 类型（窄对象、判别联合、带 `shape` 约束的 `ZodObject`）或入口 Zod schema 能表达的结构与值约束，必须在类型或 schema 处直接拦截，运行时脚本仅保留类型与 schema 无法表达的最小业务不变量
 
 ## 可变数据与快照边界
 
