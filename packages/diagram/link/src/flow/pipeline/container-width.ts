@@ -1,22 +1,22 @@
 import type { CompositeCompileContext } from '@retikz/core';
-import { createGroupBodyAllocation } from '@retikz/graph';
 import { LayoutItemKind, createFlexLayout, compileFlexLayout, intrinsicLayoutProposal } from '@retikz/layout';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import { createGroupBodyAllocation } from '../../_link';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
   InputFlowLayoutContainer,
   InputFlowLayoutComputation,
   InputFlowLayoutElement,
   InputFlowLayoutLeaf,
-} from '../../contract';
-import { measureFlowLayoutElement } from '../../providers';
-import type { CanonicalFlowDiagram, CanonicalFlowElement, CanonicalFlowEntity } from '../../resolve';
+} from '../contract';
+import { measureFlowLayoutElement } from '../providers';
+import type { CanonicalFlowDiagram, CanonicalFlowElement, CanonicalFlowNode } from '../resolve';
 import { createFlowLayoutExecutionContext } from './layout-placement';
 
 /** 抛出可定位至对应约束字段的宽度不可满足错误 */
 const widthFailure = (element: CanonicalFlowElement, reason: string): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FlowConstraintUnsatisfiable,
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FlowConstraintUnsatisfiable,
     message: `Flow width constraint '${element.id}': ${reason}`,
     details: {
       path: [
@@ -40,13 +40,13 @@ const widthFailure = (element: CanonicalFlowElement, reason: string): never => {
  * @param context 当前复合组件编译上下文
  * @param remeasure 按分配宽度重新测量单个实体的回调
  * @returns 写入 `allocatedWidth` 与重测实体尺寸的新布局计算输入
- * @throws {RetikzDiagramError} 容器方向、子项结构或 `fill` 使用位置不满足约束时抛出 `DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE`
+ * @throws {RetikzLinkError} 容器方向、子项结构或 `fill` 使用位置不满足约束时抛出 `LINK_FLOW_CONSTRAINT_UNSATISFIABLE`
  */
 export const allocateFlowContainerWidths = (
   diagram: CanonicalFlowDiagram,
   input: InputFlowLayoutComputation,
   context: CompositeCompileContext,
-  remeasure: (entity: CanonicalFlowEntity, allocatedWidth: number) => InputFlowLayoutLeaf,
+  remeasure: (node: CanonicalFlowNode, allocatedWidth: number) => InputFlowLayoutLeaf,
 ): InputFlowLayoutComputation => {
   const authored = new Map<string, CanonicalFlowElement>();
 
@@ -61,7 +61,7 @@ export const allocateFlowContainerWidths = (
       ) {
         found = true;
       }
-      if (element.type !== 'entity' && collect(element.elements)) found = true;
+      if (element.type !== 'node' && collect(element.elements)) found = true;
     }
     return found;
   };
@@ -115,10 +115,10 @@ export const allocateFlowContainerWidths = (
     if (owner.source.itemWidth !== 'fill' || extra <= tolerance) return { ...row, allocatedWidth: width };
 
     const eligible = row.elements.filter(child => {
-      const entity = authored.get(child.id)!;
-      return entity.type === 'entity' && entity.graph.layout?.width === undefined;
+      const node = authored.get(child.id)!;
+      return node.type === 'node' && node.node.layout?.width === undefined;
     });
-    if (eligible.length === 0) return widthFailure(owner, 'Positive free width requires a non-fixed Entity.');
+    if (eligible.length === 0) return widthFailure(owner, 'Positive free width requires a non-fixed Node.');
 
     const flex = createFlexLayout({
       size: { x: { kind: 'fixed', value: extra } },
@@ -150,10 +150,10 @@ export const allocateFlowContainerWidths = (
         const increment = increments.get(child.id);
         if (increment === undefined || child.kind !== 'leaf') return child;
 
-        const entity = authored.get(child.id)!;
-        if (entity.type !== 'entity') return widthFailure(owner, 'Expected an Entity.');
+        const node = authored.get(child.id)!;
+        if (node.type !== 'node') return widthFailure(owner, 'Expected a Node.');
 
-        return remeasure(entity, child.size.width + increment);
+        return remeasure(node, child.size.width + increment);
       }),
     };
   };

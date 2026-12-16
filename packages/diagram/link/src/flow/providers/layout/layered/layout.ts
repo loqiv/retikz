@@ -8,11 +8,11 @@ import type {
   FlowLayoutOutput,
   InputFlowLayoutComputation,
   InputFlowLayoutElement,
-  InputFlowLayoutRelation,
+  InputFlowLayoutEdge,
 } from '../../../contract';
 import type { FlowDirection } from '../../../shared';
 import { findCommonFlowScope } from '../../../shared';
-import { routeFlowRelations } from '../routing';
+import { routeFlowEdges } from '../routing';
 import type { LayeredRankEdge } from './topology';
 import { calculateLayeredRanks } from './topology';
 
@@ -99,13 +99,13 @@ const directChildId = (endpoint: string, scopes: ReadonlyArray<string>, scopeId:
 };
 
 const rankEdgesForScope = (
-  relations: ReadonlyArray<InputFlowLayoutRelation>,
+  edges: ReadonlyArray<InputFlowLayoutEdge>,
   index: LayeredInputIndex,
   scopeId: string | undefined,
 ): ReadonlyArray<LayeredRankEdge> =>
   index.kinds.get(scopeId ?? '') === 'layout'
     ? []
-    : relations.flatMap(relation => {
+    : edges.flatMap(relation => {
         if (relation.direction === 'none' || relation.direction === 'both') return [];
 
         const sourceScopes = index.scopes.get(relation.source.id) ?? [];
@@ -124,7 +124,7 @@ const rankEdgesForScope = (
 const withLayoutLabelMargins = (
   children: ReadonlyArray<SizedElement>,
   layout: CanonicalFlowLayoutOptions,
-  relations: ReadonlyArray<InputFlowLayoutRelation>,
+  edges: ReadonlyArray<InputFlowLayoutEdge>,
   index: LayeredInputIndex,
   layoutId: string,
 ): ReadonlyArray<SizedElement> => {
@@ -136,7 +136,7 @@ const withLayoutLabelMargins = (
     if (margin !== undefined) margin[side] = Math.max(margin[side], value);
   };
 
-  for (const relation of relations) {
+  for (const relation of edges) {
     if (relation.labelSize === undefined) continue;
 
     const sourceScopes = index.scopes.get(relation.source.id) ?? [];
@@ -191,7 +191,7 @@ const withLayoutLabelMargins = (
 
 const sizeElement = (
   input: InputFlowLayoutElement,
-  relations: ReadonlyArray<InputFlowLayoutRelation>,
+  edges: ReadonlyArray<InputFlowLayoutEdge>,
   index: LayeredInputIndex,
   placeLayout: FlowLayoutExecutionContext['placeLayout'],
 ): SizedElement => {
@@ -200,10 +200,10 @@ const sizeElement = (
   }
 
   if (input.kind === 'layout') {
-    const sizedChildren = input.elements.map(element => sizeElement(element, relations, index, placeLayout));
+    const sizedChildren = input.elements.map(element => sizeElement(element, edges, index, placeLayout));
     const childrenWithLabelMargins =
       input.placement.kind === 'linear'
-        ? withLayoutLabelMargins(sizedChildren, input.layout, relations, index, input.id)
+        ? withLayoutLabelMargins(sizedChildren, input.layout, edges, index, input.id)
         : sizedChildren;
     const placement = placeLayout({
       layout: {
@@ -236,9 +236,7 @@ const sizeElement = (
     };
   }
 
-  const children = encloseGroupContent(
-    layoutScope(input.elements, input.layout, relations, index, input.id, placeLayout),
-  );
+  const children = encloseGroupContent(layoutScope(input.elements, input.layout, edges, index, input.id, placeLayout));
 
   return {
     input,
@@ -310,7 +308,7 @@ const transformBounds = (
 
 /** 计算作用域内各相邻层级间距，为跨层关系标签预留完整主轴尺寸 */
 const rankGapsForScope = (
-  relations: ReadonlyArray<InputFlowLayoutRelation>,
+  edges: ReadonlyArray<InputFlowLayoutEdge>,
   index: LayeredInputIndex,
   scopeId: string | undefined,
   ranks: ReadonlyMap<string, number>,
@@ -320,7 +318,7 @@ const rankGapsForScope = (
 ): ReadonlyArray<number> => {
   const gaps = rankValues.slice(1).map(() => defaultGap);
 
-  for (const relation of relations) {
+  for (const relation of edges) {
     if (relation.labelSize === undefined) continue;
 
     const sourceScopes = index.scopes.get(relation.source.id) ?? [];
@@ -349,24 +347,24 @@ const rankGapsForScope = (
 const layoutScope = (
   inputs: ReadonlyArray<InputFlowLayoutElement>,
   layout: CanonicalFlowLayoutOptions,
-  relations: ReadonlyArray<InputFlowLayoutRelation>,
+  edges: ReadonlyArray<InputFlowLayoutEdge>,
   index: LayeredInputIndex,
   scopeId: string | undefined,
   placeLayout: FlowLayoutExecutionContext['placeLayout'],
 ): ScopeLayoutResult => {
   const sized = inputs.map(input =>
-    projectSizedElementToCanonicalAxes(sizeElement(input, relations, index, placeLayout), layout.direction),
+    projectSizedElementToCanonicalAxes(sizeElement(input, edges, index, placeLayout), layout.direction),
   );
   const ranks = calculateLayeredRanks(
     sized.map(element => ({
       id: element.input.id,
       ...(element.input.rank === undefined ? {} : { rank: element.input.rank }),
     })),
-    rankEdgesForScope(relations, index, scopeId),
+    rankEdgesForScope(edges, index, scopeId),
   );
 
   const rankValues = [...new Set(sized.map(element => ranks.get(element.input.id) ?? 0))].sort((a, b) => a - b);
-  const rankGaps = rankGapsForScope(relations, index, scopeId, ranks, rankValues, layout.direction, layout.rankGap);
+  const rankGaps = rankGapsForScope(edges, index, scopeId, ranks, rankValues, layout.direction, layout.rankGap);
   const rankLayouts = rankValues.map(rank => {
     const members = sized.filter(element => (ranks.get(element.input.id) ?? 0) === rank);
     const width = Math.max(0, ...members.map(element => element.margin.left + element.width + element.margin.right));
@@ -475,14 +473,14 @@ export const layoutLayeredFlow = (
   context: FlowLayoutExecutionContext,
 ): FlowLayoutOutput => {
   const index = buildInputIndex(input.elements);
-  const root = layoutScope(input.elements, input.layout, input.relations, index, undefined, context.placeLayout);
+  const root = layoutScope(input.elements, input.layout, input.edges, index, undefined, context.placeLayout);
   const elements: Array<FlowLayoutElementOutput> = [];
   flattenElements(root.elements, 0, 0, elements);
   const byId = new Map(elements.map(element => [element.id, element]));
 
   return {
     elements: [...index.kinds.keys()].map(id => byId.get(id)!),
-    relations: routeFlowRelations(input, elements, context),
+    edges: routeFlowEdges(input, elements, context),
   };
 };
 
@@ -498,6 +496,6 @@ export const measureFlowLayoutElement = (
   input: InputFlowLayoutComputation,
   placeLayout: FlowLayoutExecutionContext['placeLayout'],
 ): Readonly<{ width: number; height: number }> => {
-  const measured = sizeElement(element, input.relations, buildInputIndex(input.elements), placeLayout);
+  const measured = sizeElement(element, input.edges, buildInputIndex(input.elements), placeLayout);
   return { width: measured.width, height: measured.height };
 };

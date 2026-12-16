@@ -1,8 +1,8 @@
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../../errors';
 import type { FlowLayoutCatalogEntry, FlowLayoutDefinition } from '../../contract';
 import { layeredFlowLayoutDefinition } from './layered';
 
-/** `@retikz/diagram` 内置的全部 Flow 布局定义集合 */
+/** `@retikz/link` 内置的全部 Flow 布局定义集合 */
 export const BUILTIN_FLOW_LAYOUT_DEFINITIONS: ReadonlyArray<FlowLayoutDefinition> = Object.freeze([
   layeredFlowLayoutDefinition,
 ]);
@@ -30,8 +30,8 @@ export type FlowLayoutRegistryResolution = Readonly<{
 }>;
 
 const invalidDefinition = (definition: FlowLayoutDefinition, reason: string, cause?: unknown): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.ProviderDefinitionInvalid,
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.ProviderDefinitionInvalid,
     message: `Flow Layout Definition '${definition.name}' is invalid: ${reason}`,
     details: { capability: 'flow-layout', key: definition.name, reason },
     cause,
@@ -108,7 +108,7 @@ const assertFlowLayoutDefinition = (definition: FlowLayoutDefinition): void => {
  * 合并内置与自定义 Flow 布局定义并校验完整性，按对象引用去重后选定默认布局
  * @param options 自定义布局列表与默认布局名称，默认仅包含内置布局并选用 `layered`
  * @returns 包含全部已注册布局映射与默认布局定义的解析结果
- * @throws {RetikzDiagramError} 定义无效时抛出 `DIAGRAM_PROVIDER_DEFINITION_INVALID`；同名冲突时抛出 `DIAGRAM_PROVIDER_DEFINITION_DUPLICATE`；默认布局未注册时抛出 `DIAGRAM_PROVIDER_DEFINITION_NOT_REGISTERED`
+ * @throws {RetikzLinkError} 定义无效时抛出 `LINK_PROVIDER_DEFINITION_INVALID`；同名冲突时抛出 `LINK_PROVIDER_DEFINITION_DUPLICATE`；默认布局未注册时抛出 `LINK_PROVIDER_DEFINITION_NOT_REGISTERED`
  */
 export const resolveFlowLayoutRegistry = (options: FlowLayoutRegistryOptions = {}): FlowLayoutRegistryResolution => {
   const layouts = new Map<string, FlowLayoutDefinition>();
@@ -118,8 +118,8 @@ export const resolveFlowLayoutRegistry = (options: FlowLayoutRegistryOptions = {
     const existing = layouts.get(definition.name);
     if (existing === definition) continue;
     if (existing !== undefined) {
-      throw new RetikzDiagramError({
-        code: RetikzDiagramErrorCode.ProviderDefinitionDuplicate,
+      throw new RetikzLinkError({
+        code: RetikzLinkErrorCode.ProviderDefinitionDuplicate,
         message: `Flow Layout Definition '${definition.name}' is already registered.`,
         details: { capability: 'flow-layout', key: definition.name, availableKeys: [...layouts.keys()] },
       });
@@ -131,8 +131,8 @@ export const resolveFlowLayoutRegistry = (options: FlowLayoutRegistryOptions = {
   const defaultName = options.defaultFlowLayout ?? layeredFlowLayoutDefinition.name;
   const defaultLayout = layouts.get(defaultName);
   if (defaultLayout === undefined) {
-    throw new RetikzDiagramError({
-      code: RetikzDiagramErrorCode.ProviderDefinitionNotRegistered,
+    throw new RetikzLinkError({
+      code: RetikzLinkErrorCode.ProviderDefinitionNotRegistered,
       message: `Default Flow Layout '${defaultName}' is not registered.`,
       details: { capability: 'flow-layout', key: defaultName, availableKeys: [...layouts.keys()] },
     });
@@ -145,7 +145,7 @@ export const resolveFlowLayoutRegistry = (options: FlowLayoutRegistryOptions = {
  * 从当前生效的 Flow 布局注册表生成可 JSON 序列化的布局目录，供外部工具查询可用能力与默认配置
  * @param options 自定义布局列表与默认布局名称；省略时列出内置布局并标记 `layered` 为默认
  * @returns 按内置优先、自定义在后的顺序排列的布局目录条目数组
- * @throws {RetikzDiagramError} 布局定义无效、名称冲突或默认布局未注册时抛出对应错误码
+ * @throws {RetikzLinkError} 布局定义无效、名称冲突或默认布局未注册时抛出对应错误码
  */
 export const createFlowLayoutCatalog = (
   options: FlowLayoutRegistryOptions = {},

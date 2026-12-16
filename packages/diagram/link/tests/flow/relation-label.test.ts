@@ -14,16 +14,16 @@ describe('Flow 关系路径标签', () => {
 
     const compile = (interrupt: boolean, gap: number) => {
       const source = FlowDiagramSchema.parse({
-        namespace: 'diagram',
+        namespace: 'link',
         type: 'flow',
-        entities: [
+        nodes: [
           { id: 'a', text: 'A' },
           { id: 'b', text: 'B' },
         ],
         groups: [],
         layouts: [],
         children: ['a', 'b'],
-        relations: [
+        edges: [
           {
             source: 'a',
             target: 'b',
@@ -57,16 +57,16 @@ describe('Flow 关系路径标签', () => {
         layeredFlowLayoutDefinition.layout(...args),
     };
     const source = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'a', text: 'A' },
         { id: 'b', text: 'B' },
       ],
       groups: [],
       layouts: [],
       children: ['a', 'b'],
-      relations: [
+      edges: [
         {
           source: 'a',
           target: 'b',
@@ -112,16 +112,16 @@ describe('Flow 关系路径标签', () => {
       },
     };
     const source = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'a', text: 'A' },
         { id: 'b', text: 'B' },
       ],
       groups: [],
       layouts: [],
       children: ['a', 'b'],
-      relations: [
+      edges: [
         { source: 'a', target: 'b', label: 'compact' },
         { source: 'a', target: 'b', label: { text: 'full' } },
       ],
@@ -135,12 +135,12 @@ describe('Flow 关系路径标签', () => {
       }),
     );
 
-    expect(projections[0].relations[0]).not.toHaveProperty('labelPlacement');
-    expect(projections[0].relations[1].labelPlacement).toEqual({ positionMode: 'step' });
+    expect(projections[0].edges[0]).not.toHaveProperty('labelPlacement');
+    expect(projections[0].edges[1].labelPlacement).toEqual({ positionMode: 'step' });
 
     const empty = FlowDiagramSchema.safeParse({
       ...source,
-      relations: [{ source: 'a', target: 'b', label: { text: ' ' } }],
+      edges: [{ source: 'a', target: 'b', label: { text: ' ' } }],
     });
 
     expect(empty.success).toBe(false);
@@ -190,16 +190,16 @@ describe('Flow 关系路径标签', () => {
       gap: 3,
     };
     const source = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'a', text: 'A' },
         { id: 'b', text: 'B' },
       ],
       groups: [],
       layouts: [],
       children: ['a', 'b'],
-      relations: [{ source: 'a', target: 'b', label, labelFont: { family: 'serif', size: 10 }, routing: { kind } }],
+      edges: [{ source: 'a', target: 'b', label, labelFont: { family: 'serif', size: 10 }, routing: { kind } }],
     });
     const result = compileTestResult(
       { type: 'scene', version: 1, children: [source] },
@@ -217,21 +217,21 @@ it('完整标签的宽度与行高参与布局测量，默认 side 与显式 Cor
     ...layeredFlowLayoutDefinition,
     name: 'wrap',
     layout: (...args: Parameters<typeof layeredFlowLayoutDefinition.layout>) => {
-      const size = args[0].relations[0].labelSize;
+      const size = args[0].edges[0].labelSize;
       if (size) samples.push(size);
       return layeredFlowLayoutDefinition.layout(...args);
     },
   };
   const render = (label: IRPathLabel) => {
     const source = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'a', text: 'A' },
         { id: 'b', text: 'B' },
       ],
       children: ['a', 'b'],
-      relations: [{ source: 'a', target: 'b', routing: { kind: 'straight' }, label }],
+      edges: [{ source: 'a', target: 'b', routing: { kind: 'straight' }, label }],
     });
     return compileTestResult(
       { type: 'scene', version: 1, children: [source] },

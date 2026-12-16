@@ -56,10 +56,10 @@ const compileSmooth = (
 ) => {
   const warnings: Array<CompileWarning> = [];
   const source = FlowDiagramSchema.parse({
-    namespace: 'diagram',
+    namespace: 'link',
     type: 'flow',
     transforms: [{ kind: 'scale', x: scale, y: scale }],
-    entities: [
+    nodes: [
       { id: 'a', text: 'A' },
       { id: 'b', text: 'B' },
     ],
@@ -67,9 +67,7 @@ const compileSmooth = (
     layouts:
       container === 'layout' ? [{ id: 'container', kind: 'linear', direction: 'right', children: ['a', 'b'] }] : [],
     children: container === undefined ? ['a', 'b'] : ['container'],
-    relations: [
-      { source: 'a', target: 'b', routing: { kind: 'smooth', points }, label: { text: 'Via', sloped: true } },
-    ],
+    edges: [{ source: 'a', target: 'b', routing: { kind: 'smooth', points }, label: { text: 'Via', sloped: true } }],
   });
   const result = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [source] },
@@ -85,7 +83,7 @@ const compileSmooth = (
     },
   );
   const artifact = FlowDiagramArtifactSchema.parse(
-    result.artifacts.find(item => item.namespace === 'diagram' && item.type === 'flow')?.value,
+    result.artifacts.find(item => item.namespace === 'link' && item.type === 'flow')?.value,
   );
 
   return { result, artifact, warnings };
@@ -99,7 +97,7 @@ it('解析游标目标，保留重复项并附加真实的关系目标', () => {
     { relativeAccumulate: [20, 0] },
     { relative: [0, 5] },
   ]);
-  const route = artifact.relations[0].route;
+  const route = artifact.edges[0].route;
 
   expect(route.kind).toBe('smooth');
 
@@ -117,8 +115,8 @@ it('解析游标目标，保留重复项并附加真实的关系目标', () => {
     [60, -45],
   ]);
   expect(route.points).toHaveLength(7);
-  expect(artifact.relations[0].target).toEqual({ id: 'b' });
-  expect(artifact.relations[0].labelReservation).toBeDefined();
+  expect(artifact.edges[0].target).toEqual({ id: 'b' });
+  expect(artifact.edges[0].labelReservation).toBeDefined();
   expect(JSON.parse(JSON.stringify(artifact))).toEqual(artifact);
 });
 
@@ -129,9 +127,9 @@ it('拒绝流外嵌套引用而不删除点', () => {
 it('接受真实的 Group 锚点，但拒绝嵌套目标中的 Layout 身份', () => {
   const { artifact } = compileSmooth([{ id: 'container', anchor: 'top' }], undefined, 1, 'group');
 
-  expect(artifact.relations[0].route.points).toHaveLength(3);
+  expect(artifact.edges[0].route.points).toHaveLength(3);
   expect(() => compileSmooth([{ origin: 'container', angle: 0, radius: 10 }], undefined, 1, 'layout')).toThrow(
-    /Entity or Group/,
+    /Node or Group/,
   );
 });
 
@@ -139,12 +137,12 @@ it('当路线重新进入其来源时发出警告并保留所有编写的节点'
   const { artifact, warnings } = compileSmooth([[100, -50], { id: 'a' }, [100, -50]]);
 
   expect(warnings.some(warning => warning.code === 'FlowSmoothObstacleConflict')).toBe(true);
-  expect(artifact.relations[0].route.points).toHaveLength(5);
+  expect(artifact.edges[0].route.points).toHaveLength(5);
 });
 
 it('在 Flow 根变换下保留世界单位中的 NodeTarget 偏移量', () => {
   const { artifact } = compileSmooth([{ id: 'a', offset: [20, 0] }], undefined, 2);
-  const points = artifact.relations[0].route.points;
+  const points = artifact.edges[0].route.points;
 
   expect(points[1][0] - points[0][0]).toBeCloseTo(10);
   expect(points[1][1] - points[0][1]).toBeCloseTo(0);
@@ -177,7 +175,7 @@ it('拒绝中间结的提供者突变', () => {
       const output = layeredFlowLayoutDefinition.layout(input, context);
       return {
         ...output,
-        relations: output.relations.map((relation, relationIndex) => {
+        edges: output.edges.map((relation, edgeIndex) => {
           if (relation.route.kind !== 'smooth') return relation;
 
           const route = {
@@ -187,7 +185,7 @@ it('拒绝中间结的提供者突变', () => {
             ),
           };
 
-          return { ...relation, route, labelBounds: flowRouteLabelBounds(route, input.relations[relationIndex]) };
+          return { ...relation, route, labelBounds: flowRouteLabelBounds(route, input.edges[edgeIndex]) };
         }),
       };
     },

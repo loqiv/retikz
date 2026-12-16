@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createFlowDiagramProviderContribution, FlowDiagramSchema } from '../../src/flow';
 import { FlowRoutingSchema, layeredFlowLayoutDefinition } from '../../src/flow';
 import type { InputFlowLayoutComputation, FlowLayoutOutput } from '../../src/flow';
-import { routeFlowRelations } from '../../src/flow';
+import { routeFlowEdges } from '../../src/flow';
 import { executeFlowLayout } from '../../src/flow/pipeline';
 import { evaluateFlowOrthogonalConflicts } from '../../src/flow/providers';
 import { resolveFlowLayout } from '../../src/flow/resolve';
@@ -19,7 +19,7 @@ const input = (): InputFlowLayoutComputation => ({
     size: { width: 20, height: 20 },
     margin: { top: 0, right: 0, bottom: 0, left: 0 },
   })),
-  relations: [
+  edges: [
     {
       source: { id: 'a', overlap: 'allow' },
       target: { id: 'b', overlap: 'allow' },
@@ -51,19 +51,19 @@ describe('Flow 正交布线', () => {
   it('路径畅通时优先使用中点，否则选择绕过障碍的四分之一位置通道', () => {
     const source = input();
     const before = structuredClone({ source, elements });
-    routeFlowRelations(source, elements);
+    routeFlowEdges(source, elements);
 
     expect({ source, elements }).toEqual(before);
 
     const clear = elements.map(e => (e.id === 'obstacle' ? { ...e, bounds: { ...e.bounds, y: 300 } } : e));
 
-    expect(routeFlowRelations(input(), clear)[0].route.points).toEqual([
+    expect(routeFlowEdges(input(), clear)[0].route.points).toEqual([
       [10, 10],
       [110, 10],
       [110, 170],
       [210, 170],
     ]);
-    expect(routeFlowRelations(input(), elements)[0].route.points).toEqual([
+    expect(routeFlowEdges(input(), elements)[0].route.points).toEqual([
       [10, 10],
       [65, 10],
       [65, 170],
@@ -75,10 +75,10 @@ describe('Flow 正交布线', () => {
     const source = input();
     const explicit: InputFlowLayoutComputation = {
       ...source,
-      relations: [{ ...source.relations[0], routing: { kind: 'orthogonal', cornerRadius: 8, turnPosition: 0.5 } }],
+      edges: [{ ...source.edges[0], routing: { kind: 'orthogonal', cornerRadius: 8, turnPosition: 0.5 } }],
     };
 
-    expect(routeFlowRelations(explicit, elements)[0].route.points[1]).toEqual([110, 10]);
+    expect(routeFlowEdges(explicit, elements)[0].route.points[1]).toEqual([110, 10]);
   });
 
   it.each(['horizontal', 'vertical'])('即使有障碍物，也能保持 %s 端点直线对齐', axis => {
@@ -92,7 +92,7 @@ describe('Flow 正交布线', () => {
         : e,
     );
 
-    expect(routeFlowRelations(input(), placed)[0].route.points).toHaveLength(2);
+    expect(routeFlowEdges(input(), placed)[0].route.points).toHaveLength(2);
   });
 
   it('仅在正交路由内继承分数并允许覆盖', () => {
@@ -127,9 +127,9 @@ it.each(['right', 'left', 'down', 'up'] as const)('在 %s 布局中使用源相�
   const configured: InputFlowLayoutComputation = {
     ...source,
     layout: { ...source.layout, direction },
-    relations: [{ ...source.relations[0], routing: { kind: 'orthogonal', cornerRadius: 0, turnPosition: 0.25 } }],
+    edges: [{ ...source.edges[0], routing: { kind: 'orthogonal', cornerRadius: 0, turnPosition: 0.25 } }],
   };
-  const route = routeFlowRelations(configured, placed)[0].route;
+  const route = routeFlowEdges(configured, placed)[0].route;
 
   expect(route.points[1][horizontal ? 0 : 1]).toBe(65 * sign);
 });
@@ -137,15 +137,15 @@ it('保留外部反馈通道并跳过对齐的反馈绕路', () => {
   const source = input();
   const configured: InputFlowLayoutComputation = {
     ...source,
-    relations: [{ ...source.relations[0], direction: 'reverse' }],
+    edges: [{ ...source.edges[0], direction: 'reverse' }],
   };
-  const route = routeFlowRelations(configured, elements)[0].route;
+  const route = routeFlowEdges(configured, elements)[0].route;
 
   expect(route.points[1][0]).toBeGreaterThan(220);
 
   const aligned = elements.map(e => (e.id === 'b' ? { ...e, bounds: { ...e.bounds, y: 0 } } : e));
 
-  expect(routeFlowRelations(configured, aligned)[0].route.points).toHaveLength(2);
+  expect(routeFlowEdges(configured, aligned)[0].route.points).toHaveLength(2);
 });
 it('两个通道被阻挡时选择剩余的四分之三位置候选', () => {
   const source = input();
@@ -153,10 +153,10 @@ it('两个通道被阻挡时选择剩余的四分之三位置候选', () => {
   const configured: InputFlowLayoutComputation = { ...source, elements: [...source.elements, extra] };
   const placed = [...elements, { id: 'second', bounds: { x: 55, y: 70, width: 20, height: 20 } }];
 
-  expect(routeFlowRelations(configured, placed)[0].route.points[1]).toEqual([155, 10]);
+  expect(routeFlowEdges(configured, placed)[0].route.points[1]).toEqual([155, 10]);
 });
 it('独立对实际穿透、切线和端点重入进行评分', () => {
-  const relation = input().relations[0];
+  const relation = input().edges[0];
   const route = {
     kind: 'orthogonal' as const,
     cornerRadius: 0,
@@ -212,13 +212,13 @@ it('拒绝回显锁定分数但返回另一通道的提供者', () => {
   const source = input();
   const configured: InputFlowLayoutComputation = {
     ...source,
-    relations: [{ ...source.relations[0], routing: { kind: 'orthogonal', cornerRadius: 8, turnPosition: 0.75 } }],
+    edges: [{ ...source.edges[0], routing: { kind: 'orthogonal', cornerRadius: 8, turnPosition: 0.75 } }],
   };
   const definition = {
     ...layeredFlowLayoutDefinition,
     layout: () => ({
       elements,
-      relations: [
+      edges: [
         {
           source: { id: 'a' },
           target: { id: 'b' },
@@ -269,13 +269,13 @@ it.each([false, true])('保留可绘制的阻塞路线，并在 aligned=%s 时�
         };
       });
 
-      return { elements: placed, relations: routeFlowRelations(source, placed) };
+      return { elements: placed, edges: routeFlowEdges(source, placed) };
     },
   };
   const source = FlowDiagramSchema.parse({
-    namespace: 'diagram',
+    namespace: 'link',
     type: 'flow',
-    entities: [
+    nodes: [
       { id: 'a', text: 'A' },
       { id: 'b', text: 'B' },
       { id: 'obstacle', text: 'Obstacle', layout: { minimumSize: { width: aligned ? 120 : 360, height: 80 } } },
@@ -283,7 +283,7 @@ it.each([false, true])('保留可绘制的阻塞路线，并在 aligned=%s 时�
     groups: [],
     layouts: [],
     children: ['a', 'b', 'obstacle'],
-    relations: [{ source: 'a', target: 'b', routing: { kind: 'orthogonal', cornerRadius: 8 } }],
+    edges: [{ source: 'a', target: 'b', routing: { kind: 'orthogonal', cornerRadius: 8 } }],
   });
   const warnings: Array<CompileWarning> = [];
   const result = compileTestResult(
@@ -303,11 +303,11 @@ it.each([false, true])('保留可绘制的阻塞路线，并在 aligned=%s 时�
   expect(result.scene.primitives.length).toBeGreaterThan(0);
   expect(warnings).toHaveLength(aligned ? 0 : 1);
 
-  if (!aligned) expect(warnings[0]).toMatchObject({ path: ['children', 0, 'relations', 0] });
+  if (!aligned) expect(warnings[0]).toMatchObject({ path: ['children', 0, 'edges', 0] });
 });
 
 it('紧凑标签的冲突评分使用最终发布的预留框', () => {
-  const relation = { ...input().relations[0], labelSize: { width: 40, height: 10 } };
+  const relation = { ...input().edges[0], labelSize: { width: 40, height: 10 } };
   const route = {
     kind: 'orthogonal',
     points: [

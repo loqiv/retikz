@@ -1,19 +1,12 @@
 import type { InputEmbedAdapter, InputEmbedContribution } from '@retikz/vanilla';
 
-/** 两种图共有的 Diagram 与 Graph 提供者选项；具体图补齐并校验完整键集 */
-export const sharedDiagramDefinitionKeys = {
-  diagramThemeDefinitions: true,
-  entityRoles: true,
-  entityKinds: true,
-  entityPredicates: true,
-  relationRoles: true,
-  relationKinds: true,
-  relationPredicates: true,
-  graphThemeDefinitions: true,
+/** 所有 Link 图共有的扩展选项键集；具体图补齐并校验完整键集 */
+export const sharedLinkDefinitionKeys = {
+  linkThemeDefinitions: true,
 } as const;
 
 /** 在 Source 归一化之前按完整字段集拆出扩展选项，包括显式 undefined */
-export const createDiagramInputAdapter = <TInput extends object, TDefinitions extends object>(
+export const createLinkInputAdapter = <TInput extends object, TDefinitions extends object>(
   kind: string,
   fields: Record<keyof TDefinitions, true>,
   normalize: (input: TInput) => InputEmbedContribution['node'],

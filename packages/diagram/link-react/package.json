@@ -1,13 +1,13 @@
 {
-  "name": "@retikz/diagram-react",
-  "version": "0.1.0-alpha.2",
+  "name": "@retikz/link-react",
+  "version": "0.1.0-alpha.1",
   "retikz": {
-    "domain": "schematic",
-    "releaseGroup": "diagram",
+    "domain": "diagram",
+    "releaseGroup": "link",
     "layer": "adapter",
     "publishable": true
   },
-  "description": "React authoring bindings for retikz Diagram.",
+  "description": "React authoring bindings for retikz Link diagrams.",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -17,14 +17,15 @@
   "keywords": [
     "tikz",
     "diagram",
-    "graph",
+    "link",
+    "flow",
     "react"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Pionpill/retikz.git",
-    "directory": "packages/schematic/diagram-react"
+    "directory": "packages/diagram/link-react"
   },
   "bugs": {
     "url": "https://github.com/Pionpill/retikz/issues"
@@ -41,10 +42,6 @@
     "./flow": {
       "types": "./src/flow/index.ts",
       "default": "./src/flow/index.ts"
-    },
-    "./branch": {
-      "types": "./src/branch/index.ts",
-      "default": "./src/branch/index.ts"
     }
   },
   "publishConfig": {
@@ -61,11 +58,6 @@
         "types": "./dist/types/flow/index.d.ts",
         "import": "./dist/flow/index.js",
         "default": "./dist/flow/index.js"
-      },
-      "./branch": {
-        "types": "./dist/types/branch/index.d.ts",
-        "import": "./dist/branch/index.js",
-        "default": "./dist/branch/index.js"
       }
     }
   },
@@ -86,9 +78,9 @@
     "react-dom": ">=18"
   },
   "dependencies": {
-    "@retikz/diagram": "workspace:*",
-    "@retikz/diagram-vanilla": "workspace:*",
     "@retikz/foundation": "workspace:^",
+    "@retikz/link": "workspace:*",
+    "@retikz/link-vanilla": "workspace:*",
     "@retikz/react": "workspace:^",
     "@retikz/reconciler": "workspace:^",
     "@retikz/vanilla": "workspace:^"

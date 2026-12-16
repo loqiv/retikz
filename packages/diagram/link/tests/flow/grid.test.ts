@@ -36,13 +36,13 @@ const compile = (
   direction = 'right',
   nodeGap = 17,
   options: FlowDiagramDefinitionOptions = {},
-  relations?: unknown,
+  edges?: unknown,
 ) => {
   const source = FlowDiagramSchema.parse({
-    namespace: 'diagram',
+    namespace: 'link',
     type: 'flow',
     layout: { direction, nodeGap, rankGap: 91 },
-    entities: [
+    nodes: [
       { id: 'a', text: 'A', layout: { margin: { left: 13, right: 2, top: 9, bottom: 1 } } },
       { id: 'b', text: 'Wide label' },
       { id: 'c', text: ['Multiple', 'lines'] },
@@ -51,7 +51,7 @@ const compile = (
     groups: [],
     layouts: [grid],
     children: ['grid'],
-    relations,
+    edges,
   });
   const result = compileTestResultWithArtifacts(
     { type: 'scene', version: 1, children: [source] },
@@ -62,7 +62,7 @@ const compile = (
     },
   );
   const artifact = FlowDiagramArtifactSchema.parse(
-    result.artifacts.find(item => item.namespace === 'diagram' && item.type === 'flow')?.value,
+    result.artifacts.find(item => item.namespace === 'link' && item.type === 'flow')?.value,
   );
   const gridArtifact = artifact.elements[0];
   if (gridArtifact.kind !== 'layout') throw new Error('Expected Layout artifact');
@@ -103,7 +103,7 @@ describe('Flow 网格布局', () => {
     const vertical = compile(configured, 'right', 17, {}, [{ source: 'a', target: 'c', label: 'xy' }]);
 
     expect(horizontal.grid.bounds.width - baseline.grid.bounds.width).toBe(16);
-    expect(vertical.grid.bounds.height - baseline.grid.bounds.height).toBeCloseTo(16.8, 8);
+    expect(vertical.grid.bounds.height - baseline.grid.bounds.height).toBeCloseTo(19.2, 8);
   });
 
   it('禁用时使用配置的 Grid 间隙而不保留标签', () => {
@@ -131,12 +131,12 @@ describe('Flow 网格布局', () => {
 
     expect(short.children[1].bounds.x - baseline.children[1].bounds.x).toBe(24);
 
-    const relations = [
+    const edges = [
       { source: 'a', target: 'b', label: 'x'.repeat(100) },
       { source: 'c', target: 'd', label: 'short' },
     ];
-    const first = compile(sparse, 'right', 0, {}, relations);
-    const reversed = compile(sparse, 'right', 0, {}, [...relations].reverse());
+    const first = compile(sparse, 'right', 0, {}, edges);
+    const reversed = compile(sparse, 'right', 0, {}, [...edges].reverse());
 
     expect(first.children).toEqual(reversed.children);
 

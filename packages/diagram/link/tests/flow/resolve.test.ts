@@ -1,30 +1,28 @@
 import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
-import { defineEntityKind, defineRelationKind, BuiltinRelationRole } from '@retikz/graph';
 import { describe, expect, it } from 'vitest';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../src/errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
 import { FlowDiagramSchema } from '../../src/flow';
 import { resolveFlowThemeRegistry } from '../../src/flow/providers';
 import { resolveFlowDiagram } from '../../src/flow/resolve';
 
-const resolve = (source: unknown, graph?: Parameters<typeof resolveFlowDiagram>[1]['graph']) =>
+const resolve = (source: unknown) =>
   resolveFlowDiagram(FlowDiagramSchema.parse(source), {
     theme: DEFAULT_CANONICAL_THEME,
     flowThemeDefinitions: resolveFlowThemeRegistry(),
-    ...(graph === undefined ? {} : { graph }),
   });
 
 const expectDiagramError = (
   source: unknown,
   code: string,
   details: Readonly<Record<string, unknown>>,
-): RetikzDiagramError => {
+): RetikzLinkError => {
   try {
     resolve(source);
 
     expect.unreachable('Expected Flow resolve failure');
   } catch (error) {
-    if (!(error instanceof RetikzDiagramError)) throw error;
+    if (!(error instanceof RetikzLinkError)) throw error;
 
     expect(error.code).toBe(code);
     expect(error.details).toMatchObject(details);
@@ -34,130 +32,79 @@ const expectDiagramError = (
 };
 
 const singleEntityFlow = {
-  namespace: 'diagram',
+  namespace: 'link',
   type: 'flow',
-  entities: [{ id: 'entity', text: 'Entity' }],
+  nodes: [{ id: 'entity', text: 'Entity' }],
   groups: [],
   layouts: [],
   children: ['entity'],
 } as const;
 
 describe('Flow Source 解析', () => {
-  it('在 Flow 默认值和项目覆盖之后投影根 Graph 规则', () => {
-    const graph = {
-      entityKinds: [
-        defineEntityKind({ kind: 'docs.logic.important', role: 'activity', description: 'Important logic content' }),
-      ],
-      relationKinds: [
-        defineRelationKind({ kind: 'docs.logic.data-flow', role: BuiltinRelationRole.Flow, description: 'Data flow' }),
-      ],
-    };
+  it('合并 defaultFlow 与节点、边局部样式覆盖', () => {
     const source = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      graphRules: [
-        { type: 'entity', selector: { kind: 'docs.logic.important' }, style: { color: 'dodgerblue' } },
-        { type: 'relation', selector: { kind: 'docs.logic.data-flow' }, style: { color: 'darkorange' } },
-      ],
-      entities: [
-        { id: 'rule', text: 'Rule', role: 'activity', kind: 'docs.logic.important' },
-        {
-          id: 'explicit',
-          text: 'Explicit',
-          role: 'activity',
-          kind: 'docs.logic.important',
-          style: { color: 'green' },
-        },
+      nodes: [
+        { id: 'base', text: 'Base' },
+        { id: 'explicit', text: 'Explicit', style: { color: 'green' } },
       ],
       groups: [],
       layouts: [],
-      children: ['rule', 'explicit'],
-      relations: [
-        { source: 'rule', target: 'explicit', kind: 'docs.logic.data-flow', style: { color: 'green' } },
-        { source: 'explicit', target: 'rule', kind: 'docs.logic.data-flow' },
+      children: ['base', 'explicit'],
+      edges: [
+        { source: 'base', target: 'explicit', style: { color: 'green' } },
+        { source: 'explicit', target: 'base' },
       ],
-      defaultFlow: { entity: { style: { fill: 'lightgray' } }, relation: { style: { strokeWidth: 2 } } },
+      defaultFlow: {
+        node: { style: { fill: 'lightgray', color: 'dodgerblue' } },
+        edge: { style: { strokeWidth: 2, color: 'darkorange' } },
+      },
     };
 
-    const resolved = resolve(source, graph);
-    const rule = resolved.elements[0];
+    const resolved = resolve(source);
+    const base = resolved.elements[0];
     const explicit = resolved.elements[1];
 
-    expect(rule).toMatchObject({ type: 'entity', graph: { style: { color: 'dodgerblue', fill: 'lightgray' } } });
-    expect(explicit).toMatchObject({ type: 'entity', graph: { style: { color: 'green', fill: 'lightgray' } } });
-    expect(resolved.relations[0]?.graph.style).toMatchObject({ color: 'green', strokeWidth: 2 });
-    expect(resolved.relations[1]?.graph.style).toMatchObject({ color: 'darkorange', strokeWidth: 2 });
-  });
-
-  it('项目通过 Graph 分类颜色回退共享 Flow Entity 和 Relation 组', () => {
-    const resolved = resolve({
-      namespace: 'diagram',
-      type: 'flow',
-      entities: [
-        { id: 'first', text: 'First', group: 'forward' },
-        { id: 'second', text: 'Second', group: 'reverse' },
-        { id: 'third', text: 'Third' },
-      ],
-      groups: [],
-      layouts: [],
-      children: ['first', 'second', 'third'],
-      relations: [
-        { source: 'first', target: 'second', group: 'forward' },
-        { source: 'second', target: 'third', group: 'reverse' },
-        { source: 'third', target: 'first', group: 'forward' },
-        { source: 'first', target: 'third' },
-      ],
-    });
-    const palette = DEFAULT_CANONICAL_THEME.colors.categorical;
-
-    expect(
-      resolved.elements.map(element => (element.type === 'entity' ? element.graph.style?.color : undefined)),
-    ).toEqual([palette.at(0), palette.at(1), undefined]);
-    expect(resolved.relations.map(relation => relation.graph.style?.color)).toEqual([
-      palette.at(0),
-      palette.at(1),
-      palette.at(0),
-      undefined,
-    ]);
+    expect(base).toMatchObject({ type: 'node', style: { color: 'dodgerblue', fill: 'lightgray' } });
+    expect(explicit).toMatchObject({ type: 'node', style: { color: 'green', fill: 'lightgray' } });
+    expect(resolved.edges[0]?.style).toMatchObject({ color: 'green', strokeWidth: 2 });
+    expect(resolved.edges[1]?.style).toMatchObject({ color: 'darkorange', strokeWidth: 2 });
   });
 
   it('根据所属模块的 children 顺序及目录路径重建唯一递归 Canonical 树', () => {
     const resolved = resolve({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'entity', text: 'Entity' },
         { id: 'target', text: 'Target' },
       ],
       groups: [{ id: 'group', children: ['entity'] }],
       layouts: [],
       children: ['group', 'target'],
-      relations: [{ source: 'entity', target: 'target' }],
+      edges: [{ source: 'entity', target: 'target' }],
     });
     const group = resolved.elements[0];
     if (group.type !== 'group') throw new Error('Expected Group');
 
     const entity = group.elements[0];
-    if (entity.type !== 'entity') throw new Error('Expected Entity');
+    if (entity.type !== 'node') throw new Error('Expected Node');
 
-    expect(group.graph).toMatchObject({ namespace: 'graph', type: 'group', id: 'group' });
-    expect(entity.graph).toMatchObject({ namespace: 'graph', type: 'entity', id: 'entity', role: 'concept' });
-    expect(resolved.relations[0]?.graph).toMatchObject({
-      namespace: 'graph',
-      type: 'relation',
-      source: { id: 'entity' },
-      target: { id: 'target' },
-      role: 'flow',
+    expect(group.shell).toMatchObject({ namespace: 'link', type: 'group-shell', id: 'group' });
+    expect(entity.node).toMatchObject({ type: 'node', id: 'entity', shape: 'rectangle', cornerRadius: 6 });
+    expect(resolved.edges[0]).toMatchObject({
       direction: 'forward',
+      source: { source: { id: 'entity' }, target: { id: 'target' } },
+      path: ['edges', 0],
     });
-    expect(resolved.relations[0]).toMatchObject({ path: ['relations', 0] });
   });
 
   it('不允许目录声明顺序影响重建的树', () => {
     const source = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'second', text: 'Second' },
         { id: 'first', text: 'First' },
       ],
@@ -167,62 +114,60 @@ describe('Flow Source 解析', () => {
     };
     const reordered = {
       ...source,
-      entities: [...source.entities].reverse(),
+      nodes: [...source.nodes].reverse(),
     };
 
     const elementIds = (value: ReturnType<typeof resolve>): Array<string> =>
       value.elements.flatMap(element => [
         element.id,
-        ...(element.type === 'entity' ? [] : element.elements.map(child => child.id)),
+        ...(element.type === 'node' ? [] : element.elements.map(child => child.id)),
       ]);
 
     expect(elementIds(resolve(source))).toEqual(['layout', 'first', 'second']);
     expect(elementIds(resolve(reordered))).toEqual(['layout', 'first', 'second']);
   });
 
-  it('项目结构化 Entity 文本和状态不变为 Graph', () => {
+  it('保留结构化 Node 文本与布局参数下沉到 Core Node', () => {
     const text = ['Frontend form', { text: 'Complete user details', fill: 'gray', font: { size: 'sm' } }];
     const resolved = resolve({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         {
           id: 'form',
           text,
-          status: 'success',
           layout: { textAlign: 'start', lineHeight: 18, maxTextWidth: 160 },
         },
-        { id: 'target', text: 'Target', status: 'disabled' },
+        { id: 'target', text: 'Target', shape: 'diamond' },
       ],
       groups: [],
       layouts: [],
       children: ['form', 'target'],
-      relations: [{ source: 'form', target: 'target', status: 'warning' }],
+      edges: [{ source: 'form', target: 'target', direction: 'both' }],
     });
     const entity = resolved.elements[0];
-    if (entity.type !== 'entity') throw new Error('Expected Entity');
+    if (entity.type !== 'node') throw new Error('Expected Node');
 
-    expect(entity.graph).toMatchObject({
+    expect(entity.node).toMatchObject({
       id: 'form',
       text,
-      status: 'success',
       layout: { textAlign: 'start', lineHeight: 18, maxTextWidth: 160 },
     });
-    expect(resolved.elements[1]).toMatchObject({ type: 'entity', graph: { status: 'disabled' } });
-    expect(resolved.relations[0]?.graph.status).toBe('warning');
+    expect(resolved.elements[1]).toMatchObject({ type: 'node', node: { shape: 'diamond' } });
+    expect(resolved.edges[0]?.direction).toBe('both');
   });
 
   it('报告后来的跨目录重复 ID 及其声明路径', () => {
     expectDiagramError(
       {
-        namespace: 'diagram',
+        namespace: 'link',
         type: 'flow',
-        entities: [{ id: 'duplicate', text: 'First' }],
+        nodes: [{ id: 'duplicate', text: 'First' }],
         groups: [],
         layouts: [{ kind: 'linear' as const, id: 'duplicate', direction: 'right', children: ['duplicate'] }],
         children: ['duplicate'],
       },
-      RetikzDiagramErrorCode.FlowDuplicateId,
+      RetikzLinkErrorCode.FlowDuplicateId,
       { path: ['layouts', 0, 'id'], relatedIds: ['duplicate'] },
     );
   });
@@ -243,7 +188,7 @@ describe('Flow Source 解析', () => {
       path: ['layouts', 0, 'children', 0],
     },
   ])('在编写的子路径中报告 $name', ({ source, path }) => {
-    expectDiagramError(source, RetikzDiagramErrorCode.FlowReferenceNotFound, {
+    expectDiagramError(source, RetikzLinkErrorCode.FlowReferenceNotFound, {
       path,
       relatedIds: ['missing'],
     });
@@ -270,9 +215,9 @@ describe('Flow Source 解析', () => {
       name: 'orphan declaration',
       source: {
         ...singleEntityFlow,
-        entities: [...singleEntityFlow.entities, { id: 'orphan', text: 'Orphan' }],
+        nodes: [...singleEntityFlow.nodes, { id: 'orphan', text: 'Orphan' }],
       },
-      path: ['entities', 1],
+      path: ['nodes', 1],
       reason: 'orphan',
     },
     {
@@ -297,22 +242,22 @@ describe('Flow Source 解析', () => {
       reason: 'cycle',
     },
   ])('拒绝 $name 而不修复收容', ({ source, path, reason }) => {
-    expectDiagramError(source, RetikzDiagramErrorCode.FlowContainmentInvalid, { path, reason });
+    expectDiagramError(source, RetikzLinkErrorCode.FlowContainmentInvalid, { path, reason });
   });
 
   it.each(['source', 'target'] as const)('报告确切字段路径处未解析的 %s 端点', endpoint => {
     expectDiagramError(
       {
         ...singleEntityFlow,
-        relations: [
+        edges: [
           {
             source: endpoint === 'source' ? 'missing' : 'entity',
             target: endpoint === 'target' ? 'missing' : 'entity',
           },
         ],
       },
-      RetikzDiagramErrorCode.FlowReferenceNotFound,
-      { path: ['relations', 0, endpoint], relatedIds: ['missing'] },
+      RetikzLinkErrorCode.FlowReferenceNotFound,
+      { path: ['edges', 0, endpoint], relatedIds: ['missing'] },
     );
   });
 
@@ -322,16 +267,16 @@ describe('Flow Source 解析', () => {
         ...singleEntityFlow,
         layouts: [{ kind: 'linear' as const, id: 'layout', direction: 'right', children: ['entity'] }],
         children: ['layout'],
-        relations: [
+        edges: [
           {
             source: endpoint === 'source' ? 'layout' : 'entity',
             target: endpoint === 'target' ? 'layout' : 'entity',
           },
         ],
       },
-      RetikzDiagramErrorCode.FlowEndpointInvalid,
+      RetikzLinkErrorCode.FlowEndpointInvalid,
       {
-        path: ['relations', 0, endpoint],
+        path: ['edges', 0, endpoint],
         relatedIds: ['layout'],
         reason: 'layout-endpoint',
       },
@@ -340,9 +285,9 @@ describe('Flow Source 解析', () => {
 
   it('保持可见的 Group 端点、自循环、并行关系、循环和交叉 Group 引用合法', () => {
     const resolved = resolve({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'a', text: 'A' },
         { id: 'b', text: 'B' },
       ],
@@ -352,7 +297,7 @@ describe('Flow Source 解析', () => {
       ],
       layouts: [],
       children: ['left', 'right'],
-      relations: [
+      edges: [
         { source: 'a', target: 'a' },
         { source: 'a', target: 'b' },
         { source: 'a', target: 'b' },
@@ -361,7 +306,7 @@ describe('Flow Source 解析', () => {
       ],
     });
 
-    expect(resolved.relations.map(relation => [relation.source.source.id, relation.source.target.id])).toEqual([
+    expect(resolved.edges.map(relation => [relation.source.source.id, relation.source.target.id])).toEqual([
       ['a', 'a'],
       ['a', 'b'],
       ['a', 'b'],

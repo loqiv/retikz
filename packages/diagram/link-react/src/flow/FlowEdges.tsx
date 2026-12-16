@@ -1,27 +1,24 @@
-import type { InputFlowRelation } from '@retikz/diagram-vanilla/flow';
+import type { InputFlowEdge } from '@retikz/link-vanilla/flow';
 import type { FC } from 'react';
 
-import { DiagramDisplayName } from '../display-name';
+import { LinkDisplayName } from '../display-name';
 import type { FlowMarkerComponent } from './authoring';
 
-/** `<FlowRelations>` 批量声明中的单项输入：二元组 `[source, target]` 简写或完整关系配置对象 */
-export type FlowRelationItem = readonly [source: string, target: string] | InputFlowRelation;
+/** `<FlowEdges>` 批量清单的单项输入（`[source, target]` 元组简写或完整边对象） */
+export type FlowEdgeItem = readonly [string, string] | InputFlowEdge;
 
-/** `<FlowRelations>` 组件属性 */
-export type FlowRelationsProps = Readonly<{
-  /** 按声明顺序展开的关系列表 */
-  items: ReadonlyArray<FlowRelationItem>;
-  /**
-   * 设为 `true` 表示当前列表构成流程图的完整关系清单，此时不可与其他关系声明共存
-   * @default false
-   */
+/** `<FlowEdges>` 批量声明组件属性 */
+export type FlowEdgesProps = Readonly<{
+  /** 有序边声明列表 */
+  items: ReadonlyArray<FlowEdgeItem>;
+  /** 为 `true` 时表示本清单已声明整张流程图的全部边，不可与其他边声明混用 */
   complete?: boolean;
 }>;
 
-const FlowRelationsComponent: FC<FlowRelationsProps> = () => null;
+const FlowEdgesComponent: FC<FlowEdgesProps> = () => null;
 
-/** 在 `<FlowDiagram>` 根级按顺序批量声明多条 Flow 关系连线 */
-export const FlowRelations = FlowRelationsComponent as FlowMarkerComponent<FlowRelationsProps>;
+/** 在 `<FlowDiagram>` 根级批量声明多条 Flow 边 */
+export const FlowEdges = FlowEdgesComponent as FlowMarkerComponent<FlowEdgesProps>;
 
-FlowRelations.displayName = DiagramDisplayName.FlowRelations;
-FlowRelations.flowMarkerKind = 'relations';
+FlowEdges.displayName = LinkDisplayName.FlowEdges;
+FlowEdges.flowMarkerKind = 'edges';

@@ -1,7 +1,7 @@
 import type { Side } from '@retikz/core';
 import type { Position } from '@retikz/math';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../../errors';
 import type {
   FlowEndpointOrigin,
   FlowLayoutEndpoint,
@@ -12,7 +12,7 @@ import type {
 import type { FlowEndpointTarget } from '../../schemas';
 
 /** 单条关系两端完成侧边分配与分离后的最终端点目标 */
-export type FlowRelationEndpoints = Readonly<{
+export type FlowEdgeEndpoints = Readonly<{
   /** 已分配的起点目标 */
   source: FlowEndpointTarget;
   /** 已分配的终点目标 */
@@ -37,7 +37,7 @@ export const areFlowEndpointsCoincident = (a: Readonly<Position>, b: Readonly<Po
  * @param context 布局执行上下文（当 `target.anchor` 存在时必需）
  * @param origin 可选的来源关系索引与端点侧
  * @returns 端点在 Flow 根坐标系中的坐标
- * @throws {RetikzDiagramError} 缺少执行上下文或目标元素无布局矩形时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ * @throws {RetikzLinkError} 缺少执行上下文或目标元素无布局矩形时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
  */
 export const resolveFlowEndpointPosition = (
   target: FlowEndpointTarget,
@@ -47,8 +47,8 @@ export const resolveFlowEndpointPosition = (
 ): Readonly<Position> => {
   if (target.anchor !== undefined) {
     if (context === undefined)
-      throw new RetikzDiagramError({
-        code: RetikzDiagramErrorCode.FlowLayoutOutputInvalid,
+      throw new RetikzLinkError({
+        code: RetikzLinkErrorCode.FlowLayoutOutputInvalid,
         message: 'Endpoint query context is required.',
         details: { relatedIds: [target.id] },
       });
@@ -58,8 +58,8 @@ export const resolveFlowEndpointPosition = (
 
   const bounds = elements.find(element => element.id === target.id)?.bounds;
   if (bounds === undefined)
-    throw new RetikzDiagramError({
-      code: RetikzDiagramErrorCode.FlowLayoutOutputInvalid,
+    throw new RetikzLinkError({
+      code: RetikzLinkErrorCode.FlowLayoutOutputInvalid,
       message: 'Endpoint has no layout bounds.',
       details: { relatedIds: [target.id] },
     });
@@ -69,7 +69,7 @@ export const resolveFlowEndpointPosition = (
 
 type EndpointRecord = {
   input: FlowLayoutEndpoint;
-  relationIndex: number;
+  edgeIndex: number;
   end: 'source' | 'target';
   side: Side;
   order: number;
@@ -78,10 +78,10 @@ type EndpointRecord = {
 
 /** 抛出可定位至对应关系端点的约束不可满足错误 */
 const allocationFailure = (record: EndpointRecord, reason: string): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FlowConstraintUnsatisfiable,
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FlowConstraintUnsatisfiable,
     message: `Flow endpoint '${record.input.id}' cannot satisfy separation: ${reason}.`,
-    details: { path: ['relations', record.relationIndex, record.end], relatedIds: [record.input.id], reason },
+    details: { path: ['edges', record.edgeIndex, record.end], relatedIds: [record.input.id], reason },
   });
 };
 
@@ -91,15 +91,15 @@ const allocationFailure = (record: EndpointRecord, reason: string): never => {
  * @param elements 全部元素的最终根坐标系布局矩形
  * @param context 可选的布局执行上下文，用于核验固定锚点与同侧落点是否重合
  * @returns 与输入关系顺序一致的起止端点分配结果列表
- * @throws {RetikzDiagramError} 固定锚点冲突或同侧无可用分离槽位时抛出 `DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE`
+ * @throws {RetikzLinkError} 固定锚点冲突或同侧无可用分离槽位时抛出 `LINK_FLOW_CONSTRAINT_UNSATISFIABLE`
  */
 export const allocateFlowEndpoints = (
   input: InputFlowLayoutComputation,
   elements: ReadonlyArray<FlowLayoutElementOutput>,
   context?: FlowLayoutExecutionContext,
-): ReadonlyArray<FlowRelationEndpoints> => {
+): ReadonlyArray<FlowEdgeEndpoints> => {
   const constrainedElementIdSet = new Set<string>();
-  for (const relation of input.relations) {
+  for (const relation of input.edges) {
     for (const endpoint of [relation.source, relation.target]) {
       if (endpoint.side !== undefined || endpoint.anchor !== undefined || endpoint.overlap === 'separate') {
         constrainedElementIdSet.add(endpoint.id);
@@ -107,7 +107,7 @@ export const allocateFlowEndpoints = (
     }
   }
   if (constrainedElementIdSet.size === 0) {
-    return input.relations.map(relation => ({
+    return input.edges.map(relation => ({
       source: { id: relation.source.id },
       target: { id: relation.target.id },
     }));
@@ -116,13 +116,13 @@ export const allocateFlowEndpoints = (
   const boundsById = new Map(elements.map(element => [element.id, element.bounds] as const));
   const records: Array<EndpointRecord> = [];
 
-  for (const [relationIndex, relation] of input.relations.entries()) {
+  for (const [edgeIndex, relation] of input.edges.entries()) {
     for (const end of ['source', 'target'] as const) {
       const endpoint = relation[end];
       if (!constrainedElementIdSet.has(endpoint.id)) {
         records.push({
           input: endpoint,
-          relationIndex,
+          edgeIndex,
           end,
           side: 'right',
           order: 0,
@@ -144,7 +144,7 @@ export const allocateFlowEndpoints = (
         endpoint.side ?? (Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'top' : 'bottom');
       records.push({
         input: endpoint,
-        relationIndex,
+        edgeIndex,
         end,
         side,
         order: opposite[side === 'left' || side === 'right' ? 1 : 0],
@@ -158,7 +158,7 @@ export const allocateFlowEndpoints = (
     const placed = nodeRecords.filter(record => record.input.anchor !== undefined);
     const position = (record: EndpointRecord) =>
       resolveFlowEndpointPosition(record.output, elements, context, {
-        relationIndex: record.relationIndex,
+        edgeIndex: record.edgeIndex,
         end: record.end,
       });
     const conflict = (record: EndpointRecord, others: ReadonlyArray<EndpointRecord>) =>
@@ -181,7 +181,7 @@ export const allocateFlowEndpoints = (
       slots.sort(
         (a, b) =>
           order(a) - order(b) ||
-          a[0].relationIndex - b[0].relationIndex ||
+          a[0].edgeIndex - b[0].edgeIndex ||
           (a[0].end === b[0].end ? 0 : a[0].end === 'source' ? -1 : 1),
       );
 
@@ -220,7 +220,7 @@ export const allocateFlowEndpoints = (
     }
   }
 
-  return input.relations.map((_, index) => ({
+  return input.edges.map((_, index) => ({
     source: records[index * 2].output,
     target: records[index * 2 + 1].output,
   }));

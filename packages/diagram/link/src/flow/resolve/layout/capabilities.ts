@@ -1,7 +1,7 @@
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../../errors';
 import type { FlowLayoutDefinition } from '../../contract';
 import { findCommonFlowScope } from '../../shared';
-import type { CanonicalFlowDiagram, CanonicalFlowElement } from '../flow';
+import type { CanonicalFlowDiagram, CanonicalFlowElement } from '../types';
 
 type CapabilityEvidence = Readonly<{
   name: string;
@@ -21,7 +21,7 @@ const indexElementScopes = (diagram: CanonicalFlowDiagram): ElementScopeIndex =>
     for (const element of elements) {
       scopes.set(element.id, ancestors);
       elementsById.set(element.id, element);
-      if (element.type !== 'entity') visit(element.elements, [...ancestors, element.id]);
+      if (element.type !== 'node') visit(element.elements, [...ancestors, element.id]);
     }
   };
 
@@ -39,10 +39,10 @@ const hasDirectedCycle = (diagram: CanonicalFlowDiagram): boolean => {
     edges.set(source, targets);
   };
 
-  for (const relation of diagram.relations) {
-    const direction = relation.graph.direction;
-    if (direction === 'forward') addEdge(relation.source.source.id, relation.source.target.id);
-    if (direction === 'reverse') addEdge(relation.source.target.id, relation.source.source.id);
+  for (const edge of diagram.edges) {
+    const direction = edge.direction;
+    if (direction === 'forward') addEdge(edge.source.source.id, edge.source.target.id);
+    if (direction === 'reverse') addEdge(edge.source.target.id, edge.source.source.id);
   }
 
   const visiting = new Set<string>();
@@ -99,7 +99,7 @@ const deriveFlowLayoutCapabilities = (
   const evidence: Array<CapabilityEvidence> = [];
   const index = indexElementScopes(diagram);
   if (!caps.compoundScopes) {
-    const scopeIds = [...index.elementsById].filter(([, element]) => element.type !== 'entity').map(([id]) => id);
+    const scopeIds = [...index.elementsById].filter(([, element]) => element.type !== 'node').map(([id]) => id);
     if (scopeIds.length > 0) pushEvidence(evidence, 'compoundScopes', scopeIds);
   }
 
@@ -114,23 +114,23 @@ const deriveFlowLayoutCapabilities = (
     ? new Map<string, Readonly<{ count: number; relatedIds: ReadonlyArray<string> }>>()
     : undefined;
 
-  for (const relation of diagram.relations) {
-    const relationEndpointIds = [relation.source.source.id, relation.source.target.id];
+  for (const edge of diagram.edges) {
+    const edgeEndpointIds = [edge.source.source.id, edge.source.target.id];
     if (
       !caps.endpointPlacement &&
-      [relation.source.source, relation.source.target].some(
+      [edge.source.source, edge.source.target].some(
         endpoint => endpoint.side !== undefined || endpoint.anchor !== undefined || endpoint.overlap === 'separate',
       )
     )
-      pushEvidence(evidence, 'endpointPlacement', relationEndpointIds);
+      pushEvidence(evidence, 'endpointPlacement', edgeEndpointIds);
 
-    const sourceScopes = index.scopes.get(relation.source.source.id) ?? [];
-    const targetScopes = index.scopes.get(relation.source.target.id) ?? [];
+    const sourceScopes = index.scopes.get(edge.source.source.id) ?? [];
+    const targetScopes = index.scopes.get(edge.source.target.id) ?? [];
     if (!caps.groupEndpoints) {
-      const sourceElement = index.elementsById.get(relation.source.source.id);
-      const targetElement = index.elementsById.get(relation.source.target.id);
+      const sourceElement = index.elementsById.get(edge.source.source.id);
+      const targetElement = index.elementsById.get(edge.source.target.id);
       if (sourceElement?.type === 'group' || targetElement?.type === 'group') {
-        pushEvidence(evidence, 'groupEndpoints', relationEndpointIds);
+        pushEvidence(evidence, 'groupEndpoints', edgeEndpointIds);
       }
     }
 
@@ -138,41 +138,41 @@ const deriveFlowLayoutCapabilities = (
       const sourceOwner = sourceScopes.at(-1);
       const targetOwner = targetScopes.at(-1);
       if (sourceOwner !== targetOwner) {
-        pushEvidence(evidence, 'crossScopeRelations', relationEndpointIds);
+        pushEvidence(evidence, 'crossScopeRelations', edgeEndpointIds);
       }
     }
 
-    if (!caps.selfLoops && relation.source.source.id === relation.source.target.id) {
-      pushEvidence(evidence, 'selfLoops', relationEndpointIds);
+    if (!caps.selfLoops && edge.source.source.id === edge.source.target.id) {
+      pushEvidence(evidence, 'selfLoops', edgeEndpointIds);
     }
 
-    if (!caps.relationLabels && relation.source.label !== undefined) {
-      pushEvidence(evidence, 'relationLabels', relationEndpointIds);
+    if (!caps.relationLabels && edge.source.label !== undefined) {
+      pushEvidence(evidence, 'relationLabels', edgeEndpointIds);
     }
-    const direction = relation.graph.direction ?? 'forward';
+    const direction = edge.direction;
     if (!caps.relationDirections.includes(direction)) {
-      pushEvidence(evidence, `direction:${direction}`, relationEndpointIds);
+      pushEvidence(evidence, `direction:${direction}`, edgeEndpointIds);
     }
 
     const scopeId = findCommonFlowScope(sourceScopes, targetScopes);
     const scopeRouting = inheritedRoutingForScope(diagram, scopeId, sourceScopes, index.elementsById);
-    const routingKind = relation.routing?.kind ?? scopeRouting?.kind ?? definition.defaults.routing.kind;
+    const routingKind = edge.routing?.kind ?? scopeRouting?.kind ?? definition.defaults.routing.kind;
     const routingCapability = caps.routing.find(item => item.kind === routingKind);
     if (routingCapability === undefined) {
-      pushEvidence(evidence, `routing:${routingKind}`, relationEndpointIds);
+      pushEvidence(evidence, `routing:${routingKind}`, edgeEndpointIds);
     }
 
     if (routingCapability !== undefined && 'modes' in routingCapability) {
-      const authored = relation.routing;
+      const authored = edge.routing;
       const mode = authored !== undefined && ('control' in authored || 'control1' in authored) ? 'explicit' : 'auto';
       if (!routingCapability.modes.includes(mode))
-        pushEvidence(evidence, `routing:${routingKind}:${mode}`, relationEndpointIds);
+        pushEvidence(evidence, `routing:${routingKind}:${mode}`, edgeEndpointIds);
     }
 
     if (unorderedPairs !== undefined) {
-      const pair = JSON.stringify([relation.source.source.id, relation.source.target.id].sort());
-      const pairRelations = unorderedPairs.get(pair);
-      unorderedPairs.set(pair, { count: (pairRelations?.count ?? 0) + 1, relatedIds: relationEndpointIds });
+      const pair = JSON.stringify([edge.source.source.id, edge.source.target.id].sort());
+      const pairEdges = unorderedPairs.get(pair);
+      unorderedPairs.set(pair, { count: (pairEdges?.count ?? 0) + 1, relatedIds: edgeEndpointIds });
     }
   }
 
@@ -184,9 +184,9 @@ const deriveFlowLayoutCapabilities = (
     pushEvidence(
       evidence,
       'cycles',
-      diagram.relations
-        .filter(relation => relation.graph.direction === 'forward' || relation.graph.direction === 'reverse')
-        .flatMap(relation => [relation.source.source.id, relation.source.target.id]),
+      diagram.edges
+        .filter(edge => edge.direction === 'forward' || edge.direction === 'reverse')
+        .flatMap(edge => [edge.source.source.id, edge.source.target.id]),
     );
   }
 
@@ -197,7 +197,7 @@ const deriveFlowLayoutCapabilities = (
  * 在调用布局回调前校验选定的 `FlowLayoutDefinition` 覆盖当前流程图所需的全部结构、方向与路由能力
  * @param definition 选定的 Flow 布局定义
  * @param diagram 已解析的规范 Flow 流程图模型
- * @throws {RetikzDiagramError} 存在未支持的能力项时抛出 `DIAGRAM_FLOW_LAYOUT_CAPABILITY_UNSUPPORTED`，并在详情中列出缺失能力与相关元素 `id`
+ * @throws {RetikzLinkError} 存在未支持的能力项时抛出 `LINK_FLOW_LAYOUT_CAPABILITY_UNSUPPORTED`，并在详情中列出缺失能力与相关元素 `id`
  */
 export const assertFlowLayoutCapabilities = (definition: FlowLayoutDefinition, diagram: CanonicalFlowDiagram): void => {
   const required = deriveFlowLayoutCapabilities(definition, diagram);
@@ -212,8 +212,8 @@ export const assertFlowLayoutCapabilities = (definition: FlowLayoutDefinition, d
   });
   if (unsupported.length === 0) return;
 
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FlowLayoutCapabilityUnsupported,
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FlowLayoutCapabilityUnsupported,
     message: `Flow Layout '${definition.name}' does not support the required capabilities.`,
     details: {
       capability: 'flow-layout',

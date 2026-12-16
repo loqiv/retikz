@@ -11,8 +11,8 @@ import {
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
 import { executeFlowLayout } from '../../src/flow/pipeline';
-import { createFlowBendCurve, flowRelationObstacles, scoreFlowBendNodes } from '../../src/flow/providers';
-import { routeFlowRelations } from '../../src/flow/providers/layout/routing';
+import { createFlowBendCurve, flowEdgeObstacles, scoreFlowBendNodes } from '../../src/flow/providers';
+import { routeFlowEdges } from '../../src/flow/providers/layout/routing';
 import { resolveFlowLayout } from '../../src/flow/resolve';
 import { findFlowCurveObstacleIntervals } from '../../src/flow/shared/geometry';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
@@ -25,7 +25,7 @@ const routingInput = (): InputFlowLayoutComputation => ({
     size: { width: 4, height: 4 },
     margin: { top: 0, left: 0, bottom: 0, right: 0 },
   })),
-  relations: [
+  edges: [
     {
       source: { id: 'a', overlap: 'allow' },
       target: { id: 'b', overlap: 'allow' },
@@ -55,7 +55,7 @@ describe('Flow 弯曲布线', () => {
       bendDirection: 'left' as const,
       bendAngle: 60,
     };
-    const relation = routingInput().relations[0];
+    const relation = routingInput().edges[0];
     const score = (bounds: { x: number; y: number; width: number; height: number }) =>
       scoreFlowBendNodes(route, relation, [
         {
@@ -80,19 +80,19 @@ describe('Flow 弯曲布线', () => {
     const input = routingInput();
     const automatic: InputFlowLayoutComputation = {
       ...input,
-      relations: [{ ...input.relations[0], routing: { kind: 'bend' } }],
+      edges: [{ ...input.edges[0], routing: { kind: 'bend' } }],
     };
     const clear = routingElements.map(element =>
       element.id === 'obstacle' ? { ...element, bounds: { x: 90, y: 200, width: 20, height: 2 } } : element,
     );
 
-    expect(routeFlowRelations(automatic, clear)[0].route).toMatchObject({ bendDirection: 'left', bendAngle: 30 });
+    expect(routeFlowEdges(automatic, clear)[0].route).toMatchObject({ bendDirection: 'left', bendAngle: 30 });
 
     const blockThirty = clear.map(element =>
       element.id === 'obstacle' ? { ...element, bounds: { x: 90, y: -30, width: 20, height: 60 } } : element,
     );
 
-    expect(routeFlowRelations(automatic, blockThirty)[0].route).toMatchObject({
+    expect(routeFlowEdges(automatic, blockThirty)[0].route).toMatchObject({
       bendDirection: 'left',
       bendAngle: 45,
     });
@@ -101,21 +101,21 @@ describe('Flow 弯曲布线', () => {
       element.id === 'obstacle' ? { ...element, bounds: { x: 90, y: -45, width: 20, height: 90 } } : element,
     );
 
-    expect(routeFlowRelations(automatic, blockFortyFive)[0].route).toMatchObject({
+    expect(routeFlowEdges(automatic, blockFortyFive)[0].route).toMatchObject({
       bendDirection: 'left',
       bendAngle: 60,
     });
 
     const fixedSide: InputFlowLayoutComputation = {
       ...automatic,
-      relations: [{ ...automatic.relations[0], routing: { kind: 'bend', bendDirection: 'right' } }],
+      edges: [{ ...automatic.edges[0], routing: { kind: 'bend', bendDirection: 'right' } }],
     };
 
-    expect(routeFlowRelations(fixedSide, blockFortyFive)[0].route).toMatchObject({
+    expect(routeFlowEdges(fixedSide, blockFortyFive)[0].route).toMatchObject({
       bendDirection: 'right',
       bendAngle: 60,
     });
-    expect(routeFlowRelations(automatic, blockFortyFive)).toEqual(routeFlowRelations(automatic, blockFortyFive));
+    expect(routeFlowEdges(automatic, blockFortyFive)).toEqual(routeFlowEdges(automatic, blockFortyFive));
   });
 
   it('通过解析结果保留省略的角度并锁定继承的显式零角和负角', () => {
@@ -142,7 +142,7 @@ describe('Flow 弯曲布线', () => {
   it('仅接受自动候选角度并保留提供者边界处的对称族', () => {
     const input: InputFlowLayoutComputation = {
       ...routingInput(),
-      relations: [{ ...routingInput().relations[0], routing: { kind: 'bend' } }],
+      edges: [{ ...routingInput().edges[0], routing: { kind: 'bend' } }],
     };
     const run = (route: FlowLayoutRoute) =>
       executeFlowLayout(
@@ -150,7 +150,7 @@ describe('Flow 弯曲布线', () => {
           ...layeredFlowLayoutDefinition,
           layout: () => ({
             elements: routingElements,
-            relations: [{ source: { id: 'a' }, target: { id: 'b' }, route }],
+            edges: [{ source: { id: 'a' }, target: { id: 'b' }, route }],
           }),
         },
         input,
@@ -167,7 +167,7 @@ describe('Flow 弯曲布线', () => {
         ],
       };
 
-      expect(run(route).relations[0].route).toEqual(route);
+      expect(run(route).edges[0].route).toEqual(route);
     }
 
     expect(() =>
@@ -198,23 +198,23 @@ describe('Flow 弯曲布线', () => {
   it('使用保留标签作为辅助分数，但绝不会用清晰的节点路由来换取清晰的标签', () => {
     const input = routingInput();
     const labelRelation = {
-      ...input.relations[0],
+      ...input.edges[0],
       routing: { kind: 'straight' as const },
       labelSize: { width: 30, height: 20 },
       labelPlacement: { side: 'top' as const, distance: 48 },
     };
-    const labeled = { ...input, relations: [labelRelation, input.relations[0]] };
+    const labeled = { ...input, edges: [labelRelation, input.edges[0]] };
     const clear = routingElements.map(element =>
       element.id === 'obstacle' ? { ...element, bounds: { x: 98, y: 200, width: 4, height: 4 } } : element,
     );
 
-    expect(routeFlowRelations(labeled, clear)[1].route).toMatchObject({ bendDirection: 'right', bendAngle: 60 });
+    expect(routeFlowEdges(labeled, clear)[1].route).toMatchObject({ bendDirection: 'right', bendAngle: 60 });
 
     const nodeOnRight = clear.map(element =>
       element.id === 'obstacle' ? { ...element, bounds: { x: 98, y: 56, width: 4, height: 4 } } : element,
     );
 
-    expect(routeFlowRelations(labeled, nodeOnRight)[1].route).toMatchObject({
+    expect(routeFlowEdges(labeled, nodeOnRight)[1].route).toMatchObject({
       bendDirection: 'left',
       bendAngle: 60,
     });
@@ -231,17 +231,17 @@ describe('Flow 弯曲布线', () => {
       },
     };
     const source = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       presentation: { title: { text: 'Offset title' } },
-      entities: [
+      nodes: [
         { id: 'a', text: 'A' },
         { id: 'b', text: 'B' },
       ],
       groups: [],
       layouts: [],
       children: ['a', 'b'],
-      relations: [
+      edges: [
         {
           source: 'a',
           target: 'b',
@@ -259,12 +259,12 @@ describe('Flow 弯曲布线', () => {
       }),
     );
     const artifact = FlowDiagramArtifactSchema.parse(
-      result.artifacts.find(item => item.namespace === 'diagram' && item.type === 'flow')?.value,
+      result.artifacts.find(item => item.namespace === 'link' && item.type === 'flow')?.value,
     );
     if (output === undefined) throw new Error('expected layout output');
 
-    const before = output.relations[0].route;
-    const after = artifact.relations[0].route;
+    const before = output.edges[0].route;
+    const after = artifact.edges[0].route;
 
     expect(after).toMatchObject({ kind: 'bend', bendAngle: 120, bendDirection: 'left' });
 
@@ -295,16 +295,16 @@ describe('Flow 弯曲布线', () => {
       },
     };
     const source = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'a', text: 'A' },
         { id: 'b', text: 'B' },
       ],
       groups: [],
       layouts: [],
       children: ['a', 'b'],
-      relations: [{ source: 'a', target: 'b', routing: { kind: 'bend' } }],
+      edges: [{ source: 'a', target: 'b', routing: { kind: 'bend' } }],
     });
 
     expect(() =>
@@ -319,7 +319,7 @@ describe('Flow 弯曲布线', () => {
     ).toThrowError(
       expect.objectContaining({
         cause: expect.objectContaining({
-          code: 'DIAGRAM_FLOW_LAYOUT_CAPABILITY_UNSUPPORTED',
+          code: 'LINK_FLOW_LAYOUT_CAPABILITY_UNSUPPORTED',
           details: expect.objectContaining({ missingCapabilities: ['routing:bend'] }),
         }),
       }),
@@ -330,22 +330,22 @@ describe('Flow 弯曲布线', () => {
   it('拒绝具有未旋转尺寸的倾斜标签预留', () => {
     const input = routingInput();
     const relation = {
-      ...input.relations[0],
+      ...input.edges[0],
       labelSize: { width: 40, height: 10 },
       labelPlacement: { sloped: true, position: 0.2 },
     };
-    const labeled = { ...input, relations: [relation] };
-    const relations = routeFlowRelations(labeled, routingElements);
-    const provider = { ...layeredFlowLayoutDefinition, layout: () => ({ elements: routingElements, relations }) };
+    const labeled = { ...input, edges: [relation] };
+    const edges = routeFlowEdges(labeled, routingElements);
+    const provider = { ...layeredFlowLayoutDefinition, layout: () => ({ elements: routingElements, edges }) };
 
-    expect(executeFlowLayout(provider, labeled).relations[0].labelBounds).toEqual(relations[0].labelBounds);
+    expect(executeFlowLayout(provider, labeled).edges[0].labelBounds).toEqual(edges[0].labelBounds);
     expect(() =>
       executeFlowLayout(
         {
           ...provider,
           layout: () => ({
             elements: routingElements,
-            relations: [{ ...relations[0], labelBounds: { x: 0, y: 0, width: 40, height: 10 } }],
+            edges: [{ ...edges[0], labelBounds: { x: 0, y: 0, width: 40, height: 10 } }],
           }),
         },
         labeled,
@@ -389,18 +389,14 @@ describe('Flow 弯曲布线', () => {
     const blocked = routingElements.map(element =>
       element.id === 'obstacle' ? { ...element, bounds: { x: 80, y: -100, width: 40, height: 200 } } : element,
     );
-    const output = routeFlowRelations(input, blocked);
+    const output = routeFlowEdges(input, blocked);
 
     expect(output[0].route).toMatchObject({ kind: 'bend', bendDirection: 'left', bendAngle: 60 });
 
     if (output[0].route.kind !== 'bend') throw new Error('expected bend');
 
     expect(
-      scoreFlowBendNodes(
-        output[0].route,
-        input.relations[0],
-        flowRelationObstacles(input, blocked, input.relations[0]),
-      )[0],
+      scoreFlowBendNodes(output[0].route, input.edges[0], flowEdgeObstacles(input, blocked, input.edges[0]))[0],
     ).toBe(1);
 
     const segment = createFlowBendCurve({
@@ -482,10 +478,10 @@ describe('Flow 弯曲布线', () => {
         },
       ],
     };
-    const obstacles = flowRelationObstacles(
+    const obstacles = flowEdgeObstacles(
       grouped,
       [{ id: 'g', bounds: { x: -10, y: -80, width: 220, height: 100 } }, ...routingElements],
-      input.relations[0],
+      input.edges[0],
     );
 
     expect(obstacles.map(obstacle => obstacle.id)).toEqual(['a', 'b', 'obstacle']);
@@ -500,7 +496,7 @@ describe('Flow 弯曲布线', () => {
           bendDirection: 'left',
           bendAngle: 60,
         },
-        input.relations[0],
+        input.edges[0],
         obstacles,
       )[0],
     ).toBe(1);
@@ -525,17 +521,17 @@ describe('Flow 弯曲布线', () => {
             bounds: { x: center[0] - element.size.width / 2, y: center[1] - element.size.height / 2, ...element.size },
           };
         });
-        return { elements, relations: routeFlowRelations(input, elements) };
+        return { elements, edges: routeFlowEdges(input, elements) };
       },
     };
     const source = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: ['a', 'b', 'obstacle'].map(id => ({ id, text: id })),
+      nodes: ['a', 'b', 'obstacle'].map(id => ({ id, text: id })),
       groups: [],
       layouts: [],
       children: ['a', 'b', 'obstacle'],
-      relations: [{ source: 'a', target: 'b', routing: { kind: 'bend', bendDirection: 'left', bendAngle: 60 } }],
+      edges: [{ source: 'a', target: 'b', routing: { kind: 'bend', bendDirection: 'left', bendAngle: 60 } }],
     });
     const warnings: Array<CompileWarning> = [];
     const result = compileTestResultWithArtifacts(
@@ -553,7 +549,7 @@ describe('Flow 弯曲布线', () => {
     );
 
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatchObject({ path: ['children', 0, 'relations', 0] });
+    expect(warnings[0]).toMatchObject({ path: ['children', 0, 'edges', 0] });
     expect(
       flatten(result.scene.primitives).some(
         item => item.type === 'path' && item.commands.some(command => command.kind === 'cubic'),
@@ -565,9 +561,9 @@ describe('Flow 弯曲布线', () => {
     const input = routingInput();
     const overflowing: InputFlowLayoutComputation = {
       ...input,
-      relations: [
-        input.relations[0],
-        { ...input.relations[0], routing: { kind: 'bend', outAngle: 0, inAngle: 180, looseness: Number.MAX_VALUE } },
+      edges: [
+        input.edges[0],
+        { ...input.edges[0], routing: { kind: 'bend', outAngle: 0, inAngle: 180, looseness: Number.MAX_VALUE } },
       ],
     };
 
@@ -577,15 +573,15 @@ describe('Flow 弯曲布线', () => {
           ...layeredFlowLayoutDefinition,
           layout: received => ({
             elements: routingElements,
-            relations: routeFlowRelations(received, routingElements),
+            edges: routeFlowEdges(received, routingElements),
           }),
         },
         overflowing,
       ),
     ).toThrow(
       expect.objectContaining({
-        code: 'DIAGRAM_FLOW_MATERIALIZATION_FAILED',
-        details: expect.objectContaining({ path: ['relations', 1] }),
+        code: 'LINK_FLOW_MATERIALIZATION_FAILED',
+        details: expect.objectContaining({ path: ['edges', 1] }),
         cause: expect.objectContaining({ code: 'CORE_GEOMETRY_ERROR' }),
       }),
     );
@@ -593,13 +589,13 @@ describe('Flow 弯曲布线', () => {
 
   it('自动弯曲使用中点障碍物以编写的角度选择清晰的一侧', () => {
     const input = routingInput();
-    const first = routeFlowRelations(input, routingElements);
+    const first = routeFlowEdges(input, routingElements);
 
     expect(first[0].route).toMatchObject({ kind: 'bend', bendDirection: 'right', bendAngle: 60 });
-    expect(routeFlowRelations(input, routingElements)).toEqual(first);
-    expect(
-      routeFlowRelations({ ...input, relations: [{ ...input.relations[0], direction: 'reverse' }] }, routingElements),
-    ).toEqual(first);
+    expect(routeFlowEdges(input, routingElements)).toEqual(first);
+    expect(routeFlowEdges({ ...input, edges: [{ ...input.edges[0], direction: 'reverse' }] }, routingElements)).toEqual(
+      first,
+    );
     expect(routingElements[0].bounds.x).toBe(-2);
   });
 
@@ -608,10 +604,7 @@ describe('Flow 弯曲布线', () => {
     const elements = routingElements.map(element =>
       element.id === 'obstacle' ? { ...element, bounds: { ...element.bounds, y: 200 } } : element,
     );
-    const routes = routeFlowRelations(
-      { ...input, relations: [input.relations[0], input.relations[0], input.relations[0]] },
-      elements,
-    );
+    const routes = routeFlowEdges({ ...input, edges: [input.edges[0], input.edges[0], input.edges[0]] }, elements);
 
     expect(routes.map(output => output.route)).toEqual([
       expect.objectContaining({ kind: 'bend', bendDirection: 'left', bendAngle: 60 }),
@@ -632,8 +625,8 @@ describe('Flow 弯曲布线', () => {
     const crossing: InputFlowLayoutComputation = {
       ...input,
       elements: [...input.elements, ...['c', 'd'].map(id => ({ ...input.elements[0], id }))],
-      relations: [
-        input.relations[0],
+      edges: [
+        input.edges[0],
         {
           source: { id: 'c', overlap: 'allow' },
           target: { id: 'd', overlap: 'allow' },
@@ -643,15 +636,15 @@ describe('Flow 弯曲布线', () => {
       ],
     };
 
-    expect(routeFlowRelations(crossing, elements)[0].route).toMatchObject({ bendDirection: 'left', bendAngle: 60 });
+    expect(routeFlowEdges(crossing, elements)[0].route).toMatchObject({ bendDirection: 'left', bendAngle: 60 });
   });
 
   it('自定义输出保留中心和显式参数', () => {
     const input = routingInput();
     const explicit = {
       ...input,
-      relations: [
-        { ...input.relations[0], routing: { kind: 'bend' as const, bendDirection: 'right' as const, bendAngle: 60 } },
+      edges: [
+        { ...input.edges[0], routing: { kind: 'bend' as const, bendDirection: 'right' as const, bendAngle: 60 } },
       ],
     };
     const valid: FlowLayoutRoute = {
@@ -669,13 +662,13 @@ describe('Flow 弯曲布线', () => {
           ...layeredFlowLayoutDefinition,
           layout: () => ({
             elements: routingElements,
-            relations: [{ source: { id: 'a' }, target: { id: 'b' }, route }],
+            edges: [{ source: { id: 'a' }, target: { id: 'b' }, route }],
           }),
         },
         explicit,
       );
 
-    expect(run(valid).relations[0].route).toEqual(valid);
+    expect(run(valid).edges[0].route).toEqual(valid);
     expect(() => run({ ...valid, bendDirection: 'left' })).toThrow('preserve effective input');
     expect(() =>
       run({
@@ -691,7 +684,7 @@ describe('Flow 弯曲布线', () => {
 
   it('为不同的端点标识保留重合的参考端点', () => {
     const input = routingInput();
-    const routes = routeFlowRelations(
+    const routes = routeFlowEdges(
       input,
       routingElements.map(element =>
         element.id === 'b' ? { ...element, bounds: routingElements[0].bounds } : element,
@@ -725,27 +718,27 @@ describe('Flow 弯曲布线', () => {
 
   it('显式弯曲下沉到立方并保留产物中的参考参数', () => {
     const source = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'a', text: 'A' },
         { id: 'b', text: 'B' },
       ],
       groups: [],
       layouts: [],
       children: ['a', 'b'],
-      relations: [{ source: 'a', target: 'b', routing: { kind: 'bend', bendDirection: 'right', bendAngle: 60 } }],
+      edges: [{ source: 'a', target: 'b', routing: { kind: 'bend', bendDirection: 'right', bendAngle: 60 } }],
     });
     const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
       resolveCoreProviderDependencies({ contributions: [createFlowDiagramProviderContribution()] }),
     );
     const artifact = FlowDiagramArtifactSchema.parse(
-      result.artifacts.find(item => item.namespace === 'diagram' && item.type === 'flow')?.value,
+      result.artifacts.find(item => item.namespace === 'link' && item.type === 'flow')?.value,
     );
 
-    expect(artifact.relations[0].route).toMatchObject({ kind: 'bend', bendDirection: 'right', bendAngle: 60 });
-    expect(artifact.relations[0].route.points).toHaveLength(2);
+    expect(artifact.edges[0].route).toMatchObject({ kind: 'bend', bendDirection: 'right', bendAngle: 60 });
+    expect(artifact.edges[0].route.points).toHaveLength(2);
     expect(
       flatten(result.scene.primitives)
         .filter(item => item.type === 'path')

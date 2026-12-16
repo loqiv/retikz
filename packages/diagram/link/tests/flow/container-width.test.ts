@@ -1,10 +1,9 @@
 import type { ScenePrimitive } from '@retikz/core';
 import { defineTheme, resolveCoreProviderDependencies } from '@retikz/core';
-import { defineGraphTheme } from '@retikz/graph';
 import { describe, expect, it } from 'vitest';
 
-import type { DiagramThemeDefinition } from '../../src/_diagram';
-import type { FlowLayoutDefinition } from '../../src/flow';
+import type { LinkThemeDefinition } from '../../src/_link';
+import type { FlowLayoutDefinition, FlowThemeDefinition } from '../../src/flow';
 import {
   createFlowDiagramProviderContribution,
   FlowDiagramArtifactSchema,
@@ -14,13 +13,13 @@ import {
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const source = (fill = true, fixed = false) => ({
-  namespace: 'diagram',
+  namespace: 'link',
   type: 'flow',
-  entities: [
-    { id: 'a', text: 'A', role: 'activity', ...(fixed ? { layout: { width: 90 } } : {}) },
-    { id: 'b', text: 'BB', role: 'activity' },
-    { id: 'c', text: 'Much longer text', role: 'activity' },
-    { id: 'd', text: 'DDD', role: 'activity' },
+  nodes: [
+    { id: 'a', text: 'A', ...(fixed ? { layout: { width: 90 } } : {}) },
+    { id: 'b', text: 'BB' },
+    { id: 'c', text: 'Much longer text' },
+    { id: 'd', text: 'DDD' },
   ],
   groups: [],
   layouts: [
@@ -49,7 +48,7 @@ const source = (fill = true, fixed = false) => ({
     },
   ],
   children: ['rows'],
-  relations: [
+  edges: [
     { source: 'a', target: 'b' },
     { source: 'c', target: 'd' },
   ],
@@ -63,7 +62,7 @@ const compile = (input: unknown) => {
       measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
     },
   );
-  const artifact = FlowDiagramArtifactSchema.parse(result.artifacts.find(item => item.namespace === 'diagram')?.value);
+  const artifact = FlowDiagramArtifactSchema.parse(result.artifacts.find(item => item.namespace === 'link')?.value);
   const root = artifact.elements[0];
   if (root.kind !== 'layout') throw new Error('Expected layout');
 
@@ -83,14 +82,13 @@ describe('Flow 容器宽度', () => {
         ...resolveCoreProviderDependencies({
           contributions: [
             createFlowDiagramProviderContribution({
-              graphThemeDefinitions: [
-                defineGraphTheme({
+              flowThemeDefinitions: [
+                {
                   name,
-                  resolve: () => ({ defaults: { entity: { style: { font: { size: 14 } } } } }),
-                }),
+                  resolve: () => ({ node: { style: { font: { size: 14 } } } }),
+                } satisfies FlowThemeDefinition,
               ],
-              flowThemeDefinitions: [{ name, resolve: () => ({}) } satisfies DiagramThemeDefinition],
-              diagramThemeDefinitions: [{ name, resolve: () => ({}) } satisfies DiagramThemeDefinition],
+              linkThemeDefinitions: [{ name, resolve: () => ({}) } satisfies LinkThemeDefinition],
             }),
           ],
         }),
@@ -103,9 +101,7 @@ describe('Flow 容器宽度', () => {
         }),
       },
     );
-    const artifact = FlowDiagramArtifactSchema.parse(
-      result.artifacts.find(item => item.namespace === 'diagram')?.value,
-    );
+    const artifact = FlowDiagramArtifactSchema.parse(result.artifacts.find(item => item.namespace === 'link')?.value);
     const root = artifact.elements[0];
     if (root.kind !== 'layout') throw new Error('Expected layout');
     const [first, second] = root.elements;
@@ -177,9 +173,9 @@ describe('Flow 容器宽度边界', () => {
       const input = source(fill);
       return {
         ...input,
-        entities: [
-          ...input.entities.map(entity => ({ ...entity, layout: { margin: { left: 3, right: 7 } } })),
-          { id: 'e', text: 'E', role: 'activity' },
+        nodes: [
+          ...input.nodes.map(entity => ({ ...entity, layout: { margin: { left: 3, right: 7 } } })),
+          { id: 'e', text: 'E' },
         ],
         layouts: input.layouts.map(row => (row.id === 'r1' ? { ...row, gap: 4, children: ['a', 'b', 'e'] } : row)),
       };
@@ -203,10 +199,10 @@ describe('Flow 容器宽度边界', () => {
     expect(() =>
       compile({
         ...input,
-        defaultFlow: { entity: { layout: { width: 180 } } },
+        defaultFlow: { node: { layout: { width: 180 } } },
         layouts: input.layouts.map(row => (row.id === 'r2' ? { ...row, gap: 80 } : row)),
       }),
-    ).toThrow('Positive free width requires a non-fixed Entity');
+    ).toThrow('Positive free width requires a non-fixed Node');
   });
 
   it('拒绝拥有多个内容根的 Group', () => {
@@ -240,9 +236,7 @@ describe('Flow 容器宽度边界', () => {
       },
       resolveCoreProviderDependencies({ contributions: [createFlowDiagramProviderContribution()] }),
     );
-    const artifact = FlowDiagramArtifactSchema.parse(
-      result.artifacts.find(item => item.namespace === 'diagram')?.value,
-    );
+    const artifact = FlowDiagramArtifactSchema.parse(result.artifacts.find(item => item.namespace === 'link')?.value);
     const root = artifact.elements[0];
     if (root.kind !== 'layout') throw new Error('Expected Layout');
 
@@ -258,7 +252,7 @@ describe('Flow 容器宽度边界', () => {
 
   it('整行固定且需要增长时失败', () => {
     const input = source(true, true);
-    input.entities[1] = { ...input.entities[1], layout: { width: 35 } };
+    input.nodes[1] = { ...input.nodes[1], layout: { width: 35 } };
 
     expect(() => compile(input)).toThrow();
   });
@@ -287,12 +281,12 @@ describe('Flow 容器宽度边界', () => {
   it('长关系标签的预留空间参与自然宽度，最终间距不被再次扩大', () => {
     const input = source();
     const natural = source(false);
-    const relations = [
+    const edges = [
       { source: 'a', target: 'b', label: 'A long edge label' },
       { source: 'c', target: 'd' },
     ];
-    const before = compile({ ...natural, relations });
-    const after = compile({ ...input, relations });
+    const before = compile({ ...natural, edges });
+    const after = compile({ ...input, edges });
 
     expect(after.first.bounds.width).toBeCloseTo(after.second.bounds.width);
     expect(after.first.bounds.width).toBeCloseTo(Math.max(before.first.bounds.width, before.second.bounds.width));

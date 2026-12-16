@@ -6,7 +6,6 @@ import { mergeBoundsRects } from '@retikz/math';
 import type { IRSurface } from '@retikz/standard/presentation';
 import { compileSurfaceContent, resolveSurface } from '@retikz/standard/presentation';
 
-import type { DiagramFoundationResolution } from '../../resolve';
 import type { CompiledFlexSubtree, PrecompiledFoundationDrawing } from './flex';
 import {
   compileFoundationFlex,
@@ -15,12 +14,13 @@ import {
   isFlexLayout,
   isScope,
 } from './flex';
-import { lowerDiagramFoundation } from './lower';
+import { lowerLinkFoundation } from './lower';
+import type { LinkFoundationResolution } from './resolve';
 
 export type { PrecompiledFoundationDrawing } from './flex';
 
 /** Diagram 外框中单个具名区域的布局与可见几何范围 */
-type DiagramFoundationRegionGeometry = Readonly<{
+type LinkFoundationRegionGeometry = Readonly<{
   /** 区域在 Diagram 外框坐标系中的布局分配矩形 */
   allocationBounds: Readonly<BoundsRect>;
   /** 区域在 Diagram 外框坐标系中的可见几何矩形 */
@@ -28,7 +28,7 @@ type DiagramFoundationRegionGeometry = Readonly<{
 }>;
 
 /** 单次 Diagram 外框装配产生的输出子节点、外框边界，以及开启产物收集时的各区域几何与绘图区偏移 */
-export type DiagramFoundationComposition = Readonly<{
+export type LinkFoundationComposition = Readonly<{
   /** 外框最终输出子节点列表；在 `contribution` 模式下为空 */
   children: ReadonlyArray<CompositeOutputChild>;
   /** 完整外框的布局分配边界 */
@@ -40,20 +40,20 @@ export type DiagramFoundationComposition = Readonly<{
   /** 实际参与排版的标题、说明、主绘图区与图例几何；仅在 `context.shouldCaptureArtifacts` 开启时生成 */
   regions?: Readonly<{
     /** 存在标题时的标题区域几何 */
-    title?: DiagramFoundationRegionGeometry;
+    title?: LinkFoundationRegionGeometry;
     /** 存在说明时的说明区域几何 */
-    description?: DiagramFoundationRegionGeometry;
+    description?: LinkFoundationRegionGeometry;
     /** 主绘图区的布局与可见几何 */
-    drawing: DiagramFoundationRegionGeometry;
+    drawing: LinkFoundationRegionGeometry;
     /** 存在显式图例时的图例区域几何 */
-    legend?: DiagramFoundationRegionGeometry;
+    legend?: LinkFoundationRegionGeometry;
   }>;
 }>;
 
 type FoundationRegionKey = 'title' | 'description' | 'drawing' | 'legend';
 
 type FoundationPlacementState = {
-  regions: Partial<Record<FoundationRegionKey, DiagramFoundationRegionGeometry>>;
+  regions: Partial<Record<FoundationRegionKey, LinkFoundationRegionGeometry>>;
   drawingOffset?: Readonly<Position>;
 };
 
@@ -84,7 +84,7 @@ const intersectRect = (left: Readonly<BoundsRect>, right: Readonly<BoundsRect>):
 const translateFoundationRegion = (
   item: LayoutArtifactItemBase,
   containerOffset: Readonly<Position>,
-): DiagramFoundationRegionGeometry => ({
+): LinkFoundationRegionGeometry => ({
   allocationBounds: translateRect(item.allocationBounds, containerOffset),
   visualBounds: translateRect(item.visualBounds, containerOffset),
 });
@@ -94,7 +94,7 @@ const collectFoundationRegionsFromTree = (
   flex: IRFlexLayout,
   tree: CompiledFlexSubtree,
   containerOffset: Readonly<Position>,
-  resolution: DiagramFoundationResolution,
+  resolution: LinkFoundationResolution,
   state: FoundationPlacementState,
 ): void => {
   const items = tree.artifactItems;
@@ -172,24 +172,20 @@ const resolveFrameVisualBounds = (context: CompositeCompileContext, input: Frame
  * @param drawing 已完成单次编译的主绘图区输入
  * @param context 当前复合组件编译上下文
  * @returns 外框输出子节点、边界、绘图区平移量及各区域几何
- * @throws {RetikzDiagramError} 外框或 Flex 布局未能返回有效放置产物时抛出 `DIAGRAM_FOUNDATION_COMPOSITION_FAILED`
+ * @throws {RetikzLinkError} 外框或 Flex 布局未能返回有效放置产物时抛出 `LINK_FOUNDATION_COMPOSITION_FAILED`
  */
-export const composeDiagramFoundation = (
-  resolution: DiagramFoundationResolution,
+export const composeLinkFoundation = (
+  resolution: LinkFoundationResolution,
   drawing: PrecompiledFoundationDrawing,
   context: CompositeCompileContext,
-): DiagramFoundationComposition => {
-  const surface = lowerDiagramFoundation(resolution, DRAWING_PLACEHOLDER);
+): LinkFoundationComposition => {
+  const surface = lowerLinkFoundation(resolution, DRAWING_PLACEHOLDER);
   const resolvedSurface = resolveSurface(surface);
   const isContribution = context.evaluation.kind === 'contribution';
   const shouldCaptureArtifacts = !isContribution && context.shouldCaptureArtifacts;
 
   if (shouldCaptureArtifacts && isFlexLayout(surface.child) && drawing.rawChild !== undefined) {
-    const frameProbe = requireLayoutProbe(
-      context,
-      lowerDiagramFoundation(resolution, drawing.rawChild),
-      context.proposal,
-    );
+    const frameProbe = requireLayoutProbe(context, lowerLinkFoundation(resolution, drawing.rawChild), context.proposal);
     let contentAllocationBounds: BoundsRect = drawing.probe.allocationBounds;
     let flexTree: CompiledFlexSubtree | undefined;
     compileSurfaceContent(surface, context, (next, proposal) => {

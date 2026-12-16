@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { DiagramDefaultsSchema, DiagramFrameSchema } from '../../src/_diagram';
+import { LinkDefaultsSchema, LinkFrameSchema } from '../../src/_link';
 
 describe('Diagram 框架 schema', () => {
   it('解析完整的固定排列并保留 Surface 输入字段', () => {
-    const frame = DiagramFrameSchema.parse({
+    const frame = LinkFrameSchema.parse({
       legendPosition: 'bottom',
       legendAlign: 'center',
       titleDescriptionGap: 4,
@@ -33,7 +33,7 @@ describe('Diagram 框架 schema', () => {
   });
 
   it.each(['top', 'right', 'bottom', 'left'])('接受 %s Legend 侧', legendPosition => {
-    expect(DiagramFrameSchema.parse({ legendPosition })).toEqual({ legendPosition });
+    expect(LinkFrameSchema.parse({ legendPosition })).toEqual({ legendPosition });
   });
 
   it.each([
@@ -47,13 +47,13 @@ describe('Diagram 框架 schema', () => {
     { padding: -1 },
     { overflow: 'scroll' },
   ])('拒绝空或无效的帧记录：%j', input => {
-    expect(() => DiagramFrameSchema.parse(input)).toThrow();
+    expect(() => LinkFrameSchema.parse(input)).toThrow();
   });
 });
 
 describe('Diagram 主题 schema', () => {
   it('解析非空帧和呈现外观切片', () => {
-    const theme = DiagramDefaultsSchema.parse({
+    const theme = LinkDefaultsSchema.parse({
       frame: {
         padding: 14,
         titleDescriptionGap: 5,
@@ -95,7 +95,7 @@ describe('Diagram 主题 schema', () => {
     { title: { style: { opacity: 1 } } },
     { description: { style: { opacity: 1 } } },
   ])('拒绝 Diagram 外观所有权之外的字段：%j', input => {
-    expect(() => DiagramDefaultsSchema.parse(input)).toThrow();
+    expect(() => LinkDefaultsSchema.parse(input)).toThrow();
   });
 
   it.each([
@@ -105,6 +105,6 @@ describe('Diagram 主题 schema', () => {
     { presentation: { title: {} } },
     { presentation: { description: { style: {}, layout: {} } } },
   ])('接受稀疏空默认值：%j', input => {
-    expect(DiagramDefaultsSchema.parse(input)).toEqual(input);
+    expect(LinkDefaultsSchema.parse(input)).toEqual(input);
   });
 });

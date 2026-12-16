@@ -1,12 +1,12 @@
-import type { FlowDiagramOptions } from '@retikz/diagram-vanilla/flow';
-import { flowDiagramInputEmbedAdapter } from '@retikz/diagram-vanilla/flow';
 import type { AssertEqual } from '@retikz/foundation';
+import type { FlowDiagramOptions } from '@retikz/link-vanilla/flow';
+import { flowDiagramInputEmbedAdapter } from '@retikz/link-vanilla/flow';
 import { Layout } from '@retikz/react';
 import type { FC } from 'react';
 import { useId, useMemo } from 'react';
 
-import type { DiagramEmbeddableComponent, DiagramLayoutHostProps } from '../_diagram';
-import { DiagramDisplayName } from '../display-name';
+import type { LinkEmbeddableComponent, LinkLayoutHostProps } from '../_link';
+import { LinkDisplayName } from '../display-name';
 import type { FlowDiagramProps } from './authoring';
 import { collectFlowDiagramInput, createFlowDiagramInput } from './authoring';
 
@@ -19,9 +19,9 @@ type FlowRuntimeEmbedProps = Readonly<{
 }>;
 
 /** 供 `<FlowDiagram>` 独立渲染模式在内部 `<Layout>` 中挂载的私有嵌入标记 */
-const FlowRuntimeEmbed = (() => null) as unknown as DiagramEmbeddableComponent<FlowRuntimeEmbedProps>;
+const FlowRuntimeEmbed = (() => null) as unknown as LinkEmbeddableComponent<FlowRuntimeEmbedProps>;
 
-FlowRuntimeEmbed.displayName = DiagramDisplayName.FlowRuntimeEmbed;
+FlowRuntimeEmbed.displayName = LinkDisplayName.FlowRuntimeEmbed;
 FlowRuntimeEmbed.isTier2Embeddable = true;
 FlowRuntimeEmbed.inputEmbedAdapter = flowDiagramInputEmbedAdapter;
 FlowRuntimeEmbed.createInputEmbedProps = props => (props as FlowRuntimeEmbedProps).input;
@@ -77,22 +77,14 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     pointerEvents,
     presentation,
     frame,
-    defaultDiagram,
+    defaultLink,
     defaultFlow,
-    graphRules,
     layout,
     routing,
     flowThemeDefinitions,
     flowLayouts,
     defaultFlowLayout,
-    diagramThemeDefinitions,
-    entityRoles,
-    entityKinds,
-    entityPredicates,
-    relationRoles,
-    relationKinds,
-    relationPredicates,
-    graphThemeDefinitions,
+    linkThemeDefinitions,
     children,
     ...rest
   } = props;
@@ -118,22 +110,14 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
       ...(pointerEvents === undefined ? {} : { pointerEvents }),
       ...(presentation === undefined ? {} : { presentation }),
       ...(frame === undefined ? {} : { frame }),
-      ...(defaultDiagram === undefined ? {} : { defaultDiagram }),
+      ...(defaultLink === undefined ? {} : { defaultLink }),
       ...(defaultFlow === undefined ? {} : { defaultFlow }),
-      ...(graphRules === undefined ? {} : { graphRules }),
       ...(layout === undefined ? {} : { layout }),
       ...(routing === undefined ? {} : { routing }),
       ...(flowThemeDefinitions === undefined ? {} : { flowThemeDefinitions }),
       ...(flowLayouts === undefined ? {} : { flowLayouts }),
       ...(defaultFlowLayout === undefined ? {} : { defaultFlowLayout }),
-      ...(diagramThemeDefinitions === undefined ? {} : { diagramThemeDefinitions }),
-      ...(entityRoles === undefined ? {} : { entityRoles }),
-      ...(entityKinds === undefined ? {} : { entityKinds }),
-      ...(entityPredicates === undefined ? {} : { entityPredicates }),
-      ...(relationRoles === undefined ? {} : { relationRoles }),
-      ...(relationKinds === undefined ? {} : { relationKinds }),
-      ...(relationPredicates === undefined ? {} : { relationPredicates }),
-      ...(graphThemeDefinitions === undefined ? {} : { graphThemeDefinitions }),
+      ...(linkThemeDefinitions === undefined ? {} : { linkThemeDefinitions }),
       ...(children === undefined ? {} : { children }),
     };
     return collectFlowDiagramInput(contentProps, false);
@@ -142,32 +126,24 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
     boundingShape,
     children,
     clip,
-    defaultDiagram,
     defaultFlow,
     defaultFlowLayout,
+    defaultLink,
     defaults,
-    diagramThemeDefinitions,
-    entityKinds,
-    entityPredicates,
-    entityRoles,
     extraProps,
     flowLayouts,
     flowThemeDefinitions,
     frame,
-    graphRules,
-    graphThemeDefinitions,
     id,
     itemKey,
     layout,
+    linkThemeDefinitions,
     localNamespace,
     meta,
     paintOnly,
     pointerEvents,
     position,
     presentation,
-    relationKinds,
-    relationPredicates,
-    relationRoles,
     routing,
     theme,
     transforms,
@@ -240,7 +216,7 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
   };
   const _assertHostExhaustive: AssertEqual<
     keyof typeof layoutHostProps | keyof NonNullable<typeof compile>,
-    keyof DiagramLayoutHostProps
+    keyof LinkLayoutHostProps
   > = true;
   void _assertHostExhaustive;
 
@@ -253,11 +229,10 @@ const FlowDiagramComponent: FC<FlowDiagramProps> = props => {
 
 /**
  * 流程图根组件，支持独立渲染与嵌入外层 `<Layout>` 两种模式
- * @description 通过声明式子组件组织实体、分组、固定排列容器与根级关系；嵌入外层 `<Layout>` 时，需将 `width`、`renderer` 等宿主属性移至外层 `<Layout>`，否则抛出 `RetikzDiagramReactError`
  */
-export const FlowDiagram = FlowDiagramComponent as DiagramEmbeddableComponent<FlowDiagramProps>;
+export const FlowDiagram = FlowDiagramComponent as LinkEmbeddableComponent<FlowDiagramProps>;
 
-FlowDiagram.displayName = DiagramDisplayName.FlowDiagram;
+FlowDiagram.displayName = LinkDisplayName.FlowDiagram;
 FlowDiagram.isTier2Embeddable = true;
 FlowDiagram.inputEmbedAdapter = flowDiagramInputEmbedAdapter;
 FlowDiagram.createInputEmbedProps = createFlowDiagramInput;

@@ -27,16 +27,13 @@ describe('Flow 折弯编写', () => {
 });
 
 const completeFlow = {
-  namespace: 'diagram',
+  namespace: 'link',
   type: 'flow',
   id: 'ir-centric',
-  entities: [
+  nodes: [
     {
       id: 'sugar',
       text: 'Sugar JSX',
-      role: 'concept',
-      kind: 'authoring',
-      status: 'success',
       rank: 0,
       style: {
         fill: '#eff6ff',
@@ -74,14 +71,11 @@ const completeFlow = {
   ],
   layouts: [{ kind: 'linear' as const, id: 'pipeline', direction: 'down', gap: 12, align: 'center', children: ['ir'] }],
   children: ['sugar', 'compile'],
-  relations: [
+  edges: [
     {
       source: 'sugar',
       target: 'ir',
       label: 'normalize',
-      role: 'flow',
-      kind: 'compile',
-      status: 'warning',
       direction: 'forward',
       style: {
         stroke: '#475569',
@@ -97,70 +91,55 @@ const completeFlow = {
   routing: { kind: 'orthogonal', cornerRadius: 8 },
   defaultFlow: {
     layout: { nodeGap: 16, rankGap: 32 },
-    entity: { style: { fill: '#ffffff', opacity: 0.95 }, layout: { minimumSize: 48, margin: 4 } },
+    node: { style: { fill: '#ffffff', opacity: 0.95 }, layout: { minimumSize: 48, margin: 4 } },
     group: { padding: 12 },
-    relation: { style: { strokeWidth: 2, opacity: { stroke: 0.8 } } },
+    edge: { style: { strokeWidth: 2, opacity: { stroke: 0.8 } } },
   },
 } as const;
 
 describe('Flow Source 的 schema', () => {
   it('默认省略的目录为空数组，同时保留所需的成员', () => {
     const source = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'item', text: 'Item' }],
+      nodes: [{ id: 'item', text: 'Item' }],
       children: ['item'],
     };
     expect(FlowDiagramSchema.parse(source)).toEqual({ ...source, position: [0, 0], groups: [], layouts: [] });
-    expect(FlowDiagramSchema.safeParse({ ...source, entities: [] }).success).toBe(false);
+    expect(FlowDiagramSchema.safeParse({ ...source, nodes: [] }).success).toBe(false);
     expect(FlowDiagramSchema.safeParse({ ...source, children: [] }).success).toBe(false);
   });
 
-  it('保留根规则和 Group 本地 Graph 规则', () => {
-    const source = {
-      namespace: 'diagram',
-      type: 'flow',
-      graphRules: [{ type: 'entity', selector: { kind: 'docs.logic.important' }, style: { color: 'dodgerblue' } }],
-      entities: [{ id: 'entity', text: 'Entity', kind: 'docs.logic.important' }],
-      groups: [],
-      layouts: [],
-      children: ['entity'],
-    };
-
-    const parsed = FlowDiagramSchema.parse(source);
-
-    expect(parsed.graphRules).toEqual(source.graphRules);
-    expect(JSON.parse(JSON.stringify(parsed))).toEqual(parsed);
+  it('拒绝已移除的 Graph 规则、角色与状态字段', () => {
     expect(
       FlowDiagramSchema.safeParse({
-        ...source,
-        groups: [{ id: 'group', graphRules: source.graphRules, children: ['entity'] }],
-        children: ['group'],
+        namespace: 'link',
+        type: 'flow',
+        graphRules: [{ type: 'entity', style: { color: 'dodgerblue' } }],
+        nodes: [{ id: 'node', text: 'Node' }],
+        children: ['node'],
       }).success,
-    ).toBe(true);
-  });
-
-  it('往返 Flow Relation 组并拒绝非字符串组', () => {
-    const source = {
-      namespace: 'diagram',
-      type: 'flow',
-      entities: [
-        { id: 'source', text: 'Source' },
-        { id: 'target', text: 'Target' },
-      ],
-      groups: [],
-      layouts: [],
-      children: ['source', 'target'],
-      relations: [{ source: 'source', target: 'target', group: '' }],
-    };
-
-    const parsed = FlowDiagramSchema.parse(source);
-
-    expect(JSON.parse(JSON.stringify(parsed))).toEqual({ ...source, position: [0, 0] });
+    ).toBe(false);
     expect(
       FlowDiagramSchema.safeParse({
-        ...source,
-        relations: [{ source: 'source', target: 'target', group: 1 }],
+        namespace: 'link',
+        type: 'flow',
+        nodes: [{ id: 'node', text: 'Node', role: 'activity' }],
+        children: ['node'],
+      }).success,
+    ).toBe(false);
+    expect(
+      FlowDiagramSchema.safeParse({
+        namespace: 'link',
+        type: 'flow',
+        nodes: [{ id: 'node', text: 'Node', status: 'success' }],
+        children: ['node'],
+      }).success,
+    ).toBe(false);
+    expect(
+      FlowDiagramSchema.safeParse({
+        ...completeFlow,
+        edges: [{ source: 'sugar', target: 'ir', group: 'g' }],
       }).success,
     ).toBe(false);
   });
@@ -177,9 +156,9 @@ describe('Flow Source 的 schema', () => {
 
   it('接受所需的空组，同时保持实体和每个子列表非空', () => {
     const parsed = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'only', text: 'Only' }],
+      nodes: [{ id: 'only', text: 'Only' }],
       groups: [],
       layouts: [],
       children: ['only'],
@@ -195,9 +174,9 @@ describe('Flow Source 的 schema', () => {
       { segments: [{ text: 'Field ' }, { tex: 'x' }] },
     ];
     const parsed = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         {
           id: 'form',
           text,
@@ -209,7 +188,7 @@ describe('Flow Source 的 schema', () => {
       children: ['form'],
     });
 
-    expect(parsed.entities[0]).toMatchObject({
+    expect(parsed.nodes[0]).toMatchObject({
       id: 'form',
       text,
       layout: { textAlign: 'start', lineHeight: 18, maxTextWidth: 160 },
@@ -219,26 +198,26 @@ describe('Flow Source 的 schema', () => {
   it('接受非空白 Core TextBlock 作为 Relation 标签', () => {
     const label = ['编译', { text: '生成 Scene', fill: 'gray' }];
     const parsed = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'source', text: 'Source' },
         { id: 'target', text: 'Target' },
       ],
       groups: [],
       layouts: [],
       children: ['source', 'target'],
-      relations: [{ source: 'source', target: 'target', label }],
+      edges: [{ source: 'source', target: 'target', label }],
     });
 
-    expect(parsed.relations?.[0]?.label).toEqual(label);
+    expect(parsed.edges?.[0]?.label).toEqual(label);
   });
 
   it('保持 Group 可见，并为 Layout 提供单独的封闭 schema', () => {
     const source = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'entity', text: 'Entity' }],
+      nodes: [{ id: 'entity', text: 'Entity' }],
       groups: [],
       layouts: [
         { kind: 'linear' as const, id: 'layout', direction: 'left', gap: 8, align: 'end', children: ['entity'] },
@@ -277,9 +256,9 @@ describe('Flow Source 的 schema', () => {
 
   it('接受直接 Entity 项宽度策略并拒绝无效值', () => {
     const source = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'entity', text: 'Entity', layout: { width: 80 } }],
+      nodes: [{ id: 'entity', text: 'Entity', layout: { width: 80 } }],
       groups: [],
       layouts: [
         {
@@ -303,52 +282,35 @@ describe('Flow Source 的 schema', () => {
   });
 
   it.each([
-    { entityStatus: '', relationStatus: 'warning' },
-    { entityStatus: 'planned', relationStatus: 'warning' },
-    { entityStatus: 'success', relationStatus: 'planned' },
-    { entityStatus: ['success'], relationStatus: 'warning' },
-  ])('拒绝非 Graph 状态值：%j', ({ entityStatus, relationStatus }) => {
-    expect(
-      FlowDiagramSchema.safeParse({
-        ...completeFlow,
-        entities: [{ id: 'entity', text: 'Entity', status: entityStatus }],
-        groups: [],
-        children: ['entity'],
-        relations: [{ source: 'entity', target: 'entity', status: relationStatus }],
-      }).success,
-    ).toBe(false);
-  });
-
-  it.each([
     { type: 'relation', source: 'sugar', target: 'ir' },
     { id: 'sugar-to-ir', source: 'sugar', target: 'ir' },
   ])('拒绝冗余的 Flow 关系标识字段：%j', relation => {
-    expect(FlowDiagramSchema.safeParse({ ...completeFlow, relations: [relation] }).success).toBe(false);
+    expect(FlowDiagramSchema.safeParse({ ...completeFlow, edges: [relation] }).success).toBe(false);
   });
 
   it.each([
     { ...completeFlow, unknown: true },
-    { ...completeFlow, entities: [] },
+    { ...completeFlow, nodes: [] },
     { ...completeFlow, children: [] },
     { ...completeFlow, layouts: [{ kind: 'linear' as const, id: 'empty', direction: 'right', children: [] }] },
-    { ...completeFlow, relations: [] },
-    { ...completeFlow, entities: [{ type: 'entity', id: 'typed', text: 'Typed' }] },
-    { ...completeFlow, entities: [{ id: '', text: 'blank id' }] },
-    { ...completeFlow, entities: [{ id: 'blank-text', text: '' }] },
-    { ...completeFlow, entities: [{ id: 'blank-lines', text: ['', { text: ' ' }] }] },
-    { ...completeFlow, entities: [{ id: 'blank-segments', text: [{ segments: [{ text: ' ' }, { tex: ' ' }] }] }] },
-    { ...completeFlow, entities: [{ id: 'negative-rank', text: 'x', rank: -1 }] },
+    { ...completeFlow, edges: [] },
+    { ...completeFlow, nodes: [{ type: 'entity', id: 'typed', text: 'Typed' }] },
+    { ...completeFlow, nodes: [{ id: '', text: 'blank id' }] },
+    { ...completeFlow, nodes: [{ id: 'blank-text', text: '' }] },
+    { ...completeFlow, nodes: [{ id: 'blank-lines', text: ['', { text: ' ' }] }] },
+    { ...completeFlow, nodes: [{ id: 'blank-segments', text: [{ segments: [{ text: ' ' }, { tex: ' ' }] }] }] },
+    { ...completeFlow, nodes: [{ id: 'negative-rank', text: 'x', rank: -1 }] },
     { ...completeFlow, flowTheme: {} },
     { ...completeFlow, flowThemeTokens: {} },
     {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'entity', text: 'Entity' }],
+      nodes: [{ id: 'entity', text: 'Entity' }],
       groups: [],
       layouts: [],
     },
     {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       elements: [{ type: 'entity', id: 'legacy', text: 'Legacy' }],
     },
@@ -364,9 +326,9 @@ describe('Flow Source 的 schema', () => {
   ])('拒绝 Entity 声明上的 Graph 几何图形：%j', entity => {
     expect(
       FlowDiagramSchema.safeParse({
-        namespace: 'diagram',
+        namespace: 'link',
         type: 'flow',
-        entities: [entity],
+        nodes: [entity],
         groups: [],
         layouts: [],
         children: [entity.id],
@@ -377,9 +339,9 @@ describe('Flow Source 的 schema', () => {
   it('拒绝不受支持的 Flow Block 声明', () => {
     expect(
       FlowDiagramSchema.safeParse({
-        namespace: 'diagram',
+        namespace: 'link',
         type: 'flow',
-        entities: [{ id: 'entity', text: 'Entity' }],
+        nodes: [{ id: 'entity', text: 'Entity' }],
         groups: [],
         layouts: [],
         blocks: [{ id: 'block', title: { text: 'Block' } }],
@@ -397,22 +359,16 @@ describe('Flow Source 的 schema', () => {
         [10, 0],
       ],
     },
-    {
-      source: 'sugar',
-      target: 'ir',
-      targetMarker: { shape: 'stealth' },
-    },
-  ])('拒绝根关系上仅 Graph 的路由和标记配方字段：%j', relation => {
-    expect(FlowDiagramSchema.safeParse({ ...completeFlow, relations: [relation] }).success).toBe(false);
+  ])('拒绝根边上仅 Graph 的路由字段：%j', edge => {
+    expect(FlowDiagramSchema.safeParse({ ...completeFlow, edges: [edge] }).success).toBe(false);
   });
 
   it.each([
-    { entity: { style: { shape: 'circle' } } },
+    { node: { style: { shape: 'circle' } } },
     { block: { layout: { minWidth: 160 } } },
-    { relation: { targetMarker: { shape: 'stealth' } } },
     { layout: { nodeGap: -1 } },
     { layout: { direction: 'right' } },
-    { relation: { routing: { kind: 'straight' } } },
+    { edge: { routing: { kind: 'straight' } } },
   ])('拒绝结构性或无效的 Flow 默认值：%j', defaultFlow => {
     expect(FlowDiagramSchema.safeParse({ ...completeFlow, defaultFlow }).success).toBe(false);
   });
@@ -420,9 +376,9 @@ describe('Flow Source 的 schema', () => {
   it('拒绝不支持的结构化 Flow Block 主题切片', () => {
     expect(
       FlowDiagramSchema.safeParse({
-        namespace: 'diagram',
+        namespace: 'link',
         type: 'flow',
-        entities: [{ id: 'entity', text: 'Entity' }],
+        nodes: [{ id: 'entity', text: 'Entity' }],
         groups: [],
         layouts: [],
         children: ['entity'],

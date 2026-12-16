@@ -3,7 +3,7 @@ import { resolveCoreProviderDependencies } from '@retikz/core';
 import type { Position } from '@retikz/math';
 import { describe, expect, it } from 'vitest';
 
-import { RetikzDiagramErrorCode } from '../../src/errors';
+import { RetikzLinkErrorCode } from '../../src/errors';
 import type { FlowLayoutOutput, InputFlowLayoutComputation } from '../../src/flow';
 import {
   createFlowDiagramProviderContribution,
@@ -14,7 +14,7 @@ import {
   layeredFlowLayoutDefinition,
 } from '../../src/flow';
 import { executeFlowLayout } from '../../src/flow/pipeline';
-import { routeFlowRelations } from '../../src/flow/providers/layout/routing';
+import { routeFlowEdges } from '../../src/flow/providers/layout/routing';
 import { resolveFlowLayout } from '../../src/flow/resolve';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
@@ -26,7 +26,7 @@ const inputFor = (kind: '-|' | '|-'): InputFlowLayoutComputation => ({
     size: { width: 20, height: 20 },
     margin: { top: 0, right: 0, bottom: 0, left: 0 },
   })),
-  relations: [
+  edges: [
     {
       source: { id: 'a', overlap: 'allow' },
       target: { id: 'b', overlap: 'allow' },
@@ -47,9 +47,9 @@ const flatten = (items: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
 describe('Flow 单弯头铣削', () => {
   it.each(['-|', '|-'] as const)('通过 Group 范围继承 %s，并拒绝布局前未声明的功能', kind => {
     const source = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'a', text: 'A' },
         { id: 'b', text: 'B' },
       ],
@@ -57,7 +57,7 @@ describe('Flow 单弯头铣削', () => {
       layouts: [],
       children: ['g'],
       routing: { kind: 'orthogonal', cornerRadius: 13 },
-      relations: [
+      edges: [
         { source: 'a', target: 'b' },
         { source: 'a', target: 'b', routing: { kind, cornerRadius: 0 } },
       ],
@@ -82,11 +82,11 @@ describe('Flow 单弯头铣削', () => {
       );
     const result = compile(provider);
     const artifact = FlowDiagramArtifactSchema.parse(
-      result.artifacts.find(item => item.namespace === 'diagram' && item.type === 'flow')?.value,
+      result.artifacts.find(item => item.namespace === 'link' && item.type === 'flow')?.value,
     );
 
     expect(
-      artifact.relations.map(relation => ({
+      artifact.edges.map(relation => ({
         kind: relation.route.kind,
         cornerRadius: 'cornerRadius' in relation.route ? relation.route.cornerRadius : undefined,
       })),
@@ -107,7 +107,7 @@ describe('Flow 单弯头铣削', () => {
       }),
     ).toThrow(
       expect.objectContaining({
-        cause: expect.objectContaining({ code: RetikzDiagramErrorCode.FlowLayoutCapabilityUnsupported }),
+        cause: expect.objectContaining({ code: RetikzLinkErrorCode.FlowLayoutCapabilityUnsupported }),
       }),
     );
     expect(calls).toBe(priorCalls);
@@ -117,10 +117,10 @@ describe('Flow 单弯头铣削', () => {
     for (const group of [false, true]) {
       for (const cornerRadius of [0, 6]) {
         const source = FlowDiagramSchema.parse({
-          namespace: 'diagram',
+          namespace: 'link',
           type: 'flow',
-          entities: [
-            { id: 'a', text: 'Start', role: 'event' },
+          nodes: [
+            { id: 'a', text: 'Start', shape: 'ellipse' },
             { id: 'b', text: 'Longer target' },
           ],
           groups: group ? [{ id: 'g', children: ['a'] }] : [],
@@ -137,7 +137,7 @@ describe('Flow 单弯头铣削', () => {
           ],
           children: ['grid'],
           routing: { kind, cornerRadius: 12 },
-          relations: [
+          edges: [
             { source: group ? 'g' : 'a', target: 'b', routing: { kind, cornerRadius }, style: { stroke: '#c026d3' } },
           ],
         });
@@ -149,10 +149,10 @@ describe('Flow 单弯头铣削', () => {
           },
         );
         const artifact = FlowDiagramArtifactSchema.parse(
-          result.artifacts.find(item => item.namespace === 'diagram' && item.type === 'flow')?.value,
+          result.artifacts.find(item => item.namespace === 'link' && item.type === 'flow')?.value,
         );
 
-        expect(artifact.relations[0].route).toMatchObject({ kind, cornerRadius });
+        expect(artifact.edges[0].route).toMatchObject({ kind, cornerRadius });
 
         const path = flatten(result.scene.primitives).find(item => item.type === 'path' && item.stroke === '#c026d3');
 
@@ -173,7 +173,7 @@ describe('Flow 单弯头铣削', () => {
           expect(points[0][kind === '-|' ? 1 : 0]).toBeCloseTo(points[1][kind === '-|' ? 1 : 0]);
           expect(points[1][kind === '-|' ? 0 : 1]).toBeCloseTo(points[2][kind === '-|' ? 0 : 1]);
 
-          const reference = artifact.relations[0].route.points;
+          const reference = artifact.edges[0].route.points;
           const span = (first: Readonly<Position>, last: Readonly<Position>) =>
             Math.abs(last[0] - first[0]) + Math.abs(last[1] - first[1]);
 
@@ -322,16 +322,15 @@ describe('Flow 单弯头铣削', () => {
   ] satisfies Array<['-|' | '|-', Position, Array<Position>]>)('%s 按编写的顺序路由到 %j', (kind, target, expected) => {
     const input = inputFor(kind);
     const elements = elementsAt(target);
-    const relations = routeFlowRelations(input, elements);
+    const edges = routeFlowEdges(input, elements);
 
-    expect(relations[0].route.points).toEqual(expected);
+    expect(edges[0].route.points).toEqual(expected);
     expect(
-      executeFlowLayout({ ...layeredFlowLayoutDefinition, layout: () => ({ elements, relations }) }, input).relations[0]
-        .route.points,
+      executeFlowLayout({ ...layeredFlowLayoutDefinition, layout: () => ({ elements, edges }) }, input).edges[0].route
+        .points,
     ).toEqual(expected);
     expect(
-      routeFlowRelations({ ...input, relations: [{ ...input.relations[0], direction: 'reverse' }] }, elements)[0].route
-        .points,
+      routeFlowEdges({ ...input, edges: [{ ...input.edges[0], direction: 'reverse' }] }, elements)[0].route.points,
     ).toEqual(expected);
   });
 
@@ -370,12 +369,12 @@ describe('Flow 单弯头铣削', () => {
             ...layeredFlowLayoutDefinition,
             layout: () => ({
               elements: elementsAt([100, 80]),
-              relations: [{ source: { id: 'a' }, target: { id: 'b' }, route: { kind, cornerRadius: 0, points } }],
+              edges: [{ source: { id: 'a' }, target: { id: 'b' }, route: { kind, cornerRadius: 0, points } }],
             }),
           },
           inputFor(kind),
         ),
-      ).toThrow(expect.objectContaining({ code: RetikzDiagramErrorCode.FlowLayoutOutputInvalid }));
+      ).toThrow(expect.objectContaining({ code: RetikzLinkErrorCode.FlowLayoutOutputInvalid }));
     }
 
     expect(() =>
@@ -384,7 +383,7 @@ describe('Flow 单弯头铣削', () => {
           ...layeredFlowLayoutDefinition,
           layout: () => ({
             elements: elementsAt([0, 0]),
-            relations: [
+            edges: [
               {
                 source: { id: 'a' },
                 target: { id: 'b' },

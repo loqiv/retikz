@@ -33,7 +33,7 @@ const artifact = {
     },
   },
   elements: [
-    { id: 'source', kind: 'entity', bounds: { x: 16, y: 70, width: 80, height: 36 } },
+    { id: 'source', kind: 'node', bounds: { x: 16, y: 70, width: 80, height: 36 } },
     {
       id: 'group',
       kind: 'group',
@@ -43,12 +43,12 @@ const artifact = {
           id: 'layout',
           kind: 'layout',
           bounds: { x: 152, y: 68, width: 128, height: 64 },
-          elements: [{ id: 'target', kind: 'entity', bounds: { x: 160, y: 76, width: 112, height: 48 } }],
+          elements: [{ id: 'target', kind: 'node', bounds: { x: 160, y: 76, width: 112, height: 48 } }],
         },
       ],
     },
   ],
-  relations: [
+  edges: [
     {
       source: { id: 'source' },
       target: { id: 'target' },
@@ -108,7 +108,7 @@ describe('Flow Diagram 产物 schema', () => {
             kind: 'group',
             groupKind: 'visible',
             bounds: artifact.elements[0].bounds,
-            elements: [{ id: 'leaf', kind: 'entity', bounds: artifact.elements[0].bounds }],
+            elements: [{ id: 'leaf', kind: 'node', bounds: artifact.elements[0].bounds }],
           },
         ],
       }).success,
@@ -129,10 +129,10 @@ describe('Flow Diagram 产物 schema', () => {
     expect(
       schema.safeParse({
         ...artifact,
-        relations: [
+        edges: [
           {
-            ...artifact.relations[1],
-            route: { ...artifact.relations[1].route, cornerRadius: 0 },
+            ...artifact.edges[1],
+            route: { ...artifact.edges[1].route, cornerRadius: 0 },
           },
         ],
       }).success,

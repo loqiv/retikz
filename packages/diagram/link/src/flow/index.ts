@@ -4,7 +4,14 @@ export {
   BUILTIN_FLOW_LAYOUT_DEFINITIONS,
   createFlowLayoutCatalog,
   layeredFlowLayoutDefinition,
-  routeFlowRelations,
+  routeFlowEdges,
 } from './providers';
 export * from './schemas';
-export { FlowDirection, FlowEndpointOverlap, FlowLayoutAlignment, FlowPlacementKind, FlowRoutingKind } from './shared';
+export {
+  FlowDirection,
+  FlowEdgeDirection,
+  FlowEndpointOverlap,
+  FlowLayoutAlignment,
+  FlowPlacementKind,
+  FlowRoutingKind,
+} from './shared';

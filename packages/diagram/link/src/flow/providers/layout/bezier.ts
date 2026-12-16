@@ -1,17 +1,17 @@
 import type { BoundsRect, Position } from '@retikz/math';
 import { curve, DEFAULT_EPSILON } from '@retikz/math';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../../errors';
 import type {
   CanonicalFlowLayoutOptions,
   FlowBezierRoute,
   FlowBezierRouting,
-  InputFlowLayoutRelation,
-  FlowLayoutRelationOutput,
+  InputFlowLayoutEdge,
+  FlowLayoutEdgeOutput,
   FlowLayoutRouting,
 } from '../../contract';
 import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals } from '../../shared';
-import type { flowRelationObstacles } from './geometry';
+import type { flowEdgeObstacles } from './geometry';
 import { createFlowBezierCurve, flowRouteLabelBounds } from './geometry';
 
 /**
@@ -38,24 +38,24 @@ export const isFlowAutomaticRouting = (routing: FlowLayoutRouting): boolean =>
  * @returns 供冲突评估使用的标签障碍列表
  */
 export const flowPriorLabelReservations = (
-  relations: ReadonlyArray<InputFlowLayoutRelation>,
-  outputs: ReadonlyArray<Omit<FlowLayoutRelationOutput, 'source' | 'target'>>,
+  edges: ReadonlyArray<InputFlowLayoutEdge>,
+  outputs: ReadonlyArray<Omit<FlowLayoutEdgeOutput, 'source' | 'target'>>,
   index: number,
 ): Array<Readonly<{ id: string; bounds: Readonly<BoundsRect> }>> =>
   outputs.flatMap((output, otherIndex) =>
     otherIndex !== index &&
     output.labelBounds !== undefined &&
-    (otherIndex < index || !isFlowAutomaticRouting(relations[otherIndex].routing))
+    (otherIndex < index || !isFlowAutomaticRouting(edges[otherIndex].routing))
       ? [{ id: `relation:${otherIndex}`, bounds: output.labelBounds }]
       : [],
   );
 
 /** 抛出可定位至原始关系的贝塞尔路由不可构造错误 */
-const unavailable = (relation: InputFlowLayoutRelation, relationIndex: number): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FlowBezierRouteUnavailable,
+const unavailable = (relation: InputFlowLayoutEdge, edgeIndex: number): never => {
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FlowBezierRouteUnavailable,
     message: 'Flow Bezier route requires distinct finite endpoint centers and finite controls.',
-    details: { path: ['relations', relationIndex, 'routing'], relatedIds: [relation.source.id, relation.target.id] },
+    details: { path: ['edges', edgeIndex, 'routing'], relatedIds: [relation.source.id, relation.target.id] },
   });
 };
 
@@ -64,15 +64,15 @@ const unavailable = (relation: InputFlowLayoutRelation, relationIndex: number): 
  * @param routing 贝塞尔路由配置
  * @param points 起止端点坐标元组
  * @param relation 当前关系输入
- * @param relationIndex 当前关系在输入中的索引
+ * @param edgeIndex 当前关系在输入中的索引
  * @returns 初始数值贝塞尔参考路线
- * @throws {RetikzDiagramError} 自动模式下两端点重合或坐标非有限数时抛出 `DIAGRAM_FLOW_BEZIER_ROUTE_UNAVAILABLE`
+ * @throws {RetikzLinkError} 自动模式下两端点重合或坐标非有限数时抛出 `LINK_FLOW_BEZIER_ROUTE_UNAVAILABLE`
  */
 export const createFlowBezierBaseline = (
   routing: FlowBezierRouting,
   points: FlowBezierRoute['points'],
-  relation: InputFlowLayoutRelation,
-  relationIndex: number,
+  relation: InputFlowLayoutEdge,
+  edgeIndex: number,
 ): FlowBezierRoute => {
   const [from, to] = points;
   if (routing.kind === 'curve' && routing.control !== undefined)
@@ -81,7 +81,7 @@ export const createFlowBezierBaseline = (
     return { kind: routing.kind, control1: routing.control1, control2: routing.control2, points };
 
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-  if (!Number.isFinite(length) || length <= DEFAULT_EPSILON) return unavailable(relation, relationIndex);
+  if (!Number.isFinite(length) || length <= DEFAULT_EPSILON) return unavailable(relation, edgeIndex);
 
   const along = (parameter: number): Position => [
     from[0] * (1 - parameter) + to[0] * parameter,
@@ -103,8 +103,8 @@ export const createFlowBezierBaseline = (
  */
 export const evaluateFlowBezierConflicts = (
   route: FlowBezierRoute,
-  relation: InputFlowLayoutRelation,
-  obstacles: ReturnType<typeof flowRelationObstacles>,
+  relation: InputFlowLayoutEdge,
+  obstacles: ReturnType<typeof flowEdgeObstacles>,
   labels: ReturnType<typeof flowPriorLabelReservations>,
 ) => {
   const segment = createFlowBezierCurve(route);
@@ -163,11 +163,11 @@ export const evaluateFlowBezierConflicts = (
  */
 export const selectFlowBezierRoute = (
   initial: FlowBezierRoute,
-  relation: InputFlowLayoutRelation,
+  relation: InputFlowLayoutEdge,
   layout: CanonicalFlowLayoutOptions,
-  obstacles: ReturnType<typeof flowRelationObstacles>,
+  obstacles: ReturnType<typeof flowEdgeObstacles>,
   labels: ReturnType<typeof flowPriorLabelReservations>,
-): Omit<FlowLayoutRelationOutput, 'source' | 'target'> => {
+): Omit<FlowLayoutEdgeOutput, 'source' | 'target'> => {
   const [from, to] = initial.points;
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   const tangent: Position = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];

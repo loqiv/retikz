@@ -3,17 +3,17 @@ import { RetikzCoreError } from '@retikz/core';
 import { intrinsicLayoutProposal, requireLayoutProbe } from '@retikz/layout';
 import type { Position } from '@retikz/math';
 
-import { composeDiagramFoundation, resolveDiagramFoundation } from '../../../_diagram';
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
-import type { FlowLayoutDefinition, FlowLayoutElementOutput } from '../../contract';
-import type { FlowDiagramDefinitionRegistries } from '../../providers';
-import type { CanonicalFlowElement, CanonicalFlowDiagram } from '../../resolve';
-import { assertFlowLayoutCapabilities, resolveFlowDiagram } from '../../resolve';
-import type { FlowDiagramArtifact, IRFlowDiagram } from '../../schemas';
+import { composeLinkFoundation, resolveLinkFoundation } from '../../_link';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
+import type { FlowLayoutDefinition, FlowLayoutElementOutput } from '../contract';
+import type { FlowDiagramDefinitionRegistries } from '../providers';
+import type { CanonicalFlowDiagram, CanonicalFlowElement } from '../resolve';
+import { assertFlowLayoutCapabilities, resolveFlowDiagram } from '../resolve';
+import type { FlowDiagramArtifact, IRFlowDiagram } from '../schemas';
 import { createFlowDiagramArtifact } from './artifact';
 import { executeFlowLayout } from './execute-layout';
 import { createFlowLayoutExecutionContext } from './layout-placement';
-import { materializeFlowElements, materializeFlowGraph } from './materialize';
+import { materializeFlowDrawing, materializeFlowElements } from './materialize';
 import { measureFlowDiagram } from './measure';
 import { warnFlowRouteConflicts } from './route-warnings';
 import type { FlowMeasurement } from './types';
@@ -24,32 +24,30 @@ const flowScopeProps = (source: IRFlowDiagram): Omit<IRScope, 'type' | 'children
     type: _type,
     presentation: _presentation,
     frame: _frame,
-    defaultDiagram: _defaultDiagram,
+    defaultLink: _defaultLink,
     defaultFlow: _defaultFlow,
-    graphRules: _graphRules,
     layout: _layout,
     routing: _routing,
-    entities: _entities,
+    nodes: _nodes,
     groups: _groups,
     layouts: _layouts,
     children: _children,
-    relations: _relations,
+    edges: _edges,
     ...scope
   } = source;
   void _namespace;
   void _type;
   void _presentation;
   void _frame;
-  void _defaultDiagram;
+  void _defaultLink;
   void _defaultFlow;
-  void _graphRules;
   void _layout;
   void _routing;
-  void _entities;
+  void _nodes;
   void _groups;
   void _layouts;
   void _children;
-  void _relations;
+  void _edges;
 
   return scope;
 };
@@ -61,8 +59,8 @@ const materializationFailure = (
   cause: unknown,
   context: Readonly<{ path: ReadonlyArray<string | number>; relatedIds?: ReadonlyArray<string> }>,
 ): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FlowMaterializationFailed,
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FlowMaterializationFailed,
     message: `Flow Diagram could not complete the ${stage} stage: ${reason}`,
     details: {
       stage,
@@ -75,21 +73,46 @@ const materializationFailure = (
   });
 };
 
-/** 为 Graph 绘图区探测失败提取最具体的输入路径与关联元素列表 */
+/** 为绘图区探测失败提取最具体的输入路径与关联元素列表 */
 const drawingFailureContext = (
   diagram: CanonicalFlowDiagram,
+  drawing: IRScope,
+  context: CompositeCompileContext,
 ): Readonly<{ path: ReadonlyArray<string | number>; relatedIds: ReadonlyArray<string> }> => {
-  if (diagram.relations.length > 0) {
+  if (diagram.edges.length > 0) {
+    if (diagram.edges.length > 1) {
+      const elementCount = drawing.children.length - diagram.edges.length;
+      if (elementCount >= 0) {
+        const elementChildren = drawing.children.slice(0, elementCount);
+        const elementsProbe = context.layoutChild(
+          { type: 'scope', children: elementChildren },
+          intrinsicLayoutProposal('natural'),
+        );
+        if (elementsProbe.kind === 'resolved') {
+          for (const [edgeIndex, edge] of diagram.edges.entries()) {
+            const edgeProbe = context.layoutChild(
+              { type: 'scope', children: [...elementChildren, drawing.children[elementCount + edgeIndex]] },
+              intrinsicLayoutProposal('natural'),
+            );
+            if (edgeProbe.kind === 'failed') {
+              return {
+                path: edge.path,
+                relatedIds: [edge.source.source.id, edge.source.target.id],
+              };
+            }
+          }
+        }
+      }
+    }
+
     return {
-      path: diagram.relations.length === 1 ? diagram.relations[0].path : [],
-      relatedIds: [
-        ...new Set(diagram.relations.flatMap(relation => [relation.source.source.id, relation.source.target.id])),
-      ],
+      path: diagram.edges.length === 1 ? diagram.edges[0].path : [],
+      relatedIds: [...new Set(diagram.edges.flatMap(edge => [edge.source.source.id, edge.source.target.id]))],
     };
   }
 
   const elements = (values: ReadonlyArray<CanonicalFlowElement>): ReadonlyArray<CanonicalFlowElement> =>
-    values.flatMap(element => [element, ...(element.type === 'entity' ? [] : elements(element.elements))]);
+    values.flatMap(element => [element, ...(element.type === 'node' ? [] : elements(element.elements))]);
   const authoredElements = elements(diagram.elements);
 
   return {
@@ -139,7 +162,7 @@ const layoutMeasuredFlow = (
         }).source;
       } catch (cause) {
         return materializationFailure(definition.name, 'materialize', 'Endpoint boundary query failed.', cause, {
-          path: query.origin === undefined ? [] : ['relations', query.origin.relationIndex, query.origin.end],
+          path: query.origin === undefined ? [] : ['edges', query.origin.edgeIndex, query.origin.end],
           relatedIds: [query.target.id],
         });
       }
@@ -152,7 +175,7 @@ const layoutMeasuredFlow = (
         });
         return [resolved.source, ...resolved.points];
       } catch (cause) {
-        const index = measurement.input.relations.findIndex(
+        const index = measurement.input.edges.findIndex(
           relation =>
             relation.source.id === query.source.id &&
             relation.target.id === query.target.id &&
@@ -168,10 +191,10 @@ const layoutMeasuredFlow = (
             index < 0
               ? []
               : queryPath === 'source'
-                ? ['relations', index, 'source']
+                ? ['edges', index, 'source']
                 : pointIndex === query.points.length
-                  ? ['relations', index, 'target']
-                  : ['relations', index, 'routing', 'points', ...(pointIndex === undefined ? [] : [pointIndex])],
+                  ? ['edges', index, 'target']
+                  : ['edges', index, 'routing', 'points', ...(pointIndex === undefined ? [] : [pointIndex])],
           relatedIds: [query.source.id, query.target.id],
         });
       }
@@ -180,9 +203,7 @@ const layoutMeasuredFlow = (
 };
 
 /**
- * 创建 Flow 流程图的编译回调，串联解析、能力检查、测量、布局求解、诊断、Graph 物化、外框装配与产物生成
- * @param options 已校验的 Flow、Diagram 与 Graph 扩展注册表集合
- * @returns 供 `defineComposite` 使用的编译回调
+ * 创建 Flow 流程图的编译回调，串联解析、能力检查、测量、布局求解、诊断、Core 物化、外框装配与产物生成
  */
 export const createCompileFlowDiagram =
   (options: FlowDiagramDefinitionRegistries) =>
@@ -192,17 +213,15 @@ export const createCompileFlowDiagram =
     const diagram = resolveFlowDiagram(source, {
       theme: context.theme,
       flowThemeDefinitions: options.flowThemeDefinitions,
-      graph: options.graph,
     });
     assertFlowLayoutCapabilities(definition, diagram);
 
-    const measurement = measureFlowDiagram(diagram, context, definition, options.graph);
-    // measurement 与 source 在回调内固定，完整 elements 快照决定查询投影是否仍然有效
+    const measurement = measureFlowDiagram(diagram, context, definition);
     const output = layoutMeasuredFlow(source, measurement, definition, context);
     const isContribution = context.evaluation.kind === 'contribution';
     if (!isContribution) warnFlowRouteConflicts(measurement, output, context);
 
-    const drawing = materializeFlowGraph(measurement, output);
+    const drawing = materializeFlowDrawing(measurement, output);
     let drawingProbe: LayoutChildResult;
 
     try {
@@ -211,26 +230,26 @@ export const createCompileFlowDiagram =
       return materializationFailure(
         definition.name,
         'materialize',
-        'Render-ready Graph probe failed.',
+        'Render-ready Flow drawing probe failed.',
         cause,
-        drawingFailureContext(diagram),
+        drawingFailureContext(diagram, drawing, context),
       );
     }
 
-    const foundationResolution = resolveDiagramFoundation(
+    const foundationResolution = resolveLinkFoundation(
       {
         ...(source.presentation === undefined ? {} : { presentation: source.presentation }),
         ...(source.frame === undefined ? {} : { frame: source.frame }),
-        ...(source.defaultDiagram === undefined ? {} : { defaultDiagram: source.defaultDiagram }),
+        ...(source.defaultLink === undefined ? {} : { defaultLink: source.defaultLink }),
       },
-      { theme: context.theme, diagramThemeDefinitions: options.diagramThemeDefinitions },
+      { theme: context.theme, linkThemeDefinitions: options.linkThemeDefinitions },
     );
     let foundation;
 
     try {
-      foundation = composeDiagramFoundation(foundationResolution, { probe: drawingProbe, rawChild: drawing }, context);
+      foundation = composeLinkFoundation(foundationResolution, { probe: drawingProbe, rawChild: drawing }, context);
     } catch (cause) {
-      return materializationFailure(definition.name, 'assemble', 'Diagram Foundation probe failed.', cause, {
+      return materializationFailure(definition.name, 'assemble', 'Link Foundation probe failed.', cause, {
         path: [],
       });
     }
@@ -252,7 +271,7 @@ export const createCompileFlowDiagram =
         return materializationFailure(
           definition.name,
           'assemble',
-          'Diagram Foundation returned no placement regions.',
+          'Link Foundation returned no placement regions.',
           new Error('Missing foundation regions'),
           { path: [] },
         );
@@ -265,7 +284,7 @@ export const createCompileFlowDiagram =
         regions: { ...foundation.regions, drawing: { ...foundation.regions.drawing, origin: drawingOffset } },
         drawingOffset,
         elements: diagram.elements,
-        relations: diagram.relations,
+        edges: diagram.edges,
         output,
       });
     }

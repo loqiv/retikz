@@ -1,8 +1,8 @@
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { RetikzDiagramError } from '../../src/errors';
-import type { FlowLayoutDefinition, IRFlowRelation, IRFlowRouting } from '../../src/flow';
+import { RetikzLinkError } from '../../src/errors';
+import type { FlowLayoutDefinition, IRFlowEdge, IRFlowRouting } from '../../src/flow';
 import {
   FlowDiagramArtifactSchema,
   FlowDiagramSchema,
@@ -14,16 +14,16 @@ import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const compileEndpoints = (count: number, shared = false) => {
   const source = FlowDiagramSchema.parse({
-    namespace: 'diagram',
+    namespace: 'link',
     type: 'flow',
-    entities: [
+    nodes: [
       ...Array.from({ length: count }, (_, index) => ({ id: `input${index}`, text: `Input ${index}` })),
-      { id: 'output', text: 'Output', role: 'activity' },
+      { id: 'output', text: 'Output' },
     ],
     groups: [],
     layouts: [],
     children: [...Array.from({ length: count }, (_, index) => `input${index}`), 'output'],
-    relations: Array.from({ length: count }, (_, index) => ({
+    edges: Array.from({ length: count }, (_, index) => ({
       source: `input${index}`,
       target: { id: 'output', side: 'left', overlap: shared && index < 2 ? 'allow' : 'separate' },
     })),
@@ -33,14 +33,14 @@ const compileEndpoints = (count: number, shared = false) => {
     resolveCoreProviderDependencies({ contributions: [createFlowDiagramProviderContribution()] }),
   );
 
-  return FlowDiagramArtifactSchema.parse(result.artifacts.find(item => item.namespace === 'diagram')?.value);
+  return FlowDiagramArtifactSchema.parse(result.artifacts.find(item => item.namespace === 'link')?.value);
 };
 
 describe('Flow 端点等分', () => {
   it.each([1, 2, 3, 4])('同侧 %i 个独立端点保留完整精度等分', count => {
     const artifact = compileEndpoints(count);
 
-    expect(artifact.relations.map(relation => relation.target)).toEqual(
+    expect(artifact.edges.map(relation => relation.target)).toEqual(
       Array.from({ length: count }, (_, index) => ({
         id: 'output',
         anchor: { side: 'left', fraction: (index + 1) / (count + 1) },
@@ -51,7 +51,7 @@ describe('Flow 端点等分', () => {
   it('allow 共用一槽，separate 独占另一槽', () => {
     const artifact = compileEndpoints(3, true);
 
-    expect(artifact.relations.map(relation => relation.target)).toEqual([
+    expect(artifact.edges.map(relation => relation.target)).toEqual([
       { id: 'output', anchor: { side: 'left', fraction: 1 / 3 } },
       { id: 'output', anchor: { side: 'left', fraction: 1 / 3 } },
       { id: 'output', anchor: { side: 'left', fraction: 2 / 3 } },
@@ -60,14 +60,14 @@ describe('Flow 端点等分', () => {
 });
 
 const compileRelations = (
-  relations: Array<IRFlowRelation>,
+  edges: Array<IRFlowEdge>,
   extra: Record<string, unknown> = {},
   definition?: FlowLayoutDefinition,
 ) => {
   const source = FlowDiagramSchema.parse({
-    namespace: 'diagram',
+    namespace: 'link',
     type: 'flow',
-    entities: [
+    nodes: [
       { id: 'a', text: 'A' },
       { id: 'b', text: 'B' },
       { id: 'c', text: 'C' },
@@ -75,7 +75,7 @@ const compileRelations = (
     groups: [],
     layouts: [],
     children: ['a', 'b', 'c'],
-    relations,
+    edges,
     ...extra,
   });
   const result = compileTestResultWithArtifacts(
@@ -89,7 +89,7 @@ const compileRelations = (
     }),
   );
 
-  return FlowDiagramArtifactSchema.parse(result.artifacts.find(item => item.namespace === 'diagram')?.value);
+  return FlowDiagramArtifactSchema.parse(result.artifacts.find(item => item.namespace === 'link')?.value);
 };
 
 it('字符串继承端点默认，局部 allow 可覆盖 separate', () => {
@@ -98,14 +98,14 @@ it('字符串继承端点默认，局部 allow 可覆盖 separate', () => {
       { source: 'a', target: 'c' },
       { source: 'b', target: { id: 'c', overlap: 'allow' } },
     ],
-    { defaultFlow: { relation: { target: { overlap: 'separate' } } } },
+    { defaultFlow: { edge: { target: { overlap: 'separate' } } } },
   );
 
-  expect(artifact.relations.map(relation => relation.target.anchor)).toEqual([
+  expect(artifact.edges.map(relation => relation.target.anchor)).toEqual([
     { side: 'left', fraction: 1 / 3 },
     { side: 'left', fraction: 2 / 3 },
   ]);
-  expect(compileRelations([{ source: 'a', target: 'c' }]).relations[0].target).toEqual({ id: 'c' });
+  expect(compileRelations([{ source: 'a', target: 'c' }]).edges[0].target).toEqual({ id: 'c' });
 });
 
 it('固定锚点不移动，自动端点避开中点', () => {
@@ -114,7 +114,7 @@ it('固定锚点不移动，自动端点避开中点', () => {
     { source: 'b', target: { id: 'c', side: 'left', overlap: 'separate' } },
   ]);
 
-  expect(artifact.relations.map(relation => relation.target.anchor)).toEqual([
+  expect(artifact.edges.map(relation => relation.target.anchor)).toEqual([
     { side: 'left', fraction: 0.5 },
     { side: 'left', fraction: 0.25 },
   ]);
@@ -130,7 +130,7 @@ it('固定锚点冲突明确失败，不移动任一固定端点', () => {
 });
 
 it.each(['top', 'right', 'bottom', 'left'] as const)('在 %s 侧自动选择中点', side => {
-  const relation = compileRelations([{ source: 'a', target: { id: 'c', side } }]).relations[0];
+  const relation = compileRelations([{ source: 'a', target: { id: 'c', side } }]).edges[0];
 
   expect(relation.target.anchor).toEqual({ side, fraction: 0.5 });
 });
@@ -148,7 +148,7 @@ it.each<IRFlowRouting>([
   const artifact = compileRelations([
     { source: { id: 'a', side: 'right' }, target: { id: 'c', side: 'left' }, routing, direction: 'forward' },
   ]);
-  const relation = artifact.relations[0];
+  const relation = artifact.edges[0];
   const source = artifact.elements.find(element => element.id === 'a')!.bounds;
   const target = artifact.elements.find(element => element.id === 'c')!.bounds;
 
@@ -207,7 +207,7 @@ it('自定义布局重复查询与原数组内位置更新都使用当前真实�
     definition,
   );
   const bounds = artifact.elements.find(element => element.id === 'a')!.bounds;
-  expect(artifact.relations[0].route.points[0][0]).toBeCloseTo(bounds.x + bounds.width);
+  expect(artifact.edges[0].route.points[0][0]).toBeCloseTo(bounds.x + bounds.width);
 });
 
 it('校验 provider 必须保持指定侧', () => {
@@ -218,7 +218,7 @@ it('校验 provider 必须保持指定侧', () => {
       const output = layeredFlowLayoutDefinition.layout(input, context);
       return {
         ...output,
-        relations: output.relations.map(relation => ({
+        edges: output.edges.map(relation => ({
           ...relation,
           target: { id: relation.target.id, anchor: { side: 'right', fraction: 0.5 } },
         })),
@@ -240,21 +240,21 @@ it('Group 端点与 Entity 使用同一分离合同', () => {
     { groups: [{ id: 'group', children: ['c'] }], children: ['a', 'b', 'group'] },
   );
 
-  expect(artifact.relations.map(relation => relation.target.anchor)).toEqual([
+  expect(artifact.edges.map(relation => relation.target.anchor)).toEqual([
     { side: 'left', fraction: 1 / 3 },
     { side: 'left', fraction: 2 / 3 },
   ]);
 });
 
 it('重复编译保持确定结果且不向 Source 回写 fraction', () => {
-  const relations: Array<IRFlowRelation> = [
+  const edges: Array<IRFlowEdge> = [
     { source: 'a', target: { id: 'c', side: 'left', overlap: 'separate' } },
     { source: 'b', target: { id: 'c', side: 'left', overlap: 'separate' } },
   ];
-  const snapshot = JSON.stringify(relations);
+  const snapshot = JSON.stringify(edges);
 
-  expect(compileRelations(relations)).toEqual(compileRelations(relations));
-  expect(JSON.stringify(relations)).toBe(snapshot);
+  expect(compileRelations(edges)).toEqual(compileRelations(edges));
+  expect(JSON.stringify(edges)).toBe(snapshot);
 });
 
 it('不支持比例锚点的形状明确失败，保留 Core 原因', () => {
@@ -265,10 +265,10 @@ it('不支持比例锚点的形状明确失败，保留 Core 原因', () => {
         { source: 'a', target: { id: 'c', side: 'left' } },
       ],
       {
-        entities: [
+        nodes: [
           { id: 'a', text: 'A' },
           { id: 'b', text: 'B' },
-          { id: 'c', text: 'Decision', role: 'gateway' },
+          { id: 'c', text: 'Decision', shape: 'diamond' },
         ],
       },
     );
@@ -281,11 +281,11 @@ it('不支持比例锚点的形状明确失败，保留 Core 原因', () => {
 
     while (cause instanceof Error) {
       messages.push(cause.message);
-      if (cause instanceof RetikzDiagramError) paths.push(cause.details.path);
+      if (cause instanceof RetikzLinkError) paths.push(cause.details.path);
       cause = cause.cause;
     }
 
-    expect(paths).toContainEqual(['relations', 1, 'target']);
+    expect(paths).toContainEqual(['edges', 1, 'target']);
     expect(messages.join(' ')).toContain('Endpoint boundary query failed');
     expect(messages.join(' ')).toContain('does not support side anchors');
   }

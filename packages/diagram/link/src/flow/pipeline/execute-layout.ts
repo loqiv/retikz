@@ -1,13 +1,13 @@
 import { assertPlainDataContainers, cloneAndFreezeJson } from '@retikz/foundation';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
   InputFlowLayoutContainer,
   FlowLayoutDefinition,
   FlowLayoutExecutionContext,
   InputFlowLayoutComputation,
   FlowLayoutOutput,
-} from '../../contract';
+} from '../contract';
 import type { PlacementRecord } from './layout-output';
 import {
   invalidOutput,
@@ -19,8 +19,8 @@ import {
 } from './layout-output';
 
 const callbackFailed = (definition: FlowLayoutDefinition, reason: string, cause?: unknown): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.ProviderDefinitionCallbackFailed,
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.ProviderDefinitionCallbackFailed,
     message: `Flow Layout Definition '${definition.name}' callback failed: ${reason}`,
     details: { capability: 'flow-layout', definition: definition.name, reason },
     cause,
@@ -33,7 +33,7 @@ const callbackFailed = (definition: FlowLayoutDefinition, reason: string, cause?
  * @param input 已测量的布局计算输入
  * @param placementContext 提供端点查询、穿点解析与固定容器排列的执行上下文
  * @returns 深冻结且通过全部契约校验的布局输出
- * @throws {RetikzDiagramError} 回调抛出异常时抛出 `DIAGRAM_PROVIDER_DEFINITION_CALLBACK_FAILED`；输出包含非 JSON 数据或违反任意几何与调用契约时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ * @throws {RetikzLinkError} 回调抛出异常时抛出 `LINK_PROVIDER_DEFINITION_CALLBACK_FAILED`；输出包含非 JSON 数据或违反任意几何与调用契约时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
  */
 export const executeFlowLayout = (
   definition: FlowLayoutDefinition,
@@ -51,12 +51,12 @@ export const executeFlowLayout = (
   const executionContext: FlowLayoutExecutionContext = Object.freeze({
     resolveEndpoint: query => {
       if (placementContext === undefined)
-        return invalidOutput(definition, ['relations'], 'Endpoint query context is unavailable.');
+        return invalidOutput(definition, ['edges'], 'Endpoint query context is unavailable.');
       return cloneAndFreezeJson(placementContext.resolveEndpoint(query));
     },
     resolveRoutePoints: query => {
       if (placementContext === undefined)
-        return invalidOutput(definition, ['relations'], 'Route point query context is unavailable.');
+        return invalidOutput(definition, ['edges'], 'Route point query context is unavailable.');
       return cloneAndFreezeJson(placementContext.resolveRoutePoints(query));
     },
     placeLayout: value => {
@@ -99,11 +99,11 @@ export const executeFlowLayout = (
     callbackOutput = definition.layout(inputSnapshot, executionContext);
   } catch (cause) {
     if (
-      cause instanceof RetikzDiagramError &&
-      (cause.code === RetikzDiagramErrorCode.FlowLayoutOutputInvalid ||
-        cause.code === RetikzDiagramErrorCode.FlowMaterializationFailed ||
-        cause.code === RetikzDiagramErrorCode.FlowBezierRouteUnavailable ||
-        cause.code === RetikzDiagramErrorCode.FlowConstraintUnsatisfiable)
+      cause instanceof RetikzLinkError &&
+      (cause.code === RetikzLinkErrorCode.FlowLayoutOutputInvalid ||
+        cause.code === RetikzLinkErrorCode.FlowMaterializationFailed ||
+        cause.code === RetikzLinkErrorCode.FlowBezierRouteUnavailable ||
+        cause.code === RetikzLinkErrorCode.FlowConstraintUnsatisfiable)
     )
       throw cause;
 
@@ -123,19 +123,19 @@ export const executeFlowLayout = (
       `Flow Layout Definition '${definition.name}' output`,
     );
   } catch (cause) {
-    if (cause instanceof RetikzDiagramError) throw cause;
+    if (cause instanceof RetikzLinkError) throw cause;
     return invalidOutput(definition, [], 'output must contain only JSON-safe plain data.', undefined, cause);
   }
   if (layouts.size > 0 || placements.size > 0) assertRecordedPlacements(definition, inputSnapshot, output, placements);
 
-  for (const [index, relation] of inputSnapshot.relations.entries()) {
+  for (const [index, relation] of inputSnapshot.edges.entries()) {
     if (relation.routing.kind !== 'smooth') continue;
 
-    const route = output.relations[index].route;
+    const route = output.edges[index].route;
     const expected = executionContext.resolveRoutePoints({
       elements: output.elements,
-      source: output.relations[index].source,
-      target: output.relations[index].target,
+      source: output.edges[index].source,
+      target: output.edges[index].target,
       points: relation.routing.points,
     });
     if (
@@ -148,7 +148,7 @@ export const executeFlowLayout = (
     ) {
       invalidOutput(
         definition,
-        ['relations', index, 'route'],
+        ['edges', index, 'route'],
         'smooth route must preserve all resolved knots, order and tension.',
         [relation.source.id, relation.target.id],
       );

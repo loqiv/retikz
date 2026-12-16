@@ -1,2 +1,2 @@
-export type { DiagramLayoutHostProps } from './_diagram';
+export type { LinkLayoutHostProps } from './_link';
 export * from './errors';

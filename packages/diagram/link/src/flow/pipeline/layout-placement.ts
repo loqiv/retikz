@@ -1,5 +1,4 @@
 import type { CompositeCompileContext } from '@retikz/core';
-import { createGroupBodyAllocation } from '@retikz/graph';
 import {
   createFlexLayout,
   createGridLayout,
@@ -13,15 +12,16 @@ import {
 import type { BoundsRect } from '@retikz/math';
 import { mergeBoundsRects } from '@retikz/math';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import { createGroupBodyAllocation } from '../../_link';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
   InputFlowLayoutElement,
   FlowLayoutExecutionContext,
   InputFlowLayoutComputation,
   InputFlowLayoutPlacement,
   FlowLayoutPlacementOutput,
-} from '../../contract';
-import type { FlowDirection, FlowLayoutAlignment } from '../../shared';
+} from '../contract';
+import type { FlowDirection, FlowLayoutAlignment } from '../shared';
 
 const flexDirection = (direction: FlowDirection) => {
   switch (direction) {
@@ -48,8 +48,8 @@ const flexAlignment = (alignment: FlowLayoutAlignment) => {
 };
 
 const placementFailure = (input: InputFlowLayoutPlacement, reason: string, cause?: unknown): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FlowMaterializationFailed,
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FlowMaterializationFailed,
     message: `Flow Layout '${input.layout.id}' could not be placed through Layout ${input.layout.kind}: ${reason}`,
     details: { stage: 'measure', path: [], relatedIds: [input.layout.id], reason },
     cause,
@@ -208,7 +208,7 @@ export const createFlowLayoutExecutionContext = (
         // 所有 relation 基于同一输入取最大标签尺寸，避免遍历顺序影响结果
         let rowGap = layout.gap.row;
         let columnGap = layout.gap.column;
-        if (layout.reserveLabelSpace && flow.relations.some(relation => relation.labelSize !== undefined)) {
+        if (layout.reserveLabelSpace && flow.edges.some(relation => relation.labelSize !== undefined)) {
           const ownerById = new Map<string, string>();
 
           const visit = (elements: ReadonlyArray<InputFlowLayoutElement>, owner?: string): void => {
@@ -221,7 +221,7 @@ export const createFlowLayoutExecutionContext = (
 
           visit(flow.elements);
 
-          for (const relation of flow.relations) {
+          for (const relation of flow.edges) {
             if (relation.labelSize === undefined) continue;
 
             const sourceId = ownerById.get(relation.source.id);
@@ -289,7 +289,7 @@ export const createFlowLayoutExecutionContext = (
         flow,
       );
     } catch (cause) {
-      if (cause instanceof RetikzDiagramError) throw cause;
+      if (cause instanceof RetikzLinkError) throw cause;
       return placementFailure(input, 'Layout composition failed.', cause);
     }
   },

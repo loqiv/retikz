@@ -1,12 +1,9 @@
-import type { GraphDefinitionOptions } from '@retikz/graph';
-
-import type { DiagramDefinitionOptions } from '../../_diagram';
+import type { LinkDefinitionOptions } from '../../_link';
 import type { FlowLayoutDefinition } from './layout';
 import type { FlowThemeDefinition } from './theme';
 
-/** Flow 流程图编译装配所需的完整扩展配置（包含 Diagram 与 Graph 扩展选项） */
-export type FlowDiagramDefinitionOptions = DiagramDefinitionOptions &
-  GraphDefinitionOptions &
+/** Flow 流程图编译装配所需的完整扩展配置 */
+export type FlowDiagramDefinitionOptions = LinkDefinitionOptions &
   Readonly<{
     /**
      * 按名称与 Core Theme 关联的 Flow 主题定义；使用命名主题时需提供对应定义

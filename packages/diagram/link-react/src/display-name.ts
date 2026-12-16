@@ -1,32 +1,24 @@
 import type { ValueOf } from '@retikz/foundation';
 
-/** Diagram React 组件及内部嵌入标记的 `displayName` 常量 */
-export const DiagramDisplayName = {
-  /** `Branch` 声明组件展示名 */
-  Branch: 'RetikzDiagramBranch',
-  /** `BranchDiagram` 组件展示名 */
-  BranchDiagram: 'RetikzDiagramBranchDiagram',
-  /** `BranchNode` 声明组件展示名 */
-  BranchNode: 'RetikzDiagramBranchNode',
-  /** 独立渲染 `BranchDiagram` 时使用的内部嵌入标记展示名 */
-  BranchRuntimeEmbed: 'RetikzDiagramBranchRuntimeEmbed',
+/** Link React 组件及内部嵌入标记的 `displayName` 常量 */
+export const LinkDisplayName = {
   /** `FlowDiagram` 组件展示名 */
-  FlowDiagram: 'RetikzDiagramFlowDiagram',
-  /** `FlowEntities` 批量声明组件展示名 */
-  FlowEntities: 'RetikzDiagramFlowEntities',
-  /** `FlowEntity` 声明组件展示名 */
-  FlowEntity: 'RetikzDiagramFlowEntity',
+  FlowDiagram: 'RetikzLinkFlowDiagram',
+  /** `FlowEdge` 声明组件展示名 */
+  FlowEdge: 'RetikzLinkFlowEdge',
+  /** `FlowEdges` 批量声明组件展示名 */
+  FlowEdges: 'RetikzLinkFlowEdges',
   /** `FlowGroup` 声明组件展示名 */
-  FlowGroup: 'RetikzDiagramFlowGroup',
+  FlowGroup: 'RetikzLinkFlowGroup',
   /** `FlowLayout` 声明组件展示名 */
-  FlowLayout: 'RetikzDiagramFlowLayout',
-  /** `FlowRelation` 声明组件展示名 */
-  FlowRelation: 'RetikzDiagramFlowRelation',
-  /** `FlowRelations` 批量声明组件展示名 */
-  FlowRelations: 'RetikzDiagramFlowRelations',
+  FlowLayout: 'RetikzLinkFlowLayout',
+  /** `FlowNode` 声明组件展示名 */
+  FlowNode: 'RetikzLinkFlowNode',
+  /** `FlowNodes` 批量声明组件展示名 */
+  FlowNodes: 'RetikzLinkFlowNodes',
   /** 独立渲染 `FlowDiagram` 时使用的内部嵌入标记展示名 */
-  FlowRuntimeEmbed: 'RetikzDiagramFlowRuntimeEmbed',
+  FlowRuntimeEmbed: 'RetikzLinkFlowRuntimeEmbed',
 } as const;
 
-/** Diagram React 组件显示名称取值 */
-export type DiagramDisplayName = ValueOf<typeof DiagramDisplayName>;
+/** Link React 组件显示名称取值 */
+export type LinkDisplayName = ValueOf<typeof LinkDisplayName>;

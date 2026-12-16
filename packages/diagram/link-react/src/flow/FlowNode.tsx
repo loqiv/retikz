@@ -1,16 +1,16 @@
-import type { InputFlowEntity } from '@retikz/diagram-vanilla/flow';
+import type { InputFlowNode } from '@retikz/link-vanilla/flow';
 import type { FC } from 'react';
 
-import { DiagramDisplayName } from '../display-name';
+import { LinkDisplayName } from '../display-name';
 import type { FlowMarkerComponent } from './authoring';
 
-/** `<FlowEntity>` 声明组件属性 */
-export type FlowEntityProps = InputFlowEntity;
+/** `<FlowNode>` 声明组件属性 */
+export type FlowNodeProps = InputFlowNode;
 
-const FlowEntityComponent: FC<FlowEntityProps> = () => null;
+const FlowNodeComponent: FC<FlowNodeProps> = () => null;
 
-/** 在 `<FlowDiagram>`、`<FlowGroup>` 或 `<FlowLayout>` 内声明单个 Flow 实体节点 */
-export const FlowEntity = FlowEntityComponent as FlowMarkerComponent<FlowEntityProps>;
+/** 在 `<FlowDiagram>`、`<FlowGroup>` 或 `<FlowLayout>` 内声明单个 Flow 节点 */
+export const FlowNode = FlowNodeComponent as FlowMarkerComponent<FlowNodeProps>;
 
-FlowEntity.displayName = DiagramDisplayName.FlowEntity;
-FlowEntity.flowMarkerKind = 'entity';
+FlowNode.displayName = LinkDisplayName.FlowNode;
+FlowNode.flowMarkerKind = 'node';

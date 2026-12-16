@@ -10,7 +10,7 @@ import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 import type { ZodType } from 'zod';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type {
   InputFlowLayoutContainer,
   FlowLayoutDefinition,
@@ -21,21 +21,21 @@ import type {
   FlowLayoutOutput,
   InputFlowLayoutPlacement,
   FlowLayoutPlacementOutput,
-  InputFlowLayoutRelation,
+  InputFlowLayoutEdge,
   FlowLayoutRoute,
-} from '../../contract';
+} from '../contract';
 import {
   areFlowEndpointsCoincident,
   resolveFlowEndpointPosition,
   createFlowOrthogonalCandidates,
   flowBendGeometryFailure,
   flowRouteLabelBounds,
-} from '../../providers';
-import type { FlowEndpointTarget } from '../../schemas';
-import { FLOW_BEND_ANGLES, FlowRoutingKind, collapseFlowPoints } from '../../shared';
+} from '../providers';
+import type { FlowEndpointTarget } from '../schemas';
+import { FLOW_BEND_ANGLES, FlowRoutingKind, collapseFlowPoints } from '../shared';
 
 /**
- * 抛出可定位至布局输出字段路径的 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID` 错误
+ * 抛出可定位至布局输出字段路径的 `LINK_FLOW_LAYOUT_OUTPUT_INVALID` 错误
  * @param definition 产出无效结果的布局定义
  * @param path 出错字段在布局输出中的路径
  * @param reason 违反的具体契约原因
@@ -49,8 +49,8 @@ export const invalidOutput = (
   relatedIds?: ReadonlyArray<string>,
   cause?: unknown,
 ): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FlowLayoutOutputInvalid,
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FlowLayoutOutputInvalid,
     message: `Flow Layout Definition '${definition.name}' returned invalid output: ${reason}`,
     details: {
       definition: definition.name,
@@ -229,7 +229,7 @@ export type PlacementRecord = Readonly<{
  * @param definition 当前执行的 Flow 布局定义
  * @param expected 输入树中对应的固定排列容器
  * @param input 布局回调实际传入 `placeLayout` 的参数
- * @throws {RetikzDiagramError} 配置、排除列表或直接子项顺序不匹配时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ * @throws {RetikzLinkError} 配置、排除列表或直接子项顺序不匹配时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
  */
 export const assertPlacementInput = (
   definition: FlowLayoutDefinition,
@@ -285,7 +285,7 @@ export const assertPlacementInput = (
  * @param input 传给 `placeLayout` 的容器排列输入
  * @param value `placeLayout` 返回的原始排列输出
  * @returns 校验通过的规范排列输出
- * @throws {RetikzDiagramError} 覆盖数量、子项标识、数值有限性或尺寸不匹配时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ * @throws {RetikzLinkError} 覆盖数量、子项标识、数值有限性或尺寸不匹配时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
  */
 export const parsePlacementOutput = (
   definition: FlowLayoutDefinition,
@@ -327,7 +327,7 @@ export const parsePlacementOutput = (
  * @param input 完整的布局计算输入
  * @param output 已校验的最终布局输出
  * @param records 本次布局期间记录的全部 `placeLayout` 调用映射
- * @throws {RetikzDiagramError} 缺少调用或最终输出篡改了容器与子项相对几何时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ * @throws {RetikzLinkError} 缺少调用或最终输出篡改了容器与子项相对几何时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
  */
 export const assertRecordedPlacements = (
   definition: FlowLayoutDefinition,
@@ -375,18 +375,18 @@ export const assertRecordedPlacements = (
 };
 
 const assertRoute = (
-  relation: InputFlowLayoutRelation,
+  relation: InputFlowLayoutEdge,
   route: FlowLayoutRoute,
   labelBounds: Readonly<BoundsRect> | undefined,
   boundsById: ReadonlyMap<string, Readonly<BoundsRect>>,
   definition: FlowLayoutDefinition,
-  relationIndex: number,
+  edgeIndex: number,
   endpoints: Readonly<{ source: FlowEndpointTarget; target: FlowEndpointTarget }>,
   elements: ReadonlyArray<FlowLayoutElementOutput>,
   context: FlowLayoutExecutionContext,
 ): void => {
   const points = route.points;
-  const path = ['relations', relationIndex] as const;
+  const path = ['edges', edgeIndex] as const;
   const relatedIds = [relation.source.id, relation.target.id];
   if (route.kind !== relation.routing.kind)
     invalidOutput(definition, [...path, 'route', 'kind'], 'route kind must match input.', relatedIds);
@@ -451,8 +451,8 @@ const assertRoute = (
     );
   }
 
-  const source = resolveFlowEndpointPosition(endpoints.source, elements, context, { relationIndex, end: 'source' });
-  const target = resolveFlowEndpointPosition(endpoints.target, elements, context, { relationIndex, end: 'target' });
+  const source = resolveFlowEndpointPosition(endpoints.source, elements, context, { edgeIndex, end: 'source' });
+  const target = resolveFlowEndpointPosition(endpoints.target, elements, context, { edgeIndex, end: 'target' });
   const curve = route.kind === 'bend' || route.kind === 'curve' || route.kind === 'cubic';
   const doesEndpointMatch = (
     endpoint: FlowEndpointTarget,
@@ -519,7 +519,7 @@ const assertRoute = (
       try {
         expectedSize = flowRouteLabelBounds(route, relation) ?? expectedSize;
       } catch (cause) {
-        return flowBendGeometryFailure(relationIndex, relation, cause);
+        return flowBendGeometryFailure(edgeIndex, relation, cause);
       }
     }
 
@@ -541,7 +541,7 @@ const assertRoute = (
  * @param value 布局回调返回的原始输出
  * @param context 布局执行上下文，用于核验端点坐标与分离约束
  * @returns 通过全部契约校验并归一化的布局输出
- * @throws {RetikzDiagramError} 任意元素、端点、路由或标签违反布局契约时抛出 `DIAGRAM_FLOW_LAYOUT_OUTPUT_INVALID`
+ * @throws {RetikzLinkError} 任意元素、端点、路由或标签违反布局契约时抛出 `LINK_FLOW_LAYOUT_OUTPUT_INVALID`
  */
 export const parseFlowLayoutOutput = (
   definition: FlowLayoutDefinition,
@@ -568,13 +568,13 @@ export const parseFlowLayoutOutput = (
   const boundsById = new Map(elements.map(element => [element.id, element.bounds]));
   assertElementGeometry(input.elements, boundsById, definition);
 
-  if (value.relations.length !== input.relations.length) {
-    invalidOutput(definition, ['relations'], 'relation coverage must exactly match input order.');
+  if (value.edges.length !== input.edges.length) {
+    invalidOutput(definition, ['edges'], 'edge coverage must exactly match input order.');
   }
 
-  const relations = value.relations.map((relationValue, index) => {
-    const path = ['relations', index] as const;
-    const expected = input.relations[index];
+  const edges = value.edges.map((relationValue, index) => {
+    const path = ['edges', index] as const;
+    const expected = input.edges[index];
 
     const parseFlowEndpointOutput = (end: 'source' | 'target'): FlowEndpointTarget => {
       const requested = expected[end];
@@ -700,14 +700,14 @@ export const parseFlowLayoutOutput = (
     return { ...endpoints, route, ...(labelBounds === undefined ? {} : { labelBounds }) };
   });
 
-  const hasSeparateEndpoint = input.relations.some(
+  const hasSeparateEndpoint = input.edges.some(
     relation => relation.source.overlap === 'separate' || relation.target.overlap === 'separate',
   );
   if (hasSeparateEndpoint) {
-    const endpoints = relations.flatMap((relation, index) =>
+    const endpoints = edges.flatMap((relation, index) =>
       (['source', 'target'] as const).map(end => ({
         target: relation[end],
-        input: input.relations[index][end],
+        input: input.edges[index][end],
         index,
         end,
       })),
@@ -723,31 +723,28 @@ export const parseFlowLayoutOutput = (
         if (endpoint.target.anchor === undefined || other.target.anchor === undefined)
           invalidOutput(
             definition,
-            ['relations', endpoint.index, endpoint.end],
+            ['edges', endpoint.index, endpoint.end],
             'separation requires all incident endpoints to be resolved.',
           );
 
         if (
           areFlowEndpointsCoincident(
             resolveFlowEndpointPosition(endpoint.target, elements, context, {
-              relationIndex: endpoint.index,
+              edgeIndex: endpoint.index,
               end: endpoint.end,
             }),
             resolveFlowEndpointPosition(other.target, elements, context, {
-              relationIndex: other.index,
+              edgeIndex: other.index,
               end: other.end,
             }),
           )
         )
-          invalidOutput(
-            definition,
-            ['relations', endpoint.index, endpoint.end],
-            'separate endpoints must not coincide.',
-            [endpoint.target.id],
-          );
+          invalidOutput(definition, ['edges', endpoint.index, endpoint.end], 'separate endpoints must not coincide.', [
+            endpoint.target.id,
+          ]);
       }
     });
   }
 
-  return { elements, relations };
+  return { elements, edges };
 };

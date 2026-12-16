@@ -5,16 +5,16 @@ import { FlexLayoutArtifactSchema, FlexLayoutDirection, FlexLayoutSchema, Layout
 import { LegendArtifactSchema, LegendSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
 
-import type { DiagramThemeDefinition } from '../src/_diagram';
+import type { LinkThemeDefinition } from '../src/_link';
 import {
-  DiagramDefaultsSchema,
-  DiagramFrameSchema,
-  DiagramPresentationSchema,
-  lowerDiagramFoundation,
-  resolveDiagramFoundation,
-  resolveDiagramThemeRegistry,
-} from '../src/_diagram';
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../src/errors';
+  LinkDefaultsSchema,
+  LinkFrameSchema,
+  LinkPresentationSchema,
+  lowerLinkFoundation,
+  resolveLinkFoundation,
+  resolveLinkThemeRegistry,
+} from '../src/_link';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../src/errors';
 import { compileTestDiagramFoundation } from './test-utils';
 
 const drawing: IRChild = {
@@ -75,14 +75,14 @@ const rampLegend = LegendSchema.parse({
 
 const resolveFoundation = (
   source: Readonly<{
-    presentation?: ReturnType<typeof DiagramPresentationSchema.parse>;
-    frame?: ReturnType<typeof DiagramFrameSchema.parse>;
-    defaultDiagram?: ReturnType<typeof DiagramDefaultsSchema.parse>;
+    presentation?: ReturnType<typeof LinkPresentationSchema.parse>;
+    frame?: ReturnType<typeof LinkFrameSchema.parse>;
+    defaultLink?: ReturnType<typeof LinkDefaultsSchema.parse>;
   }> = {},
 ) =>
-  resolveDiagramFoundation(source, {
+  resolveLinkFoundation(source, {
     theme: DEFAULT_CANONICAL_THEME,
-    diagramThemeDefinitions: resolveDiagramThemeRegistry(),
+    linkThemeDefinitions: resolveLinkThemeRegistry(),
   });
 
 const flexOf = (child: IRChild): IRFlexLayout => {
@@ -143,12 +143,12 @@ describe('Diagram Foundation 解析', () => {
 
   it('应用内联主题，然后保留每个合法的虚假框架覆盖', () => {
     const resolution = resolveFoundation({
-      presentation: DiagramPresentationSchema.parse({ legend }),
-      defaultDiagram: DiagramDefaultsSchema.parse({
+      presentation: LinkPresentationSchema.parse({ legend }),
+      defaultLink: LinkDefaultsSchema.parse({
         frame: { padding: 20, cornerRadius: 8, background: { fill: '#ffffff' } },
         presentation: { title: { style: { opacity: 0.7, font: { family: 'Inter' } } } },
       }),
-      frame: DiagramFrameSchema.parse({
+      frame: LinkFrameSchema.parse({
         legendPosition: 'left',
         legendAlign: 'end',
         titleDescriptionGap: 0,
@@ -181,7 +181,7 @@ describe('Diagram Foundation 解析', () => {
   it('让编写的标题字体替换默认值，同时保留独立的格式字段', () => {
     const result = resolveFoundation({
       presentation: { title: { text: 'Title', style: { font: { size: 13 }, opacity: 0 } } },
-      defaultDiagram: {
+      defaultLink: {
         presentation: {
           title: {
             style: { font: { family: 'serif', size: 24, weight: 700 }, textColor: '#123456' },
@@ -190,7 +190,7 @@ describe('Diagram Foundation 解析', () => {
         },
       },
     });
-    const outer = flexOf(lowerDiagramFoundation(result, drawing).child);
+    const outer = flexOf(lowerLinkFoundation(result, drawing).child);
     const heading = outer.children?.[0]?.child;
     if (!isScope(heading)) throw new Error('Expected heading Scope');
 
@@ -208,13 +208,13 @@ describe('Diagram Foundation 解析', () => {
     '当 Presentation 没有 Legend：%j 时，拒绝显式的 Legend 结构字段',
     frame => {
       try {
-        resolveFoundation({ frame: DiagramFrameSchema.parse(frame) });
+        resolveFoundation({ frame: LinkFrameSchema.parse(frame) });
 
         expect.unreachable('Expected invalid Legend structure failure');
       } catch (error) {
-        if (!(error instanceof RetikzDiagramError)) throw error;
+        if (!(error instanceof RetikzLinkError)) throw error;
 
-        expect(error.code).toBe(RetikzDiagramErrorCode.ResolveInvalid);
+        expect(error.code).toBe(RetikzLinkErrorCode.ResolveInvalid);
         expect(error.details.reason).toMatch(/legend/i);
       }
     },
@@ -223,7 +223,7 @@ describe('Diagram Foundation 解析', () => {
 
 describe('Diagram Foundation 下沉', () => {
   it('当每个可选区域都不存在时，直接使用绘图子项', () => {
-    const surface = lowerDiagramFoundation(resolveFoundation(), drawing);
+    const surface = lowerLinkFoundation(resolveFoundation(), drawing);
 
     expect(surface).toMatchObject({
       namespace: 'standard',
@@ -237,11 +237,11 @@ describe('Diagram Foundation 下沉', () => {
   });
 
   it('将完整的演示文本放置在绘图子项外部的节点重置标题中', () => {
-    const presentation = DiagramPresentationSchema.parse({
+    const presentation = LinkPresentationSchema.parse({
       title: { text: ['Title', { segments: [{ text: 'styled', fill: '#2563eb' }, { tex: 'x^2' }] }] },
       description: { text: 'Description' },
     });
-    const surface = lowerDiagramFoundation(resolveFoundation({ presentation }), drawing);
+    const surface = lowerLinkFoundation(resolveFoundation({ presentation }), drawing);
     const outer = flexOf(surface.child);
 
     expect(outer.direction).toBe(FlexLayoutDirection.Column);
@@ -274,9 +274,9 @@ describe('Diagram Foundation 下沉', () => {
     { side: 'bottom' as const, direction: FlexLayoutDirection.Column, legendIndex: 1, drawingIndex: 0 },
     { side: 'left' as const, direction: FlexLayoutDirection.Row, legendIndex: 0, drawingIndex: 1 },
   ])('将 Legend 对接在 $side 上，而不改变其内部布局', ({ side, direction, legendIndex, drawingIndex }) => {
-    const presentation = DiagramPresentationSchema.parse({ legend });
-    const frame = DiagramFrameSchema.parse({ legendPosition: side, legendAlign: 'center', drawingLegendGap: 9 });
-    const main = flexOf(lowerDiagramFoundation(resolveFoundation({ presentation, frame }), drawing).child);
+    const presentation = LinkPresentationSchema.parse({ legend });
+    const frame = LinkFrameSchema.parse({ legendPosition: side, legendAlign: 'center', drawingLegendGap: 9 });
+    const main = flexOf(lowerLinkFoundation(resolveFoundation({ presentation, frame }), drawing).child);
 
     expect(main.direction).toBe(direction);
     expect(main.gap).toBe(9);
@@ -287,8 +287,8 @@ describe('Diagram Foundation 下沉', () => {
   });
 
   it('保留非默认渐变 Legend 及其编写的刻度键', () => {
-    const presentation = DiagramPresentationSchema.parse({ legend: rampLegend });
-    const main = flexOf(lowerDiagramFoundation(resolveFoundation({ presentation }), drawing).child);
+    const presentation = LinkPresentationSchema.parse({ legend: rampLegend });
+    const main = flexOf(lowerLinkFoundation(resolveFoundation({ presentation }), drawing).child);
 
     expect(main.children?.[1]?.child).toEqual(rampLegend);
   });
@@ -303,19 +303,19 @@ describe('Diagram Foundation 提供者集成', () => {
         observed.push(theme);
         return { presentation: { title: { style: { textColor: '#f97316' } } } };
       },
-    } satisfies DiagramThemeDefinition;
+    } satisfies LinkThemeDefinition;
     const coreStyle = defineTheme({
       name: 'brand',
       resolve: () => ({ semantic: { guide: '#94a3b8' } }),
     });
     const output = compileTestDiagramFoundation(
       {
-        presentation: DiagramPresentationSchema.parse({ title: { text: 'Themed title' } }),
+        presentation: LinkPresentationSchema.parse({ title: { text: 'Themed title' } }),
         drawing,
       },
       {
         host: { theme: { name: 'brand', mode: ThemeMode.Dark } },
-        diagram: { diagramThemeDefinitions: [diagramStyle] },
+        diagram: { linkThemeDefinitions: [diagramStyle] },
         themeDefinitions: [coreStyle],
       },
     );
@@ -331,7 +331,7 @@ describe('Diagram Foundation 提供者集成', () => {
   it('隔离生成的文本节点，同时不透明绘图保留宿主 nodeDefault', () => {
     const output = compileTestDiagramFoundation(
       {
-        presentation: DiagramPresentationSchema.parse({ title: { text: 'Title' } }),
+        presentation: LinkPresentationSchema.parse({ title: { text: 'Title' } }),
         drawing,
       },
       {
@@ -357,7 +357,7 @@ describe('Diagram Foundation 提供者集成', () => {
 
   it('保持依赖项拥有的产物可观察，而无需发布 Diagram 身份或产物', () => {
     const output = compileTestDiagramFoundation({
-      presentation: DiagramPresentationSchema.parse({
+      presentation: LinkPresentationSchema.parse({
         title: { text: 'Title' },
         description: { text: 'Description' },
         legend,
@@ -381,7 +381,7 @@ describe('Diagram Foundation 提供者集成', () => {
 
     expect(compositeTypes).toEqual(expect.arrayContaining(['flex', 'legend']));
     expect(compositeTypes).not.toContain('foundation');
-    expect(output.artifacts.some(artifact => artifact.namespace === 'diagram')).toBe(false);
+    expect(output.artifacts.some(artifact => artifact.namespace === 'link')).toBe(false);
     expect(flexItems.map(item => item.key)).toEqual(
       expect.arrayContaining(['heading', 'main', 'title', 'description', 'drawing', 'legend']),
     );
@@ -404,7 +404,7 @@ describe('Diagram Foundation 提供者集成', () => {
 
   it('在依赖所属的 Legend 产物中保留渐变刻度标识', () => {
     const output = compileTestDiagramFoundation({
-      presentation: DiagramPresentationSchema.parse({ legend: rampLegend }),
+      presentation: LinkPresentationSchema.parse({ legend: rampLegend }),
       drawing,
     });
     const value = output.artifacts.find(
@@ -440,7 +440,7 @@ describe('Diagram Foundation 提供者集成', () => {
   it('将圆形 Surface 内容裁剪保留在 Scope 裁剪内，同时保留框架绘制', () => {
     const output = compileTestDiagramFoundation(
       {
-        frame: DiagramFrameSchema.parse({
+        frame: LinkFrameSchema.parse({
           overflow: 'clip',
           cornerRadius: 6,
           padding: 4,

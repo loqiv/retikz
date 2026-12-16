@@ -9,7 +9,7 @@ import {
 import type { AffineMatrix, BoundsRect, CurveSegment, Position } from '@retikz/math';
 import { applyAffine, boundsOf, boundsToRect, curve } from '@retikz/math';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../../errors';
 import type {
   FlowBendRoute,
   FlowBezierRoute,
@@ -19,7 +19,7 @@ import type {
   FlowSmoothRoute,
   InputFlowLayoutComputation,
   InputFlowLayoutElement,
-  InputFlowLayoutRelation,
+  InputFlowLayoutEdge,
 } from '../../contract';
 import { doFlowBoundsOverlap, findFlowCurveObstacleIntervals, getFlowCurveBounds } from '../../shared';
 
@@ -62,10 +62,10 @@ export const createFlowBezierCurve = (route: FlowBezierRoute): CurveSegment =>
  * @param relation 待评估的关系输入
  * @returns 障碍元素标识与含外边距包围盒列表
  */
-export const flowRelationObstacles = (
+export const flowEdgeObstacles = (
   input: InputFlowLayoutComputation,
   elementLayouts: ReadonlyArray<FlowLayoutElementOutput>,
-  relation: InputFlowLayoutRelation,
+  relation: InputFlowLayoutEdge,
 ): Array<Readonly<{ id: string; bounds: BoundsRect }>> => {
   const bounds = new Map(elementLayouts.map(element => [element.id, element.bounds]));
   const ancestors = new Set<string>();
@@ -112,8 +112,8 @@ export const flowRelationObstacles = (
  */
 export const flowSmoothConflicts = (
   route: FlowSmoothRoute,
-  relation: InputFlowLayoutRelation,
-  obstacles: ReturnType<typeof flowRelationObstacles>,
+  relation: InputFlowLayoutEdge,
+  obstacles: ReturnType<typeof flowEdgeObstacles>,
 ): Array<string> => {
   const segments = curve.catmullRomToCubic(
     route.points.map(point => [...point]),
@@ -229,10 +229,7 @@ export const compactRouteLabelBounds = (
  * @param relation 包含标签测量尺寸与可选定位配置的关系输入
  * @returns Flow 根坐标系下的标签预留矩形；无标签或路线无法采样时返回 `undefined`
  */
-export const flowRouteLabelBounds = (
-  route: FlowLayoutRoute,
-  relation: InputFlowLayoutRelation,
-): BoundsRect | undefined => {
+export const flowRouteLabelBounds = (route: FlowLayoutRoute, relation: InputFlowLayoutEdge): BoundsRect | undefined => {
   if (relation.labelSize === undefined) return undefined;
 
   if (route.kind === 'orthogonal' && relation.labelPlacement === undefined)
@@ -273,8 +270,8 @@ export const flowRouteLabelBounds = (
  */
 export const scoreFlowBendNodes = (
   route: FlowBendRoute,
-  relation: InputFlowLayoutRelation,
-  obstacles: ReturnType<typeof flowRelationObstacles>,
+  relation: InputFlowLayoutEdge,
+  obstacles: ReturnType<typeof flowEdgeObstacles>,
 ): readonly [number, number] => {
   const segment = createFlowBendCurve(route);
   const bounds = getFlowCurveBounds(segment);
@@ -299,22 +296,18 @@ export const scoreFlowBendNodes = (
 };
 
 /**
- * 将弯曲参考几何计算失败包装为可定位至原始关系的 `RetikzDiagramError` 并抛出
- * @param relationIndex 关系在输入中的索引
+ * 将弯曲参考几何计算失败包装为可定位至原始关系的 `RetikzLinkError` 并抛出
+ * @param edgeIndex 关系在输入中的索引
  * @param relation 对应的关系输入
  * @param cause 底层 Core 抛出的原始异常
  */
-export const flowBendGeometryFailure = (
-  relationIndex: number,
-  relation: InputFlowLayoutRelation,
-  cause: unknown,
-): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FlowMaterializationFailed,
+export const flowBendGeometryFailure = (edgeIndex: number, relation: InputFlowLayoutEdge, cause: unknown): never => {
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FlowMaterializationFailed,
     message: 'Flow bend reference geometry could not be materialized through Core.',
     details: {
       stage: 'materialize',
-      path: ['relations', relationIndex],
+      path: ['edges', edgeIndex],
       relatedIds: [relation.source.id, relation.target.id],
     },
     cause,

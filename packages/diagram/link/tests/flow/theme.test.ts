@@ -2,7 +2,7 @@ import type { CanonicalTheme } from '@retikz/core';
 import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../src/errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
 import type { FlowThemeDefinition } from '../../src/flow';
 import { defineFlowTheme } from '../../src/flow';
 import { resolveFlowDiagramDefinitionOptions, resolveFlowThemeRegistry } from '../../src/flow/providers';
@@ -20,14 +20,14 @@ const registryOf = (...definitions: ReadonlyArray<FlowThemeDefinition>): Readonl
 describe('Flow 主题 Definition 和注册表', () => {
   it('装配阶段先去重共享的 Diagram 主题引用，同名不同对象仍冲突', () => {
     const shared = { name: 'shared', resolve: () => ({}) };
-    const options = { diagramThemeDefinitions: [shared] };
-    expect(resolveFlowDiagramDefinitionOptions([options, options]).diagramThemeDefinitions.get('shared')).toBe(shared);
+    const options = { linkThemeDefinitions: [shared] };
+    expect(resolveFlowDiagramDefinitionOptions([options, options]).linkThemeDefinitions.get('shared')).toBe(shared);
     expect(() =>
-      resolveFlowDiagramDefinitionOptions([options, { diagramThemeDefinitions: [{ ...shared }] }]),
+      resolveFlowDiagramDefinitionOptions([options, { linkThemeDefinitions: [{ ...shared }] }]),
     ).toThrowError(
       expect.objectContaining({
-        code: RetikzDiagramErrorCode.ProviderDefinitionDuplicate,
-        details: { capability: 'diagram-theme', key: 'shared' },
+        code: RetikzLinkErrorCode.ProviderDefinitionDuplicate,
+        details: { capability: 'link-theme', key: 'shared' },
       }),
     );
   });
@@ -35,7 +35,7 @@ describe('Flow 主题 Definition 和注册表', () => {
   it('将确切的 Definition 对象保留为类型标识', () => {
     const definition = {
       name: 'brand',
-      resolve: () => ({ entity: { style: { opacity: 0.8 } } }),
+      resolve: () => ({ node: { style: { opacity: 0.8 } } }),
     } satisfies FlowThemeDefinition;
 
     expect(defineFlowTheme(definition)).toBe(definition);
@@ -44,21 +44,21 @@ describe('Flow 主题 Definition 和注册表', () => {
   it('删除相同身份的重复数据并拒绝冲突的名称', () => {
     const brand = defineFlowTheme({
       name: 'brand',
-      resolve: () => ({ entity: { style: { opacity: 0.8 } } }),
+      resolve: () => ({ node: { style: { opacity: 0.8 } } }),
     });
 
     expect([...resolveFlowThemeRegistry([brand, brand]).keys()]).toEqual(['brand']);
 
     for (const run of [() => resolveFlowThemeRegistry([brand, { ...brand }])]) {
-      expect(run).toThrowError(RetikzDiagramError);
+      expect(run).toThrowError(RetikzLinkError);
     }
   });
 
   it('当 Core 样式缺少同名的 Flow Definition 时，会明确报错', () => {
     const source = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'entity', text: 'Entity' }],
+      nodes: [{ id: 'entity', text: 'Entity' }],
       groups: [],
       layouts: [],
       children: ['entity'],
@@ -72,9 +72,9 @@ describe('Flow 主题 Definition 和注册表', () => {
 
       expect.unreachable('Expected missing Flow Theme failure');
     } catch (error) {
-      if (!(error instanceof RetikzDiagramError)) throw error;
+      if (!(error instanceof RetikzLinkError)) throw error;
 
-      expect(error.code).toBe(RetikzDiagramErrorCode.ProviderDefinitionNotRegistered);
+      expect(error.code).toBe(RetikzLinkErrorCode.ProviderDefinitionNotRegistered);
       expect(error.details).toMatchObject({
         capability: 'flow-theme',
         key: 'missing',
@@ -92,9 +92,9 @@ describe('Flow 主题 Definition 和注册表', () => {
     ],
   ])('以 Definition 为原因包装无效的 %s 输出', (_label, resolve) => {
     const source = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'entity', text: 'Entity' }],
+      nodes: [{ id: 'entity', text: 'Entity' }],
       groups: [],
       layouts: [],
       children: ['entity'],
@@ -109,9 +109,9 @@ describe('Flow 主题 Definition 和注册表', () => {
 
       expect.unreachable('Expected invalid Flow Theme callback output');
     } catch (error) {
-      if (!(error instanceof RetikzDiagramError)) throw error;
+      if (!(error instanceof RetikzLinkError)) throw error;
 
-      expect(error.code).toBe(RetikzDiagramErrorCode.ProviderDefinitionCallbackFailed);
+      expect(error.code).toBe(RetikzLinkErrorCode.ProviderDefinitionCallbackFailed);
       expect(error.details).toMatchObject({ capability: 'flow-theme', key: 'invalid' });
       expect(error.cause).toBeDefined();
     }
@@ -124,17 +124,17 @@ describe('Flow 主题级联', () => {
       name: 'brand',
       resolve: () => ({
         layout: { nodeGap: 8 },
-        entity: { style: { opacity: 0.4, dashed: true, fill: '#fef3c7', font: { family: 'Inter', size: 12 } } },
+        node: { style: { opacity: 0.4, dashed: true, fill: '#fef3c7', font: { family: 'Inter', size: 12 } } },
       }),
     });
     const source = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       defaultFlow: {
         layout: { nodeGap: 12, rankGap: 24 },
-        entity: { style: { fill: 'transparent', opacity: 0.7, font: { size: 16 } }, layout: { margin: 2 } },
+        node: { style: { fill: 'transparent', opacity: 0.7, font: { size: 16 } }, layout: { margin: 2 } },
       },
-      entities: [
+      nodes: [
         {
           id: 'entity',
           text: 'Entity',
@@ -155,12 +155,12 @@ describe('Flow 主题级联', () => {
     if (group.type !== 'group') throw new Error('Expected Group');
 
     const entity = group.elements[0];
-    if (entity.type !== 'entity') throw new Error('Expected Entity');
+    if (entity.type !== 'node') throw new Error('Expected Node');
 
     expect(resolved.layout).toMatchObject({ nodeGap: 12, rankGap: 24 });
     expect(group.layout).toEqual({ nodeGap: 20 });
     expect(entity.style).toMatchObject({
-      opacity: { overall: 0 },
+      opacity: 0,
       dashed: false,
       fill: 'transparent',
       font: { weight: 700 },

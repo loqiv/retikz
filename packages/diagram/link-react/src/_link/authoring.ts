@@ -4,8 +4,8 @@ import type { AnyInputEmbedAdapter } from '@retikz/vanilla';
 import type { FC, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
-/** Diagram 独立渲染模式接管的 Layout 属性，包含宿主 style */
-export const diagramLayoutHostPropKeys = [
+/** Link 独立渲染模式接管的 Layout 属性，包含宿主 style */
+export const linkLayoutHostPropKeys = [
   'authoring',
   'handlers',
   'reconciler',
@@ -35,22 +35,22 @@ export const diagramLayoutHostPropKeys = [
   'onCompileResult',
 ] as const;
 
-/** 两个图入口都必须实现的宿主嵌入静态协议 */
-export type DiagramEmbeddableComponent<TProps> = FC<TProps> & {
+/** Link 图入口必须实现的宿主嵌入静态协议 */
+export type LinkEmbeddableComponent<TProps> = FC<TProps> & {
   isTier2Embeddable: true;
   inputEmbedAdapter: AnyInputEmbedAdapter;
   createInputEmbedProps: (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) => unknown;
 };
 
-/** 两种独立渲染入口共用的宿主属性 */
-export type DiagramLayoutHostProps = Pick<LayoutProps & CompileOptions, (typeof diagramLayoutHostPropKeys)[number]>;
+/** 独立渲染入口共用的宿主属性 */
+export type LinkLayoutHostProps = Pick<LayoutProps & CompileOptions, (typeof linkLayoutHostPropKeys)[number]>;
 
 /** 按声明顺序展开 Fragment，非空叶子交由具体图类型校验 */
-export const visitDiagramChildren = (children: ReactNode, visit: (child: ReactNode) => void): void => {
+export const visitLinkChildren = (children: ReactNode, visit: (child: ReactNode) => void): void => {
   Children.forEach(children, child => {
     if (child === null || child === undefined || typeof child === 'boolean') return;
     if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
-      visitDiagramChildren(child.props.children, visit);
+      visitLinkChildren(child.props.children, visit);
       return;
     }
     visit(child);

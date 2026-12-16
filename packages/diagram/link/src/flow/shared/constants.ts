@@ -20,6 +20,18 @@ export const FlowDirection = {
   Left: 'left',
 } as const;
 
+/** Flow 边的方向语义 */
+export const FlowEdgeDirection = {
+  /** 无方向 */
+  None: 'none',
+  /** 正向（source -> target） */
+  Forward: 'forward',
+  /** 反向（target -> source） */
+  Reverse: 'reverse',
+  /** 双向（source <-> target） */
+  Both: 'both',
+} as const;
+
 /** Flow 线性排列容器在交叉轴上的对齐方式 */
 export const FlowLayoutAlignment = {
   /** 子项对齐至交叉轴起点 */
@@ -30,7 +42,7 @@ export const FlowLayoutAlignment = {
   End: 'end',
 } as const;
 
-/** Flow 关系的路径路由策略 */
+/** Flow 边的路径路由策略 */
 export const FlowRoutingKind = {
   /** 按显式指定的有序中间点生成平滑样条 */
   Smooth: 'smooth',
@@ -40,7 +52,7 @@ export const FlowRoutingKind = {
   Cubic: 'cubic',
   /** 复用 Core `bend` 语义的常规弯曲曲线 */
   Bend: 'bend',
-  /** 直线连接关系端点 */
+  /** 直线连接端点 */
   Straight: 'straight',
   /** 轴对齐多段正交折线 */
   Orthogonal: 'orthogonal',
@@ -50,7 +62,7 @@ export const FlowRoutingKind = {
   VerticalThenHorizontal: '|-',
 } as const;
 
-/** 同一元素同侧多个关系端点的落点策略 */
+/** 同一元素同侧多个边端点的落点策略 */
 export const FlowEndpointOverlap = {
   /** 允许多个端点落在同侧同一位置 */
   Allow: 'allow',
@@ -64,11 +76,14 @@ export type FlowPlacementKind = ValueOf<typeof FlowPlacementKind>;
 /** Flow 主方向取值 */
 export type FlowDirection = ValueOf<typeof FlowDirection>;
 
+/** Flow 边方向取值 */
+export type FlowEdgeDirection = ValueOf<typeof FlowEdgeDirection>;
+
 /** Flow 交叉轴对齐方式取值 */
 export type FlowLayoutAlignment = ValueOf<typeof FlowLayoutAlignment>;
 
-/** Flow 关系路由策略取值 */
+/** Flow 边路由策略取值 */
 export type FlowRoutingKind = ValueOf<typeof FlowRoutingKind>;
 
-/** Flow 关系端点同侧落点策略取值 */
+/** Flow 边端点同侧落点策略取值 */
 export type FlowEndpointOverlap = ValueOf<typeof FlowEndpointOverlap>;

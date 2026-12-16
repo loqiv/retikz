@@ -2,7 +2,7 @@ import { DEFAULT_CANONICAL_THEME } from '@retikz/core';
 import { RetikzError } from '@retikz/foundation';
 import { describe, expect, it } from 'vitest';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../src/errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
 import type { FlowLayoutDefinition } from '../../src/flow';
 import { defineFlowLayout, FlowDiagramSchema, createFlowLayoutCatalog } from '../../src/flow';
 import { resolveFlowLayoutRegistry, resolveFlowThemeRegistry } from '../../src/flow/providers';
@@ -33,7 +33,7 @@ const customDefinition = (name = 'custom'): FlowLayoutDefinition =>
       placementGap: { horizontal: 10, vertical: 10 },
       routing: { kind: 'straight' },
     },
-    layout: () => ({ elements: [], relations: [] }),
+    layout: () => ({ elements: [], edges: [] }),
   });
 
 describe('Flow Layout 注册表和目录', () => {
@@ -54,11 +54,11 @@ describe('Flow Layout 注册表和目录', () => {
     for (const [run, code] of [
       [
         () => resolveFlowLayoutRegistry({ flowLayouts: [custom, customDefinition()] }),
-        RetikzDiagramErrorCode.ProviderDefinitionDuplicate,
+        RetikzLinkErrorCode.ProviderDefinitionDuplicate,
       ],
       [
         () => resolveFlowLayoutRegistry({ flowLayouts: [custom], defaultFlowLayout: 'missing' }),
-        RetikzDiagramErrorCode.ProviderDefinitionNotRegistered,
+        RetikzLinkErrorCode.ProviderDefinitionNotRegistered,
       ],
     ] as const) {
       try {
@@ -66,7 +66,7 @@ describe('Flow Layout 注册表和目录', () => {
 
         expect.unreachable('Expected Flow Layout registry failure');
       } catch (error) {
-        if (!(error instanceof RetikzDiagramError)) throw error;
+        if (!(error instanceof RetikzLinkError)) throw error;
 
         expect(error.code).toBe(code);
         expect(error.details).toMatchObject({ capability: 'flow-layout' });
@@ -99,9 +99,9 @@ describe('Flow Layout 注册表和目录', () => {
 describe('Flow Layout 能力预检', () => {
   it('需要复合范围支持，但从不支持 Layout 的组端点', () => {
     const source = FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'entity', text: 'Entity' }],
+      nodes: [{ id: 'entity', text: 'Entity' }],
       groups: [],
       layouts: [{ kind: 'linear' as const, id: 'layout', direction: 'right', children: ['entity'] }],
       children: ['layout'],
@@ -118,10 +118,10 @@ describe('Flow Layout 能力预检', () => {
 
   it('导出复合、端点、交叉 Group、循环、自环、并行、标签、方向和路由需求', () => {
     const source = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       routing: { kind: 'orthogonal', cornerRadius: 4 },
-      entities: [
+      nodes: [
         { id: 'a', text: 'A' },
         { id: 'b', text: 'B' },
       ],
@@ -131,7 +131,7 @@ describe('Flow Layout 能力预检', () => {
       ],
       layouts: [],
       children: ['left', 'right'],
-      relations: [
+      edges: [
         { source: 'left', target: 'right' },
         { source: 'a', target: 'b', label: 'cross' },
         { source: 'a', target: 'b' },
@@ -150,9 +150,9 @@ describe('Flow Layout 能力预检', () => {
 
       expect.unreachable('Expected unsupported capability failure');
     } catch (error) {
-      if (!(error instanceof RetikzDiagramError)) throw error;
+      if (!(error instanceof RetikzLinkError)) throw error;
 
-      expect(error.code).toBe(RetikzDiagramErrorCode.FlowLayoutCapabilityUnsupported);
+      expect(error.code).toBe(RetikzLinkErrorCode.FlowLayoutCapabilityUnsupported);
       expect(error.details).toMatchObject({
         definition: 'custom',
         missingCapabilities: expect.arrayContaining([
@@ -173,7 +173,7 @@ describe('Flow Layout 能力预检', () => {
 
 it('注册时拒绝空白布局名和空白说明', () => {
   expect(() => createFlowLayoutCatalog({ flowLayouts: [customDefinition('  ')] })).toThrowError(
-    expect.objectContaining({ code: 'DIAGRAM_PROVIDER_DEFINITION_INVALID' }),
+    expect.objectContaining({ code: 'LINK_PROVIDER_DEFINITION_INVALID' }),
   );
   expect(() => createFlowLayoutCatalog({ flowLayouts: [customDefinition('  ')] })).toThrow(RetikzError);
   expect(() => createFlowLayoutCatalog({ flowLayouts: [{ ...customDefinition(), description: '  ' }] })).toThrow(
@@ -183,11 +183,11 @@ it('注册时拒绝空白布局名和空白说明', () => {
 it('不同的合法端点对即使包含 NUL 也不被判为平行边', () => {
   const ids = ['a', 'b\u0000c', 'a\u0000b', 'c'];
   const source = FlowDiagramSchema.parse({
-    namespace: 'diagram',
+    namespace: 'link',
     type: 'flow',
-    entities: ids.map(id => ({ id, text: id })),
+    nodes: ids.map(id => ({ id, text: id })),
     children: ids,
-    relations: [
+    edges: [
       { source: ids[0], target: ids[1] },
       { source: ids[2], target: ids[3] },
     ],

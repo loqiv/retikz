@@ -1,6 +1,5 @@
 import type { ScenePrimitive } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { GraphSchema, resolveGraph, resolveGraphDefinitionOptions } from '@retikz/graph';
 import { describe, expect, it } from 'vitest';
 
 import * as Flow from '../../src/flow';
@@ -23,7 +22,7 @@ const compileFlow = (source: unknown, options: Flow.FlowDiagramDefinitionOptions
 };
 
 const artifactOf = (output: ReturnType<typeof compileFlow>) => {
-  const envelope = output.artifacts.find(artifact => artifact.namespace === 'diagram' && artifact.type === 'flow');
+  const envelope = output.artifacts.find(artifact => artifact.namespace === 'link' && artifact.type === 'flow');
   return Flow.FlowDiagramArtifactSchema.parse(envelope?.value);
 };
 
@@ -39,9 +38,9 @@ const textPrimitive = (primitives: ReadonlyArray<ScenePrimitive>, text: string) 
   );
 
 const baseFlow = {
-  namespace: 'diagram',
+  namespace: 'link',
   type: 'flow',
-  entities: [{ id: 'source', text: 'Source' }],
+  nodes: [{ id: 'source', text: 'Source' }],
   groups: [],
   layouts: [],
   children: ['source'],
@@ -62,7 +61,7 @@ describe('Flow 默认值和正式的 Source 片段', () => {
     compileFlow(
       {
         ...baseFlow,
-        entities: [
+        nodes: [
           { id: 'a', text: 'A' },
           { id: 'b', text: 'B' },
         ],
@@ -108,7 +107,7 @@ describe('Flow 默认值和正式的 Source 片段', () => {
     compileFlow(
       {
         ...baseFlow,
-        entities: [
+        nodes: [
           { id: 'a', text: 'A' },
           { id: 'b', text: 'B' },
         ],
@@ -146,7 +145,7 @@ describe('Flow 默认值和正式的 Source 片段', () => {
       {
         ...baseFlow,
         defaultFlow: { layout: { nodeGap } },
-        entities: [
+        nodes: [
           { id: 'a', text: 'A' },
           { id: 'b', text: 'B' },
         ],
@@ -167,22 +166,9 @@ describe('Flow 默认值和正式的 Source 片段', () => {
     expect(grid.placement).toMatchObject({ gap: { row: nodeGap ?? 32, column: nodeGap ?? 48 } });
   });
 
-  it('将 Flow 私有实体保留在祖先 Graph 默认值和规则之外', () => {
-    const flow = Flow.FlowDiagramSchema.parse(baseFlow);
-    const source = GraphSchema.parse({
-      namespace: 'graph',
-      type: 'graph',
-      defaultGraph: { entity: { style: { color: '#123456' } } },
-      graphRules: [{ type: 'entity', style: { fill: '#654321' } }],
-      children: [flow],
-    });
-
-    expect(resolveGraph(source, resolveGraphDefinitionOptions())).toEqual([flow]);
-  });
-
   it('接受表示、Diagram 默认值、Flow 默认值和正式路由并往返它们', () => {
     const source = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       presentation: {
         title: {
@@ -192,7 +178,7 @@ describe('Flow 默认值和正式的 Source 片段', () => {
         },
         description: { text: 'Service graph', style: { opacity: 0 }, layout: { lineHeight: 14 } },
       },
-      defaultDiagram: {
+      defaultLink: {
         presentation: { title: { style: { font: { size: 22 } } } },
         frame: {
           padding: 0,
@@ -206,13 +192,13 @@ describe('Flow 默认值和正式的 Source 片段', () => {
       },
       defaultFlow: {
         layout: { nodeGap: 12, rankGap: 24 },
-        entity: { style: { font: { size: 14 } }, layout: { maxTextWidth: 180 } },
+        node: { style: { font: { size: 14 } }, layout: { maxTextWidth: 180 } },
         group: { padding: 12, caption: { title: { font: { size: 12 } } } },
-        relation: { style: { strokeWidth: 2 }, labelFont: { size: 11 } },
+        edge: { style: { strokeWidth: 2 }, labelFont: { size: 11 } },
       },
       layout: { direction: 'right', nodeGap: 20, rankGap: 40 },
       routing: { kind: 'orthogonal', cornerRadius: 9 },
-      entities: [
+      nodes: [
         { id: 'source', text: 'Source', style: { font: { size: 14 } }, layout: { maxTextWidth: 120 } },
         { id: 'target', text: 'Target' },
       ],
@@ -229,7 +215,7 @@ describe('Flow 默认值和正式的 Source 片段', () => {
         { kind: 'linear' as const, id: 'lane', direction: 'down', gap: 4, align: 'center', children: ['target'] },
       ],
       children: ['group', 'lane'],
-      relations: [
+      edges: [
         {
           source: 'source',
           target: 'target',
@@ -305,12 +291,12 @@ describe('Flow 默认值和正式的 Source 片段', () => {
 
     const relationLayout = Flow.FlowDiagramSchema.safeParse({
       ...baseFlow,
-      entities: [
+      nodes: [
         { id: 'source', text: 'Source' },
         { id: 'target', text: 'Target' },
       ],
       children: ['source', 'target'],
-      relations: [{ source: 'source', target: 'target', layout: { routing: { kind: 'straight' } } }],
+      edges: [{ source: 'source', target: 'target', layout: { routing: { kind: 'straight' } } }],
     });
 
     expect(relationLayout.success).toBe(false);
@@ -320,7 +306,7 @@ describe('Flow 默认值和正式的 Source 片段', () => {
     expect(relationLayout.error.issues).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          path: ['relations', 0],
+          path: ['edges', 0],
           keys: expect.arrayContaining(['layout']),
         }),
       ]),
@@ -349,7 +335,7 @@ describe('Flow 默认值和正式的 Source 片段', () => {
     const output = compileFlow({
       ...baseFlow,
       presentation: { title: { text: 'Pipeline' } },
-      defaultDiagram: { presentation: { title: { style: { font: { size: 22 } } } } },
+      defaultLink: { presentation: { title: { style: { font: { size: 22 } } } } },
     });
     const artifact = artifactOf(output);
     const title = textPrimitive(output.scene.primitives, 'Pipeline');
@@ -361,11 +347,11 @@ describe('Flow 默认值和正式的 Source 片段', () => {
 
   it('通过嵌套的 Layout 从最近的公共 Group 范围获取路由', () => {
     const source = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       layout: { direction: 'right', nodeGap: 16, rankGap: 32 },
       routing: { kind: 'straight' },
-      entities: [
+      nodes: [
         { id: 'source', text: 'Source' },
         { id: 'target', text: 'Target' },
       ],
@@ -378,7 +364,7 @@ describe('Flow 默认值和正式的 Source 片段', () => {
       ],
       layouts: [{ kind: 'linear' as const, id: 'lane', direction: 'right', gap: 0, children: ['source', 'target'] }],
       children: ['group'],
-      relations: [{ source: 'source', target: 'target' }],
+      edges: [{ source: 'source', target: 'target' }],
     };
     const inputs: Array<Flow.InputFlowLayoutComputation> = [];
     const layout = Flow.defineFlowLayout({
@@ -393,8 +379,8 @@ describe('Flow 默认值和正式的 Source 片段', () => {
     const artifact = artifactOf(output);
 
     expect(inputs).toHaveLength(1);
-    expect(inputs[0]?.relations[0]?.routing).toEqual({ kind: 'orthogonal', cornerRadius: 9 });
-    expect(artifact.relations[0]?.route).toMatchObject({ kind: 'orthogonal', cornerRadius: 9 });
+    expect(inputs[0]?.edges[0]?.routing).toEqual({ kind: 'orthogonal', cornerRadius: 9 });
+    expect(artifact.edges[0]?.route).toMatchObject({ kind: 'orthogonal', cornerRadius: 9 });
 
     const straightOnly = Flow.defineFlowLayout({
       ...layout,
@@ -408,20 +394,20 @@ describe('Flow 默认值和正式的 Source 片段', () => {
 
   it('整体替换 Entity Node 字体，同时按字段补全 Relation labelFont', () => {
     const output = compileFlow({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       defaultFlow: {
-        entity: { style: { font: { family: 'EntityWholeFont', size: 16, weight: 700 } } },
-        relation: { labelFont: { family: 'RelationLabelFont', size: 16, weight: 700 } },
+        node: { style: { font: { family: 'EntityWholeFont', size: 16, weight: 700 } } },
+        edge: { labelFont: { family: 'RelationLabelFont', size: 16, weight: 700 } },
       },
-      entities: [
+      nodes: [
         { id: 'source', text: 'Source', style: { font: { size: 12 } } },
         { id: 'target', text: 'Target' },
       ],
       groups: [],
       layouts: [],
       children: ['source', 'target'],
-      relations: [{ source: 'source', target: 'target', label: 'edge', labelFont: { size: 13 } }],
+      edges: [{ source: 'source', target: 'target', label: 'edge', labelFont: { size: 13 } }],
     });
     const entity = textPrimitive(output.scene.primitives, 'Source');
     const label = textPrimitive(output.scene.primitives, 'edge');
@@ -434,10 +420,10 @@ describe('Flow 默认值和正式的 Source 片段', () => {
 
   it.each([{}, { size: undefined }])('当编写字体为空时，保留标题默认值：%j', font => {
     const output = compileFlow({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       defaultFlow: { group: { caption: { title: { font: { family: 'CaptionFont', size: 19, weight: 700 } } } } },
-      entities: [{ id: 'node', text: 'Node' }],
+      nodes: [{ id: 'node', text: 'Node' }],
       groups: [{ id: 'group', caption: { title: { text: 'Caption', font } }, children: ['node'] }],
       layouts: [],
       children: ['group'],
@@ -462,11 +448,11 @@ describe('Flow 默认值和正式的 Source 片段', () => {
     });
     compileFlow(
       {
-        namespace: 'diagram',
+        namespace: 'link',
         type: 'flow',
         defaultFlow: { layout: { nodeGap: 12, rankGap: 24 } },
         layout: { direction: 'right', nodeGap: 50, rankGap: 60 },
-        entities: [{ id: 'node', text: 'Node' }],
+        nodes: [{ id: 'node', text: 'Node' }],
         groups: [
           { id: 'outer', children: ['lane'] },
           { id: 'inner', layout: { nodeGap: 0 }, children: ['node'] },

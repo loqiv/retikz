@@ -8,12 +8,12 @@ import type {
   FlowLayoutRoute,
   InputFlowLayoutComputation,
   InputFlowLayoutElement,
-  InputFlowLayoutRelation,
+  InputFlowLayoutEdge,
 } from '../../contract';
 import { doFlowBoundsOverlap } from '../../shared';
-import type { FlowRelationEndpoints } from './endpoints';
+import type { FlowEdgeEndpoints } from './endpoints';
 import { resolveFlowEndpointPosition } from './endpoints';
-import type { flowRelationObstacles } from './geometry';
+import type { flowEdgeObstacles } from './geometry';
 import { flowRouteLabelBounds } from './geometry';
 
 /** 正交参考路线类型别名 */
@@ -48,7 +48,7 @@ export const createFlowOrthogonalIndex = (
   visit(input.elements, []);
 
   const pairIndexes = new Map<string, Array<number>>();
-  input.relations.forEach((relation, index) => {
+  input.edges.forEach((relation, index) => {
     const key = unorderedPairKey(relation.source.id, relation.target.id);
     let list = pairIndexes.get(key);
     if (list === undefined) {
@@ -65,7 +65,7 @@ export const createFlowOrthogonalIndex = (
  * 依据共同作用域的主方向、端点间隙与平行关系偏移生成正交候选路线；坐标对齐的两端点直接返回直线，回边走外侧通道
  * @param input 布局计算输入
  * @param elements 全部元素的根坐标系布局矩形
- * @param relationIndex 当前关系在输入中的索引
+ * @param edgeIndex 当前关系在输入中的索引
  * @param endpoints 已分配的起止端点目标
  * @param context 可选的布局执行上下文
  * @param prebuilt 可选的跨关系复用的预构建索引
@@ -74,12 +74,12 @@ export const createFlowOrthogonalIndex = (
 export const createFlowOrthogonalCandidates = (
   input: InputFlowLayoutComputation,
   elements: ReadonlyArray<FlowLayoutElementOutput>,
-  relationIndex: number,
-  endpoints?: FlowRelationEndpoints,
+  edgeIndex: number,
+  endpoints?: FlowEdgeEndpoints,
   context?: FlowLayoutExecutionContext,
   prebuilt?: FlowOrthogonalIndex,
 ): Array<OrthogonalRoute> => {
-  const relation = input.relations[relationIndex];
+  const relation = input.edges[edgeIndex];
   if (relation.routing.kind !== 'orthogonal') return [];
 
   const routing = relation.routing;
@@ -88,13 +88,13 @@ export const createFlowOrthogonalCandidates = (
     targetBounds = bounds.get(relation.target.id)!;
   const source: Position = [
     ...resolveFlowEndpointPosition(endpoints?.source ?? { id: relation.source.id }, elements, context, {
-      relationIndex,
+      edgeIndex,
       end: 'source',
     }),
   ];
   const target: Position = [
     ...resolveFlowEndpointPosition(endpoints?.target ?? { id: relation.target.id }, elements, context, {
-      relationIndex,
+      edgeIndex,
       end: 'target',
     }),
   ];
@@ -142,13 +142,13 @@ export const createFlowOrthogonalCandidates = (
     relation.direction !== 'none' && relation.direction !== 'both' && (target[axis] - source[axis]) * sign * order <= 0;
   const pairIndices =
     prebuilt?.pairIndexes.get(unorderedPairKey(relation.source.id, relation.target.id)) ??
-    input.relations.flatMap((other, index) =>
+    input.edges.flatMap((other, index) =>
       (other.source.id === relation.source.id && other.target.id === relation.target.id) ||
       (other.source.id === relation.target.id && other.target.id === relation.source.id)
         ? [index]
         : [],
     );
-  const laneOffset = (pairIndices.indexOf(relationIndex) - (pairIndices.length - 1) / 2) * 12;
+  const laneOffset = (pairIndices.indexOf(edgeIndex) - (pairIndices.length - 1) / 2) * 12;
   const position = (middle: number): OrthogonalRoute =>
     route(
       horizontal
@@ -246,8 +246,8 @@ const obstacleIntervals = (
  */
 export const evaluateFlowOrthogonalConflicts = (
   route: OrthogonalRoute,
-  relation: InputFlowLayoutRelation,
-  obstacles: ReturnType<typeof flowRelationObstacles>,
+  relation: InputFlowLayoutEdge,
+  obstacles: ReturnType<typeof flowEdgeObstacles>,
   labels: ReadonlyArray<Readonly<{ bounds: Readonly<BoundsRect> }>>,
 ) => {
   let nodes = 0,

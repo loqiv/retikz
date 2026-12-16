@@ -1,25 +1,25 @@
 import type {
   FlowDiagramOptions,
-  InputFlowEntity,
+  InputFlowEdge,
   InputFlowGroup,
   InputFlowLayout,
-  InputFlowRelation,
-} from '@retikz/diagram-vanilla/flow';
+  InputFlowNode,
+} from '@retikz/link-vanilla/flow';
 import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { FC, ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
-import type { DiagramLayoutHostProps } from '../_diagram';
-import { diagramLayoutHostPropKeys, visitDiagramChildren } from '../_diagram';
-import { RetikzDiagramReactError, RetikzDiagramReactErrorCode } from '../errors';
-import type { FlowEntitiesProps, FlowEntityItem } from './FlowEntities';
+import type { LinkLayoutHostProps } from '../_link';
+import { linkLayoutHostPropKeys, visitLinkChildren } from '../_link';
+import { RetikzLinkReactError, RetikzLinkReactErrorCode } from '../errors';
+import type { FlowEdgeItem, FlowEdgesProps } from './FlowEdges';
 import type { FlowGroupProps } from './FlowGroup';
 import type { FlowLayoutProps } from './FlowLayout';
-import type { FlowRelationItem, FlowRelationsProps } from './FlowRelations';
+import type { FlowNodeItem, FlowNodesProps } from './FlowNodes';
 
 /** Flow JSX 声明标记组件的种类标识 */
-type FlowMarkerKind = 'entity' | 'entities' | 'group' | 'layout' | 'relation' | 'relations';
+type FlowMarkerKind = 'node' | 'nodes' | 'group' | 'layout' | 'edge' | 'edges';
 
 /**
  * 专用于 `<FlowDiagram>` JSX 树静态收集的声明标记组件类型
@@ -48,8 +48,8 @@ const invalidChild = (label: string, child: ReactNode, reason: string): never =>
   };
 
   const received = childLabelOf(child);
-  throw new RetikzDiagramReactError({
-    code: RetikzDiagramReactErrorCode.FlowChildInvalid,
+  throw new RetikzLinkReactError({
+    code: RetikzLinkReactErrorCode.FlowChildInvalid,
     message: `${label} received unsupported child '${received}'.`,
     details: { label, reason, received: [received] },
   });
@@ -67,68 +67,66 @@ const registerFlowCollectionMarker = (
   isComplete: boolean,
   label: string,
   child: ReactNode,
-  reason: 'complete-entities-conflict' | 'complete-relations-conflict',
+  reason: 'complete-nodes-conflict' | 'complete-edges-conflict',
 ): void => {
   if (state.hasCompleteDeclaration || (isComplete && state.hasDeclaration)) invalidChild(label, child, reason);
   state.hasDeclaration = true;
   if (isComplete) state.hasCompleteDeclaration = true;
 };
 
-/** 将 `<FlowEntities>` 单项（字符串简写或完整对象）展开为 `InputFlowEntity` */
-const flowEntityInputOf = (entityItem: FlowEntityItem): InputFlowEntity =>
-  typeof entityItem === 'string' ? { id: entityItem, text: entityItem } : entityItem;
+/** 将 `<FlowNodes>` 单项（字符串简写或完整对象）展开为 `InputFlowNode` */
+const flowNodeInputOf = (nodeItem: FlowNodeItem): InputFlowNode =>
+  typeof nodeItem === 'string' ? { id: nodeItem, text: nodeItem } : nodeItem;
 
-/** 将 `<FlowRelations>` 单项（起止元组简写或完整对象）展开为 `InputFlowRelation` */
-const flowRelationInputOf = (relationItem: FlowRelationItem): InputFlowRelation => {
-  // 判断单项是否为 `[source, target]` 简写元组
-  const isFlowRelationTuple = (item: FlowRelationItem): item is readonly [string, string] => Array.isArray(item);
-
-  return isFlowRelationTuple(relationItem) ? { source: relationItem[0], target: relationItem[1] } : relationItem;
+/** 将 `<FlowEdges>` 单项（起止元组简写或完整对象）展开为 `InputFlowEdge` */
+const flowEdgeInputOf = (edgeItem: FlowEdgeItem): InputFlowEdge => {
+  const isFlowEdgeTuple = (item: FlowEdgeItem): item is readonly [string, string] => Array.isArray(item);
+  return isFlowEdgeTuple(edgeItem) ? { source: edgeItem[0], target: edgeItem[1] } : edgeItem;
 };
 
 const collectFlowElements = (
   children: ReactNode,
   label: string,
-  allowRelations: boolean,
+  allowEdges: boolean,
 ): Readonly<{
-  entities: Array<InputFlowEntity>;
+  nodes: Array<InputFlowNode>;
   groups: Array<InputFlowGroup>;
   layouts: Array<InputFlowLayout>;
   children: Array<string>;
-  relations: Array<InputFlowRelation>;
+  edges: Array<InputFlowEdge>;
 }> => {
-  const entities: Array<InputFlowEntity> = [];
+  const nodes: Array<InputFlowNode> = [];
   const groups: Array<InputFlowGroup> = [];
   const layouts: Array<InputFlowLayout> = [];
   const childIds: Array<string> = [];
-  const relations: Array<InputFlowRelation> = [];
-  const entityMarkerState: FlowCollectionMarkerState = {
+  const edges: Array<InputFlowEdge> = [];
+  const nodeMarkerState: FlowCollectionMarkerState = {
     hasDeclaration: false,
     hasCompleteDeclaration: false,
   };
-  const relationMarkerState: FlowCollectionMarkerState = {
+  const edgeMarkerState: FlowCollectionMarkerState = {
     hasDeclaration: false,
     hasCompleteDeclaration: false,
   };
 
-  visitDiagramChildren(children, child => {
+  visitLinkChildren(children, child => {
     if (!isValidElement(child)) return invalidChild(label, child, 'non-element-child');
     switch (markerKindOf(child)) {
-      case 'entity': {
-        registerFlowCollectionMarker(entityMarkerState, false, label, child, 'complete-entities-conflict');
-        const entity = child.props as InputFlowEntity;
-        entities.push(entity);
-        childIds.push(entity.id);
+      case 'node': {
+        registerFlowCollectionMarker(nodeMarkerState, false, label, child, 'complete-nodes-conflict');
+        const node = child.props as InputFlowNode;
+        nodes.push(node);
+        childIds.push(node.id);
         return;
       }
-      case 'entities': {
-        const { items, complete = false } = child.props as FlowEntitiesProps;
-        registerFlowCollectionMarker(entityMarkerState, complete, label, child, 'complete-entities-conflict');
+      case 'nodes': {
+        const { items, complete = false } = child.props as FlowNodesProps;
+        registerFlowCollectionMarker(nodeMarkerState, complete, label, child, 'complete-nodes-conflict');
 
-        for (const entityItem of items) {
-          const entity = flowEntityInputOf(entityItem);
-          entities.push(entity);
-          childIds.push(entity.id);
+        for (const nodeItem of items) {
+          const node = flowNodeInputOf(nodeItem);
+          nodes.push(node);
+          childIds.push(node.id);
         }
 
         return;
@@ -138,7 +136,7 @@ const collectFlowElements = (
         const collected = collectFlowElements(groupChildren, 'FlowGroup', false);
         groups.push({ ...group, children: collected.children }, ...collected.groups);
         layouts.push(...collected.layouts);
-        entities.push(...collected.entities);
+        nodes.push(...collected.nodes);
         childIds.push(group.id);
         return;
       }
@@ -147,21 +145,21 @@ const collectFlowElements = (
         const collected = collectFlowElements(layoutChildren, 'FlowLayout', false);
         layouts.push({ ...layout, children: collected.children }, ...collected.layouts);
         groups.push(...collected.groups);
-        entities.push(...collected.entities);
+        nodes.push(...collected.nodes);
         childIds.push(layout.id);
         return;
       }
-      case 'relation': {
-        if (!allowRelations) invalidChild(label, child, 'relation-outside-root');
-        registerFlowCollectionMarker(relationMarkerState, false, label, child, 'complete-relations-conflict');
-        relations.push(child.props as InputFlowRelation);
+      case 'edge': {
+        if (!allowEdges) invalidChild(label, child, 'edge-outside-root');
+        registerFlowCollectionMarker(edgeMarkerState, false, label, child, 'complete-edges-conflict');
+        edges.push(child.props as InputFlowEdge);
         return;
       }
-      case 'relations': {
-        if (!allowRelations) invalidChild(label, child, 'relation-outside-root');
-        const { items, complete = false } = child.props as FlowRelationsProps;
-        registerFlowCollectionMarker(relationMarkerState, complete, label, child, 'complete-relations-conflict');
-        relations.push(...items.map(flowRelationInputOf));
+      case 'edges': {
+        if (!allowEdges) invalidChild(label, child, 'edge-outside-root');
+        const { items, complete = false } = child.props as FlowEdgesProps;
+        registerFlowCollectionMarker(edgeMarkerState, complete, label, child, 'complete-edges-conflict');
+        edges.push(...items.map(flowEdgeInputOf));
         return;
       }
       default:
@@ -169,33 +167,26 @@ const collectFlowElements = (
     }
   });
 
-  return { entities, groups, layouts, relations, children: childIds };
+  return { nodes, groups, layouts, edges, children: childIds };
 };
 
 /** `<FlowDiagram>` 组件属性，支持独立渲染时的 `<Layout>` 宿主属性与自定义扩展定义 */
-export type FlowDiagramProps = Omit<
-  FlowDiagramOptions,
-  'entities' | 'groups' | 'layouts' | 'children' | 'relations' | 'key'
-> &
+export type FlowDiagramProps = Omit<FlowDiagramOptions, 'nodes' | 'groups' | 'layouts' | 'children' | 'edges' | 'key'> &
   ReactItemKeyProps &
-  DiagramLayoutHostProps &
+  LinkLayoutHostProps &
   Readonly<{
-    /** 流程图根级声明节点（`<FlowEntity>`、`<FlowEntities>`、`<FlowGroup>`、`<FlowLayout>`、`<FlowRelation>`、`<FlowRelations>` 及 `Fragment`） */
+    /** 流程图根级声明节点（`<FlowNode>`、`<FlowNodes>`、`<FlowGroup>`、`<FlowLayout>`、`<FlowEdge>`、`<FlowEdges>` 及 `Fragment`） */
     children?: ReactNode;
   }>;
 
 /**
  * 递归收集 `<FlowDiagram>` 的 JSX 属性与声明标记子节点，组装为 Vanilla `FlowDiagramOptions`
- * @param props `<FlowDiagram>` 组件属性
- * @param rejectHostProps 嵌入模式为 `true`，此时传入独立 `<Layout>` 宿主属性将抛出错误
- * @returns 对应的 Vanilla `FlowDiagramOptions` 对象
- * @throws {RetikzDiagramReactError} 嵌入模式传入宿主属性时抛出 `DIAGRAM_REACT_FLOW_HOST_PROPS_INVALID`；包含非法子节点、关系嵌套在容器内或 `complete` 清单冲突时抛出 `DIAGRAM_REACT_FLOW_CHILD_INVALID`
  */
 export const collectFlowDiagramInput = (props: FlowDiagramProps, rejectHostProps: boolean): FlowDiagramOptions => {
-  const unsupported = rejectHostProps ? diagramLayoutHostPropKeys.filter(key => Object.hasOwn(props, key)) : [];
+  const unsupported = rejectHostProps ? linkLayoutHostPropKeys.filter(key => Object.hasOwn(props, key)) : [];
   if (rejectHostProps && unsupported.length > 0) {
-    throw new RetikzDiagramReactError({
-      code: RetikzDiagramReactErrorCode.FlowHostPropsInvalid,
+    throw new RetikzLinkReactError({
+      code: RetikzLinkReactErrorCode.FlowHostPropsInvalid,
       message: `embedded FlowDiagram does not support standalone Layout props: ${unsupported.join(', ')}; move them to the outer <Layout>`,
       details: { label: 'FlowDiagram', reason: 'standalone-host-props-in-embedded-mode', received: unsupported },
     });
@@ -203,27 +194,21 @@ export const collectFlowDiagramInput = (props: FlowDiagramProps, rejectHostProps
 
   const { children, authoring: _authoring, ...input } = mapReactItemKey(props);
   void _authoring;
-  for (const key of diagramLayoutHostPropKeys) Reflect.deleteProperty(input, key);
+  for (const key of linkLayoutHostPropKeys) Reflect.deleteProperty(input, key);
 
   const collected = collectFlowElements(children, 'FlowDiagram', true);
 
   return {
     ...input,
-    entities: collected.entities,
+    nodes: collected.nodes,
     ...(collected.groups.length === 0 ? {} : { groups: collected.groups }),
     ...(collected.layouts.length === 0 ? {} : { layouts: collected.layouts }),
-    ...(collected.relations.length === 0 ? {} : { relations: collected.relations }),
+    ...(collected.edges.length === 0 ? {} : { edges: collected.edges }),
     children: collected.children,
   };
 };
 
-/**
- * 将嵌入在 `<Layout>` 内的 `<FlowDiagram>` 属性转换为 Vanilla 嵌入配置
- * @param props 收集到的组件属性对象
- * @param _context React 嵌入收集上下文
- * @returns 对应的 `FlowDiagramOptions`
- * @throws {RetikzDiagramReactError} 传入独立宿主属性或非法子节点时抛出对应错误码
- */
+/** 将嵌入在 `<Layout>` 内的 `<FlowDiagram>` 属性转换为 Vanilla 嵌入配置 */
 export const createFlowDiagramInput = (
   props: Readonly<Record<string, unknown>>,
   _context: ReactInputEmbedContext,

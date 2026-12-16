@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../src/errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
 import type {
   CanonicalFlowLayoutOptions,
   InputFlowLayoutElement,
   InputFlowLayoutComputation,
   FlowLayoutPlacementOutput,
-  InputFlowLayoutRelation,
+  InputFlowLayoutEdge,
 } from '../../src/flow';
 import { layeredFlowLayoutDefinition } from '../../src/flow';
 import { executeFlowLayout } from '../../src/flow/pipeline';
@@ -28,8 +28,8 @@ const leaf = (
 const relation = (
   source: string,
   target: string,
-  overrides: Partial<InputFlowLayoutRelation> = {},
-): InputFlowLayoutRelation => ({
+  overrides: Partial<InputFlowLayoutEdge> = {},
+): InputFlowLayoutEdge => ({
   source: { id: source, overlap: 'allow' },
   target: { id: target, overlap: 'allow' },
   direction: 'forward',
@@ -66,7 +66,7 @@ describe('分层 Flow 布局', () => {
         leaf('first', undefined, { width: 80, height: 40 }, { top: 4, right: 4, bottom: 4, left: 4 }),
         leaf('second', undefined, { width: 70, height: 30 }, { top: 6, right: 2, bottom: 6, left: 2 }),
       ],
-      relations: [relation('source', 'first'), relation('source', 'second')],
+      edges: [relation('source', 'first'), relation('source', 'second')],
     });
     const source = boundsOf(output, 'source');
     const first = boundsOf(output, 'first');
@@ -82,7 +82,7 @@ describe('分层 Flow 布局', () => {
     const ranked = run({
       layout: layout(),
       elements: [leaf('a', 0), leaf('b', 2)],
-      relations: [relation('a', 'b')],
+      edges: [relation('a', 'b')],
     });
 
     expect(boundsOf(ranked, 'b').x).toBeGreaterThan(boundsOf(ranked, 'a').x);
@@ -91,14 +91,14 @@ describe('分层 Flow 布局', () => {
       run({
         layout: layout(),
         elements: [leaf('a', 1), leaf('b', 0)],
-        relations: [relation('a', 'b')],
+        edges: [relation('a', 'b')],
       });
 
       expect.unreachable('Expected an unsatisfiable rank error');
     } catch (error) {
-      if (!(error instanceof RetikzDiagramError)) throw error;
+      if (!(error instanceof RetikzLinkError)) throw error;
 
-      expect(error.code).toBe(RetikzDiagramErrorCode.FlowConstraintUnsatisfiable);
+      expect(error.code).toBe(RetikzLinkErrorCode.FlowConstraintUnsatisfiable);
       expect(error.details.relatedIds).toEqual(expect.arrayContaining(['a', 'b']));
     }
   });
@@ -112,13 +112,13 @@ describe('分层 Flow 布局', () => {
     const output = run({
       layout: layout(direction),
       elements: [leaf('a'), leaf('b')],
-      relations: [relation('a', 'b')],
+      edges: [relation('a', 'b')],
     });
     const a = boundsOf(output, 'a');
     const b = boundsOf(output, 'b');
 
     expect(Math.sign(b[axis] - a[axis])).toBe(sign);
-    expect(output.relations).toHaveLength(1);
+    expect(output.edges).toHaveLength(1);
   });
 
   it.each(['right', 'left', 'down', 'up'] as const)('当主方向为 %s 时，保留非方形测量的叶子尺寸', direction => {
@@ -127,7 +127,7 @@ describe('分层 Flow 布局', () => {
       {
         layout: layout(direction),
         elements: [leaf('measured', undefined, { width: 100.546875, height: 35.2 })],
-        relations: [],
+        edges: [],
       },
       noLayoutContext,
     );
@@ -143,7 +143,7 @@ describe('分层 Flow 布局', () => {
         leaf('concept', undefined, { width: 88, height: 44 }),
         leaf('state', undefined, { width: 56, height: 36 }),
       ],
-      relations: [relation('event', 'concept'), relation('concept', 'state')],
+      edges: [relation('event', 'concept'), relation('concept', 'state')],
     });
     const centers = ['event', 'concept', 'state'].map(id => {
       const bounds = boundsOf(output, id);
@@ -152,7 +152,7 @@ describe('分层 Flow 布局', () => {
 
     expect(centers).toEqual([34, 34, 34]);
 
-    for (const route of output.relations) {
+    for (const route of output.edges) {
       expect(route.route.points.every(point => point[1] === 34)).toBe(true);
     }
   });
@@ -165,10 +165,10 @@ describe('分层 Flow 布局', () => {
         leaf('source', undefined, { width: 40, height: 40 }),
         leaf('target', undefined, horizontal ? { width: 200, height: 40 } : { width: 40, height: 200 }),
       ],
-      relations: [relation('source', 'target')],
+      edges: [relation('source', 'target')],
     });
 
-    expect(output.relations[0]?.route.points).toEqual([
+    expect(output.edges[0]?.route.points).toEqual([
       [
         boundsOf(output, 'source').x + boundsOf(output, 'source').width / 2,
         boundsOf(output, 'source').y + boundsOf(output, 'source').height / 2,
@@ -191,7 +191,7 @@ describe('分层 Flow 布局', () => {
           leaf('first', undefined, { width: 90, height: 30 }, firstMargin),
           leaf('second', undefined, { width: 70, height: 45 }, secondMargin),
         ],
-        relations: [],
+        edges: [],
       },
       noLayoutContext,
     );
@@ -205,18 +205,18 @@ describe('分层 Flow 布局', () => {
     const input: InputFlowLayoutComputation = {
       layout: layout(),
       elements: [leaf('a'), leaf('b')],
-      relations: [relation('a', 'b', { labelSize: { width: 30, height: 12 } }), relation('a', 'b'), relation('b', 'a')],
+      edges: [relation('a', 'b', { labelSize: { width: 30, height: 12 } }), relation('a', 'b'), relation('b', 'a')],
     };
     const first = run(input);
     const second = run(input);
 
     expect(first).toEqual(second);
-    expect(first.relations).toHaveLength(3);
-    expect(first.relations[0]?.route.points).toEqual(first.relations[1]?.route.points);
-    expect(first.relations[0]?.route.points).toHaveLength(2);
-    expect(first.relations[0]?.labelBounds).toMatchObject({ width: 30, height: 12 });
+    expect(first.edges).toHaveLength(3);
+    expect(first.edges[0]?.route.points).toEqual(first.edges[1]?.route.points);
+    expect(first.edges[0]?.route.points).toHaveLength(2);
+    expect(first.edges[0]?.labelBounds).toMatchObject({ width: 30, height: 12 });
 
-    for (const route of first.relations) {
+    for (const route of first.edges) {
       expect(route.route.points.length).toBeGreaterThanOrEqual(2);
 
       route.route.points.slice(1).forEach((point, index) => {
@@ -234,11 +234,11 @@ describe('分层 Flow 布局', () => {
         leaf('source', undefined, { width: 40, height: 40 }),
         leaf('target', undefined, { width: 40, height: 40 }),
       ],
-      relations: [relation('source', 'target', { labelSize: { width: 120, height: 12 } })],
+      edges: [relation('source', 'target', { labelSize: { width: 120, height: 12 } })],
     });
     const source = boundsOf(output, 'source');
     const target = boundsOf(output, 'target');
-    const labelBounds = output.relations[0]?.labelBounds;
+    const labelBounds = output.edges[0]?.labelBounds;
 
     expect(target.x - (source.x + source.width)).toBeGreaterThanOrEqual(160);
     expect(labelBounds).toBeDefined();
@@ -256,11 +256,11 @@ describe('分层 Flow 布局', () => {
         leaf('source', undefined, { width: 40, height: 40 }),
         leaf('target', undefined, { width: 40, height: 40 }),
       ],
-      relations: [relation('source', 'target', { labelSize: { width: 12, height: 120 } })],
+      edges: [relation('source', 'target', { labelSize: { width: 12, height: 120 } })],
     });
     const source = boundsOf(output, 'source');
     const target = boundsOf(output, 'target');
-    const labelBounds = output.relations[0]?.labelBounds;
+    const labelBounds = output.edges[0]?.labelBounds;
 
     expect(target.y - (source.y + source.height)).toBeGreaterThanOrEqual(160);
     expect(labelBounds).toBeDefined();
@@ -290,7 +290,7 @@ describe('分层 Flow 布局', () => {
             ],
           },
         ],
-        relations: [120, 40, 80].map(extent =>
+        edges: [120, 40, 80].map(extent =>
           relation('source', 'target', {
             labelSize: horizontal ? { width: extent, height: 12 } : { width: 12, height: extent },
           }),
@@ -351,14 +351,14 @@ describe('分层 Flow 布局', () => {
         },
         leaf('database', undefined, { width: 90, height: 30 }),
       ],
-      relations: [relation('api', 'database')],
+      edges: [relation('api', 'database')],
     });
     const api = boundsOf(output, 'api');
     const database = boundsOf(output, 'database');
 
     expect(api.x + api.width / 2).toBe(45);
     expect(database.x + database.width / 2).toBe(45);
-    expect(output.relations[0]?.route.points.every(point => point[0] === 45)).toBe(true);
+    expect(output.edges[0]?.route.points.every(point => point[0] === 45)).toBe(true);
   });
 
   it('将递归组布置在其父级之前，并将交叉 Group 端点保留在一个根坐标系中', () => {
@@ -375,7 +375,7 @@ describe('分层 Flow 布局', () => {
         },
         leaf('outside'),
       ],
-      relations: [relation('a', 'b'), relation('group', 'outside'), relation('a', 'outside')],
+      edges: [relation('a', 'b'), relation('group', 'outside'), relation('a', 'outside')],
     });
     const group = boundsOf(output, 'group');
     const a = boundsOf(output, 'a');
@@ -392,7 +392,7 @@ describe('分层 Flow 布局', () => {
       expect(child.y + child.height).toBeLessThanOrEqual(group.y + group.height - 10);
     }
 
-    expect(output.relations).toHaveLength(3);
+    expect(output.edges).toHaveLength(3);
   });
 
   it('仅委托一次显式 Layout 放置且不从关系推导其子项顺序', () => {
@@ -412,7 +412,7 @@ describe('分层 Flow 布局', () => {
             ],
           },
         ],
-        relations: [relation('second', 'first')],
+        edges: [relation('second', 'first')],
       },
       {
         resolveEndpoint: () => {

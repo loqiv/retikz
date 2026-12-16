@@ -1,11 +1,17 @@
 import type { IRTextBlock } from '@retikz/core';
 import {
   AnchorRefSchema,
-  Side,
+  ArrowStyleSchema,
   BendStepSchema,
-  PositionSchema,
+  GraphicElementOpacitySchema,
+  NodeLabelSchema,
+  NodeLayoutSchema,
+  NodeSchema,
   PathLabelSchema,
+  PathStyleSchema,
+  PositionSchema,
   ScopePropertiesSchema,
+  Side,
   SmoothStepSchema,
   TextBlockSchema,
 } from '@retikz/core';
@@ -15,47 +21,38 @@ import {
   NonNegativeNumberSchema,
   PositiveNumberSchema,
 } from '@retikz/foundation';
-import {
-  EntityRoleSchema,
-  EntitySchema,
-  GraphRelationDefaultsSchema,
-  GraphRuleSchema,
-  GraphStatusSchema,
-  GroupCaptionTextSchema,
-  GroupSchema,
-  RelationDirectionSchema,
-  RelationKindSchema,
-  RelationRoleSchema,
-  RelationSchema,
-} from '@retikz/graph';
 import { LAYOUT_MAX_TRACKS_PER_AXIS } from '@retikz/layout';
+import { SurfaceSchema } from '@retikz/standard/presentation';
 import {
   array,
   boolean as zodBoolean,
   discriminatedUnion,
   enum as zodEnum,
   literal,
+  never,
   record,
   strictObject,
   union,
-  never,
 } from 'zod';
 import type { RefinementCtx, infer as ZodInfer } from 'zod';
 
 import {
-  DIAGRAM_NAMESPACE,
-  DiagramDefaultsSchema,
-  DiagramFrameSchema,
-  DiagramPresentationSchema,
-  DiagramType,
-} from '../../../_diagram';
+  GroupCaptionSchema,
+  GroupCaptionTextSchema,
+  LINK_NAMESPACE,
+  LinkDefaultsSchema,
+  LinkFrameSchema,
+  LinkPresentationSchema,
+  LinkType,
+} from '../../_link';
 import {
-  FlowEndpointOverlap,
   FlowDirection,
+  FlowEdgeDirection,
+  FlowEndpointOverlap,
   FlowLayoutAlignment,
   FlowPlacementKind,
   FlowRoutingKind,
-} from '../../shared';
+} from '../shared';
 
 const hasOverrides = (value: object): boolean => Object.keys(value).length > 0;
 
@@ -63,7 +60,7 @@ const createOverridesRequiredMessage = (label: string) => ({
   message: `${label} must contain at least one override.`,
 });
 
-const hasFlowEntityText = (text: IRTextBlock): boolean => {
+const hasFlowNodeText = (text: IRTextBlock): boolean => {
   if (typeof text === 'string') return text.trim().length > 0;
 
   return text.some(line => {
@@ -185,13 +182,13 @@ const FlowVerticalThenHorizontalRoutingSchema = FlowOrthogonalRoutingSchema.omit
 export const FlowScopeRoutingSchema = discriminatedUnion('kind', [
   strictObject({
     kind: literal(FlowRoutingKind.Bend).describe(
-      'Regular bend routing alongside straight and axis-aligned routes. Prefer this over manual curve controls; omitted side and angle search up to six candidates (left/right at 30, 45, 60 degrees) after inheritance. Nodes take priority, labels break ties; edge crossings and overlaps are not scored. No global obstacle avoidance guarantee.',
+      'Regular bend routing alongside straight and axis-aligned routes. Prefer this over manual curve controls; omitted side and angle search up to six candidates (left/right at 30, 45, 60 degrees) after inheritance.',
     ),
     bendDirection: BendStepSchema.shape.bendDirection.describe(
       'Explicit side relative to source-to-target; omission asks the layout to choose. Ignored when either tangent angle is present.',
     ),
     bendAngle: BendStepSchema.shape.bendAngle.describe(
-      'Symmetric bend angle in (-180, 180). Explicit or inherited values are fixed, including zero and negative values; omission searches 30, 45 and 60 degrees. Ties prefer the smaller angle, then left. Ignored when either tangent angle is present.',
+      'Symmetric bend angle in (-180, 180). Explicit or inherited values are fixed, including zero and negative values; omission searches 30, 45 and 60 degrees.',
     ),
     outAngle: BendStepSchema.shape.outAngle,
     inAngle: BendStepSchema.shape.inAngle,
@@ -201,9 +198,9 @@ export const FlowScopeRoutingSchema = discriminatedUnion('kind', [
   FlowOrthogonalRoutingSchema,
   FlowHorizontalThenVerticalRoutingSchema,
   FlowVerticalThenHorizontalRoutingSchema,
-]).describe('Provider-neutral Flow relation routing intent.');
+]).describe('Provider-neutral Flow edge routing intent.');
 
-/** 校验关系专属的贝塞尔曲线路由，控制点需全部省略（自动求解）或完整提供 */
+/** 校验边专属的贝塞尔曲线路由，控制点需全部省略（自动求解）或完整提供 */
 export const FlowBezierRoutingSchema = union([
   strictObject({ kind: literal(FlowRoutingKind.Curve) }),
   strictObject({
@@ -223,21 +220,19 @@ export const FlowBezierRoutingSchema = union([
     ),
   }),
 ]).describe(
-  'Prefer bend for simple routing. Omit all controls for bounded automatic Bezier avoidance; provide all controls for exact authoring. Controls are not waypoints. Reference collision checks do not guarantee final drawing safety.',
+  'Prefer bend for simple routing. Omit all controls for bounded automatic Bezier avoidance; provide all controls for exact authoring.',
 );
 
-/** 校验关系专属的显式穿点样条路由 */
+/** 校验边专属的显式穿点样条路由 */
 export const FlowSmoothRoutingSchema = strictObject({
   kind: literal(FlowRoutingKind.Smooth),
   points: SmoothStepSchema.shape.points.describe(
-    'Ordered intermediate Core Targets in Flow root coordinates; the relation target is appended automatically. Prefer 2-3 points at direction changes. Node references must belong to this Flow; Layout ids are not targets. No automatic waypoint search or movement.',
+    'Ordered intermediate Core Targets in Flow root coordinates; the edge target is appended automatically. Node references must belong to this Flow; Layout ids are not targets.',
   ),
   tension: SmoothStepSchema.shape.tension,
-}).describe(
-  'Explicit through-point curve. Prefer automatic bend, then quadratic, then cubic routing for avoidance; use smooth when intermediate passage positions are known. Smoothing may leave the waypoint corridor; inspect the rendered curve and labels.',
-);
+}).describe('Explicit through-point curve.');
 
-/** 校验关系路由，包含常规路由、贝塞尔控制及显式穿点曲线 */
+/** 校验边路由，包含常规路由、贝塞尔控制及显式穿点曲线 */
 export const FlowRoutingSchema = union([
   ...FlowScopeRoutingSchema.options,
   ...FlowBezierRoutingSchema.options,
@@ -256,14 +251,12 @@ export const FlowLayoutIntentSchema = FlowLayoutIntentBaseSchema.refine(
   createOverridesRequiredMessage('Flow layout intent'),
 ).describe('Non-empty provider-neutral layout overrides for one Flow scope.');
 
-const FlowEntityStyleFieldsSchema = EntitySchema.shape.style.unwrap().pick({
+const FlowNodeStyleFieldsSchema = NodeSchema.shape.style.unwrap().pick({
   color: true,
   textColor: true,
   fill: true,
   stroke: true,
-
   strokeWidth: true,
-
   opacity: true,
   shadow: true,
   blendMode: true,
@@ -274,86 +267,97 @@ const FlowEntityStyleFieldsSchema = EntitySchema.shape.style.unwrap().pick({
   font: true,
 });
 
-const FlowEntityLayoutFieldsSchema = EntitySchema.shape.layout.unwrap().pick({
+const FlowNodeLayoutFieldsSchema = NodeLayoutSchema.pick({
   textAlign: true,
   lineHeight: true,
   maxTextWidth: true,
   width: true,
   minimumSize: true,
+  padding: true,
   margin: true,
 });
 
-/** 校验至少包含一项 Graph 兼容视觉覆盖值的实体样式 */
-export const FlowEntityStyleSchema = FlowEntityStyleFieldsSchema.refine(
+/** 校验至少包含一项视觉覆盖值的节点样式 */
+export const FlowNodeStyleSchema = FlowNodeStyleFieldsSchema.refine(
   hasOverrides,
-  createOverridesRequiredMessage('Flow Entity style'),
-).describe('Non-empty Graph-compatible visual overrides for one Flow Entity.');
+  createOverridesRequiredMessage('Flow Node style'),
+).describe('Non-empty Core-compatible visual overrides for one Flow Node.');
 
-/** 校验至少包含一项尺寸、避碰外边距或文本布局覆盖值的实体布局 */
-export const FlowEntityLayoutSchema = FlowEntityLayoutFieldsSchema.refine(
+/** 校验至少包含一项尺寸、内边距、避碰外边距或文本布局覆盖值的节点布局 */
+export const FlowNodeLayoutSchema = FlowNodeLayoutFieldsSchema.refine(
   hasOverrides,
-  createOverridesRequiredMessage('Flow Entity layout'),
-).describe('Non-empty size, collision-margin, and text-layout overrides for one Flow Entity.');
+  createOverridesRequiredMessage('Flow Node layout'),
+).describe('Non-empty size, padding, collision-margin, and text-layout overrides for one Flow Node.');
 
-/** 校验至少包含一项 Graph 兼容路径样式覆盖值的关系样式 */
-export const FlowRelationStyleSchema = strictObject({
-  ...RelationSchema.shape.style.unwrap().shape,
+/** 校验至少包含一项 Core Path 样式覆盖值的边样式 */
+export const FlowEdgeStyleSchema = strictObject({
+  ...PathStyleSchema.shape,
 })
-  .refine(hasOverrides, createOverridesRequiredMessage('Flow Relation style'))
-  .describe('Non-empty Graph-compatible path style overrides for one Flow Relation.');
+  .refine(hasOverrides, createOverridesRequiredMessage('Flow Edge style'))
+  .describe('Non-empty Core Path style overrides for one Flow Edge.');
+
+/** 校验边端标样式（Core ArrowStyle 或 `false` 显式隐藏） */
+export const FlowEdgeMarkerSchema = union([ArrowStyleSchema, literal(false)]).describe(
+  'Explicit Core arrow marker style, or false to suppress the default marker.',
+);
+
+/** 校验 Flow 边方向语义 */
+export const FlowEdgeDirectionSchema = zodEnum(FlowEdgeDirection).describe('Flow edge direction semantics.');
 
 /** 校验 Flow 布局间距的稀疏默认值（`nodeGap` 与 `rankGap`） */
 export const FlowDefaultsLayoutSchema = FlowLayoutIntentBaseSchema.pick({ nodeGap: true, rankGap: true }).describe(
   'Sparse Flow layout spacing defaults without direction or routing.',
 );
 
-/** 校验 Flow 实体样式与布局的稀疏默认值 */
-export const FlowDefaultsEntitySchema = strictObject({
-  style: FlowEntityStyleFieldsSchema.optional().describe('Sparse Flow Entity style defaults.'),
-  layout: FlowEntityLayoutFieldsSchema.optional().describe('Sparse Flow Entity layout defaults.'),
-}).describe('Sparse Flow Entity defaults using the formal Flow Entity style and layout paths.');
+/** 校验 Flow 节点形状、样式与布局的稀疏默认值 */
+export const FlowDefaultsNodeSchema = strictObject({
+  shape: NodeSchema.shape.shape,
+  cornerRadius: NodeSchema.shape.cornerRadius,
+  style: FlowNodeStyleFieldsSchema.optional().describe('Sparse Flow Node style defaults.'),
+  layout: FlowNodeLayoutFieldsSchema.optional().describe('Sparse Flow Node layout defaults.'),
+}).describe('Sparse Flow Node defaults using the formal Flow Node shape, style, and layout paths.');
 
 /** 校验分组标题或描述的块级文本样式与排版默认值 */
 export const FlowDefaultsGroupCaptionTextSchema = GroupCaptionTextSchema.omit({ text: true }).describe(
-  'Sparse Graph Group caption text formatting defaults without content.',
+  'Sparse Group caption text formatting defaults without content.',
 );
 
 /** 校验分组标题区排布与文本格式的稀疏默认值 */
 export const FlowDefaultsGroupCaptionSchema = strictObject({
-  side: GroupSchema.shape.caption.unwrap().shape.side,
-  direction: GroupSchema.shape.caption.unwrap().shape.direction,
-  itemGap: GroupSchema.shape.caption.unwrap().shape.itemGap,
-  bodyGap: GroupSchema.shape.caption.unwrap().shape.bodyGap,
+  side: GroupCaptionSchema.shape.side,
+  direction: GroupCaptionSchema.shape.direction,
+  itemGap: GroupCaptionSchema.shape.itemGap,
+  bodyGap: GroupCaptionSchema.shape.bodyGap,
   title: FlowDefaultsGroupCaptionTextSchema.optional().describe('Optional Group caption title defaults.'),
   description: FlowDefaultsGroupCaptionTextSchema.optional().describe('Optional Group caption description defaults.'),
 }).describe('Sparse Flow Group caption defaults without content.');
 
 /** 校验分组外框外观与标题区的稀疏默认值 */
 export const FlowDefaultsGroupSchema = strictObject({
-  padding: GroupSchema.shape.padding.describe('Default Group Surface padding.'),
-  background: GroupSchema.shape.background.describe('Default Group Surface background.'),
-  border: GroupSchema.shape.border.describe('Default Group Surface border.'),
-  cornerRadius: GroupSchema.shape.cornerRadius.describe('Default Group Surface corner radius.'),
+  padding: SurfaceSchema.shape.padding.unwrap().optional().describe('Default Group Surface padding.'),
+  background: SurfaceSchema.shape.background.describe('Default Group Surface background.'),
+  border: SurfaceSchema.shape.border.describe('Default Group Surface border.'),
+  cornerRadius: SurfaceSchema.shape.cornerRadius.unwrap().optional().describe('Default Group Surface corner radius.'),
   caption: FlowDefaultsGroupCaptionSchema.optional().describe('Optional Group caption arrangement and text defaults.'),
 }).describe('Sparse Flow Group defaults without overflow or layout strategy.');
 
-/** 校验同侧关系端点的落点策略，默认值为 `'allow'` */
+/** 校验同侧边端点的落点策略，默认值为 `'allow'` */
 export const FlowEndpointOverlapSchema = zodEnum(FlowEndpointOverlap)
   .describe(
-    'allow permits coincident connection points; separate gives this endpoint its own equally spaced side slot. Does not prevent arrow shape overlap or route crossings.',
+    'allow permits coincident connection points; separate gives this endpoint its own equally spaced side slot.',
   )
   .default('allow');
 
-/** 校验关系端点的稀疏默认配置 */
+/** 校验边端点的稀疏默认配置 */
 export const FlowEndpointDefaultsSchema = strictObject({ overlap: FlowEndpointOverlapSchema.unwrap().optional() });
 
-/** 校验布局求解后已定位的关系端点目标（元素 `id` 及可选解析锚点） */
+/** 校验布局求解后已定位的边端点目标（元素 `id` 及可选解析锚点） */
 export const FlowEndpointTargetSchema = strictObject({
-  id: NonBlankStringSchema.describe('Referenced Entity or Group id.'),
+  id: NonBlankStringSchema.describe('Referenced Node or Group id.'),
   anchor: AnchorRefSchema.optional().describe('Resolved Core anchor; omission retains natural boundary clipping.'),
 });
 
-/** 校验关系端点声明，支持 `id` 字符串简写或带互斥 `side`/`anchor` 约束的对象形式 */
+/** 校验边端点声明，支持 `id` 字符串简写或带互斥 `side`/`anchor` 约束的对象形式 */
 export const FlowEndpointSchema = union([
   NonBlankStringSchema,
   strictObject({
@@ -376,65 +380,80 @@ export const FlowEndpointSchema = union([
   }),
 ]);
 
-/** 校验关系样式与两端连接属性的稀疏默认值 */
-export const FlowDefaultsRelationSchema = strictObject({
-  ...GraphRelationDefaultsSchema.shape,
+/** 校验边样式、端标、标签与两端连接属性的稀疏默认值 */
+export const FlowDefaultsEdgeSchema = strictObject({
+  direction: FlowEdgeDirectionSchema.optional(),
+  style: PathStyleSchema.optional(),
+  sourceMarker: FlowEdgeMarkerSchema.optional(),
+  targetMarker: FlowEdgeMarkerSchema.optional(),
+  labelTextForeground: NodeSchema.shape.style.unwrap().shape.textColor,
+  labelFont: NodeSchema.shape.style.unwrap().shape.font,
+  labelOpacity: GraphicElementOpacitySchema.shape.opacity,
   source: FlowEndpointDefaultsSchema.optional(),
   target: FlowEndpointDefaultsSchema.optional(),
-}).describe('Sparse Flow Relation defaults using Graph-compatible style and root fields.');
+}).describe('Sparse Flow Edge defaults using Core-compatible path, marker, label, and endpoint fields.');
 
-/** 校验沿正式输入路径组织的布局、实体、分组与关系默认值 */
+/** 校验沿正式输入路径组织的布局、节点、分组与边默认值 */
 export const FlowDefaultsSchema = strictObject({
   layout: FlowDefaultsLayoutSchema.optional().describe('Optional Flow layout spacing defaults.'),
-  entity: FlowDefaultsEntitySchema.optional().describe('Optional Flow Entity defaults.'),
+  node: FlowDefaultsNodeSchema.optional().describe('Optional Flow Node defaults.'),
   group: FlowDefaultsGroupSchema.optional().describe('Optional Flow Group defaults.'),
-  relation: FlowDefaultsRelationSchema.optional().describe('Optional Flow Relation defaults.'),
+  edge: FlowDefaultsEdgeSchema.optional().describe('Optional Flow Edge defaults.'),
 }).describe('Sparse Flow defaults using the formal Flow Source paths.');
 
-const FlowEntityTextSchema = TextBlockSchema.refine(hasFlowEntityText, {
-  message: 'Flow Entity text must contain at least one non-whitespace text or TeX segment.',
+const FlowNodeTextSchema = TextBlockSchema.refine(hasFlowNodeText, {
+  message: 'Flow Node text must contain at least one non-whitespace text or TeX segment.',
 });
 
-const FlowRelationLabelTextSchema = TextBlockSchema.refine(hasFlowEntityText, {
-  message: 'Flow Relation label must contain at least one non-whitespace text or TeX segment.',
+const FlowEdgeLabelTextSchema = TextBlockSchema.refine(hasFlowNodeText, {
+  message: 'Flow Edge label must contain at least one non-whitespace text or TeX segment.',
 });
 
-const FlowRelationLabelSchema = union([
-  FlowRelationLabelTextSchema,
-  PathLabelSchema.extend({ text: FlowRelationLabelTextSchema }),
-]);
+const FlowEdgeLabelSchema = union([FlowEdgeLabelTextSchema, PathLabelSchema.extend({ text: FlowEdgeLabelTextSchema })]);
 
-/** 校验将投影为单个 Graph 实体的 Flow 节点输入 */
-export const FlowEntitySchema = strictObject({
-  id: NonBlankStringSchema.describe('Flow-wide authored Entity identity.'),
-  text: FlowEntityTextSchema.describe('Required Core TextBlock with at least one non-whitespace text or TeX segment.'),
-  role: EntityRoleSchema.optional().describe('Open Graph Entity role; omission resolves to concept.'),
-  kind: NonBlankStringSchema.optional().describe('Open stable kind within the selected Entity role.'),
-  group: EntitySchema.shape.group.describe('Optional Graph visual color grouping identifier.'),
-  status: GraphStatusSchema.optional().describe('Optional closed Graph semantic status.'),
+/** 校验直接下沉为 Core Node 的 Flow 节点输入 */
+export const FlowNodeSchema = strictObject({
+  id: NonBlankStringSchema.describe('Flow-wide authored Node identity.'),
+  text: FlowNodeTextSchema.describe('Required Core TextBlock with at least one non-whitespace text or TeX segment.'),
+  shape: NodeSchema.shape.shape.describe('Optional Core node shape; defaults to rectangle.'),
+  boundary: NodeSchema.shape.boundary,
+  cornerRadius: NodeSchema.shape.cornerRadius.describe('Optional corner radius; rectangle defaults to 6.'),
+  labels: array(NodeLabelSchema).optional().describe('Optional outside Core Node labels.'),
   rank: NonNegativeIntegerSchema.optional().describe('Optional rank constraint within the nearest Flow scope.'),
-  style: FlowEntityStyleSchema.optional().describe('Entity-local visual overrides.'),
-  layout: FlowEntityLayoutSchema.optional().describe('Entity-local size, margin, and text-layout overrides.'),
-}).describe('LLM-friendly Flow Entity projected to one Graph Entity.');
+  style: FlowNodeStyleSchema.optional().describe('Node-local visual overrides.'),
+  layout: FlowNodeLayoutSchema.optional().describe('Node-local size, padding, margin, and text-layout overrides.'),
+  meta: NodeSchema.shape.meta,
+}).describe('LLM-friendly Flow Node lowered directly to one Core Node.');
 
 /** 校验通过子元素 `id` 列表组织成员并参与自动布局的可见 Flow 分组（排除变换、显式位置与局部命名空间） */
 export const FlowGroupSchema = strictObject({
-  ...GroupSchema.omit({
-    namespace: true,
-    type: true,
-    children: true,
+  ...ScopePropertiesSchema.omit({
     transforms: true,
     position: true,
     localNamespace: true,
   }).shape,
-  id: GroupSchema.shape.id.unwrap().describe('Flow-wide authored Group identity.'),
+  id: NonBlankStringSchema.describe('Flow-wide authored Group identity.'),
+  caption: GroupCaptionSchema.optional().describe('Structured caption placed inside the Group Surface.'),
+  labels: array(NodeLabelSchema)
+    .nonempty()
+    .optional()
+    .describe('Non-empty Core Node labels attached to the Group boundary.'),
+  padding: SurfaceSchema.shape.padding
+    .unwrap()
+    .optional()
+    .describe('Spacing around the caption and body; defaults to 10.'),
+  background: SurfaceSchema.shape.background.describe('Explicit shell background override.'),
+  border: SurfaceSchema.shape.border.describe('Explicit shell border override.'),
+  cornerRadius: SurfaceSchema.shape.cornerRadius.unwrap().optional().describe('Shell corner radius.'),
+  overflow: SurfaceSchema.shape.overflow
+    .unwrap()
+    .optional()
+    .describe('Surface content overflow; does not clip boundary labels.'),
   rank: NonNegativeIntegerSchema.optional().describe('Optional rank constraint within the nearest Flow scope.'),
   layout: FlowLayoutIntentSchema.optional().describe('Layout overrides for this Group contents.'),
-  routing: FlowScopeRoutingSchema.optional().describe('Routing default for Relations in this Group scope.'),
+  routing: FlowScopeRoutingSchema.optional().describe('Routing default for Edges in this Group scope.'),
   children: array(NonBlankStringSchema).nonempty().describe('Non-empty ordered direct child identity references.'),
-}).describe(
-  'Graph Group surface with Flow identity, reference children and automatic layout; excludes transforms, position and localNamespace.',
-);
+}).describe('Visible Flow Group combining Standard Surface, caption, boundary labels, Scope, and automatic layout.');
 
 const FlowLayoutBaseSchema = strictObject({
   id: NonBlankStringSchema.describe('Flow-wide authored Layout identity.'),
@@ -445,7 +464,7 @@ const FlowLayoutBaseSchema = strictObject({
   itemWidth: PositiveNumberSchema.or(literal('match-largest'))
     .optional()
     .describe(
-      'Optional direct Entity visible-width strategy. Numeric values are fixed widths; match-largest uses this Layout scope natural maximum.',
+      'Optional direct Node visible-width strategy. Numeric values are fixed widths; match-largest uses this Layout scope natural maximum.',
     ),
   children: array(NonBlankStringSchema).nonempty().describe('Non-empty ordered direct child identity references.'),
 });
@@ -454,19 +473,19 @@ const FlowLinearLayoutFieldsSchema = strictObject({
   containerHeight: literal('match-largest')
     .optional()
     .describe(
-      'Equalize direct Group shell heights to their natural maximum in a left/right linear Layout. Shares spare height between children of a single vertical linear content layout while preserving Entity sizes; other content keeps natural placement.',
+      'Equalize direct Group shell heights to their natural maximum in a left/right linear Layout. Shares spare height between children of a single vertical linear content layout while preserving Node sizes.',
     ),
   containerWidth: literal('match-largest')
     .optional()
     .describe(
-      'Equalize direct horizontal Layout or single-row Group widths to their natural maximum in an up/down linear Layout. Does not stretch descendants without itemWidth fill.',
+      'Equalize direct horizontal Layout or single-row Group widths to their natural maximum in an up/down linear Layout.',
     ),
   kind: literal(FlowPlacementKind.Linear).describe('One-dimensional placement discriminator.'),
   ...FlowLayoutBaseSchema.shape,
   itemWidth: PositiveNumberSchema.or(literal(['match-largest', 'fill']))
     .optional()
     .describe(
-      'Direct Entity visible-width strategy: a number fixes width, match-largest equalizes natural widths, and fill shares positive free width over non-fixed Entities in a horizontal row receiving containerWidth allocation while preserving natural width differences.',
+      'Direct Node visible-width strategy: a number fixes width, match-largest equalizes natural widths, and fill shares positive free width over non-fixed Nodes in a horizontal row receiving containerWidth allocation.',
     ),
   direction: zodEnum(FlowDirection).describe('Required authored direction for direct children placement.'),
   gap: NonNegativeNumberSchema.optional().describe('Optional gap between direct children in user units.'),
@@ -516,7 +535,7 @@ const FlowGridLayoutSchema = strictObject({
     ),
   reserveLabelSpace: zodBoolean()
     .optional()
-    .describe('Whether measured relation labels expand their matching Grid track gap. Omission enables reservation.'),
+    .describe('Whether measured edge labels expand their matching Grid track gap. Omission enables reservation.'),
   placements: FlowGridPlacementsSchema.describe(
     'Grid positions as a recommended row-major matrix or an id-keyed row and column mapping.',
   ),
@@ -553,49 +572,42 @@ export const FlowLayoutSchema = discriminatedUnion('kind', [FlowLinearLayoutSche
   })
   .describe('Invisible Flow Layout with explicit linear or grid placement.');
 
-/** 校验根级有向端点关系及其标签、样式与路由覆盖 */
-export const FlowRelationSchema = strictObject({
-  source: FlowEndpointSchema.describe('Source Entity or Group with optional connection constraints.'),
-  target: FlowEndpointSchema.describe('Target Entity or Group with optional connection constraints.'),
-  label: FlowRelationLabelSchema.optional().describe(
-    'Optional compact Core TextBlock or complete PathLabel; full objects preserve Core geometry and appearance, including position, sloped, interruption and gap.',
+/** 校验根级有向端点边及其标签、样式、端标与路由覆盖 */
+export const FlowEdgeSchema = strictObject({
+  source: FlowEndpointSchema.describe('Source Node or Group with optional connection constraints.'),
+  target: FlowEndpointSchema.describe('Target Node or Group with optional connection constraints.'),
+  label: FlowEdgeLabelSchema.optional().describe(
+    'Optional compact Core TextBlock or complete PathLabel; full objects preserve Core geometry and appearance.',
   ),
-  role: RelationRoleSchema.optional().describe('Open Graph Relation role; omission resolves to flow.'),
-  kind: RelationKindSchema.optional().describe('Open stable kind within the selected Relation role.'),
-  status: GraphStatusSchema.optional().describe('Optional closed Graph semantic status.'),
-  direction: RelationDirectionSchema.optional().describe('Optional semantic direction overriding the Graph role.'),
-  group: RelationSchema.shape.group.describe('Optional Graph Relation color grouping identifier.'),
-  style: FlowRelationStyleSchema.optional().describe('Relation-local path style overrides.'),
-  sourceMarker: RelationSchema.shape.sourceMarker.describe('Source marker appearance fields.'),
-  targetMarker: RelationSchema.shape.targetMarker.describe('Target marker appearance fields.'),
-  labelTextForeground: RelationSchema.shape.labelTextForeground.describe('Relation label text color.'),
-  labelFont: RelationSchema.shape.labelFont.describe('Relation label font.'),
-  labelOpacity: RelationSchema.shape.labelOpacity.describe('Relation label opacity.'),
-  routing: FlowRoutingSchema.optional().describe('Relation-local routing override.'),
-}).describe('Ordered root Flow Relation between authored element identities.');
+  direction: FlowEdgeDirectionSchema.optional().describe('Optional edge direction; defaults to forward.'),
+  style: FlowEdgeStyleSchema.optional().describe('Edge-local Core path style overrides.'),
+  sourceMarker: FlowEdgeMarkerSchema.optional().describe('Source arrow marker override or false to hide.'),
+  targetMarker: FlowEdgeMarkerSchema.optional().describe('Target arrow marker override or false to hide.'),
+  labelTextForeground: NodeSchema.shape.style.unwrap().shape.textColor.describe('Edge label text color.'),
+  labelFont: NodeSchema.shape.style.unwrap().shape.font.describe('Edge label font.'),
+  labelOpacity: GraphicElementOpacitySchema.shape.opacity.describe('Edge label opacity.'),
+  routing: FlowRoutingSchema.optional().describe('Edge-local routing override.'),
+}).describe('Ordered root Flow Edge between authored element identities.');
 
-/** 校验完整的 Flow 流程图输入（包含实体目录、分组目录、布局容器目录、根级关系与层级引用） */
+/** 校验完整的 Flow 流程图输入（包含节点目录、分组目录、布局容器目录、根级边与层级引用） */
 export const FlowDiagramSchema = strictObject({
-  type: literal(DiagramType.Flow).describe('Flow Diagram Source discriminator.'),
-  namespace: literal(DIAGRAM_NAMESPACE).describe('Diagram semantic element namespace.'),
+  type: literal(LinkType.Flow).describe('Flow Diagram Source discriminator.'),
+  namespace: literal(LINK_NAMESPACE).describe('Link semantic element namespace.'),
   ...ScopePropertiesSchema.shape,
-  presentation: DiagramPresentationSchema.optional().describe('Optional complete Diagram Presentation.'),
-  frame: DiagramFrameSchema.optional().describe('Optional Diagram Frame overrides.'),
-  defaultDiagram: DiagramDefaultsSchema.optional().describe('Optional Diagram Source defaults.'),
+  presentation: LinkPresentationSchema.optional().describe('Optional complete Link Presentation.'),
+  frame: LinkFrameSchema.optional().describe('Optional Link Frame overrides.'),
+  defaultLink: LinkDefaultsSchema.optional().describe('Optional Link Source defaults.'),
   defaultFlow: FlowDefaultsSchema.optional().describe('Optional Flow Source defaults.'),
-  graphRules: array(GraphRuleSchema)
-    .optional()
-    .describe('Optional ordered Graph rules for Flow-materialized Entities and Relations.'),
   layout: FlowLayoutIntentSchema.optional().describe('Root Flow layout overrides.'),
-  routing: FlowScopeRoutingSchema.optional().describe('Root Flow relation routing default.'),
-  entities: array(FlowEntitySchema).nonempty().describe('Non-empty flat Flow Entity declaration catalog.'),
+  routing: FlowScopeRoutingSchema.optional().describe('Root Flow edge routing default.'),
+  nodes: array(FlowNodeSchema).nonempty().describe('Non-empty flat Flow Node declaration catalog.'),
   groups: array(FlowGroupSchema)
     .default([])
     .describe('Flat Flow Group declaration catalog; defaults to an empty array.'),
   layouts: array(FlowLayoutSchema)
     .default([])
     .describe('Flat Flow Layout declaration catalog; defaults to an empty array.'),
-  relations: array(FlowRelationSchema).nonempty().optional().describe('Optional non-empty root relation collection.'),
+  edges: array(FlowEdgeSchema).nonempty().optional().describe('Optional non-empty root edge collection.'),
   children: array(NonBlankStringSchema)
     .nonempty()
     .describe('Non-empty ordered direct child references of the Flow root.'),

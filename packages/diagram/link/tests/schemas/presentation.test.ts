@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DiagramPresentationSchema } from '../../src/_diagram';
+import { LinkPresentationSchema } from '../../src/_link';
 
 const minimalLegend = {
   namespace: 'standard',
@@ -10,7 +10,7 @@ const minimalLegend = {
 
 describe('Diagram 表示 schema', () => {
   it('解析每个固定槽并保留完整的 Core TextBlock 编写', () => {
-    const presentation = DiagramPresentationSchema.parse({
+    const presentation = LinkPresentationSchema.parse({
       title: {
         text: [
           'Architecture',
@@ -44,22 +44,22 @@ describe('Diagram 表示 schema', () => {
   });
 
   it('接受编写的空白而不修剪它', () => {
-    expect(DiagramPresentationSchema.parse({ title: { text: '   ' } }).title?.text).toBe('   ');
+    expect(LinkPresentationSchema.parse({ title: { text: '   ' } }).title?.text).toBe('   ');
     expect(
-      DiagramPresentationSchema.parse({ description: { text: [{ segments: [{ tex: '  ' }] }] } }).description?.text,
+      LinkPresentationSchema.parse({ description: { text: [{ segments: [{ tex: '  ' }] }] } }).description?.text,
     ).toEqual([{ segments: [{ tex: '  ' }] }]);
   });
 
   it('保留有效的空 Core TextBlock 编写', () => {
-    expect(DiagramPresentationSchema.parse({ title: { text: '' } }).title?.text).toBe('');
-    expect(DiagramPresentationSchema.parse({ title: { text: [''] } }).title?.text).toEqual(['']);
-    expect(DiagramPresentationSchema.parse({ title: { text: [{ text: '' }] } }).title?.text).toEqual([{ text: '' }]);
+    expect(LinkPresentationSchema.parse({ title: { text: '' } }).title?.text).toBe('');
+    expect(LinkPresentationSchema.parse({ title: { text: [''] } }).title?.text).toEqual(['']);
+    expect(LinkPresentationSchema.parse({ title: { text: [{ text: '' }] } }).title?.text).toEqual([{ text: '' }]);
     expect(
-      DiagramPresentationSchema.parse({ title: { text: [{ segments: [{ text: '' }, { tex: '' }] }] } }).title?.text,
+      LinkPresentationSchema.parse({ title: { text: [{ segments: [{ text: '' }, { tex: '' }] }] } }).title?.text,
     ).toEqual([{ segments: [{ text: '' }, { tex: '' }] }]);
   });
 
   it.each([{}, { unknown: true }])('拒绝固定槽之外的空演示文稿或记录：%j', input => {
-    expect(() => DiagramPresentationSchema.parse(input)).toThrow();
+    expect(() => LinkPresentationSchema.parse(input)).toThrow();
   });
 });

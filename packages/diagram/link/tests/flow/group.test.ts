@@ -1,16 +1,16 @@
 import type { ScenePrimitive } from '@retikz/core';
 import { DEFAULT_CANONICAL_THEME, resolveCoreProviderDependencies } from '@retikz/core';
-import { GroupCaptionSchema } from '@retikz/graph';
 import { describe, expect, it } from 'vitest';
 
+import { GroupCaptionSchema } from '../../src/_link';
 import * as Flow from '../../src/flow';
 import { resolveFlowDiagram } from '../../src/flow/resolve';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const flow = (group: Omit<Flow.IRFlowGroup, 'id' | 'children'>): Flow.IRFlowDiagram => ({
-  namespace: 'diagram',
+  namespace: 'link',
   type: 'flow',
-  entities: [{ id: 'item', text: 'Step' }],
+  nodes: [{ id: 'item', text: 'Step' }],
   groups: [{ ...group, id: 'group', children: ['item'] }],
   layouts: [],
   children: ['group'],
@@ -34,7 +34,7 @@ const primitives = (values: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive
 
 const artifact = (output: ReturnType<typeof compile>) =>
   Flow.FlowDiagramArtifactSchema.parse(
-    output.artifacts.find(value => value.namespace === 'diagram' && value.type === 'flow')?.value,
+    output.artifacts.find(value => value.namespace === 'link' && value.type === 'flow')?.value,
   );
 
 describe('Flow Group Graph 曲面', () => {
@@ -54,7 +54,6 @@ describe('Flow Group Graph 曲面', () => {
       zIndex: 4,
       boundingShape: 'circle',
       meta: { owner: 'runtime' },
-      defaultGraph: { entity: { style: { textColor: 'red' } } },
     });
     const parsed = Flow.FlowDiagramSchema.parse(source);
 
@@ -97,7 +96,7 @@ describe('Flow Group Graph 曲面', () => {
     const group = resolve(source).elements[0];
     if (group.type !== 'group') throw new Error('Expected Group');
 
-    expect(group.graph.caption).toEqual({
+    expect(group.shell.caption).toEqual({
       side: 'bottom',
       direction: 'vertical',
       bodyGap: 0,
@@ -107,32 +106,31 @@ describe('Flow Group Graph 曲面', () => {
     const withoutCaption = resolve({ ...source, groups: flow({}).groups }).elements[0];
     if (withoutCaption.type !== 'group') throw new Error('Expected Group');
 
-    expect(withoutCaption.graph.caption).toBeUndefined();
+    expect(withoutCaption.shell.caption).toBeUndefined();
   });
 
-  it('在测量之前项目嵌套 Graph 上下文，同时保留根关系所有权', () => {
+  it('将嵌套 Group 的 Core Scope defaults 传递到内部节点，同时保留根边所有权', () => {
     const source: Flow.IRFlowDiagram = {
       ...flow({}),
-      graphRules: [{ type: 'entity', selector: { role: 'concept' }, style: { textColor: 'blue' } }],
-      entities: [
+      nodes: [
         { id: 'item', text: 'A much longer step' },
-        { id: 'outside', text: 'Outside' },
+        { id: 'outside', text: 'Outside', style: { textColor: 'blue' } },
       ],
       groups: [
         {
           id: 'outer',
-          defaultGraph: {
-            entity: { layout: { maxTextWidth: 45 } },
-            group: { border: { stroke: 'red' } },
-            relation: { style: { stroke: 'red' } },
+          defaults: {
+            node: {
+              style: { textColor: 'red' },
+              layout: { maxTextWidth: 45 },
+            },
           },
-          graphRules: [{ type: 'entity', selector: { role: 'concept' }, style: { textColor: 'red' } }],
           children: ['inner'],
         },
-        { id: 'inner', children: ['item'] },
+        { id: 'inner', border: { stroke: 'red' }, children: ['item'] },
       ],
       children: ['outer', 'outside'],
-      relations: [{ source: 'item', target: 'outside' }],
+      edges: [{ source: 'item', target: 'outside' }],
     };
     const canonical = resolve(source);
     const outer = canonical.elements[0];
@@ -142,13 +140,11 @@ describe('Flow Group Graph 曲面', () => {
     if (inner.type !== 'group') throw new Error('Expected inner Group');
 
     const item = inner.elements[0];
-    if (item.type !== 'entity') throw new Error('Expected Entity');
+    if (item.type !== 'node') throw new Error('Expected Node');
 
-    expect(outer.graph.border).toBeUndefined();
-    expect(inner.graph.border).toEqual({ stroke: 'red' });
-    expect(item.graph.style?.textColor).toBe('red');
-    expect(item.graph.layout?.maxTextWidth).toBe(45);
-    expect(canonical.relations[0].graph.style?.stroke).not.toBe('red');
+    expect(outer.shell.border).toBeUndefined();
+    expect(inner.shell.border).toEqual({ stroke: 'red' });
+    expect(canonical.edges[0].style.stroke).not.toBe('red');
 
     const output = compile(source);
     const texts = primitives(output.scene.primitives).filter(value => value.type === 'text');

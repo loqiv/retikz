@@ -12,12 +12,12 @@ import { FlowLayoutSchema } from '../../src/flow/schemas';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
 
 const source = (equal = true): IRFlowDiagram => ({
-  namespace: 'diagram',
+  namespace: 'link',
   type: 'flow',
-  entities: [
-    { id: 'a', text: 'A', role: 'activity' },
-    { id: 'b', text: 'B', role: 'activity' },
-    { id: 'c', text: 'C', role: 'activity' },
+  nodes: [
+    { id: 'a', text: 'A' },
+    { id: 'b', text: 'B' },
+    { id: 'c', text: 'C' },
   ],
   groups: [
     { id: 'short', children: ['a'], padding: 12, caption: { title: { text: 'Short' } } },
@@ -35,7 +35,7 @@ const source = (equal = true): IRFlowDiagram => ({
     { id: 'column', kind: 'linear', direction: 'down', children: ['b', 'c'] },
   ],
   children: ['row'],
-  relations: [{ source: 'b', target: 'c', label: 'Continue' }],
+  edges: [{ source: 'b', target: 'c', label: 'Continue' }],
 });
 
 const compile = (input: IRFlowDiagram, definition = layeredFlowLayoutDefinition) => {
@@ -50,7 +50,7 @@ const compile = (input: IRFlowDiagram, definition = layeredFlowLayoutDefinition)
       measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
     },
   );
-  const artifact = FlowDiagramArtifactSchema.parse(result.artifacts.find(item => item.namespace === 'diagram')?.value);
+  const artifact = FlowDiagramArtifactSchema.parse(result.artifacts.find(item => item.namespace === 'link')?.value);
   const row = artifact.elements[0];
   if (row.kind !== 'layout') throw new Error('Expected row');
   return { result, artifact, row };
@@ -84,9 +84,9 @@ describe('Flow 分组高度', () => {
     { direction: 'down', wrapped: true },
   ] as const)('纵向 $direction 布局均分剩余高度，透明包装=$wrapped', ({ direction, wrapped }) => {
     const input: IRFlowDiagram = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => ({ id, text: id, role: 'activity' })),
+      nodes: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => ({ id, text: id })),
       groups: [
         { id: 'short', children: [wrapped ? 'wrapper' : 'short-column'], padding: 16 },
         { id: 'tall', children: ['tall-column'], padding: 16 },
@@ -106,7 +106,7 @@ describe('Flow 分组高度', () => {
         { id: 'short-column', kind: 'linear', direction, gap: 24, children: ['a', 'b', 'c'] },
         { id: 'tall-column', kind: 'linear', direction, gap: 24, children: ['d', 'e', 'f', 'g'] },
       ],
-      relations: [{ source: 'a', target: 'b', label: 'Continue' }],
+      edges: [{ source: 'a', target: 'b', label: 'Continue' }],
       children: ['row'],
     };
     const natural = compile({
@@ -157,9 +157,9 @@ describe('Flow 分组高度', () => {
     expect(reversed[0].bounds.height).toBeCloseTo(reversed[1].bounds.height);
     expect(reversed[0].bounds.x).toBeGreaterThan(reversed[1].bounds.x);
     const single: IRFlowDiagram = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'a', text: 'A' }],
+      nodes: [{ id: 'a', text: 'A' }],
       groups: [{ id: 'g', children: ['a'] }],
       layouts: [{ id: 'row', kind: 'linear', direction: 'right', containerHeight: 'match-largest', children: ['g'] }],
       children: ['row'],
@@ -174,7 +174,7 @@ describe('Flow 分组高度', () => {
     const input = source();
     const result = compile({
       ...input,
-      entities: [...input.entities, { id: 'd', text: 'D' }],
+      nodes: [...input.nodes, { id: 'd', text: 'D' }],
       groups: [
         ...input.groups!,
         { id: 'outer', caption: { title: { text: 'Bottom' }, side: 'bottom' }, children: ['row'] },
@@ -204,10 +204,7 @@ describe('Flow 分组高度', () => {
     const input = source();
     const invalid: IRFlowDiagram = {
       ...input,
-      entities: [
-        ...input.entities,
-        ...(['entity', 'layout'].includes(scenario) ? [{ id: 'extra', text: 'Extra' }] : []),
-      ],
+      nodes: [...input.nodes, ...(['entity', 'layout'].includes(scenario) ? [{ id: 'extra', text: 'Extra' }] : [])],
       layouts: [
         ...input.layouts!,
         ...(scenario === 'layout'
@@ -229,11 +226,11 @@ describe('Flow 分组高度', () => {
 
   it('节点宽度引起的折行进入等高计算，分组端点采用扩展后的外壳', () => {
     const input: IRFlowDiagram = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
-        { id: 'a', role: 'activity', text: 'Short' },
-        { id: 'b', role: 'activity', text: 'Several words that wrap onto multiple lines' },
+      nodes: [
+        { id: 'a', text: 'Short' },
+        { id: 'b', text: 'Several words that wrap onto multiple lines' },
       ],
       groups: [
         { id: 'short', children: ['c1'] },
@@ -251,14 +248,14 @@ describe('Flow 分组高度', () => {
         { id: 'c2', kind: 'linear', direction: 'down', itemWidth: 120, children: ['b'] },
       ],
       children: ['row'],
-      relations: [{ source: { id: 'short', anchor: 'bottom' }, target: { id: 'tall', anchor: 'bottom' } }],
+      edges: [{ source: { id: 'short', anchor: 'bottom' }, target: { id: 'tall', anchor: 'bottom' } }],
     };
     const { row, artifact } = compile(input);
     const [short, tall] = row.elements;
     if (short.kind !== 'group' || tall.kind !== 'group') throw new Error('Expected groups');
     expect(short.bounds.height).toBeCloseTo(tall.bounds.height);
     expect(short.elements[0].bounds.height).toBeLessThan(tall.elements[0].bounds.height);
-    const points = artifact.relations[0].route.points;
+    const points = artifact.edges[0].route.points;
     expect(points[0][1]).toBeCloseTo(short.bounds.y + short.bounds.height);
     expect(points.at(-1)![1]).toBeCloseTo(tall.bounds.y + tall.bounds.height);
   });

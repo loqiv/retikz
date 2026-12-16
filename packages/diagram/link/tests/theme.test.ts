@@ -2,63 +2,62 @@ import type { CanonicalTheme } from '@retikz/core';
 import { DEFAULT_CANONICAL_THEME, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
-import type { DiagramThemeDefinition } from '../src/_diagram';
+import type { LinkThemeDefinition } from '../src/_link';
 import {
-  DiagramDefaultsSchema,
-  getDefaultDiagramTheme,
-  resolveDiagramDefinitionOptions,
-  resolveDiagramTheme,
-  resolveDiagramThemeRegistry,
-} from '../src/_diagram';
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../src/errors';
+  LinkDefaultsSchema,
+  getDefaultLinkTheme,
+  resolveLinkDefinitionOptions,
+  resolveLinkTheme,
+  resolveLinkThemeRegistry,
+} from '../src/_link';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../src/errors';
 
 const themeWith = (overrides: Partial<CanonicalTheme>): CanonicalTheme => ({
   ...DEFAULT_CANONICAL_THEME,
   ...overrides,
 });
 
-const registryOf = (
-  ...definitions: ReadonlyArray<DiagramThemeDefinition>
-): ReadonlyMap<string, DiagramThemeDefinition> => resolveDiagramThemeRegistry(definitions);
+const registryOf = (...definitions: ReadonlyArray<LinkThemeDefinition>): ReadonlyMap<string, LinkThemeDefinition> =>
+  resolveLinkThemeRegistry(definitions);
 
 describe('Diagram 主题 Definition 和注册表', () => {
   it('将 Definition 选项解析到共享只读样式注册表中', () => {
     const definition = {
       name: 'brand',
       resolve: () => ({ presentation: { title: { style: { textColor: '#123456' } } } }),
-    } satisfies DiagramThemeDefinition;
+    } satisfies LinkThemeDefinition;
 
-    const resolved = resolveDiagramDefinitionOptions({ diagramThemeDefinitions: [definition] });
+    const resolved = resolveLinkDefinitionOptions({ linkThemeDefinitions: [definition] });
 
-    expect(resolved.diagramThemeDefinitions).toBeInstanceOf(Map);
-    expect(resolved.diagramThemeDefinitions.get('brand')).toBe(definition);
-    expect(resolveDiagramDefinitionOptions().diagramThemeDefinitions.size).toBe(0);
+    expect(resolved.linkThemeDefinitions).toBeInstanceOf(Map);
+    expect(resolved.linkThemeDefinitions.get('brand')).toBe(definition);
+    expect(resolveLinkDefinitionOptions().linkThemeDefinitions.size).toBe(0);
   });
 
   it('使用 Diagram 拥有的诊断拒绝重复的 Definition 名称', () => {
     const first = {
       name: 'brand',
       resolve: () => ({ presentation: { title: { style: { opacity: 1 } } } }),
-    } satisfies DiagramThemeDefinition;
+    } satisfies LinkThemeDefinition;
     const second = {
       name: 'brand',
       resolve: () => ({ presentation: { description: { style: { opacity: 1 } } } }),
-    } satisfies DiagramThemeDefinition;
+    } satisfies LinkThemeDefinition;
 
     for (const run of [
-      () => resolveDiagramThemeRegistry([first, second]),
-      () => resolveDiagramThemeRegistry([first, first]),
+      () => resolveLinkThemeRegistry([first, second]),
+      () => resolveLinkThemeRegistry([first, first]),
     ]) {
       try {
         run();
 
         expect.unreachable('Expected a Diagram registry error');
       } catch (error) {
-        if (!(error instanceof RetikzDiagramError)) throw error;
+        if (!(error instanceof RetikzLinkError)) throw error;
 
-        expect(error.details).toMatchObject({ capability: 'diagram-theme' });
+        expect(error.details).toMatchObject({ capability: 'link-theme' });
 
-        expect(error.code).toBe(RetikzDiagramErrorCode.ProviderDefinitionDuplicate);
+        expect(error.code).toBe(RetikzLinkErrorCode.ProviderDefinitionDuplicate);
         expect(error.details).toMatchObject({ key: 'brand', availableKeys: ['brand'] });
       }
     }
@@ -67,7 +66,7 @@ describe('Diagram 主题 Definition 和注册表', () => {
 
 describe('Diagram 中性主题', () => {
   it('解析精确的光基线并保持未指定的字段不存在', () => {
-    const neutral = getDefaultDiagramTheme(themeWith({ mode: ThemeMode.Light }));
+    const neutral = getDefaultLinkTheme(themeWith({ mode: ThemeMode.Light }));
 
     expect(neutral).toEqual({
       frame: {
@@ -104,7 +103,7 @@ describe('Diagram 中性主题', () => {
       },
     });
 
-    const neutral = getDefaultDiagramTheme(theme);
+    const neutral = getDefaultLinkTheme(theme);
 
     expect(neutral.presentation?.title?.style?.textColor).toBe('#ffffff');
     expect(neutral.presentation?.description?.style?.textColor).toBe('#94a3b8');
@@ -128,8 +127,8 @@ describe('Diagram 主题级联', () => {
           title: { style: { textColor: '#1d4ed8', font: { family: 'Inter', weight: 700, style: 'italic' } } },
         },
       }),
-    } satisfies DiagramThemeDefinition;
-    const inline = DiagramDefaultsSchema.parse({
+    } satisfies LinkThemeDefinition;
+    const inline = LinkDefaultsSchema.parse({
       frame: {
         background: { fill: '#f8fafc', opacity: { fill: 0.8 } },
         border: { strokeWidth: 3 },
@@ -137,7 +136,7 @@ describe('Diagram 主题级联', () => {
       presentation: { title: { style: { opacity: 0.75, font: { size: 24, style: 'normal' } } } },
     });
 
-    const resolved = resolveDiagramTheme(themeWith({ name: 'brand' }), registryOf(definition), inline);
+    const resolved = resolveLinkTheme(themeWith({ name: 'brand' }), registryOf(definition), inline);
 
     expect(resolved.frame.padding).toEqual({ top: 0, right: 0, bottom: 0, left: 20 });
     expect(resolved.frame.background).toEqual({ fill: '#f8fafc', opacity: { fill: 0.8 } });
@@ -156,10 +155,10 @@ describe('Diagram 主题级联', () => {
         frame: { padding: 12 },
         presentation: { title: { style: { font: { family: 'serif', size: 24 } } } },
       }),
-    } satisfies DiagramThemeDefinition;
+    } satisfies LinkThemeDefinition;
     const theme = themeWith({ name: 'paper' });
-    const baseline = resolveDiagramTheme(theme, registryOf(definition));
-    const empty = resolveDiagramTheme(theme, registryOf(definition), {
+    const baseline = resolveLinkTheme(theme, registryOf(definition));
+    const empty = resolveLinkTheme(theme, registryOf(definition), {
       frame: { padding: undefined },
       presentation: { title: { style: { font: {}, opacity: undefined }, layout: {} } },
     });
@@ -169,15 +168,15 @@ describe('Diagram 主题级联', () => {
 
   it('当有效的 Core 样式缺少同名的 Diagram Definition 时失败', () => {
     try {
-      resolveDiagramTheme(themeWith({ name: 'missing' }), registryOf());
+      resolveLinkTheme(themeWith({ name: 'missing' }), registryOf());
 
       expect.unreachable('Expected missing Diagram style failure');
     } catch (error) {
-      if (!(error instanceof RetikzDiagramError)) throw error;
+      if (!(error instanceof RetikzLinkError)) throw error;
 
-      expect(error.code).toBe(RetikzDiagramErrorCode.ProviderDefinitionNotRegistered);
+      expect(error.code).toBe(RetikzLinkErrorCode.ProviderDefinitionNotRegistered);
       expect(error.details).toMatchObject({
-        capability: 'diagram-theme',
+        capability: 'link-theme',
         key: 'missing',
         availableKeys: [],
       });
@@ -191,25 +190,25 @@ describe('Diagram 主题级联', () => {
       resolve: () => {
         throw cause;
       },
-    } satisfies DiagramThemeDefinition;
+    } satisfies LinkThemeDefinition;
 
     try {
-      resolveDiagramTheme(themeWith({ name: 'broken' }), registryOf(definition));
+      resolveLinkTheme(themeWith({ name: 'broken' }), registryOf(definition));
 
       expect.unreachable('Expected callback failure');
     } catch (error) {
-      if (!(error instanceof RetikzDiagramError)) throw error;
+      if (!(error instanceof RetikzLinkError)) throw error;
 
-      expect(error.code).toBe(RetikzDiagramErrorCode.ProviderDefinitionCallbackFailed);
+      expect(error.code).toBe(RetikzLinkErrorCode.ProviderDefinitionCallbackFailed);
       expect(error.cause).toBe(cause);
     }
   });
 
   it('接受空 Definition 默认值作为无操作', () => {
-    const definition = { name: 'empty', resolve: () => ({}) } satisfies DiagramThemeDefinition;
+    const definition = { name: 'empty', resolve: () => ({}) } satisfies LinkThemeDefinition;
 
-    expect(resolveDiagramTheme(themeWith({ name: 'empty' }), registryOf(definition))).toEqual(
-      resolveDiagramTheme(themeWith({}), registryOf()),
+    expect(resolveLinkTheme(themeWith({ name: 'empty' }), registryOf(definition))).toEqual(
+      resolveLinkTheme(themeWith({}), registryOf()),
     );
   });
 });

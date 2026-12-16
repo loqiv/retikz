@@ -18,23 +18,23 @@ import { trackLayoutProvider, flexLayoutProvider } from '@retikz/layout';
 import { legendProvider, surfaceProvider } from '@retikz/standard/presentation';
 import { literal } from 'zod';
 
-import type { DiagramDefinitionOptions } from '../src/_diagram';
+import type { LinkDefinitionOptions } from '../src/_link';
 import {
-  DiagramDefaultsSchema,
-  DiagramFrameSchema,
-  DiagramPresentationSchema,
-  lowerDiagramFoundation,
-  resolveDiagramDefinitionOptions,
-  resolveDiagramFoundation,
-} from '../src/_diagram';
+  LinkDefaultsSchema,
+  LinkFrameSchema,
+  LinkPresentationSchema,
+  lowerLinkFoundation,
+  resolveLinkDefinitionOptions,
+  resolveLinkFoundation,
+} from '../src/_link';
 import { compileTestResultWithArtifacts } from './helpers/compilation';
 
 const TestDiagramFoundationSchema = CompositeBaseSchema.extend({
   namespace: literal('diagram-test'),
   type: literal('foundation'),
-  presentation: DiagramPresentationSchema.optional(),
-  frame: DiagramFrameSchema.optional(),
-  defaultDiagram: DiagramDefaultsSchema.optional(),
+  presentation: LinkPresentationSchema.optional(),
+  frame: LinkFrameSchema.optional(),
+  defaultLink: LinkDefaultsSchema.optional(),
   drawing: ChildSchema,
 });
 
@@ -45,7 +45,7 @@ const TestDiagramFoundationProviderKey: CompositeCoreProviderKey = Object.freeze
 });
 
 const createTestDiagramFoundationDefinition = (
-  options: ReturnType<typeof resolveDiagramDefinitionOptions>,
+  options: ReturnType<typeof resolveLinkDefinitionOptions>,
   proposal: LayoutProposal | undefined,
 ) =>
   defineComposite({
@@ -53,15 +53,15 @@ const createTestDiagramFoundationDefinition = (
     type: 'foundation',
     schema: TestDiagramFoundationSchema,
     compile: (source, context) => {
-      const resolution = resolveDiagramFoundation(
+      const resolution = resolveLinkFoundation(
         {
           ...(source.presentation === undefined ? {} : { presentation: source.presentation }),
           ...(source.frame === undefined ? {} : { frame: source.frame }),
-          ...(source.defaultDiagram === undefined ? {} : { defaultDiagram: source.defaultDiagram }),
+          ...(source.defaultLink === undefined ? {} : { defaultLink: source.defaultLink }),
         },
-        { theme: context.theme, diagramThemeDefinitions: options.diagramThemeDefinitions },
+        { theme: context.theme, linkThemeDefinitions: options.linkThemeDefinitions },
       );
-      const surface = lowerDiagramFoundation(resolution, source.drawing);
+      const surface = lowerLinkFoundation(resolution, source.drawing);
       const result = context.layoutChild(surface, proposal ?? context.proposal);
       if (result.kind === LayoutChildProbeKind.Failed) return context.raise(result.failure);
 
@@ -70,10 +70,10 @@ const createTestDiagramFoundationDefinition = (
   });
 
 const createTestDiagramFoundationProvider = (
-  options: DiagramDefinitionOptions,
+  options: LinkDefinitionOptions,
   proposal: LayoutProposal | undefined,
 ): CoreDependencyProvider => {
-  const resolved = resolveDiagramDefinitionOptions(options);
+  const resolved = resolveLinkDefinitionOptions(options);
   return Object.freeze({
     key: TestDiagramFoundationProviderKey,
     dependencies: Object.freeze([flexLayoutProvider.key, surfaceProvider.key, legendProvider.key]),
@@ -83,9 +83,9 @@ const createTestDiagramFoundationProvider = (
 };
 
 type TestFoundationSource = Readonly<{
-  presentation?: ReturnType<typeof DiagramPresentationSchema.parse>;
-  frame?: ReturnType<typeof DiagramFrameSchema.parse>;
-  defaultDiagram?: ReturnType<typeof DiagramDefaultsSchema.parse>;
+  presentation?: ReturnType<typeof LinkPresentationSchema.parse>;
+  frame?: ReturnType<typeof LinkFrameSchema.parse>;
+  defaultLink?: ReturnType<typeof LinkDefaultsSchema.parse>;
   drawing: IRChild;
 }>;
 
@@ -96,7 +96,7 @@ export type TestFoundationCompileOptions = Readonly<{
   /** 测试宿主作用域的主题、默认值与裁剪输入 */
   host?: TestFoundationHost;
   /** 用于构造 Foundation provider 的定义选项 */
-  diagram?: DiagramDefinitionOptions;
+  diagram?: LinkDefinitionOptions;
   /** 测试编译使用的 Core 主题样式定义 */
   themeDefinitions?: ReadonlyArray<ThemeDefinition>;
   /** 注入 Foundation 测量过程的布局提案 */

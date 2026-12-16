@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../src/errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
 import type { FlowLayoutDefinition } from '../../src/flow';
 import { defineFlowLayout } from '../../src/flow';
 import { resolveFlowLayoutRegistry } from '../../src/flow/providers';
@@ -39,7 +39,7 @@ const validDefinition = (overrides: Partial<FlowLayoutDefinition> = {}): FlowLay
           element.kind === 'leaf' ? element.size.height : element.kind === 'group' ? element.minimumSize.height : 0,
       },
     })),
-    relations: input.relations.map(relation => ({
+    edges: input.edges.map(relation => ({
       source: { id: relation.source.id },
       target: { id: relation.target.id },
       route: {
@@ -139,9 +139,9 @@ describe('Flow Layout Definition 契约', () => {
 
       expect.unreachable('Expected invalid Flow Layout Definition');
     } catch (error) {
-      if (!(error instanceof RetikzDiagramError)) throw error;
+      if (!(error instanceof RetikzLinkError)) throw error;
 
-      expect(error.code).toBe(RetikzDiagramErrorCode.ProviderDefinitionInvalid);
+      expect(error.code).toBe(RetikzLinkErrorCode.ProviderDefinitionInvalid);
       expect(error.details).toMatchObject({ capability: 'flow-layout', key: definition.name });
     }
   });

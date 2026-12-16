@@ -16,7 +16,7 @@ import { compileFlexLayout, LAYOUT_NAMESPACE, LayoutType } from '@retikz/layout'
 import type { BoundsRect } from '@retikz/math';
 import { mergeBoundsRects } from '@retikz/math';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 
 /** 已提前完成单次编译的主绘图区输入，供外框直接复用尺寸、视觉边界与重放输出 */
 export type PrecompiledFoundationDrawing = Readonly<{
@@ -52,8 +52,8 @@ export const isScope = (child: IRChild): child is IRScope => child.type === 'sco
 
 /** 抛出外框组合阶段不变量错误 */
 export const foundationCompositionFailure = (reason: string): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FoundationCompositionFailed,
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FoundationCompositionFailed,
     message: `Diagram Foundation could not expose its canonical Layout placement: ${reason}`,
     details: { stage: 'assemble', path: [], reason },
   });

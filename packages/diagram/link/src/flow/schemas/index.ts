@@ -1,2 +1,3 @@
 export * from './artifact';
-export * from './flow';
+export * from './schema';
+export * from './types';

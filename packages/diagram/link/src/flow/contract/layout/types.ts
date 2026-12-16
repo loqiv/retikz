@@ -1,9 +1,14 @@
 import type { IRAnchorRef, IRPathLabel, IRTarget, Side } from '@retikz/core';
-import type { RelationDirection } from '@retikz/graph';
 import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
-import type { IRFlowLayout, FlowEndpointTarget } from '../../schemas';
-import type { FlowDirection, FlowLayoutAlignment, FlowPlacementKind, FlowRoutingKind } from '../../shared';
+import type { FlowEndpointTarget, IRFlowLayout } from '../../schemas';
+import type {
+  FlowDirection,
+  FlowEdgeDirection,
+  FlowLayoutAlignment,
+  FlowPlacementKind,
+  FlowRoutingKind,
+} from '../../shared';
 
 /** 已补全默认值的固定排列容器配置；`grid` 按物理行列索引定位，沿用其所属作用域的流程主方向 */
 export type CanonicalFlowPlacement =
@@ -349,15 +354,15 @@ export type FlowLayoutPlacementOutput = Readonly<{
   elements: ReadonlyArray<FlowLayoutElementOutput>;
 }>;
 
-/** 端点查询对应的原始关系索引与端点角色 */
+/** 端点查询对应的原始边索引与端点角色 */
 export type FlowEndpointOrigin = Readonly<{
-  /** 关系在输入 `relations` 数组中的从零索引 */
-  relationIndex: number;
+  /** 边在输入 `edges` 数组中的从零索引 */
+  edgeIndex: number;
   /** 查询对应的端点侧（起点或终点） */
   end: 'source' | 'target';
 }>;
 
-/** 通过真实 Graph 几何解析穿点样条经过点的查询参数 */
+/** 通过真实 Core 几何解析穿点样条经过点的查询参数 */
 export type FlowRoutePointsQuery = Readonly<{
   /** 全部元素在 Flow 根坐标系中的最终矩形列表 */
   elements: ReadonlyArray<FlowLayoutElementOutput>;
@@ -387,7 +392,7 @@ export type FlowLayoutExecutionContext = Readonly<{
     }>,
   ) => Readonly<Position>;
   /**
-   * 依据真实 Graph 几何解析穿点样条的全部参考点坐标
+   * 依据真实 Core 几何解析穿点样条的全部参考点坐标
    * @param query 包含元素位置、起止端点与中间目标的查询参数
    * @returns 包含起点、全部中间点与终点的根坐标系坐标序列
    */
@@ -413,13 +418,13 @@ export type FlowLayoutEndpoint = Readonly<{
 }>;
 
 /** 传递给布局回调的单条关系输入 */
-export type InputFlowLayoutRelation = Readonly<{
+export type InputFlowLayoutEdge = Readonly<{
   /** 起点实体或分组的连接约束 */
   source: FlowLayoutEndpoint;
   /** 终点实体或分组的连接约束 */
   target: FlowLayoutEndpoint;
   /** 已解析的语义箭头方向 */
-  direction: RelationDirection;
+  direction: FlowEdgeDirection;
   /** 已补全参数的有效路由配置 */
   routing: FlowLayoutRouting;
   /** 测量得到的关系标签尺寸；无标签时省略 */
@@ -435,11 +440,11 @@ export type InputFlowLayoutComputation = Readonly<{
   /** 已完成包含关系解析与尺寸测量的元素树 */
   elements: ReadonlyArray<InputFlowLayoutElement>;
   /** 按输入顺序排列的根级关系列表，输出须保持相同顺序 */
-  relations: ReadonlyArray<InputFlowLayoutRelation>;
+  edges: ReadonlyArray<InputFlowLayoutEdge>;
 }>;
 
 /** 单条关系在 Flow 根坐标系中的布局输出 */
-export type FlowLayoutRelationOutput = Readonly<{
+export type FlowLayoutEdgeOutput = Readonly<{
   /** 已分配的起点目标 */
   source: FlowEndpointTarget;
   /** 已分配的终点目标 */
@@ -455,7 +460,7 @@ export type FlowLayoutOutput = Readonly<{
   /** 所有输入元素的扁平矩形列表，通过 `id` 与元素树一一对应 */
   elements: ReadonlyArray<FlowLayoutElementOutput>;
   /** 与输入关系按索引逐一对应的路由与标签预留结果 */
-  relations: ReadonlyArray<FlowLayoutRelationOutput>;
+  edges: ReadonlyArray<FlowLayoutEdgeOutput>;
 }>;
 
 /** Flow 布局定义声明的能力矩阵，编排层在执行布局前据此校验输入兼容性 */
@@ -479,7 +484,7 @@ export type FlowLayoutCapabilities = Readonly<{
   /** 是否支持关系标签的空间预留 */
   relationLabels: boolean;
   /** 支持的关系语义方向列表，须非空且无重复 */
-  relationDirections: ReadonlyArray<RelationDirection>;
+  relationDirections: ReadonlyArray<FlowEdgeDirection>;
   /** 支持的关系路由种类与模式列表，须非空且无重复 */
   routing: ReadonlyArray<FlowRoutingCapability>;
 }>;

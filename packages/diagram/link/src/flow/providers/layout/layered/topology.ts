@@ -1,4 +1,4 @@
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../../errors';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../../../errors';
 
 /** 参与单作用域层级分配的元素标识与可选显式层号 */
 type LayeredRankElement = Readonly<{
@@ -76,7 +76,7 @@ const calculateStrongComponentIds = (
  * @param elements 当前作用域直接子项列表
  * @param edges 作用域内的有向拓扑边列表
  * @returns 按元素 `id` 索引的最终层级映射
- * @throws {RetikzDiagramError} 有向边要求的目标层级超过其显式 `rank` 约束时抛出 `DIAGRAM_FLOW_CONSTRAINT_UNSATISFIABLE`
+ * @throws {RetikzLinkError} 有向边要求的目标层级超过其显式 `rank` 约束时抛出 `LINK_FLOW_CONSTRAINT_UNSATISFIABLE`
  */
 export const calculateLayeredRanks = (
   elements: ReadonlyArray<LayeredRankElement>,
@@ -99,8 +99,8 @@ export const calculateLayeredRanks = (
       const required = (ranks.get(edge.source) ?? 0) + 1;
       const targetRank = ranks.get(edge.target) ?? 0;
       if (explicit.has(edge.target) && required > targetRank) {
-        throw new RetikzDiagramError({
-          code: RetikzDiagramErrorCode.FlowConstraintUnsatisfiable,
+        throw new RetikzLinkError({
+          code: RetikzLinkErrorCode.FlowConstraintUnsatisfiable,
           message: `Flow rank constraint '${edge.source}' -> '${edge.target}' is unsatisfiable.`,
           details: { relatedIds: [edge.source, edge.target] },
         });

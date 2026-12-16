@@ -1,4 +1,4 @@
-import * as DiagramFlow from '@retikz/diagram/flow';
+import * as DiagramFlow from '@retikz/link/flow';
 import type { InputEmbed, InputEmbedAdapter, InputEmbedContext } from '@retikz/vanilla';
 import { SceneRuntime, compileToScene } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ it('在保留模式更新期间删除并恢复 Group 标题和标签', () => {
     type: 'scene' as const,
     children: [
       FlowVanilla.flowDiagram({
-        entities: [{ id: 'item', text: 'Item' }],
+        nodes: [{ id: 'item', text: 'Item' }],
         children: ['group'],
         groups: [
           {
@@ -48,7 +48,7 @@ it('在保留模式更新期间删除并恢复 Group 标题和标签', () => {
 
 it('通过 Vanilla 编写保留本地 Layout 排除', () => {
   const input: FlowVanilla.InputFlowDiagram = {
-    entities: [
+    nodes: [
       { id: 'canvas', text: 'Canvas' },
       { id: 'png', text: 'PNG' },
     ],
@@ -88,18 +88,17 @@ const adapterExport = (): InputEmbedAdapter<Readonly<Record<string, unknown>>> |
 
 const context: InputEmbedContext = {
   id: 'flow-embed',
-  kind: 'diagram.flow',
+  kind: 'link.flow',
   identityPath: ['flow-embed'],
 };
 
 const sourceInput = {
   id: 'architecture',
   theme: { mode: 'dark' as const },
-  entities: [
+  nodes: [
     {
       id: 'jsx',
       text: 'JSX',
-      status: 'success' as const,
       rank: 0,
     },
     { id: 'kernel', text: ['Kernel', 'IR compiler'] },
@@ -107,21 +106,19 @@ const sourceInput = {
   groups: [{ id: 'client', caption: { title: { text: 'Client' } }, children: ['frontend'] }],
   layouts: [{ kind: 'linear' as const, id: 'frontend', direction: 'down' as const, children: ['jsx'] }],
   children: ['client', 'kernel'],
-  relations: [
+  edges: [
     {
       source: 'jsx',
       target: 'kernel',
       label: 'normalize',
-      status: 'warning' as const,
       routing: { kind: 'orthogonal' as const, cornerRadius: 0 },
     },
   ],
   defaultFlow: { layout: { nodeGap: 0, rankGap: 48 } },
-  graphRules: [{ type: 'entity' as const, selector: { role: 'activity' }, style: { color: 'dodgerblue' } }],
 };
 
 const expectedSource = {
-  namespace: 'diagram',
+  namespace: 'link',
   type: 'flow',
   ...sourceInput,
 };
@@ -130,34 +127,49 @@ const measureText = (text: string) => ({ width: text.length * 8, height: 12, asc
 
 const artifactValueOf = (
   result: Readonly<{ artifacts?: ReadonlyArray<Readonly<{ namespace?: string; type?: string; value?: unknown }>> }>,
-) => result.artifacts?.find(artifact => artifact.namespace === 'diagram' && artifact.type === 'flow')?.value;
+) => result.artifacts?.find(artifact => artifact.namespace === 'link' && artifact.type === 'flow')?.value;
 
-describe('@retikz/diagram-vanilla/flow', () => {
+describe('@retikz/link-vanilla/flow', () => {
   it.each(['-|', '|-'] as const)('通过公共 Vanilla 适配器编译 %s 路由', kind => {
     const result = compileToScene(
       {
         type: 'scene',
         children: [
           FlowVanilla.flowDiagram({
-            entities: [
+            nodes: [
               { id: 'a', text: 'A' },
               { id: 'b', text: 'B' },
             ],
             children: ['a', 'b'],
-            relations: [{ source: 'a', target: 'b', routing: { kind, cornerRadius: 0 } }],
+            edges: [{ source: 'a', target: 'b', routing: { kind, cornerRadius: 0 } }],
           }),
         ],
       },
       { compile: { measureText }, reconciler: { shouldCaptureArtifacts: true } },
     );
 
-    expect(artifactValueOf(result)).toMatchObject({ relations: [{ route: { kind, cornerRadius: 0 } }] });
+    expect(artifactValueOf(result)).toMatchObject({ edges: [{ route: { kind, cornerRadius: 0 } }] });
   });
 
   it('从显式子路径导出完整的 Flow 编写表面', () => {
     expect(functionExport('normalizeFlowDiagram')).toBeDefined();
     expect(functionExport('flowDiagram')).toBeDefined();
     expect(adapterExport()).toBeDefined();
+  });
+
+  it('normalizeFlowDiagram 强制保留固定判别字段，不被结构赋值携带的额外字段覆盖', () => {
+    const inputWithExtraFields = {
+      namespace: 'diagram',
+      type: 'legacy-flow',
+      nodes: [{ id: 'a', text: 'A' }],
+      children: ['a'],
+    };
+    const typedInput: FlowVanilla.InputFlowDiagram = inputWithExtraFields;
+    const normalized = FlowVanilla.normalizeFlowDiagram(typedInput);
+
+    expect(normalized.namespace).toBe('link');
+    expect(normalized.type).toBe('flow');
+    expect(Object.keys(normalized).at(-1)).toBe('children');
   });
 
   it('将平面编写输入标准化为精确的 Direct Flow Source，而不添加默认值', () => {
@@ -181,7 +193,7 @@ describe('@retikz/diagram-vanilla/flow', () => {
     if (normalizeFlowDiagram === undefined) return;
 
     const input = {
-      entities: [
+      nodes: [
         {
           id: 'form',
           text: ['Frontend form', { text: 'Complete user details', fill: 'gray', font: { size: 'sm' } }],
@@ -191,7 +203,7 @@ describe('@retikz/diagram-vanilla/flow', () => {
       children: ['form'],
     };
 
-    expect(normalizeFlowDiagram(input)).toEqual({ namespace: 'diagram', type: 'flow', ...input });
+    expect(normalizeFlowDiagram(input)).toEqual({ namespace: 'link', type: 'flow', ...input });
   });
 
   it('在键入的 Vanilla 编写中保留 id 键控的 Grid 位置', () => {
@@ -202,7 +214,7 @@ describe('@retikz/diagram-vanilla/flow', () => {
     if (normalizeFlowDiagram === undefined) return;
 
     const input = {
-      entities: [
+      nodes: [
         { id: 'request', text: 'Request' },
         { id: 'result', text: 'Result' },
       ],
@@ -220,7 +232,7 @@ describe('@retikz/diagram-vanilla/flow', () => {
       children: ['stages'],
     };
 
-    expect(normalizeFlowDiagram(input)).toEqual({ namespace: 'diagram', type: 'flow', ...input });
+    expect(normalizeFlowDiagram(input)).toEqual({ namespace: 'link', type: 'flow', ...input });
   });
 
   it('将定义选项保留在 Source 之外，并提供相同的 Flow 提供者根', () => {
@@ -233,12 +245,11 @@ describe('@retikz/diagram-vanilla/flow', () => {
     if (flowDiagram === undefined || adapter === undefined) return;
 
     const flowTheme = DiagramFlow.defineFlowTheme({ name: 'brand', resolve: () => ({}) });
-    const embed = flowDiagram({ ...sourceInput, flowThemeDefinitions: [flowTheme], entityRoles: undefined });
+    const embed = flowDiagram({ ...sourceInput, flowThemeDefinitions: [flowTheme] });
     const contribution = adapter.lower(embed.props, context);
 
     expect(contribution.node).toEqual(expectedSource);
     expect(contribution.node).not.toHaveProperty('flowThemeDefinitions');
-    expect(contribution.node).not.toHaveProperty('entityRoles');
     expect(contribution.providerDependencies.roots).toEqual([DiagramFlow.flowDiagramProviderKey]);
   });
 
@@ -266,20 +277,20 @@ describe('@retikz/diagram-vanilla/flow', () => {
             {
               id: 'frontend',
               kind: 'layout',
-              elements: [{ id: 'jsx', kind: 'entity' }],
+              elements: [{ id: 'jsx', kind: 'node' }],
             },
           ],
         },
-        { id: 'kernel', kind: 'entity' },
+        { id: 'kernel', kind: 'node' },
       ],
-      relations: [{ source: { id: 'jsx' }, target: { id: 'kernel' }, route: { kind: 'orthogonal', cornerRadius: 0 } }],
+      edges: [{ source: { id: 'jsx' }, target: { id: 'kernel' }, route: { kind: 'orthogonal', cornerRadius: 0 } }],
     });
   });
 });
 
 it('容器宽度策略通过 Vanilla 归一化和 JSON 往返保留', () => {
   const source = FlowVanilla.normalizeFlowDiagram({
-    entities: [
+    nodes: [
       { id: 'a', text: 'A' },
       { id: 'b', text: 'B' },
     ],
@@ -288,7 +299,7 @@ it('容器宽度策略通过 Vanilla 归一化和 JSON 往返保留', () => {
       { id: 'row', kind: 'linear', direction: 'right', itemWidth: 'fill', children: ['a', 'b'] },
     ],
     children: ['rows'],
-    relations: [{ source: 'a', target: 'b' }],
+    edges: [{ source: 'a', target: 'b' }],
   });
 
   expect(source.layouts?.[0]).toMatchObject({ containerWidth: 'match-largest' });

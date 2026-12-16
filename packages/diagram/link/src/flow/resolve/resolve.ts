@@ -1,46 +1,28 @@
-import type { CanonicalTheme, IRChild, IRTarget } from '@retikz/core';
+import type { IRNode, IRTarget } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { mergeProperties } from '@retikz/foundation';
-import type {
-  GraphDefinitionRegistries,
-  IRGraph,
-  IRGraphEntity,
-  IRGraphRelation,
-  IRGraphRule,
-  IRGroup,
-  IRGroupCaptionText,
-} from '@retikz/graph';
-import {
-  BuiltinEntityRole,
-  GraphType,
-  mergeGraphDefaults,
-  BuiltinRelationRole,
-  resolveGraph,
-  resolveGraphDefinitionOptions,
-  resolveRelation,
-} from '@retikz/graph';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
-import type { FlowLayoutEndpoint } from '../../contract';
-import type {
-  IRFlowDefaults,
-  IRFlowDefaultsEntity,
-  IRFlowDefaultsRelation,
-  IRFlowDiagram,
-  IRFlowEntity,
-  IRFlowGroup,
-  IRFlowLayout,
-  IRFlowRelation,
-} from '../../schemas';
-import { FlowDiagramSchema, FlowEndpointOverlapSchema } from '../../schemas';
-import { mergeFlowDefaults, mergeFlowLayoutIntent, resolveFlowTheme } from '../theme';
+import type { IRGroupCaptionText, IRLinkGroupShell } from '../../_link';
+import { LINK_GROUP_SHELL_TYPE, LINK_NAMESPACE } from '../../_link';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
+import type { FlowLayoutEndpoint } from '../contract';
+import type { IRFlowDefaults, IRFlowDiagram, IRFlowEdge, IRFlowGroup, IRFlowLayout, IRFlowNode } from '../schemas';
+import { FlowDiagramSchema, FlowEndpointOverlapSchema } from '../schemas';
+import { FlowEdgeDirection } from '../shared';
+import {
+  mergeFlowDefaults,
+  mergeFlowEdgeDefaults,
+  mergeFlowLayoutIntent,
+  mergeFlowNodeDefaults,
+  resolveFlowTheme,
+} from './theme';
 import type {
   CanonicalFlowDiagram,
+  CanonicalFlowEdge,
   CanonicalFlowElement,
-  CanonicalFlowEntity,
   CanonicalFlowGroup,
   CanonicalFlowLayout,
-  CanonicalFlowRelation,
+  CanonicalFlowNode,
   FlowResolveContext,
 } from './types';
 
@@ -49,14 +31,17 @@ const DEFAULT_ENDPOINT_OVERLAP = FlowEndpointOverlapSchema.parse(undefined);
 const DEFAULT_FLOW_GROUPS = FlowDiagramSchema.shape.groups.parse(undefined);
 const DEFAULT_FLOW_LAYOUTS = FlowDiagramSchema.shape.layouts.parse(undefined);
 
+const DEFAULT_NODE_SHAPE = 'rectangle' as const;
+const DEFAULT_NODE_CORNER_RADIUS = 6;
+const DEFAULT_NODE_PADDING = 8;
+
 /** 补全默认空数组后的 Flow 目录输入形态 */
 type FlowCatalogSource = Required<Pick<IRFlowDiagram, 'groups' | 'layouts'>> & IRFlowDiagram;
 
 type FlowResolveState = Readonly<{
-  graph: GraphDefinitionRegistries;
   defaults: IRFlowDefaults;
   ids: Map<string, PropertyPath>;
-  entities: Map<string, IRFlowEntity>;
+  nodes: Map<string, IRFlowNode>;
   groups: Map<string, IRFlowGroup>;
   layouts: Map<string, IRFlowLayout>;
   owners: Map<string, string | undefined>;
@@ -64,8 +49,8 @@ type FlowResolveState = Readonly<{
 
 const registerId = (state: FlowResolveState, id: string, path: PropertyPath): void => {
   if (state.ids.has(id)) {
-    throw new RetikzDiagramError({
-      code: RetikzDiagramErrorCode.FlowDuplicateId,
+    throw new RetikzLinkError({
+      code: RetikzLinkErrorCode.FlowDuplicateId,
       message: `Flow id '${id}' is duplicated.`,
       details: { path: [...path, 'id'], relatedIds: [id] },
     });
@@ -75,10 +60,10 @@ const registerId = (state: FlowResolveState, id: string, path: PropertyPath): vo
 };
 
 const registerCatalogs = (source: FlowCatalogSource, state: FlowResolveState): void => {
-  source.entities.forEach((entity, entityIndex) => {
-    const path: PropertyPath = ['entities', entityIndex];
-    registerId(state, entity.id, path);
-    state.entities.set(entity.id, entity);
+  source.nodes.forEach((node, nodeIndex) => {
+    const path: PropertyPath = ['nodes', nodeIndex];
+    registerId(state, node.id, path);
+    state.nodes.set(node.id, node);
   });
   source.groups.forEach((group, groupIndex) => {
     const path: PropertyPath = ['groups', groupIndex];
@@ -98,8 +83,8 @@ const containmentFailure = (
   id: string,
   reason: 'duplicate-child' | 'multiple-parents' | 'orphan' | 'self-containment' | 'cycle',
 ): never => {
-  throw new RetikzDiagramError({
-    code: RetikzDiagramErrorCode.FlowContainmentInvalid,
+  throw new RetikzLinkError({
+    code: RetikzLinkErrorCode.FlowContainmentInvalid,
     message,
     details: { path, relatedIds: [id], reason },
   });
@@ -114,9 +99,9 @@ const registerChildren = (
   children.forEach((childId, childIndex) => {
     const childPath: PropertyPath = [...path, childIndex];
     if (!state.ids.has(childId)) {
-      throw new RetikzDiagramError({
-        code: RetikzDiagramErrorCode.FlowReferenceNotFound,
-        message: `Flow child '${childId}' is not declared in entities, groups or layouts.`,
+      throw new RetikzLinkError({
+        code: RetikzLinkErrorCode.FlowReferenceNotFound,
+        message: `Flow child '${childId}' is not declared in nodes, groups or layouts.`,
         details: { path: childPath, relatedIds: [childId] },
       });
     }
@@ -199,45 +184,42 @@ const assertCompleteContainment = (source: FlowCatalogSource, state: FlowResolve
   }
 };
 
-const mergeFlowEntityDefaults = (defaults: IRFlowDefaultsEntity | undefined, source: IRFlowEntity) => {
-  const sourceOverride =
-    source.style === undefined && source.layout === undefined
-      ? undefined
-      : {
-          entity: {
-            ...(source.style === undefined ? {} : { style: source.style }),
-            ...(source.layout === undefined ? {} : { layout: source.layout }),
-          },
-        };
-  return mergeGraphDefaults(defaults === undefined ? undefined : { entity: defaults }, sourceOverride)?.entity;
-};
-
-const resolveEntityRecord = (
-  source: IRFlowEntity,
-  path: PropertyPath,
-  state: FlowResolveState,
-): CanonicalFlowEntity => {
-  const defaults = mergeFlowEntityDefaults(state.defaults.entity, source);
-  const style = defaults?.style ?? {};
-  const layout = defaults?.layout ?? {};
-  const graph: IRGraphEntity = {
-    namespace: 'graph',
-    type: GraphType.Entity,
+const resolveNodeRecord = (source: IRFlowNode, path: PropertyPath, state: FlowResolveState): CanonicalFlowNode => {
+  const merged = mergeFlowNodeDefaults(state.defaults.node, {
+    ...(source.shape === undefined ? {} : { shape: source.shape }),
+    ...(source.cornerRadius === undefined ? {} : { cornerRadius: source.cornerRadius }),
+    ...(source.style === undefined ? {} : { style: source.style }),
+    ...(source.layout === undefined ? {} : { layout: source.layout }),
+  });
+  const shape = merged?.shape ?? DEFAULT_NODE_SHAPE;
+  const cornerRadius = merged?.cornerRadius ?? (shape === 'rectangle' ? DEFAULT_NODE_CORNER_RADIUS : undefined);
+  const style = merged?.style ?? {};
+  const layout = merged?.layout ?? {};
+  const nodeLayout = {
+    padding: DEFAULT_NODE_PADDING,
+    ...layout,
+  };
+  const node: IRNode = {
+    type: 'node',
     id: source.id,
+    position: [0, 0],
+    shape,
+    ...(source.boundary === undefined ? {} : { boundary: source.boundary }),
+    ...(cornerRadius === undefined ? {} : { cornerRadius }),
+    scale: 1,
+    rotate: 0,
     text: source.text,
-    role: source.role ?? BuiltinEntityRole.Concept,
-    ...(source.kind === undefined ? {} : { kind: source.kind }),
-    ...(source.group === undefined ? {} : { group: source.group }),
-    ...(source.status === undefined ? {} : { status: source.status }),
+    ...(source.labels === undefined ? {} : { label: source.labels }),
     ...(Object.keys(style).length === 0 ? {} : { style }),
-    ...(Object.keys(layout).length === 0 ? {} : { layout }),
+    layout: nodeLayout,
+    ...(source.meta === undefined ? {} : { meta: source.meta }),
   };
 
   return {
-    type: 'entity',
+    type: 'node',
     id: source.id,
     source,
-    graph,
+    node,
     ...(source.rank === undefined ? {} : { rank: source.rank }),
     style,
     layout,
@@ -300,10 +282,10 @@ const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: Flow
 
   const { rank, layout: sourceLayout, routing, children, ...group } = source;
   const { id } = group;
-  const graph: IRGroup = {
+  const shell: IRLinkGroupShell = {
     ...group,
-    namespace: 'graph',
-    type: GraphType.Group,
+    namespace: LINK_NAMESPACE,
+    type: LINK_GROUP_SHELL_TYPE,
     id,
     ...surface,
     ...(caption === undefined ? {} : { caption }),
@@ -317,7 +299,7 @@ const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: Flow
     type: 'group',
     id,
     source,
-    graph,
+    shell,
     ...(rank === undefined ? {} : { rank }),
     layout,
     ...(routing === undefined ? {} : { routing }),
@@ -327,9 +309,9 @@ const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: Flow
 };
 
 const resolveElementRecord = (id: string, state: FlowResolveState): CanonicalFlowElement => {
-  const entity = state.entities.get(id);
+  const node = state.nodes.get(id);
   const path = state.ids.get(id)!;
-  if (entity !== undefined) return resolveEntityRecord(entity, path, state);
+  if (node !== undefined) return resolveNodeRecord(node, path, state);
 
   const layoutSource = state.layouts.get(id);
   if (layoutSource !== undefined) {
@@ -356,28 +338,14 @@ const resolveElementRecord = (id: string, state: FlowResolveState): CanonicalFlo
   return resolveGroupRecord(state.groups.get(id)!, path, state);
 };
 
-const mergeFlowRelationDefaults = (defaults: IRFlowDefaultsRelation | undefined, source: IRFlowRelation) => {
-  const sourceOverride = {
-    relation: {
-      ...(source.style === undefined ? {} : { style: source.style }),
-      ...(source.sourceMarker === undefined ? {} : { sourceMarker: source.sourceMarker }),
-      ...(source.targetMarker === undefined ? {} : { targetMarker: source.targetMarker }),
-      ...(source.labelTextForeground === undefined ? {} : { labelTextForeground: source.labelTextForeground }),
-      ...(source.labelFont === undefined ? {} : { labelFont: source.labelFont }),
-      ...(source.labelOpacity === undefined ? {} : { labelOpacity: source.labelOpacity }),
-    },
-  };
-  return mergeGraphDefaults(defaults === undefined ? undefined : { relation: defaults }, sourceOverride)?.relation;
-};
-
-/** 递归校验穿点样条中间点中引用的节点标识均属于当前 Flow 的实体或分组 */
+/** 递归校验穿点样条中间点中引用的节点标识均属于当前 Flow 的节点或分组 */
 const assertWaypointReferences = (target: IRTarget | string, path: PropertyPath, state: FlowResolveState): void => {
   if (typeof target === 'string' || (!Array.isArray(target) && 'id' in target)) {
     const id = typeof target === 'string' ? target : target.id;
     if (!state.ids.has(id) || state.layouts.has(id))
-      throw new RetikzDiagramError({
-        code: RetikzDiagramErrorCode.FlowReferenceNotFound,
-        message: `Smooth waypoint must reference an Entity or Group in this Flow: '${id}'.`,
+      throw new RetikzLinkError({
+        code: RetikzLinkErrorCode.FlowReferenceNotFound,
+        message: `Smooth waypoint must reference a Node or Group in this Flow: '${id}'.`,
         details: { path, relatedIds: [id] },
       });
 
@@ -392,23 +360,19 @@ const assertWaypointReferences = (target: IRTarget | string, path: PropertyPath,
     assertWaypointReferences(target.origin, [...path, 'origin'], state);
 };
 
-const resolveRelationRecord = (
-  authored: IRFlowRelation,
-  index: number,
-  state: FlowResolveState,
-): CanonicalFlowRelation => {
+const resolveEdgeRecord = (authored: IRFlowEdge, index: number, state: FlowResolveState): CanonicalFlowEdge => {
   const resolveEndpoint = (key: 'source' | 'target'): FlowLayoutEndpoint => {
     const value = authored[key];
     const fields = typeof value === 'string' ? { id: value } : value;
 
     return {
       ...fields,
-      overlap: fields.overlap ?? state.defaults.relation?.[key]?.overlap ?? DEFAULT_ENDPOINT_OVERLAP,
+      overlap: fields.overlap ?? state.defaults.edge?.[key]?.overlap ?? DEFAULT_ENDPOINT_OVERLAP,
     };
   };
 
   const source = { ...authored, source: resolveEndpoint('source'), target: resolveEndpoint('target') };
-  const path: PropertyPath = ['relations', index];
+  const path: PropertyPath = ['edges', index];
   if (source.routing?.kind === 'smooth')
     source.routing.points.forEach((point, pointIndex) =>
       assertWaypointReferences(point, [...path, 'routing', 'points', pointIndex], state),
@@ -417,141 +381,59 @@ const resolveRelationRecord = (
   for (const endpoint of ['source', 'target'] as const) {
     const id = source[endpoint].id;
     if (!state.ids.has(id)) {
-      throw new RetikzDiagramError({
-        code: RetikzDiagramErrorCode.FlowReferenceNotFound,
-        message: `Flow Relation at relations[${index}] ${endpoint} references unknown element '${id}'.`,
+      throw new RetikzLinkError({
+        code: RetikzLinkErrorCode.FlowReferenceNotFound,
+        message: `Flow Edge at edges[${index}] ${endpoint} references unknown element '${id}'.`,
         details: { path: [...path, endpoint], relatedIds: [id] },
       });
     }
 
     if (state.layouts.has(id)) {
-      throw new RetikzDiagramError({
-        code: RetikzDiagramErrorCode.FlowEndpointInvalid,
-        message: `Flow Relation at relations[${index}] ${endpoint} cannot reference Layout '${id}'.`,
+      throw new RetikzLinkError({
+        code: RetikzLinkErrorCode.FlowEndpointInvalid,
+        message: `Flow Edge at edges[${index}] ${endpoint} cannot reference Layout '${id}'.`,
         details: { path: [...path, endpoint], relatedIds: [id], reason: 'layout-endpoint' },
       });
     }
   }
 
-  const defaults = mergeFlowRelationDefaults(state.defaults.relation, authored);
-  const graph: IRGraphRelation = {
-    namespace: 'graph',
-    type: GraphType.Relation,
-    source: { id: source.source.id, ...(source.source.anchor === undefined ? {} : { anchor: source.source.anchor }) },
-    target: { id: source.target.id, ...(source.target.anchor === undefined ? {} : { anchor: source.target.anchor }) },
-    role: source.role ?? BuiltinRelationRole.Flow,
-    ...(source.kind === undefined ? {} : { kind: source.kind }),
-    ...(source.status === undefined ? {} : { status: source.status }),
-    ...(source.direction === undefined ? {} : { direction: source.direction }),
-    ...(source.group === undefined ? {} : { group: source.group }),
-    ...(source.label === undefined
-      ? {}
-      : {
-          labels: [
-            typeof source.label === 'object' && !Array.isArray(source.label) ? source.label : { text: source.label },
-          ],
-        }),
-    ...(defaults?.style === undefined ? {} : { style: defaults.style }),
-    ...(defaults?.sourceMarker === undefined ? {} : { sourceMarker: defaults.sourceMarker }),
-    ...(defaults?.targetMarker === undefined ? {} : { targetMarker: defaults.targetMarker }),
-    ...(defaults?.labelTextForeground === undefined ? {} : { labelTextForeground: defaults.labelTextForeground }),
-    ...(defaults?.labelFont === undefined ? {} : { labelFont: defaults.labelFont }),
-    ...(defaults?.labelOpacity === undefined ? {} : { labelOpacity: defaults.labelOpacity }),
-  };
-  const canonical = resolveRelation(graph, state.graph);
+  const merged = mergeFlowEdgeDefaults(state.defaults.edge, {
+    ...(authored.direction === undefined ? {} : { direction: authored.direction }),
+    ...(authored.style === undefined ? {} : { style: authored.style }),
+    ...(authored.sourceMarker === undefined ? {} : { sourceMarker: authored.sourceMarker }),
+    ...(authored.targetMarker === undefined ? {} : { targetMarker: authored.targetMarker }),
+    ...(authored.labelTextForeground === undefined ? {} : { labelTextForeground: authored.labelTextForeground }),
+    ...(authored.labelFont === undefined ? {} : { labelFont: authored.labelFont }),
+    ...(authored.labelOpacity === undefined ? {} : { labelOpacity: authored.labelOpacity }),
+  });
 
   return {
     source,
-    graph: { ...graph, direction: canonical.direction },
+    direction: merged?.direction ?? FlowEdgeDirection.Forward,
+    style: merged?.style ?? {},
+    ...(merged?.sourceMarker === undefined ? {} : { sourceMarker: merged.sourceMarker }),
+    ...(merged?.targetMarker === undefined ? {} : { targetMarker: merged.targetMarker }),
+    ...(merged?.labelTextForeground === undefined ? {} : { labelTextForeground: merged.labelTextForeground }),
+    ...(merged?.labelFont === undefined ? {} : { labelFont: merged.labelFont }),
+    ...(merged?.labelOpacity === undefined ? {} : { labelOpacity: merged.labelOpacity }),
     ...(source.routing === undefined ? {} : { routing: source.routing }),
     path,
   };
 };
 
-const isGraphRelation = (child: IRChild): child is IRGraphRelation =>
-  'namespace' in child && child.namespace === 'graph' && child.type === GraphType.Relation;
-
-const isGraphEntity = (child: IRChild): child is IRGraphEntity =>
-  'namespace' in child && child.namespace === 'graph' && child.type === GraphType.Entity;
-
-const isGraphGroup = (child: IRChild): child is IRGroup =>
-  'namespace' in child && child.namespace === 'graph' && child.type === GraphType.Group;
-
-/** 按与最终物化一致的嵌套包含关系构造临时 Graph 树，交由 Graph 投影局部规则与分组色 */
-const graphElementTree = (element: CanonicalFlowElement): IRChild => {
-  if (element.type === 'entity') return element.graph;
-  const children = element.elements.map(graphElementTree);
-  return element.type === 'group' ? { ...element.graph, children } : { type: 'scope', children };
-};
-
-const projectFlowElementGraphs = (
-  elements: ReadonlyArray<CanonicalFlowElement>,
-  graphByEntityId: ReadonlyMap<string, IRGraphEntity>,
-  graphByGroupId: ReadonlyMap<string, IRGroup>,
-): Array<CanonicalFlowElement> =>
-  elements.map(element => {
-    if (element.type === 'entity') return { ...element, graph: graphByEntityId.get(element.id)! };
-
-    const children = projectFlowElementGraphs(element.elements, graphByEntityId, graphByGroupId);
-    if (element.type === 'layout') return { ...element, elements: children };
-
-    return { ...element, graph: { ...graphByGroupId.get(element.id)!, children: [] }, elements: children };
-  });
-
-/** 复用 `resolveGraph` 统一投影嵌套作用域规则与自动分组分类色 */
-const projectFlowGroups = (
-  elements: ReadonlyArray<CanonicalFlowElement>,
-  relations: ReadonlyArray<CanonicalFlowRelation>,
-  state: FlowResolveState,
-  theme: CanonicalTheme,
-  graphRules: Array<IRGraphRule> | undefined,
-): Readonly<{ elements: Array<CanonicalFlowElement>; relations: Array<CanonicalFlowRelation> }> => {
-  const graph: IRGraph = {
-    namespace: 'graph',
-    type: GraphType.Graph,
-    ...(graphRules === undefined ? {} : { graphRules }),
-    children: [...elements.map(graphElementTree), ...relations.map(relation => relation.graph)],
-  };
-  const projected = resolveGraph(graph, state.graph, theme);
-  const graphByEntityId = new Map<string, IRGraphEntity>();
-  const graphByGroupId = new Map<string, IRGroup>();
-
-  const collect = (children: ReadonlyArray<IRChild>): void => {
-    for (const child of children) {
-      if (isGraphEntity(child)) graphByEntityId.set(child.id!, child);
-      else if (isGraphGroup(child)) {
-        graphByGroupId.set(child.id!, child);
-        collect(child.children ?? []);
-      } else if (!('namespace' in child) && child.type === 'scope') collect(child.children);
-    }
-  };
-
-  collect(projected);
-  const projectedRelations = projected.filter(isGraphRelation);
-
-  return {
-    elements: projectFlowElementGraphs(elements, graphByEntityId, graphByGroupId),
-    relations: relations.map((relation, relationIndex) => ({
-      ...relation,
-      graph: projectedRelations[relationIndex],
-    })),
-  };
-};
-
 /**
- * 解析并校验 Flow 流程图输入：检查全局标识唯一性、包含树无环与完整覆盖、端点合法性，并完成主题与 Graph 语义投影
+ * 解析并校验 Flow 流程图输入：检查全局标识唯一性、包含树无环与完整覆盖、端点合法性，并完成主题与默认合并
  * @param source 待解析的 Flow 流程图 IR
- * @param context 当前主题及 Flow / Graph 扩展定义上下文
+ * @param context 当前主题及 Flow 扩展定义上下文
  * @returns 解析完成的规范 Flow 流程图模型
- * @throws {RetikzDiagramError} 出现重复 `id`、缺失引用、包含关系非法（自包含、多父、孤儿、循环）或端点指向布局容器时抛出对应错误码
+ * @throws {RetikzLinkError} 出现重复 `id`、缺失引用、包含关系非法（自包含、多父、孤儿、循环）或端点指向布局容器时抛出对应错误码
  */
 export const resolveFlowDiagram = (source: IRFlowDiagram, context: FlowResolveContext): CanonicalFlowDiagram => {
   const defaults = resolveFlowTheme(context.theme, context.flowThemeDefinitions, source.defaultFlow);
   const state: FlowResolveState = {
-    graph: resolveGraphDefinitionOptions(context.graph),
     defaults,
     ids: new Map(),
-    entities: new Map(),
+    nodes: new Map(),
     groups: new Map(),
     layouts: new Map(),
     owners: new Map(),
@@ -564,20 +446,14 @@ export const resolveFlowDiagram = (source: IRFlowDiagram, context: FlowResolveCo
   registerCatalogs(catalogs, state);
   assertCompleteContainment(catalogs, state);
   const elements = source.children.map(id => resolveElementRecord(id, state));
-  const groups = projectFlowGroups(
-    elements,
-    (source.relations ?? []).map((relation, index) => resolveRelationRecord(relation, index, state)),
-    state,
-    context.theme,
-    source.graphRules,
-  );
+  const edges = (source.edges ?? []).map((edge, index) => resolveEdgeRecord(edge, index, state));
 
   return {
     source,
     defaults,
     layout: mergeFlowLayoutIntent(defaults.layout, source.layout),
     ...(source.routing === undefined ? {} : { routing: source.routing }),
-    elements: groups.elements,
-    relations: groups.relations,
+    elements,
+    edges,
   };
 };

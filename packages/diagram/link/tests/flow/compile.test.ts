@@ -1,24 +1,23 @@
 import type { CoreProviderContribution, GroupPrimitive, IRChild, ScenePrimitive, TextPrimitive } from '@retikz/core';
 import { DEFAULT_CANONICAL_THEME, defineTheme, resolveCoreProviderDependencies } from '@retikz/core';
-import { defineGraphTheme, defineRelationRole } from '@retikz/graph';
 import { createFlexLayout, FlexLayoutArtifactSchema, LayoutItemKind } from '@retikz/layout';
 import { LegendSchema } from '@retikz/standard/presentation';
 import { describe, expect, it } from 'vitest';
 
-import type { DiagramThemeDefinition } from '../../src/_diagram';
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../src/errors';
+import type { LinkThemeDefinition } from '../../src/_link';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
 import type {
   FlowLayoutDefinition,
   FlowLayoutExecutionContext,
   FlowLayoutOutput,
   InputFlowLayoutComputation,
-  IRFlowEntity,
+  IRFlowNode,
 } from '../../src/flow';
 import * as Flow from '../../src/flow';
 import { defineFlowLayout } from '../../src/flow';
 import * as FlowPipeline from '../../src/flow/pipeline';
-import { materializeFlowGraph } from '../../src/flow/pipeline/flow/materialize';
-import type { FlowMeasurement } from '../../src/flow/pipeline/flow/types';
+import { materializeFlowDrawing } from '../../src/flow/pipeline/materialize';
+import type { FlowMeasurement } from '../../src/flow/pipeline/types';
 import { resolveFlowThemeRegistry } from '../../src/flow/providers';
 import { resolveFlowDiagram } from '../../src/flow/resolve';
 import { compileTestResult, compileTestResultWithArtifacts } from '../helpers/compilation';
@@ -30,11 +29,11 @@ type ExecuteFlowLayout = (
   context?: FlowLayoutExecutionContext,
 ) => FlowLayoutOutput;
 
-const findDiagramError = (error: unknown): RetikzDiagramError | undefined => {
+const findDiagramError = (error: unknown): RetikzLinkError | undefined => {
   let current = error;
 
   while (current !== null && typeof current === 'object') {
-    if (current instanceof RetikzDiagramError) return current;
+    if (current instanceof RetikzLinkError) return current;
     current = 'cause' in current ? current.cause : undefined;
   }
 
@@ -68,7 +67,7 @@ const input: InputFlowLayoutComputation = {
     { kind: 'leaf', id: 'a', size: { width: 10, height: 10 }, margin: { top: 0, right: 0, bottom: 0, left: 0 } },
     { kind: 'leaf', id: 'b', size: { width: 10, height: 10 }, margin: { top: 0, right: 0, bottom: 0, left: 0 } },
   ],
-  relations: [
+  edges: [
     {
       source: { id: 'a', overlap: 'allow' },
       target: { id: 'b', overlap: 'allow' },
@@ -81,7 +80,7 @@ const input: InputFlowLayoutComputation = {
 
 const output = (): {
   elements: Array<{ id: string; bounds: { x: number; y: number; width: number; height: number } }>;
-  relations: Array<{
+  edges: Array<{
     source: { id: string };
     target: { id: string };
     route: { kind: 'orthogonal'; cornerRadius: number; points: Array<[number, number]> };
@@ -92,7 +91,7 @@ const output = (): {
     { id: 'a', bounds: { x: 0, y: 0, width: 10, height: 10 } },
     { id: 'b', bounds: { x: 20, y: 0, width: 10, height: 10 } },
   ],
-  relations: [
+  edges: [
     {
       source: { id: 'a' },
       target: { id: 'b' },
@@ -144,7 +143,7 @@ const expectDiagramError = (run: () => unknown, code: string): void => {
 
     expect.unreachable(`Expected ${code}`);
   } catch (error) {
-    if (!(error instanceof RetikzDiagramError)) throw error;
+    if (!(error instanceof RetikzLinkError)) throw error;
 
     expect(error.code).toBe(code);
     expect(error.details).toMatchObject({ definition: 'test-layout' });
@@ -190,19 +189,19 @@ describe('Flow 布局回调执行', () => {
       input,
     );
 
-    mutableOutput.relations[0].route.points[0][0] = 99;
+    mutableOutput.edges[0].route.points[0][0] = 99;
 
     expect(callCount).toBe(1);
     expect(receivedInput).not.toBe(input);
     expect(Object.isFrozen(receivedInput)).toBe(true);
     expect(Object.isFrozen(receivedInput?.elements)).toBe(true);
-    expect(result.relations[0]?.route.points).toEqual([
+    expect(result.edges[0]?.route.points).toEqual([
       [0, 5],
       [10, 5],
       [20, 5],
     ]);
     expect(Object.isFrozen(result)).toBe(true);
-    expect(Object.isFrozen(result.relations[0]?.route.points)).toBe(true);
+    expect(Object.isFrozen(result.edges[0]?.route.points)).toBe(true);
   });
 
   it('拒绝快照边界处的非普通回调输出', () => {
@@ -219,7 +218,7 @@ describe('Flow 布局回调执行', () => {
           definition(() => nonPlainOutput),
           input,
         ),
-      RetikzDiagramErrorCode.FlowLayoutOutputInvalid,
+      RetikzLinkErrorCode.FlowLayoutOutputInvalid,
     );
   });
 
@@ -233,9 +232,9 @@ describe('Flow 布局回调执行', () => {
     const invalidOutputs: Array<FlowLayoutOutput> = [
       {
         ...output(),
-        relations: [
+        edges: [
           {
-            ...output().relations[0],
+            ...output().edges[0],
             route: {
               kind: 'orthogonal',
               cornerRadius: -1,
@@ -249,24 +248,24 @@ describe('Flow 布局回调执行', () => {
       },
       {
         ...output(),
-        relations: [
+        edges: [
           {
-            ...output().relations[0],
-            source: { id: input.relations[0].source.id, anchor: { side: 'right', fraction: 2 } },
+            ...output().edges[0],
+            source: { id: input.edges[0].source.id, anchor: { side: 'right', fraction: 2 } },
           },
         ],
       },
       { ...output(), elements: [...output().elements].reverse() },
-      { ...output(), relations: [] },
+      { ...output(), edges: [] },
       {
         ...output(),
         elements: [{ ...output().elements[0], bounds: { x: 0, y: 0, width: 11, height: 10 } }, output().elements[1]],
       },
       {
         ...output(),
-        relations: [
+        edges: [
           {
-            ...output().relations[0],
+            ...output().edges[0],
             route: {
               kind: 'orthogonal',
               cornerRadius: 6,
@@ -280,9 +279,9 @@ describe('Flow 布局回调执行', () => {
       },
       {
         ...output(),
-        relations: [
+        edges: [
           {
-            ...output().relations[0],
+            ...output().edges[0],
             route: {
               kind: 'orthogonal',
               cornerRadius: 6,
@@ -304,7 +303,7 @@ describe('Flow 布局回调执行', () => {
             definition(() => invalidOutput),
             input,
           ),
-        RetikzDiagramErrorCode.FlowLayoutOutputInvalid,
+        RetikzLinkErrorCode.FlowLayoutOutputInvalid,
       );
     }
   });
@@ -327,7 +326,7 @@ describe('Flow 布局回调执行', () => {
           elements: [input.elements[0]],
         },
       ],
-      relations: [],
+      edges: [],
     };
     const placementContext: FlowLayoutExecutionContext = {
       resolveEndpoint: () => {
@@ -361,7 +360,7 @@ describe('Flow 布局回调执行', () => {
             { id: 'lane', bounds: placement.bounds },
             { id: 'a', bounds: placement.elements[0].bounds },
           ],
-          relations: [],
+          edges: [],
         };
       }),
       layoutInput,
@@ -376,7 +375,7 @@ describe('Flow 布局回调执行', () => {
           { id: 'lane', bounds: { x: 0, y: 0, width: 10, height: 10 } },
           { id: 'a', bounds: { x: 0, y: 0, width: 10, height: 10 } },
         ],
-        relations: [],
+        edges: [],
       }),
       (_input: InputFlowLayoutComputation, context: FlowLayoutExecutionContext) => {
         const placement = place(context);
@@ -387,7 +386,7 @@ describe('Flow 布局回调执行', () => {
             { id: 'lane', bounds: placement.bounds },
             { id: 'a', bounds: placement.elements[0].bounds },
           ],
-          relations: [],
+          edges: [],
         };
       },
       (_input: InputFlowLayoutComputation, context: FlowLayoutExecutionContext) => {
@@ -397,13 +396,13 @@ describe('Flow 布局回调执行', () => {
             { id: 'lane', bounds: placement.bounds },
             { id: 'a', bounds: { ...placement.elements[0].bounds, x: 1 } },
           ],
-          relations: [],
+          edges: [],
         };
       },
     ]) {
       expectDiagramError(
         () => executeFlowLayout(definition(callback), layoutInput, placementContext),
-        RetikzDiagramErrorCode.FlowLayoutOutputInvalid,
+        RetikzLinkErrorCode.FlowLayoutOutputInvalid,
       );
     }
   });
@@ -420,9 +419,9 @@ describe('Flow Diagram 编译事务', () => {
       contributions: [Flow.createFlowDiagramProviderContribution()],
     });
     const source: IRChild = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'short', text: 'A' },
         { id: 'long', text: 'Longest Flow label' },
         { id: 'nested', text: 'Nested' },
@@ -449,7 +448,7 @@ describe('Flow Diagram 编译事务', () => {
       },
     );
     const flowArtifact = Flow.FlowDiagramArtifactSchema.parse(
-      result.artifacts.find(envelope => envelope.namespace === 'diagram')?.value,
+      result.artifacts.find(envelope => envelope.namespace === 'link')?.value,
     );
     const lane = flowArtifact.elements[0];
     if (lane.kind !== 'layout') throw new Error('expected root Flow Layout artifact');
@@ -457,8 +456,8 @@ describe('Flow Diagram 编译事务', () => {
     const short = lane.elements.find(element => element.id === 'short');
     const long = lane.elements.find(element => element.id === 'long');
     const nestedLayout = lane.elements.find(element => element.id === 'nested-layout');
-    if (short?.kind !== 'entity' || long?.kind !== 'entity' || nestedLayout?.kind !== 'layout') {
-      throw new Error('expected direct Entity and nested Layout artifacts');
+    if (short?.kind !== 'node' || long?.kind !== 'node' || nestedLayout?.kind !== 'layout') {
+      throw new Error('expected direct Node and nested Layout artifacts');
     }
 
     expect(short.bounds.width).toBe(long.bounds.width);
@@ -471,16 +470,16 @@ describe('Flow Diagram 编译事务', () => {
       contributions: [Flow.createFlowDiagramProviderContribution()],
     });
 
-    const compile = (text: IRFlowEntity['text'], layout: NonNullable<IRFlowEntity['layout']> = {}) => {
-      const entity: IRFlowEntity = {
+    const compile = (text: IRFlowNode['text'], layout: NonNullable<IRFlowNode['layout']> = {}) => {
+      const entity: IRFlowNode = {
         id: 'form',
         text,
         ...(Object.keys(layout).length === 0 ? {} : { layout }),
       };
       const source: IRChild = parseTestFlowDiagram({
-        namespace: 'diagram',
+        namespace: 'link',
         type: 'flow',
-        entities: [entity],
+        nodes: [entity],
         groups: [],
         layouts: [],
         children: ['form'],
@@ -503,7 +502,7 @@ describe('Flow Diagram 编译事务', () => {
       maxTextWidth: 160,
     });
     const artifactOf = (result: ReturnType<typeof compileTestResultWithArtifacts>) =>
-      Flow.FlowDiagramArtifactSchema.parse(result.artifacts.find(artifact => artifact.namespace === 'diagram')?.value);
+      Flow.FlowDiagramArtifactSchema.parse(result.artifacts.find(artifact => artifact.namespace === 'link')?.value);
 
     const text = textPrimitive(rich.scene.primitives, 'Frontend form');
 
@@ -521,21 +520,27 @@ describe('Flow Diagram 编译事务', () => {
     );
   });
 
-  it('通过现有的 Graph 主题外观渲染 Flow Entity 和 Relation 状态', () => {
+  it('渲染 Flow Node 和 Edge 的自定义语义配色', () => {
     const definitions = resolveCoreProviderDependencies({
       contributions: [Flow.createFlowDiagramProviderContribution()],
     });
     const source = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
-        { id: 'source', text: 'Source', status: 'error' },
-        { id: 'target', text: 'Target', status: 'success' },
+      nodes: [
+        { id: 'source', text: 'Source', style: { stroke: '#cf3f3f' } },
+        { id: 'target', text: 'Target', style: { stroke: '#3b9b63' } },
       ],
       groups: [],
       layouts: [],
       children: ['source', 'target'],
-      relations: [{ source: 'source', target: 'target', status: 'warning' }],
+      edges: [
+        {
+          source: 'source',
+          target: 'target',
+          style: { stroke: DEFAULT_CANONICAL_THEME.colors.semantic.warning },
+        },
+      ],
     });
     const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
@@ -568,16 +573,16 @@ describe('Flow Diagram 编译事务', () => {
 
     const definitions = resolveCoreProviderDependencies({ contributions: [createContribution()] });
     const source: IRChild = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'source', text: 'Source' },
         { id: 'target', text: 'Target' },
       ],
       groups: [],
       layouts: [],
       children: ['source', 'target'],
-      relations: [{ source: 'source', target: 'target', style: { stroke: '#c026d3' } }],
+      edges: [{ source: 'source', target: 'target', style: { stroke: '#c026d3' } }],
     });
     const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
@@ -588,7 +593,7 @@ describe('Flow Diagram 编译事务', () => {
       },
     );
     const artifactEnvelope = result.artifacts.find(
-      artifact => artifact.namespace === 'diagram' && artifact.type === 'flow',
+      artifact => artifact.namespace === 'link' && artifact.type === 'flow',
     );
     const artifact = Flow.FlowDiagramArtifactSchema.parse(artifactEnvelope?.value);
     const serializedScene = JSON.stringify(result.scene);
@@ -598,8 +603,8 @@ describe('Flow Diagram 编译事务', () => {
 
     expect(artifact.layout.definition).toBe('layered');
     expect(artifact.elements.map(element => element.id)).toEqual(['source', 'target']);
-    expect(artifact.relations).toHaveLength(1);
-    expect(artifact.relations[0]).not.toHaveProperty('id');
+    expect(artifact.edges).toHaveLength(1);
+    expect(artifact.edges[0]).not.toHaveProperty('id');
     expect(artifact.regions.drawing.allocationBounds.width).toBeGreaterThan(0);
     expect(relationPath).toBeDefined();
     expect(relationPath?.id).toBeUndefined();
@@ -610,9 +615,9 @@ describe('Flow Diagram 编译事务', () => {
   it('继承名为 Graph Group 的外观，而 Flow 定义保持为空', () => {
     const styleName = 'graph-owned-group';
     const source = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'worker', text: 'Worker' }],
+      nodes: [{ id: 'worker', text: 'Worker' }],
       groups: [{ id: 'runtime', caption: { title: { text: 'Runtime' } }, children: ['worker'] }],
       layouts: [],
       children: ['runtime'],
@@ -620,23 +625,20 @@ describe('Flow Diagram 编译事务', () => {
     const definitions = resolveCoreProviderDependencies({
       contributions: [
         Flow.createFlowDiagramProviderContribution({
-          diagramThemeDefinitions: [
+          linkThemeDefinitions: [
             {
               name: styleName,
               resolve: () => ({ frame: { background: { fill: 'none' } } }),
-            } satisfies DiagramThemeDefinition,
+            } satisfies LinkThemeDefinition,
           ],
-          flowThemeDefinitions: [Flow.defineFlowTheme({ name: styleName, resolve: () => ({}) })],
-          graphThemeDefinitions: [
-            defineGraphTheme({
+          flowThemeDefinitions: [
+            Flow.defineFlowTheme({
               name: styleName,
               resolve: () => ({
-                defaults: {
-                  group: {
-                    background: { fill: '#fef3c7' },
-                    border: { stroke: '#92400e', strokeWidth: 3 },
-                    cornerRadius: 6,
-                  },
+                group: {
+                  background: { fill: '#fef3c7' },
+                  border: { stroke: '#92400e', strokeWidth: 3 },
+                  cornerRadius: 6,
                 },
               }),
             }),
@@ -670,13 +672,13 @@ describe('Flow Diagram 编译事务', () => {
     const createContribution = Flow.createFlowDiagramProviderContribution;
     const definitions = resolveCoreProviderDependencies({ contributions: [createContribution()] });
     const source: IRChild = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       presentation: {
         title: { text: 'Pipeline' },
         description: { text: 'One compile transaction' },
       },
-      entities: [{ id: 'only', text: 'Only' }],
+      nodes: [{ id: 'only', text: 'Only' }],
       groups: [],
       layouts: [],
       children: ['only'],
@@ -690,7 +692,7 @@ describe('Flow Diagram 编译事务', () => {
       },
     );
     const artifactEnvelope = result.artifacts.find(
-      artifact => artifact.namespace === 'diagram' && artifact.type === 'flow',
+      artifact => artifact.namespace === 'link' && artifact.type === 'flow',
     );
     const artifact = Flow.FlowDiagramArtifactSchema.parse(artifactEnvelope?.value);
 
@@ -709,9 +711,9 @@ describe('Flow Diagram 编译事务', () => {
       contributions: [Flow.createFlowDiagramProviderContribution()],
     });
     const source: IRChild = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'leaf', text: 'Leaf' }],
+      nodes: [{ id: 'leaf', text: 'Leaf' }],
       groups: [
         { id: 'group-0', caption: { title: { text: 'Group 0' } }, children: ['group-1'] },
         { id: 'group-1', caption: { title: { text: 'Group 1' } }, children: ['group-2'] },
@@ -730,12 +732,12 @@ describe('Flow Diagram 编译事务', () => {
       },
     );
     const artifactEnvelope = result.artifacts.find(
-      artifact => artifact.namespace === 'diagram' && artifact.type === 'flow',
+      artifact => artifact.namespace === 'link' && artifact.type === 'flow',
     );
     const artifact = Flow.FlowDiagramArtifactSchema.parse(artifactEnvelope?.value);
 
     const flattenIds = (elements: typeof artifact.elements): Array<string> =>
-      elements.flatMap(element => [element.id, ...(element.kind === 'entity' ? [] : flattenIds(element.elements))]);
+      elements.flatMap(element => [element.id, ...(element.kind === 'node' ? [] : flattenIds(element.elements))]);
 
     expect(flattenIds(artifact.elements)).toEqual(['group-0', 'group-1', 'group-2', 'group-3', 'leaf']);
   });
@@ -745,17 +747,17 @@ describe('Flow Diagram 编译事务', () => {
       contributions: [Flow.createFlowDiagramProviderContribution()],
     });
     const source: IRChild = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       routing: { kind: 'orthogonal', cornerRadius: 0 },
-      entities: [
+      nodes: [
         { id: 'source', text: 'Source' },
         { id: 'target', text: 'Target' },
       ],
       groups: [],
       layouts: [],
       children: ['source', 'target'],
-      relations: [{ source: 'source', target: 'target' }],
+      edges: [{ source: 'source', target: 'target' }],
     });
     const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
@@ -766,11 +768,11 @@ describe('Flow Diagram 编译事务', () => {
       },
     );
     const artifactEnvelope = result.artifacts.find(
-      artifact => artifact.namespace === 'diagram' && artifact.type === 'flow',
+      artifact => artifact.namespace === 'link' && artifact.type === 'flow',
     );
     const artifact = Flow.FlowDiagramArtifactSchema.parse(artifactEnvelope?.value);
 
-    expect(artifact.relations[0]?.route).toMatchObject({ kind: 'orthogonal', cornerRadius: 0 });
+    expect(artifact.edges[0]?.route).toMatchObject({ kind: 'orthogonal', cornerRadius: 0 });
   });
 
   it('将未配置的分层 Relation 具体化为直线两点路线', () => {
@@ -778,16 +780,16 @@ describe('Flow Diagram 编译事务', () => {
       contributions: [Flow.createFlowDiagramProviderContribution()],
     });
     const source: IRChild = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'source', text: 'Source' },
         { id: 'target', text: 'Target' },
       ],
       groups: [],
       layouts: [],
       children: ['source', 'target'],
-      relations: [{ source: 'source', target: 'target' }],
+      edges: [{ source: 'source', target: 'target' }],
     });
     const result = compileTestResultWithArtifacts(
       { type: 'scene', version: 1, children: [source] },
@@ -798,10 +800,10 @@ describe('Flow Diagram 编译事务', () => {
       },
     );
     const artifactEnvelope = result.artifacts.find(
-      artifact => artifact.namespace === 'diagram' && artifact.type === 'flow',
+      artifact => artifact.namespace === 'link' && artifact.type === 'flow',
     );
     const artifact = Flow.FlowDiagramArtifactSchema.parse(artifactEnvelope?.value);
-    const route = artifact.relations[0].route;
+    const route = artifact.edges[0].route;
 
     expect(route.kind).toBe('straight');
     expect(route.points).toHaveLength(2);
@@ -831,11 +833,11 @@ describe('Flow Diagram 编译事务', () => {
       },
     });
     const source: IRChild = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       presentation: { title: { text: 'Architecture' }, legend },
       frame: { padding: 12, legendPosition, legendAlign: 'center', drawingLegendGap: 9 },
-      entities: [{ id: 'only', text: 'Only' }],
+      nodes: [{ id: 'only', text: 'Only' }],
       groups: [],
       layouts: [],
       children: ['only'],
@@ -858,7 +860,7 @@ describe('Flow Diagram 编译事务', () => {
       },
     );
     const artifactEnvelope = result.artifacts.find(
-      artifact => artifact.namespace === 'diagram' && artifact.type === 'flow',
+      artifact => artifact.namespace === 'link' && artifact.type === 'flow',
     );
     const artifact = Flow.FlowDiagramArtifactSchema.parse(artifactEnvelope?.value);
     const drawing = artifact.regions.drawing.allocationBounds;
@@ -903,11 +905,11 @@ describe('Flow Diagram 编译事务', () => {
         },
       });
       const source: IRChild = parseTestFlowDiagram({
-        namespace: 'diagram',
+        namespace: 'link',
         type: 'flow',
         presentation: { legend },
         frame: { padding: 12, legendPosition, legendAlign, drawingLegendGap: 9 },
-        entities: [{ id: 'only', text: 'Only' }],
+        nodes: [{ id: 'only', text: 'Only' }],
         groups: [],
         layouts: [],
         children: ['only'],
@@ -930,7 +932,7 @@ describe('Flow Diagram 编译事务', () => {
         },
       );
       const flowArtifactEnvelope = result.artifacts.find(
-        artifact => artifact.namespace === 'diagram' && artifact.type === 'flow',
+        artifact => artifact.namespace === 'link' && artifact.type === 'flow',
       );
       const flowArtifact = Flow.FlowDiagramArtifactSchema.parse(flowArtifactEnvelope?.value);
       const mainFlexArtifact = result.artifacts
@@ -984,7 +986,7 @@ describe('Flow Diagram 编译事务', () => {
       const customLayout = definition(layoutInput => {
         const sourceElement = layoutInput.elements[0];
         const targetElement = layoutInput.elements[1];
-        const relation = layoutInput.relations[0];
+        const relation = layoutInput.edges[0];
         if (sourceElement.kind !== 'leaf' || targetElement.kind !== 'leaf') {
           throw new Error('invalid test input');
         }
@@ -1022,7 +1024,7 @@ describe('Flow Diagram 编译事务', () => {
             { id: sourceElement.id, bounds: sourceBounds },
             { id: targetElement.id, bounds: targetBounds },
           ],
-          relations: [
+          edges: [
             {
               source: { id: relation.source.id },
               target: { id: relation.target.id },
@@ -1046,16 +1048,16 @@ describe('Flow Diagram 编译事务', () => {
         ],
       });
       const source: IRChild = parseTestFlowDiagram({
-        namespace: 'diagram',
+        namespace: 'link',
         type: 'flow',
-        entities: [
+        nodes: [
           { id: 'source', text: 'Source' },
           { id: 'target', text: 'Target' },
         ],
         groups: [],
         layouts: [],
         children: ['source', 'target'],
-        relations: [{ source: 'source', target: 'target', label: relationLabel }],
+        edges: [{ source: 'source', target: 'target', label: relationLabel }],
       });
       const result = compileTestResultWithArtifacts(
         { type: 'scene', version: 1, children: [source] },
@@ -1107,34 +1109,25 @@ describe('Flow Diagram 编译事务', () => {
     expect(multiLine.hasDetail).toBe(true);
   });
 
-  it('报告最终的 Graph 关系探测失败，具体化为所编写的关系上下文', () => {
-    const failingRole = defineRelationRole({
-      role: 'failing-relation',
-      description: 'Fails only when Core materializes the Graph Relation marker',
-      defaultDirection: 'forward',
-      allowedDirections: ['forward'],
-      directions: {
-        forward: { sourceMarker: false, targetMarker: { shape: 'missing-flow-arrow' }, dashPattern: false },
-      },
-    });
+  it('报告最终的边端标探测失败，具体化为所编写的边上下文', () => {
     const definitions = resolveCoreProviderDependencies({
-      contributions: [Flow.createFlowDiagramProviderContribution({ relationRoles: [failingRole] })],
+      contributions: [Flow.createFlowDiagramProviderContribution()],
     });
     const source: IRChild = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'source', text: 'Source' },
         { id: 'target', text: 'Target' },
       ],
       groups: [],
       layouts: [],
       children: ['source', 'target'],
-      relations: [
+      edges: [
         {
           source: 'source',
           target: 'target',
-          role: 'failing-relation',
+          targetMarker: { shape: 'missing-flow-arrow' },
         },
       ],
     });
@@ -1149,16 +1142,58 @@ describe('Flow Diagram 编译事务', () => {
         },
       );
 
-      expect.unreachable('Expected final Graph Relation probe to fail');
+      expect.unreachable('Expected final Flow drawing probe to fail');
     } catch (error) {
       const diagramError = findDiagramError(error);
 
       expect(diagramError).toBeDefined();
-      expect(diagramError?.code).toBe(RetikzDiagramErrorCode.FlowMaterializationFailed);
+      expect(diagramError?.code).toBe(RetikzLinkErrorCode.FlowMaterializationFailed);
       expect(diagramError?.details).toMatchObject({
         stage: 'materialize',
-        path: ['relations', 0],
+        path: ['edges', 0],
         relatedIds: ['source', 'target'],
+        definition: 'layered',
+      });
+      expect(diagramError?.cause).toBeDefined();
+    }
+
+    const multiEdgeSource: IRChild = parseTestFlowDiagram({
+      namespace: 'link',
+      type: 'flow',
+      nodes: [
+        { id: 'a', text: 'A' },
+        { id: 'b', text: 'B' },
+        { id: 'c', text: 'C' },
+      ],
+      groups: [],
+      layouts: [],
+      children: ['a', 'b', 'c'],
+      edges: [
+        { source: 'a', target: 'b' },
+        { source: 'b', target: 'c', targetMarker: { shape: 'missing-flow-arrow' } },
+      ],
+    });
+
+    try {
+      compileTestResultWithArtifacts(
+        { type: 'scene', version: 1, children: [multiEdgeSource] },
+        {
+          ...definitions,
+          padding: 0,
+          measureText: text => ({ width: text.length * 8, height: 12, ascent: 9, descent: 3 }),
+        },
+      );
+
+      expect.unreachable('Expected multi-edge Flow drawing probe to fail on second edge');
+    } catch (error) {
+      const diagramError = findDiagramError(error);
+
+      expect(diagramError).toBeDefined();
+      expect(diagramError?.code).toBe(RetikzLinkErrorCode.FlowMaterializationFailed);
+      expect(diagramError?.details).toMatchObject({
+        stage: 'materialize',
+        path: ['edges', 1],
+        relatedIds: ['b', 'c'],
         definition: 'layered',
       });
       expect(diagramError?.cause).toBeDefined();
@@ -1170,10 +1205,10 @@ describe('Flow Diagram 编译事务', () => {
       contributions: [Flow.createFlowDiagramProviderContribution()],
     });
     const source: IRChild = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
       frame: { padding: 16 },
-      entities: [{ id: 'only', text: 'Only' }],
+      nodes: [{ id: 'only', text: 'Only' }],
       groups: [],
       layouts: [],
       children: ['only'],
@@ -1203,7 +1238,7 @@ describe('Flow Diagram 编译事务', () => {
       const diagramError = findDiagramError(error);
 
       expect(diagramError).toBeDefined();
-      expect(diagramError?.code).toBe(RetikzDiagramErrorCode.FlowMaterializationFailed);
+      expect(diagramError?.code).toBe(RetikzLinkErrorCode.FlowMaterializationFailed);
       expect(diagramError?.details).toMatchObject({ stage: 'assemble', path: [] });
       expect(diagramError?.cause).toBeDefined();
     }
@@ -1228,7 +1263,7 @@ describe('Flow Diagram 编译事务', () => {
         group.contentInsets.top + child.size.height / 2,
       ];
       const outsideCenter: [number, number] = [outsideX + outside.size.width / 2, outside.size.height / 2];
-      const labelSize = layoutInput.relations[0]?.labelSize;
+      const labelSize = layoutInput.edges[0]?.labelSize;
 
       return {
         elements: [
@@ -1244,10 +1279,10 @@ describe('Flow Diagram 编译事务', () => {
           },
           { id: outside.id, bounds: { x: outsideX, y: 0, width: outside.size.width, height: outside.size.height } },
         ],
-        relations: [
+        edges: [
           {
-            source: { id: layoutInput.relations[0].source.id },
-            target: { id: layoutInput.relations[0].target.id },
+            source: { id: layoutInput.edges[0].source.id },
+            target: { id: layoutInput.edges[0].target.id },
             route: {
               kind: 'orthogonal',
               cornerRadius: 6,
@@ -1273,16 +1308,16 @@ describe('Flow Diagram 编译事务', () => {
     });
     const definitions = resolveCoreProviderDependencies({ contributions: [contribution] });
     const source: IRChild = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'nested', text: 'Nested' },
         { id: 'outside', text: 'Outside' },
       ],
       groups: [{ id: 'group', caption: { title: { text: 'Group' } }, children: ['nested'] }],
       layouts: [],
       children: ['group', 'outside'],
-      relations: [
+      edges: [
         {
           source: 'nested',
           target: 'outside',
@@ -1300,7 +1335,7 @@ describe('Flow Diagram 编译事务', () => {
       },
     );
     const artifactEnvelope = result.artifacts.find(
-      artifact => artifact.namespace === 'diagram' && artifact.type === 'flow',
+      artifact => artifact.namespace === 'link' && artifact.type === 'flow',
     );
     const artifact = Flow.FlowDiagramArtifactSchema.parse(artifactEnvelope?.value);
     const group = artifact.elements[0];
@@ -1311,13 +1346,13 @@ describe('Flow Diagram 编译事务', () => {
       kind: 'group',
       elements: [{ id: 'nested' }],
     });
-    expect(artifact.relations[0]).toMatchObject({
+    expect(artifact.edges[0]).toMatchObject({
       source: { id: 'nested' },
       target: { id: 'outside' },
       route: { kind: 'orthogonal', cornerRadius: 6 },
       labelReservation: { width: 56 },
     });
-    expect(artifact.relations[0]?.labelReservation?.height).toBeGreaterThan(0);
+    expect(artifact.edges[0]?.labelReservation?.height).toBeGreaterThan(0);
     expect(JSON.stringify(result.scene)).toContain('crosses');
   });
 
@@ -1349,7 +1384,7 @@ describe('Flow Diagram 编译事务', () => {
             bounds: { x: child.size.width + 48, y: 0, width: outside.size.width, height: outside.size.height },
           },
         ],
-        relations: [],
+        edges: [],
       };
     });
     const definitions = resolveCoreProviderDependencies({
@@ -1361,9 +1396,9 @@ describe('Flow Diagram 编译事务', () => {
       ],
     });
     const source: IRChild = Flow.FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'nested', text: 'Nested' },
         { id: 'outside', text: 'Outside' },
       ],
@@ -1380,7 +1415,7 @@ describe('Flow Diagram 编译事务', () => {
       },
     );
     const artifactEnvelope = result.artifacts.find(
-      artifact => artifact.namespace === 'diagram' && artifact.type === 'flow',
+      artifact => artifact.namespace === 'link' && artifact.type === 'flow',
     );
     const artifact = Flow.FlowDiagramArtifactSchema.parse(artifactEnvelope?.value);
     const layoutArtifact = artifact.elements[0];
@@ -1388,7 +1423,7 @@ describe('Flow Diagram 编译事务', () => {
     expect(layoutArtifact).toMatchObject({
       id: 'layout-only',
       kind: 'layout',
-      elements: [{ id: 'nested', kind: 'entity' }],
+      elements: [{ id: 'nested', kind: 'node' }],
     });
     expect(JSON.stringify(result.scene)).not.toContain('layout-only');
     expect(JSON.stringify(result.scene)).toContain('Nested');
@@ -1405,9 +1440,9 @@ describe('Flow Diagram 编译事务', () => {
       contributions: [Flow.createFlowDiagramProviderContribution()],
     });
     const source: IRChild = Flow.FlowDiagramSchema.parse({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [
+      nodes: [
         { id: 'short', text: 'A' },
         { id: 'long', text: 'Longer entity' },
       ],
@@ -1424,7 +1459,7 @@ describe('Flow Diagram 编译事务', () => {
       },
     );
     const artifactEnvelope = result.artifacts.find(
-      artifact => artifact.namespace === 'diagram' && artifact.type === 'flow',
+      artifact => artifact.namespace === 'link' && artifact.type === 'flow',
     );
     const artifact = Flow.FlowDiagramArtifactSchema.parse(artifactEnvelope?.value);
     const lane = artifact.elements[0];
@@ -1443,9 +1478,9 @@ describe('Flow Diagram 编译事务', () => {
 describe('Flow Graph 物化不变量', () => {
   it('当经过验证的布局几何图形丢失元素时，报告编写的 id 和 Source 路径', () => {
     const source = parseTestFlowDiagram({
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'only', text: 'Only' }],
+      nodes: [{ id: 'only', text: 'Only' }],
       groups: [],
       layouts: [],
       children: ['only'],
@@ -1471,22 +1506,22 @@ describe('Flow Graph 物化不变量', () => {
             margin: { top: 0, right: 0, bottom: 0, left: 0 },
           },
         ],
-        relations: [],
+        edges: [],
       },
       elementMeasurements: new Map(),
     };
 
     try {
-      materializeFlowGraph(measurement, { elements: [], relations: [] });
+      materializeFlowDrawing(measurement, { elements: [], edges: [] });
 
       expect.unreachable('Expected missing element geometry to fail materialization');
     } catch (error) {
-      if (!(error instanceof RetikzDiagramError)) throw error;
+      if (!(error instanceof RetikzLinkError)) throw error;
 
-      expect(error.code).toBe(RetikzDiagramErrorCode.FlowMaterializationFailed);
+      expect(error.code).toBe(RetikzLinkErrorCode.FlowMaterializationFailed);
       expect(error.details).toEqual({
         stage: 'materialize',
-        path: ['entities', 0],
+        path: ['nodes', 0],
         relatedIds: ['only'],
         reason: 'layout output omitted element bounds.',
       });
@@ -1497,7 +1532,7 @@ describe('Flow Graph 物化不变量', () => {
     const deps = resolveCoreProviderDependencies({ contributions: [Flow.createFlowDiagramProviderContribution()] });
     const observedArtifacts: Array<unknown> = [];
     const composites = (deps.composites ?? []).map(compositeDefinition =>
-      compositeDefinition.namespace === 'diagram' && compositeDefinition.type === 'flow'
+      compositeDefinition.namespace === 'link' && compositeDefinition.type === 'flow'
         ? ({
             ...compositeDefinition,
             compile: (node: never, context: Parameters<typeof compositeDefinition.compile>[1], memo?: never) => {
@@ -1513,10 +1548,10 @@ describe('Flow Graph 物化不变量', () => {
       type: 'scene' as const,
       children: [
         parseTestFlowDiagram({
-          namespace: 'diagram',
+          namespace: 'link',
           type: 'flow',
           presentation: { title: { text: 'Pipeline' } },
-          entities: [
+          nodes: [
             { id: 'a', text: 'A' },
             { id: 'b', text: 'B' },
             { id: 'c', text: 'Longer C' },
@@ -1536,7 +1571,7 @@ describe('Flow Graph 物化不变量', () => {
             },
             { kind: 'grid', id: 'matrix', placements: [['e', 'f']], children: ['e', 'f'] },
           ],
-          relations: [{ source: 'a', target: 'e' }],
+          edges: [{ source: 'a', target: 'e' }],
           children: ['outer', 'matrix'],
         }),
       ],
@@ -1547,7 +1582,7 @@ describe('Flow Graph 物化不变量', () => {
     const enabled = compileTestResultWithArtifacts(scene, options);
 
     expect(disabled.artifacts).toBeUndefined();
-    expect(enabled.artifacts.some(item => item.namespace === 'diagram' && item.type === 'flow')).toBe(true);
+    expect(enabled.artifacts.some(item => item.namespace === 'link' && item.type === 'flow')).toBe(true);
     expect(observedArtifacts).toEqual([
       undefined,
       expect.objectContaining({ layout: { definition: expect.any(String) } }),

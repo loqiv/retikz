@@ -2,15 +2,16 @@ import type { CanonicalTheme } from '@retikz/core';
 import { resolveBoxSpacing } from '@retikz/core';
 import { mergeDefinedProperties } from '@retikz/foundation';
 
-import { RetikzDiagramError, RetikzDiagramErrorCode } from '../../../errors';
-import type { DiagramThemeDefinition } from '../../contract';
-import { getDefaultDiagramTheme } from '../../providers';
-import type { IRDiagramDefaults, IRDiagramDefaultsPresentationText, IRDiagramPresentationText } from '../../schemas';
-import type { CanonicalDiagramTextAppearance, CanonicalDiagramTheme, CanonicalDiagramThemeFrame } from './types';
+import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
+import type { IRLinkPresentationText } from '../foundation/schema';
+import type { LinkThemeDefinition } from './contract';
+import { getDefaultLinkTheme } from './neutral';
+import type { IRLinkDefaults, IRLinkDefaultsPresentationText } from './schema';
+import type { CanonicalLinkTextAppearance, CanonicalLinkTheme, CanonicalLinkThemeFrame } from './types';
 
-type DiagramDefaultsFrame = NonNullable<IRDiagramDefaults['frame']>;
+type LinkDefaultsFrame = NonNullable<IRLinkDefaults['frame']>;
 
-type DiagramDefaultsTextStyle = NonNullable<IRDiagramDefaultsPresentationText['style']>;
+type LinkDefaultsTextStyle = NonNullable<IRLinkDefaultsPresentationText['style']>;
 
 /** 合并非空主题片段；无已定义属性时折叠为空缺 */
 export const mergeThemeFields = <T extends object>(base: T | undefined, override: T | undefined): T | undefined => {
@@ -25,9 +26,9 @@ const mergeFont = <T extends object>(base: T | undefined, override: T | undefine
 };
 
 const mergeTextStyle = (
-  base: DiagramDefaultsTextStyle | undefined,
-  override: DiagramDefaultsTextStyle | undefined,
-): DiagramDefaultsTextStyle | undefined => {
+  base: LinkDefaultsTextStyle | undefined,
+  override: LinkDefaultsTextStyle | undefined,
+): LinkDefaultsTextStyle | undefined => {
   const merged = mergeThemeFields(base, override);
   if (merged === undefined) return undefined;
 
@@ -37,9 +38,9 @@ const mergeTextStyle = (
 };
 
 const mergePresentationText = (
-  base: IRDiagramDefaultsPresentationText | undefined,
-  override: IRDiagramDefaultsPresentationText | undefined,
-): IRDiagramDefaultsPresentationText | undefined => {
+  base: IRLinkDefaultsPresentationText | undefined,
+  override: IRLinkDefaultsPresentationText | undefined,
+): IRLinkDefaultsPresentationText | undefined => {
   if (base === undefined && override === undefined) return undefined;
 
   const style = mergeTextStyle(base?.style, override?.style);
@@ -52,10 +53,7 @@ const mergePresentationText = (
 };
 
 /** 按外框与展示区结构合并两层 Diagram 默认配置 */
-const mergeDiagramDefaults = (
-  base: IRDiagramDefaults | undefined,
-  override: IRDiagramDefaults | undefined,
-): IRDiagramDefaults => {
+const mergeLinkDefaults = (base: IRLinkDefaults | undefined, override: IRLinkDefaults | undefined): IRLinkDefaults => {
   const frame = mergeThemeFields(base?.frame, override?.frame);
   const title = mergePresentationText(base?.presentation?.title, override?.presentation?.title);
   const description = mergePresentationText(base?.presentation?.description, override?.presentation?.description);
@@ -83,8 +81,8 @@ export const resolveRegisteredDefaults = <TDefaults>(
 
   const definition = registry.get(theme.name);
   if (definition === undefined) {
-    throw new RetikzDiagramError({
-      code: RetikzDiagramErrorCode.ProviderDefinitionNotRegistered,
+    throw new RetikzLinkError({
+      code: RetikzLinkErrorCode.ProviderDefinitionNotRegistered,
       message: `${owner} theme '${theme.name}' is not registered.`,
       details: { capability: `${owner.toLowerCase()}-theme`, key: theme.name, availableKeys: [...registry.keys()] },
     });
@@ -93,8 +91,8 @@ export const resolveRegisteredDefaults = <TDefaults>(
   try {
     return definition.resolve(theme);
   } catch (cause) {
-    throw new RetikzDiagramError({
-      code: RetikzDiagramErrorCode.ProviderDefinitionCallbackFailed,
+    throw new RetikzLinkError({
+      code: RetikzLinkErrorCode.ProviderDefinitionCallbackFailed,
       message: `${owner} theme '${theme.name}' resolution failed.`,
       details: { capability: `${owner.toLowerCase()}-theme`, key: theme.name },
       cause,
@@ -102,7 +100,7 @@ export const resolveRegisteredDefaults = <TDefaults>(
   }
 };
 
-const resolveDiagramThemeFrame = (frame: DiagramDefaultsFrame | undefined): CanonicalDiagramThemeFrame => ({
+const resolveLinkThemeFrame = (frame: LinkDefaultsFrame | undefined): CanonicalLinkThemeFrame => ({
   padding: resolveBoxSpacing(frame?.padding ?? 16, 0),
   titleDescriptionGap: frame?.titleDescriptionGap ?? 6,
   headingMainGap: frame?.headingMainGap ?? 16,
@@ -112,9 +110,7 @@ const resolveDiagramThemeFrame = (frame: DiagramDefaultsFrame | undefined): Cano
   ...(frame?.border === undefined ? {} : { border: frame.border }),
 });
 
-const resolveDiagramThemeText = (
-  slice: IRDiagramDefaultsPresentationText | undefined,
-): CanonicalDiagramTextAppearance => ({
+const resolveLinkThemeText = (slice: IRLinkDefaultsPresentationText | undefined): CanonicalLinkTextAppearance => ({
   textColor: slice?.style?.textColor ?? '#000000',
   opacity: slice?.style?.opacity ?? 1,
   font: slice?.style?.font ?? {},
@@ -127,32 +123,32 @@ const resolveDiagramThemeText = (
  * 按内置 Neutral 基线、已注册命名主题与实例内联默认配置的顺序解析完整 Diagram 主题
  * @param theme 当前生效的完整 Core Theme
  * @param styles 按名称索引的 Diagram 主题定义注册表
- * @param inline 可选的实例级 `defaultDiagram` 覆盖
+ * @param inline 可选的实例级 `defaultLink` 覆盖
  * @returns 冻结的完整 Diagram 主题配置
- * @throws {RetikzDiagramError} 命名主题未注册时抛出 `DIAGRAM_PROVIDER_DEFINITION_NOT_REGISTERED`；主题回调失败时抛出 `DIAGRAM_PROVIDER_DEFINITION_CALLBACK_FAILED`
+ * @throws {RetikzLinkError} 命名主题未注册时抛出 `LINK_PROVIDER_DEFINITION_NOT_REGISTERED`；主题回调失败时抛出 `LINK_PROVIDER_DEFINITION_CALLBACK_FAILED`
  */
-export const resolveDiagramTheme = (
+export const resolveLinkTheme = (
   theme: CanonicalTheme,
-  styles: ReadonlyMap<string, DiagramThemeDefinition>,
-  inline?: IRDiagramDefaults,
-): CanonicalDiagramTheme => {
-  const neutral = getDefaultDiagramTheme(theme);
-  const registered = resolveRegisteredDefaults('Diagram', theme, styles);
-  const defaults = mergeDiagramDefaults(mergeDiagramDefaults(neutral, registered), inline);
+  styles: ReadonlyMap<string, LinkThemeDefinition>,
+  inline?: IRLinkDefaults,
+): CanonicalLinkTheme => {
+  const neutral = getDefaultLinkTheme(theme);
+  const registered = resolveRegisteredDefaults('Link', theme, styles);
+  const defaults = mergeLinkDefaults(mergeLinkDefaults(neutral, registered), inline);
 
   return Object.freeze({
-    frame: resolveDiagramThemeFrame(defaults.frame),
+    frame: resolveLinkThemeFrame(defaults.frame),
     presentation: {
-      title: resolveDiagramThemeText(defaults.presentation?.title),
-      description: resolveDiagramThemeText(defaults.presentation?.description),
+      title: resolveLinkThemeText(defaults.presentation?.title),
+      description: resolveLinkThemeText(defaults.presentation?.description),
     },
   });
 };
 
 const mergePresentationTextOverride = (
-  base: CanonicalDiagramTextAppearance,
-  override: IRDiagramPresentationText,
-): CanonicalDiagramTextAppearance => {
+  base: CanonicalLinkTextAppearance,
+  override: IRLinkPresentationText,
+): CanonicalLinkTextAppearance => {
   const style = override.style;
   const layout = override.layout;
   const font = mergeFont(base.font, style?.font);
@@ -174,7 +170,7 @@ const mergePresentationTextOverride = (
  * @param appearance 主题解析得到的基线文字外观
  * @returns 最终用于渲染该文本区的文字外观
  */
-export const mergeDiagramPresentationTextAppearance = (
-  text: IRDiagramPresentationText,
-  appearance: CanonicalDiagramTextAppearance,
-): CanonicalDiagramTextAppearance => mergePresentationTextOverride(appearance, text);
+export const mergeLinkPresentationTextAppearance = (
+  text: IRLinkPresentationText,
+  appearance: CanonicalLinkTextAppearance,
+): CanonicalLinkTextAppearance => mergePresentationTextOverride(appearance, text);

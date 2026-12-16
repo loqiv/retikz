@@ -5,10 +5,10 @@ import { createFlexLayout, FlexLayoutDirection, LayoutAlignment } from '@retikz/
 import type { IRSurface } from '@retikz/standard/presentation';
 import { createSurface } from '@retikz/standard/presentation';
 
-import type { DiagramFoundationResolution } from '../../resolve';
-import type { CanonicalDiagramTextAppearance } from '../../resolve/theme';
-import { mergeDiagramPresentationTextAppearance } from '../../resolve/theme';
-import type { IRDiagramPresentationText } from '../../schemas';
+import type { CanonicalLinkTextAppearance } from '../theme';
+import { mergeLinkPresentationTextAppearance } from '../theme';
+import type { LinkFoundationResolution } from './resolve';
+import type { IRLinkPresentationText } from './schema';
 
 const flexItem = (key: string, child: IRChild, alignSelf?: LayoutAlignment): IRFlexLayoutItem => ({
   kind: 'flex',
@@ -22,9 +22,9 @@ const flexItem = (key: string, child: IRChild, alignSelf?: LayoutAlignment): IRF
 });
 
 /** 创建仅绘制文本的无边框 Core Node，用于渲染图示标题或说明 */
-const createDiagramPresentationTextNode = (
-  text: IRDiagramPresentationText,
-  appearance: CanonicalDiagramTextAppearance,
+const createLinkPresentationTextNode = (
+  text: IRLinkPresentationText,
+  appearance: CanonicalLinkTextAppearance,
 ): IRNode => ({
   type: 'node',
   position: [0, 0],
@@ -51,7 +51,7 @@ const createDiagramPresentationTextNode = (
 });
 
 /** 组装标题与说明区域，并通过 `defaults.reset` 隔离外层 Node 默认样式 */
-const headingContent = (resolution: DiagramFoundationResolution): IRScope | undefined => {
+const headingContent = (resolution: LinkFoundationResolution): IRScope | undefined => {
   const title = resolution.presentation?.title;
   const description = resolution.presentation?.description;
 
@@ -59,23 +59,23 @@ const headingContent = (resolution: DiagramFoundationResolution): IRScope | unde
   if (title === undefined) {
     if (description === undefined) return undefined;
 
-    child = createDiagramPresentationTextNode(
+    child = createLinkPresentationTextNode(
       description,
-      mergeDiagramPresentationTextAppearance(description, resolution.presentationAppearance.description),
+      mergeLinkPresentationTextAppearance(description, resolution.presentationAppearance.description),
     );
   } else if (description === undefined) {
-    child = createDiagramPresentationTextNode(
+    child = createLinkPresentationTextNode(
       title,
-      mergeDiagramPresentationTextAppearance(title, resolution.presentationAppearance.title),
+      mergeLinkPresentationTextAppearance(title, resolution.presentationAppearance.title),
     );
   } else {
-    const titleNode = createDiagramPresentationTextNode(
+    const titleNode = createLinkPresentationTextNode(
       title,
-      mergeDiagramPresentationTextAppearance(title, resolution.presentationAppearance.title),
+      mergeLinkPresentationTextAppearance(title, resolution.presentationAppearance.title),
     );
-    const descriptionNode = createDiagramPresentationTextNode(
+    const descriptionNode = createLinkPresentationTextNode(
       description,
-      mergeDiagramPresentationTextAppearance(description, resolution.presentationAppearance.description),
+      mergeLinkPresentationTextAppearance(description, resolution.presentationAppearance.description),
     );
     child = createFlexLayout({
       direction: FlexLayoutDirection.Column,
@@ -93,7 +93,7 @@ const headingContent = (resolution: DiagramFoundationResolution): IRScope | unde
 };
 
 /** 按 `legendPosition` 与 `legendAlign` 组合主绘图区与可选图例 */
-const mainContent = (resolution: DiagramFoundationResolution, drawingChild: IRChild): IRChild => {
+const mainContent = (resolution: LinkFoundationResolution, drawingChild: IRChild): IRChild => {
   const legend = resolution.presentation?.legend;
   if (legend === undefined) return drawingChild;
 
@@ -117,7 +117,7 @@ const mainContent = (resolution: DiagramFoundationResolution, drawingChild: IRCh
  * @param drawingChild 具体图类型生成的主绘图区子元素
  * @returns 完整的 Diagram 外框 `IRSurface`
  */
-export const lowerDiagramFoundation = (resolution: DiagramFoundationResolution, drawingChild: IRChild): IRSurface => {
+export const lowerLinkFoundation = (resolution: LinkFoundationResolution, drawingChild: IRChild): IRSurface => {
   const heading = headingContent(resolution);
   const main = mainContent(resolution, drawingChild);
   const child =

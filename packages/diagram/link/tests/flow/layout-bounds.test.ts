@@ -22,12 +22,12 @@ const compile = (source: unknown, options: FlowDiagramDefinitionOptions = {}) =>
     },
   );
   return FlowDiagramArtifactSchema.parse(
-    result.artifacts.find(item => item.namespace === 'diagram' && item.type === 'flow')?.value,
+    result.artifacts.find(item => item.namespace === 'link' && item.type === 'flow')?.value,
   );
 };
 
 const elementsOf = (elements: FlowDiagramArtifact['elements']): FlowDiagramArtifact['elements'] =>
-  elements.flatMap(element => [element, ...(element.kind === 'entity' ? [] : elementsOf(element.elements))]);
+  elements.flatMap(element => [element, ...(element.kind === 'node' ? [] : elementsOf(element.elements))]);
 
 const boundsOf = (artifact: FlowDiagramArtifact, id: string) => {
   const element = elementsOf(artifact.elements).find(item => item.id === id);
@@ -36,10 +36,10 @@ const boundsOf = (artifact: FlowDiagramArtifact, id: string) => {
 };
 
 const sourceOf = (direction = 'right', text = 'PNG', excluded: Array<string> = ['formats'], grouped = false) => ({
-  namespace: 'diagram',
+  namespace: 'link',
   type: 'flow',
   routing: { kind: 'straight' },
-  entities: [
+  nodes: [
     { id: 'canvas', text: 'Canvas' },
     { id: 'svg', text: 'SVG' },
     { id: 'png', text },
@@ -52,7 +52,7 @@ const sourceOf = (direction = 'right', text = 'PNG', excluded: Array<string> = [
     { id: 'formats', kind: 'linear', direction: 'down', children: ['png', 'jpeg'], gap: 12 },
   ],
   children: grouped ? ['group'] : ['outputs'],
-  relations: [
+  edges: [
     { source: 'canvas', target: 'png' },
     { source: 'canvas', target: 'jpeg' },
   ],
@@ -104,10 +104,10 @@ describe('Flow Layout 边界贡献', () => {
     const source = sourceOf();
     const artifact = compile({
       ...source,
-      entities: source.entities.map(entity =>
+      nodes: source.nodes.map(entity =>
         entity.id === 'canvas' ? { ...entity, layout: { margin: { left: 13, right: 3, top: 7, bottom: 2 } } } : entity,
       ),
-      relations: [{ source: 'canvas', target: 'png', label: 'A long connection label' }],
+      edges: [{ source: 'canvas', target: 'png', label: 'A long connection label' }],
     });
     const canvas = boundsOf(artifact, 'canvas');
     const row = boundsOf(artifact, 'row');
@@ -158,7 +158,7 @@ describe('Flow Layout 边界贡献', () => {
 
       expect(png.x + png.width / 2).toBeCloseTo(jpeg.x + jpeg.width / 2, 8);
       expect(jpeg.y).toBeGreaterThan(png.y + png.height);
-      expect(artifact.relations).toHaveLength(2);
+      expect(artifact.edges).toHaveLength(2);
     }
   });
 

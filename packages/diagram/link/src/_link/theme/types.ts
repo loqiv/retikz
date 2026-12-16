@@ -2,7 +2,7 @@ import type { IRBoxSpacing, IRContextualColor, IRFont, NodeTextAlign } from '@re
 import type { IRSurface } from '@retikz/standard/presentation';
 
 /** 经主题合并并补全默认值的 Diagram 外框基线配置 */
-export type CanonicalDiagramThemeFrame = Readonly<{
+export type CanonicalLinkThemeFrame = Readonly<{
   /** 外框默认内边距 */
   padding: number | IRBoxSpacing | undefined;
   /** 标题与说明之间的默认间距 */
@@ -20,7 +20,7 @@ export type CanonicalDiagramThemeFrame = Readonly<{
 }>;
 
 /** 经主题合并并补全默认值的图示标题或说明文字外观 */
-export type CanonicalDiagramTextAppearance = Readonly<{
+export type CanonicalLinkTextAppearance = Readonly<{
   /** 文字颜色 */
   textColor: IRContextualColor;
   /** 文字整体不透明度 */
@@ -36,14 +36,14 @@ export type CanonicalDiagramTextAppearance = Readonly<{
 }>;
 
 /** 当前 Core Theme 下解析完成的完整 Diagram 主题配置 */
-export type CanonicalDiagramTheme = Readonly<{
+export type CanonicalLinkTheme = Readonly<{
   /** 外框基线配置 */
-  frame: CanonicalDiagramThemeFrame;
+  frame: CanonicalLinkThemeFrame;
   /** 标题与说明各自生效的文字外观 */
   presentation: Readonly<{
     /** 标题区域的文字外观 */
-    title: CanonicalDiagramTextAppearance;
+    title: CanonicalLinkTextAppearance;
     /** 说明区域的文字外观 */
-    description: CanonicalDiagramTextAppearance;
+    description: CanonicalLinkTextAppearance;
   }>;
 }>;

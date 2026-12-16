@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { InputFlowLayoutRelation } from '../../src/flow';
+import type { InputFlowLayoutEdge } from '../../src/flow';
 import { FlowDiagramSchema, FlowRoutingSchema } from '../../src/flow';
 import { evaluateFlowBezierConflicts, flowRouteLabelBounds } from '../../src/flow/providers';
 import { compileTestResultWithArtifacts } from '../helpers/compilation';
@@ -29,9 +29,9 @@ describe('贝塞尔曲线编写契约', () => {
 
   it('拒绝 Bezier 作为根和 Group 路由默认值', () => {
     const source = {
-      namespace: 'diagram',
+      namespace: 'link',
       type: 'flow',
-      entities: [{ id: 'a', text: 'A' }],
+      nodes: [{ id: 'a', text: 'A' }],
       groups: [],
       layouts: [],
       children: ['a'],
@@ -52,7 +52,7 @@ describe('贝塞尔曲线编写契约', () => {
 import type { FlowLayoutOutput, InputFlowLayoutComputation } from '../../src/flow';
 import { layeredFlowLayoutDefinition } from '../../src/flow';
 import { executeFlowLayout } from '../../src/flow/pipeline';
-import { routeFlowRelations } from '../../src/flow/providers/layout/routing';
+import { routeFlowEdges } from '../../src/flow/providers/layout/routing';
 import { findFlowCurveObstacleIntervals } from '../../src/flow/shared/geometry';
 
 const elements: FlowLayoutOutput['elements'] = [
@@ -61,7 +61,7 @@ const elements: FlowLayoutOutput['elements'] = [
   { id: 'obstacle', bounds: { x: 90, y: -15, width: 20, height: 30 } },
 ];
 
-const inputFor = (routing: InputFlowLayoutRelation['routing']): InputFlowLayoutComputation => ({
+const inputFor = (routing: InputFlowLayoutEdge['routing']): InputFlowLayoutComputation => ({
   layout: { direction: 'right', nodeGap: 48, rankGap: 48, routing: { kind: 'straight' } },
   elements: elements.map(element => ({
     kind: 'leaf',
@@ -69,7 +69,7 @@ const inputFor = (routing: InputFlowLayoutRelation['routing']): InputFlowLayoutC
     size: { width: element.bounds.width, height: element.bounds.height },
     margin: { top: 0, bottom: 0, left: 0, right: 0 },
   })),
-  relations: [
+  edges: [
     { source: { id: 'a', overlap: 'allow' }, target: { id: 'b', overlap: 'allow' }, direction: 'forward', routing },
   ],
 });
@@ -78,9 +78,9 @@ describe('贝塞尔曲线布局', () => {
   it.each(['curve', 'cubic'] as const)('自动确定地避开中心障碍物：%s', kind => {
     const input = inputFor(kind === 'curve' ? { kind } : { kind });
     const before = JSON.stringify(input);
-    const result = routeFlowRelations(input, elements);
+    const result = routeFlowEdges(input, elements);
 
-    expect(result).toEqual(routeFlowRelations(input, elements));
+    expect(result).toEqual(routeFlowEdges(input, elements));
     expect(JSON.stringify(input)).toBe(before);
 
     const route = result[0].route;
@@ -111,7 +111,7 @@ describe('贝塞尔曲线布局', () => {
       ...layeredFlowLayoutDefinition,
       layout: () => ({
         elements,
-        relations: [
+        edges: [
           {
             source: { id: 'a' },
             target: { id: 'b' },
@@ -128,14 +128,14 @@ describe('贝塞尔曲线布局', () => {
       }),
     };
 
-    expect(executeFlowLayout(provider, input).relations[0].route).toMatchObject({ control: [100, -80] });
+    expect(executeFlowLayout(provider, input).edges[0].route).toMatchObject({ control: [100, -80] });
     expect(() =>
       executeFlowLayout(
         {
           ...provider,
           layout: () => ({
             elements,
-            relations: [
+            edges: [
               {
                 source: { id: 'a' },
                 target: { id: 'b' },
@@ -158,7 +158,7 @@ describe('贝塞尔曲线布局', () => {
 
   it('拒绝重合的自动端点', () => {
     expect(() =>
-      routeFlowRelations(
+      routeFlowEdges(
         inputFor({ kind: 'cubic' }),
         elements.map(element => (element.id === 'b' ? { ...element, bounds: elements[0].bounds } : element)),
       ),
@@ -182,21 +182,20 @@ const compileBezier = (
 ) => {
   const warnings: Array<CompileWarning> = [];
   const source = FlowDiagramSchema.parse({
-    namespace: 'diagram',
+    namespace: 'link',
     type: 'flow',
     presentation: { title: { text: 'Bezier' } },
-    entities: [
+    nodes: [
       { id: 'a', text: 'A' },
       { id: 'b', text: 'B' },
     ],
     groups: [],
     layouts: [],
     children: ['a', 'b'],
-    relations: [
+    edges: [
       {
         source: 'a',
         target: 'b',
-        role: 'association',
         direction,
         routing,
         label: { text: 'Label', sloped: true, position: 0 },
@@ -217,7 +216,7 @@ const compileBezier = (
     },
   );
   const artifact = FlowDiagramArtifactSchema.parse(
-    result.artifacts.find(item => item.namespace === 'diagram' && item.type === 'flow')?.value,
+    result.artifacts.find(item => item.namespace === 'link' && item.type === 'flow')?.value,
   );
 
   return { result, artifact, warnings };
@@ -230,7 +229,7 @@ it.each(['forward', 'reverse', 'both', 'none'] as const)('保留显式立方控�
     control2: [180, 70] as [number, number],
   };
   const { artifact, result } = compileBezier(routing, undefined, direction);
-  const route = artifact.relations[0].route;
+  const route = artifact.edges[0].route;
   if (route.kind !== 'cubic') throw new Error('expected cubic artifact');
 
   const origin = artifact.regions.drawing.origin;
@@ -238,7 +237,7 @@ it.each(['forward', 'reverse', 'both', 'none'] as const)('保留显式立方控�
   expect(route.control1.map((value, index) => value - origin[index])).toEqual(routing.control1);
   expect(route.control2.map((value, index) => value - origin[index])).toEqual(routing.control2);
   expect(origin[1]).not.toBe(0);
-  expect(artifact.relations[0].labelReservation).toBeDefined();
+  expect(artifact.edges[0].labelReservation).toBeDefined();
   expect(JSON.parse(JSON.stringify(artifact))).toEqual(artifact);
   expect(
     flatten(result.scene.primitives).some(
@@ -248,7 +247,7 @@ it.each(['forward', 'reverse', 'both', 'none'] as const)('保留显式立方控�
 });
 it('将显式二次曲线下沉为原生 quad 并通过 origin 往返还原产物控制点', () => {
   const first = compileBezier({ kind: 'curve', control: [100, -90] });
-  const route = first.artifact.relations[0].route;
+  const route = first.artifact.edges[0].route;
   if (route.kind !== 'curve') throw new Error('expected curve');
 
   const origin = first.artifact.regions.drawing.origin;
@@ -294,15 +293,15 @@ it('保留冲突的显式控制并区分自动冲突警告', () => {
       const output = layeredFlowLayoutDefinition.layout(input, context);
       return {
         ...output,
-        relations: output.relations.map((relation, index) => {
+        edges: output.edges.map((relation, index) => {
           const points = relation.route.points;
-          const authored = input.relations[index].routing;
+          const authored = input.edges[index].routing;
           const route = {
             kind: 'curve' as const,
             points: [points[0], points[1]] as const,
             control: authored.kind === 'curve' && authored.control !== undefined ? authored.control : points[0],
           };
-          const labelBounds = flowRouteLabelBounds(route, input.relations[index]);
+          const labelBounds = flowRouteLabelBounds(route, input.edges[index]);
 
           return { ...relation, route, ...(labelBounds === undefined ? {} : { labelBounds }) };
         }),
@@ -336,11 +335,11 @@ it.each(['curve', 'cubic'] as const)('在直角回转、平移和反转端点下
     for (const reverse of [false, true]) {
       const input = inputFor(kind === 'curve' ? { kind } : { kind });
       const relation = {
-        ...input.relations[0],
+        ...input.edges[0],
         source: { id: reverse ? 'b' : 'a', overlap: 'allow' as const },
         target: { id: reverse ? 'a' : 'b', overlap: 'allow' as const },
       };
-      const route = routeFlowRelations({ ...input, relations: [relation] }, output)[0].route;
+      const route = routeFlowEdges({ ...input, edges: [relation] }, output)[0].route;
       if (route.kind !== 'curve' && route.kind !== 'cubic') throw new Error('Bezier expected');
 
       expect(
@@ -354,15 +353,15 @@ it('清除时返回共线基线并针对保留标签进行扩展', () => {
     element.id === 'obstacle' ? { ...element, bounds: { ...element.bounds, y: 200 } } : element,
   );
 
-  expect(routeFlowRelations(input, clear)[0].route).toMatchObject({ control: [100, 0] });
+  expect(routeFlowEdges(input, clear)[0].route).toMatchObject({ control: [100, 0] });
 
   const other = {
-    ...input.relations[0],
+    ...input.edges[0],
     routing: { kind: 'straight' as const },
     labelSize: { width: 35, height: 25 },
     labelPlacement: { side: 'center' as const, position: 0.5 },
   };
-  const result = routeFlowRelations({ ...input, relations: [other, ...input.relations] }, clear);
+  const result = routeFlowEdges({ ...input, edges: [other, ...input.edges] }, clear);
 
   expect(result[1].route).not.toMatchObject({ control: [100, 0] });
 });
