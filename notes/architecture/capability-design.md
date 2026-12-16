@@ -66,7 +66,8 @@
 | Visualization Complete         | `@retikz/plot`  | 把数据语义映射成 core 图形语义                                  | Plot IR、Data 能力、definitions           | Core IR、visualization provenance / locator | `data`、`standard`、`core`、plot adapters                  |
 | Chart Encapsulation Complete   | `@retikz/chart` | 用图表配方组合 Plot 语义与外围说明                              | Chart Source、recipe、definitions         | Plot 与展示组件组合                         | Plot、Layout、Standard、Chart adapters                     |
 | Tabular Visualization Complete | `@retikz/table` | 把数据或显式内容组织成具有二维语义结构的表格                    | Table IR、Data 能力、definitions          | Core IR、table manifest / lineage           | `data`、`standard`、`core`、table adapters                 |
-| Schematic Graph Complete       | `@retikz/graph` | 提供可组合关系语义、可选 Graph 上下文与可独立绘制的图式呈现     | Graph / Entity / Relation IR、definitions | Core IR、Core namespace identity            | `standard`、`core`、graph adapters、Diagram、未来 Editor   |
+| Diagram Link Complete          | `@retikz/link`  | 节点、嵌套容器与显式连接网络的结构化自动布局与避障路由          | Link Source IR、布局/路由意图、definitions | Core / Standard IR、布局与路由 artifact     | `standard`、`layout`、`core`、link adapters、未来 Editor   |
+| Diagram Lane Complete          | `@retikz/lane`  | 单向主推进轴 × 并行轨道的结构化自动排布与跨轨连接               | Lane Source IR、轨道布局意图、definitions  | Core / Standard IR、轨道布局 artifact       | `standard`、`layout`、`core`、lane adapters、未来 Editor   |
 
 对应设计：
 
@@ -75,14 +76,13 @@
 - [`Plot 可视化完备设计`](../../packages/viz/_notes/architecture/plot-visualization-complete.md)
 - [Chart 封装完备设计](../../packages/viz/_notes/architecture/chart-encapsulation-complete.md)
 - [`Table 表格可视化完备设计`](../../packages/viz/_notes/architecture/table-visualization-complete.md)
-- [`Schematic 制图能力域设计`](../../packages/schematic/_notes/architecture/schematic-design.md)
-- [Graph 完备设计](../../packages/schematic/_notes/architecture/schematic-graph-complete.md)
+- [`Diagram 结构化制图设计`](../../packages/diagram/_notes/architecture/diagram-design.md)
 
 `@retikz/math`、`@retikz/reconciler`、`@retikz/render`、React / Vanilla adapters 当前不定义独立完备目标。它们的职责由就近 `AGENTS.md` 约束，并在所属能力域中分别承担纯计算、完整与增量编译执行、Scene 执行、等价暴露或宿主接入义务。未来 geo 等成为独立核心能力域时，必须先定义自己的问题边界和 completeness 文档。
 
-`@retikz/standard` 是 Drawing Complete 在 Core 之上的官方通用 Tier 2 能力层。它相对 Core 保持可选安装，但 Plot、Table、Graph 等官方领域包可以把已经去除领域词汇的绘图能力作为声明依赖消费；依赖只能从领域包指向 Standard，Standard 不得读取领域 IR、scale、数据模型、pipeline 或 runtime。领域包仍拥有从自身语义解析到 Standard 输入的过程，以及 provenance、locator、交互意图和领域诊断。
+`@retikz/standard` 是 Drawing Complete 在 Core 之上的官方通用 Tier 2 能力层。它相对 Core 保持可选安装，但 Plot、Table、Link、Lane 等官方领域包可以把已经去除领域词汇的绘图能力作为声明依赖消费；依赖只能从领域包指向 Standard，Standard 不得读取领域 IR、scale、数据模型、pipeline 或 runtime。领域包仍拥有从自身语义解析到 Standard 输入的过程，以及 provenance、locator、交互意图和领域诊断。
 
-`@retikz/graph` 是 Schematic 领域的通用关系与呈现基础。它长期拥有 JSON-safe 的 Entity / Relation 语义、可选 `defaultGraph` 与独立 `graphRules` 作者上下文、领域 Definition / resolve，以及直接下沉到 Core Node / Path / Scope 的 composite。Graph Source 组合完整 Core Scope public surface，保持 Core Theme、默认样式、placement、namespace 与失败语义；Graph Theme definition 生成与 Source 同形的稀疏默认，作者通过 defaultGraph 显式覆盖；语义规则独立按 role、kind、predicate、status、direction 等条件选择目标，并复用受限的 Source style / layout 字段。单例精确覆盖继续使用 Core-compatible 字段，不建立平行 Variant 轴。standalone React Graph 复用 Layout 建立 Scene，embedded Graph 只贡献 Scope。Entity 与 Relation 可独立放入任意 Core 内容树；Graph 不维护成员数据库、私有 identity 索引或 Graph-only child grammar。Relation endpoint 复用 Core NodeTarget 与 namespace，因此可以引用 Core 已公开寻址的 Node、Coordinate、resolved Scope，以及把公开 id 下沉到这些 target 的 Plot / Table 等上层 composite。位置、路径、尺寸和内容等实例输入复用对应 Core lower target 的字段与语义，不建立平行 geometry、appearance 或 reference 模型。`@retikz/diagram` 单向依赖 Graph，拥有 LLM-first 的 Flow 高层 Source、结构化关系图的布局意图、与 Flow Source 同形的 defaultFlow 及其 Theme 生成来源、独立 routing 配置、单项 style / layout、Graph 语义投影、约束确定化、provider 编排、自动 routing 与布局调度；Flow 配置只投影 Graph element 已开放字段，不反向放宽或绕过 Graph 屏蔽项。Graph 不反向依赖 Diagram，也不拥有实例字段来源的裁决协议。`flow` 是 Diagram 的具体 drawing core，不再作为独立 package owner。Core Sugar 直接输出 Core IR，需要局部布局、target 或 artifact 的元素继续通过公开 Layout / Standard / Core capability lowering；Graph 与 Diagram 都不拥有 Editor 交互状态或 renderer。
+`packages/diagram/` 是结构化绘图领域分组，按空间句法与布局范式拆分为独立包族（首批落地 `@retikz/link` 与 `@retikz/lane`，未来按需扩展 `tree`、`model`），与数据驱动的 `packages/viz/` 平行互不依赖。各包族直接消费 Core（`Node` / `Path` / `Scope` / `NodeTarget`）、Layout 与 Standard 的公开能力，不再引入通用中间关系本体层；具体图种通过对称的 `./<type>` 子入口暴露，采用“宏配置作为细粒度属性预设 + 默认局部覆盖 / 可选展开”的 AI 友好模型，均不拥有 Editor 交互状态或 renderer。
 
 ## 5. 完备性的三个维度
 
