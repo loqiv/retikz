@@ -360,7 +360,7 @@ export const collectionSuites = [
   subject(collection.QueueSchema, [
     {
       id: 'queue-tips',
-      task: '显式队列格标识 b，内容字符串 B。只设输出箭头的末端比例1.5、描边 red。',
+      task: '显式队列格标识 b，内容字符串 B。只设置输出箭头：整条路径的描边为 red，仅将末端箭头放大到 1.5 倍，不单独指定尖端颜色。',
       expected: {
         namespace: 'standard',
         type: 'queue',
@@ -415,7 +415,7 @@ export const collectionSuites = [
     },
     {
       id: 'queue-count',
-      task: '向右，空格骨架数2，只配置输出箭头的描边为 blue。',
+      task: '向右，空格骨架数2，只将输出箭头的整条路径描边设为 blue，不单独指定尖端颜色。',
       expected: {
         namespace: 'standard',
         type: 'queue',
@@ -429,7 +429,7 @@ export const collectionSuites = [
   subject(collection.StackSchema, [
     {
       id: 'stack-tips',
-      task: '显式栈格内容字符串 A、标识 a，仅设输入箭头描边 blue、末端比例2。明确不交换两侧。',
+      task: '显式栈格内容字符串 A、标识 a，只设置输入箭头：整条路径的描边为 blue，仅将末端箭头放大到 2 倍，不单独指定尖端颜色。明确不交换两侧。',
       expected: {
         namespace: 'standard',
         type: 'stack',
@@ -485,7 +485,7 @@ export const collectionSuites = [
     },
     {
       id: 'stack-count',
-      task: '向右，空格骨架数2，只配置输出箭头的描边为 blue。',
+      task: '向右，空格骨架数2，只将输出箭头的整条路径描边设为 blue，不单独指定尖端颜色。',
       expected: {
         namespace: 'standard',
         type: 'stack',
