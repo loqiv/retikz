@@ -117,7 +117,11 @@ export const OverlayLayoutSchema = CompositeBaseSchema.extend({
   alignItems: LayoutAlignmentWithBaselineSchema.default(LayoutAlignment.Center).describe(
     'Default vertical alignment inherited by aligned and positioned items.',
   ),
-  children: array(OverlayLayoutItemSchema).default([]).describe('Authored overlay items in stable identity order.'),
+  children: array(OverlayLayoutItemSchema)
+    .default([])
+    .describe(
+      'Keep authored order. Child text is content, not an id. Preserve explicit child coordinates even at the origin.',
+    ),
 })
   .superRefine((layout, context) => {
     refineUniqueLayoutItemKeys(layout.children, context, 'OverlayLayout');

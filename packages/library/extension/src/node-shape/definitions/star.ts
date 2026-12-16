@@ -19,11 +19,7 @@ const maxStarPoints = 1024;
 
 const StarShapeParamsSchema = strictObject({
   /** 星形的外尖数量，取值为 3 到 1024 之间的整数 */
-  points: number()
-    .int()
-    .min(3)
-    .max(maxStarPoints)
-    .describe(`Number of star points (3..${maxStarPoints}); capped to bound vertex count (mirrors polygon sides).`),
+  points: number().int().min(3).max(maxStarPoints).describe('Outer tip count.'),
   /** 内凹顶点到中心的半径（用户单位） */
   innerRadius: PositiveNumberSchema.describe('Inner (notch) radius in user units.'),
   /** 外尖顶点到中心的半径（用户单位），必须严格大于 `innerRadius` */
