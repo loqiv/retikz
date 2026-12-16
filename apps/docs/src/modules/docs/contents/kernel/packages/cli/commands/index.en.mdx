@@ -51,7 +51,7 @@ Exports live input-side JSON Schema across three levels from installed packages:
 - `--path <field.path>`: Dot-separated author property names; traverses local `$ref` aliases, union branches, and array items. Missing paths or empty segments fail with `UNKNOWN_SCHEMA_PATH` (exit code `2`).
 - `--depth <levels>`: Non-negative integer (default `1`) counting visible object property levels. Passing `0` returns a self-contained contract with only reachable `$defs`.
 
-Bounded views can also use `$ref` to share repeated structures in local `$defs`. Resolve references from `schema` in plain output or `data.schema` in a `--json` receipt. Definition names are local to each query.
+Bounded views can also use `$ref` to share structures in local `$defs`. Branches with different descriptions can reference the same structure through `allOf`. Keep each branch's own `description`. Resolve references from `schema` in plain output or `data.schema` in a `--json` receipt. A reference can point inside a definition. Stop expanding when a target repeats on the current path. Definition names are local to each query.
 
 ### `validate`
 

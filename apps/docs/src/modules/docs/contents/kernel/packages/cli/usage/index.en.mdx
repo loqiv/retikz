@@ -45,7 +45,7 @@ retikz schema core scene --depth 0
 
 `--path` takes dot-separated author property names and traverses local `$ref` aliases, union branches, and array items automatically. `--depth` counts visible object property levels only. Bounded views are for discovery and do not replace `validate`.
 
-For node animations, have the agent run `retikz schema core node --path animations --json`. Querying `children.animations` on `scene` also returns branches for other child types. Resolve local references from `data.schema` in the compact receipt.
+Have the agent query the field on the known component. For example, `children.children` on `scene` covers both path steps and nested elements. To list step kinds, run `retikz schema core path --path children.kind --json`. For element types inside a scope, use `retikz schema core scope --path children.type --json`. Resolve local references from `data.schema` in the compact receipt.
 
 </DocStep>
 <DocStep title="Prepare JSON IR">

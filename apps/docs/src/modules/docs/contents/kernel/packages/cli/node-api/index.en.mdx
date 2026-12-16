@@ -54,7 +54,7 @@ const fullScene = await describeSchema('core', 'scene', { depth: 0 });
 
 As on the command line, `path` and `depth` require both `packageId` and `name`. `depth` defaults to `1` and must be a non-negative safe integer.
 
-Even at depth 1, a component view may share repeated structures via `$ref`. Resolve local references from the returned `schema` and keep its `$defs` available when reading nested fields.
+Even at depth 1, a component view may share repeated structures via `$ref`. Resolve the entire pointer from the returned `schema`, including paths inside `$defs`. Track targets on the current path to avoid recursive expansion. Keep the branch description when reading shared fields through `allOf`.
 
 ## Extended usage
 
