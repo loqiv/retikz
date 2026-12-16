@@ -7,6 +7,8 @@
     "src/**/*.ts",
     "tests/**/*.ts",
     "vite.config.ts",
+    "vitest.bench.config.ts",
+    "benchmarks/**/*.ts",
     "evals/**/*.ts",
     "vitest.eval.config.ts"
   ],
