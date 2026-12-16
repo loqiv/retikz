@@ -136,3 +136,34 @@ export const cases: Array<LayoutCase<input<typeof OverlayLayoutSchema>>> = [
     },
   },
 ];
+
+const anchors = [
+  ['左上角', 'top-left'],
+  ['上边中点', 'top'],
+  ['左边中点', 'left'],
+  ['中心', 'center'],
+  ['右边中点', 'right'],
+  ['左下角', 'bottom-left'],
+  ['下边中点', 'bottom'],
+  ['右下角', 'bottom-right'],
+  ['按比例从左上角量取宽的四分之一、高的四分之三处', { kind: 'fraction', x: 0.25, y: 0.75 }],
+  ['从左上角量取局部坐标 (-2,3) 处', { kind: 'position', x: -2, y: 3 }],
+] as const;
+for (const [index, [name, self]] of anchors.entries()) {
+  cases.push({
+    id: 'O-self-' + index,
+    task: `叠层里原点文字节点 B 占 16×8 的槽。把槽的${name}放在内容区 (40,10)，显式写出自身支点，命名锚点用名称，不另加平移。`,
+    expected: { ...base, children: [{ ...badge, placement: { ...placement, self } }] },
+    wrong: {
+      children: [
+        {
+          ...badge,
+          placement: {
+            ...placement,
+            self: typeof self === 'string' ? placement.self : { ...self, x: self.y, y: self.x },
+          },
+        },
+      ],
+    },
+  });
+}
