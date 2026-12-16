@@ -96,14 +96,21 @@ for (const count of [16, 128])
       const observed = { ...observeContext(context, observations), evaluation: context.evaluation };
       compile(observed);
       expect(observations.replay).toBe(count);
+      const expectedBounds = { x: 0, y: 0, width: size.x.value, height: size.y.value };
+      // 计时路径遵循默认 shouldCaptureArtifacts=false；逐项定位和行信息在计时外显式开启产物收集核验
+      const diagnostic = compile({ ...context, shouldCaptureArtifacts: true });
+      expect(diagnostic.allocationBounds).toEqual(expectedBounds);
+      expect(diagnostic.artifact?.items.map(item => item.allocationBounds)).toEqual(expected);
+      expect(diagnostic.artifact?.items.map(item => item.key)).toEqual(children.map(item => item.key));
+      if (diagnostic.artifact && 'lines' in diagnostic.artifact)
+        expect(diagnostic.artifact.lines).toHaveLength(count / columns);
       return {
         observations,
         run: () => compile(context),
         verify: result => {
-          expect(result.artifact?.items.map(item => item.allocationBounds)).toEqual(expected);
-          expect(result.artifact?.items.map(item => item.key)).toEqual(children.map(item => item.key));
-          if (result.artifact && 'lines' in result.artifact)
-            expect(result.artifact.lines).toHaveLength(count / columns);
+          expect(result.artifact).toBeUndefined();
+          expect(result.allocationBounds).toEqual(expectedBounds);
+          expect(result.children).toHaveLength(1);
         },
       };
     });

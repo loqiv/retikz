@@ -19,7 +19,7 @@ Each entity resolver is a pure per-type function (`resolveNode`, `resolvePath`, 
 
 The classic pitfall in style resolution is filling defaults too early—materializing a default `strokeWidth: 1` on a child would shadow `node.strokeWidth: 2` from its parent Scope. Core therefore **merges sparse declarations first, and expands shorthands and defaults afterward**.
 
-For node A, three style sources layer in strict precedence (<ApiSourceLink label="mergeNodeStyle" path="packages/kernel/core/src/resolve/style/node.ts" startLine={9}>`mergeNodeStyle`</ApiSourceLink>):
+For node A, three style sources layer in strict precedence (<ApiSourceLink label="mergeNodeStyle" path="packages/kernel/core/src/resolve/style/node.ts" startLine={8}>`mergeNodeStyle`</ApiSourceLink>):
 
 <DocSteps>
 <DocStep title="Scope shared defaults (base layer)">
@@ -63,7 +63,7 @@ All three layers combine: `color` stays `'#2563eb'`, `strokeWidth` inherits `2` 
 </DocStep>
 </DocSteps>
 
-Multi-factor fields such as opacity merge along individual sub-dimensions (<ApiSourceLink label="mergeGraphicStyle" path="packages/kernel/core/src/resolve/style/opacity.ts" startLine={16}>`mergeGraphicStyle`</ApiSourceLink>, <ApiSourceLink label="resolveGraphicOpacity" path="packages/kernel/core/src/resolve/style/opacity.ts" startLine={30}>`resolveGraphicOpacity`</ApiSourceLink>), whereas `shadow` overrides as a whole field: declaring a shadow object on a node does not inherit sub-fields from a parent shadow object—write `{ preset: 'md', blur: 10 }` explicitly when tweaking a preset.
+Multi-factor fields such as opacity merge along individual sub-dimensions (<ApiSourceLink label="mergeGraphicStyle" path="packages/kernel/core/src/resolve/style/merge.ts" startLine={20}>`mergeGraphicStyle`</ApiSourceLink>, <ApiSourceLink label="resolveGraphicOpacity" path="packages/kernel/core/src/resolve/style/merge.ts" startLine={34}>`resolveGraphicOpacity`</ApiSourceLink>), whereas `shadow` overrides as a whole field: declaring a shadow object on a node does not inherit sub-fields from a parent shadow object—write `{ preset: 'md', blur: 10 }` explicitly when tweaking a preset.
 
 This echoes the ingress-only validation rule from the previous page: skipping redundant Zod re-parsing between internal stages prevents Schema defaults from materializing early and breaking inheritance.
 
@@ -123,7 +123,7 @@ String capability names bind from registries into runtime `{ name, definition, p
 { name: 'rectangle', definition: rectangleShapeDefinition, params: {} }
 ```
 
-Bringing all four rules together on node A, the key-value snapshot below compares sparse `IRNode` and its Scope context on the left with the <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink> returned by <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> on the right—orange marks value expansion and blue marks runtime capability binding:
+Bringing all four rules together on node A, the key-value snapshot below compares sparse `IRNode` and its Scope context on the left with the <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={208}>`CanonicalNode`</ApiSourceLink> returned by <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> on the right—orange marks value expansion and blue marks runtime capability binding:
 
 <ComponentPreview files="resolution-canonical" mode="simple" type="illustration" />
 

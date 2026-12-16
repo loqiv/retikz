@@ -32,7 +32,7 @@ export type TrackLayoutSlotProps = Readonly<{
   );
 
 /**
- * 声明多槽轨道流条目中的单个显式槽位，必须作为 `TrackLayoutItem` 的直接子元素使用
+ * 声明多槽轨道条目中的单个显式槽位，必须作为 `TrackLayoutItem` 的直接子元素使用
  * @description 省略 `children` 与 `ir` 时表示显式空槽占位；提供单槽内容时可附带 `justify` 覆写该槽的水平对齐方式
  * @throws {RetikzLayoutError} 被直接渲染在 `TrackLayoutItem` 之外时抛出
  */

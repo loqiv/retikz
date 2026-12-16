@@ -171,9 +171,13 @@ console.log(renderToSvg(compileToScene(ir, { compile: { composites: [trackLayout
 
 When `tracks` is shorter than the maximum item slot count, missing tracks are filled using the defaults above. When `tracks` is longer than any item's slots, explicit non-content trailing tracks (`fixed`, `fraction`, or `minmax` with non-content bounds) are preserved in the solved tracks.
 
-The three-slot parameter list below combines explicit `tracks` (`content` + `fixed(76)` + `1fr`), an explicit empty middle slot (`<TrackLayoutSlot />`) in the second row that reserves the 76-unit track without drawing anything, and a per-slot `<TrackLayoutSlot justify="end">` override in the third row:
+The three-slot parameter list below combines explicit `tracks` (`content` + `fixed` + `1fr`), an explicit empty middle slot (`<TrackLayoutSlot />`) in the second row that reserves the fixed track without drawing anything, and a per-slot `<TrackLayoutSlot justify="...">` override in the third row. Adjust the container width, middle track width, slot gap, and alignment controls to see how each slot responds:
 
-<ComponentPreview files="track-slots" size="md" />
+<ComponentPreview
+  files="track-slots"
+  size="md"
+  caption="Row 2 keeps an explicit empty slot; changing container width only resizes the 1fr track, while track justify and row 3 override show default vs per-slot alignment."
+/>
 
 ## Atomic wrapping and track scope
 
@@ -185,9 +189,13 @@ Control item flow with `direction` (`'vertical'` | `'horizontal'`) and `wrap` (`
 | `wrap`       | `'nowrap'`, `'wrap'`         | `'nowrap'` (default) keeps one line; `'wrap'` wraps whole multi-slot items atomically                                                     |
 | `trackScope` | `'uniform'`, `'per-line'`    | `'uniform'` (default) aligns matching tracks container-wide; `'per-line'` sizes each column (vertical) or item (horizontal) independently |
 
-The example below places the same four key-value items in a fixed-height (`84`) wrapping vertical container to compare `uniform` against `per-line`: under `uniform`, the long label in column 2 widens slot 0 in column 1 as well; under `per-line`, column 1 shrinks tightly to its own labels.
+The example below arranges six environmental telemetry readings into a height-constrained multi-column spec board (the same pattern used for multi-column chart legends, diagram title blocks, and status strips): under vertical wrapping with `uniform`, the items form two 3-row columns with left-aligned labels and right-aligned values, and the long label in column 2 widens column 1 as well; switching to `per-line` shrinks column 1 tightly to its own labels while preserving per-column alignment, and lowering container height folds the board into three columns. Switch to `horizontal` to contrast aligned columns with flowing row wrapping:
 
-<ComponentPreview files="track-wrap" size="md" />
+<ComponentPreview
+  files="track-wrap"
+  size="lg"
+  caption="Compare uniform vs per-line across the two-column telemetry board, lower container height to fold into three columns, or switch to horizontal for flowing row wrapping."
+/>
 
 ## Alignment, distribution, margins, and guides
 

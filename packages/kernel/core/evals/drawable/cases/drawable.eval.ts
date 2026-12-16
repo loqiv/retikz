@@ -102,4 +102,16 @@ export const cases: Array<CoreEvalCase<input<typeof DrawableInstanceSchema>>> = 
     },
     contrastId: 'D004',
   },
+  {
+    id: 'D006',
+    task: '同级键为 icon，只绘制，不发布名称或布局贡献。',
+    expected: { key: 'icon', paintOnly: true },
+    contrastId: 'D007',
+  },
+  {
+    id: 'D007',
+    task: '同级键为 icon，保留布局但禁用指针命中。',
+    expected: { key: 'icon', pointerEvents: 'none' },
+    contrastId: 'D006',
+  },
 ];

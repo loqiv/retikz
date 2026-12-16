@@ -3,7 +3,7 @@ title: Implementation
 description: Understand measurement, allocation, and final placement
 ---
 
-Read [Usage](/library/layout/overlay-layout/usage) first. `OverlayLayout` registers as a layout-aware composite through <ApiSourceLink label="overlayLayoutDefinition" path="packages/library/layout/src/overlay/composite.ts" startLine={13}>`overlayLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileOverlayLayout" path="packages/library/layout/src/overlay/pipeline.ts" startLine={471}>`compileOverlayLayout`</ApiSourceLink> to collect size contributions, place slots, and replay items in paint order. This page explains why the layout result holds; callers do not invoke these internal stages directly.
+Read [Usage](/library/layout/overlay-layout/usage) first. `OverlayLayout` registers as a layout-aware composite through <ApiSourceLink label="overlayLayoutDefinition" path="packages/library/layout/src/overlay/composite.ts" startLine={13}>`overlayLayoutDefinition`</ApiSourceLink> and runs <ApiSourceLink label="compileOverlayLayout" path="packages/library/layout/src/overlay/pipeline.ts" startLine={482}>`compileOverlayLayout`</ApiSourceLink> to collect size contributions, place slots, and replay items in paint order. This page explains why the layout result holds; callers do not invoke these internal stages directly.
 
 ## Size participation and placement are separate rules
 
@@ -31,7 +31,7 @@ Self reference points do not use visual bounds, so changing strokes or labels do
 
 Each item is positioned by <ApiSourceLink label="placeOverlayItem" path="packages/library/layout/src/overlay/layout.ts" startLine={142}>`placeOverlayItem`</ApiSourceLink>. Both placement modes support `offset`, applied at different stages without double-counting: `positioned` items already fold `offset` into the positioned slot via <ApiSourceLink label="positionedLayoutSlotOf" path="packages/library/layout/src/_layout/geometry.ts" startLine={147}>`positionedLayoutSlotOf`</ApiSourceLink>, whereas `aligned` items first align inside the margin-inset content box via <ApiSourceLink label="alignAllocationInSlot" path="packages/library/layout/src/_layout/geometry.ts" startLine={309}>`alignAllocationInSlot`</ApiSourceLink> and then apply `offset` to both the resolved slot and the translation. Fixed geometry may resist stretching, so the slot and drawing need not have equal sizes.
 
-Container clipping applies during replay via <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={180}>`createLayoutScope`</ApiSourceLink> according to `overflow`, without altering resolved slots or allocations. Baseline alignment requires a common vertical reference: baseline-aligned items cannot use nonzero vertical offsets, and positioned items support only basic alignment (`start`, `center`, `end`, or `stretch`). If the container sets `alignItems` to a baseline value, each positioned item must override it explicitly, for example with `alignSelf: 'center'`. The flow below summarizes the order from reference choice through alignment, translation, and clipping:
+Container clipping applies during replay via <ApiSourceLink label="createLayoutScope" path="packages/library/layout/src/_layout/layout-session.ts" startLine={201}>`createLayoutScope`</ApiSourceLink> according to `overflow`, without altering resolved slots or allocations. Baseline alignment requires a common vertical reference: baseline-aligned items cannot use nonzero vertical offsets, and positioned items support only basic alignment (`start`, `center`, `end`, or `stretch`). If the container sets `alignItems` to a baseline value, each positioned item must override it explicitly, for example with `alignSelf: 'center'`. The flow below summarizes the order from reference choice through alignment, translation, and clipping:
 
 <ComponentPreview files="placement-flow" mode="simple" type="flow" />
 
@@ -41,7 +41,7 @@ Clipping acts only at the final replay stage and never rewrites the resolved slo
 
 Before replay, <ApiSourceLink label="sortOverlayPaintOrder" path="packages/library/layout/src/overlay/layout.ts" startLine={175}>`sortOverlayPaintOrder`</ApiSourceLink> sorts items by ascending `zIndex`, then by `sourceIndex` for stable ties. First, Second, and Third have layers 2, 0, and 2, so Second paints first, followed by First and Third. Size participation does not affect this sort.
 
-Finally, <ApiSourceLink label="createOverlayLayoutArtifact" path="packages/library/layout/src/overlay/artifact.ts" startLine={33}>`createOverlayLayoutArtifact`</ApiSourceLink> projects the read-only <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={198}>`OverlayLayoutArtifact`</ApiSourceLink>: `items` always retains authored order so input identity stays stable regardless of `zIndex` replay order.
+Finally, <ApiSourceLink label="createOverlayLayoutArtifact" path="packages/library/layout/src/overlay/artifact.ts" startLine={30}>`createOverlayLayoutArtifact`</ApiSourceLink> projects the read-only <ApiSourceLink label="OverlayLayoutArtifact" path="packages/library/layout/src/overlay/schema.ts" startLine={190}>`OverlayLayoutArtifact`</ApiSourceLink>: `items` always retains authored order so input identity stays stable regardless of `zIndex` replay order.
 
 <ComponentPreview files="stacking-figure" mode="simple" type="illustration" />
 
@@ -57,7 +57,7 @@ Shared candidate isolation and replay are explained in [One layout transaction](
       url: '/library/layout/overlay-layout/usage',
     },
     {
-      title: 'Shared mechanics implementation',
+      title: 'Mechanics implementation',
       description: 'Review the shared transaction lifecycle, axis sizing, and scope replay',
       url: '/library/layout/mechanics/mechanism',
     },

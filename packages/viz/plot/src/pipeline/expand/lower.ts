@@ -16,6 +16,7 @@ import type {
 } from '@retikz/data';
 import { assertFieldOrders, createDataView, resolveCategoryDomain } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
+import { trackLayoutDefinition } from '@retikz/layout';
 import type { BoundsRect } from '@retikz/math';
 import { legendDefinition } from '@retikz/standard/presentation';
 
@@ -1504,12 +1505,16 @@ const lowerPlot = (
  * 构造 Plot 与图例的组合节点下沉定义，供 Core 编译选项 `composites` 注入
  * @param datasets 按引用名索引的外部行数据集，经闭包绑定供下沉时读取
  * @param options Plot 编译选项
- * @returns 包含 Plot 组合定义与图例定义的二元组
+ * @returns 按顺序包含 Plot、图例与图例正文轨道布局定义的三元组
  */
 export const createPlotCompositeDefinitions = (
   datasets: ExternalDatasets,
   options: PlotsLoweringOptions = {},
-): [CompositeDefinition<IRPlot, typeof PLOT_NAMESPACE, typeof PlotType.Plot>, typeof legendDefinition] => [
+): [
+  CompositeDefinition<IRPlot, typeof PLOT_NAMESPACE, typeof PlotType.Plot>,
+  typeof legendDefinition,
+  typeof trackLayoutDefinition,
+] => [
   defineComposite({
     namespace: PLOT_NAMESPACE,
     type: PlotType.Plot,
@@ -1543,4 +1548,5 @@ export const createPlotCompositeDefinitions = (
     },
   }),
   legendDefinition,
+  trackLayoutDefinition,
 ];

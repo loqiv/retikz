@@ -1,5 +1,5 @@
 import type { ScenePrimitive, TextMeasurer } from '@retikz/core';
-import { LegendItemsArtifactSchema } from '@retikz/standard/presentation';
+import { TrackLayoutArtifactSchema } from '@retikz/layout';
 import { describe, expect, it } from 'vitest';
 
 import { createPlotLineageLocator, createPlotLocator, lowerPlotWithLineage } from '../../src';
@@ -62,11 +62,12 @@ const compile = (...args: Parameters<typeof compileFrame>) => leaves(compileFram
 
 const legendLabels = (...args: Parameters<typeof compileFrame>) => {
   const frame = compileFrame(...args);
-  const artifact = frame.artifacts[0];
-  const items = LegendItemsArtifactSchema.parse(artifact.value).items;
+  const tracks = frame.artifacts.filter(a => a.namespace === 'layout');
+  expect(tracks).toHaveLength(1);
+  const items = TrackLayoutArtifactSchema.parse(tracks[0].value).items;
   return items.map(item => {
-    if (!item.label) throw new Error('Expected a positioned legend label');
-    return item.label.slotBounds;
+    if (!item.slots[1]) throw new Error('Expected a positioned legend label');
+    return item.slots[1].slotBounds;
   });
 };
 

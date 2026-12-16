@@ -11,7 +11,7 @@ export const LayoutType = {
   Grid: 'grid',
   /** 共享区域叠放布局容器 */
   Overlay: 'overlay',
-  /** 多槽轨道流布局容器 */
+  /** 多槽轨道布局容器 */
   Track: 'track',
 } as const;
 
@@ -36,7 +36,7 @@ export const LayoutItemKind = {
   Grid: 'grid',
   /** 叠层布局容器 */
   Overlay: 'overlay',
-  /** 多槽轨道流布局容器 */
+  /** 多槽轨道布局容器 */
   Track: 'track',
 } as const;
 

@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import type { IRScene, ScenePrimitive, TextMeasurer, TextPrimitive } from '@retikz/core';
 import { fallbackMeasurer } from '@retikz/core';
 import { createElement } from 'react';
@@ -1310,80 +1307,6 @@ describe('预览控制注册表', () => {
     expect(source).toContain('export const previewControls =');
     expect(source).toContain('defineControlledPreview(');
     expect(source).toMatch(/viewBox=\{\{ x: 0, y: 0, width: 400, height: 280 \}\}/u);
-  });
-
-  it('Frame 文档按组合语义递进，并以双语 controls 和自绘图闭合三条入口', () => {
-    const segments = ['library', 'standard', 'presentation', 'frame'];
-    const controlsKeys = Object.keys(controlModules).filter(key =>
-      key.includes('/library/standard/presentation/frame/'),
-    );
-
-    expect(controlsKeys).toEqual([
-      buildControlsKey(segments, 'frame-playground'),
-      buildLangControlsKey(segments, 'frame-playground', 'en'),
-    ]);
-
-    const zhDefinition = resolvePreviewControls(controlModules[buildControlsKey(segments, 'frame-playground')]);
-    const enDefinition = resolvePreviewControls(
-      controlModules[buildLangControlsKey(segments, 'frame-playground', 'en')],
-    );
-
-    expect(zhDefinition?.presentation).toBe('panel');
-    expect(enDefinition?.presentation).toBe('panel');
-    expect(controlDefinitionContractOf(enDefinition as PreviewControlsDefinition)).toEqual(
-      controlDefinitionContractOf(zhDefinition as PreviewControlsDefinition),
-    );
-    expect(getPreviewControlFields(zhDefinition as PreviewControlsDefinition).map(field => field.id)).toEqual([
-      'paddingX',
-      'paddingY',
-      'gap',
-      'headerDirection',
-      'borderStroke',
-      'strokeWidth',
-      'strokeOpacity',
-      'borderCornerRadius',
-      'borderLineStyle',
-      'fillOpacity',
-      'titlePadding',
-      'titleFontSize',
-      'titleFontWeight',
-      'titleFillOpacity',
-      'descriptionFontSize',
-      'descriptionOpacity',
-      'nodeAText',
-      'nodeBText',
-      'connected',
-    ]);
-
-    const playgroundSource = demoSourceOf(segments, 'frame-playground');
-
-    expect(playgroundSource).toContain('export const previewControls =');
-    expect(playgroundSource).toContain('defineControlledPreview(');
-    expect(playgroundSource).toMatch(/viewBox=\{\{ x: 0, y: 0, width: 420, height: 260 \}\}/u);
-    expect(playgroundSource).toContain('headerDirection={values.headerDirection}');
-    expect(playgroundSource).toContain("values.borderLineStyle === 'dotted'");
-    expect(playgroundSource).toContain("lineCap: 'round'");
-    expect(playgroundSource).toContain('text={values.nodeAText}');
-    expect(playgroundSource).toContain('text={values.nodeBText}');
-    expect(playgroundSource).toContain('values.connected ? <Draw');
-    expect(playgroundSource).toContain("way={['A', 'B']}");
-
-    const contentRoot = resolve('src/modules/docs/contents/library/standard/presentation/frame');
-
-    for (const locale of ['zh', 'en']) {
-      const pageSource = readFileSync(resolve(contentRoot, `index.${locale}.mdx`), 'utf8');
-      const previewNames = Array.from(
-        pageSource.matchAll(/<ComponentPreview\b[^>]*\bfiles="([^"]+)"/gu),
-        match => match[1],
-      );
-
-      expect(previewNames).toEqual(['entry', 'frame-basic', 'frame-variants', 'frame-lowering']);
-      expect(pageSource).toContain("files={['frame-playground', 'frame-playground.preview.tsx']}");
-      expect(pageSource).toContain('<ComponentPreview files="frame-lowering" hideCode');
-      expect(demoSources[resolveDemoKey(segments, 'frame-basic', locale)]).toBeDefined();
-      expect(demoSources[resolveDemoKey(segments, 'frame-variants', locale)]).toBeDefined();
-      expect(demoSources[resolveDemoKey(segments, 'frame-lowering', locale)]).toBeDefined();
-    }
   });
 
   it('内置节点 playground 的 padding 从默认值上调一步即可改变空节点尺寸', () => {

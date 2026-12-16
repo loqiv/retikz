@@ -2442,56 +2442,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       schemas: [],
     },
   ],
-  'library/standard/presentation/frame': [
-    {
-      title: {
-        zh: '组件声明',
-        en: 'Component declarations',
-      },
-      members: ['Frame / FrameProps', 'FrameTitle / FrameTitleProps', 'FrameDescription / FrameDescriptionProps'],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '直接调用',
-        en: 'Direct calls',
-      },
-      members: ['InputFrame', 'frameInputEmbedAdapter'],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '执行与辅助契约',
-        en: 'Execution and supporting contracts',
-      },
-      members: [
-        'frame',
-        'frameDescription',
-        'frameTitle',
-        'IRFrameDescription',
-        'InputFrameConfig',
-        'IRFrameTitle',
-        'createFrame',
-      ],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '持久化配置',
-        en: 'Persistent configuration',
-      },
-      members: ['IRFrame'],
-      schemas: ['FrameSchema', 'FrameTitleSchema', 'FrameDescriptionSchema', 'FrameBorderSchema'],
-    },
-    {
-      title: {
-        zh: '扩展定义与注册',
-        en: 'Extension definitions and registration',
-      },
-      members: ['frameDefinition', 'frameProvider'],
-      schemas: [],
-    },
-  ],
   'library/standard/presentation/grid': [
     {
       title: {

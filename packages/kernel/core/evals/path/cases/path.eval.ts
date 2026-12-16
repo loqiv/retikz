@@ -1079,4 +1079,76 @@ export const cases: Array<CoreEvalCase<input<typeof PathSchema>>> = [
       ],
     },
   },
+  {
+    id: 'P045',
+    task: '从 (0,0) 直线到 (80,0)，同级键为 guide。仅用于绘制，且不接受指针命中。',
+    expected: {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [80, 0] },
+      ],
+      key: 'guide',
+      paintOnly: true,
+      pointerEvents: 'none',
+    },
+  },
+  {
+    id: 'P046',
+    task: '从 (0,0) 直线到 (80,0)，给整条路径加标签“说明”，限宽 30，显式换行，最多两行，超出用省略号。',
+    expected: {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [80, 0] },
+      ],
+      label: { text: '说明', maxTextWidth: 30, textWrap: 'wrap', textOverflow: { mode: 'ellipsis', maxLines: 2 } },
+    },
+    contrastId: 'P047',
+  },
+  {
+    id: 'P047',
+    task: '从 (0,0) 直线到 (80,0)，仅给直线步骤加标签“说明”，限宽 30，显式换行，最多两行，超出用省略号。',
+    expected: {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        {
+          type: 'step',
+          kind: 'line',
+          to: [80, 0],
+          label: { text: '说明', maxTextWidth: 30, textWrap: 'wrap', textOverflow: { mode: 'ellipsis', maxLines: 2 } },
+        },
+      ],
+    },
+    contrastId: 'P046',
+  },
+  {
+    id: 'P048',
+    task: '从 (0,0) 直线到 (80,0)，起端 open 箭头填充规则为奇偶，中点 star 标记的填充规则显式为非零；不改路径本身。',
+    expected: {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [80, 0] },
+      ],
+      arrow: { start: { shape: 'open', fillRule: 'evenodd' } },
+      marks: [{ shape: 'star', position: 0.5, fillRule: 'nonzero' }],
+    },
+    contrastId: 'P049',
+  },
+  {
+    id: 'P049',
+    task: '从 (0,0) 直线到 (80,0)，起端 open 箭头填充规则显式为非零，中点 star 标记的填充规则为奇偶；不改路径本身。',
+    expected: {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [80, 0] },
+      ],
+      arrow: { start: { shape: 'open', fillRule: 'nonzero' } },
+      marks: [{ shape: 'star', position: 0.5, fillRule: 'evenodd' }],
+    },
+    contrastId: 'P048',
+  },
 ];

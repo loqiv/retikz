@@ -7,7 +7,7 @@ Read [Usage](/kernel/components/path/usage) first. This page explains local draw
 
 ## Where the two forms meet
 
-`<Draw way={['a', '-|', 'b']}>` describes the same route as a move to a followed by a fold to b. Both Draw and Vanilla `path({ way })` call <ApiSourceLink label="parseWay" path="packages/kernel/vanilla/src/normalize/element/path/way.ts" startLine={381}>`parseWay`</ApiSourceLink> to expand shorthand into an ordered step sequence.
+`<Draw way={['a', '-|', 'b']}>` describes the same route as a move to a followed by a fold to b. Both Draw and Vanilla `path({ way })` call <ApiSourceLink label="parseWay" path="packages/kernel/vanilla/src/normalize/element/path/way.ts" startLine={392}>`parseWay`</ApiSourceLink> to expand shorthand into an ordered step sequence.
 
 - Author input: convenient `way` values and string targets
 - Source IR: JSON-serializable Path, Step, and marks, still containing node references
@@ -41,7 +41,7 @@ For the declaration order Path(a → b), Node a, Node b, the figure expands only
 
 <ComponentPreview files="path-deferred" mode="simple" type="illustration" />
 
-Each deferred task uses <ApiSourceLink label="placeholderSlot" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={37}>`placeholderSlot`</ApiSourceLink> to reference both the output array and the placeholder object. Once nodes are registered, compilation resolves a and b, finds that placeholder in the array, and replaces it with path primitives. It does not store a fixed index. With the default `zIndex` shown here, the Path stays before both Nodes; explicit `zIndex` still participates in subsequent sorting. Pending tasks and placeholders are local to compilation and are not sent to the renderer as Scene primitives.
+Each deferred task uses <ApiSourceLink label="placeholderSlot" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={51}>`placeholderSlot`</ApiSourceLink> to reference both the output array and the placeholder object. Once nodes are registered, compilation resolves a and b, finds that placeholder in the array, and replaces it with path primitives. It does not store a fixed index. With the default `zIndex` shown here, the Path stays before both Nodes; explicit `zIndex` still participates in subsequent sorting. Pending tasks and placeholders are local to compilation and are not sent to the renderer as Scene primitives.
 
 This provides B's connection boundary while preserving the original drawing order. For how the name map registers nodes and why Node / Coordinate positioning resolves immediately, see [Node Implementation](/kernel/components/node/mechanism#positions-query-immediately-paths-consume-later).
 

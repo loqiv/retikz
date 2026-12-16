@@ -348,7 +348,6 @@ const BLOCK_HELPERS = new Set<string>([
 const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [
   'grid',
   'axes',
-  'frame',
   'surface',
   'surfaceChild',
   ...BLOCK_HELPERS,
@@ -385,7 +384,6 @@ export type StandardPreviewDefinitionName =
   | 'sectorDefinition'
   | 'gridDefinition'
   | 'axesDefinition'
-  | 'frameDefinition'
   | 'queueDefinition'
   | 'treeDefinition'
   | 'stackDefinition'
@@ -420,7 +418,6 @@ const STANDARD_DEFINITION_BY_KIND: Readonly<Record<string, StandardPreviewDefini
   sector: 'sectorDefinition',
   grid: 'gridDefinition',
   axes: 'axesDefinition',
-  frame: 'frameDefinition',
   queue: 'queueDefinition',
   tree: 'treeDefinition',
   stack: 'stackDefinition',
@@ -557,6 +554,7 @@ export const collectPreviewDefinitions = (
   const layout = new Set<LayoutPreviewDefinitionName>();
   const graph = new Set<GraphPreviewDefinitionName>();
   const providedLayoutKinds = new Set(layoutAdapterKinds);
+  if (standardAdapterKinds.has('legend')) providedLayoutKinds.add(LayoutType.Track);
 
   const providedGraphKinds = new Set(graphAdapterKinds);
   if (graphAdapterKinds.has('graph')) {
@@ -603,6 +601,8 @@ export const collectPreviewDefinitions = (
 
         if (!standardAdapterKinds.has(child.type)) {
           standard.add(definitionName);
+          if (child.type === 'legend' && !providedLayoutKinds.has(LayoutType.Track))
+            layout.add('trackLayoutDefinition');
           if (
             (child.type === 'queue' ||
               child.type === 'stack' ||

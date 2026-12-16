@@ -7,15 +7,15 @@ description: 理解 Weave 如何用双槽条目维护作者树、顺序应用批
 
 ## 一次批次编辑的事务主链
 
-下图概括了一次 <ApiSourceLink label="WeaveBatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={478}>`WeaveBatch`</ApiSourceLink>（一次按顺序执行、统一编译提交的增量编辑批次）从接收编辑到事务提交或异常回滚的流转：每条编辑先写入候选槽并局部刷新索引，整批编辑结束后由 `WeaveTracker` 汇总初始受影响条目，再交给后续的阶段复用与依赖调度阶段，最后统一经 `commit` 与 `finish` 切换为新基线（虚线表示任一阶段失败时的回滚路径）：
+下图概括了一次 <ApiSourceLink label="WeaveBatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={477}>`WeaveBatch`</ApiSourceLink>（一次按顺序执行、统一编译提交的增量编辑批次）从接收编辑到事务提交或异常回滚的流转：每条编辑先写入候选槽并局部刷新索引，整批编辑结束后由 `WeaveTracker` 汇总初始受影响条目，再交给后续的阶段复用与依赖调度阶段，最后统一经 `commit` 与 `finish` 切换为新基线（虚线表示任一阶段失败时的回滚路径）：
 
 <ComponentPreview files="weave-batch-flow" mode="simple" type="flow" />
 
 ## 双槽条目：WeaveEntry 与三类状态字段
 
-在 Weave 持久化状态树中，<ApiSourceLink label="WeaveEntry" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={354}>`WeaveEntry`</ApiSourceLink> 是对应单个作者 IR 元素的**基本节点单元**。它承担两项核心职责：一是充当跨更新不变的**稳定对象身份**，让索引表、依赖图和连线消费者始终指向同一个实例；二是承载该元素的**输入、依赖关系与编译阶段缓存**，使后续增量更新能够只重算失效部分。
+在 Weave 持久化状态树中，<ApiSourceLink label="WeaveEntry" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={353}>`WeaveEntry`</ApiSourceLink> 是对应单个作者 IR 元素的**基本节点单元**。它承担两项核心职责：一是充当跨更新不变的**稳定对象身份**，让索引表、依赖图和连线消费者始终指向同一个实例；二是承载该元素的**输入、依赖关系与编译阶段缓存**，使后续增量更新能够只重算失效部分。
 
-按作者声明的元素类别，`WeaveEntry` 覆盖五种具体条目（`node`、`coordinate`、`path`、`scope`、`composite`），场景顶层容器则由独立的 <ApiSourceLink label="WeaveRoot" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={387}>`WeaveRoot`</ApiSourceLink> 表示。为在不污染已提交基线的前提下隔离本批候选编辑，每个条目自身都只持有两个状态槽：
+按作者声明的元素类别，`WeaveEntry` 覆盖五种具体条目（`node`、`coordinate`、`path`、`scope`、`composite`），场景顶层容器则由独立的 <ApiSourceLink label="WeaveRoot" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={386}>`WeaveRoot`</ApiSourceLink> 表示。为在不污染已提交基线的前提下隔离本批候选编辑，每个条目自身都只持有两个状态槽：
 
 - **`current`**：上次已提交的稳定状态（首次提交前为 `null`）。
 - **`pending`**：当前批次正在准备的候选状态（无候选编辑时为 `null`）。
@@ -47,7 +47,7 @@ description: 理解 Weave 如何用双槽条目维护作者树、顺序应用批
 
 ### 结构属性
 
-根状态与 <ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={208}>`WeaveScopeState`</ApiSourceLink> 用 `children: ReadonlyArray<WeaveEntry>` 维护有序子条目，每个子条目的 `parent` 反向指向所属容器（根的 `parent` 为 `null`）。Scope 自身属性存放在 `origin.own`（不含 `children`），因此插入或删除兄弟节点只改动父容器的 `children`，不会破坏既有兄弟条目的对象身份：
+根状态与 <ApiSourceLink label="WeaveScopeState" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={221}>`WeaveScopeState`</ApiSourceLink> 用 `children: ReadonlyArray<WeaveEntry>` 维护有序子条目，每个子条目的 `parent` 反向指向所属容器（根的 `parent` 为 `null`）。Scope 自身属性存放在 `origin.own`（不含 `children`），因此插入或删除兄弟节点只改动父容器的 `children`，不会破坏既有兄弟条目的对象身份：
 
 <ComponentPreview files="entry-structure" mode="simple" type="illustration" />
 
@@ -85,7 +85,7 @@ description: 理解 Weave 如何用双槽条目维护作者树、顺序应用批
 
 ### WeaveBatch 批次契约
 
-`WeaveBatch` 的顶层只包含一个有序数组字段 `patched: Array<WeaveElementPatch>`。调用方将一次交互涉及的多条增删改按顺序打包进同一批次：每条操作都会立即看到前序操作形成的候选结构，但整批只触发一次编译与快照发布。<ApiSourceLink label="WeaveElementPatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={475}>`WeaveElementPatch`</ApiSourceLink> 支持三类显式操作：
+`WeaveBatch` 的顶层只包含一个有序数组字段 `patched: Array<WeaveElementPatch>`。调用方将一次交互涉及的多条增删改按顺序打包进同一批次：每条操作都会立即看到前序操作形成的候选结构，但整批只触发一次编译与快照发布。<ApiSourceLink label="WeaveElementPatch" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={474}>`WeaveElementPatch`</ApiSourceLink> 支持三类显式操作：
 
 | 操作（`kind`） | 字段                            | 语义与边界                                                                                                                                    |
 | -------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,7 +116,7 @@ const next = session.update({
 
 ### 目标寻址与校验规则
 
-`update` 与 `remove` 通过 <ApiSourceLink label="WeaveTarget" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={440}>`WeaveTarget`</ApiSourceLink> 定位目标元素，支持三种寻址方式：
+`update` 与 `remove` 通过 <ApiSourceLink label="WeaveTarget" path="packages/kernel/reconciler/src/weave/shared/types.ts" startLine={439}>`WeaveTarget`</ApiSourceLink> 定位目标元素，支持三种寻址方式：
 
 | 寻址方式     | 结构示例                                                    | 解析规则与限制                                                                           |
 | ------------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

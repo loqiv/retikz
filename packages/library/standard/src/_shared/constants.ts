@@ -53,8 +53,6 @@ export const StandardType = {
   Tree: 'tree',
   /** 静态笛卡尔坐标轴 */
   Axes: 'axes',
-  /** 带边框语义分组框 */
-  Frame: 'frame',
   /** 规则笛卡尔参考网格 */
   Grid: 'grid',
   /** 视觉图例 */

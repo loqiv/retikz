@@ -3,9 +3,6 @@ import { STANDARD_NAMESPACE, StandardType } from '@retikz/standard';
 /** Standard 坐标轴（Axes）Vanilla 嵌入适配器的稳定类型标识 */
 export const STANDARD_AXES_EMBED_KIND = `${STANDARD_NAMESPACE}.${StandardType.Axes}`;
 
-/** Standard 边框容器（Frame）Vanilla 嵌入适配器的稳定类型标识 */
-export const STANDARD_FRAME_EMBED_KIND = `${STANDARD_NAMESPACE}.${StandardType.Frame}`;
-
 /** Standard 网格（Grid）Vanilla 嵌入适配器的稳定类型标识 */
 export const STANDARD_GRID_EMBED_KIND = `${STANDARD_NAMESPACE}.${StandardType.Grid}`;
 

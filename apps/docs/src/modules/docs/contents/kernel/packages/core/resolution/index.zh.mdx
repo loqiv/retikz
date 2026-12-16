@@ -19,7 +19,7 @@ description: 追踪 IRXxx 如何结合 Scope 继承、Theme 色板与能力注�
 
 样式解析最容易犯的错误是过早补默认值——一旦在子层提前填上默认线宽 `1`，父 Scope 的 `node.strokeWidth: 2` 就会被遮盖。因此 Core 严格执行**先合并稀疏声明，再展开简写与缺省值**。
 
-以节点 A 为例，合并过程按严格优先级叠加三层来源（<ApiSourceLink label="mergeNodeStyle" path="packages/kernel/core/src/resolve/style/node.ts" startLine={9}>`mergeNodeStyle`</ApiSourceLink>）：
+以节点 A 为例，合并过程按严格优先级叠加三层来源（<ApiSourceLink label="mergeNodeStyle" path="packages/kernel/core/src/resolve/style/node.ts" startLine={8}>`mergeNodeStyle`</ApiSourceLink>）：
 
 <DocSteps>
 <DocStep title="Scope 通用样式（最底层基准）">
@@ -63,7 +63,7 @@ description: 追踪 IRXxx 如何结合 Scope 继承、Theme 色板与能力注�
 </DocStep>
 </DocSteps>
 
-像透明度这类可拆分字段会按子维度细粒度合并（<ApiSourceLink label="mergeGraphicStyle" path="packages/kernel/core/src/resolve/style/opacity.ts" startLine={16}>`mergeGraphicStyle`</ApiSourceLink>、<ApiSourceLink label="resolveGraphicOpacity" path="packages/kernel/core/src/resolve/style/opacity.ts" startLine={30}>`resolveGraphicOpacity`</ApiSourceLink>）；而 `shadow` 属于整体覆盖字段——节点若声明了自己的阴影对象，不会把父级阴影的子字段拼进来，想在某预设上微调时在自身对象里显式写出 `{ preset: 'md', blur: 10 }` 即可。
+像透明度这类可拆分字段会按子维度细粒度合并（<ApiSourceLink label="mergeGraphicStyle" path="packages/kernel/core/src/resolve/style/merge.ts" startLine={20}>`mergeGraphicStyle`</ApiSourceLink>、<ApiSourceLink label="resolveGraphicOpacity" path="packages/kernel/core/src/resolve/style/merge.ts" startLine={34}>`resolveGraphicOpacity`</ApiSourceLink>）；而 `shadow` 属于整体覆盖字段——节点若声明了自己的阴影对象，不会把父级阴影的子字段拼进来，想在某预设上微调时在自身对象里显式写出 `{ preset: 'md', blur: 10 }` 即可。
 
 这也呼应了上一篇的“入口单次校验”原则：内部跨阶段传递已收窄的数据时跳过重复 Zod parse，正是为了防止 Schema 默认值提前物化而破坏继承链。
 
@@ -123,7 +123,7 @@ resolveDropShadow('none'); // → undefined
 { name: 'rectangle', definition: rectangleShapeDefinition, params: {} }
 ```
 
-把这四类规则综合落到节点 A 上，可以看到左侧稀疏 `IRNode` 与 Scope 上下文经 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 变为右侧 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={203}>`CanonicalNode`</ApiSourceLink> 的关键字段变化——橙色表示值确定化，蓝色表示运行时能力绑定：
+把这四类规则综合落到节点 A 上，可以看到左侧稀疏 `IRNode` 与 Scope 上下文经 <ApiSourceLink label="resolveNode" path="packages/kernel/core/src/resolve/node/resolve.ts" startLine={134}>`resolveNode`</ApiSourceLink> 变为右侧 <ApiSourceLink label="CanonicalNode" path="packages/kernel/core/src/resolve/node/types.ts" startLine={208}>`CanonicalNode`</ApiSourceLink> 的关键字段变化——橙色表示值确定化，蓝色表示运行时能力绑定：
 
 <ComponentPreview files="resolution-canonical" mode="simple" type="illustration" />
 

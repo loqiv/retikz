@@ -164,11 +164,11 @@ const shiftedNode = defineComposite({
 
 ### 运行时输入绑定与作用域派生
 
-函数、数据集对象等**不可进入 JSON IR 的同步运行时值**，通过 <ApiSourceLink label="CompositeRuntimeInputContext" path="packages/kernel/core/src/contract/composite/input.ts" startLine={34}>`CompositeRuntimeInputContext`</ApiSourceLink> 与持久化声明彻底隔离：
+函数、数据集对象等**不可进入 JSON IR 的同步运行时值**，通过 <ApiSourceLink label="CompositeRuntimeInputContext" path="packages/kernel/core/src/contract/composite/input.ts" startLine={39}>`CompositeRuntimeInputContext`</ApiSourceLink> 与持久化声明彻底隔离：
 
 <ComponentPreview files="composite-runtime-flow" mode="simple" type="flow" />
 
-- 外部入口用 <ApiSourceLink label="createCompositeInputBindings" path="packages/kernel/core/src/contract/composite/input.ts" startLine={127}>`createCompositeInputBindings`</ApiSourceLink> 按组件在场景中的路径位置附加运行时值；
+- 外部入口用 <ApiSourceLink label="createCompositeInputBindings" path="packages/kernel/core/src/contract/composite/input.ts" startLine={132}>`createCompositeInputBindings`</ApiSourceLink> 按组件在场景中的路径位置附加运行时值；
 - 回调内通过 `context.runtimeInput` 直接读取当前组件绑定的运行时值；
 - 包装或转交子图绑定时，提供三个方法（未显式映射的子槽位不会隐式继承绑定）：
   - `selectSourceChild(path)`：按相对路径选中作者子项并整体转交其子树绑定；
@@ -188,9 +188,9 @@ const shiftedNode = defineComposite({
 
 - **实例身份建键**：<ApiSourceLink label="createCompositeContextKey" path="packages/kernel/core/src/contract/composite/context-key.ts" startLine={11}>`createCompositeContextKey`</ApiSourceLink> 创建不透明的 <ApiSourceLink label="CompositeContextKey" path="packages/kernel/core/src/contract/composite/context-key.ts" startLine={6}>`CompositeContextKey`</ApiSourceLink> 凭证；标签必填但仅用于诊断，匹配完全按对象实例身份进行（同名不同键互不冲突）。`provideContext` 通过 `NoInfer<TValue>` 把提供值的类型锁定在键的泛型参数上。
 - **链式环境与分支隔离**：调用 `provideContext(child, key, value)` 不修改原 IR，也不额外插入 `Scope` 或场景图元，只返回一个附带局部 `provided` 映射表的 `CompositeBoundChild`（可连续调用叠加多个键，同键以最后一次为准）。当编译器进入该分支时（无论经由直接输出、`measureChild`、`layoutChild` 还是被包裹的普通 `IRScope`），通过 <ApiSourceLink label="enterContext" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={14}>`enterContext`</ApiSourceLink> 创建一个指向 `parent` 环境的新节点挂在 `SubtreeCompileContext.subtreeContext` 上；未包裹的兄弟分支停留在外层环境，中间经过的 `Scope` 与第三方组件则自动透传，无需手动转发。
-- **就近查找与显式遮蔽**：后代组件在回调里调用 `readContext(key)` 时，<ApiSourceLink label="readBinding" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={28}>`readBinding`</ApiSourceLink> 沿 `parent` 链向上查找第一个包含该键的节点，未命中时返回 `undefined`。若键的值类型允许 `undefined`，在更深层显式提供 `undefined` 也会命中当前层并遮蔽外层祖先，不会继续向上回退。
+- **就近查找与显式遮蔽**：后代组件在回调里调用 `readContext(key)` 时，<ApiSourceLink label="readBinding" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={29}>`readBinding`</ApiSourceLink> 沿 `parent` 链向上查找第一个包含该键的节点，未命中时返回 `undefined`。若键的值类型允许 `undefined`，在更深层显式提供 `undefined` 也会命中当前层并遮蔽外层祖先，不会继续向上回退。
 - **读取观测、缓存核验与放置血统**：
-  - 测量子项时，执行器在分支入口挂接 `observe` 回调，记录本次测量实际消费的键与有效值（未命中同样记录）；再次命中测量缓存时，通过 <ApiSourceLink label="doContextReadsMatch" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={35}>`doContextReadsMatch`</ApiSourceLink> 按 `Object.is` 逐键比对，不序列化运行时值——未读键变化不影响复用，已读键变化则立即重算。
+  - 测量子项时，执行器在分支入口挂接 `observe` 回调，记录本次测量实际消费的键与有效值（未命中同样记录）；再次命中测量缓存时，通过 <ApiSourceLink label="doContextReadsMatch" path="packages/kernel/reconciler/src/execute/runtime/state/subtree-context.ts" startLine={36}>`doContextReadsMatch`</ApiSourceLink> 按 `Object.is` 逐键比对，不序列化运行时值——未读键变化不影响复用，已读键变化则立即重算。
   - 经 `layoutChild` 探测并 `replay` 的结果会捕获试算入口时的自定义上下文；即使最终落点 `Scope` 改变了 `defaults` 或 `theme` 触发重新物化，原试算捕获的自定义绑定依然保留。
   - `provideContext` 本身不消耗放置权，但由同一 `CompositeBoundChild` 派生的多个候选共享底层放置血统——可以分别探测后只放置一个，不能同时输出多个（从同一份裸 `IRChild` 独立调用两次则视为两份独立声明）。
 

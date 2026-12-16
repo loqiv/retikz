@@ -2,17 +2,13 @@ import type { ReactInputEmbedContext, ReactItemKeyProps } from '@retikz/react';
 import { mapReactItemKey } from '@retikz/react';
 import type { InputLegend } from '@retikz/standard-vanilla/presentation';
 import { legendInputEmbedAdapter } from '@retikz/standard-vanilla/presentation';
-import type { InputLegendConfig } from '@retikz/standard/presentation';
+import type { InputLegendConfig, IRLegendItemsContent, IRLegendRampContent } from '@retikz/standard/presentation';
 import { LegendContentKind } from '@retikz/standard/presentation';
 import type { FC, ReactNode } from 'react';
 
 import { StandardDisplayName } from '../../display-name';
 import type { StandardEmbeddableComponent } from '../../embeddable-component';
 import { convertLegendItemsChildren, convertLegendRampChildren } from './convert-children';
-
-type InputLegendItemsContentConfig = Extract<InputLegendConfig['content'], { kind: 'items' }>;
-
-type InputLegendRampContentConfig = Extract<InputLegendConfig['content'], { kind: 'ramp' }>;
 
 type LegendSharedProps = Omit<InputLegendConfig, 'title' | 'content' | 'key'> & ReactItemKeyProps;
 
@@ -21,7 +17,7 @@ type LegendSharedProps = Omit<InputLegendConfig, 'title' | 'content' | 'key'> & 
  * @description 当 `kind` 取 `LegendContentKind.Items` 时生效，支持配置条目排列方向、折行策略、行列间距以及样本与标签之间的间距和对齐方式；图例标题与各离散条目通过 `children` 中的 `LegendTitle`、`LegendItem` 标记组件声明
  */
 export type LegendItemsFormProps = LegendSharedProps &
-  Omit<InputLegendItemsContentConfig, 'kind' | 'items'> &
+  Omit<IRLegendItemsContent, 'kind' | 'items'> &
   Readonly<{
     /** 指定当前图例采用离散条目形态 */
     kind: typeof LegendContentKind.Items;
@@ -34,7 +30,7 @@ export type LegendItemsFormProps = LegendSharedProps &
  * @description 当 `kind` 取 `LegendContentKind.Ramp` 时生效，支持配置连续样本主轴方向以及样本与刻度标签区域的间距；图例标题、唯一连续样本与各刻度通过 `children` 中的 `LegendTitle`、`LegendRamp`、`LegendTick` 标记组件声明
  */
 export type LegendRampFormProps = LegendSharedProps &
-  Omit<InputLegendRampContentConfig, 'kind' | 'sample' | 'ticks'> &
+  Omit<IRLegendRampContent, 'kind' | 'sample' | 'ticks'> &
   Readonly<{
     /** 指定当前图例采用连续色带形态 */
     kind: typeof LegendContentKind.Ramp;

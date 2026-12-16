@@ -7,7 +7,7 @@ description: 理解 CompileRuntime 如何把跨次共享配置、单次场景输
 
 ## 运行环境全景：CompileContext 与 CompileState
 
-收到根声明后，<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> 创建整份运行环境 `CompileRuntime`，顶层按读写职责分为只读的 <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={200}>`CompileContext`</ApiSourceLink> 与可变的 <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink> 两部分：
+收到根声明后，<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={21}>`createCompileRuntime`</ApiSourceLink> 创建整份运行环境 `CompileRuntime`，顶层按读写职责分为只读的 <ApiSourceLink label="CompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={202}>`CompileContext`</ApiSourceLink> 与可变的 <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={23}>`CompileState`</ApiSourceLink> 两部分：
 
 <DocColumns cols={2}>
 <DocColumn title="CompileContext" description="编译期间保持只读的规则、宿主服务与单次场景输入">
@@ -233,7 +233,7 @@ type CanonicalTheme = Readonly<{
 
 ### compositeInputs：旁路传递非 JSON 运行时输入
 
-Retikz 的 `IRScene` 保持 100% 纯 JSON 可序列化，函数、类实例或外部运行时对象由调用方通过 <ApiSourceLink label="createCompositeInputBindings" path="packages/kernel/core/src/contract/composite/input.ts" startLine={127}>`createCompositeInputBindings`</ApiSourceLink> 按相对场景的属性路径旁路绑定到对应复合组件。进入 `createCompileRuntime` 时，<ApiSourceLink label="resolveCompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={94}>`resolveCompositeInputScope`</ApiSourceLink> 校验绑定句柄与当前 `IRScene` 结构匹配，解包得到内部视图 <ApiSourceLink label="CompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={46}>`CompositeInputScope`</ApiSourceLink>：
+Retikz 的 `IRScene` 保持 100% 纯 JSON 可序列化，函数、类实例或外部运行时对象由调用方通过 <ApiSourceLink label="createCompositeInputBindings" path="packages/kernel/core/src/contract/composite/input.ts" startLine={132}>`createCompositeInputBindings`</ApiSourceLink> 按相对场景的属性路径旁路绑定到对应复合组件。进入 `createCompileRuntime` 时，<ApiSourceLink label="resolveCompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={99}>`resolveCompositeInputScope`</ApiSourceLink> 校验绑定句柄与当前 `IRScene` 结构匹配，解包得到内部视图 <ApiSourceLink label="CompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={51}>`CompositeInputScope`</ApiSourceLink>：
 
 ```ts showLineNumbers={false}
 type CompositeInputScope = Readonly<{
@@ -246,7 +246,7 @@ type CompositeInputScope = Readonly<{
 }>;
 ```
 
-- **逐层裁剪重定位**：遍历向下进入子节点或子 Scope 时，通过 <ApiSourceLink label="selectCompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={111}>`selectCompositeInputScope`</ApiSourceLink> 只保留前缀命中的绑定，并将每条绑定的 `path` 裁剪为相对当前子树的局部路径。
+- **逐层裁剪重定位**：遍历向下进入子节点或子 Scope 时，通过 <ApiSourceLink label="selectCompositeInputScope" path="packages/kernel/core/src/contract/composite/input.ts" startLine={116}>`selectCompositeInputScope`</ApiSourceLink> 只保留前缀命中的绑定，并将每条绑定的 `path` 裁剪为相对当前子树的局部路径。
 - **按实例只读借用与转交**：遍历到目标复合组件时，`path` 为空的条目即作为该实例的 `runtimeInput` 供编译回调只读借用；若展开结果包含嵌套子复合组件，回调通过 `selectSourceChild`、`transferChild` 或 `bindChild` 把对应子树的绑定安全转交给子项，全程直接借用原引用、不污染 JSON IR。
 
 <ComponentAlert
