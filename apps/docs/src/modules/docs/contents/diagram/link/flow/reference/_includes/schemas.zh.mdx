@@ -1,4 +1,4 @@
-本页展示 `@retikz/diagram/flow` 公开的 Flow Source schema。它描述作者可保存和传递的输入；运行时 Layout Definition 属于 [API 参考](/schematic/diagram/flow/reference)，不写入 Source。首次编写图示见[基础用法](/schematic/diagram/flow/usage)。
+本页展示 `@retikz/link/flow` 公开的 Flow Source schema。它描述作者可保存和传递的输入；运行时 Layout Definition 属于 [API 参考](/diagram/link/flow/reference)，不写入 Source。首次编写图示见[基础用法](/diagram/link/flow/usage)。
 
 Source 省略由布局计算的位置和路径。运行时选择的 Definition 默认值不会自动写回原始 Source；直接解析 schema 得到的默认字段则是已物化的解析结果。
 
@@ -11,7 +11,7 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
   descriptions={{
     key: '同一父级下用于协调更新的稳定键',
     type: 'Flow Diagram Source 的判别字段',
-    namespace: '命名空间，固定为 diagram',
+    namespace: '命名空间，固定为 link',
     frame: '图示外框覆盖',
     style: '后代的级联图形样式',
     theme: '本图及后代的稀疏主题覆盖',
@@ -28,35 +28,35 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
     animations: '整张图的动画轨道，不参与 Flow 排布',
     defaults: '后代默认样式及继承屏障',
     presentation: '标题、说明与图例等完整图示内容',
-    defaultDiagram: 'Diagram 层的稀疏默认值',
+    defaultLink: 'Link 层的稀疏默认值',
     defaultFlow: 'Flow 布局和对象外观的稀疏默认值',
-    graphRules: '作用于生成的 Entity 与 Relation 的有序 Graph 规则',
     layout: '根级方向与间距覆盖',
-    routing: '根级关系路由默认值',
-    entities: '非空的平级 Entity 声明目录',
+    routing: '根级连线路由默认值',
+    nodes: '非空的平级 Node 声明目录',
     groups: '平级 Group 声明目录，省略时解析为空数组',
     layouts: '平级无外壳 Layout 声明目录，省略时解析为空数组',
-    relations: '可选的根级有序 Relation 声明',
+    edges: '可选的根级有序 Edge 声明',
     children: '根级直接子项 id 的非空有序列表',
   }}
 />
 
-## FlowEntitySchema
+## FlowNodeSchema
 
 <ZodSchema
-  name="FlowEntitySchema"
-  description="下沉为一个 Graph Entity 的 Flow 实体记录"
+  name="FlowNodeSchema"
+  description="下沉为一个 Core Node 的 Flow 节点记录"
   shallow
   descriptions={{
     id: '整张 Flow 图内唯一的作者 id',
     text: '非空的文字或 TeX 内容块',
-    role: 'Graph Entity 的开放角色，省略使用 concept',
-    kind: '当前 role 下的稳定子类型',
-    group: 'Graph 分类色分组 key，不创建容器',
-    status: 'error、success、warning 或 disabled 状态',
+    shape: 'Core Node 形状，省略默认 rectangle',
+    boundary: '连接边界契约',
+    cornerRadius: '矩形圆角半径',
+    labels: '可选的 Core Node 外侧标签',
     rank: '最近 Flow 作用域内的可选层级约束',
-    style: '当前 Entity 的外观覆盖',
-    layout: '当前 Entity 的尺寸、margin 与文字排版覆盖',
+    style: '当前节点的外观覆盖',
+    layout: '当前节点的尺寸、padding、margin 与文字排版覆盖',
+    meta: '透传且不参与编译的 JSON 元信息',
   }}
 />
 
@@ -71,22 +71,33 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
     id: '整张 Flow 图内唯一的作者 id',
     rank: '最近 Flow 作用域内的可选层级约束',
     layout: 'Group 内容的自动布局覆盖',
-    routing: 'Group 作用域内关系的默认路由',
+    routing: 'Group 作用域内连线的默认路由',
     caption: '可选的可见标题及其格式',
+    labels: '可选的边界标签数组',
     padding: 'Group 外壳的内边距',
     background: 'Group 外壳的背景',
     border: 'Group 外壳的描边',
     cornerRadius: 'Group 外壳的圆角',
     overflow: 'Group 内容溢出策略',
+    style: '后代的级联图形样式',
+    theme: '分组及后代的稀疏主题覆盖',
+    zIndex: '分组绘制层级',
+    clip: '分组局部坐标系中的裁剪区域',
+    boundingShape: '分组引用 id 使用的合成包络形状',
+    meta: '透传且不参与编译的 JSON 元信息',
+    paintOnly: '绘制子树但不发布名称或布局贡献',
+    pointerEvents: '禁用子树命中，独立于布局',
+    animations: '分组动画轨道，不参与 Flow 排布',
+    defaults: '后代默认样式及继承屏障',
     children: '非空的直接子项 id 有序列表',
   }}
 />
 
 ## FlowLayoutSchema
 
-纵向 linear 布局按直接子容器的最大自然宽度分配空间；子容器为横向行或只有一个横向内容根的 Group。 数值固定直接 Entity 宽度；match-largest 令其最终等宽；fill 在有父级分配的横向行内均分剩余空间，保留自然宽度差异。
+纵向 linear 布局按直接子容器的最大自然宽度分配空间；子容器为横向行或只有一个横向内容根的 Group。数值固定直接 Node 宽度；match-largest 令其最终等宽；fill 在有父级分配的横向行内均分剩余空间，保留自然宽度差异。
 
-`linear` 沿一个方向排列直接子项；`grid` 按物理行列放置。两者都不生成可见外壳，也不能作为 Relation 端点。
+`linear` 沿一个方向排列直接子项；`grid` 按物理行列放置。两者都不生成可见外壳，也不能作为 Edge 端点。
 
 <ZodSchema
   name="FlowLayoutSchema"
@@ -97,7 +108,7 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
     '/case/"kind"/string/"linear"/field/"id"': '整张 Flow 图内唯一的作者 id',
     '/case/"kind"/string/"linear"/field/"excludeFromBounds"': '不计入本 Layout 对外结构边界的直接子项 id',
     '/case/"kind"/string/"linear"/field/"rank"': '父 Flow 作用域内的可选层级约束',
-    '/case/"kind"/string/"linear"/field/"itemWidth"': '直接 Entity 固定宽度、match-largest 等宽，或 fill 均分新增宽度',
+    '/case/"kind"/string/"linear"/field/"itemWidth"': '直接 Node 固定宽度、match-largest 等宽，或 fill 均分新增宽度',
     '/case/"kind"/string/"linear"/field/"containerHeight"':
       '横向 linear 布局按直接子 Group 的最大自然高度统一外框，节点保持自然尺寸，单一纵向线性内容的剩余高度均分到间隙',
     '/case/"kind"/string/"linear"/field/"containerWidth"': '纵向容器为直接子容器分配最大自然宽度',
@@ -109,20 +120,20 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
     '/case/"kind"/string/"grid"/field/"id"': '整张 Flow 图内唯一的作者 id',
     '/case/"kind"/string/"grid"/field/"excludeFromBounds"': '不计入本 Layout 对外结构边界的直接子项 id',
     '/case/"kind"/string/"grid"/field/"rank"': '父 Flow 作用域内的可选层级约束',
-    '/case/"kind"/string/"grid"/field/"itemWidth"': '直接 Entity 的固定可见宽度或 match-largest',
+    '/case/"kind"/string/"grid"/field/"itemWidth"': '直接 Node 的固定可见宽度或 match-largest',
     '/case/"kind"/string/"grid"/field/"children"': '非空的直接子项 id 有序列表',
     '/case/"kind"/string/"grid"/field/"gap"':
       '数字同时设置行列间距；对象必须包含 row 和 column，省略时继承 nodeGap 或物理轴默认值',
     '/case/"kind"/string/"grid"/field/"gap"/union/1/field/"row"': '行轨道的最小间距',
     '/case/"kind"/string/"grid"/field/"gap"/union/1/field/"column"': '列轨道的最小间距',
-    '/case/"kind"/string/"grid"/field/"reserveLabelSpace"': '关系标签是否扩大对应轴的轨道间距，省略时开启',
+    '/case/"kind"/string/"grid"/field/"reserveLabelSpace"': 'Edge 标签是否扩大对应轴的轨道间距，省略时开启',
     '/case/"kind"/string/"grid"/field/"placements"': '二维数组或以直接子项 id 为键的行列映射',
   }}
 />
 
 ## FlowEndpointSchema
 
-关系端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separate'` 自动等分；`anchor` 固定精确位置且与 `side` 互斥。
+Edge 端点接受 id 字符串或对象。`side` 只指定侧，`overlap: 'separate'` 自动等分；`anchor` 固定精确位置且与 `side` 互斥。
 
 <ZodSchema name="FlowEndpointSchema" />
 
@@ -132,48 +143,44 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
 
 <ZodSchema
   name="FlowEndpointTargetSchema"
-  descriptions={{ id: '引用的 Entity 或 Group id', anchor: '已确定的 Core 锚点；省略时保留自然边界裁剪' }}
+  descriptions={{ id: '引用的 Node 或 Group id', anchor: '已确定的 Core 锚点；省略时保留自然边界裁剪' }}
 />
 
-## FlowRelationSchema
+## FlowEdgeSchema
 
 <ZodSchema
-  name="FlowRelationSchema"
-  description="连接 Flow 实体或分组的根级关系记录"
+  name="FlowEdgeSchema"
+  description="连接 Flow 节点或分组的根级连线记录"
   shallow
   descriptions={{
-    source: '起点 Entity 或 Group：id 字符串或含 id、side / anchor、overlap 的端点对象',
-    target: '终点 Entity 或 Group：id 字符串或含 id、side / anchor、overlap 的端点对象',
+    source: '起点 Node 或 Group：id 字符串或含 id、side / anchor、overlap 的端点对象',
+    target: '终点 Node 或 Group：id 字符串或含 id、side / anchor、overlap 的端点对象',
     label: '非空 TextBlock，或保留 Core 全部几何与外观字段的 PathLabel',
-    role: 'Graph Relation 的开放角色，省略使用 flow',
-    kind: '当前 role 下的稳定子类型',
-    status: 'Graph 语义状态',
-    direction: '覆盖 Graph role 的语义箭头方向',
-    group: '与 Entity 共享分类色的分组 key',
-    style: '当前 Relation 的路径外观覆盖',
-    sourceMarker: '起点 marker 外观',
-    targetMarker: '终点 marker 外观',
+    direction: '连线箭头方向（forward / backward / both / none）',
+    style: '当前连线的路径外观覆盖',
+    sourceMarker: '起点 marker 外观，false 表示隐藏',
+    targetMarker: '终点 marker 外观，false 表示隐藏',
     labelTextForeground: '标签文字颜色',
     labelFont: '标签字体',
     labelOpacity: '标签不透明度',
-    routing: '当前 Relation 的路由覆盖',
+    routing: '当前连线的路由覆盖',
   }}
 />
 
 ## FlowRoutingSchema
 
-`smooth` 仅用于 Relation：`points` 是至少一个有序中间 Target，自动追加关系 target；`tension` 是正数倍率，省略时使用 1。它不搜索或修改经过点。
+`smooth` 仅用于 Edge：`points` 是至少一个有序中间 Target，自动追加 Edge 的 target；`tension` 是正数倍率，省略时使用 1。它不搜索或修改经过点。
 
-省略所有控制点表示自动；完整提供表示显式；cubic 只填一个点或填写 mode 均拒绝。贝塞尔仅限 Relation。
+省略所有控制点表示自动；完整提供表示显式；cubic 只填一个点或填写 mode 均拒绝。贝塞尔仅限 Edge。
 
 <ZodSchema
   name="FlowRoutingSchema"
-  description="与布局实现无关的 Flow 关系路由意图"
+  description="与布局实现无关的 Flow 边路由意图"
   expandNested
   descriptions={{
     control: 'Flow 根坐标中的显式二次控制点；从 artifact 复制时减去 drawing.origin',
     control1: 'Flow 根坐标中的起点切线控制点，必须与 control2 一起提供',
-    points: '有序中间 Target，建议 2～3 点；引用仅限本 Flow Entity/Group，自动追加关系终点，不自动移动点',
+    points: '有序中间 Target，建议 2～3 点；引用仅限本 Flow Node/Group，自动追加 Edge 终点，不自动移动点',
     tension: '正数控制臂倍率，默认 1；经过点不变，平滑后仍需检查整条路线',
     '/case/"kind"/string/"smooth"/field/"kind"': '显式过点曲线；优先尝试自动 bend、二次及三次贝塞尔，已知经过位置时使用',
     control2: 'Flow 根坐标中的终点切线控制点，必须与 control1 一起提供',
@@ -200,13 +207,13 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
 
 <ZodSchema
   name="FlowDefaultsSchema"
-  description="Flow 布局、实体、分组和关系的稀疏默认值"
+  description="Flow 布局、节点、分组和连线的稀疏默认值"
   shallow
   descriptions={{
     layout: 'Flow 自动排布的稀疏间距默认值',
-    entity: 'Entity 样式和文字布局的稀疏默认值',
+    node: 'Node 样式和文字布局的稀疏默认值',
     group: 'Group 外壳与标题格式的稀疏默认值',
-    relation: 'Relation 路径、marker、标签格式以及 source/target.overlap 的稀疏默认值',
+    edge: 'Edge 路径、marker、标签格式以及 source/target.overlap 的稀疏默认值',
   }}
 />
 
@@ -217,7 +224,7 @@ Source 省略由布局计算的位置和路径。运行时选择的 Definition �
     {
       title: 'API 参考',
       description: '查询 React、Vanilla、Definition 与编译产物类型',
-      url: '/schematic/diagram/flow/reference',
+      url: '/diagram/link/flow/reference',
     },
   ]}
 />

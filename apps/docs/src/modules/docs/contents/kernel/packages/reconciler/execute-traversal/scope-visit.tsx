@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { scopeVisitI18n } from './scope-visit.i18n';
@@ -23,16 +21,12 @@ const ScopeVisit: FC<{ lang?: Lang }> = ({ lang = 'zh' }) => {
   const t = scopeVisitI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="scope-visit" kind="linear" direction="right" gap={20} align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'enter', role: 'activity', text: lines(t.enter) },
-            { id: 'visit', role: 'activity', text: lines(t.visit) },
+            { id: 'enter', text: lines(t.enter) },
+            { id: 'visit', text: lines(t.visit) },
           ]}
         />
 
@@ -55,27 +49,23 @@ const ScopeVisit: FC<{ lang?: Lang }> = ({ lang = 'zh' }) => {
             cornerRadius={6}
           >
             <FlowLayout id="reconcile-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'layout', role: 'activity', text: lines(t.layout) },
-                  { id: 'project', role: 'activity', text: lines(t.project), kind: LogicFigureEntityKind.Important },
-                  { id: 'paths', role: 'activity', text: lines(t.paths), kind: LogicFigureEntityKind.Important },
+                  { id: 'layout', text: lines(t.layout) },
+                  { id: 'project', text: lines(t.project), style: logicFigureNodeStyle.important },
+                  { id: 'paths', text: lines(t.paths), style: logicFigureNodeStyle.important },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
 
-          <FlowEntities
-            items={[
-              { id: 'transforms', role: 'activity', text: lines(t.transforms), kind: LogicFigureEntityKind.Secondary },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'transforms', text: lines(t.transforms), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'exit', role: 'activity', text: lines(t.exit) }]} />
+        <FlowNodes items={[{ id: 'exit', text: lines(t.exit) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'enter', target: 'visit' },
           { source: 'visit', target: 'reconcile-group' },
@@ -85,8 +75,7 @@ const ScopeVisit: FC<{ lang?: Lang }> = ({ lang = 'zh' }) => {
           {
             source: { id: 'transforms', side: 'top' },
             target: { id: 'reconcile-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

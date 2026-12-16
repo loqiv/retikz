@@ -1,5 +1,5 @@
-import { FlowEntities, FlowLayout } from '@retikz/diagram-react/flow';
-import type { FlowDirection } from '@retikz/diagram/flow';
+import { FlowNodes, FlowLayout } from '@retikz/link-react/flow';
+import type { FlowDirection } from '@retikz/link/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -26,7 +26,7 @@ const createPreview = (lang: Lang) =>
     return (
       <PreviewFlowDiagram viewBox={{ x: -24, y: -34, width: 380, height: 140 }}>
         <FlowLayout kind="linear" id="stages" direction={directionOf(values.direction)} gap={values.gap}>
-          <FlowEntities
+          <FlowNodes
             items={[
               { id: 'input', text: copy.input },
               { id: 'validate', text: copy.validate },

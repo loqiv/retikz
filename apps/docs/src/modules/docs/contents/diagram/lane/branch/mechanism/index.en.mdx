@@ -3,13 +3,13 @@ title: Implementation
 description: Understand shared node identity, label-aware layout, and the boundary between reference routes and Scene.
 ---
 
-Read [basic usage](/schematic/diagram/branch/usage) first. This page explains why one node can belong to several paths while remaining a single marker.
+Read [basic usage](/diagram/lane/branch/usage) first. This page explains why one node can belong to several paths while remaining a single marker.
 
 ## Shared IDs create one topology
 
 In this roadmap, both paths reference v1 and v2. Resolution validates IDs and memberships, derives adjacent directed segments, and sorts the nodes topologically. Catalog order breaks ties but cannot override path order. Repeated members and combined cycles fail before layout.
 
-<ComponentPreview files="/schematic/diagram/branch/branch-roadmap" hideCode type="illustration" size="md" />
+<ComponentPreview files="/diagram/lane/branch/branch-roadmap" hideCode type="illustration" size="md" />
 
 ## Labels affect occupancy, not marker size
 
@@ -23,7 +23,7 @@ Custom callbacks receive isolated measurement and topology input. Their output m
 
 ## Reference routes and final paths have different owners
 
-The same validated layout produces Graph connections and the Branch artifact. Shared directed segments are drawn once after comparing effective appearance. Diagram Foundation adds the title, description, legend, and frame. Artifact coordinates include the assembly offset once; world-space queries use spatial handles.
+The same validated layout produces Core Path connections and the Branch artifact. Shared directed segments are drawn once after comparing effective appearance. Lane assembly adds the title, description, legend, and frame. Artifact coordinates include the assembly offset once; world-space queries use spatial handles.
 
 Artifact segments store reference points and the requested corner radius. Core clips the endpoints to marker boundaries and expands rounded corners into Scene commands. Consequently, reference endpoints may be node centers while final path endpoints lie on marker boundaries. Read Scene when consuming final drawing geometry; do not treat artifact points as final path commands.
 
@@ -34,7 +34,7 @@ Artifact segments store reference points and the requested corner radius. Core c
     {
       title: 'API reference',
       description: 'Inspect layout definitions and artifact types',
-      url: '/schematic/diagram/branch/reference',
+      url: '/diagram/lane/branch/reference',
     },
   ]}
 />

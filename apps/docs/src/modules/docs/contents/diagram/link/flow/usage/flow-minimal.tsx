@@ -1,4 +1,4 @@
-import { FlowDiagram, FlowEntities, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowDiagram, FlowNodes, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -15,14 +15,14 @@ const FlowMinimal: FC<FlowMinimalProps> = props => {
 
   return (
     <FlowDiagram style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowEntities
+      <FlowNodes
         items={[
           { id: 'request', text: t.request },
           { id: 'validate', text: t.validate },
           { id: 'store', text: t.store },
         ]}
       />
-      <FlowRelations
+      <FlowEdges
         items={[
           ['request', 'validate'],
           ['validate', 'store'],

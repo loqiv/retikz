@@ -1,9 +1,7 @@
-import { BranchDiagram as RuntimeBranchDiagram } from '@retikz/diagram-react/branch';
-import type { BranchDiagramProps } from '@retikz/diagram-react/branch';
-import type { FlowDiagramProps } from '@retikz/diagram-react/flow';
-import { FlowDiagram as RuntimeFlowDiagram } from '@retikz/diagram-react/flow';
-import type { EntityProps, GraphProps, RelationProps } from '@retikz/graph-react';
-import { Entity as RuntimeEntity, Graph as RuntimeGraph, Relation as RuntimeRelation } from '@retikz/graph-react';
+import { BranchDiagram as RuntimeBranchDiagram } from '@retikz/lane-react/branch';
+import type { BranchDiagramProps } from '@retikz/lane-react/branch';
+import type { FlowDiagramProps } from '@retikz/link-react/flow';
+import { FlowDiagram as RuntimeFlowDiagram } from '@retikz/link-react/flow';
 import type { PlotProps } from '@retikz/plot-react';
 import { Plot as RuntimePlot } from '@retikz/plot-react';
 import type { ReactInputEmbedContext } from '@retikz/react';
@@ -38,64 +36,16 @@ export const PreviewPlot = Object.assign(((props: PlotProps) => <RuntimePlot {..
     RuntimePlot.createInputEmbedProps(withPlotThemeDefinitions(props as PlotProps)),
 });
 
-const withGraphThemeDefinitions = (props: GraphProps): GraphProps => ({
-  ...props,
-  graphThemeDefinitions:
-    props.graphThemeDefinitions === undefined
-      ? PreviewThemeDefinitionBundle.graph
-      : [...new Set([...PreviewThemeDefinitionBundle.graph, ...props.graphThemeDefinitions])],
-});
-
-/** docs preview 的 Graph 边界，显式覆盖 Layout-embedded runtime definitions */
-export const PreviewGraph: typeof RuntimeGraph = Object.assign(
-  ((props: GraphProps) => <RuntimeGraph {...props} />) as FC<GraphProps>,
-  {
-    displayName: 'PreviewGraph',
-    isTier2Embeddable: true as const,
-    inputEmbedAdapter: RuntimeGraph.inputEmbedAdapter,
-    createInputEmbedProps: (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) =>
-      RuntimeGraph.createInputEmbedProps?.(withGraphThemeDefinitions(props as GraphProps), context),
-  },
-);
-
-/** docs preview 的 Entity 边界，沿用 Graph 装配的 definitions */
-export const PreviewEntity: typeof RuntimeEntity = Object.assign(
-  ((props: EntityProps) => <RuntimeEntity {...props} />) as FC<EntityProps>,
-  {
-    displayName: 'PreviewEntity',
-    isTier2Embeddable: true as const,
-    inputEmbedAdapter: RuntimeEntity.inputEmbedAdapter,
-    createInputEmbedProps: (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) =>
-      RuntimeEntity.createInputEmbedProps?.(props, context),
-  },
-);
-
-/** docs preview 的 Relation 边界，沿用 Graph 装配的 definitions */
-export const PreviewRelation: typeof RuntimeRelation = Object.assign(
-  ((props: RelationProps) => <RuntimeRelation {...props} />) as FC<RelationProps>,
-  {
-    displayName: 'PreviewRelation',
-    isTier2Embeddable: true as const,
-    inputEmbedAdapter: RuntimeRelation.inputEmbedAdapter,
-    createInputEmbedProps: (props: Readonly<Record<string, unknown>>, context: ReactInputEmbedContext) =>
-      RuntimeRelation.createInputEmbedProps?.(props, context),
-  },
-);
-
 const withFlowThemeDefinitions = (props: FlowDiagramProps): FlowDiagramProps => ({
   ...props,
-  diagramThemeDefinitions:
-    props.diagramThemeDefinitions === undefined
-      ? PreviewThemeDefinitionBundle.diagram
-      : [...PreviewThemeDefinitionBundle.diagram, ...props.diagramThemeDefinitions],
+  linkThemeDefinitions:
+    props.linkThemeDefinitions === undefined
+      ? PreviewThemeDefinitionBundle.link
+      : [...new Set([...PreviewThemeDefinitionBundle.link, ...props.linkThemeDefinitions])],
   flowThemeDefinitions:
     props.flowThemeDefinitions === undefined
       ? PreviewThemeDefinitionBundle.flow
-      : [...PreviewThemeDefinitionBundle.flow, ...props.flowThemeDefinitions],
-  graphThemeDefinitions:
-    props.graphThemeDefinitions === undefined
-      ? PreviewThemeDefinitionBundle.graph
-      : [...new Set([...PreviewThemeDefinitionBundle.graph, ...props.graphThemeDefinitions])],
+      : [...new Set([...PreviewThemeDefinitionBundle.flow, ...props.flowThemeDefinitions])],
 });
 
 /** docs preview 的 FlowDiagram 边界，显式覆盖全部同名 Theme definitions */
@@ -149,11 +99,13 @@ export const PreviewManualTable: InputEmbeddableTableComponent<ManualTableProps>
 
 const withBranchThemeDefinitions = (props: BranchDiagramProps): BranchDiagramProps => ({
   ...props,
-  diagramThemeDefinitions: [...PreviewThemeDefinitionBundle.diagram, ...(props.diagramThemeDefinitions ?? [])],
-  graphThemeDefinitions: [...new Set([...PreviewThemeDefinitionBundle.graph, ...(props.graphThemeDefinitions ?? [])])],
+  laneThemeDefinitions:
+    props.laneThemeDefinitions === undefined
+      ? PreviewThemeDefinitionBundle.lane
+      : [...new Set([...PreviewThemeDefinitionBundle.lane, ...props.laneThemeDefinitions])],
 });
 
-/** 共享 Diagram 与 Graph 主题的 Branch 文档预览 */
+/** 共享 Lane 主题的 Branch 文档预览 */
 export const PreviewBranchDiagram: typeof RuntimeBranchDiagram = Object.assign(
   ((props: BranchDiagramProps) => (
     <RuntimeBranchDiagram {...withBranchThemeDefinitions(props)} />

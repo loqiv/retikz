@@ -55,7 +55,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       sloped: true,
       interrupt: true,
     },
-    relatedApis: ['FlowRelation.routing.bendAngle', 'FlowRelation.label'],
+    relatedApis: ['FlowEdge.routing.bendAngle', 'FlowEdge.label'],
   } satisfies PreviewControlContract;
 };
 

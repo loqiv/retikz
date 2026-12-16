@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositeCompileFlowI18n } from './composite-compile-flow.i18n';
@@ -27,13 +25,9 @@ const CompositeCompileFlow: FC<CompositeCompileFlowProps> = props => {
   const t = compositeCompileFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-compile-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="middle-paths"
@@ -43,16 +37,7 @@ const CompositeCompileFlow: FC<CompositeCompileFlowProps> = props => {
           align="center"
           excludeFromBounds={['contrib']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'contrib',
-                role: 'activity',
-                text: lines(t.contrib),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'contrib', text: lines(t.contrib), style: logicFigureNodeStyle.secondary }]} />
           <FlowLayout id="layout-row" kind="linear" direction="right" gap={16} align="center">
             <FlowLayout
               id="probe-col"
@@ -62,10 +47,10 @@ const CompositeCompileFlow: FC<CompositeCompileFlowProps> = props => {
               align="center"
               excludeFromBounds={['runtime']}
             >
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'probe', role: 'activity', text: lines(t.probe) },
-                  { id: 'runtime', role: 'activity', text: lines(t.runtime), kind: LogicFigureEntityKind.Secondary },
+                  { id: 'probe', text: lines(t.probe) },
+                  { id: 'runtime', text: lines(t.runtime), style: logicFigureNodeStyle.secondary },
                 ]}
               />
             </FlowLayout>
@@ -81,41 +66,30 @@ const CompositeCompileFlow: FC<CompositeCompileFlowProps> = props => {
               cornerRadius={6}
             >
               <FlowLayout id="emit-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-                <FlowEntities
+                <FlowNodes
                   items={[
-                    {
-                      id: 'children-out',
-                      role: 'activity',
-                      text: lines(t.childrenOut),
-                      kind: LogicFigureEntityKind.Important,
-                    },
-                    {
-                      id: 'patches-out',
-                      role: 'activity',
-                      text: lines(t.patchesOut),
-                      kind: LogicFigureEntityKind.Important,
-                    },
+                    { id: 'children-out', text: lines(t.childrenOut), style: logicFigureNodeStyle.important },
+                    { id: 'patches-out', text: lines(t.patchesOut), style: logicFigureNodeStyle.important },
                   ]}
                 />
               </FlowLayout>
             </FlowGroup>
 
-            <FlowEntities items={[{ id: 'preflight', role: 'activity', text: lines(t.preflight) }]} />
+            <FlowNodes items={[{ id: 'preflight', text: lines(t.preflight) }]} />
           </FlowLayout>
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'output', role: 'activity', text: lines(t.output) }]} />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: { id: 'entry', side: 'top' }, target: { id: 'contrib', side: 'left' }, routing: { kind: '|-' } },
           { source: 'entry', target: 'probe' },
           {
             source: { id: 'runtime', side: 'top' },
             target: { id: 'probe', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'probe', target: 'emit-group' },
           { source: 'emit-group', target: 'preflight' },

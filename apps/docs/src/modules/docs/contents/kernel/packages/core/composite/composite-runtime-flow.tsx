@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositeRuntimeFlowI18n } from './composite-runtime-flow.i18n';
@@ -27,17 +25,13 @@ const CompositeRuntimeFlow: FC<CompositeRuntimeFlowProps> = props => {
   const t = compositeRuntimeFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-runtime-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'entry', role: 'activity', text: lines(t.entry) },
-            { id: 'attach', role: 'activity', text: lines(t.attach) },
-            { id: 'read', role: 'activity', text: lines(t.read), kind: LogicFigureEntityKind.Important },
+            { id: 'entry', text: lines(t.entry) },
+            { id: 'attach', text: lines(t.attach) },
+            { id: 'read', text: lines(t.read), style: logicFigureNodeStyle.important },
           ]}
         />
 
@@ -60,38 +54,24 @@ const CompositeRuntimeFlow: FC<CompositeRuntimeFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="forward-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'select', role: 'activity', text: lines(t.select) },
-                  {
-                    id: 'transfer',
-                    role: 'activity',
-                    text: lines(t.transfer),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  { id: 'bind', role: 'activity', text: lines(t.bind) },
+                  { id: 'select', text: lines(t.select) },
+                  { id: 'transfer', text: lines(t.transfer), style: logicFigureNodeStyle.important },
+                  { id: 'bind', text: lines(t.bind) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'derived-scope',
-                role: 'activity',
-                text: lines(t.derivedScope),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'derived-scope', text: lines(t.derivedScope), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'entry', target: 'attach' },
           { source: 'attach', target: 'read' },
@@ -99,8 +79,7 @@ const CompositeRuntimeFlow: FC<CompositeRuntimeFlowProps> = props => {
           {
             source: { id: 'derived-scope', side: 'top' },
             target: { id: 'forward-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'forward-group', target: 'output' },
         ]}

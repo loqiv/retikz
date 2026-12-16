@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
-import * as schemas from '@retikz/diagram/branch';
+import * as schemas from '@retikz/lane/branch';
 
 import { readSchemaDescriptions } from '../schema-reference/descriptions';
 import { assertBranchApiReferenceTranslated, translateBranchApiReference } from './branch.en';
@@ -14,7 +14,7 @@ const root = path.resolve(import.meta.dirname, '../../../..');
 
 const schemaPage = path.join(
   root,
-  'apps/docs/src/modules/docs/contents/schematic/diagram/branch/reference/_includes/schemas.zh.mdx',
+  'apps/docs/src/modules/docs/contents/diagram/lane/branch/reference/_includes/schemas.zh.mdx',
 );
 
 const localize = createSchemaLocalizationResolver([
@@ -50,7 +50,7 @@ const localize = createSchemaLocalizationResolver([
 /** Branch 三个公开子路径的源码投影配置 */
 export const branchApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
   {
-    owner: 'diagram-react',
+    owner: 'lane-react',
     symbols: ['BranchDiagram', 'BranchDiagramProps', 'BranchNode', 'BranchNodeProps', 'Branch', 'BranchProps'],
     pairs: [
       ['BranchDiagram', 'BranchDiagramProps'],
@@ -59,7 +59,7 @@ export const branchApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
     ] as const,
   },
   {
-    owner: 'diagram-vanilla',
+    owner: 'lane-vanilla',
     symbols: [
       'branchDiagram',
       'BranchDiagramOptions',
@@ -76,7 +76,7 @@ export const branchApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
     ] as const,
   },
   {
-    owner: 'diagram',
+    owner: 'lane',
     symbols: [
       'defineBranchLayout',
       'BranchLayoutDefinition',
@@ -100,11 +100,11 @@ export const branchApiConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
   },
 ].map(({ owner, symbols, pairs }): ApiReferencePackageConfig => ({
   packageName: `@retikz/${owner}`,
-  packageDirectory: `packages/schematic/${owner}`,
-  tsconfigPath: path.join(root, `packages/schematic/${owner}/tsconfig.json`),
+  packageDirectory: `packages/diagram/${owner}`,
+  tsconfigPath: path.join(root, `packages/diagram/${owner}/tsconfig.json`),
   entries: [
     {
-      source: path.join(root, `packages/schematic/${owner}/src/branch/index.ts`),
+      source: path.join(root, `packages/diagram/${owner}/src/branch/index.ts`),
       title: { zh: `\`@retikz/${owner}/branch\``, en: `\`@retikz/${owner}/branch\`` },
       symbols,
       symbolPairs: pairs,

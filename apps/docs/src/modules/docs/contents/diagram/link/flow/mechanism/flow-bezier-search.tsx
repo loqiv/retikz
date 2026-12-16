@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { flowBezierSearchI18n } from './flow-bezier-search.i18n';
 
@@ -24,21 +24,19 @@ const Demo: FC<FlowBezierSearchProps> = props => {
   ];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="rows" kind="linear" direction="down" gap={56}>
         {[0, 1].map(row => (
           <FlowLayout key={row} id={`row-${row}`} kind="linear" direction="right">
-            <FlowEntities
-              items={stages.slice(row * 3, row * 3 + 3).map(([id, title, note]) => ({
-                id,
-                role: 'activity',
-                text: [title, { text: note, fill: 'gray', font: { size: 12 } }],
-              }))}
+            <FlowNodes
+              items={stages
+                .slice(row * 3, row * 3 + 3)
+                .map(([id, title, note]) => ({ id, text: [title, { text: note, fill: 'gray', font: { size: 12 } }] }))}
             />
           </FlowLayout>
         ))}
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           ['baseline', 'target'],
           ['target', 'control'],

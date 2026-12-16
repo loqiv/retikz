@@ -1,4 +1,4 @@
-import { FlowEntities, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowEdges } from '@retikz/link-react/flow';
 import type { ReactElement } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -16,15 +16,15 @@ export const renderFlowEndpointsPreview = (
   const copy = flowEndpointsI18n[lang];
   return (
     <PreviewFlowDiagram style={{ maxWidth: '100%', height: 'auto' }}>
-      <FlowEntities
+      <FlowNodes
         items={[
-          ...(values.first ? [{ id: 'a', text: copy.first, role: 'activity' }] : []),
-          ...(values.second ? [{ id: 'b', text: copy.second, role: 'activity' }] : []),
-          ...(values.third ? [{ id: 'c', text: copy.third, role: 'activity' }] : []),
-          { id: 'result', text: copy.result, role: 'activity', layout: { minimumSize: { height: 100 } } },
+          ...(values.first ? [{ id: 'a', text: copy.first }] : []),
+          ...(values.second ? [{ id: 'b', text: copy.second }] : []),
+          ...(values.third ? [{ id: 'c', text: copy.third }] : []),
+          { id: 'result', text: copy.result, layout: { minimumSize: { height: 100 } } },
         ]}
       />
-      <FlowRelations
+      <FlowEdges
         items={[...(values.first ? ['a'] : []), ...(values.second ? ['b'] : []), ...(values.third ? ['c'] : [])].map(
           id => ({
             source: id,

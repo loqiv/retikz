@@ -1,4 +1,4 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { ReactElement } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -25,27 +25,27 @@ export const renderFlowContainerHeightPreview = (
       >
         <FlowGroup id="short" caption={{ title: { text: copy.first } }} background={{ fill: 'none' }}>
           <FlowLayout id="short-column" kind="linear" direction="down" itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'a', role: 'activity', text: copy.start },
-                { id: 'b', role: 'activity', text: copy.finish },
+                { id: 'a', text: copy.start },
+                { id: 'b', text: copy.finish },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
         <FlowGroup id="long" caption={{ title: { text: copy.second } }} background={{ fill: 'none' }}>
           <FlowLayout id="long-column" kind="linear" direction="down" itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'c', role: 'activity', text: copy.start },
-                { id: 'd', role: 'activity', text: copy.check },
-                { id: 'e', role: 'activity', text: copy.finish },
+                { id: 'c', text: copy.start },
+                { id: 'd', text: copy.check },
+                { id: 'e', text: copy.finish },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           ['a', 'b'],
           ['c', 'd'],

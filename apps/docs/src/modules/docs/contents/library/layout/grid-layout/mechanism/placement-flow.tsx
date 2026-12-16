@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { placementFlowI18n } from './placement-flow.i18n';
@@ -27,11 +25,7 @@ const PlacementFlow: FC<PlacementFlowProps> = props => {
   const t = placementFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout kind="linear" id="grid-placement-flow" direction="right" align="center">
         <FlowLayout
           kind="linear"
@@ -41,15 +35,10 @@ const PlacementFlow: FC<PlacementFlowProps> = props => {
           align="center"
           excludeFromBounds={['explicit-config']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'explicit', role: 'activity', text: lines(t.explicit) },
-              {
-                id: 'explicit-config',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.explicitConfig),
-              },
+              { id: 'explicit', text: lines(t.explicit) },
+              { id: 'explicit-config', text: lines(t.explicitConfig), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -62,15 +51,10 @@ const PlacementFlow: FC<PlacementFlowProps> = props => {
           align="center"
           excludeFromBounds={['auto-config']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'auto', role: 'activity', text: lines(t.auto) },
-              {
-                id: 'auto-config',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.autoConfig),
-              },
+              { id: 'auto', text: lines(t.auto) },
+              { id: 'auto-config', text: lines(t.autoConfig), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
@@ -83,27 +67,17 @@ const PlacementFlow: FC<PlacementFlowProps> = props => {
           align="center"
           excludeFromBounds={['implicit-config']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'materialize',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-                text: lines(t.materialize),
-              },
-              {
-                id: 'implicit-config',
-                role: 'activity',
-                kind: LogicFigureEntityKind.Secondary,
-                text: lines(t.implicitConfig),
-              },
+              { id: 'materialize', text: lines(t.materialize), style: logicFigureNodeStyle.important },
+              { id: 'implicit-config', text: lines(t.implicitConfig), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'slots', role: 'activity', text: lines(t.slots) }]} />
+        <FlowNodes items={[{ id: 'slots', text: lines(t.slots) }]} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'explicit', target: 'auto' },
           { source: 'auto', target: 'materialize' },
@@ -111,20 +85,17 @@ const PlacementFlow: FC<PlacementFlowProps> = props => {
           {
             source: { id: 'explicit-config', side: 'top' },
             target: { id: 'explicit', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'auto-config', side: 'top' },
             target: { id: 'auto', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'implicit-config', side: 'top' },
             target: { id: 'materialize', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

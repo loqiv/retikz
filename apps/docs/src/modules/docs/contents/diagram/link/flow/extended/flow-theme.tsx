@@ -1,4 +1,4 @@
-import { FlowEntity, FlowRelation } from '@retikz/diagram-react/flow';
+import { FlowNode, FlowEdge } from '@retikz/link-react/flow';
 import type { FC, ReactElement } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -20,27 +20,27 @@ export const renderFlowThemePreview = (
   <FlowDiagram
     viewBox={{ x: -71, y: -82.5, width: 420, height: 240 }}
     defaultFlow={{
-      entity: {
+      node: {
         style: {
-          color: values.entityColor,
-          strokeWidth: values.entityStrokeWidth,
-          opacity: { fill: values.entityFillOpacity },
+          color: values.nodeColor,
+          strokeWidth: values.nodeStrokeWidth,
+          opacity: { fill: values.nodeFillOpacity },
         },
       },
-      relation: {
+      edge: {
         style: {
-          stroke: values.relationStroke,
-          strokeWidth: values.relationStrokeWidth,
-          opacity: { stroke: values.relationStrokeOpacity },
+          stroke: values.edgeStroke,
+          strokeWidth: values.edgeStrokeWidth,
+          opacity: { stroke: values.edgeStrokeOpacity },
         },
       },
     }}
   >
-    <FlowEntity id="draft" text={flowThemeI18n[lang].draft} role="state" />
-    <FlowEntity id="review" text={flowThemeI18n[lang].review} role="activity" />
-    <FlowEntity id="publish" text={flowThemeI18n[lang].publish} role="event" />
-    <FlowRelation source="draft" target="review" />
-    <FlowRelation source="review" target="publish" />
+    <FlowNode id="draft" text={flowThemeI18n[lang].draft} />
+    <FlowNode id="review" text={flowThemeI18n[lang].review} />
+    <FlowNode id="publish" text={flowThemeI18n[lang].publish} shape="ellipse" />
+    <FlowEdge source="draft" target="review" />
+    <FlowEdge source="review" target="publish" />
   </FlowDiagram>
 );
 

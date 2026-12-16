@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { nodePreparedFlowI18n } from './node-prepared-flow.i18n';
@@ -27,13 +25,9 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
   const t = nodePreparedFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="node-prepared-flow" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="layout-col"
@@ -43,15 +37,8 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
           align="center"
           excludeFromBounds={['hit-layout-all']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'hit-layout-all',
-                role: 'activity',
-                text: lines(t.hitLayoutAll),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'hit-layout-all', text: lines(t.hitLayoutAll), style: logicFigureNodeStyle.secondary }]}
           />
           <FlowGroup
             id="layout-group"
@@ -64,31 +51,19 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="layout-hits" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'hit-body',
-                    role: 'activity',
-                    text: lines(t.hitBody),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  { id: 'hit-labels-l', role: 'activity', text: lines(t.hitLabelsL) },
-                  { id: 'hit-place', role: 'activity', text: lines(t.hitPlace) },
+                  { id: 'hit-body', text: lines(t.hitBody), style: logicFigureNodeStyle.important },
+                  { id: 'hit-labels-l', text: lines(t.hitLabelsL) },
+                  { id: 'hit-place', text: lines(t.hitPlace) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'layout-overall',
-              role: 'activity',
-              text: lines(t.layoutOverall),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
+        <FlowNodes
+          items={[{ id: 'layout-overall', text: lines(t.layoutOverall), style: logicFigureNodeStyle.important }]}
         />
 
         <FlowLayout
@@ -99,15 +74,8 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
           align="center"
           excludeFromBounds={['hit-emit-all']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'hit-emit-all',
-                role: 'activity',
-                text: lines(t.hitEmitAll),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'hit-emit-all', text: lines(t.hitEmitAll), style: logicFigureNodeStyle.secondary }]}
           />
           <FlowGroup
             id="emit-group"
@@ -120,36 +88,28 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="emit-hits" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'hit-e-frame', role: 'activity', text: lines(t.hitEFrame) },
-                  {
-                    id: 'hit-e-content',
-                    role: 'activity',
-                    text: lines(t.hitEContent),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  { id: 'hit-e-labels', role: 'activity', text: lines(t.hitELabels) },
-                  { id: 'hit-e-out', role: 'activity', text: lines(t.hitEOut), kind: LogicFigureEntityKind.Secondary },
+                  { id: 'hit-e-frame', text: lines(t.hitEFrame) },
+                  { id: 'hit-e-content', text: lines(t.hitEContent), style: logicFigureNodeStyle.important },
+                  { id: 'hit-e-labels', text: lines(t.hitELabels) },
+                  { id: 'hit-e-out', text: lines(t.hitEOut), style: logicFigureNodeStyle.secondary },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'entry', side: 'top' },
             target: { id: 'hit-layout-all', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'entry', target: 'layout-group' },
           { source: 'hit-body', target: 'hit-labels-l' },
@@ -158,24 +118,21 @@ const NodePreparedFlow: FC<NodePreparedFlowProps> = props => {
             source: { id: 'hit-layout-all', side: 'right' },
             target: { id: 'layout-overall', anchor: { side: 'top', fraction: 0.35 } },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'layout-group', target: 'layout-overall' },
           {
             source: { id: 'layout-overall', anchor: { side: 'top', fraction: 0.65 } },
             target: { id: 'hit-emit-all', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'layout-overall', target: 'emit-group' },
           {
             source: { id: 'hit-emit-all', side: 'right' },
             target: { id: 'output', side: 'top' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'emit-group', target: 'output' },
         ]}

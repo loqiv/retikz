@@ -1,6 +1,6 @@
-import type { FlowDiagramProps } from '@retikz/diagram-react/flow';
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import type { FlowRoutingKind, IRFlowRouting } from '@retikz/diagram/flow';
+import type { FlowDiagramProps } from '@retikz/link-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
+import type { FlowRoutingKind, IRFlowRouting } from '@retikz/link/flow';
 import type { ReactElement } from 'react';
 
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
@@ -87,14 +87,14 @@ export const renderFlowRoutingPreview = (
           [null, 'b'],
         ]}
       >
-        <FlowEntities
+        <FlowNodes
           items={[
             { id: 'a', text: 'A' },
             { id: 'b', text: 'B' },
           ]}
         />
       </FlowLayout>
-      <FlowRelations items={[{ source: 'a', target: 'b', routing }]} />
+      <FlowEdges items={[{ source: 'a', target: 'b', routing }]} />
     </PreviewFlowDiagram>
   );
 };

@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { reactUpdateDispatchI18n } from './react-update-dispatch.i18n';
@@ -26,13 +24,9 @@ const ReactUpdateDispatch: FC<ReactUpdateDispatchProps> = props => {
   const t = reactUpdateDispatchI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="react-update-root" kind="linear" direction="right" gap={28} align="center">
-        <FlowEntities items={[{ id: 'upd-trigger', role: 'activity', text: lines(t.trigger) }]} />
+        <FlowNodes items={[{ id: 'upd-trigger', text: lines(t.trigger) }]} />
 
         <FlowLayout
           id="upd-branch-col"
@@ -42,60 +36,35 @@ const ReactUpdateDispatch: FC<ReactUpdateDispatchProps> = props => {
           align="center"
           excludeFromBounds={['upd-rebuild', 'upd-target']}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'upd-rebuild',
-                role: 'activity',
-                text: lines(t.rebuild),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-              {
-                id: 'upd-batch',
-                role: 'activity',
-                text: lines(t.batchDiff),
-                kind: LogicFigureEntityKind.Important,
-              },
-              {
-                id: 'upd-target',
-                role: 'activity',
-                text: lines(t.targetOnly),
-                kind: LogicFigureEntityKind.Secondary,
-              },
+              { id: 'upd-rebuild', text: lines(t.rebuild), style: logicFigureNodeStyle.secondary },
+              { id: 'upd-batch', text: lines(t.batchDiff), style: logicFigureNodeStyle.important },
+              { id: 'upd-target', text: lines(t.targetOnly), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
         <FlowLayout id="upd-exec-col" kind="linear" direction="down" gap={16} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'upd-inc',
-                role: 'activity',
-                text: lines(t.incremental),
-                kind: LogicFigureEntityKind.Important,
-              },
-              {
-                id: 'upd-replace',
-                role: 'activity',
-                text: lines(t.fullReplace),
-              },
+              { id: 'upd-inc', text: lines(t.incremental), style: logicFigureNodeStyle.important },
+              { id: 'upd-replace', text: lines(t.fullReplace) },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'upd-commit', role: 'activity', text: lines(t.commitOrKeep) }]} />
+        <FlowNodes items={[{ id: 'upd-commit', text: lines(t.commitOrKeep) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'upd-trigger', side: 'top' },
             target: { id: 'upd-rebuild', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
             label: { text: t.edgeHostChanged, position: 0.65, side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: 'upd-trigger',
@@ -105,10 +74,9 @@ const ReactUpdateDispatch: FC<ReactUpdateDispatchProps> = props => {
           {
             source: { id: 'upd-trigger', side: 'bottom' },
             target: { id: 'upd-target', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
             label: { text: t.edgeConfigOnly, position: 0.65, side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'upd-batch', side: 'right' },
@@ -119,10 +87,9 @@ const ReactUpdateDispatch: FC<ReactUpdateDispatchProps> = props => {
           {
             source: { id: 'upd-batch', side: 'right' },
             target: { id: 'upd-replace', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: 'orthogonal' },
             label: { text: t.edgeFallback, position: 'midway', side: 'center', interrupt: true },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'upd-inc', side: 'right' },

@@ -14,8 +14,6 @@ import type {
   IRStep,
   ShapeDefinition,
 } from '@retikz/core';
-import type { IRFlowDiagram } from '@retikz/diagram/flow';
-import { FlowDiagramSchema } from '@retikz/diagram/flow';
 import {
   ribbonPathDefinition,
   contourShapeDefinition,
@@ -29,10 +27,11 @@ import {
   trapezoidShapeDefinition,
 } from '@retikz/extension';
 import type { PropertyPath } from '@retikz/foundation';
-import type { IRGraph, IRGroup } from '@retikz/graph';
-import { EntitySchema, GraphSchema, GroupSchema, RelationSchema } from '@retikz/graph';
-import type { InputGraphChild } from '@retikz/graph-vanilla';
+import type { IRBranchDiagram } from '@retikz/lane/branch';
+import { BranchDiagramSchema } from '@retikz/lane/branch';
 import { LAYOUT_NAMESPACE, layoutGuides, LayoutType } from '@retikz/layout';
+import type { IRFlowDiagram } from '@retikz/link/flow';
+import { FlowDiagramSchema } from '@retikz/link/flow';
 import { BlockPartSchema, isBlockPart, mapBlockChildren, codeEntityContribution } from '@retikz/standard/block';
 import type {
   IRQueue,
@@ -45,12 +44,6 @@ import type {
   IRArrayCell,
   IRMap,
 } from '@retikz/standard/collection';
-
-import {
-  entityPreviewAuthoringInput,
-  graphPreviewAuthoringInput,
-  relationPreviewAuthoringInput,
-} from './graph-authoring-input';
 
 const INDENT = '  ';
 
@@ -145,9 +138,10 @@ type Ctx = {
   layoutCounts: Map<string, number>;
   usesLayoutGuides: boolean;
   runtimeInputsByPath: ReadonlyMap<string, unknown>;
-  graphHelpers: Set<string>;
-  graphCounts: Map<string, number>;
   flowCount: number;
+  branchCount: number;
+  flowDefaultLayout?: string;
+  branchDefaultLayout?: string;
 };
 
 /** IR 到 docs Vanilla 源码的可选宿主上下文 */
@@ -160,6 +154,10 @@ export type IrToVanillaCodeOptions = Readonly<{
   shapes?: ReadonlyArray<ShapeDefinition>;
   /** 布局 guides 等非 JSON 运行时输入绑定 */
   runtimeInputs?: ReadonlyArray<CompositeInputBinding>;
+  /** Flow 选中的可导入内置默认布局名 */
+  flowDefaultLayout?: string;
+  /** Branch 选中的可导入内置默认布局名 */
+  branchDefaultLayout?: string;
 }>;
 
 type WayFrag = { text: string; comment?: boolean };
@@ -371,8 +369,6 @@ const LAYOUT_HELPER_BY_TYPE: Readonly<Record<string, string | undefined>> = {
   [LayoutType.Track]: 'trackLayout',
 };
 
-const GRAPH_HELPER_ORDER: ReadonlyArray<string> = ['graph', 'group', 'entity', 'relation'];
-
 /** docs 预览能够显式注入的 Standard definition 名 */
 export type StandardPreviewDefinitionName =
   | 'circleDefinition'
@@ -400,13 +396,6 @@ export type LayoutPreviewDefinitionName =
   | 'gridLayoutDefinition'
   | 'overlayLayoutDefinition'
   | 'trackLayoutDefinition';
-
-/** docs 预览能够显式注入的 Graph definition 名 */
-export type GraphPreviewDefinitionName =
-  | 'graphDefinition'
-  | 'groupDefinition'
-  | 'entityDefinition'
-  | 'relationDefinition';
 
 const STANDARD_DEFINITION_BY_KIND: Readonly<Record<string, StandardPreviewDefinitionName>> = {
   circle: 'circleDefinition',
@@ -436,18 +425,8 @@ const LAYOUT_DEFINITION_BY_KIND: Readonly<Record<string, LayoutPreviewDefinition
   [LayoutType.Track]: 'trackLayoutDefinition',
 };
 
-const GRAPH_DEFINITION_BY_KIND: Readonly<Record<string, GraphPreviewDefinitionName>> = {
-  graph: 'graphDefinition',
-  group: 'groupDefinition',
-  entity: 'entityDefinition',
-  relation: 'relationDefinition',
-};
-
 const previewOwnedChildren = (child: IRChild & { namespace: string; type: string }): Array<IRChild> => {
   const record = child as unknown as Record<string, unknown>;
-  if (child.namespace === 'graph' && (child.type === 'graph' || child.type === 'group')) {
-    return (record.children as Array<IRChild> | undefined) ?? [];
-  }
 
   if (child.namespace === 'standard' && child.type === 'chain') {
     const collect = (items: Array<IRChainItem>): Array<IRChild> =>
@@ -510,11 +489,6 @@ const previewOwnedChildren = (child: IRChild & { namespace: string; type: string
     );
   }
 
-  if (child.namespace === 'graph' && child.type === 'graph') {
-    const children = record.children as ReadonlyArray<IRChild> | undefined;
-    return [...(children ?? [])];
-  }
-
   if (child.namespace !== 'standard' || child.type !== 'legend') return [];
 
   const owned: Array<IRChild> = [];
@@ -540,7 +514,6 @@ const previewOwnedChildren = (child: IRChild & { namespace: string; type: string
 type PreviewDefinitions = {
   standard: Array<StandardPreviewDefinitionName>;
   layout: Array<LayoutPreviewDefinitionName>;
-  graph: Array<GraphPreviewDefinitionName>;
 };
 
 /** 从 Core child graph 递归收集 adapter 尚未提供的已知 definitions */
@@ -548,25 +521,11 @@ export const collectPreviewDefinitions = (
   children: ReadonlyArray<IRChild>,
   standardAdapterKinds: ReadonlySet<string>,
   layoutAdapterKinds: ReadonlySet<string>,
-  graphAdapterKinds: ReadonlySet<string>,
 ): PreviewDefinitions => {
   const standard = new Set<StandardPreviewDefinitionName>();
   const layout = new Set<LayoutPreviewDefinitionName>();
-  const graph = new Set<GraphPreviewDefinitionName>();
   const providedLayoutKinds = new Set(layoutAdapterKinds);
   if (standardAdapterKinds.has('legend')) providedLayoutKinds.add(LayoutType.Track);
-
-  const providedGraphKinds = new Set(graphAdapterKinds);
-  if (graphAdapterKinds.has('graph')) {
-    providedGraphKinds.add('group');
-    providedGraphKinds.add('entity');
-    providedGraphKinds.add('relation');
-  }
-
-  if (graphAdapterKinds.has('group')) {
-    providedGraphKinds.add('entity');
-    providedGraphKinds.add('relation');
-  }
 
   const visit = (child: IRChild): void => {
     if ('namespace' in child) {
@@ -625,16 +584,10 @@ export const collectPreviewDefinitions = (
         }
 
         if (!providedLayoutKinds.has(child.type)) layout.add(definitionName);
-      } else if (child.namespace === 'graph') {
-        const definitionName = (
-          GRAPH_DEFINITION_BY_KIND as Readonly<Record<string, GraphPreviewDefinitionName | undefined>>
-        )[child.type];
-        if (definitionName === undefined) {
-          throw new Error(`Cannot generate Vanilla code for Tier 2 composite "${child.namespace}.${child.type}".`);
-        }
-
-        if (!providedGraphKinds.has(child.type)) graph.add(definitionName);
-      } else if (child.namespace === 'diagram' && child.type === 'flow') {
+      } else if (
+        (child.namespace === 'link' && child.type === 'flow') ||
+        (child.namespace === 'lane' && child.type === 'branch')
+      ) {
         return;
       } else {
         throw new Error(`Cannot generate Vanilla code for Tier 2 composite "${child.namespace}.${child.type}".`);
@@ -650,21 +603,20 @@ export const collectPreviewDefinitions = (
 
   children.forEach(visit);
 
-  return { standard: Array.from(standard), layout: Array.from(layout), graph: Array.from(graph) };
+  return { standard: Array.from(standard), layout: Array.from(layout) };
 };
 
 /** 从 Core child graph 收集 Standard definitions */
 export const collectStandardPreviewDefinitions = (
   children: ReadonlyArray<IRChild>,
   adapterKinds: ReadonlySet<string>,
-): Array<StandardPreviewDefinitionName> =>
-  collectPreviewDefinitions(children, adapterKinds, new Set(), new Set()).standard;
+): Array<StandardPreviewDefinitionName> => collectPreviewDefinitions(children, adapterKinds, new Set()).standard;
 
 /** 从 Core child graph 收集 Layout definitions */
 export const collectLayoutPreviewDefinitions = (
   children: ReadonlyArray<IRChild>,
   adapterKinds: ReadonlySet<string>,
-): Array<LayoutPreviewDefinitionName> => collectPreviewDefinitions(children, new Set(), adapterKinds, new Set()).layout;
+): Array<LayoutPreviewDefinitionName> => collectPreviewDefinitions(children, new Set(), adapterKinds).layout;
 
 const standardCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string => {
   const record = child as IRChild & { namespace: string; type: string; id?: string };
@@ -828,94 +780,6 @@ const layoutCompositeCode = (child: IRChild, indent: number, ctx: Ctx, path: Pro
   return `${helper}(${formatObject(input, indent)})`;
 };
 
-const graphAuthoringCode = (graph: IRGraph, indent: number, ctx: Ctx): string => {
-  const input = graphPreviewAuthoringInput(graph);
-  const replacements = new Map<string, string>();
-  let slot = 0;
-
-  const encodeChild = (child: IRChild): string => {
-    const placeholder = `__GRAPH_CONTENT_CHILD_${slot++}__`;
-    replacements.set(formatString(placeholder), childCode(child, indent + 2, ctx));
-    return placeholder;
-  };
-
-  const encodeGraphChild = (child: InputGraphChild): unknown => {
-    if (!('namespace' in child)) {
-      if (child.type !== 'entity' && child.type !== 'relation') {
-        return encodeChild(child as IRChild);
-      }
-
-      return child;
-    }
-
-    return encodeChild(child);
-  };
-
-  const children = input.children?.map(encodeGraphChild);
-  const encoded: Record<string, unknown> = {
-    ...input,
-    ...(children === undefined ? {} : { children }),
-    entityKinds: '__GRAPH_ENTITY_KINDS__',
-    graphThemeDefinitions: '__GRAPH_THEME_STYLES__',
-  };
-  let code = formatObject(encoded, indent)
-    .replace("'__GRAPH_ENTITY_KINDS__'", 'PreviewThemeDefinitionBundle.graphEntityKinds')
-    .replace("'__GRAPH_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.graph');
-
-  for (const [placeholder, child] of replacements) code = code.split(placeholder).join(child);
-
-  return code;
-};
-
-const groupAuthoringCode = (group: IRGroup, indent: number, ctx: Ctx): string => {
-  const { namespace: _namespace, type: _type, children: sourceChildren, ...input } = group;
-  void _namespace;
-  void _type;
-  const replacements = new Map<string, string>();
-  const children = sourceChildren?.map((child, index) => {
-    const placeholder = `__GROUP_CONTENT_CHILD_${index}__`;
-    replacements.set(formatString(placeholder), childCode(child, indent + 2, ctx));
-    return placeholder;
-  });
-  const encoded: Record<string, unknown> = {
-    ...input,
-    ...(children === undefined ? {} : { children }),
-  };
-  let code = formatObject(encoded, indent);
-
-  for (const [placeholder, child] of replacements) code = code.split(placeholder).join(child);
-
-  return code;
-};
-
-const graphCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string => {
-  const record = child as IRChild & { namespace: string; type: string };
-  const helperName = record.type;
-  if (!GRAPH_HELPER_ORDER.includes(helperName)) {
-    throw new Error(`Cannot generate Vanilla code for Tier 2 composite "${record.namespace}.${record.type}".`);
-  }
-
-  const count = (ctx.graphCounts.get(helperName) ?? 0) + 1;
-  ctx.graphCounts.set(helperName, count);
-  ctx.graphHelpers.add(helperName);
-  if (helperName === 'graph') {
-    return `graph(${graphAuthoringCode(GraphSchema.parse(child), indent, ctx)})`;
-  }
-
-  if (helperName === 'group') {
-    return `group(${groupAuthoringCode(GroupSchema.parse(child), indent, ctx)})`;
-  }
-
-  if (helperName === 'entity') {
-    const input = stripKeys(entityPreviewAuthoringInput(EntitySchema.parse(child)), ['type']);
-    return `entity(${formatObject(input, indent)})`;
-  }
-
-  const input = stripKeys(relationPreviewAuthoringInput(RelationSchema.parse(child)), ['type']);
-
-  return `relation(${formatObject(input, indent)})`;
-};
-
 const flowCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string => {
   const source: IRFlowDiagram = FlowDiagramSchema.parse(child);
   const { namespace: _namespace, type: _type, ...input } = source;
@@ -924,25 +788,40 @@ const flowCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string => 
   ctx.flowCount += 1;
   const encoded = {
     ...input,
-    diagramThemeDefinitions: '__DIAGRAM_THEME_STYLES__',
-    entityKinds: '__GRAPH_ENTITY_KINDS__',
+    ...(ctx.flowDefaultLayout === undefined ? {} : { defaultFlowLayout: ctx.flowDefaultLayout }),
+    linkThemeDefinitions: '__LINK_THEME_STYLES__',
     flowThemeDefinitions: '__FLOW_THEME_STYLES__',
-    graphThemeDefinitions: '__GRAPH_THEME_STYLES__',
   };
 
   return `flowDiagram(${formatObject(encoded, indent)
-    .replace("'__GRAPH_ENTITY_KINDS__'", 'PreviewThemeDefinitionBundle.graphEntityKinds')
-    .replace("'__DIAGRAM_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.diagram')
-    .replace("'__FLOW_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.flow')
-    .replace("'__GRAPH_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.graph')})`;
+    .replace("'__LINK_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.link')
+    .replace("'__FLOW_THEME_STYLES__'", 'PreviewThemeDefinitionBundle.flow')})`;
+};
+
+const branchCompositeCode = (child: IRChild, indent: number, ctx: Ctx): string => {
+  const source: IRBranchDiagram = BranchDiagramSchema.parse(child);
+  const { namespace: _namespace, type: _type, ...input } = source;
+  void _namespace;
+  void _type;
+  ctx.branchCount += 1;
+  const encoded = {
+    ...input,
+    ...(ctx.branchDefaultLayout === undefined ? {} : { defaultBranchLayout: ctx.branchDefaultLayout }),
+    laneThemeDefinitions: '__LANE_THEME_STYLES__',
+  };
+
+  return `branchDiagram(${formatObject(encoded, indent).replace(
+    "'__LANE_THEME_STYLES__'",
+    'PreviewThemeDefinitionBundle.lane',
+  )})`;
 };
 
 const childCode = (child: IRChild, indent: number, ctx: Ctx, path: PropertyPath = []): string => {
   if ('namespace' in child) {
     if (child.namespace === 'standard') return standardCompositeCode(child, indent, ctx);
     if (child.namespace === LAYOUT_NAMESPACE) return layoutCompositeCode(child, indent, ctx, path);
-    if (child.namespace === 'graph') return graphCompositeCode(child, indent, ctx);
-    if (child.namespace === 'diagram' && child.type === 'flow') return flowCompositeCode(child, indent, ctx);
+    if (child.namespace === 'link' && child.type === 'flow') return flowCompositeCode(child, indent, ctx);
+    if (child.namespace === 'lane' && child.type === 'branch') return branchCompositeCode(child, indent, ctx);
 
     throw new Error(`Cannot generate Vanilla code for Tier 2 composite "${child.namespace}.${child.type}".`);
   }
@@ -1016,9 +895,10 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
     layoutCounts: new Map(),
     usesLayoutGuides: false,
     runtimeInputsByPath: new Map((options.runtimeInputs ?? []).map(binding => [binding.path.join('.'), binding.input])),
-    graphHelpers: new Set(),
-    graphCounts: new Map(),
     flowCount: 0,
+    branchCount: 0,
+    ...(options.flowDefaultLayout === undefined ? {} : { flowDefaultLayout: options.flowDefaultLayout }),
+    ...(options.branchDefaultLayout === undefined ? {} : { branchDefaultLayout: options.branchDefaultLayout }),
   };
   const childrenStr = childListCode(ir.children, 0, ctx);
   const figureConfig = {
@@ -1035,14 +915,10 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
   const helpers = HELPER_ORDER.filter(name => ctx.used.has(name));
   const standardHelpers = STANDARD_HELPER_ORDER.filter(name => ctx.standardHelpers.has(name));
   const layoutHelpers = LAYOUT_HELPER_ORDER.filter(name => ctx.layoutHelpers.has(name));
-  const graphHelpers = GRAPH_HELPER_ORDER.filter(name => ctx.graphHelpers.has(name));
-  const hasStandaloneGraphMembers = graphHelpers.length > 0 && !ctx.graphCounts.has('graph');
 
   const imports = [
-    `import { ${[...helpers, ...(ctx.usesDrawWay ? ['DrawWay'] : []), ...(hasStandaloneGraphMembers ? ['normalizeScene'] : [])].join(', ')} } from '@retikz/vanilla';`,
+    `import { ${[...helpers, ...(ctx.usesDrawWay ? ['DrawWay'] : [])].join(', ')} } from '@retikz/vanilla';`,
   ];
-  const coreImports = [...(hasStandaloneGraphMembers ? ['resolveCoreProviderDependencies'] : [])];
-  if (coreImports.length > 0) imports.push(`import { ${coreImports.join(', ')} } from '@retikz/core';`);
   const extensionImports = [...shapeImports, ...(usesRibbon ? ['ribbonPathDefinition'] : [])];
   if (extensionImports.length > 0) imports.push(`import { ${extensionImports.join(', ')} } from '@retikz/extension';`);
 
@@ -1050,7 +926,6 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
     ir.children,
     new Set(ctx.standardCounts.keys()),
     new Set(ctx.layoutCounts.keys()),
-    new Set(ctx.graphCounts.keys()),
   );
   if (standardHelpers.length > 0) {
     const members = standardHelpers;
@@ -1075,16 +950,14 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
     imports.push(`import { ${layoutHelpers.join(', ')} } from '@retikz/layout-vanilla';`);
   }
 
-  if (graphHelpers.length > 0) {
-    imports.push(`import { ${graphHelpers.join(', ')} } from '@retikz/graph-vanilla';`);
-    imports.push("import { PreviewThemeDefinitionBundle } from '@/modules/docs/components/component-preview/theme';");
-  }
-
   if (ctx.flowCount > 0) {
-    imports.push("import { flowDiagram } from '@retikz/diagram-vanilla/flow';");
-    if (graphHelpers.length === 0) {
-      imports.push("import { PreviewThemeDefinitionBundle } from '@/modules/docs/components/component-preview/theme';");
-    }
+    imports.push("import { flowDiagram } from '@retikz/link-vanilla/flow';");
+  }
+  if (ctx.branchCount > 0) {
+    imports.push("import { branchDiagram } from '@retikz/lane-vanilla/branch';");
+  }
+  if (ctx.flowCount > 0 || ctx.branchCount > 0) {
+    imports.push("import { PreviewThemeDefinitionBundle } from '@/modules/docs/components/component-preview/theme';");
   }
 
   if (definitions.standard.length > 0) {
@@ -1117,37 +990,17 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
     imports.push(`import { ${layoutImports.join(', ')} } from '@retikz/layout';`);
   }
 
-  if (definitions.graph.length > 0 && !hasStandaloneGraphMembers) {
-    imports.push(`import { ${definitions.graph.join(', ')} } from '@retikz/graph';`);
-  }
-
-  if (hasStandaloneGraphMembers)
-    imports.push("import { createGraphProviders, graphProviderKey } from '@retikz/graph';");
-
-  const definitionNames = [
-    ...definitions.standard,
-    ...definitions.layout,
-    ...(hasStandaloneGraphMembers ? [] : definitions.graph),
-  ];
-  const providerCode = hasStandaloneGraphMembers
-    ? `\nconst definitions = resolveCoreProviderDependencies({ contributions: [{ roots: [graphProviderKey], providers: createGraphProviders({ entityKinds: PreviewThemeDefinitionBundle.graphEntityKinds, graphThemeDefinitions: PreviewThemeDefinitionBundle.graph }) }], definitions: { composites: [${definitionNames.join(', ')}] } });\n`
-    : '';
+  const definitionNames = [...definitions.standard, ...definitions.layout];
   const compileEntries = [
     ...(shapeImports.length ? [`shapes: [${shapeImports.join(', ')}]`] : []),
     ...(usesRibbon ? ['paths: [ribbonPathDefinition]'] : []),
-    ...(graphHelpers.length > 0 || ctx.flowCount > 0 ? ['themeDefinitions: PreviewThemeDefinitionBundle.core'] : []),
-    ...(hasStandaloneGraphMembers
-      ? ['...definitions']
-      : definitionNames.length > 0
-        ? [`composites: [${definitionNames.join(', ')}]`]
-        : []),
+    ...(ctx.flowCount > 0 || ctx.branchCount > 0 ? ['themeDefinitions: PreviewThemeDefinitionBundle.core'] : []),
+    ...(definitionNames.length > 0 ? [`composites: [${definitionNames.join(', ')}]`] : []),
   ];
   const compile = compileEntries.length > 0 ? `\nconst compile = { ${compileEntries.join(', ')} };\n` : '';
-  const inputCode = hasStandaloneGraphMembers
-    ? `const source = scene(${figureArgs});\nconst input = normalizeScene(source).ir;\n`
-    : `const input = scene(${figureArgs});\n`;
+  const inputCode = `const input = scene(${figureArgs});\n`;
 
-  return `${imports.join('\n')}\n\n${inputCode}${providerCode}${compile}`;
+  return `${imports.join('\n')}\n\n${inputCode}${compile}`;
 };
 
 /** 把 JSON-safe 值格式化为 Vanilla 示例使用的 TypeScript 字面量。 */

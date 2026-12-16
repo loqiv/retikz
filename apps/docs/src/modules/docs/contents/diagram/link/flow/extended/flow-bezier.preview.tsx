@@ -1,6 +1,6 @@
-import type { FlowDiagramProps } from '@retikz/diagram-react/flow';
-import { FlowEntities, FlowRelations } from '@retikz/diagram-react/flow';
-import type { IRFlowRouting } from '@retikz/diagram/flow';
+import type { FlowDiagramProps } from '@retikz/link-react/flow';
+import { FlowNodes, FlowEdges } from '@retikz/link-react/flow';
+import type { IRFlowRouting } from '@retikz/link/flow';
 import type { ReactElement } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -33,15 +33,15 @@ export const renderFlowBezierPreview = (
       viewBox={{ x: -24, y: -24, width: 540, height: 330 }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowEntities
+      <FlowNodes
         items={[
-          { id: 'a', text: copy.source, role: 'activity', layout: { width: 96 } },
+          { id: 'a', text: copy.source, layout: { width: 96 } },
           { id: 'obstacle', text: copy.obstacle, layout: { width: 120 } },
-          { id: 'b', text: copy.target, role: 'activity', layout: { width: 96 } },
+          { id: 'b', text: copy.target, layout: { width: 96 } },
         ]}
       />
 
-      <FlowRelations items={[{ source: 'a', target: 'b', routing, label: copy.label }]} />
+      <FlowEdges items={[{ source: 'a', target: 'b', routing, label: copy.label }]} />
     </PreviewFlowDiagram>
   );
 };

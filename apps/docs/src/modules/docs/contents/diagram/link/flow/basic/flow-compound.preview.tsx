@@ -1,5 +1,5 @@
-import { FlowEntity, FlowGroup, FlowLayout, FlowRelation } from '@retikz/diagram-react/flow';
-import type { FlowDirection, FlowLayoutAlignment } from '@retikz/diagram/flow';
+import { FlowNode, FlowGroup, FlowLayout, FlowEdge } from '@retikz/link-react/flow';
+import type { FlowDirection, FlowLayoutAlignment } from '@retikz/link/flow';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram as FlowDiagram } from '@/modules/docs/components/component-preview/theme';
@@ -49,9 +49,9 @@ export const FlowCompoundPreview = (values: FlowCompoundPreviewValues, lang: Lan
             rankGap: values.groupRankGap,
           }}
         >
-          <FlowEntity id="request" text={i18n.request} role="gateway" />
-          <FlowEntity id="validate" text={i18n.validate} role="activity" />
-          <FlowEntity id="authorize" text={i18n.authorize} role="activity" />
+          <FlowNode id="request" text={i18n.request} shape="diamond" />
+          <FlowNode id="validate" text={i18n.validate} />
+          <FlowNode id="authorize" text={i18n.authorize} />
         </FlowGroup>
         <FlowLayout
           kind="linear"
@@ -60,14 +60,14 @@ export const FlowCompoundPreview = (values: FlowCompoundPreviewValues, lang: Lan
           gap={values.layoutGap}
           align={flowLayoutAlignmentOf(values.layoutAlign)}
         >
-          <FlowEntity id="queue" text={i18n.queue} role="state" />
-          <FlowEntity id="database" text={i18n.database} role="resource" />
+          <FlowNode id="queue" text={i18n.queue} />
+          <FlowNode id="database" text={i18n.database} />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelation source="request" target="validate" />
-      <FlowRelation source="request" target="authorize" />
-      <FlowRelation source="service" target="queue" />
-      <FlowRelation source="queue" target="database" />
+      <FlowEdge source="request" target="validate" />
+      <FlowEdge source="request" target="authorize" />
+      <FlowEdge source="service" target="queue" />
+      <FlowEdge source="queue" target="database" />
     </FlowDiagram>
   );
 };

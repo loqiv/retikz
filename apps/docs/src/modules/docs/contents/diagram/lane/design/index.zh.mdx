@@ -1,0 +1,43 @@
+---
+title: 设计理念
+description: 用共享节点目录、有序分支路径与统一泳道装配表达沿推进轴展开的轨道型结构图。
+---
+
+Lane 将“节点标记”“有序路径”和“完整外框展示”分为三个独立关注点：作者声明共享节点目录与分支序列，具体组件负责测量外部标签、分配泳道并计算连接段路由，共享外框框架负责组合标题、说明与图例。
+
+## 节点目录与有序路径分离
+
+在 `BranchDiagram` 中，所有节点保存在平级 `nodes` 目录里，描述标记形状、尺寸与外部标签；`branches` 只保存有序的节点 `id` 序列，相邻两项即构成一条有向连接段。
+
+这种表达让“同一个里程碑被多条分支共享”成为数据结构本身的事实，而不是依靠手动对齐坐标来假装重合。修改标签文字、增加支线或切换 `layout.direction` 时，几何坐标和泳道偏移全部重新推导，不向 Source 写回任何坐标缓存。
+
+Lane 家族的主题类型 `LaneThemeDefinition` 从 `@retikz/lane` 导入。处理公开操作的失败时按 Foundation 的 `RetikzError` 和错误码分支，不要从私有路径导入错误类。
+
+## 真实测量驱动泳道净间距
+
+分支图中的视觉拥挤通常来自节点外部标签（如版本号、提交说明或日期），而不仅是圆点标记本身。Lane 在布局前会先通过 Core 测量每个节点的标记占位（`markerBounds`）与包含外部标签的完整包络（`visualBounds`），并据此保证相邻节点之间满足 `nodeGap`、相邻泳道之间满足 `laneGap` 的净间距。
+
+最终连接段直接下沉为 Core `Path` 并开启圆角转角与端点边界裁剪，不引入平行绘制层。
+
+## 完整图形的说明区与默认样式
+
+与 Link 一样，Lane 通过 `presentation`（标题、说明、显式图例）和 `frame`（内边距、区域间距、图例方位、背景、边框与裁切）装配完整图形，底层复用 Layout Flex、Standard Surface、Standard Legend 与 Core Scope。
+
+Theme 提供外观基线，`defaultLane` 提供外框与说明区的显式默认值，实例字段最后覆盖。`defaultLane.presentation.title/description` 不包含 `text`，只为已声明的内容提供样式与排版默认，不会凭空创建标题或说明区。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: 'Branch 基础用法',
+      description: '上手声明共享节点、外部标签与多条支线',
+      url: '/diagram/lane/branch/usage',
+    },
+    {
+      title: 'Branch 实现原理',
+      description: '了解拓扑推进、泳道分配与参考路径裁剪细节',
+      url: '/diagram/lane/branch/mechanism',
+    },
+  ]}
+/>

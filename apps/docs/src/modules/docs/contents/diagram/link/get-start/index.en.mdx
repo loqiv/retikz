@@ -1,38 +1,38 @@
 ---
 title: Quick start
-description: Install Diagram and draw your first automatically arranged request flow using React or Vanilla.
+description: Install Link and draw your first automatically arranged request flow using React or Vanilla.
 ---
 
-Create a request flow with three steps and two relations. This example uses the currently available `FlowDiagram` without calculating node coordinates by hand.
+Create a request flow with three steps and two edges. This example starts with `FlowDiagram` without calculating node coordinates by hand.
 
 ## Installation and usage
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
-<PackageManagerInstall packages="@retikz/diagram-react react react-dom" />
+<PackageManagerInstall packages="@retikz/link-react react react-dom" />
 
-Render `RequestDiagram` in an existing React application. `FlowDiagram` is the figure root, `FlowEntities` declares objects, and `FlowRelations` connects their ids. Both declarations are direct children of the root.
+Render `RequestDiagram` in an existing React application. `FlowDiagram` is the figure root, `FlowNodes` declares nodes, and `FlowEdges` connects their `id`s. Both declarations are direct children of the root.
 
 ```text
 FlowDiagram
-├── FlowEntities
-└── FlowRelations
+├── FlowNodes
+└── FlowEdges
 ```
 
 ```tsx
-import { FlowDiagram, FlowEntities, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowDiagram, FlowEdges, FlowNodes } from '@retikz/link-react/flow';
 
 export const RequestDiagram = () => (
   <FlowDiagram presentation={{ title: { text: 'Request handling' } }} layout={{ direction: 'right' }}>
-    <FlowEntities
+    <FlowNodes
       items={[
-        { id: 'request', text: 'Receive request', role: 'activity' },
-        { id: 'process', text: 'Process task', role: 'activity' },
-        { id: 'result', text: 'Return result', role: 'activity' },
+        { id: 'request', text: 'Receive request' },
+        { id: 'process', text: 'Process task' },
+        { id: 'result', text: 'Return result' },
       ]}
     />
-    <FlowRelations
+    <FlowEdges
       items={[
         ['request', 'process'],
         ['process', 'result'],
@@ -45,12 +45,12 @@ export const RequestDiagram = () => (
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
-<PackageManagerInstall packages="@retikz/diagram-vanilla @retikz/vanilla" />
+<PackageManagerInstall packages="@retikz/link-vanilla @retikz/vanilla" />
 
-Add a `<div id="diagram"></div>` container to the page, then run the code below. `flowDiagram()` creates the input; the adapter lets `mountSceneView()` recognize and compile it. Root `children` lists direct members, and relations reference their ids.
+Add a `<div id="diagram"></div>` container to the page, then run the code below. `flowDiagram()` creates the input; the built-in adapter lets `mountSceneView()` recognize and compile it. Root `children` lists direct members, and `edges` reference their `id`s.
 
 ```ts
-import { flowDiagram } from '@retikz/diagram-vanilla/flow';
+import { flowDiagram } from '@retikz/link-vanilla/flow';
 import { scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -59,15 +59,15 @@ const input = scene({
     flowDiagram({
       presentation: { title: { text: 'Request handling' } },
       layout: { direction: 'right' },
-      entities: [
-        { id: 'request', text: 'Receive request', role: 'activity' },
-        { id: 'process', text: 'Process task', role: 'activity' },
-        { id: 'result', text: 'Return result', role: 'activity' },
+      nodes: [
+        { id: 'request', text: 'Receive request' },
+        { id: 'process', text: 'Process task' },
+        { id: 'result', text: 'Return result' },
       ],
       groups: [],
       layouts: [],
       children: ['request', 'process', 'result'],
-      relations: [
+      edges: [
         { source: 'request', target: 'process' },
         { source: 'process', target: 'result' },
       ],
@@ -85,13 +85,11 @@ Call `view.dispose()` before removing the container to release mounting resource
 
 ## Minimal result
 
-Both versions produce the same three steps, two directed connections, and a title. `id` is the stable name referenced by relations; `text` is the display text. Changing the text does not require changing relations. `layout.direction` arranges the flow from left to right, while Flow derives positions and connection paths.
+Both versions produce the same three steps, two directed edges, and a title. `id` is the stable name referenced by edges; `text` is the display text. Changing the text does not require changing edges. `layout.direction` arranges the flow from left to right, while Flow derives positions and edge paths.
 
 <ComponentPreview files="request-flow" size="sm" hideCode />
 
-Here, `activity` is a built-in semantic `role`, not a `kind`. Kinds are defined and registered by users; this minimal flow needs no kind registration.
-
-**Note:** Diagram uses Graph's basic diagram capabilities by default. The following Diagram pages assume familiarity with Graph's core concepts and usage. If Graph is new to you, read the [Graph quick start](/schematic/graph/get-start) first.
+Node and edge styles build directly on Core shapes, strokes, and typography via `style` or `defaultFlow`, with no extra semantic role registry required.
 
 ## Further reading
 
@@ -100,7 +98,7 @@ Here, `activity` is a built-in semantic `role`, not a `kind`. Kinds are defined 
     {
       title: 'Flow basic usage',
       description: 'Continue with groups, fixed arrangements, routing, and appearance',
-      url: '/schematic/diagram/flow/usage',
+      url: '/diagram/link/flow/usage',
     },
   ]}
 />

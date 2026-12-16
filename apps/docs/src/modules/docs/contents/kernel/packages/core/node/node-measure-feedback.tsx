@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { nodeMeasureFeedbackI18n } from './node-measure-feedback.i18n';
@@ -27,13 +25,9 @@ const NodeMeasureFeedback: FC<NodeMeasureFeedbackProps> = props => {
   const t = nodeMeasureFeedbackI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="measure-feedback" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="middle-paths"
@@ -43,16 +37,7 @@ const NodeMeasureFeedback: FC<NodeMeasureFeedbackProps> = props => {
           align="center"
           excludeFromBounds={['fast-frame']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'fast-frame',
-                role: 'activity',
-                text: lines(t.fastFrame),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'fast-frame', text: lines(t.fastFrame), style: logicFigureNodeStyle.secondary }]} />
           <FlowLayout id="solve-row" kind="linear" direction="right" gap={16} align="center">
             <FlowLayout
               id="forward-col"
@@ -62,10 +47,10 @@ const NodeMeasureFeedback: FC<NodeMeasureFeedbackProps> = props => {
               align="center"
               excludeFromBounds={['guard']}
             >
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'forward', role: 'activity', text: lines(t.forward) },
-                  { id: 'guard', role: 'activity', text: lines(t.guard), kind: LogicFigureEntityKind.Secondary },
+                  { id: 'forward', text: lines(t.forward) },
+                  { id: 'guard', text: lines(t.guard), style: logicFigureNodeStyle.secondary },
                 ]}
               />
             </FlowLayout>
@@ -80,52 +65,35 @@ const NodeMeasureFeedback: FC<NodeMeasureFeedbackProps> = props => {
               cornerRadius={6}
             >
               <FlowLayout id="solver-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-                <FlowEntities
+                <FlowNodes
                   items={[
-                    {
-                      id: 'no-reflow',
-                      role: 'activity',
-                      text: lines(t.noReflow),
-                      kind: LogicFigureEntityKind.Secondary,
-                    },
-                    {
-                      id: 'solver-overflow',
-                      role: 'activity',
-                      text: lines(t.solverOverflow),
-                      kind: LogicFigureEntityKind.Important,
-                    },
-                    {
-                      id: 'solver-ratio',
-                      role: 'activity',
-                      text: lines(t.solverRatio),
-                      kind: LogicFigureEntityKind.Important,
-                    },
+                    { id: 'no-reflow', text: lines(t.noReflow), style: logicFigureNodeStyle.secondary },
+                    { id: 'solver-overflow', text: lines(t.solverOverflow), style: logicFigureNodeStyle.important },
+                    { id: 'solver-ratio', text: lines(t.solverRatio), style: logicFigureNodeStyle.important },
                   ]}
                 />
               </FlowLayout>
             </FlowGroup>
-            <FlowEntities items={[{ id: 'clamp', role: 'activity', text: lines(t.clamp) }]} />
+            <FlowNodes items={[{ id: 'clamp', text: lines(t.clamp) }]} />
           </FlowLayout>
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'output', role: 'activity', text: lines(t.output) }]} />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'entry', side: 'top' },
             target: { id: 'fast-frame', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'entry', target: 'forward' },
           {
             source: { id: 'guard', side: 'top' },
             target: { id: 'forward', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'forward', target: 'solver-group' },
           { source: 'solver-group', target: 'clamp' },
@@ -133,8 +101,7 @@ const NodeMeasureFeedback: FC<NodeMeasureFeedbackProps> = props => {
             source: { id: 'fast-frame', side: 'right' },
             target: { id: 'output', side: 'top' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'clamp', target: 'output' },
         ]}

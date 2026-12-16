@@ -1,4 +1,4 @@
-import { FlowEntities, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowEdges } from '@retikz/link-react/flow';
 import { LegendSchema } from '@retikz/standard/presentation';
 import type { ReactElement } from 'react';
 
@@ -45,13 +45,13 @@ export const renderFlowPresentationPreview = (
         }),
       }}
     >
-      <FlowEntities
+      <FlowNodes
         items={[
-          { id: 'validate', text: copy.start, role: 'activity' },
-          { id: 'save', text: copy.end, role: 'activity' },
+          { id: 'validate', text: copy.start },
+          { id: 'save', text: copy.end },
         ]}
       />
-      <FlowRelations items={[['validate', 'save']]} />
+      <FlowEdges items={[['validate', 'save']]} />
     </PreviewFlowDiagram>
   );
 };

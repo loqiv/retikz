@@ -1,8 +1,8 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps, logicFigureRelationKinds } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 /** 单条执行链的阶段标签 */
 export type TransformMechanismFlowProps = {
@@ -14,13 +14,11 @@ export type TransformMechanismFlowProps = {
 export const TransformMechanismFlow: FC<TransformMechanismFlowProps> = props => {
   const { stages, direction = 'down' } = props;
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} relationKinds={logicFigureRelationKinds}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()}>
       <FlowLayout id="pipeline" kind="linear" direction={direction} align="center" gap={20}>
-        <FlowEntities
-          items={stages.map((text, index) => ({ id: `stage-${index}`, text, role: 'activity' as const }))}
-        />
+        <FlowNodes items={stages.map((text, index) => ({ id: `stage-${index}`, text }))} />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={stages.slice(1).map((_, index) => ({ source: `stage-${index}`, target: `stage-${index + 1}` }))}
       />
     </PreviewFlowDiagram>

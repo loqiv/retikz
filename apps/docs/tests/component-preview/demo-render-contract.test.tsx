@@ -6,8 +6,8 @@ import { mountedMarkup } from '../../../../packages/kernel/react/tests/helpers/m
 import { PreviewThemeProvider } from '../../src/modules/docs/components/component-preview/theme';
 import { buildPreviewIR } from '../../src/modules/docs/components/component-preview/utils';
 import { buildVanillaPreview } from '../../src/modules/docs/components/component-preview/vanilla-preview';
+import { previewSource as flowSource } from '../../src/modules/docs/contents/diagram/link/flow/usage/flow-presentation';
 import { previewSource as gridSource } from '../../src/modules/docs/contents/library/standard/presentation/grid/grid-playground.demo';
-import { previewSource as flowSource } from '../../src/modules/docs/contents/schematic/diagram/flow/usage/flow-presentation';
 import { previewSource as connectedSource } from '../../src/modules/docs/contents/viz/chart/points/connected-scatter/connected-scatter-basic.zh.demo';
 import { previewSource as gapsSource } from '../../src/modules/docs/contents/viz/chart/points/connected-scatter/connected-scatter-gaps';
 import DataTransformShape from '../../src/modules/docs/contents/viz/data/transform/data-transform-shape';

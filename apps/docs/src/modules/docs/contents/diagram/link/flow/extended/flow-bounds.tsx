@@ -1,4 +1,4 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -20,7 +20,7 @@ const renderFlow = (lang: Lang, excludeFormats: boolean) => {
   return (
     <PreviewFlowDiagram routing={{ kind: 'straight' }} viewBox={viewBox}>
       <FlowLayout id="outputs" kind="linear" direction="down" gap={24}>
-        <FlowEntities items={[{ id: 'svg', text: i18n.svg, role: 'activity' }]} />
+        <FlowNodes items={[{ id: 'svg', text: i18n.svg }]} />
         <FlowLayout
           id="canvas-output"
           kind="linear"
@@ -28,18 +28,18 @@ const renderFlow = (lang: Lang, excludeFormats: boolean) => {
           gap={32}
           excludeFromBounds={excludeFormats ? ['formats'] : []}
         >
-          <FlowEntities items={[{ id: 'canvas', text: i18n.canvas, role: 'activity' }]} />
+          <FlowNodes items={[{ id: 'canvas', text: i18n.canvas }]} />
           <FlowLayout id="formats" kind="linear" direction="down" gap={12}>
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'png', text: 'PNG', role: 'activity' },
-                { id: 'jpeg', text: 'JPEG', role: 'activity' },
+                { id: 'png', text: 'PNG' },
+                { id: 'jpeg', text: 'JPEG' },
               ]}
             />
           </FlowLayout>
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations items={['png', 'jpeg'].map(target => ({ source: 'canvas', target }))} />
+      <FlowEdges items={['png', 'jpeg'].map(target => ({ source: 'canvas', target }))} />
     </PreviewFlowDiagram>
   );
 };

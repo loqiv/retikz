@@ -1,4 +1,4 @@
-This page displays public Flow Source schemas from `@retikz/diagram/flow`. They describe input an author can save and pass between systems. Runtime Layout Definitions are covered by the [API reference](/schematic/diagram/flow/reference) and are not stored in Source. Start with [Basic usage](/schematic/diagram/flow/usage) to author a diagram.
+This page displays public Flow Source schemas from `@retikz/link/flow`. They describe input an author can save and pass between systems. Runtime Layout Definitions are covered by the [API reference](/diagram/link/flow/reference) and are not stored in Source. Start with [Basic usage](/diagram/link/flow/usage) to author a diagram.
 
 Source omits positions and routes derived by layout. Runtime Definition defaults do not write back to the original Source. Defaults materialized by a direct schema parse are part of that parsed result.
 
@@ -6,9 +6,9 @@ Source omits positions and routes derived by layout. Runtime Definition defaults
 
 <ZodSchema name="FlowDiagramSchema" shallow />
 
-## FlowEntitySchema
+## FlowNodeSchema
 
-<ZodSchema name="FlowEntitySchema" shallow />
+<ZodSchema name="FlowNodeSchema" shallow />
 
 ## FlowGroupSchema
 
@@ -16,15 +16,15 @@ Source omits positions and routes derived by layout. Runtime Definition defaults
 
 ## FlowLayoutSchema
 
-A vertical linear Layout allocates the largest natural width to its direct horizontal rows or Groups with one horizontal content root. A number fixes direct Entity widths; match-largest equalizes final widths; fill shares free width in an allocated horizontal row while preserving natural width differences.
+A vertical linear Layout allocates the largest natural width to its direct horizontal rows or Groups with one horizontal content root. A number fixes direct Node widths; match-largest equalizes final widths; fill shares free width in an allocated horizontal row while preserving natural width differences.
 
-`linear` arranges direct children along one direction. `grid` places them in physical rows and columns. Neither creates a visible shell or acts as a Relation endpoint.
+`linear` arranges direct children along one direction. `grid` places them in physical rows and columns. Neither creates a visible shell or acts as an Edge endpoint.
 
 <ZodSchema name="FlowLayoutSchema" expandNested />
 
 ## FlowEndpointSchema
 
-Relation endpoints accept an id string or object. `side` selects a side, `overlap: 'separate'` spaces positions automatically, and `anchor` fixes an exact position and is mutually exclusive with `side`.
+Edge endpoints accept an id string or object. `side` selects a side, `overlap: 'separate'` spaces positions automatically, and `anchor` fixes an exact position and is mutually exclusive with `side`.
 
 <ZodSchema name="FlowEndpointSchema" />
 
@@ -34,15 +34,15 @@ Layout endpoint result containing only identity and the resolved anchor.
 
 <ZodSchema name="FlowEndpointTargetSchema" />
 
-## FlowRelationSchema
+## FlowEdgeSchema
 
-<ZodSchema name="FlowRelationSchema" shallow />
+<ZodSchema name="FlowEdgeSchema" shallow />
 
 ## FlowRoutingSchema
 
-Relation-only `smooth` requires at least one ordered intermediate Target in `points` and appends the relation target automatically. `tension` is a positive multiplier, default 1. It never searches or moves waypoints.
+Edge-only `smooth` requires at least one ordered intermediate Target in `points` and appends the edge target automatically. `tension` is a positive multiplier, default 1. It never searches or moves waypoints.
 
-Omit all controls for automatic routing; complete controls select explicit routing. Partial cubic controls and a mode field are rejected. Bezier routing is Relation-only.
+Omit all controls for automatic routing; complete controls select explicit routing. Partial cubic controls and a mode field are rejected. Bezier routing is Edge-only.
 
 For orthogonal routing, `turnPosition` locks 0.25, 0.5 or 0.75 of the source-to-target gap. Omission inherits within orthogonal routing or searches midpoint-first. Aligned endpoints remain straight without avoidance.
 
@@ -59,7 +59,7 @@ For orthogonal routing, `turnPosition` locks 0.25, 0.5 or 0.75 of the source-to-
     {
       title: 'API reference',
       description: 'Look up React, Vanilla, Definition, and compile result types',
-      url: '/schematic/diagram/flow/reference',
+      url: '/diagram/link/flow/reference',
     },
   ]}
 />

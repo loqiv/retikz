@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { axisSemanticLayersI18n } from './axis-semantic-layers.i18n';
 
@@ -20,26 +20,26 @@ const Diagram: FC<AxisSemanticLayersProps> = props => {
       ...(index === 0 ? {} : { fill: 'gray' }),
     }));
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="rows" kind="linear" direction="down" containerWidth="match-largest">
         <FlowLayout id="row-0" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'axis', role: 'resource', text: label(text.axis) },
-              { id: 'split', role: 'activity', text: label(text.split) },
+              { id: 'axis', text: label(text.axis) },
+              { id: 'split', text: label(text.split) },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="row-1" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'grid', role: 'resource', text: label(text.grid) },
-              { id: 'line', role: 'resource', text: label(text.line) },
+              { id: 'grid', text: label(text.grid) },
+              { id: 'line', text: label(text.line) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'axis', target: 'split', routing: { kind: 'orthogonal', cornerRadius: 0 } },
           { source: 'split', target: 'grid', routing: { kind: 'orthogonal', cornerRadius: 0 } },

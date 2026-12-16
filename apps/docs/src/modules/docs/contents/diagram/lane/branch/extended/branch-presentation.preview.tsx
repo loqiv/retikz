@@ -1,4 +1,4 @@
-import { Branch, BranchNode } from '@retikz/diagram-react/branch';
+import { Branch, BranchNode } from '@retikz/lane-react/branch';
 import { LegendSchema } from '@retikz/standard/presentation';
 import type { ReactElement } from 'react';
 

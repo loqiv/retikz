@@ -1483,7 +1483,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       schemas: [],
     },
   ],
-  'schematic/diagram/branch': [
+  'diagram/lane/branch': [
     {
       title: {
         zh: '组件声明',
@@ -1553,7 +1553,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       ],
     },
   ],
-  'schematic/diagram/flow': [
+  'diagram/link/flow': [
     {
       title: {
         zh: '组件声明',
@@ -1561,12 +1561,12 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: [
         'FlowDiagram / FlowDiagramProps',
-        'FlowEntity / FlowEntityProps',
-        'FlowEntities / FlowEntitiesProps',
+        'FlowNode / FlowNodeProps',
+        'FlowNodes / FlowNodesProps',
         'FlowGroup / FlowGroupProps',
         'FlowLayout / FlowLayoutProps',
-        'FlowRelation / FlowRelationProps',
-        'FlowRelations / FlowRelationsProps',
+        'FlowEdge / FlowEdgeProps',
+        'FlowEdges / FlowEdgesProps',
       ],
       schemas: [],
     },
@@ -1596,8 +1596,8 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'FlowLayoutEndpoint',
         'FlowLayoutExecutionContext',
         'FlowLayoutLabelPlacement',
-        'InputFlowLayoutRelation',
-        'FlowLayoutRelationOutput',
+        'InputFlowLayoutEdge',
+        'FlowLayoutEdgeOutput',
         'FlowLayoutRoute',
         'FlowLayoutRouting',
         'FlowRoutePointsQuery',
@@ -1605,7 +1605,7 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'FlowSmoothRoute',
         'FlowSmoothRouting',
         'createFlowLayoutCatalog',
-        'routeFlowRelations',
+        'routeFlowEdges',
       ],
       schemas: [],
     },
@@ -1630,12 +1630,12 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       members: ['IRFlowDiagram', 'IRFlowEndpoint'],
       schemas: [
         'FlowDiagramSchema',
-        'FlowEntitySchema',
+        'FlowNodeSchema',
         'FlowGroupSchema',
         'FlowLayoutSchema',
         'FlowEndpointSchema',
         'FlowEndpointTargetSchema',
-        'FlowRelationSchema',
+        'FlowEdgeSchema',
         'FlowRoutingSchema',
         'FlowDefaultsSchema',
       ],
@@ -1735,139 +1735,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'defineCodeBlock',
         'createCodeBlockContribution',
       ],
-      schemas: [],
-    },
-  ],
-  'schematic/graph/entity': [
-    {
-      title: {
-        zh: '组件声明',
-        en: 'Component declarations',
-      },
-      members: ['Entity / EntityProps'],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '直接调用',
-        en: 'Direct calls',
-      },
-      members: [
-        'entity / EntityOptions',
-        'normalizeEntity / InputEntity',
-        'entityInputEmbedAdapter',
-        'createEntity / EntityCreateOptions',
-      ],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '扩展定义与注册',
-        en: 'Extension definitions and registration',
-      },
-      members: [
-        'EntityKindDefinition',
-        'EntityPredicateDefinition',
-        'InputEntityPredicateDefinition',
-        'EntityRoleDefinition',
-        'GraphDefinitionOptions',
-        'createGraphDefinitions',
-        'createGraphProviders',
-        'defineEntityKind',
-        'defineEntityPredicate',
-        'defineEntityRole',
-      ],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '持久化配置',
-        en: 'Persistent configuration',
-      },
-      members: ['IRGraphEntity'],
-      schemas: ['EntitySchema', 'EntityRoleSchema'],
-    },
-    {
-      title: {
-        zh: '执行与辅助契约',
-        en: 'Execution and supporting contracts',
-      },
-      members: ['BuiltinEntityRole', 'GraphStatus'],
-      schemas: [],
-    },
-  ],
-  'schematic/graph/relation': [
-    {
-      title: {
-        zh: '组件声明',
-        en: 'Component declarations',
-      },
-      members: ['Relation / RelationProps'],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '直接调用',
-        en: 'Direct calls',
-      },
-      members: [
-        'relation / RelationOptions',
-        'normalizeRelation / InputRelation',
-        'InputRelationEndpoint',
-        'InputRelationRoute',
-        'InputRelationWay',
-        'relationInputEmbedAdapter',
-        'createRelation / RelationCreateOptions',
-      ],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '扩展定义与注册',
-        en: 'Extension definitions and registration',
-      },
-      members: [
-        'GraphDefinitionOptions',
-        'RelationKindDefinition',
-        'RelationPredicateDefinition',
-        'InputRelationPredicateDefinition',
-        'RelationRoleDefinition',
-        'createGraphDefinitions',
-        'createGraphProviders',
-        'defineRelationKind',
-        'defineRelationPredicate',
-        'defineRelationRole',
-      ],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '持久化配置',
-        en: 'Persistent configuration',
-      },
-      members: [
-        'IRGraphRelation',
-        'IRGraphRelationMarkerAppearance',
-        'IRGraphRelationMarkerRecipe',
-        'IRGraphRelationRoleTokenRecipe',
-        'IRGraphRelationRouteStep',
-        'IRGraphRelationStructureTokenOverrides',
-      ],
-      schemas: [
-        'RelationSchema',
-        'RelationRoleSchema',
-        'RelationKindSchema',
-        'RelationDirectionSchema',
-        'GraphRelationMarkerAppearanceSchema',
-        'GraphRelationRouteStepSchema',
-      ],
-    },
-    {
-      title: {
-        zh: '执行与辅助契约',
-        en: 'Execution and supporting contracts',
-      },
-      members: ['BuiltinRelationRole', 'GraphStatus', 'RelationDirection'],
       schemas: [],
     },
   ],
@@ -2782,51 +2649,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
       },
       members: ['createStar'],
       schemas: [],
-    },
-  ],
-  'schematic/graph/group': [
-    {
-      title: {
-        zh: '组件声明',
-        en: 'Component declarations',
-      },
-      members: ['Group / GroupProps'],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '直接调用',
-        en: 'Direct calls',
-      },
-      members: [
-        'group / GroupOptions',
-        'normalizeGroup / InputGroup',
-        'groupInputEmbedAdapter',
-        'createGroup / GroupCreateOptions',
-      ],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '扩展定义与注册',
-        en: 'Extension definitions and registration',
-      },
-      members: ['GraphDefinitionOptions', 'createGraphDefinitions', 'createGraphProviders'],
-      schemas: [],
-    },
-    {
-      title: {
-        zh: '持久化配置',
-        en: 'Persistent configuration',
-      },
-      members: ['IRGroup', 'IRGroupCaption', 'IRGroupCaptionText'],
-      schemas: [
-        'GroupSchema',
-        'GroupCaptionSchema',
-        'GroupCaptionTextSchema',
-        'GroupCaptionSideSchema',
-        'GroupCaptionDirectionSchema',
-      ],
     },
   ],
 };

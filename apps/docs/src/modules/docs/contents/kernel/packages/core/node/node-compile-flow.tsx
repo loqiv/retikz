@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { nodeCompileFlowI18n } from './node-compile-flow.i18n';
@@ -27,11 +25,7 @@ const NodeCompileFlow: FC<NodeCompileFlowProps> = props => {
   const t = nodeCompileFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="node-compile-flow" kind="linear" direction="right" gap={22} align="center">
         <FlowLayout
           id="layout-column"
@@ -52,37 +46,23 @@ const NodeCompileFlow: FC<NodeCompileFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="layout-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'l-content', role: 'activity', text: lines(t.layoutContent) },
-                  { id: 'l-frame', role: 'activity', text: lines(t.layoutFrame) },
-                  { id: 'l-labels', role: 'activity', text: lines(t.layoutLabels) },
-                  { id: 'l-placement', role: 'activity', text: lines(t.layoutPlacement) },
+                  { id: 'l-content', text: lines(t.layoutContent) },
+                  { id: 'l-frame', text: lines(t.layoutFrame) },
+                  { id: 'l-labels', text: lines(t.layoutLabels) },
+                  { id: 'l-placement', text: lines(t.layoutPlacement) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'prep-layout',
-                role: 'activity',
-                text: lines(t.prepLayout),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'prep-layout', text: lines(t.prepLayout), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'layout-overall',
-              role: 'activity',
-              text: lines(t.layoutOverall),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
+        <FlowNodes
+          items={[{ id: 'layout-overall', text: lines(t.layoutOverall), style: logicFigureNodeStyle.important }]}
         />
 
         <FlowLayout
@@ -105,42 +85,26 @@ const NodeCompileFlow: FC<NodeCompileFlowProps> = props => {
           >
             <FlowLayout id="emit-inner" kind="linear" direction="right" gap={20} align="center">
               <FlowLayout id="emit-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-                <FlowEntities
+                <FlowNodes
                   items={[
-                    { id: 'e-frame', role: 'activity', text: lines(t.emitFrame) },
-                    { id: 'e-content', role: 'activity', text: lines(t.emitContent) },
-                    { id: 'e-labels', role: 'activity', text: lines(t.emitLabels) },
+                    { id: 'e-frame', text: lines(t.emitFrame) },
+                    { id: 'e-content', text: lines(t.emitContent) },
+                    { id: 'e-labels', text: lines(t.emitLabels) },
                   ]}
                 />
               </FlowLayout>
-              <FlowEntities items={[{ id: 'e-assemble', role: 'activity', text: lines(t.emitAssemble) }]} />
+              <FlowNodes items={[{ id: 'e-assemble', text: lines(t.emitAssemble) }]} />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'prep-emit',
-                role: 'activity',
-                text: lines(t.prepEmit),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'prep-emit', text: lines(t.prepEmit), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'emit-overall',
-              role: 'activity',
-              text: lines(t.emitOverall),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
+        <FlowNodes
+          items={[{ id: 'emit-overall', text: lines(t.emitOverall), style: logicFigureNodeStyle.important }]}
         />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'l-content', target: 'l-frame' },
           { source: 'l-frame', target: 'l-labels' },
@@ -148,8 +112,7 @@ const NodeCompileFlow: FC<NodeCompileFlowProps> = props => {
           {
             source: { id: 'prep-layout', side: 'top' },
             target: { id: 'layout-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'layout-group', target: 'layout-overall' },
           { source: 'layout-overall', target: 'emit-group' },
@@ -159,8 +122,7 @@ const NodeCompileFlow: FC<NodeCompileFlowProps> = props => {
           {
             source: { id: 'prep-emit', side: 'top' },
             target: { id: 'emit-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'emit-group', target: 'emit-overall' },
         ]}

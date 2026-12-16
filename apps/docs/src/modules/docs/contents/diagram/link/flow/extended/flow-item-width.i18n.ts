@@ -2,7 +2,7 @@
 export const flowItemWidthI18n = {
   zh: {
     title: '步骤宽度',
-    section: '直接 Entity',
+    section: '直接 Node',
     direction: '排列方向',
     directionOptions: [
       { value: 'down', label: '向下' },
@@ -18,7 +18,7 @@ export const flowItemWidthI18n = {
   },
   en: {
     title: 'Step widths',
-    section: 'Direct Entities',
+    section: 'Direct Nodes',
     direction: 'Placement direction',
     directionOptions: [
       { value: 'down', label: 'Down' },

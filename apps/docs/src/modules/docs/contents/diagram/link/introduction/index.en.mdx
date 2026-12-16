@@ -1,26 +1,26 @@
 ---
 title: Introduction
-description: Describe objects, relations, and containment; let Diagram arrange them into a complete figure with a title, legend, and frame.
+description: Describe nodes, edges, and groups; let Link arrange them into a complete figure with a title, legend, and frame.
 ---
 
-Diagram supports structural diagrams such as workflows, dependencies, and system architectures. Describe the objects, connections, and groups; a concrete Diagram component measures the content, computes positions and connection paths, and combines the drawing with its title, description, and legend.
+Link supports node-link diagrams such as workflows, state transitions, dependencies, and system architectures. Declare the nodes, edges, and groups; a concrete Link component measures the content, computes positions and edge routes, and combines the drawing with its title, description, and legend.
 
-Use **FlowDiagram** for flow relations or [BranchDiagram](/schematic/diagram/branch) for ordered main paths, forks, and merges. This request flow declares three objects and two relations without assigning coordinates.
+Use **FlowDiagram** for flow and directed relations, or use [Lane · BranchDiagram](/diagram/lane/branch) for ordered main paths, forks, and merges along lanes. This request flow declares three nodes and two edges without assigning coordinates.
 
-<ComponentPreview files="/schematic/diagram/get-start/request-flow" mode="simple" />
+<ComponentPreview files="/diagram/link/get-start/request-flow" mode="simple" />
 
-## From relations to a complete diagram
+## From connections to a complete diagram
 
-- **Arrange objects automatically**: use relations and a layout direction to place objects; use FlowLayout for fixed ordering or row and column alignment.
-- **Express containment**: use visible FlowGroup boundaries for business areas; containers used only for arrangement do not draw a border.
+- **Arrange nodes automatically**: use edges and a layout direction to place nodes; use `FlowLayout` for fixed ordering or row and column alignment.
+- **Express containment**: use visible `FlowGroup` boundaries for business areas; containers used only for arrangement do not draw a border.
 - **Include supporting regions**: titles, descriptions, and explicit legends participate in layout alongside the drawing; the frame supplies spacing, background, and boundaries.
-- **Reuse the same content**: React and Vanilla share a serializable Source description, with compiled output rendered through SVG or Canvas.
+- **Reuse the same content**: React and Vanilla share a serializable Source description that lowers directly to Core primitives for SVG or Canvas rendering.
 
-## When to choose Diagram
+## When to choose Link
 
-Choose Diagram to organize a whole figure from objects and relations. Choose [Graph](/schematic/graph/introduction) when you need direct control over positions, connection endpoints, or freely composed structured blocks. Each Diagram component determines its supported content and layout capabilities; its members cannot be arbitrary drawing components.
+Choose Link when you want to arrange a whole figure from nodes, groups, and edges. Choose [Lane](/diagram/lane/introduction) for ordered multi-lane tracks, forks, and merges, or [Core](/kernel/components/introduction) when you need direct coordinate-level control over primitives.
 
-Flow currently supports Entity, Group, and Layout, but not Graph Block. Routing offers straight lines, orthogonal paths, and explicit elbow order. It does not guarantee global obstacle avoidance in every scene; adjust the layout to suit the actual figure.
+`FlowDiagram` supports `FlowNode`, `FlowGroup`, and `FlowLayout`. Edge routing offers straight lines, orthogonal polylines, Bezier curves, bends, and smooth waypoints. It does not guarantee global obstacle avoidance in every scene; tune routing and layout parameters to suit the actual figure.
 
 ## Further reading
 
@@ -28,13 +28,13 @@ Flow currently supports Entity, Group, and Layout, but not Graph Block. Routing 
   items={[
     {
       title: 'Flow Diagram',
-      description: 'Explore the available diagram component and its basic usage',
-      url: '/schematic/diagram/flow',
+      description: 'Explore the flow diagram component and its basic and extended usage',
+      url: '/diagram/link/flow',
     },
     {
       title: 'Design philosophy',
-      description: 'Understand the responsibilities of content, layout, and complete figure assembly',
-      url: '/schematic/diagram/design',
+      description: 'Understand the responsibilities of structure, domain layout, and figure assembly',
+      url: '/diagram/link/design',
     },
   ]}
 />

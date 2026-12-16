@@ -24,7 +24,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
   return {
     controls,
     canonicalValues: { count: 2, height: 80, tension: 1 },
-    relatedApis: ['FlowRelation.routing.points', 'FlowRelation.routing.tension'],
+    relatedApis: ['FlowEdge.routing.points', 'FlowEdge.routing.tension'],
   } satisfies PreviewControlContract;
 };
 

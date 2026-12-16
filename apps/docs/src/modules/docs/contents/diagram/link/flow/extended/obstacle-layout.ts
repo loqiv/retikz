@@ -1,5 +1,5 @@
-import { layeredFlowLayoutDefinition, routeFlowRelations } from '@retikz/diagram/flow';
-import type { FlowLayoutDefinition } from '@retikz/diagram/flow';
+import { layeredFlowLayoutDefinition, routeFlowEdges } from '@retikz/link/flow';
+import type { FlowLayoutDefinition } from '@retikz/link/flow';
 
 /** 示例布局固定端点，仅改变参与路由计算的障碍中心 */
 export const createObstacleLayout = (x: number, y: number, orthogonal = false): FlowLayoutDefinition => ({
@@ -11,7 +11,7 @@ export const createObstacleLayout = (x: number, y: number, orthogonal = false): 
       return layeredFlowLayoutDefinition.layout(input, context);
 
     const elements = input.elements.map(element => {
-      if (element.kind !== 'leaf') throw new Error('The obstacle playground accepts leaf entities only');
+      if (element.kind !== 'leaf') throw new Error('The obstacle playground accepts leaf nodes only');
 
       const centerX = element.id === 'a' ? 60 : element.id === 'b' ? 460 : x;
       const centerY = element.id === 'a' ? (orthogonal ? 20 : 100) : element.id === 'b' ? (orthogonal ? 140 : 100) : y;
@@ -22,6 +22,6 @@ export const createObstacleLayout = (x: number, y: number, orthogonal = false): 
       };
     });
 
-    return { elements, relations: routeFlowRelations(input, elements, context) };
+    return { elements, edges: routeFlowEdges(input, elements, context) };
   },
 });

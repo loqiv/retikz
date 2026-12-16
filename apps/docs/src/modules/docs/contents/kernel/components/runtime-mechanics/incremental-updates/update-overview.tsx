@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { updateOverviewI18n } from './update-overview.i18n';
@@ -27,68 +25,29 @@ const UpdateOverview: FC<UpdateOverviewProps> = props => {
   const t = updateOverviewI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="update-overview" kind="linear" direction="right" gap={32} align="center">
-        <FlowEntities items={[{ id: 'trigger', role: 'activity', text: lines(t.trigger) }]} />
+        <FlowNodes items={[{ id: 'trigger', text: lines(t.trigger) }]} />
 
         <FlowLayout id="paths" kind="linear" direction="down" gap={14} itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              {
-                id: 'target-only',
-                role: 'activity',
-                text: lines(t.targetOnly),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-              {
-                id: 'batch',
-                role: 'activity',
-                text: lines(t.batch),
-                kind: LogicFigureEntityKind.Important,
-              },
-              {
-                id: 'replace',
-                role: 'activity',
-                text: lines(t.replace),
-              },
+              { id: 'target-only', text: lines(t.targetOnly), style: logicFigureNodeStyle.secondary },
+              { id: 'batch', text: lines(t.batch), style: logicFigureNodeStyle.important },
+              { id: 'replace', text: lines(t.replace) },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[
-            {
-              id: 'commit',
-              role: 'activity',
-              text: lines(t.commit),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'commit', text: lines(t.commit), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
-          {
-            source: 'trigger',
-            target: 'target-only',
-            routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'trigger', target: 'target-only', routing: { kind: '|-' }, style: logicFigureEdgeStyle.secondary },
           { source: 'trigger', target: 'batch' },
           { source: 'trigger', target: 'replace', routing: { kind: '|-' } },
-          {
-            source: 'target-only',
-            target: 'commit',
-            routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'target-only', target: 'commit', routing: { kind: '-|' }, style: logicFigureEdgeStyle.secondary },
           { source: 'batch', target: 'commit' },
           { source: 'replace', target: 'commit', routing: { kind: '-|' } },
         ]}

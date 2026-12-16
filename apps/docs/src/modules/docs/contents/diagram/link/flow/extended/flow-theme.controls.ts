@@ -6,24 +6,24 @@ import { flowThemeI18n } from './flow-theme.i18n';
 
 /** Flow 全局配置 demo 的稳定 control id */
 export const FlowThemeControlId = {
-  EntityColor: 'entityColor',
-  EntityFillOpacity: 'entityFillOpacity',
-  EntityStrokeWidth: 'entityStrokeWidth',
-  RelationStroke: 'relationStroke',
-  RelationStrokeWidth: 'relationStrokeWidth',
-  RelationStrokeOpacity: 'relationStrokeOpacity',
+  NodeColor: 'nodeColor',
+  NodeFillOpacity: 'nodeFillOpacity',
+  NodeStrokeWidth: 'nodeStrokeWidth',
+  EdgeStroke: 'edgeStroke',
+  EdgeStrokeWidth: 'edgeStrokeWidth',
+  EdgeStrokeOpacity: 'edgeStrokeOpacity',
 } as const;
 
 type FlowThemeControlCopy = Readonly<{
   title: string;
-  entitySection: string;
-  entityColorLabel: string;
-  entityFillOpacityLabel: string;
-  entityStrokeWidthLabel: string;
-  relationSection: string;
-  relationStrokeLabel: string;
-  relationStrokeWidthLabel: string;
-  relationStrokeOpacityLabel: string;
+  nodeSection: string;
+  nodeColorLabel: string;
+  nodeFillOpacityLabel: string;
+  nodeStrokeWidthLabel: string;
+  edgeSection: string;
+  edgeStrokeLabel: string;
+  edgeStrokeWidthLabel: string;
+  edgeStrokeOpacityLabel: string;
 }>;
 
 /** 建立双语同构的 Flow 全局配置 controls 契约 */
@@ -34,18 +34,18 @@ export const defineFlowThemeControlContract = (copy: FlowThemeControlCopy) => {
     title: copy.title,
     sections: [
       {
-        label: copy.entitySection,
+        label: copy.nodeSection,
         controls: [
           {
             kind: 'color',
-            id: FlowThemeControlId.EntityColor,
-            label: copy.entityColorLabel,
+            id: FlowThemeControlId.NodeColor,
+            label: copy.nodeColorLabel,
             defaultValue: '#334155',
           },
           {
             kind: 'range',
-            id: FlowThemeControlId.EntityFillOpacity,
-            label: copy.entityFillOpacityLabel,
+            id: FlowThemeControlId.NodeFillOpacity,
+            label: copy.nodeFillOpacityLabel,
             defaultValue: 1,
             min: 0.2,
             max: 1,
@@ -53,8 +53,8 @@ export const defineFlowThemeControlContract = (copy: FlowThemeControlCopy) => {
           },
           {
             kind: 'range',
-            id: FlowThemeControlId.EntityStrokeWidth,
-            label: copy.entityStrokeWidthLabel,
+            id: FlowThemeControlId.NodeStrokeWidth,
+            label: copy.nodeStrokeWidthLabel,
             defaultValue: 1,
             min: 1,
             max: 4,
@@ -63,18 +63,18 @@ export const defineFlowThemeControlContract = (copy: FlowThemeControlCopy) => {
         ],
       },
       {
-        label: copy.relationSection,
+        label: copy.edgeSection,
         controls: [
           {
             kind: 'color',
-            id: FlowThemeControlId.RelationStroke,
-            label: copy.relationStrokeLabel,
+            id: FlowThemeControlId.EdgeStroke,
+            label: copy.edgeStrokeLabel,
             defaultValue: '#64748b',
           },
           {
             kind: 'range',
-            id: FlowThemeControlId.RelationStrokeWidth,
-            label: copy.relationStrokeWidthLabel,
+            id: FlowThemeControlId.EdgeStrokeWidth,
+            label: copy.edgeStrokeWidthLabel,
             defaultValue: 1,
             min: 1,
             max: 4,
@@ -82,8 +82,8 @@ export const defineFlowThemeControlContract = (copy: FlowThemeControlCopy) => {
           },
           {
             kind: 'range',
-            id: FlowThemeControlId.RelationStrokeOpacity,
-            label: copy.relationStrokeOpacityLabel,
+            id: FlowThemeControlId.EdgeStrokeOpacity,
+            label: copy.edgeStrokeOpacityLabel,
             defaultValue: 0.9,
             min: 0.2,
             max: 1,
@@ -97,20 +97,20 @@ export const defineFlowThemeControlContract = (copy: FlowThemeControlCopy) => {
   return {
     controls,
     canonicalValues: {
-      entityColor: '#334155',
-      entityFillOpacity: 1,
-      entityStrokeWidth: 1,
-      relationStroke: '#64748b',
-      relationStrokeWidth: 1,
-      relationStrokeOpacity: 0.9,
+      nodeColor: '#334155',
+      nodeFillOpacity: 1,
+      nodeStrokeWidth: 1,
+      edgeStroke: '#64748b',
+      edgeStrokeWidth: 1,
+      edgeStrokeOpacity: 0.9,
     },
     relatedApis: [
-      'FlowDiagram.defaultFlow.entity.style.color',
-      'FlowDiagram.defaultFlow.entity.style.opacity.fill',
-      'FlowDiagram.defaultFlow.entity.style.strokeWidth',
-      'FlowDiagram.defaultFlow.relation.style.stroke',
-      'FlowDiagram.defaultFlow.relation.style.strokeWidth',
-      'FlowDiagram.defaultFlow.relation.style.opacity.stroke',
+      'FlowDiagram.defaultFlow.node.style.color',
+      'FlowDiagram.defaultFlow.node.style.opacity.fill',
+      'FlowDiagram.defaultFlow.node.style.strokeWidth',
+      'FlowDiagram.defaultFlow.edge.style.stroke',
+      'FlowDiagram.defaultFlow.edge.style.strokeWidth',
+      'FlowDiagram.defaultFlow.edge.style.opacity.stroke',
     ],
   } satisfies PreviewControlContract;
 };

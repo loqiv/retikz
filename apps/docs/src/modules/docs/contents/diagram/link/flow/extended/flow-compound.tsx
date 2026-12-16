@@ -1,5 +1,5 @@
-import { FlowEntity, FlowGroup, FlowLayout, FlowRelation } from '@retikz/diagram-react/flow';
-import type { FlowDirection } from '@retikz/diagram/flow';
+import { FlowNode, FlowGroup, FlowLayout, FlowEdge } from '@retikz/link-react/flow';
+import type { FlowDirection } from '@retikz/link/flow';
 import type { FC, ReactElement } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -38,19 +38,19 @@ export const renderFlowCompoundPreview = (
           rankGap: values.groupRankGap,
         }}
       >
-        <FlowEntity id="request" text={flowCompoundI18n[lang].request} role="gateway" />
-        <FlowEntity id="validate" text={flowCompoundI18n[lang].validate} role="activity" />
-        <FlowEntity id="authorize" text={flowCompoundI18n[lang].authorize} role="activity" />
+        <FlowNode id="request" text={flowCompoundI18n[lang].request} shape="diamond" />
+        <FlowNode id="validate" text={flowCompoundI18n[lang].validate} />
+        <FlowNode id="authorize" text={flowCompoundI18n[lang].authorize} />
       </FlowGroup>
       <FlowLayout kind="linear" id="storage" direction={flowDirectionOf(values.layoutDirection)} gap={values.layoutGap}>
-        <FlowEntity id="queue" text={flowCompoundI18n[lang].queue} role="state" />
-        <FlowEntity id="database" text={flowCompoundI18n[lang].database} role="resource" />
+        <FlowNode id="queue" text={flowCompoundI18n[lang].queue} />
+        <FlowNode id="database" text={flowCompoundI18n[lang].database} />
       </FlowLayout>
     </FlowLayout>
-    <FlowRelation source="request" target="validate" />
-    <FlowRelation source="request" target="authorize" />
-    <FlowRelation source="service" target="queue" />
-    <FlowRelation source="queue" target="database" />
+    <FlowEdge source="request" target="validate" />
+    <FlowEdge source="request" target="authorize" />
+    <FlowEdge source="service" target="queue" />
+    <FlowEdge source="queue" target="database" />
   </FlowDiagram>
 );
 

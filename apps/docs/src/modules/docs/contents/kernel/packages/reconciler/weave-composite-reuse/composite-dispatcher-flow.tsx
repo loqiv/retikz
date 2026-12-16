@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { compositeDispatcherFlowI18n } from './composite-dispatcher-flow.i18n';
@@ -27,16 +25,12 @@ const CompositeDispatcherFlow: FC<CompositeDispatcherFlowProps> = props => {
   const t = compositeDispatcherFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="composite-dispatcher-flow" kind="linear" direction="right" gap={22} align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'locator', role: 'activity', text: lines(t.locator) },
-            { id: 'cursor', role: 'activity', text: lines(t.cursor), kind: LogicFigureEntityKind.Important },
+            { id: 'locator', text: lines(t.locator) },
+            { id: 'cursor', text: lines(t.cursor), style: logicFigureNodeStyle.important },
           ]}
         />
 
@@ -52,20 +46,10 @@ const CompositeDispatcherFlow: FC<CompositeDispatcherFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="block-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'page-block',
-                    role: 'activity',
-                    text: lines(t.pageBlock),
-                    kind: LogicFigureEntityKind.Secondary,
-                  },
-                  {
-                    id: 'scope-block',
-                    role: 'activity',
-                    text: lines(t.scopeBlock),
-                    kind: LogicFigureEntityKind.Secondary,
-                  },
+                  { id: 'page-block', text: lines(t.pageBlock), style: logicFigureNodeStyle.secondary },
+                  { id: 'scope-block', text: lines(t.scopeBlock), style: logicFigureNodeStyle.secondary },
                 ]}
               />
             </FlowLayout>
@@ -82,10 +66,10 @@ const CompositeDispatcherFlow: FC<CompositeDispatcherFlowProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="fallback-lanes" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'leaf', role: 'activity', text: lines(t.leaf), kind: LogicFigureEntityKind.Important },
-                  { id: 'probe', role: 'activity', text: lines(t.probe) },
+                  { id: 'leaf', text: lines(t.leaf), style: logicFigureNodeStyle.important },
+                  { id: 'probe', text: lines(t.probe) },
                 ]}
               />
             </FlowLayout>
@@ -93,15 +77,14 @@ const CompositeDispatcherFlow: FC<CompositeDispatcherFlowProps> = props => {
         </FlowLayout>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'locator', target: 'cursor' },
           {
             source: { id: 'cursor', side: 'top' },
             target: { id: 'block-group', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'cursor', side: 'bottom' },

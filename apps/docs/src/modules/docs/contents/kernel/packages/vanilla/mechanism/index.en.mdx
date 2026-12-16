@@ -38,7 +38,7 @@ For built-in primitives and containers, `normalizeChild()` minimizes allocations
 
 ### Shared `way` parsing and binding resolution
 
-Operator reduction lives in the generic `parseWayWithTargets<TTarget, TControl, TAxisTarget>(way, adapter)`. It enforces minimum length, non-operator start, conflicting operator keys, infix operands, and label rules while delegating position decoding to `adapter`. Vanilla's `parseWay()` simply passes `parseTargetSugar` and `parseAxisLineTarget`; domain packages such as `@retikz/graph-vanilla` and `@retikz/plot-vanilla` reuse the exact same parser so `way` grammar behaves identically across packages.
+Operator reduction lives in the generic `parseWayWithTargets<TTarget, TControl, TAxisTarget>(way, adapter)`. It enforces minimum length, non-operator start, conflicting operator keys, infix operands, and label rules while delegating position decoding to `adapter`. Vanilla's `parseWay()` simply passes `parseTargetSugar` and `parseAxisLineTarget`; domain packages such as `@retikz/plot-vanilla` reuse the exact same parser so `way` grammar behaves identically across packages.
 
 After normalization, `bindInputCompileOptions(ir, bindings, compileOptions)` resolves all `contributions` through Core's `resolveCoreProviderDependencies()` and merges authored `runtimeInputs` with any explicit `compileOptions.compositeInputs` via `createCompositeInputBindings(ir, ...)`. It always returns a fresh shallow options object without mutating the session's `baseCompile`.
 

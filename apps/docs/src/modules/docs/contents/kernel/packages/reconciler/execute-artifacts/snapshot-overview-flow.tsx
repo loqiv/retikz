@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { snapshotOverviewFlowI18n } from './snapshot-overview-flow.i18n';
@@ -27,11 +25,7 @@ const SnapshotOverviewFlow: FC<SnapshotOverviewFlowProps> = props => {
   const t = snapshotOverviewFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="snapshot-overview-flow" kind="linear" direction="right" gap={24} align="center">
         <FlowLayout
           id="subtree-col"
@@ -41,16 +35,9 @@ const SnapshotOverviewFlow: FC<SnapshotOverviewFlowProps> = props => {
           align="center"
           excludeFromBounds={['artifacts-in']}
         >
-          <FlowEntities items={[{ id: 'subtree', role: 'activity', text: lines(t.subtree) }]} />
-          <FlowEntities
-            items={[
-              {
-                id: 'artifacts-in',
-                role: 'activity',
-                text: lines(t.artifactsIn),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes items={[{ id: 'subtree', text: lines(t.subtree) }]} />
+          <FlowNodes
+            items={[{ id: 'artifacts-in', text: lines(t.artifactsIn), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
@@ -62,19 +49,11 @@ const SnapshotOverviewFlow: FC<SnapshotOverviewFlowProps> = props => {
           align="center"
           excludeFromBounds={['ws-in']}
         >
-          <FlowEntities
-            items={[
-              { id: 'finalize', role: 'activity', text: lines(t.finalize), kind: LogicFigureEntityKind.Important },
-            ]}
-          />
-          <FlowEntities
-            items={[{ id: 'ws-in', role: 'activity', text: lines(t.wsIn), kind: LogicFigureEntityKind.Secondary }]}
-          />
+          <FlowNodes items={[{ id: 'finalize', text: lines(t.finalize), style: logicFigureNodeStyle.important }]} />
+          <FlowNodes items={[{ id: 'ws-in', text: lines(t.wsIn), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'snapshot', role: 'activity', text: lines(t.snapshot), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'snapshot', text: lines(t.snapshot), style: logicFigureNodeStyle.important }]} />
 
         <FlowGroup
           id="consumer-group"
@@ -87,33 +66,23 @@ const SnapshotOverviewFlow: FC<SnapshotOverviewFlowProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="consumer-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'render', role: 'activity', text: lines(t.render) },
-                { id: 'host', role: 'activity', text: lines(t.host) },
+                { id: 'render', text: lines(t.render) },
+                { id: 'host', text: lines(t.host) },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'subtree', target: 'finalize' },
           { source: 'finalize', target: 'snapshot' },
           { source: 'snapshot', target: 'consumer-group' },
-          {
-            source: 'artifacts-in',
-            target: 'subtree',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
-          {
-            source: 'ws-in',
-            target: 'finalize',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'artifacts-in', target: 'subtree', style: logicFigureEdgeStyle.secondary },
+          { source: 'ws-in', target: 'finalize', style: logicFigureEdgeStyle.secondary },
         ]}
       />
     </PreviewFlowDiagram>

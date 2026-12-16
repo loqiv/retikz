@@ -3,11 +3,11 @@ title: 基础用法
 description: 声明平级节点和有序分支，用共享节点表达分叉与汇合。
 ---
 
-本页从版本主线开始，加入专题支线。首次接入宿主见 [Diagram 快速开始](/schematic/diagram/get-start)。
+本页从版本主线开始，加入专题支线。首次接入宿主见 [Lane 快速开始](/diagram/lane/get-start)。
 
 ## 接入方式
 
-示例提供 React、Vanilla 和 IR 源码。React 从 `@retikz/diagram-react/branch` 导入组件；Vanilla 使用 `@retikz/diagram-vanilla/branch` 的 `branchDiagram()` 和 `branchDiagramInputEmbedAdapter`。Direct IR 使用 `namespace: 'diagram', type: 'branch'`，由 `createBranchDiagramProviderContribution()` 注册编译能力。
+示例提供 React、Vanilla 和 IR 源码。React 从 `@retikz/lane-react/branch` 导入组件；Vanilla 使用 `@retikz/lane-vanilla/branch` 的 `branchDiagram()` 和 `branchDiagramInputEmbedAdapter`。Direct IR 使用 `namespace: 'lane', type: 'branch'`，由 `createBranchDiagramProviderContribution()` 注册编译能力。
 
 React 声明保持平级，分支通过 `nodes` 引用节点 ID：
 
@@ -17,7 +17,7 @@ BranchDiagram
 └── Branch
 ```
 
-<ComponentPreview files="/schematic/diagram/branch/branch-roadmap" mode="simple" />
+<ComponentPreview files="/diagram/lane/branch/branch-roadmap" mode="simple" />
 
 主线经过 v1、v2、v3，支线经过 v1、feature、v2。共享节点 v1、v2 各只绘制一次。
 
@@ -41,7 +41,7 @@ BranchDiagram
 
 ## 相关属性
 
-本页常用成员如下，完整定义见 [API 参考](/schematic/diagram/branch/reference)。
+本页常用成员如下，完整定义见 [API 参考](/diagram/lane/branch/reference)。
 
 <ComponentProps
   items={[
@@ -65,7 +65,7 @@ BranchDiagram
 
 <LinkedSections
   items={[
-    { title: '扩展用法', description: '调整方向、间距和展示说明', url: '/schematic/diagram/branch/extended' },
-    { title: 'API 参考', description: '查询节点和分支输入', url: '/schematic/diagram/branch/reference' },
+    { title: '扩展用法', description: '调整方向、间距和展示说明', url: '/diagram/lane/branch/extended' },
+    { title: 'API 参考', description: '查询节点和分支输入', url: '/diagram/lane/branch/reference' },
   ]}
 />

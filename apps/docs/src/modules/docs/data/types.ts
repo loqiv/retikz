@@ -200,12 +200,12 @@ export const PACKAGE_IDS = [
   '@retikz/extension',
   '@retikz/standard-react',
   '@retikz/standard-vanilla',
-  '@retikz/graph',
-  '@retikz/graph-react',
-  '@retikz/graph-vanilla',
-  '@retikz/diagram',
-  '@retikz/diagram-react',
-  '@retikz/diagram-vanilla',
+  '@retikz/link',
+  '@retikz/link-react',
+  '@retikz/link-vanilla',
+  '@retikz/lane',
+  '@retikz/lane-react',
+  '@retikz/lane-vanilla',
   'docs',
 ] as const;
 
@@ -240,18 +240,18 @@ export const PACKAGE_LABEL: Record<PackageId, Localized> = {
   '@retikz/extension': { zh: '@retikz/extension', en: '@retikz/extension' },
   '@retikz/standard-react': { zh: '@retikz/standard-react', en: '@retikz/standard-react' },
   '@retikz/standard-vanilla': { zh: '@retikz/standard-vanilla', en: '@retikz/standard-vanilla' },
-  '@retikz/graph': { zh: '@retikz/graph', en: '@retikz/graph' },
-  '@retikz/graph-react': { zh: '@retikz/graph-react', en: '@retikz/graph-react' },
-  '@retikz/graph-vanilla': { zh: '@retikz/graph-vanilla', en: '@retikz/graph-vanilla' },
-  '@retikz/diagram': { zh: '@retikz/diagram', en: '@retikz/diagram' },
-  '@retikz/diagram-react': { zh: '@retikz/diagram-react', en: '@retikz/diagram-react' },
-  '@retikz/diagram-vanilla': { zh: '@retikz/diagram-vanilla', en: '@retikz/diagram-vanilla' },
+  '@retikz/link': { zh: '@retikz/link', en: '@retikz/link' },
+  '@retikz/link-react': { zh: '@retikz/link-react', en: '@retikz/link-react' },
+  '@retikz/link-vanilla': { zh: '@retikz/link-vanilla', en: '@retikz/link-vanilla' },
+  '@retikz/lane': { zh: '@retikz/lane', en: '@retikz/lane' },
+  '@retikz/lane-react': { zh: '@retikz/lane-react', en: '@retikz/lane-react' },
+  '@retikz/lane-vanilla': { zh: '@retikz/lane-vanilla', en: '@retikz/lane-vanilla' },
   docs: { zh: '文档站', en: 'Docs' },
 };
 
 /** 更新日志的历史包分组，包含已停用包，用于映射模块 changelog 切片 */
 export type PackageGroup = {
-  id: 'kernel' | 'standard' | 'extension' | 'layout' | 'schematic' | 'viz' | 'other';
+  id: 'kernel' | 'standard' | 'extension' | 'layout' | 'diagram' | 'viz' | 'other';
   /** 该组按序包含的包标识 */
   members: ReadonlyArray<PackageId>;
 };
@@ -282,14 +282,14 @@ export const PACKAGE_GROUPS: ReadonlyArray<PackageGroup> = [
     members: ['@retikz/layout', '@retikz/layout-react', '@retikz/layout-vanilla'],
   },
   {
-    id: 'schematic',
+    id: 'diagram',
     members: [
-      '@retikz/graph',
-      '@retikz/graph-react',
-      '@retikz/graph-vanilla',
-      '@retikz/diagram',
-      '@retikz/diagram-react',
-      '@retikz/diagram-vanilla',
+      '@retikz/link',
+      '@retikz/link-react',
+      '@retikz/link-vanilla',
+      '@retikz/lane',
+      '@retikz/lane-react',
+      '@retikz/lane-vanilla',
     ],
   },
   {

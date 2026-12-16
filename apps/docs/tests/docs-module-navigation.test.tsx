@@ -110,7 +110,7 @@ describe('文档模块导航域', () => {
   });
 
   it('只暴露四个可切换模块，并将 About 排除在模块域之外', () => {
-    expect(DOC_MODULE_IDS).toEqual(['kernel', 'library', 'schematic', 'viz']);
+    expect(DOC_MODULE_IDS).toEqual(['kernel', 'library', 'diagram', 'viz']);
     expect(modules.map(module => module.id)).toEqual(DOC_MODULE_IDS);
     expect(modules).toHaveLength(DOC_MODULE_IDS.length);
   });
@@ -140,7 +140,7 @@ describe('文档模块导航域', () => {
     expect(container.querySelector('[data-slot="module-landing-development-notice"]')).toBeNull();
     expect(container.querySelector('a[href="/kernel"]')).not.toBeNull();
     expect(container.querySelector('a[href="/library"]')).not.toBeNull();
-    expect(container.querySelector('a[href="/schematic"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/diagram"]')).not.toBeNull();
     expect(container.querySelector('a[href="/viz"]')).not.toBeNull();
     expect(container.querySelector('a[href="/about/introduction"][data-variant="default"]')?.textContent).toBe(
       'docs.homeAbout',

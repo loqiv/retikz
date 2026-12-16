@@ -1,13 +1,13 @@
 ---
 title: Flow · 流程图
-description: 用实体、分组和关系描述流程，由 Flow 自动排布并生成可渲染的流程图。
+description: 用节点、分组和连线描述流程，由 Flow 自动排布并生成可渲染的流程图。
 ---
 
-Flow 适合表达站点架构、数据流和业务流程。先声明有哪些 Entity、哪些 Relation 连接它们；需要可见边界时加入 Group，需要固定行列顺序时加入 Layout。Flow 根据这些声明计算位置和连线路径，无须在 Source 中手写坐标。
+Flow 适合表达站点架构、数据流和业务流程。先声明有哪些 `FlowNode`、哪些 `FlowEdge` 连接它们；需要可见边界时加入 `FlowGroup`，需要固定行列顺序时加入 `FlowLayout`。Flow 根据这些声明计算位置和连线路径，无须在 Source 中手写坐标。
 
-Graph 负责 Entity、Group 与 Relation 的外观和绘制语义；Flow 将它们组织成完整图示。React 与 Vanilla 使用同一份可序列化的 Flow Source。
+Flow 将节点、分组和连线直接下沉为 Core `Node`、`Path`、`Scope` 与 Standard `Surface`，再由共享外框装配成完整图示。React 与 Vanilla 使用同一份可序列化的 Flow Source。
 
-下图是用 Flow 绘制的 Kernel 架构示例：输入汇入 IR，经编译得到 Scene，再由 renderer 输出 SVG 或 Canvas。图中的 Entity 表示各环节，Group 标出 Core 边界，Layout 排列输入与输出，Relation 连接主数据流与可选辅助能力。
+下图是用 Flow 绘制的 Kernel 架构示例：输入汇入 IR，经编译得到 Scene，再由 renderer 输出 SVG 或 Canvas。图中的节点表示各环节，Group 标出 Core 边界，Layout 排列输入与输出，连线连接主数据流与可选辅助能力。
 
 <ComponentPreview files="/kernel/components/design/principles/principles-packages" type="flow" mode="simple" />
 
@@ -15,21 +15,21 @@ Graph 负责 Entity、Group 与 Relation 的外观和绘制语义；Flow 将它�
 
 | 章节           | 解决什么问题                              | 何时阅读                 |
 | -------------- | ----------------------------------------- | ------------------------ |
-| 基础用法       | 声明实体、关系，选择路由并得到流程图      | 首次使用 Flow            |
+| 基础用法       | 声明节点、连线，选择路由并得到流程图      | 首次使用 Flow            |
 | 扩展用法       | 组织结构、统一外观                        | 需要控制图示的布局或表达 |
 | 实现原理与参考 | 理解执行阶段，查询公开 API 和 Source 字段 | 扩展、排查或精确查阅契约 |
 
 ## 选择阅读路径
 
-从[基础用法](/schematic/diagram/flow/usage)开始，学习实体、关系与连线路由。“扩展用法”继续讲结构与排布、外观与默认值。
+从[基础用法](/diagram/link/flow/usage)开始，学习节点、连线与路由。“扩展用法”继续讲结构与排布、外观与默认值。
 
 ## 章节内容
 
 <LinkedSections
   items={[
-    { title: '基础用法', description: '声明实体与关系，选择连线路由', url: '/schematic/diagram/flow/usage' },
-    { title: '扩展用法', description: '组合结构与共享外观配置', url: '/schematic/diagram/flow/extended' },
-    { title: '实现原理', description: '追踪测量、布局、物化与结果校验', url: '/schematic/diagram/flow/mechanism' },
-    { title: 'API 参考', description: '查询公开组件、函数与类型', url: '/schematic/diagram/flow/reference' },
+    { title: '基础用法', description: '声明节点与连线，选择路由方式', url: '/diagram/link/flow/usage' },
+    { title: '扩展用法', description: '组合结构与共享外观配置', url: '/diagram/link/flow/extended' },
+    { title: '实现原理', description: '追踪测量、布局、物化与结果校验', url: '/diagram/link/flow/mechanism' },
+    { title: 'API 参考', description: '查询公开组件、函数与类型', url: '/diagram/link/flow/reference' },
   ]}
 />

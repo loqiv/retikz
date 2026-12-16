@@ -6,8 +6,8 @@ import { flowBasicI18n } from './flow-basic.i18n';
 
 /** 基础 Flow demo 的稳定 control id */
 export const FlowBasicControlId = {
-  FormRole: 'formRole',
-  FormStatus: 'formStatus',
+  FormShape: 'formShape',
+  FormColor: 'formColor',
   FormText: 'formText',
   FormSubtitle: 'formSubtitle',
   FormSubtitleSize: 'formSubtitleSize',
@@ -15,8 +15,8 @@ export const FlowBasicControlId = {
   FormTextAlign: 'formTextAlign',
   FormLineHeight: 'formLineHeight',
   FormMaxTextWidth: 'formMaxTextWidth',
-  BuiltinRelationRole: 'relationRole',
-  RelationStatus: 'relationStatus',
+  EdgeDirection: 'edgeDirection',
+  EdgeStroke: 'edgeStroke',
 } as const;
 
 type FlowBasicControlOption = Readonly<{
@@ -27,10 +27,10 @@ type FlowBasicControlOption = Readonly<{
 type FlowBasicControlCopy = Readonly<{
   title: string;
   formSection: string;
-  formRoleLabel: string;
-  formRoleOptions: ReadonlyArray<FlowBasicControlOption>;
-  formStatusLabel: string;
-  formStatusOptions: ReadonlyArray<FlowBasicControlOption>;
+  formShapeLabel: string;
+  formShapeOptions: ReadonlyArray<FlowBasicControlOption>;
+  formColorLabel: string;
+  formColorOptions: ReadonlyArray<FlowBasicControlOption>;
   formTextLabel: string;
   formTextPlaceholder: string;
   formTextDefault: string;
@@ -44,11 +44,11 @@ type FlowBasicControlCopy = Readonly<{
   formTextAlignOptions: ReadonlyArray<FlowBasicControlOption>;
   formLineHeightLabel: string;
   formMaxTextWidthLabel: string;
-  relationSection: string;
-  relationRoleLabel: string;
-  relationRoleOptions: ReadonlyArray<FlowBasicControlOption>;
-  relationStatusLabel: string;
-  relationStatusOptions: ReadonlyArray<FlowBasicControlOption>;
+  edgeSection: string;
+  edgeDirectionLabel: string;
+  edgeDirectionOptions: ReadonlyArray<FlowBasicControlOption>;
+  edgeStrokeLabel: string;
+  edgeStrokeOptions: ReadonlyArray<FlowBasicControlOption>;
 }>;
 
 /** 建立双语同构的基础 Flow controls 契约 */
@@ -62,17 +62,17 @@ export const defineFlowBasicControlContract = (copy: FlowBasicControlCopy) => {
         controls: [
           {
             kind: 'select',
-            id: FlowBasicControlId.FormRole,
-            label: copy.formRoleLabel,
-            defaultValue: 'activity',
-            options: copy.formRoleOptions,
+            id: FlowBasicControlId.FormShape,
+            label: copy.formShapeLabel,
+            defaultValue: 'rectangle',
+            options: copy.formShapeOptions,
           },
           {
             kind: 'select',
-            id: FlowBasicControlId.FormStatus,
-            label: copy.formStatusLabel,
+            id: FlowBasicControlId.FormColor,
+            label: copy.formColorLabel,
             defaultValue: 'none',
-            options: copy.formStatusOptions,
+            options: copy.formColorOptions,
           },
           {
             kind: 'text',
@@ -131,21 +131,21 @@ export const defineFlowBasicControlContract = (copy: FlowBasicControlCopy) => {
         ],
       },
       {
-        label: copy.relationSection,
+        label: copy.edgeSection,
         controls: [
           {
             kind: 'select',
-            id: FlowBasicControlId.BuiltinRelationRole,
-            label: copy.relationRoleLabel,
-            defaultValue: 'flow',
-            options: copy.relationRoleOptions,
+            id: FlowBasicControlId.EdgeDirection,
+            label: copy.edgeDirectionLabel,
+            defaultValue: 'forward',
+            options: copy.edgeDirectionOptions,
           },
           {
             kind: 'select',
-            id: FlowBasicControlId.RelationStatus,
-            label: copy.relationStatusLabel,
+            id: FlowBasicControlId.EdgeStroke,
+            label: copy.edgeStrokeLabel,
             defaultValue: 'none',
-            options: copy.relationStatusOptions,
+            options: copy.edgeStrokeOptions,
           },
         ],
       },
@@ -155,8 +155,8 @@ export const defineFlowBasicControlContract = (copy: FlowBasicControlCopy) => {
   return {
     controls,
     canonicalValues: {
-      formRole: 'activity',
-      formStatus: 'none',
+      formShape: 'rectangle',
+      formColor: 'none',
       formText: copy.formTextDefault,
       formSubtitle: copy.formSubtitleDefault,
       formSubtitleSize: 'sm',
@@ -164,16 +164,16 @@ export const defineFlowBasicControlContract = (copy: FlowBasicControlCopy) => {
       formTextAlign: 'middle',
       formLineHeight: 18,
       formMaxTextWidth: 160,
-      relationRole: 'flow',
-      relationStatus: 'none',
+      edgeDirection: 'forward',
+      edgeStroke: 'none',
     },
     relatedApis: [
-      'FlowEntity.role',
-      'FlowEntity.status',
-      'FlowEntity.text',
-      'FlowEntity.layout',
-      'FlowRelation.role',
-      'FlowRelation.status',
+      'FlowNode.shape',
+      'FlowNode.style',
+      'FlowNode.text',
+      'FlowNode.layout',
+      'FlowEdge.direction',
+      'FlowEdge.style',
     ],
   } satisfies PreviewControlContract;
 };

@@ -1,5 +1,5 @@
-import { FlowEntity, FlowGroup, FlowRelation } from '@retikz/diagram-react/flow';
-import type { FlowDirection } from '@retikz/diagram/flow';
+import { FlowNode, FlowGroup, FlowEdge } from '@retikz/link-react/flow';
+import type { FlowDirection } from '@retikz/link/flow';
 import type { ReactElement } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -42,12 +42,12 @@ export const renderFlowGroupPreview = (
           : {})}
         layout={{ direction: directionOf(values.direction), nodeGap: values.nodeGap, rankGap: values.rankGap }}
       >
-        <FlowEntity id="request" text={copy.request} role="gateway" />
-        <FlowEntity id="validate" text={copy.validate} role="activity" />
-        <FlowEntity id="authorize" text={copy.authorize} role="activity" />
+        <FlowNode id="request" text={copy.request} shape="diamond" />
+        <FlowNode id="validate" text={copy.validate} />
+        <FlowNode id="authorize" text={copy.authorize} />
       </FlowGroup>
-      <FlowRelation source="request" target="validate" />
-      <FlowRelation source="request" target="authorize" />
+      <FlowEdge source="request" target="validate" />
+      <FlowEdge source="request" target="authorize" />
     </PreviewFlowDiagram>
   );
 };

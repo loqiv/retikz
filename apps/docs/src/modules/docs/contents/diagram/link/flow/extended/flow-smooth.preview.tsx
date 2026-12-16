@@ -1,5 +1,5 @@
-import type { FlowDiagramProps } from '@retikz/diagram-react/flow';
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import type { FlowDiagramProps } from '@retikz/link-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { ReactElement } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -21,7 +21,7 @@ export const renderFlowSmoothPreview = (
       style={{ maxWidth: '100%', height: 'auto' }}
     >
       <FlowLayout id="row" kind="linear" direction="right" gap={36} itemWidth={120}>
-        <FlowEntities
+        <FlowNodes
           items={[
             { id: 'a', text: copy.source },
             { id: 'obstacle', text: copy.obstacle },
@@ -29,7 +29,7 @@ export const renderFlowSmoothPreview = (
           ]}
         />
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: 'a',

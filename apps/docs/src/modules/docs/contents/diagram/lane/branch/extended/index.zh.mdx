@@ -3,7 +3,7 @@ title: 扩展用法
 description: 配置方向、间距与外观，为完整图示添加展示说明。
 ---
 
-本页接续[基础用法](/schematic/diagram/branch/usage)，继续使用相同的节点与分支模型。
+本页接续[基础用法](/diagram/lane/branch/usage)，继续使用相同的节点与分支模型。
 
 ## 方向、间距与样式
 
@@ -37,15 +37,15 @@ description: 配置方向、间距与外观，为完整图示添加展示说明�
 
 **提交历史**：commit 是节点，展示路径是分支。消费方将 parent DAG 转为有序路径；Git branch/tag 引用可作为标签。本例显式向下排列。
 
-<ComponentPreview files="/schematic/diagram/branch/branch-history" size="md" />
+<ComponentPreview files="/diagram/lane/branch/branch-history" size="md" />
 
 **阅读路线**：上下篇构成主线，有序延伸阅读构成支线。任意相关链接或回指链接交给页面导航，不编码成形成环的推进路径。
 
-<ComponentPreview files="/schematic/diagram/branch/branch-reading" size="md" />
+<ComponentPreview files="/diagram/lane/branch/branch-reading" size="md" />
 
 ## 相关属性
 
-完整定义见 [API 参考](/schematic/diagram/branch/reference)。
+完整定义见 [API 参考](/diagram/lane/branch/reference)。
 
 <ComponentProps
   items={[
@@ -60,7 +60,7 @@ description: 配置方向、间距与外观，为完整图示添加展示说明�
     { name: 'Branch.style', type: "IRBranch['style']", description: '连接外观，共享段要求相同的有效外观' },
     {
       name: 'BranchDiagram.presentation',
-      type: '{ title?: IRDiagramPresentationText; description?: IRDiagramPresentationText; legend?: IRLegend }',
+      type: '{ title?: IRLanePresentationText; description?: IRLanePresentationText; legend?: IRLegend }',
       description: '省略的展示区域不占位',
     },
   ]}
@@ -70,11 +70,11 @@ description: 配置方向、间距与外观，为完整图示添加展示说明�
 
 <LinkedSections
   items={[
-    { title: '实现原理', description: '理解测量、布局与最终路径', url: '/schematic/diagram/branch/mechanism' },
+    { title: '实现原理', description: '理解测量、布局与最终路径', url: '/diagram/lane/branch/mechanism' },
     {
       title: 'API 参考',
       description: '查询布局 Definition 与运行时选项',
-      url: '/schematic/diagram/branch/reference',
+      url: '/diagram/lane/branch/reference',
     },
   ]}
 />

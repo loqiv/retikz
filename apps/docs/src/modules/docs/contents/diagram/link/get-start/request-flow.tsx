@@ -1,4 +1,4 @@
-import { FlowDiagram, FlowEntities, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowDiagram, FlowNodes, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -19,14 +19,14 @@ const RequestFlow: FC<RequestFlowProps> = props => {
       layout={{ direction: 'right' }}
       style={{ maxWidth: '100%', height: 'auto' }}
     >
-      <FlowEntities
+      <FlowNodes
         items={[
-          { id: 'request', text: t.request, role: 'activity' },
-          { id: 'process', text: t.process, role: 'activity' },
-          { id: 'result', text: t.result, role: 'activity' },
+          { id: 'request', text: t.request },
+          { id: 'process', text: t.process },
+          { id: 'result', text: t.result },
         ]}
       />
-      <FlowRelations
+      <FlowEdges
         items={[
           ['request', 'process'],
           ['process', 'result'],

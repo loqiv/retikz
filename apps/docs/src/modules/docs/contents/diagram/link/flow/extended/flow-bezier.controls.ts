@@ -84,10 +84,10 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
       y2: -100,
     },
     relatedApis: [
-      'FlowRelation.routing.kind',
-      'FlowRelation.routing.control',
-      'FlowRelation.routing.control1',
-      'FlowRelation.routing.control2',
+      'FlowEdge.routing.kind',
+      'FlowEdge.routing.control',
+      'FlowEdge.routing.control1',
+      'FlowEdge.routing.control2',
     ],
   } satisfies PreviewControlContract;
 };

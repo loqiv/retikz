@@ -1,6 +1,6 @@
 import type { WebFontSizePreset, IRLine, IRTextBlock } from '@retikz/core';
-import { FlowEntities, FlowRelations } from '@retikz/diagram-react/flow';
-import type { GraphStatus } from '@retikz/graph';
+import { FlowNodes, FlowEdges } from '@retikz/link-react/flow';
+import type { FlowEdgeDirection } from '@retikz/link/flow';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram as FlowDiagram } from '@/modules/docs/components/component-preview/theme';
@@ -9,8 +9,8 @@ import { flowBasicI18n } from './flow-basic.i18n';
 
 /** 图形参数 */
 export type FlowBasicPreviewValues = {
-  formRole: string;
-  formStatus: string;
+  formShape: string;
+  formColor: string;
   formText: string;
   formSubtitle: string;
   formSubtitleSize: string;
@@ -18,40 +18,26 @@ export type FlowBasicPreviewValues = {
   formTextAlign: string;
   formLineHeight: number;
   formMaxTextWidth: number;
-  relationRole: string;
-  relationStatus: string;
+  edgeDirection: string;
+  edgeStroke: string;
 };
 
 const subtitleFontSizes = ['xs', 'sm', 'base', 'lg'] as const;
 
 const textAlignValues = ['start', 'middle', 'end'] as const;
 
-const graphStatusValues: ReadonlyArray<GraphStatus> = ['error', 'success', 'warning', 'disabled'];
+const edgeDirectionValues: ReadonlyArray<FlowEdgeDirection> = ['forward', 'reverse', 'both', 'none'];
 
-/** 判断副标题字号是否来自当前面板公开选项 */
 const isSubtitleFontSize = (value: string): value is WebFontSizePreset =>
   subtitleFontSizes.some(size => size === value);
 
-/** 判断文本对齐是否来自当前面板公开选项 */
 const isTextAlign = (value: string): value is (typeof textAlignValues)[number] =>
   textAlignValues.some(align => align === value);
 
-/** 将面板状态映射为可选 Graph status */
-const isGraphStatus = (value: string): value is GraphStatus => graphStatusValues.some(status => status === value);
+const isEdgeDirection = (value: string): value is FlowEdgeDirection =>
+  edgeDirectionValues.some(direction => direction === value);
 
-const statusOf = (value: string): GraphStatus | undefined => {
-  if (value === 'none') return undefined;
-  if (isGraphStatus(value)) return value;
-  throw new Error(`Unsupported Flow status: ${value}`);
-};
-
-/** 只在已选择状态时传入 Flow Source 字段 */
-const statusProps = (value: string): Readonly<{ status?: GraphStatus }> => {
-  const status = statusOf(value);
-  return status === undefined ? {} : { status };
-};
-
-/** 将面板文本组装为有效的多行 Flow Entity TextBlock */
+/** 将面板文本组装为有效的多行 Flow Node TextBlock */
 const formTextOf = (values: FlowBasicPreviewValues, lang: Lang): IRTextBlock => {
   const i18n = flowBasicI18n[lang];
   const mainLines = values.formText.split('\n');
@@ -70,48 +56,52 @@ const formTextOf = (values: FlowBasicPreviewValues, lang: Lang): IRTextBlock => 
   return text;
 };
 
-/** 用指定 controls 值渲染中文表单填写流程 */
+/** 用指定 controls 值渲染表单填写流程 */
 export const FlowBasicPreview = (values: FlowBasicPreviewValues, lang: Lang) => {
   const i18n = flowBasicI18n[lang];
+  const direction = isEdgeDirection(values.edgeDirection) ? values.edgeDirection : 'forward';
+  const edgeStyle = values.edgeStroke === 'none' ? undefined : { stroke: values.edgeStroke };
+  const nodeStyle = values.formColor === 'none' ? undefined : { color: values.formColor };
+
   return (
     <FlowDiagram>
-      <FlowEntities
+      <FlowNodes
         items={[
-          { id: 'user-input', text: i18n.userInput, role: 'participant' },
+          { id: 'user-input', text: i18n.userInput },
           {
             id: 'frontend-form',
             text: formTextOf(values, lang),
-            role: values.formRole,
-            ...statusProps(values.formStatus),
+            shape: values.formShape,
+            ...(nodeStyle === undefined ? {} : { style: nodeStyle }),
             layout: {
               textAlign: isTextAlign(values.formTextAlign) ? values.formTextAlign : undefined,
               lineHeight: values.formLineHeight,
               maxTextWidth: values.formMaxTextWidth,
             },
           },
-          { id: 'backend-validation', text: i18n.backendService, role: 'activity' },
-          { id: 'database-input', text: i18n.databaseInput, role: 'resource' },
+          { id: 'backend-validation', text: i18n.backendService },
+          { id: 'database-input', text: i18n.databaseInput },
         ]}
       />
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: 'user-input',
             target: 'frontend-form',
-            role: values.relationRole,
-            ...statusProps(values.relationStatus),
+            direction,
+            ...(edgeStyle === undefined ? {} : { style: edgeStyle }),
           },
           {
             source: 'frontend-form',
             target: 'backend-validation',
-            role: values.relationRole,
-            ...statusProps(values.relationStatus),
+            direction,
+            ...(edgeStyle === undefined ? {} : { style: edgeStyle }),
           },
           {
             source: 'backend-validation',
             target: 'database-input',
-            role: values.relationRole,
-            ...statusProps(values.relationStatus),
+            direction,
+            ...(edgeStyle === undefined ? {} : { style: edgeStyle }),
           },
         ]}
       />

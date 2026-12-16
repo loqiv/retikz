@@ -1,13 +1,13 @@
 ---
 title: Basic usage
-description: Describe entities and relations in a minimal Flow Source to render an automatically arranged flowchart.
+description: Describe nodes and edges in a minimal Flow Source to render an automatically arranged flowchart.
 ---
 
-Flow represents steps as entities and their connections as relations. Runtime layout computes positions. Start with the minimal result, then add groups, routing, or shared styles as needed.
+Flow represents steps as nodes and their connections as edges. Runtime layout computes positions. Start with the minimal result, then add groups, routing, or shared styles as needed.
 
 ## Using this topic
 
-In React, declare a Flow with `FlowDiagram` and its children. In Vanilla, construct the Source with `flowDiagram()`. Existing JSON IR requires the Flow provider in its host. See [Diagram quick start](/schematic/diagram/get-start) for basic host setup.
+In React, declare a Flow with `FlowDiagram` and its children. In Vanilla, construct the Source with `flowDiagram()`. Existing JSON IR requires the Flow provider in its host. See [Link quick start](/diagram/link/get-start) for basic host setup.
 
 <ComponentPreview files="flow-minimal" mode="simple" />
 
@@ -15,24 +15,24 @@ Horizontal linear containers may set `containerHeight`; vertical ones may set `c
 
 ## Basic layout
 
-A Flow Source contains the members below. React components declare them; the runtime computes positions and connection paths from entities, containers, and relations.
+A Flow Source contains the members below. React components declare them; the runtime computes positions and connection paths from nodes, containers, and edges.
 
-Omit `groups` and `layouts` when no groups or layout containers are needed; the schema parses them as empty arrays. React and Vanilla also omit empty catalogs when generating Source. `entities` and root `children` still require non-empty arrays; omit `relations` when there are no connections.
+Omit `groups` and `layouts` when no groups or layout containers are needed; the schema parses them as empty arrays. React and Vanilla also omit empty catalogs when generating Source. `nodes` and root `children` still require non-empty arrays; omit `edges` when there are no connections.
 
-| Element          | React member                    | Source member      | Purpose                                                                               |
-| ---------------- | ------------------------------- | ------------------ | ------------------------------------------------------------------------------------- |
-| Flow diagram     | `FlowDiagram`                   | Entire Flow Source | Collects diagram elements and triggers automatic layout and connections               |
-| Entity           | `FlowEntity`, `FlowEntities`    | `entities`         | Represents a step or node, with optional text, role, and status                       |
-| Relation         | `FlowRelation`, `FlowRelations` | `relations`        | Declared at the Flow root; connects entity or group ids through `source` and `target` |
-| Semantic group   | `FlowGroup`                     | `groups`           | Draws a visible boundary around members and sets local layout and routing             |
-| Layout container | `FlowLayout`                    | `layouts`          | Fixes members in a linear or grid arrangement without drawing a frame                 |
+| Element          | React member            | Source member      | Purpose                                                                         |
+| ---------------- | ----------------------- | ------------------ | ------------------------------------------------------------------------------- |
+| Flow diagram     | `FlowDiagram`           | Entire Flow Source | Collects diagram elements and triggers automatic layout and connections         |
+| Node             | `FlowNode`, `FlowNodes` | `nodes`            | Represents a step or object, with optional text, shape, style, and layout       |
+| Edge             | `FlowEdge`, `FlowEdges` | `edges`            | Declared at the Flow root; connects node or group ids through `source`/`target` |
+| Semantic group   | `FlowGroup`             | `groups`           | Draws a visible boundary around members and sets local layout and routing       |
+| Layout container | `FlowLayout`            | `layouts`          | Fixes members in a linear or grid arrangement without drawing a frame           |
 
-The form submission flow starts with user input, passes through a frontend form and backend service, then writes to the database. The frontend form `text` is a Core `TextBlock`: its main text accepts line breaks, while its subtitle is a separately styled text line. The panel also changes alignment, line height, and maximum width for the whole text block; these Entity-level `layout` fields neither apply to individual lines nor change the Flow layout. Optional Entity and Relation `status` values project directly to Graph: Graph Theme owns their appearance, while status does not change layout or routing.
+The form submission flow starts with user input, passes through a frontend form and backend service, then writes to the database. The frontend form `text` is a Core `TextBlock`: its main text accepts line breaks, while its subtitle is a separately styled text line. The panel also changes alignment, line height, and maximum width for the whole text block; these node-level `layout` fields neither apply to individual lines nor change the Flow layout. Node shape and colors as well as edge arrow direction and stroke are configured directly via `shape`, `style`, and `direction`.
 
 <ComponentPreview
   files="flow-basic"
   size="md"
-  caption="Edit the main text and subtitle to observe per-line styling and block-level typography; role changes the semantic shape, while status changes the Graph Theme appearance."
+  caption="Edit the main text and subtitle to observe per-line styling and block-level typography; adjust node shape and colors along with edge direction and stroke."
 />
 
 ## Connection sides and automatic separation
@@ -54,13 +54,13 @@ Each `separate` endpoint owns one position; automatic `allow` endpoints on the s
 | `overlap` | Defaults to `allow`; `separate` separates connection points, without guaranteeing non-overlapping arrow shapes or crossing-free routes    |
 | `anchor`  | Use last for an exact constraint, such as `{ side: 'left', fraction: 0.4 }`; mutually exclusive with `side` and never moved automatically |
 
-Set diagram defaults with `defaultFlow.relation.source.overlap` and `defaultFlow.relation.target.overlap`. String endpoints inherit these defaults; local `allow` overrides `separate`. Automatic positions avoid fixed anchors when separation is required; conflicting fixed anchors fail explicitly. Unconstrained endpoints retain natural boundary connections.
+Set diagram defaults with `defaultFlow.edge.source.overlap` and `defaultFlow.edge.target.overlap`. String endpoints inherit these defaults; local `allow` overrides `separate`. Automatic positions avoid fixed anchors when separation is required; conflicting fixed anchors fail explicitly. Unconstrained endpoints retain natural boundary connections.
 
-Automatic side fractions require Core side-anchor support from the underlying shape. Rectangles support it. The current gateway diamond uses polygon geometry, which does not support this query and fails explicitly; use a supported named or angular anchor instead.
+Automatic side fractions require Core side-anchor support from the underlying shape. Rectangles support it. Diamonds use polygon geometry, which does not support this query and fails explicitly; use a supported named or angular anchor instead.
 
 ## Connections and routing
 
-A Relation routing setting changes its path without defining a new layout.
+An Edge routing setting changes its path without defining a new layout.
 
 | `routing.kind` | Behavior                                       | Notes                                                                                                                                               |
 | -------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -91,7 +91,7 @@ Switch between eight `routing.kind` values for fixed endpoints A and B to compar
 
 Automatic avoidance does not guarantee a collision-free route. If every candidate conflicts, it keeps the best route and warns; it does not switch routing kinds automatically.
 
-See [Extended usage](/schematic/diagram/flow/extended) for parameters and [Implementation](/schematic/diagram/flow/mechanism) for candidate generation and collision detection.
+See [Extended usage](/diagram/link/flow/extended) for parameters and [Implementation](/diagram/link/flow/mechanism) for candidate generation and collision detection.
 
 ## Presentation
 
@@ -108,7 +108,7 @@ The switches use `style.opacity` on the title, description, and legend to hide c
 
 ## Related props
 
-This list contains the members used here to declare steps, connections, and supporting regions. See the [API reference](/schematic/diagram/flow/reference) for complete types.
+This list contains the members used here to declare steps, connections, and supporting regions. See the [API reference](/diagram/link/flow/reference) for complete types.
 
 <ComponentProps
   items={[
@@ -120,44 +120,44 @@ This list contains the members used here to declare steps, connections, and supp
         'Complete-diagram title, description, and explicit legend. Omit a member to hide its region; omit presentation when all are hidden.',
     },
     {
-      name: 'FlowEntities.items',
+      name: 'FlowNodes.items',
       kind: 'property',
-      type: 'ReadonlyArray<string | InputFlowEntity>',
+      type: 'ReadonlyArray<string | InputFlowNode>',
       required: true,
       description:
-        'Declares entities in order. A string is both id and text; an object needs id and nonempty text and may set role, status, style, or layout.',
+        'Declares nodes in order. A string is both id and text; an object needs id and nonempty text and may set shape, style, or layout.',
     },
     {
-      name: 'FlowEntities.complete',
+      name: 'FlowNodes.complete',
       kind: 'property',
       type: 'boolean',
       defaultValue: 'false',
-      description: 'When true, this marker is the only complete Entity list for its current owner.',
+      description: 'When true, this marker is the only complete Node list for its current owner.',
     },
     {
-      name: 'FlowRelations.items',
+      name: 'FlowEdges.items',
       kind: 'property',
-      type: 'ReadonlyArray<readonly [string, string] | InputFlowRelation>',
+      type: 'ReadonlyArray<readonly [string, string] | InputFlowEdge>',
       required: true,
       description:
-        'Declares relations in order. A tuple supplies source and target; an object can add label, routing, role, or status.',
+        'Declares edges in order. A tuple supplies source and target; an object can add label, routing, direction, or style.',
     },
     {
-      name: 'FlowRelations.complete',
+      name: 'FlowEdges.complete',
       kind: 'property',
       type: 'boolean',
       defaultValue: 'false',
-      description: 'When true, the Flow root cannot contain another Relation marker.',
+      description: 'When true, the Flow root cannot contain another Edge marker.',
     },
     {
-      name: 'FlowEntity.layout',
+      name: 'FlowNode.layout',
       kind: 'property',
-      type: 'InputFlowEntityLayout',
+      type: 'IRFlowNodeLayout',
       description:
         'This page uses align, lineHeight, and maxTextWidth to format the whole text block without changing placement between Flow nodes.',
     },
     {
-      name: 'FlowRelation.source',
+      name: 'FlowEdge.source',
       kind: 'property',
       type: 'IRFlowEndpoint',
       required: true,
@@ -165,7 +165,7 @@ This list contains the members used here to declare steps, connections, and supp
         'Source or target accepts an id string or an endpoint object with id, side / anchor and overlap; side and anchor are mutually exclusive.',
     },
     {
-      name: 'FlowRelation.target',
+      name: 'FlowEdge.target',
       kind: 'property',
       type: 'IRFlowEndpoint',
       required: true,
@@ -173,16 +173,16 @@ This list contains the members used here to declare steps, connections, and supp
         'Source or target accepts an id string or an endpoint object with id, side / anchor and overlap; side and anchor are mutually exclusive.',
     },
     {
-      name: 'FlowRelation.routing',
+      name: 'FlowEdge.routing',
       kind: 'property',
       type: 'IRFlowRouting',
       description:
-        'Relation overrides take precedence; supports regular routes and relation-only curve/cubic/smooth. Control points and waypoints do not inherit.',
+        'Edge overrides take precedence; supports regular routes and edge-only curve/cubic/smooth. Control points and waypoints do not inherit.',
     },
   ]}
 />
 
-Prefer bend for regular curves. Individual Relations also accept `curve` / `cubic`: omit controls for automatic generation, or provide complete controls for explicit geometry. Bezier is not a root or Group default; see [Bezier usage](/schematic/diagram/flow/extended#bezier-curves).
+Prefer bend for regular curves. Individual Edges also accept `curve` / `cubic`: omit controls for automatic generation, or provide complete controls for explicit geometry. Bezier is not a root or Group default; see [Bezier usage](/diagram/link/flow/extended#bezier-curves).
 
 ## Further reading
 
@@ -191,7 +191,7 @@ Prefer bend for regular curves. Individual Relations also accept `curve` / `cubi
     {
       title: 'Extended usage',
       description: 'Combine structure and shared appearance',
-      url: '/schematic/diagram/flow/extended',
+      url: '/diagram/link/flow/extended',
     },
   ]}
 />

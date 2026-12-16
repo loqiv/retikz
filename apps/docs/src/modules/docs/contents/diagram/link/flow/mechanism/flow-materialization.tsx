@@ -1,17 +1,15 @@
-import { Entity, Relation } from '@retikz/graph-react';
 import { Draw, Layout, Node, Scope } from '@retikz/react';
 import { Map } from '@retikz/standard-react/collection';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
-import { PreviewGraph } from '@/modules/docs/components/component-preview/theme';
 
 import { flowMaterializationI18n } from './flow-materialization.i18n';
 
 /** 物化图的语言 */
 export type FlowMaterializationProps = Readonly<{ lang?: Lang }>;
 
-/** 同一份已验证几何用于 Graph 与 artifact，省略其它元素记录 */
+/** 同一份已验证几何用于 Core 绘图与 artifact，省略其它元素记录 */
 const FlowMaterialization: FC<FlowMaterializationProps> = props => {
   const { lang = 'zh' } = props;
   const t = flowMaterializationI18n[lang];
@@ -33,29 +31,27 @@ const FlowMaterialization: FC<FlowMaterializationProps> = props => {
         label={{ text: t.graph, font: { size: 12 } }}
       />
       <Scope position={[110, -80]}>
-        <PreviewGraph>
-          <Entity
-            id="receive"
-            role="activity"
-            position={[280, 140]}
-            text={t.receive}
-            layout={{ width: 80, minimumSize: { height: 40 } }}
-          />
-          <Entity
-            id="verify"
-            role="activity"
-            position={[392, 140]}
-            text={t.verify}
-            layout={{ width: 80, minimumSize: { height: 40 } }}
-          />
-          <Relation role="flow" source="receive" target="verify" />
-        </PreviewGraph>
+        <Node
+          id="receive"
+          position={[280, 140]}
+          cornerRadius={6}
+          text={t.receive}
+          layout={{ width: 80, minimumSize: { height: 40 }, padding: 8 }}
+        />
+        <Node
+          id="verify"
+          position={[392, 140]}
+          cornerRadius={6}
+          text={t.verify}
+          layout={{ width: 80, minimumSize: { height: 40 }, padding: 8 }}
+        />
+        <Draw arrow="->" way={['receive', 'verify']} />
       </Scope>
       <Map
         id="artifact"
         position={[360, 175]}
         label={{ text: t.artifact, font: { size: 12 }, opacity: 0.8 }}
-        data={{ kind: 'entity', bounds: { x: 240, y: 120, width: 80, height: 40 } }}
+        data={{ kind: 'node', bounds: { x: 240, y: 120, width: 80, height: 40 } }}
         defaultCell={{ style: { font: { size: 13 } } }}
       />
       <Draw way={['output.right', [260, 176]]} />

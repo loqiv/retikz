@@ -24,7 +24,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
   return {
     controls,
     canonicalValues: { first: true, second: true, third: true },
-    relatedApis: ['FlowEntities.items', 'FlowRelations.items'],
+    relatedApis: ['FlowNodes.items', 'FlowEdges.items'],
   } satisfies PreviewControlContract;
 };
 

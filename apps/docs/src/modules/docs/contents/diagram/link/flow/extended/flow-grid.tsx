@@ -1,4 +1,4 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -25,7 +25,7 @@ const createPreview = (lang: Lang) =>
           gap={{ row: values.row, column: values.column }}
           reserveLabelSpace={values.reserveLabelSpace}
         >
-          <FlowEntities
+          <FlowNodes
             items={[
               { id: 'request', text: copy.request },
               { id: 'cache', text: copy.cache },
@@ -34,7 +34,7 @@ const createPreview = (lang: Lang) =>
             ]}
           />
         </FlowLayout>
-        <FlowRelations items={[{ source: 'request', target: 'cache', label: copy.read }]} />
+        <FlowEdges items={[{ source: 'request', target: 'cache', label: copy.read }]} />
       </PreviewFlowDiagram>
     );
   });

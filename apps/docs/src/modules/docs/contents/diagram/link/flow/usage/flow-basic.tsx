@@ -1,6 +1,6 @@
 import type { WebFontSizePreset, IRLine, IRTextBlock } from '@retikz/core';
-import { FlowEntities, FlowRelations } from '@retikz/diagram-react/flow';
-import type { GraphStatus } from '@retikz/graph';
+import { FlowNodes, FlowEdges } from '@retikz/link-react/flow';
+import type { FlowEdgeDirection } from '@retikz/link/flow';
 import type { FC, ReactElement } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -18,32 +18,18 @@ const subtitleFontSizes = ['xs', 'sm', 'base', 'lg'] as const;
 
 const textAlignValues = ['start', 'middle', 'end'] as const;
 
-const graphStatusValues: ReadonlyArray<GraphStatus> = ['error', 'success', 'warning', 'disabled'];
+const edgeDirectionValues: ReadonlyArray<FlowEdgeDirection> = ['forward', 'reverse', 'both', 'none'];
 
-/** 判断副标题字号是否来自当前面板公开选项 */
 const isSubtitleFontSize = (value: string): value is WebFontSizePreset =>
   subtitleFontSizes.some(size => size === value);
 
-/** 判断文本对齐是否来自当前面板公开选项 */
 const isTextAlign = (value: string): value is (typeof textAlignValues)[number] =>
   textAlignValues.some(align => align === value);
 
-/** 将面板状态映射为可选 Graph status */
-const isGraphStatus = (value: string): value is GraphStatus => graphStatusValues.some(status => status === value);
+const isEdgeDirection = (value: string): value is FlowEdgeDirection =>
+  edgeDirectionValues.some(direction => direction === value);
 
-const statusOf = (value: string): GraphStatus | undefined => {
-  if (value === 'none') return undefined;
-  if (isGraphStatus(value)) return value;
-  throw new Error(`Unsupported Flow status: ${value}`);
-};
-
-/** 只在已选择状态时传入 Flow Source 字段 */
-const statusProps = (value: string): Readonly<{ status?: GraphStatus }> => {
-  const status = statusOf(value);
-  return status === undefined ? {} : { status };
-};
-
-/** 将面板文本组装为有效的多行 Flow Entity TextBlock */
+/** 将面板文本组装为有效的多行 Flow Node TextBlock */
 const formTextOf = (values: PreviewControlValuesFor<typeof flowBasicControls>, lang: Lang): IRTextBlock => {
   const mainLines = values.formText.split('\n');
   const hasMainText = mainLines.some(line => line.trim().length > 0);
@@ -61,54 +47,60 @@ const formTextOf = (values: PreviewControlValuesFor<typeof flowBasicControls>, l
   return text;
 };
 
-/** 用指定 controls 值渲染中文表单填写流程 */
+/** 用指定 controls 值渲染表单填写流程 */
 export const renderFlowBasicPreview = (
   values: PreviewControlValuesFor<typeof flowBasicControls>,
   lang: Lang,
-): ReactElement => (
-  <FlowDiagram>
-    <FlowEntities
-      items={[
-        { id: 'user-input', text: flowBasicI18n[lang].user, role: 'participant' },
-        {
-          id: 'frontend-form',
-          text: formTextOf(values, lang),
-          role: values.formRole,
-          ...statusProps(values.formStatus),
-          layout: {
-            textAlign: isTextAlign(values.formTextAlign) ? values.formTextAlign : undefined,
-            lineHeight: values.formLineHeight,
-            maxTextWidth: values.formMaxTextWidth,
+): ReactElement => {
+  const direction = isEdgeDirection(values.edgeDirection) ? values.edgeDirection : 'forward';
+  const edgeStyle = values.edgeStroke === 'none' ? undefined : { stroke: values.edgeStroke };
+  const nodeStyle = values.formColor === 'none' ? undefined : { color: values.formColor };
+
+  return (
+    <FlowDiagram>
+      <FlowNodes
+        items={[
+          { id: 'user-input', text: flowBasicI18n[lang].user },
+          {
+            id: 'frontend-form',
+            text: formTextOf(values, lang),
+            shape: values.formShape,
+            ...(nodeStyle === undefined ? {} : { style: nodeStyle }),
+            layout: {
+              textAlign: isTextAlign(values.formTextAlign) ? values.formTextAlign : undefined,
+              lineHeight: values.formLineHeight,
+              maxTextWidth: values.formMaxTextWidth,
+            },
           },
-        },
-        { id: 'backend-validation', text: flowBasicI18n[lang].backend, role: 'activity' },
-        { id: 'database-input', text: flowBasicI18n[lang].database, role: 'resource' },
-      ]}
-    />
-    <FlowRelations
-      items={[
-        {
-          source: 'user-input',
-          target: 'frontend-form',
-          role: values.relationRole,
-          ...statusProps(values.relationStatus),
-        },
-        {
-          source: 'frontend-form',
-          target: 'backend-validation',
-          role: values.relationRole,
-          ...statusProps(values.relationStatus),
-        },
-        {
-          source: 'backend-validation',
-          target: 'database-input',
-          role: values.relationRole,
-          ...statusProps(values.relationStatus),
-        },
-      ]}
-    />
-  </FlowDiagram>
-);
+          { id: 'backend-validation', text: flowBasicI18n[lang].backend },
+          { id: 'database-input', text: flowBasicI18n[lang].database },
+        ]}
+      />
+      <FlowEdges
+        items={[
+          {
+            source: 'user-input',
+            target: 'frontend-form',
+            direction,
+            ...(edgeStyle === undefined ? {} : { style: edgeStyle }),
+          },
+          {
+            source: 'frontend-form',
+            target: 'backend-validation',
+            direction,
+            ...(edgeStyle === undefined ? {} : { style: edgeStyle }),
+          },
+          {
+            source: 'backend-validation',
+            target: 'database-input',
+            direction,
+            ...(edgeStyle === undefined ? {} : { style: edgeStyle }),
+          },
+        ]}
+      />
+    </FlowDiagram>
+  );
+};
 
 const createPreview = (lang: Lang) =>
   defineControlledPreview(createPreviewControlContract(lang), values => renderFlowBasicPreview(values, lang));

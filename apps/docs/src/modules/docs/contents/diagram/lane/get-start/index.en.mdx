@@ -1,0 +1,93 @@
+---
+title: Quick start
+description: Install Lane and draw your first automatically tracked branch diagram using React or Vanilla.
+---
+
+Create a release timeline with four shared nodes and two ordered branches that fork and merge. This example starts with `BranchDiagram` without computing coordinates or corner routes by hand.
+
+## Installation and usage
+
+<DocTabs defaultValue="react">
+<DocTab value="react" label="React">
+
+<PackageManagerInstall packages="@retikz/lane-react react react-dom" />
+
+Render `ReleaseBranchDiagram` in an existing React application. `BranchDiagram` is the figure root, `BranchNode` declares shared nodes, and `Branch` lists ordered node `id`s to form paths.
+
+```text
+BranchDiagram
+├── BranchNode (shared node catalog)
+└── Branch (ordered branch paths)
+```
+
+```tsx
+import { Branch, BranchDiagram, BranchNode } from '@retikz/lane-react/branch';
+
+export const ReleaseBranchDiagram = () => (
+  <BranchDiagram presentation={{ title: { text: 'Release branches' } }} mainBranch="main">
+    <BranchNode id="v1" labels={[{ text: 'v1.0', position: 'above' }]} />
+    <BranchNode id="v1-1" labels={[{ text: 'v1.1', position: 'above' }]} />
+    <BranchNode id="feat" labels={[{ text: 'feature', position: 'below' }]} />
+    <BranchNode id="v2" labels={[{ text: 'v2.0', position: 'above' }]} />
+    <Branch id="main" nodes={['v1', 'v1-1', 'v2']} />
+    <Branch id="topic" nodes={['v1', 'feat', 'v2']} />
+  </BranchDiagram>
+);
+```
+
+</DocTab>
+<DocTab value="vanilla" label="Vanilla">
+
+<PackageManagerInstall packages="@retikz/lane-vanilla @retikz/vanilla" />
+
+Add a `<div id="diagram"></div>` container to the page, then run the code below. `branchDiagram()` creates the input; the built-in adapter lets `mountSceneView()` recognize and compile it.
+
+```ts
+import { branchDiagram } from '@retikz/lane-vanilla/branch';
+import { scene } from '@retikz/vanilla';
+import { mountSceneView } from '@retikz/vanilla/dom';
+
+const input = scene({
+  children: [
+    branchDiagram({
+      presentation: { title: { text: 'Release branches' } },
+      mainBranch: 'main',
+      nodes: [
+        { id: 'v1', labels: [{ text: 'v1.0', position: 'above' }] },
+        { id: 'v1-1', labels: [{ text: 'v1.1', position: 'above' }] },
+        { id: 'feat', labels: [{ text: 'feature', position: 'below' }] },
+        { id: 'v2', labels: [{ text: 'v2.0', position: 'above' }] },
+      ],
+      branches: [
+        { id: 'main', nodes: ['v1', 'v1-1', 'v2'] },
+        { id: 'topic', nodes: ['v1', 'feat', 'v2'] },
+      ],
+    }),
+  ],
+});
+
+const view = mountSceneView(document.getElementById('diagram')!, input);
+```
+
+Call `view.dispose()` before removing the container to release mounting resources.
+
+</DocTab>
+</DocTabs>
+
+## Minimal result
+
+Both `main` and `topic` reference `v1` and `v2`, so Branch treats each as a single shared marker and assigns a separate lane and rounded bends automatically between them.
+
+<ComponentPreview files="/diagram/lane/branch/branch-roadmap" size="sm" hideCode />
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Branch basic usage',
+      description: 'Continue with shared nodes, outside labels, main tracks, and multiple branches',
+      url: '/diagram/lane/branch/usage',
+    },
+  ]}
+/>

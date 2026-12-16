@@ -1,32 +1,32 @@
 ---
 title: 简介
-description: 用对象、关系和包含层级描述结构图，让 Diagram 自动排布内容并生成带标题、图例和外框的完整图形。
+description: 用节点、连线和分组描述连接型结构图，让 Link 自动排布内容并生成带标题、图例和外框的完整图形。
 ---
 
-Diagram 面向流程、依赖和系统架构等结构图。你描述有哪些对象、它们如何连接与分组，由具体的 Diagram 组件测量内容、计算位置和连线路径，再把标题、说明、图例与绘图内容组合成完整结果。
+Link 面向流程、状态转移、依赖和系统架构等节点—连线结构图。你声明有哪些节点、它们如何连接与分组，由具体组件测量内容、计算位置和连线路由，再把标题、说明、图例与绘图内容组合成完整结果。
 
-当前可使用 **FlowDiagram** 表达流程关系，或使用 [BranchDiagram](/schematic/diagram/branch) 表达有序主线、分叉和汇合。下面的请求流程只声明三个对象和两条关系，不需要逐个指定坐标。
+当前提供 **FlowDiagram** 表达流程与有向关系；若要表达沿泳道推进的主线、分叉和汇合，可使用 [Lane · BranchDiagram](/diagram/lane/branch)。下面的请求流程只声明三个节点和两条连线，不需要逐个指定坐标。
 
-<ComponentPreview files="/schematic/diagram/get-start/request-flow" mode="simple" />
+<ComponentPreview files="/diagram/link/get-start/request-flow" mode="simple" />
 
-## 从关系描述到完整结构图
+## 从连接关系到完整结构图
 
-- **自动安排位置**：根据关系与布局方向排布对象；需要固定顺序或行列对齐时，使用 FlowLayout。
-- **表达包含关系**：用可见的 FlowGroup 组织业务区域；纯排版容器不额外绘制边框。
+- **自动安排位置**：根据连接关系与布局方向排布节点；需要固定顺序或行列对齐时，使用 `FlowLayout`。
+- **表达包含关系**：用可见的 `FlowGroup` 组织业务区域；纯排版容器不额外绘制边框。
 - **组合说明区域**：标题、说明和显式图例与绘图内容一起参与布局，外框统一提供间距、背景和边界。
-- **复用同一份内容**：React 与 Vanilla 接入共享可序列化的 Source 描述，编译结果可交给 SVG 或 Canvas 渲染。
+- **复用同一份内容**：React 与 Vanilla 接入共享可序列化的 Source 描述，编译结果直接下沉到 Core 图元并交给 SVG 或 Canvas 渲染。
 
-## 何时选择 Diagram
+## 何时选择 Link
 
-需要根据对象和关系自动组织整张图时，选择 Diagram；需要直接控制对象位置、连接端点或自由组合结构块时，选择 [Graph](/schematic/graph/introduction)。Diagram 的具体组件决定允许的内容与布局能力，并不接受任意绘图组件作为内部成员。
+需要根据节点、分组与连接关系自动排布整张图时，选择 Link；需要沿时间轴或有序泳道表达主线、分叉与汇合时，选择 [Lane](/diagram/lane/introduction)；需要精确手控每个图元坐标与基础几何时，选择 [Core](/kernel/components/introduction)。
 
-Flow 当前支持 Entity、Group 和 Layout，尚不支持 Graph Block。连线路由提供直线、正交折线和指定转折顺序，不保证任意场景下的全局避障；应根据实际图形调整布局。
+`FlowDiagram` 当前支持 `FlowNode`、`FlowGroup` 与 `FlowLayout`。连线路由提供直线、正交折线、贝塞尔曲线、弯曲与过点样条，不保证任意场景下的全局避障；应结合实际图形选择路由与布局参数。
 
 ## 延伸阅读
 
 <LinkedSections
   items={[
-    { title: 'Flow Diagram', description: '了解当前结构图组件及其基础用法', url: '/schematic/diagram/flow' },
-    { title: '设计理念', description: '理解内容、布局与完整图形装配之间的职责', url: '/schematic/diagram/design' },
+    { title: 'Flow Diagram', description: '了解流程图组件及其基础与扩展用法', url: '/diagram/link/flow' },
+    { title: '设计理念', description: '理解结构描述、领域布局与完整图形装配之间的职责', url: '/diagram/link/design' },
   ]}
 />

@@ -1,0 +1,38 @@
+---
+title: Introduction
+description: Describe shared nodes and ordered branch tracks; let Lane assign lanes and assemble a complete figure.
+---
+
+Lane supports track-based structural diagrams that advance along a progression axis, including roadmaps, Git branch histories, reading paths, and multi-lane flows. Declare a flat catalog of shared nodes and ordered branches; the concrete component derives progression order, assigns lanes, routes rounded segments, and wraps the drawing with its title, description, and legend.
+
+Use **BranchDiagram** for ordered main paths, forks, and merges, or use [Link · FlowDiagram](/diagram/link/flow) for arbitrary node-link graphs and nested groups. In the roadmap below, the feature branch shares its fork and merge nodes with the main release line, so each shared version renders as one marker.
+
+<ComponentPreview files="/diagram/lane/branch/branch-roadmap" mode="simple" />
+
+## From ordered branches to multi-lane figures
+
+- **Single shared node per ID**: the node catalog defines each marker and its outside labels; multiple branches referencing the same `id` automatically share one position.
+- **Connections implied by order**: each branch lists node `id`s in sequence, and adjacent references automatically form directed segments without a duplicate edge list.
+- **Deterministic lane assignment**: `mainBranch` anchors the primary track while secondary branches allocate separate lanes and respect outside label occupancy.
+- **Reuse the same content**: React and Vanilla share a serializable Source description that lowers directly to Core primitives for SVG or Canvas rendering.
+
+## When to choose Lane
+
+Choose Lane when your diagram progresses along one axis with parallel tracks, forks, and merges. Choose [Link](/diagram/link/introduction) for arbitrary directed relations and nested groups, or [Core](/kernel/components/introduction) for direct coordinate-level drawing.
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Branch Diagram',
+      description: 'Explore the branch diagram component and its basic and extended usage',
+      url: '/diagram/lane/branch',
+    },
+    {
+      title: 'Design philosophy',
+      description: 'Understand shared nodes, lane allocation, and complete figure assembly',
+      url: '/diagram/lane/design',
+    },
+  ]}
+/>

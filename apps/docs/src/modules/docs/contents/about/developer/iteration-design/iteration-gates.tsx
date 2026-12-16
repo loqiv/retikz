@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { iterationGatesI18n } from './iteration-gates.i18n';
 
@@ -14,46 +14,28 @@ export const IterationGatesFigure: FC<IterationGatesFigureProps> = props => {
   const i18n = iterationGatesI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} layout={{ direction: 'down', nodeGap: 20 }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} layout={{ direction: 'down', nodeGap: 20 }}>
       <FlowLayout kind="linear" id="iteration" direction="down" align="center" gap={48}>
         <FlowLayout kind="linear" id="design" direction="right" align="center" gap={28}>
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'adr', text: i18n.adr, role: 'activity' },
-              {
-                id: 'architecture-gate',
-                text: i18n.architectureGate,
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-              },
-              {
-                id: 'confirm-adr',
-                text: i18n.confirmAdr,
-                role: 'activity',
-              },
+              { id: 'adr', text: i18n.adr },
+              { id: 'architecture-gate', text: i18n.architectureGate, style: logicFigureNodeStyle.important },
+              { id: 'confirm-adr', text: i18n.confirmAdr },
             ]}
           />
         </FlowLayout>
         <FlowLayout kind="linear" id="planning" direction="right" align="center" gap={28}>
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'plan', text: i18n.plan, role: 'activity' },
-              {
-                id: 'plan-gate',
-                text: i18n.planGate,
-                role: 'activity',
-                kind: LogicFigureEntityKind.Important,
-              },
-              {
-                id: 'implementation',
-                text: i18n.implementation,
-                role: 'activity',
-              },
+              { id: 'plan', text: i18n.plan },
+              { id: 'plan-gate', text: i18n.planGate, style: logicFigureNodeStyle.important },
+              { id: 'implementation', text: i18n.implementation },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'adr', target: 'architecture-gate' },
           { source: 'architecture-gate', target: 'confirm-adr' },

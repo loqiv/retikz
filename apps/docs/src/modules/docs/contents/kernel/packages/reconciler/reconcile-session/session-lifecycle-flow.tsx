@@ -1,14 +1,12 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { sessionLifecycleFlowI18n } from './session-lifecycle-flow.i18n';
@@ -27,55 +25,40 @@ const SessionLifecycleFlow: FC<SessionLifecycleFlowProps> = props => {
   const t = sessionLifecycleFlowI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="session-lifecycle-flow" kind="linear" direction="right" gap={28} align="center">
-        <FlowEntities
-          items={[{ id: 'idle', role: 'activity', text: lines(t.idle), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'idle', text: lines(t.idle), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout id="mid-col" kind="linear" direction="down" gap={18} align="center" itemWidth="match-largest">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'preparing', role: 'activity', text: lines(t.preparing) },
-              { id: 'committing', role: 'activity', text: lines(t.committing), kind: LogicFigureEntityKind.Important },
-              { id: 'disposed', role: 'activity', text: lines(t.disposed), kind: LogicFigureEntityKind.Secondary },
+              { id: 'preparing', text: lines(t.preparing) },
+              { id: 'committing', text: lines(t.committing), style: logicFigureNodeStyle.important },
+              { id: 'disposed', text: lines(t.disposed), style: logicFigureNodeStyle.secondary },
             ]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'broken', role: 'activity', text: lines(t.broken), kind: LogicFigureEntityKind.Secondary }]}
-        />
+        <FlowNodes items={[{ id: 'broken', text: lines(t.broken), style: logicFigureNodeStyle.secondary }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: { id: 'idle', side: 'top' }, target: { id: 'preparing', side: 'left' }, routing: { kind: '|-' } },
           { source: 'preparing', target: 'committing' },
           { source: 'committing', target: 'idle' },
-          {
-            source: 'committing',
-            target: 'broken',
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
-          },
+          { source: 'committing', target: 'broken', style: logicFigureEdgeStyle.secondary },
           {
             source: { id: 'idle', side: 'bottom' },
             target: { id: 'disposed', side: 'left' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'broken', side: 'bottom' },
             target: { id: 'disposed', side: 'right' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
             routing: { kind: '|-' },
+            style: logicFigureEdgeStyle.secondary,
           },
         ]}
       />

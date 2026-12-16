@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { pathStrokeGeometryI18n } from './path-stroke-geometry.i18n';
@@ -27,13 +25,9 @@ const PathStrokeGeometry: FC<PathStrokeGeometryProps> = props => {
   const t = pathStrokeGeometryI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="path-stroke-geometry" kind="linear" direction="right" gap={18} align="center">
-        <FlowEntities items={[{ id: 'entry', role: 'activity', text: lines(t.entry) }]} />
+        <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
           id="lower-col"
@@ -43,16 +37,7 @@ const PathStrokeGeometry: FC<PathStrokeGeometryProps> = props => {
           align="center"
           excludeFromBounds={['hit-geom', 'clip-guard']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'hit-geom',
-                role: 'activity',
-                text: lines(t.hitGeom),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'hit-geom', text: lines(t.hitGeom), style: logicFigureNodeStyle.secondary }]} />
           <FlowGroup
             id="lower-group"
             caption={{
@@ -64,34 +49,18 @@ const PathStrokeGeometry: FC<PathStrokeGeometryProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="lower-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'cursor',
-                    role: 'activity',
-                    text: lines(t.cursor),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  { id: 'round', role: 'activity', text: lines(t.round) },
+                  { id: 'cursor', text: lines(t.cursor), style: logicFigureNodeStyle.important },
+                  { id: 'round', text: lines(t.round) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'clip-guard',
-                role: 'activity',
-                text: lines(t.clipGuard),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'clip-guard', text: lines(t.clipGuard), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'geom-out', role: 'activity', text: lines(t.geomOut), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'geom-out', text: lines(t.geomOut), style: logicFigureNodeStyle.important }]} />
 
         <FlowLayout
           id="metrics-col"
@@ -101,15 +70,8 @@ const PathStrokeGeometry: FC<PathStrokeGeometryProps> = props => {
           align="center"
           excludeFromBounds={['skip-metrics', 'orig-metrics']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'skip-metrics',
-                role: 'activity',
-                text: lines(t.skipMetrics),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'skip-metrics', text: lines(t.skipMetrics), style: logicFigureNodeStyle.secondary }]}
           />
           <FlowGroup
             id="metrics-group"
@@ -122,82 +84,62 @@ const PathStrokeGeometry: FC<PathStrokeGeometryProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="metrics-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'metrics',
-                    role: 'activity',
-                    text: lines(t.metrics),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  { id: 'positions', role: 'activity', text: lines(t.positions) },
+                  { id: 'metrics', text: lines(t.metrics), style: logicFigureNodeStyle.important },
+                  { id: 'positions', text: lines(t.positions) },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowEntities
-            items={[
-              {
-                id: 'orig-metrics',
-                role: 'activity',
-                text: lines(t.origMetrics),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
+          <FlowNodes
+            items={[{ id: 'orig-metrics', text: lines(t.origMetrics), style: logicFigureNodeStyle.secondary }]}
           />
         </FlowLayout>
 
-        <FlowEntities
-          items={[{ id: 'output', role: 'activity', text: lines(t.output), kind: LogicFigureEntityKind.Important }]}
-        />
+        <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           {
             source: { id: 'entry', side: 'top' },
             target: { id: 'hit-geom', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'entry', target: 'lower-group' },
           { source: 'cursor', target: 'round' },
           {
             source: { id: 'clip-guard', side: 'top' },
             target: { id: 'lower-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'hit-geom', side: 'right' },
             target: { id: 'geom-out', anchor: { side: 'top', fraction: 0.35 } },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'lower-group', target: 'geom-out' },
           {
             source: { id: 'geom-out', anchor: { side: 'top', fraction: 0.65 } },
             target: { id: 'skip-metrics', side: 'left' },
             routing: { kind: '|-' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'geom-out', target: 'metrics-group' },
           { source: 'metrics', target: 'positions' },
           {
             source: { id: 'orig-metrics', side: 'top' },
             target: { id: 'metrics-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           {
             source: { id: 'skip-metrics', side: 'right' },
             target: { id: 'output', side: 'top' },
             routing: { kind: '-|' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'metrics-group', target: 'output' },
         ]}

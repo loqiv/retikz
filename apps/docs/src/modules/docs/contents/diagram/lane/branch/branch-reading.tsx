@@ -1,4 +1,4 @@
-import { Branch, BranchNode } from '@retikz/diagram-react/branch';
+import { Branch, BranchNode } from '@retikz/lane-react/branch';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';

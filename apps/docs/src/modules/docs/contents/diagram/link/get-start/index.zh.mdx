@@ -1,38 +1,38 @@
 ---
 title: 快速开始
-description: 安装 Diagram，通过 React 或 Vanilla 绘制第一张自动排布的请求流程图。
+description: 安装 Link，通过 React 或 Vanilla 绘制第一张自动排布的请求流程图。
 ---
 
-下面用三个步骤和两条关系创建请求处理流程。示例从当前提供的 `FlowDiagram` 入手，无需手工计算节点坐标。
+下面用三个步骤和两条连线创建请求处理流程。示例从 `FlowDiagram` 入手，无需手工计算节点坐标。
 
 ## 安装与使用
 
 <DocTabs defaultValue="react">
 <DocTab value="react" label="React">
 
-<PackageManagerInstall packages="@retikz/diagram-react react react-dom" />
+<PackageManagerInstall packages="@retikz/link-react react react-dom" />
 
-在现有 React 应用中渲染 `RequestDiagram`。`FlowDiagram` 是整张图的入口，`FlowEntities` 声明对象，`FlowRelations` 连接对象的 id；两类声明都直接放在根下。
+在现有 React 应用中渲染 `RequestDiagram`。`FlowDiagram` 是整张图的入口，`FlowNodes` 声明节点，`FlowEdges` 连接节点的 `id`；两类声明都直接放在根下。
 
 ```text
 FlowDiagram
-├── FlowEntities
-└── FlowRelations
+├── FlowNodes
+└── FlowEdges
 ```
 
 ```tsx
-import { FlowDiagram, FlowEntities, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowDiagram, FlowEdges, FlowNodes } from '@retikz/link-react/flow';
 
 export const RequestDiagram = () => (
   <FlowDiagram presentation={{ title: { text: '请求处理' } }} layout={{ direction: 'right' }}>
-    <FlowEntities
+    <FlowNodes
       items={[
-        { id: 'request', text: '接收请求', role: 'activity' },
-        { id: 'process', text: '处理任务', role: 'activity' },
-        { id: 'result', text: '返回结果', role: 'activity' },
+        { id: 'request', text: '接收请求' },
+        { id: 'process', text: '处理任务' },
+        { id: 'result', text: '返回结果' },
       ]}
     />
-    <FlowRelations
+    <FlowEdges
       items={[
         ['request', 'process'],
         ['process', 'result'],
@@ -45,12 +45,12 @@ export const RequestDiagram = () => (
 </DocTab>
 <DocTab value="vanilla" label="Vanilla">
 
-<PackageManagerInstall packages="@retikz/diagram-vanilla @retikz/vanilla" />
+<PackageManagerInstall packages="@retikz/link-vanilla @retikz/vanilla" />
 
-在页面中准备 `<div id="diagram"></div>` 容器，再运行以下代码。`flowDiagram()` 创建图的输入，adapter 让 `mountSceneView()` 识别并编译它；根 `children` 列出直接成员，关系通过 id 引用它们。
+在页面中准备 `<div id="diagram"></div>` 容器，再运行以下代码。`flowDiagram()` 创建图的输入，内置 adapter 让 `mountSceneView()` 识别并编译它；根 `children` 列出直接成员，`edges` 通过 `id` 引用它们。
 
 ```ts
-import { flowDiagram } from '@retikz/diagram-vanilla/flow';
+import { flowDiagram } from '@retikz/link-vanilla/flow';
 import { scene } from '@retikz/vanilla';
 import { mountSceneView } from '@retikz/vanilla/dom';
 
@@ -59,15 +59,15 @@ const input = scene({
     flowDiagram({
       presentation: { title: { text: '请求处理' } },
       layout: { direction: 'right' },
-      entities: [
-        { id: 'request', text: '接收请求', role: 'activity' },
-        { id: 'process', text: '处理任务', role: 'activity' },
-        { id: 'result', text: '返回结果', role: 'activity' },
+      nodes: [
+        { id: 'request', text: '接收请求' },
+        { id: 'process', text: '处理任务' },
+        { id: 'result', text: '返回结果' },
       ],
       groups: [],
       layouts: [],
       children: ['request', 'process', 'result'],
-      relations: [
+      edges: [
         { source: 'request', target: 'process' },
         { source: 'process', target: 'result' },
       ],
@@ -85,13 +85,11 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
 
 ## 最小结果
 
-两种写法得到相同的三个步骤、两条有向连线与一个标题。`id` 是关系引用的稳定名字，`text` 是显示文本；修改文本不需要同步改关系。`layout.direction` 指定整体从左向右排布，节点位置和连线路径由 Flow 推导。
+两种写法得到相同的三个步骤、两条有向连线与一个标题。`id` 是连线引用的稳定名字，`text` 是显示文本；修改文本不需要同步改连线。`layout.direction` 指定整体从左向右排布，节点位置和连线路径由 Flow 推导。
 
 <ComponentPreview files="request-flow" size="sm" hideCode />
 
-这里的 `activity` 是内置语义角色 `role`，不是 `kind`。`kind` 留给用户定义并注册；绘制这个最小流程无需注册任何 kind。
-
-**备注：** Diagram 默认复用 Graph 的基础图式能力。后续 Diagram 文档默认读者已了解 Graph 的基本概念与用法；如尚未接触 Graph，请先阅读 [Graph 快速开始](/schematic/graph/get-start)。
+节点样式与连线样式直接复用了 Core 的形状、描边与文本样式契约，可通过 `style` 或 `defaultFlow` 精细调整，无需额外注册语义角色表。
 
 ## 延伸阅读
 
@@ -100,7 +98,7 @@ const view = mountSceneView(document.getElementById('diagram')!, input);
     {
       title: 'Flow 基础用法',
       description: '继续学习分组、固定排列、路由与样式配置',
-      url: '/schematic/diagram/flow/usage',
+      url: '/diagram/link/flow/usage',
     },
   ]}
 />

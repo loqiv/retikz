@@ -1,4 +1,4 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { ReactElement } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -21,10 +21,10 @@ export const renderFlowContainerWidthPreview = (
       direction="right"
       {...(values.equal && values.fill ? { itemWidth: 'fill' } : {})}
     >
-      <FlowEntities
+      <FlowNodes
         items={[
-          { id: 'a', text: copy.first, role: 'activity' },
-          { id: 'b', text: copy.second, role: 'activity' },
+          { id: 'a', text: copy.first },
+          { id: 'b', text: copy.second },
         ]}
       />
     </FlowLayout>
@@ -36,10 +36,10 @@ export const renderFlowContainerWidthPreview = (
       direction="right"
       {...(values.equal && values.fill ? { itemWidth: 'fill' } : {})}
     >
-      <FlowEntities
+      <FlowNodes
         items={[
-          { id: 'c', text: copy.third, role: 'activity' },
-          { id: 'd', text: copy.fourth, role: 'activity' },
+          { id: 'c', text: copy.third },
+          { id: 'd', text: copy.fourth },
         ]}
       />
     </FlowLayout>
@@ -68,7 +68,7 @@ export const renderFlowContainerWidthPreview = (
           second
         )}
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           ['a', 'b'],
           ['c', 'd'],

@@ -1,9 +1,9 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { executionLookupI18n } from './execution-lookup.i18n';
 
@@ -21,12 +21,12 @@ const ExecutionLookup: FC<ExecutionLookupProps> = props => {
   const t = executionLookupI18n[lang];
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="execution-lookup" kind="linear" direction="right" gap={20} align="center">
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'local', role: 'activity', text: lines(t.local) },
-            { id: 'global', role: 'activity', text: lines(t.global) },
+            { id: 'local', text: lines(t.local) },
+            { id: 'global', text: lines(t.global) },
           ]}
         />
 
@@ -41,21 +41,19 @@ const ExecutionLookup: FC<ExecutionLookupProps> = props => {
           cornerRadius={6}
         >
           <FlowLayout id="frame-steps" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowEntities
+            <FlowNodes
               items={[
-                { id: 'inner', role: 'activity', text: lines(t.inner), kind: LogicFigureEntityKind.Important },
-                { id: 'path', role: 'activity', text: lines(t.path), kind: LogicFigureEntityKind.Important },
+                { id: 'inner', text: lines(t.inner), style: logicFigureNodeStyle.important },
+                { id: 'path', text: lines(t.path), style: logicFigureNodeStyle.important },
               ]}
             />
           </FlowLayout>
         </FlowGroup>
 
-        <FlowEntities
-          items={[{ id: 'outer', role: 'activity', text: lines(t.outer), kind: LogicFigureEntityKind.Secondary }]}
-        />
+        <FlowNodes items={[{ id: 'outer', text: lines(t.outer), style: logicFigureNodeStyle.secondary }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'local', target: 'global' },
           { source: 'global', target: 'frame-group' },

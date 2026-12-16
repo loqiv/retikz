@@ -3,16 +3,16 @@ title: 实现原理
 description: 追踪一次 Flow Source 从语义解析、测量、布局到 Scene 和 artifact 的转换。
 ---
 
-本页以已读[基础用法](/schematic/diagram/flow/usage)为前提，追踪一次 Flow 编译。输入是一份可序列化的 Source 和当前宿主的 Definition / Theme；输出是可渲染的 Diagram Scene与 `FlowDiagramArtifact`。任一阶段失败会终止这次编译，不交付部分几何。
+本页以已读[基础用法](/diagram/link/flow/usage)为前提，追踪一次 Flow 编译。输入是一份可序列化的 Source 和当前宿主的 Definition / Theme；输出是可渲染的 Diagram Scene与 `FlowDiagramArtifact`。任一阶段失败会终止这次编译，不交付部分几何。
 
 ## 整体流程
 
 | 阶段       | 输入                                                   | 交给下一阶段的结果                                            |
 | ---------- | ------------------------------------------------------ | ------------------------------------------------------------- |
-| 解析       | Source、Definition、Theme                              | 有效的 Entity、Group、Layout 和 Relation 语义                 |
-| 测量       | 已解析语义、Graph 外观                                 | 元素尺寸、作用域、关系标签尺寸和 `InputFlowLayoutComputation` |
+| 解析       | Source、Definition、Theme                              | 有效的 Node、Group、Layout 和 Edge 语义                       |
+| 测量       | 已解析语义、Flow 外观                                  | 元素尺寸、作用域、连线标签尺寸和 `InputFlowLayoutComputation` |
 | 布局与校验 | `InputFlowLayoutComputation`、选中的 Layout Definition | 已验证且脱离回调对象的 bounds 与 route                        |
-| 物化与装配 | 同一份已验证几何                                       | Graph 图元与 `FlowDiagramArtifact`                            |
+| 物化与装配 | 同一份已验证几何                                       | Core / Standard 图元与 `FlowDiagramArtifact`                  |
 
 Source 中只有声明和引用；测量产生布局输入，Definition 返回的几何经校验后才进入物化和结果装配。下图展示这条主线，后续各节沿同一组“接收 → 校验”元素说明数据如何变化。
 
@@ -23,48 +23,47 @@ Source 中只有声明和引用；测量产生布局输入，Definition 返回�
   title="阅读范围"
   description={
     <>
-      本文仅阐述 Flow 自身的处理逻辑，复用的布局、Group 等能力不再展开。布局计算见{' '}
+      本文仅阐述 Flow 自身的处理逻辑，复用的底层布局能力不再展开。布局计算见{' '}
       <a href="/library/layout/flex-layout/mechanism">FlexLayout</a> 与{' '}
-      <a href="/library/layout/grid-layout/mechanism">GridLayout</a> 的实现原理，分组语义见{' '}
-      <a href="/schematic/graph/group">Group 文档</a>。
+      <a href="/library/layout/grid-layout/mechanism">GridLayout</a> 的实现原理。
     </>
   }
 />
 
 ## 语义解析建立唯一包含关系
 
-Flow 的输入是声明式的：描述图中有哪些内容、内容之间如何连接、哪些元素属于同一容器，以及希望如何布局即可。下面把“接收 → 校验”两个实体放进线性 Layout，再由一个可见 Group 包含它。代码树展示 Source 的字段与条目；其中的 `children` 保存 id 引用，不是嵌套的实体对象。
+Flow 的输入是声明式的：描述图中有哪些内容、内容之间如何连接、哪些元素属于同一容器，以及希望如何布局即可。下面把“接收 → 校验”两个节点放进线性 Layout，再由一个可见 Group 包含它。代码树展示 Source 的字段与条目；其中的 `children` 保存 id 引用，不是嵌套的节点对象。
 
 ```text
 Flow Source
-├── namespace: "diagram", type: "flow"
-├── entities
-│   ├── { id: "receive", text: "接收", role: "activity" }
-│   └── { id: "verify", text: "校验", role: "activity" }
+├── namespace: "link", type: "flow"
+├── nodes
+│   ├── { id: "receive", text: "接收" }
+│   └── { id: "verify", text: "校验" }
 ├── groups
 │   └── { id: "pipeline", children: ["steps"] }
 ├── layouts
 │   └── { id: "steps", kind: "linear", direction: "right",
 │         children: ["receive", "verify"] }
 ├── children: ["pipeline"]
-└── relations
+└── edges
     └── { source: "receive", target: "verify" }
 ```
 
 这几个字段各有明确职责：
 
-- `entities`：实体目录，声明文字、角色等内容；每个实体只需声明一次。
+- `nodes`：节点目录，声明文字、形状与样式等内容；每个节点只需声明一次。
 - `groups`：可见分组目录；每项通过 `children` 引用直接成员，可设置外框、说明与局部自动布局。
 - `layouts`：固定排布目录；每项通过 `children` 引用直接成员，`kind` 等配置指定线性或网格排列。
 - 根 `children`：图的直接成员与同级顺序。目录中的声明顺序不替代包含关系。
-- `relations`：根级关系目录，通过 `source`、`target` 引用实体或 Group，不决定谁包含谁。
+- `edges`：根级连线目录，通过 `source`、`target` 引用节点或 Group，不决定谁包含谁。
 
 这种分工有两个目的：
 
 1. 人工和 LLM 都围绕内容、关系、包含与布局声明输入，职责明确，不必手算坐标或编写绘制步骤。
 2. 将声明与解析逻辑隔离。作者仍需用 id 表达包含关系，但不必构造内部嵌套树或重复嵌入实体对象；查找引用、校验结构和建立递归对象树由实现负责。React 的组件嵌套也会先归一为这份平级 Source。
 
-解析器先按 id 登记三类目录，再检查 `children` 引用是否存在、每项是否恰好有一个父级，以及是否有自包含、包含循环或未被包含的条目。校验通过后，从根 `children` 开始递归查找成员，把 id 引用转换为内部 `elements` 数组：`pipeline` 包含 `steps`，`steps` 包含两个 Entity。关系端点单独校验，关系仍保存在根级有序列表中；Graph Definition 与 Theme 同时确定后续测量所需的语义与外观。
+解析器先按 id 登记三类目录，再检查 `children` 引用是否存在、每项是否恰好有一个父级，以及是否有自包含、包含循环或未被包含的条目。校验通过后，从根 `children` 开始递归查找成员，把 id 引用转换为内部 `elements` 数组：`pipeline` 包含 `steps`，`steps` 包含两个 Node。边端点单独校验，边仍保存在根级有序列表中；Theme 同时确定后续测量所需的默认外观。
 
 下图对照同一份输入的包含字段、解析后的嵌套结构与最终图形。前两块是字段摘录，Source 中的键表示字段路径，省略文字、样式等不影响包含关系的字段；数组中的记录仍表示同一批元素。
 
@@ -82,7 +81,7 @@ Flow 会先测出布局需要的信息：每个图元有多大、周围要留多
 
 <ComponentPreview files="flow-measurement" hideCode type="illustration" size="xl" />
 
-此时输入中有 `size`，还没有最终位置；图中位置仅用于展示测量对象。Group 的内边距与 Relation 的 `labelSize` 也参与后续布局；图中仅展开一个 leaf，省略其它输入字段。
+此时输入中有 `size`，还没有最终位置；图中位置仅用于展示测量对象。Group 的内边距与 Edge 的 `labelSize` 也参与后续布局；图中仅展开一个 leaf，省略其它输入字段。
 
 ## 布局确定位置和连线
 
@@ -104,7 +103,7 @@ Flow 会检查布局结果是否完整、实体的大小是否与测量结果一
 
 每条候选至多三段轴对齐直线，直接与节点矩形求交，不做曲线二分。把跨折点连续的接触合并为路径长度区间，仅豁免起点离开和终点进入的连续区间；离开节点后重入仍算冲突。逐项比较节点数、穿越长度和标签冲突，同分保留中点优先顺序。障碍数量为 N、标签数量为 L 时，候选评分为 O(3 × 3 × (N + L))，不递归增加候选。
 
-圆角不参与参考折线评分，由 Core 在最终绘图时处理。失败保留最佳候选并警告，显式比例只检查而不改选。可在[正交避让试验场](/schematic/diagram/flow/extended#正交自动避让)切换折点比例和障碍位置。
+圆角不参与参考折线评分，由 Core 在最终绘图时处理。失败保留最佳候选并警告，显式比例只检查而不改选。可在[正交避让试验场](/diagram/link/flow/extended#正交自动避让)切换折点比例和障碍位置。
 
 下图展示同一对端点的三个候选：红色虚线穿过障碍，蓝色实线是最终选择；灰色虚线同样无碰撞，但候选顺序靠后。图中省略标签，绘制的是圆角化前的参考折线。
 
@@ -221,7 +220,7 @@ Flow 会检查布局结果是否完整、实体的大小是否与测量结果一
 
 **检测和 artifact 记录的是参考曲线。** 有确定 anchor 时直接使用真实锚点；否则 Core 按节点真实边界重新确定曲线首尾并保留控制点，之后还处理箭头缩短、标签中断；最终曲线形状和标签位置可能变化。没有 warning 不等于最终像素安全，仍需检查实际绘图。
 
-artifact 中端点、控制点、标签盒统一处于完整 allocation-local 坐标；`regions.drawing.origin` 记录 Flow 根原点的实际平移。从同一次编译结果复制控制点时先减去 origin，再填回 Relation.routing。drawing 包围盒左上角不能代替 origin，尤其是曲线向负坐标溢出时。
+artifact 中端点、控制点、标签盒统一处于完整 allocation-local 坐标；`regions.drawing.origin` 记录 Flow 根原点的实际平移。从同一次编译结果复制控制点时先减去 origin，再填回 Edge.routing。drawing 包围盒左上角不能代替 origin，尤其是曲线向负坐标溢出时。
 
 ## 过点曲线保留作者指定的路线
 
@@ -229,7 +228,7 @@ smooth 的点是曲线必须经过的位置，不是贝塞尔控制点。图中�
 
 <ComponentPreview files="flow-smooth-knots" hideCode type="illustration" size="xl" />
 
-1. **绑定真实位置。** 布局确定全部节点矩形后，用与正式绘制相同的 Graph 元素查询 Target。节点形状的 anchor、连接面、变换与相对 cursor 由 Core 解析，不用矩形近似自定义形状的锚点。点列包含起点、全部中间点和自动追加的终点。
+1. **绑定真实位置。** 布局确定全部节点矩形后，用与正式绘制相同的 Core 元素查询 Target。节点形状的 anchor、连接面、变换与相对 cursor 由 Core 解析，不用矩形近似自定义形状的锚点。点列包含起点、全部中间点和自动追加的终点。
 2. **在相邻点之间插值。** Core 复用 centripetal Catmull–Rom 算法生成连续三次贝塞尔段；`tension` 缩放控制臂，经过点不动。合法重复点保留。最后的隐式节点终点沿入射方向接到真实边界，再由 Core 缩短箭头。
 3. **检查生成的曲线。** 每个三次段先比较包围盒，再对相交部分最多二分 8 层，用子曲线 AABB 判断接触区间。跨段连续区间合并后，只豁免端点处的连续连接区间；离开端点后重新穿回仍被检测。相关祖先 Group 外壳按既有规则豁免。
 
@@ -239,13 +238,13 @@ smooth 的点是曲线必须经过的位置，不是贝塞尔控制点。图中�
 
 ## 容器宽度分配
 
-同级容器等宽先保留各行自然宽度，再取最大值作为共同预算。自然测量包含节点、间距和关系标签预留；Group 还计入标题与内容 inset。内部 fill 行复用 Flex 的等权增长，固定 layout.width 的节点不参加分配。节点通过 Graph/Core 重测后，最终尺寸才交给布局器；预算不会重新反馈成更大的自然宽度。
+同级容器等宽先保留各行自然宽度，再取最大值作为共同预算。自然测量包含节点、间距和边标签预留；Group 还计入标题与内容 inset。内部 fill 行复用 Flex 的等权增长，固定 layout.width 的节点不参加分配。节点通过 Core 重测后，最终尺寸才交给布局器；预算不会重新反馈成更大的自然宽度。
 
-布局输入的 allocatedWidth 是必须保留的容器宽度，输出仍使用 bounds。自定义布局器也不能改变该约束；最终路由、Graph 绘制和 artifact 使用同一几何。可观察对照见[同级容器等宽](/schematic/diagram/flow/extended#同级容器等宽)。
+布局输入的 allocatedWidth 是必须保留的容器宽度，输出仍使用 bounds。自定义布局器也不能改变该约束；最终路由、Core 绘制和 artifact 使用同一几何。可观察对照见[同级容器等宽](/diagram/link/flow/extended#同级容器等宽)。
 
 ## 端点分配
 
-Relation 的 source/target 在布局输入中统一为含 id、有效 overlap 与可选 side 或 anchor 的对象。`endpointPlacement` 能力在布局回调前检查。布局输出只保留 `{ id, anchor? }`，不回写 Source。
+Edge 的 source/target 在布局输入中统一为含 id、有效 overlap 与可选 side 或 anchor 的对象。`endpointPlacement` 能力在布局回调前检查。布局输出只保留 `{ id, anchor? }`，不回写 Source。
 
 内置布局按同一元素汇总两端，先固定显式 anchor，再按侧把每个 separate 端点与一个 allow 共享槽排序，以 i/(n+1) 分配完整精度比例。顺序按对端中心的切向投影确定，同分保持关系输入顺序。固定点冲突时，自动槽尝试最近的空隙中点；固定点之间要求分离却重合则失败。
 
@@ -255,15 +254,15 @@ Relation 的 source/target 在布局输入中统一为含 id、有效 overlap �
 
 两个位置的标签显示为 0.33 和 0.67，实际几何使用 1/3 和 2/3；位置数按槽位计算，多个自动 allow 端点只占一个共享槽。
 
-真实位置通过 `context.resolveEndpoint({ target, elements })` 查询 Core 边界，形状不会被布局矩形代替。所有路由、Graph 物化和 artifact 使用同一分配结果；自定义布局也须满足侧边、固定锚点与分离约束。分离约束只保证连接点不同，不测量箭头尺寸。
+真实位置通过 `context.resolveEndpoint({ target, elements })` 查询 Core 边界，形状不会被布局矩形代替。所有路由、Core 物化和 artifact 使用同一分配结果；自定义布局也须满足侧边、固定锚点与分离约束。分离约束只保证连接点不同，不测量箭头尺寸。
 
 ## 按布局绘图并保存结果
 
-位置和连线确定后，Flow 会把它们交给 Graph 来生成图形：实体绘制成节点，Group 绘制成分组，Layout 用 Scope 保留排列和层级。连线也按布局结果绘制，原来的包含关系保持不变。
+位置和连线确定后，Flow 会把它们直接下沉为 Core 与 Standard 图元来生成图形：节点绘制为 Core Node，Group 绘制为带 Surface 外框的分组，Layout 用 Scope 保留排列和层级，连线物化为 Core Path，原来的包含关系保持不变。
 
 同时，Flow 会把图元的位置、大小和连线上的点保存在 `FlowDiagramArtifact` 中，供调用方查询。这个结果记录布局信息，文字和样式仍来自输入声明。
 
-下面的示意图展示了同一份布局结果的两种用途：交给 Graph 绘图，保存到 artifact 中供查询。
+下面的示意图展示了同一份布局结果的两种用途：交给 Core 绘图，保存到 artifact 中供查询。
 
 <ComponentPreview files="flow-materialization" hideCode type="illustration" size="xl" />
 
@@ -271,12 +270,10 @@ Relation 的 source/target 在布局输入中统一为含 id、有效 overlap �
 
 布局关系输出统一使用 `{ source, target, route, labelBounds? }`。`route.kind` 区分直线、三类轴对齐路线、bend 与二次/三次贝塞尔；bend 只保存两个已分配参考端点和一个有效参数族，不保存重复的控制点或采样点。完整标签通过 `labelSize` 与 `labelPlacement` 进入布局，空几何投影仍使用 Core 默认；倾斜标签预留盒是旋转文字盒的 AABB。
 
-Graph/Core 随后负责端点边界、箭头缩短、标签断线与最终绘制包络。artifact 的 route 和预留盒只平移坐标，不是最终裁剪后的描边或 glyph bounds。
+Core 随后负责端点边界、箭头缩短、标签断线与最终绘制包络。artifact 的 route 和预留盒只平移坐标，不是最终裁剪后的描边或 glyph bounds。
 
 ## 延伸阅读
 
 <LinkedSections
-  items={[
-    { title: 'API 参考', description: '查看布局输入、输出和结果的类型', url: '/schematic/diagram/flow/reference' },
-  ]}
+  items={[{ title: 'API 参考', description: '查看布局输入、输出和结果的类型', url: '/diagram/link/flow/reference' }]}
 />

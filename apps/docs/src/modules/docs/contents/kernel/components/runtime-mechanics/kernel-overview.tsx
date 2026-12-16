@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { kernelOverviewI18n } from './kernel-overview.i18n';
@@ -27,13 +25,9 @@ const KernelOverview: FC<KernelOverviewProps> = props => {
   const t = kernelOverviewI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="kernel-overview" kind="linear" direction="right" gap={22} align="center">
-        <FlowEntities items={[{ id: 'host', role: 'activity', text: lines(t.host) }]} />
+        <FlowNodes items={[{ id: 'host', text: lines(t.host) }]} />
 
         <FlowLayout
           id="compute-col"
@@ -54,59 +48,30 @@ const KernelOverview: FC<KernelOverviewProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="compute-items" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  {
-                    id: 'reconciler',
-                    role: 'activity',
-                    text: lines(t.reconciler),
-                    kind: LogicFigureEntityKind.Important,
-                  },
-                  {
-                    id: 'core',
-                    role: 'activity',
-                    text: lines(t.core),
-                    kind: LogicFigureEntityKind.Important,
-                  },
+                  { id: 'reconciler', text: lines(t.reconciler), style: logicFigureNodeStyle.important },
+                  { id: 'core', text: lines(t.core), style: logicFigureNodeStyle.important },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
 
-          <FlowEntities
-            items={[
-              {
-                id: 'base',
-                role: 'activity',
-                text: lines(t.base),
-                kind: LogicFigureEntityKind.Secondary,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'base', text: lines(t.base), style: logicFigureNodeStyle.secondary }]} />
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'scene', role: 'activity', text: lines(t.scene) }]} />
+        <FlowNodes items={[{ id: 'scene', text: lines(t.scene) }]} />
 
-        <FlowEntities
-          items={[
-            {
-              id: 'render',
-              role: 'activity',
-              text: lines(t.render),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'render', text: lines(t.render), style: logicFigureNodeStyle.important }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'host', target: 'compute-group' },
           {
             source: { id: 'base', side: 'top' },
             target: { id: 'compute-group', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'compute-group', target: 'scene' },
           { source: 'scene', target: 'render' },

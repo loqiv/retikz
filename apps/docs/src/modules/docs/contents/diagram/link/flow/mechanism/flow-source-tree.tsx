@@ -1,4 +1,4 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import { Draw, Layout, Node, Scope } from '@retikz/react';
 import { Array, Map, MapEntry, MapKey, MapValue } from '@retikz/standard-react/collection';
 import type { FC } from 'react';
@@ -77,15 +77,15 @@ const FlowSourceTree: FC<FlowSourceTreeProps> = props => {
         <PreviewFlowDiagram>
           <FlowGroup id="pipeline">
             <FlowLayout id="steps" kind="linear" direction="right">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'receive', text: t.receive, role: 'activity' },
-                  { id: 'verify', text: t.verify, role: 'activity' },
+                  { id: 'receive', text: t.receive },
+                  { id: 'verify', text: t.verify },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
-          <FlowRelations items={[['receive', 'verify']]} />
+          <FlowEdges items={[['receive', 'verify']]} />
         </PreviewFlowDiagram>
       </Scope>
     </Layout>

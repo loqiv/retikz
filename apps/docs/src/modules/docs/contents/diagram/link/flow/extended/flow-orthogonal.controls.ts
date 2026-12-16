@@ -28,7 +28,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh') => {
   return {
     controls,
     canonicalValues: { turnPosition: 'auto' as const, obstacleX: 260, obstacleY: 80 },
-    relatedApis: ['FlowRelation.routing.turnPosition', 'routeFlowRelations'],
+    relatedApis: ['FlowEdge.routing.turnPosition', 'routeFlowEdges'],
   } satisfies PreviewControlContract;
 };
 

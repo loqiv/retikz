@@ -1,13 +1,13 @@
 ---
 title: 基础用法
-description: 用最小 Flow Source 描述实体与关系，并生成自动排布的流程图。
+description: 用最小 Flow Source 描述节点与连线，并生成自动排布的流程图。
 ---
 
-Flow 用实体表示步骤，用关系表示步骤间的连接，运行时自动计算位置。先看最小结果，再决定是否需要分组、路由或共享样式。
+Flow 用节点表示步骤，用连线表示步骤间的连接，运行时自动计算位置。先看最小结果，再决定是否需要分组、路由或共享样式。
 
 ## 接入方式
 
-React 可用 `FlowDiagram` 及其子元素声明 Flow；Vanilla 可用 `flowDiagram()` 构造 Source。已有 JSON IR 时，需为宿主装配 Flow provider。宿主的基本接入见 [Diagram 快速开始](/schematic/diagram/get-start)。
+React 可用 `FlowDiagram` 及其子元素声明 Flow；Vanilla 可用 `flowDiagram()` 构造 Source。已有 JSON IR 时，需为宿主装配 Flow provider。宿主的基本接入见 [Link 快速开始](/diagram/link/get-start)。
 
 <ComponentPreview files="flow-minimal" mode="simple" />
 
@@ -15,24 +15,24 @@ React 可用 `FlowDiagram` 及其子元素声明 Flow；Vanilla 可用 `flowDiag
 
 ## 基础排布
 
-Flow Source 由下列成员组成。React 组件负责声明这些成员，运行时根据实体、容器与关系计算位置和连线路径。
+Flow Source 由下列成员组成。React 组件负责声明这些成员，运行时根据节点、容器与连线计算位置和路径。
 
-没有语义组或排布容器时，可以省略 `groups`、`layouts`，Schema 会将它们解析为空数组。React 和 Vanilla 生成 Source 时也会省略空目录。`entities` 和根 `children` 仍须提供非空数组；没有关系时省略 `relations`。
+没有语义组或排布容器时，可以省略 `groups`、`layouts`，Schema 会将它们解析为空数组。React 和 Vanilla 生成 Source 时也会省略空目录。`nodes` 和根 `children` 仍须提供非空数组；没有连线时省略 `edges`。
 
-| 元素     | React 成员                      | Source 成员      | 职能                                                           |
-| -------- | ------------------------------- | ---------------- | -------------------------------------------------------------- |
-| Flow 图  | `FlowDiagram`                   | 整个 Flow Source | 汇总图内元素，并触发自动排布与连接                             |
-| 实体     | `FlowEntity`、`FlowEntities`    | `entities`       | 表示步骤或节点；可设置文字、角色与状态                         |
-| 关系     | `FlowRelation`、`FlowRelations` | `relations`      | 在 Flow 根声明，按 `source` 和 `target` 的 id 连接实体或语义组 |
-| 语义组   | `FlowGroup`                     | `groups`         | 为一组元素建立可见边界，并设置局部排布与路由                   |
-| 排布容器 | `FlowLayout`                    | `layouts`        | 将成员按线性或网格方式固定排列，不绘制外框                     |
+| 元素     | React 成员              | Source 成员      | 职能                                                         |
+| -------- | ----------------------- | ---------------- | ------------------------------------------------------------ |
+| Flow 图  | `FlowDiagram`           | 整个 Flow Source | 汇总图内元素，并触发自动排布与连接                           |
+| 节点     | `FlowNode`、`FlowNodes` | `nodes`          | 表示步骤或对象；可设置文字、形状、样式与排版                 |
+| 连线     | `FlowEdge`、`FlowEdges` | `edges`          | 在 Flow 根声明，按 `source` 和 `target` 的 id 连接节点或分组 |
+| 语义组   | `FlowGroup`             | `groups`         | 为一组元素建立可见边界，并设置局部排布与路由                 |
+| 排布容器 | `FlowLayout`            | `layouts`        | 将成员按线性或网格方式固定排列，不绘制外框                   |
 
-表单填写流程从用户输入开始，经过前端表单和后端服务，最终写入数据库。前端表单的 `text` 是 Core `TextBlock`：主文本支持换行，副标题是一条带独立颜色和字号的文本行。面板还可调整整个文本块的对齐、行距与最大宽度；这些是 Entity 级 `layout`，不会分别作用于某一行，也不会改变 Flow 的节点排布。实体和关系可选的 `status` 直接投影给 Graph；Graph Theme 负责状态外观，状态本身不改变排布或 routing。
+表单填写流程从用户输入开始，经过前端表单和后端服务，最终写入数据库。前端表单的 `text` 是 Core `TextBlock`：主文本支持换行，副标题是一条带独立颜色和字号的文本行。面板还可调整整个文本块的对齐、行距与最大宽度；这些是节点级 `layout`，不会分别作用于某一行，也不会改变 Flow 的节点排布。节点形状、颜色以及连线箭头方向与描边均直接通过 `shape`、`style` 与 `direction` 配置。
 
 <ComponentPreview
   files="flow-basic"
   size="md"
-  caption="编辑主文本和副标题，观察多行文本的逐行样式与块级排版；role 改变语义形状，status 改变 Graph Theme 的状态外观。"
+  caption="编辑主文本和副标题，观察多行文本的逐行样式与块级排版；调整节点形状、配色以及连线方向与描边颜色。"
 />
 
 ## 连接侧与自动分离
@@ -54,9 +54,9 @@ Flow Source 由下列成员组成。React 组件负责声明这些成员，运�
 | `overlap` | 默认 `allow`；`separate` 自动分开连接落点，不保证箭头图形不重叠或路径不交叉                    |
 | `anchor`  | 最后才使用的精确约束，如 `{ side: 'left', fraction: 0.4 }`；与 `side` 互斥，自动分配不会移动它 |
 
-全图默认可通过 `defaultFlow.relation.source.overlap` 和 `defaultFlow.relation.target.overlap` 设置；字符串端点同样继承默认，局部 `allow` 可以覆盖 `separate`。指定 `anchor` 后，自动位置会避开需要分离的固定落点；两个固定落点冲突时会报错。没有端点约束时，保留原有自然边界连接。
+全图默认可通过 `defaultFlow.edge.source.overlap` 和 `defaultFlow.edge.target.overlap` 设置；字符串端点同样继承默认，局部 `allow` 可以覆盖 `separate`。指定 `anchor` 后，自动位置会避开需要分离的固定落点；两个固定落点冲突时会报错。没有端点约束时，保留原有自然边界连接。
 
-自动侧边比例要求底层形状支持 Core 的比例锚点。矩形可用；当前 gateway 菱形底层为 polygon，尚不支持该查询，会明确报错，可使用其已支持的命名或角度 anchor。
+自动侧边比例要求底层形状支持 Core 的比例锚点。矩形可用；菱形（diamond）底层为 polygon，尚不支持该查询，会明确报错，可使用其已支持的命名或角度 anchor。
 
 ## 连线与路由
 
@@ -91,7 +91,7 @@ Flow Source 由下列成员组成。React 组件负责声明这些成员，运�
 
 自动避让不保证完全无碰撞；候选均有冲突时保留最佳路线并发出警告，也不会自动切换路由类型。
 
-参数配置见[扩展用法](/schematic/diagram/flow/extended)，候选生成与碰撞检测见[实现原理](/schematic/diagram/flow/mechanism)。
+参数配置见[扩展用法](/diagram/link/flow/extended)，候选生成与碰撞检测见[实现原理](/diagram/link/flow/mechanism)。
 
 ## 展示说明
 
@@ -108,7 +108,7 @@ Flow Source 由下列成员组成。React 组件负责声明这些成员，运�
 
 ## 相关属性
 
-这里只收录本页用于声明步骤、连接与说明区域的成员；完整类型见 [API 参考](/schematic/diagram/flow/reference)。
+这里只收录本页用于声明步骤、连接与说明区域的成员；完整类型见 [API 参考](/diagram/link/flow/reference)。
 
 <ComponentProps
   items={[
@@ -119,59 +119,59 @@ Flow Source 由下列成员组成。React 组件负责声明这些成员，运�
       description: '整图标题、说明与显式图例；省略成员隐藏该区域，全部隐藏时省略 presentation。',
     },
     {
-      name: 'FlowEntities.items',
+      name: 'FlowNodes.items',
       kind: 'property',
-      type: 'ReadonlyArray<string | InputFlowEntity>',
+      type: 'ReadonlyArray<string | InputFlowNode>',
       required: true,
       description:
-        '按顺序声明实体。字符串同时作为 id 与文字；对象至少填写 id 与非空 text，可再设置 role、status、style 或 layout。',
+        '按顺序声明节点。字符串同时作为 id 与文字；对象至少填写 id 与非空 text，可再设置 shape、style 或 layout。',
     },
     {
-      name: 'FlowEntities.complete',
+      name: 'FlowNodes.complete',
       kind: 'property',
       type: 'boolean',
       defaultValue: 'false',
-      description: '设为 true 后，此 marker 是当前 owner 的唯一完整 Entity 清单。',
+      description: '设为 true 后，此 marker 是当前 owner 的唯一完整 Node 清单。',
     },
     {
-      name: 'FlowRelations.items',
+      name: 'FlowEdges.items',
       kind: 'property',
-      type: 'ReadonlyArray<readonly [string, string] | InputFlowRelation>',
+      type: 'ReadonlyArray<readonly [string, string] | InputFlowEdge>',
       required: true,
-      description: '按顺序声明关系。二元组只提供 source 与 target；对象可添加 label、routing、role 或 status。',
+      description: '按顺序声明连线。二元组只提供 source 与 target；对象可添加 label、routing、direction 或 style。',
     },
     {
-      name: 'FlowRelations.complete',
+      name: 'FlowEdges.complete',
       kind: 'property',
       type: 'boolean',
       defaultValue: 'false',
-      description: '设为 true 后，Flow 根不能再有其它 Relation marker。',
+      description: '设为 true 后，Flow 根不能再有其它 Edge marker。',
     },
     {
-      name: 'FlowEntity.layout',
+      name: 'FlowNode.layout',
       kind: 'property',
-      type: 'InputFlowEntityLayout',
+      type: 'IRFlowNodeLayout',
       description: '本页使用 align、lineHeight 与 maxTextWidth 调整整个文本块的排版，不改变 Flow 节点间的排布。',
     },
     {
-      name: 'FlowRelation.source',
+      name: 'FlowEdge.source',
       kind: 'property',
       type: 'IRFlowEndpoint',
       required: true,
       description: '起点或终点可用 id 字符串，或包含 id、side / anchor、overlap 的端点对象；side 与 anchor 互斥。',
     },
     {
-      name: 'FlowRelation.target',
+      name: 'FlowEdge.target',
       kind: 'property',
       type: 'IRFlowEndpoint',
       required: true,
       description: '起点或终点可用 id 字符串，或包含 id、side / anchor、overlap 的端点对象；side 与 anchor 互斥。',
     },
     {
-      name: 'FlowRelation.routing',
+      name: 'FlowEdge.routing',
       kind: 'property',
       type: 'IRFlowRouting',
-      description: '关系局部覆盖优先；支持常规路由及关系专属 curve/cubic/smooth；控制点和经过点不继承。',
+      description: '连线局部覆盖优先；支持常规路由及连线专属 curve/cubic/smooth；控制点和经过点不继承。',
     },
   ]}
 />
@@ -179,5 +179,5 @@ Flow Source 由下列成员组成。React 组件负责声明这些成员，运�
 ## 延伸阅读
 
 <LinkedSections
-  items={[{ title: '扩展用法', description: '组合结构与共享外观配置', url: '/schematic/diagram/flow/extended' }]}
+  items={[{ title: '扩展用法', description: '组合结构与共享外观配置', url: '/diagram/link/flow/extended' }]}
 />

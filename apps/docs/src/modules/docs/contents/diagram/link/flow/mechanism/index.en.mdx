@@ -3,16 +3,16 @@ title: Implementation
 description: Trace one Flow Source through semantic resolution, measurement, layout, Scene assembly, and artifact creation.
 ---
 
-This page assumes [Basic usage](/schematic/diagram/flow/usage) and follows one Flow compilation. Input is a serializable Source plus the host's Definitions and Theme. Output is a renderable Diagram Scene and a `FlowDiagramArtifact`. A failure in any stage stops this compilation without delivering partial geometry.
+This page assumes [Basic usage](/diagram/link/flow/usage) and follows one Flow compilation. Input is a serializable Source plus the host's Definitions and Theme. Output is a renderable Diagram Scene and a `FlowDiagramArtifact`. A failure in any stage stops this compilation without delivering partial geometry.
 
 ## Overall flow
 
-| Stage                    | Input                                                       | Output passed onward                                                          |
-| ------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Resolve                  | Source, Definitions, Theme                                  | Effective Entity, Group, Layout, and Relation semantics                       |
-| Measure                  | Resolved semantics and Graph appearance                     | Element sizes, scopes, relation-label sizes, and `InputFlowLayoutComputation` |
-| Layout and validate      | `InputFlowLayoutComputation` and selected Layout Definition | Validated bounds and routes detached from callback objects                    |
-| Materialize and assemble | The same validated geometry                                 | Graph primitives and `FlowDiagramArtifact`                                    |
+| Stage                    | Input                                                       | Output passed onward                                                      |
+| ------------------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Resolve                  | Source, Definitions, Theme                                  | Effective Node, Group, Layout, and Edge semantics                         |
+| Measure                  | Resolved semantics and Flow appearance                      | Element sizes, scopes, edge-label sizes, and `InputFlowLayoutComputation` |
+| Layout and validate      | `InputFlowLayoutComputation` and selected Layout Definition | Validated bounds and routes detached from callback objects                |
+| Materialize and assemble | The same validated geometry                                 | Core / Standard primitives and `FlowDiagramArtifact`                      |
 
 Source contains declarations and references; measurement produces layout input, and the Definition's geometry passes validation before materialization and result assembly. The figure below shows this path, and the following sections trace a “receive → verify” example as its data changes.
 
@@ -23,55 +23,53 @@ Source contains declarations and references; measurement produces layout input, 
   title="Reading scope"
   description={
     <>
-      This page explains Flow's own processing logic. Reused capabilities such as layout and Group are covered in their
-      respective documentation: see the implementation pages for{' '}
-      <a href="/library/layout/flex-layout/mechanism">FlexLayout</a> and{' '}
-      <a href="/library/layout/grid-layout/mechanism">GridLayout</a>, and the{' '}
-      <a href="/schematic/graph/group">Group documentation</a> for grouping semantics.
+      This page explains Flow's own processing logic. Reused layout capabilities are covered in their respective
+      documentation: see the implementation pages for <a href="/library/layout/flex-layout/mechanism">FlexLayout</a> and{' '}
+      <a href="/library/layout/grid-layout/mechanism">GridLayout</a>.
     </>
   }
 />
 
 ## Semantic resolution establishes containment
 
-Flow input is declarative: describe what the diagram contains, how elements connect, which container owns each element, and how they should be laid out. The compact “receive → verify” example places two Entities in a linear Layout inside a visible Group. This code tree shows Source fields and entries. Each `children` list stores id references rather than nested Entity objects.
+Flow input is declarative: describe what the diagram contains, how elements connect, which container owns each element, and how they should be laid out. The compact “receive → verify” example places two Nodes in a linear Layout inside a visible Group. This code tree shows Source fields and entries. Each `children` list stores id references rather than nested Node objects.
 
 ```text
 Flow Source
-├── namespace: "diagram", type: "flow"
-├── entities
-│   ├── { id: "receive", text: "Receive", role: "activity" }
-│   └── { id: "verify", text: "Verify", role: "activity" }
+├── namespace: "link", type: "flow"
+├── nodes
+│   ├── { id: "receive", text: "Receive" }
+│   └── { id: "verify", text: "Verify" }
 ├── groups
 │   └── { id: "pipeline", children: ["steps"] }
 ├── layouts
 │   └── { id: "steps", kind: "linear", direction: "right",
 │         children: ["receive", "verify"] }
 ├── children: ["pipeline"]
-└── relations
+└── edges
     └── { source: "receive", target: "verify" }
 ```
 
 Each field has a distinct responsibility:
 
-- `entities`: the Entity catalog, declaring text, role, and other content. Each Entity is declared once.
+- `nodes`: the Node catalog, declaring text, shape, style, and other content. Each Node is declared once.
 - `groups`: the visible Group catalog. Each entry references direct members through `children` and may configure its shell, caption, and local automatic layout.
 - `layouts`: the fixed-placement catalog. Each entry references direct members through `children`; `kind` and related settings select linear or grid placement.
 - Root `children`: the diagram's direct members and sibling order. Catalog declaration order does not replace containment references.
-- `relations`: the root relation catalog. `source` and `target` reference Entities or Groups without establishing containment.
+- `edges`: the root edge catalog. `source` and `target` reference Nodes or Groups without establishing containment.
 
 This separation serves two purposes:
 
 1. Humans and LLMs declare content, connections, containment, and layout with clear responsibilities, without calculating coordinates or writing drawing steps.
-2. Declaration stays separate from resolution. Authors still express containment through ids, but do not construct the internal nested tree or repeat Entity objects inside containers. The implementation looks up references, validates structure, and builds recursive objects. React component nesting also normalizes to this flat Source first.
+2. Declaration stays separate from resolution. Authors still express containment through ids, but do not construct the internal nested tree or repeat Node objects inside containers. The implementation looks up references, validates structure, and builds recursive objects. React component nesting also normalizes to this flat Source first.
 
-The resolver registers all three catalogs by id, then checks that `children` references exist, every entry has exactly one parent, and no entry contains itself, forms a containment cycle, or remains uncontained. It then walks root `children` recursively and replaces id references with internal `elements` arrays: `pipeline` contains `steps`, and `steps` contains the two Entities. Relation endpoints are validated separately; relations remain in an ordered root list. Graph Definitions and Theme resolve the semantics and appearance needed by measurement.
+The resolver registers all three catalogs by id, then checks that `children` references exist, every entry has exactly one parent, and no entry contains itself, forms a containment cycle, or remains uncontained. It then walks root `children` recursively and replaces id references with internal `elements` arrays: `pipeline` contains `steps`, and `steps` contains the two Nodes. Edge endpoints are validated separately; edges remain in an ordered root list. Theme resolves the default appearance needed by measurement.
 
 The figure compares containment fields, the resolved nested structure, and the final drawing for the same input. The first two blocks are field excerpts; Source keys denote field paths. Text, style, and other fields unrelated to containment are omitted. Their array records represent the same elements throughout.
 
 <ComponentPreview files="flow-source-tree" hideCode type="illustration" size="xxxl" />
 
-The nested tree has no final coordinates yet. Measurement and layout determine its sizes, positions, and relation routes before it becomes a drawable Graph.
+The nested tree has no final coordinates yet. Measurement and layout determine its sizes, positions, and edge routes before it becomes drawable Core primitives.
 
 ## Measurement turns drawing objects into layout input
 
@@ -83,7 +81,7 @@ The diagram below shows the measured object sizes, spacing inside groups, and co
 
 <ComponentPreview files="flow-measurement" hideCode type="illustration" size="xl" />
 
-The input now has `size`, but no final position; positions in the figure only arrange measurement targets. Group insets and Relation `labelSize` also contribute to layout; only one leaf is expanded, with other input fields omitted.
+The input now has `size`, but no final position; positions in the figure only arrange measurement targets. Group insets and Edge `labelSize` also contribute to layout; only one leaf is expanded, with other input fields omitted.
 
 ## Layout determines positions and connections
 
@@ -91,7 +89,7 @@ Using the measurements from the previous stage, the layout callback places each 
 
 For each fixed Layout specified in the input, the callback first uses `context.placeLayout` to calculate its internal arrangement, then places it in the whole diagram. Each fixed Layout is calculated once; moving it as a whole preserves the relative positions of its objects.
 
-Flow checks that the result is complete, Entity sizes match their measurements, groups contain their contents, and objects, connections, and text satisfy the output contract. Contract errors stop compilation; a bend crossing a node keeps its route and emits a warning, as explained in [Automatic avoidance for bend curves](#automatic-avoidance-for-bend-curves).
+Flow checks that the result is complete, Node sizes match their measurements, groups contain their contents, and objects, connections, and text satisfy the output contract. Contract errors stop compilation; a bend crossing a node keeps its route and emits a warning, as explained in [Automatic avoidance for bend curves](#automatic-avoidance-for-bend-curves).
 
 The diagram below shows how a fixed arrangement fits into the whole diagram: both objects move together while keeping their sizes and spacing.
 
@@ -105,7 +103,7 @@ First check endpoint alignment: horizontally or vertically aligned endpoints con
 
 Each candidate has at most three axis-aligned segments. Intersect them directly with obstacle rectangles, without curve subdivision. Merge consecutive contact intervals across corners using path distance, exempting only continuous source egress and target ingress; reentry still conflicts. Compare node count, penetration length and label conflicts, preserving midpoint-first order on ties. With N obstacles and L labels, candidate scoring is O(3 × 3 × (N + L)); it does not recursively add candidates.
 
-Core rounds corners during drawing; scoring uses the reference polyline. Exhausted searches retain the best route with a warning, and explicit fractions are checked without replacement. Try the [orthogonal playground](/schematic/diagram/flow/extended#orthogonal-avoidance).
+Core rounds corners during drawing; scoring uses the reference polyline. Exhausted searches retain the best route with a warning, and explicit fractions are checked without replacement. Try the [orthogonal playground](/diagram/link/flow/extended#orthogonal-avoidance).
 
 The red dashed candidate crosses the obstacle; the blue solid candidate is selected. The gray dashed candidate is also clear but comes later in the candidate order. Labels are omitted, and paths show the reference polylines before corner rounding.
 
@@ -156,7 +154,7 @@ Subdivision excludes large empty regions inside the bend, but empty corners of t
 
 Leaf margins contribute to obstacle boxes. Relevant ancestor Group shells are not solid obstacles. Endpoint nodes exempt only continuous legal departure and arrival; re-entering after departure still counts as a conflict.
 
-Relations are processed in Source order. Label comparisons include previously selected automatic routes and all non-automatic routes, excluding automatic routes still awaiting selection. The result is repeatable, but does not jointly optimize all relations.
+Edges are processed in Source order. Label comparisons include previously selected automatic routes and all non-automatic routes, excluding automatic routes still awaiting selection. The result is repeatable, but does not jointly optimize all edges.
 
 A unique best node candidate is returned directly. When labels need comparison, the first zero-conflict candidate in smaller-angle, left-side preference order ends the search. Unlabeled parallel relations may choose identical routes.
 
@@ -204,7 +202,7 @@ Only two representative quadratic candidates at τ = 1/2 are drawn; the implemen
 
 Each candidate reuses the true-extrema AABB and subcurve checks above, with **at most 8 bisections along a branch**. Subcurves are not replaced by line segments. Length estimation is separate: 32 equal-parameter intervals approximate length, not collision detection at only 32 points.
 
-Finish evaluating a whole wave, then compare **node conflicts → label conflict pairs → approximate length → maximum normal offset → fixed proposal order**. Stop when both conflict counts are zero; otherwise expand again. The winner is best only among evaluated candidates. Bend parameter spans are not used to compare different curves. Relations still follow Source order, sharing labels of earlier automatic routes and all nonautomatic routes.
+Finish evaluating a whole wave, then compare **node conflicts → label conflict pairs → approximate length → maximum normal offset → fixed proposal order**. Stop when both conflict counts are zero; otherwise expand again. The winner is best only among evaluated candidates. Bend parameter spans are not used to compare different curves. Edges still follow Source order, sharing labels of earlier automatic routes and all nonautomatic routes.
 
 ### How two cubic controls guide avoidance
 
@@ -222,7 +220,7 @@ Explicit conflicts emit `FlowBezierObstacleConflict`; an automatic result with c
 
 **Checks and artifacts describe the reference curve.** Resolved anchors supply exact endpoints; otherwise Core recomputes endpoints on real node boundaries while preserving controls, then handles arrow shortening and label interruption. The final shape and label position can change. No warning is not a guarantee of pixel-level safety; inspect the rendered drawing.
 
-Artifact endpoints, controls and label boxes use full allocation-local coordinates. `regions.drawing.origin` records the actual translation of the Flow root origin. Subtract it from controls in the same compilation artifact before copying them into Relation.routing. The drawing bounds' top-left cannot replace origin, especially with negative curve overflow.
+Artifact endpoints, controls and label boxes use full allocation-local coordinates. `regions.drawing.origin` records the actual translation of the Flow root origin. Subtract it from controls in the same compilation artifact before copying them into Edge.routing. The drawing bounds' top-left cannot replace origin, especially with negative curve overflow.
 
 ## Through-point curves preserve the authored route
 
@@ -230,7 +228,7 @@ Smooth points are positions the curve passes through, not Bezier controls. S, P�
 
 <ComponentPreview files="flow-smooth-knots" hideCode type="illustration" size="xl" />
 
-1. **Bind real positions.** After layout determines all bounds, Core resolves Targets against the same Graph elements used for drawing. Shape anchors, boundaries, transforms and relative cursors use the real resolver, not rectangle approximations. The chain includes source, intermediate knots and the appended target.
+1. **Bind real positions.** After layout determines all bounds, Core resolves Targets against the same Core elements used for drawing. Shape anchors, boundaries, transforms and relative cursors use the real resolver, not rectangle approximations. The chain includes source, intermediate knots and the appended target.
 2. **Interpolate between knots.** Core uses centripetal Catmull–Rom to generate cubic Bezier segments. `tension` scales tangent arms without moving knots. Valid repeats remain. The final implicit node target connects to its real boundary along the incoming direction; Core then shortens arrows.
 3. **Check the generated curve.** Each cubic starts with a bounds test, then subdivides overlapping portions up to 8 levels using subcurve AABBs. Continuous contact intervals merge across segments. Only continuous endpoint connection intervals are exempt; leaving and reentering an endpoint still counts. Relevant ancestor Group shells follow the existing exemption rules.
 
@@ -240,9 +238,9 @@ Custom layouts use `context.resolveRoutePoints`. After the callback returns, Flo
 
 ## Container width allocation
 
-Sibling containers first retain their natural widths, then use the largest as a shared budget. Measurement includes nodes, gaps and relation label reservations, plus Group captions and content insets. Fill rows reuse equal-weight Flex growth; nodes with a fixed layout.width do not participate. Graph/Core remeasures nodes before the layout callback receives their final sizes. Allocated widths never feed back into a larger natural baseline.
+Sibling containers first retain their natural widths, then use the largest as a shared budget. Measurement includes nodes, gaps and edge label reservations, plus Group captions and content insets. Fill rows reuse equal-weight Flex growth; nodes with a fixed layout.width do not participate. Core remeasures nodes before the layout callback receives their final sizes. Allocated widths never feed back into a larger natural baseline.
 
-The allocatedWidth input is a mandatory container constraint; output still uses bounds. Custom layouts must preserve it. Routing, Graph drawing and artifacts consume the same geometry. See the [interactive comparison](/schematic/diagram/flow/extended#equal-width-sibling-containers).
+The allocatedWidth input is a mandatory container constraint; output still uses bounds. Custom layouts must preserve it. Routing, Core drawing and artifacts consume the same geometry. See the [interactive comparison](/diagram/link/flow/extended#equal-width-sibling-containers).
 
 ## Endpoint allocation
 
@@ -256,15 +254,15 @@ The rectangles below share the same side length. Compare one, two and three sepa
 
 The two-position labels display 0.33 and 0.67, while geometry uses 1/3 and 2/3. Positions count slots: multiple automatic allow endpoints occupy one shared slot.
 
-The context.resolveEndpoint query resolves real Core boundaries from target and elements, rather than replacing shapes with layout rectangles. Routing, Graph materialization and artifacts share the assigned result. Custom layouts must satisfy the same side, fixed-anchor and separation constraints. Separation only guarantees distinct connection points and does not measure arrow sizes.
+The context.resolveEndpoint query resolves real Core boundaries from target and elements, rather than replacing shapes with layout rectangles. Routing, Core materialization and artifacts share the assigned result. Custom layouts must satisfy the same side, fixed-anchor and separation constraints. Separation only guarantees distinct connection points and does not measure arrow sizes.
 
 ## Draw from the layout and save the results
 
-Once positions and connections are determined, Flow passes them to Graph to build the drawing: Entities become nodes, Groups become visible groups, and Layouts use Scopes to preserve their arrangement and hierarchy. Connections follow the layout results, and containment stays the same.
+Once positions and connections are determined, Flow lowers them directly to Core and Standard primitives to build the drawing: nodes become Core Nodes, Groups become visible Surface-framed groups, Layouts use Scopes to preserve their arrangement and hierarchy, and edges become Core Paths while containment stays the same.
 
 Flow also stores object positions, sizes, and connection points in `FlowDiagramArtifact` for callers to query. This result records layout information; text and styles still come from the input declarations.
 
-The diagram below shows two uses of the same layout result: Graph uses it to draw, and the artifact stores it for queries.
+The diagram below shows two uses of the same layout result: Core uses it to draw, and the artifact stores it for queries.
 
 <ComponentPreview files="flow-materialization" hideCode type="illustration" size="xl" />
 
@@ -272,7 +270,7 @@ Using “Receive” as an example, the figure puts its recorded position and siz
 
 Layout relations return `{ source, target, route, labelBounds? }`. The discriminated route records straight or axis-aligned points, or two assigned bend reference endpoints and one active parameter family; it does not duplicate controls or samples. Full labels enter layout as `labelSize` plus `labelPlacement`, including an empty projection for Core defaults. Sloped reservations use the rotated measured rectangle AABB.
 
-Graph/Core then applies boundary clipping, arrow shortening, label interruption and final drawing bounds. Artifact reference routes and reservations translate coordinates only; they are not final clipped strokes or glyph bounds.
+Core then applies boundary clipping, arrow shortening, label interruption and final drawing bounds. Artifact reference routes and reservations translate coordinates only; they are not final clipped strokes or glyph bounds.
 
 ## Further reading
 
@@ -281,7 +279,7 @@ Graph/Core then applies boundary clipping, arrow shortening, label interruption 
     {
       title: 'API reference',
       description: 'Look up layout input, output, and result types',
-      url: '/schematic/diagram/flow/reference',
+      url: '/diagram/link/flow/reference',
     },
   ]}
 />

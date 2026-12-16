@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { LogicFigureEntityKind, logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps, logicFigureNodeStyle } from '@/modules/docs/components/logic-figure';
 
 import { pointOrientationFlowI18n } from './point-orientation-flow.i18n';
 
@@ -22,28 +22,28 @@ const PointOrientationFlow: FC<PointOrientationFlowProps> = props => {
     }));
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="point-orientation" kind="linear" direction="down" containerWidth="match-largest">
         <FlowLayout id="prepare" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'input', role: 'activity', text: label(text.input) },
-              { id: 'channels', role: 'activity', text: label(text.channels) },
-              { id: 'position', role: 'activity', text: label(text.position) },
+              { id: 'input', text: label(text.input) },
+              { id: 'channels', text: label(text.channels) },
+              { id: 'position', text: label(text.position) },
             ]}
           />
         </FlowLayout>
         <FlowLayout id="draw" kind="linear" direction="right" itemWidth="fill">
-          <FlowEntities
+          <FlowNodes
             items={[
-              { id: 'node', role: 'activity', kind: LogicFigureEntityKind.Important, text: label(text.node) },
-              { id: 'scene', role: 'activity', text: label(text.scene) },
-              { id: 'render', role: 'activity', text: label(text.render) },
+              { id: 'node', text: label(text.node), style: logicFigureNodeStyle.important },
+              { id: 'scene', text: label(text.scene) },
+              { id: 'render', text: label(text.render) },
             ]}
           />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'input', target: 'channels' },
           { source: 'channels', target: 'position' },

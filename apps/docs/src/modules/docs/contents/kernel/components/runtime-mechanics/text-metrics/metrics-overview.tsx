@@ -1,14 +1,12 @@
-import { FlowEntities, FlowGroup, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
-import { BuiltinRelationRole } from '@retikz/graph';
+import { FlowNodes, FlowGroup, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
 import {
-  LogicFigureEntityKind,
-  LogicFigureRelationKind,
-  logicFigureGraphProps,
-  logicFigureRelationKinds,
+  logicFigureFlowProps,
+  logicFigureNodeStyle,
+  logicFigureEdgeStyle,
 } from '@/modules/docs/components/logic-figure';
 
 import { metricsOverviewI18n } from './metrics-overview.i18n';
@@ -27,13 +25,9 @@ const MetricsOverview: FC<MetricsOverviewProps> = props => {
   const t = metricsOverviewI18n[lang];
 
   return (
-    <PreviewFlowDiagram
-      {...logicFigureGraphProps()}
-      relationKinds={logicFigureRelationKinds}
-      style={{ maxWidth: '100%', height: 'auto' }}
-    >
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="metrics-overview" kind="linear" direction="right" gap={20} align="center">
-        <FlowEntities items={[{ id: 'input', role: 'activity', text: lines(t.input) }]} />
+        <FlowNodes items={[{ id: 'input', text: lines(t.input) }]} />
 
         <FlowLayout
           id="measure-col"
@@ -43,16 +37,7 @@ const MetricsOverview: FC<MetricsOverviewProps> = props => {
           align="center"
           excludeFromBounds={['fallback-group']}
         >
-          <FlowEntities
-            items={[
-              {
-                id: 'measurer',
-                role: 'activity',
-                text: lines(t.measurer),
-                kind: LogicFigureEntityKind.Important,
-              },
-            ]}
-          />
+          <FlowNodes items={[{ id: 'measurer', text: lines(t.measurer), style: logicFigureNodeStyle.important }]} />
 
           <FlowGroup
             id="fallback-group"
@@ -65,41 +50,31 @@ const MetricsOverview: FC<MetricsOverviewProps> = props => {
             cornerRadius={6}
           >
             <FlowLayout id="fallback-items" kind="linear" direction="down" gap={8} itemWidth="match-largest">
-              <FlowEntities
+              <FlowNodes
                 items={[
-                  { id: 'explicit', role: 'activity', text: lines(t.explicit), kind: LogicFigureEntityKind.Secondary },
-                  { id: 'canvas', role: 'activity', text: lines(t.canvas), kind: LogicFigureEntityKind.Secondary },
-                  { id: 'fallback', role: 'activity', text: lines(t.fallback), kind: LogicFigureEntityKind.Secondary },
+                  { id: 'explicit', text: lines(t.explicit), style: logicFigureNodeStyle.secondary },
+                  { id: 'canvas', text: lines(t.canvas), style: logicFigureNodeStyle.secondary },
+                  { id: 'fallback', text: lines(t.fallback), style: logicFigureNodeStyle.secondary },
                 ]}
               />
             </FlowLayout>
           </FlowGroup>
         </FlowLayout>
 
-        <FlowEntities items={[{ id: 'core', role: 'activity', text: lines(t.core) }]} />
+        <FlowNodes items={[{ id: 'core', text: lines(t.core) }]} />
 
-        <FlowEntities
-          items={[
-            {
-              id: 'scene',
-              role: 'activity',
-              text: lines(t.scene),
-              kind: LogicFigureEntityKind.Important,
-            },
-          ]}
-        />
+        <FlowNodes items={[{ id: 'scene', text: lines(t.scene), style: logicFigureNodeStyle.important }]} />
 
-        <FlowEntities items={[{ id: 'render', role: 'activity', text: lines(t.render) }]} />
+        <FlowNodes items={[{ id: 'render', text: lines(t.render) }]} />
       </FlowLayout>
 
-      <FlowRelations
+      <FlowEdges
         items={[
           { source: 'input', target: 'measurer' },
           {
             source: { id: 'fallback-group', side: 'top' },
             target: { id: 'measurer', side: 'bottom' },
-            role: BuiltinRelationRole.Dependency,
-            kind: LogicFigureRelationKind.Secondary,
+            style: logicFigureEdgeStyle.secondary,
           },
           { source: 'measurer', target: 'core' },
           { source: 'core', target: 'scene' },

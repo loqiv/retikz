@@ -1,9 +1,9 @@
-import { FlowEntities, FlowLayout, FlowRelations } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout, FlowEdges } from '@retikz/link-react/flow';
 import type { FC } from 'react';
 
 import type { Lang } from '@/i18n';
 import { PreviewFlowDiagram } from '@/modules/docs/components/component-preview/theme';
-import { logicFigureGraphProps } from '@/modules/docs/components/logic-figure';
+import { logicFigureFlowProps } from '@/modules/docs/components/logic-figure';
 
 import { fieldResolutionI18n } from './field-resolution.i18n';
 
@@ -17,7 +17,6 @@ const FieldResolution: FC<FieldResolutionProps> = props => {
   const entities = (ids: Array<keyof typeof i18n>) =>
     ids.map(id => ({
       id,
-      role: id === 'input' || id === 'output' ? ('resource' as const) : ('activity' as const),
       text: [
         { text: i18n[id].title, font: { size: 14 } },
         { text: i18n[id].detail, fill: 'gray', font: { size: 12 } },
@@ -25,18 +24,18 @@ const FieldResolution: FC<FieldResolutionProps> = props => {
     }));
 
   return (
-    <PreviewFlowDiagram {...logicFigureGraphProps()} style={{ maxWidth: '100%', height: 'auto' }}>
+    <PreviewFlowDiagram {...logicFigureFlowProps()} style={{ maxWidth: '100%', height: 'auto' }}>
       <FlowLayout id="field-resolution" kind="linear" direction="down" align="center">
-        <FlowEntities items={entities(['input'])} />
+        <FlowNodes items={entities(['input'])} />
         <FlowLayout id="field-options" kind="linear" direction="right" align="center">
-          <FlowEntities items={entities(['format', 'declared', 'infer'])} />
+          <FlowNodes items={entities(['format', 'declared', 'infer'])} />
         </FlowLayout>
-        <FlowEntities items={entities(['parse'])} />
+        <FlowNodes items={entities(['parse'])} />
         <FlowLayout id="field-result" kind="linear" direction="right" align="center">
-          <FlowEntities items={entities(['order', 'output'])} />
+          <FlowNodes items={entities(['order', 'output'])} />
         </FlowLayout>
       </FlowLayout>
-      <FlowRelations
+      <FlowEdges
         items={[
           ...(['infer', 'declared', 'format'] as const).flatMap(id => [
             { source: 'input', target: id },

@@ -1,4 +1,4 @@
-import { FlowEntities, FlowLayout } from '@retikz/diagram-react/flow';
+import { FlowNodes, FlowLayout } from '@retikz/link-react/flow';
 import type { ReactElement } from 'react';
 
 import type { Lang } from '@/i18n';
@@ -8,7 +8,7 @@ import type { PreviewControlValuesFor } from '@/modules/docs/preview';
 import type { previewControls } from './flow-item-width.controls';
 import { flowItemWidthI18n } from './flow-item-width.i18n';
 
-/** 按排列方向与 itemWidth 模式渲染同一组直接 Entity */
+/** 按排列方向与 itemWidth 模式渲染同一组直接 Node */
 export const renderFlowItemWidthPreview = (
   values: PreviewControlValuesFor<typeof previewControls>,
   lang: Lang,
@@ -34,10 +34,10 @@ export const renderFlowItemWidthPreview = (
         gap={20}
         {...(itemWidth === undefined ? {} : { itemWidth })}
       >
-        <FlowEntities
+        <FlowNodes
           items={[
-            { id: 'input', text: copy.input, role: 'activity' },
-            { id: 'output', text: copy.output, role: 'activity' },
+            { id: 'input', text: copy.input },
+            { id: 'output', text: copy.output },
           ]}
         />
       </FlowLayout>

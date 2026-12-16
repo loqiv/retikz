@@ -1,4 +1,4 @@
-这些 Schema 从 `@retikz/diagram/branch` 导出，描述可序列化 Source。首次使用见[基础用法](/schematic/diagram/branch/usage)。运行时回调与布局结果见 [API 参考](/schematic/diagram/branch/reference)。
+这些 Schema 从 `@retikz/lane/branch` 导出，描述可序列化 Source。首次使用见[基础用法](/diagram/lane/branch/usage)。运行时回调与布局结果见 [API 参考](/diagram/lane/branch/reference)。
 
 默认值在解析或补全省略配置时应用。形状和标记最小尺寸默认分别为 circle、10；省略 layout 时向右推进，两种净距均为 48。引用、环和共享段样式冲突在编译时结合完整图示校验。
 
@@ -7,7 +7,7 @@
 <ZodSchema
   name="BranchDiagramSchema"
   descriptions={{
-    namespace: '固定为 diagram',
+    namespace: '固定为 lane',
     type: '固定为 branch',
     key: '同一父级中用于区分图示的稳定键',
     id: '完整图示的可选标识',
@@ -17,7 +17,7 @@
     layout: '自动布局意图',
     presentation: '标题、说明与显式图例',
     frame: '外框及区域间距',
-    defaultDiagram: 'Diagram 默认外观',
+    defaultLane: 'Lane 默认外观',
     animations: '完整图示的动画配置',
     boundingShape: '作用域边界形状',
     clip: '作用域裁剪',
