@@ -24,6 +24,7 @@ import {
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
   measureLayoutAxis,
+  singleAxisContribution,
   replayPlacedChildren,
   requireSourceChildProbe,
   tryCalculateKnownLayoutAxisSize,
@@ -391,7 +392,7 @@ export function compileGridLayout(
       naturalContribution: totalAxisContribution(profiles.natural, node.gap.column, padding.left, padding.right),
     }).allocationSize;
     if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x')
-      return { kind: 'contribution', contribution: { axis: 'x', width } };
+      return singleAxisContribution('x', width, minimumContribution, node.size.x, context.proposal.x);
   }
   if (context.evaluation.kind === 'contribution' && knownHeight !== undefined)
     return createLayoutContributionResult(context, width, knownHeight);
@@ -435,7 +436,7 @@ export function compileGridLayout(
       naturalContribution: totalAxisContribution(profiles.natural, node.gap.row, padding.top, padding.bottom),
     }).allocationSize;
     if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'y')
-      return { kind: 'contribution', contribution: { axis: 'y', height } };
+      return singleAxisContribution('y', height, minimumContribution, node.size.y, context.proposal.y);
   }
 
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);

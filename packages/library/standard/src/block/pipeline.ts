@@ -430,7 +430,7 @@ const compileField = (options: BlockFieldOptions, context: CompositeCompileConte
           details: { axis },
         });
       }
-      return result.contribution;
+      return result;
     });
   }
 

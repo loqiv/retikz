@@ -16,7 +16,7 @@ export const evaluateBlockChild = (
     const probe = context.measureChild(child, context.proposal, context.evaluation.axis);
     return probe.kind === 'failed'
       ? context.raise(probe.failure)
-      : { kind: 'contribution', contribution: probe.result };
+      : { kind: 'contribution', contribution: probe.result, intrinsicMinimum: probe.intrinsicMinimum };
   }
 
   const result = requireLayoutProbe(context, child, context.proposal);

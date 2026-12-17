@@ -4,7 +4,7 @@ import type {
   CompositeResolution,
   IRComposite,
   IRScope,
-  LayoutContribution,
+  CompositeContributionResult,
   LayoutMeasurementAxis,
   CompositeArtifact,
 } from '@retikz/core';
@@ -67,9 +67,8 @@ const snapshotCompositeCompileResult = (
   callbackResult: CompositeEvaluationResult<JsonValue, object>,
   definition: Pick<CompositeResolution, 'artifactSchema' | 'namespace' | 'type'>,
   { runtime, owner, key, occurrence }: Pick<CompositeProbeContext, 'runtime' | 'owner' | 'key' | 'occurrence'>,
-  publishLayout: boolean,
-  measurementAxis?: LayoutMeasurementAxis,
-  memoSlot?: CompositeMemoSlot,
+  { paintOnly, layout }: Pick<SubtreeCompileRuntime['context'], 'paintOnly' | 'layout'>,
+  { measurementAxis, memoSlot }: Pick<CompositeCompileOptions, 'measurementAxis' | 'memoSlot'>,
 ) =>
   guardProviderOutput(owner.label, () => {
     /** 尺寸测量分支：只有贡献结果带 kind，检查请求模式、返回轴和有限非负尺寸后直接返回 */
@@ -87,10 +86,25 @@ const snapshotCompositeCompileResult = (
             : [contribution.width, contribution.height];
       if (dimensions.some(dimension => !Number.isFinite(dimension) || dimension < 0))
         throw createContractViolationError(`${owner.label} returned an invalid contribution size`);
-      return { kind: 'contribution' as const, contribution: Object.freeze({ ...contribution }) };
+      const intrinsicMinimum = callbackResult.intrinsicMinimum;
+      const snapshot = Object.freeze({ ...contribution });
+      if (intrinsicMinimum === undefined) return { kind: 'contribution' as const, contribution: snapshot };
+      const requested = measurementAxis === 'both' ? undefined : layout?.childProposal?.[measurementAxis];
+      if (
+        requested?.kind !== 'intrinsic' ||
+        requested.mode !== 'natural' ||
+        !Number.isFinite(intrinsicMinimum) ||
+        intrinsicMinimum < 0
+      )
+        throw createContractViolationError(owner.label + ' returned an invalid intrinsicMinimum');
+      return {
+        kind: 'contribution' as const,
+        contribution: snapshot,
+        intrinsicMinimum: intrinsicMinimum === 0 ? 0 : intrinsicMinimum,
+      };
     }
 
-    const { allocationBounds, alignmentGuides, artifact } = publishLayout ? callbackResult : {};
+    const { allocationBounds, alignmentGuides, artifact } = !paintOnly ? callbackResult : {};
     if (!('children' in callbackResult) && !('patches' in callbackResult))
       throw createContractViolationError(owner.label + ' must return children or patches');
     const children = callbackResult.children ?? [];
@@ -236,14 +250,10 @@ const evaluateCompositeCallback = (
   }
 
   /** 检查并快照返回值，供主流程区分测量与完整布局 */
-  return snapshotCompositeCompileResult(
-    callbackResult,
-    callable,
-    context,
-    !frame.context.paintOnly,
+  return snapshotCompositeCompileResult(callbackResult, callable, context, frame.context, {
     measurementAxis,
     memoSlot,
-  );
+  });
 };
 
 /** 编译完整布局快照的子项，并将组件产物、显式占位边界和对齐线汇入当前输出 */
@@ -429,7 +439,7 @@ export const compileComposite = (
   frame: SubtreeCompileRuntime,
   site: PreparedChildContext,
   options: CompositeCompileOptions = {},
-): LayoutContribution | undefined => {
+): CompositeContributionResult | undefined => {
   const { runtime, host } = execution;
   const { index, occurrence, compositeDepth, semanticOwner } = site;
   const { probe, measurementAxis } = options;
@@ -468,7 +478,7 @@ export const compileComposite = (
   const parentPublisher = dispatcher?.publishNestedIds;
   const slot = options.memoSlot ?? (parentPublisher ? {} : undefined);
   const result = evaluateCompositeCallback(callable, frame, irPath, context, measurementAxis, slot);
-  if (result.kind === 'contribution') return result.contribution;
+  if (result.kind === 'contribution') return result;
   if (!slot || !dispatcher || !result.tree) {
     compileCompositeLayout(result, frame, context, semanticOwner);
     return;

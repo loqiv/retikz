@@ -1,6 +1,7 @@
 import { LayoutAxisProposalKind } from '@retikz/core';
 import type {
   CompositeCompileContext,
+  CompositeContributionResult,
   CompositeCompileResult,
   CompositeEvaluationResult,
   CompositeOutputChild,
@@ -221,7 +222,7 @@ export const evaluateSurface = (source: IRSurface, context: CompositeCompileCont
   return measureSurfaceContent(source, context, context.evaluation.axis, (next, proposal, axis) => {
     const probe = next.measureChild(next.selectSourceChild(['child']), proposal, axis);
     if (probe.kind === 'failed') return next.raise(probe.failure);
-    return probe.result;
+    return { kind: 'contribution', contribution: probe.result, intrinsicMinimum: probe.intrinsicMinimum };
   });
 };
 
@@ -234,7 +235,7 @@ export const measureSurfaceContent = (
     next: CompositeCompileContext,
     proposal: LayoutProposal,
     axis: LayoutContribution['axis'],
-  ) => LayoutContribution,
+  ) => CompositeContributionResult,
 ): CompositeEvaluationResult => {
   const surface = resolveSurface(source);
   const next = context.withScope(surface);
@@ -255,10 +256,15 @@ export const measureSurfaceContent = (
     };
   }
   const measureAxis = axis === 'both' ? (exactX ? 'y' : exactY ? 'x' : 'both') : axis;
-  const result = measure(next, proposal, measureAxis);
+  const { contribution: result, intrinsicMinimum } = measure(next, proposal, measureAxis);
+  // ⚡按面板自己的内边距转换最小尺寸；双轴或溢出时只回答主请求。
+  const minimum =
+    axis !== 'both' && intrinsicMinimum !== undefined ? intrinsicMinimum + axisPadding(surface, axis) : undefined;
+  const extra = minimum !== undefined && Number.isFinite(minimum) ? { intrinsicMinimum: minimum } : undefined;
   if (axis === 'x') {
     return {
       kind: 'contribution',
+      ...extra,
       contribution: {
         axis: 'x',
         width: surfaceAxisSize(next.proposal.x, result.axis === 'x' ? result.width : 0, axisPadding(surface, 'x')),
@@ -268,6 +274,7 @@ export const measureSurfaceContent = (
   if (axis === 'y') {
     return {
       kind: 'contribution',
+      ...extra,
       contribution: {
         axis: 'y',
         height: surfaceAxisSize(next.proposal.y, result.axis === 'y' ? result.height : 0, axisPadding(surface, 'y')),

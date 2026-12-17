@@ -230,11 +230,18 @@ export type CompositeContributionResult = Readonly<{
   kind: 'contribution';
   /** 与当前请求轴完全对应的布局占用尺寸 */
   contribution: LayoutContribution;
+  /** 单轴自然查询已求得的同条件最小贡献；仅可在独立最小查询也会成功且等值时提供，零有效 */
+  intrinsicMinimum?: number;
 }>;
 
 /** 尺寸查询的成功贡献或当前回调拥有的失败 */
 export type LayoutMeasurementProbe =
-  | Readonly<{ kind: 'resolved'; result: LayoutContribution }>
+  | Readonly<{
+      kind: 'resolved';
+      result: LayoutContribution;
+      /** 单轴自然查询附带的最小槽位尺寸，缺省时按需另查 */
+      intrinsicMinimum?: number;
+    }>
   | Readonly<{ kind: 'failed'; failure: LayoutChildFailure }>;
 
 /** 作者可返回普通图元、嵌套组件或本次回调创建的句柄 */

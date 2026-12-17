@@ -269,18 +269,22 @@ it('完整与增量入口对上下文 Scope 使用相同的后代身份检查', 
   expect(() => new WeaveManager(source, options).mount()).toThrow(/duplicate/i);
 });
 
-it('未放置的内层测量仍决定外层缓存，包括未命中和命中缓存的读取', () => {
+it.each(['主尺寸', '附加最小值'])('未放置的内层测量仍决定外层缓存，包括未命中和命中缓存的读取：%s', field => {
   const width = createCompositeContextKey<number>('width');
+  let innerCalls = 0;
   const innerIR = { namespace: 'fixture', type: 'inner' };
   const outerIR = { namespace: 'fixture', type: 'outer', child: innerIR };
   const inner = defineComposite({
     namespace: 'fixture',
     type: 'inner',
     schema: schema('inner'),
-    compile: (_ir, ctx): CompositeEvaluationResult => ({
-      kind: 'contribution',
-      contribution: { axis: 'x', width: ctx.readContext(width) ?? 2 },
-    }),
+    compile: (_ir, ctx): CompositeEvaluationResult => {
+      innerCalls++;
+      const value = ctx.readContext(width) ?? 2;
+      if (field === '主尺寸' || (ctx.proposal.x.kind === 'intrinsic' && ctx.proposal.x.mode === 'minimum'))
+        return { kind: 'contribution', contribution: { axis: 'x', width: value } };
+      return { kind: 'contribution', contribution: { axis: 'x', width: 12 }, intrinsicMinimum: value };
+    },
   });
   let outerCalls = 0;
   const outer = defineComposite({
@@ -290,11 +294,9 @@ it('未放置的内层测量仍决定外层缓存，包括未命中和命中缓�
     compile: (_ir, ctx): CompositeEvaluationResult => {
       outerCalls++;
       const input = ctx.selectSourceChild(['child']);
-      // 第二次命中子测量缓存；正文没有放置被测子项。
-      ctx.measureChild(input, naturalLayoutProposal, 'x');
-      const measured = ctx.measureChild(input, naturalLayoutProposal, 'x');
+      const measured = ctx.measureChild(input, { x: ctx.proposal.x, y: naturalLayoutProposal.y }, 'x');
       if (measured.kind === 'failed') return ctx.raise(measured.failure);
-      return { kind: 'contribution', contribution: measured.result };
+      return { kind: 'contribution', contribution: measured.result, intrinsicMinimum: measured.intrinsicMinimum };
     },
   });
   const parent = defineComposite({
@@ -303,10 +305,17 @@ it('未放置的内层测量仍决定外层缓存，包括未命中和命中缓�
     schema: schema('measure').extend({ child: ChildSchema }),
     compile: (_ir, ctx) => {
       const source = ctx.selectSourceChild(['child']);
+      // 换外层的交叉提案，保持内层提案不变。第二次外层求值只能从内层命中继承依赖。
+      const warm = ctx.measureChild(source, { x: naturalLayoutProposal.x, y: { kind: 'exact', value: 10 } }, 'x');
+      if (warm.kind === 'failed') return ctx.raise(warm.failure);
       for (const value of [undefined, 7, 7, undefined]) {
         const candidate = value === undefined ? source : ctx.provideContext(source, width, value);
         const measured = ctx.measureChild(candidate, naturalLayoutProposal, 'x');
-        expect(measured).toEqual({ kind: 'resolved', result: { axis: 'x', width: value ?? 2 } });
+        expect(measured).toEqual(
+          field === '主尺寸'
+            ? { kind: 'resolved', result: { axis: 'x', width: value ?? 2 } }
+            : { kind: 'resolved', result: { axis: 'x', width: 12 }, intrinsicMinimum: value ?? 2 },
+        );
       }
       return { children: [] };
     },
@@ -314,7 +323,8 @@ it('未放置的内层测量仍决定外层缓存，包括未命中和命中缓�
   compileTestResult(scene({ namespace: 'fixture', type: 'measure', child: outerIR }), {
     composites: [parent, outer, inner],
   });
-  expect(outerCalls).toBe(3);
+  expect(outerCalls).toBe(4);
+  expect(innerCalls).toBe(3);
 });
 
 it('跨回调提供旧句柄按契约失败，不提交失败输出', () => {

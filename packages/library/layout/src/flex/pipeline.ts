@@ -28,6 +28,8 @@ import {
   finiteAxisContentLimitOf,
   intrinsicAxisProposal,
   measureLayoutAxis,
+  requireAxisMeasurement,
+  singleAxisContribution,
   rectAxis,
   replayPlacedChildren,
   requireSourceChildProbe,
@@ -167,25 +169,29 @@ export function compileFlexLayout(
         : finiteCrossLimit === undefined
           ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural)
           : boundedAxisProposal(finiteCrossLimit);
+    // ⚡同项先求必需的内容基准；自然结果已带下限时，不再进入子树。
+    let flexBaseSlot = 0;
+    let automaticMinimum: number | undefined;
+    if (authored.basis !== 'content') flexBaseSlot = authored.basis;
+    else if (!onlyMainMinimumContribution) {
+      const natural = requireAxisMeasurement(
+        context,
+        sourceIndex,
+        physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Natural), crossBasis),
+        axes.main,
+      );
+      flexBaseSlot = natural.result.axis === 'x' ? natural.result.width : natural.result.height;
+      automaticMinimum = natural.intrinsicMinimum;
+    }
     const childMinimum =
       authored.min ??
+      automaticMinimum ??
       measureLayoutAxis(
         context,
         sourceIndex,
         physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Minimum), crossBasis),
         axes.main,
       );
-    const flexBaseSlot =
-      authored.basis === 'content'
-        ? onlyMainMinimumContribution
-          ? 0
-          : measureLayoutAxis(
-              context,
-              sourceIndex,
-              physicalProposal(axes.main, intrinsicAxisProposal(LayoutIntrinsicMode.Natural), crossBasis),
-              axes.main,
-            )
-        : authored.basis;
     const minimumMainSlot =
       authored.min ?? (authored.max !== undefined && childMinimum > authored.max ? authored.max : childMinimum);
 
@@ -242,10 +248,7 @@ export function compileFlexLayout(
 
   if (context.evaluation.kind === 'contribution') {
     if (context.evaluation.axis === axes.main) {
-      return {
-        kind: 'contribution',
-        contribution: axes.main === 'x' ? { axis: 'x', width: mainAllocation } : { axis: 'y', height: mainAllocation },
-      };
+      return singleAxisContribution(axes.main, mainAllocation, mainMinimumContent, node.size[axes.main], mainProposal);
     }
     if (knownCrossAllocation !== undefined) {
       return createLayoutContributionResult(

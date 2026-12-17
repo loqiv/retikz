@@ -70,7 +70,9 @@ const createMeasureChild = (
       if (environment?.observe && cached.reads) {
         for (const key of cached.reads.keys()) readBinding(environment, key);
       }
-      return { kind: 'resolved', result: cached.result };
+      return cached.intrinsicMinimum === undefined
+        ? { kind: 'resolved', result: cached.result }
+        : { kind: 'resolved', result: cached.result, intrinsicMinimum: cached.intrinsicMinimum };
     }
 
     // ⚡只有实际试算才创建位置快照，命中缓存仍保留探测序号推进
@@ -107,9 +109,13 @@ const createMeasureChild = (
         },
         { measurementAxis: axis },
       );
-      const allocation = laid.layout.contribution ?? contributionOfBounds(axis, boundsRectOf(laid));
+      const measurement = laid.layout.measurement;
+      const allocation = measurement?.contribution ?? contributionOfBounds(axis, boundsRectOf(laid));
       const result = projectContribution(allocation, clonedProposal);
-      runtime.state.composite.setMeasurement(cacheKey, { result, reads });
+      // ⚡最小尺寸只随当前自然查询传播，不为另一提案创建缓存条目。
+      const intrinsicMinimum = measurement?.intrinsicMinimum;
+      runtime.state.composite.setMeasurement(cacheKey, { result, reads, intrinsicMinimum });
+      if (intrinsicMinimum !== undefined) return { kind: 'resolved', result, intrinsicMinimum };
       return { kind: 'resolved', result };
     } catch (thrown) {
       if (isFatalProbeError(thrown)) throw thrown;

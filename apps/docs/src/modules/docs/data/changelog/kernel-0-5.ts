@@ -523,6 +523,16 @@ export const kernelV05: Release = {
       },
       highlights: [
         {
+          label: {
+            zh: '待发布：单轴自然贡献可选回传最小尺寸',
+            en: 'Unreleased: optional intrinsicMinimum on single-axis natural contributions',
+          },
+          content: {
+            zh: '`CompositeContributionResult` 与 `LayoutMeasurementProbe` 的 `resolved` 分支新增可选只读字段 `intrinsicMinimum?: number`，允许单轴 `intrinsic.natural` 查询顺带向上回传同条件下的绝对最小尺寸。`0` 为有效值（`-0` 按 `0` 返回），省略或 `undefined` 表示未提供；在 `both` 轴、非自然提案下传值或返回负数与非有限数将触发致命契约错误。`LayoutContribution`、`measureChild` / `layoutChild` / `replay` 签名与 IR / Scene 保持不变。',
+            en: 'Adds optional readonly `intrinsicMinimum?: number` to `CompositeContributionResult` and the `resolved` branch of `LayoutMeasurementProbe` so single-axis `intrinsic.natural` queries can return the equivalent absolute minimum size upward. `0` is valid (`-0` normalizes to `0`), and omission or `undefined` means not provided; supplying a value on `both` or non-natural proposals, or a negative or non-finite value, throws a fatal contract error. `LayoutContribution`, `measureChild` / `layoutChild` / `replay` signatures, IR, and Scene are unchanged.',
+          },
+        },
+        {
           label: { zh: 'Composite 子树上下文', en: 'Composite subtree context' },
           content: {
             zh: '用 createCompositeContextKey 创建类型化键，在 compile 中通过 provideContext 和 readContext 向指定子树提供与读取值，不改变 IR 或 Scene。',
@@ -1280,6 +1290,16 @@ export const kernelV05: Release = {
         en: 'Full and incremental compilation use SceneReconciler with the existing executor and internal commit protocol.',
       },
       highlights: [
+        {
+          label: {
+            zh: '待发布：校验并同项缓存单轴贡献的 intrinsicMinimum',
+            en: 'Unreleased: validate and co-cache intrinsicMinimum on natural contributions',
+          },
+          content: {
+            zh: 'Reconciler 在复合结果快照与 `measureChild` 中校验、按最小固有提案无裁剪投影并随同一自然查询缓存条目保存 `intrinsicMinimum`（`-0` 归一为 `0`），命中缓存时一并返回并向外传播上下文读取依赖。执行器不做跨提案缓存推断，也不从完整布局反推或主动补测最小值；非法值在快照校验阶段即致命失败，不降级为可恢复失败也不写入缓存。',
+            en: 'Reconciler validates, projects without range clamping, normalizes (`-0` to `0`), and caches `intrinsicMinimum` with the matching single-axis natural `measureChild` entry, propagating observed context reads on cache hit. It performs no cross-proposal cache inference and never infers or probes missing minimums from full layout; invalid values fail fatally during snapshotting without downgrading to recoverable failures or entering the cache.',
+          },
+        },
         {
           label: { zh: '首次发布：全量与增量编译会话', en: 'First release: full and incremental compilation sessions' },
           content: {

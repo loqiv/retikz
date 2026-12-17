@@ -14,12 +14,12 @@ export const layoutV01: Release = {
       highlights: [
         {
           label: {
-            zh: '待发布：嵌套测量按依赖裁剪',
-            en: 'Unreleased: dependency-pruned nested measurement',
+            zh: '待发布：嵌套测量按依赖裁剪与 Flex 自然值优先查询',
+            en: 'Unreleased: dependency-pruned nested measurement and natural-first Flex queries',
           },
           content: {
-            zh: 'Grid 按实际尺寸依赖裁剪无关探测，避免嵌套布局重复进入子树。',
-            en: 'Grid prunes measurements that cannot affect the requested result to avoid redundant nested subtree traversal.',
+            zh: 'Flex、Grid 与包装层按实际尺寸依赖裁剪无关探测，避免嵌套布局重复进入子树；同时需要内容基准与自动下限时，Flex 按源顺序改为先查 `intrinsic.natural`，直接消费返回的 `intrinsicMinimum`（`0` 为有效值，缺省时再补查 `intrinsic.minimum`）。诊断兼容性变化：同一项在自然与最小查询下都会失败时，现在优先报告自然查询的失败且试算序号可能变化；最终布局、对齐、IR 与默认值保持不变。',
+            en: 'Flex, Grid, and layout wrappers prune measurements that cannot affect the requested result to avoid redundant nested subtree traversal. When an item needs both a content basis and an automatic minimum, Flex now queries `intrinsic.natural` first in source order and consumes returned `intrinsicMinimum` directly (`0` is valid; absence falls back to `intrinsic.minimum`). Diagnostic compatibility note: when both queries would fail on the same item, the natural failure now surfaces first and probe indices may shift; final layout, alignment, IR, and defaults are unchanged.',
           },
         },
         {

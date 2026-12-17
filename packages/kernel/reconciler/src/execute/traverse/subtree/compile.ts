@@ -7,7 +7,7 @@ import type {
   IRScope,
   LayoutAlignmentGuide,
   LayoutBoundsContribution,
-  LayoutContribution,
+  CompositeContributionResult,
   LayoutMeasurementAxis,
   LayoutProposal,
   MergedScopeDefaults,
@@ -27,7 +27,7 @@ import { CompileElementExecutor } from './element';
 /** 子树向父布局提供的尺寸、占位与对齐信息 */
 type LayoutCompilation = {
   /** 根组件按请求轴直接返回的尺寸贡献 */
-  contribution?: LayoutContribution;
+  measurement?: CompositeContributionResult;
   /** 顶层子项参与父布局的占位几何贡献 */
   allocations: Array<LayoutBoundsContribution>;
   /** 顶层子项向父布局提供的无歧义对齐参考 */

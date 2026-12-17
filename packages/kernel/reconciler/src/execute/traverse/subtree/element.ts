@@ -3,7 +3,7 @@ import type {
   CompositeInputScope,
   IRChild,
   IRScope,
-  LayoutContribution,
+  CompositeContributionResult,
   ScenePrimitive,
   MergedScopeDefaults,
   Transform,
@@ -75,7 +75,7 @@ export class CompileElementExecutor {
   private readonly leafHost: TreeExecutionHost;
 
   /** 当前子树根组件在测量模式下返回的分配贡献 */
-  private rootContribution: LayoutContribution | undefined;
+  private rootContribution: CompositeContributionResult | undefined;
 
   // 仅普通生成 Scope 使用；每个外壳对应本轮自己的输出位置
   private scopeChildren?: WeakMap<IRScope, NonNullable<ScopeExecutionOptions['compileNested']>>;
@@ -178,7 +178,7 @@ export class CompileElementExecutor {
         visualBounds: undefined,
         artifacts: [],
         layout: {
-          ...(this.rootContribution === undefined ? {} : { contribution: this.rootContribution }),
+          ...(this.rootContribution === undefined ? {} : { measurement: this.rootContribution }),
           allocations: state.allocations.filter(allocation => allocation.shouldSkipAllocation !== true),
         },
         geometries: [],
@@ -196,7 +196,7 @@ export class CompileElementExecutor {
         ? drawing.primitives.map(primitive => this.output.zIndexMap.get(primitive))
         : [],
       layout: {
-        ...(this.rootContribution === undefined ? {} : { contribution: this.rootContribution }),
+        ...(this.rootContribution === undefined ? {} : { measurement: this.rootContribution }),
         allocations: state.allocations.filter(allocation => allocation.shouldSkipAllocation !== true),
         ...(alignmentGuides === undefined ? {} : { alignmentGuides }),
       },

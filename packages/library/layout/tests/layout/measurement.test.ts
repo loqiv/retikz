@@ -146,6 +146,21 @@ it('匹配内容、固定和约束布局下请求的轴的完整布局槽', () =
             for (const axis of ['x', 'y', 'both'] as const) {
               const measurement = context.measureChild(bound, proposal, axis);
               if (measurement.kind === 'failed') return context.raise(measurement.failure);
+              if (measurement.intrinsicMinimum !== undefined) {
+                if (axis === 'both') throw Error('unexpected minimum on both axes');
+                expect(proposal[axis]).toEqual({ kind: 'intrinsic', mode: 'natural' });
+                const independent = context.measureChild(
+                  bound,
+                  { ...proposal, [axis]: { kind: 'intrinsic', mode: 'minimum' } },
+                  axis,
+                );
+                if (independent.kind === 'failed') return context.raise(independent.failure);
+                expect(independent.result).toEqual(
+                  axis === 'x'
+                    ? { axis, width: measurement.intrinsicMinimum }
+                    : { axis, height: measurement.intrinsicMinimum },
+                );
+              }
               const result = measurement.result;
               if (result.axis !== 'y') expect(result.width).toBe(full.result.slotSize.width);
               if (result.axis !== 'x') expect(result.height).toBe(full.result.slotSize.height);
@@ -400,4 +415,47 @@ it('Flex 内容基准不小于有效自动下限', () => {
     { version: 1, type: 'scene', children: [{ namespace: 'measure-spec', type: 'query', child }] },
     { composites: [host, leaf, flexLayoutDefinition] },
   );
+});
+
+it.each(['none', 'both', 'minimum'])('Flex 按源顺序消费自然值和下限，并保留实际失败来源：%s', failure => {
+  const seen: Array<string> = [];
+  const leaf = defineComposite({
+    namespace: 'measure-spec',
+    type: 'item',
+    schema: CompositeBaseSchema.extend({ namespace: literal('measure-spec'), type: literal('item'), index: number() }),
+    compile: (node, ctx): CompositeEvaluationResult => {
+      const x = ctx.proposal.x;
+      if (x.kind !== 'intrinsic') throw Error('not intrinsic');
+      seen.push(node.index + ':' + x.mode);
+      if (node.index === 1 && (failure === 'both' || failure === x.mode)) throw Error('failed-' + x.mode);
+      return {
+        kind: 'contribution',
+        contribution: { axis: 'x', width: x.mode === 'natural' ? 20 : 0 },
+        ...(node.index === 0 && x.mode === 'natural' ? { intrinsicMinimum: 0 } : {}),
+      };
+    },
+  });
+  const child = createFlexLayout({
+    direction: 'row',
+    children: [0, 1].map(index => ({ kind: 'flex', child: { namespace: 'measure-spec', type: 'item', index } })),
+  });
+  const host = measuringHost(ctx => {
+    const probe = ctx.measureChild(ctx.selectSourceChild(['child']), naturalLayoutProposal, 'x');
+    if (probe.kind === 'failed') return ctx.raise(probe.failure);
+    expect(probe.result).toEqual({ axis: 'x', width: 40 });
+    expect(probe.intrinsicMinimum).toBe(0);
+  });
+  const run = () =>
+    compileTestResult(
+      { version: 1, type: 'scene', children: [{ namespace: 'measure-spec', type: 'query', child }] },
+      { composites: [host, leaf, flexLayoutDefinition] },
+    );
+  if (failure === 'none') run();
+  else
+    expect(run).toThrow(
+      failure === 'both'
+        ? /measure-spec.item.*probe\[1\].*failed-natural/
+        : /measure-spec.item.*probe\[2\].*failed-minimum/,
+    );
+  expect(seen).toEqual(failure === 'both' ? ['0:natural', '1:natural'] : ['0:natural', '1:natural', '1:minimum']);
 });

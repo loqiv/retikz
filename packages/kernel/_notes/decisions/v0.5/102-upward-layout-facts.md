@@ -5,7 +5,7 @@ keywords: 布局测量、尺寸回传、LayoutContribution、intrinsicMinimum、
 
 # ADR-102：子布局向上返回已求得的尺寸
 
-- 状态：Proposed
+- 状态：Accepted
 - 提案日期：2026-12-16
 - 关联：[Kernel v0.5](../../roadmaps/v0.5.md) · [绘图完备性](../../architecture/core-drawing-complete.md) · [编译职责](./080-unified-reconciler-compilation.md) · [Layout ADR-007](../../../../library/_notes/decisions/layout/v0.1/007-nested-measurement.md)
 - 细化 [ADR-053](./053-layout-measurement-reuse.md) 的单轴贡献返回契约；沿用 [ADR-017](./017-layout-proposal-probe-contract.md) 的双轴提案、[ADR-054](./054-geometry-query-reuse.md) 的几何查询与 [ADR-097](./097-composite-subtree-context.md) 的上下文依赖。
@@ -22,7 +22,7 @@ keywords: 布局测量、尺寸回传、LayoutContribution、intrinsicMinimum、
 
 **最终约束已定时，直接布局。** 父项通过 `layoutChild` 取得直接子项的 `LayoutChildResult`。分配空间读 `slotSize`，真实占用读 `allocationBounds`，绘制包络读 `visualBounds`，对齐读所需的 `alignmentGuides`。父项按自己的规则汇总并返回自身结果，不向祖先暴露后代的布局句柄。只发生放置平移或重放外壳裁剪时，不为重新取得这些尺寸再发测量。完整结果仍只在原回调内重放一次。
 
-**分配依赖内容时，向上返回已求得的贡献。** 如果父项确定同时需要同轴自然值和最小值，并且求值次序不影响必要的失败选择，可以先问自然值。子项若已得到相同条件下的最小值，可以随结果一并返回。父项直接读取两个值；没有第二个值时，才按实际需要单独查询最小值。只需要最小值时仍直接问最小值，不绕道求自然值。
+**分配依赖内容时，向上返回已求得的贡献。** 如果父项确定同时需要同轴自然值和最小值，由该布局器定义查询次序。Flex 在同一项需要内容基准与自动下限时先问自然值。子项若已得到相同条件下的最小值，可以随结果一并返回。父项直接读取两个值；没有第二个值时，才按实际需要单独查询最小值。只需要最小值时仍直接问最小值，不绕道求自然值。
 
 **包装层只做自己的计算。** 例如父级给定宽度 120，面板左右内边距各 10、上下各 4，内容横向拉伸。面板按宽度 100 查询自然高度，子项返回自然高度 36 和最小高度 18。若面板没有其他尺寸限制，且两种高度提案均对应相同的内容宽度，则面板向上返回 44 和 26。祖先需要这两个数时不再进入面板。若宽度变为 80，原结果不能回答新宽度下的换行高度。
 
@@ -30,24 +30,18 @@ keywords: 布局测量、尺寸回传、LayoutContribution、intrinsicMinimum、
 
 ## 基础数据结构与公开契约
 
-`@retikz/core` 的 `CompositeContributionResult` 和 `LayoutMeasurementProbe` 成功分支各增加同一个可选只读字段 `intrinsicMinimum?: number`，分别用于声明和读取。它以所求轴的布局单位表示**绝对尺寸**，不是差值、比例或作者配置的下限。缺省表示没有提供该事实，零是有效尺寸。双轴结果和失败分支禁止携带该字段。
+`@retikz/core` 的 `CompositeContributionResult` 和 `LayoutMeasurementProbe` 成功分支各增加同一个可选只读字段 `intrinsicMinimum?: number`，分别用于声明和读取。它以所求轴的布局单位表示**绝对尺寸**，不是差值、比例或作者配置的下限。缺省表示没有提供该事实，零是有效尺寸。失败分支没有该字段。保留可由接口继承的对象类型，提案模式与轴的联合约束在执行时校验；双轴不得提供数值。显式 undefined 等同缺省，负零按零返回。
 
 ```ts
-export type CompositeContributionResult = Readonly<
-  { kind: 'contribution' } & (
-    | { contribution: LayoutContribution; intrinsicMinimum?: never }
-    | { contribution: Extract<LayoutContribution, { axis: 'x' | 'y' }>; intrinsicMinimum: number }
-  )
->;
+export type CompositeContributionResult = Readonly<{
+  kind: 'contribution';
+  contribution: LayoutContribution;
+  intrinsicMinimum?: number;
+}>;
 
 export type LayoutMeasurementProbe =
-  | Readonly<{ kind: 'resolved'; result: LayoutContribution; intrinsicMinimum?: never }>
-  | Readonly<{
-      kind: 'resolved';
-      result: Extract<LayoutContribution, { axis: 'x' | 'y' }>;
-      intrinsicMinimum: number;
-    }>
-  | Readonly<{ kind: 'failed'; failure: LayoutChildFailure; intrinsicMinimum?: never }>;
+  | Readonly<{ kind: 'resolved'; result: LayoutContribution; intrinsicMinimum?: number }>
+  | Readonly<{ kind: 'failed'; failure: LayoutChildFailure }>;
 ```
 
 `LayoutContribution` 保持不变。附加值放在返回对象上，而不是塞进主尺寸：现有包装层直接转发 `probe.result` 或修改其中的宽高时，不会无意间把未经变换的子项下限声明成自己的下限。要继续向上传递，包装层必须明确给出自己的值。
@@ -60,7 +54,7 @@ export type LayoutMeasurementProbe =
 
 - 提供者承诺：同一子项、输入、绑定和有效环境下，按 P′ 单独查询 A 会成功，且结果等于附加尺寸。主结果仍精确回答 P。两者各自应用组件尺寸策略，不从数值大小推断等价，不要求两者相等。
 - 返回附加尺寸不允许引入原请求不需要的额外子树试算。求值依赖不全、另一轴约束会改变、最小值可能失败或无法证明等价时，省略该字段。不得用自然值、零或某个后代的尺寸占位。
-- 父项只有在自己的 P′ 对应同一个子提案替换关系时，才能据此继续向上传递。必须重新应用自身边距、上下限和分配规则；例如折行后分组变化，不能直接把原有各行的最小高度相加。缺失的附加值不向上伪造。
+- 父项只有在自己的 P′ 对应同一个子提案替换关系时，才能据此继续向上传递。自身变换后若溢出或无法保证独立查询成功，须省略附加值，不能把可选优化变成主请求的失败。必须重新应用自身边距、上下限和分配规则；例如折行后分组变化，不能直接把原有各行的最小高度相加。缺失的附加值不向上伪造。
 
 ### 生命周期与复用
 
@@ -72,5 +66,5 @@ export type LayoutMeasurementProbe =
 
 - 只实现原单轴贡献或只返回完整布局的组件仍然合法。没有附加尺寸时执行器不主动补测，父项不得依赖提供者一定返回该字段。旧消费者只读主尺寸仍得到原答案。内置和自定义组件沿同一 `CompositeDefinition` 路径执行。
 - 附加尺寸必须有限且非负。错误轴、非法提案下携带该值、负数及非有限值均是提供者契约错误，沿现有 fatal 路径拒绝，不静默丢弃或写入缓存。语义等价由提供者保证，运行时不执行第二次查询来验证其声明。
-- 不得借调整查询次序改变必要失败的优先级、原因和来源。不能保证时保留既定顺序。必要查询失败仍由当前回调处理；失败句柄、资源、告警、引用发布、产物和重放权不随尺寸传播。
+- Flex 按源顺序逐项处理。仅当同一项需要内容基准和自动下限时，固定先问自然值，未附带下限才问最小值；自然查询失败立即提升，不补问最小值。只需一种时只问该种。数值基准、显式下限、仅求主轴最小值仍按原有依赖处理。其他布局器不因此重排。**诊断兼容性变化**：过去 Flex 先问最小值，两者都会失败时现在报告自然查询的失败；实际试算编号也可能变化。保留实际失败的原因、提供者、来源路径及真实试算位置，不承诺原序号。契约错误仍立即中止。失败句柄、资源、告警、引用发布、产物和重放权不随尺寸传播。
 - 尺寸不证明真实几何已完成。最终提案变化、基线、溢出、裁剪、具名锚点和提交仍遵守完整布局契约。最终输出、默认行为、React 与 Vanilla 的作者表达不变。

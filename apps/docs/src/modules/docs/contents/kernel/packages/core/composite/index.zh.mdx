@@ -7,7 +7,7 @@ description: 纵贯 Composite 在 Core 中的绑定解析与双向编译协议�
 
 ## 数据结构与转换主链
 
-一个复合节点在 Core 中依次经历三态数据结构：作者或上层包产出的 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>、绑定定义并通过 Schema 校验载荷后的 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>，以及编译回调按求值模式返回的 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={291}>`CompositeEvaluationResult`</ApiSourceLink>：
+一个复合节点在 Core 中依次经历三态数据结构：作者或上层包产出的 <ApiSourceLink label="IRComposite" path="packages/kernel/core/src/schemas/scene/composite.ts" startLine={23}>`IRComposite`</ApiSourceLink>、绑定定义并通过 Schema 校验载荷后的 <ApiSourceLink label="CompositeResolution" path="packages/kernel/core/src/resolve/composite/types.ts" startLine={42}>`CompositeResolution`</ApiSourceLink>，以及编译回调按求值模式返回的 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={298}>`CompositeEvaluationResult`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRComposite" description="两级路由键加可序列化的领域 JSON 载荷">
@@ -58,7 +58,7 @@ CompositeEvaluationResult
 | **领域载荷**   | 领域 JSON 扩展字段                                                                                | 承载具体领域组件的配置与数据；解析期经组件自带规则校验并整理，作为只读输入传入编译回调             |
 | **编译产出**   | `children` / `patches`、`contribution`、`allocationBounds`、`alignmentGuides`、`artifact`、`memo` | 按求值模式返回子图、局部补丁或单轴尺寸贡献，并可附带领域产物与跨轮私有缓存，经预检后由宿主原子提交 |
 
-这三层数据先由 Core 内的两步纯解析（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink> 与 <ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>）完成绑定与校验，再由 Reconciler 注入 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={300}>`CompositeCompileContext`</ApiSourceLink> 驱动 `definition.compile(ir, context, memo?)`，并在隔离事务与 preflight 预检后提交输出：
+这三层数据先由 Core 内的两步纯解析（<ApiSourceLink label="bindComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={8}>`bindComposite`</ApiSourceLink> 与 <ApiSourceLink label="resolveComposite" path="packages/kernel/core/src/resolve/composite/resolve.ts" startLine={27}>`resolveComposite`</ApiSourceLink>）完成绑定与校验，再由 Reconciler 注入 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={307}>`CompositeCompileContext`</ApiSourceLink> 驱动 `definition.compile(ir, context, memo?)`，并在隔离事务与 preflight 预检后提交输出：
 
 <ComponentPreview files="composite-flow" mode="simple" type="flow" />
 
@@ -73,7 +73,7 @@ CompositeEvaluationResult
 
 ## 编译协议：`CompositeCompileContext` 与双向协作
 
-进入编译回调，`definition.compile` 通过 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={300}>`CompositeCompileContext`</ApiSourceLink> 与宿主双向协作，按 `context.evaluation.kind` 分为两条求值路径：
+进入编译回调，`definition.compile` 通过 <ApiSourceLink label="CompositeCompileContext" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={307}>`CompositeCompileContext`</ApiSourceLink> 与宿主双向协作，按 `context.evaluation.kind` 分为两条求值路径：
 
 - **`contribution` 模式**（快速轴向尺寸）：直接返回 `CompositeContributionResult` 汇报目标轴自然/最小尺寸，省去整棵子树展开；
 - **`layout` 模式**（完整布局与增量补丁）：
@@ -83,7 +83,7 @@ CompositeEvaluationResult
 
 <ComponentPreview files="composite-compile-flow" mode="simple" type="flow" />
 
-对应到 `CompositeResolution`、`CompositeCompileContext` 与返回联合类型 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={291}>`CompositeEvaluationResult`</ApiSourceLink> 的具体契约如下：
+对应到 `CompositeResolution`、`CompositeCompileContext` 与返回联合类型 <ApiSourceLink label="CompositeEvaluationResult" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={298}>`CompositeEvaluationResult`</ApiSourceLink> 的具体契约如下：
 
 <ComponentPreview files="composite-compile" mode="simple" type="code" />
 
@@ -105,6 +105,11 @@ CompositeEvaluationResult
 | -------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `contribution` | `axis: 'x' \| 'y' \| 'both'` | 父容器只需目标轴的尺寸贡献（由 `measureChild` 触发），子项直接返回宽/高数值，省去生成整棵子树。<br />例如：表格第一轮算列宽时只以 `axis: 'x'` 询问各单元格宽度，不必先编译格内图元  |
 | `layout`       | —                            | 需要完整几何与图元（由 `layoutChild` 或最终编译触发），返回 `children` 或 `patches`，可选附带布局占位与对齐线。<br />例如：表格确定最终列宽与行高后进入正式排版，生成格内节点与边框 |
+
+在单轴自然尺寸查询（`axis` 为 `'x'` 或 `'y'`，且该轴提案为 `intrinsic.natural`）中，若组件求自然尺寸时已经顺带算出同条件下的最小尺寸，可在 `CompositeContributionResult` 上通过可选只读字段 `intrinsicMinimum?: number` 一并向上返回；调用方从 `measureChild` 的 `resolved` 分支读取 `probe.intrinsicMinimum`，省去再次进入子树查询最小值。`LayoutContribution` 与 `failed` 分支保持不变，包装层转发子项结果时必须按自身内边距、尺寸策略与换行规则重新推导，不能把未经变换的子项下限当作自己的下限。
+
+- **适用条件与零值语义**：`intrinsicMinimum` 以请求轴布局单位表示绝对尺寸，按最小固有提案投影且不做区间裁剪。`0` 是有效尺寸（`-0` 按 `0` 返回）；省略或显式 `undefined` 均表示未提供该事实，父容器须在缺失时按需补查，不得把缺省当作 `0`，提供者也不得为凑出该值触发额外子树试算或用自然值、`0` 占位。
+- **等价承诺与失败优先级**：提供者须保证“仅将请求轴提案改为 `intrinsic.minimum`、另一轴不变”时独立查询同样成功且结果一致；若另一轴约束会变、依赖不全或独立最小查询可能失败，应省略该字段，避免把可选优化变成主查询失败。在 `axis: 'both'`、非 `intrinsic.natural` 提案下提供数值，或返回负数与非有限数，均属提供者契约错误，直接触发致命错误中止编译，优先于可恢复试算失败且不静默丢弃。
 
 ### 隔离试算、目标查询与选中重放
 
@@ -153,7 +158,7 @@ const shiftedNode = defineComposite({
 大型 Composite（如含上千数据点的图表）在增量更新中仅局部变化时，可以通过局部输出补丁协议避免重建整组 `children`：
 
 - **排他基线与 `canPatch`**：仅当 `context.canPatch === true`（存在当前组件独占的已提交输出基线）时，回调才能返回 `patches` 代替 `children`（两者互斥），并可选返回 `memo` 在同一作者实例的下轮编译间保存只读私有状态（不得保存回调句柄或原地修改）。
-- **四类结构补丁**（<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={260}>`CompositeOutputPatch`</ApiSourceLink>）：支持 `insert`、`remove`、`replace`（保留槽位 key）与 `move`，按顺序原子应用于本轮输出子项列表。
+- **四类结构补丁**（<ApiSourceLink label="CompositeOutputPatch" path="packages/kernel/core/src/contract/composite/layout.ts" startLine={267}>`CompositeOutputPatch`</ApiSourceLink>）：支持 `insert`、`remove`、`replace`（保留槽位 key）与 `move`，按顺序原子应用于本轮输出子项列表。
 - **稳定寻址 `keyed`**：普通图元、Scope 与嵌套组件可直接写 `key`，运行时句柄通过 `context.keyed(key, child)` 标 key；同父下普通子项重复 `key` 会告警并按最后声明定位，而同一作者输出树内重复的显式 Scope `key`（用于跨层定位目标）直接报错。
 
 观察下方数据结构快照：基线输出按 `key` 寻址，本轮两条补丁先替换 `b1` 再在 `b2` 后插入 `b3`，全部校验通过后才原子提交。

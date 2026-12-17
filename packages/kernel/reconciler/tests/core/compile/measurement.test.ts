@@ -195,7 +195,7 @@ it('不缓存可恢复的故障或发布来自仅大小候选者的警告', () =
       attempts++;
       if (attempts === 1) throw new Error('external measurement failure');
       context.warn('candidate-only', 'Discarded candidate');
-      return { kind: 'contribution', contribution: { axis: 'x', width: 12 } };
+      return { kind: 'contribution', contribution: { axis: 'x', width: 12 }, intrinsicMinimum: undefined };
     },
   });
   const parent = defineComposite({
@@ -204,10 +204,12 @@ it('不缓存可恢复的故障或发布来自仅大小候选者的警告', () =
     schema: schema('retry-parent'),
     compile: (_node, context) => {
       const child = { namespace: 'measurement-test', type: 'retry' };
-      expect(context.measureChild(child, naturalLayoutProposal, 'x').kind).toBe('failed');
+      const failed = context.measureChild(child, naturalLayoutProposal, 'x');
+      expect(failed.kind).toBe('failed');
+      expect(failed).not.toHaveProperty('intrinsicMinimum');
       const result = context.measureChild(child, naturalLayoutProposal, 'x');
-      expect(result).toEqual({ kind: 'resolved', result: { axis: 'x', width: 12 } });
-      expect(context.measureChild(child, naturalLayoutProposal, 'x')).toEqual(result);
+      expect(result).toStrictEqual({ kind: 'resolved', result: { axis: 'x', width: 12 } });
+      expect(context.measureChild(child, naturalLayoutProposal, 'x')).toStrictEqual(result);
       return { children: [] };
     },
   });
@@ -377,7 +379,9 @@ it('隔离完整的回退候选者并仅发布独立的最终回放', () => {
     compile: (_node, context) => {
       const child = context.selectSourceChild(['child']);
       const first = context.measureChild(child, naturalLayoutProposal, 'x');
-      expect(context.measureChild(child, naturalLayoutProposal, 'x')).toEqual(first);
+      expect(first.kind).toBe('resolved');
+      expect(first).not.toHaveProperty('intrinsicMinimum');
+      expect(context.measureChild(child, naturalLayoutProposal, 'x')).toStrictEqual(first);
       expect(calls).toBe(1);
       const final = context.layoutChild(child, naturalLayoutProposal);
       if (final.kind === 'failed') return context.raise(final.failure);
@@ -508,4 +512,82 @@ it('同一绑定子图在不同局部 defaults 下独立测量且不修改父环
     { version: 1, type: 'scene', children: [{ namespace: 'measurement-test', type: 'scoped' }] },
     { composites: [parent] },
   );
+});
+
+it.each([
+  ['x', naturalLayoutProposal, -1],
+  ['y', naturalLayoutProposal, Infinity],
+  ['x', naturalLayoutProposal, NaN],
+  ['both', naturalLayoutProposal, 1],
+  ['x', { ...naturalLayoutProposal, x: { kind: 'exact', value: 1 } }, 1],
+  ['y', { ...naturalLayoutProposal, y: { kind: 'range', min: 0 } }, 1],
+  ['x', { ...naturalLayoutProposal, x: { kind: 'intrinsic', mode: 'minimum' } }, 1],
+] as const)('拒绝非法的附加最小贡献 %s / %j / %s', (axis, proposal, value) => {
+  const leaf = defineComposite({
+    namespace: 'measurement-test',
+    type: 'invalid-min',
+    schema: schema('invalid-min'),
+    compile: (): CompositeEvaluationResult => ({
+      kind: 'contribution',
+      contribution:
+        axis === 'both' ? { axis, width: 20, height: 10 } : axis === 'x' ? { axis, width: 20 } : { axis, height: 10 },
+      intrinsicMinimum: value,
+    }),
+  });
+  const parent = defineComposite({
+    namespace: 'measurement-test',
+    type: 'invalid-host',
+    schema: schema('invalid-host'),
+    compile: (_node, ctx) => {
+      ctx.measureChild({ namespace: 'measurement-test', type: 'invalid-min' }, proposal, axis);
+      return { children: [] };
+    },
+  });
+  expect(() =>
+    compileTestResult(
+      { version: 1, type: 'scene', children: [{ namespace: 'measurement-test', type: 'invalid-host' }] },
+      { composites: [parent, leaf] },
+    ),
+  ).toThrow(/intrinsicMinimum/);
+});
+it('负零归零，命中保留附加值，独立 minimum 仍由子项回答', () => {
+  const modes: Array<string> = [];
+  const leaf = defineComposite({
+    namespace: 'measurement-test',
+    type: 'minimum',
+    schema: schema('minimum'),
+    compile: (_ir, ctx): CompositeEvaluationResult => {
+      const y = ctx.proposal.y;
+      if (y.kind !== 'intrinsic') throw Error('unexpected proposal');
+      modes.push(y.mode);
+      return {
+        kind: 'contribution',
+        contribution: { axis: 'y', height: y.mode === 'minimum' ? 0 : 12 },
+        intrinsicMinimum: y.mode === 'natural' ? -0 : undefined,
+      };
+    },
+  });
+  const parent = defineComposite({
+    namespace: 'measurement-test',
+    type: 'minimum-host',
+    schema: schema('minimum-host'),
+    compile: (_ir, ctx) => {
+      const child = ctx.bindChild({ namespace: 'measurement-test', type: 'minimum' }, []);
+      for (let i = 0; i < 2; i++)
+        expect(ctx.measureChild(child, naturalLayoutProposal, 'y')).toStrictEqual({
+          kind: 'resolved',
+          result: { axis: 'y', height: 12 },
+          intrinsicMinimum: 0,
+        });
+      expect(
+        ctx.measureChild(child, { ...naturalLayoutProposal, y: { kind: 'intrinsic', mode: 'minimum' } }, 'y'),
+      ).toStrictEqual({ kind: 'resolved', result: { axis: 'y', height: 0 } });
+      return { children: [] };
+    },
+  });
+  compileTestResult(
+    { version: 1, type: 'scene', children: [{ namespace: 'measurement-test', type: 'minimum-host' }] },
+    { composites: [parent, leaf] },
+  );
+  expect(modes).toEqual(['natural', 'minimum']);
 });

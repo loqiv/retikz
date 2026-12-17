@@ -167,7 +167,11 @@ export type LayoutProbeFailureEntry = {
 };
 
 /** 尺寸贡献及从测量入口环境读取的值 */
-type CachedMeasurement = { result: LayoutContribution; reads?: ReadonlyMap<object, unknown> };
+type CachedMeasurement = {
+  result: LayoutContribution;
+  intrinsicMinimum?: number;
+  reads?: ReadonlyMap<object, unknown>;
+};
 
 /** 单次顶层编译共享的组件句柄和有界测量缓存，隔离试编译复用同一会话 */
 export class CompositeCompileState {

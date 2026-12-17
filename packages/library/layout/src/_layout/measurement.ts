@@ -5,6 +5,7 @@ import type {
   LayoutChildResult,
   LayoutIntrinsicMode,
   LayoutProposal,
+  LayoutMeasurementProbe,
 } from '@retikz/core';
 import {
   BuiltinLayoutAlignmentGuideName,
@@ -20,7 +21,7 @@ import type { LayoutAlignmentWithBaseline } from './constants';
 import { LayoutAxisSizeKind } from './constants';
 import { compensatedLayoutSum, layoutEpsilon } from './distribution';
 import type { InputLayoutAxisSizeResolution } from './geometry';
-import { calculateLayoutAxisSize } from './geometry';
+import { calculateLayoutAxisSize, clampAuthoredSize } from './geometry';
 import type { PlacedLayoutChild } from './layout-session';
 import type { IRLayoutAxisSize } from './schema';
 
@@ -238,19 +239,18 @@ export const calculateOutgoingPlacedGuide = (
  * @param sourceIndex 子项在作者数组中的零基索引
  * @param proposal 传递给子项的双轴布局提案
  * @param axis 要查询的水平或垂直轴
- * @returns 子项在请求轴上的尺寸贡献值
+ * @returns 已验证请求轴的测量结果，包括可能随附的最小尺寸
  * @throws {RetikzLayoutError} 当编译器返回的结果轴与请求轴不一致时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
  */
-export const measureLayoutAxis = (
+export const requireAxisMeasurement = (
   context: CompositeCompileContext,
   sourceIndex: number,
   proposal: LayoutProposal,
   axis: LayoutAlignmentGuideDimension,
-): number => {
+): Extract<LayoutMeasurementProbe, { kind: 'resolved' }> => {
   const probe = context.measureChild(selectLayoutChild(context, ['children', sourceIndex, 'child']), proposal, axis);
   if (probe.kind === 'failed') return context.raise(probe.failure);
-  if (axis === 'x' && probe.result.axis === 'x') return probe.result.width;
-  if (axis === 'y' && probe.result.axis === 'y') return probe.result.height;
+  if (probe.result.axis === axis) return probe;
   throw new RetikzLayoutError({
     code: RetikzLayoutErrorCode.GeometryInvalid,
     message: 'Expected a single-axis contribution matching the requested axis',
@@ -317,4 +317,29 @@ export const tryCalculateKnownLayoutContribution = (
   if (axis === 'both' && width !== undefined && height !== undefined)
     return { kind: 'contribution', contribution: { axis, width, height } };
   return undefined;
+};
+
+/** 读取已验证的单轴尺寸，其他轴不参与当前求解。 */
+export const measureLayoutAxis = (
+  context: CompositeCompileContext,
+  sourceIndex: number,
+  proposal: LayoutProposal,
+  axis: LayoutAlignmentGuideDimension,
+): number => {
+  const { result } = requireAxisMeasurement(context, sourceIndex, proposal, axis);
+  return result.axis === 'x' ? result.width : result.height;
+};
+
+/** ⚡仅在同轴最低轮廓已知时附带应用自身尺寸策略后的最小值，不为它发起查询。 */
+export const singleAxisContribution = (
+  axis: LayoutAlignmentGuideDimension,
+  size: number,
+  minimum: number,
+  policy: IRLayoutAxisSize,
+  proposal: LayoutAxisProposal,
+): CompositeContributionResult => {
+  const contribution = axis === 'x' ? { axis, width: size } : { axis, height: size };
+  return proposal.kind === 'intrinsic' && proposal.mode === 'natural'
+    ? { kind: 'contribution', contribution, intrinsicMinimum: clampAuthoredSize(minimum, policy) }
+    : { kind: 'contribution', contribution };
 };
