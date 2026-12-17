@@ -13,7 +13,7 @@
 
 ### Agent 盲测
 
-包级题集、集中评分和迭代按 [CLI 集成测评](../../../.agents/skills/test/task/SKILL.md) 执行。
+包级题集、集中评分和迭代按 [CLI 集成测评](../../../.agents/skills/test/task/SKILL.md) 执行。凡涉及 CLI 相关内容调整（含随包 Skill），完成后主动询问用户是否按 [CLI 变更 AB 对照](../../../.agents/skills/test/task/comparison.md#cli-变更-ab-对照) 并发执行三组对照（SVG 直出、CLI 修改前、CLI 修改后）。
 
 - 仓库外的盲测项目固定命名为 `retikz-cli-playground`；它是临时目录，不初始化 `.git`，也不纳入任何 Git 仓库。主 agent 按上述步骤准备该项目，将 tarball 放在其 `artifacts/` 中。包内示例验通只说明安装和渲染正常，不算盲测结果。
 - 获准盲测后，主 agent 可从当前会话用 `create_session` 创建全新子会话，显式指定 playground 为 `workspace`、`worktree: false`；无需用户切换项目。不要派共享源码工作区的普通 subagent。
