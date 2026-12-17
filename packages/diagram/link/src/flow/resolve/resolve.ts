@@ -1,4 +1,4 @@
-import type { IRNode, IRTarget } from '@retikz/core';
+import type { IRNode, IRScopeDefaults, IRTarget } from '@retikz/core';
 import type { PropertyPath } from '@retikz/foundation';
 import { mergeProperties } from '@retikz/foundation';
 
@@ -6,7 +6,15 @@ import type { IRGroupCaptionText, IRLinkGroupShell } from '../../_link';
 import { LINK_GROUP_SHELL_TYPE, LINK_NAMESPACE } from '../../_link';
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../errors';
 import type { FlowLayoutEndpoint } from '../contract';
-import type { IRFlowDefaults, IRFlowDiagram, IRFlowEdge, IRFlowGroup, IRFlowLayout, IRFlowNode } from '../schemas';
+import type {
+  IRFlowDefaults,
+  IRFlowDefaultsNode,
+  IRFlowDiagram,
+  IRFlowEdge,
+  IRFlowGroup,
+  IRFlowLayout,
+  IRFlowNode,
+} from '../schemas';
 import { FlowDiagramSchema, FlowEndpointOverlapSchema } from '../schemas';
 import { FlowEdgeDirection } from '../shared';
 import {
@@ -259,6 +267,21 @@ const groupDefaultsOverrideOf = (source: IRFlowGroup): IRFlowDefaults => {
   };
 };
 
+/** 提取 Group Scope `defaults` 中面向节点的样式与几何覆盖，避免 Flow 节点默认基线遮蔽祖先 Group defaults */
+const scopeNodeDefaultsOverride = (defaults: IRScopeDefaults): IRFlowDefaultsNode | undefined => {
+  const sharedStyle = defaults.style;
+  const node = defaults.node;
+  const style = sharedStyle === undefined && node?.style === undefined ? undefined : { ...sharedStyle, ...node?.style };
+  const result: IRFlowDefaultsNode = {
+    ...(node?.shape === undefined ? {} : { shape: node.shape }),
+    ...(node?.cornerRadius === undefined ? {} : { cornerRadius: node.cornerRadius }),
+    ...(style === undefined ? {} : { style }),
+    ...(node?.layout === undefined ? {} : { layout: node.layout }),
+  };
+
+  return Object.keys(result).length === 0 ? undefined : result;
+};
+
 const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: FlowResolveState): CanonicalFlowGroup => {
   const groupDefaults = mergeFlowDefaults(state.defaults, groupDefaultsOverrideOf(source)).group ?? {};
   const { title, description, ...arrangement } = groupDefaults.caption ?? {};
@@ -293,7 +316,27 @@ const resolveGroupRecord = (source: IRFlowGroup, path: PropertyPath, state: Flow
   };
 
   const layout = mergeFlowLayoutIntent(undefined, sourceLayout);
-  const elements = children.map(childId => resolveElementRecord(childId, state));
+  const resetsNodeDefaults =
+    source.defaults?.reset === true ||
+    (Array.isArray(source.defaults?.reset) && source.defaults.reset.includes('node'));
+  const scopedNodeOverride = source.defaults === undefined ? undefined : scopeNodeDefaultsOverride(source.defaults);
+  const childNodeDefaults = mergeFlowNodeDefaults(
+    resetsNodeDefaults ? undefined : state.defaults.node,
+    scopedNodeOverride,
+  );
+  const { node: _previousNodeDefaults, ...restDefaults } = state.defaults;
+  void _previousNodeDefaults;
+  const childState =
+    !resetsNodeDefaults && scopedNodeOverride === undefined
+      ? state
+      : {
+          ...state,
+          defaults: {
+            ...restDefaults,
+            ...(childNodeDefaults === undefined ? {} : { node: childNodeDefaults }),
+          },
+        };
+  const elements = children.map(childId => resolveElementRecord(childId, childState));
 
   return {
     type: 'group',
