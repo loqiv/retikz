@@ -41,7 +41,7 @@ Regressions fit finite `(x, y)` pairs into a runtime `RegressionModel`. Below, g
 
 <ComponentPreview files="regression-example" hideCode type="illustration" size="lg" />
 
-`smooth` extracts valid pairs per group, invokes `fit` (or `fitAsync`), validates the prediction extent if `assertExtent` is declared (such as $x > 0$ for logarithmic models), and samples `predict(x)` to emit new rows. Composite methods such as `auto` declare `dependencies` and invoke sub-models through `context.fitRegression()`.
+`smooth` extracts valid pairs per group, invokes `fit` (or `fitAsync`), validates the prediction extent if `assertExtent` is declared (such as $x > 0$ for logarithmic models), and samples `predict(x)` to emit new rows. Composite methods such as `auto` declare `regressions` and invoke sub-models through `context.fitRegression()`.
 
 <ComponentPreview files="regression-execution" type="flow" mode="simple" />
 

@@ -129,9 +129,9 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
             kind: 'unsupported',
             diagnostics: [
               {
-                code: 'NO_LOCAL_DEPENDENCY',
+                code: 'NO_LOCAL_OPERATOR',
                 operationIndex,
-                message: `data: "${stage.operation.kind}" has no local implementation for all dependencies`,
+                message: `data: "${stage.operation.kind}" has no local implementation for all operators`,
               },
             ],
           };

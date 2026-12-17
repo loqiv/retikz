@@ -130,14 +130,14 @@ export const applySmooth = (
       rows,
       operation,
       context,
-      context.regressionDependencies?.[0] === undefined
+      context.regressionOperators?.[0] === undefined
         ? resolveRegression(
             smoothMethodOf(operation),
             context.regressionRegistry,
             context.regressionImplementationRegistry,
           )
         : resolvePreparedRegression(
-            context.regressionDependencies[0],
+            context.regressionOperators[0],
             context.regressionImplementationRegistry ??
               resolveRegressionImplementationRegistry<AnySynchronousRegressionImplementation>(
                 context.regressionRegistry,

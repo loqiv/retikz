@@ -9,13 +9,13 @@ import type {
 import type {
   AnyRegressionDefinition,
   AnySynchronousRegressionImplementation,
-  RegressionDependency,
+  RegressionOperator,
 } from '../operators/regression';
 import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation } from '../operators/selector';
 import type { DataLineageRecorder } from '../provenance';
 import type { DataRecord } from '../shared';
 import { createTransformSchema } from './factory';
-import type { DataTransformDependency } from './plan';
+import type { DataTransformOperator } from './plan';
 import type { IRDataTransform } from './types';
 
 /** 数据变换的闭合调度阶段 */
@@ -102,8 +102,8 @@ export type DataTransformOutputModel =
  * @description 提供行级/组级来源标记的读写方法，以及本次运行的算子注册表与血缘记录器。保行数变换通常浅拷贝行对象即可保留 `SOURCE_INDEX`；改行数变换若一条输出行对应多条源行，应通过 `groupProvenance` 挂载组级来源
  */
 export type TransformContext = {
-  /** 当前阶段已解析好的回归依赖列表 */
-  regressionDependencies?: ReadonlyArray<RegressionDependency>;
+  /** 当前阶段已解析好的回归算子列表 */
+  regressionOperators?: ReadonlyArray<RegressionOperator>;
   /** 读取单行来源下标；未开启来源追踪或该行未打标记时返回 `undefined` */
   readSourceIndex: (row: DataRecord) => number | undefined;
   /** 读取组级来源下标集合；分箱、汇总或自定义改行数变换的输出行可能携带 */
@@ -142,8 +142,8 @@ export type TransformSemanticContext = Readonly<{
 
 /**
  * 数据变换的运行时语义定义
- * @description 描述参数校验、输入输出字段与统计依赖；定义对象仅在运行时注册使用，JSON IR 只保存 `{ kind, params }` 形态的 `IRDataTransform`
- * @template TTransform schema 校验后用于字段分析、依赖声明和执行的数据变换类型
+ * @description 描述参数校验、输入输出字段与子算子声明；定义对象仅在运行时注册使用，JSON IR 只保存 `{ kind, params }` 形态的 `IRDataTransform`
+ * @template TTransform schema 校验后用于字段分析、子算子声明和执行的数据变换类型
  */
 export type TransformDefinition<TTransform extends IRDataTransform = IRDataTransform> = {
   /** 变换操作的唯一注册名称 */
@@ -156,8 +156,8 @@ export type TransformDefinition<TTransform extends IRDataTransform = IRDataTrans
   outputModel: (operation: TTransform, context: TransformSemanticContext) => DataTransformOutputModel;
   /** 校验字段模型与参数之间的领域约束，不满足时抛出 `RetikzDataError` */
   assert?: (operation: TTransform, context: TransformSemanticContext) => void;
-  /** 声明当前操作间接依赖的归约、行选择或回归算子 */
-  dependencies?: (operation: TTransform, context: TransformSemanticContext) => Array<DataTransformDependency>;
+  /** 声明当前操作使用的归约、行选择或回归算子 */
+  operators?: (operation: TTransform, context: TransformSemanticContext) => Array<DataTransformOperator>;
   /** 可选调度元信息，供上层宿主自动排序变换阶段 */
   schedule?: DataTransformSchedule;
 };
@@ -225,13 +225,13 @@ export type AnyTransformDefinition = Pick<TransformDefinition, 'schedule'> & {
   outputModel: (operation: never, context: TransformSemanticContext) => DataTransformOutputModel;
   /** 校验字段模型与参数的领域约束；调用前须用 `schema` 解析参数 */
   assert?: (operation: never, context: TransformSemanticContext) => void;
-  /** 声明间接统计依赖；调用前须用 `schema` 解析参数 */
-  dependencies?: (operation: never, context: TransformSemanticContext) => Array<DataTransformDependency>;
+  /** 声明使用的子算子；调用前须用 `schema` 解析参数 */
+  operators?: (operation: never, context: TransformSemanticContext) => Array<DataTransformOperator>;
 };
 
 /**
  * 数据变换的独立计算实现
- * @template TTransform schema 校验后用于字段分析、依赖声明和执行的数据变换类型
+ * @template TTransform schema 校验后用于字段分析、子算子声明和执行的数据变换类型
  * @template TResult 变换计算返回的数据行数组或其 Promise 类型
  */
 export type TransformImplementation<
@@ -246,7 +246,7 @@ export type TransformImplementation<
 
 /**
  * 定义数据变换的计算实现，保留语义定义与 `apply` 参数之间的类型关联
- * @template TTransform schema 校验后用于字段分析、依赖声明和执行的数据变换类型
+ * @template TTransform schema 校验后用于字段分析、子算子声明和执行的数据变换类型
  * @template TResult 变换计算返回的数据行数组或其 Promise 类型
  * @param implementation 变换计算实现；不会自动注册
  * @returns 原样返回传入的实现对象

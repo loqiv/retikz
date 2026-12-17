@@ -1,7 +1,7 @@
 import { RetikzDataError } from '../error';
 import { FieldMeasurementType } from '../model';
 import type { RegressionFitOptions, RegressionModel, RegressionPair } from '../operators/regression';
-import { resolveRegressionDependency } from '../operators/regression';
+import { resolveRegressionOperator } from '../operators/regression';
 import { buildImplementationRegistry, runDataComputationAsync } from '../shared';
 import { JitterAxis } from './constants';
 import type {
@@ -101,7 +101,7 @@ const summarizeTransformDefinition = defineTransform({
       reservedFields: new Set(operation.params.groupBy ?? []),
       reservedLabel: 'a groupBy field',
     }),
-  dependencies: (operation, context) => operation.params.metrics.map(metric => resolvePlannedReducer(metric, context)),
+  operators: (operation, context) => operation.params.metrics.map(metric => resolvePlannedReducer(metric, context)),
   inputFields: (operation, context) => [
     ...(operation.params.groupBy ?? []),
     ...operation.params.metrics.flatMap(metric => plannedReducerFields(metric, context)),
@@ -128,7 +128,7 @@ const summarizeTransformImplementation = defineTransformImplementation({
 const selectTransformDefinition = defineTransform({
   kind: 'select',
   paramsSchema: SelectParamsSchema,
-  dependencies: (operation, context) => [resolvePlannedSelector(operation.params.selector, context)],
+  operators: (operation, context) => [resolvePlannedSelector(operation.params.selector, context)],
   inputFields: (operation, context) => [
     ...(operation.params.groupBy ?? []),
     ...plannedSelectorFields(operation.params.selector, context),
@@ -157,7 +157,7 @@ const annotateTransformDefinition = defineTransform({
       reservedFields: new Set((operation.params.selectors ?? []).map(selector => selector.as)),
       reservedLabel: 'an annotate selector output field',
     }),
-  dependencies: (operation, context) => [
+  operators: (operation, context) => [
     ...(operation.params.metrics ?? []).map(metric => resolvePlannedReducer(metric, context)),
     ...(operation.params.selectors ?? []).map(annotation => resolvePlannedSelector(annotation.selector, context)),
   ],
@@ -232,7 +232,7 @@ const binOutputModel = (operation: IRDataBinTransform, context: TransformSemanti
   return { kind: 'replace' as const, fields };
 };
 
-/** `bin` 变换语义定义：声明分箱输入、统计指标依赖及替换型输出模型 */
+/** `bin` 变换语义定义：声明分箱输入、统计指标算子及替换型输出模型 */
 const binTransformDefinition = defineTransform({
   kind: 'bin',
   paramsSchema: BinParamsSchema,
@@ -245,7 +245,7 @@ const binTransformDefinition = defineTransform({
       }
     }
   },
-  dependencies: (operation, context) =>
+  operators: (operation, context) =>
     binMetricOperations(operation).map(metric => resolvePlannedReducer(metric, context)),
   inputFields: (operation, context) => [
     operation.params.field,
@@ -316,11 +316,11 @@ const deriveIntervalTransformImplementation = defineTransformImplementation({
   apply: (rows, operation) => applyDeriveInterval(rows, operation),
 });
 
-/** `relate` 变换语义定义：声明源/目标端点选择器依赖，并将输出模型替换为分组键、端点字段与配对度量 */
+/** `relate` 变换语义定义：声明源/目标端点选择器算子，并将输出模型替换为分组键、端点字段与配对度量 */
 const relateTransformDefinition = defineTransform({
   kind: 'relate',
   paramsSchema: RelateParamsSchema,
-  dependencies: (operation, context) => [
+  operators: (operation, context) => [
     resolvePlannedSelector(operation.params.source.selector, context),
     resolvePlannedSelector(operation.params.target.selector, context),
   ],
@@ -425,12 +425,12 @@ const densityTransformImplementation = defineTransformImplementation({
   apply: (rows, operation, context) => applyDensity(rows, operation, context),
 });
 
-/** `smooth` 变换语义定义：声明回归方法依赖，并将输出模型替换为分组键与预测采样坐标字段 */
+/** `smooth` 变换语义定义：声明回归方法算子，并将输出模型替换为分组键与预测采样坐标字段 */
 const smoothTransformDefinition = defineTransform({
   kind: 'smooth',
   paramsSchema: SmoothParamsSchema,
-  dependencies: (operation, context) => [
-    resolveRegressionDependency(operation.params.method ?? { kind: 'linear' }, context.regressionRegistry),
+  operators: (operation, context) => [
+    resolveRegressionOperator(operation.params.method ?? { kind: 'linear' }, context.regressionRegistry),
   ],
   inputFields: operation => smoothInputFields(operation),
   outputModel: operation => ({

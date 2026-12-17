@@ -194,10 +194,10 @@ export const apiReferenceBranchLabels: Readonly<
       label: { zh: '异步能力，可选同步入口', en: 'Asynchronous, optional sync entry' },
     },
   ],
-  '@retikz/data#DataTransformDependency': [
-    { value: 'reducer', field: 'type', type: "'reducer'", label: { zh: '归约依赖', en: 'Reducer' } },
-    { value: 'selector', field: 'type', type: "'selector'", label: { zh: '行选择依赖', en: 'Selector' } },
-    { value: 'regression', field: 'type', type: "'regression'", label: { zh: '拟合依赖', en: 'Regression' } },
+  '@retikz/data#DataTransformOperator': [
+    { value: 'reducer', field: 'type', type: "'reducer'", label: { zh: '归约算子', en: 'Reducer' } },
+    { value: 'selector', field: 'type', type: "'selector'", label: { zh: '行选择算子', en: 'Selector' } },
+    { value: 'regression', field: 'type', type: "'regression'", label: { zh: '拟合算子', en: 'Regression' } },
   ],
   '@retikz/data#DataTransformInputDescriptor': [
     { value: 'source', field: 'kind', type: "'source'", label: { zh: '原生源预检', en: 'Source descriptor' } },

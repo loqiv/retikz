@@ -464,7 +464,7 @@ it('同阶段统计依赖和输出模型消费同一次精确解析，不把结�
     );
   for (const suffix of [1, 2]) {
     const stage = plan().stages[0];
-    expect(stage.dependencies[0]).toMatchObject({ operation: { as: `total-${suffix}` } });
+    expect(stage.operators[0]).toMatchObject({ operation: { as: `total-${suffix}` } });
     expect(stage.outputModel).toEqual([{ name: `total-${suffix}`, type: 'continuous' }]);
   }
 });
@@ -1042,7 +1042,7 @@ it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检'
   const composite = defineRegression({
     kind: 'delegated-fit',
     schema: strictObject({ kind: literal('delegated-fit'), offset: number() }),
-    dependencies: operation => [{ kind: 'delayed-fit', offset: operation.offset }],
+    regressions: operation => [{ kind: 'delayed-fit', offset: operation.offset }],
   });
   const leafImplementation = defineRegressionImplementation({
     definition: leaf,
@@ -1114,10 +1114,10 @@ it('自动拟合在异步组合依赖中保留候选顺序与完整外部预检'
         name: 'incomplete',
         provider: {
           resolve: stage => {
-            const dependency = stage.dependencies[0];
-            expect(dependency.type).toBe('regression');
-            if (dependency.type === 'regression')
-              expect(dependency.dependencies[0].dependencies[0].operation.kind).toBe('delayed-fit');
+            const operator = stage.operators[0];
+            expect(operator.type).toBe('regression');
+            if (operator.type === 'regression')
+              expect(operator.regressions[0].regressions[0].operation.kind).toBe('delayed-fit');
             return {
               kind: 'unsupported',
               diagnostics: [{ code: 'MISSING_CANDIDATE', message: 'missing nested candidate' }],
@@ -1140,7 +1140,7 @@ it.each([false, true])('异步执行器预检同步组合的完整依赖能力 a
   const parent = defineRegression({
     kind: 'sync-parent',
     schema: strictObject({ kind: literal('sync-parent') }),
-    dependencies: () => [{ kind: 'capability-leaf' }],
+    regressions: () => [{ kind: 'capability-leaf' }],
   });
   const parentImplementation = defineRegressionImplementation({
     definition: parent,

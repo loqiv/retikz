@@ -3,7 +3,7 @@ import { createReadonlyMap } from '@retikz/foundation';
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
 import { buildImplementationRegistry } from '../../shared';
-import type { DataTransformDependency, DataTransformOutputDescriptor, TransformContext } from '../../transform';
+import type { DataTransformOperator, DataTransformOutputDescriptor, TransformContext } from '../../transform';
 import type {
   AnyStatisticsReducerDefinition,
   AnyStatisticsReducerImplementation,
@@ -72,16 +72,11 @@ const requireReducerDefinition = (
   return definition;
 };
 
-/**
- * 解析并校验统计归约依赖声明
- * @param operation 归约操作声明
- * @param registry 统计归约注册表；省略时使用内置注册表
- * @returns 绑定了语义定义与规范参数的归约依赖描述
- */
-export const resolveReducerDependency = (
+/** 解析并校验统计归约算子声明，绑定对应语义定义与规范参数 */
+export const resolveReducerOperator = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyStatisticsReducerDefinition> = resolveStatisticsReducerRegistry(),
-): Extract<DataTransformDependency, { type: 'reducer' }> => {
+): Extract<DataTransformOperator, { type: 'reducer' }> => {
   const definition = requireReducerDefinition(operation, registry);
   return { type: 'reducer', operation: definition.schema.parse(operation) as IRDataReducerOperation, definition };
 };

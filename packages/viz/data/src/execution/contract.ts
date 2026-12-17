@@ -16,7 +16,7 @@ import type {
 export type DataTransformDiagnostic = Readonly<{
   /** 出错变换阶段在声明数组中的零基下标；源级失败时省略 */
   operationIndex?: number;
-  /** 可定位的参数或依赖路径 */
+  /** 可定位的参数或算子路径 */
   path?: string;
   /** 诊断分类码 */
   code: string;
@@ -123,7 +123,7 @@ export type DataTransformStageSupport<TSource> =
  * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
  */
 export type DataTransformImplementationProvider<TSource> = Readonly<{
-  /** 根据阶段参数、统计依赖、输入形态与来源要求返回支持判定结果 */
+  /** 根据阶段参数、子算子、输入形态与来源要求返回支持判定结果 */
   resolve: (
     stage: DataTransformStage,
     context: Readonly<{

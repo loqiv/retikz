@@ -7,11 +7,11 @@ import { evaluateRegression } from './evaluate';
 import type { IRRegressionMethod } from './schema';
 import { BUILTIN_REGRESSION_METHOD_SCHEMAS, BuiltinRegressionMethod } from './schema';
 
-/** `auto` 自动回归语义定义：通过 `dependencies` 声明有序候选回归方法 */
+/** `auto` 自动回归语义定义：通过 `regressions` 声明有序候选回归方法 */
 export const autoRegressionDefinition = defineRegression({
   kind: BuiltinRegressionMethod.Auto,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Auto,
-  dependencies: operation => operation.candidates,
+  regressions: operation => operation.candidates,
 });
 
 /** 依次拟合候选回归方法并选出均方误差最小者；用生成器统一同步/异步流程，确保结果只取决于候选顺序而非异步完成先后 */

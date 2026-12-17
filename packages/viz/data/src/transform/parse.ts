@@ -90,14 +90,7 @@ export const resolveDataTransformOutputModel = (input: FieldModel, output: DataT
   return [...fields.values()];
 };
 
-/**
- * 逐阶段解析已校验变换声明的输入字段、统计依赖与输出字段模型
- * @param declarations 已通过参数校验的变换声明列表
- * @param inputModel 首阶段可见的完整字段模型
- * @param options 可选统计与变换注册表；省略时使用内置注册表
- * @returns 包含全部阶段语义、依赖与预期输出模型的变换计划
- * @throws {RetikzDataError} 输入字段缺失、参数语义校验失败或依赖未注册时抛出
- */
+/** 逐阶段解析已校验变换声明的输入字段、子算子与输出字段模型 */
 export const resolveParsedDataTransforms = (
   declarations: ReadonlyArray<ParsedDataTransformDeclaration>,
   inputModel: FieldModel,
@@ -120,13 +113,13 @@ export const resolveParsedDataTransforms = (
       }
 
       definition.assert?.(operation as never, context);
-      const dependencies = definition.dependencies?.(operation as never, context) ?? [];
+      const operators = definition.operators?.(operation as never, context) ?? [];
       model = resolveDataTransformOutputModel(model, definition.outputModel(operation as never, context));
 
       return {
         definition,
         operation,
-        dependencies,
+        operators,
         outputModel: model,
         ...(declaration.dataExecution === undefined ? {} : { dataExecution: declaration.dataExecution }),
       };

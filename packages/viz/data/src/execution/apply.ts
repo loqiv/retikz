@@ -82,7 +82,7 @@ export type ApplyTransformsToDataViewResult = Readonly<{
   lineage?: DataLineageRun;
 }>;
 
-/** 构建同步变换上下文并解析所有依赖的同步计算实现 */
+/** 构建同步变换上下文并解析全部算子的同步计算实现 */
 const createSyncContext = (
   registry: ReadonlyMap<string, AnyTransformDefinition>,
   options: ApplyTransformsOptions,
@@ -133,21 +133,21 @@ const applyToView = (
     if (implementation === undefined || implementation.definition !== stage.definition)
       throw new RetikzDataError(`data: "${stage.operation.kind}" has no matching synchronous implementation`);
 
-    for (const dependency of stage.dependencies) {
+    for (const operator of stage.operators) {
       if (
-        dependency.type === 'regression' &&
-        !hasRegressionImplementations(dependency, context.regressionImplementationRegistry ?? new Map(), 'sync')
+        operator.type === 'regression' &&
+        !hasRegressionImplementations(operator, context.regressionImplementationRegistry ?? new Map(), 'sync')
       )
-        throw new RetikzDataError('data: regression dependency has no matching synchronous implementation');
+        throw new RetikzDataError('data: regression operator has no matching synchronous implementation');
       const matched =
-        dependency.type === 'reducer'
-          ? context.statisticsReducerImplementationRegistry?.get(dependency.operation.kind)
-          : dependency.type === 'selector'
-            ? context.rowSelectorImplementationRegistry?.get(dependency.operation.kind)
-            : context.regressionImplementationRegistry?.get(dependency.operation.kind);
-      if (matched === undefined || matched.definition !== dependency.definition)
+        operator.type === 'reducer'
+          ? context.statisticsReducerImplementationRegistry?.get(operator.operation.kind)
+          : operator.type === 'selector'
+            ? context.rowSelectorImplementationRegistry?.get(operator.operation.kind)
+            : context.regressionImplementationRegistry?.get(operator.operation.kind);
+      if (matched === undefined || matched.definition !== operator.definition)
         throw new RetikzDataError(
-          `data: ${dependency.type} "${dependency.operation.kind}" has no matching synchronous implementation`,
+          `data: ${operator.type} "${operator.operation.kind}" has no matching synchronous implementation`,
         );
     }
 
@@ -166,7 +166,7 @@ const applyToView = (
     try {
       rows = implementations[operationIndex].apply(rows, stage.operation as never, {
         ...context,
-        regressionDependencies: stage.dependencies.filter(dependency => dependency.type === 'regression'),
+        regressionOperators: stage.operators.filter(operator => operator.type === 'regression'),
       });
     } catch (cause) {
       throw new RetikzDataError(

@@ -29,13 +29,7 @@ const indexImplementations = <T extends { definition: { kind: string } }>(
   return registry;
 };
 
-/**
- * 构建当前请求的本地实现索引，并为各阶段生成绑定统计依赖的准备函数
- * @template TSource 原生数据源句柄类型，关联数据绑定与执行器支持的源
- * @param options 本地算子与变换实现配置
- * @param transforms 执行器已建立的变换实现注册表
- * @returns 阶段准备函数；各依赖均具备匹配本地实现时返回上下文构造回调，否则返回 `undefined`
- */
+/** 构建当前请求的本地实现索引，并为各阶段生成绑定子算子的准备函数 */
 export const createLocalTransformPreparation = <TSource>(
   options: DataTransformExecutionOptions<TSource>,
   transforms: ReadonlyMap<string, AnyTransformImplementation>,
@@ -59,42 +53,42 @@ export const createLocalTransformPreparation = <TSource>(
     if (transform.definition !== stage.definition)
       throw new RetikzDataError(`data: "${stage.operation.kind}" references a different Definition`);
 
-    for (const dependency of stage.dependencies) {
-      if (dependency.type === 'regression' && !hasRegressionImplementations(dependency, regressions)) return undefined;
+    for (const operator of stage.operators) {
+      if (operator.type === 'regression' && !hasRegressionImplementations(operator, regressions)) return undefined;
       const implementation =
-        dependency.type === 'reducer'
-          ? reducers.get(dependency.operation.kind)
-          : dependency.type === 'selector'
-            ? selectors.get(dependency.operation.kind)
-            : regressions.get(dependency.operation.kind);
+        operator.type === 'reducer'
+          ? reducers.get(operator.operation.kind)
+          : operator.type === 'selector'
+            ? selectors.get(operator.operation.kind)
+            : regressions.get(operator.operation.kind);
       if (implementation === undefined) return undefined;
-      if (implementation.definition !== dependency.definition)
+      if (implementation.definition !== operator.definition)
         throw new RetikzDataError(
-          `data: ${dependency.type} "${dependency.operation.kind}" references a different Definition`,
+          `data: ${operator.type} "${operator.operation.kind}" references a different Definition`,
         );
     }
 
     return context => {
-      const reducerDependencies = stage.dependencies.filter(dependency => dependency.type === 'reducer');
-      const selectorDependencies = stage.dependencies.filter(dependency => dependency.type === 'selector');
+      const reducerOperators = stage.operators.filter(operator => operator.type === 'reducer');
+      const selectorOperators = stage.operators.filter(operator => operator.type === 'selector');
       const reducerDefinitions = resolveStatisticsReducerRegistry([
         ...new Set(
-          reducerDependencies.flatMap(dependency =>
+          reducerOperators.flatMap(operator =>
             !BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS.some(
-              implementation => implementation.definition === dependency.definition,
+              implementation => implementation.definition === operator.definition,
             )
-              ? [dependency.definition]
+              ? [operator.definition]
               : [],
           ),
         ),
       ]);
       const selectorDefinitions = resolveRowSelectorRegistry([
         ...new Set(
-          selectorDependencies.flatMap(dependency =>
+          selectorOperators.flatMap(operator =>
             !BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS.some(
-              implementation => implementation.definition === dependency.definition,
+              implementation => implementation.definition === operator.definition,
             )
-              ? [dependency.definition]
+              ? [operator.definition]
               : [],
           ),
         ),
@@ -109,19 +103,19 @@ export const createLocalTransformPreparation = <TSource>(
           rows: Parameters<AnyStatisticsReducerImplementation['reduce']>[0],
           operation: IRDataReducerOperation,
         ) => {
-          const dependency = reducerDependencies[reducerIndex++ % reducerDependencies.length];
-          if (dependency.operation.kind !== operation.kind)
-            throw new RetikzDataError('data: undeclared reducer dependency');
+          const operator = reducerOperators[reducerIndex++ % reducerOperators.length];
+          if (operator.operation.kind !== operation.kind)
+            throw new RetikzDataError('data: undeclared reducer operator');
 
           const implementation = reducers.get(operation.kind);
           if (implementation === undefined) throw new RetikzDataError('data: missing prepared reducer');
 
-          const result = await implementation.reduce(rows, dependency.operation as never, context);
+          const result = await implementation.reduce(rows, operator.operation as never, context);
           context.lineage?.recordReducerOperation({
             operation,
             rows,
-            inputFields: dependency.definition.inputFields?.(dependency.operation as never) ?? [],
-            outputFields: dependency.definition.outputs(dependency.operation as never).map(field => field.field),
+            inputFields: operator.definition.inputFields?.(operator.operation as never) ?? [],
+            outputFields: operator.definition.outputs(operator.operation as never).map(field => field.field),
           });
 
           return result;
@@ -130,34 +124,33 @@ export const createLocalTransformPreparation = <TSource>(
           rows: Parameters<AnyRowSelectorImplementation['select']>[0],
           operation: IRDataSelectorOperation,
         ) => {
-          const dependency = selectorDependencies[selectorIndex++ % selectorDependencies.length];
-          if (dependency.operation.kind !== operation.kind)
-            throw new RetikzDataError('data: undeclared selector dependency');
+          const operator = selectorOperators[selectorIndex++ % selectorOperators.length];
+          if (operator.operation.kind !== operation.kind)
+            throw new RetikzDataError('data: undeclared selector operator');
 
           const implementation = selectors.get(operation.kind);
           if (implementation === undefined) throw new RetikzDataError('data: missing prepared selector');
 
-          const result = await implementation.select(rows, dependency.operation as never);
+          const result = await implementation.select(rows, operator.operation as never);
           context.lineage?.recordSelectorOperation({
             operation,
             rows,
             selectedRows: result.map(selection => selection.row),
-            inputFields: dependency.definition.inputFields?.(dependency.operation as never) ?? [],
+            inputFields: operator.definition.inputFields?.(operator.operation as never) ?? [],
           });
 
           return result;
         },
       };
 
-      const dependency = stage.dependencies.find(candidate => candidate.type === 'regression');
+      const operator = stage.operators.find(candidate => candidate.type === 'regression');
       const regression = {
         fit: async (pairs: ReadonlyArray<RegressionPair>, fitOptions?: RegressionFitOptions) => {
-          if (dependency?.type !== 'regression') throw new RetikzDataError('data: undeclared regression dependency');
-          return fitPreparedRegressionAsync(dependency, regressions, pairs, fitOptions);
+          if (operator?.type !== 'regression') throw new RetikzDataError('data: undeclared regression operator');
+          return fitPreparedRegressionAsync(operator, regressions, pairs, fitOptions);
         },
         assertExtent: (extent: [number, number]) => {
-          if (dependency?.type === 'regression')
-            dependency.definition.assertExtent?.(dependency.operation as never, extent);
+          if (operator?.type === 'regression') operator.definition.assertExtent?.(operator.operation as never, extent);
         },
       };
 

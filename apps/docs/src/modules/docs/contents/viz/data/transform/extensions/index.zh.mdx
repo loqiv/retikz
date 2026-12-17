@@ -30,7 +30,7 @@ description: 定义并注册自定义数据变换、选择器、归约器与拟�
 <DocSteps>
 <DocStep title="定义参数与字段变化">
 
-`defineTransform` 自动把 `kind` 与 `paramsSchema` 组装成完整操作 schema，同时声明输入字段、`outputModel`（`preserve` 保留并扩展，或 `replace` 重建）以及可选的 `schedule`、`assert` 与 `dependencies`：
+`defineTransform` 自动把 `kind` 与 `paramsSchema` 组装成完整操作 schema，同时声明输入字段、`outputModel`（`preserve` 保留并扩展，或 `replace` 重建）以及可选的 `schedule`、`assert` 与 `operators`：
 
 ```ts
 import {
@@ -393,7 +393,7 @@ const trend = applyTransforms(
 ).rows;
 ```
 
-回归实现必须提供同步 `fit` 或异步 `fitAsync` 至少其一；组合方法可通过 Definition 的 `dependencies` 声明子依赖，并在回调中调用 `context.fitRegression(index, pairs)`。
+回归实现必须提供同步 `fit` 或异步 `fitAsync` 至少其一；组合方法可通过 Definition 的 `regressions` 声明子回归，并在回调中调用 `context.fitRegression(index, pairs)`。
 
 </DocStep>
 </DocSteps>
@@ -452,7 +452,7 @@ const trend = applyTransforms(
       name: 'defineRegression',
       kind: 'function',
       type: '(definition: RegressionDefinition<TOperation, TKind>) => RegressionDefinition<TOperation, TKind>',
-      description: '定义拟合器 schema、子依赖与预测域校验。',
+      description: '定义拟合器 schema、子回归与预测域校验。',
     },
     {
       name: 'defineRegressionImplementation',

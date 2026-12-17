@@ -92,6 +92,88 @@ const translations: Partial<Record<string, string>> = {
   给每行打源序标记: 'Assigns source index markers to rows',
   '已有行级或组级来源身份保持不变；未标记行才使用当前数组下标。object spread 会保留可枚举 symbol 属性，readFieldPath / JSON 都忽略它':
     'Preserves existing row or group provenance; only unmarked rows use their current array index. Object spread preserves enumerable symbol properties, while readFieldPath and JSON ignore them',
+  数据血缘事件联合类型: 'Union type of data lineage events',
+  事件种类标识: 'Event kind discriminator',
+  输入行的来源索引摘要: 'Source index summary of input rows',
+  变换声明读取的输入字段列表: 'Input fields declared as read by the transform',
+  变换前的行数: 'Row count before the transform',
+  当前变换在声明数组中的零基下标: 'Zero-based index of the current transform in the declaration array',
+  变换操作类型名称: 'Transform operation kind name',
+  变换声明产出的输出字段列表: 'Output fields declared as produced by the transform',
+  变换后的行数: 'Row count after the transform',
+  输出行的来源索引摘要: 'Source index summary of output rows',
+  '计算详情样本，仅在开启 `calculationDetails` 时存在':
+    'Calculation detail samples; present only when `calculationDetails` is enabled',
+  归约声明读取的输入字段列表: 'Input fields declared as read by the reducer',
+  '归约操作的可序列化配置摘要，不包含具体行值':
+    'Serializable configuration summary of the reducer operation, excluding row values',
+  归约操作类型名称: 'Reducer operation kind name',
+  归约声明产出的输出字段列表: 'Output fields declared as produced by the reducer',
+  本次归约消费的行数: 'Number of rows consumed by this reducer invocation',
+  选择器声明读取的输入字段列表: 'Input fields declared as read by the selector',
+  '选择器操作的可序列化配置摘要，不包含具体行值':
+    'Serializable configuration summary of the selector operation, excluding row values',
+  选择器操作类型名称: 'Selector operation kind name',
+  本次选择消费的候选行数: 'Number of candidate rows consumed by this selector invocation',
+  被选中行的来源索引摘要: 'Source index summary of selected rows',
+  候选行的来源索引摘要: 'Source index summary of candidate rows',
+  '样本采集时机：变换输入前或输出后': 'Sampling timing: before transform input or after transform output',
+  按白名单字段和行数上限裁剪后的样本行: 'Sample rows trimmed to the allowlisted fields and row limit',
+  变换字段读写流向事件: 'Transform field read/write flow event',
+  数据血缘记录的运行时配置: 'Runtime configuration for data lineage recording',
+  '是否记录归约输入值或选择器候选详情；开启时必须通过白名单显式限制行数和字段':
+    'Whether to record reducer input values or selector candidate details; requires explicit row and field allowlist limits when enabled',
+  是否记录字段级别的读取与产出关系: 'Whether to record field-level read and output relationships',
+  '是否记录统计归约操作的类型与字段摘要（不记录具体行值）':
+    'Whether to record statistics reducer kinds and field summaries without per-row values',
+  '配置了 `sink` 时是否仍在返回结果中保留 `events` 数组；未设置 `sink` 时始终保留':
+    'Whether to retain the `events` array in the return value when `sink` is configured; always retained when `sink` is omitted',
+  '是否记录变换前后的行值样本；开启时必须通过白名单显式限制行数和字段':
+    'Whether to record row value samples before and after transforms; requires explicit row and field allowlist limits when enabled',
+  '是否记录行选择器的类型、选项与被选行来源摘要（不记录候选排名）':
+    'Whether to record row selector kinds, options, and selected row source summaries without candidate rankings',
+  流式接收血缘事件的回调函数: 'Callback receiving lineage events as a stream',
+  '是否记录行来源索引；传 `true` 时使用默认摘要配置':
+    'Whether to record row source indices; uses default summary options when `true`',
+  '是否记录每步变换的顺序、类型、输入输出行数与字段':
+    'Whether to record each transform step order, kind, input/output row counts, and fields',
+  统计归约操作摘要事件: 'Statistics reducer operation summary event',
+  单次运行的血缘事件收集结果: 'Collected lineage events for a single run',
+  本次运行期间保留下来的血缘事件列表: 'Lineage events retained during this run',
+  变换前后的行值样本事件: 'Row value sample event before or after a transform',
+  行选择器操作摘要事件: 'Row selector operation summary event',
+  本次产生的数据血缘事件: 'Data lineage event emitted for this step',
+  '返回值会被忽略，不影响数据变换执行结果': 'Return value is ignored and does not affect transform execution',
+  原始输入数据来源事件: 'Original input data source event',
+  单步数据变换摘要事件: 'Single-step data transform summary event',
+  '记录到的来源索引；`summary` 模式为截断后的前缀，`full` 模式为完整列表':
+    'Recorded source indices: a truncated prefix in `summary` mode or the full list in `full` mode',
+  当前摘要使用的记录模式: 'Recording mode used by this summary',
+  '`summary` 模式下是否因超过 `maxIndices` 而被截断':
+    'Whether indices were truncated due to exceeding `maxIndices` in `summary` mode',
+  '`summary` 模式下最多保留的来源索引数量，必须为正整数':
+    'Maximum number of source indices retained in `summary` mode; must be a positive integer',
+  '来源索引记录模式；`summary` 仅保留总数与前 `maxIndices` 个索引，`full` 记录全部索引':
+    'Source index recording mode: `summary` retains only the total count and first `maxIndices` indices; `full` records all indices',
+  记录行值样本的安全白名单配置: 'Safe allowlist configuration for recording row value samples',
+  '允许记录值的字段白名单，必须非空，禁止省略后记录整行':
+    'Non-empty field allowlist permitted for value recording; cannot be omitted to record whole rows',
+  '最多记录的样本行数，必须为正整数': 'Maximum number of sample rows to record; must be a positive integer',
+  数据来源索引的记录模式: 'Recording mode for data source indices',
+  '行级来源下标的 Symbol 键': 'Symbol key for single-row provenance index',
+  '数据进入变换流程时可写入 `row[SOURCE_INDEX] = i`；Symbol 键不会出现在 `JSON.stringify` 或字符串字段路径读取中':
+    'May be assigned as `row[SOURCE_INDEX] = i` when data enters the pipeline; Symbol keys are ignored by `JSON.stringify` and string field-path lookups',
+  '组级来源下标集合的 Symbol 键': 'Symbol key for group-level provenance indices',
+  '聚合、分箱等改变行数的变换可写入 `row[SOURCE_INDICES] = [...]`，记录该输出行对应的一组原始行下标':
+    'Row-changing transforms such as aggregation and binning may assign `row[SOURCE_INDICES] = [...]` to record the source row indices backing an output row',
+  读取单行数据的来源下标: 'Reads the single-row provenance index',
+  待读取来源的数据行: 'Data row whose provenance is read',
+  '零基来源下标；未打标记时返回 `undefined`': 'Zero-based source index, or `undefined` when untagged',
+  读取单行数据的组级来源下标列表: 'Reads the group-level provenance index list of a row',
+  '待读取来源的数据行（如分箱或汇总输出行）':
+    'Data row whose provenance is read (such as a bin or summarize output row)',
+  '挂在行上的来源下标数组引用；不存在时返回 `undefined`':
+    'Reference to the source index array attached to the row, or `undefined` when absent',
 };
 const missing = new Set<string>();
 

@@ -27,12 +27,12 @@ export type RegressionFitOptions = Readonly<{
 }>;
 
 /**
- * 组合回归拟合的运行时上下文，供方法按声明顺序调用子依赖模型
- * @template TModel 依赖拟合回调的返回类型；默认允许同步或异步模型，同步执行入口会收窄为 `RegressionModel`
+ * 组合回归拟合的运行时上下文，供方法按声明顺序调用子回归模型
+ * @template TModel 子回归拟合回调的返回类型；默认允许同步或异步模型，同步执行入口会收窄为 `RegressionModel`
  */
 export type RegressionFitContext<TModel = RegressionModel | Promise<RegressionModel>> = RegressionFitOptions &
   Readonly<{
-    /** 按 `definition.dependencies` 中的顺序拟合指定下标的子依赖，自动继承当前预测域 */
+    /** 按 `definition.regressions` 中的顺序拟合指定下标的子回归，自动继承当前预测域 */
     fitRegression: (index: number, pairs: ReadonlyArray<RegressionPair>) => TModel;
   }>;
 
@@ -42,27 +42,27 @@ export type AnyRegressionDefinition = {
   kind: string;
   /** 精确参数校验 Schema */
   schema: ZodType;
-  /** 根据已校验参数声明有序子回归依赖 */
-  dependencies?: (operation: never) => ReadonlyArray<IRRegressionMethod>;
+  /** 根据已校验参数声明有序子回归方法 */
+  regressions?: (operation: never) => ReadonlyArray<IRRegressionMethod>;
   /** 校验预测区间是否满足当前回归方法的定义域约束 */
   assertExtent?: (operation: never, extent: readonly [number, number]) => void;
 };
 
-/** 回归方法的静默依赖树（不含运行时执行状态） */
-export type RegressionDependency = Readonly<{
-  /** 数据计算依赖类别 */
+/** 回归算子的静态规划树（不含运行时执行状态） */
+export type RegressionOperator = Readonly<{
+  /** 数据变换算子类别 */
   type: 'regression';
   /** 经 Schema 精确解析后的回归方法声明 */
   operation: IRRegressionMethod;
   /** 命中的回归方法语义定义 */
   definition: AnyRegressionDefinition;
-  /** 按候选顺序排列的传递子依赖 */
-  dependencies: ReadonlyArray<RegressionDependency>;
+  /** 按声明顺序排列的子回归算子列表 */
+  regressions: ReadonlyArray<RegressionOperator>;
 }>;
 
 /**
  * 内置与自定义回归方法共用的语义定义契约
- * @template TOperation Schema 解析后传给依赖声明与预测域校验回调的参数类型
+ * @template TOperation Schema 解析后传给子回归声明与预测域校验回调的参数类型
  * @template TKind 回归方法的唯一注册名称
  */
 export type RegressionDefinition<TOperation = IRRegressionMethod, TKind extends string = string> = {
@@ -70,8 +70,8 @@ export type RegressionDefinition<TOperation = IRRegressionMethod, TKind extends 
   kind: TKind;
   /** 精确参数 Schema，输入须满足 JSON 契约且 `kind` 字段与定义一致 */
   schema: ZodType<TOperation, IRRegressionMethod & { kind: NoInfer<TKind> }>;
-  /** 根据已校验参数声明所需的有序子回归依赖 */
-  dependencies?: (operation: TOperation) => ReadonlyArray<IRRegressionMethod>;
+  /** 根据已校验参数声明所需的有序子回归方法 */
+  regressions?: (operation: TOperation) => ReadonlyArray<IRRegressionMethod>;
   /** 校验预测区间是否满足方法专有定义域约束 */
   assertExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
 };
@@ -87,14 +87,14 @@ export const defineRegression = <const TKind extends string, TOperation>(
   definition: RegressionDefinition<TOperation, TKind>,
 ): RegressionDefinition<TOperation, TKind> => definition;
 
-/** 同步回归拟合回调，子依赖回调只返回同步模型 */
+/** 同步回归拟合回调，子回归回调只返回同步模型 */
 type SynchronousRegressionFit<TOperation> = (
   pairs: ReadonlyArray<RegressionPair>,
   operation: TOperation,
   context: RegressionFitContext<RegressionModel>,
 ) => RegressionModel;
 
-/** 异步回归拟合回调，支持等待异步子依赖模型 */
+/** 异步回归拟合回调，支持等待异步子回归模型 */
 type AsynchronousRegressionFit<TOperation> = (
   pairs: ReadonlyArray<RegressionPair>,
   operation: TOperation,
@@ -104,7 +104,7 @@ type AsynchronousRegressionFit<TOperation> = (
 /** 回归计算能力联合：须至少提供同步 `fit` 或异步 `fitAsync` 之一 */
 type RegressionComputation<TOperation> =
   | Readonly<{
-      /** 同步拟合入口；启用时整棵依赖树须具备同步实现 */
+      /** 同步拟合入口；启用时整棵子回归树须具备同步实现 */
       fit: SynchronousRegressionFit<TOperation>;
       /** 可选异步拟合入口；省略时异步执行器复用同步实现 */
       fitAsync?: AsynchronousRegressionFit<TOperation>;
@@ -112,7 +112,7 @@ type RegressionComputation<TOperation> =
   | Readonly<{
       /** 可选同步拟合入口；省略时不可用于同步执行入口 */
       fit?: SynchronousRegressionFit<TOperation>;
-      /** 异步拟合入口，可组合同步或异步子依赖 */
+      /** 异步拟合入口，可组合同步或异步子回归 */
       fitAsync: AsynchronousRegressionFit<TOperation>;
     }>;
 

@@ -252,12 +252,12 @@ describe('自动拟合依赖与适用边界', () => {
     const nested = defineRegression({
       kind: 'nested',
       schema: strictObject({ kind: literal('nested') }),
-      dependencies: () => [{ kind: 'auto' }],
+      regressions: () => [{ kind: 'auto' }],
     });
     const cycle = defineRegression({
       kind: 'cycle',
       schema: strictObject({ kind: literal('cycle') }),
-      dependencies: () => [{ kind: 'cycle' }],
+      regressions: () => [{ kind: 'cycle' }],
     });
     const missing = defineRegression({
       kind: 'missing-implementation',
@@ -266,7 +266,7 @@ describe('自动拟合依赖与适用边界', () => {
     const composite = defineRegression({
       kind: 'composite',
       schema: strictObject({ kind: literal('composite') }),
-      dependencies: () => [{ kind: 'missing-implementation' }],
+      regressions: () => [{ kind: 'missing-implementation' }],
     });
     const implementation = defineRegressionImplementation({ definition: composite, fit: () => ({ predict: () => 0 }) });
     const registry = resolveRegressionRegistry([nested, cycle, missing, composite]);

@@ -21,7 +21,7 @@ describe('数据公开 API', () => {
     'applyDensity',
     'binMetricOperations',
     'groupRowsByFields',
-    'resolveReducerDependency',
+    'resolveReducerOperator',
     'applyReducerOperation',
     'selectorInputFields',
   ])('将 %s 保留在其实现所属模块内', name => {

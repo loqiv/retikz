@@ -3,7 +3,7 @@ import { createReadonlyMap } from '@retikz/foundation';
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
 import { buildImplementationRegistry } from '../../shared';
-import type { DataTransformDependency, TransformContext } from '../../transform';
+import type { DataTransformOperator, TransformContext } from '../../transform';
 import type {
   AnyRowSelectorDefinition,
   AnyRowSelectorImplementation,
@@ -71,16 +71,11 @@ const requireSelectorDefinition = (
   return definition;
 };
 
-/**
- * 解析并校验行选择器依赖声明
- * @param operation 行选择器操作声明
- * @param registry 行选择器注册表；省略时使用内置注册表
- * @returns 绑定了语义定义与规范参数的选择器依赖描述
- */
-export const resolveSelectorDependency = (
+/** 解析并校验行选择器算子声明，绑定对应语义定义与规范参数 */
+export const resolveSelectorOperator = (
   operation: IRDataSelectorOperation,
   registry: ReadonlyMap<string, AnyRowSelectorDefinition> = resolveRowSelectorRegistry(),
-): Extract<DataTransformDependency, { type: 'selector' }> => {
+): Extract<DataTransformOperator, { type: 'selector' }> => {
   const definition = requireSelectorDefinition(operation, registry);
   return { type: 'selector', operation: definition.schema.parse(operation) as IRDataSelectorOperation, definition };
 };
