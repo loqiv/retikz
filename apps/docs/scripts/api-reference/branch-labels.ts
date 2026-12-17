@@ -36,8 +36,20 @@ export const apiReferenceBranchLabels: Readonly<
 > = {
   '@retikz/cli#SchemaDescriptionResult': [
     { value: 'packages', field: 'packages', required: true, label: { zh: '包目录', en: 'Package list' } },
-    { value: 'catalog', field: 'schemas', required: true, label: { zh: '组件目录', en: 'Component catalog' } },
+    {
+      value: 'catalog',
+      field: 'schemas',
+      type: 'Array<SchemaCatalogEntry>',
+      label: { zh: '组件目录', en: 'Component catalog' },
+    },
     { value: 'detail', field: 'schema', required: true, label: { zh: '组件契约', en: 'Component schema' } },
+    { value: 'paths', field: 'paths', required: true, label: { zh: '批量路径契约', en: 'Batch path schemas' } },
+    {
+      value: 'batch',
+      field: 'schemas',
+      type: 'Array<SchemaBatchEntry>',
+      label: { zh: '批量组件契约', en: 'Batch component schemas' },
+    },
   ],
   '@retikz/plot-react#IntervalMarkProps': markViewBranches,
   '@retikz/plot-react#PointMarkProps': markViewBranches,

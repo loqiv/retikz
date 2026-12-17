@@ -793,3 +793,171 @@ test('describeSchema supports explicit undefined catalog overloads and rejects o
     details: { exitCode: 2, receiptCode: 'ARGUMENT' },
   });
 });
+
+test('render supports multiple -o targets in one compile pass and never writes partial outputs on render failure', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'retikz-multi-out-'));
+  onTestFinished(() => rm(directory, { recursive: true, force: true }));
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+
+  const svgA = join(directory, 'a.svg');
+  const svgB = join(directory, 'b.svg');
+  const { SceneReconciler: ActiveReconciler } = await import('@retikz/reconciler');
+  const mount = vi.spyOn(ActiveReconciler.prototype, 'mount');
+
+  const twoSvgs = await cli(['render', '-', '-o', svgA, '-o', svgB], 0, json);
+  expect(mount).toHaveBeenCalledTimes(1);
+  const contentA = await readFile(svgA, 'utf8');
+  const contentB = await readFile(svgB, 'utf8');
+  expect(contentA).toBe(renderSvg(ir));
+  expect(contentB).toBe(contentA);
+  expect(twoSvgs.artifacts).toEqual([
+    { path: svgA, format: 'svg', bytes: Buffer.byteLength(contentA) },
+    { path: svgB, format: 'svg', bytes: Buffer.byteLength(contentB) },
+  ]);
+
+  // SVG animation fallback warning is emitted once even when writing multiple SVG outputs.
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const animatedIr = JSON.stringify({
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        type: 'path',
+        id: 'p1',
+        style: { stroke: 'none', fill: '#000000' },
+        animations: [
+          {
+            property: 'pathDraw',
+            duration: 300,
+            keyframes: [
+              { at: 0, value: 0 },
+              { at: 1, value: 1 },
+            ],
+          },
+        ],
+        children: [
+          { type: 'step', kind: 'move', to: [0, 0] },
+          { type: 'step', kind: 'line', to: [20, 0] },
+        ],
+      },
+    ],
+  });
+  const animTwo = await cli(
+    ['render', '-', '-o', join(directory, 'anim1.svg'), '-o', join(directory, 'anim2.svg')],
+    0,
+    animatedIr,
+  );
+  expect(warnSpy).not.toHaveBeenCalled();
+  expect(animTwo.warnings.filter((w: { code: string }) => w.code === 'SVG_ANIMATION_WARN')).toHaveLength(1);
+
+  // Duplicate output path and PNG-only options without any PNG target fail with exit code 2.
+  await cli(['render', '-', '-o', svgA, '-o', join(directory, '.', 'a.svg')], 2, json);
+  await cli(['render', '-', '-o', svgA, '-o', svgB, '--bg', '#ffffff'], 2, json);
+  await cli(['render', '-', '-o', svgA, '-o', svgB, '--dpr', '2'], 2, json);
+
+  let stdout = '';
+  let stderr = '';
+  const trailingJsonAsValue = await run(['render', fixture, '-o', svgA, '-o', '--json'], {
+    stdin: Readable.from([]),
+    stdout: text => {
+      stdout += text;
+    },
+    stderr: text => {
+      stderr += text;
+    },
+  });
+  expect(trailingJsonAsValue).toBe(2);
+  expect(stdout).toBe('');
+  expect(stderr).toContain('ARGUMENT');
+
+  const canvas = await import('@napi-rs/canvas').catch(() => undefined);
+  if (!canvas) return;
+
+  const comboSvg = join(directory, 'combo.svg');
+  const comboPng = join(directory, 'combo.png');
+  mount.mockClear();
+  const combo = await cli(['render', '-', '-o', comboSvg, '-o', comboPng, '--dpr', '2', '--bg', '#ffffff'], 0, json);
+  expect(mount).toHaveBeenCalledTimes(1);
+  const comboSvgText = await readFile(comboSvg, 'utf8');
+  const comboPngBytes = await readFile(comboPng);
+  expect(comboSvgText).toBe(contentA);
+  expect(comboPngBytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  expect(combo.artifacts).toEqual([
+    { path: comboSvg, format: 'svg', bytes: Buffer.byteLength(comboSvgText) },
+    { path: comboPng, format: 'png', bytes: comboPngBytes.length },
+  ]);
+
+  // If PNG rendering fails, an existing SVG target must remain untouched.
+  const modifiedIr = JSON.stringify({ ...ir, children: [{ type: 'node', position: [10, 10], text: 'Changed' }] });
+  await cli(['render', '-', '-o', comboSvg, '-o', comboPng, '--dpr', '1000000'], 2, modifiedIr);
+  expect(await readFile(comboSvg, 'utf8')).toBe(comboSvgText);
+  expect(await readFile(comboPng)).toEqual(comboPngBytes);
+});
+
+test('schema supports batch property paths and batch component queries via CLI and Node API', async () => {
+  const singleFont = (await cli(['schema', 'core', 'node', '--path', 'style.font'])).data;
+  const singleLayout = (await cli(['schema', 'core', 'node', '--path', 'layout'])).data;
+
+  const commaPaths = (await cli(['schema', 'core', 'node', '--path', 'style.font,layout'])).data;
+  const repeatedPaths = (await cli(['schema', 'core', 'node', '--path', 'style.font', '--path', 'layout'])).data;
+  expect(commaPaths).toEqual(repeatedPaths);
+  expect(commaPaths).toEqual({
+    packageName: singleFont.packageName,
+    version: singleFont.version,
+    name: 'node',
+    description: singleFont.description,
+    paths: {
+      'style.font': singleFont.schema,
+      layout: singleLayout.schema,
+    },
+  });
+
+  const apiPaths = await describeSchema('core', 'node', { paths: ['style.font', 'layout'], depth: 1 });
+  expect(apiPaths).toEqual(commaPaths);
+
+  const singleNode = (await cli(['schema', 'core', 'node', '--depth', '2'])).data;
+  const singlePath = (await cli(['schema', 'core', 'path', '--depth', '2'])).data;
+  const batchComponents = (await cli(['schema', 'core', 'node', 'path', '--depth', '2'])).data;
+  expect(batchComponents).toEqual({
+    packageName: singleNode.packageName,
+    version: singleNode.version,
+    schemas: [
+      { name: 'node', description: singleNode.description, schema: singleNode.schema },
+      { name: 'path', description: singlePath.description, schema: singlePath.schema },
+    ],
+  });
+
+  const apiBatch = await describeSchema('core', ['node', 'path'], { depth: 2 });
+  expect(apiBatch).toEqual(batchComponents);
+
+  // Invalid batch path / component usages return exit code 2.
+  for (const args of [
+    ['schema', 'core', 'node', '--path', 'style.font,style.font'],
+    ['schema', 'core', 'node', '--path', 'style.font', '--path', 'style.font'],
+    ['schema', 'core', 'node', '--path', 'style.font,'],
+    ['schema', 'core', 'node', '--path', ',style.font'],
+    ['schema', 'core', 'node', '--path', 'style.font,,layout'],
+    ['schema', 'core', 'node', '--path', 'style.font,style.missing'],
+    ['schema', 'core', 'node', 'path', '--path', 'style'],
+    ['schema', 'core', 'node', 'node'],
+    ['schema', 'core', 'node', 'missing'],
+  ]) {
+    await cli(args, 2);
+  }
+
+  const untypedDescribeSchema = describeSchema as (...args: Array<unknown>) => Promise<unknown>;
+  await expect(describeSchema('core', 'node', { paths: [] })).rejects.toMatchObject({
+    code: RetikzCliErrorCode.Argument,
+    details: { exitCode: 2, receiptCode: 'ARGUMENT' },
+  });
+  await expect(describeSchema('core', [])).rejects.toMatchObject({
+    code: RetikzCliErrorCode.Argument,
+    details: { exitCode: 2, receiptCode: 'ARGUMENT' },
+  });
+  await expect(untypedDescribeSchema('core', 'node', { path: 'style', paths: ['layout'] })).rejects.toMatchObject({
+    code: RetikzCliErrorCode.Argument,
+    details: { exitCode: 2, receiptCode: 'ARGUMENT' },
+  });
+});
