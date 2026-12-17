@@ -2,10 +2,9 @@ import type { Lang } from '@/i18n';
 import { definePreviewControls } from '@/modules/docs/preview';
 import type { PreviewControlContract } from '@/modules/docs/preview';
 
-import { versionRows } from './version-order.data';
 import { versionOrderI18n } from './version-order.i18n';
 
-/** 比较不同顺序，固定原始行与绘图配置 */
+/** 比较内置与自定义分类域顺序的双语控件 */
 export const createPreviewControlContract = (lang: Lang = 'zh', defaultOrder = 'naturalAscending') => {
   const i18n = versionOrderI18n[lang];
   return {
@@ -13,9 +12,7 @@ export const createPreviewControlContract = (lang: Lang = 'zh', defaultOrder = '
       presentation: 'panel',
       title: i18n.title,
       sections: [
-        { label: i18n.data, controls: [{ kind: 'table', id: 'rows', label: i18n.data, rows: versionRows }] },
         {
-          label: i18n.order,
           controls: [
             {
               kind: 'select',
@@ -36,8 +33,9 @@ export const createPreviewControlContract = (lang: Lang = 'zh', defaultOrder = '
       ],
     }),
     canonicalValues: { order: defaultOrder },
-    relatedApis: ['IRDataFieldDefinition.order'],
+    relatedApis: ['IRDataFieldDefinition.order', 'defineFieldOrder', 'resolveCategoryDomain'],
   } satisfies PreviewControlContract;
 };
+
 /** 无语言上下文时的控件基线 */
 export const previewControlContract = createPreviewControlContract();
