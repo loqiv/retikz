@@ -94,7 +94,7 @@ export type FieldResolution = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/schema.ts"} startLine={80}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataFieldDefinition"} path={"packages/viz/data/src/model/schema.ts"} startLine={78}>IRDataFieldDefinition</ApiSourceLink> / <ApiSourceLink label={"FieldDefinitionSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={34}>FieldDefinitionSchema</ApiSourceLink>
 
 **公共属性**
 
@@ -111,14 +111,14 @@ export type FieldResolution = {
 
 <DocTabs defaultValue="categorical">
 
-<DocTab value="categorical" label="属性 · 离散类别">
+<DocTab value="categorical" label="属性 · 离散类别或推断类型">
 
 <ApiTable>
 
-| 成员     | 类型                                                                                                                                 | 默认值 | 说明                                         |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ | -------------------------------------------- |
-| `order?` | `string & {} \| "ascending" \| "descending" \| "appearance" \| "naturalAscending" \| "naturalDescending" \| Array<string \| number>` | —      | 分类域顺序；省略时按数据首次出现顺序。       |
-| `type`   | `"categorical"`                                                                                                                      | —      | 离散类别测量类型，必须显式填写 categorical。 |
+| 成员     | 类型                                                                                                                                 | 默认值 | 说明                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------- |
+| `order?` | `string & {} \| "ascending" \| "descending" \| "appearance" \| "naturalAscending" \| "naturalDescending" \| Array<string \| number>` | —      | 分类域顺序；省略时按数据首次出现顺序。         |
+| `type?`  | `"categorical"`                                                                                                                      | —      | 离散类别测量类型；省略时按格式或数据自动推断。 |
 
 </ApiTable>
 
@@ -132,19 +132,6 @@ export type FieldResolution = {
 | -------- | ---------------------------- | ------ | ------------------------------------------------------------- |
 | `order?` | `never`                      | —      | 连续数值和时间字段禁止声明分类顺序。                          |
 | `type`   | `"continuous" \| "temporal"` | —      | 连续数值或时间测量类型，必须显式填写 continuous 或 temporal。 |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="inferred" label="属性 · 推断类型">
-
-<ApiTable>
-
-| 成员     | 类型                                                                                                                                 | 默认值 | 说明                                     |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------- |
-| `order?` | `string & {} \| "ascending" \| "descending" \| "appearance" \| "naturalAscending" \| "naturalDescending" \| Array<string \| number>` | —      | 分类域顺序；省略时按数据首次出现顺序。   |
-| `type?`  | `never`                                                                                                                              | —      | 必须省略，保留格式或数据驱动的类型推断。 |
 
 </ApiTable>
 
@@ -173,16 +160,12 @@ export type IRDataFieldDefinition = ZodInfer<typeof FieldDefinitionSchema>;
   descriptions={{
     '/union/0/field/"name"': '逻辑字段名或点路径。',
     '/union/0/field/"format"': '内置或自定义值解析格式；省略时使用默认转换。',
-    '/union/0/field/"type"': '离散类别测量类型，必须显式填写 categorical。',
+    '/union/0/field/"type"': '离散类别测量类型；省略时按格式或数据自动推断。',
     '/union/0/field/"order"': '分类域顺序；省略时按数据首次出现顺序。',
     '/union/1/field/"name"': '逻辑字段名或点路径。',
     '/union/1/field/"format"': '内置或自定义值解析格式；省略时使用默认转换。',
     '/union/1/field/"type"': '连续数值或时间测量类型，必须显式填写 continuous 或 temporal。',
     '/union/1/field/"order"': '连续数值和时间字段禁止声明分类顺序。',
-    '/union/2/field/"name"': '逻辑字段名或点路径。',
-    '/union/2/field/"format"': '内置或自定义值解析格式；省略时使用默认转换。',
-    '/union/2/field/"type"': '必须省略，保留格式或数据驱动的类型推断。',
-    '/union/2/field/"order"': '分类域顺序；省略时按数据首次出现顺序。',
   }}
 />
 
@@ -190,7 +173,7 @@ export type IRDataFieldDefinition = ZodInfer<typeof FieldDefinitionSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataModel"} path={"packages/viz/data/src/model/schema.ts"} startLine={86}>IRDataModel</ApiSourceLink> / <ApiSourceLink label={"DataModelSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={52}>DataModelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataModel"} path={"packages/viz/data/src/model/schema.ts"} startLine={84}>IRDataModel</ApiSourceLink> / <ApiSourceLink label={"DataModelSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={50}>DataModelSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -210,7 +193,7 @@ export type IRDataModel = ZodInfer<typeof DataModelSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRDataReference"} path={"packages/viz/data/src/model/schema.ts"} startLine={89}>IRDataReference</ApiSourceLink> / <ApiSourceLink label={"DataReferenceSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={70}>DataReferenceSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRDataReference"} path={"packages/viz/data/src/model/schema.ts"} startLine={87}>IRDataReference</ApiSourceLink> / <ApiSourceLink label={"DataReferenceSchema"} path={"packages/viz/data/src/model/schema.ts"} startLine={68}>DataReferenceSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -307,7 +290,7 @@ export type FieldMeasurementType = ValueOf<typeof FieldMeasurementType>;
 
 ## 字段格式
 
-#### <ApiSourceLink label={"FieldFormat"} path={"packages/viz/data/src/model/schema.ts"} startLine={83}>FieldFormat</ApiSourceLink>
+#### <ApiSourceLink label={"FieldFormat"} path={"packages/viz/data/src/model/schema.ts"} startLine={81}>FieldFormat</ApiSourceLink>
 
 ```ts
 export type FieldFormat = NonNullable<IRDataFieldDefinition['format']>;

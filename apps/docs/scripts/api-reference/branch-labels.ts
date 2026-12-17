@@ -224,14 +224,19 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'value', field: 'kind', type: '"value"', label: { zh: '显式带宽', en: 'Explicit bandwidth' } },
   ],
   '@retikz/data#IRDataFieldDefinition': [
-    { value: 'categorical', field: 'type', type: '"categorical"', label: { zh: '离散类别', en: 'Categorical' } },
+    {
+      value: 'categorical',
+      field: 'type',
+      type: '"categorical"',
+      required: false,
+      label: { zh: '离散类别或推断类型', en: 'Categorical or inferred' },
+    },
     {
       value: 'measured',
       field: 'type',
       type: '"continuous" | "temporal"',
       label: { zh: '连续数值或时间', en: 'Continuous or temporal' },
     },
-    { value: 'inferred', field: 'type', required: false, label: { zh: '推断类型', en: 'Inferred type' } },
   ],
   '@retikz/standard/collection#IRArray': [
     { value: 'items', field: 'items', required: true, label: { zh: '显式单元格', en: 'Explicit cells' } },
