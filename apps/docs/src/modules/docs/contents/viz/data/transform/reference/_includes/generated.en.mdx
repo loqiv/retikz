@@ -178,10 +178,8 @@ Stores definitions with different operation generics; parse with the matching sc
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnyTransformDefinition = Omit<
-  TransformDefinition<IRDataTransform>,
-  'schema' | 'inputFields' | 'outputModel' | 'assert' | 'dependencies'
-> & {
+export type AnyTransformDefinition = Pick<TransformDefinition, 'schedule'> & {
+  kind: string;
   schema: ZodType<IRDataTransform>;
   inputFields?: (operation: never, context: TransformSemanticContext) => Array<string>;
   outputModel: (operation: never, context: TransformSemanticContext) => DataTransformOutputModel;
@@ -283,13 +281,11 @@ export type TransformImplementation<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnyTransformImplementation = Readonly<{
+export type AnyTransformImplementation<
+  TResult extends Array<DataRecord> | Promise<Array<DataRecord>> = Array<DataRecord> | Promise<Array<DataRecord>>,
+> = Readonly<{
   definition: AnyTransformDefinition;
-  apply: (
-    rows: Array<DataRecord>,
-    operation: never,
-    context: TransformContext,
-  ) => Array<DataRecord> | Promise<Array<DataRecord>>;
+  apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => TResult;
 }>;
 ```
 
@@ -317,10 +313,7 @@ export type AnyTransformImplementation = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformImplementation, 'apply'>> &
-  Readonly<{
-    apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>;
-  }>;
+export type AnySynchronousTransformImplementation = AnyTransformImplementation<Array<DataRecord>>;
 ```
 
 </DocTab>
@@ -612,12 +605,13 @@ Custom selectors are available to select and transforms that explicitly support 
 
 <ApiTable>
 
-| Member                                | Type                                                        | Default | Description                                                                |
-| ------------------------------------- | ----------------------------------------------------------- | ------- | -------------------------------------------------------------------------- |
-| `TSelectorSource` (Type parameter)    | `extends IRDataSelectorOperation = IRDataSelectorOperation` | —       | Source declaration type accepted by the selector schema                    |
-| `TSelectorOperation` (Type parameter) | `= TSelectorSource`                                         | —       | Parsed parameters used for field analysis and selection                    |
-| `inputFields?`                        | `(operation: TSelectorOperation) => Array<string>`          | —       | Input field names used for strict data-model reference checks              |
-| `schema`                              | `ZodType<TSelectorOperation, TSelectorSource>`              | —       | Full selector schema with a nonempty literal kind used as the registry key |
+| Member                        | Type                                                                      | Default | Description                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `TOperation` (Type parameter) | `= IRDataSelectorOperation`                                               | —       | Parsed parameters used for field analysis and selection                         |
+| `TKind` (Type parameter)      | `extends string = string`                                                 | —       | Unique registration name of the row selector                                    |
+| `kind`                        | `TKind`                                                                   | —       | Unique selector registration key matching the schema literal `kind`             |
+| `inputFields?`                | `(operation: TOperation) => Array<string>`                                | —       | Input field names used for strict data-model reference checks                   |
+| `schema`                      | `ZodType<TOperation, IRDataSelectorOperation & { kind: NoInfer<TKind> }>` | —       | Selector schema accepting JSON-safe input with a literal `kind` matching `kind` |
 
 </ApiTable>
 
@@ -626,12 +620,10 @@ Custom selectors are available to select and transforms that explicitly support 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type RowSelectorDefinition<
-  TSelectorSource extends IRDataSelectorOperation = IRDataSelectorOperation,
-  TSelectorOperation = TSelectorSource,
-> = {
-  schema: ZodType<TSelectorOperation, TSelectorSource>;
-  inputFields?: (operation: TSelectorOperation) => Array<string>;
+export type RowSelectorDefinition<TOperation = IRDataSelectorOperation, TKind extends string = string> = {
+  kind: TKind;
+  schema: ZodType<TOperation, IRDataSelectorOperation & { kind: NoInfer<TKind> }>;
+  inputFields?: (operation: TOperation) => Array<string>;
 };
 ```
 
@@ -679,13 +671,12 @@ export type AnyRowSelectorDefinition = {
 
 <ApiTable>
 
-| Member                        | Type                                                                                                                          | Default | Description                                                           |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `TSource` (Type parameter)    | `extends IRDataSelectorOperation = IRDataSelectorOperation`                                                                   | —       | Source declaration type accepted by the computation Definition schema |
-| `TOperation` (Type parameter) | `= TSource`                                                                                                                   | —       | Parsed parameters passed to the computation callback                  |
-| `TResult` (Type parameter)    | `extends Array<RowSelection> \| Promise<Array<RowSelection>> = \| Array<RowSelection>`<br />`\| Promise<Array<RowSelection>>` | —       | Array of row selections or its Promise returned by selection          |
-| `readonly definition`         | `RowSelectorDefinition<TSource, TOperation>`                                                                                  | —       | Unique selector Definition identity                                   |
-| `readonly select`             | `(rows: Array<DataRecord>, operation: TOperation) => TResult`                                                                 | —       | Selects original rows in this group with optional one-based ranks     |
+| Member                        | Type                                                                                                                          | Default | Description                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------- |
+| `TOperation` (Type parameter) | `= IRDataSelectorOperation`                                                                                                   | —       | Parsed parameters passed to the computation callback              |
+| `TResult` (Type parameter)    | `extends Array<RowSelection> \| Promise<Array<RowSelection>> = \| Array<RowSelection>`<br />`\| Promise<Array<RowSelection>>` | —       | Array of row selections or its Promise returned by selection      |
+| `readonly definition`         | `RowSelectorDefinition<TOperation>`                                                                                           | —       | Unique selector Definition identity                               |
+| `readonly select`             | `(rows: Array<DataRecord>, operation: TOperation) => TResult`                                                                 | —       | Selects original rows in this group with optional one-based ranks |
 
 </ApiTable>
 
@@ -695,12 +686,11 @@ export type AnyRowSelectorDefinition = {
 
 ```ts
 export type RowSelectorImplementation<
-  TSource extends IRDataSelectorOperation = IRDataSelectorOperation,
-  TOperation = TSource,
+  TOperation = IRDataSelectorOperation,
   TResult extends Array<RowSelection> | Promise<Array<RowSelection>> =
     Array<RowSelection> | Promise<Array<RowSelection>>,
 > = Readonly<{
-  definition: RowSelectorDefinition<TSource, TOperation>;
+  definition: RowSelectorDefinition<TOperation>;
   select: (rows: Array<DataRecord>, operation: TOperation) => TResult;
 }>;
 ```
@@ -729,9 +719,12 @@ export type RowSelectorImplementation<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnyRowSelectorImplementation = Readonly<{
+export type AnyRowSelectorImplementation<
+  TResult extends Array<RowSelection> | Promise<Array<RowSelection>> =
+    Array<RowSelection> | Promise<Array<RowSelection>>,
+> = Readonly<{
   definition: AnyRowSelectorDefinition;
-  select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection> | Promise<Array<RowSelection>>;
+  select: (rows: Array<DataRecord>, operation: never) => TResult;
 }>;
 ```
 
@@ -759,10 +752,7 @@ export type AnyRowSelectorImplementation = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnySynchronousRowSelectorImplementation = Omit<AnyRowSelectorImplementation, 'select'> &
-  Readonly<{
-    select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection>;
-  }>;
+export type AnySynchronousRowSelectorImplementation = AnyRowSelectorImplementation<Array<RowSelection>>;
 ```
 
 </DocTab>
@@ -779,12 +769,12 @@ Preserves schema-to-field associations; built-in and custom selectors use the sa
 
 <ApiTable variant="parameters">
 
-| Category        | Name                 | Type / signature                                             | Description                                                                          |
-| --------------- | -------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| Type parameters | `TSelectorSource`    | `extends IRDataSelectorOperation`                            | Source declaration type accepted by the selector schema                              |
-|                 | `TSelectorOperation` | `= TSelectorSource`                                          | Parsed parameters used for field analysis and selection                              |
-| Parameters      | `def`                | `RowSelectorDefinition<TSelectorSource, TSelectorOperation>` | Definition or implementation with exact parameter associations; does not register it |
-| Returns         | —                    | `RowSelectorDefinition<TSelectorSource, TSelectorOperation>` | Returns the supplied object unchanged, preserving generic associations               |
+| Category        | Name         | Type / signature                           | Description                                                                          |
+| --------------- | ------------ | ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Type parameters | `TKind`      | `extends string`                           | Unique registration name of the row selector                                         |
+|                 | `TOperation` | —                                          | Parsed parameters used for field analysis and selection                              |
+| Parameters      | `definition` | `RowSelectorDefinition<TOperation, TKind>` | Definition or implementation with exact parameter associations; does not register it |
+| Returns         | —            | `RowSelectorDefinition<TOperation, TKind>` | Returns the supplied object unchanged, preserving generic associations               |
 
 </ApiTable>
 
@@ -795,12 +785,9 @@ Preserves schema-to-field associations; built-in and custom selectors use the sa
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineRowSelector: <
-  TSelectorSource extends IRDataSelectorOperation,
-  TSelectorOperation = TSelectorSource,
->(
-  def: RowSelectorDefinition<TSelectorSource, TSelectorOperation>,
-) => RowSelectorDefinition<TSelectorSource, TSelectorOperation>;
+export declare const defineRowSelector: <const TKind extends string, TOperation>(
+  definition: RowSelectorDefinition<TOperation, TKind>,
+) => RowSelectorDefinition<TOperation, TKind>;
 ```
 
 </DocTab>
@@ -817,11 +804,10 @@ export declare const defineRowSelector: <
 
 | Category        | Name             | Type / signature                                              | Description                                                                          |
 | --------------- | ---------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Type parameters | `TSource`        | `extends IRDataSelectorOperation`                             | Source declaration type accepted by the computation Definition schema                |
-|                 | `TOperation`     | —                                                             | Parsed parameters passed to the computation callback                                 |
+| Type parameters | `TOperation`     | —                                                             | Parsed parameters passed to the computation callback                                 |
 |                 | `TResult`        | `extends Array<RowSelection> \| Promise<Array<RowSelection>>` | Array of row selections or its Promise returned by selection                         |
-| Parameters      | `implementation` | `RowSelectorImplementation<TSource, TOperation, TResult>`     | Definition or implementation with exact parameter associations; does not register it |
-| Returns         | —                | `RowSelectorImplementation<TSource, TOperation, TResult>`     | Returns the supplied object unchanged, preserving generic associations               |
+| Parameters      | `implementation` | `RowSelectorImplementation<TOperation, TResult>`              | Definition or implementation with exact parameter associations; does not register it |
+| Returns         | —                | `RowSelectorImplementation<TOperation, TResult>`              | Returns the supplied object unchanged, preserving generic associations               |
 
 </ApiTable>
 
@@ -831,12 +817,11 @@ export declare const defineRowSelector: <
 
 ```ts
 export declare const defineRowSelectorImplementation: <
-  TSource extends IRDataSelectorOperation,
   TOperation,
   TResult extends Array<RowSelection> | Promise<Array<RowSelection>>,
 >(
-  implementation: RowSelectorImplementation<TSource, TOperation, TResult>,
-) => RowSelectorImplementation<TSource, TOperation, TResult>;
+  implementation: RowSelectorImplementation<TOperation, TResult>,
+) => RowSelectorImplementation<TOperation, TResult>;
 ```
 
 </DocTab>
@@ -962,13 +947,14 @@ Definitions exist only at runtime; IRDataReducerOperation stores a JSON declarat
 
 <ApiTable>
 
-| Member                               | Type                                                                     | Default | Description                                                                                 |
-| ------------------------------------ | ------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------- |
-| `TReducerSource` (Type parameter)    | `extends IRDataReducerOperation = IRDataReducerOperation`                | —       | Source declaration type accepted by the reducer schema                                      |
-| `TReducerOperation` (Type parameter) | `= TReducerSource`                                                       | —       | Parsed parameters used for field analysis and reduction                                     |
-| `inputFields?`                       | `(operation: TReducerOperation) => Array<string>`                        | —       | Input field names used for strict data-model reference checks                               |
-| `outputs`                            | `(operation: TReducerOperation) => Array<DataTransformOutputDescriptor>` | —       | Complete output fields; omit descriptor.type for non-scalar outputs or absent type evidence |
-| `schema`                             | `ZodType<TReducerOperation, TReducerSource>`                             | —       | Full reducer schema with a nonempty literal kind used as the registry key                   |
+| Member                        | Type                                                                     | Default | Description                                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------- |
+| `TOperation` (Type parameter) | `= IRDataReducerOperation`                                               | —       | Parsed parameters used for field analysis and reduction                                     |
+| `TKind` (Type parameter)      | `extends string = string`                                                | —       | Unique registration name of the reducer                                                     |
+| `kind`                        | `TKind`                                                                  | —       | Unique reducer registration key matching the schema literal `kind`                          |
+| `inputFields?`                | `(operation: TOperation) => Array<string>`                               | —       | Input field names used for strict data-model reference checks                               |
+| `outputs`                     | `(operation: TOperation) => Array<DataTransformOutputDescriptor>`        | —       | Complete output fields; omit descriptor.type for non-scalar outputs or absent type evidence |
+| `schema`                      | `ZodType<TOperation, IRDataReducerOperation & { kind: NoInfer<TKind> }>` | —       | Reducer schema accepting JSON-safe input with a literal `kind` matching `kind`              |
 
 </ApiTable>
 
@@ -977,13 +963,11 @@ Definitions exist only at runtime; IRDataReducerOperation stores a JSON declarat
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type StatisticsReducerDefinition<
-  TReducerSource extends IRDataReducerOperation = IRDataReducerOperation,
-  TReducerOperation = TReducerSource,
-> = {
-  schema: ZodType<TReducerOperation, TReducerSource>;
-  inputFields?: (operation: TReducerOperation) => Array<string>;
-  outputs: (operation: TReducerOperation) => Array<DataTransformOutputDescriptor>;
+export type StatisticsReducerDefinition<TOperation = IRDataReducerOperation, TKind extends string = string> = {
+  kind: TKind;
+  schema: ZodType<TOperation, IRDataReducerOperation & { kind: NoInfer<TKind> }>;
+  inputFields?: (operation: TOperation) => Array<string>;
+  outputs: (operation: TOperation) => Array<DataTransformOutputDescriptor>;
 };
 ```
 
@@ -1033,13 +1017,12 @@ export type AnyStatisticsReducerDefinition = {
 
 <ApiTable>
 
-| Member                        | Type                                                                                     | Default | Description                                                           |
-| ----------------------------- | ---------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `TSource` (Type parameter)    | `extends IRDataReducerOperation = IRDataReducerOperation`                                | —       | Source declaration type accepted by the computation Definition schema |
-| `TOperation` (Type parameter) | `= TSource`                                                                              | —       | Parsed parameters passed to the computation callback                  |
-| `TResult` (Type parameter)    | `extends DataRecord \| Promise<DataRecord> = DataRecord \| Promise<DataRecord>`          | —       | Record or its Promise returned by reduction                           |
-| `readonly definition`         | `StatisticsReducerDefinition<TSource, TOperation>`                                       | —       | Unique reducer Definition identity                                    |
-| `readonly reduce`             | `(rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult` | —       | Reduces this group and returns declared fields                        |
+| Member                        | Type                                                                                     | Default | Description                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------- |
+| `TOperation` (Type parameter) | `= IRDataReducerOperation`                                                               | —       | Parsed parameters passed to the computation callback |
+| `TResult` (Type parameter)    | `extends DataRecord \| Promise<DataRecord> = DataRecord \| Promise<DataRecord>`          | —       | Record or its Promise returned by reduction          |
+| `readonly definition`         | `StatisticsReducerDefinition<TOperation>`                                                | —       | Unique reducer Definition identity                   |
+| `readonly reduce`             | `(rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult` | —       | Reduces this group and returns declared fields       |
 
 </ApiTable>
 
@@ -1049,11 +1032,10 @@ export type AnyStatisticsReducerDefinition = {
 
 ```ts
 export type StatisticsReducerImplementation<
-  TSource extends IRDataReducerOperation = IRDataReducerOperation,
-  TOperation = TSource,
+  TOperation = IRDataReducerOperation,
   TResult extends DataRecord | Promise<DataRecord> = DataRecord | Promise<DataRecord>,
 > = Readonly<{
-  definition: StatisticsReducerDefinition<TSource, TOperation>;
+  definition: StatisticsReducerDefinition<TOperation>;
   reduce: (rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult;
 }>;
 ```
@@ -1082,9 +1064,11 @@ export type StatisticsReducerImplementation<
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnyStatisticsReducerImplementation = Readonly<{
+export type AnyStatisticsReducerImplementation<
+  TResult extends DataRecord | Promise<DataRecord> = DataRecord | Promise<DataRecord>,
+> = Readonly<{
   definition: AnyStatisticsReducerDefinition;
-  reduce: (rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord | Promise<DataRecord>;
+  reduce: (rows: Array<DataRecord>, operation: never, context: TransformContext) => TResult;
 }>;
 ```
 
@@ -1112,10 +1096,7 @@ export type AnyStatisticsReducerImplementation = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AnySynchronousStatisticsReducerImplementation = Omit<AnyStatisticsReducerImplementation, 'reduce'> &
-  Readonly<{
-    reduce: (rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord;
-  }>;
+export type AnySynchronousStatisticsReducerImplementation = AnyStatisticsReducerImplementation<DataRecord>;
 ```
 
 </DocTab>
@@ -1132,12 +1113,12 @@ Preserves schema, input-field, and output-field associations; built-in and custo
 
 <ApiTable variant="parameters">
 
-| Category        | Name                | Type / signature                                                 | Description                                                                          |
-| --------------- | ------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Type parameters | `TReducerSource`    | `extends IRDataReducerOperation`                                 | Source declaration type accepted by the reducer schema                               |
-|                 | `TReducerOperation` | `= TReducerSource`                                               | Parsed parameters used for field analysis and reduction                              |
-| Parameters      | `def`               | `StatisticsReducerDefinition<TReducerSource, TReducerOperation>` | Definition or implementation with exact parameter associations; does not register it |
-| Returns         | —                   | `StatisticsReducerDefinition<TReducerSource, TReducerOperation>` | Returns the supplied object unchanged, preserving generic associations               |
+| Category        | Name         | Type / signature                                 | Description                                                                          |
+| --------------- | ------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Type parameters | `TKind`      | `extends string`                                 | Unique registration name of the reducer                                              |
+|                 | `TOperation` | —                                                | Parsed parameters used for field analysis and reduction                              |
+| Parameters      | `definition` | `StatisticsReducerDefinition<TOperation, TKind>` | Definition or implementation with exact parameter associations; does not register it |
+| Returns         | —            | `StatisticsReducerDefinition<TOperation, TKind>` | Returns the supplied object unchanged, preserving generic associations               |
 
 </ApiTable>
 
@@ -1148,12 +1129,9 @@ Preserves schema, input-field, and output-field associations; built-in and custo
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineStatisticsReducer: <
-  TReducerSource extends IRDataReducerOperation,
-  TReducerOperation = TReducerSource,
->(
-  def: StatisticsReducerDefinition<TReducerSource, TReducerOperation>,
-) => StatisticsReducerDefinition<TReducerSource, TReducerOperation>;
+export declare const defineStatisticsReducer: <const TKind extends string, TOperation>(
+  definition: StatisticsReducerDefinition<TOperation, TKind>,
+) => StatisticsReducerDefinition<TOperation, TKind>;
 ```
 
 </DocTab>
@@ -1168,13 +1146,12 @@ export declare const defineStatisticsReducer: <
 
 <ApiTable variant="parameters">
 
-| Category        | Name             | Type / signature                                                | Description                                                                          |
-| --------------- | ---------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Type parameters | `TSource`        | `extends IRDataReducerOperation`                                | Source declaration type accepted by the computation Definition schema                |
-|                 | `TOperation`     | —                                                               | Parsed parameters passed to the computation callback                                 |
-|                 | `TResult`        | `extends DataRecord \| Promise<DataRecord>`                     | Record or its Promise returned by reduction                                          |
-| Parameters      | `implementation` | `StatisticsReducerImplementation<TSource, TOperation, TResult>` | Definition or implementation with exact parameter associations; does not register it |
-| Returns         | —                | `StatisticsReducerImplementation<TSource, TOperation, TResult>` | Returns the supplied object unchanged, preserving generic associations               |
+| Category        | Name             | Type / signature                                       | Description                                                                          |
+| --------------- | ---------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Type parameters | `TOperation`     | —                                                      | Parsed parameters passed to the computation callback                                 |
+|                 | `TResult`        | `extends DataRecord \| Promise<DataRecord>`            | Record or its Promise returned by reduction                                          |
+| Parameters      | `implementation` | `StatisticsReducerImplementation<TOperation, TResult>` | Definition or implementation with exact parameter associations; does not register it |
+| Returns         | —                | `StatisticsReducerImplementation<TOperation, TResult>` | Returns the supplied object unchanged, preserving generic associations               |
 
 </ApiTable>
 
@@ -1184,12 +1161,11 @@ export declare const defineStatisticsReducer: <
 
 ```ts
 export declare const defineStatisticsReducerImplementation: <
-  TSource extends IRDataReducerOperation,
   TOperation,
   TResult extends DataRecord | Promise<DataRecord>,
 >(
-  implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>,
-) => StatisticsReducerImplementation<TSource, TOperation, TResult>;
+  implementation: StatisticsReducerImplementation<TOperation, TResult>,
+) => StatisticsReducerImplementation<TOperation, TResult>;
 ```
 
 </DocTab>
@@ -1548,13 +1524,14 @@ export type RegressionResolution = Readonly<{
 
 <ApiTable>
 
-| Member                        | Type                                                                                        | Default | Description                                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `TSource` (Type parameter)    | `extends IRRegressionMethod = IRRegressionMethod`                                           | —       | Source declaration type accepted by the regression schema                                          |
-| `TOperation` (Type parameter) | `= TSource`                                                                                 | —       | Parsed parameters passed to fitting and extent validation; defaults to the source declaration type |
-| `dependencies?`               | `(operation: TOperation) => ReadonlyArray<IRRegressionMethod>`                              | —       | Declares ordered regression dependencies from parsed parameters without reading observations       |
-| `schema`                      | `ZodType<TOperation, TSource>`                                                              | —       | Exact parameter schema with a nonempty literal kind                                                |
-| `assertExtent?`               | `(operation: TOperation, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Method-specific prediction-domain constraints                                                      |
+| Member                        | Type                                                                                        | Default | Description                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `TOperation` (Type parameter) | `= IRRegressionMethod`                                                                      | —       | Parsed parameters passed to fitting and extent validation                                    |
+| `TKind` (Type parameter)      | `extends string = string`                                                                   | —       | Unique registration name of the regression method                                            |
+| `kind`                        | `TKind`                                                                                     | —       | Unique regression registration key matching the schema literal `kind`                        |
+| `dependencies?`               | `(operation: TOperation) => ReadonlyArray<IRRegressionMethod>`                              | —       | Declares ordered regression dependencies from parsed parameters without reading observations |
+| `schema`                      | `ZodType<TOperation, IRRegressionMethod & { kind: NoInfer<TKind> }>`                        | —       | Exact parameter schema accepting JSON-safe input with a literal `kind` matching `kind`       |
+| `assertExtent?`               | `(operation: TOperation, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Method-specific prediction-domain constraints                                                |
 
 </ApiTable>
 
@@ -1563,8 +1540,9 @@ export type RegressionResolution = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressionMethod, TOperation = TSource> = {
-  schema: ZodType<TOperation, TSource>;
+export type RegressionDefinition<TOperation = IRRegressionMethod, TKind extends string = string> = {
+  kind: TKind;
+  schema: ZodType<TOperation, IRRegressionMethod & { kind: NoInfer<TKind> }>;
   dependencies?: (operation: TOperation) => ReadonlyArray<IRRegressionMethod>;
   assertExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
 };
@@ -1612,11 +1590,10 @@ export type AnyRegressionDefinition = {
 
 <ApiTable>
 
-| Member                        | Type                                              | Default | Description                                               |
-| ----------------------------- | ------------------------------------------------- | ------- | --------------------------------------------------------- |
-| `TSource` (Type parameter)    | `extends IRRegressionMethod = IRRegressionMethod` | —       | Declaration type accepted by the method schema            |
-| `TOperation` (Type parameter) | `= TSource`                                       | —       | Precisely parsed parameter type                           |
-| `readonly definition`         | `RegressionDefinition<TSource, TOperation>`       | —       | Unique Definition identity for the same regression method |
+| Member                        | Type                               | Default | Description                                               |
+| ----------------------------- | ---------------------------------- | ------- | --------------------------------------------------------- |
+| `TOperation` (Type parameter) | `= IRRegressionMethod`             | —       | Precisely parsed parameter type                           |
+| `readonly definition`         | `RegressionDefinition<TOperation>` | —       | Unique Definition identity for the same regression method |
 
 </ApiTable>
 
@@ -1653,11 +1630,8 @@ Common members apply to every branch; a value must also satisfy at least one bra
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type RegressionImplementation<
-  TSource extends IRRegressionMethod = IRRegressionMethod,
-  TOperation = TSource,
-> = Readonly<{
-  definition: RegressionDefinition<TSource, TOperation>;
+export type RegressionImplementation<TOperation = IRRegressionMethod> = Readonly<{
+  definition: RegressionDefinition<TOperation>;
 }> &
   RegressionComputation<TOperation>;
 ```
@@ -1761,12 +1735,12 @@ export type AnySynchronousRegressionImplementation = Readonly<{
 
 <ApiTable variant="parameters">
 
-| Category        | Name         | Type / signature                            | Description                                                                                        |
-| --------------- | ------------ | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Type parameters | `TSource`    | `extends IRRegressionMethod`                | Source declaration type accepted by the regression schema                                          |
-|                 | `TOperation` | `= TSource`                                 | Parsed parameters passed to fitting and extent validation; defaults to the source declaration type |
-| Parameters      | `definition` | `RegressionDefinition<TSource, TOperation>` | Definition or implementation with exact parameter associations; does not register it               |
-| Returns         | —            | `RegressionDefinition<TSource, TOperation>` | Returns the supplied object unchanged, preserving generic associations                             |
+| Category        | Name         | Type / signature                          | Description                                                                          |
+| --------------- | ------------ | ----------------------------------------- | ------------------------------------------------------------------------------------ |
+| Type parameters | `TKind`      | `extends string`                          | Unique registration name of the regression method                                    |
+|                 | `TOperation` | —                                         | Parsed parameters passed to fitting and extent validation                            |
+| Parameters      | `definition` | `RegressionDefinition<TOperation, TKind>` | Definition or implementation with exact parameter associations; does not register it |
+| Returns         | —            | `RegressionDefinition<TOperation, TKind>` | Returns the supplied object unchanged, preserving generic associations               |
 
 </ApiTable>
 
@@ -1775,9 +1749,9 @@ export type AnySynchronousRegressionImplementation = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export declare const defineRegression: <TSource extends IRRegressionMethod, TOperation = TSource>(
-  definition: RegressionDefinition<TSource, TOperation>,
-) => RegressionDefinition<TSource, TOperation>;
+export declare const defineRegression: <const TKind extends string, TOperation>(
+  definition: RegressionDefinition<TOperation, TKind>,
+) => RegressionDefinition<TOperation, TKind>;
 ```
 
 </DocTab>
@@ -1792,16 +1766,14 @@ export declare const defineRegression: <TSource extends IRRegressionMethod, TOpe
 
 <ApiTable variant="parameters">
 
-| Overload | Category        | Name             | Type / signature                                                                                | Description                                                                                                                            |
-| -------- | --------------- | ---------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| 1        | Type parameters | `TSource`        | `extends IRRegressionMethod`                                                                    | Preserves the association between synchronous fitting and exact method parameters<br />Declaration type accepted by the method schema  |
-|          |                 | `TOperation`     | —                                                                                               | Precisely parsed parameter type                                                                                                        |
-|          | Parameters      | `implementation` | `RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | Synchronous-capable implementation; does not register automatically                                                                    |
-|          | Returns         | —                | `RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | Returns the implementation unchanged, retaining its required synchronous entry                                                         |
-| 2        | Type parameters | `TSource`        | `extends IRRegressionMethod`                                                                    | Preserves the association between asynchronous fitting and exact method parameters<br />Declaration type accepted by the method schema |
-|          |                 | `TOperation`     | —                                                                                               | Precisely parsed parameter type                                                                                                        |
-|          | Parameters      | `implementation` | `RegressionImplementation<TSource, TOperation>`                                                 | Asynchronous-capable implementation; does not register automatically                                                                   |
-|          | Returns         | —                | `RegressionImplementation<TSource, TOperation>`                                                 | Returns the implementation unchanged without inferring or probing synchronous capability                                               |
+| Overload | Category        | Name             | Type / signature                                                                       | Description                                                                              |
+| -------- | --------------- | ---------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1        | Type parameters | `TOperation`     | —                                                                                      | Precisely parsed parameter type                                                          |
+|          | Parameters      | `implementation` | `RegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | Synchronous-capable implementation; does not register automatically                      |
+|          | Returns         | —                | `RegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | Returns the implementation unchanged, retaining its required synchronous entry           |
+| 2        | Type parameters | `TOperation`     | —                                                                                      | Precisely parsed parameter type                                                          |
+|          | Parameters      | `implementation` | `RegressionImplementation<TOperation>`                                                 | Asynchronous-capable implementation; does not register automatically                     |
+|          | Returns         | —                | `RegressionImplementation<TOperation>`                                                 | Returns the implementation unchanged without inferring or probing synchronous capability |
 
 </ApiTable>
 
@@ -1810,8 +1782,8 @@ export declare const defineRegression: <TSource extends IRRegressionMethod, TOpe
 <DocTab value="definition" label="Type definition">
 
 ```ts
-<TSource extends { kind: OpenString<ValueOf<{ Auto: 'auto'; Exponential: 'exponential'; Linear: 'linear'; Logarithmic: 'logarithmic'; Polynomial: 'polynomial'; Power: 'power'; Quadratic: 'quadratic' }>> }, TOperation>(implementation: RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }) => RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }
-<TSource extends { kind: OpenString<ValueOf<{ Auto: 'auto'; Exponential: 'exponential'; Linear: 'linear'; Logarithmic: 'logarithmic'; Polynomial: 'polynomial'; Power: 'power'; Quadratic: 'quadratic' }>> }, TOperation>(implementation: RegressionImplementation<TSource, TOperation>) => RegressionImplementation<TSource, TOperation>
+<TOperation>(implementation: RegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> }) => RegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> }
+<TOperation>(implementation: RegressionImplementation<TOperation>) => RegressionImplementation<TOperation>
 ```
 
 </DocTab>

@@ -62,18 +62,14 @@ export type RegressionDependency = Readonly<{
 
 /**
  * 内置与自定义回归方法共用的语义定义契约
- * @template TSource 回归方法 Schema 接受的原始声明类型
- * @template TOperation Schema 解析后传给依赖声明与预测域校验回调的参数类型，默认与 `TSource` 一致
+ * @template TOperation Schema 解析后传给依赖声明与预测域校验回调的参数类型
+ * @template TKind 回归方法的唯一注册名称
  */
-export type RegressionDefinition<
-  TSource extends IRRegressionMethod = IRRegressionMethod,
-  TOperation = TSource,
-  TKind extends string = TSource['kind'],
-> = {
+export type RegressionDefinition<TOperation = IRRegressionMethod, TKind extends string = string> = {
   /** 回归方法唯一注册键，须与 `schema` 声明的 `kind` 字面量一致 */
   kind: TKind;
-  /** 精确参数 Schema，其 `kind` 字段须与定义一致 */
-  schema: ZodType<TOperation, TSource>;
+  /** 精确参数 Schema，输入须满足 JSON 契约且 `kind` 字段与定义一致 */
+  schema: ZodType<TOperation, IRRegressionMethod & { kind: NoInfer<TKind> }>;
   /** 根据已校验参数声明所需的有序子回归依赖 */
   dependencies?: (operation: TOperation) => ReadonlyArray<IRRegressionMethod>;
   /** 校验预测区间是否满足方法专有定义域约束 */
@@ -83,18 +79,13 @@ export type RegressionDefinition<
 /**
  * 声明回归方法语义定义，保留 `kind`、Schema 与回调之间的参数类型推导
  * @template TKind 回归方法的唯一注册名称
- * @template TSource 回归方法 Schema 接受的原始声明类型
- * @template TOperation Schema 解析后的参数类型，默认与 `TSource` 一致
+ * @template TOperation Schema 解析后的参数类型
  * @param definition 回归方法语义定义
  * @returns 原样返回传入的定义对象
  */
-export const defineRegression = <
-  const TKind extends string,
-  TSource extends IRRegressionMethod & { kind: NoInfer<TKind> },
-  TOperation = TSource,
->(
-  definition: RegressionDefinition<TSource, TOperation, TKind>,
-): RegressionDefinition<TSource, TOperation, TKind> => definition;
+export const defineRegression = <const TKind extends string, TOperation>(
+  definition: RegressionDefinition<TOperation, TKind>,
+): RegressionDefinition<TOperation, TKind> => definition;
 
 /** 同步回归拟合回调，子依赖回调只返回同步模型 */
 type SynchronousRegressionFit<TOperation> = (
@@ -127,41 +118,35 @@ type RegressionComputation<TOperation> =
 
 /**
  * 绑定指定回归语义定义的计算实现，显式声明同步或异步能力
- * @template TSource 回归方法 Schema 接受的原始声明类型
- * @template TOperation Schema 解析后的参数类型，默认与 `TSource` 一致
+ * @template TOperation Schema 解析后的参数类型
  */
-export type RegressionImplementation<
-  TSource extends IRRegressionMethod = IRRegressionMethod,
-  TOperation = TSource,
-> = Readonly<{
+export type RegressionImplementation<TOperation = IRRegressionMethod> = Readonly<{
   /** 对应的回归语义定义身份 */
-  definition: RegressionDefinition<TSource, TOperation>;
+  definition: RegressionDefinition<TOperation>;
 }> &
   RegressionComputation<TOperation>;
 
 /**
  * 声明具备同步拟合能力的回归计算实现，保留精确参数类型关联
- * @template TSource 回归方法 Schema 接受的原始声明类型
  * @template TOperation Schema 解析后的参数类型
  * @param implementation 包含同步 `fit` 入口的回归实现
  * @returns 原样返回传入的实现对象
  */
-export function defineRegressionImplementation<TSource extends IRRegressionMethod, TOperation>(
-  implementation: RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> },
-): RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> };
+export function defineRegressionImplementation<TOperation>(
+  implementation: RegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> },
+): RegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> };
 /**
  * 声明回归计算实现，保留异步或混合入口的精确参数类型关联
- * @template TSource 回归方法 Schema 接受的原始声明类型
  * @template TOperation Schema 解析后的参数类型
  * @param implementation 回归计算实现
  * @returns 原样返回传入的实现对象
  */
-export function defineRegressionImplementation<TSource extends IRRegressionMethod, TOperation>(
-  implementation: RegressionImplementation<TSource, TOperation>,
-): RegressionImplementation<TSource, TOperation>;
-export function defineRegressionImplementation<TSource extends IRRegressionMethod, TOperation>(
-  implementation: RegressionImplementation<TSource, TOperation>,
-): RegressionImplementation<TSource, TOperation> {
+export function defineRegressionImplementation<TOperation>(
+  implementation: RegressionImplementation<TOperation>,
+): RegressionImplementation<TOperation>;
+export function defineRegressionImplementation<TOperation>(
+  implementation: RegressionImplementation<TOperation>,
+): RegressionImplementation<TOperation> {
   return implementation;
 }
 

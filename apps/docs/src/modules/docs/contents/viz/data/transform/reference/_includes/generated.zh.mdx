@@ -201,10 +201,8 @@ export type InputTransformDefinition<
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type AnyTransformDefinition = Omit<
-  TransformDefinition<IRDataTransform>,
-  'schema' | 'inputFields' | 'outputModel' | 'assert' | 'dependencies'
-> & {
+export type AnyTransformDefinition = Pick<TransformDefinition, 'schedule'> & {
+  kind: string;
   schema: ZodType<IRDataTransform>;
   inputFields?: (operation: never, context: TransformSemanticContext) => Array<string>;
   outputModel: (operation: never, context: TransformSemanticContext) => DataTransformOutputModel;
@@ -306,13 +304,11 @@ export type TransformImplementation<
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type AnyTransformImplementation = Readonly<{
+export type AnyTransformImplementation<
+  TResult extends Array<DataRecord> | Promise<Array<DataRecord>> = Array<DataRecord> | Promise<Array<DataRecord>>,
+> = Readonly<{
   definition: AnyTransformDefinition;
-  apply: (
-    rows: Array<DataRecord>,
-    operation: never,
-    context: TransformContext,
-  ) => Array<DataRecord> | Promise<Array<DataRecord>>;
+  apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => TResult;
 }>;
 ```
 
@@ -340,10 +336,7 @@ export type AnyTransformImplementation = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformImplementation, 'apply'>> &
-  Readonly<{
-    apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>;
-  }>;
+export type AnySynchronousTransformImplementation = AnyTransformImplementation<Array<DataRecord>>;
 ```
 
 </DocTab>
@@ -665,12 +658,13 @@ export type RowSelection = {
 
 <ApiTable>
 
-| 成员                        | 类型                                                        | 默认值 | 说明                                                    |
-| --------------------------- | ----------------------------------------------------------- | ------ | ------------------------------------------------------- |
-| `TSelectorSource` (泛型)    | `extends IRDataSelectorOperation = IRDataSelectorOperation` | —      | 选择器 schema 接受的原始声明类型                        |
-| `TSelectorOperation` (泛型) | `= TSelectorSource`                                         | —      | schema 解析后用于字段分析与选择的参数类型               |
-| `inputFields?`              | `(operation: TSelectorOperation) => Array<string>`          | —      | 声明该选择器读取的源字段名，参与严格模型校验            |
-| `schema`                    | `ZodType<TSelectorOperation, TSelectorSource>`              | —      | 选择器操作 schema，必须包含非空 `kind` 字面量作为注册键 |
+| 成员                | 类型                                                                      | 默认值 | 说明                                                              |
+| ------------------- | ------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------- |
+| `TOperation` (泛型) | `= IRDataSelectorOperation`                                               | —      | schema 解析后用于字段分析与选择的参数类型                         |
+| `TKind` (泛型)      | `extends string = string`                                                 | —      | 行选择器的唯一注册名称                                            |
+| `kind`              | `TKind`                                                                   | —      | 选择器操作唯一注册键，须与 `schema` 声明的 `kind` 字面量一致      |
+| `inputFields?`      | `(operation: TOperation) => Array<string>`                                | —      | 声明该选择器读取的源字段名，参与严格模型校验                      |
+| `schema`            | `ZodType<TOperation, IRDataSelectorOperation & { kind: NoInfer<TKind> }>` | —      | 选择器操作 schema，输入须满足 JSON 契约且包含一致的 `kind` 字面量 |
 
 </ApiTable>
 
@@ -679,12 +673,10 @@ export type RowSelection = {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type RowSelectorDefinition<
-  TSelectorSource extends IRDataSelectorOperation = IRDataSelectorOperation,
-  TSelectorOperation = TSelectorSource,
-> = {
-  schema: ZodType<TSelectorOperation, TSelectorSource>;
-  inputFields?: (operation: TSelectorOperation) => Array<string>;
+export type RowSelectorDefinition<TOperation = IRDataSelectorOperation, TKind extends string = string> = {
+  kind: TKind;
+  schema: ZodType<TOperation, IRDataSelectorOperation & { kind: NoInfer<TKind> }>;
+  inputFields?: (operation: TOperation) => Array<string>;
 };
 ```
 
@@ -734,10 +726,9 @@ export type AnyRowSelectorDefinition = {
 
 | 成员                  | 类型                                                                                                                          | 默认值 | 说明                                         |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------- |
-| `TSource` (泛型)      | `extends IRDataSelectorOperation = IRDataSelectorOperation`                                                                   | —      | 对应定义 schema 接受的原始声明类型           |
-| `TOperation` (泛型)   | `= TSource`                                                                                                                   | —      | schema 解析后传给 `select` 的参数类型        |
+| `TOperation` (泛型)   | `= IRDataSelectorOperation`                                                                                                   | —      | schema 解析后传给 `select` 的参数类型        |
 | `TResult` (泛型)      | `extends Array<RowSelection> \| Promise<Array<RowSelection>> = \| Array<RowSelection>`<br />`\| Promise<Array<RowSelection>>` | —      | 选中结果数组或其 Promise 类型                |
-| `readonly definition` | `RowSelectorDefinition<TSource, TOperation>`                                                                                  | —      | 关联的行选择器语义定义                       |
+| `readonly definition` | `RowSelectorDefinition<TOperation>`                                                                                           | —      | 关联的行选择器语义定义                       |
 | `readonly select`     | `(rows: Array<DataRecord>, operation: TOperation) => TResult`                                                                 | —      | 从当前分组候选行中筛选出目标行及可选一基排名 |
 
 </ApiTable>
@@ -748,12 +739,11 @@ export type AnyRowSelectorDefinition = {
 
 ```ts
 export type RowSelectorImplementation<
-  TSource extends IRDataSelectorOperation = IRDataSelectorOperation,
-  TOperation = TSource,
+  TOperation = IRDataSelectorOperation,
   TResult extends Array<RowSelection> | Promise<Array<RowSelection>> =
     Array<RowSelection> | Promise<Array<RowSelection>>,
 > = Readonly<{
-  definition: RowSelectorDefinition<TSource, TOperation>;
+  definition: RowSelectorDefinition<TOperation>;
   select: (rows: Array<DataRecord>, operation: TOperation) => TResult;
 }>;
 ```
@@ -782,9 +772,12 @@ export type RowSelectorImplementation<
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type AnyRowSelectorImplementation = Readonly<{
+export type AnyRowSelectorImplementation<
+  TResult extends Array<RowSelection> | Promise<Array<RowSelection>> =
+    Array<RowSelection> | Promise<Array<RowSelection>>,
+> = Readonly<{
   definition: AnyRowSelectorDefinition;
-  select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection> | Promise<Array<RowSelection>>;
+  select: (rows: Array<DataRecord>, operation: never) => TResult;
 }>;
 ```
 
@@ -812,10 +805,7 @@ export type AnyRowSelectorImplementation = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type AnySynchronousRowSelectorImplementation = Omit<AnyRowSelectorImplementation, 'select'> &
-  Readonly<{
-    select: (rows: Array<DataRecord>, operation: never) => Array<RowSelection>;
-  }>;
+export type AnySynchronousRowSelectorImplementation = AnyRowSelectorImplementation<Array<RowSelection>>;
 ```
 
 </DocTab>
@@ -830,12 +820,12 @@ export type AnySynchronousRowSelectorImplementation = Omit<AnyRowSelectorImpleme
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称                 | 类型 / 签名                                                  | 说明                                      |
-| ------ | -------------------- | ------------------------------------------------------------ | ----------------------------------------- |
-| 泛型   | `TSelectorSource`    | `extends IRDataSelectorOperation`                            | 选择器 schema 接受的原始声明类型          |
-|        | `TSelectorOperation` | `= TSelectorSource`                                          | schema 解析后用于字段分析与选择的参数类型 |
-| 参数   | `definition`         | `RowSelectorDefinition<TSelectorSource, TSelectorOperation>` | 选择器定义对象；不会自动注册              |
-| 返回值 | —                    | `RowSelectorDefinition<TSelectorSource, TSelectorOperation>` | 原样返回传入的定义对象                    |
+| 类别   | 名称         | 类型 / 签名                                | 说明                                      |
+| ------ | ------------ | ------------------------------------------ | ----------------------------------------- |
+| 泛型   | `TKind`      | `extends string`                           | 行选择器的唯一注册名称                    |
+|        | `TOperation` | —                                          | schema 解析后用于字段分析与选择的参数类型 |
+| 参数   | `definition` | `RowSelectorDefinition<TOperation, TKind>` | 选择器定义对象；不会自动注册              |
+| 返回值 | —            | `RowSelectorDefinition<TOperation, TKind>` | 原样返回传入的定义对象                    |
 
 </ApiTable>
 
@@ -844,12 +834,9 @@ export type AnySynchronousRowSelectorImplementation = Omit<AnyRowSelectorImpleme
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const defineRowSelector: <
-  TSelectorSource extends IRDataSelectorOperation,
-  TSelectorOperation = TSelectorSource,
->(
-  definition: RowSelectorDefinition<TSelectorSource, TSelectorOperation>,
-) => RowSelectorDefinition<TSelectorSource, TSelectorOperation>;
+export declare const defineRowSelector: <const TKind extends string, TOperation>(
+  definition: RowSelectorDefinition<TOperation, TKind>,
+) => RowSelectorDefinition<TOperation, TKind>;
 ```
 
 </DocTab>
@@ -866,11 +853,10 @@ export declare const defineRowSelector: <
 
 | 类别   | 名称             | 类型 / 签名                                                   | 说明                                  |
 | ------ | ---------------- | ------------------------------------------------------------- | ------------------------------------- |
-| 泛型   | `TSource`        | `extends IRDataSelectorOperation`                             | 对应定义 schema 接受的原始声明类型    |
-|        | `TOperation`     | —                                                             | schema 解析后传给 `select` 的参数类型 |
+| 泛型   | `TOperation`     | —                                                             | schema 解析后传给 `select` 的参数类型 |
 |        | `TResult`        | `extends Array<RowSelection> \| Promise<Array<RowSelection>>` | 选中结果数组或其 Promise 类型         |
-| 参数   | `implementation` | `RowSelectorImplementation<TSource, TOperation, TResult>`     | 选择器计算实现；不会自动注册          |
-| 返回值 | —                | `RowSelectorImplementation<TSource, TOperation, TResult>`     | 原样返回传入的实现对象                |
+| 参数   | `implementation` | `RowSelectorImplementation<TOperation, TResult>`              | 选择器计算实现；不会自动注册          |
+| 返回值 | —                | `RowSelectorImplementation<TOperation, TResult>`              | 原样返回传入的实现对象                |
 
 </ApiTable>
 
@@ -880,12 +866,11 @@ export declare const defineRowSelector: <
 
 ```ts
 export declare const defineRowSelectorImplementation: <
-  TSource extends IRDataSelectorOperation,
   TOperation,
   TResult extends Array<RowSelection> | Promise<Array<RowSelection>>,
 >(
-  implementation: RowSelectorImplementation<TSource, TOperation, TResult>,
-) => RowSelectorImplementation<TSource, TOperation, TResult>;
+  implementation: RowSelectorImplementation<TOperation, TResult>,
+) => RowSelectorImplementation<TOperation, TResult>;
 ```
 
 </DocTab>
@@ -1024,13 +1009,14 @@ export type IRDataReducerMetrics = ZodInfer<typeof ReducerMetricsSchema>;
 
 <ApiTable>
 
-| 成员                       | 类型                                                                     | 默认值 | 说明                                                                      |
-| -------------------------- | ------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------- |
-| `TReducerSource` (泛型)    | `extends IRDataReducerOperation = IRDataReducerOperation`                | —      | 归约 schema 接受的原始声明类型                                            |
-| `TReducerOperation` (泛型) | `= TReducerSource`                                                       | —      | schema 解析后用于字段分析与计算的归约参数类型                             |
-| `inputFields?`             | `(operation: TReducerOperation) => Array<string>`                        | —      | 声明该归约读取的源字段名，参与严格模型校验                                |
-| `outputs`                  | `(operation: TReducerOperation) => Array<DataTransformOutputDescriptor>` | —      | 声明该归约产出的全部输出字段及其类型；无确定类型或非标量输出可省略 `type` |
-| `schema`                   | `ZodType<TReducerOperation, TReducerSource>`                             | —      | 归约操作 schema，必须包含非空 `kind` 字面量作为注册键                     |
+| 成员                | 类型                                                                     | 默认值 | 说明                                                                      |
+| ------------------- | ------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------------- |
+| `TOperation` (泛型) | `= IRDataReducerOperation`                                               | —      | schema 解析后用于字段分析与计算的归约参数类型                             |
+| `TKind` (泛型)      | `extends string = string`                                                | —      | 归约操作的唯一注册名称                                                    |
+| `kind`              | `TKind`                                                                  | —      | 归约操作唯一注册键，须与 `schema` 声明的 `kind` 字面量一致                |
+| `inputFields?`      | `(operation: TOperation) => Array<string>`                               | —      | 声明该归约读取的源字段名，参与严格模型校验                                |
+| `outputs`           | `(operation: TOperation) => Array<DataTransformOutputDescriptor>`        | —      | 声明该归约产出的全部输出字段及其类型；无确定类型或非标量输出可省略 `type` |
+| `schema`            | `ZodType<TOperation, IRDataReducerOperation & { kind: NoInfer<TKind> }>` | —      | 归约操作 schema，输入须满足 JSON 契约且包含一致的 `kind` 字面量           |
 
 </ApiTable>
 
@@ -1039,13 +1025,11 @@ export type IRDataReducerMetrics = ZodInfer<typeof ReducerMetricsSchema>;
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type StatisticsReducerDefinition<
-  TReducerSource extends IRDataReducerOperation = IRDataReducerOperation,
-  TReducerOperation = TReducerSource,
-> = {
-  schema: ZodType<TReducerOperation, TReducerSource>;
-  inputFields?: (operation: TReducerOperation) => Array<string>;
-  outputs: (operation: TReducerOperation) => Array<DataTransformOutputDescriptor>;
+export type StatisticsReducerDefinition<TOperation = IRDataReducerOperation, TKind extends string = string> = {
+  kind: TKind;
+  schema: ZodType<TOperation, IRDataReducerOperation & { kind: NoInfer<TKind> }>;
+  inputFields?: (operation: TOperation) => Array<string>;
+  outputs: (operation: TOperation) => Array<DataTransformOutputDescriptor>;
 };
 ```
 
@@ -1097,10 +1081,9 @@ export type AnyStatisticsReducerDefinition = {
 
 | 成员                  | 类型                                                                                     | 默认值 | 说明                                                   |
 | --------------------- | ---------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------ |
-| `TSource` (泛型)      | `extends IRDataReducerOperation = IRDataReducerOperation`                                | —      | 对应定义 schema 接受的原始声明类型                     |
-| `TOperation` (泛型)   | `= TSource`                                                                              | —      | schema 解析后传给 `reduce` 的参数类型                  |
+| `TOperation` (泛型)   | `= IRDataReducerOperation`                                                               | —      | schema 解析后传给 `reduce` 的参数类型                  |
 | `TResult` (泛型)      | `extends DataRecord \| Promise<DataRecord> = DataRecord \| Promise<DataRecord>`          | —      | 归约结果记录或其 Promise 类型                          |
-| `readonly definition` | `StatisticsReducerDefinition<TSource, TOperation>`                                       | —      | 关联的统计归约语义定义                                 |
+| `readonly definition` | `StatisticsReducerDefinition<TOperation>`                                                | —      | 关联的统计归约语义定义                                 |
 | `readonly reduce`     | `(rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult` | —      | 对当前分组的数据行执行归约，返回包含声明输出字段的记录 |
 
 </ApiTable>
@@ -1111,11 +1094,10 @@ export type AnyStatisticsReducerDefinition = {
 
 ```ts
 export type StatisticsReducerImplementation<
-  TSource extends IRDataReducerOperation = IRDataReducerOperation,
-  TOperation = TSource,
+  TOperation = IRDataReducerOperation,
   TResult extends DataRecord | Promise<DataRecord> = DataRecord | Promise<DataRecord>,
 > = Readonly<{
-  definition: StatisticsReducerDefinition<TSource, TOperation>;
+  definition: StatisticsReducerDefinition<TOperation>;
   reduce: (rows: Array<DataRecord>, operation: TOperation, context: TransformContext) => TResult;
 }>;
 ```
@@ -1144,9 +1126,11 @@ export type StatisticsReducerImplementation<
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type AnyStatisticsReducerImplementation = Readonly<{
+export type AnyStatisticsReducerImplementation<
+  TResult extends DataRecord | Promise<DataRecord> = DataRecord | Promise<DataRecord>,
+> = Readonly<{
   definition: AnyStatisticsReducerDefinition;
-  reduce: (rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord | Promise<DataRecord>;
+  reduce: (rows: Array<DataRecord>, operation: never, context: TransformContext) => TResult;
 }>;
 ```
 
@@ -1174,10 +1158,7 @@ export type AnyStatisticsReducerImplementation = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type AnySynchronousStatisticsReducerImplementation = Omit<AnyStatisticsReducerImplementation, 'reduce'> &
-  Readonly<{
-    reduce: (rows: Array<DataRecord>, operation: never, context: TransformContext) => DataRecord;
-  }>;
+export type AnySynchronousStatisticsReducerImplementation = AnyStatisticsReducerImplementation<DataRecord>;
 ```
 
 </DocTab>
@@ -1192,12 +1173,12 @@ export type AnySynchronousStatisticsReducerImplementation = Omit<AnyStatisticsRe
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称                | 类型 / 签名                                                      | 说明                                          |
-| ------ | ------------------- | ---------------------------------------------------------------- | --------------------------------------------- |
-| 泛型   | `TReducerSource`    | `extends IRDataReducerOperation`                                 | 归约 schema 接受的原始声明类型                |
-|        | `TReducerOperation` | `= TReducerSource`                                               | schema 解析后用于字段分析与计算的归约参数类型 |
-| 参数   | `definition`        | `StatisticsReducerDefinition<TReducerSource, TReducerOperation>` | 归约定义对象；不会自动注册                    |
-| 返回值 | —                   | `StatisticsReducerDefinition<TReducerSource, TReducerOperation>` | 原样返回传入的定义对象                        |
+| 类别   | 名称         | 类型 / 签名                                      | 说明                                          |
+| ------ | ------------ | ------------------------------------------------ | --------------------------------------------- |
+| 泛型   | `TKind`      | `extends string`                                 | 归约操作的唯一注册名称                        |
+|        | `TOperation` | —                                                | schema 解析后用于字段分析与计算的归约参数类型 |
+| 参数   | `definition` | `StatisticsReducerDefinition<TOperation, TKind>` | 归约定义对象；不会自动注册                    |
+| 返回值 | —            | `StatisticsReducerDefinition<TOperation, TKind>` | 原样返回传入的定义对象                        |
 
 </ApiTable>
 
@@ -1206,12 +1187,9 @@ export type AnySynchronousStatisticsReducerImplementation = Omit<AnyStatisticsRe
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const defineStatisticsReducer: <
-  TReducerSource extends IRDataReducerOperation,
-  TReducerOperation = TReducerSource,
->(
-  definition: StatisticsReducerDefinition<TReducerSource, TReducerOperation>,
-) => StatisticsReducerDefinition<TReducerSource, TReducerOperation>;
+export declare const defineStatisticsReducer: <const TKind extends string, TOperation>(
+  definition: StatisticsReducerDefinition<TOperation, TKind>,
+) => StatisticsReducerDefinition<TOperation, TKind>;
 ```
 
 </DocTab>
@@ -1226,13 +1204,12 @@ export declare const defineStatisticsReducer: <
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称             | 类型 / 签名                                                     | 说明                                  |
-| ------ | ---------------- | --------------------------------------------------------------- | ------------------------------------- |
-| 泛型   | `TSource`        | `extends IRDataReducerOperation`                                | 对应定义 schema 接受的原始声明类型    |
-|        | `TOperation`     | —                                                               | schema 解析后传给 `reduce` 的参数类型 |
-|        | `TResult`        | `extends DataRecord \| Promise<DataRecord>`                     | 归约结果记录或其 Promise 类型         |
-| 参数   | `implementation` | `StatisticsReducerImplementation<TSource, TOperation, TResult>` | 归约计算实现；不会自动注册            |
-| 返回值 | —                | `StatisticsReducerImplementation<TSource, TOperation, TResult>` | 原样返回传入的实现对象                |
+| 类别   | 名称             | 类型 / 签名                                            | 说明                                  |
+| ------ | ---------------- | ------------------------------------------------------ | ------------------------------------- |
+| 泛型   | `TOperation`     | —                                                      | schema 解析后传给 `reduce` 的参数类型 |
+|        | `TResult`        | `extends DataRecord \| Promise<DataRecord>`            | 归约结果记录或其 Promise 类型         |
+| 参数   | `implementation` | `StatisticsReducerImplementation<TOperation, TResult>` | 归约计算实现；不会自动注册            |
+| 返回值 | —                | `StatisticsReducerImplementation<TOperation, TResult>` | 原样返回传入的实现对象                |
 
 </ApiTable>
 
@@ -1242,12 +1219,11 @@ export declare const defineStatisticsReducer: <
 
 ```ts
 export declare const defineStatisticsReducerImplementation: <
-  TSource extends IRDataReducerOperation,
   TOperation,
   TResult extends DataRecord | Promise<DataRecord>,
 >(
-  implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>,
-) => StatisticsReducerImplementation<TSource, TOperation, TResult>;
+  implementation: StatisticsReducerImplementation<TOperation, TResult>,
+) => StatisticsReducerImplementation<TOperation, TResult>;
 ```
 
 </DocTab>
@@ -1613,13 +1589,14 @@ export type RegressionResolution = Readonly<{
 
 <ApiTable>
 
-| 成员                | 类型                                                                                        | 默认值 | 说明                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------- |
-| `TSource` (泛型)    | `extends IRRegressionMethod = IRRegressionMethod`                                           | —      | 回归方法 Schema 接受的原始声明类型                                         |
-| `TOperation` (泛型) | `= TSource`                                                                                 | —      | Schema 解析后传给依赖声明与预测域校验回调的参数类型，默认与 `TSource` 一致 |
-| `assertExtent?`     | `(operation: TOperation, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 校验预测区间是否满足方法专有定义域约束                                     |
-| `dependencies?`     | `(operation: TOperation) => ReadonlyArray<IRRegressionMethod>`                              | —      | 根据已校验参数声明所需的有序子回归依赖                                     |
-| `schema`            | `ZodType<TOperation, TSource>`                                                              | —      | 精确参数 Schema，其 `kind` 字段须为非空字符串字面量                        |
+| 成员                | 类型                                                                                        | 默认值 | 说明                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------- |
+| `TOperation` (泛型) | `= IRRegressionMethod`                                                                      | —      | Schema 解析后传给依赖声明与预测域校验回调的参数类型           |
+| `TKind` (泛型)      | `extends string = string`                                                                   | —      | 回归方法的唯一注册名称                                        |
+| `kind`              | `TKind`                                                                                     | —      | 回归方法唯一注册键，须与 `schema` 声明的 `kind` 字面量一致    |
+| `assertExtent?`     | `(operation: TOperation, extent: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —      | 校验预测区间是否满足方法专有定义域约束                        |
+| `dependencies?`     | `(operation: TOperation) => ReadonlyArray<IRRegressionMethod>`                              | —      | 根据已校验参数声明所需的有序子回归依赖                        |
+| `schema`            | `ZodType<TOperation, IRRegressionMethod & { kind: NoInfer<TKind> }>`                        | —      | 精确参数 Schema，输入须满足 JSON 契约且 `kind` 字段与定义一致 |
 
 </ApiTable>
 
@@ -1628,8 +1605,9 @@ export type RegressionResolution = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type RegressionDefinition<TSource extends IRRegressionMethod = IRRegressionMethod, TOperation = TSource> = {
-  schema: ZodType<TOperation, TSource>;
+export type RegressionDefinition<TOperation = IRRegressionMethod, TKind extends string = string> = {
+  kind: TKind;
+  schema: ZodType<TOperation, IRRegressionMethod & { kind: NoInfer<TKind> }>;
   dependencies?: (operation: TOperation) => ReadonlyArray<IRRegressionMethod>;
   assertExtent?: (operation: TOperation, extent: readonly [number, number]) => void;
 };
@@ -1677,11 +1655,10 @@ export type AnyRegressionDefinition = {
 
 <ApiTable>
 
-| 成员                  | 类型                                              | 默认值 | 说明                                           |
-| --------------------- | ------------------------------------------------- | ------ | ---------------------------------------------- |
-| `TSource` (泛型)      | `extends IRRegressionMethod = IRRegressionMethod` | —      | 回归方法 Schema 接受的原始声明类型             |
-| `TOperation` (泛型)   | `= TSource`                                       | —      | Schema 解析后的参数类型，默认与 `TSource` 一致 |
-| `readonly definition` | `RegressionDefinition<TSource, TOperation>`       | —      | 对应的回归语义定义身份                         |
+| 成员                  | 类型                               | 默认值 | 说明                    |
+| --------------------- | ---------------------------------- | ------ | ----------------------- |
+| `TOperation` (泛型)   | `= IRRegressionMethod`             | —      | Schema 解析后的参数类型 |
+| `readonly definition` | `RegressionDefinition<TOperation>` | —      | 对应的回归语义定义身份  |
 
 </ApiTable>
 
@@ -1718,11 +1695,8 @@ export type AnyRegressionDefinition = {
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export type RegressionImplementation<
-  TSource extends IRRegressionMethod = IRRegressionMethod,
-  TOperation = TSource,
-> = Readonly<{
-  definition: RegressionDefinition<TSource, TOperation>;
+export type RegressionImplementation<TOperation = IRRegressionMethod> = Readonly<{
+  definition: RegressionDefinition<TOperation>;
 }> &
   RegressionComputation<TOperation>;
 ```
@@ -1826,12 +1800,12 @@ export type AnySynchronousRegressionImplementation = Readonly<{
 
 <ApiTable variant="parameters">
 
-| 类别   | 名称         | 类型 / 签名                                 | 说明                                           |
-| ------ | ------------ | ------------------------------------------- | ---------------------------------------------- |
-| 泛型   | `TSource`    | `extends IRRegressionMethod`                | 回归方法 Schema 接受的原始声明类型             |
-|        | `TOperation` | `= TSource`                                 | Schema 解析后的参数类型，默认与 `TSource` 一致 |
-| 参数   | `definition` | `RegressionDefinition<TSource, TOperation>` | 回归方法语义定义                               |
-| 返回值 | —            | `RegressionDefinition<TSource, TOperation>` | 原样返回传入的定义对象                         |
+| 类别   | 名称         | 类型 / 签名                               | 说明                    |
+| ------ | ------------ | ----------------------------------------- | ----------------------- |
+| 泛型   | `TKind`      | `extends string`                          | 回归方法的唯一注册名称  |
+|        | `TOperation` | —                                         | Schema 解析后的参数类型 |
+| 参数   | `definition` | `RegressionDefinition<TOperation, TKind>` | 回归方法语义定义        |
+| 返回值 | —            | `RegressionDefinition<TOperation, TKind>` | 原样返回传入的定义对象  |
 
 </ApiTable>
 
@@ -1840,9 +1814,9 @@ export type AnySynchronousRegressionImplementation = Readonly<{
 <DocTab value="definition" label="类型定义">
 
 ```ts
-export declare const defineRegression: <TSource extends IRRegressionMethod, TOperation = TSource>(
-  definition: RegressionDefinition<TSource, TOperation>,
-) => RegressionDefinition<TSource, TOperation>;
+export declare const defineRegression: <const TKind extends string, TOperation>(
+  definition: RegressionDefinition<TOperation, TKind>,
+) => RegressionDefinition<TOperation, TKind>;
 ```
 
 </DocTab>
@@ -1857,16 +1831,14 @@ export declare const defineRegression: <TSource extends IRRegressionMethod, TOpe
 
 <ApiTable variant="parameters">
 
-| 重载 | 类别   | 名称             | 类型 / 签名                                                                                     | 说明                                                                                             |
-| ---- | ------ | ---------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1    | 泛型   | `TSource`        | `extends IRRegressionMethod`                                                                    | 声明具备同步拟合能力的回归计算实现，保留精确参数类型关联<br />回归方法 Schema 接受的原始声明类型 |
-|      |        | `TOperation`     | —                                                                                               | Schema 解析后的参数类型                                                                          |
-|      | 参数   | `implementation` | `RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | 包含同步 `fit` 入口的回归实现                                                                    |
-|      | 返回值 | —                | `RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | 原样返回传入的实现对象                                                                           |
-| 2    | 泛型   | `TSource`        | `extends IRRegressionMethod`                                                                    | 声明回归计算实现，保留异步或混合入口的精确参数类型关联<br />回归方法 Schema 接受的原始声明类型   |
-|      |        | `TOperation`     | —                                                                                               | Schema 解析后的参数类型                                                                          |
-|      | 参数   | `implementation` | `RegressionImplementation<TSource, TOperation>`                                                 | 回归计算实现                                                                                     |
-|      | 返回值 | —                | `RegressionImplementation<TSource, TOperation>`                                                 | 原样返回传入的实现对象                                                                           |
+| 重载 | 类别   | 名称             | 类型 / 签名                                                                            | 说明                          |
+| ---- | ------ | ---------------- | -------------------------------------------------------------------------------------- | ----------------------------- |
+| 1    | 泛型   | `TOperation`     | —                                                                                      | Schema 解析后的参数类型       |
+|      | 参数   | `implementation` | `RegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | 包含同步 `fit` 入口的回归实现 |
+|      | 返回值 | —                | `RegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> }` | 原样返回传入的实现对象        |
+| 2    | 泛型   | `TOperation`     | —                                                                                      | Schema 解析后的参数类型       |
+|      | 参数   | `implementation` | `RegressionImplementation<TOperation>`                                                 | 回归计算实现                  |
+|      | 返回值 | —                | `RegressionImplementation<TOperation>`                                                 | 原样返回传入的实现对象        |
 
 </ApiTable>
 
@@ -1875,8 +1847,8 @@ export declare const defineRegression: <TSource extends IRRegressionMethod, TOpe
 <DocTab value="definition" label="类型定义">
 
 ```ts
-<TSource extends { kind: OpenString<ValueOf<{ Auto: 'auto'; Exponential: 'exponential'; Linear: 'linear'; Logarithmic: 'logarithmic'; Polynomial: 'polynomial'; Power: 'power'; Quadratic: 'quadratic' }>> }, TOperation>(implementation: RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }) => RegressionImplementation<TSource, TOperation> & { fit: SynchronousRegressionFit<TOperation> }
-<TSource extends { kind: OpenString<ValueOf<{ Auto: 'auto'; Exponential: 'exponential'; Linear: 'linear'; Logarithmic: 'logarithmic'; Polynomial: 'polynomial'; Power: 'power'; Quadratic: 'quadratic' }>> }, TOperation>(implementation: RegressionImplementation<TSource, TOperation>) => RegressionImplementation<TSource, TOperation>
+<TOperation>(implementation: RegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> }) => RegressionImplementation<TOperation> & { fit: SynchronousRegressionFit<TOperation> }
+<TOperation>(implementation: RegressionImplementation<TOperation>) => RegressionImplementation<TOperation>
 ```
 
 </DocTab>

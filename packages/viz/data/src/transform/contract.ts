@@ -214,10 +214,7 @@ export const defineTransform = <
  * 注册表存放异构变换定义时使用的擦除类型
  * @description 调用语义回调前必须先用对应 `schema` 解析操作参数
  */
-export type AnyTransformDefinition = Omit<
-  TransformDefinition<IRDataTransform>,
-  'kind' | 'schema' | 'inputFields' | 'outputModel' | 'assert' | 'dependencies'
-> & {
+export type AnyTransformDefinition = Pick<TransformDefinition, 'schedule'> & {
   /** 变换操作的唯一注册名称 */
   kind: string;
   /** 用于解析变换参数的完整 schema */
@@ -261,21 +258,18 @@ export const defineTransformImplementation = <
   implementation: TransformImplementation<TTransform, TResult>,
 ): TransformImplementation<TTransform, TResult> => implementation;
 
-/** 注册表存放异构变换计算实现时使用的类型 */
-export type AnyTransformImplementation = Readonly<{
+/**
+ * 注册表存放异构变换计算实现时使用的类型
+ * @template TResult `apply` 回调的返回类型，默认允许同步或异步
+ */
+export type AnyTransformImplementation<
+  TResult extends Array<DataRecord> | Promise<Array<DataRecord>> = Array<DataRecord> | Promise<Array<DataRecord>>,
+> = Readonly<{
   /** 关联的变换语义定义 */
   definition: AnyTransformDefinition;
   /** 对已解析参数执行变换计算 */
-  apply: (
-    rows: Array<DataRecord>,
-    operation: never,
-    context: TransformContext,
-  ) => Array<DataRecord> | Promise<Array<DataRecord>>;
+  apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => TResult;
 }>;
 
 /** 仅允许同步返回的数据变换计算实现 */
-export type AnySynchronousTransformImplementation = Readonly<Omit<AnyTransformImplementation, 'apply'>> &
-  Readonly<{
-    /** 同步执行变换计算，不返回 Promise */
-    apply: (rows: Array<DataRecord>, operation: never, context: TransformContext) => Array<DataRecord>;
-  }>;
+export type AnySynchronousTransformImplementation = AnyTransformImplementation<Array<DataRecord>>;

@@ -427,37 +427,37 @@ See [Transform API Reference](/viz/data/transform/reference) for full signatures
     {
       name: 'defineRowSelector',
       kind: 'function',
-      type: '(definition: RowSelectorDefinition<TSource, TOperation>) => RowSelectorDefinition<TSource, TOperation>',
+      type: '(definition: RowSelectorDefinition<TOperation, TKind>) => RowSelectorDefinition<TOperation, TKind>',
       description: 'Defines selector parameter schema and input fields.',
     },
     {
       name: 'defineRowSelectorImplementation',
       kind: 'function',
-      type: '(implementation: RowSelectorImplementation<TSource, TOperation, TResult>) => RowSelectorImplementation<...>',
+      type: '(implementation: RowSelectorImplementation<TOperation, TResult>) => RowSelectorImplementation<...>',
       description: 'Pairs a selector Definition with its `select` callback.',
     },
     {
       name: 'defineStatisticsReducer',
       kind: 'function',
-      type: '(definition: StatisticsReducerDefinition<TSource, TOperation>) => StatisticsReducerDefinition<...>',
+      type: '(definition: StatisticsReducerDefinition<TOperation, TKind>) => StatisticsReducerDefinition<...>',
       description: 'Defines reducer schema, input fields, and output descriptors.',
     },
     {
       name: 'defineStatisticsReducerImplementation',
       kind: 'function',
-      type: '(implementation: StatisticsReducerImplementation<TSource, TOperation, TResult>) => StatisticsReducerImplementation<...>',
+      type: '(implementation: StatisticsReducerImplementation<TOperation, TResult>) => StatisticsReducerImplementation<...>',
       description: 'Pairs a reducer Definition with its `reduce` callback.',
     },
     {
       name: 'defineRegression',
       kind: 'function',
-      type: '(definition: RegressionDefinition<TSource, TOperation>) => RegressionDefinition<TSource, TOperation>',
+      type: '(definition: RegressionDefinition<TOperation, TKind>) => RegressionDefinition<TOperation, TKind>',
       description: 'Defines regression method schema, dependencies, and extent validation.',
     },
     {
       name: 'defineRegressionImplementation',
       kind: 'function',
-      type: '(implementation: RegressionImplementation<TSource, TOperation>) => RegressionImplementation<...>',
+      type: '(implementation: RegressionImplementation<TOperation>) => RegressionImplementation<TOperation>',
       description: 'Pairs a regression Definition with sync `fit` and/or async `fitAsync`.',
     },
   ]}
