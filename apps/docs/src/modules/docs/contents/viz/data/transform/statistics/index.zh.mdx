@@ -9,9 +9,9 @@ description: 理解 selector、reducer 与 regression 三类算子如何返回�
 
 按返回值形态，算子分为三类：
 
-- **Selector**（行选择器）：接收一组行，返回选中的原始行引用与可选一基排名（`RowSelection`）。
+- **Selector**（选择器）：接收一组行，返回选中的原始行引用与可选一基排名（`RowSelection`）。
 - **Reducer**（归约器）：接收一组行，返回由声明字段组成的局部记录（如 `{ total: 40 }`）。
-- **Regression**（回归拟合器）：接收有限 `(x, y)` 观测对，返回带 `predict(x)` 方法的预测模型（`RegressionModel`）。
+- **Regression**（拟合器）：接收有限 `(x, y)` 观测对，返回带 `predict(x)` 方法的预测模型（`RegressionModel`）。
 
 下图对照同一组输入经过三条独立链路后的结果形态：
 

@@ -323,7 +323,7 @@
     "dataModelExtensions": "扩展机制",
     "dataComputation": "计算变换",
     "dataComputationOperators": "计算算子",
-    "dataComputationReducer": "reducer · 规约",
+    "dataComputationReducer": "reducer · 归约",
     "dataComputationSelector": "selector · 选择",
     "dataComputationRegression": "regression · 拟合",
     "dataComputationTransforms": "数据变换",

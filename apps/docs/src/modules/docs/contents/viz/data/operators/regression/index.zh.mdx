@@ -3,7 +3,7 @@ title: regression · 拟合
 description: 使用七种内置回归方法拟合趋势预测模型，支持自动候选择优与样本内拟合评估。
 ---
 
-**regression**（回归算子）从有限 `(x, y)` 观测中求解公式参数，返回带 `predict(x)` 的运行时预测模型。既可以通过 `resolveRegression(method).fit(pairs)` 独立调用，也可以在 [`smooth`](/viz/data/transforms/trend-sampling) 变换的 `params.method` 中使用。
+**regression**（拟合器）从有限 `(x, y)` 观测中求解公式参数，返回带 `predict(x)` 的运行时预测模型。既可以通过 `resolveRegression(method).fit(pairs)` 独立调用，也可以在 [`smooth`](/viz/data/transforms/trend-sampling) 变换的 `params.method` 中使用。
 
 下文各示例用灰点表示原始观测、蓝线表示拟合曲线，切换为表格可对照原始 `y` 与预测值 `fittedY`。
 
