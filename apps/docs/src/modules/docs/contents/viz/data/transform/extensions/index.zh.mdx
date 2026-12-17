@@ -1,6 +1,6 @@
 ---
 title: 扩展机制
-description: 定义并注册自定义数据变换、行选择器、统计归约器与回归方法，保持声明可序列化为 JSON。
+description: 定义并注册自定义数据变换、选择器、归约器与拟合器，保持声明可序列化为 JSON。
 ---
 
 当内置变换或算子无法表达你的业务计算时，可以通过 **Definition**（语义定义）和 **Implementation**（计算实现）成对扩展 `@retikz/data`。两者都在运行时注册，JSON 配置中只保留操作名称与参数。
@@ -16,13 +16,15 @@ description: 定义并注册自定义数据变换、行选择器、统计归约�
 
 ## 自定义变换
 
-下面实现一个 `scale-field` 变换：读取每行的 `x`，乘以 `factor` 后写入 `scaledX`。调整倍率时，灰色原始点不变，蓝色点随派生字段移动：
+下面实现一个 `scale-field` 变换：读取每行的 `x`，乘以 `factor` 后写入 `scaledX`。调整倍率时，左侧原始坐标不变，右侧派生的 `scaledX` 列随倍率同步更新：
 
 <ComponentPreview
-  files={['extension-transform', 'extension-transform-preview.tsx', 'extension-transform.data.ts']}
-  defaultSourceFile="extension-transform-preview.tsx"
-  size="lg"
-  caption="灰色点读取 x，蓝色点读取 scaledX；固定 x 轴便于对比倍率变化。"
+  files={['extension-transform', 'extension-transform.data.ts', 'extension-transform.preview.tsx']}
+  defaultSourceFile="extension-transform.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-58 sm:h-58 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="左侧橙色标出参与计算的 x 列，右侧蓝色标出新派生的 scaledX 列；调整 factor 实时对比输出。"
 />
 
 <DocSteps>
@@ -119,13 +121,15 @@ export const CustomTransformExample: FC = () => (
 
 ## 自定义算子
 
-下面在同一份分组数据上对比两类算子：左图用自定义归约器 `midpoint` 计算最大/最小值中点，右图用自定义行选择器 `closest-to-mean` 选出最接近均值的原始记录：
+下面在同一份分组数据上切换对比两类算子：自定义归约器 `midpoint` 计算每组最大/最小值的中点，自定义选择器 `closest-to-mean` 选出每组最接近均值的原始记录：
 
 <ComponentPreview
-  files={['extension-statistics', 'extension-statistics-preview.tsx', 'extension-statistics.data.ts']}
-  defaultSourceFile="extension-statistics-preview.tsx"
+  files={['extension-statistics', 'extension-statistics.data.ts', 'extension-statistics.preview.tsx']}
+  defaultSourceFile="extension-statistics.data.ts"
+  mode="showcase"
   size="lg"
-  caption="selector 保留原始记录，reducer 输出新的统计字段。"
+  previewClassName="h-84 sm:h-84 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="切换归约器与选择器：reducer 输出新计算的 midpoint 字段，selector 保留被选中的原始记录。"
 />
 
 <DocTabs defaultValue="selector">
@@ -303,18 +307,20 @@ export const CustomReducerExample: FC = () => (
 
 <DocTab value="regression" label="regression · 回归拟合">
 
-下面定义一个过原点的直线模型 $y=bx$，灰点为原始观测，蓝线由 `smooth` 对模型采样得到：
+下面定义一个过原点的直线拟合器 $y=bx$，左侧为原始观测，右侧由 `smooth` 在区间 `[0, 6]` 采样得到预测行：
 
 <ComponentPreview
   files={[
     'extension-regression',
-    'extension-regression.preview.tsx',
     'extension-regression.definition.ts',
     'extension-regression.data.ts',
+    'extension-regression.preview.tsx',
   ]}
   defaultSourceFile="extension-regression.definition.ts"
-  size="lg"
-  caption="调整观测偏移，直线斜率随之变化但始终过原点。"
+  mode="showcase"
+  size="md"
+  previewClassName="h-70 sm:h-70 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="调整观测值偏移，右侧预测斜率随之变化，而首行 trendX = 0 时 trendY 始终为 0（严格过原点）。"
 />
 
 <DocSteps>

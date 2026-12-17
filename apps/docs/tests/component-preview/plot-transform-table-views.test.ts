@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  customTransformRows,
   scaleField,
   scaleFieldImplementation,
   scaleFieldOperationOf,
-} from '../../src/modules/docs/contents/viz/data/transform/extensions/extension-transform-preview';
-import { customTransformRows } from '../../src/modules/docs/contents/viz/data/transform/extensions/extension-transform.data';
+} from '../../src/modules/docs/contents/viz/data/transform/extensions/extension-transform.data';
 import { previewControlContract as pointTransformContract } from '../../src/modules/docs/contents/viz/plot/mark/point/point-transform.controls';
 import { previewControlContract as pointTransformEnglishContract } from '../../src/modules/docs/contents/viz/plot/mark/point/point-transform.en.controls';
 import { createPlotTransformTableViews } from '../../src/modules/docs/contents/viz/plot/transform-table-views';

@@ -16,13 +16,15 @@ To run an existing built-in transform on another compute engine, reuse its Defin
 
 ## Custom transform
 
-Below, `scale-field` multiplies `x` by `factor` and writes `scaledX`. Adjusting `factor` moves the blue derived points while gray raw points stay fixed:
+Below, `scale-field` multiplies `x` by `factor` and writes `scaledX`. Adjusting `factor` updates the derived `scaledX` column on the right while raw source rows stay unchanged:
 
 <ComponentPreview
-  files={['extension-transform', 'extension-transform-preview.tsx', 'extension-transform.data.ts']}
-  defaultSourceFile="extension-transform-preview.tsx"
-  size="lg"
-  caption="Gray points read x, blue points read scaledX; fixed x extent highlights factor changes."
+  files={['extension-transform', 'extension-transform.data.ts', 'extension-transform.preview.tsx']}
+  defaultSourceFile="extension-transform.data.ts"
+  mode="showcase"
+  size="md"
+  previewClassName="h-58 sm:h-58 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Orange highlights the input x column on the left and blue highlights the derived scaledX column on the right."
 />
 
 <DocSteps>
@@ -119,13 +121,15 @@ export const CustomTransformExample: FC = () => (
 
 ## Custom operators
 
-Below, the same grouped dataset compares a custom reducer (`midpoint`) on the left with a custom selector (`closest-to-mean`) on the right:
+Below, switch between a custom reducer (`midpoint`) and a custom selector (`closest-to-mean`) on the same grouped dataset:
 
 <ComponentPreview
-  files={['extension-statistics', 'extension-statistics-preview.tsx', 'extension-statistics.data.ts']}
-  defaultSourceFile="extension-statistics-preview.tsx"
+  files={['extension-statistics', 'extension-statistics.data.ts', 'extension-statistics.preview.tsx']}
+  defaultSourceFile="extension-statistics.data.ts"
+  mode="showcase"
   size="lg"
-  caption="Selectors keep original rows; reducers output newly computed fields."
+  previewClassName="h-84 sm:h-84 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Switch between reducer and selector: reducers emit newly computed midpoint fields, while selectors preserve selected source rows."
 />
 
 <DocTabs defaultValue="selector">
@@ -303,18 +307,20 @@ export const CustomReducerExample: FC = () => (
 
 <DocTab value="regression" label="regression">
 
-Below, a custom `through-origin` regression fits $y = bx$; gray points are observations and the blue line is sampled by `smooth`:
+Below, a custom `through-origin` regression fits $y = bx$; raw observations sit on the left and `smooth` samples predictions across `[0, 6]` on the right:
 
 <ComponentPreview
   files={[
     'extension-regression',
-    'extension-regression.preview.tsx',
     'extension-regression.definition.ts',
     'extension-regression.data.ts',
+    'extension-regression.preview.tsx',
   ]}
   defaultSourceFile="extension-regression.definition.ts"
-  size="lg"
-  caption="Adjusting the offset updates the slope while the line always passes through the origin."
+  mode="showcase"
+  size="md"
+  previewClassName="h-70 sm:h-70 [&_[data-slot=preview-theme-boundary]>div]:overflow-x-auto [&_[data-slot=preview-theme-boundary]>div>div]:w-max [&_[data-slot=preview-theme-boundary]>div>div]:min-w-full"
+  caption="Adjusting the offset updates the predicted slope while the first row at trendX = 0 always stays at trendY = 0."
 />
 
 <DocSteps>
