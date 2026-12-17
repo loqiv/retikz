@@ -1,23 +1,14 @@
 import { isFiniteNumber } from '@retikz/math';
 
-import { readFieldPath } from '../model';
+import { prepareFieldReader } from '../model';
 import { DataSortOrder } from '../order';
 import type { DataRecord } from '../shared';
 
-/** quantile-band spread whisker 的默认倍率 */
+/**
+ * 分位区间（`quantile-band`）按区间宽度外扩围栏与须线时的默认倍率（即常见箱线图 `1.5 × IQR` 中的 `1.5`）
+ * @description 外扩围栏范围为 `[lower - factor * spread, upper + factor * spread]`，其中 `spread = upper - lower`
+ */
 const DEFAULT_QUANTILE_BAND_SPREAD_FACTOR = 1.5;
-
-/** 提取一组 rows 中某字段的有限数值，并保留原始行引用 */
-const finiteValueEntriesOf = (rows: Array<DataRecord>, field: string): Array<{ row: DataRecord; value: number }> => {
-  const entries: Array<{ row: DataRecord; value: number }> = [];
-
-  for (const row of rows) {
-    const value = readFieldPath(row, field);
-    if (isFiniteNumber(value)) entries.push({ row, value });
-  }
-
-  return entries;
-};
 
 /** 计算中位数；空集合没有可定义统计量，返回 NaN invalid sentinel */
 export const calculateMedian = (values: Array<number>): number => {
@@ -100,7 +91,6 @@ export const calculateQuantileBandStats = (
   lowerP: number,
   upperP: number,
 ): {
-  entries: Array<{ row: DataRecord; value: number }>;
   sortedValues: Array<number>;
   lower: number;
   upper: number;
@@ -109,19 +99,19 @@ export const calculateQuantileBandStats = (
   max: number;
   count: number;
 } => {
-  const entries = finiteValueEntriesOf(rows, field);
-  const sortedValues = entries.map(entry => entry.value).sort((a, b) => a - b);
+  const sortedValues = finiteFieldValuesOf(rows, field).sort((a, b) => a - b);
   const lower = calculateSortedQuantile(sortedValues, lowerP);
   const upper = calculateSortedQuantile(sortedValues, upperP);
-  const extent = calculateFiniteExtent(sortedValues);
+  const count = sortedValues.length;
 
   return {
-    entries,
     sortedValues,
     lower,
     upper,
     spread: upper - lower,
-    ...extent,
+    min: count === 0 ? NaN : sortedValues[0],
+    max: count === 0 ? NaN : sortedValues[count - 1],
+    count,
   };
 };
 
@@ -135,9 +125,10 @@ export const rankedByNumericField = (
   field: string,
   direction: DataSortOrder,
 ): Array<DataRecord> => {
+  const read = prepareFieldReader(field);
   const entries: Array<{ row: DataRecord; value: number }> = [];
   for (const row of rows) {
-    const value = readFieldPath(row, field);
+    const value = read(row);
     if (isFiniteNumber(value)) entries.push({ row, value });
   }
   const sign = direction === DataSortOrder.Ascending ? 1 : -1;
@@ -146,10 +137,11 @@ export const rankedByNumericField = (
 
 /** 读取指定字段的有限数值序列，非数值、NaN 和无穷值会被跳过 */
 export const finiteFieldValuesOf = (rows: Array<DataRecord>, field: string): Array<number> => {
+  const read = prepareFieldReader(field);
   const values: Array<number> = [];
 
   for (const row of rows) {
-    const value = readFieldPath(row, field);
+    const value = read(row);
     if (isFiniteNumber(value)) values.push(value);
   }
 

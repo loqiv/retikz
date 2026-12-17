@@ -1,6 +1,6 @@
 import { isFiniteNumber } from '@retikz/math';
 
-import { readFieldPath } from '../../model';
+import { prepareFieldReader, readFieldPath } from '../../model';
 import { DataSortOrder, orderRows } from '../../order';
 import type { DataRecord } from '../../shared';
 import { calculateQuantileBandStats, rankedByNumericField, spreadFactorOf } from '../statistics';
@@ -194,14 +194,23 @@ const outsideQuantileBandSelectorImplementation = defineRowSelectorImplementatio
   definition: outsideQuantileBandSelectorDefinition,
   select: (rows, operation) => {
     const stats = calculateQuantileBandStats(rows, operation.field, operation.lowerP, operation.upperP);
+    if (stats.count === 0) return [];
+
     const boundary = operation.boundary ?? { kind: 'band' };
     const factor = boundary.kind === 'spread' ? spreadFactorOf(boundary.factor) : 0;
     const lower = boundary.kind === 'spread' ? stats.lower - factor * stats.spread : stats.lower;
     const upper = boundary.kind === 'spread' ? stats.upper + factor * stats.spread : stats.upper;
+    const read = prepareFieldReader(operation.field);
+    const selected: Array<{ row: DataRecord; rank: number }> = [];
 
-    return stats.entries
-      .filter(entry => entry.value < lower || entry.value > upper)
-      .map((entry, index) => ({ row: entry.row, rank: index + 1 }));
+    for (const row of rows) {
+      const value = read(row);
+      if (isFiniteNumber(value) && (value < lower || value > upper)) {
+        selected.push({ row, rank: selected.length + 1 });
+      }
+    }
+
+    return selected;
   },
 });
 
