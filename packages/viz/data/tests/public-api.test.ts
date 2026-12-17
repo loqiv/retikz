@@ -15,7 +15,6 @@ describe('数据公开 API', () => {
     'importDataLineageEvents',
     'withGroupProvenance',
     'createTransformSchema',
-    'RESERVED_TRANSFORM_KINDS',
     'BuiltinFieldReducerOperationKind',
     'BUILTIN_REDUCER_OPERATION_SCHEMAS',
     'BUILTIN_REGRESSION_METHOD_SCHEMAS',

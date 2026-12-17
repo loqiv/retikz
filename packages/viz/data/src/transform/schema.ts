@@ -33,7 +33,6 @@ import {
   JitterAxis,
   NormalizeBasis,
   PairMeasureOperationKind,
-  RESERVED_TRANSFORM_KINDS,
   StackOffset,
 } from './constants';
 import { createTransformSchema } from './factory';
@@ -507,11 +506,13 @@ export const BuiltinTransformSchema = discriminatedUnion('kind', [
   SmoothTransformSchema,
 ]).describe('Built-in data transform operation');
 
+const BUILTIN_TRANSFORM_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinDataTransform));
+
 /** 校验带 JSON 参数的自定义数据变换操作 */
 export const CustomTransformSchema = strictObject({
   kind: createOpenStringSchema(BuiltinDataTransform)
-    .refine(kind => !RESERVED_TRANSFORM_KINDS.has(kind), {
-      message: 'custom transform kind must not collide with a built-in or removed transform kind',
+    .refine(kind => !BUILTIN_TRANSFORM_KINDS.has(kind), {
+      message: 'custom transform kind must not collide with a built-in transform kind',
     })
     .describe('Discriminator: custom transform kind'),
   params: record(string(), JsonValueSchema).describe('JSON object containing custom transform parameters'),
