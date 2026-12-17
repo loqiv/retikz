@@ -7,7 +7,7 @@ import { thousandsRows } from './extension-format.data';
 /** 把带“K”后缀的字符串解析为规范化数值 */
 export const thousands = defineFieldFormat({
   name: 'thousands',
-  impliedType: 'continuous',
+  type: 'continuous',
   parse: raw => {
     if (typeof raw === 'number') return raw;
     if (typeof raw !== 'string') return undefined;

@@ -73,7 +73,7 @@ import { FieldMeasurementType, defineFieldFormat, resolveFormatRegistry } from '
 
 const currencyFormat = defineFieldFormat({
   name: 'currency',
-  impliedType: FieldMeasurementType.Continuous,
+  type: FieldMeasurementType.Continuous,
   parse: raw => Number(String(raw).replaceAll(',', '').replace('$', '')),
 });
 

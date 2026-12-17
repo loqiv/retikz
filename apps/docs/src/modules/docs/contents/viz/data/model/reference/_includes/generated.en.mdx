@@ -285,11 +285,11 @@ Definitions are runtime objects outside JSON IR; IRDataFieldDefinition.format st
 
 <ApiTable>
 
-| Member        | Type                                    | Default | Description                                                                                                                 |
-| ------------- | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `impliedType` | `FieldMeasurementType`                  | —       | The measurement type implied by this format; takes precedence over inference when the field omits type                      |
-| `name`        | `string`                                | —       | The registry key stored in IRDataFieldDefinition.format; must be nonempty and must not conflict with a built-in format name |
-| `parse`       | `(raw: unknown) => CanonicalFieldValue` | —       | Converts a raw value to a normalized runtime field value; undefined marks the value as invalid                              |
+| Member  | Type                                    | Default | Description                                                                                                                 |
+| ------- | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `name`  | `string`                                | —       | The registry key stored in IRDataFieldDefinition.format; must be nonempty and must not conflict with a built-in format name |
+| `parse` | `(raw: unknown) => CanonicalFieldValue` | —       | Converts a raw value to a normalized runtime field value; undefined marks the value as invalid                              |
+| `type`  | `FieldMeasurementType`                  | —       | The field measurement type of this format; takes precedence over inference when the field omits type                        |
 
 </ApiTable>
 
@@ -300,7 +300,7 @@ Definitions are runtime objects outside JSON IR; IRDataFieldDefinition.format st
 ```ts
 export type FieldFormatDefinition = {
   name: string;
-  impliedType: FieldMeasurementType;
+  type: FieldMeasurementType;
   parse: (raw: unknown) => CanonicalFieldValue;
 };
 ```

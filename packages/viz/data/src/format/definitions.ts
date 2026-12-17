@@ -8,7 +8,7 @@ import { defineFieldFormat } from './contract';
 /** 严格 YYYY/MM/DD 斜杠日期：四位年 / 两位月 / 两位日，分隔符必须是 `/` */
 const SLASH_DATE_RE = /^(\d{4})\/(\d{2})\/(\d{2})$/;
 
-/** 将严格 slashDate 转为 UTC 零点 epoch ms；布局或日历日期非法时返回 undefined */
+/** 将严格斜杠日期（`YYYY/MM/DD`）转为 UTC 零点毫秒时间戳；格式或日历日期非法时返回 `undefined` */
 const parseSlashDate = (raw: unknown): number | undefined => {
   if (typeof raw !== 'string') return undefined;
 
@@ -75,14 +75,14 @@ const parsePercent = (raw: unknown): number | undefined => {
 /** ISO temporal 内置格式；复用默认 temporal coercion */
 const isoFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.Iso,
-  impliedType: FieldMeasurementType.Temporal,
+  type: FieldMeasurementType.Temporal,
   parse: raw => coerceValue(raw, FieldMeasurementType.Temporal),
 });
 
 /** epochSeconds temporal 内置格式；把秒级时间戳放大为 epoch ms */
 const epochSecondsFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.EpochSeconds,
-  impliedType: FieldMeasurementType.Temporal,
+  type: FieldMeasurementType.Temporal,
   parse: raw => {
     const seconds = toEpochNumber(raw);
     if (seconds === undefined) return undefined;
@@ -94,28 +94,28 @@ const epochSecondsFormat = defineFieldFormat({
 /** epochMillis temporal 内置格式；把有限数值直接视为 epoch ms */
 const epochMillisFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.EpochMillis,
-  impliedType: FieldMeasurementType.Temporal,
+  type: FieldMeasurementType.Temporal,
   parse: raw => toEpochNumber(raw),
 });
 
 /** slashDate temporal 内置格式；只接受 YYYY/MM/DD 并按 UTC 零点解释 */
 const slashDateFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.SlashDate,
-  impliedType: FieldMeasurementType.Temporal,
+  type: FieldMeasurementType.Temporal,
   parse: parseSlashDate,
 });
 
 /** numberString continuous 内置格式；接受带千分位逗号的宽松数字串 */
 const numberStringFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.NumberString,
-  impliedType: FieldMeasurementType.Continuous,
+  type: FieldMeasurementType.Continuous,
   parse: parseNumberString,
 });
 
 /** percent continuous 内置格式；把百分比字面量转换为比例数值 */
 const percentFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.Percent,
-  impliedType: FieldMeasurementType.Continuous,
+  type: FieldMeasurementType.Continuous,
   parse: parsePercent,
 });
 
@@ -129,9 +129,6 @@ export const BUILTIN_FORMATS: ReadonlyArray<FieldFormatDefinition> = [
   percentFormat,
 ];
 
-/** 默认格式注册表的只读索引 */
-const BUILTIN_FORMAT_REGISTRY = new Map(BUILTIN_FORMATS.map(def => [def.name, def] as const));
-
 /**
  * 构建字段解析格式注册表
  * @description 默认包含全部内置格式；自定义格式不能覆盖内置名称，也不能彼此重名
@@ -142,7 +139,7 @@ const BUILTIN_FORMAT_REGISTRY = new Map(BUILTIN_FORMATS.map(def => [def.name, de
 export const resolveFormatRegistry = (
   custom?: ReadonlyArray<FieldFormatDefinition>,
 ): Map<string, FieldFormatDefinition> => {
-  const registry = new Map(BUILTIN_FORMAT_REGISTRY);
+  const registry = new Map<string, FieldFormatDefinition>(BUILTIN_FORMATS.map(def => [def.name, def]));
 
   for (const def of custom ?? []) {
     if (registry.has(def.name)) {

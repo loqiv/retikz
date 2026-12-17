@@ -19,7 +19,7 @@ Custom parsers must still output canonical values for `continuous`, `temporal`, 
 
 ## Custom field formats
 
-Use `defineFieldFormat` to declare a named format: `name` is the key referenced by `model`, `impliedType` declares the measurement type, and `parse` converts raw values to canonical values (returning `undefined` for invalid inputs).
+Use `defineFieldFormat` to declare a named format: `name` is the key referenced by `model`, `type` declares the measurement type, and `parse` converts raw values to canonical values (returning `undefined` for invalid inputs).
 
 The example below parses `'1.2K'` and `'2.4K'` into continuous numbers `1200` and `2400` under the format name `thousands`:
 
@@ -36,7 +36,7 @@ import { defineFieldFormat, FieldMeasurementType, resolveFormatRegistry } from '
 
 const thousands = defineFieldFormat({
   name: 'thousands',
-  impliedType: FieldMeasurementType.Continuous,
+  type: FieldMeasurementType.Continuous,
   parse: raw => {
     if (typeof raw === 'number') return raw;
     if (typeof raw !== 'string') return undefined;
