@@ -21,7 +21,7 @@ import type {
   IRDataSummarizeTransform,
 } from './types';
 
-/** 分组算法共享的计算调度，语义与实际同步/异步实现分离 */
+/** 分组变换共用的算子调度接口，解耦算法编排与底层同步/异步实现 */
 export type GroupComputation = Readonly<{
   /** 对当前分组执行统计归约，允许同步或异步结果 */
   reduce: (rows: Array<DataRecord>, operation: IRDataReducerOperation) => DataRecord | Promise<DataRecord>;
@@ -32,18 +32,19 @@ export type GroupComputation = Readonly<{
   ) => Array<RowSelection> | Promise<Array<RowSelection>>;
 }>;
 
-/** bin 默认输出字段名 */
+/** `bin` 变换默认的区间下界输出字段名 */
 const DEFAULT_BIN_START_FIELD = 'binStart';
 
+/** `bin` 变换默认的区间上界输出字段名 */
 const DEFAULT_BIN_END_FIELD = 'binEnd';
 
-/** 未声明指标时使用的内置计数操作；同阶段的消费方共享操作身份 */
+/** `bin` 未显式声明指标时的默认计数配置，同阶段内复用同一对象引用以命中解析缓存 */
 const DEFAULT_BIN_COUNT_METRIC = { kind: BuiltinReducerOperationKind.Count, as: 'binCount' } as const;
 
-/** bin 默认目标箱数 */
+/** `bin` 未指定分箱策略时的默认目标箱数 */
 const DEFAULT_BIN_COUNT = 10;
 
-/** 本次分组计算内复用每个 operation 的精确解析结果 */
+/** 为单次同步分组变换构建带缓存的算子调度器，同一 `operation` 对象只解析一次 */
 const synchronousGroupComputation = (context: TransformContext): GroupComputation => {
   const reducers = new Map<IRDataReducerOperation, ReturnType<typeof resolveReducerComputation>>();
   const selectors = new Map<IRDataSelectorOperation, ReturnType<typeof resolveSelectorComputation>>();
@@ -67,15 +68,15 @@ const synchronousGroupComputation = (context: TransformContext): GroupComputatio
   };
 };
 
-/** reducer 动态输出字段的运行时冲突约束 */
+/** 统计归约动态输出字段的冲突校验约束 */
 type ReducerOutputConstraints = {
-  /** 不得被 reducer 覆盖的既有输出字段 */
+  /** 不得被归约输出覆盖的既有字段集合 */
   reservedFields?: ReadonlySet<string>;
-  /** 冲突诊断中的既有字段来源 */
+  /** 报错信息中用于描述既有字段来源的文案 */
   reservedLabel?: string;
 };
 
-/** 在执行 reducer 前校验 definition 声明的动态输出字段 */
+/** 在执行归约前校验所有指标声明的输出字段，禁止与保留字段重名或彼此重复 */
 export const assertReducerMetrics = (
   metrics: ReadonlyArray<IRDataReducerOperation>,
   context: Pick<TransformSemanticContext, 'statisticsReducerRegistry'>,
@@ -98,7 +99,7 @@ export const assertReducerMetrics = (
   }
 };
 
-/** 对一组 rows 执行多个 reducer，并把每个 reducer 输出字段合并为同一行片段 */
+/** 对同一分组依次执行多个归约指标，并将各指标输出字段合并为一个记录片段 */
 function* computeReducerMetrics(
   rows: Array<DataRecord>,
   metrics: ReadonlyArray<IRDataReducerOperation>,
@@ -112,14 +113,14 @@ function* computeReducerMetrics(
   return out;
 }
 
-/** 从 selector operation 中取出可回填的数值字段；rank-only selector 返回 undefined */
+/** 读取标注选择器对应的回填值字段；`first`、`last`、`nth` 等无 `by` 字段的选择器返回 `undefined`（改为回填排名） */
 const selectorValueFieldOf = (selector: IRDataAnnotateSelector['selector']): string | undefined => {
   if (!('by' in selector)) return undefined;
   const field = selector.by;
   return typeof field === 'string' ? field : undefined;
 };
 
-/** 执行 annotate selector 并产出要广播到组内每一行的字段片段 */
+/** 执行 `annotate` 的全部单行选择器，产出待广播到组内每一行的字段片段 */
 function* computeSelectorAnnotations(
   rows: Array<DataRecord>,
   operation: IRDataAnnotateTransform,
@@ -140,7 +141,7 @@ function* computeSelectorAnnotations(
   return out;
 }
 
-/** summarize transform：按 groupBy 分组并执行多个 reducer，每组输出一行 */
+/** 同步与异步共用的 `summarize` 生成器：按 `groupBy` 分组并执行归约指标，每组输出一行 */
 export function* computeSummarize(
   rows: Array<DataRecord>,
   operation: IRDataSummarizeTransform,
@@ -180,7 +181,7 @@ export const applySummarize = (
 ): Array<DataRecord> =>
   runDataComputation(computeSummarize(rows, operation, context, synchronousGroupComputation(context)));
 
-/** select transform：按 groupBy 分组并输出 selector 选中的原始行 */
+/** 同步与异步共用的 `select` 生成器：按 `groupBy` 分组并输出选择器命中的原始行 */
 export function* computeSelect(
   rows: Array<DataRecord>,
   operation: IRDataSelectTransform,
@@ -212,7 +213,7 @@ export const applySelect = (
 ): Array<DataRecord> =>
   runDataComputation(computeSelect(rows, operation, context, synchronousGroupComputation(context)));
 
-/** annotate transform：按 groupBy 分组，把 reducer / selector 结果回填到组内每一行 */
+/** 同步与异步共用的 `annotate` 生成器：按 `groupBy` 分组，把指标与代表行结果回填到组内每一行 */
 export function* computeAnnotate(
   rows: Array<DataRecord>,
   operation: IRDataAnnotateTransform,
@@ -252,18 +253,18 @@ export const applyAnnotate = (
 ): Array<DataRecord> =>
   runDataComputation(computeAnnotate(rows, operation, context, synchronousGroupComputation(context)));
 
-/** bin 的边界输出字段名，validate 剔除派生字段时复用 */
+/** 解析 `bin` 变换的区间上下界输出字段名（缺省回落为 `binStart` / `binEnd`） */
 export const binOutputFields = (operation: IRDataBinTransform): { startField: string; endField: string } => ({
   startField: operation.params.startField ?? DEFAULT_BIN_START_FIELD,
   endField: operation.params.endField ?? DEFAULT_BIN_END_FIELD,
 });
 
-/** bin 指标列表；缺省时用 count 指标产生默认频数列 */
+/** 解析 `bin` 变换使用的箱内指标列表，省略时默认统计每箱行数（`binCount`） */
 export const binMetricOperations = (
   operation: IRDataBinTransform,
 ): NonNullable<IRDataBinTransform['params']['metrics']> => operation.params.metrics ?? [DEFAULT_BIN_COUNT_METRIC];
 
-/** 由策略计算分箱边界；count / step / thresholds 三策略互斥 */
+/** 按 `count`、`step` 或 `thresholds`（三者互斥）计算当前分组的分箱边界数组 */
 const binEdges = (operation: IRDataBinTransform, rows: ReadonlyArray<DataRecord>): Array<number> => {
   const strategies =
     (operation.params.count !== undefined ? 1 : 0) +
@@ -325,7 +326,7 @@ const binEdges = (operation: IRDataBinTransform, rows: ReadonlyArray<DataRecord>
   return edges;
 };
 
-/** 合并分桶内的 reducer 结果，保持分桶操作的字段覆盖语义 */
+/** 对单个分箱内的成员行依次执行归约指标并合并输出字段 */
 function* computeBinMetrics(
   rows: Array<DataRecord>,
   metrics: ReadonlyArray<IRDataReducerOperation>,
@@ -339,8 +340,8 @@ function* computeBinMetrics(
 }
 
 /**
- * bin：每组独立对连续 field 分箱，保留组键并输出每箱一行，包含空箱
- * @description 半开区间 [edge_i, edge_{i+1})，末箱包含上界；metrics 缺省输出 binCount
+ * 同步与异步共用的 `bin` 生成器：按组对连续字段分箱，每箱输出一行（含空箱）
+ * @description 分箱采用左闭右开区间 `[edge_i, edge_{i+1})`，最后一箱包含右端点；未传 `metrics` 时默认输出 `binCount`
  */
 export function* computeBin(
   rows: Array<DataRecord>,
@@ -401,12 +402,14 @@ export const applyBin = (
   context: TransformContext,
 ): Array<DataRecord> => runDataComputation(computeBin(rows, operation, context, synchronousGroupComputation(context)));
 
+/** 将字段后缀首字母大写，用于拼接 `sourceX` / `targetX` 形式的端点输出字段名 */
 const capitalize = (value: string): string => `${value.charAt(0).toUpperCase()}${value.slice(1)}`;
 
-/** 返回 relation endpoint 投影写出的目标字段名 */
+/** 拼接 `relate` 变换的端点输出字段名（如 `('source', 'x')` 生成 `'sourceX'`） */
 export const relationEndpointOutputField = (prefix: 'source' | 'target', suffix: string): string =>
   `${prefix}${capitalize(suffix)}`;
 
+/** 按端点映射表从选中的源行或目标行提取字段，并加上 `source` / `target` 前缀 */
 const endpointFieldsOf = (
   prefix: 'source' | 'target',
   projection: IRDataRelateTransform['params']['source'],
@@ -421,6 +424,7 @@ const endpointFieldsOf = (
   return out;
 };
 
+/** 计算源行与目标行之间的配对差值，并按需生成带前缀的差值文本标签 */
 const pairMeasureFieldsOf = (operation: IRDataRelateTransform, source: DataRecord, target: DataRecord): DataRecord => {
   const out: DataRecord = {};
 
@@ -438,7 +442,7 @@ const pairMeasureFieldsOf = (operation: IRDataRelateTransform, source: DataRecor
   return out;
 };
 
-/** relate：按 groupBy 选择 source / target 行并输出 relation rows */
+/** 同步与异步共用的 `relate` 生成器：按组选出源行与目标行，映射端点字段并派生配对差值 */
 export function* computeRelate(
   rows: Array<DataRecord>,
   operation: IRDataRelateTransform,

@@ -21,13 +21,16 @@ import type { TransformContext } from './contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
 import type { IRDataSmoothTransform } from './types';
 
+/** 回归平滑的默认等距采样点数 */
 const DEFAULT_SMOOTH_SAMPLE_COUNT = 64;
 
+/** 参与回归拟合的单条有限 `(x, y)` 观测点 */
 type SmoothPair = {
   x: number;
   y: number;
 };
 
+/** 从分组数据行中提取 `x` 与 `y` 均为有限数值的观测点对 */
 const finitePairsOf = (rows: Array<DataRecord>, xField: string, yField: string): Array<SmoothPair> => {
   const pairs: Array<SmoothPair> = [];
 
@@ -40,6 +43,7 @@ const finitePairsOf = (rows: Array<DataRecord>, xField: string, yField: string):
   return pairs;
 };
 
+/** 确定回归曲线采样区间：未显式指定 `extent` 时取观测点的 `x` 范围，至少需要两个不同的有限 `x` 值 */
 const calculateSampleExtent = (operation: IRDataSmoothTransform, pairs: Array<SmoothPair>): [number, number] => {
   if (operation.params.extent !== undefined) return operation.params.extent;
 
@@ -58,22 +62,24 @@ const calculateSampleExtent = (operation: IRDataSmoothTransform, pairs: Array<Sm
   return [min, max];
 };
 
+/** 格式化当前分组的键值摘要，用于回归拟合失败时的错误定位信息 */
 const groupSummaryOf = (operation: IRDataSmoothTransform, values: DataRecord): string =>
   operation.params.groupBy === undefined
     ? 'ungrouped rows'
     : operation.params.groupBy.map(field => `${field}=${JSON.stringify(values[field])}`).join(', ');
 
+/** 解析 `smooth` 变换使用的回归方法，省略时默认采用线性回归 */
 const smoothMethodOf = (operation: IRDataSmoothTransform): IRRegressionMethod =>
   operation.params.method ?? { kind: BuiltinRegressionMethod.Linear };
 
-/** 返回 smooth transform 读取的源字段 */
+/** 提取 `smooth` 变换读取的输入字段（`x`、`y` 与可选分组字段） */
 export const smoothInputFields = (operation: IRDataSmoothTransform): Array<string> => [
   operation.params.x,
   operation.params.y,
   ...(operation.params.groupBy ?? []),
 ];
 
-/** smooth：按 method 拟合回归模型，每组输出 sampleCount 个预测点 */
+/** 同步与异步共用的 `smooth` 生成器：按组拟合回归模型并在采样区间内等距输出 `sampleCount` 个预测点 */
 export function* computeSmooth(
   rows: Array<DataRecord>,
   operation: IRDataSmoothTransform,
@@ -113,7 +119,7 @@ export function* computeSmooth(
   return output;
 }
 
-/** 同步拟合入口，使用与异步路径相同的分组与采样算法 */
+/** 同步执行 `smooth` 回归平滑变换，复用 `computeSmooth` 的分组与采样流程 */
 export const applySmooth = (
   rows: Array<DataRecord>,
   operation: IRDataSmoothTransform,

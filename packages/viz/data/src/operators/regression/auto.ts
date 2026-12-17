@@ -7,14 +7,14 @@ import { evaluateRegression } from './evaluate';
 import type { IRRegressionMethod } from './schema';
 import { BUILTIN_REGRESSION_METHOD_SCHEMAS, BuiltinRegressionMethod } from './schema';
 
-/** 自动方法通过同一语义注册表声明候选 */
+/** `auto` 自动回归语义定义：通过 `dependencies` 声明有序候选回归方法 */
 export const autoRegressionDefinition = defineRegression({
   kind: BuiltinRegressionMethod.Auto,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Auto,
   dependencies: operation => operation.candidates,
 });
 
-/** 同步与异步驱动共用的候选评价，不以 Promise 完成顺序决定胜者 */
+/** 依次拟合候选回归方法并选出均方误差最小者；用生成器统一同步/异步流程，确保结果只取决于候选顺序而非异步完成先后 */
 function* computeAutoRegression(
   pairs: ReadonlyArray<RegressionPair>,
   candidates: ReadonlyArray<IRRegressionMethod>,
@@ -47,7 +47,7 @@ function* computeAutoRegression(
   return best;
 }
 
-/** 同一自动方法提供两种驱动能力，共享候选评价算法 */
+/** `auto` 自动回归计算实现：同时提供同步与异步拟合入口，共用同一套候选评估逻辑 */
 export const autoRegressionImplementation = defineRegressionImplementation({
   definition: autoRegressionDefinition,
   fit: (pairs, operation, context) => runDataComputation(computeAutoRegression(pairs, operation.candidates, context)),

@@ -8,7 +8,7 @@ import type { AnyRowSelectorDefinition, AnySynchronousRowSelectorImplementation 
 import { defineRowSelector, defineRowSelectorImplementation } from './contract';
 import { BUILTIN_SELECTOR_OPERATION_SCHEMAS, BuiltinSelectorOperationKind, RowSelectorTie } from './schema';
 
-/** 按 top/bottom 的第 N 名阈值处理边界并列行，支持 first / last / all tie 策略 */
+/** 从已排名的行中截取前 N 行，并按 `first` / `last` / `all` 策略处理与第 N 名数值并列的边界行 */
 const selectTopBottomRows = (
   ranked: Array<DataRecord>,
   operation: { by: string; n: number; tie?: RowSelectorTie },
@@ -36,7 +36,7 @@ const selectTopBottomRows = (
   return selected;
 };
 
-/** 单遍 O(N) 按数值字段极值选择行，支持 first / last / all 并列策略 */
+/** 单遍扫描找出数值字段最小或最大的行，并按 `first` / `last` / `all` 处理并列极值 */
 const selectNumericExtremum = (
   rows: Array<DataRecord>,
   by: string,
@@ -68,40 +68,40 @@ const selectNumericExtremum = (
   return [{ row: bestRow, rank: 1 }];
 };
 
-/** min selector definition：选择数值最小的原始行 */
+/** `min` 选择器语义定义：选出数值字段最小的原始行 */
 const minSelectorDefinition = defineRowSelector({
   kind: BuiltinSelectorOperationKind.Min,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Min,
   inputFields: operation => [operation.by],
 });
 
-/** 与 minSelectorDefinition 共享语义的内置计算 */
+/** `min` 选择器内置实现：单遍扫描取最小值行并处理并列策略 */
 const minSelectorImplementation = defineRowSelectorImplementation({
   definition: minSelectorDefinition,
   select: (rows, operation) => selectNumericExtremum(rows, operation.by, operation.tie, false),
 });
 
-/** max selector definition：选择数值最大的原始行 */
+/** `max` 选择器语义定义：选出数值字段最大的原始行 */
 const maxSelectorDefinition = defineRowSelector({
   kind: BuiltinSelectorOperationKind.Max,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Max,
   inputFields: operation => [operation.by],
 });
 
-/** 与 maxSelectorDefinition 共享语义的内置计算 */
+/** `max` 选择器内置实现：单遍扫描取最大值行并处理并列策略 */
 const maxSelectorImplementation = defineRowSelectorImplementation({
   definition: maxSelectorDefinition,
   select: (rows, operation) => selectNumericExtremum(rows, operation.by, operation.tie, true),
 });
 
-/** first selector definition：选择输入顺序或稳定排序后的首行 */
+/** `first` 选择器语义定义：选出当前顺序或显式排序后的首行 */
 const firstSelectorDefinition = defineRowSelector({
   kind: BuiltinSelectorOperationKind.First,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.First,
   inputFields: operation => operation.orderBy?.map(order => order.field) ?? [],
 });
 
-/** 与 firstSelectorDefinition 共享语义的内置计算 */
+/** `first` 选择器内置实现：空输入返回空数组，未传 `orderBy` 时直接取第一行 */
 const firstSelectorImplementation = defineRowSelectorImplementation({
   definition: firstSelectorDefinition,
   select: (rows, operation) => {
@@ -112,14 +112,14 @@ const firstSelectorImplementation = defineRowSelectorImplementation({
   },
 });
 
-/** last selector definition：选择输入顺序或稳定排序后的末行 */
+/** `last` 选择器语义定义：选出当前顺序或显式排序后的末行 */
 const lastSelectorDefinition = defineRowSelector({
   kind: BuiltinSelectorOperationKind.Last,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Last,
   inputFields: operation => operation.orderBy?.map(order => order.field) ?? [],
 });
 
-/** 与 lastSelectorDefinition 共享语义的内置计算 */
+/** `last` 选择器内置实现：空输入返回空数组，未传 `orderBy` 时直接取最后一行 */
 const lastSelectorImplementation = defineRowSelectorImplementation({
   definition: lastSelectorDefinition,
   select: (rows, operation) => {
@@ -131,14 +131,14 @@ const lastSelectorImplementation = defineRowSelectorImplementation({
   },
 });
 
-/** top selector definition：按数值字段选择前 N 行 */
+/** `top` 选择器语义定义：按数值字段降序选出前 N 行 */
 const topSelectorDefinition = defineRowSelector({
   kind: BuiltinSelectorOperationKind.Top,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Top,
   inputFields: operation => [operation.by],
 });
 
-/** 与 topSelectorDefinition 共享语义的内置计算 */
+/** `top` 选择器内置实现：降序排名后截取前 N 行并按策略处理边界并列 */
 const topSelectorImplementation = defineRowSelectorImplementation({
   definition: topSelectorDefinition,
   select: (rows, operation) => {
@@ -148,14 +148,14 @@ const topSelectorImplementation = defineRowSelectorImplementation({
   },
 });
 
-/** bottom selector definition：按数值字段选择后 N 行 */
+/** `bottom` 选择器语义定义：按数值字段升序选出前 N 行 */
 const bottomSelectorDefinition = defineRowSelector({
   kind: BuiltinSelectorOperationKind.Bottom,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Bottom,
   inputFields: operation => [operation.by],
 });
 
-/** 与 bottomSelectorDefinition 共享语义的内置计算 */
+/** `bottom` 选择器内置实现：升序排名后截取前 N 行并按策略处理边界并列 */
 const bottomSelectorImplementation = defineRowSelectorImplementation({
   definition: bottomSelectorDefinition,
   select: (rows, operation) => {
@@ -165,14 +165,14 @@ const bottomSelectorImplementation = defineRowSelectorImplementation({
   },
 });
 
-/** nth selector definition：按稳定排序选择指定零基下标行 */
+/** `nth` 选择器语义定义：按稳定排序选出指定零基下标行 */
 const nthSelectorDefinition = defineRowSelector({
   kind: BuiltinSelectorOperationKind.Nth,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.Nth,
   inputFields: operation => operation.orderBy.map(order => order.field),
 });
 
-/** 与 nthSelectorDefinition 共享语义的内置计算 */
+/** `nth` 选择器内置实现：下标越界时返回空数组，否则稳定排序后取对应行 */
 const nthSelectorImplementation = defineRowSelectorImplementation({
   definition: nthSelectorDefinition,
   select: (rows, operation) => {
@@ -182,14 +182,14 @@ const nthSelectorImplementation = defineRowSelectorImplementation({
   },
 });
 
-/** outside-quantile-band selector definition：选择参数化分位区间或 spread fence 外的原始行 */
+/** `outside-quantile-band` 选择器语义定义：选出落在分位区间或外扩围栏之外的原始行 */
 const outsideQuantileBandSelectorDefinition = defineRowSelector({
   kind: BuiltinSelectorOperationKind.OutsideQuantileBand,
   schema: BUILTIN_SELECTOR_OPERATION_SCHEMAS.OutsideQuantileBand,
   inputFields: operation => [operation.field],
 });
 
-/** 与 outsideQuantileBandSelectorDefinition 共享语义的内置计算 */
+/** `outside-quantile-band` 选择器内置实现：按分位上下界或外扩围栏筛出越界数值行 */
 const outsideQuantileBandSelectorImplementation = defineRowSelectorImplementation({
   definition: outsideQuantileBandSelectorDefinition,
   select: (rows, operation) => {

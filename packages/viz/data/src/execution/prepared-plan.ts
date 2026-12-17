@@ -28,7 +28,7 @@ import {
 import { TransformExecution } from './run';
 
 /**
- * 请求级的固定阶段计划；每次绑定独立创建执行权
+ * 预检通过后生成的固定阶段执行计划，可重复 `bind` 到符合同一字段模型的实际输入，每次绑定返回独立的一次性执行实例
  * @template TSource 当前计划支持的原生源句柄类型
  */
 export class PreparedTransformPlan<TSource> implements Extract<DataTransformPreparation<TSource>, { kind: 'ready' }> {
@@ -38,7 +38,7 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
   /** 本次预检固定的来源保留与事件记录要求 */
   readonly requirements: DataTransformExecutionRequirements;
 
-  /** 当前请求的取消信号，不与其它计划共享可变执行状态 */
+  /** 当前请求的取消信号 */
   get signal(): AbortSignal | undefined {
     return this.request.signal;
   }
@@ -49,9 +49,9 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
     readonly resolution: DataTransformResolution,
     private readonly request: DataTransformRequestOptions,
     private readonly materializeSource: DataTransformExecutionOptions<TSource>['materializeSource'],
-    /** 预检选定的实现，绑定与运行期间不重新路由 */
+    /** 预检阶段为各变换选定的实现，绑定与执行期间不再重新路由 */
     readonly selected: ReadonlyArray<DataTransformStageImplementation<TSource>>,
-    /** 本地执行阶段的位置，用于接入源物化产生的事件 */
+    /** 落在本地执行的阶段下标集合，用于区分首阶段源物化产生的血缘事件 */
     readonly localStages: ReadonlySet<number>,
   ) {
     this.bind = this.bind.bind(this);
@@ -62,7 +62,7 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
     };
   }
 
-  /** 校验实际输入并创建独立的一次性执行实例 */
+  /** 校验实际输入与预检描述、字段模型及溯源要求一致，然后创建一次性执行实例 */
   bind(input: InputDataTransformStage<TSource>): DataTransformExecution {
     assertDataExecutionActive(this.signal);
     assertDataTransformModel(this.descriptor.model, input.kind === 'source' ? input.model : input.result.model);
@@ -78,7 +78,7 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
     return new TransformExecution(this, input);
   }
 
-  /** 源物化遵守请求级取消、模型与来源要求 */
+  /** 调用外部 `materializeSource` 将原生数据源句柄物化为规范数据结果，并校验取消信号、字段模型与溯源约束 */
   async materialize(
     input: Extract<InputDataTransformStage<TSource>, { kind: 'source' }>,
   ): Promise<DataTransformResult> {
@@ -102,7 +102,7 @@ export class PreparedTransformPlan<TSource> implements Extract<DataTransformPrep
     return result;
   }
 
-  /** 为本地阶段绑定计划语义；每次执行建立独立的计算上下文 */
+  /** 将单个本地变换阶段包装为统一阶段实现：首阶段为原生源时先执行物化，再运行本地计算并记录血缘事件 */
   bindLocalStage(
     stage: DataTransformStage,
     operationIndex: number,

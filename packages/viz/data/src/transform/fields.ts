@@ -5,7 +5,7 @@ import { createStatisticPlanContext } from './statistic-plan';
 import type { IRDataTransform } from './types';
 
 /**
- * 从唯一语义模型投影变换的输入与派生字段，供宿主 strict 引用检查
+ * 收集单个数据变换读取的输入字段与新产出的派生字段，供宿主执行严格字段校验
  * @param transform 待分析的变换操作
  * @param registry 变换定义注册表；省略时使用内置定义
  * @param semantic 统计定义与可选输入模型；省略时使用空模型

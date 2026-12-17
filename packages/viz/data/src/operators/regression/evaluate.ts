@@ -9,7 +9,7 @@ export type RegressionScore = Readonly<{
   meanSquaredError: number;
 }>;
 
-/** 以补偿求和减少累计舍入误差 */
+/** 使用 Kahan 补偿求和计算数组总和，减少大量数值累加时的浮点舍入误差 */
 const compensatedSum = (values: ReadonlyArray<number>): number => {
   let sum = 0;
   let correction = 0;

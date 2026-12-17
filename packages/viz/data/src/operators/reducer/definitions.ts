@@ -15,20 +15,20 @@ import type { AnyStatisticsReducerDefinition, AnySynchronousStatisticsReducerImp
 import { defineStatisticsReducer, defineStatisticsReducerImplementation } from './contract';
 import { BUILTIN_REDUCER_OPERATION_SCHEMAS, BuiltinReducerOperationKind } from './schema';
 
-/** count reducer definition：统计组内行数，不读取源字段 */
+/** `count` 归约语义定义：统计组内行数，不读取源字段 */
 const countReducerDefinition = defineStatisticsReducer({
   kind: BuiltinReducerOperationKind.Count,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Count,
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
-/** 与 countReducerDefinition 共享语义的内置计算 */
+/** `count` 归约内置实现：直接输出当前分组的总行数 */
 const countReducerImplementation = defineStatisticsReducerImplementation({
   definition: countReducerDefinition,
   reduce: (rows, operation) => ({ [operation.as]: rows.length }),
 });
 
-/** sum reducer definition：读取一个数值字段并输出有限值之和 */
+/** `sum` 归约语义定义：读取单个数值字段并输出有限值之和 */
 const sumReducerDefinition = defineStatisticsReducer({
   kind: BuiltinReducerOperationKind.Sum,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Sum,
@@ -36,7 +36,7 @@ const sumReducerDefinition = defineStatisticsReducer({
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
-/** 与 sumReducerDefinition 共享语义的内置计算 */
+/** `sum` 归约内置实现：累加字段内的全部有限数值（空组返回 `0`） */
 const sumReducerImplementation = defineStatisticsReducerImplementation({
   definition: sumReducerDefinition,
   reduce: (rows, operation) => ({
@@ -44,7 +44,7 @@ const sumReducerImplementation = defineStatisticsReducerImplementation({
   }),
 });
 
-/** mean reducer definition：读取一个数值字段并输出有限值平均数 */
+/** `mean` 归约语义定义：读取单个数值字段并输出有限值平均数 */
 const meanReducerDefinition = defineStatisticsReducer({
   kind: BuiltinReducerOperationKind.Mean,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Mean,
@@ -52,7 +52,7 @@ const meanReducerDefinition = defineStatisticsReducer({
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
-/** 与 meanReducerDefinition 共享语义的内置计算 */
+/** `mean` 归约内置实现：对字段内的有限数值求算术平均 */
 const meanReducerImplementation = defineStatisticsReducerImplementation({
   definition: meanReducerDefinition,
   reduce: (rows, operation) => {
@@ -61,7 +61,7 @@ const meanReducerImplementation = defineStatisticsReducerImplementation({
   },
 });
 
-/** median reducer definition：读取一个数值字段并输出有限值中位数 */
+/** `median` 归约语义定义：读取单个数值字段并输出有限值中位数 */
 const medianReducerDefinition = defineStatisticsReducer({
   kind: BuiltinReducerOperationKind.Median,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Median,
@@ -69,13 +69,13 @@ const medianReducerDefinition = defineStatisticsReducer({
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
-/** 与 medianReducerDefinition 共享语义的内置计算 */
+/** `median` 归约内置实现：对字段内的有限数值求中位数 */
 const medianReducerImplementation = defineStatisticsReducerImplementation({
   definition: medianReducerDefinition,
   reduce: (rows, operation) => ({ [operation.as]: calculateMedian(finiteFieldValuesOf(rows, operation.field)) }),
 });
 
-/** min reducer definition：读取一个数值字段并输出有限值最小值 */
+/** `min` 归约语义定义：读取单个数值字段并输出有限值最小值 */
 const minReducerDefinition = defineStatisticsReducer({
   kind: BuiltinReducerOperationKind.Min,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Min,
@@ -83,7 +83,7 @@ const minReducerDefinition = defineStatisticsReducer({
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
-/** 与 minReducerDefinition 共享语义的内置计算 */
+/** `min` 归约内置实现：取字段内有限数值的最小值 */
 const minReducerImplementation = defineStatisticsReducerImplementation({
   definition: minReducerDefinition,
   reduce: (rows, operation) => {
@@ -92,7 +92,7 @@ const minReducerImplementation = defineStatisticsReducerImplementation({
   },
 });
 
-/** max reducer definition：读取一个数值字段并输出有限值最大值 */
+/** `max` 归约语义定义：读取单个数值字段并输出有限值最大值 */
 const maxReducerDefinition = defineStatisticsReducer({
   kind: BuiltinReducerOperationKind.Max,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Max,
@@ -100,7 +100,7 @@ const maxReducerDefinition = defineStatisticsReducer({
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
-/** 与 maxReducerDefinition 共享语义的内置计算 */
+/** `max` 归约内置实现：取字段内有限数值的最大值 */
 const maxReducerImplementation = defineStatisticsReducerImplementation({
   definition: maxReducerDefinition,
   reduce: (rows, operation) => {
@@ -109,7 +109,7 @@ const maxReducerImplementation = defineStatisticsReducerImplementation({
   },
 });
 
-/** extent reducer definition：读取一个数值字段并输出有限值最小值和最大值字段 */
+/** `extent` 归约语义定义：读取单个数值字段并同时输出最小值与最大值两个字段 */
 const extentReducerDefinition = defineStatisticsReducer({
   kind: BuiltinReducerOperationKind.Extent,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Extent,
@@ -120,7 +120,7 @@ const extentReducerDefinition = defineStatisticsReducer({
   ],
 });
 
-/** 与 extentReducerDefinition 共享语义的内置计算 */
+/** `extent` 归约内置实现：单遍扫描输出有限数值的最小值与最大值 */
 const extentReducerImplementation = defineStatisticsReducerImplementation({
   definition: extentReducerDefinition,
   reduce: (rows, operation) => {
@@ -130,7 +130,7 @@ const extentReducerImplementation = defineStatisticsReducerImplementation({
   },
 });
 
-/** quantile reducer definition：读取一个数值字段并输出单个分位点 */
+/** `quantile` 归约语义定义：读取单个数值字段并输出指定概率位置的分位点 */
 const quantileReducerDefinition = defineStatisticsReducer({
   kind: BuiltinReducerOperationKind.Quantile,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.Quantile,
@@ -138,7 +138,7 @@ const quantileReducerDefinition = defineStatisticsReducer({
   outputs: operation => [{ field: operation.as, type: FieldMeasurementType.Continuous }],
 });
 
-/** 与 quantileReducerDefinition 共享语义的内置计算 */
+/** `quantile` 归约内置实现：按线性插值计算目标分位点 */
 const quantileReducerImplementation = defineStatisticsReducerImplementation({
   definition: quantileReducerDefinition,
   reduce: (rows, operation) => ({
@@ -146,7 +146,7 @@ const quantileReducerImplementation = defineStatisticsReducerImplementation({
   }),
 });
 
-/** quantile-band reducer definition：读取一个数值字段并输出参数化分位区间及可选 whisker 字段 */
+/** `quantile-band` 归约语义定义：计算分位上下界、附加分位点以及可选围栏与须线字段 */
 const quantileBandReducerDefinition = defineStatisticsReducer({
   kind: BuiltinReducerOperationKind.QuantileBand,
   schema: BUILTIN_REDUCER_OPERATION_SCHEMAS.QuantileBand,
@@ -176,7 +176,7 @@ const quantileBandReducerDefinition = defineStatisticsReducer({
   },
 });
 
-/** 与 quantileBandReducerDefinition 共享语义的内置计算 */
+/** `quantile-band` 归约内置实现：按一次排序结果同时产出分位区间、极值与须线端点 */
 const quantileBandReducerImplementation = defineStatisticsReducerImplementation({
   definition: quantileBandReducerDefinition,
   reduce: (rows, operation) => {

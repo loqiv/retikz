@@ -8,18 +8,23 @@ import type { TransformContext } from './contract';
 import { groupRowsByFields, linearSamplesOf, prepareSampleProvenance } from './shared';
 import type { IRDataDensityTransform } from './types';
 
+/** 核密度估计的默认等距采样点数 */
 const DEFAULT_DENSITY_SAMPLE_COUNT = 64;
 
+/** 未显式指定 `extent` 时，在样本范围两端各向外延伸的带宽倍数 */
 const DENSITY_EXTENT_BANDWIDTH_FACTOR = 3;
 
+/** 标准正态分布概率密度归一化常数 `1 / sqrt(2π)` */
 const GAUSSIAN_NORMALIZER = 1 / Math.sqrt(2 * Math.PI);
 
+/** 计算样本无偏标准差（分母为 `n - 1`） */
 const calculateStandardDeviation = (values: ReadonlyArray<number>): number => {
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
   const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1);
   return Math.sqrt(variance);
 };
 
+/** 按 Silverman 经验法则（取标准差与 `IQR / 1.34` 的较小值）自动估算带宽；样本不足或全相等时抛错 */
 const calculateSilvermanBandwidth = (sortedValues: Array<number>): number => {
   if (sortedValues.length < 2) {
     throw new RetikzDataError(
@@ -40,11 +45,13 @@ const calculateSilvermanBandwidth = (sortedValues: Array<number>): number => {
   return bandwidth;
 };
 
+/** 解析核密度带宽：显式指定数值时直接采用，否则按 Silverman 法则自动估算 */
 const calculateDensityBandwidth = (operation: IRDataDensityTransform, sortedValues: Array<number>): number => {
   if (operation.params.bandwidth?.kind === DensityBandwidthKind.Value) return operation.params.bandwidth.value;
   return calculateSilvermanBandwidth(sortedValues);
 };
 
+/** 确定核密度采样区间：未显式指定 `extent` 时，在观测极值两端各外扩 3 倍带宽 */
 const calculateSampleExtent = (
   operation: IRDataDensityTransform,
   values: ReadonlyArray<number>,
@@ -70,20 +77,22 @@ const calculateSampleExtent = (
   return [min - DENSITY_EXTENT_BANDWIDTH_FACTOR * bandwidth, max + DENSITY_EXTENT_BANDWIDTH_FACTOR * bandwidth];
 };
 
+/** 标准正态分布概率密度函数（高斯核函数） */
 const gaussian = (value: number): number => GAUSSIAN_NORMALIZER * Math.exp(-0.5 * value * value);
 
+/** 在位置 `x` 处计算所有样本点的高斯核密度估计均值 */
 const densityAt = (x: number, values: ReadonlyArray<number>, bandwidth: number): number => {
   const sum = values.reduce((acc, value) => acc + gaussian((x - value) / bandwidth) / bandwidth, 0);
   return sum / values.length;
 };
 
-/** 返回 density transform 读取的源字段 */
+/** 提取 `density` 变换读取的输入字段（目标数值字段与可选分组字段） */
 export const densityInputFields = (operation: IRDataDensityTransform): Array<string> => [
   operation.params.field,
   ...(operation.params.groupBy ?? []),
 ];
 
-/** density：一维 Gaussian KDE 采样，每组输出 sampleCount 行 */
+/** 按组执行一维高斯核密度估计，在采样区间内等距输出 `sampleCount` 行密度点 */
 export const applyDensity = (
   rows: Array<DataRecord>,
   operation: IRDataDensityTransform,

@@ -176,7 +176,7 @@ const applyToView = (
     }
 
     const model = stage.outputModel;
-    // ⚡无事件回调的末阶段由返回边界接入一次；中间阶段仍在消费前校验
+    // ⚡未开启血缘时，最后一个阶段由返回处的 ingestDataTransformResult 统一校验；中间阶段仍在下一阶段消费前校验
     if (operationIndex < resolution.stages.length - 1 || lineage !== undefined)
       ingestDataTransformResult({ inputModel: model, stages: [] }, { rows, model });
     if (lineage === undefined) continue;
@@ -265,7 +265,7 @@ export const applyTransforms = (
     );
   };
 
-  // 为裸行调用收集变换显式引用的输入字段，补齐未知类型槽位
+  // 收集变换显式引用的输入字段，确保空行或缺失列也能出现在初始字段模型中
   const collectRowInputFields = (
     declarations: ReadonlyArray<ParsedDataTransformDeclaration>,
     transformOptions: ApplyTransformsOptions,

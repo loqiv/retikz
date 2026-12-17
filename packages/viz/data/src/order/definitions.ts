@@ -5,6 +5,7 @@ import { BuiltinCategoryOrderMode } from '../model';
 import type { FieldOrderContext, FieldOrderDefinition } from './contract';
 import { defineFieldOrder } from './contract';
 
+/** 把类别值拆成连续数字与非数字片段，并去掉数字片段的前导零以供自然排序比较 */
 const tokenizeNatural = (value: string | number): Array<{ numeric: boolean; key: string }> => {
   const parts = String(value).match(/[0-9]+|[^0-9]+/g) ?? [];
   return parts.map(part => {
@@ -14,6 +15,7 @@ const tokenizeNatural = (value: string | number): Array<{ numeric: boolean; key:
   });
 };
 
+/** 按分段顺序比较自然排序分词结果：数字片段排在文本前，数字按数值大小比较，文本按码点比较 */
 const compareNaturalTokens = (
   left: ReadonlyArray<{ numeric: boolean; key: string }>,
   right: ReadonlyArray<{ numeric: boolean; key: string }>,
@@ -29,11 +31,11 @@ const compareNaturalTokens = (
   return left.length - right.length;
 };
 
-/** 按固定文本序与任意长度 ASCII 整数片段比较类别，不改写原始值 */
+/** 自然升序比较：按文本与任意长度整数片段依次比较（如 `item2` 排在 `item10` 前），不改写原始值 */
 const compareNatural = (a: string | number, b: string | number): number =>
   compareNaturalTokens(tokenizeNatural(a), tokenizeNatural(b));
 
-/** 同一类别域的比较模式只需判断一次 */
+/** 比较两个类别值：`numeric` 为 `true` 时按数值大小比较，否则转为字符串按本地字典序比较 */
 const compareCategories = (a: string | number, b: string | number, numeric: boolean): number =>
   numeric ? (a === b ? 0 : a < b ? -1 : 1) : String(a).localeCompare(String(b));
 
@@ -51,11 +53,11 @@ const compareDescending: FieldOrderDefinition['compare'] = (a, b, context) =>
 
 const compareNaturalDescending: FieldOrderDefinition['compare'] = (a, b) => -compareNatural(a, b);
 
-/** 判断是否为内置出现序定义（无需拷贝排序） */
+/** 判断是否为内置出现序规则；出现序无需拷贝或重新排序类别列表 */
 export const isBuiltinAppearanceOrder = (definition: FieldOrderDefinition): boolean =>
   definition.compare === compareAppearance;
 
-/** ⚡域排序时准备内置比较器；自定义定义保留原比较器与调用接收者 */
+/** ⚡为内置排序规则预计算比较上下文（纯数值标记、位置索引或分词缓存）；自定义规则直接透传原 `compare` 方法 */
 export const prepareCategoryComparator = (definition: FieldOrderDefinition, context: FieldOrderContext) => {
   if (definition.compare === compareAscending) {
     const numeric = context.values.every(value => typeof value === 'number');

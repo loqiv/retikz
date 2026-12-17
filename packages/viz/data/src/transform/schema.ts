@@ -138,10 +138,12 @@ export const SelectTransformSchema = createTransformSchema(BuiltinDataTransform.
   'Keep only representative rows. groupBy defines independent selections; without it the selector runs once across the entire dataset.',
 );
 
+/** `annotate` 单行选择器允许的平局策略（仅 `first` / `last`，禁用会返回多行的 `all`） */
 const AnnotateSelectorTieSchema = union([literal(RowSelectorTie.First), literal(RowSelectorTie.Last)])
   .optional()
   .describe('Single-row tie-breaking strategy; default first');
 
+/** 校验 `annotate` 允许使用的内置单行选择器子集（保证至多选中一行） */
 const AnnotateSelectorOperationSchema = discriminatedUnion('kind', [
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Min.extend({ tie: AnnotateSelectorTieSchema }),
   BUILTIN_SELECTOR_OPERATION_SCHEMAS.Max.extend({ tie: AnnotateSelectorTieSchema }),
@@ -506,6 +508,7 @@ export const BuiltinTransformSchema = discriminatedUnion('kind', [
   SmoothTransformSchema,
 ]).describe('Built-in data transform operation');
 
+/** 内置变换保留 `kind` 集合，用于拦截自定义变换占用内置名称 */
 const BUILTIN_TRANSFORM_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinDataTransform));
 
 /** 校验带 JSON 参数的自定义数据变换操作 */

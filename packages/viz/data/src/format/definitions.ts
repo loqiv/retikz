@@ -28,7 +28,7 @@ const parseSlashDate = (raw: unknown): number | undefined => {
     : undefined;
 };
 
-/** 将数值 / 数值串解析为有限数值；epoch 秒 / 毫秒格式共用，非有限或空串返回 undefined */
+/** 把数字或数字字符串解析为有限数值；供秒级与毫秒级时间戳格式共用，空串或非法值返回 `undefined` */
 const toEpochNumber = (raw: unknown): number | undefined => {
   if (typeof raw === 'number') return isFiniteNumber(raw) ? raw : undefined;
   if (typeof raw === 'string') {
@@ -43,7 +43,7 @@ const toEpochNumber = (raw: unknown): number | undefined => {
   return undefined;
 };
 
-/** 宽松数字串：去前后空白并移除千分位逗号后 Number；空串 / 非数字 -> undefined */
+/** 解析宽松数字串：数字原样校验，字符串去掉前后空白与千分位逗号后转为有限数字，无法解析时返回 `undefined` */
 const parseNumberString = (raw: unknown): number | undefined => {
   if (typeof raw === 'number') return isFiniteNumber(raw) ? raw : undefined;
   if (typeof raw !== 'string') return undefined;
@@ -56,7 +56,7 @@ const parseNumberString = (raw: unknown): number | undefined => {
   return isFiniteNumber(parsed) ? parsed : undefined;
 };
 
-/** 百分比串 '50%' -> 0.5；必须带 `%`，非法值 -> undefined */
+/** 解析百分比值：数字直接除以 100，字符串须以 `%` 结尾（如 `'50%'` 转为 `0.5`），非法值返回 `undefined` */
 const parsePercent = (raw: unknown): number | undefined => {
   if (typeof raw === 'number') return isFiniteNumber(raw) ? raw / 100 : undefined;
   if (typeof raw !== 'string') return undefined;
@@ -72,14 +72,14 @@ const parsePercent = (raw: unknown): number | undefined => {
   return isFiniteNumber(parsed) ? parsed / 100 : undefined;
 };
 
-/** ISO temporal 内置格式；复用默认 temporal coercion */
+/** ISO 日期时间内置格式，复用默认的时间字段值转换 */
 const isoFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.Iso,
   type: FieldMeasurementType.Temporal,
   parse: raw => coerceValue(raw, FieldMeasurementType.Temporal),
 });
 
-/** epochSeconds temporal 内置格式；把秒级时间戳放大为 epoch ms */
+/** 秒级 Unix 时间戳内置格式，解析后乘以 1000 转为毫秒时间戳 */
 const epochSecondsFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.EpochSeconds,
   type: FieldMeasurementType.Temporal,
@@ -91,28 +91,28 @@ const epochSecondsFormat = defineFieldFormat({
   },
 });
 
-/** epochMillis temporal 内置格式；把有限数值直接视为 epoch ms */
+/** 毫秒级 Unix 时间戳内置格式，直接保留有限数值作为毫秒时间戳 */
 const epochMillisFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.EpochMillis,
   type: FieldMeasurementType.Temporal,
   parse: raw => toEpochNumber(raw),
 });
 
-/** slashDate temporal 内置格式；只接受 YYYY/MM/DD 并按 UTC 零点解释 */
+/** 斜杠日期内置格式，仅接受 `YYYY/MM/DD` 并按 UTC 零点解析为毫秒时间戳 */
 const slashDateFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.SlashDate,
   type: FieldMeasurementType.Temporal,
   parse: parseSlashDate,
 });
 
-/** numberString continuous 内置格式；接受带千分位逗号的宽松数字串 */
+/** 宽松数字串内置格式，支持带千分位逗号的数字字符串 */
 const numberStringFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.NumberString,
   type: FieldMeasurementType.Continuous,
   parse: parseNumberString,
 });
 
-/** percent continuous 内置格式；把百分比字面量转换为比例数值 */
+/** 百分比内置格式，将百分比字符串或百分数值转换为小数比例 */
 const percentFormat = defineFieldFormat({
   name: BuiltinDataFieldFormat.Percent,
   type: FieldMeasurementType.Continuous,

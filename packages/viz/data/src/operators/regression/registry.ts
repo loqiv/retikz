@@ -49,7 +49,7 @@ export const resolveRegressionImplementationRegistry = <
 ): Map<string, TImplementation | AnySynchronousRegressionImplementation> =>
   buildImplementationRegistry(definitions, [...BUILTIN_REGRESSION_IMPLEMENTATIONS, ...custom]);
 
-/** 保留自定义回调原始异常，内置 Data 诊断不重复包装 */
+/** 统一包装回归执行过程中的异常，附带当前方法信息与错误码；已附带方法信息的同类错误直接透传 */
 const regressionBoundary = <T>(method: IRRegressionMethod, action: () => T): T => {
   try {
     return action();
@@ -111,7 +111,7 @@ export const hasRegressionImplementations = (
   return dependency.dependencies.every(child => hasRegressionImplementations(child, implementations, dependencyMode));
 };
 
-/** 为预测保留方法诊断与用户异常 */
+/** 包装回归模型的 `predict` 方法，在预测抛错或返回非有限数值时抛出带方法信息的 `RetikzDataError` */
 const wrapRegressionModel = (method: IRRegressionMethod, model: RegressionModel): RegressionModel => ({
   predict: x =>
     regressionBoundary(method, () => {
@@ -121,7 +121,7 @@ const wrapRegressionModel = (method: IRRegressionMethod, model: RegressionModel)
     }),
 });
 
-/** 在已预检的依赖树上同步执行，不探测 Promise 或重新解析参数 */
+/** 在已预检的回归依赖树上执行同步拟合，按声明下标递归调用子依赖模型 */
 const fitPreparedRegression = (
   node: RegressionDependency,
   implementations: ReadonlyMap<string, AnyRegressionImplementation>,

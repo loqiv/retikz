@@ -6,7 +6,7 @@ import { assertPositiveDomain, fitPolynomial, linearModel } from './models';
 import type { IRRegressionMethod } from './schema';
 import { BUILTIN_REGRESSION_METHOD_SCHEMAS, BuiltinRegressionMethod } from './schema';
 
-/** 正自变量方法共用的预测域约束 */
+/** 要求采样预测区间左端点严格大于 0，供对数回归与幂函数回归共用 */
 const assertPositiveExtent = (_operation: IRRegressionMethod, extent: readonly [number, number]): void => {
   if (extent[0] <= 0)
     throw new RetikzDataError('data: regression sampling extent requires positive x values', {
@@ -14,54 +14,54 @@ const assertPositiveExtent = (_operation: IRRegressionMethod, extent: readonly [
     });
 };
 
-/** 对观测作对数变换；模型预测仍处于原数据空间 */
+/** 对观测点的自变量 `x` 取自然对数以复用线性拟合；模型预测函数仍在原始 `x` 空间求值 */
 const logarithmicPairs = (pairs: ReadonlyArray<RegressionPair>) =>
   pairs.map(pair => ({ x: Math.log(pair.x), y: pair.y }));
 
-/** Linear 拟合的纯语义定义 */
+/** 线性回归（`linear`）语义定义 */
 const linearRegressionDefinition = defineRegression({
   kind: BuiltinRegressionMethod.Linear,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Linear,
 });
 
-/** Linear 的内置计算 */
+/** 线性回归内置实现：拟合 `y = a + b·x` */
 const linearRegressionImplementation = defineRegressionImplementation({
   definition: linearRegressionDefinition,
   fit: (pairs, method) => linearModel(pairs, method, ({ intercept, slope }, x) => intercept + slope * x),
 });
 
-/** Quadratic 拟合的纯语义定义 */
+/** 二次多项式回归（`quadratic`）语义定义 */
 const quadraticRegressionDefinition = defineRegression({
   kind: BuiltinRegressionMethod.Quadratic,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Quadratic,
 });
 
-/** Quadratic 的内置计算 */
+/** 二次多项式回归内置实现：按 2 阶多项式最小二乘拟合 */
 const quadraticRegressionImplementation = defineRegressionImplementation({
   definition: quadraticRegressionDefinition,
   fit: (pairs, method) => fitPolynomial(pairs, 2, method),
 });
 
-/** Polynomial 拟合的纯语义定义 */
+/** 任意阶多项式回归（`polynomial`）语义定义 */
 const polynomialRegressionDefinition = defineRegression({
   kind: BuiltinRegressionMethod.Polynomial,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Polynomial,
 });
 
-/** Polynomial 的内置计算 */
+/** 多项式回归内置实现：按 `method.order` 阶数执行最小二乘拟合 */
 const polynomialRegressionImplementation = defineRegressionImplementation({
   definition: polynomialRegressionDefinition,
   fit: (pairs, method) => fitPolynomial(pairs, method.order, method),
 });
 
-/** Logarithmic 拟合的纯语义定义 */
+/** 对数回归（`logarithmic`）语义定义，要求预测区间 `x > 0` */
 const logarithmicRegressionDefinition = defineRegression({
   kind: BuiltinRegressionMethod.Logarithmic,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Logarithmic,
   assertExtent: assertPositiveExtent,
 });
 
-/** Logarithmic 的内置计算 */
+/** 对数回归内置实现：校验 `x > 0` 后拟合 `y = a + b·ln(x)` */
 const logarithmicRegressionImplementation = defineRegressionImplementation({
   definition: logarithmicRegressionDefinition,
   fit: (pairs, method) => {
@@ -70,13 +70,13 @@ const logarithmicRegressionImplementation = defineRegressionImplementation({
   },
 });
 
-/** Exponential 拟合的纯语义定义 */
+/** 指数回归（`exponential`）语义定义 */
 const exponentialRegressionDefinition = defineRegression({
   kind: BuiltinRegressionMethod.Exponential,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Exponential,
 });
 
-/** Exponential 的内置计算 */
+/** 指数回归内置实现：校验 `y > 0` 后对 `ln(y)` 做线性拟合，预测时再取指数还原 */
 const exponentialRegressionImplementation = defineRegressionImplementation({
   definition: exponentialRegressionDefinition,
   fit: (pairs, method) => {
@@ -89,14 +89,14 @@ const exponentialRegressionImplementation = defineRegressionImplementation({
   },
 });
 
-/** Power 拟合的纯语义定义 */
+/** 幂函数回归（`power`）语义定义，要求预测区间 `x > 0` */
 const powerRegressionDefinition = defineRegression({
   kind: BuiltinRegressionMethod.Power,
   schema: BUILTIN_REGRESSION_METHOD_SCHEMAS.Power,
   assertExtent: assertPositiveExtent,
 });
 
-/** Power 的内置计算 */
+/** 幂函数回归内置实现：校验 `x > 0` 且 `y > 0` 后对 `ln(x)` 与 `ln(y)` 做线性拟合，预测时取指数还原 */
 const powerRegressionImplementation = defineRegressionImplementation({
   definition: powerRegressionDefinition,
   fit: (pairs, method) => {

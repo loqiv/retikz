@@ -10,7 +10,7 @@ import type { DataRecord } from '../shared';
  */
 const DEFAULT_QUANTILE_BAND_SPREAD_FACTOR = 1.5;
 
-/** 计算中位数；空集合没有可定义统计量，返回 NaN invalid sentinel */
+/** 计算中位数；输入为空数组时返回 `NaN` */
 export const calculateMedian = (values: Array<number>): number => {
   if (values.length === 0) return NaN;
 
@@ -24,7 +24,7 @@ export const calculateMedian = (values: Array<number>): number => {
   return Math.sign(lower) === Math.sign(upper) ? lower + (upper - lower) / 2 : lower / 2 + upper / 2;
 };
 
-/** 计算有限数值平均数；直接求和溢出时按最大绝对值缩放 */
+/** 计算有限数值的算术平均数；输入为空返回 `NaN`，直接求和溢出时先按最大绝对值缩放再求均值 */
 export const calculateMean = (values: Array<number>): number => {
   if (values.length === 0) return NaN;
 
@@ -43,7 +43,7 @@ export const calculateMean = (values: Array<number>): number => {
   return (normalizedSum / values.length) * scale;
 };
 
-/** 在已排序数值数组上按线性插值计算分位点 */
+/** 在已升序排列的数值数组上按线性插值计算分位点；空数组返回 `NaN` */
 export const calculateSortedQuantile = (sorted: Array<number>, p: number): number => {
   if (sorted.length === 0) return NaN;
   if (sorted.length === 1) return sorted[0];
@@ -58,14 +58,14 @@ export const calculateSortedQuantile = (sorted: Array<number>, p: number): numbe
   return sorted[lo] * (1 - weight) + sorted[hi] * weight;
 };
 
-/** 对未排序数值数组计算分位点 */
+/** 复制并排序数值数组后计算指定分位点，不修改原数组；空数组返回 `NaN` */
 export const calculateQuantile = (values: Array<number>, p: number): number =>
   calculateSortedQuantile(
     [...values].sort((a, b) => a - b),
     p,
   );
 
-/** 计算有限数值范围；空集合的端点返回 NaN invalid sentinel */
+/** 单遍扫描求有限数值数组的最小值、最大值和样本数；空数组时 `min` 与 `max` 均返回 `NaN` */
 export const calculateFiniteExtent = (values: Array<number>): { min: number; max: number; count: number } => {
   if (values.length === 0) return { min: NaN, max: NaN, count: 0 };
 
@@ -81,10 +81,10 @@ export const calculateFiniteExtent = (values: Array<number>): { min: number; max
   return { min, max, count: values.length };
 };
 
-/** 解析 spread whisker 倍率；未传时使用 data 层默认倍率 */
+/** 解析分位区间外扩围栏的倍率，未传入时回落到默认值 `1.5` */
 export const spreadFactorOf = (factor: number | undefined): number => factor ?? DEFAULT_QUANTILE_BAND_SPREAD_FACTOR;
 
-/** 计算参数化分位区间及其复用统计量 */
+/** 计算字段在 `[lowerP, upperP]` 间的分位上下界、区间宽度 `spread` 及全量极值，供分位区间归约与越界行筛选共用 */
 export const calculateQuantileBandStats = (
   rows: Array<DataRecord>,
   field: string,
@@ -115,11 +115,11 @@ export const calculateQuantileBandStats = (
   };
 };
 
-/** 过滤闭区间内的数值，用于 spread fence 内 whisker 端点计算 */
+/** 筛选落在闭区间 `[lower, upper]` 内的数值，用于确定外扩围栏内部的须线端点 */
 export const valuesWithin = (values: Array<number>, lower: number, upper: number): Array<number> =>
   values.filter(value => value >= lower && value <= upper);
 
-/** 按数值字段稳定排名，并自动剔除非有限数值行 */
+/** 按指定数值字段稳定排序并过滤掉非有限数值行，返回有序的原始行列表 */
 export const rankedByNumericField = (
   rows: Array<DataRecord>,
   field: string,

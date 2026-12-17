@@ -29,7 +29,7 @@ export const describeDataTransformInput = <TSource>(
 ): DataTransformInputDescriptor<TSource> =>
   input.kind === 'source' ? input : { kind: 'result', model: input.result.model };
 
-/** 复用注册环境；请求计划与执行状态由独立实例持有 */
+/** 数据变换执行器内部实现，持有已注册的外部提供者与本地变换实现；每次 `prepare` 独立生成请求级计划 */
 class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
   private readonly providers = new Map<string, DataTransformImplementationProvider<TSource>>();
   private readonly implementations = new Map<string, AnyTransformImplementation>();
@@ -50,7 +50,7 @@ class TransformExecutor<TSource> implements DataTransformExecutor<TSource> {
     }
   }
 
-  /** 固定本请求的全部阶段选择；预检期间不执行数据计算 */
+  /** 对全部变换阶段执行能力预检并固定每阶段的路由实现（外部提供者或本地实现），预检期间不计算行数据 */
   async prepare(
     descriptor: DataTransformInputDescriptor<TSource>,
     resolution: DataTransformResolution,

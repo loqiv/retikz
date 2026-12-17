@@ -39,7 +39,7 @@ export type IRDataAnnotateTransform = ZodInfer<typeof AnnotateTransformSchema>;
 /** 内置 transform operation（排序、汇总、选行、标注、堆叠、分箱、归一化、区间派生、关系、抖动、密度与拟合） */
 export type IRDataBuiltinTransform = ZodInfer<typeof BuiltinTransformSchema>;
 
-/** transform operation（内置 ∪ 外部注册 kind 开放配置） */
+/** 数据变换操作声明 IR，包含内置变换与自定义注册变换 */
 export type IRDataTransform = ZodInfer<typeof TransformSchema>;
 
 /** 堆叠变换（跨行累积区间，保行数） */

@@ -73,7 +73,7 @@ import {
 } from './statistic-plan';
 import type { IRDataBinTransform } from './types';
 
-/** 内置 sort transform definition；读取排序与分组字段，组内稳定重排输入行 */
+/** `sort` 变换语义定义：读取排序与可选分组字段，仅重排行顺序而不改变字段模型 */
 const sortTransformDefinition = defineTransform({
   kind: 'sort',
   paramsSchema: SortParamsSchema,
@@ -86,13 +86,13 @@ const sortTransformDefinition = defineTransform({
   },
 });
 
-/** 与 sortTransformDefinition 共享语义的内置计算 */
+/** `sort` 变换内置实现：在各分组内按目标字段稳定排序 */
 const sortTransformImplementation = defineTransformImplementation({
   definition: sortTransformDefinition,
   apply: (rows, operation) => applySort(rows, operation),
 });
 
-/** 内置 summarize transform definition；声明 groupBy 与 reducer 输入字段，并输出 reducer 派生字段 */
+/** `summarize` 变换语义定义：校验归约指标不与分组字段重名，并将输出模型替换为分组键加指标字段 */
 const summarizeTransformDefinition = defineTransform({
   kind: 'summarize',
   paramsSchema: SummarizeParamsSchema,
@@ -118,13 +118,13 @@ const summarizeTransformDefinition = defineTransform({
   },
 });
 
-/** 与 summarizeTransformDefinition 共享语义的内置计算 */
+/** `summarize` 变换内置实现：按组聚合统计指标，每组输出一行 */
 const summarizeTransformImplementation = defineTransformImplementation({
   definition: summarizeTransformDefinition,
   apply: (rows, operation, context) => applySummarize(rows, operation, context),
 });
 
-/** 内置 select transform definition；声明 groupBy 与 selector 输入字段，并可输出 rankAs 字段 */
+/** `select` 变换语义定义：按选择器筛选代表行，保留原字段模型并可选追加排名字段 */
 const selectTransformDefinition = defineTransform({
   kind: 'select',
   paramsSchema: SelectParamsSchema,
@@ -142,13 +142,13 @@ const selectTransformDefinition = defineTransform({
   }),
 });
 
-/** 与 selectTransformDefinition 共享语义的内置计算 */
+/** `select` 变换内置实现：按组筛选代表行并按需写入一基排名 */
 const selectTransformImplementation = defineTransformImplementation({
   definition: selectTransformDefinition,
   apply: (rows, operation, context) => applySelect(rows, operation, context),
 });
 
-/** 内置 annotate transform definition；声明 groupBy、reducer、selector 输入字段，并输出全部回填字段 */
+/** `annotate` 变换语义定义：校验指标与选择器输出字段不冲突，保留原模型并追加全部回填字段 */
 const annotateTransformDefinition = defineTransform({
   kind: 'annotate',
   paramsSchema: AnnotateParamsSchema,
@@ -181,12 +181,13 @@ const annotateTransformDefinition = defineTransform({
   }),
 });
 
-/** 与 annotateTransformDefinition 共享语义的内置计算 */
+/** `annotate` 变换内置实现：将分组统计与代表行结果回填到组内每一行 */
 const annotateTransformImplementation = defineTransformImplementation({
   definition: annotateTransformDefinition,
   apply: (rows, operation, context) => applyAnnotate(rows, operation, context),
 });
 
+/** `stack` 变换语义定义：在当前模型上追加堆叠起止区间字段（默认 `y0`、`y1`） */
 const stackTransformDefinition = defineTransform({
   kind: 'stack',
   paramsSchema: StackParamsSchema,
@@ -209,12 +210,13 @@ const stackTransformDefinition = defineTransform({
   },
 });
 
-/** 与 stackTransformDefinition 共享语义的内置计算 */
+/** `stack` 变换内置实现：按分组与系列顺序累加数值，派生每行堆叠区间 */
 const stackTransformImplementation = defineTransformImplementation({
   definition: stackTransformDefinition,
   apply: (rows, operation) => applyStack(rows, operation),
 });
 
+/** 构造 `bin` 变换的替换型输出模型：包含分组键、分箱中点字段、区间上下界及箱内统计指标 */
 const binOutputModel = (operation: IRDataBinTransform, context: TransformSemanticContext) => {
   const metrics = binMetricOperations(operation);
   const metricDescriptors = metrics.flatMap(metric => plannedReducerOutputs(metric, context));
@@ -230,6 +232,7 @@ const binOutputModel = (operation: IRDataBinTransform, context: TransformSemanti
   return { kind: 'replace' as const, fields };
 };
 
+/** `bin` 变换语义定义：声明分箱输入、统计指标依赖及替换型输出模型 */
 const binTransformDefinition = defineTransform({
   kind: 'bin',
   paramsSchema: BinParamsSchema,
@@ -257,12 +260,13 @@ const binTransformDefinition = defineTransform({
   },
 });
 
-/** 与 binTransformDefinition 共享语义的内置计算 */
+/** `bin` 变换内置实现：按组对连续字段分箱并汇总各箱指标 */
 const binTransformImplementation = defineTransformImplementation({
   definition: binTransformDefinition,
   apply: (rows, operation, context) => applyBin(rows, operation, context),
 });
 
+/** `normalize` 变换语义定义：保留原模型并输出组内归一化后的连续数值字段 */
 const normalizeTransformDefinition = defineTransform({
   kind: 'normalize',
   paramsSchema: NormalizeParamsSchema,
@@ -278,12 +282,13 @@ const normalizeTransformDefinition = defineTransform({
   },
 });
 
-/** 与 normalizeTransformDefinition 共享语义的内置计算 */
+/** `normalize` 变换内置实现：将各行数值除以分组总和得到比例或百分比 */
 const normalizeTransformImplementation = defineTransformImplementation({
   definition: normalizeTransformDefinition,
   apply: (rows, operation) => applyNormalize(rows, operation),
 });
 
+/** `derive-interval` 变换语义定义：保留原模型并追加逐行派生的起止区间字段 */
 const deriveIntervalTransformDefinition = defineTransform({
   kind: 'derive-interval',
   paramsSchema: DeriveIntervalParamsSchema,
@@ -305,12 +310,13 @@ const deriveIntervalTransformDefinition = defineTransform({
   },
 });
 
-/** 与 deriveIntervalTransformDefinition 共享语义的内置计算 */
+/** `derive-interval` 变换内置实现：基于单值与基线或双端点字段逐行生成区间 */
 const deriveIntervalTransformImplementation = defineTransformImplementation({
   definition: deriveIntervalTransformDefinition,
   apply: (rows, operation) => applyDeriveInterval(rows, operation),
 });
 
+/** `relate` 变换语义定义：声明源/目标端点选择器依赖，并将输出模型替换为分组键、端点字段与配对度量 */
 const relateTransformDefinition = defineTransform({
   kind: 'relate',
   paramsSchema: RelateParamsSchema,
@@ -348,12 +354,13 @@ const relateTransformDefinition = defineTransform({
   }),
 });
 
-/** 与 relateTransformDefinition 共享语义的内置计算 */
+/** `relate` 变换内置实现：按组选取源行与目标行并生成关系记录 */
 const relateTransformImplementation = defineTransformImplementation({
   definition: relateTransformDefinition,
   apply: (rows, operation, context) => applyRelate(rows, operation, context),
 });
 
+/** `jitter` 变换语义定义：保留原模型并对指定坐标轴字段原地施加扰动 */
 const jitterTransformDefinition = defineTransform({
   kind: 'jitter',
   paramsSchema: JitterParamsSchema,
@@ -391,12 +398,13 @@ const jitterTransformDefinition = defineTransform({
   },
 });
 
-/** 与 jitterTransformDefinition 共享语义的内置计算 */
+/** `jitter` 变换内置实现：基于确定性随机种子在数据空间中扰动坐标值 */
 const jitterTransformImplementation = defineTransformImplementation({
   definition: jitterTransformDefinition,
   apply: (rows, operation) => applyJitter(rows, operation),
 });
 
+/** `density` 变换语义定义：将输出模型替换为分组键、采样横坐标及核密度估计值字段 */
 const densityTransformDefinition = defineTransform({
   kind: 'density',
   paramsSchema: DensityParamsSchema,
@@ -411,12 +419,13 @@ const densityTransformDefinition = defineTransform({
   }),
 });
 
-/** 与 densityTransformDefinition 共享语义的内置计算 */
+/** `density` 变换内置实现：按组执行一维高斯核密度估计并等距采样 */
 const densityTransformImplementation = defineTransformImplementation({
   definition: densityTransformDefinition,
   apply: (rows, operation, context) => applyDensity(rows, operation, context),
 });
 
+/** `smooth` 变换语义定义：声明回归方法依赖，并将输出模型替换为分组键与预测采样坐标字段 */
 const smoothTransformDefinition = defineTransform({
   kind: 'smooth',
   paramsSchema: SmoothParamsSchema,
@@ -434,13 +443,13 @@ const smoothTransformDefinition = defineTransform({
   }),
 });
 
-/** 与 smoothTransformDefinition 共享语义的内置计算 */
+/** `smooth` 变换内置实现：按组拟合回归模型并等距输出趋势预测点 */
 const smoothTransformImplementation = defineTransformImplementation({
   definition: smoothTransformDefinition,
   apply: (rows, operation, context) => applySmooth(rows, operation, context),
 });
 
-/** 内置 transform definition 列表；内置 transform 与自定义 transform 共享同一 registry 分派流程 */
+/** 内置数据变换语义定义列表，与自定义变换共用同一套注册与分派流程 */
 export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = [
   sortTransformDefinition,
   summarizeTransformDefinition,
@@ -456,7 +465,7 @@ export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = [
   smoothTransformDefinition,
 ];
 
-/** 默认 transform registry 的私有稳定索引；公开只读视图与每次 resolver 副本均从此生成 */
+/** 内置变换定义的只读名称索引，每次调用 `resolveTransformRegistry` 时从此复制初始映射 */
 const BUILTIN_TRANSFORM_REGISTRY = new Map(BUILTIN_TRANSFORMS.map(def => [def.kind, def] as const));
 
 /**
