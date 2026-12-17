@@ -9,7 +9,7 @@ description: 理解多槽轨道的单向求解顺序、轨道宽度同步与产�
 
 解析配置时，<ApiSourceLink label="resolveTrackLayout" path="packages/library/layout/src/track/resolve.ts" startLine={112}>`resolveTrackLayout`</ApiSourceLink> 与 <ApiSourceLink label="materializeTrackLayoutTracks" path="packages/library/layout/src/track/resolve.ts" startLine={89}>`materializeTrackLayoutTracks`</ApiSourceLink> 会根据 `Math.max(tracks.length, maxItemSlotCount)` 补齐槽轨道：槽 `0` 默认 `{ kind: 'content', mode: 'natural' }` + `justify: 'start'`，槽 `>= 1` 默认 `{ kind: 'fraction', factor: 1 }` + `justify: 'stretch'`。
 
-随后 `TrackLayout` 与 `GridLayout` 复用同一套底层轨道求解器 <ApiSourceLink label="calculateLayoutTrackProfiles" path="packages/library/layout/src/_layout/tracks.ts" startLine={144}>`calculateLayoutTrackProfiles`</ApiSourceLink> 与 <ApiSourceLink label="applyFractionTrackSizes" path="packages/library/layout/src/_layout/tracks.ts" startLine={227}>`applyFractionTrackSizes`</ApiSourceLink>：
+随后 `TrackLayout` 与 `GridLayout` 复用同一套底层轨道求解器 <ApiSourceLink label="calculateLayoutTrackProfiles" path="packages/library/layout/src/_layout/tracks.ts" startLine={144}>`calculateLayoutTrackProfiles`</ApiSourceLink> 与 <ApiSourceLink label="applyFractionTrackSizes" path="packages/library/layout/src/_layout/tracks.ts" startLine={243}>`applyFractionTrackSizes`</ApiSourceLink>：
 
 - 只有裸 `fraction` 与上限为 `fraction` 的 `minmax` 参与有限空间份额分配；如果某条 `minmax` 轨道的内容下限大于按份额分得的宽度，则冻结为下限并把余量重新分给剩余份额轨道。
 - 固定上限的 `minmax` 始终遵循下限优先（`max(min, min(max, v))`），保证与 `GridLayout` 行为完全一致。

@@ -1,8 +1,9 @@
-import { ChildSchema, CompositeBaseSchema, defineComposite } from '@retikz/core';
-import type { CompositeEvaluationResult, IRChild, LayoutProposal } from '@retikz/core';
+import { ChildSchema, CompositeBaseSchema, defineComposite, naturalLayoutProposal } from '@retikz/core';
+import type { CompositeCompileContext, CompositeEvaluationResult, IRChild, LayoutProposal } from '@retikz/core';
 import { expect, it } from 'vitest';
-import { literal } from 'zod';
+import { literal, number } from 'zod';
 
+import type { IRLayoutTrackSize } from '../../src';
 import {
   createFlexLayout,
   createGridLayout,
@@ -16,6 +17,9 @@ import { compileTestResult } from '../helpers/compilation';
 it('匹配内容、固定和约束布局下请求的轴的完整布局槽', () => {
   const leaf: IRChild = { type: 'node', position: [0, 0], text: 'alpha beta gamma delta', layout: { padding: 0 } };
   const proposals: Array<LayoutProposal> = [
+    naturalLayoutProposal,
+    { x: { kind: 'range', min: 4, max: 42 }, y: naturalLayoutProposal.y },
+    { x: naturalLayoutProposal.x, y: { kind: 'exact', value: 60 } },
     { x: { kind: 'intrinsic', mode: 'minimum' }, y: { kind: 'intrinsic', mode: 'natural' } },
     { x: { kind: 'intrinsic', mode: 'natural' }, y: { kind: 'intrinsic', mode: 'minimum' } },
     { x: { kind: 'range', min: 10, max: 60 }, y: { kind: 'range', min: 5, max: 80 } },
@@ -113,6 +117,18 @@ it('匹配内容、固定和约束布局下请求的轴的完整布局槽', () =
       }),
       createOverlayLayout({ ...size, children: [{ kind: 'overlay', child: customChild }] }),
     );
+    if (!fixed)
+      children.push(
+        createFlexLayout({
+          wrap: 'wrap',
+          padding: 4,
+          size: { x: { kind: 'content', min: 16, max: 70 } },
+          children: [
+            { kind: 'flex', child: leaf },
+            { kind: 'flex', child: customChild },
+          ],
+        }),
+      );
     for (const child of children)
       for (const proposal of proposals) {
         const host = defineComposite({
@@ -147,5 +163,241 @@ it('匹配内容、固定和约束布局下请求的轴的完整布局槽', () =
         );
       }
   }
-  expect(checked).toBe(216);
+  expect(checked).toBe(399);
+});
+
+const minimumWidth: LayoutProposal = {
+  x: { kind: 'intrinsic', mode: 'minimum' },
+  y: { kind: 'intrinsic', mode: 'natural' },
+};
+const measuringHost = (probe: (context: CompositeCompileContext) => void) =>
+  defineComposite({
+    namespace: 'measure-spec',
+    type: 'query',
+    schema: CompositeBaseSchema.extend({
+      namespace: literal('measure-spec'),
+      type: literal('query'),
+      child: ChildSchema,
+    }),
+    compile: (_node, context) => {
+      probe(context);
+      return { children: [] };
+    },
+  });
+
+it('只在轨道下限依赖自然宽度时查询它，实际求值的错误轴立即失败', () => {
+  const modes: Array<string> = [];
+  let wrongAxis = true;
+  const leaf = defineComposite({
+    namespace: 'measure-spec',
+    type: 'width',
+    schema: CompositeBaseSchema.extend({ namespace: literal('measure-spec'), type: literal('width') }),
+    compile: (_node, context): CompositeEvaluationResult => {
+      const x = context.proposal.x;
+      if (x.kind !== 'intrinsic') throw Error('expected intrinsic');
+      modes.push(x.mode);
+      return {
+        kind: 'contribution',
+        contribution:
+          x.mode === 'minimum'
+            ? { axis: 'x', width: 40 }
+            : wrongAxis
+              ? { axis: 'y', height: 2 }
+              : { axis: 'x', width: 90 },
+      };
+    },
+  });
+  const measure = (column: IRLayoutTrackSize) => {
+    const child = createGridLayout({
+      columns: [column],
+      children: [{ kind: 'grid', child: { namespace: 'measure-spec', type: 'width' } }],
+    });
+    const host = measuringHost(ctx => {
+      const probe = ctx.measureChild(ctx.selectSourceChild(['child']), minimumWidth, 'x');
+      if (probe.kind === 'failed') return ctx.raise(probe.failure);
+      expect(probe.result).toEqual({ axis: 'x', width: column.kind === 'fraction' ? 40 : 90 });
+      if (column.kind === 'fraction') {
+        const both = ctx.measureChild(
+          ctx.selectSourceChild(['child']),
+          { x: minimumWidth.x, y: { kind: 'exact', value: 60 } },
+          'both',
+        );
+        if (both.kind === 'failed') return ctx.raise(both.failure);
+        expect(both.result).toEqual({ axis: 'both', width: 40, height: 60 });
+      }
+    });
+    compileTestResult(
+      { version: 1, type: 'scene', children: [{ namespace: 'measure-spec', type: 'query', child }] },
+      { composites: [host, leaf, gridLayoutDefinition] },
+    );
+  };
+  measure({ kind: 'fraction', factor: 1 });
+  expect(modes).toEqual(['minimum', 'minimum']);
+  const coupled = {
+    kind: 'minmax',
+    min: { kind: 'content', mode: 'natural' },
+    max: { kind: 'fraction', factor: 1 },
+  } as const;
+  expect(() => measure(coupled)).toThrow(/different contribution axis/);
+  wrongAxis = false;
+  measure(coupled);
+  expect(modes.slice(-2)).toEqual(['minimum', 'natural']);
+});
+it('固定宽度查询不放置子项，正式布局仍拒绝同格冲突', () => {
+  let calls = 0;
+  const leaf = defineComposite({
+    namespace: 'measure-spec',
+    type: 'unplaced',
+    schema: CompositeBaseSchema.extend({ namespace: literal('measure-spec'), type: literal('unplaced') }),
+    compile: () => {
+      calls++;
+      return { children: [] };
+    },
+  });
+  const child = createGridLayout({
+    size: { x: { kind: 'fixed', value: 64 } },
+    columns: [{ kind: 'fraction', factor: 1 }],
+    children: ['a', 'b'].map(key => ({
+      key,
+      kind: 'grid',
+      column: { start: 0 },
+      row: { start: 0 },
+      child: { namespace: 'measure-spec', type: 'unplaced' },
+    })),
+  });
+  const host = measuringHost(ctx => {
+    const bound = ctx.selectSourceChild(['child']);
+    const probe = ctx.measureChild(bound, minimumWidth, 'x');
+    if (probe.kind === 'failed') return ctx.raise(probe.failure);
+    expect(probe.result).toEqual({ axis: 'x', width: 64 });
+    expect(calls).toBe(0);
+    const full = ctx.layoutChild(bound, minimumWidth);
+    if (full.kind === 'failed') return ctx.raise(full.failure);
+  });
+  expect(() =>
+    compileTestResult(
+      { version: 1, type: 'scene', children: [{ namespace: 'measure-spec', type: 'query', child }] },
+      { composites: [host, leaf, gridLayoutDefinition] },
+    ),
+  ).toThrow(/overlap/i);
+});
+
+it('基线最低轮廓保留两项的升降部，不执行自然高度试算', () => {
+  const seen: Array<string> = [];
+  const leaf = defineComposite({
+    namespace: 'measure-spec',
+    type: 'line',
+    schema: CompositeBaseSchema.extend({ namespace: literal('measure-spec'), type: literal('line'), offset: number() }),
+    compile: (node, context) => {
+      const y = context.proposal.y;
+      if (y.kind !== 'intrinsic' || y.mode !== 'minimum') throw Error('irrelevant natural');
+      seen.push(y.mode);
+      return {
+        allocationBounds: { x: 0, y: 0, width: 10, height: 10 },
+        alignmentGuides: [{ name: 'first-baseline', dimension: 'y', position: node.offset }],
+        children: [],
+      };
+    },
+  });
+  const child = createGridLayout({
+    columns: [
+      { kind: 'fixed', value: 10 },
+      { kind: 'fixed', value: 10 },
+    ],
+    alignItems: 'first-baseline',
+    children: [2, 8].map(offset => ({ kind: 'grid', child: { namespace: 'measure-spec', type: 'line', offset } })),
+  });
+  const host = measuringHost(ctx => {
+    const probe = ctx.measureChild(
+      ctx.selectSourceChild(['child']),
+      { x: { kind: 'exact', value: 20 }, y: { kind: 'intrinsic', mode: 'minimum' } },
+      'y',
+    );
+    if (probe.kind === 'failed') return ctx.raise(probe.failure);
+    expect(probe.result).toEqual({ axis: 'y', height: 16 });
+  });
+  compileTestResult(
+    { version: 1, type: 'scene', children: [{ namespace: 'measure-spec', type: 'query', child }] },
+    { composites: [host, leaf, gridLayoutDefinition] },
+  );
+  expect(seen).toEqual(['minimum', 'minimum']);
+  const coupled = {
+    ...child,
+    rows: [{ kind: 'minmax', min: { kind: 'content', mode: 'natural' }, max: { kind: 'fraction', factor: 1 } }],
+  } as const;
+  expect(() =>
+    compileTestResult(
+      { version: 1, type: 'scene', children: [{ namespace: 'measure-spec', type: 'query', child: coupled }] },
+      { composites: [host, leaf, gridLayoutDefinition] },
+    ),
+  ).toThrow(/irrelevant natural/);
+});
+it.each([
+  [undefined, 40],
+  [30, 40],
+  [60, 60],
+  [120, 120],
+])('按实际轨道宽度求高：外宽 %s，槽宽 %i', (width, slot) => {
+  const leaf = defineComposite({
+    namespace: 'measure-spec',
+    type: 'wrap',
+    schema: CompositeBaseSchema.extend({ namespace: literal('measure-spec'), type: literal('wrap') }),
+    compile: (_node, context): CompositeEvaluationResult => {
+      const { x } = context.proposal;
+      if (x.kind === 'intrinsic' && x.mode === 'natural' && width !== 120) throw Error('irrelevant natural width');
+      if (x.kind === 'intrinsic')
+        return { kind: 'contribution', contribution: { axis: 'x', width: x.mode === 'minimum' ? 40 : 90 } };
+      if (x.kind !== 'exact') throw Error('expected exact');
+      return { kind: 'contribution', contribution: { axis: 'y', height: x.value } };
+    },
+  });
+  const child = createGridLayout({
+    columns: [width === 120 ? { kind: 'content', mode: 'natural' } : { kind: 'fraction', factor: 1 }],
+    justifyContent: 'stretch',
+    justifyItems: 'stretch',
+    children: [{ kind: 'grid', child: { namespace: 'measure-spec', type: 'wrap' } }],
+  });
+  const host = measuringHost(ctx => {
+    const probe = ctx.measureChild(
+      ctx.selectSourceChild(['child']),
+      width === undefined
+        ? minimumWidth
+        : { x: { kind: 'exact', value: width }, y: { kind: 'intrinsic', mode: 'natural' } },
+      'y',
+    );
+    if (probe.kind === 'failed') return ctx.raise(probe.failure);
+    expect(probe.result).toEqual({ axis: 'y', height: slot });
+  });
+  compileTestResult(
+    { version: 1, type: 'scene', children: [{ namespace: 'measure-spec', type: 'query', child }] },
+    { composites: [host, leaf, gridLayoutDefinition] },
+  );
+});
+
+it('Flex 内容基准不小于有效自动下限', () => {
+  const leaf = defineComposite({
+    namespace: 'measure-spec',
+    type: 'floor',
+    schema: CompositeBaseSchema.extend({ namespace: literal('measure-spec'), type: literal('floor') }),
+    compile: (_node, ctx): CompositeEvaluationResult => ({
+      kind: 'contribution',
+      contribution: {
+        axis: 'x',
+        width: ctx.proposal.x.kind === 'intrinsic' && ctx.proposal.x.mode === 'minimum' ? 40 : 20,
+      },
+    }),
+  });
+  const child = createFlexLayout({
+    direction: 'row',
+    children: [{ kind: 'flex', child: { namespace: 'measure-spec', type: 'floor' } }],
+  });
+  const host = measuringHost(ctx => {
+    const probe = ctx.measureChild(ctx.selectSourceChild(['child']), naturalLayoutProposal, 'x');
+    if (probe.kind === 'failed') return ctx.raise(probe.failure);
+    expect(probe.result).toEqual({ axis: 'x', width: 40 });
+  });
+  compileTestResult(
+    { version: 1, type: 'scene', children: [{ namespace: 'measure-spec', type: 'query', child }] },
+    { composites: [host, leaf, flexLayoutDefinition] },
+  );
 });

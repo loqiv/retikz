@@ -14,6 +14,16 @@ export const layoutV01: Release = {
       highlights: [
         {
           label: {
+            zh: '待发布：嵌套测量按依赖裁剪',
+            en: 'Unreleased: dependency-pruned nested measurement',
+          },
+          content: {
+            zh: 'Grid 按实际尺寸依赖裁剪无关探测，避免嵌套布局重复进入子树。',
+            en: 'Grid prunes measurements that cannot affect the requested result to avoid redundant nested subtree traversal.',
+          },
+        },
+        {
+          label: {
             zh: '待发布（BREAKING）：收窄轨道布局入口',
             en: 'Unreleased (breaking): Simplified track layout API',
           },

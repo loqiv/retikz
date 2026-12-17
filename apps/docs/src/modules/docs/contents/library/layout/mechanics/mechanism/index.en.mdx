@@ -49,7 +49,7 @@ Once container `allocationBounds` are known, <ApiSourceLink label="contentRectOf
 
 ### Bounded weighted distribution and numerical stability
 
-Flex grow/shrink and Grid / Track fractional tracks all rely on the same internal iterative solver <ApiSourceLink label="distributeWeightedLayoutSizes" path="packages/library/layout/src/_layout/distribution.ts" startLine={79}>`distributeWeightedLayoutSizes`</ApiSourceLink> (with Grid and Track sharing track profile and fraction solving via <ApiSourceLink label="calculateLayoutTracks" path="packages/library/layout/src/_layout/tracks.ts" startLine={264}>`calculateLayoutTracks`</ApiSourceLink>):
+Flex grow/shrink and Grid / Track fractional tracks all rely on the same internal iterative solver <ApiSourceLink label="distributeWeightedLayoutSizes" path="packages/library/layout/src/_layout/distribution.ts" startLine={79}>`distributeWeightedLayoutSizes`</ApiSourceLink> (with Grid and Track sharing track profile and fraction solving via <ApiSourceLink label="calculateLayoutTracks" path="packages/library/layout/src/_layout/tracks.ts" startLine={280}>`calculateLayoutTracks`</ApiSourceLink>):
 
 1. Clamp each item's base size to its `[min, max]` bounds and compute `remaining = total - sum`.
 2. In each round, filter items with positive weight that have not hit the relevant bound in the current growth/shrink direction, distribute `remaining` proportionally by weight, and clamp again; items hitting a bound freeze for subsequent rounds.

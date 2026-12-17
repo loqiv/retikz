@@ -15,6 +15,7 @@ import {
   LayoutAlignmentWithBaseline,
   boundedAxisProposal,
   calculateLayoutTracks,
+  calculateLayoutTrackProfiles,
   compensatedLayoutSum,
   contentRectOf,
   createEffectiveLayoutItems,
@@ -51,8 +52,8 @@ type InputGridColumnMeasurement = Readonly<{
   measured: ReadonlyArray<MeasuredGridItem>;
   /** 容器内容区域的有限垂直高度上限 */
   finiteYLimit: number | undefined;
-  /** 容器已确定宽度时仅执行有限空间分配 */
-  knownWidth: number | undefined;
+  /** 只在定宽后的列分配或固有宽度确实使用时查询自然宽度 */
+  minimumOnly: boolean;
 }>;
 
 /** 测量网格行轨道内禀与基线约束所需的上下文输入 */
@@ -105,6 +106,21 @@ const trackTargetOf = (slot: number, axis: 'x' | 'y', margin: BoundsInsets, inte
 const isBaselineAlignment = (alignment: LayoutAlignmentWithBaseline): boolean =>
   alignment === LayoutAlignmentWithBaseline.FirstBaseline || alignment === LayoutAlignmentWithBaseline.LastBaseline;
 
+/** ⚡只求下限时保留依赖自然尺寸的 minmax；若还需定位，内容轨也可能按自然尺寸增长。 */
+const needsOnlyMinimum = (
+  proposal: LayoutProposal['x'],
+  tracks: ReadonlyArray<IRLayoutTrackSize>,
+  needsPositions: boolean,
+): boolean => {
+  if (proposal.kind !== 'intrinsic' || proposal.mode !== LayoutIntrinsicMode.Minimum) return false;
+  return tracks.every(track => {
+    if (track.kind === 'fixed' || track.kind === 'fraction') return true;
+    if (track.kind === 'content') return !needsPositions || track.mode === 'minimum';
+    if (track.min.kind === 'content' && track.min.mode === 'natural') return false;
+    return !needsPositions || track.max.kind !== 'content' || track.max.mode !== 'natural';
+  });
+};
+
 /**
  * 测量跨非固定列轨道的子项在最小与自然模式下的水平贡献，构造列轨道约束列表
  * @param input 列轨道测量所需的上下文、容器配置、列定义与子项列表
@@ -116,7 +132,7 @@ const measureGridColumnConstraints = ({
   columns,
   measured,
   finiteYLimit,
-  knownWidth,
+  minimumOnly,
 }: InputGridColumnMeasurement): Array<LayoutTrackConstraint> => {
   const xCrossProposal =
     finiteYLimit === undefined ? intrinsicAxisProposal(LayoutIntrinsicMode.Natural) : boundedAxisProposal(finiteYLimit);
@@ -131,9 +147,6 @@ const measureGridColumnConstraints = ({
       'x',
     ),
   );
-  // 有限空间中纯份额列在最小轮廓上分配剩余宽度，不消费自然宽度。
-  const minimumOnly =
-    knownWidth !== undefined && columns.every(track => track.kind === 'fraction' || track.kind === 'fixed');
   const xNatural = minimumOnly
     ? xMinimum
     : columnItems.map(item =>
@@ -178,12 +191,7 @@ const measureGridRowConstraints = ({
     };
   };
 
-  // 仅查询最小高度时不会进入行定位；minmax 的下限可能依赖自然高度，仍保留完整探测。
-  const minimumOnly =
-    context.evaluation.kind === 'contribution' &&
-    context.proposal.y.kind === 'intrinsic' &&
-    context.proposal.y.mode === LayoutIntrinsicMode.Minimum &&
-    rows.every(track => track.kind !== 'minmax');
+  const minimumOnly = needsOnlyMinimum(context.proposal.y, rows, context.evaluation.kind === 'layout');
   const baselineProbes = new Map<number, { minimum: LayoutChildResult; natural: LayoutChildResult }>();
   const rowConstraints: Array<LayoutTrackConstraint> = rowItems.map(item => {
     const align = item.authored.alignSelf ?? node.alignItems;
@@ -195,11 +203,9 @@ const measureGridRowConstraints = ({
         item.sourceIndex,
         rowProposal(item, LayoutIntrinsicMode.Minimum),
       );
-      const natural = requireSourceChildProbe(
-        context,
-        item.sourceIndex,
-        rowProposal(item, LayoutIntrinsicMode.Natural),
-      );
+      const natural = minimumOnly
+        ? minimum
+        : requireSourceChildProbe(context, item.sourceIndex, rowProposal(item, LayoutIntrinsicMode.Natural));
       baselineProbes.set(item.sourceIndex, { minimum, natural });
       yMin = minimum.slotSize.height;
       yNat = natural.slotSize.height;
@@ -235,11 +241,12 @@ const measureGridRowConstraints = ({
             requireSourceChildProbe(context, item.sourceIndex, rowProposal(item, mode)),
         })),
       );
+    const minimum = metrics(LayoutIntrinsicMode.Minimum).size;
     rowConstraints.push({
       start: rowIndex,
       span: 1,
-      minimum: metrics(LayoutIntrinsicMode.Minimum).size,
-      natural: metrics(LayoutIntrinsicMode.Natural).size,
+      minimum,
+      natural: minimumOnly ? minimum : metrics(LayoutIntrinsicMode.Natural).size,
     });
   }
 
@@ -358,49 +365,36 @@ export function compileGridLayout(
   // 2. 测量列轨道约束，求解容器宽度与最终列区间
   const finiteYLimit = finiteAxisContentLimitOf(node.size, 'y', context.proposal.y, padding);
   const knownWidth = tryCalculateKnownLayoutAxisSize({ axis: 'x', policy: node.size.x, proposal: context.proposal.x });
+  const knownHeight = tryCalculateKnownLayoutAxisSize({ axis: 'y', policy: node.size.y, proposal: context.proposal.y });
+  const needsColumns =
+    context.evaluation.kind === 'layout' || (context.evaluation.axis !== 'x' && knownHeight === undefined);
   const columnConstraints = measureGridColumnConstraints({
     context,
     node,
     columns,
     measured,
     finiteYLimit,
-    knownWidth,
+    minimumOnly:
+      knownWidth !== undefined
+        ? columns.every(track => track.kind === 'fraction' || track.kind === 'fixed')
+        : needsOnlyMinimum(context.proposal.x, columns, needsColumns),
   });
-  const width =
-    knownWidth ??
-    (() => {
-      const intrinsicColumns = calculateLayoutTracks(columns, columnConstraints, {
-        gap: node.gap.column,
-        distribution: node.justifyContent,
-      });
-      return calculateLayoutAxisSize({
-        axis: 'x',
-        policy: node.size.x,
-        proposal: context.proposal.x,
-        minimumContribution: totalAxisContribution(
-          intrinsicColumns.minimumProfile,
-          node.gap.column,
-          padding.left,
-          padding.right,
-        ),
-        naturalContribution: totalAxisContribution(
-          intrinsicColumns.naturalProfile,
-          node.gap.column,
-          padding.left,
-          padding.right,
-        ),
-      }).allocationSize;
-    })();
-
-  if (context.evaluation.kind === 'contribution') {
-    if (context.evaluation.axis === 'x') return { kind: 'contribution', contribution: { axis: 'x', width } };
-    const knownHeight = tryCalculateKnownLayoutAxisSize({
-      axis: 'y',
-      policy: node.size.y,
-      proposal: context.proposal.y,
-    });
-    if (knownHeight !== undefined) return createLayoutContributionResult(context, width, knownHeight);
+  let width = knownWidth;
+  if (width === undefined) {
+    const profiles = calculateLayoutTrackProfiles(columns, columnConstraints, false);
+    const minimumContribution = totalAxisContribution(profiles.minimum, node.gap.column, padding.left, padding.right);
+    width = calculateLayoutAxisSize({
+      axis: 'x',
+      policy: node.size.x,
+      proposal: context.proposal.x,
+      minimumContribution,
+      naturalContribution: totalAxisContribution(profiles.natural, node.gap.column, padding.left, padding.right),
+    }).allocationSize;
+    if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'x')
+      return { kind: 'contribution', contribution: { axis: 'x', width } };
   }
+  if (context.evaluation.kind === 'contribution' && knownHeight !== undefined)
+    return createLayoutContributionResult(context, width, knownHeight);
 
   const preliminary = contentRectOf({ x: 0, y: 0, width, height: 0 }, padding);
   const solvedColumns = calculateLayoutTracks(columns, columnConstraints, {
@@ -428,32 +422,21 @@ export function compileGridLayout(
     singleRowItems,
     positionedColumns,
   });
-  const knownHeight = tryCalculateKnownLayoutAxisSize({ axis: 'y', policy: node.size.y, proposal: context.proposal.y });
-  const height =
-    knownHeight ??
-    (() => {
-      const intrinsicRows = calculateLayoutTracks(rows, rowConstraints, {
-        gap: node.gap.row,
-        distribution: node.alignContent,
-      });
-      return calculateLayoutAxisSize({
-        axis: 'y',
-        policy: node.size.y,
-        proposal: context.proposal.y,
-        minimumContribution: totalAxisContribution(
-          intrinsicRows.minimumProfile,
-          node.gap.row,
-          padding.top,
-          padding.bottom,
-        ),
-        naturalContribution: totalAxisContribution(
-          intrinsicRows.naturalProfile,
-          node.gap.row,
-          padding.top,
-          padding.bottom,
-        ),
-      }).allocationSize;
-    })();
+  let height = knownHeight;
+  if (height === undefined) {
+    // ⚡两种固有高度使用相同的列约束和行提案，最低轮廓已经由同批子项给出。
+    const profiles = calculateLayoutTrackProfiles(rows, rowConstraints, false);
+    const minimumContribution = totalAxisContribution(profiles.minimum, node.gap.row, padding.top, padding.bottom);
+    height = calculateLayoutAxisSize({
+      axis: 'y',
+      policy: node.size.y,
+      proposal: context.proposal.y,
+      minimumContribution,
+      naturalContribution: totalAxisContribution(profiles.natural, node.gap.row, padding.top, padding.bottom),
+    }).allocationSize;
+    if (context.evaluation.kind === 'contribution' && context.evaluation.axis === 'y')
+      return { kind: 'contribution', contribution: { axis: 'y', height } };
+  }
 
   if (context.evaluation.kind === 'contribution') return createLayoutContributionResult(context, width, height);
 

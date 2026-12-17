@@ -49,7 +49,7 @@ description: 理解 @retikz/layout 跨容器复用的布局事务、按需测量
 
 ### 有界加权分配与数值稳定性
 
-Flex 的主轴伸展/收缩与 Grid / Track 的 `fraction` 份额轨道共用同一套内部迭代求解器 <ApiSourceLink label="distributeWeightedLayoutSizes" path="packages/library/layout/src/_layout/distribution.ts" startLine={79}>`distributeWeightedLayoutSizes`</ApiSourceLink>（Grid 与 Track 的轨道轮廓与份额冻结则统一封装在 <ApiSourceLink label="calculateLayoutTracks" path="packages/library/layout/src/_layout/tracks.ts" startLine={264}>`calculateLayoutTracks`</ApiSourceLink>）：
+Flex 的主轴伸展/收缩与 Grid / Track 的 `fraction` 份额轨道共用同一套内部迭代求解器 <ApiSourceLink label="distributeWeightedLayoutSizes" path="packages/library/layout/src/_layout/distribution.ts" startLine={79}>`distributeWeightedLayoutSizes`</ApiSourceLink>（Grid 与 Track 的轨道轮廓与份额冻结则统一封装在 <ApiSourceLink label="calculateLayoutTracks" path="packages/library/layout/src/_layout/tracks.ts" startLine={280}>`calculateLayoutTracks`</ApiSourceLink>）：
 
 1. 先把每项基础尺寸钳制到各自的 `[min, max]`，计算目标总空间与当前和的差值 `remaining`。
 2. 每轮筛选在当前增减方向上尚未触及边界且权重为正的项，按权重占比分摊 `remaining` 并再次钳制到 `[min, max]`；触及边界的项在下一轮自动退出分配。
