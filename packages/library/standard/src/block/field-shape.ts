@@ -1,4 +1,4 @@
-import { defineShape, rectangle } from '@retikz/core';
+import { defineShape, rectangleShape } from '@retikz/core';
 import type { CoreDependencyProvider, IRNode } from '@retikz/core';
 import { localToWorld } from '@retikz/math';
 import { number, strictObject } from 'zod';
@@ -12,7 +12,7 @@ const BlockFieldParamsSchema = strictObject({ inX: number(), inY: number(), outX
  * 并在节点缩放或旋转时随形状变换一同映射到世界坐标
  */
 export const blockFieldShape = defineShape({
-  ...rectangle,
+  ...rectangleShape,
   name: 'standard.blockField',
   paramsSchema: BlockFieldParamsSchema,
   resolveAnchor(bounds, name, params) {
@@ -22,7 +22,7 @@ export const blockFieldShape = defineShape({
       return localToWorld(bounds, [bounds.width * x, bounds.height * y]);
     }
 
-    return rectangle.resolveAnchor(bounds, name, {});
+    return rectangleShape.resolveAnchor(bounds, name, {});
   },
   scaleParams: params => params,
   emit: () => [],

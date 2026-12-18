@@ -8,19 +8,19 @@ import { evaluateBoundaryPoint, evaluateNamedBoundaryAnchor } from '../../../../
 import type { BoundaryVisualResolution } from '../../../../core/src/compile/boundary/types';
 import type { BoundaryDefinition, ShapeDefinition } from '../../../../core/src/contract';
 import { defineBoundary } from '../../../../core/src/contract';
-import { resolveBoundaryRegistry, ellipseShape, rectangle } from '../../../../core/src/providers';
+import { resolveBoundaryRegistry, ellipseShape, rectangleShape } from '../../../../core/src/providers';
 import type { ProviderRegistry } from '../../../../core/src/providers';
 import { boundaryKey, resolveNodeBoundary } from '../../../../core/src/resolve';
 
 const visualRect: CenteredBox = { x: 0, y: 0, width: 40, height: 20, rotate: 0 };
 
 const registry = new Map([
-  [rectangle.name, rectangle],
+  [rectangleShape.name, rectangleShape],
   [ellipseShape.name, ellipseShape],
 ]);
 
 const shapeAwareVisual = {
-  ...rectangle,
+  ...rectangleShape,
   name: 'shape-aware-visual',
   computeConnectionEnvelope: (_rect: CenteredBox, kind: 'circle' | 'ellipse' | 'rectangle') => {
     if (kind === 'circle') return { halfWidth: 12, halfHeight: 12 };
@@ -30,7 +30,7 @@ const shapeAwareVisual = {
 };
 
 const customWithoutEnvelope = {
-  ...rectangle,
+  ...rectangleShape,
   name: 'custom-without-envelope',
   computeConnectionEnvelope: undefined,
 };
@@ -42,7 +42,7 @@ type BoundaryTestContext = BoundaryState &
   };
 
 const resolveContext = (overrides: Partial<BoundaryTestContext> = {}): BoundaryTestContext => ({
-  definition: rectangle,
+  definition: rectangleShape,
   rect: visualRect,
   params: {},
   shapeRegistry: registry,
@@ -77,10 +77,10 @@ describe('resolveBoundary', () => {
   it("'shape' 或 undefined 使用视觉定义和矩形", () => {
     const r = resolveBoundary('shape', resolveContext());
 
-    expect(r.layout.boundary.definition).toBe(rectangle);
+    expect(r.layout.boundary.definition).toBe(rectangleShape);
     expect(pointAt(r, [100, 0])).toEqual([20, 0]);
     expect(anchorAt(r, 'top')).toEqual([0, -10]);
-    expect(resolveBoundary(undefined, resolveContext()).layout.boundary.definition).toBe(rectangle);
+    expect(resolveBoundary(undefined, resolveContext()).layout.boundary.definition).toBe(rectangleShape);
   });
 
   it("'rectangle' / 'ellipse' → 视觉 AABB 上的内置边界提供者", () => {

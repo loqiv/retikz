@@ -133,7 +133,7 @@ const polygonVertices = (bounds: CenteredBox, params: PolygonParams): Array<Posi
  * 内置正多边形节点形状定义
  * @description 由 `sides` 与 `rotate` 决定顶点分布，`cornerRadius` 控制顶点圆角；四边形配合 `aspectRatio` 可生成扁菱形；节点缩放时仅缩放 `cornerRadius`。内置 `diamond` 预设编译时即展开为正多边形
  */
-export const polygon = defineShape<PolygonParams>({
+export const polygonShape = defineShape<PolygonParams>({
   name: BuiltinShape.Polygon,
   paramsSchema: polygonParamsSchema,
   computeCircumscribedGeometry: (hw, hh, params) => {

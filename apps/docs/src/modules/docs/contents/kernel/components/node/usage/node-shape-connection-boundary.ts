@@ -1,5 +1,5 @@
 import type { ConnectionEnvelopeKind, IRNode, PathPrimitive, ScenePrimitive, ShapeDefinition } from '@retikz/core';
-import { boundsConnectionEnvelope, defineShape, ellipseShape, polygon, rectangle } from '@retikz/core';
+import { boundsConnectionEnvelope, defineShape, ellipseShape, polygonShape, rectangleShape } from '@retikz/core';
 import { sectorShapeDefinition, starShapeDefinition } from '@retikz/extension';
 import type { JsonObject } from '@retikz/foundation';
 import type { CenteredBox } from '@retikz/math';
@@ -26,15 +26,15 @@ type ResolvedVisualShape = {
 const visualShapeOf = (shape: NodeShapeChoice): ResolvedVisualShape => {
   switch (shape) {
     case 'rectangle':
-      return { definition: rectangle, params: {} };
+      return { definition: rectangleShape, params: {} };
     case 'circle':
       return { definition: ellipseShape, params: { circumscribe: 'equal' } };
     case 'ellipse':
       return { definition: ellipseShape, params: {} };
     case 'diamond':
-      return { definition: polygon, params: { sides: 4, rotate: 0 } };
+      return { definition: polygonShape, params: { sides: 4, rotate: 0 } };
     case 'polygon':
-      return { definition: polygon, params: { sides: 6, rotate: 30 } };
+      return { definition: polygonShape, params: { sides: 6, rotate: 30 } };
     case 'star':
       return { definition: starShapeDefinition, params: { points: 5, innerRadius: 18, outerRadius: 44 } };
     case 'sector':
@@ -191,7 +191,7 @@ export const boundaryGuideShape = defineShape<BoundaryGuideParams>({
         return;
       case 'rectangle':
         yield* emitDottedGuide(
-          rectangle.emit(guideRect(rect, visual, params.boundary, params.fit, params.gap), style, round, {}),
+          rectangleShape.emit(guideRect(rect, visual, params.boundary, params.fit, params.gap), style, round, {}),
         );
         return;
       case 'ellipse':

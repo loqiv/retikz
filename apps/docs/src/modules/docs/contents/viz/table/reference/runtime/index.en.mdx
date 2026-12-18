@@ -163,15 +163,15 @@ result.svg;
 result.manifest;
 ```
 
-| `renderTable` option | Type                                 | Default | Description                                                     |
-| -------------------- | ------------------------------------ | ------- | --------------------------------------------------------------- |
-| `theme?`             | `IRScene['theme']`                   | —       | Core Theme written to the standalone root Scene                 |
-| `data?`              | `Datasets`                           | `{}`    | Table datasets                                                  |
-| `lowerOptions?`      | `TablesLoweringOptions`              | `{}`    | Formatter / Structure / Presentation / Visual Scale definitions |
-| `compile?`           | `RenderToStringOptions['compile']`   | `{}`    | Core compile options; extra composites live here                |
-| `animation?`         | `RenderToStringOptions['animation']` | `{}`    | SSR animation, snapshot, and easing options                     |
-| `output?`            | `RenderToStringOptions['output']`    | `{}`    | SVG id prefix and display dimensions                            |
-| `artifacts?`         | `boolean`                            | `false` | Return `{ svg, manifest }` when true                            |
+| `renderTable` option | Type                              | Default | Description                                                     |
+| -------------------- | --------------------------------- | ------- | --------------------------------------------------------------- |
+| `theme?`             | `IRScene['theme']`                | —       | Core Theme written to the standalone root Scene                 |
+| `data?`              | `Datasets`                        | `{}`    | Table datasets                                                  |
+| `lowerOptions?`      | `TablesLoweringOptions`           | `{}`    | Formatter / Structure / Presentation / Visual Scale definitions |
+| `compile?`           | `ProcessOptions['compile']`       | `{}`    | Core compile options; extra composites live here                |
+| `animation?`         | `RenderToSvgOptions['animation']` | `{}`    | SSR animation, snapshot, and easing options                     |
+| `output?`            | `RenderToSvgOptions['output']`    | `{}`    | SVG id prefix and display dimensions                            |
+| `artifacts?`         | `boolean`                         | `false` | Return `{ svg, manifest }` when true                            |
 
 Top-level `composites` has been removed; use `compile.composites`. `renderTable()` calls `compileTable()` exactly once whether `artifacts` is true or false. False only ignores the sidecar and does not change the Scene or transaction.
 

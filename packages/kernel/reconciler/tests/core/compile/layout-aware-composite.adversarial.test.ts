@@ -37,7 +37,7 @@ import { createCompileInvariantError, snapshotProviderPosition } from '../../../
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../core/src/error';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { isLayoutProbeRecoverableError } from '../../../../core/src/resolve';
-import { cloneAndFreezeJson } from '../../../../core/src/shared';
+import { cloneAndFreezeCoreJson } from '../../../../core/src/shared';
 import { compileScene } from '../../../src/execute';
 import * as compileProvenance from '../../../src/execute/provenance/tracker';
 import { createExecutionInvariantError, createCompileRuntime, NamespaceStack } from '../../../src/execute/runtime';
@@ -3434,7 +3434,7 @@ describe('布局感知复合组件的产物与下沉错误', () => {
     ];
 
     for (const value of values) {
-      expect(() => cloneAndFreezeJson(value)).toThrow();
+      expect(() => cloneAndFreezeCoreJson(value)).toThrow();
     }
   });
 });

@@ -83,11 +83,11 @@ export const createCompositeDeclarations = (
   const guards = new WeakMap<Declaration, Set<string>>();
   let needsMaterialization = false;
   const freshReplays = new WeakMap<Declaration, CompositeOutputChild>();
-  const fail = (reason: string): never => {
+  const throwContractError = (reason: string): never => {
     throw createContractViolationError(owner.label + ': ' + reason);
   };
   const consume = (handle: object) => {
-    if (used.has(handle)) fail('the same output child or replay token was used more than once');
+    if (used.has(handle)) throwContractError('the same output child or replay token was used more than once');
     used.add(handle);
   };
   // 无增量基线的全量编译也须消费 key；其余输出仍可直接交给原遍历器
@@ -118,7 +118,7 @@ export const createCompositeDeclarations = (
   const capture = (child: CompositeOutputChild, key?: string): Declaration => {
     const keyed = owner.keys?.get(child);
     if (keyed) {
-      if (key !== undefined && key !== keyed.key) return fail('replacement cannot change the slot key');
+      if (key !== undefined && key !== keyed.key) return throwContractError('replacement cannot change the slot key');
       return capture(keyed.child, keyed.key);
     }
     const entry = session.outputChildren.get(child);
@@ -131,7 +131,7 @@ export const createCompositeDeclarations = (
       if (!('namespace' in ir) && 'key' in ir) {
         const { key: inlineKey, ...element } = ir;
         if (inlineKey !== undefined && key !== undefined && inlineKey !== key)
-          return fail('replacement cannot change the slot key');
+          return throwContractError('replacement cannot change the slot key');
         key = inlineKey ?? key;
         ir = element;
         needsMaterialization = true;
@@ -144,7 +144,8 @@ export const createCompositeDeclarations = (
       }
       return { key, value: { kind: 'ir', child: ir } };
     }
-    if (entry.owner !== owner || entry.used) return fail('output child belongs to another callback or was consumed');
+    if (entry.owner !== owner || entry.used)
+      return throwContractError('output child belongs to another callback or was consumed');
     consume(entry.placement ?? entry);
     const output = entry.child;
     if (output.kind === 'scope') {
@@ -158,7 +159,7 @@ export const createCompositeDeclarations = (
     if (output.kind === 'bound') {
       if (output.runtimeInputs.transparentScope) {
         const declaration = capture(output.child, key);
-        if (declaration.value.kind !== 'irScope') return fail('expected a raw scope declaration');
+        if (declaration.value.kind !== 'irScope') return throwContractError('expected a raw scope declaration');
         declaration.value.provided = output.runtimeInputs.provided;
         return declaration;
       }
@@ -173,7 +174,7 @@ export const createCompositeDeclarations = (
     const transaction = session.replayTransactions.get(output.replay);
     if (transaction?.placement) consume(transaction.placement);
     const probe = transaction?.declaration;
-    if (!probe) return fail('invalid replay declaration');
+    if (!probe) return throwContractError('invalid replay declaration');
     if (probe.child.key !== undefined) needsMaterialization = true;
     const item: Declaration = {
       key: key ?? probe.child.key,
@@ -186,18 +187,19 @@ export const createCompositeDeclarations = (
   const list = (children: ReadonlyArray<CompositeOutputChild>): CompositeOutputList =>
     packOutputList(
       children.map(child => capture(child)),
-      fail,
+      throwContractError,
     );
   return {
     list,
     patch: (previous, patches) =>
-      applyOutputPatches(previous, patches, capture, fail, checkOwner, (item, id) => {
+      applyOutputPatches(previous, patches, capture, throwContractError, checkOwner, (item, id) => {
         let requests = guards.get(item);
         if (!requests) guards.set(item, (requests = new Set()));
         requests.add(id);
       }),
     assertNestedOwnership: (item, ids) => {
-      for (const id of guards.get(item) ?? []) if (ids.has(id)) fail('output id belongs to a nested author: ' + id);
+      for (const id of guards.get(item) ?? [])
+        if (ids.has(id)) throwContractError('output id belongs to a nested author: ' + id);
     },
     freshReplays,
     hasOutputIdentity,

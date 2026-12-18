@@ -1,4 +1,4 @@
-import { cloneAndFreezeJson as cloneAndFreezeFoundationJson } from '@retikz/foundation';
+import { cloneAndFreezeJson } from '@retikz/foundation';
 
 import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
 
@@ -10,9 +10,9 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../error';
  * @returns 与输入结构相同、不共享可变容器的深冻结副本
  * @throws 数据包含非 JSON 标量、非普通容器或循环引用时抛出 `RetikzCoreError`
  */
-export const cloneAndFreezeJson = <T>(value: T, path = 'value'): T => {
+export const cloneAndFreezeCoreJson = <T>(value: T, path = 'value'): T => {
   try {
-    return cloneAndFreezeFoundationJson(value, path);
+    return cloneAndFreezeJson(value, path);
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
     throw new RetikzCoreError(RetikzCoreErrorCode.Json, message, { cause });

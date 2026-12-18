@@ -6,7 +6,7 @@ export type {
   LayerReconcilerOptions,
   NamedLayerResult,
   ProcessOptions,
-  RenderToStringOptions,
+  RenderToSvgOptions,
   SceneViewOptions,
 } from './runtime';
 export {

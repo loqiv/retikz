@@ -155,7 +155,7 @@ The default <ApiSourceLink label="ellipseShape" path="packages/kernel/core/src/p
 
 ### Rectangle corners and connection boundaries
 
-Node uses a rectangle when <ApiSourceLink label="rectangle" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={38}>`rectangle`</ApiSourceLink> is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner frame, which the rectangle shape uses to produce both the visible outline and connection geometry:
+Node uses a rectangle when <ApiSourceLink label="rectangleShape" path="packages/kernel/core/src/providers/shape/rectangle.ts" startLine={38}>`rectangleShape`</ApiSourceLink> is selected explicitly, or when neither an explicit nor an inherited shape is configured. Text measurement and `padding` first form the inner frame, which the rectangle shape uses to produce both the visible outline and connection geometry:
 
 <ComponentPreview files="rectangle-node-boundary" mode="simple" type="flow" />
 
@@ -169,7 +169,7 @@ Along the main path, the Node content determines what the polygon must contain, 
 
 <ComponentPreview files="polygon-node-flow" mode="simple" type="flow" />
 
-Text and `padding` first form the inner frame. The <ApiSourceLink label="polygon" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={139}>`polygon`</ApiSourceLink> provider then derives the smallest circumradius that fully contains that frame for the given `sides` and `rotate`. Every vertex still lies on one circle, so long text enlarges the regular polygon as a whole instead of stretching it into an irregular polygon.
+Text and `padding` first form the inner frame. The <ApiSourceLink label="polygonShape" path="packages/kernel/core/src/providers/shape/polygon.ts" startLine={136}>`polygonShape`</ApiSourceLink> provider then derives the smallest circumradius that fully contains that frame for the given `sides` and `rotate`. Every vertex still lies on one circle, so long text enlarges the regular polygon as a whole instead of stretching it into an irregular polygon.
 
 `cornerRadius` does not change the circumscribed size; it is applied after the vertex ring is available. The same vertex and fillet rules emit the Scene path and intersect a ray from the node center toward an automatic connection target, so an endpoint lands on the rounded arc. Standard directional anchors (`top`, `bottom`, and so on) still come from the external bounding box; they are not arbitrary-direction contour intersections.
 

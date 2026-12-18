@@ -1,7 +1,7 @@
 import type { IRAnimationTrack, Scene } from '@retikz/core';
 
 import { visitSceneAnimations } from '../_shared';
-import { geometryOf } from './context';
+import { calculateHydrationGeometry } from './context';
 import type { ElementHandlers, HydrationHandlers } from './events';
 import { RetikzEvent } from './events';
 
@@ -71,7 +71,7 @@ export const collectCanvasVisibleAnimationIds = (scene: Scene): Set<string> => {
 export const isCanvasAnimationIdVisible = (canvas: HTMLCanvasElement, scene: Scene, id: string): boolean => {
   if (typeof window === 'undefined') return false;
 
-  const geometry = geometryOf(scene, id);
+  const geometry = calculateHydrationGeometry(scene, id);
   if (!geometry) return false;
 
   const rect = canvas.getBoundingClientRect();

@@ -1,4 +1,10 @@
-import type { PathCommand, PathDefinitionLayout, PathLayoutPart, PathDefinitionConfig, PathLabel } from '@retikz/core';
+import type {
+  PathCommand,
+  PathDefinitionLayout,
+  PathLayoutPart,
+  PathDefinitionConfig,
+  HostPathLabel,
+} from '@retikz/core';
 
 import type { RibbonCapDefinition } from '../cap-contract';
 import type { RibbonWidthProfileDefinition } from '../profile-contract';
@@ -12,7 +18,7 @@ import type { RibbonLayoutOptions, RibbonLike, RibbonSegment } from './types';
 import { widthFunction, calculateSampleCount } from './width';
 
 /** 已合并宿主默认配置并保留带状路径内外放置方式的标签配置 */
-type CompiledRibbonLabel = { label: PathLabel } & Pick<IRRibbonLabel, 'placement'>;
+type CompiledRibbonLabel = { label: HostPathLabel } & Pick<IRRibbonLabel, 'placement'>;
 
 /** 归一化带状路径标签列表并补全宿主默认值。未指定 `side` 时斜向或内置标签默认 `'center'`，其余默认 `'top'` */
 const resolveRibbonLabels = (

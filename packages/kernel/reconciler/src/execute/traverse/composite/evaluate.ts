@@ -16,7 +16,7 @@ import type {
 import {
   BuiltinCompileWarningCode,
   bindComposite,
-  cloneAndFreezeJson,
+  cloneAndFreezeCoreJson,
   createContractViolationError,
   createLayoutProbeRecoverableError,
   guardProviderOutput,
@@ -111,7 +111,7 @@ const snapshotCompositeCompileResult = (
       let frozenArtifact: JsonValue;
 
       try {
-        frozenArtifact = cloneAndFreezeJson(artifact, `Composite '${key}' artifact`);
+        frozenArtifact = cloneAndFreezeCoreJson(artifact, `Composite '${key}' artifact`);
       } catch (cause) {
         const detail = safeThrownDetail(cause);
         throw createContractViolationError(`${owner.label} returned a non-JSON artifact: ${detail}`, { cause });

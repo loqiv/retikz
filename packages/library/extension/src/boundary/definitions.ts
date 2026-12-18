@@ -1,4 +1,4 @@
-import { Anchor, BoundaryFit, Side, defineBoundary, isDirectionalAnchor, rect, rectangle } from '@retikz/core';
+import { Anchor, BoundaryFit, Side, defineBoundary, isDirectionalAnchor, rect, rectangleShape } from '@retikz/core';
 import type { OpenString } from '@retikz/foundation';
 import type { CenteredBox, Position } from '@retikz/math';
 import { localToWorld, worldToLocal } from '@retikz/math';
@@ -205,7 +205,7 @@ export const capsuleBoundaryDefinition = defineBoundary<CapsuleBoundaryParams>({
     return expandBoxByGap(base, params.gap, BuiltinExtensionBoundaryName.Capsule);
   },
   computeBoundaryPoint: (box, toward) =>
-    rectangle.computeBoundaryPoint(box, toward, { cornerRadius: Math.min(box.width, box.height) / 2 }),
+    rectangleShape.computeBoundaryPoint(box, toward, { cornerRadius: Math.min(box.width, box.height) / 2 }),
   resolveAnchor: (box, name) => roundedRectAnchor(box, name, Math.min(box.width, box.height) / 2),
 });
 
@@ -219,7 +219,7 @@ export const roundedRectBoundaryDefinition = defineBoundary<RoundedRectBoundaryP
   resolveRect: (context, params) =>
     expandBoxByGap(context.visualRect, params.gap, BuiltinExtensionBoundaryName.RoundedRect),
   computeBoundaryPoint: (box, toward, params) =>
-    rectangle.computeBoundaryPoint(box, toward, {
+    rectangleShape.computeBoundaryPoint(box, toward, {
       cornerRadius: Math.min(params.radius, box.width / 2, box.height / 2),
     }),
   resolveAnchor: (box, name, params) =>
@@ -325,7 +325,7 @@ export const paddedRectBoundaryDefinition = defineBoundary<PaddedRectBoundaryPar
       ...(base.rotate === undefined ? {} : { rotate: base.rotate }),
     };
   },
-  computeBoundaryPoint: (box, toward) => rectangle.computeBoundaryPoint(box, toward, {}),
+  computeBoundaryPoint: (box, toward) => rectangleShape.computeBoundaryPoint(box, toward, {}),
   resolveAnchor: (box, name) => (isDirectionalAnchor(name) ? rect.anchor(box, name) : undefined),
 });
 

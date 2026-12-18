@@ -260,7 +260,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
   adapter: WayTargetAdapter<TTarget, TControl, TAxisTarget>,
 ): Array<WayParsedStep<TTarget, TControl, TAxisTarget>> => {
   type Item = WayItem<TTarget, TControl, TAxisTarget>;
-  const fail = (message: string): never => {
+  const throwWayParseError = (message: string): never => {
     throw new RetikzVanillaError(RetikzVanillaErrorCode.Normalize, `parseWay: ${message}`);
   };
   const operator = (item: Item): string | undefined => {
@@ -272,12 +272,12 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
       if (key in item) names.push(key);
     }
     if ('position' in item && 'type' in item && names.length > 0) names.push('relative');
-    if (names.length > 1) fail(`object contains multiple Way operators: ${names.join(', ')}`);
+    if (names.length > 1) throwWayParseError(`object contains multiple Way operators: ${names.join(', ')}`);
     return names[0];
   };
   const target = (item: Item): TTarget => adapter.target(item as TTarget | string | WayRelativeItem);
-  if (way.length < 2) fail('way must contain at least 2 items');
-  if (operator(way[0]) !== undefined) fail('way[0] must be a target (move start), got operator');
+  if (way.length < 2) throwWayParseError('way must contain at least 2 items');
+  if (operator(way[0]) !== undefined) throwWayParseError('way[0] must be a target (move start), got operator');
   const output: Array<WayParsedStep<TTarget, TControl, TAxisTarget>> = [
     { type: 'step', kind: 'move', to: target(way[0]) },
   ];
@@ -287,13 +287,14 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
     const operation = operator(item);
     if (operation === 'label') {
       if (pendingLabel !== undefined)
-        fail(`label operator at index ${index} cannot directly follow another label operator`);
+        throwWayParseError(`label operator at index ${index} cannot directly follow another label operator`);
       pendingLabel = normalizeLabel((item as WayLabelOperator).label);
       continue;
     }
     const label = pendingLabel === undefined ? {} : { label: pendingLabel };
     if (operation === 'cycle') {
-      if (pendingLabel !== undefined) fail(`cycle step cannot carry a label (label operator at index ${index - 1})`);
+      if (pendingLabel !== undefined)
+        throwWayParseError(`cycle step cannot carry a label (label operator at index ${index - 1})`);
       output.push({ type: 'step', kind: 'cycle' });
     } else if (operation === 'via' || operation === 'curve' || operation === 'cubic' || operation === 'bend') {
       const atEnd = index + 1 >= way.length;
@@ -302,7 +303,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
           operation === 'via'
             ? `via operator '${typeof item === 'string' ? item : (item as WayFoldOperator).via}'`
             : `${operation} operator`;
-        fail(
+        throwWayParseError(
           atEnd
             ? `${name} at end of way must be followed by a target`
             : `${name} must be followed by a target, got operator/keyword`,
@@ -379,7 +380,7 @@ export const parseWayWithTargets = <TTarget, TControl, TAxisTarget>(
     }
     pendingLabel = undefined;
   }
-  if (pendingLabel !== undefined) fail('label operator at end of way must be followed by a step');
+  if (pendingLabel !== undefined) throwWayParseError('label operator at end of way must be followed by a step');
   return output;
 };
 

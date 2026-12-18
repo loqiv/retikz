@@ -44,7 +44,7 @@ const svg = renderToSvg(compiled, {
 Two details matter when calling `renderToSvg(scene, options?)`:
 
 - **Default resource prefix**: `output.idPrefix` defaults to `'r'`. Pass distinct prefixes when embedding multiple SVGs with `<defs>` resources in one HTML page, and keep the same `idPrefix` across SSR and client mounting.
-- **Animation and snapshots**: In browsers, omitting `animation.enabled` follows the system `prefers-reduced-motion` preference; in Node, SSR, or other environments without `matchMedia`, omitting it resolves to `enabled: true` (pass `animation.enabled: false` or `animation.snapshotAt` in milliseconds to export a static frame). Extract nested option types via `NonNullable<RenderToStringOptions['output']>` or `NonNullable<RenderToStringOptions['animation']>`.
+- **Animation and snapshots**: In browsers, omitting `animation.enabled` follows the system `prefers-reduced-motion` preference; in Node, SSR, or other environments without `matchMedia`, omitting it resolves to `enabled: true` (pass `animation.enabled: false` or `animation.snapshotAt` in milliseconds to export a static frame). Extract nested option types via `NonNullable<RenderToSvgOptions['output']>` or `NonNullable<RenderToSvgOptions['animation']>`.
 
 To emit PNG, JPEG, or WebP bitmaps in Node or build scripts, pass the same compiled `Scene` from `compileToScene()` (or `runtime.current.compilation.result.scene`) to `renderSceneToImage(scene, { width, height, format })` from `@retikz/render/canvas-node` (requires installing `@retikz/render` and optional peer `@napi-rs/canvas`; see [Canvas · Node image export](/kernel/packages/render/canvas)).
 
@@ -83,7 +83,7 @@ try {
   const rootScopeId = runtime.getScopeId([], expected);
   runtime.update({ edits: [{ kind: 'remove', target: { kind: 'id', id: 'b', scopeId: rootScopeId } }] }, expected);
 
-  // Export the last successfully committed frame (accepts RenderToStringOptions)
+  // Export the last successfully committed frame (accepts RenderToSvgOptions)
   const svg = runtime.toSvgString({ output: { idPrefix: 'session-1' } });
 } finally {
   unsubscribe();

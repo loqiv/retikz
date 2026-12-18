@@ -7,7 +7,7 @@ import type {
 } from '@retikz/core';
 import {
   compileScope,
-  compileScopeRectangleEnvelope,
+  calculateScopeRectangleEnvelope,
   prepareScopePlacement,
   projectLayoutWithTransform,
   projectPublishedReference,
@@ -33,7 +33,7 @@ import type {
 } from './types';
 
 // ⚡当前 Core 契约要求提供几何；普通匿名分组内部复用空产物，不用于布局查询或发布
-const unusedEnvelope = compileScopeRectangleEnvelope(undefined);
+const unusedEnvelope = calculateScopeRectangleEnvelope(undefined);
 
 /** 当前契约下，具名、显式形状及依赖自身锚点的放置仍需包络 */
 export const needsScopeEnvelope = (

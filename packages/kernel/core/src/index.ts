@@ -4,8 +4,8 @@ export * from './error';
 export * from './animation-presets';
 export {
   ellipseShape,
-  polygon,
-  rectangle,
+  polygonShape,
+  rectangleShape,
   resolveArrowRegistry,
   resolveBoundaryRegistry,
   resolveClipRegistry,
@@ -355,7 +355,7 @@ export {
   boundaryFromContour,
   boundsConnectionEnvelope,
   categoricalColorAt,
-  cloneAndFreezeJson,
+  cloneAndFreezeCoreJson,
   contourCommands,
   filletContour,
   isAnchor,
