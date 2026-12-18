@@ -6,6 +6,25 @@ import type { AnyDataSelectorDefinition, AnyDataSelectorImplementation, RowSelec
 import { BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, BUILTIN_DATA_SELECTORS } from './definitions';
 import type { IRDataSelectorOperation } from './schema';
 
+/** 使用命中的选择器定义 Schema 精确解析并收窄参数 */
+const parseSelectorOperation = (definition: AnyDataSelectorDefinition, operation: IRDataSelectorOperation): never =>
+  definition.schema.parse(operation) as never;
+
+/** 从注册表查询行选择器定义，未注册时抛出带注册入口提示的错误 */
+const requireSelectorDefinition = (
+  operation: IRDataSelectorOperation,
+  registry: ReadonlyMap<string, AnyDataSelectorDefinition>,
+): AnyDataSelectorDefinition => {
+  const definition = registry.get(operation.kind);
+  if (definition === undefined) {
+    throw new RetikzDataError(
+      `data: selector kind "${operation.kind}" is not registered; pass a DataSelectorDefinition via options.dataSelectorDefinitions`,
+    );
+  }
+
+  return definition;
+};
+
 /**
  * 构建行选择器定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义行选择器定义列表；省略时仅包含内置定义
@@ -42,25 +61,6 @@ export const resolveDataSelectorImplementationRegistry = <
 ): Map<string, TImplementation | AnyDataSelectorImplementation<Array<RowSelection>>> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_SELECTOR_IMPLEMENTATIONS, ...custom]);
 
-/** 使用命中的选择器定义 Schema 精确解析并收窄参数 */
-const parseSelectorOperation = (definition: AnyDataSelectorDefinition, operation: IRDataSelectorOperation): never =>
-  definition.schema.parse(operation) as never;
-
-/** 从注册表查询行选择器定义，未注册时抛出带注册入口提示的错误 */
-const requireSelectorDefinition = (
-  operation: IRDataSelectorOperation,
-  registry: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
-): AnyDataSelectorDefinition => {
-  const definition = registry.get(operation.kind);
-  if (definition === undefined) {
-    throw new RetikzDataError(
-      `data: selector kind "${operation.kind}" is not registered; pass a DataSelectorDefinition via options.dataSelectorDefinitions`,
-    );
-  }
-
-  return definition;
-};
-
 /** 解析并校验行选择器算子声明，绑定对应语义定义与规范参数 */
 export const resolveSelectorOperator = (
   operation: IRDataSelectorOperation,
@@ -70,12 +70,7 @@ export const resolveSelectorOperator = (
   return { type: 'selector', operation: definition.schema.parse(operation) as IRDataSelectorOperation, definition };
 };
 
-/**
- * 收集行选择器读取的输入字段列表
- * @param operation 行选择器操作声明
- * @param registry 行选择器注册表；省略时使用内置注册表
- * @returns 依赖的输入字段名数组
- */
+/** 收集行选择器读取的输入字段列表 */
 export const selectorInputFields = (
   operation: IRDataSelectorOperation,
   registry: ReadonlyMap<string, AnyDataSelectorDefinition> = resolveDataSelectorRegistry(),
@@ -84,12 +79,7 @@ export const selectorInputFields = (
   return definition.inputFields?.(parseSelectorOperation(definition, operation)) ?? [];
 };
 
-/**
- * 解析行选择器操作并绑定同步计算实现，返回可供多个分组复用的执行函数
- * @param operation 行选择器操作声明
- * @param context 当前变换上下文，提供选择器注册表、实现映射与可选血缘记录器
- * @returns 接收单组数据行并返回命中行及排序位次的函数
- */
+/** 解析行选择器操作并绑定同步计算实现，返回可供多个分组复用的执行函数 */
 export const resolveSelectorComputation = (
   operation: IRDataSelectorOperation,
   context: DataTransformContext,

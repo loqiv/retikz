@@ -12,42 +12,6 @@ import type {
 import { BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, BUILTIN_DATA_REGRESSIONS } from './definitions';
 import type { IRDataRegressionMethod } from './schema';
 
-/**
- * 构建回归方法定义注册表，合并内置与自定义定义并校验名称冲突
- * @param custom 自定义回归方法定义列表；省略时仅包含内置定义
- * @returns 每次调用独立创建的名称到定义映射
- * @throws {RetikzDataError} 方法名称重复时抛出
- */
-export const resolveDataRegressionRegistry = (
-  custom: ReadonlyArray<AnyDataRegressionDefinition> = [],
-): Map<string, AnyDataRegressionDefinition> => {
-  const registry = new Map<string, AnyDataRegressionDefinition>();
-
-  for (const definition of [...BUILTIN_DATA_REGRESSIONS, ...custom]) {
-    const { kind } = definition;
-    if (registry.has(kind)) throw new RetikzDataError(`data: duplicate regression registration: "${kind}"`);
-    registry.set(kind, definition);
-  }
-
-  return registry;
-};
-
-/**
- * 构建回归方法计算实现注册表，校验每个实现与已注册语义定义一一对应
- * @template TImplementation 自定义回归实现类型，默认限定为同步实现
- * @param definitions 已注册的回归语义定义映射；省略时使用 `resolveDataRegressionRegistry()`
- * @param custom 自定义回归计算实现列表；省略时仅包含内置实现
- * @returns 名称到计算实现的映射，保留同步或异步结果类型
- * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
- */
-export const resolveDataRegressionImplementationRegistry = <
-  TImplementation extends AnyDataRegressionImplementation = AnyDataRegressionImplementation<DataRegressionModel>,
->(
-  definitions: ReadonlyMap<string, AnyDataRegressionDefinition> = resolveDataRegressionRegistry(),
-  custom: ReadonlyArray<TImplementation> = [],
-): Map<string, TImplementation | AnyDataRegressionImplementation<DataRegressionModel>> =>
-  buildImplementationRegistry(definitions, [...BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, ...custom]);
-
 /** 统一包装回归执行过程中的异常，附带当前方法信息与错误码；已附带方法信息的同类错误直接透传 */
 const regressionBoundary = <T>(method: IRDataRegressionMethod, action: () => T): T => {
   try {
@@ -71,6 +35,42 @@ const wrapRegressionModel = (method: IRDataRegressionMethod, model: DataRegressi
       return value;
     }),
 });
+
+/**
+ * 构建回归方法定义注册表，合并内置与自定义定义并校验名称冲突
+ * @param custom 自定义回归方法定义列表；省略时仅包含内置定义
+ * @returns 每次调用独立创建的名称到定义映射
+ * @throws {RetikzDataError} 方法名称重复时抛出
+ */
+export const resolveDataRegressionRegistry = (
+  custom?: ReadonlyArray<AnyDataRegressionDefinition>,
+): Map<string, AnyDataRegressionDefinition> => {
+  const registry = new Map(BUILTIN_DATA_REGRESSIONS.map(def => [def.kind, def] as const));
+
+  for (const definition of custom ?? []) {
+    const { kind } = definition;
+    if (registry.has(kind)) throw new RetikzDataError(`data: duplicate regression registration: "${kind}"`);
+    registry.set(kind, definition);
+  }
+
+  return registry;
+};
+
+/**
+ * 构建回归方法计算实现注册表，校验每个实现与已注册语义定义一一对应
+ * @template TImplementation 自定义回归实现类型，默认限定为同步实现
+ * @param definitions 已注册的回归语义定义映射；省略时使用 `resolveDataRegressionRegistry()`
+ * @param custom 自定义回归计算实现列表；省略时仅包含内置实现
+ * @returns 名称到计算实现的映射，保留同步或异步结果类型
+ * @throws {RetikzDataError} 实现重复注册、对应定义未注册，或关联的语义定义对象不一致
+ */
+export const resolveDataRegressionImplementationRegistry = <
+  TImplementation extends AnyDataRegressionImplementation = AnyDataRegressionImplementation<DataRegressionModel>,
+>(
+  definitions: ReadonlyMap<string, AnyDataRegressionDefinition> = resolveDataRegressionRegistry(),
+  custom: ReadonlyArray<TImplementation> = [],
+): Map<string, TImplementation | AnyDataRegressionImplementation<DataRegressionModel>> =>
+  buildImplementationRegistry(definitions, [...BUILTIN_DATA_REGRESSION_IMPLEMENTATIONS, ...custom]);
 
 /** 解析单个原子回归方法并校验参数，绑定命中的语义定义 */
 export const resolveRegressionOperator = (

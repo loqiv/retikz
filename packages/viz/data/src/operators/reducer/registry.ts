@@ -6,6 +6,25 @@ import type { AnyDataReducerDefinition, AnyDataReducerImplementation } from './c
 import { BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, BUILTIN_DATA_REDUCERS } from './definitions';
 import type { IRDataReducerOperation } from './schema';
 
+/** 使用命中的归约定义 Schema 精确解析并收窄参数 */
+const parseReducerOperation = (definition: AnyDataReducerDefinition, operation: IRDataReducerOperation): never =>
+  definition.schema.parse(operation) as never;
+
+/** 从注册表查询统计归约定义，未注册时抛出带注册入口提示的错误 */
+const requireReducerDefinition = (
+  operation: IRDataReducerOperation,
+  registry: ReadonlyMap<string, AnyDataReducerDefinition>,
+): AnyDataReducerDefinition => {
+  const definition = registry.get(operation.kind);
+  if (definition === undefined) {
+    throw new RetikzDataError(
+      `data: reducer kind "${operation.kind}" is not registered; pass a DataReducerDefinition via options.dataReducerDefinitions`,
+    );
+  }
+
+  return definition;
+};
+
 /**
  * 构建统计归约定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义统计归约定义列表；省略时仅包含内置定义
@@ -42,25 +61,6 @@ export const resolveDataReducerImplementationRegistry = <
 ): Map<string, TImplementation | AnyDataReducerImplementation<DataRecord>> =>
   buildImplementationRegistry(definitions, [...BUILTIN_DATA_REDUCER_IMPLEMENTATIONS, ...custom]);
 
-/** 使用命中的归约定义 Schema 精确解析并收窄参数 */
-const parseReducerOperation = (definition: AnyDataReducerDefinition, operation: IRDataReducerOperation): never =>
-  definition.schema.parse(operation) as never;
-
-/** 从注册表查询统计归约定义，未注册时抛出带注册入口提示的错误 */
-const requireReducerDefinition = (
-  operation: IRDataReducerOperation,
-  registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
-): AnyDataReducerDefinition => {
-  const definition = registry.get(operation.kind);
-  if (definition === undefined) {
-    throw new RetikzDataError(
-      `data: reducer kind "${operation.kind}" is not registered; pass a DataReducerDefinition via options.dataReducerDefinitions`,
-    );
-  }
-
-  return definition;
-};
-
 /** 解析并校验统计归约算子声明，绑定对应语义定义与规范参数 */
 export const resolveReducerOperator = (
   operation: IRDataReducerOperation,
@@ -70,12 +70,7 @@ export const resolveReducerOperator = (
   return { type: 'reducer', operation: definition.schema.parse(operation) as IRDataReducerOperation, definition };
 };
 
-/**
- * 收集统计归约操作读取的输入字段列表
- * @param operation 归约操作声明
- * @param registry 统计归约注册表；省略时使用内置注册表
- * @returns 依赖的输入字段名数组
- */
+/** 收集统计归约操作读取的输入字段列表 */
 export const reducerInputFields = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
@@ -84,12 +79,7 @@ export const reducerInputFields = (
   return definition.inputFields?.(parseReducerOperation(definition, operation)) ?? [];
 };
 
-/**
- * 收集统计归约操作产出的派生字段名列表
- * @param operation 归约操作声明
- * @param registry 统计归约注册表；省略时使用内置注册表
- * @returns 派生输出字段名数组
- */
+/** 收集统计归约操作产出的派生字段名列表 */
 export const reducerOutputFields = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
@@ -99,12 +89,7 @@ export const reducerOutputFields = (
   return definition.outputs(parsed).map(descriptor => descriptor.field);
 };
 
-/**
- * 解析统计归约定义声明的带类型标量输出字段描述
- * @param operation 归约操作声明
- * @param registry 统计归约注册表；省略时使用内置注册表
- * @returns 输出字段及其测量类型描述数组
- */
+/** 解析统计归约定义声明的带类型标量输出字段描述 */
 export const reducerOutputDescriptors = (
   operation: IRDataReducerOperation,
   registry: ReadonlyMap<string, AnyDataReducerDefinition> = resolveDataReducerRegistry(),
@@ -113,12 +98,7 @@ export const reducerOutputDescriptors = (
   return definition.outputs(parseReducerOperation(definition, operation));
 };
 
-/**
- * 解析统计归约操作并绑定同步计算实现，返回可供多个分组复用的执行函数
- * @param operation 归约操作声明
- * @param context 当前变换上下文，提供归约注册表、实现映射与可选血缘记录器
- * @returns 接收单组数据行并返回归约结果记录的函数
- */
+/** 解析统计归约操作并绑定同步计算实现，返回可供多个分组复用的执行函数 */
 export const resolveReducerComputation = (
   operation: IRDataReducerOperation,
   context: DataTransformContext,

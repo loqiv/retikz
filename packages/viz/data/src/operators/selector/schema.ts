@@ -36,9 +36,6 @@ export const BuiltinSelectorOperationKind = {
 /** 内置 row selector operation kind 取值 */
 export type BuiltinSelectorOperationKind = ValueOf<typeof BuiltinSelectorOperationKind>;
 
-/** 内置行选择器保留 `kind` 集合，用于拦截自定义选择器占用内置名称 */
-const RESERVED_SELECTOR_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinSelectorOperationKind));
-
 /** row selector 平局处理策略 */
 export const DataSelectorTie = {
   /** 平局时只保留第一行 */
@@ -51,6 +48,9 @@ export const DataSelectorTie = {
 
 /** row selector 平局处理策略值 */
 export type DataSelectorTie = ValueOf<typeof DataSelectorTie>;
+
+/** 内置行选择器保留 `kind` 集合，用于拦截自定义选择器占用内置名称 */
+const RESERVED_SELECTOR_OPERATION_KINDS: ReadonlySet<string> = new Set(Object.values(BuiltinSelectorOperationKind));
 
 /** 生成按数值字段取极值行（`min` / `max`）的参数校验 Schema */
 const createMinMaxSelectorOperationSchema = <TKind extends string>(kind: TKind) =>
