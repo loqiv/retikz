@@ -59,4 +59,6 @@ Snapshot: HEAD=<sha>; ADR=<path-and-content-version>; PLAN=<path-and-content-ver
 
 ## 实现与测试验收
 
+有随包 Skill 时，按[随包 Skill 覆盖](../reference/package-readiness.md#随包-skill-覆盖)核对全部公开功能；新增、变更和删除的能力同步更新入口、按需资料及文档注册。
+
 将实际 diff、调用入口、测试断言和运行结果与已批准矩阵逐项对账。指出漏实现、测试未触达的分支、无效断言与未运行项；由实施方补齐获准范围并给出新证据。保留阻断项与最终裁决，不以测试全绿或覆盖率代替行为证据。
