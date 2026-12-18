@@ -67,17 +67,7 @@ export const flattenLayoutChildren = (childNodes: ReactNode): Array<ReactNode> =
   return flattened;
 };
 
-/**
- * 收集并校验布局容器的直属 React 子项，组装为对应 Vanilla 布局适配器所需的输入数组
- * @description 会自动展平 `Fragment` 和数组并跳过空值与布尔值；其余直属子元素必须是与 `expectedKind` 匹配的布局子项组件，
- * 且每个子项的 `children` 或 `ir` 最终必须对应恰好一个可绘制输入节点
- * @template TKind 布局容器类型，决定要求匹配的子项组件及返回数组的元素类型
- * @param children 传给布局容器的 React `children`
- * @param expectedKind 当前布局容器期望的子项类型（`'flex'`、`'grid'` 或 `'overlay'`）
- * @param context React 嵌入收集上下文，用于为子项内匿名嵌入组件生成稳定的标识前缀
- * @returns 与 `expectedKind` 对应的 Vanilla 布局子项输入数组，保持原声明顺序
- * @throws {RetikzLayoutError} 直属子元素不是对应的布局子项组件，或子项内容未解析出恰好一个可绘制节点时抛出
- */
+/** 收集并校验布局容器直属 React 子项为对应 Vanilla 布局子项数组。自动展平 `Fragment`/数组并跳过空值与布尔值；子元素类型不匹配或未解析出恰好一个可绘制节点时抛出 `RetikzLayoutError` */
 export const createInputLayoutItems = <TKind extends SingleChildLayoutItemKind>(
   children: ReactNode,
   expectedKind: TKind,

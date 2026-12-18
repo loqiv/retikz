@@ -39,7 +39,7 @@ export const createOwnerPathResolver = (
   owners: ReadonlyMap<CompileOwnerKey, Omit<CompileProvenanceOwner, 'emissions'>>,
 ) => {
   const candidates = new Set<CompileOwnerKey>();
-  /** 每个作用域只记录名称的首次出现，遇到重复时将双方标为候选身份 */
+  // 每个作用域只记录名称的首次出现，遇到重复时将双方标为候选身份
   const namespaces = new Map<CompileNamespaceKey, Map<string, CompileOwnerKey>>();
   for (const [ownerKey, owner] of owners) {
     if (owner.id === undefined) continue;

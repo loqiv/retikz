@@ -13,11 +13,7 @@ import {
   verticalPortsBoundaryDefinition,
 } from './definitions';
 
-/**
- * 将连接面定义包装为不可变的 Core 依赖提供者
- * @param definition 待注册的连接面定义
- * @returns 对应连接面能力的依赖提供者
- */
+/** 将连接面定义包装为不可变的 Core 依赖提供者 */
 const boundaryProviderOf = (definition: BoundaryDefinition): CoreDependencyProvider =>
   Object.freeze({
     key: Object.freeze({ capability: ProviderCapability.Boundary, name: definition.name }),

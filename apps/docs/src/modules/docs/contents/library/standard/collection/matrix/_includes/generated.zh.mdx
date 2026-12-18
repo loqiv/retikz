@@ -39,13 +39,13 @@ MatrixSchema 是持久化 Source 真源。工厂保留稀疏输入；显式 pars
 
 <ApiTable>
 
-| 成员          | 类型                                | 默认值 | 说明                                                   |
-| ------------- | ----------------------------------- | ------ | ------------------------------------------------------ |
-| `children?`   | `never`                             | —      | —                                                      |
-| `data?`       | `never`                             | —      | —                                                      |
-| `dataExpand?` | `never`                             | —      | —                                                      |
-| `items`       | `Array<Array<string \| CellProps>>` | —      | 按行排列的显式二维单元格，每格接受文本或带样式的单元格 |
-| `skeleton?`   | `never`                             | —      | —                                                      |
+| 成员          | 类型                                         | 默认值 | 说明                                                   |
+| ------------- | -------------------------------------------- | ------ | ------------------------------------------------------ |
+| `children?`   | `never`                                      | —      | —                                                      |
+| `data?`       | `never`                                      | —      | —                                                      |
+| `dataExpand?` | `never`                                      | —      | —                                                      |
+| `items`       | `Array<Array<string \| CollectionCellItem>>` | —      | 按行排列的显式二维单元格，每格接受文本或带样式的单元格 |
+| `skeleton?`   | `never`                                      | —      | —                                                      |
 
 </ApiTable>
 
@@ -109,7 +109,7 @@ export declare const Matrix: {
 export type MatrixProps = Omit<IRMatrix, 'namespace' | 'type' | 'items' | 'data' | 'skeleton' | 'dataExpand'> &
   (
     | {
-        items: Array<Array<string | CellProps>>;
+        items: Array<Array<string | CollectionCellItem>>;
         data?: never;
         skeleton?: never;
         children?: never;

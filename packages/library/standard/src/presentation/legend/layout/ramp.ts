@@ -64,12 +64,7 @@ const positionedSlot = (x: number, y: number, width: number, height: number): Bo
     size: { width, height },
   });
 
-/**
- * 按指定偏移平移连续图例布局结构
- * @param structure 待平移的连续图例局部布局结构
- * @param origin 结构整体的平移量
- * @returns 整体边界、样本槽位及各刻度锚点与标签槽位均已平移的新结构
- */
+/** 按指定偏移平移连续图例局部布局结构（整体边界、样本槽位及各刻度锚点与标签槽位）并返回冻结副本 */
 export const translateLegendRampStructure = (
   structure: LegendRampStructure,
   origin: Readonly<{ x: number; y: number }>,
@@ -90,15 +85,7 @@ export const translateLegendRampStructure = (
   });
 };
 
-/**
- * 根据连续样本与刻度标签的测量结果构建图例正文的局部布局结构
- * @description 水平排列时，刻度锚点位于样本下边缘，标签水平居中于对应锚点并置于样本下方；垂直排列时，刻度锚点位于样本右边缘，标签垂直居中于对应锚点并置于样本右侧。若端点处的刻度标签向负坐标方向伸出样本边界，整体槽位与锚点会统一平移，使正文整体包围矩形的左上角对齐原点
- * @param content 已补齐默认值的连续图例内容配置
- * @param sample 连续样本在自然尺寸提案下的测量结果
- * @param ticks 已完成标签测量的刻度列表，按声明顺序排列
- * @returns 左上角对齐原点的连续图例局部布局结构
- * @throws `RetikzStandardError` 当连续样本沿主轴方向的槽位尺寸小于或等于 0 时抛出
- */
+/** 根据连续样本与刻度标签测量结果构建图例正文局部布局结构（水平刻度在底边下方、垂直在右边右侧），并统一平移使整体包围矩形左上角对齐原点；样本主轴尺寸 `<= 0` 时抛出 `PipelineInvariant` 错误 */
 export const createLegendRampStructure = (
   content: CanonicalLegendRampContent,
   sample: MeasuredSlotSize,

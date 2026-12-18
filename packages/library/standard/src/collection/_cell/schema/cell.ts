@@ -51,10 +51,7 @@ export const CellDefaultSchema = CellSchema.pick({ style: true, layout: true }).
   'Sparse shared cell style and layout defaults; explicit cell fields take precedence.',
 );
 
-/**
- * 校验并补齐普通单元格在继承合并后的基础视觉默认值
- * @description 默认填充为 `'gray'`、填充不透明度为 `0.14`、描边为 `'none'`、圆角半径为 `0`
- */
+/** 校验并补齐普通单元格基础视觉默认值（默认填充 `'gray'`、填充不透明度 `0.14`、描边 `'none'`、圆角 `0`） */
 export const CellDefaultsSchema = CellStyleSchema.extend({
   fill: CellStyleSchema.shape.fill.default('gray'),
   opacity: CellStyleSchema.shape.opacity.default({ fill: 0.14 }),
@@ -67,10 +64,7 @@ export const KeyCellDefaultsSchema = CellDefaultsSchema.extend({
   opacity: CellDefaultsSchema.shape.opacity.default({ fill: 0.4 }),
 });
 
-/**
- * 校验并补齐普通单元格在继承合并后的基础布局默认值
- * @description 默认内边距为 `8`、默认溢出策略为 `'visible'`
- */
+/** 校验并补齐普通单元格基础布局默认值（默认内边距 `8`、溢出策略 `'visible'`） */
 export const CellLayoutDefaultsSchema = CellLayoutSchema.extend({
   padding: CellLayoutSchema.shape.padding.default(8),
   overflow: CellLayoutSchema.shape.overflow.default('visible'),

@@ -17,11 +17,7 @@ export type StrokeCornerSpan = {
   commandRange: readonly [number, number];
 };
 
-/**
- * ContourCommand → PathCommand（圆角后只可能是 move / line / arc / close 子集）
- * @description 坐标 / 半径走 Scene precision round（与 emitLine / emitArc 同口径），让超大半径 clamp
- *   与显式可行半径在 round 后稳定一致
- */
+/** 将 `ContourCommand` 转为 `PathCommand`，坐标与半径统一走 Scene 精度舍入以保证超大半径夹紧一致 */
 const contourToPathCommand = (c: ContourCommand, round: (n: number) => number): PathCommand => {
   switch (c.kind) {
     case 'move':
@@ -52,11 +48,7 @@ const endpointOf = (c: PathCommand): [number, number] | undefined =>
 const isSamePoint = (a: [number, number], b: [number, number]): boolean =>
   Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
 
-/**
- * 一段连续 line-step run 的描述
- * @description start = run 前一命令终点（move / 上一 line 的终点）；lineEnds = run 内每条 line 命令终点；
- *   cmdStart / cmdEnd = run 在 commands 中的下标区间 [cmdStart, cmdEnd)（仅含 line 命令本身，不含前置 move）
- */
+/** 连续 line-step 折线段描述：含起始端点 `start`、各段终点 `lineEnds` 与在 `commands` 中的下标区间 `[cmdStart, cmdEnd)` */
 type LineRun = {
   start: [number, number];
   lineEnds: Array<[number, number]>;
@@ -183,11 +175,7 @@ const runSegments = (run: LineRun): Array<LineCurveSegment> => {
   return segs;
 };
 
-/**
- * 对一条 path 的 commands 施加 line-line 接缝几何圆角
- * @description provenance 与 commands 一一对应、给出每条命令的来源 step kind。返回新 commands（≥2 段 line run 才倒，
- *   无合格 run 时原样返回）。radius ≤ 0 由调用方提前短路
- */
+/** 对路径命令中至少包含 2 段的连续直线接缝施加几何圆角，无合格连续段时原样返回；`radius <= 0` 由调用方提前短路 */
 export const applyRoundedCorners = ({
   commands,
   provenance,

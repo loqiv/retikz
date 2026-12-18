@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FieldMeasurementTypeMap } from '../../src';
 import {
-  collectFormatFields,
+  resolveFieldFormats,
   BuiltinDataFieldFormat,
   FieldMeasurementType,
   defineFieldFormat,
@@ -90,7 +90,7 @@ describe('字段格式提供者运行时', () => {
       ['amount', FieldMeasurementType.Categorical],
       ['createdAt', FieldMeasurementType.Categorical],
     ]);
-    const result = collectFormatFields(
+    const result = resolveFieldFormats(
       [
         { name: 'amount', format: BuiltinDataFieldFormat.Percent },
         { name: 'createdAt', type: FieldMeasurementType.Temporal, format: BuiltinDataFieldFormat.EpochMillis },
@@ -110,14 +110,14 @@ describe('字段格式提供者运行时', () => {
 
   it('由于未知格式和显式类型冲突而失败', () => {
     expect(() =>
-      collectFormatFields(
+      resolveFieldFormats(
         [{ name: 'value', format: 'not-registered' }],
         new Map([['value', FieldMeasurementType.Categorical]]),
         new Set(['value']),
       ),
     ).toThrow('data: field format "not-registered" is not registered');
     expect(() =>
-      collectFormatFields(
+      resolveFieldFormats(
         [{ name: 'value', type: FieldMeasurementType.Categorical, format: BuiltinDataFieldFormat.Percent }],
         new Map([['value', FieldMeasurementType.Categorical]]),
         new Set(['value']),

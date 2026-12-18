@@ -7,7 +7,7 @@ import { number, strictObject, string, union } from 'zod';
 
 import type { PlotsLoweringOptions } from '../../../src/pipeline/expand';
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import { resolveScaleRegistry } from '../../../src/providers';
+import { resolvePlotScaleRegistry } from '../../../src/providers';
 import { BUILTIN_NODE_CHANNELS, SIZE_MAX_RADIUS } from '../../../src/providers';
 import { resolveAttributeMapping } from '../../../src/resolve/scale';
 import type { IRPlot, IRPlotChannel } from '../../../src/schemas';
@@ -139,7 +139,7 @@ const sizeResolutionOf = (
         },
       ],
       resolveScaleMapping: (operation, context = {}) =>
-        resolveAttributeMapping(operation, context, { registry: resolveScaleRegistry() }),
+        resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
       resolveChannelScale: () => ({
         of: () => undefined,
         legendForm: 'swatch',
@@ -428,7 +428,7 @@ describe('size channel 错误输入', () => {
         rows: [{ derivedSize: 4 }],
         model: [],
         resolveScaleMapping: (operation, context = {}) =>
-          resolveAttributeMapping(operation, context, { registry: resolveScaleRegistry() }),
+          resolveAttributeMapping(operation, context, { registry: resolvePlotScaleRegistry() }),
         resolveChannelScale: () => ({
           of: () => undefined,
           legendForm: 'swatch',

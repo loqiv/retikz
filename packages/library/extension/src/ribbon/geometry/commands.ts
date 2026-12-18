@@ -4,13 +4,7 @@ import { isFinitePoint } from '@retikz/math';
 
 import { RetikzExtensionError, RetikzExtensionErrorCode } from '../../errors';
 
-/**
- * 提取路径命令序列的控制包络点集，用于计算包含所有曲线极值的安全包围盒
- * @description 除各段终点外，还会纳入贝塞尔控制点以及圆弧、椭圆弧的轴对齐外接框角点，并校验圆弧参数与坐标的有限性
- * @param commands 待提取包围点集的路径命令序列
- * @returns 可覆盖整条路径几何范围的二维坐标点数组
- * @throws 当圆弧或椭圆弧存在非有限角度、非正半径，或任意提取出的坐标为非有限值时抛出 `RetikzExtensionError`
- */
+/** 提取路径命令的控制包络点集（含贝塞尔控制点及圆弧/椭圆弧外接框角点）。存在非有限角度、非正半径或非有限坐标时抛出 `GeometryInvalid` 错误 */
 export const commandBoundsPoints = (commands: ReadonlyArray<PathCommand>): Array<IRPosition> => {
   const points: Array<IRPosition> = [];
 
@@ -47,13 +41,7 @@ export const commandBoundsPoints = (commands: ReadonlyArray<PathCommand>): Array
   return points;
 };
 
-/**
- * 将单条开放路径命令链按几何方向完全反转，保持原有曲线阶数与形状不变
- * @description 反转后会以原路径终点作为新的 `move` 起点，对三次贝塞尔曲线互换两个控制点，对圆弧与椭圆弧互换起止角度
- * @param commands 待反转的开放路径命令序列
- * @returns 方向反转后的路径命令序列；输入为空时返回空数组
- * @throws 当路径未以 `move` 开头或包含 `close` 闭合命令时抛出 `RetikzExtensionError`
- */
+/** 按几何方向完全反转单条开放路径命令链，保持曲线阶数与形状不变。输入为空返回空数组，未以 `move` 开头或含 `close` 时抛出 `GeometryInvalid` 错误 */
 export const reverseCommands = (commands: ReadonlyArray<PathCommand>): Array<PathCommand> => {
   let cursor: IRPosition | undefined;
   const reversed: Array<PathCommand> = [];

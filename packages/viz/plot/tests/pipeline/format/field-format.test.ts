@@ -220,7 +220,7 @@ describe('IRDataFieldDefinition.format 自定义格式', () => {
     // 扩展面经公共 barrel 暴露：工厂 + registry helper + 内置表
     expect(typeof DataPublic.defineFieldFormat).toBe('function');
     expect(typeof DataPublic.resolveFormatRegistry).toBe('function');
-    expect(typeof DataPublic.collectFormatFields).toBe('function');
+    expect(typeof DataPublic.resolveFieldFormats).toBe('function');
     expect(DataPublic.BuiltinDataFieldFormat.Percent).toBe('percent');
     expect(DataPublic.BUILTIN_FORMATS.length).toBe(6);
     expect(DataPublic.resolveFormatRegistry().get('iso')?.type).toBe('temporal');

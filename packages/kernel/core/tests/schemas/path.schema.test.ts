@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { PathSchema, StrokePathSchema } from '../../src';
+import { PathSchema } from '../../src';
+import { StrokePathSchema } from '../../src/schemas/path/path';
 
 describe('路径能力输入边界', () => {
   it('开放宿主保留自定义参数，内置描边单独要求步骤且拒绝能力选项', () => {

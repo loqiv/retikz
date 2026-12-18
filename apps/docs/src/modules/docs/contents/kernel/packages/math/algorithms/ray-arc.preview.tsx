@@ -1,4 +1,4 @@
-import { intersectRayWithArc, pointAtArcAngle } from '@retikz/math';
+import { intersectContourRay, pointAtArcAngle } from '@retikz/math';
 import { Draw, Layout, Path, Step } from '@retikz/react';
 import { Circle } from '@retikz/standard-react/shape';
 
@@ -18,14 +18,19 @@ export type RayArcPreviewValues = {
 
 /** 绘制示例图形 */
 export const RayArcPreview = (values: RayArcPreviewValues) => {
-  const parameters = intersectRayWithArc({
-    origin: ORIGIN,
-    direction: DIR,
-    center: CENTER,
-    radius: RADIUS,
-    startAngleDeg: values.startAngle,
-    endAngleDeg: values.endAngle,
-  });
+  const hit = intersectContourRay(
+    [
+      {
+        kind: 'arc',
+        center: CENTER,
+        radius: RADIUS,
+        startAngleDeg: values.startAngle,
+        endAngleDeg: values.endAngle,
+      },
+    ],
+    ORIGIN,
+    DIR,
+  );
 
   return (
     <Layout>
@@ -35,14 +40,7 @@ export const RayArcPreview = (values: RayArcPreviewValues) => {
         <Step kind="arc" center={CENTER} radius={RADIUS} startAngle={values.startAngle} endAngle={values.endAngle} />
       </Path>
       <Draw way={[ORIGIN, [170, 0]]} arrow="->" style={{ stroke: 'dodgerblue', strokeWidth: 2 }} />
-      {parameters.map(parameter => (
-        <Circle
-          key={String(parameter)}
-          center={[ORIGIN[0] + DIR[0] * parameter, ORIGIN[1] + DIR[1] * parameter]}
-          radius={5}
-          style={{ fill: 'darkviolet', stroke: 'none' }}
-        />
-      ))}
+      {hit !== undefined ? <Circle center={hit} radius={5} style={{ fill: 'darkviolet', stroke: 'none' }} /> : null}
     </Layout>
   );
 };

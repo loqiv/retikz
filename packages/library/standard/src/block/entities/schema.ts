@@ -163,25 +163,25 @@ const FunctionBodySchema = union([
 const createSectionFields = <const TSectionKeys extends readonly [string, ...Array<string>]>(
   ...names: TSectionKeys
 ) => {
-  const key = zodEnum(names);
+  const sectionKeySchema = zodEnum(names);
   return {
-    sectionOrder: array(key)
+    sectionOrder: array(sectionKeySchema)
       .refine(keys => new Set(keys).size === keys.length, 'Duplicate section')
       .optional()
       .describe('List sections to display first; remaining nonempty sections follow.'),
-    sectionIds: partialRecord(key, EntityNameSchema)
+    sectionIds: partialRecord(sectionKeySchema, EntityNameSchema)
       .optional()
       .describe('Optional explicit IDs for rendered sections.'),
-    sectionTitles: partialRecord(key, EntityNameSchema)
+    sectionTitles: partialRecord(sectionKeySchema, EntityNameSchema)
       .optional()
       .describe('Optional custom headings for rendered sections.'),
-    sectionFootnotes: partialRecord(key, EntityNameSchema)
+    sectionFootnotes: partialRecord(sectionKeySchema, EntityNameSchema)
       .optional()
       .describe('Optional secondary footnotes shown at the bottom of rendered sections.'),
-    sectionFieldDirections: partialRecord(key, FieldDirectionSchema)
+    sectionFieldDirections: partialRecord(sectionKeySchema, FieldDirectionSchema)
       .optional()
       .describe("Optional label and value layout direction per rendered section ('row' or 'column')."),
-    hiddenSectionTitles: union([boolean(), array(key)])
+    hiddenSectionTitles: union([boolean(), array(sectionKeySchema)])
       .optional()
       .describe(
         'False shows all headings; true hides all; a list hides only named headings. Omit for entity defaults.',

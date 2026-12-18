@@ -14,7 +14,7 @@ import {
   assertFieldOrders,
   resolveFieldOrderRegistry,
   applyDataTransformsToDataView,
-  collectFormatFields,
+  resolveFieldFormats,
   createDataView,
   DEFAULT_DATA_TRANSFORM_CONTEXT,
   resolveDataRows,
@@ -35,7 +35,7 @@ import type { AnyPositionAdjustmentDefinition } from '../../contract';
 import { markPositionInputs, positionField } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { MARK_REGISTRY, resolvePositionAdjustmentRegistry, resolveScaleRegistry } from '../../providers';
+import { MARK_REGISTRY, resolvePositionAdjustmentRegistry, resolvePlotScaleRegistry } from '../../providers';
 import type { IRPlot, IRPlotDataExecution, IRPlotMark } from '../../schemas';
 import { collectSourceFields } from '../source-fields';
 import type { PlotsLoweringOptions } from './types';
@@ -56,10 +56,7 @@ export const applyMarkTransforms = (
   ).dataView;
 };
 
-/**
- * 校验 datasetFieldMaps 中的数据集与逻辑字段引用
- * @description 供 lowering 与 locator 共用，保证两条入口采用相同的 fail-loud 契约
- */
+/** 校验 datasetFieldMaps 中的数据集与逻辑字段引用，供 lowering 与 locator 共用同一 fail-loud 契约 */
 const assertDatasetFieldMaps = (
   spec: IRPlot,
   datasets: Datasets,
@@ -117,7 +114,7 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
     transformContext.dataRegressionRegistry,
     options.implementations?.dataRegressions,
   );
-  const scaleRegistry = resolveScaleRegistry(options.definitions?.scales);
+  const scaleRegistry = resolvePlotScaleRegistry(options.definitions?.scales);
   const markRegistry = MARK_REGISTRY;
   const positionAdjustmentRegistry = resolvePositionAdjustmentRegistry(options.definitions?.positionAdjustments);
 
@@ -131,10 +128,7 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
   };
 };
 
-/**
- * 准备绑定数据、字段类型及 lowering 所需 registry
- * @description 先校验 datasetFieldMaps，再解析 model / format / resolver 并恒归一化；transform 由调用方在本函数之后执行
- */
+/** 准备绑定数据、字段类型及 lowering 所需 registry；先校验 datasetFieldMaps 并恒归一化，transform 由调用方随后执行 */
 export const prepareRows = (
   spec: IRPlot,
   datasets: Datasets,
@@ -173,7 +167,7 @@ export const prepareRows = (
 
   const baseTypes = resolveFieldTypes(spec.data.model, ingested, userSourceFields, fieldMap);
   const formatRegistry = resolveFormatRegistry(options.definitions?.formats);
-  const { fieldTypeMap: formatTypes, parsers: formatParsers } = collectFormatFields(
+  const { fieldTypeMap: formatTypes, parsers: formatParsers } = resolveFieldFormats(
     spec.data.model,
     baseTypes,
     userSourceFields,

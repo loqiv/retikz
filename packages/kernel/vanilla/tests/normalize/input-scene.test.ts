@@ -10,7 +10,6 @@ import {
   compileLayers,
   layerFromInput,
   node,
-  normalizePath,
   normalizeScene,
   RetikzVanillaError,
   RetikzVanillaErrorCode,
@@ -18,6 +17,7 @@ import {
   scene,
   scope,
 } from '../../src';
+import { normalizePath } from '../../src/normalize';
 import { compileTestResult } from '../helpers/compilation';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
 

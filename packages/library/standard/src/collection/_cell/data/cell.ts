@@ -6,15 +6,7 @@ import type { IRCell } from '../schema';
 import { DataExpandComponent } from './schema';
 import type { DataExpandSchema } from './schema';
 
-/**
- * 将单个 JSON 值转换为集合单元格定义
- * @description 非空数组与非空对象在 `dataExpand` 允许时分别递归展开为嵌套的 `array` 或 `map` 组件；
- * 空数组、空对象、未启用展开的复合值及基础值则序列化为 JSON 文本作为单元格内容
- * @param value 待转换的 JSON 值
- * @param dataExpand 嵌套数组与对象的展开策略
- * @param inheritContentWidth 为 `true` 时，向自动展开的嵌套数组传递按内容计算宽度的默认布局；默认为 `false`
- * @returns 生成的稀疏单元格定义
- */
+/** 将单个 JSON 值转换为集合单元格；非空数组与对象按 `dataExpand` 递归展开为嵌套 `array`/`map`，其余序列化为 JSON 文本；`inheritContentWidth` 为 `true` 时向嵌套数组传递按内容定宽布局 */
 export const createDataCell = (
   value: JsonValue,
   dataExpand: output<typeof DataExpandSchema>,

@@ -13,10 +13,7 @@ export const TreeNodeSchema = strictObject({
   layout: NodeSchema.shape.layout,
 });
 
-/**
- * 校验并补齐树节点的默认配置，在合并全局 `defaultNode` 与局部 `node` 覆盖后应用
- * @description 默认形状为 `'circle'`，默认描边为 `'currentColor'`、线宽 `1`、填充 `'none'`，默认最小尺寸 `32`、内边距 `2`、外边距 `0`
- */
+/** 校验并补齐树节点默认配置（合并全局 `defaultNode` 与局部 `node` 后应用，默认形状 `'circle'`、描边 `'currentColor'`、线宽 `1`、填充 `'none'`、最小尺寸 `32`、内边距 `2`、外边距 `0`） */
 export const TreeNodeDefaultsSchema = TreeNodeSchema.extend({
   shape: NodeSchema.shape.shape.unwrap().default('circle'),
   style: NodeSchema.shape.style.unwrap().extend({
@@ -61,10 +58,7 @@ const TreePathDefaultsSchema = TreePathSchema.extend({
   marks: PathSchema.shape.marks.unwrap().default([]),
 });
 
-/**
- * 校验并补齐树父子连线的完整默认配置，在合并全局 `defaultConnection` 与节点级 `connection` 后应用
- * @description 默认路由为 `'straight'`，路径默认描边为 `'currentColor'`、线宽 `1`、填充 `'none'`、标记为空数组
- */
+/** 校验并补齐树父子连线完整默认配置（合并全局 `defaultConnection` 与节点级 `connection` 后应用，默认路由 `'straight'`、描边 `'currentColor'`、线宽 `1`、填充 `'none'`、空标记数组） */
 export const TreeConnectionDefaultsSchema = union([
   TreeConnectionSchema.options[0].extend({
     route: TreeConnectionSchema.options[0].shape.route.unwrap().default('straight'),

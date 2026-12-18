@@ -117,7 +117,7 @@ import { createDatumIdRegistrar } from '../provenance';
 import { intersectContainmentRanges, withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
 import { preparePlotDataScopes } from './data-scopes';
 import { resolveScopedFrames } from './frame';
-import { lowerGridLayersForResolvedFrame } from './grid';
+import { lowerFrameGridLayers } from './grid';
 import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveLegendBands } from './legend';
 import type { PlotsLoweringOptions, PlotLayoutOptions, MarkDataView } from './types';
 
@@ -364,10 +364,7 @@ export type PlotDataArtifactLowerResult = {
   dataArtifact: PlotDataArtifact;
 };
 
-/**
- * 把一个 Plot IR 根节点与外部数据一次性解析并下沉，同时返回运行时可复用的数据产物
- * @description 按序校验数据集引用与比例尺、构建坐标帧并下沉各图元，最后包入 `localNamespace` 作用域；根 `id` 作为外层作用域 ID，启用溯源时写入来源元数据与带 `<plotId>.` 前缀的内部 ID
- */
+/** 解析并下沉 Plot IR 根节点为带 localNamespace 的 Core IR，同时返回可复用数据产物；启用溯源时写入来源元数据与带 plotId 前缀的内部 ID */
 export const lowerPlotWithDataArtifact = (
   node: IRPlot,
   datasets: Datasets,
@@ -1214,7 +1211,7 @@ export const lowerPlotWithDataArtifact = (
         const panelGridGuides = facetGridGuidesForPanel(panel);
         const directGridLayers =
           panelGridGuides.length > 0
-            ? lowerGridLayersForResolvedFrame({
+            ? lowerFrameGridLayers({
                 frame: frameResolution.frame,
                 gridGuides: panelGridGuides,
                 provenance,

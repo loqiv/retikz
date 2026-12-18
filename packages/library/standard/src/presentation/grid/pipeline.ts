@@ -25,24 +25,13 @@ type GridLineBounds = GridBounds & {
 
 type GridLineConfig = CanonicalGridLine;
 
-/**
- * 判断指定格点序号是否命中主网格线周期（使用非负取模以兼容负序号）
- * @param index 格点相对对齐基准的整数序号；按需补入的边界线无序号，固定返回 `false`
- * @param major 可选主网格线周期与偏移配置
- * @returns 命中主网格线时返回 `true`，否则返回 `false`
- */
+/** 使用非负取模判断格点序号是否命中主网格线周期；无序号的补入边界线返回 `false` */
 const isMajorLine = (index: number | undefined, major: GridLineConfig['major']): boolean => {
   if (major === undefined || index === undefined) return false;
   return (((index - major.offset) % major.every) + major.every) % major.every === 0;
 };
 
-/**
- * 创建单条网格线的核心直线路径，并拆分 `zIndex` 与描边外观字段
- * @param from 网格线起点坐标
- * @param to 网格线终点坐标
- * @param style 可选描边样式与绘制层级
- * @returns 对应的核心 `Path` 图元
- */
+/** 创建单条网格线的核心直线路径，并拆分 `zIndex` 与描边样式 */
 const createGridLinePath = (
   from: [number, number],
   to: [number, number],
@@ -60,16 +49,7 @@ const createGridLinePath = (
   };
 };
 
-/**
- * 枚举指定方向的全部网格线并按普通线与主线样式生成路径，追加到路径列表中
- * @description 主网格线样式会在普通网格线样式基础上进行浅层覆盖合并
- * @param paths 收集输出路径的数组
- * @param axis 当前生成的方向（`'vertical'` 为竖直线，`'horizontal'` 为水平线）
- * @param canonical 网格局部数值边界，用于限定格点枚举区间
- * @param bounds 线条实际起止范围（开启 `extendLines` 时已包含外框 `padding`）
- * @param line 规范化单方向网格线配置
- * @throws {RetikzStandardError} 格点序号越界或单轴格点数超过上限时抛出 `SchemaInvariant` 错误
- */
+/** 枚举指定方向网格线并按普通/主线样式（主线浅覆盖普通线）追加路径；格点越界或超限时抛出 `SchemaInvariant` 错误 */
 const appendGridLines = (
   paths: Array<IRPath>,
   axis: 'vertical' | 'horizontal',
@@ -94,16 +74,7 @@ const appendGridLines = (
   });
 };
 
-/**
- * 创建向外扩展指定 `padding` 的闭合矩形外框路径
- * @param minX 网格左边界横坐标
- * @param minY 网格上边界纵坐标
- * @param maxX 网格右边界横坐标
- * @param maxY 网格下边界纵坐标
- * @param padding 外框相对网格边界向外扩展的距离
- * @param style 可选边框描边、填充与层级样式
- * @returns 闭合矩形外框对应的核心 `Path` 图元
- */
+/** 创建向外扩展指定 `padding` 的闭合矩形外框路径 */
 const createGridBorderPath = (
   minX: number,
   minY: number,

@@ -9,7 +9,7 @@ import type {
 import { describe, expect, it } from 'vitest';
 
 import type { SvgNode } from '../../../src/svg';
-import { buildPrimitive } from '../../../src/svg';
+import { buildPrimitive } from '../../../src/svg/builders';
 
 /** 验证原生 SVG 描述树的标签和属性 */
 

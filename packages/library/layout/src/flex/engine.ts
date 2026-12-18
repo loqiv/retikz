@@ -110,21 +110,13 @@ type FlexLinePositionOptions = Readonly<{
   initialLineCrossTotal: number;
 }>;
 
-/**
- * 计算子项受最小和最大尺寸约束后的初始主轴槽位尺寸
- * @param item 子项的主轴尺寸与约束参数
- * @returns 将 `flexBaseSlot` 限制在 `min` 与 `max` 之间的初始槽位尺寸
- */
+/** 计算子项 `flexBaseSlot` 受 `min`/`max` 约束后的初始主轴槽位尺寸 */
 const hypotheticalMainSlotOf = (item: FlexMainItem): number =>
   item.max === undefined
     ? Math.max(item.flexBaseSlot, item.min)
     : Math.min(Math.max(item.flexBaseSlot, item.min), item.max);
 
-/**
- * 计算子项参与换行判断时的外部主轴尺寸（含起止外边距）
- * @param item 子项的主轴尺寸与外边距参数
- * @returns 初始主轴槽位尺寸与起止外边距之和
- */
+/** 计算子项参与换行判断时的外部主轴尺寸（初始槽位尺寸与起止外边距之和） */
 const hypotheticalOuterMainSizeOf = (item: FlexMainItem): number =>
   compensatedLayoutSum([item.marginStart, hypotheticalMainSlotOf(item), item.marginEnd]);
 
@@ -156,22 +148,13 @@ export const calculateFlexLineMainProfile = (
   return { minimum, natural };
 };
 
-/**
- * 汇总多条 Flex 行的主轴尺寸，取各行最小尺寸与自然尺寸的最大值
- * @param lines 各条 Flex 行的主轴尺寸汇总列表
- * @returns 各行最小主轴尺寸的最大值与自然主轴尺寸的最大值；列表为空时均为 `0`
- */
+/** 汇总多条 Flex 行的主轴尺寸，取各行最小尺寸与自然尺寸的最大值（空列表均为 `0`） */
 export const calculateFlexLinesMainProfile = (lines: ReadonlyArray<FlexLineMainProfile>): FlexLineMainProfile => ({
   minimum: lines.length === 0 ? 0 : Math.max(...lines.map(line => line.minimum)),
   natural: lines.length === 0 ? 0 : Math.max(...lines.map(line => line.natural)),
 });
 
-/**
- * 沿交叉轴累加多条 Flex 行的尺寸及行间固定间距
- * @param lines 各条 Flex 行的交叉轴最小尺寸与自然尺寸列表
- * @param gap 相邻行之间的固定交叉轴间距
- * @returns 包含全部行尺寸与行间距的交叉轴最小及自然总尺寸
- */
+/** 沿交叉轴累加多条 Flex 行的最小尺寸、自然尺寸及行间固定间距 */
 export const calculateFlexLinesCrossProfile = (
   lines: ReadonlyArray<FlexLineMainProfile>,
   gap: number,
@@ -184,13 +167,7 @@ export const calculateFlexLinesCrossProfile = (
   };
 };
 
-/**
- * 按原始输入顺序将子项划分为若干 Flex 行
- * @description 反向排列仅在最终定位阶段处理，分行顺序始终与输入顺序一致。当 `options.wrap` 为 `'nowrap'` 或未提供有限主轴可用空间时，所有子项归入同一行
- * @param items 待分行的 Flex 子项列表
- * @param options 换行策略、主轴可用空间与项间距配置
- * @returns 二维索引数组，每个子数组按输入顺序记录该行包含的子项索引；输入为空时返回空数组
- */
+/** 按原始输入顺序将子项划分为 Flex 行（反向排列仅在定位阶段处理）。`nowrap` 或未提供有限主轴空间时归为单行，输入为空返回空数组 */
 export const formFlexLines = (
   items: ReadonlyArray<FlexMainItem>,
   options: FlexLineFormationOptions,
@@ -226,14 +203,7 @@ export const formFlexLines = (
   return lines;
 };
 
-/**
- * 在单条 Flex 行内按弹性权重与尺寸上下限分配各子项的主轴槽位尺寸
- * @description 存在剩余空间时按 `grow` 放大，空间不足时按 `shrink * flexBaseSlot` 收缩；触及最小或最大限制的子项会被冻结，剩余差额继续在其余子项间重分配
- * @param items 当前行包含的 Flex 子项主轴参数列表
- * @param availableMainSize 当前行可用的主轴总空间
- * @param gap 同一行相邻子项之间的固定间距
- * @returns 包含各子项最终主轴槽位尺寸 `values` 及分配后主轴剩余空间 `remaining` 的结果对象
- */
+/** 在单条 Flex 行内按 `grow` 或 `shrink * flexBaseSlot` 分配主轴槽位尺寸并返回剩余空间，触及上下限的子项冻结后继续重分配 */
 export const calculateFlexLineMainSizes = (
   items: ReadonlyArray<FlexMainItem>,
   availableMainSize: number,
@@ -303,14 +273,7 @@ export const calculateFlexLineCrossMetrics = (items: ReadonlyArray<FlexCrossItem
   };
 };
 
-/**
- * 将容器交叉轴上的剩余空间按 `alignContent` 策略拆解为行拉伸量、起始偏移与行间附加间距
- * @description 仅当策略为拉伸且存在正剩余空间时，将剩余空间均分到每行的 `stretch`；其余情况按标准单轴分布规则计算起始偏移与行间附加间距
- * @param distribution 交叉轴多行空间分配方式
- * @param remaining 交叉轴上的剩余可用空间
- * @param lineCount Flex 行总数
- * @returns 包含首行前偏移 `leading`、相邻行间附加间距 `between` 与每行额外拉伸量 `stretch` 的分配结果
- */
+/** 将交叉轴剩余空间按 `alignContent` 拆解为起始偏移、行间附加间距与行拉伸量。仅 `stretch` 且有正剩余空间时均分拉伸量 */
 export const calculateFlexLineDistribution = (
   distribution: LayoutDistribution,
   remaining: number,
@@ -325,11 +288,7 @@ export const calculateFlexLineDistribution = (
   return { ...calculateSpaceDistribution(nonStretch, remaining, lineCount), stretch: 0 };
 };
 
-/**
- * 沿交叉轴执行单行填满、多行 `alignContent` 拉伸分布、末基线修正及正向/反向行起点排布
- * @param lines 待原地更新交叉轴尺寸与起始坐标的行状态列表
- * @param options 交叉轴内容范围、行间距、分布方式与换行方向配置
- */
+/** 原地更新各 Flex 行的最终交叉轴尺寸、末基线偏移与正向/反向起始坐标（含单行填满与多行 `alignContent` 分布） */
 export const positionFlexLines = (
   lines: ReadonlyArray<PositionableFlexLine>,
   options: FlexLinePositionOptions,
@@ -371,15 +330,7 @@ export const positionFlexLines = (
   }
 };
 
-/**
- * 根据交叉轴对齐方式计算单个子项槽位在所属行内的交叉轴起始坐标
- * @param line 子项所属行的交叉轴起点、最终尺寸及基线目标信息
- * @param slotSize 子项在交叉轴上的槽位尺寸
- * @param margins 子项在交叉轴起止两侧的外边距
- * @param alignment 子项生效的交叉轴对齐方式
- * @param guideOffset 子项自身首基线或末基线相对于槽位起始边的偏移量，基线对齐时使用
- * @returns 子项槽位在容器坐标系中的交叉轴起始位置
- */
+/** 根据交叉轴对齐方式与基线偏移计算单个子项槽位在所属行内的交叉轴起始坐标 */
 export const calculateFlexItemCrossSlotStart = (
   line: FlexCrossLine,
   slotSize: number,

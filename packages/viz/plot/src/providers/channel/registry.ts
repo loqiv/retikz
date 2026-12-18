@@ -11,10 +11,7 @@ import {
   LABEL_CHANNELS,
 } from './features';
 
-/**
- * 保留的内置通道名集：扩展通道的 `channel` 不得撞这些
- * @description 含内置 mark / scope / node / path channel + 位置通道 x/y/z；同名内置通道可按 kind 注册多个 definition
- */
+/** 保留的内置通道名集合，扩展通道名不得与之冲突；同名内置通道可按 kind 注册多个定义 */
 const BUILTIN_CHANNEL_NAMES: ReadonlySet<string> = new Set<string>([
   ...LABEL_CHANNELS.map(definition => definition.channel),
   'x',
@@ -81,13 +78,7 @@ export type ChannelRegistry = Map<string, AnyChannelDefinition> & {
   readonly definitions: ReadonlyArray<AnyChannelDefinition>;
 };
 
-/**
- * 解析通道 registry：内置 definition 先注册，自定义 definition 再合并
- * @description 名称索引保留首个同名内置定义；definitions 保留全部定义和注册顺序
- * @param options 自定义定义与标签回调；省略时仅注册内置定义
- * @returns 新建的名称索引及其完整定义列表
- * @throws {RetikzPlotError} 自定义名称重复或与内置保留名称冲突
- */
+/** 合并内置与自定义通道定义为注册表；名称索引保留首个同名内置定义，自定义重名或与内置冲突时抛出错误 */
 export const resolveChannelRegistry = (options: ChannelRegistryOptions = {}): ChannelRegistry => {
   const registry = new Map<string, AnyChannelDefinition>() as ChannelRegistry;
   const definitions: Array<AnyChannelDefinition> = [];

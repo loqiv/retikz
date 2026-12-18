@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { RetikzLinkError, RetikzLinkErrorCode } from '../../src/errors';
 import type { FlowLayoutDefinition } from '../../src/flow';
-import { defineFlowLayout, FlowDiagramSchema, createFlowLayoutCatalog } from '../../src/flow';
+import { defineFlowLayout, FlowDiagramSchema, buildFlowLayoutCatalog } from '../../src/flow';
 import { resolveFlowLayoutRegistry, resolveFlowThemeRegistry } from '../../src/flow/providers';
 import { assertFlowLayoutCapabilities, resolveFlowDiagram } from '../../src/flow/resolve';
 import { parseTestFlowDiagram } from './fixtures';
@@ -74,7 +74,7 @@ describe('Flow Layout 注册表和目录', () => {
   });
 
   it('从调度注册表中投影 JSON 安全目录，并且只有一个默认值', () => {
-    const catalog = createFlowLayoutCatalog({ flowLayouts: [customDefinition()], defaultFlowLayout: 'custom' });
+    const catalog = buildFlowLayoutCatalog({ flowLayouts: [customDefinition()], defaultFlowLayout: 'custom' });
 
     expect(catalog.map(entry => entry.name)).toEqual(['layered', 'custom']);
     expect(catalog.filter(entry => entry.isDefault).map(entry => entry.name)).toEqual(['custom']);
@@ -83,7 +83,7 @@ describe('Flow Layout 注册表和目录', () => {
   });
 
   it('直接发布为内置分层路由默认值，同时保留正交支持默认值', () => {
-    const layered = createFlowLayoutCatalog().find(entry => entry.name === 'layered');
+    const layered = buildFlowLayoutCatalog().find(entry => entry.name === 'layered');
 
     expect(layered?.defaults).toEqual({
       direction: 'right',

@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { buildPlotIR, buildPlotAuthoring } from '../../../src/adapter';
 import { PlotAxis, PlotLegend } from '../../../src/components/guides';
 import { IntervalMark, PathMark, PointMark } from '../../../src/components/marks';
-import { PlotScale } from '../../../src/components/scales';
-import { PlotTransform } from '../../../src/components/transform';
+import { PlotScale } from '../../../src/components/PlotScale';
+import { PlotTransform } from '../../../src/components/PlotTransform';
 import { resolvePlotAuthoring } from '../../../src/plot-runtime';
 
 describe('Plot 成员提取表征', () => {

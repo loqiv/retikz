@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { AxisLineStepSchema, ContextualColorSchema, CoordinateSchema, MoveStepSchema, SceneSchema } from '@retikz/core';
+import { ContextualColorSchema, CoordinateSchema, SceneSchema } from '@retikz/core';
 import { DataTransformSchema } from '@retikz/data';
 import { BranchDiagramSchema } from '@retikz/lane/branch';
 import { FlowDiagramSchema, FlowEdgeSchema, FlowNodeSchema } from '@retikz/link/flow';
 import {
-  CoordinateSchema as PlotCoordinateSchema,
+  PlotCoordinateSchema,
   VisualEncodingSchema,
   GuideSchema,
   MarkSchema,
@@ -26,6 +26,7 @@ import { z } from 'zod';
 import { lookupSchema, SCHEMA_REGISTRY } from '@/modules/docs/components';
 import { expandMdxIncludes } from '@/modules/docs/lib';
 
+import { AxisLineStepSchema, MoveStepSchema } from '../../../packages/kernel/core/src/schemas/path/step';
 import { RelativeTargetSchema } from '../../../packages/kernel/core/src/schemas/path/target';
 
 describe('SCHEMA_REGISTRY', () => {

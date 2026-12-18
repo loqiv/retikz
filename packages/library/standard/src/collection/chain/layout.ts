@@ -1,12 +1,7 @@
 import type { CanonicalChainConnection, CanonicalChainLayout } from './resolve';
 import type { ChainBlock, ChainCellPlacement, MeasuredChainItem } from './types';
 
-/**
- * 原地平移布局块内所有单元格的坐标，以保持连接端点与出入口对象引用同步更新
- * @param block 待平移的布局块
- * @param x 沿链主轴方向的平移偏移量
- * @param y 沿链交叉轴方向的平移偏移量
- */
+/** 原地平移布局块内所有单元格坐标，保持连接端点与出入口引用同步更新 */
 const moveBlock = (block: ChainBlock, x: number, y: number) => {
   for (const cell of block.cells) {
     cell.x += x;
@@ -14,17 +9,7 @@ const moveBlock = (block: ChainBlock, x: number, y: number) => {
   }
 };
 
-/**
- * 将一组串联布局块沿链主轴依次排布，并生成相邻块之间的连接关系
- * @description 各块按自身对齐基线对齐到同一轴线；当传入共享步骤轨道 `tracks` 时，各块会在对应轨道内居中并跳过前置偏移轨道。相邻块若有一侧为并行块，则会优先采用该并行块的间距与连接配置，并在通道中点计算自动路由折点比例
- * @param blocks 按执行顺序排列的子布局块列表
- * @param layout 当前序列生效的规范化布局配置
- * @param connection 当前序列生效的规范化连接配置
- * @param tracks 并行块启用 `'steps'` 步骤对齐时共享的各列轨道宽度
- * @param offset 短分支在共享步骤轨道中的起始轨道下标，默认为 `0`
- * @param trackGaps 共享步骤轨道相邻列之间的统一间距列表
- * @returns 合并后的串联布局块，其顶边已归零且出入口继承自首尾子块
- */
+/** 将一组串联布局块沿链主轴按对齐基线依次排布并生成相邻连接；传入 `tracks` 时在共享轨道内居中对齐，相邻并行块优先复用其间距与连接配置并计算自动路由折点比例 */
 const layoutChainSequence = (
   blocks: Array<ChainBlock>,
   layout: CanonicalChainLayout,
@@ -87,15 +72,7 @@ const layoutChainSequence = (
   return result;
 };
 
-/**
- * 将多条并行分支沿交叉轴依次堆叠为单个并行布局块
- * @description 当 `layout.spacing` 为 `'steps'` 时，会先汇总所有分支在同一步骤轨道上的最大宽度与间距以实现列对齐；为 `'independent'` 时各分支独立排布并按 `layout.justify` 对齐总宽。最终结合 `layout.branchAlign` 与前置块高度确定整块的对齐基线
- * @param branches 各并行分支对应的已构建子布局块二维数组
- * @param layout 当前并行块的规范化布局配置
- * @param connection 当前并行块的规范化连接配置
- * @param parentHeight 紧邻当前并行块之前的串联块交叉轴高度，用于 `'start'` 与 `'end'` 基线对齐计算
- * @returns 包含全部分支单元格、连接、聚合出入口及并行配置的布局块
- */
+/** 将多条并行分支沿交叉轴堆叠为单个并行布局块；`'steps'` 模式汇总各列最大宽度与间距对齐，`'independent'` 模式按 `justify` 对齐总宽，并结合 `branchAlign` 与前置块高度确定基线 */
 const layoutChainParallel = (
   branches: Array<Array<ChainBlock>>,
   layout: CanonicalChainLayout,
@@ -177,15 +154,7 @@ const layoutChainParallel = (
   return { width, height, baseline, cells, connections, entries, exits, parallel: { layout, connection } };
 };
 
-/**
- * 将已测量的链式节点树递归排布为链主轴坐标系中的完整布局块
- * @description 排布阶段统一在水平主轴坐标系中计算位置、基线与连接关系；当链方向为向下（`down` 为 `true`）时，会先对每个单元格交换宽高参与计算，待调用方在排布结束后再将坐标与尺寸映射回画布坐标系
- * @param items 已完成内容测量的顶层链节点列表
- * @param layout 根序列的规范化布局配置
- * @param connection 根序列的规范化连接配置
- * @param down 链的主轴方向是否为向下排列
- * @returns 包含全部单元格坐标、连接关系与整体主轴/交叉轴尺寸的根布局块
- */
+/** 将已测量的链式节点树递归排布为水平主轴坐标系中的完整布局块；链方向向下时先交换单元格宽高参与计算，由调用方在排布后映射回画布坐标系 */
 export const layoutChainItems = (
   items: Array<MeasuredChainItem>,
   layout: CanonicalChainLayout,

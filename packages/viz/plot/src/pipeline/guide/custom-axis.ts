@@ -43,12 +43,7 @@ const polylinePath = (points: ReadonlyArray<readonly [number, number]>): IRPath 
 /** 自定义坐标系轴线密采样点数（沿投影曲线取样连成轴线） */
 const CUSTOM_AXIS_SAMPLES = 40;
 
-/**
- * 自定义坐标系的曲线轴（通用 path-aware 轴）：沿 projectRoles 投影密采样画轴线 + 在 scale 刻度处放刻度 / 标签
- * @description 取该维度的位置 scale 刻度、其余角色锚在各自 scale 首刻度（≈ domain 起点），按 frame.roles 序喂 projectRoles
- *   得轴线（任意曲线）与刻度点；刻度短线 / 标签沿局部切向的法线摆。frame 无 roleScales[dimension] → 不画（返回空）。
- *   通用性即「轴 = 参数路径」：直线 / 拱 / 圆 / 螺旋同一套画法。自定义坐标系暂不生成网格
- */
+/** 下沉自定义坐标系的曲线轴；沿 projectRoles 密采样轴线并在刻度法向摆放刻度与标签，缺少对应 roleScale 时返回空且暂不生成网格 */
 export const lowerCustomAxis = (
   frame: CoordinateFrame,
   guide: IRPlotAxisGuide,

@@ -25,12 +25,7 @@ const DEFAULT_NODE_MINIMUM_SIZE = BranchNodeLayoutSchema.shape.minimumSize.parse
 
 const DEFAULT_BRANCH_LAYOUT = BranchLayoutIntentSchema.parse({});
 
-/**
- * 校验分支图的节点与分支引用完整性，并按声明顺序稳定拓扑排序节点
- * @param source 待解析的分支图 IR
- * @returns 包含拓扑排序节点与完整布局参数的规范分支图
- * @throws {RetikzLaneError} 节点或分支 `id` 重复、引用缺失或存在未引用节点时抛出 `LANE_BRANCH_REFERENCE_INVALID`；分支内节点重复或存在拓扑环时抛出 `LANE_BRANCH_TOPOLOGY_INVALID`
- */
+/** 校验分支图的节点与分支引用完整性，并按声明顺序稳定拓扑排序节点。`id` 重复、引用缺失、存在未引用节点、分支内重复或成环时抛出 `RetikzLaneError` */
 export const resolveBranchDiagram = (source: IRBranchDiagram): CanonicalBranchDiagram => {
   const throwBranchResolveError = (message: string, path: Array<string | number>, topology = false): never => {
     throw new RetikzLaneError({

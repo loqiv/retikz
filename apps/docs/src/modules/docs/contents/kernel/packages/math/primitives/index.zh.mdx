@@ -28,15 +28,13 @@ isFinitePoint([10, Number.NaN]); // false
 角度工具全部采用**度数**，弧度换算使用常量 <ApiSourceLink label="DEG_TO_RAD" path="packages/kernel/math/src/primitives/angle.ts" startLine={12}>`DEG_TO_RAD`</ApiSourceLink> 与 <ApiSourceLink label="RAD_TO_DEG" path="packages/kernel/math/src/primitives/angle.ts" startLine={15}>`RAD_TO_DEG`</ApiSourceLink>：
 
 - **规范到正圈**：函数 <ApiSourceLink label="normalizeDegrees" path="packages/kernel/math/src/primitives/angle.ts" startLine={22}>`normalizeDegrees(angle)`</ApiSourceLink> 将任意角度映射到 `[0, 360)`。
-- **规范到最近零角**：函数 <ApiSourceLink label="normalizeSignedDegrees" path="packages/kernel/math/src/primitives/angle.ts" startLine={32}>`normalizeSignedDegrees(angle)`</ApiSourceLink> 返回落在 `(-180, 180]` 的有符号角度（`180°` 保留为正值）。
 - **展开有向区间**：函数 <ApiSourceLink label="normalizeAngleRange" path="packages/kernel/math/src/primitives/angle.ts" startLine={44}>`normalizeAngleRange(start, end)`</ApiSourceLink> 返回 <ApiSourceLink label="AngleRange" path="packages/kernel/math/src/primitives/angle.ts" startLine={2}>`AngleRange`</ApiSourceLink>（`{ start, end, mid }`），保留起始角并沿递增方向把终止角展开到不超过一整圈。
 - **按方向对齐扫描**：函数 <ApiSourceLink label="alignAngleSweep" path="packages/kernel/math/src/primitives/angle.ts" startLine={58}>`alignAngleSweep(start, end, counterClockwise)`</ApiSourceLink> 按指定方向调整终止角——屏幕坐标系下 `counterClockwise: false` 为递增（顺时针），`true` 为递减（逆时针）；相同起止角保持零跨度，非零整圈输入保留一整圈而不会折成零。
 
 ```ts
-import { alignAngleSweep, normalizeAngleRange, normalizeDegrees, normalizeSignedDegrees } from '@retikz/math';
+import { alignAngleSweep, normalizeAngleRange, normalizeDegrees } from '@retikz/math';
 
 normalizeDegrees(-30); // 330
-normalizeSignedDegrees(270); // -90
 normalizeAngleRange(300, 60); // { start: 300, end: 420, mid: 360 }
 alignAngleSweep(300, 60, false); // { start: 300, end: 420 }
 alignAngleSweep(300, 60, true); // { start: 300, end: 60 }
@@ -144,11 +142,10 @@ $$
 p(\theta)=(c_x+r\cos\theta,\ c_y+r\sin\theta),\qquad \theta\in\{0^\circ,90^\circ,180^\circ,270^\circ\}
 $$
 
-在 <ApiSourceLink label="arc.ts" path="packages/kernel/math/src/primitives/arc.ts" startLine={1}>`arc.ts`</ApiSourceLink> 中提供五个配套函数（输入契约对应 <ApiSourceLink label="InputArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={5}>`InputArcBoundingCandidates`</ApiSourceLink>、<ApiSourceLink label="InputArcSweepAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={17}>`InputArcSweepAngle`</ApiSourceLink>、<ApiSourceLink label="InputEllipseArcAnglePoint" path="packages/kernel/math/src/primitives/arc.ts" startLine={32}>`InputEllipseArcAnglePoint`</ApiSourceLink> 与 <ApiSourceLink label="InputEllipseArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={44}>`InputEllipseArcBoundingCandidates`</ApiSourceLink>）：
+在 <ApiSourceLink label="arc.ts" path="packages/kernel/math/src/primitives/arc.ts" startLine={1}>`arc.ts`</ApiSourceLink> 中提供四个公开函数（输入契约对应 <ApiSourceLink label="InputArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={5}>`InputArcBoundingCandidates`</ApiSourceLink>、<ApiSourceLink label="InputEllipseArcAnglePoint" path="packages/kernel/math/src/primitives/arc.ts" startLine={32}>`InputEllipseArcAnglePoint`</ApiSourceLink> 与 <ApiSourceLink label="InputEllipseArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={44}>`InputEllipseArcBoundingCandidates`</ApiSourceLink>）：
 
 - **曲线上取点**：调用 <ApiSourceLink label="pointAtArcAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={82}>`pointAtArcAngle`</ApiSourceLink> 与 <ApiSourceLink label="pointAtEllipseArcAngle" path="packages/kernel/math/src/primitives/arc.ts" startLine={130}>`pointAtEllipseArcAngle`</ApiSourceLink> 取指定角度处的点。注意椭圆的 `angleDeg` 是**参数角**，当 $r_x \ne r_y$ 时不等于从中心观察到的真实极角。
 - **收集边界候选点**：调用 <ApiSourceLink label="collectArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={93}>`collectArcBoundingCandidates`</ApiSourceLink> 与 <ApiSourceLink label="collectEllipseArcBoundingCandidates" path="packages/kernel/math/src/primitives/arc.ts" startLine={141}>`collectEllipseArcBoundingCandidates`</ApiSourceLink> 收集端点和落在扫描区间内的轴向极值点，直接交给 `boundsOf`（椭圆弧输入不含旋转角，仅支持轴对齐椭圆弧）。
-- **判断角度落在弧段内**：调用 <ApiSourceLink label="isAngleWithinArcSweep" path="packages/kernel/math/src/primitives/arc.ts" startLine={107}>`isAngleWithinArcSweep`</ApiSourceLink> 检查目标角度是否位于有向扫描区间内。
 
 ## 错误与限制
 
@@ -196,10 +193,10 @@ $$
       description: '`normalizeAngleRange` 返回的展开角度区间与中点角（度）。',
     },
     {
-      name: 'normalizeDegrees / normalizeSignedDegrees / normalizeAngleRange / alignAngleSweep',
+      name: 'normalizeDegrees / normalizeAngleRange / alignAngleSweep',
       kind: 'function',
       type: '(angle: number) => number | (start: number, end: number) => AngleRange | (start: number, end: number, ccw: boolean) => { start: number; end: number }',
-      description: '度数规范化到 `[0, 360)`、`(-180, 180]`，以及按指定方向展开有向扫描区间。',
+      description: '度数规范化到 `[0, 360)`，以及按指定方向展开有向扫描区间。',
     },
     {
       name: 'Position / Vector2',
@@ -256,11 +253,11 @@ $$
       description: '提供中心盒内接、外接半轴、点包含判断与朝向目标的精确椭圆边界点。',
     },
     {
-      name: 'pointAtArcAngle / pointAtEllipseArcAngle / collectArcBoundingCandidates / collectEllipseArcBoundingCandidates / isAngleWithinArcSweep',
+      name: 'pointAtArcAngle / pointAtEllipseArcAngle / collectArcBoundingCandidates / collectEllipseArcBoundingCandidates',
       kind: 'function',
-      type: '(input) => Position | Array<Position> | boolean',
+      type: '(input) => Position | Array<Position>',
       description:
-        '圆弧与轴对齐椭圆弧取点、边界候选点与扫描区间判定；配套 `InputArcBoundingCandidates`、`InputArcSweepAngle`、`InputEllipseArcAnglePoint`、`InputEllipseArcBoundingCandidates`。',
+        '圆弧与轴对齐椭圆弧取点及边界候选点；配套 `InputArcBoundingCandidates`、`InputEllipseArcAnglePoint`、`InputEllipseArcBoundingCandidates`。',
     },
   ]}
 />

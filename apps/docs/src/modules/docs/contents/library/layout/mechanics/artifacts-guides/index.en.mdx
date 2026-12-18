@@ -51,7 +51,7 @@ Finally, <ApiSourceLink label="sortLayoutSpacing" path="packages/library/layout/
 
 ### Nested containers and occurrence isolation
 
-Nested layouts compile inside the same Core pass. Each container maintains its own local item `key` space via internal <ApiSourceLink label="createEffectiveLayoutItems" path="packages/library/layout/src/_layout/resolve.ts" startLine={40}>`createEffectiveLayoutItems`</ApiSourceLink>: when `key` (`itemKey` in React) is omitted, Layout generates a deterministic unique key (`item:0`, `item:1`, adding a suffix if an explicit key collides). Generated keys exist only in artifacts and are never written back to Source IR.
+Nested layouts compile inside the same Core pass. Each container maintains its own local item `key` space via internal <ApiSourceLink label="createKeyedLayoutItems" path="packages/library/layout/src/_layout/resolve.ts" startLine={34}>`createKeyedLayoutItems`</ApiSourceLink>: when `key` (`itemKey` in React) is omitted, Layout generates a deterministic unique key (`item:0`, `item:1`, adding a suffix if an explicit key collides). Generated keys exist only in artifacts and are never written back to Source IR.
 
 Artifacts from nested containers are isolated by Core compilation occurrences. In the diagram below (numbers are reading aids, not serialized occurrence locators), two inner containers both declare `key: 'item'`, yet each publishes its own `LayoutArtifact` under an independent occurrence:
 

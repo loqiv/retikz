@@ -1,5 +1,6 @@
 import type { PropertyPath } from '@retikz/foundation';
 
+import { compositeParseContext } from '../../schemas';
 import type { IRComposite } from '../../schemas';
 import { parseProviderPayload, providerElementPayload } from '../provider';
 import type { CompositeBinding, CompositeRegistry, CompositeResolution, RegisteredCompositeBinding } from './types';
@@ -25,8 +26,15 @@ export const bindComposite = (source: IRComposite, composites: CompositeRegistry
   };
 };
 
-/** 按已绑定定义的 schema 解析组件 IR，保留后续编译所需的定义信息 */
-export const resolveComposite = (binding: RegisteredCompositeBinding, irPath: PropertyPath): CompositeResolution => ({
+/**
+ * 按已绑定定义的 schema 解析组件 IR，保留后续编译所需的定义信息。
+ * @param compilation 本轮编译的身份；仅在本轮输入保持只读时借用开放 JSON 字段，不得跨轮复用
+ */
+export const resolveComposite = (
+  binding: RegisteredCompositeBinding,
+  irPath: PropertyPath,
+  compilation?: object,
+): CompositeResolution => ({
   ...binding,
   ir: parseProviderPayload({
     capability: 'composite',
@@ -34,6 +42,7 @@ export const resolveComposite = (binding: RegisteredCompositeBinding, irPath: Pr
     irPath,
     payloadName: 'payload',
     schema: binding.schema,
+    parseContext: compilation && compositeParseContext(compilation),
     value: providerElementPayload(binding.source),
   }),
 });

@@ -13,13 +13,7 @@ type TrackState = Readonly<{
   flexFactor: number;
 }>;
 
-/**
- * 归并逐轨道测量尺寸贡献并校验下标与数值合法性
- * @param trackCount 规范轨道总数
- * @param contributions 待归并的轨道尺寸贡献列表
- * @returns 与轨道同序的逐轨道最大贡献数组
- * @throws {RetikzTableError} 当轨道下标越界或贡献尺寸非有限非负值时抛出
- */
+/** 归并逐轨道测量尺寸贡献并取每条轨道最大值；轨道下标越界或尺寸非有限非负时抛出错误 */
 export const collectTableTrackContributions = (
   trackCount: number,
   contributions: InputTableTrackSizing['contributions'],
@@ -158,12 +152,7 @@ const growFlexibleTracks = (sizes: Array<number>, states: ReadonlyArray<TrackSta
   });
 };
 
-/**
- * 根据逐轨道内容贡献与可选轴向可用空间求解规范轨道最终尺寸
- * @param input 规范轨道尺寸、内容贡献、轨道间距与可选可用空间
- * @returns 已冻结的逐轨道最终尺寸数组
- * @throws {RetikzTableError} 当可用空间或贡献参数非有限非负值时抛出
- */
+/** 根据逐轨道内容贡献与可选轴向可用空间求解规范轨道最终尺寸并冻结结果；可用空间或贡献参数非法时抛出错误 */
 export const calculateTableTracks = (input: InputTableTrackSizing): ReadonlyArray<number> => {
   if (input.availableSize !== undefined) {
     assertFiniteNonnegative(input.availableSize, 'availableSize');

@@ -26,7 +26,7 @@ import type {
   ContextEnvironment,
   NamespaceStack,
 } from '../../runtime';
-import { createCompileEnvironment, createWorkspaceCompileState } from '../../runtime';
+import { createCompileEnvironment, createExecutionInvariantError, createWorkspaceCompileState } from '../../runtime';
 import {
   createDuplicateWarning,
   formatCompileOccurrence,
@@ -136,6 +136,11 @@ const needsPublishedTargets = (child: IRChild): boolean => {
   return child.position !== undefined && !Array.isArray(child.position);
 };
 
+/** 仅查询态可以保留名称环境；正式交付的借用帧不得逃逸。 */
+const unavailablePathTargets = (): never => {
+  throw createExecutionInvariantError('Path target queries require an isolated layout snapshot');
+};
+
 /** 在隔离工作区执行子布局并收集未提交贡献 */
 export const evaluateCompositeLayout = (
   probeContext: CompositeProbeContext,
@@ -179,26 +184,29 @@ export const evaluateCompositeLayout = (
 
   let probeWarningOccurrence = probeOccurrence;
   const isMeasurement = measurementAxis !== undefined;
-  const registrationOccurrences = isMeasurement ? undefined : new Map<string, CompileOccurrenceLocator>();
+  let registrationOccurrences: Map<string, CompileOccurrenceLocator> | undefined;
   const registrationKey = (frameDepth: number, id: string): string => `${frameDepth}\u0000${id}`;
   const parentNamespace = runtime.state.execution.namespaceStack;
   const baselineIdentity = parentNamespace.identity;
-  const namespaceStack = parentNamespace.fork({
-    onDuplicate: info => {
-      if (info.namespace === baselineIdentity) return;
-      const warning = withCompileWarningOccurrence(createDuplicateWarning(info), probeWarningOccurrence);
-      captureWarning(warning);
+  const namespaceStack = parentNamespace.fork(
+    {
+      onDuplicate: info => {
+        if (info.namespace === baselineIdentity) return;
+        const warning = withCompileWarningOccurrence(createDuplicateWarning(info), probeWarningOccurrence);
+        captureWarning(warning);
+      },
+      ...(isMeasurement
+        ? {}
+        : {
+            onRegister: info =>
+              (registrationOccurrences ??= new Map()).set(
+                registrationKey(info.frameDepth, info.id),
+                freezeOccurrence(probeWarningOccurrence),
+              ),
+          }),
     },
-    ...(registrationOccurrences === undefined
-      ? {}
-      : {
-          onRegister: info =>
-            registrationOccurrences.set(
-              registrationKey(info.frameDepth, info.id),
-              freezeOccurrence(probeWarningOccurrence),
-            ),
-        }),
-  });
+    options.committing ? 'delivery' : 'snapshot',
+  );
 
   const probeProvenanceTracker =
     isMeasurement || runtime.state.execution.provenanceTracker === undefined
@@ -259,7 +267,7 @@ export const evaluateCompositeLayout = (
         ? {}
         : {
             captureScopeTargets: (scope, namespace, chain) => {
-              if (scope !== child) return;
+              if (options.committing || scope !== child) return;
               targetNamespace = namespace.fork();
               // 查询者位于子项外部，但可读取其根局部名称；真正祖先仍不可引用
               targetNamespace.leaveScope();
@@ -274,9 +282,9 @@ export const evaluateCompositeLayout = (
       }, compile)
     : compile();
   const namespaceChanges = isMeasurement ? [] : namespaceStack.diffTopFrame(parentNamespace);
-  /** 仅完整布局按需构造查询能力；尺寸贡献不构造或保留额外的引用环境 */
-  let resolvePathTargets: ((query: PathTargetQuery) => PathTargetQueryResult) | undefined;
-  if (!isMeasurement) {
+  // 仅完整布局按需构造查询能力；尺寸贡献不构造或保留额外的引用环境
+  let resolvePathTargets: (query: PathTargetQuery) => PathTargetQueryResult = unavailablePathTargets;
+  if (!isMeasurement && !options.committing) {
     let cachedResolver: ((query: PathTargetQuery) => PathTargetQueryResult) | undefined;
     resolvePathTargets = query => {
       cachedResolver ??= createProbeTargetResolver(
@@ -474,9 +482,12 @@ export const probeCompositeLayout = (
     bounds: laid.bounds,
     allocations: laid.layout.allocations,
     namespaceChanges,
-    namespaceChangeOccurrences: namespaceChanges.map(
-      change => registrationOccurrences?.get(registrationKey(probeFrameDepth, change.id)) ?? probeOccurrence,
-    ),
+    namespaceChangeOccurrences:
+      namespaceChanges.length === 0
+        ? []
+        : namespaceChanges.map(
+            change => registrationOccurrences?.get(registrationKey(probeFrameDepth, change.id)) ?? probeOccurrence,
+          ),
     ...(probeProvenanceTracker === undefined ? {} : { provenance: probeProvenanceTracker.capture(laid.primitives) }),
     resources,
     warnings: [...warnings],
@@ -516,6 +527,5 @@ export const probeCompositeLayout = (
       contribution,
     });
   }
-  // 此入口固定执行完整布局，始终具有结果查询能力
-  return { visualBounds, transaction, resolvePathTargets: resolvePathTargets! };
+  return { visualBounds, transaction, resolvePathTargets };
 };

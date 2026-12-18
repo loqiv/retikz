@@ -7,8 +7,8 @@ import { mapReactItemKey } from '@retikz/react';
 import type {
   IRManualTable,
   IRTable,
-  InputManualTableConfig,
   InputTableDetailColumn,
+  ManualTableOptions,
   PreparedTableData,
   TableLayoutManifest,
   TablesLoweringOptions,
@@ -124,7 +124,7 @@ const readDetailColumns = (props: DetailTableProps): Array<InputTableDetailColum
   props.columns !== undefined ? props.columns : buildDetailColumns(props.children);
 
 /** 统一提取 `<ManualTable>` 的 `rows` 属性或 `<Row>` / `<Cell>` 子节点 */
-const readManualStructure = (props: ManualTableProps): Pick<InputManualTableConfig, 'rows' | 'rowKinds'> => {
+const readManualStructure = (props: ManualTableProps): Pick<ManualTableOptions, 'rows' | 'rowKinds'> => {
   if (props.rows === undefined) return buildManualStructure(props.children);
 
   return {
@@ -180,14 +180,7 @@ const buildManualTableInput = (props: ManualTableProps): InputManualTable => {
   };
 };
 
-/**
- * 将三种表格 React 组件属性解析为统一的独立或嵌入运行时输入
- * @param kind 表格 React 组件入口类型
- * @param props 对应表格组件的 React 属性
- * @param options 嵌入模式标记；`embedded: true` 时拒绝仅支持独立渲染的宿主属性
- * @returns 标准化后的表格运行时输入对象
- * @throws {RetikzTableReactError} 当属性重复声明、手工表声明了 `dataExecution` 或嵌入模式传入独立宿主属性时抛出
- */
+/** 将三种表格 React 组件属性解析为统一的独立或嵌入运行时输入；属性重复、手工表声明 `dataExecution` 或嵌入模式传入独立宿主属性时抛出错误 */
 export const buildReactTableRuntime = (
   kind: ReactTableRuntimeKind,
   props: AnyTableProps,
@@ -277,13 +270,7 @@ export const buildReactTableRuntime = (
   };
 };
 
-/**
- * 将表格 React 组件属性转换为可供 Vanilla 适配器消费的嵌入式表格输入
- * @param kind 表格 React 组件入口类型
- * @param props 对应表格组件的 React 属性
- * @returns 供 `tableInputEmbedAdapter` 消费的嵌入输入对象
- * @throws {RetikzTableReactError} 当传入嵌入模式不支持的独立宿主属性或数据配置冲突时抛出
- */
+/** 将表格 React 组件属性转换为供 `tableInputEmbedAdapter` 消费的嵌入式表格输入；传入独立宿主属性或数据配置冲突时抛出错误 */
 export const createReactTableInput = (kind: ReactTableRuntimeKind, props: AnyTableProps): InputTableEmbed => {
   const runtime = buildReactTableRuntime(kind, props, { embedded: true });
   return {

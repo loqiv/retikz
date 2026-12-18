@@ -14,7 +14,7 @@ export {
   PatternShapeNameSchema,
   RadialGradientPaintSchema,
 } from './paint';
-export type { IRGradientStop, IRPaint, IRPatternLineStyle, IRPatternLineStyleCycle, IRPatternPaint } from './paint';
+export type { IRGradientStop, IRPaint, IRPatternLineStyle, IRPatternPaint } from './paint';
 export {
   CascadingGraphicStyleSchema,
   ContextualColorSchema,
@@ -35,4 +35,4 @@ export {
   StrokeDashPatternSchema,
   StrokeWidthSchema,
 } from './graphic';
-export type { IRContextualColor, IRGraphicStroke, IRGraphicStyle, IRPaintValue, StrokeDashPattern } from './graphic';
+export type { IRContextualColor, IRGraphicStyle, IRPaintValue, StrokeDashPattern } from './graphic';

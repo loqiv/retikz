@@ -2,10 +2,7 @@ import type { CompiledArrowEnd, PathCommand, PathPrimitive, ScenePrimitive } fro
 import type { StrokePrimitiveAppearance } from '../types';
 import type { StrokeCommandFragment } from './interruption';
 
-/**
- * 当路径包含多个子路径且存在端点箭头时，按子路径拆分为多个 `PathPrimitive`
- * @description 端点箭头仅属于整条路径的首端与末端；单子路径或无箭头时直接输出单个 `PathPrimitive`
- */
+/** 路径含多子路径且存在端点箭头时按子路径拆分为多个 `PathPrimitive`，仅首尾挂箭头；单子路径或无箭头直接输出单个图元 */
 export const splitSubPathsForEndpointArrows = (
   commands: Array<PathCommand>,
   appearance: StrokePrimitiveAppearance,
@@ -62,10 +59,7 @@ export const splitSubPathsForEndpointArrows = (
   return groupPrimitive;
 };
 
-/**
- * 将标签断线切分后的路径片段输出为场景图元
- * @description 各片段继承同一视觉样式，仅在包含原路径首尾的片段上附加端点箭头，并按未切断前的逻辑长度补偿虚线相位偏移
- */
+/** 将标签断线切分后的路径片段输出为场景图元，仅首尾片段附加端点箭头并按逻辑起点补偿虚线相位偏移 */
 export const emitInterruptedPathFragments = (
   fragments: ReadonlyArray<StrokeCommandFragment>,
   appearance: StrokePrimitiveAppearance,

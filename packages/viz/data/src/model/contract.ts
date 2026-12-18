@@ -1,5 +1,5 @@
+import type { DataRecord } from '../_shared';
 import type { DataLineageRun } from '../provenance';
-import type { DataRecord } from '../shared';
 import type { FieldMeasurementType } from './constants';
 import type { IRDataFieldDefinition } from './schema';
 

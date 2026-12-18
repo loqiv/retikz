@@ -2,7 +2,7 @@ import type { BoundsInsets, BoundsRect, Position } from '@retikz/math';
 
 import type {
   AnyCoordinateDefinition,
-  Cell,
+  CoordinateCell,
   CellGeometry,
   CoordinateDefinition,
   CoordinateFrame,
@@ -74,7 +74,7 @@ export type CartesianCoordinateFrame = {
   /** 映射后角色递增时的屏幕切向量 */
   tangentAt?: CoordinateFrame['tangentAt'];
   /** 将正交单元闭式投影为轴对齐矩形，中心为区间中点、宽高为区间跨度 */
-  projectCell: (cell: Cell) => CellGeometry;
+  projectCell: (cell: CoordinateCell) => CellGeometry;
 };
 
 /**

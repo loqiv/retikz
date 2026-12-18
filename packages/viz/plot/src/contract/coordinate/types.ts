@@ -2,7 +2,7 @@ import type { Position } from '@retikz/math';
 
 import type { BuiltinPlotCoordinate, CoordinateConnection, PolarInterpolation } from '../../schemas';
 import type { PositionScale } from '../scale';
-import type { Cell, CellGeometry } from './cell';
+import type { CoordinateCell, CellGeometry } from './cell';
 
 /**
  * 坐标系位置角色：mark 按 frame.roles 序从 encoding 取对应通道值喂 projectRoles
@@ -67,7 +67,7 @@ export type CoordinateFrame = {
    * 将正交单元投影为可绘制几何形态（可选），提供后才支持区间类图元
    * @description 曲线或自定义坐标帧可借助 `densifyCellContour` 密采样为轮廓；未提供时区间类图元将报错
    */
-  projectCell?: (cell: Cell, options?: CellProjectionOptions) => CellGeometry;
+  projectCell?: (cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry;
   /** 沿坐标几何连接两个已映射角色端点；无法投影时返回 `null` */
   projectSegment?: (from: ReadonlyArray<number>, to: ReadonlyArray<number>) => Array<Position> | null;
 };
@@ -119,7 +119,7 @@ export type PolarCoordinateFrame = {
   projectSegment?: CoordinateFrame['projectSegment'];
   /** 将正交单元投影为环形扇区或直弦轮廓；`options` 仅影响本次投影 */
   projectCell: (
-    cell: Cell,
+    cell: CoordinateCell,
     options?: CellProjectionOptions & { interpolation?: PolarInterpolation; pull?: number },
   ) => CellGeometry;
 };
@@ -127,5 +127,5 @@ export type PolarCoordinateFrame = {
 /** 具备 cell 几何投影能力的运行时坐标帧 */
 export type CellProjectableCoordinate = CoordinateFrame & {
   /** 将各角色的尺度输出区间投影为可绘制单元几何 */
-  projectCell: (cell: Cell, options?: CellProjectionOptions) => CellGeometry;
+  projectCell: (cell: CoordinateCell, options?: CellProjectionOptions) => CellGeometry;
 };

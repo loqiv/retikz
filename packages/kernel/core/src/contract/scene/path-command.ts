@@ -95,12 +95,7 @@ const arcTangent = (command: ArcCommand, angleDeg: number): Vector2 | null => {
   return vector2.normalizeOrNull(rotated, Number.EPSILON);
 };
 
-/**
- * 计算路径命令起点处沿绘制方向的单位切线向量
- * @param command 路径命令
- * @param from 该命令之前的当前游标坐标（圆弧类命令可为 `null`）
- * @returns 单位切线向量；不可绘制或退化为零长度时返回 `null`
- */
+/** 计算路径命令起点处沿绘制方向的单位切线向量，不可绘制、缺少 `from` 或退化为零长度时返回 `null` */
 export const commandStartTangent = (command: PathCommand, from: Position | null): Vector2 | null => {
   switch (command.kind) {
     case 'move':
@@ -122,12 +117,7 @@ export const commandStartTangent = (command: PathCommand, from: Position | null)
   }
 };
 
-/**
- * 计算路径命令终点处沿绘制方向的单位切线向量
- * @param command 路径命令
- * @param from 该命令之前的当前游标坐标（圆弧类命令可为 `null`）
- * @returns 单位切线向量；不可绘制或退化为零长度时返回 `null`
- */
+/** 计算路径命令终点处沿绘制方向的单位切线向量，不可绘制、缺少 `from` 或退化为零长度时返回 `null` */
 export const commandEndTangent = (command: PathCommand, from: Position | null): Vector2 | null => {
   switch (command.kind) {
     case 'move':

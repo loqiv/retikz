@@ -64,6 +64,8 @@ export type NamespaceFrameChange = {
 
 /** 单层命名空间的身份、有效绑定与声明记录 */
 type NamespaceFrame = {
+  /** 同步交付时只读借用，父帧在子树返回前保持稳定 */
+  base?: NamespaceFrame;
   /** 注册覆盖不改变的命名空间身份 */
   identity: CompileNamespaceKey;
   /** 各 id 当前生效的绑定 */
@@ -72,10 +74,52 @@ type NamespaceFrame = {
   pathMap: Map<string, ReadonlyArray<PropertyPath>>;
 };
 
-/**
- * 栈式 namespace frame
- * @description register 写入栈顶，lookup 按 inside-out 查找；同 frame 重名 last-wins 并触发诊断
- */
+const entryOf = (frame: NamespaceFrame, id: string): NamespaceEntry | undefined => {
+  for (let current: NamespaceFrame | undefined = frame; current; current = current.base) {
+    const entry = current.entryMap.get(id);
+    if (entry) return entry;
+  }
+  return undefined;
+};
+
+const pathsOf = (frame: NamespaceFrame, id: string): ReadonlyArray<PropertyPath> | undefined => {
+  for (let current: NamespaceFrame | undefined = frame; current; current = current.base) {
+    const paths = current.pathMap.get(id);
+    if (paths) return paths;
+  }
+  return undefined;
+};
+
+/** 仅持久快照或全表几何替换需要展开基底；Map 覆盖保持原声明顺序 */
+const snapshotFrame = (frame: NamespaceFrame): NamespaceFrame => {
+  if (!frame.base)
+    return { identity: frame.identity, entryMap: new Map(frame.entryMap), pathMap: new Map(frame.pathMap) };
+  const result = snapshotFrame(frame.base);
+  for (const [id, entry] of frame.entryMap) result.entryMap.set(id, entry);
+  for (const [id, paths] of frame.pathMap) result.pathMap.set(id, paths);
+  return result;
+};
+
+const visibleEntries = (frame: NamespaceFrame) => (frame.base ? snapshotFrame(frame).entryMap : frame.entryMap);
+
+/** 新名称按首次发布追加，多个覆盖项才需要恢复原声明顺序 */
+const orderChanges = (
+  frame: NamespaceFrame,
+  overwritten: Map<string, NamespaceFrameChange>,
+  added: Array<NamespaceFrameChange>,
+) => {
+  if (!overwritten.size) return added;
+  if (overwritten.size === 1) return [...overwritten.values(), ...added];
+  const ordered: Array<NamespaceFrameChange> = [];
+  for (const id of visibleEntries(frame).keys()) {
+    const change = overwritten.get(id);
+    if (change) ordered.push(change);
+    if (ordered.length === overwritten.size) break;
+  }
+  return [...ordered, ...added];
+};
+
+/** 栈式 namespace frame，register 写入栈顶、lookup 按 inside-out 查找，同 frame 重名采用 last-wins 并触发诊断 */
 export class NamespaceStack {
   /** 当前捕获区间的 frame 写入观察器；fork 不继承，区间退出即移除 */
   private readonly frameObservers = new WeakMap<NamespaceFrame, Set<(id: string) => void>>();
@@ -171,24 +215,36 @@ export class NamespaceStack {
     }
   }
 
-  /**
-   * 创建只读快照语义的独立分支
-   * @description frame 容器会复制，既有 layout 只共享读取；后续 register / replace 不回写父栈
-   */
-  fork(options: NamespaceStackOptions = {}): NamespaceStack {
+  /** 默认创建独立快照；delivery 仅用于同步正式交付，必须在父栈继续写入前取出差分 */
+  fork(options: NamespaceStackOptions = {}, mode: 'snapshot' | 'delivery' = 'snapshot'): NamespaceStack {
     const fork = new NamespaceStack(
-      { ...options, lookupExternal: options.lookupExternal ?? this.lookupExternal },
+      {
+        onRegister: options.onRegister,
+        onDuplicate: options.onDuplicate,
+        lookupExternal: options.lookupExternal ?? this.lookupExternal,
+        rootIdentity: this.frameStack[0].identity,
+      },
       this.scopeIds,
     );
-    fork.frameStack.splice(
-      0,
-      fork.frameStack.length,
-      ...this.frameStack.map(frame => ({
-        identity: frame.identity,
-        entryMap: new Map(frame.entryMap),
-        pathMap: new Map(frame.pathMap),
-      })),
-    );
+    for (let index = 0; index < this.frameStack.length; index++) {
+      const frame = this.frameStack[index];
+      if (mode === 'snapshot') {
+        fork.frameStack[index] = snapshotFrame(frame);
+        continue;
+      }
+      // 空增量不延长读取链。复用构造时已创建的空根帧。
+      const local: NamespaceFrame =
+        index === 0
+          ? fork.frameStack[0]
+          : {
+              identity: frame.identity,
+              entryMap: new Map<string, NamespaceEntry>(),
+              pathMap: new Map<string, ReadonlyArray<PropertyPath>>(),
+            };
+      const base = frame.entryMap.size ? frame : frame.base;
+      if (base) local.base = base;
+      fork.frameStack[index] = local;
+    }
     fork.scopeAncestorStack.push(...this.scopeAncestorStack);
     fork.currentPhase = this.currentPhase;
     fork.snapshotIdentity = this.snapshotIdentity;
@@ -201,11 +257,11 @@ export class NamespaceStack {
   /** 捕获执行期间当前 frame 的绑定变化；子 frame 与未提交 fork 的写入不进入结果 */
   captureFrameChanges(execute: () => void): Array<NamespaceFrameChange> {
     const frame = this.frameStack[this.frameStack.length - 1];
-    /** ⚡仅在名称首次写入前保存旧绑定与声明长度，避免逐元素复制全部命名空间 */
+    // ⚡仅在名称首次写入前保存旧绑定与声明长度，避免逐元素复制全部命名空间
     const baselines = new Map<string, { entry: NamespaceEntry | undefined; pathCount: number }>();
     const observe = (id: string) => {
       if (!baselines.has(id)) {
-        baselines.set(id, { entry: frame.entryMap.get(id), pathCount: frame.pathMap.get(id)?.length ?? 0 });
+        baselines.set(id, { entry: entryOf(frame, id), pathCount: pathsOf(frame, id)?.length ?? 0 });
       }
     };
     let observers = this.frameObservers.get(frame);
@@ -219,25 +275,17 @@ export class NamespaceStack {
       if (this.frameStack[this.frameStack.length - 1] !== frame) {
         throw createExecutionInvariantError('NamespaceStack.captureFrameChanges: frame mismatch after compilation');
       }
-      /** 既有名称保持原 frame 顺序；新名称按首次发布顺序追加 */
+      // 既有名称保持原 frame 顺序；新名称按首次发布顺序追加
       const overwritten = new Map<string, NamespaceFrameChange>();
       const added: Array<NamespaceFrameChange> = [];
       for (const [id, baseline] of baselines) {
         const entry = frame.entryMap.get(id)!;
         if (entry === baseline.entry) continue;
-        const change = { id, entry, irPaths: frame.pathMap.get(id)!.slice(baseline.pathCount) };
+        const change = { id, entry, irPaths: pathsOf(frame, id)!.slice(baseline.pathCount) };
         if (baseline.entry === undefined) added.push(change);
         else overwritten.set(id, change);
       }
-      // ⚡常见的新增或单名称覆盖不扫描 frame；多名称覆盖保留既有重放与诊断顺序
-      if (overwritten.size <= 1) return [...overwritten.values(), ...added];
-      const ordered: Array<NamespaceFrameChange> = [];
-      for (const id of frame.entryMap.keys()) {
-        const change = overwritten.get(id);
-        if (change !== undefined) ordered.push(change);
-        if (ordered.length === overwritten.size) break;
-      }
-      return [...ordered, ...added];
+      return orderChanges(frame, overwritten, added);
     } finally {
       observers.delete(observe);
       if (observers.size === 0) this.frameObservers.delete(frame);
@@ -251,22 +299,19 @@ export class NamespaceStack {
     }
 
     const frameIndex = this.frameStack.length - 1;
-    const current = this.frameStack[frameIndex].entryMap;
-    const baseline = base.frameStack[frameIndex].entryMap;
-    const paths = this.frameStack[frameIndex].pathMap;
-    const changes: Array<NamespaceFrameChange> = [];
-
-    for (const [id, entry] of current) {
-      if (baseline.get(id) === entry) continue;
-
-      changes.push({
-        id,
-        entry,
-        irPaths: paths.get(id)!.slice(base.frameStack[frameIndex].pathMap.get(id)?.length ?? 0),
-      });
+    const current = this.frameStack[frameIndex];
+    if (!current.entryMap.size) return [];
+    const baseline = base.frameStack[frameIndex];
+    const added: Array<NamespaceFrameChange> = [];
+    const overwritten = new Map<string, NamespaceFrameChange>();
+    for (const [id, entry] of current.entryMap) {
+      const previous = entryOf(baseline, id);
+      if (previous === entry) continue;
+      const change = { id, entry, irPaths: pathsOf(current, id)!.slice(pathsOf(baseline, id)?.length ?? 0) };
+      if (current.base && previous) overwritten.set(id, change);
+      else added.push(change);
     }
-
-    return changes;
+    return orderChanges(baseline, overwritten, added);
   }
 
   /** 将 probe 的全部新增声明提交到实际目标 frame，按当地历史重新生成重名诊断 */
@@ -278,7 +323,7 @@ export class NamespaceStack {
 
   /** 输出块重放前核对本层重名；外层同名仍遵循正常遮蔽规则 */
   hasLocalName(id: string): boolean {
-    return this.frameStack[this.frameStack.length - 1].entryMap.has(id);
+    return entryOf(this.frameStack[this.frameStack.length - 1], id) !== undefined;
   }
 
   /** 推入新 frame；通常对应 `<Scope localNamespace>` 入场 */
@@ -322,8 +367,8 @@ export class NamespaceStack {
     const topFrame = frame.entryMap;
     const paths = frame.pathMap;
     this.recordFrameChange(frame, id);
-    const isOverwrite = topFrame.has(id);
-    const duplicateIrPaths = [...(paths.get(id) ?? []), irPath];
+    const isOverwrite = entryOf(frame, id) !== undefined;
+    const duplicateIrPaths = [...(pathsOf(frame, id) ?? []), irPath];
     paths.set(id, duplicateIrPaths);
     if (isOverwrite) {
       this.onDuplicate?.({
@@ -372,13 +417,13 @@ export class NamespaceStack {
     }
 
     const targetFrame = this.frameStack[frameDepth].entryMap;
-    if (!targetFrame.has(id)) {
+    const current = entryOf(this.frameStack[frameDepth], id);
+    if (!current) {
       throw createExecutionInvariantError(
         `NamespaceStack.replaceGeometry('${id}'): id not previously registered in frame at depth ${frameDepth}`,
       );
     }
 
-    const current = targetFrame.get(id)!;
     if (expectedScopeId !== undefined && current.scopeId !== expectedScopeId) return false;
 
     this.recordFrameChange(this.frameStack[frameDepth], id);
@@ -393,7 +438,7 @@ export class NamespaceStack {
     if (previous === next) return;
     for (const namespaceFrame of this.frameStack) {
       const frame = namespaceFrame.entryMap;
-      for (const [id, entry] of frame) {
+      for (const [id, entry] of visibleEntries(namespaceFrame)) {
         if (entry.geometry !== previous) continue;
         this.recordFrameChange(namespaceFrame, id);
         frame.set(id, { ...entry, geometry: next });
@@ -407,7 +452,7 @@ export class NamespaceStack {
     if (replacements.size === 0) return;
     for (const namespaceFrame of this.frameStack) {
       const frame = namespaceFrame.entryMap;
-      for (const [id, entry] of frame) {
+      for (const [id, entry] of visibleEntries(namespaceFrame)) {
         const next = replacements.get(entry.geometry);
         if (next === undefined || next === entry.geometry) continue;
         this.recordFrameChange(namespaceFrame, id);
@@ -475,7 +520,7 @@ export class NamespaceStack {
   /** 按 inside-out 规则查找 id 对应的 layout 与生命周期状态 */
   private lookupEntry(id: string): NamespaceEntry | undefined {
     for (let i = this.frameStack.length - 1; i >= 0; i--) {
-      const entry = this.frameStack[i].entryMap.get(id);
+      const entry = entryOf(this.frameStack[i], id);
       if (entry !== undefined) return entry;
     }
 

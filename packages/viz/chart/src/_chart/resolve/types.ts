@@ -41,10 +41,7 @@ export type ChartResolution = Readonly<{
   presentation: ChartPresentationResolution;
 }>;
 
-/**
- * 已选定 recipe 与命名主题链的 Chart resolve context
- * @template TSource 当前 chartType 的精确 Chart 输入声明类型，关联 recipe 与运行时组装
- */
+/** 已选定 recipe 与命名主题链的 Chart resolve context */
 export type SelectedChartResolveContext<TSource extends IRChartSource = IRChartSource> = Readonly<{
   /** 当前位置已解析的 Core 主题上下文 */
   theme: CanonicalTheme;

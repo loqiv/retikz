@@ -1,13 +1,7 @@
 import type { AnimationPresetOptions, IRAnimationOrigin, IRAnimationTrack, ScaleInOptions } from '@retikz/core';
 import { AnimationProperty, scaleIn } from '@retikz/core';
 
-/**
- * 合并动画轨道的公共时间与触发配置
- * @description `duration` 与 `easing` 优先使用调用方覆盖值，未提供时回退到预设默认值；`delay` 与 `trigger` 仅在显式提供时写入返回对象
- * @param base 预设默认的持续时长与缓动函数
- * @param options 调用方传入的公共动画选项
- * @returns 合并后的公共轨道配置字段
- */
+/** 合并动画轨道的公共时间与触发配置。`duration`/`easing` 优先采用调用方覆盖值，`delay`/`trigger` 仅在显式提供时写入 */
 const applyBase = (
   base: { duration: number; easing: NonNullable<IRAnimationTrack['easing']> },
   options: AnimationPresetOptions,

@@ -1,8 +1,8 @@
-import { normalizePath } from '@retikz/vanilla';
 import type { InputPath } from '@retikz/vanilla';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
+import { normalizePath } from '../../src/normalize';
 
 for (const count of [16, 256]) {
   const ids = Array.from({ length: count }, (_, i) => 'p' + i);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatViewBox } from '../../src/svg';
+import { formatViewBox } from '../../src/svg/utils';
 
 describe('formatViewBox', () => {
   it('4 个字段按 `x y width height` 顺序拼接，空格分隔', () => {

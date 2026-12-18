@@ -184,7 +184,7 @@ export const resolveNode = (source: IRNode, context: NodeResolveContext): Canoni
   const content = resolveNodeContent(node, context);
   const { x: scaleX, y: scaleY } = node.scale;
 
-  /** 将完整四边间距转换为节点缩放后的有效值 */
+  // 将完整四边间距转换为节点缩放后的有效值
   const scaleSpacing = ({ top, right, bottom, left }: BoundsInsets): BoundsInsets => ({
     top: top * scaleY,
     right: right * scaleX,

@@ -61,16 +61,7 @@ export const createFlowOrthogonalIndex = (
   return { bounds, paths, pairIndexes };
 };
 
-/**
- * 依据共同作用域的主方向、端点间隙与平行关系偏移生成正交候选路线；坐标对齐的两端点直接返回直线，回边走外侧通道
- * @param input 布局计算输入
- * @param elements 全部元素的根坐标系布局矩形
- * @param edgeIndex 当前关系在输入中的索引
- * @param endpoints 已分配的起止端点目标
- * @param context 可选的布局执行上下文
- * @param prebuilt 可选的跨关系复用的预构建索引
- * @returns 按优先级排序的候选正交路线列表
- */
+/** 依据共同作用域主方向、端点间隙与平行关系偏移生成按优先级排序的正交候选路线（坐标对齐直接返回直线，回边走外侧通道） */
 export const createFlowOrthogonalCandidates = (
   input: InputFlowLayoutComputation,
   elements: ReadonlyArray<FlowLayoutElementOutput>,
@@ -236,14 +227,7 @@ const obstacleIntervals = (
   );
 };
 
-/**
- * 按冲突障碍数、累计穿越长度与标签冲突数为一条正交候选路线评分
- * @param route 候选正交参考路线
- * @param relation 对应的关系输入
- * @param obstacles 障碍元素列表
- * @param labels 需参与避让的其他关系标签列表
- * @returns 三元评分元组及该路线的标签预留框
- */
+/** 按冲突障碍数、累计穿越长度与标签冲突数为正交候选路线评分，返回三元评分与标签预留框 */
 export const evaluateFlowOrthogonalConflicts = (
   route: OrthogonalRoute,
   relation: InputFlowLayoutEdge,

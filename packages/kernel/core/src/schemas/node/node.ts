@@ -178,6 +178,4 @@ export type IRNode = ZodInput<typeof NodeSchema>;
 
 export type IRNodeStyle = ZodInfer<typeof NodeStyleSchema>;
 
-export type IRNodeStroke = ZodInfer<typeof NodeStrokeSchema>;
-
 export type IRNodeLayout = ZodInfer<typeof NodeLayoutSchema>;

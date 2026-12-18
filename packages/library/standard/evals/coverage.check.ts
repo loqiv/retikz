@@ -34,8 +34,8 @@ it('keeps ids unique and ties each public registration to its own input', () => 
     expect(byType.get(def.type)?.schema).toBe(def.schema);
     types.add(def.type);
   }
-  const resolved = resolveCoreProviderDependencies({ contributions: [block.codeEntityContribution] });
-  for (const root of block.codeEntityContribution.roots) {
+  const resolved = resolveCoreProviderDependencies({ contributions: [block.codeEntityProviderContribution] });
+  for (const root of block.codeEntityProviderContribution.roots) {
     if (root.capability !== 'composite') throw Error('Unexpected entity provider');
     const suite = byType.get(root.type);
     expect(suite, root.type).toBeDefined();

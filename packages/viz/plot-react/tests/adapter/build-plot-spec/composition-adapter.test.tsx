@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { buildPlotIR } from '../../../src/adapter';
 import { PlotAxis } from '../../../src/components/guides';
 import { IntervalMark, PointMark } from '../../../src/components/marks';
-import { PlotScale } from '../../../src/components/scales';
+import { PlotScale } from '../../../src/components/PlotScale';
 
 describe('buildPlotIR 组成适配器表面', () => {
   const composition: NonNullable<IRPlot['composition']> = {

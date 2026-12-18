@@ -64,13 +64,7 @@ export type CanonicalTrackLayout = Omit<IRTrackLayout, keyof IRLayoutContainerBo
 /** 判断原始槽位轨道定义是否为纯轨道尺寸简写 */
 const isLayoutTrackSize = (track: IRTrackLayoutTrack): track is IRLayoutTrackSize => 'kind' in track;
 
-/**
- * 按槽位零基索引规范化单槽轨道的尺寸与水平对齐配置
- * @description 槽 0 默认采用自然内容宽与起始对齐；其余槽默认采用 `1fr` 比例宽与拉伸对齐
- * @param track 可选的作者声明轨道配置
- * @param index 槽位零基索引
- * @returns 补全默认尺寸与水平对齐后的规范化轨道配置
- */
+/** 按槽位零基索引规范化单槽轨道的尺寸与水平对齐配置。槽 0 默认自然内容宽与起始对齐，其余槽默认 `1fr` 与拉伸对齐 */
 const resolveTrackLayoutTrack = (track: IRTrackLayoutTrack | undefined, index: number): CanonicalTrackLayoutTrack => {
   const defaultSize = index === 0 ? DEFAULT_FIRST_TRACK_SIZE : DEFAULT_REST_TRACK_SIZE;
   const defaultJustify = index === 0 ? LayoutAlignment.Start : LayoutAlignment.Stretch;
@@ -80,12 +74,7 @@ const resolveTrackLayoutTrack = (track: IRTrackLayoutTrack | undefined, index: n
     : { size: track.size ?? defaultSize, justify: track.justify ?? defaultJustify };
 };
 
-/**
- * 按给定槽位总数生成完整规范化轨道数组，缺失槽位沿用默认推导规则
- * @param authored 作者显式声明的轨道配置列表
- * @param slotCount 最终槽位轨道总数
- * @returns 长度为 `slotCount` 的规范化轨道配置列表
- */
+/** 按给定槽位总数生成完整规范化轨道数组，缺失槽位沿用默认推导规则 */
 export const materializeTrackLayoutTracks = (
   authored: ReadonlyArray<IRTrackLayoutTrack> | undefined,
   slotCount: number,
@@ -104,11 +93,7 @@ const resolveTrackLayoutSlot = (slot: IRTrackLayoutSlot): CanonicalTrackLayoutSl
       };
 };
 
-/**
- * 将稀疏的轨道源 IR 补全默认值并展开简写，生成可供测量与求解使用的规范化配置
- * @param source 原始轨道布局源 IR 配置
- * @returns 已补全容器盒模型、排布参数、间距与槽位结构的规范化配置
- */
+/** 将稀疏的轨道源 IR 补全默认值并展开简写，生成可供测量与求解使用的规范化配置 */
 export const resolveTrackLayout = (source: IRTrackLayout): CanonicalTrackLayout => {
   const gap = source.gap ?? DEFAULT_TRACK_GAP;
   return {

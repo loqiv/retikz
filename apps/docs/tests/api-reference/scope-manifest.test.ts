@@ -15,7 +15,6 @@ describe('Scope API 公开范围', () => {
       'scope / InputScope',
       'ScopeOptions',
       'IRScope',
-      'IRScopeAnchorPosition',
       'IRScopeDefaults',
       'IRScopePosition',
       'IRScopePositionTarget',

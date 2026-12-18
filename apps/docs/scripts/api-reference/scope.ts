@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
+import { SCHEMA_REGISTRY } from '../../src/modules/docs/components/mdx-content/zod-schema/schema-registry';
 import { writeReferenceFile } from './merged-reference';
 import { translateScopeApiReference } from './scope.en';
 import type { ApiReferenceLanguage, ApiReferencePackageConfig } from './tex';
@@ -86,6 +87,10 @@ const scopeConfig: ApiReferencePackageConfig = {
   translate: translateScopeApiReference,
 };
 
+const reachableRegistrySchemas = Object.fromEntries(
+  Object.entries(SCHEMA_REGISTRY).map(([name, entry]) => [name, entry.schema]),
+);
+
 /** 按组件职责补齐作者输入和持久化数据契约 */
 export const scopeApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> = [
   scopeConfig,
@@ -103,6 +108,7 @@ export const scopeApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> 
       },
     ],
     translate: translateScopeApiReference,
+    reachableSchemas: reachableRegistrySchemas,
     schemaLocalizations: {
       ...scopeSchemaLocalizations,
       ScopePropertiesSchema: {
@@ -122,17 +128,11 @@ export const scopeApiReferenceConfigs: ReadonlyArray<ApiReferencePackageConfig> 
       {
         source: path.resolve(repositoryRoot, 'packages/kernel/core/src/index.ts'),
         title: { zh: '`@retikz/core`', en: '`@retikz/core`' },
-        symbols: [
-          'IRScope',
-          'IRScopeProperties',
-          'IRScopePosition',
-          'IRScopeAnchorPosition',
-          'IRScopePositionTarget',
-          'IRScopeDefaults',
-        ],
+        symbols: ['IRScope', 'IRScopeProperties', 'IRScopePosition', 'IRScopePositionTarget', 'IRScopeDefaults'],
       },
     ],
     translate: translateScopeApiReference,
+    reachableSchemas: reachableRegistrySchemas,
     schemaLocalizations: {
       ...scopeSchemaLocalizations,
       ScopePropertiesSchema: {

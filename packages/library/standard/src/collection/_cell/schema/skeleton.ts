@@ -1,10 +1,7 @@
 import { NonNegativeIntegerSchema } from '@retikz/foundation';
 import { array, never, strictObject, string, union } from 'zod';
 
-/**
- * 校验一维集合的骨架槽位配置，用于在无真实数据时按占位数量或文本标签生成单元格
- * @description 两种分支互斥：传入 `{ count }` 生成指定数量的空格；传入 `{ labels }` 按数组顺序生成对应文本格，空字符串表示空格且数组长度决定单元格总数
- */
+/** 校验一维集合互斥的骨架槽位配置：`{ count }` 生成指定数量空格，`{ labels }` 按序生成文本格（空串视为空格） */
 export const LinearCellSkeletonSchema = union([
   strictObject({
     count: NonNegativeIntegerSchema.describe('Number of contentless cells.'),

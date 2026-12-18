@@ -28,10 +28,7 @@ type ScopeTransformsLoweringContext = {
   intrinsicContext?: CompiledBoundaryGeometry;
 };
 
-/**
- * 在 Scope 固有包络上解析 self point
- * @description `origin` 与显式坐标不依赖包络；anchor 引用统一走现有 shape / boundary resolver
- */
+/** 在 Scope 固有包络上解析 self point；`origin` 与显式坐标不依赖包络，anchor 引用走既有 shape / boundary resolver */
 const evaluateScopeSelfPoint = (
   point: IRScopeSelfPoint,
   intrinsicContext: CompiledBoundaryGeometry | undefined,
@@ -91,12 +88,7 @@ const evaluateTransformTranslation = (
   }
 };
 
-/**
- * 将已确定的 Scope transform lowered 为 Scene transform
- *
- * @description 该步骤依赖当前 namespace，因此保留在 traversal 编译过程中执行；输出只包含 renderer
- * 可直接消费的 `translate` / `rotate` / `scale` 形态。引用解析失败时返回 null
- */
+/** 在遍历编译期依赖当前 namespace 将 Scope transform 降级为 `translate`/`rotate`/`scale` 场景变换；引用解析失败时返回 `null` */
 export const lowerScopeTransforms = (
   transforms: ReadonlyArray<IRTransform>,
   context: ScopeTransformsLoweringContext,
@@ -105,7 +97,7 @@ export const lowerScopeTransforms = (
   const out: Array<Transform> = [];
   let lastPivot: IRScopeSelfPoint | undefined;
   let lastPivotPosition: IRPosition | undefined;
-  /** ⚡同次降解共用连续相同pivot的求值，不跨调用缓存或绕过shape锚点语义 */
+  // ⚡同次降解共用连续相同 pivot 的求值，不跨调用缓存或绕过 shape 锚点语义
   const evaluatePivot = (pivot: IRScopeSelfPoint): IRPosition => {
     if (pivot === lastPivot && lastPivotPosition !== undefined) return lastPivotPosition;
     lastPivot = pivot;

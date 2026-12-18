@@ -38,11 +38,7 @@ type InputTrackLayoutArtifact = Readonly<{
   lines: ReadonlyArray<CompiledTrackLayoutLine>;
 }>;
 
-/**
- * 汇总轨道容器的分配边界、条目与槽位定位、物理行/列及间距片段，生成可序列化编译产物
- * @param input 已完成定位的容器、条目、物理行/列及间距配置
- * @returns 符合 `TrackLayoutArtifactSchema` 契约的轨道布局产物
- */
+/** 汇总轨道容器的分配边界、条目与槽位定位、物理行/列及间距片段，生成 `TrackLayoutArtifact` */
 export const createTrackLayoutArtifact = (input: InputTrackLayoutArtifact): TrackLayoutArtifact => {
   const spacing: Array<LayoutSpacingArtifact> = [];
   const isHorizontal = input.direction === TrackLayoutDirection.Horizontal;

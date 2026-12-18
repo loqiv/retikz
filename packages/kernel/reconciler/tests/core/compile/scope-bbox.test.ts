@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CompiledBoundaryGeometry, CompileWarning, IRScene, ScenePrimitive } from '../../../../core/src';
+import type { CompileWarning, IRScene, ScenePrimitive } from '../../../../core/src';
 import { BuiltinCompileWarningCode } from '../../../../core/src';
+import type { CompiledBoundaryGeometry } from '../../../../core/src/compile';
 import { composeScopeTransform } from '../../../../core/src/compile/_shared';
 import { projectLayoutWithTransform } from '../../../../core/src/compile/boundary';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';

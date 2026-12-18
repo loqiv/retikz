@@ -10,9 +10,9 @@ import type { FC, ReactNode } from 'react';
 
 import { TableDisplayName } from '../display-name';
 
-type ManualTableCellObject = Extract<IRManualTableCell, object>;
+type ManualTableCellSpec = Extract<IRManualTableCell, object>;
 
-type CellSharedProps = Omit<ManualTableCellObject, 'value' | 'content' | 'presentation'>;
+type CellSharedProps = Omit<ManualTableCellSpec, 'value' | 'content' | 'presentation'>;
 
 type CellValueProps = {
   /** 作为标量值载荷写入单元格的 JSON 标量 */

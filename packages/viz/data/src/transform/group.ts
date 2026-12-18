@@ -2,14 +2,14 @@ import type { Awaitable } from '@retikz/foundation';
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 import { scaleLinear as d3ScaleLinear } from 'd3-scale';
 
+import type { DataComputation, DataRecord } from '../_shared';
+import { computeDataValue, runDataComputation } from '../_shared';
 import { RetikzDataError } from '../error';
 import { readFieldPath } from '../model';
 import type { IRDataReducerOperation } from '../operators/reducer';
 import { BuiltinReducerOperationKind, resolveReducerComputation } from '../operators/reducer';
 import type { IRDataSelectorOperation, RowSelection } from '../operators/selector';
 import { resolveSelectorComputation } from '../operators/selector';
-import type { DataComputation, DataRecord } from '../shared';
-import { computeDataValue, runDataComputation } from '../shared';
 import type { DataTransformContext, DataTransformSemanticContext } from './contract';
 import { groupRowsByFields } from './shared';
 import { plannedReducerOutputs } from './statistic-plan';
@@ -337,10 +337,7 @@ function* computeBinMetrics(
   return out;
 }
 
-/**
- * 同步与异步共用的 `bin` 生成器：按组对连续字段分箱，每箱输出一行（含空箱）
- * @description 分箱采用左闭右开区间 `[edge_i, edge_{i+1})`，最后一箱包含右端点；未传 `metrics` 时默认输出 `binCount`
- */
+/** 同步与异步共用的 `bin` 生成器：按组对连续字段分箱，每箱输出一行（含空箱）。区间采用左闭右开 `[edge_i, edge_{i+1})` 且最后一箱含右端点；未传 `metrics` 时默认输出 `binCount` */
 export function* computeBin(
   rows: Array<DataRecord>,
   operation: IRDataBinTransform,

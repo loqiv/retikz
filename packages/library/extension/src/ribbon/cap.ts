@@ -7,24 +7,13 @@ import { defineRibbonCap } from './cap-contract';
 import type { RibbonCapContext, RibbonCapDefinition, RibbonCapGeometry } from './cap-contract';
 import { RibbonArcCapSchema } from './schema';
 
-/**
- * 将端帽局部坐标映射到路径局部坐标系
- * @param context 端帽构造上下文，提供端面中点及局部基向量
- * @param x 沿 `outward` 方向的局部偏移量（user units）
- * @param y 沿 `sectionAxis` 方向的局部偏移量（user units）
- * @returns 路径局部坐标系中的二维位置
- */
+/** 将端帽局部坐标（沿 `outward` 与 `sectionAxis`）映射到路径局部坐标系 */
 const capPoint = (context: RibbonCapContext, x: number, y: number): IRPosition => [
   context.center[0] + context.outward[0] * x + context.sectionAxis[0] * y,
   context.center[1] + context.outward[1] * x + context.sectionAxis[1] * y,
 ];
 
-/**
- * 构造单条直线封口的端帽几何，并沿外向平移两侧接点
- * @param context 端帽构造上下文
- * @param extension 端面沿 `outward` 外延的距离（user units）
- * @returns 包含起止点直线命令与外延位移的端帽几何结果
- */
+/** 构造单条直线封口的端帽几何，并沿外向平移两侧接点 */
 const straightCap = (context: RibbonCapContext, extension: number): RibbonCapGeometry => {
   const half = context.width / 2;
   const sign = context.endpoint === 'end' ? 1 : -1;
@@ -38,15 +27,7 @@ const straightCap = (context: RibbonCapContext, extension: number): RibbonCapGeo
   };
 };
 
-/**
- * 构造经过端面左右接点的圆弧端帽几何，保留精确的圆弧路径命令
- * @param context 端帽构造上下文
- * @param center 路径局部坐标系中的圆心位置
- * @param radius 圆弧半径（user units）
- * @param long 是否选取两接点之间的长弧（优弧）；当扫掠角恰为半圆时始终朝 `outward` 方向凸出
- * @returns 外延位移为 `0`、由起点移动与圆弧命令组成的端帽几何结果
- * @throws 当端面宽度为 `0` 或圆心与半径无法衔接两侧接点时抛出 `RetikzExtensionError`（错误码 `GeometryInvalid`）
- */
+/** 构造经过端面左右接点的圆弧端帽几何，半圆时始终朝 `outward` 方向凸出。宽度为 `0` 或半径无法衔接两侧接点时抛出 `GeometryInvalid` 错误 */
 const circularCap = (
   context: RibbonCapContext,
   center: IRPosition,

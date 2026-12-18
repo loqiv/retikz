@@ -10,6 +10,7 @@
 - 目标版本必须先写入仓库、验证并提交，再 tag / publish。
 - 必须按 npm registry 校验版本连续性；不要把仓库里的预 bump 开发版本当成已发布版本。
 - ADR 长期一致性审计是所有发布组不可跳过的前置门槛；必须逐篇阅读全文，不得以状态字段、roadmap 勾选或 commit message 代替。
+- RC 首次发布前须完成目标发布组的[公开 API 收敛检查](../../review/focus/ownership/member-usage.md)（含动态 manifest 与 docs 参考依赖核对）；需收缩已冻结公开面时停止交人工裁决。
 - `npm view` / login / dry-run / publish，以及验证真实用户依赖闭包的 `pnpm install`，都显式使用 `--registry https://registry.npmjs.org/`；不得继承用户级镜像 registry。
 
 ## 执行顺序

@@ -54,11 +54,7 @@ const labelContentSources = (mark: IRPlotMark): LabelContentSources => {
   };
 };
 
-/**
- * 创建内置 text channel definitions
- * @param options 按图元标识注入标签回调；省略时只读取声明的标签绑定
- * @returns 包含 label 通道的新定义集合
- */
+/** 创建内置文本通道定义集合，支持按图元标识注入运行时标签回调 */
 export const createBuiltinTextChannels = (options: BuiltinTextChannelOptions = {}): BuiltinTextChannels => ({
   label: {
     channel: 'label',

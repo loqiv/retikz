@@ -1,5 +1,5 @@
+import { buildImplementationRegistry } from '../../_shared';
 import { RetikzDataError } from '../../error';
-import { buildImplementationRegistry } from '../../shared';
 import type {
   AnyDataRegressionDefinition,
   AnyDataRegressionImplementation,

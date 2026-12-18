@@ -48,10 +48,7 @@ const lowerPartialArcClosure = (
   return 'chord';
 };
 
-/**
- * 将 shape family step 降级为 path commands
- * @returns `false` 表示 target clipping 或 provider 解析失败，调用方应跳过整个 path
- */
+/** 将 shape family step 降级为路径命令，返回 `false` 表示 target clipping 或 provider 解析失败且应跳过整个路径 */
 export const lowerShapeStep = (step: StrokeShapeStep, index: number, context: StrokeLoweringContext): boolean => {
   const { targetView, scopeChain, warn, commandEmitter, cursor } = context;
   const { boundsPoints } = commandEmitter;

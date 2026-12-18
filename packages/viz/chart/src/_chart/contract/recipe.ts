@@ -94,10 +94,7 @@ export type ChartEncodingResolution = Readonly<{
   spatial?: ChartEncodingSpatialResolution;
 }>;
 
-/**
- * 配方解析精确字段映射所需的上下文
- * @template TSource 当前 chartType 的精确 Chart Source IR 类型
- */
+/** 配方解析精确字段映射所需的上下文 */
 export type ChartEncodingResolveContext<TSource extends IRChartSource = IRChartSource> = Readonly<{
   /** 已通过精确 schema 校验的 Chart Source */
   source: TSource;
@@ -210,10 +207,7 @@ export type ChartRecipeResolveContext = Readonly<{
   properties: JsonObject;
 }>;
 
-/**
- * Chart resolver 消费的根级 encoding / property slots
- * @template TEncodingSlot 当前 recipe 允许的字段映射槽位名称
- */
+/** Chart resolver 消费的根级 encoding / property slots */
 export type ChartSlotConsumption<TEncodingSlot extends string = string> = Readonly<{
   /** 被消费的 encoding slot 名称 */
   encodings: ReadonlyArray<TEncodingSlot>;
@@ -223,10 +217,7 @@ export type ChartSlotConsumption<TEncodingSlot extends string = string> = Readon
 
 type ChartEncodingSlot<TSource extends IRChartSource> = Extract<keyof TSource['recipe']['encodings'], string>;
 
-/**
- * 一个 chartType 的精确配方定义
- * @template TSource 当前 chartType 的精确 Chart Source IR 类型
- */
+/** 一个 chartType 的精确配方定义 */
 export type ChartRecipeDefinition<TSource extends IRChartSource = IRChartSource> = Readonly<{
   /** 当前配方所属的稳定 Chart family 判别值，与 `schema` 的 `type` 字面量保持一致 */
   family: TSource['type'];
@@ -253,22 +244,12 @@ export type ChartRecipeDefinition<TSource extends IRChartSource = IRChartSource>
 /** 异构注册表保存的泛型擦除版 Chart 配方定义 */
 export type AnyChartRecipeDefinition = ChartRecipeDefinition<IRChartSource>;
 
-/**
- * 定义一个 Chart 配方
- * @template TSource 当前 chartType 的精确 Chart Source IR 类型
- * @param definition 配方定义对象
- * @returns 原样返回传入的配方定义
- */
+/** 定义一个 Chart 配方，原样返回传入的配方定义 */
 export const defineChartRecipe = <TSource extends IRChartSource>(
   definition: ChartRecipeDefinition<TSource>,
 ): ChartRecipeDefinition<TSource> => definition;
 
-/**
- * 在异构注册表边界擦除配方的精确 Source 泛型
- * @template TSource 当前 chartType 的精确 Chart Source IR 类型
- * @param definition 精确类型的 Chart 配方定义
- * @returns 泛型擦除后的 Chart 配方定义
- */
+/** 在异构注册表边界擦除配方的精确 Source 泛型 */
 export const eraseChartRecipeDefinition = <TSource extends IRChartSource>(
   definition: ChartRecipeDefinition<TSource>,
 ): AnyChartRecipeDefinition => definition as unknown as AnyChartRecipeDefinition;

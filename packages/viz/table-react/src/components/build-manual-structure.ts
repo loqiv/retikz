@@ -1,4 +1,4 @@
-import type { IRManualTableCell, InputManualTableConfig } from '@retikz/table';
+import type { IRManualTableCell, ManualTableOptions } from '@retikz/table';
 import { TableRowKind } from '@retikz/table';
 import type { ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
@@ -9,7 +9,7 @@ import type { CellProps, RowProps } from './manual-markers';
 import { Cell, Row } from './manual-markers';
 
 /** 收集 `<ManualTable>` 子节点后交给手工表格构造器的矩形结构输入 */
-type InputManualStructure = Pick<InputManualTableConfig, 'rows' | 'rowKinds'>;
+type InputManualStructure = Pick<ManualTableOptions, 'rows' | 'rowKinds'>;
 
 /** 判断节点是否为 `<Cell>` 声明标记 */
 const isCellElement = (child: ReactNode): child is ReactElement<CellProps, typeof Cell> =>
@@ -33,12 +33,7 @@ const buildCell = (element: ReactElement<CellProps, typeof Cell>): IRManualTable
   };
 };
 
-/**
- * 从 `<Row>` 与 `<Cell>` 子节点构造手工表格所需的矩形行矩阵与行语义类型
- * @param children 传给 `<ManualTable>` 的 React 子节点
- * @returns 等宽矩形单元格矩阵及可选的逐行语义类型列表
- * @throws {RetikzTableReactError} 当子节点类型不合法、跨度非法、跨行类型、重叠或未声明任何单元格时抛出
- */
+/** 从 `<Row>` 与 `<Cell>` 子节点构造手工表格所需的矩形行矩阵与行语义类型；子节点类型非法、跨度非法、跨行类型、重叠或未声明任何单元格时抛出错误 */
 export const buildManualStructure = (children: ReactNode): InputManualStructure => {
   // 判断节点是否为 Row 声明标记
   const isRowElement = (child: ReactNode): child is ReactElement<RowProps, typeof Row> =>

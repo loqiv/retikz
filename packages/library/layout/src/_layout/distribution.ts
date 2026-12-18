@@ -21,12 +21,7 @@ type WeightedLayoutDistribution = {
   remaining: number;
 };
 
-/**
- * 计算两个有限数值用于布局收敛和对齐比较的相对容差
- * @param first 第一个参与比较的有限数值
- * @param second 第二个参与比较的有限数值
- * @returns 以两者绝对值与 `1` 中最大值为基准缩放后的相对容差
- */
+/** 计算两个有限数值用于布局收敛与对齐比较的相对容差（以两者绝对值与 `1` 的最大值缩放） */
 export const layoutEpsilon = (first: number, second: number): number =>
   Math.max(1, Math.abs(first), Math.abs(second)) * Number.EPSILON * 64;
 
@@ -68,14 +63,7 @@ const canAccept = (item: WeightedLayoutSize, value: number, direction: 1 | -1): 
     ? item.max === undefined || value < item.max - layoutEpsilon(value, item.max)
     : value > item.min + layoutEpsilon(value, item.min);
 
-/**
- * 在给定总空间与上下限约束下，按权重迭代分配各项尺寸并返回无法吸收的剩余空间
- * @description 每一轮按未触及边界项的权重占比分摊当前剩余空间并钳制到上下限；迭代结束后若仍存在可由末尾未饱和项吸收的残差，则由最后一个满足边界约束的项吸收
- * @param items 待分配尺寸的项目列表，包含基础尺寸、上下限与权重
- * @param total 需要分配的目标总空间
- * @returns 按输入顺序排列的最终尺寸数组，以及受上下限限制仍未被吸收的剩余空间
- * @throws {RetikzLayoutError} 当求和结果溢出为非有限数时抛出 `RetikzLayoutErrorCode.GeometryInvalid`
- */
+/** 在上下限约束下按权重迭代分配各项尺寸并返回未吸收剩余空间，残差交由末尾未饱和项吸收。求和溢出非有限数时抛出 `GeometryInvalid` 错误 */
 export const distributeWeightedLayoutSizes = (
   items: ReadonlyArray<WeightedLayoutSize>,
   total: number,
@@ -129,14 +117,7 @@ export type SpaceDistributionOffsets = {
   between: number;
 };
 
-/**
- * 根据单轴空间分布策略、剩余空间与项目数量计算起始偏移和项间附加间距
- * @description 当 `itemCount` 为 `0` 时返回全零结果；当 `remaining` 小于或等于 `0`（内容溢出）时，仅 `LayoutDistribution.End` 与 `LayoutDistribution.Center` 会产生负向起始偏移，其余策略均紧靠起始边排列
- * @param distribution 单轴剩余空间分布策略
- * @param remaining 当前轴可供分配的剩余空间，负值表示内容超出容器
- * @param itemCount 当前轴上参与排列的项目数量
- * @returns 首项前的起始偏移量与相邻项之间的附加间距
- */
+/** 按单轴空间分布策略、剩余空间与项目数计算起始偏移与项间附加间距。项数为 `0` 返回全零，溢出时仅 `End`/`Center` 产生负向起始偏移 */
 export const calculateSpaceDistribution = (
   distribution: LayoutDistribution,
   remaining: number,

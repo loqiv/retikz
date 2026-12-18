@@ -1,10 +1,7 @@
 import type { CanonicalDropShadow } from '../../contract';
 import type { IRDropShadow, ShadowPreset, StrokeDashPattern } from '../../schemas';
 
-/**
- * 阴影预设档位到标准投影对象的映射表
- * @description 编译阶段通过本表将预设展开为具体投影参数；`'none'` 映射为 `null`（不生成阴影）
- */
+/** 阴影预设档位到标准投影对象的映射表，`'none'` 映射为 `null`（不生成阴影） */
 export const SHADOW_PRESETS: Record<ShadowPreset, CanonicalDropShadow | null> = {
   none: null,
   sm: { offsetX: 0, offsetY: 1, blur: 2, color: 'rgba(0,0,0,0.10)' },

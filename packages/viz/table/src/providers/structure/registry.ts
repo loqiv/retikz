@@ -48,13 +48,7 @@ export const resolveTableStructureRegistry = (
   return registry;
 };
 
-/**
- * 从注册表中查找指定类型的表格结构定义
- * @param kind 表格结构类型名
- * @param registry 已解析的表格结构注册表
- * @returns 匹配的表格结构定义
- * @throws {RetikzTableError} 当指定结构类型未在注册表中注册时抛出
- */
+/** 从注册表中查找指定类型的表格结构定义，未注册时抛出错误 */
 export const requireTableStructureDefinition = (
   kind: string,
   registry: ReadonlyMap<string, AnyTableStructureDefinition>,

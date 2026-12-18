@@ -1,4 +1,4 @@
-import { defineShape, rectangle } from '@retikz/core';
+import { defineShape, rectangleShape } from '@retikz/core';
 import type { CoreDependencyProvider, IRNode } from '@retikz/core';
 import { localToWorld } from '@retikz/math';
 import { number, strictObject } from 'zod';
@@ -12,7 +12,7 @@ const BlockFieldParamsSchema = strictObject({ inX: number(), inY: number(), outX
  * 并在节点缩放或旋转时随形状变换一同映射到世界坐标
  */
 export const blockFieldShape = defineShape({
-  ...rectangle,
+  ...rectangleShape,
   name: 'standard.blockField',
   paramsSchema: BlockFieldParamsSchema,
   resolveAnchor(bounds, name, params) {
@@ -22,7 +22,7 @@ export const blockFieldShape = defineShape({
       return localToWorld(bounds, [bounds.width * x, bounds.height * y]);
     }
 
-    return rectangle.resolveAnchor(bounds, name, {});
+    return rectangleShape.resolveAnchor(bounds, name, {});
   },
   scaleParams: params => params,
   emit: () => [],
@@ -34,17 +34,7 @@ export const blockFieldShapeProvider: CoreDependencyProvider = {
   makeDefinition: () => blockFieldShape,
 };
 
-/**
- * 构造用于承载 `blockField` 连线锚点的透明引用节点
- * @description 将首行纵坐标偏移与左右锚点外延距离换算为相对包围盒中心的比例参数，挂载到 `standard.blockField` 形状上
- * @param id 字段节点的唯一标识
- * @param width 字段外框总宽度
- * @param height 字段外框总高度
- * @param inY `in` 锚点距离外框顶部的纵向像素偏移
- * @param outY `out` 锚点距离外框顶部的纵向像素偏移
- * @param outset 左右两侧锚点相对字段外框边缘额外向外延伸的距离，省略时两侧均为 `0`
- * @returns 透明且无描边的 `IRNode` 引用节点
- */
+/** 构造承载 `blockField` 连线锚点的透明引用节点，将首行纵向偏移与左右外延距离换算为 `standard.blockField` 的中心比例参数 */
 export const fieldReference = (
   id: string,
   width: number,

@@ -68,7 +68,7 @@ export const measureNodeBody = (
     return Math.abs(outerWidth * Math.cos(rotateRad)) + Math.abs(outerHeight * Math.sin(rotateRad));
   };
 
-  /** 前向求值一个正文 budget 对应的真实 content、shape 与 allocation width */
+  // 前向求值一个正文 budget 对应的真实 content、shape 与 allocation width
   const evaluateContentCandidate = (
     textWidthBudget: number | undefined,
     observeLineWidth?: (width: number) => void,

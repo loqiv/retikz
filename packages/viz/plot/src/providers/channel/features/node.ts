@@ -117,14 +117,7 @@ const defineSimpleNodeChannel = <TValue extends JsonValue>(
     deliver,
   });
 
-/**
- * 解析 `size` 通道的字段编码为逐行半径值
- * @description 显式指定比例尺时走对应数值比例尺；否则自动按 `sqrt` 比例尺将 `[0, maxPositive]` 映射到 `[SIZE_MIN_RADIUS, SIZE_MAX_RADIUS]`，全为 0 时回落到 `SIZE_MIN_RADIUS`
- * @param ctx Node 通道解析上下文
- * @param mark 待解析的图元声明
- * @returns 逐行半径解析器及图例描述符；未绑定 `size` 编码时返回 `undefined`
- * @throws {RetikzPlotError} 当绑定字段含负数或字段类型非连续时抛出
- */
+/** 解析 `size` 通道为逐行半径；未指定比例尺时要求非负连续字段并按 `sqrt` 映射到 `[SIZE_MIN_RADIUS, SIZE_MAX_RADIUS]`，全为 0 时回落到 `SIZE_MIN_RADIUS` */
 export const resolveSizeChannel = (
   ctx: ChannelDefinitionResolveContext,
   mark: IRPlotMark,
@@ -159,10 +152,7 @@ export const resolveSizeChannel = (
   return result;
 };
 
-/**
- * 解析 `shape` 通道的字段编码为逐行形状名称
- * @description 指定比例尺时按比例尺映射并校验形状名称；未指定时要求分类字段，并按定义域顺序循环取用当前形状调色板
- */
+/** 解析 `shape` 通道为逐行形状名称；未指定比例尺时要求分类字段并按定义域顺序循环取用当前形状调色板 */
 const resolveShapeChannel = (
   ctx: ChannelDefinitionResolveContext,
   mark: IRPlotMark,
@@ -533,10 +523,7 @@ type BuiltinNodeChannels = {
   strokeWidth: NodeChannelDefinition<number>;
 } & typeof directNodeChannels;
 
-/**
- * 内置 Node 通道定义：scale 管数学、node channel 管输出空间 + 默认范围 + legend 形态
- * @description 内置和自定义通道在 lowering 前合并进同一个 registry；差别只在 definition 来源
- */
+/** 内置 Node 通道定义，lowering 前与自定义通道合并至同一注册表 */
 export const BUILTIN_NODE_CHANNELS: BuiltinNodeChannels = {
   ...numericNodeChannels,
   ...directNodeChannels,

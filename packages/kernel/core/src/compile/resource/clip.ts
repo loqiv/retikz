@@ -32,7 +32,7 @@ export const DEFAULT_MAX_CLIP_DEPTH = 32;
 const canonicalizeClipPath = (path: SceneClipPath, owner: string, round: (n: number) => number): SceneClipPath =>
   guardProviderOutput(owner, () => {
     const roundPoint = ([x, y]: [number, number]): [number, number] => [round(x), round(y)];
-    /** 防止有效半径在编译取整后退化为零或非有限值 */
+    // 防止有效半径在编译取整后退化为零或非有限值
     const roundRadius = (radius: number, field: string): number => {
       const rounded = round(radius);
       if (!Number.isFinite(rounded) || rounded <= 0) {
@@ -143,24 +143,24 @@ export const createClipRegistry = (
   round: (n: number) => number,
   maxClipDepth = DEFAULT_MAX_CLIP_DEPTH,
 ): ClipRegistry => {
-  /** 一次降解的访问预算与当前递归链，退出分支时移除活动对象 */
+  // 一次降解的访问预算与当前递归链，退出分支时移除活动对象
   type ClipTraversalGuard = {
-    /** 已进入的声明数量 */
+    // 已进入的声明数量
     visitedCount: number;
-    /** 允许进入的声明总数 */
+    // 允许进入的声明总数
     readonly maxCount: number;
-    /** 当前递归链中的声明及参数对象，不是全局已访问集合 */
+    // 当前递归链中的声明及参数对象，不是全局已访问集合
     readonly activeObjects: WeakSet<object>;
   };
 
-  /** 本次编译按内容身份去重的裁剪资源，保持首次登记顺序 */
+  // 本次编译按内容身份去重的裁剪资源，保持首次登记顺序
   const resources = createSceneResourceStore<ClipResource>();
 
-  /** 降解当前裁剪并递归消费子声明，成功或异常退出均清理当前递归链 */
+  // 降解当前裁剪并递归消费子声明，成功或异常退出均清理当前递归链
   const lowerClip = (resolution: ClipResolution, guard: ClipTraversalGuard): SceneClipPath => {
     const { definition, params, spec } = resolution;
     const { kind } = spec;
-    /** 本层加入递归链的对象，用于 finally 中成对移除 */
+    // 本层加入递归链的对象，用于 finally 中成对移除
     const entered: Array<object> = [];
     for (const value of [spec, params]) {
       if (entered.includes(value)) continue;

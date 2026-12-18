@@ -25,19 +25,6 @@ export const NodeLabelPlacement = {
 
 export type NodeLabelPlacement = ValueOf<typeof NodeLabelPlacement>;
 
-/** 节点标签自身旋转模式 */
-export const NodeLabelRotateMode = {
-  /** 保持文字正立，不随标签位置旋转 */
-  None: 'none',
-  /** 沿节点中心到标签中心的径向方向旋转 */
-  Radial: 'radial',
-  /** 沿径向方向的切线方向旋转 */
-  Tangent: 'tangent',
-} as const;
-
-/** 节点标签自身旋转模式取值 */
-export type NodeLabelRotateMode = ValueOf<typeof NodeLabelRotateMode>;
-
 /** 校验标签在矩形类节点指定边上的归一化附着位置 */
 export const NodeLabelSidePositionSchema = strictObject({
   side: zodEnum(Side),

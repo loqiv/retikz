@@ -31,11 +31,13 @@ it('公开入口输出同一可序列化内容并自动收集编译依赖', () =
       }),
     ],
   });
-  const direct = ir.block({
+  const direct = ir.createBlock({
     id: 'card',
     children: [
-      ir.blockContent({
-        children: [ir.blockOutputSection({ id: 'result', summary: 'HTTP', children: [ir.blockField(field)] })],
+      ir.createBlockContent({
+        children: [
+          ir.createBlockOutputSection({ id: 'result', summary: 'HTTP', children: [ir.createBlockField(field)] }),
+        ],
       }),
     ],
   });
@@ -56,7 +58,7 @@ it.each([undefined, '#bc3210'])('binds both header slots to the nearest block co
   );
   const options = { prefix: slot('before'), suffix: slot('after') };
   const input = scene({ children: [vanilla.block({ color, children: [vanilla.blockHeader(options)] })] });
-  const direct = ir.block({ color, children: [ir.blockHeader(options)] });
+  const direct = ir.createBlock({ color, children: [ir.createBlockHeader(options)] });
   expect(normalizeScene(jsx).ir).toEqual(normalizeScene(input).ir);
   expect(JSON.parse(JSON.stringify(normalizeScene(input).ir.children[0]))).toEqual(JSON.parse(JSON.stringify(direct)));
   const svg = renderToSvg(compileToScene(jsx).scene);

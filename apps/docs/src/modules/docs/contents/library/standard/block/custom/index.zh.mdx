@@ -43,11 +43,11 @@ export type ServiceSource = ZodInfer<typeof ServiceSchema>;
 
 ```ts
 import {
-  blockDescription,
-  blockField,
-  blockHeader,
-  blockSection,
-  blockTitle,
+  createBlockDescription,
+  createBlockField,
+  createBlockHeader,
+  createBlockSection,
+  createBlockTitle,
   defineCodeBlock,
 } from '@retikz/standard/block';
 
@@ -60,17 +60,17 @@ export const serviceDefinition = defineCodeBlock({
     sectionBackground: { fill: theme.mode === 'dark' ? '#243047' : '#eaf0f8' },
   }),
   compose: (source, { codeBlockTokens: tokens }) => [
-    blockHeader({
+    createBlockHeader({
       children: [
-        blockTitle({ text: source.name, style: { textColor: tokens.textColor } }),
-        ...(source.description ? [blockDescription({ text: source.description })] : []),
+        createBlockTitle({ text: source.name, style: { textColor: tokens.textColor } }),
+        ...(source.description ? [createBlockDescription({ text: source.description })] : []),
       ],
     }),
-    blockSection({
+    createBlockSection({
       id: source.logic.id,
       title: source.logic.title,
       background: tokens.sectionBackground,
-      children: [blockField({ value: source.logic.body.kind === 'text' ? source.logic.body.text : '...' })],
+      children: [createBlockField({ value: source.logic.body.kind === 'text' ? source.logic.body.text : '...' })],
     }),
   ],
 });
@@ -79,12 +79,12 @@ export const serviceDefinition = defineCodeBlock({
 </DocStep>
 <DocStep title="打包为可复用的 Provider Contribution">
 
-调用 `createCodeBlockContribution(serviceDefinition)` 生成同时包含自定义定义与底层 Block / Surface / Flex / Grid / Clip 依赖的 `CoreProviderContribution`，供 React、Vanilla 与直接 IR 复用：
+调用 `createCodeBlockProviderContribution(serviceDefinition)` 生成同时包含自定义定义与底层 Block / Surface / Flex / Grid / Clip 依赖的 `CoreProviderContribution`，供 React、Vanilla 与直接 IR 复用：
 
 ```ts
-import { createCodeBlockContribution } from '@retikz/standard/block';
+import { createCodeBlockProviderContribution } from '@retikz/standard/block';
 
-export const serviceContribution = createCodeBlockContribution(serviceDefinition);
+export const serviceContribution = createCodeBlockProviderContribution(serviceDefinition);
 ```
 
 </DocStep>
@@ -211,7 +211,7 @@ const svg = renderToSvg(compileResult.scene);
       description: '声明自定义代码实体的校验 Schema、主题 token 解析与内容组合函数。',
     },
     {
-      name: 'createCodeBlockContribution',
+      name: 'createCodeBlockProviderContribution',
       kind: 'function',
       type: '(definition: CompositeDefinition) => CoreProviderContribution',
       description: '将自定义实体定义与 Block 所需底层依赖打包为统一 provider 贡献。',

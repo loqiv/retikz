@@ -34,7 +34,7 @@ import type { CoordinateFrameResolution, CoordinateResolveContext, MarkDataView 
 import { AxisGridApplyTo, CoordinateViewPlacementKind, ScaffoldFrameMode } from '../../schemas';
 import type { IRPlot, IRPlotAxisGuide, IRPlotCoordinateOperation, IRPlotGuide } from '../../schemas';
 import { intersectContainmentRanges, withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
-import { lowerGridLayersForResolvedFrame } from './grid';
+import { lowerFrameGridLayers } from './grid';
 import type { PlotLayoutOptions } from './types';
 
 /** scoped/scaffold frame 解析所需的显式上下文 */
@@ -471,7 +471,7 @@ export const resolveScopedFrames = (context: ScopedFramesResolveContext): Scoped
     } else if (scopedGridGuides.length === 0) {
       resolvedGridLayers = [];
     } else {
-      const directGridLayers = lowerGridLayersForResolvedFrame({
+      const directGridLayers = lowerFrameGridLayers({
         frame: rawResolution.frame,
         gridGuides: scopedGridGuides,
         provenance,

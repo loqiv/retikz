@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { InputDetailTableConfig, InputManualTableConfig } from '../../../src';
+import type { DetailTableOptions, ManualTableOptions } from '../../../src';
 import { createDetailTableIR, createManualTableIR, TABLE_NAMESPACE, TableType, TableSchema } from '../../../src';
 
 describe('Table 简单编写', () => {
   it('标准化详细字符串头部并保持头部为 false', () => {
-    const input: InputDetailTableConfig = {
+    const input: DetailTableOptions = {
       id: 'sales',
       dataReference: 'sales-data',
       model: [{ name: 'score', type: 'continuous' }],
@@ -40,9 +40,9 @@ describe('Table 简单编写', () => {
   });
 
   it('返回分离的 JSON 安全规格，而不修改详细输入', () => {
-    const columns: InputDetailTableConfig['columns'] = [{ id: 'name', field: 'name', header: 'Name' }];
-    const model: NonNullable<InputDetailTableConfig['model']> = [{ name: 'name' }];
-    const input: InputDetailTableConfig = { dataReference: 'people', columns, model };
+    const columns: DetailTableOptions['columns'] = [{ id: 'name', field: 'name', header: 'Name' }];
+    const model: NonNullable<DetailTableOptions['model']> = [{ name: 'name' }];
+    const input: DetailTableOptions = { dataReference: 'people', columns, model };
     const before = structuredClone(input);
     const spec = createDetailTableIR(input);
 
@@ -55,7 +55,7 @@ describe('Table 简单编写', () => {
 
   it('保留详细格式化程序、规则、编码和 Source 默认值', () => {
     const formatter = { name: 'number', options: { maximumFractionDigits: 1 } };
-    const rules: NonNullable<InputDetailTableConfig['rules']> = [
+    const rules: NonNullable<DetailTableOptions['rules']> = [
       {
         selector: { fields: ['score'] },
         style: {
@@ -65,7 +65,7 @@ describe('Table 简单编写', () => {
         },
       },
     ];
-    const encodings: NonNullable<InputDetailTableConfig['encodings']> = [
+    const encodings: NonNullable<DetailTableOptions['encodings']> = [
       {
         id: 'score-color',
         selector: { fields: ['score'] },
@@ -77,7 +77,7 @@ describe('Table 简单编写', () => {
     const defaultTable = {
       defaultCellStyle: { body: { content: { defaults: { style: { color: '#27272a' } } } } },
     } as const;
-    const input: InputDetailTableConfig = {
+    const input: DetailTableOptions = {
       dataReference: 'scores',
       columns: [{ id: 'score', field: 'score', formatter }],
       rules,
@@ -95,12 +95,12 @@ describe('Table 简单编写', () => {
   });
 
   it('组装行优先手动结构而不修改其输入', () => {
-    const rows: InputManualTableConfig['rows'] = [
+    const rows: ManualTableOptions['rows'] = [
       ['Name', 'Score'],
       ['Ada', { id: 'score', value: 98, location: 'body', roles: ['data'] }],
     ];
-    const rowKinds: NonNullable<InputManualTableConfig['rowKinds']> = ['columnHeader', 'body'];
-    const input: InputManualTableConfig = {
+    const rowKinds: NonNullable<ManualTableOptions['rowKinds']> = ['columnHeader', 'body'];
+    const input: ManualTableOptions = {
       id: 'scores',
       rows,
       rowKinds,
@@ -122,13 +122,13 @@ describe('Table 简单编写', () => {
   });
 
   it('保留手动格式化程序、规则、编码和 Source 默认值', () => {
-    const rows: InputManualTableConfig['rows'] = [
+    const rows: ManualTableOptions['rows'] = [
       [{ value: 98, formatter: { name: 'number', options: { maximumFractionDigits: 0 } } }],
     ];
-    const rules: NonNullable<InputManualTableConfig['rules']> = [
+    const rules: NonNullable<ManualTableOptions['rules']> = [
       { selector: { cellIds: ['cell.r0.c0'] }, style: { background: { fill: '#fef2f2' } } },
     ];
-    const encodings: NonNullable<InputManualTableConfig['encodings']> = [
+    const encodings: NonNullable<ManualTableOptions['encodings']> = [
       {
         id: 'score-color',
         selector: { locations: ['body'] },
@@ -138,7 +138,7 @@ describe('Table 简单编写', () => {
       },
     ];
     const defaultTable = { defaultCellStyle: { body: { background: { fill: '#18181b' } } } } as const;
-    const input: InputManualTableConfig = {
+    const input: ManualTableOptions = {
       rows,
       rules,
       encodings,

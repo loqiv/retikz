@@ -26,12 +26,7 @@ type GridLayoutArtifactParams = Readonly<{
   positionedColumns: ReadonlyArray<LayoutAxisSpan>;
 }>;
 
-/**
- * 根据最终定位结果生成网格布局的只读编译产物
- * @description 产物记录容器的分配边界与内容边界、按作者顺序排列的子项位置与行列跨度、已定位的列轨道与行轨道，以及按坐标排序的间距片段
- * @param params 组装网格布局产物所需的最终布局数据
- * @returns 可供布局检查与辅助线生成的只读网格布局产物
- */
+/** 根据最终定位结果生成 `GridLayoutArtifact`，汇总容器边界、子项行列跨度、物理轨道及排序后的间距片段 */
 export const createGridLayoutArtifact = ({
   placedBySource,
   allocation,

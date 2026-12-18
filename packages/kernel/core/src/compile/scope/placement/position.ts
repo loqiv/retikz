@@ -13,10 +13,7 @@ export const assertFiniteScopePoint = (point: IRPosition, label: string): void =
   }
 };
 
-/**
- * 在 children 编译前冻结 Scope position target
- * @description 只允许父 frame 显式坐标或此前已完成的 namespace entry，避免 descendant / self / placeholder cycle
- */
+/** 在 children 编译前冻结 Scope position target；只允许父 frame 显式坐标或此前已完成的 namespace entry 以避免环依赖 */
 export const evaluateScopePositionTarget = (
   child: Pick<IRScope, 'position' | 'id'>,
   context: Pick<ScopeCompileContext, 'positionContext' | 'irPath'>,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { intersectRayWithArc } from '../../src';
+import { intersectRayWithArc } from '../../src/algorithms/arc-intersection';
 
 describe('intersectRayWithArc', () => {
   it('射线穿过整圆：两个正向参数，升序', () => {

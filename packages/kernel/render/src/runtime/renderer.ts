@@ -38,9 +38,6 @@ export type CanvasRendererImmutableOptions = Readonly<{
   devicePixelRatio?: number;
 }>;
 
-/** renderer 的 session-lifetime immutable options */
-export type RendererImmutableOptions = SvgRendererImmutableOptions | CanvasRendererImmutableOptions;
-
 /** 后端提交回执；完整帧由 Render 持有，不要求第三方重放补丁以供读回 */
 export type RendererReceipt = Readonly<{
   /** 最近成功应用到宿主的版本 */

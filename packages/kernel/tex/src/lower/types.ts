@@ -20,10 +20,7 @@ export type TexLoweringOptions = {
   onDiagnostic?: (diagnostic: TexLoweringDiagnostic) => void;
 };
 
-/**
- * 内部 lowering 成功结果
- * @template T 成功分支 value 承载的转换产物类型
- */
+/** 内部 lowering 成功结果，`value` 承载成功转换的产物 */
 type TexLoweringSuccess<T> = {
   /** 标识已成功产出转换结果 */
   ok: true;
@@ -41,8 +38,5 @@ type TexLoweringFailure = {
   isCacheable: boolean;
 };
 
-/**
- * 保留失败分类与缓存策略的内部 lowering 结果
- * @template T 成功转换的产物类型，失败分支仍使用统一诊断与缓存策略
- */
+/** 保留失败分类与缓存策略的内部 lowering 判别结果联合类型 */
 export type TexLoweringResult<T> = TexLoweringSuccess<T> | TexLoweringFailure;

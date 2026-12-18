@@ -91,13 +91,7 @@ type FormatTableOptions = Readonly<{
   formatterDefinitions?: ReadonlyArray<AnyCellFormatterDefinition>;
 }>;
 
-/**
- * 按单元格计划格式化表格标量值并生成格式化阶段模型
- * @param model 规范语义表格模型
- * @param options 对齐的单元格计划与可选自定义格式化器定义
- * @returns 保留原始语义模型与单元格顺序的只读格式化模型
- * @throws {RetikzTableError} 当计划与单元格数量、标识或载荷类型不匹配，或格式化器执行失败时抛出
- */
+/** 按单元格计划格式化表格标量值并生成格式化阶段模型；计划与单元格数量、标识或载荷类型不匹配时抛出错误 */
 export const formatTable = (model: SemanticTableModel, options: FormatTableOptions): FormattedTableModel => {
   // 校验单元格计划与规范单元格的数量、标识及载荷类型逐项对齐
   const assertPlanAlignment = (

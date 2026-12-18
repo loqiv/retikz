@@ -16,11 +16,7 @@ type CollectedRangedDotChartDeclarations = CollectedTypedChartDeclarations<
   RangedDotChartMark
 >;
 
-/**
- * 收集 `<RangedDotChart>` 的公共子声明与范围点图专属的 encodings、properties、mark 声明
- * @param children `<RangedDotChart>` 的 JSX 子节点
- * @returns 收集到的范围点图子声明集合
- */
+/** 收集 `<RangedDotChart>` 的公共子声明与范围点图专属的 encodings、properties、mark 声明 */
 export const collectRangedDotChartDeclarations = (children: ReactNode): CollectedRangedDotChartDeclarations =>
   collectTypedChartDeclarations(children, {
     encodingsComponent: RangedDotEncodings,

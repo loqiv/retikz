@@ -16,10 +16,7 @@ const hashKey = (key: string): string => {
   return (h >>> 0).toString(16).padStart(8, '0');
 };
 
-/**
- * IRDropShadow → 稳定字符串 key
- * @description 按固定字段顺序遍历（不依赖对象字面量字段顺序），相同 shadow → 同 key（dedup）
- */
+/** 按固定字段顺序将 `IRDropShadow` 序列化为稳定的去重 key，与对象属性声明顺序无关 */
 const stableShadowKey = (s: IRDropShadow): string => {
   const parts: Array<string> = [];
 
@@ -55,17 +52,7 @@ const shadowRegion = (s: IRDropShadow, region: BoundsRect): BoundsRect => {
 /** SVG feDropShadow 使用 Gaussian stdDeviation，内部保持单点映射便于后续校准 */
 const svgShadowStdDeviation = (s: IRDropShadow): number => (s.blur ?? 0) / 2;
 
-/**
- * 一个 IRDropShadow → `<filter><feDropShadow></filter>` SvgNode
- * @description SVG 端把 user-unit blur 映射为 `feDropShadow.stdDeviation`，Canvas 端按当前 transform 校准；
- *   `flood-color` 缺省半透明黑；`opacity`（若给）→ `flood-opacity`（相乘到有效 alpha）。
- *   `id` 已由 caller 加实例前缀。
- *
- *   filter region 显式取 `userSpaceOnUse` + 扩展后的 scene viewBox：缺省的 objectBoundingBox `-10%/120%` 会按
- *   被引用元素的包围盒裁剪——直线 / 细 path 的包围盒退化为零宽或零高（120%×0≈0）会把投影整段裁没，
- *   小图元上 offset+blur 超过 10% 也会被切边（Tailwind 预设几乎都会）。一个 filter 跨不同尺寸元素共享去重，
- *   故区域不能依赖单个 bbox；统一覆盖并外扩 viewBox 即与 Canvas 口径更接近，且对直线 / 大模糊一致生效
- */
+/** 将 `IRDropShadow` 物化为 `<filter><feDropShadow>` 节点（`id` 由调用方加前缀，`flood-color` 缺省半透明黑）；filter region 采用 `userSpaceOnUse` 并外扩 viewBox，避免共享滤镜在直线或小图元上被裁边 */
 export const buildShadowDefinition = (shadow: IRDropShadow, id: string, region: BoundsRect): SvgNode => {
   const expanded = shadowRegion(shadow, region);
   return {

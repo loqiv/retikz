@@ -19,21 +19,13 @@ export type InputCell<
   content?: string | InputChild;
 };
 
-/**
- * 数据展开模式（`data`）共用的基础 provider 依赖集合
- * @description JSON 数据展开时可能交替嵌套数组与键值表结构，因此在集合适配器入口统一装配 `arrayProvider`、`mapProvider` 与 `pathClipProvider`
- */
+/** 数据展开模式共用的基础 provider 依赖集合（装配 `arrayProvider`、`mapProvider` 与 `pathClipProvider` 以支持数组与键值表交替嵌套） */
 export const dataCellDependencies = {
   roots: [arrayProvider.key, mapProvider.key],
   providers: [arrayProvider, mapProvider, pathClipProvider],
 };
 
-/**
- * 按当前集合 provider 与 `dataExpand` 策略装配数据展开所需的最小 provider 依赖集合
- * @param provider 当前集合组件对应的 Core 依赖 provider
- * @param dataExpand 嵌套数据展开策略，省略时按默认 `true` 处理
- * @returns 已去重并按需裁剪 `arrayProvider` / `mapProvider` 的依赖集合
- */
+/** 按当前集合 provider 与 `dataExpand` 策略（省略默认 `true`）装配去重后的最小数据展开 provider 依赖集合 */
 export const resolveDataCellDependencies = (provider: AnyCoreDependencyProvider, dataExpand: IRArray['dataExpand']) => {
   const expandArray =
     dataExpand === undefined || dataExpand === true || (Array.isArray(dataExpand) && dataExpand.includes('array'));
@@ -60,16 +52,7 @@ type PendingDrawingCell = {
   path: ReadonlyArray<string | number>;
 };
 
-/**
- * 创建集合单元格归一化收集器，将各单元格中嵌入的 Vanilla 子图元批量转换为 Core IR 并汇总宿主依赖
- * @description 纯文本或空单元格零拷贝直接透传，不触发 `normalizeChildren` 或路径数组分配；仅存在嵌入绘制节点时收集待转换槽位，
- * 并在 `flush()` 中通过单次批量 `normalizeChildren` 完成转换、合并依赖与路径重映射。
- * 若单元格的绘制内容归一化后未恰好产生一个子节点，对应归一化方法会抛出 `AuthoringInvalid` 类型的 `RetikzStandardError`
- * @param context 宿主场景归一化上下文，必须提供 `normalizeChildren`
- * @param provider 当前集合组件对应的 Core 依赖 provider
- * @returns 包含单元格归一化方法（`normalize`、`normalizeObject`、`flush`）及累计依赖与运行时信息的收集器对象
- * @throws 当 `context.normalizeChildren` 未提供时抛出 `RetikzStandardError`（错误码 `AuthoringInvalid`）
- */
+/** 创建集合单元格归一化收集器（纯文本/空单元格零拷贝透传，嵌入绘图节点在 `flush()` 中批量归一化并重映射路径）；缺少 `context.normalizeChildren` 或单元格归一化结果不为恰好一个子节点时抛出 `AuthoringInvalid` 错误 */
 export const createCellCollector = (context: InputEmbedContext, provider: AnyCoreDependencyProvider) => {
   const normalizeChildren = context.normalizeChildren;
   if (!normalizeChildren)

@@ -37,12 +37,7 @@ export const authoredScopePropsOf = (node: CanonicalLegend): CompositeCompileSco
   return scopeProps;
 };
 
-/**
- * 计算容器内边距在指定物理坐标轴上的两侧总和
- * @param padding 展开后的四边内边距数值
- * @param axis 目标坐标轴，`'x'` 汇总左右内边距，`'y'` 汇总上下内边距
- * @returns 经误差补偿求和后的轴向总内边距
- */
+/** 使用误差补偿求和计算容器内边距在指定物理轴上的两侧总和 */
 export const paddingAxisSize = (
   padding: Readonly<{ top: number; right: number; bottom: number; left: number }>,
   axis: 'x' | 'y',
@@ -91,15 +86,7 @@ const flexCrossProfileOf = (
   ]).size,
 });
 
-/**
- * 合并标题、正文、标题间距与容器内边距，得到图例根容器在单轴上的最小与自然尺寸
- * @param title 标题在该轴上的最小与自然尺寸
- * @param body 正文在该轴上的最小与自然尺寸
- * @param paddingSize 该轴两侧内边距之和
- * @param titleGap 标题与正文之间的间距，仅在堆叠方向生效
- * @param stackTitle 为 `true` 时沿当前轴纵向累加标题、间距与正文；为 `false` 时取标题与正文两者的较大值
- * @returns 图例根容器在该轴上的最小与自然尺寸
- */
+/** 合并标题、正文、标题间距与容器内边距得到图例根容器单轴最小与自然尺寸；`stackTitle` 为 `true` 时纵向累加，否则取两者较大值 */
 export const rootProfile = (
   title: Readonly<{ minimum: number; natural: number }>,
   body: Readonly<{ minimum: number; natural: number }>,
@@ -118,14 +105,7 @@ export const rootProfile = (
   };
 };
 
-/**
- * 按容器尺寸策略与父级布局提案解析图例在指定物理轴上的最终分配尺寸
- * @param node 规范化后的图例配置
- * @param context 复合节点编译上下文
- * @param axis 目标坐标轴
- * @param profile 图例根容器在该轴上的最小与自然尺寸
- * @returns 解析得到的该轴最终分配尺寸
- */
+/** 按容器尺寸策略与父级布局提案解析图例在指定物理轴上的最终分配尺寸 */
 export const calculateLegendAxisSize = (
   node: CanonicalLegend,
   context: { proposal: LayoutProposal },

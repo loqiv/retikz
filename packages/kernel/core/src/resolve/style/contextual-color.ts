@@ -18,11 +18,7 @@ type ContextualColorResolveContext = {
 /** 浅色模式使用白色背景，深色模式使用黑色背景 */
 const backdropOf = (mode: ThemeMode): string => (mode === ThemeMode.Dark ? '#000000' : '#ffffff');
 
-/**
- * 将颜色字符串或主色混合比例解析为颜色字符串
- * @description 字符串原样返回；数值作为主色原有不透明度的倍率，与主题对应的黑色或白色背景混合后输出不透明颜色
- * @throws 数值不在 0 到 1 之间、缺少主色或主色无法参与混色时抛出 RetikzCoreError
- */
+/** 将颜色字符串原样返回，或将主色混合比例与主题背景混合为不透明颜色；比例越界、缺主色或主色不可混色时抛出 `RetikzCoreError` */
 export const resolveContextualColor = (value: IRContextualColor, context: ContextualColorResolveContext): string => {
   if (typeof value === 'string') return value;
 

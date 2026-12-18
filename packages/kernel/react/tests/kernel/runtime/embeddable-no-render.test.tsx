@@ -7,8 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { literal, string } from 'zod';
 
 import { Layout } from '../../../src';
-import { convertReactToInputScene } from '../../../src/container';
-import { collectHydrationHandlers } from '../../../src/container/hydration';
+import { convertReactToInputScene, convertReactToInputSceneWithHandlers } from '../../../src/container';
 import { emptyFixtureLayout } from '../../helpers/layout-fixture';
 import { mountedMarkup } from '../../helpers/mounted-markup';
 
@@ -153,7 +152,7 @@ describe('可嵌入 Tier2 回归护栏：函数体绝不被静态遍历调用 / 
     const element = <Throwing id="probe" data={{ v: 2 }} />;
 
     expect(() => convertReactToInputScene(element)).not.toThrow();
-    expect(() => collectHydrationHandlers(element)).not.toThrow();
+    expect(() => convertReactToInputSceneWithHandlers(element)).not.toThrow();
 
     // React 只收集 Vanilla adapter，领域贡献由 Vanilla normalize / processing 统一消费
     const input = convertReactToInputScene(element);

@@ -6,7 +6,7 @@ import { SceneReconciler } from '@retikz/reconciler';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
-import { block, blockField, blockProviders } from '../src/block';
+import { createBlock, createBlockField, blockProviders } from '../src/block';
 import { arrayProvider, createArray } from '../src/collection';
 import {
   createGrid,
@@ -49,7 +49,7 @@ function author(family: (typeof families)[number], values: Array<string>): IRSce
     case 'array':
       return [createArray({ namespace: 'standard', type: 'array', id: 'row', cellIdMode: 'index', items: values })];
     case 'block':
-      return [block({ id: 'card', children: values.map(value => blockField({ value })) })];
+      return [createBlock({ id: 'card', children: values.map(value => createBlockField({ value })) })];
     case 'legend':
       return [
         createLegend({

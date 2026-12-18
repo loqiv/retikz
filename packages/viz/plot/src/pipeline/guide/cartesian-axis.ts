@@ -208,7 +208,7 @@ const axisPlacementOffsetOf = (guide: IRPlotAxisGuide): number =>
 /** y 轴标题默认旋转：让文字局部顶部朝向轴线 */
 const cartesianYAxisTitleRotateOf = (side: CartesianAxisSide): number => (side === AxisCardinalSide.Right ? -90 : 90);
 
-type LowerCartesianGridInput = Readonly<{
+type InputCartesianGridLowering = Readonly<{
   guide: IRPlotAxisGuide;
   plotArea: BoundsRect;
   isX: boolean;
@@ -218,7 +218,7 @@ type LowerCartesianGridInput = Readonly<{
 }>;
 
 /** 由轴投影与最终绘图区生成网格，与标签和标题的布局无关 */
-export const lowerCartesianGrid = (input: LowerCartesianGridInput): IRScope | null => {
+export const lowerCartesianGrid = (input: InputCartesianGridLowering): IRScope | null => {
   const { guide, plotArea, isX, project, ticks, context } = input;
   if (!guide.grid) return null;
   const grid = axisGridTokenOf(guide);

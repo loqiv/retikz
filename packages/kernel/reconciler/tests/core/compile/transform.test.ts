@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyTransformChain, inverseTransformChain } from '../../../../core/src/compile/_shared';
+import {
+  applyTransformChain,
+  inverseScopeTransform,
+  inverseTransformChain,
+} from '../../../../core/src/compile/_shared';
 import { createPositionEvaluateContext } from '../../../../core/src/compile/reference';
 import type { Transform } from '../../../../core/src/contract';
 import { ScopeTransformComposer } from '../../../src/execute/runtime';
@@ -17,7 +21,7 @@ describe('坐标变换的数值与可逆边界', () => {
     expect(world[1]).toBeCloseTo(28, 12);
     expect(transforms.apply([4, 5], child)).toEqual([18, 35]);
     expect(transforms.apply([4, 5], parent)).toEqual([14, 25]);
-    const local = transforms.inverse(world, settled);
+    const local = inverseScopeTransform(world, transforms.compose(settled));
     expect(local[0]).toBeCloseTo(4, 12);
     expect(local[1]).toBeCloseTo(5, 12);
   });
@@ -41,7 +45,7 @@ describe('坐标变换的数值与可逆边界', () => {
       const actual = transforms.apply([point[0], point[1]], chain);
       expect(actual[0]).toBeCloseTo(expected[0], 9);
       expect(actual[1]).toBeCloseTo(expected[1], 9);
-      const local = transforms.inverse(actual, chain);
+      const local = inverseScopeTransform(actual, transforms.compose(chain));
       expect(local[0]).toBeCloseTo(point[0], 9);
       expect(local[1]).toBeCloseTo(point[1], 9);
     }

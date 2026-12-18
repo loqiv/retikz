@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CompiledBoundaryGeometry } from '../../../../core/src';
+import type { CompiledBoundaryGeometry } from '../../../../core/src/compile';
 import type { CompiledNodeLayout } from '../../../../core/src/compile/node';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { NamespaceStack } from '../../../src/execute/runtime';
@@ -23,6 +23,59 @@ const makeLayout = (_id: string, x = 0, y = 0): CompiledBoundaryGeometry & Pick<
 });
 
 describe('NamespaceStack 基本 register / lookup', () => {
+  it('同步交付只发布本层写入，保留覆盖顺序、来源与独立快照', () => {
+    const root = new NamespaceStack();
+    const add = (stack: NamespaceStack, id: string, x: number) =>
+      stack.register(id, { geometry: makeLayout(id, x), irPath: ['children', x] });
+    add(root, 'a', 1);
+    add(root, 'b', 2);
+    add(root, 'inherited', 9);
+    const child = root.fork({}, 'delivery');
+    expect(child.lookupReference('a')).toBe(root.lookupReference('a'));
+    expect(child.diffTopFrame(root)).toEqual([]);
+    const changes = child.captureFrameChanges(() => {
+      add(child, 'c', 3);
+      expect(add(child, 'b', 4)).toBe(true);
+      add(child, 'a', 5);
+      const nested = child.fork({}, 'delivery');
+      add(nested, 'a', 6);
+      add(nested, 'd', 7);
+      for (const change of nested.diffTopFrame(child)) child.commitForkChange(change);
+    });
+    expect(changes.map(change => change.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(child.diffTopFrame(root)).toEqual(changes);
+    expect(changes[0].irPaths).toEqual([
+      ['children', 5],
+      ['children', 6],
+    ]);
+    expect(root.hasLocalName('d')).toBe(false);
+    const snapshot = child.fork();
+    for (const change of changes) root.commitForkChange(change);
+    add(root, 'a', 8);
+    add(root, 'inherited', 10);
+    expect(snapshot.lookupReference('inherited')?.irPath).toEqual(['children', 9]);
+    expect(snapshot.lookupReference('a')?.irPath).toEqual(['children', 6]);
+  });
+
+  it('交付分支的几何替换和遮蔽不影响父帧，失败时丢弃写入', () => {
+    const root = new NamespaceStack();
+    const original = makeLayout('anchor');
+    root.register('anchor', { geometry: original, irPath: [0] });
+    root.pushFrame();
+    const changed = makeLayout('anchor', 9);
+    const branch = root.fork({}, 'delivery');
+    expect(branch.replaceGeometry('anchor', changed, 0)).toBe(true);
+    expect(branch.lookupReference('anchor')?.geometry).toBe(changed);
+    expect(branch.hasLocalName('anchor')).toBe(false);
+    branch.register('anchor', { geometry: original, irPath: [1] });
+    const child = branch.fork({}, 'delivery');
+    child.replacePublishedGeometry(original, changed);
+    expect(child.lookupReference('anchor')?.geometry).toBe(changed);
+    expect(branch.lookupReference('anchor')?.geometry).toBe(original);
+    expect(root.lookupReference('anchor')?.geometry).toBe(original);
+    expect(root.hasLocalName('anchor')).toBe(false);
+  });
+
   it('贡献保留最终绑定、新增声明与原有名称顺序，并可重放重复诊断', () => {
     const stack = new NamespaceStack();
     stack.register('a', { geometry: makeLayout('a'), irPath: ['children', 0] });
