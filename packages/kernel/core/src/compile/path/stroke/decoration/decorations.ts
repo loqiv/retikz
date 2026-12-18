@@ -1,9 +1,11 @@
 import { formatPropertyPath } from '@retikz/foundation';
 
-import type { ScenePrimitive } from '../../../../contract';
+import type { PaintResource, ScenePrimitive } from '../../../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../error';
 import type { StrokePathResolution } from '../../../../resolve';
-import type { RegisterPaint } from '../../../resource';
+import { createPaintRegistry } from '../../../resource';
+import type { PaintRegistry, RegisterPaint } from '../../../resource';
+import { calculateBoundsOfPrimitives } from '../../../scene';
 import type { StrokePositionModel } from '../geometry';
 import { sampleStrokePosition } from '../geometry';
 import type {
@@ -16,7 +18,7 @@ import type {
 } from '../types';
 import { placeEndpointArrow } from './endpoint-contact';
 import type { EndpointArrowSpecs } from './endpoint-contact';
-import { emitMarkPrimitives, placeMarkPrimitives, placeStrokeMark } from './marks';
+import { emitMarkPrimitives, emitLocalMarkVisual, bindMarkVisual, placeMarkPrimitives, placeStrokeMark } from './marks';
 import { calculateEndpointArrowContact, emitEndpointArrowMark } from './shrink';
 
 /** 读取当前箭头声明对应的已解析尺寸与 provider */
@@ -142,9 +144,8 @@ export const emitStrokeMarks = (
       throw new RetikzCoreError(RetikzCoreErrorCode.Compile, `Missing mark binding at ${location}`);
     const content =
       cached?.content ??
-      emitMarkPrimitives(binding, context.round, registerPaint, {
+      bindMarkVisual(layout.marks[index].visual!, binding, context.round, registerPaint, {
         label: `Mark '${binding.definition.name}' at ${location}`,
-        providerKey: `mark:${binding.definition.name}`,
       });
     const appearance = appearanceOf();
     const overall = placeMarkPrimitives(content, binding, layout.marks[index].placement.transforms, {
@@ -155,4 +156,37 @@ export const emitStrokeMarks = (
     primitives.push(overall);
   }
   return { slots, primitives };
+};
+
+/** 唯一依赖图元包络的部分：沿线标记，箭头、主体及标签不在这里绘制 */
+export const measureStrokeMarkBounds = (
+  resolution: StrokePathResolution,
+  marks: StrokePathLayout['marks'],
+  context: StrokePathCompileContext,
+  prepared?: Array<PreparedStrokeMarkLayout>,
+) => {
+  let local: PaintRegistry | undefined;
+  const paints = new Map<string, PaintResource>();
+  const groups = marks.map((slot, index) => {
+    const mark = resolution.canonicalPath.marks![index];
+    const binding = resolution.stroke.markMap.get(mark)!;
+    const cached = prepared?.[index]?.visual;
+    if (!cached && (typeof binding.mark.stroke === 'object' || typeof binding.mark.fill === 'object'))
+      local ??= createPaintRegistry(context.round);
+    const location = formatPropertyPath([...resolution.irPath, 'marks', index]);
+    slot.visual =
+      cached ??
+      emitLocalMarkVisual(binding, context.round, local, {
+        label: "Mark '" + binding.definition.name + "' at " + location,
+        providerKey: 'mark:' + binding.definition.name,
+      });
+    // 各标记只保留自身的传递资源，包络计算也必须含复用项
+    for (const resource of slot.visual.resources) paints.set(resource.id, resource);
+    return placeMarkPrimitives(slot.visual.content, binding, slot.placement.transforms, {
+      contextStroke:
+        typeof resolution.canonicalPath.stroke === 'string' ? resolution.canonicalPath.stroke : 'currentColor',
+      hostOpacity: resolution.canonicalPath.opacity,
+    });
+  });
+  return calculateBoundsOfPrimitives(groups, { paints: [...paints.values()], clips: [] });
 };

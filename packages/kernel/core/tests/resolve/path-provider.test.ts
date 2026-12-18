@@ -79,7 +79,8 @@ describe('解析/路径提供者绑定', () => {
         kind: literal('highlight'),
         kindOptions: strictObject({ stroke: string() }),
       }),
-      compile: () => null,
+      layout: () => null,
+      emit: () => [],
     });
     const resolution = resolvePathWithBuiltinProviders(path({ kind: 'highlight', kindOptions: { stroke: 'gold' } }), {
       pathRegistry: resolvePathRegistry([custom]),
@@ -98,7 +99,8 @@ describe('解析/路径提供者绑定', () => {
         kind: literal('ribbon'),
         label: strictObject({ text: string() }).optional(),
       }),
-      compile: () => null,
+      layout: () => null,
+      emit: () => [],
     });
 
     expect(() =>

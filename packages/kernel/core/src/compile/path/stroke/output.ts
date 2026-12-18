@@ -1,4 +1,4 @@
-import type { GroupPrimitive, ScenePrimitive } from '../../../contract';
+import type { GroupPrimitive, ScenePrimitive, Transform } from '../../../contract';
 import type { CanonicalPath } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
 import { calculatePathBoundsCenter, lowerPathTransforms, applyPathTransforms } from './transform';
@@ -11,10 +11,8 @@ type InputPathPrimitiveWrapping = {
   primitive: ScenePrimitive;
   /** 主体、label、mark primitives */
   bodyPrimitives: Array<ScenePrimitive>;
-  /** 当前 path 的 bbox 采样点 */
-  boundsPoints: Array<IRPosition>;
-  /** 坐标取整函数 */
-  round: (n: number) => number;
+  /** 以本次布局的占位点计算的宿主变换 */
+  transforms: Array<Transform>;
 };
 
 /** 路径绘制进度保留在主体上，其余动画随整个宿主输出播放 */
@@ -30,6 +28,24 @@ const assignPathAnimations = (owner: ScenePrimitive, primitive: ScenePrimitive, 
   if (remaining.length > 0) owner.animations = remaining;
 };
 
+/** 统一确定宿主变换与占位，空图元也不撤销已求几何 */
+export const projectPathHostTransforms = (
+  path: CanonicalPath,
+  points: Array<IRPosition>,
+  round: (value: number) => number,
+) => {
+  const transforms =
+    points.length && (path.rotate !== undefined || path.scale !== undefined)
+      ? lowerPathTransforms({
+          rotate: path.rotate,
+          scale: path.scale,
+          center: calculatePathBoundsCenter(points),
+          round,
+        })
+      : [];
+  return { transforms, boundsPoints: transforms.length ? applyPathTransforms(points, transforms) : points };
+};
+
 /**
  * 包装 path 最终输出
  * @description rotate / scale 与标记共用宿主分组；id/meta 和整体动画归属宿主，pathDraw 归属主线
@@ -38,23 +54,18 @@ export const wrapPathPrimitiveOutput = ({
   path,
   primitive,
   bodyPrimitives,
-  boundsPoints,
-  round,
+  transforms,
 }: InputPathPrimitiveWrapping) => {
   const sourcePrimitive = primitive;
   primitive = { ...primitive };
   bodyPrimitives = bodyPrimitives.map(child => (child === sourcePrimitive ? primitive : child));
-  if ((path.rotate !== undefined || path.scale !== undefined) && boundsPoints.length > 0) {
-    const center = calculatePathBoundsCenter(boundsPoints);
-    const transforms = lowerPathTransforms({ rotate: path.rotate, scale: path.scale, center, round });
-    if (transforms.length > 0) {
-      const group: GroupPrimitive = { type: 'group', transforms, children: bodyPrimitives };
-      if (path.id !== undefined) group.id = path.id;
-      if (path.meta !== undefined) group.meta = path.meta;
-      assignPathAnimations(group, primitive, path);
+  if (transforms.length > 0) {
+    const group: GroupPrimitive = { type: 'group', transforms, children: bodyPrimitives };
+    if (path.id !== undefined) group.id = path.id;
+    if (path.meta !== undefined) group.meta = path.meta;
+    assignPathAnimations(group, primitive, path);
 
-      return { primitives: [group], boundsPoints: applyPathTransforms(boundsPoints, transforms) };
-    }
+    return [group];
   }
 
   const owner: ScenePrimitive = path.marks?.length ? { type: 'group', children: bodyPrimitives } : primitive;
@@ -62,5 +73,5 @@ export const wrapPathPrimitiveOutput = ({
   if (path.meta !== undefined) owner.meta = path.meta;
   assignPathAnimations(owner, primitive, path);
 
-  return { primitives: owner === primitive ? bodyPrimitives : [owner], boundsPoints };
+  return owner === primitive ? bodyPrimitives : [owner];
 };

@@ -1,6 +1,7 @@
 import type { PropertyPath } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
+import type { CanonicalPath } from '../../resolve';
 import type {
   IRBoundaryLabel,
   IRPathBase,
@@ -12,21 +13,6 @@ import type {
 } from '../../schemas';
 import type { PathCommand, PathPrimitiveAppearance, ScenePrimitive } from '../scene';
 import type { TextBlockContent } from '../text';
-
-/**
- * path 编译结果
- * @description path definition 把高层 path 形态编译成当前 Path 局部坐标系中的 Scene primitive，
- *   并返回同一坐标系内参与 bbox / transform 计算的关键点集合
- */
-export type PathCompileResult = {
-  /** 当前 Path 局部坐标系中的实际渲染输出 */
-  primitives: Iterable<ScenePrimitive>;
-  /** 当前 Path 局部坐标系中的 layout 与路径级 rotate / scale 几何依据 */
-  boundsPoints: Iterable<IRPosition>;
-};
-
-/** 编译标准描边 */
-export type StrokeEmitter = (path?: IRPathBase) => PathCompileResult | null;
 
 /**
  * 路径扩展消费的确定态标签，位置与文本样式已完成解析
@@ -135,66 +121,107 @@ export type InputPathBoundaryLabel = Readonly<{
   sourcePath: PropertyPath;
 }>;
 
-/**
- * path 编译上下文
- * @description 自定义路径可以完全接管输出，也可以调用回调复用标准描边逻辑
- * @template TPath 经当前路径定义的 schema 解析后的路径类型，决定 path 字段的结构；默认使用 IRPathBase
- */
-export type PathDefinitionCompileContext<TPath extends IRPathBase = IRPathBase> = {
-  /** 经 schema、继承及默认值解析后的配置，不保留 Source 简写 */
-  path: PathDefinitionConfig<TPath>;
-  /** 物化选定 steps，不应用 marker、dash、fill 或 custom path geometry */
-  materializePath: (input?: Readonly<{ children?: ReadonlyArray<IRStep> }>) => ReadonlyArray<PathCommand>;
-  /**
-   * 复用 core 标准描边编译逻辑；不传 path 时使用当前 `path`
-   */
-  emitStroke: StrokeEmitter;
-  /** 合并宿主标签默认配置，供路径定义在采样前确定标签位置 */
-  resolveHostLabel: (label: IRPathLabel) => PathDefinitionLabel;
-  /** 编译共享宿主标签，并支持路径定义提供侧向距离 */
-  emitHostLabels: (input: InputPathLabel) => ReadonlyArray<ScenePrimitive>;
-  /** 通过 Kernel 共享布局编译已定位的边界标签 */
-  emitBoundaryLabels: (input: ReadonlyArray<InputPathBoundaryLabel>) => ReadonlyArray<ScenePrimitive>;
-  /**
-   * 包装自定义几何的完整输出，汇总宿主标签边界并应用 Path rotate / scale 与元数据
-   * @description 在全部标签发射后调用一次并直接返回；emitStroke 的结果已包装，不应再次调用
-   */
-  wrapOutput: (output: PathCompileResult) => PathCompileResult;
-  /** 已解析的渲染无关宿主外观 */
-  appearance: CompiledPathAppearance;
-  /** 与本次编译一致的精度取整函数 */
-  round: (value: number) => number;
-};
+declare const pathPartBrand: unique symbol;
 
 /**
- * 可注册路径定义的解析与编译契约
- * @template TPath 完整路径 schema 的解析结果类型，决定编译上下文中 `path` 字段结构，默认为 `IRPathBase`
+ * 宿主布局部件句柄，只能交还给同一布局对应的绘制阶段
+ * @template TKind 部件类别（`'stroke'` 或 `'labels'`）
  */
-export type PathDefinition<TPath extends IRPathBase = IRPathBase> = {
+export type PathLayoutPart<TKind extends 'stroke' | 'labels'> = Readonly<{
+  [pathPartBrand]: TKind;
+  /** 局部坐标中的完整占位点集 */
+  boundsPoints: ReadonlyArray<IRPosition>;
+}>;
+
+/** 影响路径布局的描边参数，不含绘制资源 */
+export type PathStrokeGeometry = Readonly<
+  Pick<CanonicalPath, 'strokeWidth' | 'isStrokeEnabled' | 'lineCap' | 'lineJoin' | 'dashPattern' | 'dashOffset'>
+>;
+
+/**
+ * 路径布局服务，只在本次布局回调内有效
+ * @template TPath 经路径定义 schema 解析后的路径类型，默认为 `IRPathBase`
+ */
+export type PathDefinitionLayoutContext<TPath extends IRPathBase = IRPathBase> = Readonly<{
+  /** 已解析的路径配置 */
+  path: PathDefinitionConfig<TPath>;
+  /** 按宿主精度舍入 */
+  round: (value: number) => number;
+  /** 当前描边几何参数 */
+  strokeGeometry: PathStrokeGeometry;
+  /** 将步骤求解为局部路径命令，不绘制图元 */
+  materializePath: (input?: Readonly<{ children?: ReadonlyArray<IRStep> }>) => ReadonlyArray<PathCommand>;
+  /** 按宿主默认值解析新建的原始标签 */
+  resolveHostLabel: (label: IRPathLabel) => PathDefinitionLabel;
+  /** 求解当前描边或另一份原始路径，无输出时返回 null */
+  layoutStroke: (source?: IRPathBase) => PathLayoutPart<'stroke'> | null;
+  /** 按给定采样位置布局宿主标签 */
+  layoutHostLabels: (input: InputPathLabel) => PathLayoutPart<'labels'>;
+  /** 在边界支撑点布局标签 */
+  layoutBoundaryLabels: (input: ReadonlyArray<InputPathBoundaryLabel>) => PathLayoutPart<'labels'>;
+}>;
+
+/**
+ * 选定路径的绘制服务，仅在本次绘制内有效
+ * @template TPath 经路径定义 schema 解析后的路径类型，默认为 `IRPathBase`
+ */
+export type PathDefinitionEmitContext<TPath extends IRPathBase = IRPathBase> = Readonly<{
+  /** 已解析的路径配置 */
+  path: PathDefinitionConfig<TPath>;
+  /** 按宿主精度舍入 */
+  round: (value: number) => number;
+  /** 当前宿主绘制外观 */
+  appearance: CompiledPathAppearance;
+  /** 绘制所选布局中的部件，不能混用其它布局的部件 */
+  emitPart: (part: PathLayoutPart<'stroke' | 'labels'>) => ReadonlyArray<ScenePrimitive>;
+}>;
+
+/**
+ * 路径布局答案，尚未应用宿主变换
+ * @template TOutputInput 传给绘制阶段的只读私有数据类型
+ */
+export type PathDefinitionLayout<TOutputInput> = Readonly<{
+  /** 局部坐标中的完整占位点集 */
+  boundsPoints: ReadonlyArray<IRPosition>;
+  /** 传给绘制阶段的只读私有数据 */
+  outputInput: TOutputInput;
+}>;
+
+/**
+ * 配对的路径布局与绘制定义
+ * @template TPath 经 schema 解析的路径类型，默认为 `IRPathBase`
+ * @template TOutputInput 所选布局传给绘制阶段的私有数据类型，默认为 `undefined`
+ */
+export type PathDefinition<TPath extends IRPathBase = IRPathBase, TOutputInput = undefined> = {
   /** 非空路径注册名称 */
   name: string;
   /** 该路径的完整输入 schema */
   schema: ZodType<TPath>;
-  /** 将路径编译为场景图元；返回 `null` 表示不产生输出 */
-  compile: (context: PathDefinitionCompileContext<TPath>) => PathCompileResult | null;
+  /** 计算局部边界，返回 null 时不调用绘制阶段 */
+  layout: (context: PathDefinitionLayoutContext<TPath>) => PathDefinitionLayout<TOutputInput> | null;
+  /** 按所选布局生成局部图元，宿主负责整体变换 */
+  emit: (context: PathDefinitionEmitContext<TPath>, input: TOutputInput) => Iterable<ScenePrimitive>;
 };
 
-/** 注册表中擦除路径声明泛型后的路径定义 */
+/** 注册表中擦除私有参数的路径定义 */
 export type AnyPathDefinition = Readonly<{
   /** 非空路径注册名称 */
   name: string;
   /** 该路径的完整输入 schema */
   schema: ZodType;
-  /** 仅在恢复具体定义类型后调用的编译入口 */
-  compile: (context: never) => PathCompileResult | null;
+  /** 计算局部边界，返回 null 时不调用绘制阶段 */
+  layout: (context: never) => PathDefinitionLayout<unknown> | null;
+  /** 按所选布局生成局部图元，宿主负责整体变换 */
+  emit: (context: never, input: never) => Iterable<ScenePrimitive>;
 }>;
 
 /**
- * 定义路径并保留 schema 与编译上下文的类型关联
- * @template TPath 经 schema 解析后的路径配置类型，默认为 `IRPathBase`
- * @param definition 路径名称、schema 与编译回调
+ * 定义一对类型关联的布局与绘制回调，原样保留定义身份
+ * @template TPath 经 schema 解析的路径类型
+ * @template TOutputInput 所选布局传给绘制阶段的私有数据类型
+ * @param definition 路径名称、schema、布局与绘制回调
  * @returns 原样返回路径定义
  */
-export const definePath = <TPath extends IRPathBase = IRPathBase>(
-  definition: PathDefinition<TPath>,
-): PathDefinition<TPath> => definition;
+export const definePath = <TPath extends IRPathBase, TOutputInput = undefined>(
+  definition: PathDefinition<TPath, TOutputInput>,
+): PathDefinition<TPath, TOutputInput> => definition;

@@ -209,7 +209,7 @@ for (const { name, kind, scale } of [
       const fixture = createNodeBenchmarkFixture(kind, scale);
       verifyNodeFixture(fixture);
       return {
-        run: () => emitNode(fixture.canon, fixture.expected.layout.overall, fixture.context),
+        run: () => emitNode(fixture.canon, fixture.expected.layout, fixture.context),
         verify: result => {
           expect(result.overall).toEqual(fixture.expected.emit.overall);
           expect(snapshotNodeBenchmarkInput(fixture)).toBe(fixture.before);

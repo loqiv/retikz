@@ -41,7 +41,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 <ComponentPreview files="path-deferred" mode="simple" type="illustration" />
 
-延迟任务通过 <ApiSourceLink label="placeholderSlot" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={51}>`placeholderSlot`</ApiSourceLink> 同时引用输出数组与占位对象。节点登记完成后，编译器解析 a、b，在数组中找到该占位对象并用路径图元替换；它保存的不是固定下标。图中使用默认 `zIndex`，回填后的 Path 仍排在两个 Node 的图元之前；显式 `zIndex` 仍参与后续排序。待处理任务与占位只服务于本次编译，不会作为 Scene 图元交给 renderer。
+延迟任务通过 <ApiSourceLink label="placeholderSlot" path="packages/kernel/reconciler/src/execute/traverse/leaf/path.ts" startLine={53}>`placeholderSlot`</ApiSourceLink> 同时引用输出数组与占位对象。节点登记完成后，编译器解析 a、b，在数组中找到该占位对象并用路径图元替换；它保存的不是固定下标。图中使用默认 `zIndex`，回填后的 Path 仍排在两个 Node 的图元之前；显式 `zIndex` 仍参与后续排序。待处理任务与占位只服务于本次编译，不会作为 Scene 图元交给 renderer。
 
 这样既能得到 B 的连接边界，又保留 Path 原来的绘制层级。关于命名表如何登记节点及为什么 Node / Coordinate 定位必须即时查询，见 [Node 实现原理](/kernel/components/node/mechanism#定位即时查询路径延迟消费)。
 
@@ -51,7 +51,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 ### 从步骤到可定位的路径段
 
-节点引用先求出目标坐标，再在 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> 中由各 Step 生成具体路径命令。一个 Step 不一定只生成一条命令，例如折角会展开成多段直线。路径还会记录每条绘制命令来自哪个 Step、属于哪条子路径，以及它在整条路线上的累计距离范围。
+节点引用先求出目标坐标，再在 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={78}>`compilePath`</ApiSourceLink> 中由各 Step 生成具体路径命令。一个 Step 不一定只生成一条命令，例如折角会展开成多段直线。路径还会记录每条绘制命令来自哪个 Step、属于哪条子路径，以及它在整条路线上的累计距离范围。
 
 <ComponentPreview files="path-resolution" mode="simple" type="illustration" />
 

@@ -1,5 +1,36 @@
 /** 经核对的绘制 API 英文说明，源码标识符保持不变 */
 const translations: Readonly<Partial<Record<string, string>>> = {
+  '当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性':
+    'Stable sibling identity mapped to the IR `key` field, independent of React’s reserved `key` prop',
+  '是否存在宿主描边意图，补默认线宽前确定': 'Whether the host requests a stroke before the default width is applied',
+  已补齐缺省值的描边宽度: 'Stroke width with defaults applied',
+  '宿主布局部件，只能交还给同一布局对应的绘制阶段': 'Host part for the matching emit stage only',
+  局部坐标中的完整占位点集: 'Complete allocation points in local coordinates',
+  '影响路径布局的描边参数，不含绘制资源': 'Stroke parameters used by layout, excluding paint resources',
+  '路径布局服务，只在本次布局回调内有效': 'Path layout services valid only during this layout callback',
+  已解析的路径配置: 'Resolved path configuration',
+  按宿主精度舍入: 'Round at host precision',
+  当前描边几何参数: 'Current stroke geometry parameters',
+  '将步骤求解为局部路径命令，不绘制图元': 'Resolve steps to local path commands without painting',
+  按宿主默认值解析新建的原始标签: 'Resolve a new source label using host defaults',
+  '求解当前描边或另一份原始路径，无输出时返回 null':
+    'Lay out the current stroke or a separate source path; null for no output',
+  按给定采样位置布局宿主标签: 'Lay out host labels at the supplied samples',
+  在边界支撑点布局标签: 'Lay out labels at boundary support points',
+  '选定路径的绘制服务，仅在本次绘制内有效': 'Emit services for the selected path, valid only during this call',
+  当前宿主绘制外观: 'Current host appearance',
+  '绘制所选布局中的部件，不能混用其它布局的部件': 'Emit a part from this layout only',
+  '路径布局答案，尚未应用宿主变换': 'Path layout before host transforms',
+  传给绘制阶段的只读私有数据: 'Private read-only input to the emit stage',
+  配对的路径布局与绘制定义: 'Paired path layout and emit definition',
+  '计算局部边界，返回 null 时不调用绘制阶段': 'Compute local bounds; null skips emission',
+  '按所选布局生成局部图元，宿主负责整体变换': 'Emit local primitives from the selection; the host applies transforms',
+  注册表中擦除私有参数的路径定义: 'Path registration with private parameters erased',
+  '定义一对类型关联的布局与绘制回调，原样保留定义身份':
+    'Pair layout and emit callbacks without changing definition identity',
+  '经 schema 解析的路径类型': 'Path type parsed by the schema',
+  所选布局传给绘制阶段的私有数据类型: 'Private input passed from layout to emit',
+  '路径名称、schema、布局与绘制回调': 'Path name, schema, layout and emit callbacks',
   '混合模式：解析后值；undefined / normal = 普通 source-over':
     'Resolved blend mode; omitted or normal uses source-over',
   '填充透明度 0~1': 'Fill opacity from 0 to 1',
