@@ -1,5 +1,5 @@
 import { naturalLayoutProposal, ChildSchema, CompositeBaseSchema, defineComposite } from '@retikz/core';
-import type { CompositeEvaluationResult, IRChild } from '@retikz/core';
+import type { CompositeLayout, CompositeLayoutResult, LayoutChildHandle, LayoutProposal, IRChild } from '@retikz/core';
 import {
   createFlexLayout,
   createGridLayout,
@@ -34,8 +34,8 @@ const cases: Array<[string, IRChild, boolean]> = [
     false,
   ],
 ];
-it.each(cases)('纵向 Flex 消费 %s 的最小高度，缺省时补问且不改变交付', (name, source, anchored) => {
-  const run = (forward: boolean) => {
+it.each(cases)('纵向 Flex 消费 %s 的独立最小高度，重复读取不会改变交付', (name, source, anchored) => {
+  const run = (repeat: boolean) => {
     const modes: Array<string> = [];
     const facts: Array<number> = [];
     const wrapper = defineComposite({
@@ -46,25 +46,34 @@ it.each(cases)('纵向 Flex 消费 %s 的最小高度，缺省时补问且不改
         type: literal('wrapper'),
         child: ChildSchema,
       }),
-      compile: (_node, ctx): CompositeEvaluationResult => {
-        const child = ctx.selectSourceChild(['child']);
-        if (ctx.evaluation.kind === 'layout') {
-          const full = ctx.layoutChild(child, ctx.proposal);
+      prepare: (_, ctx) => ctx.getOrCreateChild('child', () => ctx.selectSourceChild(['child'])),
+      compose: (_, { outputInput }: CompositeLayout<LayoutChildHandle>, ctx) => ({
+        children: [ctx.placeChild(outputInput)],
+      }),
+      layout: (child, request, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+        if (request.kind === 'layout') {
+          const full = ctx.tryLayoutChild(child, request.proposal);
           if (full.kind === 'failed') return ctx.raise(full.failure);
-          return { children: [ctx.replay(full.result)], allocationBounds: full.result.allocationBounds };
+          return {
+            kind: 'layout',
+            layout: {
+              placements: [{ layout: full.result }],
+              outputInput: full.result,
+              allocationBounds: ctx.getAllocationBounds(full.result),
+            },
+          };
         }
-        const axis = ctx.evaluation.axis;
-        const probe = ctx.measureChild(child, ctx.proposal, axis);
+        const axis = request.axis;
+        const probe = ctx.tryMeasureChild(child, request.proposal, axis);
         if (probe.kind === 'failed') return ctx.raise(probe.failure);
-        if (axis === 'y' && ctx.proposal.y.kind === 'intrinsic') {
-          modes.push(ctx.proposal.y.mode);
-          if (probe.intrinsicMinimum !== undefined) facts.push(probe.intrinsicMinimum);
-          if (ctx.proposal.y.mode === 'minimum' && probe.result.axis === 'y') facts.push(probe.result.height);
+        if (axis === 'y' && request.proposal.y.kind === 'intrinsic') {
+          modes.push(request.proposal.y.mode);
+          if (repeat) expect(ctx.tryMeasureChild(child, request.proposal, axis)).toEqual(probe);
+          if (request.proposal.y.mode === 'minimum' && probe.result.axis === 'y') facts.push(probe.result.height);
         }
         return {
           kind: 'contribution',
           contribution: probe.result,
-          ...(forward ? { intrinsicMinimum: probe.intrinsicMinimum } : {}),
         };
       },
     });
@@ -106,13 +115,13 @@ it.each(cases)('纵向 Flex 消费 %s 的最小高度，缺省时补问且不改
   };
   const direct = run(true);
   const fallback = run(false);
-  expect(direct.modes).toEqual(['natural']);
+  expect(direct.modes).toEqual(['natural', 'minimum']);
   expect(fallback.modes).toEqual(['natural', 'minimum']);
   expect(direct.facts).toHaveLength(1);
   const [height] = direct.facts;
   expect(height).toBeGreaterThan(0);
   if (name === 'Surface') expect(height).toBe(32);
-  expect(fallback.facts).toEqual([height, height]);
+  expect(fallback.facts).toEqual([height]);
   if (anchored)
     expect(direct.output.scene.primitives.at(-1)).toMatchObject({
       commands: [
@@ -129,18 +138,21 @@ it('面板不向双轴请求透传单轴下限，变换溢出也不改变自然�
     namespace: 'measurement',
     type: 'large',
     schema: CompositeBaseSchema.extend({ namespace: literal('measurement'), type: literal('large') }),
-    compile: (_node, ctx): CompositeEvaluationResult => {
-      const y = ctx.proposal.y;
+    prepare: () => undefined,
+    compose: () => ({ children: [] }),
+    layout: (_, { proposal }) => {
+      const y = proposal.y;
       if (y.kind === 'intrinsic' && y.mode === 'minimum')
         return { kind: 'contribution', contribution: { axis: 'y', height: Number.MAX_VALUE } };
-      return { kind: 'contribution', contribution: { axis: 'y', height: 4 }, intrinsicMinimum: Number.MAX_VALUE };
+      return { kind: 'contribution', contribution: { axis: 'y', height: 4 } };
     },
   });
   const host = defineComposite({
     namespace: 'measurement',
     type: 'parent',
     schema: CompositeBaseSchema.extend({ namespace: literal('measurement'), type: literal('parent') }),
-    compile: (_node, ctx) => {
+    prepare: () => undefined,
+    layout: (_node, _, ctx) => {
       const panel = (padding: number) =>
         createSurface({
           namespace: 'standard',
@@ -149,18 +161,99 @@ it('面板不向双轴请求透传单轴下限，变换溢出也不改变自然�
           child: { namespace: 'measurement', type: 'large' },
         });
       expect(
-        ctx.measureChild(panel(1), { ...naturalLayoutProposal, x: { kind: 'exact', value: 80 } }, 'both'),
+        ctx.tryMeasureChild(
+          ctx.getOrCreateChild('panel:1', () => panel(1)),
+          { ...naturalLayoutProposal, x: { kind: 'exact', value: 80 } },
+          'both',
+        ),
       ).toStrictEqual({ kind: 'resolved', result: { axis: 'both', width: 80, height: 6 } });
       const pad = Number.MAX_VALUE / 4;
-      expect(ctx.measureChild(panel(pad), naturalLayoutProposal, 'y')).toStrictEqual({
+      expect(
+        ctx.tryMeasureChild(
+          ctx.getOrCreateChild('panel:pad', () => panel(pad)),
+          naturalLayoutProposal,
+          'y',
+        ),
+      ).toStrictEqual({
         kind: 'resolved',
         result: { axis: 'y', height: pad * 2 },
       });
-      return { children: [] };
+      return {
+        kind: 'layout',
+        layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
+      };
     },
+    compose: () => ({ children: [] }),
   });
   compileTestResultWithArtifacts(
     { version: 1, type: 'scene', children: [{ namespace: 'measurement', type: 'parent' }] },
     { composites: [host, leaf, surfaceDefinition] },
   );
+});
+
+it('两列字段不把宽槽行高外推到产生换行的比例窄槽', () => {
+  const field = blockField({
+    id: 'entry',
+    columnRatio: [3, 1],
+    padding: 0,
+    gap: 0,
+    label: 'Key',
+    value: {
+      text: 'aa bb cc dd ee ff gg hh',
+      layout: { textWrap: 'wrap', lineHeight: 12, padding: 0, margin: 0, minimumSize: 0 },
+    },
+  });
+  const exactWidth = (value: number): LayoutProposal => ({
+    ...naturalLayoutProposal,
+    x: { kind: 'exact', value },
+  });
+  const run = (measureWide: boolean) => {
+    let wideHeight: number | undefined;
+    let narrowHeight: number | undefined;
+    const harness = defineComposite({
+      namespace: 'measurement',
+      type: 'field-harness',
+      schema: CompositeBaseSchema.extend({ namespace: literal('measurement'), type: literal('field-harness') }),
+      prepare: (_, ctx) => ctx.getOrCreateChild('field', () => field),
+      layout: (child, _, ctx): CompositeLayoutResult<LayoutChildHandle> => {
+        if (measureWide) {
+          const wide = ctx.tryMeasureChild(child, exactWidth(640), 'y');
+          if (wide.kind === 'failed') return ctx.raise(wide.failure);
+          wideHeight = wide.result.height;
+        }
+        const proposal = exactWidth(100);
+        const narrow = ctx.tryMeasureChild(child, proposal, 'y');
+        if (narrow.kind === 'failed') return ctx.raise(narrow.failure);
+        narrowHeight = narrow.result.height;
+        const full = ctx.tryLayoutChild(child, proposal);
+        if (full.kind === 'failed') return ctx.raise(full.failure);
+        expect(ctx.getSlotSize(full.result)).toEqual({ width: 100, height: narrowHeight });
+        return {
+          kind: 'layout',
+          layout: {
+            allocationBounds: ctx.getAllocationBounds(full.result),
+            placements: [{ layout: full.result }],
+            outputInput: full.result,
+          },
+        };
+      },
+      compose: (_, { outputInput }, ctx) => ({ children: [ctx.placeChild(outputInput)] }),
+    });
+    const result = compileTestResultWithArtifacts(
+      { version: 1, type: 'scene', children: [{ namespace: 'measurement', type: 'field-harness' }] },
+      {
+        composites: [harness, surfaceDefinition, flexLayoutDefinition, gridLayoutDefinition, ...blockDefinitions],
+        shapes: [blockFieldShape],
+        measureText: text => ({ width: text.length * 6, height: 10 }),
+      },
+    );
+    return { wideHeight, narrowHeight, result };
+  };
+
+  const warm = run(true);
+  const cold = run(false);
+  expect(warm.narrowHeight).toBeGreaterThan(warm.wideHeight!);
+  expect(warm.narrowHeight).toBe(cold.narrowHeight);
+  expect(warm.result.scene).toEqual(cold.result.scene);
+  expect(warm.result.artifacts).toEqual(cold.result.artifacts);
 });

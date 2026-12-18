@@ -1,8 +1,9 @@
-import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
+import type { CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { lowerGrid } from './pipeline';
+import { buildGridScope } from './pipeline';
+import { resolveGrid } from './resolve';
 import { GridSchema } from './schema';
 import type { IRGrid } from './schema';
 
@@ -14,8 +15,24 @@ export const gridDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Grid,
   schema: GridSchema,
-  compile: grid => ({ children: [lowerGrid(grid)] }),
-} satisfies CompositeDefinition<IRGrid, typeof STANDARD_NAMESPACE, typeof StandardType.Grid>);
+  prepare: resolveGrid,
+  layout: ({ bounds, border }, request) => {
+    const padding = border?.padding ?? 0;
+    const x = bounds.minX - padding,
+      y = bounds.minY - padding,
+      width = bounds.maxX + padding - x,
+      height = bounds.maxY + padding - y;
+    if (request.kind === 'contribution') {
+      const { axis } = request;
+      return {
+        kind: 'contribution',
+        contribution: axis === 'x' ? { axis, width } : axis === 'y' ? { axis, height } : { axis, width, height },
+      };
+    }
+    return { kind: 'layout', layout: { allocationBounds: { x, y, width, height }, outputInput: undefined } };
+  },
+  compose: grid => ({ children: [buildGridScope(grid)] }),
+});
 
 /**
  * 构造持久化的网格复合图元

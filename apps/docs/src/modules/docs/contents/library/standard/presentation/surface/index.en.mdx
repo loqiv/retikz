@@ -148,7 +148,7 @@ Normalization must produce exactly one child. Padding and radius must be nonnega
   description="This section explains internal implementation. If you only need to use the component, skip to the API reference below."
 />
 
-`surfaceDefinition` translates the parent proposal for the padded content, probes the single child, replays it, and emits a background Path, content Scope, and border Path. The overflow clip belongs only to the content Scope; an authored Core `clip` on Surface still covers the complete outer group.
+`surfaceDefinition` translates the parent proposal for the padded content, lays out its only child, places it with `placeChild`, and emits a background Path, content Scope, and border Path. The overflow clip belongs only to the content Scope; an authored Core `clip` on Surface still covers the complete outer group.
 
 <ComponentPreview files="surface-lowering" mode="simple" type="flow" />
 

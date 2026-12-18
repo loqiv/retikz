@@ -518,14 +518,16 @@ export type IRMatrixAxisIndex = input<typeof MatrixAxisIndexSchema>;
 
 **Extension definitions and registration**
 
-#### <ApiSourceLink label={"matrixDefinition"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={10}>matrixDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"matrixDefinition"} path={"packages/library/standard/src/collection/matrix/composite.ts"} startLine={12}>matrixDefinition</ApiSourceLink>
 
 ```ts
-export const matrixDefinition: CompositeDefinition<IRMatrix, 'standard', 'matrix'> = defineComposite({
-  namespace: 'standard',
-  type: 'matrix',
+export const matrixDefinition = defineComposite({
+  namespace: STANDARD_NAMESPACE,
+  type: StandardType.Matrix,
   schema: MatrixSchema,
-  compile: compileMatrix,
+  prepare: prepareMatrix,
+  layout: layoutMatrix,
+  compose: composeCells,
 });
 ```
 

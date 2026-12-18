@@ -1,23 +1,29 @@
-import type { CompositeCompileChild, IRPath, CompositeCompileContext, CompositeEvaluationResult } from '@retikz/core';
+import type { CompositeLayoutContext, CompositeLayoutRequest, IRPath } from '@retikz/core';
 
-import { compileCells, layoutLinearCells, createOperationArrow, linearDirectionVector } from '../_cell';
+import { layoutCells, createOperationArrow, layoutLinearCells, linearDirectionVector } from '../_cell';
+import type { CellAnswer, CellExtra, CellRun } from '../_cell';
+import type { CanonicalQueue } from './resolve';
 import { resolveQueue } from './resolve';
 import type { IRQueue } from './schema';
 
-/**
- * 将队列声明编译为按队首到队尾排列的线性单元格布局，并生成可选的两端开放平行边框、队尾入队与队首出队箭头及整体标签装饰
- * @param source 队列组件的声明对象
- * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
- * @returns 包含队列整体边界尺寸与编译后子图元的复合编译结果
- */
-export const compileQueue = (source: IRQueue, context: CompositeCompileContext): CompositeEvaluationResult => {
-  const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = resolveQueue(source);
+/** 规范化队列集合配置并生成稳定的布局结构输入 */
+export const prepareQueue = (source: IRQueue): CanonicalQueue => resolveQueue(source);
+
+/** 计算队列集合的尺寸贡献或单元格、双边开口边框与出入队箭头布局 */
+export const layoutQueue = (
+  structure: CanonicalQueue,
+  request: CompositeLayoutRequest,
+  base: CompositeLayoutContext,
+): CellAnswer => {
+  const context: CellRun = { context: base, request, ordinal: 0 };
+
+  const { namespace, type, items, layout, defaultCell, label, arrow, border, padding, ...scope } = structure;
   const { input, output } = arrow;
   void namespace;
   void type;
   const { cells, width, height } = layoutLinearCells(items, { ...layout, padding, role: 'queue-cell' }, scope, context);
-  if (context.evaluation.kind === 'contribution') return compileCells([], { width, height, scope }, context);
-  const extra: Array<CompositeCompileChild> = [];
+  if (context.request.kind === 'contribution') return layoutCells([], { width, height, scope }, context);
+  const extra: Array<CellExtra> = [];
   if (border !== undefined) {
     const horizontal = layout.direction === 'left' || layout.direction === 'right';
     const path: IRPath = {
@@ -37,19 +43,16 @@ export const compileQueue = (source: IRQueue, context: CompositeCompileContext):
             { type: 'step', kind: 'line', to: [width, height] },
           ],
     };
-    extra.push(context.createScope({}, [path]));
+    extra.push({ type: 'scope', children: [path] });
   }
   if (cells.length > 0) {
     const [dx, dy] = linearDirectionVector(layout.direction);
     const half = dx === 0 ? height / 2 : width / 2;
     const point = (distance: number): [number, number] => [width / 2 + dx * distance, height / 2 + dy * distance];
-    if (input) extra.push(context.createScope({}, [createOperationArrow(input, [point(half + 32), point(half + 8)])]));
+    if (input)
+      extra.push({ type: 'scope', children: [createOperationArrow(input, [point(half + 32), point(half + 8)])] });
     if (output)
-      extra.push(context.createScope({}, [createOperationArrow(output, [point(-half - 8), point(-half - 32)])]));
+      extra.push({ type: 'scope', children: [createOperationArrow(output, [point(-half - 8), point(-half - 32)])] });
   }
-  return compileCells(
-    cells,
-    { width, height, scope, extra, decoration: { label, style: defaultCell?.style } },
-    context,
-  );
+  return layoutCells(cells, { width, height, scope, extra, decoration: { label, style: defaultCell?.style } }, context);
 };

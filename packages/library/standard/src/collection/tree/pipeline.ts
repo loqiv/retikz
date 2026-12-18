@@ -1,25 +1,30 @@
 import type {
-  CompositeCompileContext,
-  CompositeEvaluationResult,
+  CompositeLayoutContext,
+  CompositeLayoutRequest,
+  CompositeLayoutResult,
+  CompositeLayout,
+  CompositeOutputContext,
+  LayoutChildPlacement,
   IRChild,
   IRPath,
   IRStep,
-  LayoutChildResult,
 } from '@retikz/core';
 import { resolveUniqueId } from '@retikz/foundation';
-import { intrinsicLayoutProposal, requireLayoutProbe, calculateLayoutAxisSize } from '@retikz/layout';
+import { intrinsicLayoutProposal, calculateLayoutAxisSize } from '@retikz/layout';
 
 import { RetikzStandardError, RetikzStandardErrorCode } from '../../_shared';
-import type { CanonicalTreeItem } from './resolve';
+import type { SelectedCellContent } from '../_cell';
+import { selectContent } from '../_cell';
+import type { CanonicalTree, CanonicalTreeItem } from './resolve';
 import { resolveTree } from './resolve';
 import type { IRTree } from './schema';
 
 /** 单个树节点及其整棵子树的测量与排布度量信息 */
-type MeasuredTreeItem = {
+export type MeasuredTreeItem = {
   /** 对应的规范化树节点；为 `null` 时表示用于维持兄弟对齐的空占位槽 */
   item: CanonicalTreeItem | null;
   /** 核心布局引擎对该节点的自然尺寸测量结果（空占位槽或 contribution 模式下为空） */
-  result?: LayoutChildResult;
+  result?: SelectedCellContent;
   /** 测量后的有序子节点列表 */
   children: Array<MeasuredTreeItem>;
   /** 当前节点所在层级深度，根节点为 `0` */
@@ -34,18 +39,24 @@ type MeasuredTreeItem = {
   childStart: number;
 };
 
-/**
- * 将树声明编译为按层级与子树包络排布的有序树图元，保留显式节点的外部可引用标识，并在局部命名空间中连接父子节点
- * @param source 树组件的声明对象
- * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
- * @returns 包含树整体边界尺寸与编译后子图元的复合编译结果
- * @throws 当外部给定的布局分配空间小于树节点与间距所需的自然尺寸时抛出 `RetikzStandardError`
- */
-export const compileTree = (source: IRTree, context: CompositeCompileContext): CompositeEvaluationResult => {
-  const { root, emptyNode, scope, label, layout } = resolveTree(source);
+type TreeSelection = {
+  nodes: Array<LayoutChildPlacement>;
+  anonymous: Array<LayoutChildPlacement>;
+  placed: Array<{ measured: MeasuredTreeItem }>;
+};
+
+/** 规范化树集合配置并生成稳定的布局结构输入 */
+export const prepareTree = (source: IRTree): CanonicalTree => resolveTree(source);
+
+/** 计算树集合的尺寸贡献或层级节点定位布局 */
+export const layoutTree = (
+  { root, emptyNode, scope, layout }: CanonicalTree,
+  request: CompositeLayoutRequest,
+  context: CompositeLayoutContext,
+): CompositeLayoutResult<TreeSelection> => {
   const horizontal = layout.direction === 'right' || layout.direction === 'left';
   const reverse = layout.direction === 'up' || layout.direction === 'left';
-  const isContribution = context.evaluation.kind === 'contribution';
+  const isContribution = request.kind === 'contribution';
   const scopedContext =
     scope.theme === undefined && scope.defaults === undefined
       ? context
@@ -61,48 +72,40 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
     if (item.node.id !== undefined) explicitIds.add(item.node.id);
     item.children.forEach(collectIds);
   };
-  if (!isContribution) collectIds(root);
+  collectIds(root);
   let nodeOrdinal = 0;
   let emptySlotSize: Readonly<{ width: number; height: number }> | undefined;
   const measureEmptySlotSize = (): Readonly<{ width: number; height: number }> => {
     if (emptySlotSize !== undefined) return emptySlotSize;
-    const probe = scopedContext.measureChild(emptyNode, intrinsicLayoutProposal('natural'), 'both');
+    const empty = scopedContext.getOrCreateChild('empty', () => emptyNode);
+    const probe = scopedContext.tryMeasureChild(empty, intrinsicLayoutProposal('natural'), 'both');
     if (probe.kind === 'failed') return scopedContext.raise(probe.failure);
-    emptySlotSize =
-      probe.result.axis === 'both'
-        ? { width: probe.result.width, height: probe.result.height }
-        : { width: 0, height: 0 };
+    emptySlotSize = { width: probe.result.width, height: probe.result.height };
     return emptySlotSize;
   };
   const measure = (item: CanonicalTreeItem | null, depth: number): MeasuredTreeItem => {
     let targetId = '';
-    let result: LayoutChildResult | undefined;
+    let result: SelectedCellContent | undefined;
     let slotWidth: number;
     let slotHeight: number;
     if (item === null) {
       const size = measureEmptySlotSize();
       slotWidth = size.width;
       slotHeight = size.height;
-    } else if (isContribution) {
-      const probe = scopedContext.measureChild(item.node, intrinsicLayoutProposal('natural'), 'both');
-      if (probe.kind === 'failed') return scopedContext.raise(probe.failure);
-      slotWidth = probe.result.axis === 'y' ? 0 : probe.result.width;
-      slotHeight = probe.result.axis === 'x' ? 0 : probe.result.height;
     } else {
-      targetId = item.node.id ?? resolveUniqueId(`tree-node-${nodeOrdinal}`, explicitIds);
-      nodeOrdinal++;
-      result = requireLayoutProbe(
-        context,
-        {
-          type: 'scope',
-          ...(scope.theme === undefined ? {} : { theme: scope.theme }),
-          ...(scope.defaults === undefined ? {} : { defaults: scope.defaults }),
-          children: [{ ...item.node, id: targetId }],
-        },
-        intrinsicLayoutProposal('natural'),
-      );
-      slotWidth = result.slotSize.width;
-      slotHeight = result.slotSize.height;
+      const index = nodeOrdinal++;
+      targetId = item.node.id ?? resolveUniqueId('tree-node-' + index, explicitIds);
+      const handle = scopedContext.getOrCreateChild('node:' + index, () => ({ ...item.node, id: targetId }));
+      if (isContribution) {
+        const probe = context.tryMeasureChild(handle, intrinsicLayoutProposal('natural'), 'both');
+        if (probe.kind === 'failed') return context.raise(probe.failure);
+        slotWidth = probe.result.width;
+        slotHeight = probe.result.height;
+      } else {
+        result = selectContent(context, handle);
+        slotWidth = result.slotSize.width;
+        slotHeight = result.slotSize.height;
+      }
     }
     const main = horizontal ? slotWidth : slotHeight;
     const cross = horizontal ? slotHeight : slotWidth;
@@ -140,7 +143,7 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
     calculateLayoutAxisSize({
       axis: name,
       policy: { kind: 'content' },
-      proposal: context.proposal[name],
+      proposal: request.proposal[name],
       minimumContribution: natural,
       naturalContribution: natural,
     }).allocationSize;
@@ -151,8 +154,8 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
       message: 'Tree allocation cannot fit its nodes and gaps.',
       details: { allocationBounds, width, height },
     });
-  if (context.evaluation.kind === 'contribution') {
-    const evalAxis = context.evaluation.axis;
+  if (request.kind === 'contribution') {
+    const evalAxis = request.axis;
     return {
       kind: 'contribution',
       contribution:
@@ -180,15 +183,15 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
     }
   };
   if (tree !== undefined) place(tree, 0);
-  const nodes: Array<IRChild | ReturnType<typeof context.replay>> = [];
-  const anonymousNodes: Array<ReturnType<typeof context.replay>> = [];
-  const paths: Array<IRPath> = [];
+  const nodes: Array<LayoutChildPlacement> = [];
+  const anonymous: Array<LayoutChildPlacement> = [];
   for (const { measured: item, x, y } of placed) {
     if (item.item === null || item.result === undefined) continue;
     const { result, item: treeItem } = item;
-    const output = treeItem.node.id === undefined ? anonymousNodes : nodes;
-    output.push(
-      context.replay(result, {
+    const output = treeItem.node.id === undefined ? anonymous : nodes;
+    output.push({
+      layout: result.selected,
+      environment: {
         transforms: [
           {
             kind: 'translate',
@@ -196,9 +199,22 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
             y: y - result.slotSize.height / 2 - result.allocationBounds.y,
           },
         ],
-      }),
-    );
+      },
+    });
   }
+  return {
+    kind: 'layout',
+    layout: { allocationBounds, placements: [...nodes, ...anonymous], outputInput: { nodes, anonymous, placed } },
+  };
+};
+
+/** 按树节点选定布局组装显式节点、匿名作用域、父子连线与整体标签输出 */
+export const composeTree = (
+  { scope, label }: CanonicalTree,
+  { allocationBounds, outputInput: { nodes, anonymous, placed } }: CompositeLayout<TreeSelection>,
+  context: CompositeOutputContext,
+) => {
+  const paths: Array<IRPath> = [];
   for (const { measured: parent } of placed) {
     if (parent.item === null) continue;
     for (const child of parent.children) {
@@ -216,10 +232,10 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
     }
   }
   const children: Array<IRChild | ReturnType<typeof context.createScope>> = [
-    ...nodes,
+    ...nodes.map(item => context.placeChild(item.layout)),
     // 匿名节点与内部路径共享局部命名空间，显式节点仍可从外部引用
     context.createScope({ localNamespace: true }, [
-      ...anonymousNodes,
+      ...anonymous.map(item => context.placeChild(item.layout)),
       ...(paths.length === 0 ? [] : [context.createScope({ zIndex: -1 }, paths)]),
     ]),
   ];
@@ -237,7 +253,6 @@ export const compileTree = (source: IRTree, context: CompositeCompileContext): C
       label,
     });
   return {
-    allocationBounds,
     children: [context.createScope(scope, children)],
   };
 };

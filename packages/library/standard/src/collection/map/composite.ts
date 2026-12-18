@@ -1,23 +1,21 @@
-import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
+import type { CoreDependencyProvider } from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 import { pathClipProvider } from '@retikz/extension';
-import type { output as ZodOutput } from 'zod';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
-import { compileMap } from './pipeline';
+import { composeCells } from '../_cell';
+import { prepareMap, layoutMap } from './pipeline';
 import { MapSchema } from './schema';
 import type { IRMap } from './schema';
 
 /** 键值映射复合组件的定义对象，用于向核心编译器注册 `standard:map` 的 schema 校验与编译逻辑 */
-export const mapDefinition: CompositeDefinition<
-  ZodOutput<typeof MapSchema>,
-  typeof STANDARD_NAMESPACE,
-  typeof StandardType.Map
-> = defineComposite<typeof STANDARD_NAMESPACE, typeof StandardType.Map, ZodOutput<typeof MapSchema>>({
+export const mapDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Map,
   schema: MapSchema,
-  compile: compileMap,
+  prepare: prepareMap,
+  layout: layoutMap,
+  compose: composeCells,
 });
 
 /**

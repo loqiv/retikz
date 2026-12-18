@@ -1,39 +1,30 @@
-import type {
-  CompositeCompileChild,
-  LayoutChildResult,
-  CompositeCompileContext,
-  CompositeEvaluationResult,
-} from '@retikz/core';
+import type { CompositeLayoutContext, CompositeLayoutRequest } from '@retikz/core';
 
-import { compileCells, measureCell } from '../_cell';
-import type { CellPlacement, MeasuredCell } from '../_cell';
+import { layoutCells, measureCell } from '../_cell';
+import type { CellAnswer, CellExtra, CellPlacement, CellRun, MeasuredCell, SelectedCellContent } from '../_cell';
 import { measureCollectionIndex, measureCollectionIndexSize } from '../_index';
+import type { CanonicalMatrix } from './resolve';
 import { resolveMatrix } from './resolve';
 import type { IRMatrix } from './schema';
 
-/**
- * 将矩阵声明编译为共享行列轨道的矩形网格布局，并生成可选的行列外侧索引与整体标签装饰
- * @param node 矩阵组件的声明对象
- * @param context 复合组件编译上下文，提供布局测量、结果回放与作用域创建能力
- * @returns 包含矩阵整体边界尺寸与编译后子图元的复合编译结果
- */
-export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext): CompositeEvaluationResult => {
-  const {
-    namespace: _namespace,
-    type: _type,
-    items,
-    layout,
-    index,
-    defaultCell,
-    label,
-    ...scope
-  } = resolveMatrix(node);
+/** 规范化矩阵集合配置并生成稳定的布局结构输入 */
+export const prepareMatrix = (source: IRMatrix): CanonicalMatrix => resolveMatrix(source);
+
+/** 计算矩阵集合的尺寸贡献或二维网格单元格与行列索引布局 */
+export const layoutMatrix = (
+  structure: CanonicalMatrix,
+  request: CompositeLayoutRequest,
+  base: CompositeLayoutContext,
+): CellAnswer => {
+  const context: CellRun = { context: base, request, ordinal: 0 };
+
+  const { namespace: _namespace, type: _type, items, layout, index, defaultCell, label, ...scope } = structure;
   void _namespace;
   void _type;
   const rows = items.length,
     columns = items[0]?.length ?? 0;
   if (rows === 0 || columns === 0)
-    return compileCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
+    return layoutCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
 
   // 每个单元格只测量一次，取各列最大宽度与各行最大高度作为共享轨道尺寸，并复用测量结果
   const widths = Array<number>(columns).fill(0),
@@ -53,7 +44,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     measured.push(row);
   }
 
-  if (context.evaluation.kind === 'contribution') {
+  if (context.request.kind === 'contribution') {
     const contributionStrips = { row: 0, column: 0 };
     for (const axis of ['row', 'column'] as const) {
       const options = index[axis];
@@ -62,7 +53,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
       const count = axis === 'row' ? rows : columns;
       const measureAxis = axis === 'row' ? 'x' : 'y';
       for (let i = 0; i < count; i++) {
-        const size = measureCollectionIndexSize(options, i, measureAxis, scope, context);
+        const size = measureCollectionIndexSize(options, i, measureAxis, scope, context, axis);
         if (size === undefined) continue;
         visible = true;
         contributionStrips[axis] = Math.max(contributionStrips[axis], size);
@@ -71,7 +62,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     }
     const gridWidth = widths.reduce((sum, value) => sum + value, 0) + (columns - 1) * layout.gap.column;
     const gridHeight = heights.reduce((sum, value) => sum + value, 0) + (rows - 1) * layout.gap.row;
-    return compileCells(
+    return layoutCells(
       [],
       { width: gridWidth + contributionStrips.row, height: gridHeight + contributionStrips.column, scope },
       context,
@@ -79,7 +70,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
   }
 
   // 测量行列索引并计算侧边预留宽度或高度；空标签保留占位，仅存在可见标签时追加索引与网格的间距
-  const axisResults: { row: Array<LayoutChildResult | undefined>; column: Array<LayoutChildResult | undefined> } = {
+  const axisResults: { row: Array<SelectedCellContent | undefined>; column: Array<SelectedCellContent | undefined> } = {
     row: [],
     column: [],
   };
@@ -92,7 +83,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     let visible = false;
 
     for (let i = 0; i < (axis === 'row' ? rows : columns); i++) {
-      const result = measureCollectionIndex(options, i, scope, context);
+      const result = measureCollectionIndex(options, i, scope, context, axis);
       if (result === undefined) {
         axisResults[axis].push(undefined);
         continue;
@@ -112,7 +103,7 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
   const xOffset = index.row && index.row.position === 'before' ? strips.row : 0;
   const yOffset = index.column && index.column.position === 'before' ? strips.column : 0;
   const cells: Array<CellPlacement> = [],
-    extra: Array<CompositeCompileChild> = [];
+    extra: Array<CellExtra> = [];
   let y = yOffset;
 
   // 按共享轨道排布单元格；显式指定宽高的单元格保留自身测量尺寸，其余单元格铺满所在轨道
@@ -150,8 +141,9 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
     for (let i = 0; i < tracks.length; i++) {
       const result = axisResults[axis][i];
       if (result)
-        extra.push(
-          context.replay(result, {
+        extra.push({
+          layout: result.selected,
+          environment: {
             transforms: [
               {
                 kind: 'translate',
@@ -165,15 +157,15 @@ export const compileMatrix = (node: IRMatrix, context: CompositeCompileContext):
                   result.allocationBounds.y,
               },
             ],
-          }),
-        );
+          },
+        });
 
       cursor += tracks[i] + (rowAxis ? layout.gap.row : layout.gap.column);
     }
   }
 
   // 汇总单元格、索引与整体标签装饰，矩阵总尺寸包含两轴索引预留区域
-  return compileCells(
+  return layoutCells(
     cells,
     {
       width: gridWidth + strips.row,

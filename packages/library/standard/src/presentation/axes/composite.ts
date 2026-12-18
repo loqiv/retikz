@@ -1,7 +1,13 @@
-import type { CompositeDefinition, CoreDependencyProvider } from '@retikz/core';
+import type {
+  CompositeDefinition,
+  CompositeChildHandle,
+  LayoutChildHandle,
+  CoreDependencyProvider,
+} from '@retikz/core';
 import { defineComposite } from '@retikz/core';
 
 import { STANDARD_NAMESPACE, StandardType } from '../../_shared';
+import { layoutSingleChild, composeSingleChild } from '../../_shared/child';
 import { lowerAxes } from './pipeline';
 import { AxesSchema } from './schema';
 import type { IRAxes } from './schema';
@@ -14,8 +20,16 @@ export const axesDefinition = defineComposite({
   namespace: STANDARD_NAMESPACE,
   type: StandardType.Axes,
   schema: AxesSchema,
-  compile: axes => ({ children: [lowerAxes(axes)] }),
-} satisfies CompositeDefinition<IRAxes, typeof STANDARD_NAMESPACE, typeof StandardType.Axes>);
+  prepare: (axes, context) => context.getOrCreateChild('body', () => lowerAxes(axes)),
+  layout: layoutSingleChild,
+  compose: composeSingleChild,
+} satisfies CompositeDefinition<
+  IRAxes,
+  CompositeChildHandle,
+  LayoutChildHandle,
+  typeof STANDARD_NAMESPACE,
+  typeof StandardType.Axes
+>);
 
 /**
  * 构造持久化的坐标轴复合图元

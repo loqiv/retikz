@@ -1,25 +1,24 @@
-import type {
-  CompositeCompileChild,
-  LayoutChildResult,
-  CompositeCompileContext,
-  CompositeEvaluationResult,
-} from '@retikz/core';
+import type { CompositeLayoutContext, CompositeLayoutRequest } from '@retikz/core';
 
-import { compileCells, measureCell } from '../_cell';
-import type { CellPlacement, MeasuredCell } from '../_cell';
+import { layoutCells, measureCell } from '../_cell';
+import type { CellAnswer, CellExtra, CellPlacement, CellRun, MeasuredCell, SelectedCellContent } from '../_cell';
 import { measureCollectionIndex, measureCollectionIndexSize } from '../_index';
+import type { CanonicalArray } from './resolve';
 import { resolveArray } from './resolve';
 import { ArrayDirection, ArrayIndexPosition } from './schema';
 import type { IRArray } from './schema';
 
-/**
- * 将数组声明编译为由单元格与可选索引带组成的核心绘图结果
- * @description 会先规范化输入并对所有单元格及索引标签各测量一次，再沿行或列单轴依次排布。未显式指定固定尺寸或 `'content'` 宽度的单元格会统一采用同类最大测量尺寸，最后将回放后的索引元素与外框标签一并下沉为核心图元
- * @param node 待编译的数组 IR 节点
- * @param context 核心复合组件编译上下文，用于测量内容、回放子结果与构建下沉图元
- * @returns 包含单元格、索引标签、外框装饰与整体占用尺寸的编译结果
- */
-export const compileArray = (node: IRArray, context: CompositeCompileContext): CompositeEvaluationResult => {
+/** 规范化数组集合配置并生成稳定的布局结构输入 */
+export const prepareArray = (source: IRArray): CanonicalArray => resolveArray(source);
+
+/** 计算数组集合的尺寸贡献或单元格与索引标签的最终布局 */
+export const layoutArray = (
+  structure: CanonicalArray,
+  request: CompositeLayoutRequest,
+  base: CompositeLayoutContext,
+): CellAnswer => {
+  const context: CellRun = { context: base, request, ordinal: 0 };
+
   const {
     namespace: _namespace,
     type: _type,
@@ -29,11 +28,11 @@ export const compileArray = (node: IRArray, context: CompositeCompileContext): C
     index: indexOptions,
     label,
     ...scope
-  } = resolveArray(node);
+  } = structure;
   void _namespace;
   void _type;
   if (items.length === 0)
-    return compileCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
+    return layoutCells([], { width: 0, height: 0, scope, decoration: { label, style: defaultCell?.style } }, context);
 
   const { direction, gap } = layout;
   const horizontal = direction === ArrayDirection.Row;
@@ -48,7 +47,7 @@ export const compileArray = (node: IRArray, context: CompositeCompileContext): C
     height = Math.max(height, cell.height);
   }
 
-  if (context.evaluation.kind === 'contribution') {
+  if (context.request.kind === 'contribution') {
     let hasIndices = false;
     let indexStripSize = 0;
     if (indexOptions) {
@@ -68,7 +67,7 @@ export const compileArray = (node: IRArray, context: CompositeCompileContext): C
       const cellHeight = typeof value.cell.layout.height === 'number' ? value.height : height;
       cursor += (horizontal ? cellWidth : cellHeight) + gap;
     }
-    return compileCells(
+    return layoutCells(
       [],
       {
         width: horizontal ? cursor - gap : width + offset,
@@ -79,7 +78,7 @@ export const compileArray = (node: IRArray, context: CompositeCompileContext): C
     );
   }
 
-  const indices: Array<LayoutChildResult | undefined> = [];
+  const indices: Array<SelectedCellContent | undefined> = [];
   let hasIndices = false;
   let indexWidth = 0;
   let indexHeight = 0;
@@ -102,7 +101,7 @@ export const compileArray = (node: IRArray, context: CompositeCompileContext): C
   const isBefore = indexOptions && indexOptions.position === ArrayIndexPosition.Before;
   const cellOffset = isBefore ? offset : 0;
   const indexOffset = isBefore ? 0 : (horizontal ? height : width) + gap;
-  const extra: Array<CompositeCompileChild> = [];
+  const extra: Array<CellExtra> = [];
   let cursor = 0;
   const cells: Array<CellPlacement> = [];
 
@@ -122,8 +121,9 @@ export const compileArray = (node: IRArray, context: CompositeCompileContext): C
 
     const indexResult = indices[index];
     if (indexResult !== undefined)
-      extra.push(
-        context.replay(indexResult, {
+      extra.push({
+        layout: indexResult.selected,
+        environment: {
           transforms: [
             {
               kind: 'translate',
@@ -137,14 +137,14 @@ export const compileArray = (node: IRArray, context: CompositeCompileContext): C
                 indexResult.allocationBounds.y,
             },
           ],
-        }),
-      );
+        },
+      });
 
     cursor += (horizontal ? cellWidth : cellHeight) + gap;
     cells.push(placed);
   }
 
-  return compileCells(
+  return layoutCells(
     cells,
     {
       width: horizontal ? cursor - gap : width + offset,
