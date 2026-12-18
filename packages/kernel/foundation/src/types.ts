@@ -61,3 +61,9 @@ export type NonEmptyReadonlyArray<T> = readonly [T, ...Array<T>];
 
 /** 相对根对象的属性路径；字符串表示对象属性键，数字表示数组下标 */
 export type PropertyPath = ReadonlyArray<string | number>;
+
+/**
+ * 表示直接返回的值或解析为该值的 Promise
+ * @template T 直接返回或 Promise 解析后的值类型
+ */
+export type Awaitable<T> = T | Promise<T>;
