@@ -167,8 +167,8 @@ it('关闭 shouldCaptureArtifacts 时 Branch 省略 artifact 且渲染场景与�
     definition.namespace === 'lane' && definition.type === 'branch'
       ? ({
           ...definition,
-          compile: (node: never, context: Parameters<typeof definition.compile>[1], memo?: never) => {
-            const result = definition.compile(node, context, memo);
+          compose: (...args: Parameters<typeof definition.compose>) => {
+            const result = definition.compose(...args);
             if (!('kind' in result)) observedArtifacts.push(result.artifact);
             return result;
           },
