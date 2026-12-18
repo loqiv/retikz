@@ -8,7 +8,6 @@ export * from './preparation';
 export * from './presentation';
 export type {
   AnyTableStructureDefinition,
-  ReadonlyTableCellPayload,
   TableCellSource,
   TableStructureContext,
   TableStructureDefinition,

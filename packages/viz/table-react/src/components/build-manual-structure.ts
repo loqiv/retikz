@@ -1,4 +1,4 @@
-import type { IRManualTableCell, InputManualTableConfig } from '@retikz/table';
+import type { IRManualTableCell, ManualTableOptions } from '@retikz/table';
 import { TableRowKind } from '@retikz/table';
 import type { ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
@@ -9,7 +9,7 @@ import type { CellProps, RowProps } from './manual-markers';
 import { Cell, Row } from './manual-markers';
 
 /** 收集 `<ManualTable>` 子节点后交给手工表格构造器的矩形结构输入 */
-type InputManualStructure = Pick<InputManualTableConfig, 'rows' | 'rowKinds'>;
+type InputManualStructure = Pick<ManualTableOptions, 'rows' | 'rowKinds'>;
 
 /** 判断节点是否为 `<Cell>` 声明标记 */
 const isCellElement = (child: ReactNode): child is ReactElement<CellProps, typeof Cell> =>

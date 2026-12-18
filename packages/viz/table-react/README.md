@@ -91,7 +91,7 @@ Formatter, structure, presentation, visual-scale, and Table Theme style definiti
 `TablesLoweringOptions` and lowering contract in standalone and embedded modes. Standalone custom
 styles receive the Core definition through `themeDefinitions` and the same-named Table definition through
 `tableThemeDefinitions`; embedded roots receive the Core definition from the outer Layout and package the
-Table definition through `createTableRuntimeContribution()`. A visual-scale
+Table definition through `createTableProviderContribution()`. A visual-scale
 resolution exposes `of`, `legendForm`, `domain`, `range`, and optional `edges`; opted-in encodings
 copy the descriptor fields into the Table manifest. Alpha.3 intentionally ends at that seed;
 rendered Standard Legend composition and a final joined manifest are planned for Table alpha.6, so

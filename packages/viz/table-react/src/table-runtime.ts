@@ -7,8 +7,8 @@ import { mapReactItemKey } from '@retikz/react';
 import type {
   IRManualTable,
   IRTable,
-  InputManualTableConfig,
   InputTableDetailColumn,
+  ManualTableOptions,
   PreparedTableData,
   TableLayoutManifest,
   TablesLoweringOptions,
@@ -124,7 +124,7 @@ const readDetailColumns = (props: DetailTableProps): Array<InputTableDetailColum
   props.columns !== undefined ? props.columns : buildDetailColumns(props.children);
 
 /** 统一提取 `<ManualTable>` 的 `rows` 属性或 `<Row>` / `<Cell>` 子节点 */
-const readManualStructure = (props: ManualTableProps): Pick<InputManualTableConfig, 'rows' | 'rowKinds'> => {
+const readManualStructure = (props: ManualTableProps): Pick<ManualTableOptions, 'rows' | 'rowKinds'> => {
   if (props.rows === undefined) return buildManualStructure(props.children);
 
   return {
