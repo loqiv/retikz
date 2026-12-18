@@ -25,7 +25,7 @@ type BuiltinPositionChannelDefinition = PositionChannelDefinition & {
 const markEncoding = (mark: unknown): Record<string, IRPlotPositionBinding | undefined> | undefined =>
   (mark as { encodings?: { position?: Record<string, IRPlotPositionBinding | undefined> } }).encodings?.position;
 
-const positionChannelDefinitionOf = (role: string): BuiltinPositionChannelDefinition => ({
+const buildPositionChannelDefinition = (role: string): BuiltinPositionChannelDefinition => ({
   channel: role,
   kind: ChannelDefinitionKind.Position,
   role,
@@ -40,7 +40,7 @@ export const createPositionChannelDefinitions = (
   custom: ReadonlyArray<AnyChannelDefinition> = [],
 ): ReadonlyMap<string, BuiltinPositionChannelDefinition> => {
   const out = new Map<string, BuiltinPositionChannelDefinition>();
-  for (const role of roles) out.set(role, positionChannelDefinitionOf(role));
+  for (const role of roles) out.set(role, buildPositionChannelDefinition(role));
   const customRoles = new Set<string>();
   for (const definition of custom) {
     if (definition.kind !== 'position' || !out.has(definition.role)) continue;

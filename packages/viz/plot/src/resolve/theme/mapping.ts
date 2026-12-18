@@ -2,8 +2,6 @@ import { isRecord } from '@retikz/foundation';
 
 import type { IRPlotAxisDefaults, IRPlotDefaults, IRPlotTypographyDefaults } from '../../schemas';
 
-type JsonRecord = Record<string, unknown>;
-
 const hasDefinedValue = (value: unknown, field?: string): boolean => {
   if (value === undefined) return false;
   if (value === null || typeof value !== 'object') return true;
@@ -13,7 +11,7 @@ const hasDefinedValue = (value: unknown, field?: string): boolean => {
   return Object.entries(value).some(([key, child]) => hasDefinedValue(child, key));
 };
 
-const discriminatorOf = (value: JsonRecord): string | undefined => {
+const discriminatorOf = (value: Record<string, unknown>): string | undefined => {
   const kind = value.kind;
   if (typeof kind === 'string') return kind;
 
@@ -38,7 +36,7 @@ const mergeSourceValue = (base: unknown, override: unknown, field: string | unde
     return override;
   }
 
-  const merged: JsonRecord = { ...base };
+  const merged: Record<string, unknown> = { ...base };
 
   for (const [key, value] of Object.entries(override)) {
     if (value === undefined) continue;

@@ -4,7 +4,7 @@ import { contourShapeDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 import { literal, object } from 'zod';
 
-import type { Cell, CoordinateFrame, IntervalContext, PositionScale } from '../../../src/contract';
+import type { CoordinateCell, CoordinateFrame, IntervalContext, PositionScale } from '../../../src/contract';
 import {
   cellGeometryAnchor,
   createCoordinateFrame,
@@ -159,7 +159,7 @@ describe('projectCell 闭式快路（rect / sector）', () => {
     const frame = createCartesianCoordinate(linearStub([0, 10], [0, 100], 20), linearStub([0, 10], [200, 0]));
 
     // primary 像素带 [40,60]、secondary 像素 [200,120] → rect 中心 [50,160]、width 20、height 80
-    const cell: Cell = { intervals: { x: [40, 60], y: [200, 120] } };
+    const cell: CoordinateCell = { intervals: { x: [40, 60], y: [200, 120] } };
     const geometry = frame.projectCell(cell);
 
     expect(geometry).toEqual({ kind: 'rect', position: [50, 160], width: 20, height: 80 });
@@ -177,7 +177,7 @@ describe('projectCell 闭式快路（rect / sector）', () => {
       primary: linearStub([0, 1], [0, 360]),
       secondary: linearStub([0, 1], [0, 150]),
     });
-    const cell: Cell = { intervals: { x: [30, 90], y: [40, 120] } };
+    const cell: CoordinateCell = { intervals: { x: [30, 90], y: [40, 120] } };
     const geometry = frame.projectCell(cell);
 
     expect(geometry).toEqual({
@@ -557,7 +557,7 @@ const firstIntervalMark = (spec: IRPlot): IRPlotIntervalMark => {
 
 describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
   it('单元格轮廓加密后保持密集且闭合', () => {
-    const cell: Cell = { intervals: { x: [0, 200], y: [200, 100] } };
+    const cell: CoordinateCell = { intervals: { x: [0, 200], y: [200, 100] } };
     const projectFn = (px: number, py: number): [number, number] => [px, py + 20 * Math.sin((px / 200) * Math.PI)];
     const points = densifyCellContour(cell, projectFn, { curvedPrimary: true, curvedSecondary: false });
 
@@ -577,7 +577,7 @@ describe('densifyCellContour + 曲线 frame → contour 全链路', () => {
     // 注册 frame 即便带 projectCell，缺少 roleScales 时也无法从 encoding/bounds 构造 cell →
     //   fail-loud，不静默产空层（守「无 cell 构造即 fail-loud、无引擎自动兜底」）
     const custom = createCoordinateFrame('curved-cell', ['x', 'y'], values => [Number(values[0]), Number(values[1])], {
-      projectCell: (cell: Cell) => ({
+      projectCell: (cell: CoordinateCell) => ({
         kind: 'contour',
         points: densifyCellContour(cell, (p, s) => [p, s], { curvedPrimary: false, curvedSecondary: false }),
       }),

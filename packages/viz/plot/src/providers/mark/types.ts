@@ -7,7 +7,7 @@ import type {
   ChannelDefinitionKind,
   PlotFieldCollector,
   MarkChannels,
-  Cell,
+  CoordinateCell,
   CoordinateFrame,
   MarkDomainPaddingCapability,
   MarkPlacementTarget,
@@ -28,7 +28,7 @@ export type MarkDefinition<T extends IRPlotMark = IRPlotMark> = {
   /** 声明该 mark 可消费的通道交付面，供 channel registry 仅解析实际下沉的通道定义 */
   channelKinds?: (mark: T) => ReadonlySet<ChannelDefinitionKind>;
   /** 区间类 mark：某行 → 正交 Cell（interval 用；非区间类省略） */
-  buildCell?: (mark: T, instance: MarkInstance, frame: CoordinateFrame, ctx?: IntervalContext) => Cell | null;
+  buildCell?: (mark: T, instance: MarkInstance, frame: CoordinateFrame, ctx?: IntervalContext) => CoordinateCell | null;
   /** 可选 Mark Placement 能力；只有显式声明的 Mark 才能消费 `placement` */
   placement?: {
     /** 按稳定顺序枚举可调整的位置目标 */
@@ -66,7 +66,12 @@ export type AnyMarkDefinition = {
   /** 内部宽类型占位；语义同 MarkDefinition.channelKinds，供 registry 按 type 分发后调用 */
   channelKinds?: (mark: never) => ReadonlySet<ChannelDefinitionKind>;
   /** 内部宽类型占位；按 type 取出后调用方已知具体 mark */
-  buildCell?: (mark: never, instance: MarkInstance, frame: CoordinateFrame, ctx?: IntervalContext) => Cell | null;
+  buildCell?: (
+    mark: never,
+    instance: MarkInstance,
+    frame: CoordinateFrame,
+    ctx?: IntervalContext,
+  ) => CoordinateCell | null;
   /** 内部宽类型占位；语义同 MarkDefinition.placement */
   placement?: {
     /** 从有效数据行提取具有稳定键和角色值的待定位目标 */

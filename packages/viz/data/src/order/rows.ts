@@ -1,7 +1,7 @@
 import { isFiniteNumber } from '@retikz/math';
 
+import type { DataRecord } from '../_shared';
 import { readFieldPath } from '../model';
-import type { DataRecord } from '../shared';
 import type { IRDataOrderBy } from './schema';
 import { DataSortOrder } from './schema';
 

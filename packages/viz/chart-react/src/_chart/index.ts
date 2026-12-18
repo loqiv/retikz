@@ -17,5 +17,5 @@ export {
   ChartSubtitle,
   ChartTitle,
 } from '../_shared';
-export type { ChartThemeProviderProps } from './theme-provider';
-export { ChartThemeProvider } from './theme-provider';
+export type { ChartThemeProviderProps } from './ChartThemeProvider';
+export { ChartThemeProvider } from './ChartThemeProvider';

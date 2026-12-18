@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildPlotIR } from '../../../src/adapter';
 import { PathMark } from '../../../src/components/marks';
-import { PlotScale } from '../../../src/components/scales';
+import { PlotScale } from '../../../src/components/PlotScale';
 import { resolvePlotAuthoring } from '../../../src/plot-runtime';
 
 describe('buildPlotIR model → type-driven 派生（alpha.6 ADR-03，评审 P1）', () => {

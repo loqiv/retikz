@@ -2,14 +2,14 @@ import type { Awaitable } from '@retikz/foundation';
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 import { scaleLinear as d3ScaleLinear } from 'd3-scale';
 
+import type { DataComputation, DataRecord } from '../_shared';
+import { computeDataValue, runDataComputation } from '../_shared';
 import { RetikzDataError } from '../error';
 import { readFieldPath } from '../model';
 import type { IRDataReducerOperation } from '../operators/reducer';
 import { BuiltinReducerOperationKind, resolveReducerComputation } from '../operators/reducer';
 import type { IRDataSelectorOperation, RowSelection } from '../operators/selector';
 import { resolveSelectorComputation } from '../operators/selector';
-import type { DataComputation, DataRecord } from '../shared';
-import { computeDataValue, runDataComputation } from '../shared';
 import type { DataTransformContext, DataTransformSemanticContext } from './contract';
 import { groupRowsByFields } from './shared';
 import { plannedReducerOutputs } from './statistic-plan';

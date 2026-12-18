@@ -2312,10 +2312,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'Scale',
     url: '/viz/plot/scale/reference#irplotscale--scaleschema',
   },
-  ScaleOperationSchema: {
-    schema: IRPlot.ScaleOperationSchema,
-    label: 'ScaleOperation',
-    url: '/viz/plot/scale/reference#irplotscaleoperation--scaleoperationschema',
+  PlotScaleOperationSchema: {
+    schema: IRPlot.PlotScaleOperationSchema,
+    label: 'PlotScaleOperation',
+    url: '/viz/plot/scale/reference#irplotscaleoperation--plotscaleoperationschema',
   },
   ColorSchemeNameSchema: {
     schema: IRPlot.ColorSchemeNameSchema,
@@ -2413,9 +2413,9 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/viz/plot/scale/reference#irplotcustomscale--customscaleschema',
   },
   PlotCoordinateSchema: {
-    schema: IRPlot.CoordinateSchema,
+    schema: IRPlot.PlotCoordinateSchema,
     label: 'BuiltinPlotCoordinate',
-    url: '/viz/plot/coordinate/reference#irplotcoordinate--coordinateschema',
+    url: '/viz/plot/coordinate/reference#irplotcoordinate--plotcoordinateschema',
   },
   Cartesian2DSchema: {
     schema: IRPlot.Cartesian2DSchema,
@@ -2443,9 +2443,9 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     url: '/viz/plot/coordinate/reference#irplotcustomcoordinate--customcoordinateschema',
   },
   PlotCoordinateOperationSchema: {
-    schema: IRPlot.CoordinateOperationSchema,
+    schema: IRPlot.PlotCoordinateOperationSchema,
     label: 'PlotCoordinateOperation',
-    url: '/viz/plot/coordinate/reference#coordinateoperationschema',
+    url: '/viz/plot/coordinate/reference#plotcoordinateoperationschema',
   },
   GuideSchema: {
     schema: IRPlot.GuideSchema,

@@ -162,7 +162,7 @@ export const CustomCoordinateSchema = CustomCoordinateObjectSchema.catchall(Json
 );
 
 /** 校验内置一维、二维笛卡尔或极坐标配置 */
-export const CoordinateSchema = discriminatedUnion('type', [
+export const PlotCoordinateSchema = discriminatedUnion('type', [
   Cartesian2DSchema,
   Polar2DSchema,
   Cartesian1DSchema,
@@ -170,12 +170,12 @@ export const CoordinateSchema = discriminatedUnion('type', [
 ]).describe('Built-in coordinate-system union: cartesian2D | polar2D | cartesian1D | polar1D');
 
 /** 校验内置坐标配置或运行时定义支持的自定义坐标操作 */
-export const CoordinateOperationSchema = union([CoordinateSchema, CustomCoordinateSchema]).describe(
+export const PlotCoordinateOperationSchema = union([PlotCoordinateSchema, CustomCoordinateSchema]).describe(
   'Coordinate operation union: built-in coordinate configs plus custom type open config operations validated by a runtime CoordinateDefinition',
 );
 
 /** 内置坐标系配置（cartesian2D、polar2D、cartesian1D 或 polar1D） */
-export type IRPlotCoordinate = ZodInput<typeof CoordinateSchema>;
+export type IRPlotCoordinate = ZodInput<typeof PlotCoordinateSchema>;
 
 /** 自定义坐标系配置，其投影行为由运行时 `CoordinateDefinition` 提供 */
 export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;

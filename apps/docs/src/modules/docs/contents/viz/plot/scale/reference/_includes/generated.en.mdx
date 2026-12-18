@@ -4,7 +4,7 @@ Scales are named mappings from data values to positions or visual values. Coordi
 
 ## Authoring inputs
 
-#### <ApiSourceLink label={"PlotScale"} path={"packages/viz/plot-react/src/components/scales.tsx"} startLine={7}>PlotScale</ApiSourceLink> / <ApiSourceLink label={"PlotScaleProps"} path={"packages/viz/plot-react/src/components/scales.tsx"} startLine={4}>PlotScaleProps</ApiSourceLink>
+#### <ApiSourceLink label={"PlotScale"} path={"packages/viz/plot-react/src/components/PlotScale.tsx"} startLine={10}>PlotScale</ApiSourceLink> / <ApiSourceLink label={"PlotScaleProps"} path={"packages/viz/plot-react/src/components/PlotScale.tsx"} startLine={7}>PlotScaleProps</ApiSourceLink>
 
 **Common members**
 
@@ -12,7 +12,7 @@ Scales are named mappings from data values to positions or visual values. Coordi
 
 | Member           | Type                      | Default | Description                                                                                     |
 | ---------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `dimension`      | `InputPlotScaleDimension` | —       | Position dimension to bind; x is angular and y radial in polar coordinates                      |
+| `dimension`      | `InputPlotScaleDimension` | —       | Bound position dimension; in polar coordinates `x` is angular and `y` is radial                 |
 | `domainPadding?` | `InputDomainPadding`      | —       | Position padding; categorical scales retain their category domain and compress the output range |
 
 </ApiTable>
@@ -25,13 +25,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                      | Default | Description                                                                      |
-| ------------------ | ----------------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `base?`            | `IRPlotLogScale['base']`                  | —       | Logarithm base; defaults to 10 when omitted                                      |
-| `constant?`        | `never`                                   | —       | —                                                                                |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted       |
-| `singleValueSpan?` | `number`                                  | —       | Span used to expand a single-value domain; the default depends on the scale type |
-| `type`             | `'log'`                                   | —       | Logarithmic position scale                                                       |
+| Member             | Type                                      | Default | Description                                                                   |
+| ------------------ | ----------------------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `base?`            | `IRPlotLogScale['base']`                  | `10`    | Logarithm base                                                                |
+| `constant?`        | `never`                                   | —       | —                                                                             |
+| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
+| `singleValueSpan?` | `number`                                  | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type`             | `'log'`                                   | —       | Logarithmic position scale                                                    |
 
 </ApiTable>
 
@@ -41,13 +41,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                      | Default | Description                                                                      |
-| ------------------ | ----------------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `base?`            | `never`                                   | —       | —                                                                                |
-| `constant?`        | `IRPlotSymlogScale['constant']`           | —       | Width constant of the linear region; defaults to 1 when omitted                  |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted       |
-| `singleValueSpan?` | `number`                                  | —       | Span used to expand a single-value domain; the default depends on the scale type |
-| `type`             | `'symlog'`                                | —       | Symmetric logarithmic position scale                                             |
+| Member             | Type                                      | Default | Description                                                                   |
+| ------------------ | ----------------------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `base?`            | `never`                                   | —       | —                                                                             |
+| `constant?`        | `IRPlotSymlogScale['constant']`           | `1`     | Width constant of the linear region                                           |
+| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
+| `singleValueSpan?` | `number`                                  | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type`             | `'symlog'`                                | —       | Symmetric logarithmic position scale                                          |
 
 </ApiTable>
 
@@ -57,13 +57,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                                               | Default | Description                                                                      |
-| ------------------ | ------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------- |
-| `base?`            | `never`                                                            | —       | —                                                                                |
-| `constant?`        | `never`                                                            | —       | —                                                                                |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]`                          | —       | Explicit numeric or temporal domain; inferred from bound data when omitted       |
-| `singleValueSpan?` | `number`                                                           | —       | Span used to expand a single-value domain; the default depends on the scale type |
-| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —       | Continuous position scale other than log or symlog                               |
+| Member             | Type                                                               | Default | Description                                                                   |
+| ------------------ | ------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------- |
+| `base?`            | `never`                                                            | —       | —                                                                             |
+| `constant?`        | `never`                                                            | —       | —                                                                             |
+| `domain?`          | `[`<br />`number,`<br />`number`<br />`]`                          | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
+| `singleValueSpan?` | `number`                                                           | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —       | Continuous position scale other than `log` and `symlog`                       |
 
 </ApiTable>
 
@@ -73,13 +73,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member          | Type                              | Default | Description                                                               |
-| --------------- | --------------------------------- | ------- | ------------------------------------------------------------------------- |
-| `align?`        | `IRPlotBandScale['align']`        | —       | Distribution of outer padding between the two range ends; defaults to 0.5 |
-| `domain?`       | `IRPlotBandScale['domain']`       | —       | Explicit category domain; inferred in data encounter order when omitted   |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | —       | Gap between adjacent bands as a fraction of step; defaults to 0.1         |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of step; defaults to paddingInner             |
-| `type`          | `'band'`                          | —       | Category band scale type                                                  |
+| Member          | Type                              | Default | Description                                                                      |
+| --------------- | --------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                   |
+| `domain?`       | `IRPlotBandScale['domain']`       | —       | Explicit categorical domain; inferred in data encounter order when omitted       |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                             |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted |
+| `type`          | `'band'`                          | —       | Categorical band scale type                                                      |
 
 </ApiTable>
 
@@ -91,10 +91,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member     | Type                          | Default | Description                                                                |
 | ---------- | ----------------------------- | ------- | -------------------------------------------------------------------------- |
-| `align?`   | `IRPlotPointScale['align']`   | —       | Distribution of outer padding between the two range ends; defaults to 0.5  |
-| `domain?`  | `IRPlotPointScale['domain']`  | —       | Explicit category domain; inferred in data encounter order when omitted    |
-| `padding?` | `IRPlotPointScale['padding']` | —       | Outer padding as a fraction of step; defaults to 0.5                       |
-| `type`     | `'point'`                     | —       | Category point scale type; does not accept continuous domain configuration |
+| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends             |
+| `domain?`  | `IRPlotPointScale['domain']`  | —       | Explicit categorical domain; inferred in data encounter order when omitted |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                    |
+| `type`     | `'point'`                     | —       | Categorical point scale type                                               |
 
 </ApiTable>
 
@@ -112,7 +112,7 @@ export type PlotScaleProps = InputPlotScale;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"InputPlotScale"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={85}>InputPlotScale</ApiSourceLink>
+#### <ApiSourceLink label={"InputPlotScale"} path={"packages/viz/plot-vanilla/src/normalize/plot/input-scales.ts"} startLine={103}>InputPlotScale</ApiSourceLink>
 
 **Common members**
 
@@ -120,7 +120,7 @@ export type PlotScaleProps = InputPlotScale;
 
 | Member           | Type                      | Default | Description                                                                                     |
 | ---------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `dimension`      | `InputPlotScaleDimension` | —       | Position dimension to bind; x is angular and y radial in polar coordinates                      |
+| `dimension`      | `InputPlotScaleDimension` | —       | Bound position dimension; in polar coordinates `x` is angular and `y` is radial                 |
 | `domainPadding?` | `InputDomainPadding`      | —       | Position padding; categorical scales retain their category domain and compress the output range |
 
 </ApiTable>
@@ -133,13 +133,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                      | Default | Description                                                                      |
-| ------------------ | ----------------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `base?`            | `IRPlotLogScale['base']`                  | —       | Logarithm base; defaults to 10 when omitted                                      |
-| `constant?`        | `never`                                   | —       | —                                                                                |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted       |
-| `singleValueSpan?` | `number`                                  | —       | Span used to expand a single-value domain; the default depends on the scale type |
-| `type`             | `'log'`                                   | —       | Logarithmic position scale                                                       |
+| Member             | Type                                      | Default | Description                                                                   |
+| ------------------ | ----------------------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `base?`            | `IRPlotLogScale['base']`                  | `10`    | Logarithm base                                                                |
+| `constant?`        | `never`                                   | —       | —                                                                             |
+| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
+| `singleValueSpan?` | `number`                                  | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type`             | `'log'`                                   | —       | Logarithmic position scale                                                    |
 
 </ApiTable>
 
@@ -149,13 +149,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                      | Default | Description                                                                      |
-| ------------------ | ----------------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `base?`            | `never`                                   | —       | —                                                                                |
-| `constant?`        | `IRPlotSymlogScale['constant']`           | —       | Width constant of the linear region; defaults to 1 when omitted                  |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted       |
-| `singleValueSpan?` | `number`                                  | —       | Span used to expand a single-value domain; the default depends on the scale type |
-| `type`             | `'symlog'`                                | —       | Symmetric logarithmic position scale                                             |
+| Member             | Type                                      | Default | Description                                                                   |
+| ------------------ | ----------------------------------------- | ------- | ----------------------------------------------------------------------------- |
+| `base?`            | `never`                                   | —       | —                                                                             |
+| `constant?`        | `IRPlotSymlogScale['constant']`           | `1`     | Width constant of the linear region                                           |
+| `domain?`          | `[`<br />`number,`<br />`number`<br />`]` | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
+| `singleValueSpan?` | `number`                                  | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type`             | `'symlog'`                                | —       | Symmetric logarithmic position scale                                          |
 
 </ApiTable>
 
@@ -165,13 +165,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member             | Type                                                               | Default | Description                                                                      |
-| ------------------ | ------------------------------------------------------------------ | ------- | -------------------------------------------------------------------------------- |
-| `base?`            | `never`                                                            | —       | —                                                                                |
-| `constant?`        | `never`                                                            | —       | —                                                                                |
-| `domain?`          | `[`<br />`number,`<br />`number`<br />`]`                          | —       | Explicit numeric or temporal domain; inferred from bound data when omitted       |
-| `singleValueSpan?` | `number`                                                           | —       | Span used to expand a single-value domain; the default depends on the scale type |
-| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —       | Continuous position scale other than log or symlog                               |
+| Member             | Type                                                               | Default | Description                                                                   |
+| ------------------ | ------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------- |
+| `base?`            | `never`                                                            | —       | —                                                                             |
+| `constant?`        | `never`                                                            | —       | —                                                                             |
+| `domain?`          | `[`<br />`number,`<br />`number`<br />`]`                          | —       | Explicit numeric or temporal domain; inferred from bound data when omitted    |
+| `singleValueSpan?` | `number`                                                           | —       | Expansion span for a single-value domain; defaults by scale type when omitted |
+| `type`             | `Exclude<InputPlotContinuousPositionScaleType, 'log' \| 'symlog'>` | —       | Continuous position scale other than `log` and `symlog`                       |
 
 </ApiTable>
 
@@ -181,13 +181,13 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 <ApiTable>
 
-| Member          | Type                              | Default | Description                                                               |
-| --------------- | --------------------------------- | ------- | ------------------------------------------------------------------------- |
-| `align?`        | `IRPlotBandScale['align']`        | —       | Distribution of outer padding between the two range ends; defaults to 0.5 |
-| `domain?`       | `IRPlotBandScale['domain']`       | —       | Explicit category domain; inferred in data encounter order when omitted   |
-| `paddingInner?` | `IRPlotBandScale['paddingInner']` | —       | Gap between adjacent bands as a fraction of step; defaults to 0.1         |
-| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of step; defaults to paddingInner             |
-| `type`          | `'band'`                          | —       | Category band scale type                                                  |
+| Member          | Type                              | Default | Description                                                                      |
+| --------------- | --------------------------------- | ------- | -------------------------------------------------------------------------------- |
+| `align?`        | `IRPlotBandScale['align']`        | `0.5`   | Distribution ratio of outer padding between the two range ends                   |
+| `domain?`       | `IRPlotBandScale['domain']`       | —       | Explicit categorical domain; inferred in data encounter order when omitted       |
+| `paddingInner?` | `IRPlotBandScale['paddingInner']` | `0.1`   | Gap between adjacent bands as a fraction of the step                             |
+| `paddingOuter?` | `IRPlotBandScale['paddingOuter']` | —       | Outer padding as a fraction of the step; defaults to `paddingInner` when omitted |
+| `type`          | `'band'`                          | —       | Categorical band scale type                                                      |
 
 </ApiTable>
 
@@ -199,10 +199,10 @@ Common members apply to every branch; a value must also satisfy at least one bra
 
 | Member     | Type                          | Default | Description                                                                |
 | ---------- | ----------------------------- | ------- | -------------------------------------------------------------------------- |
-| `align?`   | `IRPlotPointScale['align']`   | —       | Distribution of outer padding between the two range ends; defaults to 0.5  |
-| `domain?`  | `IRPlotPointScale['domain']`  | —       | Explicit category domain; inferred in data encounter order when omitted    |
-| `padding?` | `IRPlotPointScale['padding']` | —       | Outer padding as a fraction of step; defaults to 0.5                       |
-| `type`     | `'point'`                     | —       | Category point scale type; does not accept continuous domain configuration |
+| `align?`   | `IRPlotPointScale['align']`   | `0.5`   | Distribution ratio of outer padding between the two range ends             |
+| `domain?`  | `IRPlotPointScale['domain']`  | —       | Explicit categorical domain; inferred in data encounter order when omitted |
+| `padding?` | `IRPlotPointScale['padding']` | `0.5`   | Outer padding as a fraction of the step                                    |
+| `type`     | `'point'`                     | —       | Categorical point scale type                                               |
 
 </ApiTable>
 
@@ -232,7 +232,7 @@ export type InputPlotPositionScaleType = 'linear' | 'time' | 'band' | 'point' | 
 
 ## Scale configuration
 
-#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={424}>ScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={83}>IRPlotScale</ApiSourceLink> / <ApiSourceLink label={"ScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={426}>ScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -252,27 +252,27 @@ export type IRPlotScale = ZodInput<typeof ScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"ScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={463}>ScaleOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotScaleOperation"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={89}>IRPlotScaleOperation</ApiSourceLink> / <ApiSourceLink label={"PlotScaleOperationSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={465}>PlotScaleOperationSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type IRPlotScaleOperation = ZodInput<typeof ScaleOperationSchema>;
+export type IRPlotScaleOperation = ZodInput<typeof PlotScaleOperationSchema>;
 ```
 
 </DocTab>
 
 <DocTab value="schema" label="Schema">
 
-<ZodSchema name="ScaleOperationSchema" />
+<ZodSchema name="PlotScaleOperationSchema" />
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={86}>IRPlotCustomScale</ApiSourceLink> / <ApiSourceLink label={"CustomScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={445}>CustomScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={86}>IRPlotCustomScale</ApiSourceLink> / <ApiSourceLink label={"CustomScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={447}>CustomScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -294,9 +294,9 @@ export type IRPlotCustomScale = ZodInfer<typeof CustomScaleSchema>;
 
 ## Position mapping
 
-#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={35}>PositionScale</ApiSourceLink>
+#### <ApiSourceLink label={"PositionScale"} path={"packages/viz/plot/src/contract/scale.ts"} startLine={33}>PositionScale</ApiSourceLink>
 
-Unifies band centers, bandwidth, and categorical or numeric ticks. Projectors, guides, and bars consume coordinate, bandwidth, and ticks without branching on the scale type. Continuous scales use bandwidth=0 and coordinate=scale(value).
+Encapsulates bandwidth, discrete step, and tick generation; `bandwidth` is always `0` for continuous and point scales
 
 <DocTabs defaultValue="members">
 
@@ -304,16 +304,16 @@ Unifies band centers, bandwidth, and categorical or numeric ticks. Projectors, g
 
 <ApiTable>
 
-| Member               | Type                                                                | Default | Description                                                                                                                                       |
-| -------------------- | ------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly bandwidth` | `number`                                                            | —       | Band width: zero for continuous and point scales; the getter reflects the latest setRange call                                                    |
-| `coordinate`         | `(value: unknown) => number`                                        | —       | Maps a data value to a coordinate: continuous output, band center, or point position; invalid values return NaN for the caller to skip            |
-| `domain`             | `() => ReadonlyArray<IRDataScalarValue>`                            | —       | Current input domain: [min, max] for continuous scales or an ordered category sequence                                                            |
-| `range`              | `() => [`<br />`number,`<br />`number`<br />`]`                     | —       | Current screen-coordinate range [start, end]; y may be reversed                                                                                   |
-| `setRange`           | `(range: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Sets the range; expand determines whether this is called for scales with an explicit range                                                        |
-| `readonly step`      | `number`                                                            | —       | Discrete tick spacing in the final range: a positive step for band and point scales, zero for continuous scales                                   |
-| `tickKind?`          | `PositionTickKind`                                                  | —       | Tick value family used by guide formatters; custom scales may omit it to preserve original labels                                                 |
-| `ticks`              | `(count?: number) => TickSet`                                       | —       | Ticks and labels: continuous scales generate numeric or temporal ticks; band and point scales return one tick per category at its center or point |
+| Member               | Type                                                                | Default | Description                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly bandwidth` | `number`                                                            | —       | Categorical bandwidth (`0` for continuous or point scales, single-category width for band scales); reflects the latest `setRange` call                  |
+| `coordinate`         | `(value: unknown) => number`                                        | —       | Maps a data value to a role output coordinate (direct for continuous, band center for band, point position for point); returns `NaN` for invalid values |
+| `domain`             | `() => ReadonlyArray<IRDataScalarValue>`                            | —       | Returns the current input domain: `[min, max]` for continuous scales or the category sequence for categorical scales                                    |
+| `range`              | `() => [`<br />`number,`<br />`number`<br />`]`                     | —       | Returns the current output range `[start, end]`                                                                                                         |
+| `setRange`           | `(range: readonly [`<br />`number,`<br />`number`<br />`]) => void` | —       | Updates the scale output range `[start, end]`                                                                                                           |
+| `readonly step`      | `number`                                                            | —       | Discrete tick step under the current range; `0` for continuous scales                                                                                   |
+| `tickKind?`          | `PositionTickKind`                                                  | —       | Tick value family used by guides to format labels; custom scales may omit it to preserve original tick labels                                           |
+| `ticks`              | `(count?: number) => TickSet`                                       | —       | Generates tick values and formatted labels: numeric or temporal ticks for continuous scales, and one tick per category for categorical scales           |
 
 </ApiTable>
 
@@ -387,7 +387,7 @@ export type TickSet = {
 
 ## Continuous position scales
 
-#### <ApiSourceLink label={"IRPlotLinearScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={38}>IRPlotLinearScale</ApiSourceLink> / <ApiSourceLink label={"LinearScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={95}>LinearScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLinearScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={38}>IRPlotLinearScale</ApiSourceLink> / <ApiSourceLink label={"LinearScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={97}>LinearScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -407,7 +407,7 @@ export type IRPlotLinearScale = ZodInfer<typeof LinearScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotTimeScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={50}>IRPlotTimeScale</ApiSourceLink> / <ApiSourceLink label={"TimeScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={171}>TimeScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotTimeScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={50}>IRPlotTimeScale</ApiSourceLink> / <ApiSourceLink label={"TimeScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={173}>TimeScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -427,7 +427,7 @@ export type IRPlotTimeScale = ZodInfer<typeof TimeScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotLogScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={53}>IRPlotLogScale</ApiSourceLink> / <ApiSourceLink label={"LogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={189}>LogScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotLogScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={53}>IRPlotLogScale</ApiSourceLink> / <ApiSourceLink label={"LogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={191}>LogScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -447,7 +447,7 @@ export type IRPlotLogScale = ZodInfer<typeof LogScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPowScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={56}>IRPlotPowScale</ApiSourceLink> / <ApiSourceLink label={"PowScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={211}>PowScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPowScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={56}>IRPlotPowScale</ApiSourceLink> / <ApiSourceLink label={"PowScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={213}>PowScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -467,7 +467,7 @@ export type IRPlotPowScale = ZodInfer<typeof PowScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSqrtScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={59}>IRPlotSqrtScale</ApiSourceLink> / <ApiSourceLink label={"SqrtScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={229}>SqrtScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSqrtScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={59}>IRPlotSqrtScale</ApiSourceLink> / <ApiSourceLink label={"SqrtScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={231}>SqrtScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -487,7 +487,7 @@ export type IRPlotSqrtScale = ZodInfer<typeof SqrtScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSymlogScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={62}>IRPlotSymlogScale</ApiSourceLink> / <ApiSourceLink label={"SymlogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={252}>SymlogScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSymlogScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={62}>IRPlotSymlogScale</ApiSourceLink> / <ApiSourceLink label={"SymlogScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={254}>SymlogScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -507,7 +507,7 @@ export type IRPlotSymlogScale = ZodInfer<typeof SymlogScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotRadialScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={65}>IRPlotRadialScale</ApiSourceLink> / <ApiSourceLink label={"RadialScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={279}>RadialScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotRadialScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={65}>IRPlotRadialScale</ApiSourceLink> / <ApiSourceLink label={"RadialScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={281}>RadialScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -529,7 +529,7 @@ export type IRPlotRadialScale = ZodInfer<typeof RadialScaleSchema>;
 
 ## Discrete scales
 
-#### <ApiSourceLink label={"IRPlotBandScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={41}>IRPlotBandScale</ApiSourceLink> / <ApiSourceLink label={"BandScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={110}>BandScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotBandScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={41}>IRPlotBandScale</ApiSourceLink> / <ApiSourceLink label={"BandScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={112}>BandScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -549,7 +549,7 @@ export type IRPlotBandScale = ZodInfer<typeof BandScaleSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPointScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={44}>IRPlotPointScale</ApiSourceLink> / <ApiSourceLink label={"PointScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={133}>PointScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPointScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={44}>IRPlotPointScale</ApiSourceLink> / <ApiSourceLink label={"PointScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={135}>PointScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -571,7 +571,7 @@ The runtime `PositionScale` contract exposes both `bandwidth` and a read-only `s
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotOrdinalScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={47}>IRPlotOrdinalScale</ApiSourceLink> / <ApiSourceLink label={"OrdinalScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={149}>OrdinalScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotOrdinalScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={47}>IRPlotOrdinalScale</ApiSourceLink> / <ApiSourceLink label={"OrdinalScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={151}>OrdinalScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -593,7 +593,7 @@ export type IRPlotOrdinalScale = ZodInput<typeof OrdinalScaleSchema>;
 
 ## Color scales
 
-#### <ApiSourceLink label={"IRPlotSequentialColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={68}>IRPlotSequentialColorScale</ApiSourceLink> / <ApiSourceLink label={"SequentialColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={300}>SequentialColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSequentialColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={68}>IRPlotSequentialColorScale</ApiSourceLink> / <ApiSourceLink label={"SequentialColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={302}>SequentialColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -613,7 +613,7 @@ export type IRPlotSequentialColorScale = ZodInfer<typeof SequentialColorScaleSch
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotDivergingColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={71}>IRPlotDivergingColorScale</ApiSourceLink> / <ApiSourceLink label={"DivergingColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={325}>DivergingColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotDivergingColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={71}>IRPlotDivergingColorScale</ApiSourceLink> / <ApiSourceLink label={"DivergingColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={327}>DivergingColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -633,7 +633,7 @@ export type IRPlotDivergingColorScale = ZodInfer<typeof DivergingColorScaleSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotQuantizeColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={74}>IRPlotQuantizeColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantizeColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={350}>QuantizeColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotQuantizeColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={74}>IRPlotQuantizeColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantizeColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={352}>QuantizeColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -653,7 +653,7 @@ export type IRPlotQuantizeColorScale = ZodInfer<typeof QuantizeColorScaleSchema>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotThresholdColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={77}>IRPlotThresholdColorScale</ApiSourceLink> / <ApiSourceLink label={"ThresholdColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={378}>ThresholdColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotThresholdColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={77}>IRPlotThresholdColorScale</ApiSourceLink> / <ApiSourceLink label={"ThresholdColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={380}>ThresholdColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -673,7 +673,7 @@ export type IRPlotThresholdColorScale = ZodInfer<typeof ThresholdColorScaleSchem
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotQuantileColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={80}>IRPlotQuantileColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantileColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={401}>QuantileColorScaleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotQuantileColorScale"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={80}>IRPlotQuantileColorScale</ApiSourceLink> / <ApiSourceLink label={"QuantileColorScaleSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={403}>QuantileColorScaleSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -695,7 +695,7 @@ export type IRPlotQuantileColorScale = ZodInfer<typeof QuantileColorScaleSchema>
 
 ## Domain padding and supporting values
 
-#### <ApiSourceLink label={"IRPlotDomainPadding"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={35}>IRPlotDomainPadding</ApiSourceLink> / <ApiSourceLink label={"DomainPaddingSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={77}>DomainPaddingSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotDomainPadding"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={35}>IRPlotDomainPadding</ApiSourceLink> / <ApiSourceLink label={"DomainPaddingSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={79}>DomainPaddingSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -723,7 +723,7 @@ The mark branch accepts `clearance`, a nonnegative minimum distance from protect
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCategoryValue"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={32}>IRPlotCategoryValue</ApiSourceLink> / <ApiSourceLink label={"CategoryValueSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={25}>CategoryValueSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCategoryValue"} path={"packages/viz/plot/src/schemas/scale/types.ts"} startLine={32}>IRPlotCategoryValue</ApiSourceLink> / <ApiSourceLink label={"CategoryValueSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={27}>CategoryValueSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -743,6 +743,6 @@ export type IRPlotCategoryValue = ZodInfer<typeof CategoryValueSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"ColorSchemeNameSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={20}>ColorSchemeNameSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ColorSchemeNameSchema"} path={"packages/viz/plot/src/schemas/scale/schema.ts"} startLine={22}>ColorSchemeNameSchema</ApiSourceLink>
 
 <ZodSchema name="ColorSchemeNameSchema" />

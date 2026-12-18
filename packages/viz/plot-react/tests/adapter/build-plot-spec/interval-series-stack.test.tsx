@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildPlotIR } from '../../../src/adapter';
 import { IntervalMark, PathMark, PointMark } from '../../../src/components/marks';
-import { PlotScale } from '../../../src/components/scales';
+import { PlotScale } from '../../../src/components/PlotScale';
 
 describe('buildPlotIR IntervalMark/颜色/系列/堆叠/PlotScale', () => {
   it('条形码等价带 x', () => {

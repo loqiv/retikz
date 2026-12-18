@@ -117,7 +117,7 @@ import { createDatumIdRegistrar } from '../provenance';
 import { intersectContainmentRanges, withEnabledAxisGrid, withoutAxisGrid, withScopeContext } from './composition';
 import { preparePlotDataScopes } from './data-scopes';
 import { resolveScopedFrames } from './frame';
-import { lowerGridLayersForResolvedFrame } from './grid';
+import { lowerFrameGridLayers } from './grid';
 import { buildLegendLayers, collectChannelDescriptors, legendReserveOf, reserveLegendBands } from './legend';
 import type { PlotsLoweringOptions, PlotLayoutOptions, MarkDataView } from './types';
 
@@ -1211,7 +1211,7 @@ export const lowerPlotWithDataArtifact = (
         const panelGridGuides = facetGridGuidesForPanel(panel);
         const directGridLayers =
           panelGridGuides.length > 0
-            ? lowerGridLayersForResolvedFrame({
+            ? lowerFrameGridLayers({
                 frame: frameResolution.frame,
                 gridGuides: panelGridGuides,
                 provenance,

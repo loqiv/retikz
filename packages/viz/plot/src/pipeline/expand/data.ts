@@ -14,7 +14,7 @@ import {
   assertFieldOrders,
   resolveFieldOrderRegistry,
   applyDataTransformsToDataView,
-  collectFormatFields,
+  resolveFieldFormats,
   createDataView,
   DEFAULT_DATA_TRANSFORM_CONTEXT,
   resolveDataRows,
@@ -35,7 +35,7 @@ import type { AnyPositionAdjustmentDefinition } from '../../contract';
 import { markPositionInputs, positionField } from '../../contract';
 import { RetikzPlotError } from '../../error';
 import type { AnyMarkDefinition } from '../../providers';
-import { MARK_REGISTRY, resolvePositionAdjustmentRegistry, resolveScaleRegistry } from '../../providers';
+import { MARK_REGISTRY, resolvePositionAdjustmentRegistry, resolvePlotScaleRegistry } from '../../providers';
 import type { IRPlot, IRPlotDataExecution, IRPlotMark } from '../../schemas';
 import { collectSourceFields } from '../source-fields';
 import type { PlotsLoweringOptions } from './types';
@@ -114,7 +114,7 @@ export const preparePlotRegistries = (options: PlotsLoweringOptions) => {
     transformContext.dataRegressionRegistry,
     options.implementations?.dataRegressions,
   );
-  const scaleRegistry = resolveScaleRegistry(options.definitions?.scales);
+  const scaleRegistry = resolvePlotScaleRegistry(options.definitions?.scales);
   const markRegistry = MARK_REGISTRY;
   const positionAdjustmentRegistry = resolvePositionAdjustmentRegistry(options.definitions?.positionAdjustments);
 
@@ -167,7 +167,7 @@ export const prepareRows = (
 
   const baseTypes = resolveFieldTypes(spec.data.model, ingested, userSourceFields, fieldMap);
   const formatRegistry = resolveFormatRegistry(options.definitions?.formats);
-  const { fieldTypeMap: formatTypes, parsers: formatParsers } = collectFormatFields(
+  const { fieldTypeMap: formatTypes, parsers: formatParsers } = resolveFieldFormats(
     spec.data.model,
     baseTypes,
     userSourceFields,

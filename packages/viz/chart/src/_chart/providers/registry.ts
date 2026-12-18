@@ -5,7 +5,7 @@ import {
   resolveDataTransformRegistry,
 } from '@retikz/data';
 import { createReadonlyMap } from '@retikz/foundation';
-import { resolveCoordinateRegistry, resolveScaleRegistry } from '@retikz/plot';
+import { resolveCoordinateRegistry, resolvePlotScaleRegistry } from '@retikz/plot';
 import type { ZodType } from 'zod';
 import { NEVER, union, unknown, ZodLiteral, ZodObject } from 'zod';
 
@@ -230,7 +230,7 @@ const resolveEncodingRuntime = (definitions: ChartRuntimeDefinitionOptions): Cha
       regressions: createReadonlyMap(resolveDataRegressionRegistry(definitions.dataRegressions)),
       reducers: createReadonlyMap(resolveDataReducerRegistry(definitions.dataReducers)),
       selectors: createReadonlyMap(resolveDataSelectorRegistry(definitions.dataSelectors)),
-      scales: createReadonlyMap(resolveScaleRegistry(definitions.scales)),
+      scales: createReadonlyMap(resolvePlotScaleRegistry(definitions.scales)),
       channels: definitions.channels,
       coordinates: createReadonlyMap(resolveCoordinateRegistry(definitions.coordinates)),
     });

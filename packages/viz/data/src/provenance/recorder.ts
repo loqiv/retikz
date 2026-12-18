@@ -1,6 +1,6 @@
+import type { DataRecord } from '../_shared';
 import { RetikzDataError } from '../error';
 import { readFieldPath } from '../model';
-import type { DataRecord } from '../shared';
 import type {
   DataLineageEvent,
   DataLineageOptions,

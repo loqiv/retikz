@@ -1,8 +1,8 @@
 import { isFiniteNumber } from '@retikz/math';
 
+import type { DataRecord } from '../_shared';
 import { prepareFieldReader } from '../model';
 import { DataSortOrder } from '../order';
-import type { DataRecord } from '../shared';
 
 /** 分位区间（`quantile-band`）外扩围栏与须线时的默认倍率（1.5），围栏范围为 `[lower - factor * spread, upper + factor * spread]` */
 const DEFAULT_QUANTILE_BAND_SPREAD_FACTOR = 1.5;

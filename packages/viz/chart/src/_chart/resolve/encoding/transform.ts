@@ -41,7 +41,7 @@ const assertOutputType = (descriptor: DataTransformOutputDescriptor, consumer: C
   }
 };
 
-const parseAggregateMapping = (
+const resolveAggregateMapping = (
   context: ChartEncodingResolveContext,
   consumer: ChartEncodingFieldConsumer,
   value: JsonObject,
@@ -196,7 +196,7 @@ export const resolveChartEncodingTransforms = <
     }
 
     const mapping = objectValueOf(value) as JsonObject;
-    const resolved = parseAggregateMapping(context, consumer, mapping);
+    const resolved = resolveAggregateMapping(context, consumer, mapping);
     aggregateMappings.push({ slot, ...resolved });
     directEncodings[slot] = { field: resolved.descriptor.field } satisfies CanonicalChartFieldMapping;
   }

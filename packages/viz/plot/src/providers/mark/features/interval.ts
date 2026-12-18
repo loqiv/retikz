@@ -4,7 +4,7 @@ import { inferCategoryDomain, readFieldPath } from '@retikz/data';
 import { DEFAULT_EPSILON, isFiniteNumber } from '@retikz/math';
 
 import type {
-  Cell,
+  CoordinateCell,
   CellGeometry,
   ChannelValueResolver,
   CoordinateFrame,
@@ -334,7 +334,7 @@ export const intervalCell = (
   row: DataRecord | undefined,
   frame: CartesianCoordinateFrame | PolarCoordinateFrame,
   ctx: IntervalContext,
-): Cell | null => {
+): CoordinateCell | null => {
   const primary = boundOutputInterval(resolveIntervalBound(mark, 'x'), 'primary', frame.primary, mark, row, frame, ctx);
   if (primary === null) return null;
 
@@ -424,8 +424,8 @@ const genericIntervalCell = (
   row: DataRecord | undefined,
   frame: CoordinateFrame,
   ctx?: IntervalContext,
-): Cell | null => {
-  const intervals: Cell['intervals'] = {};
+): CoordinateCell | null => {
+  const intervals: CoordinateCell['intervals'] = {};
 
   for (const role of frame.roles) {
     const interval = genericBoundOutputInterval(resolveIntervalBound(mark, role), role, mark, row, frame, ctx);
@@ -449,7 +449,7 @@ export const markCell = (
   row: DataRecord | undefined,
   frame: CoordinateFrame,
   ctx?: IntervalContext,
-): Cell | null => {
+): CoordinateCell | null => {
   if (mark.type !== PlotMark.Interval) return null;
   if (isCartesianCoordinateFrame(frame) || isPolarCoordinateFrame(frame))
     return ctx ? intervalCell(mark, row, frame, ctx) : null;
@@ -477,7 +477,7 @@ const readPolarCellPull = (mark: IRPlotIntervalMark, row: DataRecord | undefined
 };
 
 /** 把 padAngle 应用到 cell 的角向输出区间，不修改原 cell */
-const paddedPolarCell = (cell: Cell, mark: IRPlotIntervalMark): Cell => {
+const paddedPolarCell = (cell: CoordinateCell, mark: IRPlotIntervalMark): CoordinateCell => {
   const interval = cell.intervals.x;
   if (interval === undefined) return cell;
 

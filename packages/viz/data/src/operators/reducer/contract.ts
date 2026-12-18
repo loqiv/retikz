@@ -1,7 +1,7 @@
 import type { Awaitable } from '@retikz/foundation';
 import type { ZodType } from 'zod';
 
-import type { DataRecord } from '../../shared';
+import type { DataRecord } from '../../_shared';
 import type { DataTransformOutputDescriptor, DataTransformContext } from '../../transform';
 import type { IRDataReducerOperation } from './schema';
 

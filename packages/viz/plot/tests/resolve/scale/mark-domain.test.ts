@@ -2,7 +2,7 @@ import type { IRNode, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { lowerPlotWithDataArtifact } from '../../../src/pipeline/expand/lower';
-import { resolveScaleRegistry } from '../../../src/providers/scale';
+import { resolvePlotScaleRegistry } from '../../../src/providers/scale';
 import { PlotSchema } from '../../../src/schemas';
 import { measureLabel } from '../../helpers/text-measurement';
 
@@ -394,7 +394,7 @@ describe('标记填充最终几何形状', () => {
 
 describe('标记填充功能', () => {
   it('通过秤注册表调度带有内置标记的自定义秤', () => {
-    const linear = resolveScaleRegistry().get('linear')!;
+    const linear = resolvePlotScaleRegistry().get('linear')!;
     const customScale = { ...linear, type: 'custom-affine' };
     const base = plotOf();
     const spec = PlotSchema.parse({

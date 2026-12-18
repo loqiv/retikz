@@ -1,5 +1,5 @@
+import type { DataRecord } from '../../_shared';
 import { FieldMeasurementType } from '../../model';
-import type { DataRecord } from '../../shared';
 import {
   calculateFiniteExtent,
   finiteFieldValuesOf,

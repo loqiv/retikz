@@ -6,7 +6,7 @@ import { DataTransformSchema } from '@retikz/data';
 import { BranchDiagramSchema } from '@retikz/lane/branch';
 import { FlowDiagramSchema, FlowEdgeSchema, FlowNodeSchema } from '@retikz/link/flow';
 import {
-  CoordinateSchema as PlotCoordinateSchema,
+  PlotCoordinateSchema,
   VisualEncodingSchema,
   GuideSchema,
   MarkSchema,
