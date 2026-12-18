@@ -1,9 +1,12 @@
 import type { InputEmbedAdapter } from '@retikz/vanilla';
 import type { FC } from 'react';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Node, Scope } from '../../../src';
-import { collectHydrationHandlers } from '../../../src/container/hydration';
+import { convertReactToInputSceneWithHandlers } from '../../../src/container/convert';
+
+const collectHydrationHandlers = (children: ReactNode) => convertReactToInputSceneWithHandlers(children).handlers;
 
 /*
  * 水合：collectHydrationHandlers 对可嵌入 Tier2 子组件的处理

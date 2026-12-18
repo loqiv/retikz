@@ -1,6 +1,6 @@
-import { ArcStepSchema, CirclePathStepSchema, EllipsePathStepSchema } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
+import { ArcStepSchema, CirclePathStepSchema, EllipsePathStepSchema } from '../../../core/src/schemas';
 import { parseWay } from '../../src/normalize/element/path/way';
 
 describe('parseWay 形状算子边界', () => {
