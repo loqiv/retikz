@@ -1,5 +1,3 @@
-import { createReadonlyMap } from '@retikz/foundation';
-
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
 import { buildImplementationRegistry } from '../../shared';
@@ -12,11 +10,6 @@ import type {
 import { BUILTIN_STATISTICS_REDUCER_IMPLEMENTATIONS, BUILTIN_STATISTICS_REDUCERS } from './definitions';
 import type { IRDataReducerOperation } from './schema';
 
-/** 默认统计归约定义注册表的只读索引 */
-const BUILTIN_STATISTICS_REDUCER_REGISTRY = createReadonlyMap(
-  BUILTIN_STATISTICS_REDUCERS.map(def => [def.kind, def] as const),
-);
-
 /**
  * 构建统计归约定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义统计归约定义列表；省略时仅包含内置定义
@@ -26,7 +19,7 @@ const BUILTIN_STATISTICS_REDUCER_REGISTRY = createReadonlyMap(
 export const resolveStatisticsReducerRegistry = (
   custom?: ReadonlyArray<AnyStatisticsReducerDefinition>,
 ): Map<string, AnyStatisticsReducerDefinition> => {
-  const registry = new Map(BUILTIN_STATISTICS_REDUCER_REGISTRY);
+  const registry = new Map(BUILTIN_STATISTICS_REDUCERS.map(def => [def.kind, def] as const));
 
   for (const def of custom ?? []) {
     const { kind } = def;

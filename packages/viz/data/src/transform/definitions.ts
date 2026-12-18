@@ -465,9 +465,6 @@ export const BUILTIN_TRANSFORMS: ReadonlyArray<AnyTransformDefinition> = [
   smoothTransformDefinition,
 ];
 
-/** 内置变换定义的只读名称索引，每次调用 `resolveTransformRegistry` 时从此复制初始映射 */
-const BUILTIN_TRANSFORM_REGISTRY = new Map(BUILTIN_TRANSFORMS.map(def => [def.kind, def] as const));
-
 /**
  * 构建数据变换定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义变换定义列表；省略时仅包含内置定义
@@ -477,7 +474,7 @@ const BUILTIN_TRANSFORM_REGISTRY = new Map(BUILTIN_TRANSFORMS.map(def => [def.ki
 export const resolveTransformRegistry = (
   custom?: ReadonlyArray<AnyTransformDefinition>,
 ): Map<string, AnyTransformDefinition> => {
-  const registry = new Map(BUILTIN_TRANSFORM_REGISTRY);
+  const registry = new Map(BUILTIN_TRANSFORMS.map(def => [def.kind, def] as const));
 
   for (const def of custom ?? []) {
     const { kind } = def;

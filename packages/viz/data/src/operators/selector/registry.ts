@@ -1,5 +1,3 @@
-import { createReadonlyMap } from '@retikz/foundation';
-
 import { RetikzDataError } from '../../error';
 import type { DataRecord } from '../../shared';
 import { buildImplementationRegistry } from '../../shared';
@@ -13,9 +11,6 @@ import type {
 import { BUILTIN_ROW_SELECTOR_IMPLEMENTATIONS, BUILTIN_ROW_SELECTORS } from './definitions';
 import type { IRDataSelectorOperation } from './schema';
 
-/** 默认行选择器定义注册表的只读索引 */
-const BUILTIN_ROW_SELECTOR_REGISTRY = createReadonlyMap(BUILTIN_ROW_SELECTORS.map(def => [def.kind, def] as const));
-
 /**
  * 构建行选择器定义注册表，合并内置与自定义定义并校验名称冲突
  * @param custom 自定义行选择器定义列表；省略时仅包含内置定义
@@ -25,7 +20,7 @@ const BUILTIN_ROW_SELECTOR_REGISTRY = createReadonlyMap(BUILTIN_ROW_SELECTORS.ma
 export const resolveRowSelectorRegistry = (
   custom?: ReadonlyArray<AnyRowSelectorDefinition>,
 ): Map<string, AnyRowSelectorDefinition> => {
-  const registry = new Map(BUILTIN_ROW_SELECTOR_REGISTRY);
+  const registry = new Map(BUILTIN_ROW_SELECTORS.map(def => [def.kind, def] as const));
 
   for (const def of custom ?? []) {
     const { kind } = def;
