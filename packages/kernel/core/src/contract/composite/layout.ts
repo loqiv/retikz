@@ -115,35 +115,6 @@ export type LayoutAlignmentGuide = Readonly<{
   position: number;
 }>;
 
-declare const replayBrand: unique symbol;
-
-/**
- * 仅在当前编译内有效的重放令牌
- * @description 只能在创建它的同一次 compile 中放置一次，不能序列化或伪造
- */
-export type CompositeReplay = Readonly<{
-  [replayBrand]: never;
-}>;
-
-/** 已完成一次真实子布局、可供父复合组件选择的结果 */
-export type LayoutChildResult = Readonly<{
-  /** 本次尺寸提案求值后不含原点位置的布局槽位 */
-  slotSize: Readonly<{
-    /** 槽位宽度 */
-    width: number;
-    /** 槽位高度 */
-    height: number;
-  }>;
-  /** child 在自身局部坐标中的真实布局占用 */
-  allocationBounds: Readonly<BoundsRect>;
-  /** 最终静态 primitive tree 的保守局部视觉包络 */
-  visualBounds: Readonly<BoundsRect>;
-  /** 子项局部布局坐标中已分离并冻结的对齐线 */
-  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
-  /** 对应本次布局结果的不透明重放令牌 */
-  replay: CompositeReplay;
-}>;
-
 declare const layoutChildFailureBrand: unique symbol;
 
 /** 仅限当前编译回调使用的不透明子项试算失败句柄 */
@@ -151,30 +122,15 @@ export type LayoutChildFailure = Readonly<{
   [layoutChildFailureBrand]: never;
 }>;
 
-/** 子项布局试算的成功结果或失败句柄 */
-export type LayoutChildProbe =
-  | Readonly<{
-      /** 试算已得到可重放结果 */
-      kind: typeof LayoutChildProbeKind.Resolved;
-      /** 当前回调拥有的布局结果 */
-      result: LayoutChildResult;
-    }>
-  | Readonly<{
-      /** 试算失败，可舍弃或显式抛出 */
-      kind: typeof LayoutChildProbeKind.Failed;
-      /** 当前回调拥有的不透明失败句柄 */
-      failure: LayoutChildFailure;
-    }>;
-
 declare const compositeCompileChildBrand: unique symbol;
 
 /**
  * 仅限当前编译回调使用的复合组件输出子项
- * @description 只能由当前 composite callback 的 `replay()` 或 `createScope()` 创建，不能读取、伪造、序列化、跨 callback 或跨 compile 使用
+ * @description 只能由当前 compose 的 `placeChild()`、`keyed()` 或 `createScope()` 创建，不能读取、伪造、序列化、跨 callback 或跨 compile 使用
  */
-export type CompositeCompileChild = Readonly<{
-  [compositeCompileChildBrand]: never;
-}>;
+export interface CompositeCompileChild {
+  readonly [compositeCompileChildBrand]: never;
+}
 
 /** 复合组件创建作用域子项时传入的完整作用域属性 */
 export type CompositeCompileScopeProperties = Readonly<
@@ -185,14 +141,6 @@ export type CompositeCompileScopeProperties = Readonly<
     animations?: ReadonlyArray<IRAnimationTrack>;
   }
 >;
-
-/** 重放布局结果时可附加的局部变换与裁剪外壳 */
-export type CompositeReplayWrapper = Readonly<{
-  /** 应用于重放根图元的数值变换列表 */
-  transforms?: ReadonlyArray<Transform>;
-  /** 在放置变换之后、父级布局坐标系中生效的裁剪区域 */
-  clip?: IRClip;
-}>;
 
 /** 在已布局结果的根局部空间中查询有序路径目标 */
 export type PathTargetQuery = Readonly<{
@@ -218,31 +166,6 @@ export type LayoutContribution =
   | Readonly<{ axis: 'x'; width: number }>
   | Readonly<{ axis: 'y'; height: number }>
   | Readonly<{ axis: 'both'; width: number; height: number }>;
-
-/** 统一组件求值的需求 */
-export type CompositeEvaluation =
-  | Readonly<{ kind: 'layout' }>
-  | Readonly<{ kind: 'contribution'; axis: LayoutMeasurementAxis }>;
-
-/** 组件按需返回的真实布局占用尺寸，由 Core 投影成提案槽位 */
-export type CompositeContributionResult = Readonly<{
-  /** 仅用于尺寸贡献求值 */
-  kind: 'contribution';
-  /** 与当前请求轴完全对应的布局占用尺寸 */
-  contribution: LayoutContribution;
-  /** 单轴自然查询已求得的同条件最小贡献；仅可在独立最小查询也会成功且等值时提供，零有效 */
-  intrinsicMinimum?: number;
-}>;
-
-/** 尺寸查询的成功贡献或当前回调拥有的失败 */
-export type LayoutMeasurementProbe =
-  | Readonly<{
-      kind: 'resolved';
-      result: LayoutContribution;
-      /** 单轴自然查询附带的最小槽位尺寸，缺省时按需另查 */
-      intrinsicMinimum?: number;
-    }>
-  | Readonly<{ kind: 'failed'; failure: LayoutChildFailure }>;
 
 /** 作者可返回普通图元、嵌套组件或本次回调创建的句柄 */
 export type CompositeOutputChild = IRChild | CompositeBoundChild | CompositeCompileChild;
@@ -274,114 +197,203 @@ export type CompositeOutputPatch =
       to: OutputPlacement;
     }>;
 
-/**
- * 复合组件的编译输出
- * @template TArtifact 可选 JSON 产物的类型，默认 never 表示不声明产物
- * @template TMemo 组件在两次编译间保留的私有数据
- */
-export type CompositeCompileResult<TArtifact extends JsonValue = never, TMemo extends object = never> = Readonly<{
-  /** 普通 IR、绑定子项或当前回调创建的运行时输出 */
-  children: ReadonlyArray<CompositeOutputChild>;
-  /** 供同一作者实例下一轮使用的私有状态；不可原地修改已提交状态或保存回调句柄 */
-  memo?: TMemo;
-  /** 组件对父布局声明的布局占用；省略时合并最终子项 */
-  allocationBounds?: Readonly<BoundsRect>;
-  /** 当前组件局部坐标中的对齐线 */
-  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
-}> & { artifact?: TArtifact };
+declare const compositeChildBrand: unique symbol;
 
-/**
- * 复合组件返回的完整布局结果或按需尺寸贡献
- * @template TArtifact 完整布局结果可携带的 JSON 产物类型，默认 never 表示不声明产物
- * @template TMemo 组件在两次编译间保留的私有数据
- */
-export type CompositeEvaluationResult<TArtifact extends JsonValue = never, TMemo extends object = never> =
-  | (Omit<CompositeCompileResult<TArtifact, TMemo>, 'children'> &
-      RequireExactlyOne<{
-        readonly children: ReadonlyArray<CompositeOutputChild>;
-        patches: ReadonlyArray<CompositeOutputPatch>;
-      }>)
-  | CompositeContributionResult;
+/** 当前实例的直接子位置句柄，不包含提案与放置权 */
+export interface CompositeChildHandle {
+  readonly [compositeChildBrand]: never;
+}
 
-/** 复合组件可见的受限编译上下文 */
-export type CompositeCompileContext = CompositeRuntimeInputContext &
+/** 结构、布局与输出三个阶段共享的只读环境 */
+export type CompositeContext = Readonly<{
+  /** 当前作用域生效的规范化主题 */
+  theme: CanonicalTheme;
+  /** 读取最近祖先提供的子树上下文值，未提供时返回 `undefined` */
+  readContext: <TValue>(key: CompositeContextKey<TValue>) => TValue | undefined;
+  /** 发出组件诊断告警，`subPath` 省略时定位到当前组件来源路径 */
+  warn: (code: string, message: string, subPath?: PropertyPath) => void;
+}>;
+
+/** 结构声明阶段上下文，用于按稳定局部键声明直接子项并捕获入口环境 */
+export type CompositeStructureContext = CompositeContext &
+  CompositeRuntimeInputContext &
   Readonly<{
-    /** 本轮允许相对已提交输出返回 patches */
-    canPatch: boolean;
-    /** 当前编译是否会收集本组件返回的领域产物（`ExecuteOptions.shouldCaptureArtifacts` 开启且不在 `paintOnly` 作用域内时为 `true`） */
-    shouldCaptureArtifacts: boolean;
-    /** 指定同父字符串 key；省略标记时使用 String(index)，同父重复时告警并按最后声明定位，但同一作者输出树内重复的显式 Scope key 会报错 */
-    keyed: (key: string, child: IRComposite | CompositeBoundChild | CompositeCompileChild) => CompositeCompileChild;
-    /** 当前复合组件位置完整、只读的有效主题 */
-    theme: CanonicalTheme;
-    /** 当前求值需要完整布局或指定轴的布局尺寸贡献 */
-    evaluation: CompositeEvaluation;
-    /** 隔离查询尺寸贡献；结果不可重放 */
-    measureChild: (
-      child: IRChild | CompositeBoundChild,
-      proposal: LayoutProposal,
-      axis: LayoutMeasurementAxis,
-    ) => LayoutMeasurementProbe;
-    /** 当前复合组件实例从父级收到的完整双轴尺寸提案 */
-    proposal: LayoutProposal;
-    /**
-     * 创建使用局部主题的派生编译上下文，共享当前回调的探测、重放与输入所有权
-     * @description 通过已注册主题定义解析覆盖；测量与布局均在解析后的主题下执行，不修改父上下文。最终输出中仍须通过 `createScope` 声明同一主题边界
-     * @param theme 要叠加的局部主题声明
-     * @returns 绑定了新主题的派生编译上下文
-     */
-    withTheme: (theme: IRTheme) => CompositeCompileContext;
-    /** 为一个可求值子项提供只在该分支内生效的绑定 */
+    /** 为指定子项绑定子树上下文键值，供其后代经 `readContext` 读取 */
     provideContext: <TValue>(
       child: IRChild | CompositeBoundChild,
       key: CompositeContextKey<TValue>,
       value: NoInfer<TValue>,
     ) => CompositeBoundChild;
-    /** 读取当前分支最近的绑定，未命中时返回 undefined */
-    readContext: <TValue>(key: CompositeContextKey<TValue>) => TValue | undefined;
-    /** 按普通作用域规则叠加 `defaults` 与 `theme` 以便探测；最终输出端须声明相同的作用域 */
-    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'theme'>) => CompositeCompileContext;
-    /**
-     * 在当前复合组件实例位置发出一条非致命编译警告
-     * @param code 机器可读的警告码
-     * @param message 面向调用方的英文警告消息
-     * @param subPath 相对当前复合组件源位置的可选属性路径
-     */
-    warn: (code: string, message: string, subPath?: PropertyPath) => void;
-    /** 在完整编译环境中试算任意子项的布局 */
-    layoutChild: (child: IRChild | CompositeBoundChild, proposal: LayoutProposal) => LayoutChildProbe;
-    /**
-     * 在当前回调已布局结果中解析有序路径目标，不重新编译也不消耗重放令牌
-     * @description 使用该结果生成时的主题、引用快照和局部坐标；每次查询独立推进游标，不修改输入点列
-     * @param result 当前回调中试算成功的布局结果
-     * @param query 起点与有序目标点查询
-     * @returns 与输入一一对应的有限局部坐标
-     */
-    resolvePathTargets: (result: LayoutChildResult, query: PathTargetQuery) => PathTargetQueryResult;
-    /**
-     * 将当前回调的一次布局结果转为只能放置一次的输出子项
-     * @param result 当前回调中试算成功的布局结果
-     * @param wrapper 重放提交时附加的数值变换与裁剪外壳
-     * @returns 可放入输出 `children` 的不透明子项句柄
-     */
-    replay: (result: LayoutChildResult, wrapper?: CompositeReplayWrapper) => CompositeCompileChild;
-    /**
-     * 将当前回调中捕获的子项试算失败重新抛出以中止编译
-     * @param failure 当前回调中试算失败的句柄
-     */
+    /** 派生应用新主题后的子上下文，不修改当前上下文 */
+    withTheme: (theme: IRTheme) => CompositeStructureContext;
+    /** 派生应用作用域默认值或主题覆盖后的子上下文，不修改当前上下文 */
+    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'theme'>) => CompositeStructureContext;
+    /** 按本实例内唯一非空 `childKey` 获取或声明直接子位置句柄，工厂仅在首次声明时同步执行 */
+    getOrCreateChild: (childKey: string, createChild: () => IRChild | CompositeBoundChild) => CompositeChildHandle;
+  }>;
+
+/** 父级发起的单次尺寸贡献查询或完整局部布局请求 */
+export type CompositeLayoutRequest =
+  | Readonly<{ kind: 'contribution'; proposal: LayoutProposal; axis: LayoutMeasurementAxis }>
+  | Readonly<{ kind: 'layout'; proposal: LayoutProposal }>;
+
+/**
+ * 局部布局结果，包含占位边界、直接子项选择与传给输出阶段的私有载荷
+ * @template TOutputInput 供 `compose` 消费的私有不可变载荷类型
+ */
+export type CompositeLayout<TOutputInput> = Readonly<{
+  /** 本实例在局部坐标系中的分配占位边界 */
+  allocationBounds: Readonly<BoundsRect>;
+  /** 对外暴露的一维对齐参考线，省略表示无对齐线 */
+  alignmentGuides?: ReadonlyArray<LayoutAlignmentGuide>;
+  /** 本次布局选中的直接子项与正式放置环境，省略表示无选中子项 */
+  placements?: ReadonlyArray<LayoutChildPlacement>;
+  /** 可供父级经 `getChildProjection` 读取的类型化领域投影 */
+  projection?: CompositeLayoutProjection;
+  /** 传给 `compose` 的私有不可变数据 */
+  outputInput: TOutputInput;
+}>;
+
+/** 与请求种类、贡献轴相符的局部答案 */
+export type CompositeLayoutResult<TOutputInput> =
+  | Readonly<{ kind: 'contribution'; contribution: LayoutContribution }>
+  | Readonly<{ kind: 'layout'; layout: CompositeLayout<TOutputInput> }>;
+
+declare const layoutProjectionBrand: unique symbol;
+
+/** 布局阶段提供的类型化领域投影句柄，不依赖产物捕获 */
+export interface CompositeLayoutProjection {
+  readonly [layoutProjectionBrand]: never;
+}
+
+/** 子项求值或放置时生效的外层作用域与最内层数值变换 */
+export type InputLayoutChildEnvironment = Readonly<{
+  /** 按外到内包围该子项的坐标、变换与局部名称环境 */
+  scopes?: ReadonlyArray<Pick<CompositeCompileScopeProperties, 'transforms' | 'position' | 'localNamespace'>>;
+  /** 最内层放置变换，省略表示恒等变换 */
+  transforms?: ReadonlyArray<Transform>;
+}>;
+
+declare const layoutChildBrand: unique symbol;
+
+/** 某个直接子位置在指定环境与提案下的只读局部布局句柄 */
+export interface LayoutChildHandle {
+  readonly [layoutChildBrand]: never;
+}
+
+/**
+ * 布局查询的成功答案或当前回调可提升的失败凭据
+ * @template TResult 探测成功时的返回值类型
+ */
+export type LayoutChildProbe<TResult> =
+  | Readonly<{ kind: 'resolved'; result: TResult }>
+  | Readonly<{ kind: 'failed'; failure: LayoutChildFailure }>;
+
+/** 按需测量直接子项，读取投影，复用领域事实 */
+export type CompositeLayoutContext = Omit<CompositeStructureContext, 'withScope' | 'withTheme'> &
+  Readonly<{
+    /** 派生应用新主题后的布局上下文，不修改当前上下文 */
+    withTheme: (theme: IRTheme) => CompositeLayoutContext;
+    /** 派生应用作用域默认值或主题覆盖后的布局上下文，不修改当前上下文 */
+    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'theme'>) => CompositeLayoutContext;
+    /** 按稳定键与显式参数获取或计算可跨请求复用的领域事实 */
+    getOrCreateLayoutFact: <TValue>(
+      key: CompositeContextKey<TValue>,
+      inputs: ReadonlyArray<unknown>,
+      createFact: () => NoInfer<TValue>,
+    ) => TValue;
+    /** 将类型化键与只读领域事实配对为布局投影句柄 */
+    createLayoutProjection: <TValue>(
+      key: CompositeContextKey<TValue>,
+      value: NoInfer<TValue>,
+    ) => CompositeLayoutProjection;
+    /** 从已求解的直接子布局读取对应键的领域投影，不匹配或缺失时返回 `undefined` */
+    getChildProjection: <TValue>(layout: LayoutChildHandle, key: CompositeContextKey<TValue>) => TValue | undefined;
+    /** 按轴独立测量直接子项，单轴、双轴与完整布局不能相互代答 */
+    tryMeasureChild: <TAxis extends LayoutMeasurementAxis>(
+      child: CompositeChildHandle,
+      proposal: LayoutProposal,
+      axis: TAxis,
+      environment?: InputLayoutChildEnvironment,
+    ) => LayoutChildProbe<Extract<LayoutContribution, { axis: TAxis }>>;
+    /** 在指定提案与环境下对直接子项执行局部布局，不消费正式放置权 */
+    tryLayoutChild: (
+      child: CompositeChildHandle,
+      proposal: LayoutProposal,
+      environment?: InputLayoutChildEnvironment,
+    ) => LayoutChildProbe<LayoutChildHandle>;
+    /** 读取已布局子项按其提案投影后的槽尺寸 */
+    getSlotSize: (layout: LayoutChildHandle) => Readonly<{ width: number; height: number }>;
+    /** 读取已布局子项的局部实际占位边界 */
+    getAllocationBounds: (layout: LayoutChildHandle) => Readonly<BoundsRect>;
+    /** 读取已布局子项对外发布的对齐参考线，无对齐线时返回空数组 */
+    getAlignmentGuides: (layout: LayoutChildHandle) => ReadonlyArray<LayoutAlignmentGuide>;
+    /** 按需计算已布局子项的视觉包络，无可见内容时成功返回 `undefined` */
+    tryMeasureVisualBounds: (layout: LayoutChildHandle) => LayoutChildProbe<Readonly<BoundsRect> | undefined>;
+    /** 在已布局子项的根局部坐标系中解析有序路径目标 */
+    resolvePathTargets: (layout: LayoutChildHandle, query: PathTargetQuery) => PathTargetQueryResult;
+    /** 立即重新抛出本次回调收到的子项试算失败凭据，保留原原因与来源路径 */
     raise: (failure: LayoutChildFailure) => never;
-    /**
-     * 创建包裹若干输出子项的作用域子项
-     * @description `props` 按普通作用域规则生效；已通过 `replay` 得到的子项仍仅由其 `wrapper` 接收布局提交变换与裁剪
-     * @param props 完整的作用域属性
-     * @param children 普通 IR 子项或当前回调创建的不透明子项列表
-     * @returns 可放入输出 `children` 的作用域子项句柄
-     */
+  }>;
+
+/** 选中的直接子项及其正式放置环境与可选裁剪 */
+export type LayoutChildPlacement = Readonly<{
+  /** 本次选中的直接子项局部布局句柄 */
+  layout: LayoutChildHandle;
+  /** 正式放置环境，省略时沿用求解该局部布局时的环境 */
+  environment?: InputLayoutChildEnvironment;
+  /** 应用于放置后父坐标系的可选裁剪区域 */
+  clip?: IRClip;
+}>;
+
+/** 正式输出阶段上下文，只允许读取已选子布局并声明最终输出 */
+export type CompositeOutputContext = CompositeContext &
+  CompositeRuntimeInputContext &
+  Pick<CompositeStructureContext, 'provideContext'> &
+  Pick<
+    CompositeLayoutContext,
+    'getAllocationBounds' | 'getAlignmentGuides' | 'getSlotSize' | 'getChildProjection' | 'resolvePathTargets'
+  > &
+  Readonly<{
+    /** 当前调用是否具备已提交的增量输出基线以允许返回 `patches` */
+    canPatch: boolean;
+    /** 当前正式输出是否开启领域产物捕获（纯绘制或隔离查询下始终为 `false`） */
+    shouldCaptureArtifacts: boolean;
+    /** 派生应用新主题后的输出上下文，不修改当前上下文 */
+    withTheme: (theme: IRTheme) => CompositeOutputContext;
+    /** 派生应用作用域默认值或主题覆盖后的输出上下文，不修改当前上下文 */
+    withScope: (scope: Pick<IRScopeProperties, 'defaults' | 'theme'>) => CompositeOutputContext;
+    /** 按需计算已选子布局的视觉包络，无可见内容时返回 `undefined`，失败时直接抛出 */
+    measureVisualBounds: (layout: LayoutChildHandle) => Readonly<BoundsRect> | undefined;
+    /** 将本次 `placements` 选中的直接子布局放入输出树，每个选中位置须且仅能放置一次 */
+    placeChild: (layout: LayoutChildHandle) => CompositeCompileChild;
+    /** 为输出子项绑定同父稳定键，供增量补丁寻址 */
+    keyed: (key: string, child: IRComposite | CompositeBoundChild | CompositeCompileChild) => CompositeCompileChild;
+    /** 创建包含完整作用域属性与输出子项的作用域节点 */
     createScope: (
       props: CompositeCompileScopeProperties,
       children: ReadonlyArray<CompositeOutputChild>,
     ) => CompositeCompileChild;
   }>;
+
+/**
+ * 正式输出声明，返回完整子项列表或相对上次成功提交基线的增量补丁
+ * @template TArtifact 可选领域产物 JSON 类型，默认 `never`
+ * @template TMemo 可选跨轮增量记忆对象类型，默认 `never`
+ */
+export type CompositeOutput<TArtifact extends JsonValue = never, TMemo extends object = never> = Readonly<
+  RequireExactlyOne<{
+    /** 本次完整输出子项列表 */
+    children: ReadonlyArray<CompositeOutputChild>;
+    /** 相对上次成功提交输出基线的有序补丁列表 */
+    patches: ReadonlyArray<CompositeOutputPatch>;
+  }> & {
+    /** 开启捕获时附带的领域产物快照 */
+    artifact?: TArtifact;
+    /** 留给下轮编译读取的不可变私有记忆 */
+    memo?: TMemo;
+  }
+>;
 
 /** 根布局感知复合节点使用的深冻结自然尺寸提案 */
 export const naturalLayoutProposal = Object.freeze({

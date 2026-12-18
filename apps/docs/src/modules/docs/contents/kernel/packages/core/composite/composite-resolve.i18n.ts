@@ -20,7 +20,7 @@ export const compositeResolveI18n: Record<
     rcBody: [
       { label: 'bindComposite', value: '按 namespace / type 查表，未命中返回 unregistered' },
       { label: 'parseProviderPayload', value: '经 definition.schema 解析载荷，失败转可恢复探测错' },
-      '透传 compile 与可选 artifactSchema 组装 CompositeResolution',
+      '绑定结构、布局、输出回调与可选 artifactSchema',
     ],
     outDesc: '绑定定义并完成 Schema 校验的解析产物',
   },
@@ -31,7 +31,7 @@ export const compositeResolveI18n: Record<
     rcBody: [
       { label: 'bindComposite', value: 'Lookup namespace/type; return unregistered on miss' },
       { label: 'parseProviderPayload', value: 'Parse via definition.schema; failures stay recoverable' },
-      'Attach compile & optional artifactSchema into CompositeResolution',
+      'Bind all three callbacks and optional artifactSchema',
     ],
     outDesc: 'Bound definition with schema-validated payload',
   },

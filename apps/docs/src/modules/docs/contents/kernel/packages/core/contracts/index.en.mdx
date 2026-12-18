@@ -190,7 +190,7 @@ Produced in `resolve` (<ApiSourceLink label="CanonicalNode" path="packages/kerne
 </DocStep>
 <DocStep title="CompiledNode · Geometry and primitives">
 
-Produced in `compile` (<ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={149}>`CompiledNode`</ApiSourceLink>), with measured text, final box geometry, and drawing primitives ready for `Scene` assembly:
+Produced in `compile` (<ApiSourceLink label="CompiledNode" path="packages/kernel/core/src/compile/node/types.ts" startLine={159}>`CompiledNode`</ApiSourceLink>), with measured text, final box geometry, and drawing primitives ready for `Scene` assembly:
 
 ```ts
 {
@@ -214,7 +214,7 @@ Produced in `compile` (<ApiSourceLink label="CompiledNode" path="packages/kernel
 </DocStep>
 </DocSteps>
 
-This four-state split keeps every boundary unmistakable: **only `IRXxx` crosses serialization and persistence boundaries, `CanonicalXxx` carries normalized internal data without geometry, and `CompiledXxx` carries computed geometry and primitives**—which Reconciler then aggregates into the final `Scene` snapshot for render backends. Elements that bundle a bound definition alongside their normalized payload during resolution (Path and Composite) name their resolved form `PathResolution` / `CompositeResolution`, and Composite returns `CompositeEvaluationResult` from its bidirectional compile protocol, while still obeying the same four-stage boundary.
+This four-state split keeps every boundary unmistakable: **only `IRXxx` crosses serialization and persistence boundaries, `CanonicalXxx` carries normalized internal data without geometry, and `CompiledXxx` carries computed geometry and primitives**—which Reconciler then aggregates into the final `Scene` snapshot for render backends. Elements that bundle a bound definition alongside their normalized payload during resolution (Path and Composite) name their resolved form `PathResolution` / `CompositeResolution`, and Composite returns `CompositeLayoutResult` from `layout` and `CompositeOutput` from `compose` for the selected layout, while still obeying the same four-stage boundary.
 
 ## Three-tier error and diagnostic isolation
 
